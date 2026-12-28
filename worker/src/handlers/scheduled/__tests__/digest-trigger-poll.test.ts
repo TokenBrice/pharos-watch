@@ -93,6 +93,15 @@ function buildIntent(
   };
 }
 
+function expectTelemetry(surface: string, fields: Record<string, unknown>) {
+  expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(
+    expect.anything(), expect.objectContaining({ surface, ...fields }),
+  );
+}
+
+const enableTelegram = () =>
+  vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+
 describe("runDigestTriggerPollSlot", () => {
   let runLeasedCron: ReturnType<typeof vi.fn>;
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -167,19 +176,20 @@ describe("runDigestTriggerPollSlot", () => {
     });
   }
 
+  const pollOnce = () => runPoll(buildRuntime());
+
   it("is a no-op when the force-run cache key is absent", async () => {
-    const summary = await runPoll(buildRuntime());
+    const summary = await pollOnce();
 
     expect(runLeasedCron).not.toHaveBeenCalled();
     expect(readIntent()).toBeUndefined();
     expect(readCache(RESULT_KEY)).toBeUndefined();
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      surface: "digest-trigger-poll",
+    expectTelemetry("digest-trigger-poll", {
       dueCount: 0,
       processedCount: 0,
       outcome: "skipped",
       skippedReason: "no-pending-request",
-    }));
+    });
     expect(summary).toMatchObject({
       jobsAttempted: 0,
       jobsSucceeded: 0,
@@ -238,7 +248,7 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it("surfaces retained terminal rows from the authoritative outbox drain", async () => {
-    vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+    enableTelegram();
     vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       retainedExecutionUnknown: 1,
       retainedFailedPermanent: 2,
@@ -246,48 +256,40 @@ describe("runDigestTriggerPollSlot", () => {
       retainedFailedPermanentTotal: 2,
     }));
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(drainTelegramDigestOutbox).toHaveBeenCalledTimes(1);
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        surface: "telegram-digest-outbox-drain",
-        dueCount: 0,
-        processedCount: 0,
-        outcome: "degraded",
-      }),
-    );
+    expectTelemetry("telegram-digest-outbox-drain", {
+      dueCount: 0,
+      processedCount: 0,
+      outcome: "degraded",
+    });
   });
 
   it("keeps the outbox drain surface ok when retained terminal rows are older than the review window", async () => {
-    vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+    enableTelegram();
     vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       retainedFailedPermanentTotal: 1,
     }));
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        surface: "telegram-digest-outbox-drain",
-        outcome: "ok",
-        error: null,
-        metadata: expect.objectContaining({ retainedFailedPermanentTotal: 1 }),
-      }),
-    );
+    expectTelemetry("telegram-digest-outbox-drain", {
+      outcome: "ok",
+      error: null,
+      metadata: expect.objectContaining({ retainedFailedPermanentTotal: 1 }),
+    });
   });
 
   it("drains a stored Telegram edition without invoking digest generation", async () => {
-    vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+    enableTelegram();
     vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       due: 1,
       attempted: 1,
       sent: 1,
     }));
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(drainTelegramDigestOutbox).toHaveBeenCalledTimes(1);
     expect(generateDailyDigest).not.toHaveBeenCalled();
@@ -295,26 +297,22 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it("does not attribute a drain infrastructure exception to the Telegram provider", async () => {
-    vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+    enableTelegram();
     vi.mocked(drainTelegramDigestOutbox).mockRejectedValueOnce(new Error("D1 unavailable"));
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        surface: "telegram-digest-outbox-drain",
-        outcome: "error",
-        error: "D1 unavailable",
-      }),
-    );
+    expectTelemetry("telegram-digest-outbox-drain", {
+      outcome: "error",
+      error: "D1 unavailable",
+    });
   });
 
   it("dead-letters a malformed payload without running the digest", async () => {
     fixture.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run(INTENT_KEY, "not-json", 0);
 
-    const summary = await runPoll(buildRuntime());
+    const summary = await pollOnce();
 
     expect(runLeasedCron).not.toHaveBeenCalled();
     expect(readIntent()).toMatchObject({
@@ -322,14 +320,13 @@ describe("runDigestTriggerPollSlot", () => {
       attempts: 0,
       lastError: "malformed-payload",
     });
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      surface: "digest-trigger-poll",
+    expectTelemetry("digest-trigger-poll", {
       dueCount: 1,
       processedCount: 1,
       outcome: "error",
       error: "malformed-payload",
       metadata: expect.objectContaining({ deadLettered: true }),
-    }));
+    });
     expect(summary.jobsSkipped).toBe(1);
     expect(summary.jobsNeutralSkipped).toBe(0);
     expect(readCache(RESULT_KEY)).toBeUndefined();
@@ -348,7 +345,7 @@ describe("runDigestTriggerPollSlot", () => {
       return { status: "ok", itemCount: 1, metadata: "" } as CronResult;
     });
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(runLeasedCron).toHaveBeenCalledTimes(1);
     expect(runLeasedCron.mock.calls[0][0]).toBe("daily-digest");
@@ -368,8 +365,7 @@ describe("runDigestTriggerPollSlot", () => {
       requestId: "manual-digest-abc", state: "succeeded", attempts: 1, lastError: null,
     });
     expect(readCache(RESULT_KEY)).toMatchObject({ requestId: "manual-digest-abc", outcome: "ok" });
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      surface: "digest-trigger-poll",
+    expectTelemetry("digest-trigger-poll", {
       dueCount: 1,
       processedCount: 1,
       outcome: "ok",
@@ -377,7 +373,7 @@ describe("runDigestTriggerPollSlot", () => {
         requestId: "manual-digest-abc",
         intentCleared: true,
       }),
-    }));
+    });
   });
 
   it("preserves the intent when the daily-digest lease is skipped_locked", async () => {
@@ -385,18 +381,17 @@ describe("runDigestTriggerPollSlot", () => {
     seedIntent(intent);
     runLeasedCron.mockResolvedValueOnce({ status: "skipped_locked", metadata: "" } as CronResult);
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(runLeasedCron).toHaveBeenCalledTimes(1);
     expect(readIntent()).toEqual(intent);
     expect(readCache(RESULT_KEY)).toMatchObject({ outcome: "skipped_locked" });
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      surface: "digest-trigger-poll",
+    expectTelemetry("digest-trigger-poll", {
       dueCount: 1,
       processedCount: 0,
       outcome: "skipped",
       skippedReason: "daily-digest-lease-locked",
-    }));
+    });
   });
 
   it("retries transient failures with backoff then dead-letters after MAX_ATTEMPTS", async () => {
@@ -406,7 +401,7 @@ describe("runDigestTriggerPollSlot", () => {
     daily.mockRejectedValueOnce(new Error("network timeout"));
     runLeasedCron.mockImplementation(runLeasedJob);
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     const retryOne = readIntent();
     expect(retryOne).toMatchObject({
@@ -420,7 +415,7 @@ describe("runDigestTriggerPollSlot", () => {
     vi.setSystemTime(new Date((retryOne?.nextAttemptAt ?? 0) * 1000));
     daily.mockRejectedValueOnce(new Error("D1 unavailable"));
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     const retryTwo = readIntent();
     expect(retryTwo).toMatchObject({
@@ -433,7 +428,7 @@ describe("runDigestTriggerPollSlot", () => {
     vi.setSystemTime(new Date((retryTwo?.nextAttemptAt ?? 0) * 1000));
     daily.mockRejectedValueOnce(new Error("Anthropic 503"));
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(readIntent()).toMatchObject({
       attempts: MAX_ATTEMPTS,
@@ -448,7 +443,7 @@ describe("runDigestTriggerPollSlot", () => {
     daily.mockRejectedValueOnce(new Error("validation failed: invalid prompt"));
     runLeasedCron.mockImplementationOnce(runLeasedJob);
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(readIntent()).toMatchObject({
       requestId: intent.requestId,
@@ -465,7 +460,7 @@ describe("runDigestTriggerPollSlot", () => {
       channels: { telegram: { status, disposition: "retryable" } } };
     daily.mockResolvedValueOnce({ status: "degraded", metadata: JSON.stringify(metadata) });
     runLeasedCron.mockImplementation(runLeasedJob);
-    await runPoll(buildRuntime());
+    await pollOnce();
     expect(readIntent()).toMatchObject(queued ? { attempts: 0, state: "failed_transient" } : { state: "dead_letter" });
   });
 
@@ -480,8 +475,8 @@ describe("runDigestTriggerPollSlot", () => {
     vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
     const post = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ data: { id: "7" } }))
       .mockRejectedValue(new Error("reply failed"));
-    await runPoll(buildRuntime());
-    await runPoll(buildRuntime());
+    await pollOnce();
+    await pollOnce();
     expect(post).toHaveBeenCalledTimes(2);
     expect(JSON.parse(String(post.mock.calls[1][1]?.body))).toEqual({
       reply: { in_reply_to_tweet_id: "7" }, text: "Full breakdown & interactive data: https://pharos.watch/digest/2026-10-12-weekly/",
@@ -495,7 +490,7 @@ describe("runDigestTriggerPollSlot", () => {
     daily.mockResolvedValueOnce({ status: "degraded", itemCount: 1, metadata: "" });
     runLeasedCron.mockImplementationOnce(runLeasedJob);
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(readIntent()).toMatchObject({
       state: "failed_transient",
@@ -503,10 +498,9 @@ describe("runDigestTriggerPollSlot", () => {
       lastError: "daily-digest returned status degraded",
     });
     expect(readCache(RESULT_KEY)).toMatchObject({ outcome: "degraded" });
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      surface: "digest-trigger-poll",
+    expectTelemetry("digest-trigger-poll", {
       outcome: "degraded",
-    }));
+    });
   });
 
   it("durably consumes three terminated starts and dead-letters without a fourth generation", async () => {
@@ -522,14 +516,14 @@ describe("runDigestTriggerPollSlot", () => {
         // Model isolate termination: no producer result or post-run settlement.
         return new Promise<never>(() => {});
       });
-      void runPoll(buildRuntime());
+      void pollOnce();
       await generationStarted;
       const intent = readIntent()!;
       expect(intent).toMatchObject({ state: "running", attempts: attempt });
       vi.setSystemTime(intent.nextAttemptAt * 1000);
     }
 
-    await runPoll(buildRuntime());
+    await pollOnce();
     expect(generateDailyDigest).toHaveBeenCalledTimes(MAX_ATTEMPTS);
     expect(readIntent()).toMatchObject({ state: "dead_letter", attempts: MAX_ATTEMPTS });
   });
@@ -546,7 +540,7 @@ describe("runDigestTriggerPollSlot", () => {
     `);
     runLeasedCron.mockImplementationOnce(runLeasedJob);
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(generateDailyDigest).not.toHaveBeenCalled();
     expect(resumeDailyDigestDelivery).not.toHaveBeenCalled();
@@ -554,9 +548,7 @@ describe("runDigestTriggerPollSlot", () => {
     expect(readCache(RESULT_KEY)).toMatchObject({
       requestId: intent.requestId, state: "pending", attempts: 0, outcome: "error",
     });
-    expect(recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      surface: "digest-trigger-poll", outcome: "error", processedCount: 0,
-    }));
+    expectTelemetry("digest-trigger-poll", { outcome: "error", processedCount: 0 });
   });
 
   it("does not start a replaced intent", async () => {
@@ -568,7 +560,7 @@ describe("runDigestTriggerPollSlot", () => {
         .run(JSON.stringify(newIntent), INTENT_KEY);
       return fn(new AbortController().signal, async () => {});
     });
-    await runPoll(buildRuntime());
+    await pollOnce();
     expect(generateDailyDigest).not.toHaveBeenCalled();
     expect(readIntent()).toEqual(newIntent);
   });
@@ -591,7 +583,7 @@ describe("runDigestTriggerPollSlot", () => {
       });
       runLeasedCron.mockImplementation(runLeasedJob);
 
-      const oldRun = runPoll(buildRuntime());
+      const oldRun = pollOnce();
       await claimed;
       const running = readIntent();
       seedIntent(newIntent);
@@ -608,7 +600,7 @@ describe("runDigestTriggerPollSlot", () => {
       });
 
       daily.mockResolvedValueOnce({ status: "ok", itemCount: 1 });
-      await runPoll(buildRuntime());
+      await pollOnce();
       expect(generateDailyDigest).toHaveBeenCalledTimes(2);
       expect(readCache(CLEARED_INTENT_KEY)).toMatchObject({ requestId: newIntent.requestId, state: "succeeded" });
       expect(readIntent()).toBeUndefined();
@@ -624,7 +616,7 @@ describe("runDigestTriggerPollSlot", () => {
     // First read: the cron-liveness kick's claim.
     vi.mocked(getCache).mockResolvedValueOnce(null).mockResolvedValueOnce({ value: "not-json", updatedAt: 0 });
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(readIntent()).toEqual(newIntent);
     expect(readCache(RESULT_KEY)).toBeUndefined();
@@ -662,7 +654,7 @@ describe("runDigestTriggerPollSlot", () => {
     if (state !== "missing") fixture.sqlite.prepare(`INSERT INTO daily_digest (generated_at,digest_text,input_data,digest_meta)
       VALUES (?, 'weekly', '{}', '{"type":"weekly"}')`).run(requestedAt);
     if (state === "queued") await queueTwitterDigestDelivery(fixture.db, "weekly-recap:twitter-sent:2026-10-12", null, requestedAt);
-    vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+    enableTelegram();
     vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
     weekly.mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
     runLeasedCron.mockImplementation(runLeasedJob);
@@ -689,7 +681,7 @@ describe("runDigestTriggerPollSlot", () => {
     vi.setSystemTime(new Date("2026-10-14T00:01:00Z"));
     const requestedAt = Date.now() / 1000 - 120;
     seedIntent(buildIntent("daily-queued", { kind: "daily", requestedAt }));
-    await runPoll(buildRuntime());
+    await pollOnce();
     expect(readIntent()).toMatchObject({ state: "dead_letter", lastError: "daily-edition-expired" });
     expect(generateDailyDigest).not.toHaveBeenCalled();
   });
@@ -757,7 +749,7 @@ describe("runDigestTriggerPollSlot", () => {
     fixture.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run(INTENT_KEY, value, 0);
 
-    await runPoll(buildRuntime());
+    await pollOnce();
 
     expect(runLeasedCron).not.toHaveBeenCalled();
     expect(readIntent()).toMatchObject({ state: "dead_letter", lastError: "malformed-payload" });

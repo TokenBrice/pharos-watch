@@ -529,7 +529,7 @@ Charts have no live-current-point composer; live aggregate publication enforces 
 
 ## Circuit Breakers
 
-Per-source circuit breakers protect most high-risk external integrations. The open threshold, probe interval, alert behavior, public-health impact, and the public-impact exclusion list are owned by [Worker Infrastructure: Circuit Breakers](process/worker-infrastructure-appendix.md#circuit-breakers); the exclusion predicate is `isPublicImpactCircuitKey()` in `shared/lib/public-health.ts` and the key registry is `CIRCUIT_SOURCE` in `worker/src/lib/constants.ts`.
+[Worker infrastructure](process/worker-infrastructure-appendix.md#circuit-breakers) owns thresholds, probes and alerts. `shared/lib/circuit-sources.ts` defines keys and scopes. DefiLlama’s gold `/protocol/{slug}` reads use `defillama-protocol-detail`. Only the DEX stage probes `defillama-protocols` for `/protocols`. Neither can block or clear the other's breaker. `shared/lib/public-health.ts` counts both as one provider.
 
 `npm run check:provider-resilience` backs this posture with a registry in `scripts/lib/provider-resilience-registry.mjs`. It records the expected timeout, response-body handling, circuit source where applicable, and regression tests for external provider/fetcher surfaces, and it fails when a new production Worker file adds raw `fetch(...)` without a registry entry.
 

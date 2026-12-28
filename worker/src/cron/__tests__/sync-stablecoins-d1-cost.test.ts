@@ -16,12 +16,13 @@ vi.mock("../sync-stablecoins/publication", () => ({
 import { syncStablecoins } from "../sync-stablecoins";
 
 const replay = new Map();
+const tradedPairNativeQuotes = new Map([["brz", {}]]);
 beforeEach(() => {
   vi.clearAllMocks();
   stages.intake.mockReset().mockResolvedValue({
     replayPriceCache: replay, kind: "main", canonicalDeduplication: { duplicateRows: 0, affectedIds: [] }, supplyChainGuard: {},
   });
-  stages.pricing.mockReset().mockResolvedValue({ metadata: {}, priceCacheEntries: [], providerDiagnostics: [] });
+  stages.pricing.mockReset().mockResolvedValue({ metadata: {}, priceCacheEntries: [], providerDiagnostics: [], tradedPairNativeQuotes });
   stages.publish.mockReset();
 });
 afterEach(() => vi.restoreAllMocks());
@@ -40,6 +41,7 @@ describe("syncStablecoins D1 cost metadata", () => {
     });
     const result = await syncStablecoins(db);
     expect(stages.pricing.mock.calls[0][0].replayPriceCache).toBe(replay);
+    expect(stages.publish.mock.calls[0][0].nativePegSession.tradedPairQuotes).toBe(tradedPairNativeQuotes);
     expect(result).toMatchObject({ status: published.status, itemCount: published.itemCount });
     expect(JSON.parse(result.metadata!)).toMatchObject(JSON.parse(published.metadata!));
     expect(assertCost(result)).toMatchObject({ queries: 3, bindingCalls: 2, batchCalls: 1 });
@@ -98,5 +100,16 @@ describe("syncStablecoins D1 cost metadata", () => {
     const mixed = await run({ status: "blocked", blocked: true, resolved: 0 });
     expect(mixed).toMatchObject({ status: "blocked", blocked: true, consecutiveBlocked: 5 });
     expect(mixed.blockedStatus).toBeUndefined();
+  });
+
+  it.each([["no such table: pricing_provider_runtime_state", 0], ["D1 down", 1]])("publishes without block history on %s", async (message, warnings) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const db = mockD1([{ match: "FROM pricing_provider_runtime_state", rows: [], throwError: new Error(message) }]);
+    const binance = { status: "blocked", blocked: true, resolved: 0 };
+    stages.publish.mockResolvedValueOnce({ status: "ok", itemCount: 1, metadata: JSON.stringify({ cacheWriteMode: "published", pricingYield: { providers: { binance } } }) });
+    const result = await syncStablecoins(db);
+    expect(result.status).toBe("ok");
+    expect(JSON.parse(result.metadata!).pricingYield.providers.binance).toEqual(binance);
+    expect(warn).toHaveBeenCalledTimes(warnings);
   });
 });

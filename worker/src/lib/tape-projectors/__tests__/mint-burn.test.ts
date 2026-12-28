@@ -465,6 +465,9 @@ describe("mint_burn projector", () => {
   });
 });
 
+const psiSample = (stored_at: number, score: number, band: string): Row => ({ stored_at, score, band, methodology_version: "3.3" });
+const preparePsiSamples = (sqlite: DatabaseSync) => sqlite.prepare("INSERT INTO stability_index_samples (stored_at, score, band, methodology_version, components, input_snapshot) VALUES (?, ?, ?, '3.3', '{}', '{}')");
+
 const MATCH_FETCH_SAMPLES = "WHERE s.stored_at > ?";
 const MATCH_PRIOR_BAND = "WHERE s.stored_at <= ?";
 
@@ -481,8 +484,8 @@ describe("psi projector", () => {
   it("scales severity to critical for MELTDOWN transitions", async () => {
     const db = mockTapeD1(
       tables([
-        { stored_at: SEC,       score: 96, band: "BEDROCK",  methodology_version: "3.3" },
-        { stored_at: SEC + 900, score: 5,  band: "MELTDOWN", methodology_version: "3.3" },
+        psiSample(SEC, 96, "BEDROCK"),
+        psiSample(SEC + 900, 5, "MELTDOWN"),
       ]),
     ) as MockD1Database;
 
@@ -495,8 +498,8 @@ describe("psi projector", () => {
   it("emits psi.shifted_up at info regardless of magnitude", async () => {
     const db = mockTapeD1(
       tables([
-        { stored_at: SEC,       score: 50, band: "CRISIS",  methodology_version: "3.3" },
-        { stored_at: SEC + 900, score: 96, band: "BEDROCK", methodology_version: "3.3" },
+        psiSample(SEC, 50, "CRISIS"),
+        psiSample(SEC + 900, 96, "BEDROCK"),
       ]),
     ) as MockD1Database;
 
@@ -511,7 +514,7 @@ describe("psi projector", () => {
   it("uses the immediately preceding same-band score and keeps payloads identical across split scans", async () => {
     const scan = async (split: boolean) => {
       const { db, sqlite } = fixtures.open();
-      const insert = sqlite.prepare("INSERT INTO stability_index_samples (stored_at, score, band, methodology_version, components, input_snapshot) VALUES (?, ?, ?, '3.3', '{}', '{}')");
+      const insert = preparePsiSamples(sqlite);
       insert.run(SEC, 99, "BEDROCK");
       insert.run(SEC + 900, 95, "BEDROCK");
       insert.run(SEC + 1800, 90, "STEADY");
@@ -532,8 +535,8 @@ describe("psi projector", () => {
   it("uses prior-batch band when only one sample appears in the new batch", async () => {
     const db = mockTapeD1([
       { match: "FROM cache WHERE key", rows: [{ key: "tape-projector:cursor:psi.band_changed", value: String(SEC - 1) }] },
-      { match: MATCH_PRIOR_BAND, rows: [], first: { stored_at: SEC - 900, score: 96, band: "BEDROCK", methodology_version: "3.3" } },
-      { match: MATCH_FETCH_SAMPLES, rows: [{ stored_at: SEC + 900, score: 70, band: "FRACTURE", methodology_version: "3.3" }] },
+      { match: MATCH_PRIOR_BAND, rows: [], first: psiSample(SEC - 900, 96, "BEDROCK") },
+      { match: MATCH_FETCH_SAMPLES, rows: [psiSample(SEC + 900, 70, "FRACTURE")] },
     ]) as MockD1Database;
 
     await projectPsiBandShifts(db);
@@ -544,7 +547,7 @@ describe("psi projector", () => {
 
   it("persists one shift across cursor reruns and forced source replay", async () => {
     const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare("INSERT INTO stability_index_samples (stored_at, score, band, methodology_version, components, input_snapshot) VALUES (?, ?, ?, '3.3', '{}', '{}')");
+    const insert = preparePsiSamples(sqlite);
     insert.run(SEC, 96, "BEDROCK");
     insert.run(SEC + 900, 70, "FRACTURE");
     await projectPsiBandShifts(db);
@@ -567,7 +570,7 @@ describe("psi projector", () => {
     const { db, sqlite } = fixtures.open();
     const day = SEC - (SEC % 86400);
     const at = day + 900;
-    const insert = sqlite.prepare("INSERT INTO stability_index_samples (stored_at, score, band, methodology_version, components, input_snapshot) VALUES (?, ?, ?, '3.3', '{}', '{}')");
+    const insert = preparePsiSamples(sqlite);
     insert.run(day, 92, "BEDROCK");
     insert.run(at, 88.2, "STEADY");
     await projectPsiBandShifts(db);
@@ -595,8 +598,8 @@ describe("psi projector", () => {
 
   it("derives the same nonempty shift identity independently of persistence", async () => {
     const samples = [
-      { stored_at: SEC, score: 96, band: "BEDROCK", methodology_version: "3.3" },
-      { stored_at: SEC + 900, score: 70, band: "FRACTURE", methodology_version: "3.3" },
+      psiSample(SEC, 96, "BEDROCK"),
+      psiSample(SEC + 900, 70, "FRACTURE"),
     ];
     const first = mockTapeD1(tables(samples)) as MockD1Database;
     const second = mockTapeD1(tables(samples)) as MockD1Database;
@@ -634,6 +637,11 @@ function gradeRow(overrides: Row = {}): Row {
   };
 }
 
+const BUILD_IDENTITY = {
+  evaluation_build_digest: "a".repeat(64),
+  base_input_generation_id: `report-cards-input:v1:${"b".repeat(64)}`,
+};
+
 function scoreTables(rows: Row[], cursor?: number): MockTableConfig[] {
   return [
     {
@@ -644,9 +652,11 @@ function scoreTables(rows: Row[], cursor?: number): MockTableConfig[] {
   ];
 }
 
+const scoreDb = (row: Row) => mockTapeD1(scoreTables([gradeRow(row)])) as MockD1Database;
+
 describe("score projector", () => {
   it("routes grade upgrades to score.upgraded with info severity", async () => {
-    const db = mockTapeD1(scoreTables([gradeRow()])) as MockD1Database;
+    const db = scoreDb({});
 
     const result = await projectScoreUpgraded(db);
 
@@ -659,9 +669,7 @@ describe("score projector", () => {
   });
 
   it("routes grade downgrades and scales severity by rank delta", async () => {
-    const db = mockTapeD1(
-      scoreTables([gradeRow({ grade: "B-", score: 65, prev_grade: "A", prev_score: 85 })]),
-    ) as MockD1Database;
+    const db = scoreDb({ grade: "B-", score: 65, prev_grade: "A", prev_score: 85 });
 
     const result = await projectScoreDowngraded(db);
 
@@ -673,7 +681,7 @@ describe("score projector", () => {
   });
 
   it("skips equal-rank rows but advances the watermark past them", async () => {
-    const db = mockTapeD1(scoreTables([gradeRow({ grade: "B", prev_grade: "B" })])) as MockD1Database;
+    const db = scoreDb({ grade: "B", prev_grade: "B" });
 
     const result = await projectScoreUpgraded(db);
 
@@ -709,9 +717,7 @@ describe("score projector", () => {
   });
 
   it("treats unknown grades as lower than NR for guarded fallback ordering", async () => {
-    const db = mockTapeD1(
-      scoreTables([gradeRow({ grade: "NR", score: null, prev_grade: "UNKNOWN", prev_score: null })]),
-    ) as MockD1Database;
+    const db = scoreDb({ grade: "NR", score: null, prev_grade: "UNKNOWN", prev_score: null });
 
     const result = await projectScoreUpgraded(db);
 
@@ -728,8 +734,7 @@ describe("score projector", () => {
           source_table: "safety_score_history_v2",
           source_row_id: "safety-score-history:v2:event:123",
           row_sort_id: "v2:safety-score-history:v2:event:123",
-          evaluation_build_digest: "a".repeat(64),
-          base_input_generation_id: `report-cards-input:v1:${"b".repeat(64)}`,
+          ...BUILD_IDENTITY,
           model_publication_generation_id: "report-cards:8.11:123",
         }),
       ]),
@@ -758,8 +763,7 @@ describe("score projector", () => {
           source_table: "safety_grade_history",
           source_row_id: dualWrittenSourceRowId,
           row_sort_id: "v2:safety-score-history:v2:usdt-tether:1700000000",
-          evaluation_build_digest: "a".repeat(64),
-          base_input_generation_id: `report-cards-input:v1:${"b".repeat(64)}`,
+          ...BUILD_IDENTITY,
           model_publication_generation_id: "report-cards:8.11:1700000000",
         }),
         gradeRow({
@@ -808,8 +812,7 @@ describe("score projector", () => {
           model: "v9",
           policy_id: "safety-score-v9-policy",
           policy_digest: "c".repeat(64),
-          evaluation_build_digest: "a".repeat(64),
-          base_input_generation_id: `report-cards-input:v1:${"b".repeat(64)}`,
+          ...BUILD_IDENTITY,
           model_publication_generation_id: "safety-score-v9:123",
         }),
       ]),
@@ -845,8 +848,7 @@ describe("score projector", () => {
         model: "v9",
         policy_id: null,
         policy_digest: null,
-        evaluation_build_digest: "a".repeat(64),
-        base_input_generation_id: `report-cards-input:v1:${"b".repeat(64)}`,
+        ...BUILD_IDENTITY,
         model_publication_generation_id: "safety-score-v9:123",
       },
     },
@@ -859,7 +861,7 @@ describe("score projector", () => {
       },
     },
   ])("$name", async ({ overrides }) => {
-    const db = mockTapeD1(scoreTables([gradeRow(overrides)])) as MockD1Database;
+    const db = scoreDb(overrides);
 
     const result = await projectScoreUpgraded(db);
 
@@ -868,7 +870,7 @@ describe("score projector", () => {
   });
 
   it("does not insert events or advance the cursor during dry runs", async () => {
-    const db = mockTapeD1(scoreTables([gradeRow()])) as MockD1Database;
+    const db = scoreDb({});
 
     const result = await projectScoreUpgraded(db, { dryRun: true });
 
@@ -878,9 +880,7 @@ describe("score projector", () => {
   });
 
   it("does not publish a not-rated coin becoming rated as a grade upgrade", async () => {
-    const db = mockTapeD1(
-      scoreTables([gradeRow({ grade: "F", score: 20, prev_grade: "NR", prev_score: null })]),
-    ) as MockD1Database;
+    const db = scoreDb({ grade: "F", score: 20, prev_grade: "NR", prev_score: null });
 
     const result = await projectScoreUpgraded(db);
 
@@ -889,9 +889,7 @@ describe("score projector", () => {
   });
 
   it("does not publish a rated coin losing its rating as a severe grade downgrade", async () => {
-    const db = mockTapeD1(
-      scoreTables([gradeRow({ grade: "NR", score: null, prev_grade: "A", prev_score: 85 })]),
-    ) as MockD1Database;
+    const db = scoreDb({ grade: "NR", score: null, prev_grade: "A", prev_score: 85 });
 
     const result = await projectScoreDowngraded(db);
 

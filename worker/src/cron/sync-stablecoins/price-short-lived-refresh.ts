@@ -12,7 +12,7 @@ import { SOLANA_MINT_BY_ID, type EnrichPassResult } from "./enrich-prices-pass-c
 import type { PeggedAsset } from "./enrich-prices-shared";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import { jupiterCheckDeployment, STAGING_TO_NEXT_PUBLICATION_SEC, type JupiterPriceCheck, type PriceCorroborationObservation } from "./price-corroboration-observations";
-import { canRecoverUndatedListPrice, clearPriceMetadata } from "./shared";
+import { canRecoverUndatedListPrice, clearPriceMetadata, isContractRefreshSource } from "./shared";
 
 // Each existing fallback pass is serial and gets a bounded slot envelope.
 // Quote admission, source clocks, request caps and circuit ownership stay in the passes.
@@ -42,11 +42,6 @@ function planJupiterChecks(assets: PeggedAsset[], slot: number, gaps?: ReadonlyS
   applyTrackedAssetOverrides(targets.map(target => target.asset));
   const minObservedAt = slot + STAGING_TO_NEXT_PUBLICATION_SEC + 90 - getDexCoLegBudgetSec([{ source: "coingecko" }]);
   return { ordinal, minObservedAt, targets, rows: [], summary: { eligible, selected: 0, admitted: 0, rejected: 0, unknown: eligible, reasons: {} } };
-}
-
-// DefiLlama transports both, but a re-export keeps CoinGecko's family and TTL.
-export function isContractRefreshSource(source: string): boolean {
-  return source === "defillama-contract" || source === "coingecko-mirror";
 }
 
 function needsCorroborationRefresh(asset: PeggedAsset, ownsSource: (source: string) => boolean): boolean {

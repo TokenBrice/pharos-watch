@@ -6,14 +6,21 @@ import { recordBudgetSurfaceTelemetry } from "../budget-surface-telemetry";
 
 const fixtures = setupSqliteFixtures(afterEach);
 const createMigratedDb = fixtures.open;
+const QUARTER_HOURLY = {
+  scheduleKey: "quarterHourly", job: "sync-stablecoins", producerPath: "quarterHourly", producerKind: "scheduled-job",
+} as const;
+
+/** One productive quarter-hourly completion, identified by `id`. */
+const okRun = (id: string) => ({
+  ...QUARTER_HOURLY, invocationId: id, idempotencyKey: id,
+  invokedAt: 100, completedAt: 101, outcome: "ok", productivity: { productive: true },
+} as const);
 
 describe("producer history", () => {
   it("prepares transactional statements without persisting before their batch", async () => {
     const { sqlite, db } = createMigratedDb();
     const statements = prepareProducerOutcomeStatements(db, {
-      scheduleKey: "quarterHourly", job: "sync-stablecoins", producerPath: "quarterHourly",
-      producerKind: "scheduled-job", invocationId: "prepared", idempotencyKey: "prepared",
-      invokedAt: 100, completedAt: 101, outcome: "ok",
+      ...okRun("prepared"),
       productivity: { productive: true, publications: [{ surface: "stablecoins", generationId: "prepared", publishedAt: 101 }] },
     });
     expect(statements).toHaveLength(3);
@@ -27,9 +34,7 @@ describe("producer history", () => {
   ] as const)("rolls back direct accounting on %s failure (retained: %s)", async (table, retained) => {
     const { sqlite, db } = createMigratedDb();
     const input = {
-      scheduleKey: "quarterHourly", job: "sync-stablecoins", producerPath: "quarterHourly",
-      producerKind: "scheduled-job", invocationId: "failed", idempotencyKey: "failed",
-      invokedAt: 100, completedAt: 101, outcome: "ok",
+      ...okRun("failed"),
       productivity: { productive: true, publications: ["first", "last"].map((generationId) => ({
         surface: "stablecoins", generationId, publishedAt: 101,
       } as const)) },
@@ -50,10 +55,7 @@ describe("producer history", () => {
   it("separates latest invocation from latest productive publication without double-counting retries", async () => {
     const { sqlite, db } = createMigratedDb();
     const identity = {
-      scheduleKey: "quarterHourly",
-      job: "sync-stablecoins",
-      producerPath: "quarterHourly",
-      producerKind: "scheduled-job",
+      ...QUARTER_HOURLY,
       workerVersion: "version-a",
       slotStartedAt: 100,
     };
@@ -81,7 +83,7 @@ describe("producer history", () => {
         ],
       },
     });
-    await recordProducerOutcome(db, {
+    const skipped = {
       ...identity,
       invocationId: "invocation-2",
       idempotencyKey: "run-2",
@@ -90,18 +92,10 @@ describe("producer history", () => {
       outcome: "skipped_neutral",
       itemCount: 0,
       productivity: { productive: false, reason: "cadence-bucket-complete" },
-    });
+    } as const;
+    await recordProducerOutcome(db, skipped);
     // Ambiguous retry reuses the idempotency key and must not increment heads.
-    await recordProducerOutcome(db, {
-      ...identity,
-      invocationId: "invocation-2",
-      idempotencyKey: "run-2",
-      invokedAt: 200,
-      completedAt: 205,
-      outcome: "skipped_neutral",
-      itemCount: 0,
-      productivity: { productive: false, reason: "cadence-bucket-complete" },
-    });
+    await recordProducerOutcome(db, skipped);
 
     const heads = await loadProducerHeads(db);
     expect(heads).toHaveLength(1);
@@ -300,22 +294,14 @@ describe("producer history", () => {
   it("keeps completion writes constant and never recounts retained history", async () => {
     const { db } = createMigratedDb();
     const prepare = vi.spyOn(db, "prepare");
-    await recordProducerOutcome(db, {
-      scheduleKey: "quarterHourly", job: "sync-stablecoins", producerPath: "quarterHourly",
-      producerKind: "scheduled-job", invocationId: "constant", idempotencyKey: "constant",
-      invokedAt: 100, completedAt: 101, outcome: "ok", productivity: { productive: true },
-    });
+    await recordProducerOutcome(db, okRun("constant"));
     expect(prepare).toHaveBeenCalledTimes(2);
     expect(prepare.mock.calls.every(([sql]) => !/\bCOUNT\s*\(/i.test(sql))).toBe(true);
   });
 
   it("reads only heads and exact counters regardless of retained history size", async () => {
     const { db } = createMigratedDb();
-    await recordProducerOutcome(db, {
-      scheduleKey: "quarterHourly", job: "sync-stablecoins", producerPath: "quarterHourly",
-      producerKind: "scheduled-job", invocationId: "counter-read", idempotencyKey: "counter-read",
-      invokedAt: 100, completedAt: 101, outcome: "ok", productivity: { productive: true },
-    });
+    await recordProducerOutcome(db, okRun("counter-read"));
     const prepare = vi.spyOn(db, "prepare");
     for (let request = 0; request < 10; request++) {
       expect(await loadProducerHeads(db)).toEqual([
@@ -331,11 +317,7 @@ describe("producer history", () => {
 
   it("maintains retained counters across productivity changes, identity transfers and rollbacks", async () => {
     const { sqlite, db } = createMigratedDb();
-    await recordProducerOutcome(db, {
-      scheduleKey: "quarterHourly", job: "sync-stablecoins", producerPath: "quarterHourly",
-      producerKind: "scheduled-job", invocationId: "counter-mutate", idempotencyKey: "counter-mutate",
-      invokedAt: 100, completedAt: 101, outcome: "ok", productivity: { productive: true },
-    });
+    await recordProducerOutcome(db, okRun("counter-mutate"));
     sqlite.exec("UPDATE worker_producer_history SET productive = 0");
     expect(await loadProducerHeads(db)).toEqual([
       expect.objectContaining({ invocationCount: 1, productiveCount: 0 }),

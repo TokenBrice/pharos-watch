@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import type { Erc4626NavVaultConfig } from "../authoritative-price-sources/helpers";
+import { defineRegistryErc4626NavVault, type Erc4626NavVaultConfig } from "../authoritative-price-sources/helpers";
 import type * as NavHelpers from "../authoritative-price-sources/helpers";
 import { ON_CHAIN_RATE_CONFIGS } from "../yield-config/yield-config-rate-sources";
 
@@ -37,6 +37,8 @@ describe("ERC-4626 deployment parity", () => {
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {
+    expect(() => defineRegistryErc4626NavVault({ id: "susds-sky", parentId: "usds-sky", chain: "unlisted" }))
+      .toThrow("susds-sky: missing unlisted vault or parent deployment");
     expect(navConfigs).toHaveLength(56);
     expect(navConfigs[47]).toMatchObject({ id: "stusds-sky", parentId: "usds-sky", chain: "ethereum" });
     expect(navConfigs[55]).toMatchObject({ id: "sgho-aave", parentId: "gho-aave", chain: "ethereum" });

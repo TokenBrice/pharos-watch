@@ -40,6 +40,21 @@ function summaryFor(chainId: string, runs: ParityRunFixture[], options: { blockT
   });
 }
 
+/** From `fromRun` on, the chain under test takes `patch`; every other sample stays healthy. */
+const gateWindow = (patch: Partial<RpcParityChainSample>, fromRun = 0, runCount = RPC_PARITY_GATE_MIN_RUNS) =>
+  parityRunWindow(runCount, (chainId, runIndex) => chainId === PARITY_CHAIN && runIndex >= fromRun ? patch : {});
+const gateSummary = (...args: Parameters<typeof gateWindow>) => summaryFor(PARITY_CHAIN, gateWindow(...args));
+
+type StepPatch = Parameters<typeof stepFailures>[0];
+const failedSteps = (dwellir?: StepPatch, comparator?: StepPatch) =>
+  ({ dwellir: stepFailures(dwellir), comparator: stepFailures(comparator) });
+const stepCounts = (counts: Record<string, number> = {}) =>
+  ({ head: 0, state: 0, logs: 0, latest: 0, reference: 0, header: 0, "legacy-latest": 0, ...counts });
+
+type TrialReport = Awaited<ReturnType<typeof loadRpcProviderTrialReport>>;
+const reportedChain = (report: TrialReport, chainId: string = PARITY_CHAIN) =>
+  report.observation?.chains.find((chain) => chain.chainId === chainId);
+
 describe("rpc parity gate math", () => {
   it("gates actual latest calls, not failed references or mixed legacy calls", () => {
     const runs = parityRunWindow(24, () => ({
@@ -97,27 +112,21 @@ describe("rpc parity gate math", () => {
 
   it("refuses head-lag and latency on too few comparable samples", () => {
     const comparable = 10;
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId, runIndex) => (
-      chainId === PARITY_CHAIN && runIndex >= comparable
-        ? {
-          headOk: false,
-          dwellirHead: null,
-          comparatorHeadOk: false,
-          comparatorHead: null,
-          commonBlock: null,
-          lagBlocks: null,
-          dwellirLatencyMs: null,
-          comparatorLatencyMs: null,
-          stateChecked: false,
-          stateMatched: false,
-          logChecked: false,
-          logMatched: false,
-          failedSteps: { dwellir: stepFailures({ head: true }), comparator: stepFailures({ head: true }) },
-        }
-        : {}
-    ));
-
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({
+      headOk: false,
+      dwellirHead: null,
+      comparatorHeadOk: false,
+      comparatorHead: null,
+      commonBlock: null,
+      lagBlocks: null,
+      dwellirLatencyMs: null,
+      comparatorLatencyMs: null,
+      stateChecked: false,
+      stateMatched: false,
+      logChecked: false,
+      logMatched: false,
+      failedSteps: failedSteps({ head: true }, { head: true }),
+    }, comparable);
     expect(summary.runs).toBe(RPC_PARITY_GATE_MIN_RUNS);
     expect(summary.headLagBlocks.samples).toBe(comparable);
     expect(summary.gate.failing).toContain("insufficient-comparable-samples");
@@ -129,13 +138,7 @@ describe("rpc parity gate math", () => {
 
   it("refuses state parity on too few state checks", () => {
     const checked = 12;
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId, runIndex) => (
-      chainId === PARITY_CHAIN && runIndex >= checked
-        ? { stateChecked: false, stateMatched: false, failedSteps: { dwellir: stepFailures({ state: true }), comparator: stepFailures() } }
-        : {}
-    ));
-
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({ stateChecked: false, stateMatched: false, failedSteps: failedSteps({ state: true }) }, checked);
     expect(summary.stateParity.checked).toBe(checked);
     expect(summary.stateParity.mismatched).toBe(0);
     expect(summary.gate.failing).toContain("insufficient-state-checks");
@@ -144,13 +147,7 @@ describe("rpc parity gate math", () => {
 
   it("refuses log parity on too few log checks, but not where logs are absent by declaration", () => {
     const checked = 9;
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId, runIndex) => (
-      chainId === PARITY_CHAIN && runIndex >= checked
-        ? { logChecked: false, logMatched: false, failedSteps: { dwellir: stepFailures({ logs: true }), comparator: stepFailures() } }
-        : {}
-    ));
-
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({ logChecked: false, logMatched: false, failedSteps: failedSteps({ logs: true }) }, checked);
     expect(summary.logParity.checked).toBe(checked);
     expect(summary.gate.failing).toContain("insufficient-log-checks");
     expect(summary.gate.failing).not.toContain("log-parity");
@@ -165,17 +162,16 @@ describe("rpc parity gate math", () => {
   });
 
   it("counts comparator-side failures separately from Dwellir failures", () => {
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (c) => c === PARITY_CHAIN ? {
+    const summary = gateSummary({
       headOk: true, comparatorHeadOk: false, comparatorHead: null, lagBlocks: null,
       comparatorErrorClass: "capability", comparatorHttpStatus: 1010,
-      failedSteps: { dwellir: stepFailures(), comparator: stepFailures({ head: true }) },
-    } : {});
-    const summary = summaryFor(PARITY_CHAIN, runs);
+      failedSteps: failedSteps(undefined, { head: true }),
+    });
     expect(summary.errorClasses).toEqual({});
     expect(summary.comparatorErrorClasses).toEqual({ capability: RPC_PARITY_GATE_MIN_RUNS });
     expect(summary.failedSteps).toEqual({
-      dwellir: { head: 0, state: 0, logs: 0, latest: 0, reference: 0, header: 0, "legacy-latest": 0 },
-      comparator: { head: RPC_PARITY_GATE_MIN_RUNS, state: 0, logs: 0, latest: 0, reference: 0, header: 0, "legacy-latest": 0 },
+      dwellir: stepCounts(),
+      comparator: stepCounts({ head: RPC_PARITY_GATE_MIN_RUNS }),
     });
     expect(summary.lastComparatorFailure).toEqual({
       atSec: PARITY_NOW_SEC, step: "head", errorClass: "capability", httpStatus: 1010,
@@ -185,7 +181,7 @@ describe("rpc parity gate math", () => {
     expect(summary.gate.dwellirFailing).not.toContain("head-lag");
     expect(summary.headLagBlocks.p95).toBeNull();
     expect(summary.gate.failing).toContain("head-lag");
-    const mismatch = summaryFor(PARITY_CHAIN, parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (c) => c === PARITY_CHAIN ? { stateMatched: false, logMatched: false } : {}));
+    const mismatch = gateSummary({ stateMatched: false, logMatched: false });
     expect(mismatch.gate.failing).toEqual(expect.arrayContaining(["state-parity", "log-parity"]));
     expect(mismatch.gate.dwellirFailing).not.toContain("state-parity");
     expect(mismatch.gate.comparatorFailing).not.toContain("state-parity");
@@ -201,7 +197,7 @@ describe("rpc parity gate math", () => {
         return {
           stateChecked: false,
           stateMatched: false,
-          failedSteps: { dwellir: stepFailures({ state: true }), comparator: stepFailures() },
+          failedSteps: failedSteps({ state: true }),
           errorClass: "timeout",
         };
       }
@@ -209,7 +205,7 @@ describe("rpc parity gate math", () => {
         return {
           logChecked: false,
           logMatched: false,
-          failedSteps: { dwellir: stepFailures({ logs: true }), comparator: stepFailures() },
+          failedSteps: failedSteps({ logs: true }),
           errorClass: "timeout",
         };
       }
@@ -233,22 +229,16 @@ describe("rpc parity gate math", () => {
     // Availability is where the failed reads belong.
     expect(summary.dwellirSuccessRate).toBeCloseTo((RPC_PARITY_GATE_MIN_RUNS - 2) / RPC_PARITY_GATE_MIN_RUNS, 6);
     expect(summary.errorClasses).toEqual({ timeout: 2 });
-    expect(summary.failedSteps.dwellir).toEqual({ head: 0, state: 1, logs: 1, latest: 0, reference: 0, header: 0, "legacy-latest": 0 });
+    expect(summary.failedSteps.dwellir).toEqual(stepCounts({ state: 1, logs: 1 }));
   });
 
   it("does not count a plan refusal as a Dwellir availability failure", () => {
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS + 2, (chainId, runIndex) => (
-      chainId === PARITY_CHAIN && runIndex >= RPC_PARITY_GATE_MIN_RUNS
-        ? {
-          headOk: false,
-          dwellirHead: null,
-          errorClass: "capability",
-          failedSteps: { dwellir: stepFailures({ head: true }), comparator: stepFailures() },
-        }
-        : {}
-    ));
-
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({
+      headOk: false,
+      dwellirHead: null,
+      errorClass: "capability",
+      failedSteps: failedSteps({ head: true }),
+    }, RPC_PARITY_GATE_MIN_RUNS, RPC_PARITY_GATE_MIN_RUNS + 2);
     // Refusals leave the denominator, so the rate still describes served calls.
     expect(summary.dwellirSuccessRate).toBe(1);
     expect(summary.errorClasses).toEqual({ capability: 2 });
@@ -259,13 +249,13 @@ describe("rpc parity gate math", () => {
     const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId, runIndex) => (
       chainId === PARITY_CHAIN && runIndex === RPC_PARITY_GATE_MIN_RUNS - 2
         ? {
-          failedSteps: { dwellir: stepFailures(), comparator: stepFailures({ state: true }) },
+          failedSteps: failedSteps(undefined, { state: true }),
           comparatorErrorClass: "timeout",
           comparatorHttpStatus: null,
         }
         : chainId === PARITY_CHAIN && runIndex === RPC_PARITY_GATE_MIN_RUNS - 1
           ? {
-            failedSteps: { dwellir: stepFailures({ logs: true }), comparator: stepFailures({ logs: true }) },
+            failedSteps: failedSteps({ logs: true }, { logs: true }),
             comparatorErrorClass: "server-error",
             comparatorHttpStatus: 502,
           }
@@ -273,8 +263,8 @@ describe("rpc parity gate math", () => {
     ));
 
     const summary = summaryFor(PARITY_CHAIN, runs);
-    expect(summary.failedSteps.comparator).toEqual({ head: 0, state: 1, logs: 1, latest: 0, reference: 0, header: 0, "legacy-latest": 0 });
-    expect(summary.failedSteps.dwellir).toEqual({ head: 0, state: 0, logs: 1, latest: 0, reference: 0, header: 0, "legacy-latest": 0 });
+    expect(summary.failedSteps.comparator).toEqual(stepCounts({ state: 1, logs: 1 }));
+    expect(summary.failedSteps.dwellir).toEqual(stepCounts({ logs: 1 }));
     expect(summary.lastComparatorFailure).toEqual({
       atSec: PARITY_NOW_SEC,
       step: "logs",
@@ -286,32 +276,18 @@ describe("rpc parity gate math", () => {
 
 
   it("fails head-lag against the chain's own block time", () => {
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId) => (
-      chainId === PARITY_CHAIN ? { lagBlocks: 4 } : {}
-    ));
     // base runs at ~2s blocks: six seconds of tolerance is three blocks.
-    const summary = summaryFor(PARITY_CHAIN, runs, { blockTimeSec: 2 });
+    const summary = summaryFor(PARITY_CHAIN, gateWindow({ lagBlocks: 4 }), { blockTimeSec: 2 });
     expect(summary.headLagBlocks).toEqual({ p50: 4, p95: 4, samples: RPC_PARITY_GATE_MIN_RUNS });
     expect(summary.gate.failing).toContain("head-lag");
 
-    const tolerant = summaryFor(
-      PARITY_CHAIN,
-      parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId) => (
-        chainId === PARITY_CHAIN ? { lagBlocks: 20 } : {}
-      )),
-      { blockTimeSec: 0.25 },
-    );
+    const tolerant = summaryFor(PARITY_CHAIN, gateWindow({ lagBlocks: 20 }), { blockTimeSec: 0.25 });
     expect(tolerant.headLagBlocks.p95).toBe(20);
     expect(tolerant.gate.failing).not.toContain("head-lag");
   });
 
   it("reports state and log mismatches with the block they were read at", () => {
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId, runIndex) => (
-      chainId === PARITY_CHAIN && runIndex >= RPC_PARITY_GATE_MIN_RUNS - 1
-        ? { stateMatched: false, logMatched: false }
-        : {}
-    ));
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({ stateMatched: false, logMatched: false }, RPC_PARITY_GATE_MIN_RUNS - 1);
     expect(summary.stateParity.mismatched).toBe(1);
     expect(summary.stateParity.lastMismatch).toEqual({
       atSec: PARITY_NOW_SEC,
@@ -338,25 +314,17 @@ describe("rpc parity gate math", () => {
   });
 
   it("holds latency to the comparator's p95 plus 500 ms, using served reads only", () => {
-    const withinTolerance = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId) => (
-      chainId === PARITY_CHAIN ? { dwellirLatencyMs: 1_500, comparatorLatencyMs: 1_000 } : {}
-    ));
-    expect(summaryFor(PARITY_CHAIN, withinTolerance).gate.failing).not.toContain("latency");
+    const withinTolerance = gateSummary({ dwellirLatencyMs: 1_500, comparatorLatencyMs: 1_000 });
+    expect(withinTolerance.gate.failing).not.toContain("latency");
 
-    const overTolerance = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId) => (
-      chainId === PARITY_CHAIN ? { dwellirLatencyMs: 1_501, comparatorLatencyMs: 1_000 } : {}
-    ));
-    const slow = summaryFor(PARITY_CHAIN, overTolerance);
+    const slow = gateSummary({ dwellirLatencyMs: 1_501, comparatorLatencyMs: 1_000 });
     expect(slow.latency.dwellir.warmRunMedian.p95Ms).toBe(1_501);
     expect(slow.gate.failing).toContain("latency");
   });
 
   it("does not count failed reads as served latency", () => {
     const failed = stepFailures({ state: true, logs: true, latest: true });
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId) => (
-      chainId === PARITY_CHAIN ? { failedSteps: { dwellir: failed, comparator: failed } } : {}
-    ));
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({ failedSteps: { dwellir: failed, comparator: failed } });
     expect(summary.latency.dwellir.warmRunMedian).toEqual({ p50Ms: null, p95Ms: null, samples: 0 });
     expect(summary.latency.comparator.warmRunMedian).toEqual({ p50Ms: null, p95Ms: null, samples: 0 });
     expect(summary.gate.failing).toContain("insufficient-warm-samples");
@@ -445,7 +413,7 @@ describe("rpc parity gate math", () => {
     const logRef = { operator: "alchemy" as const, host: "hyperliquid-mainnet.g.alchemy.com", source: "pin" as const };
     const sample = paritySample("hyperevm", {
       logsComparator: logRef, comparatorErrorClass: "server-error", comparatorHttpStatus: 502,
-      failedSteps: { dwellir: stepFailures(), comparator: stepFailures({ head: true }) },
+      failedSteps: failedSteps(undefined, { head: true }),
     });
     sample.calls!.comparator = [
       { step: "head", phase: "firstTouch", latencyMs: 100, errorClass: null },
@@ -478,11 +446,7 @@ describe("rpc parity gate math", () => {
       headBefore: 100, headAfter: 101, matchedBlock: null, latestValue: "10",
       numericValues: [{ block: 101, value: "11" }, { block: 100, value: "11" }],
     };
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId, index) => (
-      chainId === PARITY_CHAIN && index === RPC_PARITY_GATE_MIN_RUNS - 1
-        ? { latestFreshness: freshness } : {}
-    ));
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({ latestFreshness: freshness }, RPC_PARITY_GATE_MIN_RUNS - 1);
     expect(summary.latestFreshness.stale).toBe(1);
     expect(summary.latestFreshness.lastStale).toEqual({ ...freshness, atSec: PARITY_NOW_SEC });
     expect(summary.gate.failing).toContain("latest-state-freshness");
@@ -538,7 +502,7 @@ describe("rpc parity gate math", () => {
           ...paritySample(chainId).sentinelFreshness!, verdict: "indeterminate" as const, reason: "step-failed" as const,
           headAfter: null, servedBlock: null, lagBlocks: null, latestValue: null, discriminating: false,
         },
-        failedSteps: { dwellir: stepFailures({ latest: true }), comparator: stepFailures() },
+        failedSteps: failedSteps({ latest: true }),
       };
     });
     const summary = summaryFor(PARITY_CHAIN, runs);
@@ -567,16 +531,12 @@ describe("rpc parity gate math", () => {
   });
 
   it("keeps a stale token defect failing after the sentinel floor is satisfied", () => {
-    const runs = parityRunWindow(RPC_PARITY_GATE_MIN_RUNS, (chainId, index) => {
-      if (chainId !== PARITY_CHAIN || index !== RPC_PARITY_GATE_MIN_RUNS - 1) return {};
-      return {
-        tokenFreshness: {
-          ...paritySample(chainId).tokenFreshness!, verdict: "stale" as const, reason: "no-bracket-match" as const,
-          matchedBlock: null, latestValue: "0xfe", discriminating: true,
-        },
-      };
-    });
-    const summary = summaryFor(PARITY_CHAIN, runs);
+    const summary = gateSummary({
+      tokenFreshness: {
+        ...paritySample(PARITY_CHAIN).tokenFreshness!, verdict: "stale" as const, reason: "no-bracket-match" as const,
+        matchedBlock: null, latestValue: "0xfe", discriminating: true,
+      },
+    }, RPC_PARITY_GATE_MIN_RUNS - 1);
     expect(summary.latestFreshness.sentinel.discriminatingFresh).toBe(RPC_PARITY_GATE_MIN_RUNS);
     expect(summary.latestFreshness.tokenState.stale).toBe(1);
     expect(summary.gate.failing).not.toContain("insufficient-latest-freshness-checks");
@@ -635,13 +595,13 @@ describe("rpc provider trial report", () => {
       expect(chain.routing.statePlacement, chain.chainId).toBe("preferred");
     }
     for (const chainId of ["ethereum", "mantle", "bsc", "gnosis", "base", "arbitrum", "optimism", "avalanche", "linea"]) {
-      expect(report.observation?.chains.find((chain) => chain.chainId === chainId)?.routing.logScan, chainId).toBe(true);
+      expect(reportedChain(report, chainId)?.routing.logScan, chainId).toBe(true);
     }
-    expect(report.observation?.chains.find((chain) => chain.chainId === "monad")?.routing.logScan).toBe(false);
-    expect(report.observation?.chains.find((chain) => chain.chainId === "zksync")?.routing.logScan).toBe(false);
+    expect(reportedChain(report, "monad")?.routing.logScan).toBe(false);
+    expect(reportedChain(report, "zksync")?.routing.logScan).toBe(false);
     const disabled = await loadRpcProviderTrialReport(db, { ...env, DWELLIR_ROUTING_DISABLED_CHAINS: "MANTLE, Base, Linea" }, PARITY_NOW_SEC);
     for (const chainId of ["mantle", "base", "linea"]) {
-      expect(disabled.observation?.chains.find((chain) => chain.chainId === chainId)?.routing)
+      expect(reportedChain(disabled, chainId)?.routing)
         .toEqual({ statePlacement: "unavailable", logScan: false });
     }
     const absent = await loadRpcProviderTrialReport(db, {}, PARITY_NOW_SEC);
@@ -656,10 +616,10 @@ describe("rpc provider trial report", () => {
     await recordRpcParityRun(db, fullParityRun(PARITY_NOW_SEC, (sampleChainId) => sampleChainId === chainId
       ? { dwellirHost: oldHost } : {}));
     const report = await loadRpcProviderTrialReport(db, {}, PARITY_NOW_SEC);
-    expect(report.observation?.chains.find((chain) => chain.chainId === chainId))
+    expect(reportedChain(report, chainId))
       .toMatchObject({ runs: 0, last: null });
-    expect(report.observation?.chains.find((chain) => chain.chainId === "base")?.runs).toBe(1);
-    expect(report.observation?.chains.find((chain) => chain.chainId === "arc")?.runs).toBe(1);
+    expect(reportedChain(report, "base")?.runs).toBe(1);
+    expect(reportedChain(report, "arc")?.runs).toBe(1);
   });
   it("expires stored evidence at report time without requiring another run", async () => {
     const { db } = fixtures.open();
@@ -667,16 +627,16 @@ describe("rpc provider trial report", () => {
     for (const run of runs) await recordRpcParityRun(db, run);
     const readAt = (nowSec: number) => loadRpcProviderTrialReport(db, {}, nowSec);
     const initial = await readAt(PARITY_NOW_SEC);
-    expect(initial.observation?.chains.find((chain) => chain.chainId === PARITY_CHAIN)?.gate.passed).toBe(true);
+    expect(reportedChain(initial)?.gate.passed).toBe(true);
     const oldest = runs[0]!.atSec;
     const boundary = await readAt(oldest + RPC_PARITY_RETENTION_SEC);
     expect(boundary.observation?.runsRetained).toBe(RPC_PARITY_GATE_MIN_RUNS);
     const partial = await readAt(oldest + RPC_PARITY_RETENTION_SEC + 1);
     expect(partial.observation?.runsRetained).toBe(RPC_PARITY_GATE_MIN_RUNS - 1);
-    expect(partial.observation?.chains.find((chain) => chain.chainId === PARITY_CHAIN)?.gate.failing).toContain("runs");
+    expect(reportedChain(partial)?.gate.failing).toContain("runs");
     const expired = await readAt(PARITY_NOW_SEC + RPC_PARITY_RETENTION_SEC + 1);
     expect(expired.observation).toMatchObject({ runsRetained: 0, windowStartSec: null, lastRunAtSec: null });
-    const base = expired.observation?.chains.find((chain) => chain.chainId === PARITY_CHAIN);
+    const base = reportedChain(expired);
     expect(base?.last).toBeNull();
     expect(base?.gate.passed).toBe(false);
     expect(base?.gate.failing).toContain("runs");
@@ -694,7 +654,7 @@ describe("rpc provider trial report", () => {
     expect(report.observationError).toBeNull();
     expect(report.observation?.runsRetained).toBe(0);
     expect(report.observation?.chains).toHaveLength(RPC_PARITY_TARGETS.length);
-    const base = report.observation?.chains.find((chain) => chain.chainId === PARITY_CHAIN);
+    const base = reportedChain(report);
     expect(base?.runs).toBe(0);
     expect(base?.last).toBeNull();
     expect(base?.dwellirSuccessRate).toBeNull();
@@ -716,7 +676,7 @@ describe("rpc provider trial report", () => {
     expect(report.observation?.runsRetained).toBe(2);
     expect(report.observation?.windowStartSec).toBe(PARITY_NOW_SEC - 3600);
     expect(report.observation?.lastRunAtSec).toBe(PARITY_NOW_SEC);
-    const base = report.observation?.chains.find((chain) => chain.chainId === PARITY_CHAIN);
+    const base = reportedChain(report);
     expect(base?.runs).toBe(2);
     expect(base?.dwellirSuccessRate).toBe(1);
     expect(base?.last).toEqual({
@@ -736,7 +696,7 @@ describe("rpc provider trial report", () => {
     const report = await loadRpcProviderTrialReport(db, {}, PARITY_NOW_SEC);
     expect(report.observationError).toBeNull();
     expect(report.observation).toMatchObject({ runsRetained: 3, lastRunAtSec: PARITY_NOW_SEC });
-    const base = report.observation?.chains.find((chain) => chain.chainId === PARITY_CHAIN);
+    const base = reportedChain(report);
     expect(base).toMatchObject({ runs: 3, last: { atSec: PARITY_NOW_SEC, dwellirHead: PARITY_NOW_SEC } });
   });
 

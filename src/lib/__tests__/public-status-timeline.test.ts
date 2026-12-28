@@ -423,7 +423,9 @@ describe("public status helpers", () => {
     expect(countPublicImpactOpenCircuits({ "coingecko-ticker": circuit })).toBe(0);
     const dedicatedOutage = { "mento-fpmm": circuit, "bd-aerodrome": circuit, "usdv-jupiter": circuit, "susd-solayer-nav": circuit };
     expect(getCircuitImpactStatus(countPublicImpactOpenCircuits(dedicatedOutage))).toBe("healthy");
-    const sharedOutage = { ...dedicatedOutage, "defillama-stablecoins": circuit, "coingecko-prices": circuit, "protocol-redeem": circuit };
+    expect(countPublicImpactOpenCircuits({ "defillama-protocol-detail": circuit })).toBe(1);
+    const llama = Object.values(CIRCUIT_SOURCE_REGISTRY).filter(e => e.key.startsWith("defillama-"));
+    const sharedOutage = { ...dedicatedOutage, ...Object.fromEntries(llama.map(e => [e.key, circuit])), "coingecko-prices": circuit, "protocol-redeem": circuit };
     expect(countPublicImpactOpenCircuits(sharedOutage)).toBe(3);
     expect(getCircuitImpactStatus(countPublicImpactOpenCircuits(sharedOutage))).toBe("degraded");
   });

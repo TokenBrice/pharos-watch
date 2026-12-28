@@ -64,10 +64,10 @@ function openGraph() {
   return screen.getByTestId("contagion-graph");
 }
 
-function basketOn(upstreamAssetId: string) {
+function basketOn(upstreamAssetId: string, weight = 0.8) {
   return {
     serial: [],
-    basket: [{ upstreamAssetId, weight: 0.8, score: 84, boundedUnknown: false,
+    basket: [{ upstreamAssetId, weight, score: 84, boundedUnknown: false,
       ratingStatus: "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [] }],
     cycleBlocked: false,
     reasonCodes: [],
@@ -103,27 +103,20 @@ const SUPPLY_DATA = {
   ],
 };
 
-const STALE_UPDATED_AT = Date.parse("2026-07-10T00:00:00Z");
+const REFRESH_FAILED = { error: new Error("refresh failed"), dataUpdatedAt: Date.parse("2026-07-10T00:00:00Z") };
 
-const mockReportCards = (data: unknown) => useReportCardsV9Mock.mockReturnValue({ data, error: null, dataUpdatedAt: 1, refetch: vi.fn() });
+const queryResult = (data: unknown, overrides: object = {}) => ({ data, error: null, dataUpdatedAt: 1, refetch: vi.fn(), ...overrides });
+const mockReportCards = (data: unknown, overrides?: object) => useReportCardsV9Mock.mockReturnValue(queryResult(data, overrides));
+const mockSupply = (data: unknown, overrides?: object) => useStablecoinsMock.mockReturnValue(queryResult(data, overrides));
+const renderSnapshot = (stablecoinId = "usde-ethena") => render(<ContagionSnapshot stablecoinId={stablecoinId} />);
 
 describe("ContagionSnapshot", () => {
   beforeEach(() => {
     useNearViewportMock.mockReturnValue({ ref: vi.fn(), near: true });
     useReportCardsV9Mock.mockReset();
-    useReportCardsV9Mock.mockReturnValue({
-      data: makeDependencyResponse(),
-      error: null,
-      dataUpdatedAt: 1,
-      refetch: vi.fn(),
-    });
+    mockReportCards(makeDependencyResponse());
     useStablecoinsMock.mockReset();
-    useStablecoinsMock.mockReturnValue({
-      data: SUPPLY_DATA,
-      error: null,
-      dataUpdatedAt: 1,
-      refetch: vi.fn(),
-    });
+    mockSupply(SUPPLY_DATA);
   });
 
   it("renders phase-1 neighborhoods without optional rating status or pillars", () => {
@@ -132,7 +125,7 @@ describe("ContagionSnapshot", () => {
       id, grade, partialEvidence, sharedBookId,
     }));
     mockReportCards(detail);
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
+    renderSnapshot("usdc-circle");
     const graph = openGraph();
     expect(graph.getAttribute("data-edges")).toBe("usdc-circle>usde-ethena");
     const cards = JSON.parse(graph.getAttribute("data-cards")!) as Array<Record<string, unknown>>;
@@ -151,7 +144,7 @@ describe("ContagionSnapshot", () => {
     };
     data.cards[0] = { ...data.cards[0], grade, partialEvidence };
     mockReportCards(data);
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
+    renderSnapshot("usdc-circle");
     const cards = JSON.parse(openGraph().getAttribute("data-cards") ?? "[]");
     expect(cards.find((card: { id: string }) => card.id === "usdc-circle")).toMatchObject({
       grade, partialEvidence,
@@ -159,7 +152,7 @@ describe("ContagionSnapshot", () => {
   });
 
   it("leads with the ranked dependent list and keeps the graph folded until asked", () => {
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
+    renderSnapshot("usdc-circle");
     expectRole("heading", { name: "Used by 1" });
     expectRole("link", { name: /^USDe, Collateral, 80% of backing, \$4\.00B known exposure/ });
     // Deferred mount, and never inline on phones where pan/zoom fights scroll.
@@ -176,7 +169,7 @@ describe("ContagionSnapshot", () => {
       serialOn("usds-sky", { dependencyType: "mechanism", wrapperForm: null }),
       serialOn("usdc-circle", { dependencyType: "wrapper", wrapperForm: "pure" }),
     ], ["usds-sky", "usdc-circle"]);
-    const { rerender } = render(<ContagionSnapshot stablecoinId="usds-sky" />);
+    const { rerender } = renderSnapshot("usds-sky");
     expectRole("link", { name: /^spUSDC, Mechanism,/ });
     expectNoText("100%");
     rerender(<ContagionSnapshot stablecoinId="usdc-circle" />);
@@ -211,7 +204,7 @@ describe("ContagionSnapshot", () => {
     ["a serial claim without a published type and a null form", "oned-gennius", "ONED", { wrapperForm: null }, "Serial claim"],
   ] as const)("labels the relationship with %s", (_label, dependent, symbol, link, label) => {
     mockSerialCard(dependent, [serialOn("usdc-circle", link)]);
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
+    renderSnapshot("usdc-circle");
     expectRole("link", { name: (name) => name.startsWith(`${symbol}, ${label},`) });
   });
 
@@ -222,11 +215,7 @@ describe("ContagionSnapshot", () => {
     const data = makeReportCardsV9Response({
       cards: [
         makeV9Card({ id: upstream }),
-        makeV9Card({ id: dependent, dependencies: {
-          ...basketOn(upstream),
-          basket: [{ upstreamAssetId: upstream, weight, score: 84, boundedUnknown: false,
-            ratingStatus: "rated", partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [] }],
-        } }),
+        makeV9Card({ id: dependent, dependencies: basketOn(upstream, weight) }),
       ],
     });
     // An endpoint without a published card must not enter usage or exposure totals.
@@ -236,7 +225,7 @@ describe("ContagionSnapshot", () => {
       to: "ebusd-ebisu",
     });
     mockReportCards(data);
-    render(<ContagionSnapshot stablecoinId={upstream} />);
+    renderSnapshot(upstream);
     expectRole("link", { name: (name) => name.startsWith(`${symbol}, Collateral, ${weight * 100}% of backing`) });
     expectNoText("100%");
     expectNoText("ebUSD");
@@ -244,44 +233,22 @@ describe("ContagionSnapshot", () => {
     expect(screen.getByRole("region", { name: "Dependency summary" }).textContent).toContain("1 as collateral");
   });
   it("ignores edges whose counterparty is not a published V9 card", () => {
-    useReportCardsV9Mock.mockReturnValue({
-      data: makeReportCardsV9Response({
-        cards: [
-          makeV9Card({
-            id: "usde-ethena",
-            dependencies: {
-              serial: [],
-              basket: [
-                { upstreamAssetId: "untracked-coin", weight: 0.8, score: 84, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [], boundedUnknown: false },
-              ],
-              cycleBlocked: false,
-              reasonCodes: [],
-            },
-          }),
-        ],
-      }),
-      error: null,
-      dataUpdatedAt: 1,
-      refetch: vi.fn(),
-    });
+    mockReportCards(makeReportCardsV9Response({
+      cards: [makeV9Card({ id: "usde-ethena", dependencies: basketOn("untracked-coin") })],
+    }));
 
-    render(<ContagionSnapshot stablecoinId="usde-ethena" />);
+    renderSnapshot();
     expect(screen.queryByTestId("contagion-graph")).toBeNull();
     expectNoRole("link", { name: "untracked-coin" });
   });
 
   it("shows a coverage-only context without a drawn neighborhood", () => {
-    useReportCardsV9Mock.mockReturnValue({
-      data: makeReportCardsV9Response({ cards: [makeV9Card({ id: "usde-ethena", dependencyCoverage: [
-        { upstreamLabel: "USDC", upstreamAssetId: "usdc-circle", share: 0.12,
-          reason: "stale-evidence", sourceAsOf: "2026-08-31", identityVerified: true },
-      ] })] }),
-      error: null,
-      dataUpdatedAt: 1,
-      refetch: vi.fn(),
-    });
+    mockReportCards(makeReportCardsV9Response({ cards: [makeV9Card({ id: "usde-ethena", dependencyCoverage: [
+      { upstreamLabel: "USDC", upstreamAssetId: "usdc-circle", share: 0.12,
+        reason: "stale-evidence", sourceAsOf: "2026-08-31", identityVerified: true },
+    ] })] }));
 
-    render(<ContagionSnapshot stablecoinId="usde-ethena" />);
+    renderSnapshot();
     expect(screen.queryByTestId("contagion-graph")).toBeNull();
     const coverage = screen.getByRole("region", { name: "Known but not scored" });
     expect(coverage.textContent).toContain("Evidence is out of date");
@@ -296,14 +263,9 @@ describe("ContagionSnapshot", () => {
   });
 
   it("renders an unavailable notice instead of falling back to V8", () => {
-    useReportCardsV9Mock.mockReturnValue({
-      data: undefined,
-      error: new Error("V9 unavailable"),
-      dataUpdatedAt: 0,
-      refetch: vi.fn(),
-    });
+    mockReportCards(undefined, { error: new Error("V9 unavailable"), dataUpdatedAt: 0 });
 
-    render(<ContagionSnapshot stablecoinId="usde-ethena" />);
+    renderSnapshot();
 
     expect(screen.getByRole("alert").textContent).toContain(
       "Dependency graph data is temporarily unavailable",
@@ -311,30 +273,12 @@ describe("ContagionSnapshot", () => {
   });
 
   it.each([
-    [
-      "report cards",
-      () =>
-        useReportCardsV9Mock.mockReturnValue({
-          data: makeDependencyResponse(),
-          error: new Error("refresh failed"),
-          dataUpdatedAt: STALE_UPDATED_AT,
-          refetch: vi.fn(),
-        }),
-    ],
-    [
-      "stablecoin supply",
-      () =>
-        useStablecoinsMock.mockReturnValue({
-          data: SUPPLY_DATA,
-          error: new Error("refresh failed"),
-          dataUpdatedAt: STALE_UPDATED_AT,
-          refetch: vi.fn(),
-        }),
-    ],
+    ["report cards", () => mockReportCards(makeDependencyResponse(), REFRESH_FAILED)],
+    ["stablecoin supply", () => mockSupply(SUPPLY_DATA, REFRESH_FAILED)],
   ])("keeps the cached graph without a reader notice when the %s refresh fails", (_name, degrade) => {
     degrade();
 
-    render(<ContagionSnapshot stablecoinId="usde-ethena" />);
+    renderSnapshot();
 
     expectNoRole("status");
     expectNoRole("alert");
@@ -342,14 +286,9 @@ describe("ContagionSnapshot", () => {
   });
 
   it("still draws the dependency map when supply data is missing entirely", () => {
-    useStablecoinsMock.mockReturnValue({
-      data: undefined,
-      error: null,
-      dataUpdatedAt: 0,
-      refetch: vi.fn(),
-    });
+    mockSupply(undefined, { dataUpdatedAt: 0 });
 
-    render(<ContagionSnapshot stablecoinId="usde-ethena" />);
+    renderSnapshot();
 
     expect(openGraph().getAttribute("data-edges")).toBe("usdc-circle>usde-ethena");
     expectNoRole("alert");
@@ -357,14 +296,9 @@ describe("ContagionSnapshot", () => {
   });
 
   it("keeps the drawn graph when only the supply read fails", () => {
-    useStablecoinsMock.mockReturnValue({
-      data: undefined,
-      error: new Error("503"),
-      dataUpdatedAt: 0,
-      refetch: vi.fn(),
-    });
+    mockSupply(undefined, { error: new Error("503"), dataUpdatedAt: 0 });
 
-    render(<ContagionSnapshot stablecoinId="usde-ethena" />);
+    renderSnapshot();
 
     expect(openGraph().getAttribute("data-edges")).toBe("usdc-circle>usde-ethena");
     expectNoRole("alert");
@@ -373,33 +307,20 @@ describe("ContagionSnapshot", () => {
   it("restarts both sources on retry and drops the notice once they recover", () => {
     const refetchCards = vi.fn();
     const refetchSupply = vi.fn();
-    const healthyCards = {
-      data: makeDependencyResponse(),
-      error: null,
-      dataUpdatedAt: 1,
-      refetch: refetchCards,
-    };
-    useReportCardsV9Mock.mockReturnValue({ ...healthyCards, data: undefined, error: new Error("V9 unavailable"), dataUpdatedAt: 0 });
-    useStablecoinsMock.mockReturnValue({
-      data: undefined,
-      error: null,
-      dataUpdatedAt: 0,
-      refetch: refetchSupply,
-    });
+    mockReportCards(undefined, { error: new Error("V9 unavailable"), dataUpdatedAt: 0, refetch: refetchCards });
+    mockSupply(undefined, { dataUpdatedAt: 0, refetch: refetchSupply });
 
-    const { rerender } = render(<ContagionSnapshot stablecoinId="usde-ethena" />);
+    const { rerender } = renderSnapshot();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry dependency graph data" }));
     expect(refetchCards).toHaveBeenCalledTimes(1);
     expect(refetchSupply).toHaveBeenCalledTimes(1);
 
-    useReportCardsV9Mock.mockReturnValue(healthyCards);
-    useStablecoinsMock.mockReturnValue({
-      data: { peggedAssets: [{ id: "usde-ethena", circulating: { peggedUSD: 5_000_000_000 } }] },
-      error: null,
-      dataUpdatedAt: 2,
-      refetch: refetchSupply,
-    });
+    mockReportCards(makeDependencyResponse(), { refetch: refetchCards });
+    mockSupply(
+      { peggedAssets: [{ id: "usde-ethena", circulating: { peggedUSD: 5_000_000_000 } }] },
+      { dataUpdatedAt: 2, refetch: refetchSupply },
+    );
     rerender(<ContagionSnapshot stablecoinId="usde-ethena" />);
 
     expectNoRole("alert");
@@ -414,11 +335,11 @@ describe("ContagionSnapshot", () => {
       ],
     });
     mockReportCards(data);
-    useStablecoinsMock.mockReturnValue({
-      data: { peggedAssets: [...SUPPLY_DATA.peggedAssets, { id: "susde-ethena", circulating: null }] },
-      meta: { updatedAt: 1_752_534_000 }, error: null, dataUpdatedAt: 1, refetch: vi.fn(),
-    });
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
+    mockSupply(
+      { peggedAssets: [...SUPPLY_DATA.peggedAssets, { id: "susde-ethena", circulating: null }] },
+      { meta: { updatedAt: 1_752_534_000 } },
+    );
+    renderSnapshot("usdc-circle");
     const summary = screen.getByRole("region", { name: "Dependency summary" });
     expect(summary.textContent).toContain("2 as collateral");
     expect(summary.textContent).toContain("Known direct exposure$4.00B");
@@ -433,8 +354,8 @@ describe("ContagionSnapshot", () => {
   });
 
   it("does not report zero USD exposure when every dependent's supply is unavailable", () => {
-    useStablecoinsMock.mockReturnValue({ data: undefined, error: null, dataUpdatedAt: 0, refetch: vi.fn() });
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
+    mockSupply(undefined, { dataUpdatedAt: 0 });
+    renderSnapshot("usdc-circle");
     const summary = screen.getByRole("region", { name: "Dependency summary" });
     expect(summary.textContent).toContain("1 as collateral");
     expect(summary.textContent).toContain("Direct USD exposure unavailable");
@@ -442,7 +363,7 @@ describe("ContagionSnapshot", () => {
   });
 
   it("keeps the drawn graph in a shrinkable grid slot so long inspection options cannot widen it", () => {
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
+    renderSnapshot("usdc-circle");
     expect(openGraph().parentElement?.className).toContain("min-w-0");
   });
 

@@ -11,6 +11,7 @@ import {
   installAdapterNetwork,
   runAdapter,
   type AdapterNetwork,
+  type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
 import eusd from "@shared/data/stablecoins/coins/eusd-electronic-usd.json";
 
@@ -88,9 +89,22 @@ function encodeBoolResult(value: boolean): `0x${string}` {
   return `0x${encodeUint256(value ? 1n : 0n)}`;
 }
 
-function normalizeAddress(address: string): string {
-  return address.toLowerCase();
-}
+const collateral = (address: string, name: string, risk: string, coinId: string) => ({ address, name, risk, coinId, depType: "collateral" });
+
+const protocolAddresses = (rToken: string, main: string, registry: string, handler: string) => ({
+  [`${rToken}:${MAIN_SELECTOR}`]: encodeAddressResult(main),
+  [`${main}:${ASSET_REGISTRY_SELECTOR}`]: encodeAddressResult(registry),
+  [`${main}:${BASKET_HANDLER_SELECTOR}`]: encodeAddressResult(handler),
+});
+
+const collateralPlugin = (
+  registry: string, asset: string, plugin: string, decimals: bigint, status: AdapterRpcValue = 0n,
+): Record<string, AdapterRpcValue> => ({
+  [`${registry}:${TO_ASSET_SELECTOR}${encodeAddress(asset)}`]: encodeAddressResult(plugin),
+  [`${plugin}:${PRICE_SELECTOR}`]: oneOneWords(),
+  [`${plugin}:${COLLATERAL_STATUS_SELECTOR}`]: status,
+  [`${asset}:${DECIMALS_SELECTOR}`]: decimals,
+});
 
 function createOnchainConfig(twoComponents = false): LiveReservesConfig {
   return {
@@ -109,34 +123,12 @@ function createOnchainConfig(twoComponents = false): LiveReservesConfig {
       rpcUrl: "https://ethereum-rpc.publicnode.com",
       fallbackRpcUrl: "https://eth.drpc.org",
       assets: [
-        {
-          address: SUSDS,
-          name: "Savings USDS",
-          risk: "low",
-          coinId: "susds-sky",
-          depType: "collateral",
-        },
-        {
-          address: WCUSDCV3,
-          name: "Wrapped Compound USDCv3",
-          risk: "medium",
-          coinId: "usdc-circle",
-          depType: "collateral",
-        },
-        ...(!twoComponents ? [{
-          address: STATIC_AAVE_USDC,
-          name: "Static Aave Ethereum USDC",
-          risk: "medium",
-          coinId: "usdc-circle",
-          depType: "collateral",
-        },
-        {
-          address: STEAK_USDC,
-          name: "Steakhouse USDC strategy",
-          risk: "medium",
-          coinId: "steakusdc-steakhouse",
-          depType: "collateral",
-        }] : []),
+        collateral(SUSDS, "Savings USDS", "low", "susds-sky"),
+        collateral(WCUSDCV3, "Wrapped Compound USDCv3", "medium", "usdc-circle"),
+        ...(!twoComponents ? [
+          collateral(STATIC_AAVE_USDC, "Static Aave Ethereum USDC", "medium", "usdc-circle"),
+          collateral(STEAK_USDC, "Steakhouse USDC strategy", "medium", "steakusdc-steakhouse"),
+        ] : []),
       ],
     },
   };
@@ -147,7 +139,7 @@ let activeNetwork: AdapterNetwork;
 
 interface MockReserveProtocolOnchainOptions {
   unavailableStatus?: string | null;
-  statusByAsset?: Map<string, bigint>;
+  susdsStatus?: bigint;
   redemptionAvailable?: bigint | null;
   totalSupply?: bigint | null;
   fullyCollateralized?: boolean;
@@ -164,7 +156,7 @@ const fetchDtf = () => fetchReserveProtocolDtfReserves(coin as never, createOnch
 
 function mockReserveProtocolOnchain(options: MockReserveProtocolOnchainOptions = {}): void {
   const {
-    statusByAsset = new Map<string, bigint>(),
+    susdsStatus = 0n,
     redemptionAvailable = 40n * ONE,
     totalSupply = 100n * ONE,
     fullyCollateralized = true,
@@ -177,31 +169,29 @@ function mockReserveProtocolOnchain(options: MockReserveProtocolOnchainOptions =
       { address: STEAK_USDC, quantity: 25n * ONE },
     ],
   } = options;
-  const shouldAbort = () => {
+  const valuation = (asset: string, value: bigint) => () => {
     if (options.abort) {
       options.abort.controller.abort(options.abort.reason);
       throw new Error("rpc aborted");
     }
+    return unreadableValuationAsset === asset ? null : value;
   };
   activeNetwork = installAdapterNetwork({
     block: { number: 12345, timestamp: DTF_BLOCK_TIMESTAMP },
     rpc: {
-      [`${RTOKEN}:${MAIN_SELECTOR}`]: encodeAddressResult(MAIN),
-      [`${MAIN}:${ASSET_REGISTRY_SELECTOR}`]: encodeAddressResult(ASSET_REGISTRY),
-      [`${MAIN}:${BASKET_HANDLER_SELECTOR}`]: encodeAddressResult(BASKET_HANDLER),
+      ...protocolAddresses(RTOKEN, MAIN, ASSET_REGISTRY, BASKET_HANDLER),
       [`${BASKET_HANDLER}:${FULLY_COLLATERALIZED_SELECTOR}`]: encodeBoolResult(fullyCollateralized),
       [`${BASKET_HANDLER}:${QUOTE_SELECTOR}`]: encodeAbiParameters(
         [{ type: "address[]" }, { type: "uint256[]" }],
         [quoteEntries.map((entry) => entry.address), quoteEntries.map((entry) => entry.quantity)],
       ),
-      [`${ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(SUSDS)}`]: encodeAddressResult(SUSDS_ASSET),
-      [`${ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(WCUSDCV3)}`]: encodeAddressResult(WCUSDCV3_ASSET),
-      [`${ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(STATIC_AAVE_USDC)}`]: encodeAddressResult(STATIC_AAVE_USDC_ASSET),
-      [`${ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(STEAK_USDC)}`]: encodeAddressResult(STEAK_USDC_ASSET),
-      [`${SUSDS_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
-      [`${WCUSDCV3_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
-      [`${STATIC_AAVE_USDC_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
-      [`${STEAK_USDC_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
+      ...collateralPlugin(
+        ASSET_REGISTRY, SUSDS, SUSDS_ASSET, 18n,
+        options.unavailableStatus !== undefined ? options.unavailableStatus : susdsStatus,
+      ),
+      ...collateralPlugin(ASSET_REGISTRY, WCUSDCV3, WCUSDCV3_ASSET, 6n),
+      ...collateralPlugin(ASSET_REGISTRY, STATIC_AAVE_USDC, STATIC_AAVE_USDC_ASSET, 6n),
+      ...collateralPlugin(ASSET_REGISTRY, STEAK_USDC, STEAK_USDC_ASSET, 18n),
       [`${SUSDS}:${ERC4626_ASSET_SELECTOR}`]: options.pluginPricesOnly ? null : encodeAddressResult(USDS),
       [`${STATIC_AAVE_USDC}:${ERC4626_ASSET_SELECTOR}`]: options.pluginPricesOnly ? null : encodeAddressResult(USDC),
       [`${STEAK_USDC}:${ERC4626_ASSET_SELECTOR}`]: options.pluginPricesOnly ? null : encodeAddressResult(USDC),
@@ -211,37 +201,12 @@ function mockReserveProtocolOnchain(options: MockReserveProtocolOnchainOptions =
       [`${RTOKEN}:${REDEMPTION_AVAILABLE_SELECTOR}`]: redemptionAvailable,
       [`${RTOKEN}:${TOTAL_SUPPLY_SELECTOR}`]: totalSupply,
       [`${BASKET_HANDLER}:${COLLATERAL_STATUS_SELECTOR}`]: basketStatus,
-      [`${SUSDS}:${DECIMALS_SELECTOR}`]: 18n,
-      [`${WCUSDCV3}:${DECIMALS_SELECTOR}`]: 6n,
-      [`${STATIC_AAVE_USDC}:${DECIMALS_SELECTOR}`]: 6n,
-      [`${STEAK_USDC}:${DECIMALS_SELECTOR}`]: 18n,
       [`${USDS}:${DECIMALS_SELECTOR}`]: 18n,
       [`${USDC}:${DECIMALS_SELECTOR}`]: 6n,
-      [`${SUSDS}:${CONVERT_TO_ASSETS_SELECTOR}`]: () => {
-        shouldAbort();
-        return normalizeAddress(unreadableValuationAsset ?? "") === normalizeAddress(SUSDS)
-          ? null
-          : 27_500_000_000_000_000_000n;
-      },
-      [`${STATIC_AAVE_USDC}:${CONVERT_TO_ASSETS_SELECTOR}`]: () => {
-        shouldAbort();
-        return normalizeAddress(unreadableValuationAsset ?? "") === normalizeAddress(STATIC_AAVE_USDC)
-          ? null
-          : 26_000_000n;
-      },
-      [`${STEAK_USDC}:${CONVERT_TO_ASSETS_SELECTOR}`]: () => {
-        shouldAbort();
-        return normalizeAddress(unreadableValuationAsset ?? "") === normalizeAddress(STEAK_USDC)
-          ? null
-          : 26_500_000n;
-      },
+      [`${SUSDS}:${CONVERT_TO_ASSETS_SELECTOR}`]: valuation(SUSDS, 27_500_000_000_000_000_000n),
+      [`${STATIC_AAVE_USDC}:${CONVERT_TO_ASSETS_SELECTOR}`]: valuation(STATIC_AAVE_USDC, 26_000_000n),
+      [`${STEAK_USDC}:${CONVERT_TO_ASSETS_SELECTOR}`]: valuation(STEAK_USDC, 26_500_000n),
       [`${WCUSDCV3}:${EXCHANGE_RATE_SELECTOR}`]: 1_050_000n,
-      [`${SUSDS_ASSET}:${COLLATERAL_STATUS_SELECTOR}`]: options.unavailableStatus !== undefined
-        ? options.unavailableStatus
-        : statusByAsset.get(normalizeAddress(SUSDS_ASSET)) ?? 0n,
-      [`${WCUSDCV3_ASSET}:${COLLATERAL_STATUS_SELECTOR}`]: statusByAsset.get(normalizeAddress(WCUSDCV3_ASSET)) ?? 0n,
-      [`${STATIC_AAVE_USDC_ASSET}:${COLLATERAL_STATUS_SELECTOR}`]: statusByAsset.get(normalizeAddress(STATIC_AAVE_USDC_ASSET)) ?? 0n,
-      [`${STEAK_USDC_ASSET}:${COLLATERAL_STATUS_SELECTOR}`]: statusByAsset.get(normalizeAddress(STEAK_USDC_ASSET)) ?? 0n,
     },
   });
 }
@@ -277,9 +242,7 @@ describe("reserve-protocol-dtf adapter", () => {
     activeNetwork = installAdapterNetwork({
       block: { number: 26185893, timestamp: 1791922487 },
       rpc: {
-        [`${EUSD_RTOKEN}:${MAIN_SELECTOR}`]: encodeAddressResult(EUSD_MAIN),
-        [`${EUSD_MAIN}:${ASSET_REGISTRY_SELECTOR}`]: encodeAddressResult(EUSD_ASSET_REGISTRY),
-        [`${EUSD_MAIN}:${BASKET_HANDLER_SELECTOR}`]: encodeAddressResult(EUSD_BASKET_HANDLER),
+        ...protocolAddresses(EUSD_RTOKEN, EUSD_MAIN, EUSD_ASSET_REGISTRY, EUSD_BASKET_HANDLER),
         [`${EUSD_BASKET_HANDLER}:${FULLY_COLLATERALIZED_SELECTOR}`]: encodeBoolResult(false),
         [`${EUSD_BASKET_HANDLER}:${COLLATERAL_STATUS_SELECTOR}`]: 0n,
         [`${EUSD_BASKET_HANDLER}:${QUOTE_SELECTOR}`]: encodeAbiParameters(
@@ -290,12 +253,7 @@ describe("reserve-protocol-dtf adapter", () => {
         [`${EUSD_RTOKEN}:${DECIMALS_SELECTOR}`]: 18n,
         [`${EUSD_RTOKEN}:${REDEMPTION_AVAILABLE_SELECTOR}`]: null,
         [`${EUSD_RTOKEN}:${TOTAL_SUPPLY_SELECTOR}`]: 100n * ONE,
-        ...Object.fromEntries(components.flatMap(([address, plugin]) => [
-          [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(address)}`, encodeAddressResult(plugin)],
-          [`${address}:${DECIMALS_SELECTOR}`, 18n],
-          [`${plugin}:${PRICE_SELECTOR}`, oneOneWords()],
-          [`${plugin}:${COLLATERAL_STATUS_SELECTOR}`, 0n],
-        ])),
+        ...Object.assign({}, ...components.map(([address, plugin]) => collateralPlugin(EUSD_ASSET_REGISTRY, address, plugin, 18n))),
       },
     });
     const result = await fetchReserveProtocolDtfReserves(eusd as never, eusd.liveReservesConfig as LiveReservesConfig, signal);
@@ -441,43 +399,20 @@ describe("reserve-protocol-dtf adapter", () => {
       symbol: "EUSD",
       contracts: [{ chain: "ethereum", address: EUSD_RTOKEN, decimals: 18 }],
     };
+    const baseConfig = createOnchainConfig();
     const config: LiveReservesConfig = {
-      adapter: "reserve-protocol-dtf",
-      version: 1,
-      semantics: "collateral-mix",
+      ...baseConfig,
       breakerScope: "eusd-electronic-usd",
       display: {
         url: `https://app.reserve.org/ethereum/token/${EUSD_RTOKEN}/overview`,
         label: "Reserve Protocol",
       },
-      inputs: {
-        primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "public-rpc" },
-      },
       params: {
-        rpcUrl: "https://ethereum-rpc.publicnode.com",
-        fallbackRpcUrl: "https://eth.drpc.org",
+        ...baseConfig.params,
         assets: [
-          {
-            address: STATIC_AAVE_USDC,
-            name: "Static Aave Ethereum USDC",
-            risk: "low",
-            coinId: "usdc-circle",
-            depType: "collateral",
-          },
-          {
-            address: WCUSDCV3,
-            name: "Wrapped Compound USDCv3",
-            risk: "low",
-            coinId: "usdc-circle",
-            depType: "collateral",
-          },
-          {
-            address: WCUSDT_V3,
-            name: "Wrapped Compound USDTv3",
-            risk: "low",
-            coinId: "usdt-tether",
-            depType: "collateral",
-          },
+          collateral(STATIC_AAVE_USDC, "Static Aave Ethereum USDC", "low", "usdc-circle"),
+          collateral(WCUSDCV3, "Wrapped Compound USDCv3", "low", "usdc-circle"),
+          collateral(WCUSDT_V3, "Wrapped Compound USDTv3", "low", "usdt-tether"),
         ],
       },
     };
@@ -489,9 +424,7 @@ describe("reserve-protocol-dtf adapter", () => {
     activeNetwork = installAdapterNetwork({
       block: { number: 12345, timestamp: 1776154391 },
       rpc: {
-        [`${EUSD_RTOKEN}:${MAIN_SELECTOR}`]: encodeAddressResult(EUSD_MAIN),
-        [`${EUSD_MAIN}:${ASSET_REGISTRY_SELECTOR}`]: encodeAddressResult(EUSD_ASSET_REGISTRY),
-        [`${EUSD_MAIN}:${BASKET_HANDLER_SELECTOR}`]: encodeAddressResult(EUSD_BASKET_HANDLER),
+        ...protocolAddresses(EUSD_RTOKEN, EUSD_MAIN, EUSD_ASSET_REGISTRY, EUSD_BASKET_HANDLER),
         [`${EUSD_BASKET_HANDLER}:${FULLY_COLLATERALIZED_SELECTOR}`]: encodeBoolResult(true),
         [`${EUSD_BASKET_HANDLER}:${QUOTE_SELECTOR}`]: encodeAbiParameters(
           [{ type: "address[]" }, { type: "uint256[]" }],
@@ -500,12 +433,9 @@ describe("reserve-protocol-dtf adapter", () => {
             [wcUsdcQuantity, wcUsdtQuantity, staticAaveUsdcQuantity],
           ],
         ),
-        [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(WCUSDCV3)}`]: encodeAddressResult(WCUSDCV3_ASSET),
-        [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(WCUSDT_V3)}`]: encodeAddressResult(WCUSDT_V3_ASSET),
-        [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(STATIC_AAVE_USDC)}`]: encodeAddressResult(STATIC_AAVE_USDC_ASSET),
-        [`${WCUSDCV3_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
-        [`${WCUSDT_V3_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
-        [`${STATIC_AAVE_USDC_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
+        ...collateralPlugin(EUSD_ASSET_REGISTRY, WCUSDCV3, WCUSDCV3_ASSET, 6n),
+        ...collateralPlugin(EUSD_ASSET_REGISTRY, WCUSDT_V3, WCUSDT_V3_ASSET, 6n),
+        ...collateralPlugin(EUSD_ASSET_REGISTRY, STATIC_AAVE_USDC, STATIC_AAVE_USDC_ASSET, 6n),
         [`${STATIC_AAVE_USDC}:${ERC4626_ASSET_SELECTOR}`]: encodeAddressResult(USDC),
         [`${WCUSDCV3}:${UNDERLYING_COMET_SELECTOR}`]: encodeAddressResult(COMET_USDC),
         [`${WCUSDT_V3}:${UNDERLYING_COMET_SELECTOR}`]: encodeAddressResult(COMET_USDT),
@@ -515,17 +445,11 @@ describe("reserve-protocol-dtf adapter", () => {
         [`${EUSD_RTOKEN}:${REDEMPTION_AVAILABLE_SELECTOR}`]: 5_000_000n * ONE,
         [`${EUSD_RTOKEN}:${TOTAL_SUPPLY_SELECTOR}`]: totalSupply,
         [`${EUSD_BASKET_HANDLER}:${COLLATERAL_STATUS_SELECTOR}`]: 0n,
-        [`${WCUSDCV3}:${DECIMALS_SELECTOR}`]: 6n,
-        [`${WCUSDT_V3}:${DECIMALS_SELECTOR}`]: 6n,
-        [`${STATIC_AAVE_USDC}:${DECIMALS_SELECTOR}`]: 6n,
         [`${USDC}:${DECIMALS_SELECTOR}`]: 6n,
         [`${USDT}:${DECIMALS_SELECTOR}`]: 6n,
         [`${STATIC_AAVE_USDC}:${CONVERT_TO_ASSETS_SELECTOR}`]: staticAaveUsdcQuantity,
         [`${WCUSDCV3}:${EXCHANGE_RATE_SELECTOR}`]: 1_000_000n,
         [`${WCUSDT_V3}:${EXCHANGE_RATE_SELECTOR}`]: 1_000_000n,
-        [`${WCUSDCV3_ASSET}:${COLLATERAL_STATUS_SELECTOR}`]: 0n,
-        [`${WCUSDT_V3_ASSET}:${COLLATERAL_STATUS_SELECTOR}`]: 0n,
-        [`${STATIC_AAVE_USDC_ASSET}:${COLLATERAL_STATUS_SELECTOR}`]: 0n,
       },
     });
 
@@ -645,7 +569,7 @@ describe("reserve-protocol-dtf adapter", () => {
     expect(admission.reasons).toContain("degraded-snapshot");
   });
   it("keeps IFFY collateral published with a degraded status warning", async () => {
-    mockReserveProtocolOnchain({ statusByAsset: new Map([[SUSDS_ASSET, 1n]]) });
+    mockReserveProtocolOnchain({ susdsStatus: 1n });
 
     const result = await fetchDtf();
 
@@ -674,7 +598,7 @@ describe("reserve-protocol-dtf adapter", () => {
   });
 
   it("rejects DISABLED collateral status instead of publishing a stale basket", async () => {
-    mockReserveProtocolOnchain({ statusByAsset: new Map([[SUSDS_ASSET, 2n]]) });
+    mockReserveProtocolOnchain({ susdsStatus: 2n });
 
     await expect(fetchDtf()).rejects.toThrow(
       /collateral status is DISABLED \(2\)/,

@@ -107,7 +107,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       transport: "fetchTextWithRetry",
       timeout: "Uses fetchTextWithRetry default timeout plus cron AbortSignal.",
       body: "Reads protocol response bodies inside the request timeout before parsing JSON.",
-      circuitSources: ["CIRCUIT_SOURCE.DL_PROTOCOLS"],
+      circuitSources: ["CIRCUIT_SOURCE.DL_PROTOCOL_DETAIL"],
     },
     requiredMarkers: [
       "fetchTextWithRetry",

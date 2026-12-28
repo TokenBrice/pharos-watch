@@ -54,6 +54,8 @@ const JANUARY_9_EXPIRY_AT = Date.UTC(2027, 0, 9, 10, 12) / 1000;
 const DECEMBER_27_REVIEW_AT = Date.UTC(2026, 11, 27, 9, 45) / 1000;
 const DECEMBER_27_REBASELINE_AT = Date.UTC(2026, 11, 27, 11, 15) / 1000;
 const JANUARY_10_EXPIRY_AT = Date.UTC(2027, 0, 10, 11, 15) / 1000;
+const DECEMBER_28_REBASELINE_AT = Date.UTC(2026, 11, 28, 0, 17) / 1000;
+const JANUARY_11_EXPIRY_AT = Date.UTC(2027, 0, 11, 0, 17) / 1000;
 const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
@@ -68,6 +70,18 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
       "https://pharos.watch/stablecoin/sparkusdtbc-spark/",
     ],
     reason: "DEC-20261227-1. Verified real Ethereum Morpho vault inflows from ~$500k to ~$24.80M. At Ethereum block 26720811 (2026-12-27 09:36:11 UTC, 0x9b8fdf0ca98c82e70fafe4027fff77b8d3ca897bcdae6162ff868d0cdbb5a3ed), publicnode and mevblocker agree on totalSupply 24,339,130.464761 shares, totalAssets 24,877,147.093144 USDT, and convertToAssets(1e18) 1.022104 USDT; Pharos publishes $24.80M.",
+  },
+  {
+    reviewedAt: DECEMBER_28_REBASELINE_AT,
+    expiresAt: JANUARY_11_EXPIRY_AT,
+    stablecoinId: "senpyusdmwin-sentora",
+    baselineUsd: 76.01,
+    evidenceUrls: [
+      "https://etherscan.io/block/26725123",
+      "https://etherscan.io/address/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57",
+      "https://etherscan.io/tx/0xef37d83c437e37ff34297233053d1e57faa0082653caab48c61bf4573d57eed1",
+    ],
+    reason: "DEC-20261228-9. At Ethereum block 26725123 (Dec 28 00:03:35 UTC), PublicNode and Alchemy read 75.565816 shares and 76.006996 PYUSD. One mint and one burn since block 26720811 reconcile the net reduction of 196,124.528691 shares. Pharos still flagged the $76.01 publication against the old $197K base.",
   },
   {
     reviewedAt: DECEMBER_27_REBASELINE_AT,

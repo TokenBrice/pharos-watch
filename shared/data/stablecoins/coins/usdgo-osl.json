@@ -18,18 +18,18 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-26",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-20",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos September assurance report review 2026-10-30 (PDF, letterhead, signature and composition reviewed)",
+      "reviewer": "Pharos October assurance report review 2026-12-28 (PDF, letterhead, signature and composition reviewed)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Anchorage USDGO Reserve Report - September 30, 2026",
-          "url": "https://learn.anchorage.com/09.30.26_USDGO-Stablecoin-Attestation-Report-signed.pdf"
+          "label": "Anchorage USDGO Reserve Report - October 31, 2026",
+          "url": "https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report.pdf"
         }
       ]
     }

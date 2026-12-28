@@ -62,6 +62,8 @@ export interface RedemptionBackstopBuildOptions {
   exitExecutionEnvelope?: V9ValidatedPolicyEnvelope;
   exitExecutionReviews?: readonly ExitExecutionModelReview[];
   executableRedemptionObservation?: ExecutableRedemptionObservation | null;
+  /** When this pass finished its live direct read. Unset for injected observations, which keep the run clock. */
+  evidenceClockSec?: number;
   executableObserverValuation?: { outputAssetKey: string; priceUsd: number; observedAt: number } | null;
   adapterContext?: AdapterContext;
 }

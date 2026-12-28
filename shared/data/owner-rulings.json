@@ -608,6 +608,41 @@
         "shared/data/stablecoins/coins/brl-b3.json"
       ],
       "origin": "Weekly pre-launch update, 2026-12-27"
+    },
+    {
+      "id": "DEC-20261228-7",
+      "date": "2026-12-28",
+      "domain": "reserves",
+      "question": "Can USDGO's curated evidence use Anchorage's October 31 report?",
+      "decision": "Use the October report and its JLTXX, BUIDL, STBXX and cash balances only if replay holds USDGO at 61 C+ and no other score changes.",
+      "bindsTo": [
+        "shared/data/stablecoins/coins/usdgo-osl.json",
+        "shared/data/stablecoins/domains/reserves/usdgo-osl.json"
+      ],
+      "origin": "#2869, overnight issue resolution, Operator ruling of December 28, 2026"
+    },
+    {
+      "id": "DEC-20261228-8",
+      "date": "2026-12-28",
+      "domain": "pricing-and-coverage",
+      "question": "Can KRWQ and JPYT stay listed as missing without a warning through January 3?",
+      "decision": "Acknowledge each still-active gap for its verified reason through January 3 UTC. Keep ordinary price discovery, validation and recovery running. No price or score adjustment.",
+      "bindsTo": [
+        "worker/src/lib/stablecoin-publication-reviews.ts",
+        "worker/src/lib/stablecoin-publication-coverage.ts"
+      ],
+      "origin": "#2792 and #2867, overnight issue resolution, Operator ruling of December 28, 2026"
+    },
+    {
+      "id": "DEC-20261228-9",
+      "date": "2026-12-28",
+      "domain": "supply-integrity",
+      "question": "Can the drift monitor accept the verified changes at Spark Blue Chip USDT and Sentora mWIN Main?",
+      "decision": "Only if both alerts persist after midnight UTC and fresh independent reads agree. Reset the two comparisons for up to 14 days within the existing 2% band. Keep published supply and history unchanged.",
+      "bindsTo": [
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "#2867, overnight issue resolution, Operator ruling of December 28, 2026"
     }
   ]
 }

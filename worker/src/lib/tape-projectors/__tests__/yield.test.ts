@@ -75,10 +75,11 @@ function expectCursor(sqlite: YieldSqlite, type: string, timestamp: number) {
     .toEqual({ value: String(timestamp) });
 }
 
-function prepareWarningHistory(sqlite: YieldSqlite, isBest = 1) {
+/** `coin` and `source` are SQL fragments: a bound "?" or a quoted literal. */
+function prepareWarningHistory(sqlite: YieldSqlite, coin = "?", source = "?", isBest = 1) {
   return sqlite.prepare(`INSERT INTO yield_history
     (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-    VALUES (?, ?, ?, ${isBest}, 5, 'defillama', ?)`);
+    VALUES (${coin}, ${source}, ?, ${isBest}, 5, 'defillama', ?)`);
 }
 
 describe("yield.warning_emitted projector", () => {
@@ -104,7 +105,7 @@ describe("yield.warning_emitted projector", () => {
     insert.run("dai-makerdao", "spark:dai", SEC - 2, '["reward-heavy"]');
     insert.run("dai-makerdao", "spark:dai", SEC + 900, '["reward-heavy","tvl-outflow"]');
     insert.run("dai-makerdao", "spark:dai", SEC + 1800, '["reward-heavy","tvl-outflow","negative-trend"]');
-    const insertNonBest = prepareWarningHistory(sqlite, 0);
+    const insertNonBest = prepareWarningHistory(sqlite, "?", "?", 0);
     insertNonBest.run("dai-makerdao", "aave-v3:dai", SEC - 1, '["tvl-outflow"]');
     insertNonBest.run("dai-makerdao", "aave-v3:dai", SEC + 1200, '["negative-trend"]');
     seedCursor(sqlite, "yield.warning_emitted", SEC);
@@ -170,9 +171,7 @@ describe("yield.warning_emitted projector", () => {
   });
   it("uses source_key DESC to choose the prior row at a shared timestamp", async () => {
     const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO yield_history
-      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-      VALUES ('usdt-tether', ?, ?, 1, 5, 'defillama', ?)`);
+    const insert = prepareWarningHistory(sqlite, "'usdt-tether'", "?");
     insert.run("a-source", SEC - 1, '["loser"]');
     insert.run("z-source", SEC - 1, '["existing"]');
     expect(await projectWarning(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC - 1 });
@@ -191,11 +190,11 @@ describe("yield.warning_emitted projector", () => {
 
 });
 
-function preparePysDecisions(sqlite: YieldSqlite) {
+function preparePysDecisions(sqlite: YieldSqlite, source = "'aave-v3:usdt'", coin = "'usdt-tether'") {
   return sqlite.prepare(`INSERT INTO yield_source_decisions
     (generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
      selected_data_source, selected_apy_30d, selected_score, selected_reason, alternatives_json, created_at)
-    VALUES (?, 'usdt-tether', 'aave-v3:usdt', 'high', 'defillama', 5, ?, 'best', '[]', ?)`);
+    VALUES (?, ${coin}, ${source}, 'high', 'defillama', 5, ?, 'best', '[]', ?)`);
 }
 
 describe("yield.pys_dropped projector", () => {
@@ -260,10 +259,7 @@ describe("yield PYS null-baseline continuity", () => {
   ])("keeps identical event identities and payloads across every split and small batch: $name", async ({ scores, delta }) => {
     function openHistory() {
       const fixture = fixtures.open();
-      const insert = fixture.sqlite.prepare(`INSERT INTO yield_source_decisions
-        (generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
-         selected_data_source, selected_apy_30d, selected_score, selected_reason, alternatives_json, created_at)
-        VALUES (?, 'usdt-tether', 'aave-v3:test', 'high', 'defillama', 5, ?, 'best', '[]', ?)`);
+      const insert = preparePysDecisions(fixture.sqlite, "'aave-v3:test'");
       const seed = (start: number, end: number) => {
         for (let i = start; i < end; i++) {
           insert.run(`generation-${i}`, scores[i]!, SEC + i * 900);
@@ -309,10 +305,7 @@ describe("yield PYS null-baseline continuity", () => {
 
   it("seeds from the latest usable generation at the cursor timestamp, skipping newer null generations", async () => {
     const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO yield_source_decisions
-      (generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
-       selected_data_source, selected_apy_30d, selected_score, selected_reason, alternatives_json, created_at)
-      VALUES (?, 'usdt-tether', 'aave-v3:test', 'high', 'defillama', 5, ?, 'best', '[]', ?)`);
+    const insert = preparePysDecisions(sqlite, "'aave-v3:test'");
     insert.run("generation-2", 95, SEC);
     insert.run("generation-1", 80, SEC);
     insert.run("generation-3", null, SEC);
@@ -340,15 +333,8 @@ describe("yield projector prior-row SQL", () => {
     const { db, sqlite } = await fixtures.open();
     for (const id of ["usdt-tether", "usdc-circle"]) {
       for (const [time, score] of [[SEC - 1, 80], [SEC + 1, 60]]) {
-        sqlite.prepare(`INSERT INTO yield_history
-          (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-          VALUES (?, 'aave-v3:test', ?, 1, 5, 'defillama', ?)`)
-          .run(id, time, JSON.stringify(["reward-heavy"]));
-        sqlite.prepare(`INSERT INTO yield_source_decisions
-          (generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
-           selected_data_source, selected_apy_30d, selected_score, selected_reason, alternatives_json, created_at)
-          VALUES (?, ?, 'aave-v3:test', 'high', 'defillama', 5, ?, 'best', '[]', ?)`)
-          .run(`generation-${time}`, id, score, time);
+        prepareWarningHistory(sqlite, "?", "'aave-v3:test'").run(id, time, JSON.stringify(["reward-heavy"]));
+        preparePysDecisions(sqlite, "'aave-v3:test'", "?").run(`generation-${time}`, id, score, time);
       }
     }
     expect(await projectWarning(db, { since: SEC, until: SEC + 2 })).toMatchObject({ projected: 0 });
@@ -369,9 +355,7 @@ describe("yield warning unavailable evidence", () => {
     function openHistory() {
       const fixture = fixtures.open();
       const signals = ['["reward-heavy"]', raw, '["reward-heavy"]', "[]", '["reward-heavy"]'];
-      const insert = fixture.sqlite.prepare(`INSERT INTO yield_history
-        (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-        VALUES ('usdt-tether', 'aave-v3:test', ?, 1, 5, 'defillama', ?)`);
+      const insert = prepareWarningHistory(fixture.sqlite, "'usdt-tether'", "'aave-v3:test'");
       const seed = (start: number, end: number) => {
         for (let i = start; i < end; i++) insert.run(SEC + i * 900, signals[i]!);
       };
@@ -418,9 +402,7 @@ describe("yield warning unavailable evidence", () => {
     for (let split = 0; split <= signals.length; split++) {
       for (const maxRows of [1, 2, 500]) {
         const { db, sqlite } = fixtures.open();
-        const insert = sqlite.prepare(`INSERT INTO yield_history
-          (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-          VALUES ('usdt-tether', 'source', ?, 1, 5, 'defillama', ?)`);
+        const insert = prepareWarningHistory(sqlite, "'usdt-tether'", "'source'");
         const seed = (start: number, end: number) => {
           for (let i = start; i < end; i++) insert.run(SEC + i * 900, signals[i]!);
         };
@@ -451,9 +433,7 @@ describe("yield warning unavailable evidence", () => {
   it("quarantines leading corrupt evidence, keeps peers and bounds diagnostic samples", async () => {
     const { db, sqlite } = fixtures.open();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const insert = sqlite.prepare(`INSERT INTO yield_history
-      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-      VALUES (?, 'source', ?, 1, 5, 'defillama', ?)`);
+    const insert = prepareWarningHistory(sqlite, "?", "'source'");
     for (let i = 0; i < 12; i++) insert.run("bad", SEC + i, "{");
     insert.run("healthy", SEC, '["reward-heavy"]');
     await projectWarning(db);
@@ -469,12 +449,9 @@ describe("yield warning unavailable evidence", () => {
   it("publishes a healthy peer when corrupt prior rows exhaust the D1 invocation budget", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { db, sqlite } = fixtures.open();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("tape-projector:cursor:yield.warning_emitted", String(SEC), SEC);
+    seedCursor(sqlite, "yield.warning_emitted", SEC);
 
-    const insert = sqlite.prepare(`INSERT INTO yield_history
-      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-      VALUES (?, 'aave-v3:test', ?, 1, 5, 'defillama', ?)`);
+    const insert = prepareWarningHistory(sqlite, "?", "'aave-v3:test'");
     // A producer regression leaves sixty coins with a long corrupt streak
     // immediately behind the watermark; the prior-row seek must stay bounded so
     // one bad generation cannot starve the whole class of its event batch (R8).
@@ -498,9 +475,7 @@ describe("yield warning unavailable evidence", () => {
   it("uses source-key ordering while seeking past corrupt priors and preserves genuine null clears", async () => {
     const { db, sqlite } = fixtures.open();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const insert = sqlite.prepare(`INSERT INTO yield_history
-      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, warning_signals)
-      VALUES ('usdt-tether', ?, ?, 1, 5, 'defillama', ?)`);
+    const insert = prepareWarningHistory(sqlite, "'usdt-tether'", "?");
     insert.run("a", SEC, '["reward-heavy"]');
     insert.run("z", SEC, "{");
     insert.run("a", SEC + 900, '["reward-heavy"]');
@@ -527,10 +502,7 @@ describe("yield historical methodology", () => {
        publication_generation_id, pys_inputs_at_publish)
       VALUES ('usdt-tether', 'source', ?, 1, 5, 'defillama', '["reward-heavy"]', 'current', ?)`)
       .run(timestamp, rawInputs);
-    const decision = sqlite.prepare(`INSERT INTO yield_source_decisions
-      (generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
-       selected_data_source, selected_apy_30d, selected_score, selected_reason, alternatives_json, created_at)
-      VALUES (?, 'usdt-tether', 'source', 'high', 'defillama', 5, ?, 'best', '[]', ?)`);
+    const decision = preparePysDecisions(sqlite, "'source'");
     decision.run("prior", 80, timestamp - 900);
     decision.run("current", 50, timestamp);
     for (const clock of [1792497600, 1824033600]) {

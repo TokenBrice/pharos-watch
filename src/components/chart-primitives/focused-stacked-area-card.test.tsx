@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 import type * as ChartAxes from "@/components/chart-primitives/axes";
 import type * as Recharts from "recharts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FocusedStackedAreaCard, type StackedAreaSeries } from "@/components/chart-primitives/focused-stacked-area-card";
+import { FocusedStackedAreaCard } from "@/components/chart-primitives/focused-stacked-area-card";
 
 const axisState = vi.hoisted(() => ({ domain: undefined as unknown }));
 const chartState = vi.hoisted(() => ({ data: undefined as Array<Record<string, unknown>> | undefined }));
@@ -50,67 +50,56 @@ const stackedSeries = () => [
   { dataKey: "b", color: "blue", gradientId: "b", stackId: "1" },
 ];
 
+type StackRow = { ts: number; a: number; b: number | null; c?: number; x?: number; y?: number };
+
+function renderStackCard(
+  data: StackRow[],
+  overrides: Partial<ComponentProps<typeof FocusedStackedAreaCard<StackRow, "ts">>> = {},
+) {
+  return render(
+    <FocusedStackedAreaCard
+      data={data}
+      tsKey="ts"
+      isLoading={false}
+      title="Stack"
+      loadingTitle="Stack"
+      initialRange="all"
+      rangeOptions={["all"]}
+      isFocused={false}
+      openFocusLabel="Open"
+      closeFocusLabel="Close"
+      focusedHeightClassName="h-96"
+      ariaLabel="Stack chart"
+      emptyMessage="Empty"
+      series={stackedSeries()}
+      tooltip={<span />}
+      yDomain={() => [0, "auto"]}
+      yTickFormatter={String}
+      tableColumns={[]}
+      tableCaption={() => "Stack"}
+      cardClassName=""
+      legendClassName=""
+      {...overrides}
+    />,
+  );
+}
+
 describe("FocusedStackedAreaCard", () => {
   it("pins a raised value floor to zero, since stacked areas fill from zero", () => {
     const day = 86_400_000;
-    render(
-      <FocusedStackedAreaCard
-        data={[
-          { ts: day, a: 6, b: 2 },
-          { ts: 2 * day, a: 7, b: 2 },
-        ]}
-        tsKey="ts"
-        isLoading={false}
-        title="Stack"
-        loadingTitle="Stack"
-        initialRange="all"
-        rangeOptions={["all"]}
-        isFocused={false}
-        openFocusLabel="Open"
-        closeFocusLabel="Close"
-        focusedHeightClassName="h-96"
-        ariaLabel="Stack chart"
-        emptyMessage="Empty"
-        series={stackedSeries()}
-        tooltip={<span />}
-        yDomain={() => [5, 10]}
-        yTickFormatter={String}
-        tableColumns={[]}
-        tableCaption={() => "Stack"}
-        cardClassName=""
-        legendClassName=""
-      />,
+    renderStackCard(
+      [
+        { ts: day, a: 6, b: 2 },
+        { ts: 2 * day, a: 7, b: 2 },
+      ],
+      { yDomain: () => [5, 10] },
     );
 
     expect(axisState.domain).toEqual([0, 10]);
   });
 
   function renderRange(data: Array<{ ts: number; a: number; b: number }>, range: "7d" | "1y") {
-    return render(
-      <FocusedStackedAreaCard
-        data={data}
-        tsKey="ts"
-        isLoading={false}
-        title="Stack"
-        loadingTitle="Stack"
-        initialRange={range}
-        rangeOptions={[range]}
-        isFocused={false}
-        openFocusLabel="Open"
-        closeFocusLabel="Close"
-        focusedHeightClassName="h-96"
-        ariaLabel="Stack chart"
-        emptyMessage="Empty"
-        series={stackedSeries()}
-        tooltip={<span />}
-        yDomain={() => [0, "auto"]}
-        yTickFormatter={String}
-        tableColumns={[]}
-        tableCaption={() => "Stack"}
-        cardClassName=""
-        legendClassName=""
-      />,
-    );
+    return renderStackCard(data, { initialRange: range, rangeOptions: [range] });
   }
 
   function xTickLabels(container: HTMLElement): string[] {
@@ -149,36 +138,6 @@ describe("FocusedStackedAreaCard", () => {
   });
 });
 
-type StackRow = { ts: number; a: number; b: number | null; c?: number; x?: number; y?: number };
-
-function renderStackCard(data: StackRow[], series: StackedAreaSeries[]) {
-  return render(
-    <FocusedStackedAreaCard
-      data={data}
-      tsKey="ts"
-      isLoading={false}
-      title="Stack"
-      loadingTitle="Stack"
-      initialRange="all"
-      rangeOptions={["all"]}
-      isFocused={false}
-      openFocusLabel="Open"
-      closeFocusLabel="Close"
-      focusedHeightClassName="h-96"
-      ariaLabel="Stack chart"
-      emptyMessage="Empty"
-      series={series}
-      tooltip={<span />}
-      yDomain={() => [0, "auto"]}
-      yTickFormatter={String}
-      tableColumns={[]}
-      tableCaption={() => "Stack"}
-      cardClassName=""
-      legendClassName=""
-    />,
-  );
-}
-
 describe("FocusedStackedAreaCard stack admission", () => {
   beforeEach(() => {
     chartState.data = undefined;
@@ -190,11 +149,13 @@ describe("FocusedStackedAreaCard stack admission", () => {
         { ts: 1, a: 6, b: 2, c: 1 },
         { ts: 2, a: 7, b: null, c: 1 },
       ],
-      [
-        { dataKey: "a", color: "red", gradientId: "a", stackId: "1" },
-        { dataKey: "b", color: "blue", gradientId: "b", stackId: "1" },
-        { dataKey: "c", color: "green", gradientId: "c", stackId: "1" },
-      ],
+      {
+        series: [
+          { dataKey: "a", color: "red", gradientId: "a", stackId: "1" },
+          { dataKey: "b", color: "blue", gradientId: "b", stackId: "1" },
+          { dataKey: "c", color: "green", gradientId: "c", stackId: "1" },
+        ],
+      },
     );
 
     expect(chartState.data?.[0]).toEqual({ ts: 1, a: 6, b: 2, c: 1 });
@@ -208,13 +169,15 @@ describe("FocusedStackedAreaCard stack admission", () => {
         { ts: 1, a: 6, b: 2, c: 1, x: 4, y: 3 },
         { ts: 2, a: 7, b: null, c: 1, x: 5, y: 2 },
       ],
-      [
-        { dataKey: "a", color: "red", gradientId: "a", stackId: "left" },
-        { dataKey: "b", color: "blue", gradientId: "b", stackId: "left" },
-        { dataKey: "c", color: "green", gradientId: "c", stackId: "left" },
-        { dataKey: "x", color: "orange", gradientId: "x", stackId: "right" },
-        { dataKey: "y", color: "purple", gradientId: "y", stackId: "right" },
-      ],
+      {
+        series: [
+          { dataKey: "a", color: "red", gradientId: "a", stackId: "left" },
+          { dataKey: "b", color: "blue", gradientId: "b", stackId: "left" },
+          { dataKey: "c", color: "green", gradientId: "c", stackId: "left" },
+          { dataKey: "x", color: "orange", gradientId: "x", stackId: "right" },
+          { dataKey: "y", color: "purple", gradientId: "y", stackId: "right" },
+        ],
+      },
     );
 
     expect(chartState.data?.[1]).toEqual({ ts: 2, a: 7, b: null, c: null, x: 5, y: 2 });
@@ -228,34 +191,12 @@ describe("FocusedStackedAreaCard stack admission", () => {
       shortLabel: "Listing policy v2",
       note: "Listing policy v2 (Nov 25, 2026): Pharos totals and non-USD cohorts exclude tokenized fund shares; prior history is unchanged (provider-sourced charts may still include some).",
     };
-    const { container } = render(
-      <FocusedStackedAreaCard
-        data={[
-          { ts: marker.tsMs - 10 * 86_400_000, a: 6, b: 2 },
-          { ts: marker.tsMs + 5 * 86_400_000, a: 5, b: 1 },
-        ]}
-        tsKey="ts"
-        isLoading={false}
-        title="Stack"
-        loadingTitle="Stack"
-        initialRange="all"
-        rangeOptions={["all"]}
-        isFocused={false}
-        openFocusLabel="Open"
-        closeFocusLabel="Close"
-        focusedHeightClassName="h-96"
-        ariaLabel="Stack chart"
-        emptyMessage="Empty"
-        series={stackedSeries()}
-        tooltip={<span />}
-        yDomain={() => [0, 10]}
-        yTickFormatter={String}
-        tableColumns={[]}
-        tableCaption={() => "Stack"}
-        cardClassName=""
-        legendClassName=""
-        perimeterMarkers={[marker]}
-      />,
+    const { container } = renderStackCard(
+      [
+        { ts: marker.tsMs - 10 * 86_400_000, a: 6, b: 2 },
+        { ts: marker.tsMs + 5 * 86_400_000, a: 5, b: 1 },
+      ],
+      { yDomain: () => [0, 10], perimeterMarkers: [marker] },
     );
 
     expect(container.querySelector(".recharts-reference-line")).not.toBeNull();

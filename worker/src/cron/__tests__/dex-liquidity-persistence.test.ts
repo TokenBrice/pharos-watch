@@ -103,6 +103,16 @@ function getPreparedBatchStatements(sqlFragment: string): MockPreparedStatement[
 }
 
 
+async function useRealBatches() {
+  const actual = await vi.importActual<typeof DbModule>("../../lib/db");
+  vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
+  vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+}
+
+const stagedRunRow = (id: string) => extractDexLiquidityRunRows(
+  getPreparedBatchStatements("INSERT OR REPLACE INTO dex_liquidity_run_rows"),
+).find((candidate) => candidate[1] === id);
+
 describe("dex-liquidity persistence", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -240,9 +250,7 @@ describe("dex-liquidity persistence", () => {
       new Map(),
     );
 
-    const row = extractDexLiquidityRunRows(
-      getPreparedBatchStatements("INSERT OR REPLACE INTO dex_liquidity_run_rows"),
-    ).find((candidate) => candidate[1] === meta.id);
+    const row = stagedRunRow(meta.id);
     expect(JSON.parse(String(row?.[22]))).toMatchObject({
       exitRouteObservations: [],
       exitRouteObservationCoverage: {
@@ -314,9 +322,7 @@ describe("dex-liquidity persistence", () => {
         quoteSourceAtSec,
         new Map(),
       );
-      const row = extractDexLiquidityRunRows(
-        getPreparedBatchStatements("INSERT OR REPLACE INTO dex_liquidity_run_rows"),
-      ).find((candidate) => candidate[1] === meta.id);
+      const row = stagedRunRow(meta.id);
       const details = JSON.parse(String(row?.[22]));
       expect(details.dexDeploymentCensus).toMatchObject({
         state,
@@ -364,7 +370,7 @@ describe("dex-liquidity persistence", () => {
     const priorPublishedAtSec = nowSec - 1_800;
     const freshObservedAtSec = nowSec - 3_600;
     const priorGenerationId = buildGenerationId(priorPublishedAtSec);
-    const makePriorEmptyJson = (observedAtSec: number): string => {
+    const makePriorEmptyJson = (observedAtSec: number, publishedAtSec = priorPublishedAtSec): string => {
       const deployments = [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])];
       const classification = classifyDexPlaceholderCoverage({
         deployments,
@@ -379,21 +385,19 @@ describe("dex-liquidity persistence", () => {
           observed_at: observedAtSec,
           discovery_last_crawl_at: observedAtSec - 30,
         })),
-        nowSec: priorPublishedAtSec,
+        nowSec: publishedAtSec,
       });
       expect(classification.state).toBe("complete-empty");
       return buildDexPlaceholderScoreDetailsJson({
         classification,
-        generationId: priorGenerationId,
-        publishedAtSec: priorPublishedAtSec,
+        generationId: buildGenerationId(publishedAtSec),
+        publishedAtSec,
       });
     };
 
-    const logSpy = vi.spyOn(structuredLog, "logWorkerEvent");
-    const freshPriorJson = makePriorEmptyJson(freshObservedAtSec);
-    await persistScores(
+    const persistAfterCensusFailure = (priorJson: string) => persistScores(
       makeDb({
-        currentRouteRows: [{ stablecoin_id: meta.id, score_components_json: freshPriorJson }],
+        currentRouteRows: [{ stablecoin_id: meta.id, score_components_json: priorJson }],
         onCensusRead: () => {
           throw new Error("D1 read timeout");
         },
@@ -405,9 +409,11 @@ describe("dex-liquidity persistence", () => {
       new Map(),
     );
 
-    const carriedRow = extractDexLiquidityRunRows(
-      getPreparedBatchStatements("INSERT OR REPLACE INTO dex_liquidity_run_rows"),
-    ).find((candidate) => candidate[1] === meta.id);
+    const logSpy = vi.spyOn(structuredLog, "logWorkerEvent");
+    const freshPriorJson = makePriorEmptyJson(freshObservedAtSec);
+    await persistAfterCensusFailure(freshPriorJson);
+
+    const carriedRow = stagedRunRow(meta.id);
     const carriedDetails = JSON.parse(String(carriedRow?.[22]));
     expect(carriedDetails.exitRouteObservationCoverage).toMatchObject({
       status: "populated",
@@ -431,45 +437,11 @@ describe("dex-liquidity persistence", () => {
     logSpy.mockClear();
     const expiredObservedAtSec = nowSec - DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC - 60;
     const expiredPriorPublishedAtSec = expiredObservedAtSec + 60;
-    const expiredDeployments = [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])];
-    const expiredPriorClassification = classifyDexPlaceholderCoverage({
-      deployments: expiredDeployments,
-      outcomeRows: expiredDeployments.map((deployment) => ({
-        stablecoin_id: meta.id,
-        chain: deployment.chain,
-        contract_address: deployment.address,
-        outcome: "verified_no_pools",
-        provider_set_json: JSON.stringify(["coingecko", "geckoterminal", "dexscreener", "curve"]),
-        reason: "A provider completed the direct-token query with no eligible pool",
-        observed_pool_count: 0,
-        observed_at: expiredObservedAtSec,
-        discovery_last_crawl_at: expiredObservedAtSec - 30,
-      })),
-      nowSec: expiredPriorPublishedAtSec,
-    });
-    const expiredPriorJson = buildDexPlaceholderScoreDetailsJson({
-      classification: expiredPriorClassification,
-      generationId: buildGenerationId(expiredPriorPublishedAtSec),
-      publishedAtSec: expiredPriorPublishedAtSec,
-    });
+    const expiredPriorJson = makePriorEmptyJson(expiredObservedAtSec, expiredPriorPublishedAtSec);
 
-    await persistScores(
-      makeDb({
-        currentRouteRows: [{ stablecoin_id: meta.id, score_components_json: expiredPriorJson }],
-        onCensusRead: () => {
-          throw new Error("D1 read timeout");
-        },
-      }),
-      new Map(),
-      new Map(),
-      globalTotals(0, 0, 0, completeVolume(0, 0), 0, 0),
-      nowSec,
-      new Map(),
-    );
+    await persistAfterCensusFailure(expiredPriorJson);
 
-    const expiredRow = extractDexLiquidityRunRows(
-      getPreparedBatchStatements("INSERT OR REPLACE INTO dex_liquidity_run_rows"),
-    ).find((candidate) => candidate[1] === meta.id);
+    const expiredRow = stagedRunRow(meta.id);
     const expiredDetails = JSON.parse(String(expiredRow?.[22]));
     expect(expiredDetails.exitRouteObservationCoverage.status).toBe("unknown");
     expect(expiredDetails.dexDeploymentCensus.state).toBe("discovery-deferral");
@@ -532,9 +504,7 @@ describe("dex-liquidity persistence", () => {
       new Map(),
     );
 
-    const row = extractDexLiquidityRunRows(
-      getPreparedBatchStatements("INSERT OR REPLACE INTO dex_liquidity_run_rows"),
-    ).find((candidate) => candidate[1] === meta.id);
+    const row = stagedRunRow(meta.id);
     expect(JSON.parse(String(row?.[22]))).toMatchObject({
       exitRouteObservationCoverage: {
         status: "unknown",
@@ -779,9 +749,7 @@ describe("dex-liquidity persistence", () => {
 
   it("keeps challengers beyond the display top-10 slice in the retained pool set", async () => {
     const { sqlite, db } = openDexFixture();
-    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    await useRealBatches();
     const now = 1_800_000_000;
     const livePools = Array.from({ length: 10 }, (_, index) => makePool({
       poolId: `base:live-${index}`,
@@ -841,9 +809,7 @@ describe("dex-liquidity persistence", () => {
 
   it("persists the uncapped global headline and volume denominators from the same retained population", async () => {
     const { sqlite, db } = openDexFixture();
-    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    await useRealBatches();
     const now = 1_800_000_000;
     const usdc = initSourcePoolGraph("usdc-circle", "USDC");
     const usdt = initSourcePoolGraph("usdt-tether", "USDT");
@@ -877,9 +843,7 @@ describe("dex-liquidity persistence", () => {
 
   it("persists only admitted raw pools after a physical fallback quarantine across coins", async () => {
     const { sqlite, db } = openDexFixture();
-    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    await useRealBatches();
     const now = 1_800_000_000;
     const usdc = initSourcePoolGraph("usdc-circle", "USDC");
     const usdt = initSourcePoolGraph("usdt-tether", "USDT");
@@ -926,9 +890,7 @@ describe("dex-liquidity persistence", () => {
 
   it("publishes the fixed-clock pre-snapshot depth sample for observed and placeholder assets", async () => {
     const { sqlite, db } = openDexFixture();
-    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    await useRealBatches();
     const now = 1_800_000_000;
     const midnight = Math.floor(now / 86_400) * 86_400;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);

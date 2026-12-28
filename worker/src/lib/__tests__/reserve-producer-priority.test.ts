@@ -50,6 +50,15 @@ function seedBlocker(fixture: { sqlite: DatabaseSync; now: number }, owner = "le
     .run(owner, fixture.now + durationSec, fixture.now, fixture.now);
 }
 
+function insertRunningSlot(
+  fixture: { sqlite: DatabaseSync; now: number }, slotKey: string, owner: string,
+  slotStartedAt = fixture.now, startedAt = fixture.now, updatedAt = fixture.now,
+) {
+  fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
+    (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
+    VALUES (?, ?, 'running', ?, 1, ?, ?)`).run(slotKey, slotStartedAt, owner, startedAt, updatedAt);
+}
+
 describe("reserve recovery admission", () => {
   it.each(["2026-10-06T23:47:00Z", "2026-10-07T03:47:00Z"])("protects the exact next-slot boundary across rollover: %s", async (boundary) => {
     const fixture = admittedFixture();
@@ -126,10 +135,7 @@ describe("reserve recovery admission", () => {
     expect(fixture.current).toBe(1791907860);
     fixture.sqlite.prepare("UPDATE cron_slot_executions SET slot_started_at = ?")
       .run(fixture.current - CRON_SCHEDULE_CADENCES.fourHourlyReserveSync.intervalSec);
-    fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
-      (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
-      VALUES ('fiveMinuteReserveRecovery', ?, 'running', 'unrelated', 1, ?, ?)`)
-      .run(fixture.now, fixture.now, fixture.now);
+    insertRunningSlot(fixture, "fiveMinuteReserveRecovery", "unrelated");
     fixture.sqlite.prepare(`INSERT INTO cron_run_progress (job, started_at, updated_at, lease_owner, metadata)
       VALUES ('sync-live-reserves', ?, ?, 'unrelated-child', ?)`)
       .run(fixture.now, fixture.now, JSON.stringify({ scheduleKey: "fourHourlyReserveSync", slotStartedAt: fixture.current }));
@@ -174,10 +180,7 @@ describe("reserve recovery admission", () => {
     // A late original claims its row and wins every fence from then on.
     const lateAt = fixture.current + RESERVE_SLOT_NEVER_DELIVERED_GRACE_SEC + 120;
     vi.setSystemTime(lateAt * 1000);
-    fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
-      (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
-      VALUES ('fourHourlyReserveSync', ?, 'running', 'late-original', 1, ?, ?)`)
-      .run(fixture.current, lateAt, lateAt);
+    insertRunningSlot(fixture, "fourHourlyReserveSync", "late-original", fixture.current, lateAt, lateAt);
     expect(await getReserveProducerPriority(fixture.db)).toMatchObject({ condition: "producer-slot-live" });
     expect(admitted()).toBe(0);
   });
@@ -190,10 +193,7 @@ describe("reserve recovery admission", () => {
 
   it.each(RESERVE_RECOVERY_CONFLICT_SLOT_KEYS)("protects a live same-role graph slot: %s", async (scheduleKey) => {
     const fixture = admittedFixture();
-    fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
-      (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
-      VALUES (?, ?, 'running', 'heavy', 1, ?, ?)`)
-      .run(scheduleKey, fixture.now, fixture.now - 1, fixture.now);
+    insertRunningSlot(fixture, scheduleKey, "heavy", fixture.now, fixture.now - 1);
     expect(await getReserveProducerPriority(fixture.db)).toMatchObject({
       reason: "same-role-slot-co-tenancy", scheduleKey, condition: "same-role-slot-running",
     });
@@ -220,9 +220,7 @@ describe("reserve recovery admission", () => {
   it.each(["halfHourlyChartsOffset", "v9PublicationOffset"])(
     "admits separate-Worker %s in preflight, checkpoint CAS and lease CAS", async (scheduleKey) => {
       const fixture = admittedFixture();
-      fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
-        (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
-        VALUES (?, ?, 'running', 'heavy', 1, ?, ?)`).run(scheduleKey, fixture.now, fixture.now, fixture.now);
+      insertRunningSlot(fixture, scheduleKey, "heavy");
       expect(await getReserveProducerPriority(fixture.db)).toBeNull();
       expect(admittedCount(fixture)).toBe(1);
       await beginLiveReserveCheckpoint(fixture.db, { slotStartedAt: fixture.current - 14400, invocationId: "old" });
@@ -240,9 +238,7 @@ describe("reserve recovery admission", () => {
     "applies role-aware admission at the late lease write: %s", async (scheduleKey) => {
       const fixture = admittedFixture();
       const db = createSqliteD1(fixture.sqlite, { onRun: (sql) => {
-        if (sql.includes("INSERT INTO cron_leases")) fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
-          (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
-          VALUES (?, ?, 'running', 'late-slot', 1, ?, ?)`).run(scheduleKey, fixture.now, fixture.now, fixture.now);
+        if (sql.includes("INSERT INTO cron_leases")) insertRunningSlot(fixture, scheduleKey, "late-slot");
       } });
       const work = publishWork();
       const result = await runCronWithLease(db, "sync-live-reserves", work, { admissionPolicy: reserveRecoveryLeaseAdmission });
@@ -304,10 +300,7 @@ describe("reserve recovery admission", () => {
     await beginLiveReserveCheckpoint(fixture.db, { slotStartedAt: fixture.current - 14400, invocationId: "old" });
     fixture.sqlite.prepare("UPDATE worker_scheduled_checkpoints SET state = 'ready'").run();
     const db = createSqliteD1(fixture.sqlite, { onRun: (sql) => {
-      if (sql.includes("SET state = 'recovering'")) fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
-        (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
-        VALUES (?, ?, 'running', 'late-slot', 1, ?, ?)`)
-        .run(scheduleKey, fixture.now, fixture.now, fixture.now);
+      if (sql.includes("SET state = 'recovering'")) insertRunningSlot(fixture, scheduleKey, "late-slot");
     } });
     const claim = await claimNextLiveReserveCheckpointRecovery(db, { owner: "new", leaseSec: 900 });
     if (scheduleKey === "fourHourlyReserveSync") {

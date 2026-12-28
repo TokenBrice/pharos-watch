@@ -228,6 +228,14 @@ describe("Circle USDC disclosure boundaries", () => {
   });
 });
 
+const CIRCLE_SLICE_NAMES = {
+  "overnight-reverse-treasury-repo": "Overnight Reverse Treasury Repo",
+  "treasuries-under-3m": "<3-Month U.S. Treasuries",
+  "bank-deposits": "Cash at Regulated Financial Institutions",
+};
+const circleSlice = (coin: string, key: keyof typeof CIRCLE_SLICE_NAMES, pct: unknown) =>
+  expectedSlice(`circle:${coin}:${key}`, CIRCLE_SLICE_NAMES[key], pct, "very-low");
+
 describe("adaptCircleTransparency", () => {
   it.each(["usdc-circle", "eurc-circle"])("models %s bank redemptions as multi-day and eventual-only", async (stablecoinId) => {
     const config = getRedemptionBackstopConfig(stablecoinId)!;
@@ -286,18 +294,9 @@ describe("adaptCircleTransparency", () => {
     });
     expect(result.metadata?.diag).not.toHaveProperty("rawSumDeviation");
     expect(result.slices).toEqual([
-      expectedSlice(
-        "circle:usdc:overnight-reverse-treasury-repo", "Overnight Reverse Treasury Repo",
-        expect.closeTo(51.96481770463897, 8), "very-low",
-      ),
-      expectedSlice(
-        "circle:usdc:treasuries-under-3m", "<3-Month U.S. Treasuries",
-        expect.closeTo(32.99758831039864, 8), "very-low",
-      ),
-      expectedSlice(
-        "circle:usdc:bank-deposits", "Cash at Regulated Financial Institutions",
-        expect.closeTo(15.037593984962408, 8), "very-low",
-      ),
+      circleSlice("usdc", "overnight-reverse-treasury-repo", expect.closeTo(51.96481770463897, 8)),
+      circleSlice("usdc", "treasuries-under-3m", expect.closeTo(32.99758831039864, 8)),
+      circleSlice("usdc", "bank-deposits", expect.closeTo(15.037593984962408, 8)),
     ]);
   });
 
@@ -305,7 +304,7 @@ describe("adaptCircleTransparency", () => {
     const result = adaptCircle(CIRCLE_HTML, "eurc");
     expect(result.metadata?.diag).not.toHaveProperty("rawSumDeviation");
     expect(result.slices).toEqual([
-      expectedSlice("circle:eurc:bank-deposits", "Cash at Regulated Financial Institutions", 100, "very-low"),
+      circleSlice("eurc", "bank-deposits", 100),
     ]);
   });
 
@@ -342,7 +341,7 @@ describe("adaptCircleTransparency", () => {
     });
     expectAdapterWarning(result, "circle-disclosure-timestamp-ambiguous");
     expect(result.slices).toEqual([
-      expectedSlice("circle:eurc:bank-deposits", "Cash at Regulated Financial Institutions", 100, "very-low"),
+      circleSlice("eurc", "bank-deposits", 100),
     ]);
   });
 
@@ -373,9 +372,9 @@ describe("adaptCircleTransparency", () => {
     const result = adaptCircle(html, "usdc");
 
     expect(result.slices).toEqual([
-      expectedSlice("circle:usdc:overnight-reverse-treasury-repo", "Overnight Reverse Treasury Repo", 70, "very-low"),
-      expectedSlice("circle:usdc:treasuries-under-3m", "<3-Month U.S. Treasuries", 20, "very-low"),
-      expectedSlice("circle:usdc:bank-deposits", "Cash at Regulated Financial Institutions", 10, "very-low"),
+      circleSlice("usdc", "overnight-reverse-treasury-repo", 70),
+      circleSlice("usdc", "treasuries-under-3m", 20),
+      circleSlice("usdc", "bank-deposits", 10),
     ]);
   });
 
@@ -396,25 +395,16 @@ describe("adaptCircleTransparency", () => {
     const html = readFileSync(join(FIXTURES_DIR, "circle-transparency-2026-10-01.html"), "utf8");
     const usdc = adaptCircle(html, "usdc");
     expect(usdc.slices).toEqual([
-      expectedSlice(
-        "circle:usdc:overnight-reverse-treasury-repo", "Overnight Reverse Treasury Repo",
-        expect.closeTo(37.68 / 75.5 * 100, 0), "very-low",
-      ),
-      expectedSlice(
-        "circle:usdc:treasuries-under-3m", "<3-Month U.S. Treasuries",
-        expect.closeTo(26.84 / 75.5 * 100, 0), "very-low",
-      ),
-      expectedSlice(
-        "circle:usdc:bank-deposits", "Cash at Regulated Financial Institutions",
-        expect.closeTo((9.48 + 1.5) / 75.5 * 100, 0), "very-low",
-      ),
+      circleSlice("usdc", "overnight-reverse-treasury-repo", expect.closeTo(37.68 / 75.5 * 100, 0)),
+      circleSlice("usdc", "treasuries-under-3m", expect.closeTo(26.84 / 75.5 * 100, 0)),
+      circleSlice("usdc", "bank-deposits", expect.closeTo((9.48 + 1.5) / 75.5 * 100, 0)),
     ]);
     expect(usdc.metadata?.bankDepositBreakdown).toEqual({
       sourceKey: "circle:usdc:bank-deposits", unit: "USD-billion", sifi: 9.48, other: 1.5,
     });
     const eurc = adaptCircle(html, "eurc");
     expect(eurc.slices).toEqual([
-      expectedSlice("circle:eurc:bank-deposits", "Cash at Regulated Financial Institutions", 100, "very-low"),
+      circleSlice("eurc", "bank-deposits", 100),
     ]);
     expect(eurc.metadata?.bankDepositBreakdown).toEqual({
       sourceKey: "circle:eurc:bank-deposits", unit: "EUR-million", sifi: 402.12, other: 4.96,
@@ -473,34 +463,32 @@ describe("adaptCircleTransparency", () => {
   });
 });
 
+type QuantozCard = [tone: string, symbol: string, title: string, supply: string, ratio: string];
+
+const quantozCards = (icon: string, cashPct: number, bondPct: number, cards: QuantozCard[], logo = (_token: string) => "") =>
+  cards.map(([tone, symbol, title, supply, ratio]) => {
+    const token = symbol.toLowerCase();
+    return `<article class="qtr-token qtr-${tone}" aria-labelledby="qtr-${token}-title">
+  <div class="qtr-token-head">${logo(token)}<div><h3 id="qtr-${token}-title">${symbol}</h3><p>${title} e-money token</p></div></div>
+  <dl class="qtr-reserve-values">
+    <div><dt>Tokens in circulation</dt><dd>${supply}</dd></div>
+    <div class="qtr-ratio"><dt>${icon} Reserve ratio</dt><dd>${ratio}</dd></div>
+  </dl>
+  <div class="qtr-assets"><p class="qtr-label">Reported reserve composition</p>
+    <dl>
+      <div><dt>${icon} Cash</dt><dd>${cashPct}%</dd></div>
+      <div><dt>${icon} Government bonds</dt><dd>${bondPct}%</dd></div>
+    </dl>
+  </div>
+</article>`;
+  }).join("\n");
+
 const QUANTOZ_HTML = `
 <div class="qtr-snapshot-heading"><p><span>Published snapshot <time datetime="2026-04-20">20 April 2026</time></span></p></div>
-<article class="qtr-token qtr-euro" aria-labelledby="qtr-eurq-title">
-  <div class="qtr-token-head"><div><h3 id="qtr-eurq-title">EURQ</h3><p>Euro e-money token</p></div></div>
-  <dl class="qtr-reserve-values">
-    <div><dt>Tokens in circulation</dt><dd>€3,881,707</dd></div>
-    <div class="qtr-ratio"><dt><svg aria-hidden="true"><path d="M1 1"/></svg> Reserve ratio</dt><dd>100.20%</dd></div>
-  </dl>
-  <div class="qtr-assets"><p class="qtr-label">Reported reserve composition</p>
-    <dl>
-      <div><dt><svg aria-hidden="true"><path d="M1 1"/></svg> Cash</dt><dd>30%</dd></div>
-      <div><dt><svg aria-hidden="true"><path d="M1 1"/></svg> Government bonds</dt><dd>70%</dd></div>
-    </dl>
-  </div>
-</article>
-<article class="qtr-token qtr-dollar" aria-labelledby="qtr-usdq-title">
-  <div class="qtr-token-head"><div><h3 id="qtr-usdq-title">USDQ</h3><p>US dollar e-money token</p></div></div>
-  <dl class="qtr-reserve-values">
-    <div><dt>Tokens in circulation</dt><dd>$6,099,501</dd></div>
-    <div class="qtr-ratio"><dt><svg aria-hidden="true"><path d="M1 1"/></svg> Reserve ratio</dt><dd>100.67%</dd></div>
-  </dl>
-  <div class="qtr-assets"><p class="qtr-label">Reported reserve composition</p>
-    <dl>
-      <div><dt><svg aria-hidden="true"><path d="M1 1"/></svg> Cash</dt><dd>30%</dd></div>
-      <div><dt><svg aria-hidden="true"><path d="M1 1"/></svg> Government bonds</dt><dd>70%</dd></div>
-    </dl>
-  </div>
-</article>
+${quantozCards('<svg aria-hidden="true"><path d="M1 1"/></svg>', 30, 70, [
+  ["euro", "EURQ", "Euro", "€3,881,707", "100.20%"],
+  ["dollar", "USDQ", "US dollar", "$6,099,501", "100.67%"],
+])}
 `;
 
 /**
@@ -511,32 +499,10 @@ const QUANTOZ_HTML = `
  */
 const LIVE_QUANTOZ_HTML = `
 <div class="qtr-snapshot-heading"><p><svg class="qv-icon" aria-hidden="true" focusable="false"></svg><span>Published snapshot <time datetime="2026-08-30">30 August 2026</time></span></p></div>
-<article class="qtr-token qtr-euro" aria-labelledby="qtr-eurq-title">
-  <div class="qtr-token-head"><img src="/assets/token-eurq.svg" width="78" height="78" alt=""><div><h3 id="qtr-eurq-title">EURQ</h3><p>Euro e-money token</p></div></div>
-  <dl class="qtr-reserve-values">
-    <div><dt>Tokens in circulation</dt><dd>€4,302,714</dd></div>
-    <div class="qtr-ratio"><dt><svg class="qv-icon" aria-hidden="true" focusable="false"></svg> Reserve ratio</dt><dd>100.76%</dd></div>
-  </dl>
-  <div class="qtr-assets"><p class="qtr-label">Reported reserve composition</p>
-    <dl>
-      <div><dt><svg class="qv-icon" aria-hidden="true" focusable="false"></svg> Cash</dt><dd>33%</dd></div>
-      <div><dt><svg class="qv-icon" aria-hidden="true" focusable="false"></svg> Government bonds</dt><dd>66%</dd></div>
-    </dl>
-  </div>
-</article>
-<article class="qtr-token qtr-dollar" aria-labelledby="qtr-usdq-title">
-  <div class="qtr-token-head"><img src="/assets/token-usdq.svg" width="78" height="78" alt=""><div><h3 id="qtr-usdq-title">USDQ</h3><p>US dollar e-money token</p></div></div>
-  <dl class="qtr-reserve-values">
-    <div><dt>Tokens in circulation</dt><dd>$5,684,016</dd></div>
-    <div class="qtr-ratio"><dt><svg class="qv-icon" aria-hidden="true" focusable="false"></svg> Reserve ratio</dt><dd>101.91%</dd></div>
-  </dl>
-  <div class="qtr-assets"><p class="qtr-label">Reported reserve composition</p>
-    <dl>
-      <div><dt><svg class="qv-icon" aria-hidden="true" focusable="false"></svg> Cash</dt><dd>33%</dd></div>
-      <div><dt><svg class="qv-icon" aria-hidden="true" focusable="false"></svg> Government bonds</dt><dd>66%</dd></div>
-    </dl>
-  </div>
-</article>
+${quantozCards('<svg class="qv-icon" aria-hidden="true" focusable="false"></svg>', 33, 66, [
+  ["euro", "EURQ", "Euro", "€4,302,714", "100.76%"],
+  ["dollar", "USDQ", "US dollar", "$5,684,016", "101.91%"],
+], (token) => `<img src="/assets/token-${token}.svg" width="78" height="78" alt="">`)}
 <section><h3>100% Highly Liquid Reserves</h3></section>
 `;
 

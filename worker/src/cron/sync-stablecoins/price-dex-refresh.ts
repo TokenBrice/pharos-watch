@@ -18,7 +18,7 @@ import {
   isCoingeckoOnchainAddressEnabled,
   type AddressPriceProviderRuntimeConfig,
 } from "../../lib/address-price-providers";
-import { clearPriceMetadata, loadPreviousStablecoinsById } from "./shared";
+import { clearPriceMetadata, isContractRefreshSource, loadPreviousStablecoinsById } from "./shared";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import { buildDexScreenerTargets, runDexScreenerPass, type DexScreenerBatchTarget } from "./enrich-prices-dexscreener-pass";
 import {
@@ -34,7 +34,7 @@ import { loadFxRatesForPriceBounds } from "./enrich-prices-progress";
 import type { PeggedAsset } from "./enrich-prices-shared";
 import { resolveStablecoinPriceGapReviews } from "../../lib/stablecoin-publication-coverage";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { isContractRefreshSource, runShortLivedPriceRefresh, type ShortLivedRefreshSummary } from "./price-short-lived-refresh";
+import { runShortLivedPriceRefresh, type ShortLivedRefreshSummary } from "./price-short-lived-refresh";
 
 const REFRESH_BUDGET_MS = 45_000;
 // 45-second envelope / (five-second request ceiling + 1.1-second DexScreener pacing).
@@ -163,10 +163,8 @@ function buildChainBatches(entries: Iterable<DexScreenerBatchTarget>): DexScreen
 }
 
 /**
- * `reviewedGapIds` are missing-price assets under a valid price-gap review
- * (reviewed as having no admissible market). The narrow refresh skips them;
- * the hourly corroboration passes still probe them, so a returning market is
- * still discovered.
+ * `reviewedGapIds` covers only reviews that defer recovery to the hourly
+ * passes. Alert-only reviews keep the ordinary short-interval probes.
  *
  * An asset whose only primary quote was rejected only becomes missing in the
  * published cache on the following slot. Missing rows are therefore batched
@@ -404,7 +402,7 @@ export async function runPriceDexRefresh(params: {
   const previous = await readState(params.db, params.signal);
   const fxRates = await loadFxRatesForPriceBounds(params.db);
   const reviewedGapIds = new Set(
-    resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], params.syncStartSec).activeById.keys(),
+    resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], params.syncStartSec).deferredById.keys(),
   );
   const plan = planDexRefresh(
     [...previousAssetsById.values()],

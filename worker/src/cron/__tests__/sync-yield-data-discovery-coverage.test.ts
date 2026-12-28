@@ -97,6 +97,11 @@ function offline() {
 const published = (db: Parameters<typeof findPublishedYieldRow>[0], id: string, key: string) =>
   findPublishedYieldRow(db, id, row => row.source_key === key);
 
+async function syncWithMeta(db: D1Database) {
+  const result = await syncYieldData(db);
+  return { result, metadata: runMeta(result) };
+}
+
 async function expectDegradedSync(db: D1Database, reason: string) {
   const result = await syncYieldData(db);
 
@@ -328,8 +333,7 @@ describe("syncYieldData", () => {
     });
     breakersOpen();
     const fetch = mockFetch([]);
-    const result = await syncYieldData(db);
-    const metadata = runMeta(result);
+    const { result, metadata } = await syncWithMeta(db);
     expect(result.status).toBe("ok");
     expect(published(db, "100", "pool-sdai-native")).toBeDefined();
     expect(Boolean(published(db, "usdc-circle", key))).toBe(admitted);
@@ -367,8 +371,7 @@ describe("syncYieldData", () => {
     const fetchSpy = mockFetch([]);
 
     try {
-      const result = await syncYieldData(db);
-      const metadata = runMeta(result);
+      const { result, metadata } = await syncWithMeta(db);
 
       expect(result.itemCount).toBe(1);
       expect(metadata.sourceCoverage?.onChainSkippedDueToCooldown).toBe(true);
@@ -402,8 +405,7 @@ describe("syncYieldData", () => {
     const fetchSpy = mockFetch([]);
 
     try {
-      const result = await syncYieldData(db);
-      const metadata = runMeta(result);
+      const { result, metadata } = await syncWithMeta(db);
 
       expect(result.status).toBe("ok");
       expect(metadata.quality.reasons).toContain("onchain-rates:cooldown-coverage-gap");
@@ -707,8 +709,7 @@ describe("syncYieldData", () => {
     try {
       mockSdaiYieldPool();
 
-      const result = await syncYieldData(db);
-      const metadata = runMeta(result);
+      const { result, metadata } = await syncWithMeta(db);
       expect(result.status).toBe("ok");
       expect(metadata.quality.reasons).toContain("yield-publication:coverage-regression:tracked");
       expect(getYieldRankingsCachePayload(db)).toBeDefined();
@@ -1009,15 +1010,18 @@ describe("syncYieldData", () => {
     configs.length = 0;
   });
 
-  it("resolves rate-derived yield from cached T-bill rate for configured tokens", async () => {
-    // Temporarily inject a rate-derived config for sDAI (id "100")
+  it.each([
+    // APY should be 4.0 - 0.25 = 3.75
+    ["resolves rate-derived yield from cached T-bill rate for configured tokens", 25, "0.25", 4],
+    // APY should be 4.25 - 0.50 = 3.75
+    ["resolves OUSG rate-derived yield with 50bps spread", 50, "0.50", 4.25],
+  ])("%s", async (_title, spreadBps, feePct, benchmark) => {
     const configs = rateDerivedConfigs();
-    configs.push({ stablecoinId: "100", spreadBps: 25, label: "T-bill proxy (net of 0.25% fee)" });
+    configs.push({ stablecoinId: "100", spreadBps, label: `T-bill proxy (net of ${feePct}% fee)` });
 
     const db = makeYieldHistoryDb([], { createDb: yieldMockD1 });
 
-    // Return a risk_free_rate of 4.0% from cache
-    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSecs()) });
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(benchmark, nowSecs()) });
     offline();
 
     const result = await syncYieldData(db);
@@ -1026,33 +1030,10 @@ describe("syncYieldData", () => {
 
     const rateDerivedRow = published(db, "100", "rate-derived");
     expect(rateDerivedRow).toBeDefined();
-    // APY should be 4.0 - 0.25 = 3.75
     expect(Number(rateDerivedRow?.current_apy)).toBeCloseTo(3.75, 2);
     expect(rateDerivedRow?.data_source).toBe("rate-derived");
     // rate-derived should be is_best (only source)
     expect(rateDerivedRow?.is_best).toBe(1);
-
-    configs.length = 0;
-  });
-
-  it("resolves OUSG rate-derived yield with 50bps spread", async () => {
-    const configs = rateDerivedConfigs();
-    configs.push({ stablecoinId: "100", spreadBps: 50, label: "T-bill proxy (net of 0.50% fee)" });
-
-    const db = makeYieldHistoryDb([], { createDb: yieldMockD1 });
-
-    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4.25, nowSecs()) });
-    offline();
-
-    const result = await syncYieldData(db);
-
-    expect(result.itemCount).toBeGreaterThanOrEqual(1);
-
-    const rateDerivedRow = published(db, "100", "rate-derived");
-    expect(rateDerivedRow).toBeDefined();
-    // APY should be 4.25 - 0.50 = 3.75
-    expect(Number(rateDerivedRow?.current_apy)).toBeCloseTo(3.75, 2);
-    expect(rateDerivedRow?.data_source).toBe("rate-derived");
 
     configs.length = 0;
   });
@@ -1096,8 +1077,7 @@ describe("syncYieldData", () => {
     });
     offline();
 
-    const result = await syncYieldData(db);
-    const metadata = runMeta(result);
+    const { result, metadata } = await syncWithMeta(db);
 
     expect(result.status).toBe("ok");
     expect(metadata.quality.reasons).toContain("onchain-rates:all-deterministic-failed");
@@ -1117,19 +1097,9 @@ describe("syncYieldData", () => {
 
     const db = makeRatesDb();
     mockHealthyRiskFreeRateCache();
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
 
-    const result = await syncYieldData(db);
-    const metadata = runMeta(result);
+    const { result, metadata } = await syncWithMeta(db);
 
     expect(result.status).toBe("ok");
     expect(metadata.quality).toEqual({

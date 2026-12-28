@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from "react";
 import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +35,16 @@ beforeEach(() => {
   installSvgCoordinateShim();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: !query.includes("reduced-motion"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 });
+
+const graphProps = { cards, dependencyEdges, mcapMap };
+function renderModel(overrides: Partial<Parameters<typeof useContagionGraphModel>[0]> = {}) {
+  return renderHook(() => useContagionGraphModel({ ...graphProps, trackActions: false, ...overrides }));
+}
+function Insights({ graph, ...props }: { graph: ReturnType<typeof useContagionGraphModel> } & Pick<ComponentProps<typeof ContagionGraphInsights>, "inspectedNode" | "variant">) {
+  return <ContagionGraphInsights {...props} visibleLinks={[]} fullLinks={graph.fullResolvedLinks}
+    directExposureById={graph.directExposureById} directExposureKnownIds={graph.directExposureKnownIds}
+    nodeMap={graph.nodeMap} onTraceNode={vi.fn()} />;
+}
 
 describe("controlled exposure graph", () => {
   it.each(["B", null] as const)("retains %s partial-evidence qualifications in edge-free roots and both inspection panels", (grade) => {
@@ -73,10 +84,7 @@ describe("controlled exposure graph", () => {
     const graph = renderHook(() => useContagionGraphModel({ cards, dependencyEdges: edges, mcapMap: new Map([["coin-1", supply]]), trackActions: false }));
     const node = graph.result.current.nodes.find(node => node.id === "coin-0")!;
     render(<>{(["overlay", "panel"] as const).map(variant => (
-      <ContagionGraphInsights key={variant} variant={variant} inspectedNode={node}
-        visibleLinks={[]} fullLinks={graph.result.current.fullResolvedLinks}
-        directExposureById={graph.result.current.directExposureById} directExposureKnownIds={graph.result.current.directExposureKnownIds}
-        nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />
+      <Insights key={variant} variant={variant} graph={graph.result.current} inspectedNode={node} />
     ))}</>);
     for (const label of screen.getAllByText("Direct dependent exposure")) {
       expect(label.parentElement!.textContent).toBe(`Direct dependent exposure${expected}`);
@@ -90,9 +98,7 @@ describe("controlled exposure graph", () => {
     ];
     const graph = renderHook(() => useContagionGraphModel({ cards, dependencyEdges: edges, mcapMap: new Map([["coin-1", 100], ["coin-2", 100]]), maxNodes: 1, trackActions: false }));
     const node = { ...cards[0], mcap: null, r: 10 };
-    render(<ContagionGraphInsights inspectedNode={node} visibleLinks={[]} fullLinks={graph.result.current.fullResolvedLinks}
-      directExposureById={graph.result.current.directExposureById} directExposureKnownIds={graph.result.current.directExposureKnownIds}
-      nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />);
+    render(<Insights graph={graph.result.current} inspectedNode={node} />);
     expectText("$50.0 (known only)");
   });
   it("ignores a defunct target when deriving inspection knownness", () => {
@@ -101,23 +107,19 @@ describe("controlled exposure graph", () => {
       { ...dependencyEdges[0], to: "coin-2" },
     ];
     const inputCards = cards.map(card => ({ ...card, isDefunct: card.id === "coin-2" }));
-    const graph = renderHook(() => useContagionGraphModel({ cards: inputCards, dependencyEdges: edges, mcapMap, trackActions: false }));
+    const graph = renderModel({ cards: inputCards, dependencyEdges: edges });
     expect(graph.result.current.directExposureKnownIds.has("coin-0")).toBe(false);
-    render(<ContagionGraphInsights inspectedNode={graph.result.current.nodeMap.get("coin-0")!} visibleLinks={[]}
-      fullLinks={graph.result.current.fullResolvedLinks} directExposureById={graph.result.current.directExposureById}
-      directExposureKnownIds={graph.result.current.directExposureKnownIds} nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />);
+    render(<Insights graph={graph.result.current} inspectedNode={graph.result.current.nodeMap.get("coin-0")!} />);
     expect(screen.getByText("Direct dependent exposure").parentElement!.textContent).toBe("Direct dependent exposureUnavailable");
   });
   it("reports a measured zero for a leaf with no dependents", () => {
-    const graph = renderHook(() => useContagionGraphModel({ cards, dependencyEdges, mcapMap, trackActions: false }));
-    render(<ContagionGraphInsights inspectedNode={graph.result.current.nodeMap.get("coin-7")!} visibleLinks={[]}
-      fullLinks={graph.result.current.fullResolvedLinks} directExposureById={graph.result.current.directExposureById}
-      directExposureKnownIds={graph.result.current.directExposureKnownIds} nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />);
+    const graph = renderModel();
+    render(<Insights graph={graph.result.current} inspectedNode={graph.result.current.nodeMap.get("coin-7")!} />);
     expectText("$0.0");
   });
   it("omits direct dependent exposure in the focused detail closure, which cannot date the full graph", () => {
     const { container } = render(
-      <ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} focusCoinId="coin-0" minimalChrome />,
+      <ContagionGraph {...graphProps} focusCoinId="coin-0" minimalChrome />,
     );
     fireEvent.mouseEnter(container.querySelector('[data-node-id="coin-1"]')!);
     expect(container.querySelector('[aria-label="Selected node details"]')).not.toBeNull();
@@ -130,14 +132,12 @@ describe("controlled exposure graph", () => {
       sharedBooks: { bookIdOf: () => "book", measuredHoldingUsd: () => 25 },
       familyOf: () => null, wrapperFormOf: () => "unknown",
     }).map(hub => ({ ...hub, directKnown: true }));
-    const graph = renderHook(() => useContagionGraphModel({ cards, dependencyEdges: edges, mcapMap, hubExposures: hubs, trackActions: false }));
-    render(<ContagionGraphInsights inspectedNode={graph.result.current.nodeMap.get("coin-0")!} visibleLinks={[]}
-      fullLinks={graph.result.current.fullResolvedLinks} directExposureById={graph.result.current.directExposureById}
-      directExposureKnownIds={graph.result.current.directExposureKnownIds} nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />);
+    const graph = renderModel({ dependencyEdges: edges, hubExposures: hubs });
+    render(<Insights graph={graph.result.current} inspectedNode={graph.result.current.nodeMap.get("coin-0")!} />);
     expectText("$25.0 (known only)");
   });
   it("renders roots, an unknown-supply hatch and long-hop rows without changing hover traversal", () => {
-    const { container } = render(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} exposureOverlay={exposureOverlay} />);
+    const { container } = render(<ContagionGraph {...graphProps} exposureOverlay={exposureOverlay} />);
     const finalHalo = container.querySelector('[data-exposure-halo="coin-7"]')!;
     expect(finalHalo.getAttribute("fill")).toMatch(/^url\(#unknown-supply-/);
     expect(finalHalo.getAttribute("data-unknown-supply")).toBe("true");
@@ -151,7 +151,7 @@ describe("controlled exposure graph", () => {
   it("points arrowheads toward the upstream endpoint in Explore and Exposure", () => {
     const point = upstreamArrowPoint({ x: 200, y: 100 }, { x: 100, y: 100 }, 20);
     expect(point).toEqual({ x: 125, y: 100 });
-    const { container, rerender } = render(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} />);
+    const { container, rerender } = render(<ContagionGraph {...graphProps} />);
     const assertArrow = () => {
       const line = container.querySelector('line[data-upstream-id="coin-0"]')!;
       expect(Number(line.getAttribute("x1"))).toBe(175);
@@ -160,11 +160,11 @@ describe("controlled exposure graph", () => {
       expect(line.getAttribute("marker-end")).toMatch(/^url\(#upstream-arrow-/);
     };
     assertArrow();
-    rerender(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} exposureOverlay={exposureOverlay} />);
+    rerender(<ContagionGraph {...graphProps} exposureOverlay={exposureOverlay} />);
     assertArrow();
   });
   it("fits the footprint, resets manual zoom, and reports Limit truncation", () => {
-    const { container } = render(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} exposureOverlay={exposureOverlay} maxNodes={3} />);
+    const { container } = render(<ContagionGraph {...graphProps} exposureOverlay={exposureOverlay} maxNodes={3} />);
     expect(screen.getByRole("status").textContent).toContain("Showing 2 of 7 linked coins");
     const svg = container.querySelector("line[data-upstream-id]")!.closest("svg")!;
     const fit = svg.getAttribute("viewBox");
@@ -185,7 +185,7 @@ describe("controlled exposure graph", () => {
   });
   it("keeps valid graph rows when another basket share is malformed", () => {
     const edges = [{ ...dependencyEdges[0], kind: "basket" as const, materiality: "basket-weighted" as const, weight: Number.NaN }, ...dependencyEdges.slice(1)];
-    const graph = renderHook(() => useContagionGraphModel({ cards, dependencyEdges: edges, mcapMap, trackActions: false }));
+    const graph = renderModel({ dependencyEdges: edges });
     expect(graph.result.current.visibleLinks.find(link => link.tgtId === "coin-0")?.shareUnknown).toBe(true);
     expect(graph.result.current.visibleLinks.find(link => link.tgtId === "coin-1")?.weight).toBe(1);
     expect(graph.result.current.directExposureById.get("coin-0")?.direct.unknownShareEdgeCount).toBe(1);
@@ -193,7 +193,7 @@ describe("controlled exposure graph", () => {
   });
   it("closes fullscreen before handing an exposure root to the results workspace", async () => {
     const onUseAsExposureRoot = vi.fn();
-    render(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} onUseAsExposureRoot={onUseAsExposureRoot} />);
+    render(<ContagionGraph {...graphProps} onUseAsExposureRoot={onUseAsExposureRoot} />);
     fireEvent.click(screen.getByRole("button", { name: "Fullscreen graph" }));
     fireEvent.click(screen.getByRole("tab", { name: "List" }));
     fireEvent.click(screen.getByRole("button", { name: /^Use .* as exposure root$/ }));
@@ -201,7 +201,7 @@ describe("controlled exposure graph", () => {
     await waitFor(() => expectNoRole("dialog"));
   });
   it("retains manual zoom through a node drag until Fit or footprint identity changes", () => {
-    const { container, rerender } = render(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} exposureOverlay={exposureOverlay} />);
+    const { container, rerender } = render(<ContagionGraph {...graphProps} exposureOverlay={exposureOverlay} />);
     const svg = container.querySelector("line[data-upstream-id]")!.closest("svg")!;
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     const manual = svg.getAttribute("viewBox");
@@ -215,7 +215,7 @@ describe("controlled exposure graph", () => {
     expect(svg.getAttribute("viewBox")).not.toBe(manual);
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     const secondManual = svg.getAttribute("viewBox");
-    rerender(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} exposureOverlay={{ roots: ["coin-6"], rows: new Map([["coin-7", exposureOverlay.rows.get("coin-7")!]]), highlightedPaths: [] }} />);
+    rerender(<ContagionGraph {...graphProps} exposureOverlay={{ roots: ["coin-6"], rows: new Map([["coin-7", exposureOverlay.rows.get("coin-7")!]]), highlightedPaths: [] }} />);
     expect(svg.getAttribute("viewBox")).not.toBe(secondManual);
   });
   it("retains an early pan when simulation coordinates arrive, then Fit uses those coordinates", () => {

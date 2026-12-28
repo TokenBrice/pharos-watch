@@ -47,6 +47,7 @@ describe("buildPrimarySourceCandidates", () => {
     [["solana:fake-pool"], false], [[`solana:${"Z".repeat(44)}`], false],
     [[`ethereum:${otherPool}`], true],
     [["solana:11111111111111111111111111111112"], true],
+    [["solana:" + "1".repeat(32)], false],
     [["sui:0x" + "2".repeat(64)], true], [["sui:0x2"], false],
     [[`tron:${otherPool}`], true],
     [["ethereum:0x" + "ab".repeat(32)], true], [["ethereum:0x" + "0".repeat(64)], false],
@@ -103,7 +104,13 @@ describe("buildPrimarySourceCandidates", () => {
       kind: "chainlink-heartbeat", observedAt: quote.updatedAt, checkedAt: BASE_TS, freshnessBudgetSec: 3900 } });
     expect(check(quote, 0.8, BASE_TS).status).toBe("suspect-frozen");
     expect(check({ ...fresh, updatedAt: BASE_TS + 30 }, 1, BASE_TS).status).toBe("agrees");
-    expect(check(quote, 1, BASE_TS + 1901).status).toBe("excluded");
+    for (const [patch, primaryPrice, reason] of [
+      [{}, 0, "invalid-price"], [{ price: Number.NaN }, 1, "invalid-price"],
+      [{ heartbeatSec: 0 }, 1, "invalid-feed-policy"], [{ deviationBps: 0 }, 1, "invalid-feed-policy"],
+      [{ updatedAt: BASE_TS - 3901 }, 1, "outside-heartbeat"],
+    ] as const) {
+      expect(check({ ...quote, ...patch }, primaryPrice, BASE_TS)).toEqual({ status: "excluded", reason });
+    }
     const kraken = { krakenPrice: 1, krakenMarketObservedAt: BASE_TS };
     for (const [age, legs] of [[329, {}], [700, kraken], [1000, cg], [1500, { ...cg, ...kraken }]] as const) {
       const chainlinkMarketQuote = { ...fresh, stablecoinId: USDC.id, updatedAt: BASE_TS - age, heartbeatSec: age === 329 ? 27 : 3600 };

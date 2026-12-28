@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { advanceDepegPriceCoverage } from "@shared/lib/depeg-price-coverage";
 import { activePegPeakBps, mergeDepegSeconds, mergeUnknownDepegSeconds } from "@shared/lib/peg-utils";
@@ -263,8 +263,25 @@ describe("buildDuplicateOpenEventRepair", () => {
       now, nativeEvent: false, primaryTrust: "authoritative" as const, nativeSignal: null, recoveryThreshold: 50, quoteObservedAt: now, nativeObservedAt: undefined, closedSessionEvidence: false, peerMoveActive: false,
       existing: { ...h, incident_started_at: undefined, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: now - 1800, peak_escalation_candidate_seen_at: now - 600, price_coverage_json: cov(now - 600), last_trusted_price_at: now - 600, peer_basis_json: JSON.stringify({ peak: { basis: "benchmark", price: 0.93, pegReference: 1, observedAt: now - 1200, bps: -700 } }) },
     };
-    expect(resolveEscalationUpdateCommand({ ...base, eventSignal: deriveDepegSignal(0.93504, 1)! })).toMatchObject({ peakEscalatedAt: now - 10 * D, peakEscalationAnchorBps: 400, peakEscalationCandidateAt: null });
-    expect(resolveEscalationUpdateCommand({ ...base, eventSignal: deriveDepegSignal(0.935, 1)! })).toMatchObject({ peakEscalatedAt: now, peakEscalationAnchorBps: 700, peakEscalationCandidateAt: null });
+    const signal = (price: number) => deriveDepegSignal(price, 1)!;
+    const update = (price: number, extra: Partial<Parameters<typeof resolveEscalationUpdateCommand>[0]> = {}) => resolveEscalationUpdateCommand({ ...base, eventSignal: signal(price), ...extra });
+    const cleared = { peakEscalatedAt: now - 10 * D, peakEscalationAnchorBps: 400, peakEscalationCandidateAt: null };
+    expect(update(0.93504)).toMatchObject(cleared);
+    expect(update(0.935)).toMatchObject({ ...cleared, peakEscalatedAt: now, peakEscalationAnchorBps: 700 });
+    // The same confirming tick is refused, with its reason logged, when any single admission input fails.
+    const info = vi.spyOn(console, "info").mockImplementation(() => {}), row = base.existing;
+    for (const [reason, extra, anchor = 400] of [
+      ["quote-clock-invalid", { quoteObservedAt: now + 1 }],
+      ["quote-clock-invalid", { nativeEvent: true, nativeSignal: signal(0.935), nativeObservedAt: row.started_at - 1, existing: { ...row, quote_mode: "native-peg" } }],
+      ["native-veto", { nativeSignal: signal(0.999) }],
+      ["unreadable-coverage", { existing: { ...row, price_coverage_json: "{" } }],
+      ["coverage-gap", { quoteObservedAt: now - 60, existing: { ...row, price_coverage_gap_started_at: now - 30 } }],
+      ["indeterminate-onset-unanchored", { existing: { ...row, peak_escalation_anchor_bps: null, carry_forward_escalation_anchor_bps: undefined } }, null],
+    ] as [string, Parameters<typeof update>[1], (number | null)?][]) {
+      expect(update(0.935, extra), reason).toMatchObject({ ...cleared, peakEscalationAnchorBps: anchor });
+      expect(JSON.parse(String(info.mock.lastCall?.[0])).metadata.reason).toBe(reason);
+    }
+    info.mockRestore();
   });
 });
 

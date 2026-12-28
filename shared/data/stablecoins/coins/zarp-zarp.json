@@ -17,7 +17,7 @@
   "proofOfReserves": {
     "type": "agreed-upon-procedures",
     "url": "https://www.zarpstablecoin.com/transparency/",
-    "provider": "Kempen Audit (restricted-use agreed-upon-procedures reports that state they are not an assurance engagement; observed publication history is irregular — roughly quarterly to early 2025, then ~5-month gaps — so no fixed cadence is claimed)",
+    "provider": "Kempen Audit (restricted-use agreed-upon-procedures reports that state they are not an assurance engagement; published monthly from July to December 2026, at irregular intervals before that; no fixed cadence is claimed)",
     "attestorTier": "niche",
     "cadence": "ad-hoc",
     "attestorJurisdiction": "South Africa",

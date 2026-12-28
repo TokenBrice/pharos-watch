@@ -59,7 +59,8 @@ function seedChallenger(s: DatabaseSync, id: string, at: number, row?: [string, 
 }
 const insertPoolChallenger = (s: DatabaseSync, id: string, price: number, tvl: number) =>
   seedChallenger(s, id, NOW_SEC - 60, [id + ":curve", "Ethereum", "curve", "curve", price, tvl]);
-const makeLowConfidenceAsset = (p: ReturnType<typeof makePendingRow>, price: number, geckoId = "tether") => makeAsset({ id: p.stablecoin_id, symbol: p.symbol, geckoId, price, priceSource: "coingecko", priceConfidence: "low", agreeSources: ["coingecko"], priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30, priceSyncedAt: NOW_SEC - 30 });
+const freshClocks = { priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30, priceSyncedAt: NOW_SEC - 30 };
+const makeLowConfidenceAsset = (p: ReturnType<typeof makePendingRow>, price: number, geckoId = "tether") => makeAsset({ id: p.stablecoin_id, symbol: p.symbol, geckoId, price, priceSource: "coingecko", priceConfidence: "low", agreeSources: ["coingecko"], ...freshClocks });
 const dex = (price: number, protocol = "curve", tvl = 3e6) => ({ price, tvl, protocol, sourceFamily: protocol, chain: "ethereum" });
 const twoDex = (s: DatabaseSync, id: string, sym: string, price: number, at?: number) =>
   insertDexPrice(s, id, sym, price, [dex(price), dex(price - .001, "uniswap", 2e6)], at);
@@ -185,8 +186,9 @@ describe("confirmPendingDepegs", () => {
   it.each([
     { scenario: "withholds confirmation after a Binance onset quote", sources: ["kraken", "binance", "kraken"], events: [] },
     { scenario: "confirms after independent Kraken onset quotes", sources: ["kraken", "kraken", "kraken"], events: [{ peak_deviation_bps: -200 }] },
-  ])("Binance $scenario", async ({ sources, events }) => {
-    vi.mocked(fetchBinancePricesDetailed).mockResolvedValue({ ...binanceOutcome("ok", 200, [["USDT", 0.98]]), value: { prices: new Map([["USDT", 0.98]]), diagnostics: [] } });
+    { scenario: "confirms from the in-run quote without refetching", sources: ["kraken", "kraken", "kraken"], events: [{ peak_deviation_bps: -200 }], inRun: true },
+  ])("Binance $scenario", async ({ sources, events, inRun }) => {
+    vi.mocked(fetchBinancePricesDetailed).mockResolvedValue(binanceOutcome("ok", 200, [["USDT", 0.98]]));
     const id = "usdt-tether";
     const quote = (now: number, source: string, price = 0.98) => makeAsset({
       id, symbol: "USDT", price, priceSource: source, agreeSources: [source], circulating: { peggedUSD: 1e8 },
@@ -200,7 +202,11 @@ describe("confirmPendingDepegs", () => {
       if (!cmd) throw new Error("Expected a qualifying pending observation");
       await buildUpsertPendingDepegStmt(db, cmd.payload).run();
     }
-    await confirmPendingDepegs(db, [quote(NOW_SEC, "coingecko", 1)]);
+    const leg = { price: 1, source: "coingecko", confidence: "single-source" as const, dlPrice: null, cgPrice: 1, candidateSources: ["coingecko"], agreeSources: ["coingecko"],
+      allPrices: { binance: 0.98 }, observedAtBySource: { binance: NOW_SEC } };
+    await confirmPendingDepegs(db, [quote(NOW_SEC, "coingecko", 1)], undefined, undefined, undefined, undefined, undefined, undefined,
+      inRun ? { primaryPriceResults: new Map([[id, leg]]) } : undefined);
+    expect(fetchBinancePricesDetailed).toHaveBeenCalledTimes(inRun ? 0 : 1);
     expect(sqlite.prepare("SELECT peak_deviation_bps FROM depeg_events").all()).toEqual(events);
   });
 
@@ -220,8 +226,7 @@ describe("confirmPendingDepegs", () => {
       ...highPair, id, price: 0.98, circulating: { peggedUSD: 10e6 }, priceUpdatedAt: lastSeen, priceObservedAt: lastSeen,
     })]);
     const result = lifecycle(sqlite, row);
-    expect(result.outcomes).toMatchObject([{ outcome }]);
-    expect(result.pending).toBeUndefined();
+    expect(result).toMatchObject({ pending: undefined, outcomes: [{ outcome }] });
     expect(result.events).toHaveLength(outcome === "promoted" ? 1 : 0);
   });
 
@@ -273,13 +278,11 @@ describe("confirmPendingDepegs", () => {
   it("promotes with independent DEX confirmations even when Binance throws", async () => {
     const { sqlite, db, pending } = seeded({ id: 10, first_seen_bps: -220, first_price: 0.978 }); twoDex(sqlite, pending.stablecoin_id, pending.symbol, 0.97);
     vi.mocked(fetchBinancePricesDetailed).mockRejectedValueOnce(new Error("Binance transport failed"));
-    await confirmPendingDepegs(db, [pendAsset(pending, { geckoId: undefined, price: 0.97, priceSource: "defillama", priceConfidence: "low", priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30, priceSyncedAt: NOW_SEC - 30 })]);
+    await confirmPendingDepegs(db, [pendAsset(pending, { geckoId: undefined, price: 0.97, priceSource: "defillama", priceConfidence: "low", ...freshClocks })]);
     const state = lifecycle(sqlite, pending);
-    expect(state.pending).toBeUndefined(); expect(state.events).toHaveLength(1);
-    expect(state.events[0]).toMatchObject({ stablecoin_id: pending.stablecoin_id, source: "live", pending_reason: "large-cap" });
+    expect(state).toMatchObject({ pending: undefined, events: [{ stablecoin_id: pending.stablecoin_id, source: "live", pending_reason: "large-cap" }] });
     expect(String(state.events[0]?.confirmation_sources)).toContain("dex:curve+dex:uniswap");
-    expect(state.outcomes).toHaveLength(1);
-    expect(state.outcomes[0]).toMatchObject({ pending_id: pending.id, outcome: "promoted", final_decision_reason: expect.stringContaining("confirmed-by:temporal:15m+dex:curve+dex:uniswap") });
+    expect(state.outcomes).toMatchObject([{ pending_id: pending.id, outcome: "promoted", final_decision_reason: expect.stringContaining("confirmed-by:temporal:15m+dex:curve+dex:uniswap") }]);
   });
 
   it("clears a native-domain BRZ candidate from a fresh traded pair", async () => {
@@ -288,13 +291,12 @@ describe("confirmPendingDepegs", () => {
     vi.mocked(fetchCurrentNativePegQuotes).mockResolvedValue(new Map([[pending.stablecoin_id, { stablecoinId: pending.stablecoin_id, geckoId: "brz", pegCurrency: "BRL", price: 0.995, updatedAt: NOW_SEC - 60, derivation: tradedPair }]]));
     await confirmPendingDepegs(db, [pendAsset(pending, { geckoId: "brz", pegType: "peggedREAL", price: 0.190587 })]);
     const state = lifecycle(sqlite, pending);
-    expect(state.pending).toBeUndefined(); expect(state.events).toHaveLength(0);
-    expect(state.outcomes[0]).toMatchObject({ outcome: "recovered", final_decision_reason: "native-peg-recovered" });
+    expect(state).toMatchObject({ pending: undefined, events: [], outcomes: [{ outcome: "recovered", final_decision_reason: "native-peg-recovered" }] });
   });
 
   it("treats Binance all-host 403 blocks as non-outage circuit outcomes", async () => {
     const { sqlite, db, pending } = seeded({ id: 24 });
-    vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce({ kind: "blocked", value: { prices: new Map(), diagnostics: [{ source: "binance", stage: "primary", endpoint: "data-api.binance.vision/api/v3/ticker/price", status: 403, ok: false, success: false }, { source: "binance", stage: "primary", endpoint: "api.binance.com/api/v3/ticker/price", status: 403, ok: false, success: false }] } });
+    vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce({ kind: "blocked", value: { prices: new Map(), diagnostics: ["data-api.binance.vision", "api.binance.com"].map((host) => ({ source: "binance", stage: "primary", endpoint: `${host}/api/v3/ticker/price`, status: 403, ok: false, success: false })) } });
     const result = await confirmPendingDepegs(db, [pendAsset(pending, { geckoId: undefined, price: 0.98 })]);
     expect(result.providerDiagnostics).toHaveLength(2);
     expect(countOf(sqlite, "depeg_pending")).toEqual({ count: 1 });
@@ -309,9 +311,7 @@ describe("confirmPendingDepegs", () => {
     vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce(outcome);
     await confirmPendingDepegs(db, [makeLowConfidenceAsset(pending, 0.998)]);
     const state = lifecycle(sqlite, pending);
-    expect(state.pending).toBeUndefined();
-    expect(state.outcomes).toHaveLength(1);
-    expect(state.outcomes[0]).toMatchObject({ outcome: "rejected", final_decision_reason: "secondary-evidence-opposes" });
+    expect(state).toMatchObject({ pending: undefined, outcomes: [{ outcome: "rejected", final_decision_reason: "secondary-evidence-opposes" }] });
     expect(String(state.outcomes[0]?.unavailable_sources).split("+")).toContain("cex:binance");
     expect(String(state.outcomes[0]?.confirming_sources)).not.toContain("cex:binance");
   });
@@ -322,8 +322,7 @@ describe("confirmPendingDepegs", () => {
     vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce(binanceOutcome("upstream-error", 503, [], "HTTP 503"));
     await confirmPendingDepegs(db, [makeLowConfidenceAsset(pending, 0.978)]);
     const state = lifecycle(sqlite, pending);
-    expect(state.pending).toEqual({ id: pending.id });
-    expect(state.outcomes).toEqual([]);
+    expect(state).toMatchObject({ pending: { id: pending.id }, outcomes: [] });
   });
 
   it.each([binanceOutcome("upstream-error", 503, [], "HTTP 503"), binanceOutcome("blocked", 403)])(
@@ -334,9 +333,7 @@ describe("confirmPendingDepegs", () => {
       vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce(outcome);
       await confirmPendingDepegs(db, [makeLowConfidenceAsset(pending, 0.978, "dai")]);
       const state = lifecycle(sqlite, pending);
-      expect(state.pending).toBeUndefined();
-      expect(state.outcomes).toHaveLength(1);
-      expect(state.outcomes[0]).toMatchObject({ outcome: "expired", final_decision_reason: "expired-after:3600s;limit:2700s" });
+      expect(state).toMatchObject({ pending: undefined, outcomes: [{ outcome: "expired", final_decision_reason: "expired-after:3600s;limit:2700s" }] });
       expect(String(state.outcomes[0]?.unavailable_sources ?? "")).not.toContain("cex:binance");
     },
   );

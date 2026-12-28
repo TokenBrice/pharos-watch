@@ -126,7 +126,7 @@ export async function loadStablecoinsPublicationContinuity(
       ]);
   return {
     previousActivePriceCoverage,
-    previousMissingGenerationsById: new Map(priorityEntries.filter(([id]) => !reviews.activeById.has(id))),
+    previousMissingGenerationsById: new Map(priorityEntries.filter(([id]) => !reviews.deferredById.has(id))),
   };
 }
 

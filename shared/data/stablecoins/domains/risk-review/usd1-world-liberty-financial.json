@@ -482,21 +482,24 @@
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
           "contract:ethereum:0x36a72ed0096b414521c45e3ddc9ed657d1d9c141",
-          "contract:ethereum:0x44835bbba9d40deda9b64858095ecfb2693c9449",
+          "timelock:ethereum:0x44835bbba9d40deda9b64858095ecfb2693c9449",
           "safe:ethereum:0x0d190b74308669e8f4fe7dbce3466169b285289d",
           "contract:ethereum:0xee9b1a09aedaced9dcda74964ea447feb93861c2"
         ],
         "authorityType": "contract",
         "capDescription": "The HybridWithExternalMinter pool's releaseOrMint path invokes the USD1 TokenGovernor external minter. The pool exposes bridge-specific lock/burn and release/mint accounting; no global token cap is inferred from the pool.",
         "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x117ec8ad107976e1dbcc21717ff78407bc36aadc (ManyChainMultiSig) is the configured Ethereum bypasser and can act without the 10800-second delay."
+        ],
         "routeChecks": {
           "trustedPeerOrRemote": "The pool routes through CCIP Router 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d; remote-peer and RMN configuration remain protocol-level controls.",
-          "rateLimits": "getRateLimitAdmin() returned the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d; the fixed-block read did not establish a global aggregate cap.",
-          "pausersAdminsUpgraders": "At Ethereum block 25770446, pool owner() returned 0x44835bBBA9D40DEDa9b64858095EcFB2693c9449, a contract with bytecode but no verified source or reliable public Safe/account ABI; no threshold is assigned.",
+          "rateLimits": "At Ethereum block 26724991, getRateLimitAdmin() returned the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d; the read did not establish a global aggregate cap.",
+          "pausersAdminsUpgraders": "At Ethereum block 26724991, pool owner() returned RBACTimelock 0x44835bBBA9D40DEDa9b64858095EcFB2693c9449, getMinDelay() = 10800. Roles: ADMIN = self; PROPOSER = 0xe53289f32c8e690b7173aa33affe9b6b0cb0012f, 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR = 0xf3e54a1fda3d4351c8bd5065678c0f5ddd0d7bcb; CANCELLER = those two proposers plus 0xad97c0270a243270136e40278155c12ce7c7f87b and 0x117ec8ad107976e1dbcc21717ff78407bc36aadc; BYPASSER = 0x117ec8ad107976e1dbcc21717ff78407bc36aadc.",
           "onchainAmountBounds": "The pool's bridge accounting is distinct from native issuance and calls the external minter; route-level conservation is not treated as a native cap."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770446,
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724991,
         "sources": [
           {
             "label": "Verified Ethereum current CCIP pool source",
@@ -513,9 +516,13 @@
           {
             "label": "Chainlink USD1 CCIP directory",
             "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "Verified Ethereum RBACTimelock source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x44835bBBA9D40DEDa9b64858095EcFB2693c9449"
           }
         ],
-        "evidence": "At Ethereum block 25770446 (2026-08-16 21:53:59 UTC), pool 0x36a72eD0096B414521C45E3ddC9ed657d1D9c141 returned owner() = 0x44835bBBA9D40DEDa9b64858095EcFB2693c9449, getMinter() = USD1 TokenGovernor 0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2, getToken() = the USD1 proxy, getRouter() = 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d, getRateLimitAdmin() = the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d, and getRebalancer() = zero. The pool is bridge machinery; the same TokenGovernor's native MINTER_ROLE is separately authored in mintAuthority."
+        "evidence": "At Ethereum block 26724991 (2026-12-27 23:37:11 UTC, hash 0xe43db8cd34bc2ab736c6438e2f817e31679dfff2c1db4ba3fd7168501bc807f8), read from two public operators, pool 0x36a72eD0096B414521C45E3ddC9ed657d1D9c141 returned owner() = RBACTimelock 0x44835bBBA9D40DEDa9b64858095EcFB2693c9449, getMinter() = USD1 TokenGovernor 0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2, getToken() = the USD1 proxy, getRouter() = 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d, getRateLimitAdmin() = the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d, and getRebalancer() = zero. The timelock returned getMinDelay() = 10800 and one bypasser. The pool is bridge machinery; the same TokenGovernor's native MINTER_ROLE is separately authored in mintAuthority."
       },
       {
         "id": "usd1-ethereum-ccip-legacy-pool",
@@ -572,20 +579,23 @@
           "protocol:chainlink-ccip",
           "contract:bsc:0xce3f7378ae409e1ce0dd6ffa70ab683326b73f04",
           "safe:bsc:0x0d190b74308669e8f4fe7dbce3466169b285289d",
-          "eoa:bsc:0x950350b073956bd1d22bb1c18c4d45263b5aa3a5",
+          "timelock:bsc:0x950350b073956bd1d22bb1c18c4d45263b5aa3a5",
           "contract:bsc:0xee9b1a09aedaced9dcda74964ea447feb93861c2"
         ],
         "authorityType": "contract",
         "capDescription": "The BNB Burn/MintWithExternalMinter pool is the sole BRIDGE_MINTER_OR_BURNER_ROLE member on the BNB TokenGovernor. Its bridge mint/burn accounting and rate limits are separate from native MINTER_ROLE issuance.",
         "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x07712e9618f20843ecda8e61a6ee64f6cef76ab4 (ManyChainMultiSig) is the configured BNB Chain bypasser of the rate-limit admin timelock and can act without the 10800-second delay."
+        ],
         "routeChecks": {
           "trustedPeerOrRemote": "The pool routes through CCIP Router 0x34b03cb9086d7d758ac55af71584f81a598759fe; remote-peer and RMN configuration remain protocol-level controls.",
-          "rateLimits": "getRateLimitAdmin() returned EOA 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5. The fixed-block read did not establish a global aggregate cap.",
-          "pausersAdminsUpgraders": "At BNB block 116349979, pool owner() returned the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d; the Safe has no modules and zero guard/module guard in the reviewed snapshot.",
+          "rateLimits": "At BNB block 141883335, getRateLimitAdmin() returned RBACTimelock 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5, getMinDelay() = 10800. Roles: ADMIN = self; PROPOSER = 0x966a1c3dbe1ed31d976e00ab6edd4ccdea246999, 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR = 0x36b484f0a13832642849a1c468344bcecef87492; CANCELLER = those two proposers plus 0x6f7e1fdfdf74b8b3fd425580fc2eb71954e29e6c and 0x07712e9618f20843ecda8e61a6ee64f6cef76ab4; BYPASSER = 0x07712e9618f20843ecda8e61a6ee64f6cef76ab4. The read did not establish a global aggregate cap.",
+          "pausersAdminsUpgraders": "At BNB block 141883335, pool owner() returned the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d; the Safe has no modules and zero guard/module guard in the reviewed snapshot.",
           "onchainAmountBounds": "The pool's bridge accounting is distinct from BNB native issuance; the native MINTER_ROLE set and the bridge pool role are separate."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 116349979,
+        "observedAt": "2026-12-27",
+        "observedBlock": 141883335,
         "sources": [
           {
             "label": "BNB USD1 token and pool explorer records",
@@ -602,9 +612,13 @@
           {
             "label": "World Liberty Financial bridge docs",
             "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge"
+          },
+          {
+            "label": "Verified BNB Chain RBACTimelock source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x950350b073956bD1d22BB1C18c4d45263b5Aa3a5"
           }
         ],
-        "evidence": "At BNB block 116349979 (2026-08-16 22:10:15 UTC), pool 0xCe3f7378aE409e1CE0dD6fFA70ab683326b73f04 returned owner() = the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d, getMinter() = the BNB TokenGovernor, getToken() = the BNB USD1 proxy, getRouter() = 0x34b03cb9086d7d758ac55af71584f81a598759fe, and getRateLimitAdmin() = EOA 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5. It is the sole BNB bridge-role member and is not a native MINTER_ROLE member.",
+        "evidence": "At BNB block 141883335 (2026-12-27 23:50:55 UTC, hash 0x5d5fe6521fe97a4dd889cbdd6e0b45ef99fbd74e058b56627380da751cfeffd9), read from two public operators, pool 0xCe3f7378aE409e1CE0dD6fFA70ab683326b73f04 returned owner() = the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d, getMinter() = the BNB TokenGovernor, getToken() = the BNB USD1 proxy, getRouter() = 0x34b03cb9086d7d758ac55af71584f81a598759fe, and getRateLimitAdmin() = RBACTimelock 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5, a contract and not an EOA. It is the sole BNB bridge-role member and is not a native MINTER_ROLE member.",
         "outsiderReach": [
           {
             "routeRef": "bsc:0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",

@@ -121,8 +121,8 @@ describe("fetchDataSources", () => {
     vi.restoreAllMocks();
   });
 
-  it("skips Curve when circuit breaker is open", async () => {
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== "curve-liquidity-api");
+  it("skips only Curve when Curve and protocol-detail circuits are open", async () => {
+    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => !["curve-liquidity-api", "defillama-protocol-detail"].includes(source));
     const result = await fetchPrimary();
     expect([result?.nonDexProjects, result?.dlYieldsAvailable]).toEqual([new Set(["yearn-finance"]), true]);
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.filter((call) => curveChainFromUrl(String(call[0])) != null)).toHaveLength(0);

@@ -28,6 +28,7 @@ import {
 } from "../../lib/evm-logs";
 import {
   BLACKLIST_INDEX_REREAD_SEC,
+  CELO_L2_FIRST_BLOCK,
   buildBlacklistRow,
   shouldPreferRpcLogScan,
   type BlacklistRow,
@@ -71,6 +72,7 @@ export const RPC_LOG_SCAN_WINDOWS: Record<string, { alchemy: number; fallback: n
   linea: { alchemy: 10_000, fallback: 10_000 },
   mantle: { alchemy: 10_000, fallback: 10_000 },
   plasma: { alchemy: 10_000, fallback: 10_000 },
+  celo: { alchemy: 10_000, fallback: 10_000 },
 };
 
 /** Avalanche incumbents page serially: one window is shorter than six hours of blocks. */
@@ -751,7 +753,7 @@ async function scanEvmEventRange(
   };
 
   throwIfAborted(signal);
-  const failedRange = (reason: "cursor_ahead" | "invalid-log-identity"): FetchEvmEventsIncrementalResult => ({
+  const failedRange = (reason: "cursor_ahead" | "invalid-log-identity" | "celo-legacy-logs-require-explorer"): FetchEvmEventsIncrementalResult => ({
     rows: [], maxBlock: fromBlock - 1, apiError: true, chainHead, usedRpcLogs, explorerOutcome, scannedToBlock: null,
     safeHead, incomplete: true, coverageOutcome: reason === "cursor_ahead" ? reason : "incomplete",
     topicCount: topicQueries.length, coveredTopicCount: 0, providerCalls, maxSplitDepth, failureSamples: [reason],
@@ -862,6 +864,10 @@ async function scanEvmEventRange(
     }
 
     if (!fetched && !stop) {
+      // Before the migration, Celo RPCs can return empty log pages for blocks whose receipts contain freezes.
+      if (config.chain.chainId === "celo" && fromBlock < CELO_L2_FIRST_BLOCK) {
+        return failedRange("celo-legacy-logs-require-explorer");
+      }
       const resolved = allowanceSpent() ? "split-call-cap" : await getRpcTarget();
       if (typeof resolved === "string") {
         stop = resolved;

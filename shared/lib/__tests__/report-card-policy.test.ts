@@ -60,45 +60,24 @@ describe("whole-book custody eligibility", () => {
 });
 
 describe("computeCollateralQualityFromReserves", () => {
-  it("returns 0 for empty reserves array", () => {
-    expect(computeCollateralQualityFromReserves([])).toBe(0);
-  });
-
-  it("returns 100 for 100% very-low risk reserves", () => {
-    const reserves = [{ name: "US Treasuries", pct: 100, risk: "very-low" as const }];
-    expect(computeCollateralQualityFromReserves(reserves)).toBe(100);
-  });
-
-  it("returns 5 for 100% very-high risk reserves", () => {
-    const reserves = [{ name: "Algo backing", pct: 100, risk: "very-high" as const }];
-    expect(computeCollateralQualityFromReserves(reserves)).toBe(5);
-  });
-
-  it("computes weighted average for mixed reserves", () => {
-    const reserves = [
-      { name: "Treasuries", pct: 60, risk: "very-low" as const },  // 60% * 100 = 6000
-      { name: "Corporate bonds", pct: 40, risk: "medium" as const }, // 40% * 50  = 2000
-    ];
-    // (6000 + 2000) / 100 = 80
-    expect(computeCollateralQualityFromReserves(reserves)).toBe(80);
-  });
-
-  it("handles reserves that don't sum to 100%", () => {
-    const reserves = [
-      { name: "USDC", pct: 30, risk: "low" as const },     // 30 * 75 = 2250
-      { name: "ETH", pct: 20, risk: "high" as const },      // 20 * 25 = 500
-    ];
-    // totalPct = 50, weighted = 2750, result = 2750/50 = 55
-    expect(computeCollateralQualityFromReserves(reserves)).toBe(55);
-  });
-
-  it("rounds to nearest integer", () => {
-    const reserves = [
-      { name: "Treasuries", pct: 70, risk: "very-low" as const },  // 70 * 100 = 7000
-      { name: "Crypto", pct: 30, risk: "high" as const },           // 30 * 25  = 750
-    ];
-    // (7000 + 750) / 100 = 77.5, rounded to 78
-    expect(computeCollateralQualityFromReserves(reserves)).toBe(78);
+  it.each([
+    ["returns 0 for empty reserves array", [], 0],
+    ["returns 100 for 100% very-low risk reserves", [{ name: "US Treasuries", pct: 100, risk: "very-low" }], 100],
+    ["returns 5 for 100% very-high risk reserves", [{ name: "Algo backing", pct: 100, risk: "very-high" }], 5],
+    ["computes weighted average for mixed reserves", [
+      { name: "Treasuries", pct: 60, risk: "very-low" },  // 60% * 100 = 6000
+      { name: "Corporate bonds", pct: 40, risk: "medium" }, // 40% * 50  = 2000
+    ], 80], // (6000 + 2000) / 100 = 80
+    ["handles reserves that don't sum to 100%", [
+      { name: "USDC", pct: 30, risk: "low" },     // 30 * 75 = 2250
+      { name: "ETH", pct: 20, risk: "high" },      // 20 * 25 = 500
+    ], 55], // totalPct = 50, weighted = 2750, result = 2750/50 = 55
+    ["rounds to nearest integer", [
+      { name: "Treasuries", pct: 70, risk: "very-low" },  // 70 * 100 = 7000
+      { name: "Crypto", pct: 30, risk: "high" },           // 30 * 25  = 750
+    ], 78], // (7000 + 750) / 100 = 77.5, rounded to 78
+  ] as const)("%s", (_title, reserves, expected) => {
+    expect(computeCollateralQualityFromReserves(reserves)).toBe(expected);
   });
 
   it("treats unknown risk values as 0 instead of producing NaN", () => {
