@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, type MouseEvent } from "react";
+import { useEffect, useMemo, type MouseEvent } from "react";
 import {
   Circle,
   CircleCheck,
@@ -19,7 +19,6 @@ import type {
 import { IntentLink } from "@/components/intent-link";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
 import { EvidenceModule } from "@/components/stablecoin-detail/evidence-module";
-import { FactGrid } from "@/components/stablecoin-detail/fact-grid";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
 import { Badge } from "@/components/ui/badge";
 import { findSummaryBudgetViolations, SUMMARY_PROSE_MAX_WORDS } from "@shared/lib/summary-budget";
@@ -28,15 +27,17 @@ import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { RouteMap } from "./route-map";
 import { ScenarioClock } from "./scenario-clock";
-import { CitationLinks, EvidenceGlyph, EvidenceMarker, MissingDefenseMark, StepNumber } from "./scenario-glyphs";
+import { CitationLinks, EvidenceGlyph, EvidenceMarker } from "./scenario-glyphs";
 import { ScenarioSteps } from "./scenario-steps";
 import {
   DEFENDER_VERDICT_LABEL,
   EVIDENCE_LABEL,
+  FAILURE_SCENARIO_MODULE_ID,
   FALSIFIER_EFFECT_GROUPS,
   FALSIFIER_STATUS_LABEL,
   buildScenarioClock,
   buildScenarioRoute,
+  countDrawnRouteLocks,
   formatBlock,
   formatChainName,
   formatIsoDay,
@@ -46,46 +47,12 @@ import {
   type FailureScenarioSelection,
   type NumberedSource,
 } from "./scenario-model";
-
-/** Anchor of the module; steps anchor as `failure-scenario-<stageId>`. */
-const FAILURE_SCENARIO_MODULE_ID = "failure-scenario";
+import { ScenarioKeyFigures, ScenarioPathHeader } from "./scenario-overview";
+import { summaryPremise } from "./scenario-preview";
 
 const CHIP_CLASS = "text-2xs font-medium";
 const NEUTRAL_CHIP_CLASS = cn(CHIP_CLASS, SEVERITY_TONE_CLASS.neutral.pill);
 const SUBHEADING_CLASS = "text-sm font-semibold tracking-tight text-foreground";
-
-/** A figure-bearing token (digit or currency sign) or a ticker stays mono; words read in sans. */
-const MONO_TOKEN = /[\d$€£¥]|^[A-Z][A-Z0-9]{1,5}$/;
-
-/** One step down for a sub-unit magnitude: "0.808M" reads "808K", "0.5B" reads "500M". */
-const SMALLER_SUFFIX: Readonly<Record<string, string>> = { M: "K", B: "M", T: "B" };
-
-function tidyFigureToken(token: string): string {
-  const smaller = SMALLER_SUFFIX[token.slice(-1)];
-  const amount = Number(token.slice(0, -1));
-  if (!smaller || !token.startsWith("0.") || !Number.isFinite(amount)) return token;
-  return `${Number((amount * 1000).toFixed(3))}${smaller}`;
-}
-
-/**
- * Key figures mix numbers and words ("48 hours", "7.04bn SKY", "No surplus").
- * Mono is for the figure token only; the authored casing is kept, never
- * uppercased. The separating spaces stay outside the mono spans, so "5 of 10"
- * never shows a monospace-wide gap.
- */
-function ScenarioFigureValue({ value }: { value: string }) {
-  const tokens = value.trim().split(/\s+/);
-  return (
-    <>
-      {tokens.map((token, index) => (
-        <Fragment key={index}>
-          {index > 0 ? " " : null}
-          <span className={MONO_TOKEN.test(token) ? "pharos-numeric" : undefined}>{tidyFigureToken(token)}</span>
-        </Fragment>
-      ))}
-    </>
-  );
-}
 
 /**
  * Verdicts on who could stop the path. "Cannot stop it" is the one place the
@@ -123,19 +90,6 @@ function DraftNotice({ note }: { note?: string }) {
       </span>
     </p>
   );
-}
-
-/**
- * The premise's first sentence, shown in the summary layer only when it fits
- * the always-visible prose budget and carries no raw identifier (an address
- * prefix such as `0x947B…` counts). Otherwise the summary shows no premise and
- * the full text opens the attack-path fold; the "Hypothetical scenario" chip
- * still frames the module.
- */
-function summaryPremise(premise: string): string | null {
-  const first = premise.split(/(?<=\.)\s+/)[0] ?? "";
-  if (/\b0x[0-9a-f]/i.test(first)) return null;
-  return findSummaryBudgetViolations(first, SUMMARY_PROSE_MAX_WORDS).length === 0 ? first : null;
 }
 
 function Defenders({
@@ -304,11 +258,7 @@ export function FailureScenarioModule({ selection }: { selection: FailureScenari
   const premise = summaryPremise(scenario.premise);
   // The fold carries only what the summary did not already show.
   const foldPremise = premise ? scenario.premise.slice(premise.length).trim() : scenario.premise;
-  // Locks sit on the hop leaving a stage. The outcome has none, so its missing
-  // defense stays in its step detail and the legend counts only drawn locks.
-  const lockCount = route.steps.filter(
-    (step) => step.stage.missingDefense && step.stage.id !== route.terminalStageId,
-  ).length;
+  const lockCount = countDrawnRouteLocks(route);
 
   // A step hash typed or pasted while the page is open opens that step; the
   // cold-load hash is aligned by the detail page itself.
@@ -426,51 +376,18 @@ export function FailureScenarioModule({ selection }: { selection: FailureScenari
     >
       {isDraft ? <DraftNotice note={summaryDraftNote} /> : null}
       {premise ? <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{premise}</p> : null}
-      <FactGrid
-        aria-label="Key figures"
-        items={scenario.keyFigures.map((figure) => ({
-          key: `${figure.value}:${figure.label}`,
-          label: figure.label,
-          value: <ScenarioFigureValue value={figure.value} />,
-          valueStyle: "text",
-          // Values sit on the row's floor, so a two-line label never drops its
-          // value below its neighbours'.
-          valueClassName: "mt-auto pt-0.5 text-foreground text-base font-semibold",
-          title: EVIDENCE_LABEL[figure.evidence],
-        }))}
-      />
+      <ScenarioKeyFigures figures={scenario.keyFigures} />
       <section aria-labelledby={`${FAILURE_SCENARIO_MODULE_ID}-route`} className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
-          <h4 id={`${FAILURE_SCENARIO_MODULE_ID}-route`} className={SUBHEADING_CLASS}>
-            Scenario path{" "}
-            <span className="font-normal text-muted-foreground">
-              · <span className="pharos-numeric">{route.length}</span> steps
-              {route.lanes.length > 0 ? (
-                <>
-                  , <span className="pharos-numeric">{route.lanes.length}</span> alternative routes
-                </>
-              ) : null}
-            </span>
-          </h4>
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <MissingDefenseMark size="sm" />
-              <span>
-                <span className="pharos-numeric">{lockCount}</span> missing{" "}
-                {lockCount === 1 ? "defense" : "defenses"} between steps
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <StepNumber label="" hypothetical terminal={false} className="h-3.5 min-w-3.5" />
-              Hypothetical
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <StepNumber label="" hypothetical={false} terminal className="h-3.5 min-w-3.5" />
-              Outcome
-            </span>
-          </p>
-        </div>
-        <RouteMap route={route} anchorPrefix={FAILURE_SCENARIO_MODULE_ID} onOpenStep={openStep} sharedLabel={sharedLabel} />
+        <ScenarioPathHeader
+          route={route}
+          lockCount={lockCount}
+          headingId={`${FAILURE_SCENARIO_MODULE_ID}-route`}
+        />
+        <RouteMap
+          route={route}
+          linkTarget={{ kind: "anchor", anchorPrefix: FAILURE_SCENARIO_MODULE_ID, onOpenStep: openStep }}
+          sharedLabel={sharedLabel}
+        />
       </section>
     </EvidenceModule>
   );
