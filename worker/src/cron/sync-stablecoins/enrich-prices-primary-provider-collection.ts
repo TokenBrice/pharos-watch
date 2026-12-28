@@ -17,6 +17,7 @@ import { fetchHiveNativeHbdPrice, type HiveVetoSignal } from "../../lib/hive-mar
 import type { HiveNativePriceQuote } from "@shared/types/hive-market-price";
 import {
   createPricingAssetAttempt,
+  recordCurveRejection,
   MAX_ASSET_ATTEMPTS_PER_DIAGNOSTIC,
   endpointLabel,
   type PricingProviderAttemptDiagnostic,
@@ -51,7 +52,7 @@ import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import { LATEST_ROUND_DATA_SELECTOR } from "../../lib/evm-selectors";
 import { requireCompletedChainlinkRound } from "../../lib/chainlink-round-data";
 import { decodeAbiWordAt } from "../../lib/evm-abi-codec";
-import { CURVE_POOL_CONFIGS, type CurveSellGuardRejectionReason } from "@shared/lib/curve-pool-configs";
+import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { CHAINLINK_MARKET_FEEDS, CHAINLINK_MARKET_FEED_BY_ID, CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC } from "@shared/lib/chainlink-market-feeds";
 import {
   CEX_PROVIDER_AUDIT_CONFIG,
@@ -88,16 +89,6 @@ const CRVUSD_PRICE_SELECTOR = "0xa035b1fe"; // price() — returns crvUSD price 
 // strictly as tertiary failover when both Bitstamp and Kraken USDC/USD are absent.
 const POLYGON_USDC_FEED = CHAINLINK_MARKET_FEED_BY_ID.get("usdc-circle")!;
 const ABI_ROUND_DATA_WORDS_RE = /^0x[0-9a-fA-F]{320}$/;
-
-const CURVE_REJECTION_PROVIDER_REASON: Record<CurveSellGuardRejectionReason, PricingProviderRejectionReason> = {
-  rpc: "upstream-error",
-  impact: "price-rejected",
-  "insufficient-sell-depth": "missing-liquidity",
-  "input-balance": "missing-liquidity",
-  "wrapper-nav": "price-rejected",
-  "wrapper-mark-unavailable": "missing-provider",
-  "wrapper-nav-divergence": "price-rejected",
-};
 
 export type PrimaryDexRows = LoadedDexPrices["dexPriceRows"];
 export type PrimaryDexPriceSources = LoadedDexPrices["dexPriceSources"];
@@ -977,37 +968,12 @@ export async function collectPrimaryProviderQuotes(params: {
           if (outcome.value.anchorVenueKeysByCoinId) {
             quoteMaps.curveAnchorVenueKeysByCoinId = outcome.value.anchorVenueKeysByCoinId;
           }
-          const sellGuardRejections = outcome.value.sellGuardRejections ?? [];
-          const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
-          const sellGuardRejectionCounts: Partial<Record<CurveSellGuardRejectionReason, number>> = {};
-          for (const rejection of sellGuardRejections) {
-            sellGuardRejectionCounts[rejection.reason] = (sellGuardRejectionCounts[rejection.reason] ?? 0) + 1;
-            const providerReason = CURVE_REJECTION_PROVIDER_REASON[rejection.reason];
-            rejectionReasonCounts[providerReason] = (rejectionReasonCounts[providerReason] ?? 0) + 1;
-          }
           const chainFailures = Object.values(outcome.value.unavailableChains ?? {});
           const upstreamErrors = chainFailures.length || (outcome.kind === "upstream-error" ? 1 : 0);
-          if (upstreamErrors > 0) {
-            rejectionReasonCounts["upstream-error"] = (rejectionReasonCounts["upstream-error"] ?? 0) + upstreamErrors;
-          }
           const errorMessage = chainFailures.length > 0 ? chainFailures.join("; ")
             : outcome.kind === "upstream-error" ? outcome.reason : undefined;
-          const assetAttempts = sellGuardRejections.map((rejection) =>
-            createPricingAssetAttempt({
-              assetId: rejection.stablecoinId,
-              adapter: "curve-onchain",
-              source: "curve-onchain",
-              chain: rejection.chain,
-              target: rejection.poolAddress.toLowerCase(),
-              state: "attempted",
-              result: rejection.reason === "rpc" ? "failed" : "rejected",
-              rejectionClass: rejection.reason,
-              candidateAt: nowSec,
-              observedAt: null,
-            }),
-          );
           const success = isSuccessfulOutcome(outcome);
-          providerDiagnostics.push({
+          const diagnostic: PricingProviderAttemptDiagnostic = {
             source: "curve-onchain",
             stage: "primary",
             endpoint: "curve-onchain",
@@ -1017,11 +983,11 @@ export async function collectPrimaryProviderQuotes(params: {
             candidateCount: new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size,
             resolvedCount: outcome.value.prices.size,
             ...elapsed,
-            ...(Object.keys(rejectionReasonCounts).length > 0 ? { rejectionReasonCounts } : {}),
-            ...(Object.keys(sellGuardRejectionCounts).length > 0 ? { sellGuardRejectionCounts } : {}),
+            ...(upstreamErrors > 0 ? { rejectionReasonCounts: { "upstream-error": upstreamErrors } } : {}),
             ...(errorMessage ? { errorMessage } : {}),
-            ...(assetAttempts.length > 0 ? { assetAttempts } : {}),
-          });
+          };
+          for (const rejection of outcome.value.sellGuardRejections ?? []) recordCurveRejection(diagnostic, rejection, nowSec);
+          providerDiagnostics.push(diagnostic);
           return success;
         });
       }

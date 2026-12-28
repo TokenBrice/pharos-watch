@@ -3,6 +3,7 @@ import { evaluateCoingeckoMicroVolumeOutlier } from "../../lib/coingecko-simple-
 import { evaluateHiveCgDivergenceVeto, HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import {
   createPricingAssetAttempt,
+  recordCurveRejection,
   MAX_ASSET_ATTEMPTS_PER_DIAGNOSTIC,
   type PricingAssetAttemptRecord,
   type PricingProviderAttemptDiagnostic,
@@ -57,13 +58,15 @@ import { recordRejectedQuote, isUsableGeckoId, type PeggedAsset, type PriceValid
 
 const VUSD_PRIMARY_DEX_AGGREGATE_ID = "vusd-virtue";
 
-const wrapperGuards = CURVE_POOL_CONFIGS.flatMap(({ stablecoinId, hop }) => {
+const wrapperGuards = CURVE_POOL_CONFIGS.flatMap(({ stablecoinId, hop, chain, poolAddress }) => {
   const wrapperId = hop?.wrapper?.wrapperStablecoinId;
-  return wrapperId ? [{ stablecoinId, wrapperId }] : [];
+  return wrapperId ? [{ stablecoinId, wrapperId, chain, poolAddress }] : [];
 });
 
 /** The market mark only guards a wrapper conversion. It can expire while other providers finish. */
-function currentCurvePrice(assetId: string, maps: PrimaryConsensusQuoteMaps, nowSec: number): number | null {
+function currentCurvePrice(
+  assetId: string, maps: PrimaryConsensusQuoteMaps, nowSec: number, diagnostics?: PricingProviderAttemptDiagnostic[],
+): number | null {
   const price = maps.curvePrices.get(assetId);
   if (price == null) return null;
   for (const route of wrapperGuards) {
@@ -73,7 +76,11 @@ function currentCurvePrice(assetId: string, maps: PrimaryConsensusQuoteMaps, now
     if (mark?.observedAtMode !== "upstream" || !Number.isSafeInteger(mark.observedAt) || !validatePricingSourceFreshness({
       source: "coingecko", observedAt: mark.observedAt, nowSec, requireObservedAt: true, maxFutureSkewSec: 0,
     }).accepted) {
-      logWorkerEventArgs("handler", "warn", `[primary-prices] ${assetId}: wrapper-mark-unavailable at consensus`);
+      const curve = diagnostics?.find(row => row.source === "curve-onchain" && row.stage === "primary" && row.resolvedCount);
+      if (curve?.resolvedCount) {
+        curve.resolvedCount--;
+        recordCurveRejection(curve, { ...route, reason: "wrapper-mark-unavailable" }, nowSec);
+      }
       return null;
     }
   }
@@ -319,7 +326,7 @@ export function buildPrimaryConsensusResults(params: {
       coinbasePrice: coinbaseAllowedForAsset ? (params.quoteMaps.coinbasePrices.get(symbol) ?? null) : null,
       coinbaseMaxAgeSec: params.quoteMaps.coinbaseMaxAgeSecBySymbol?.get(symbol),
       coinbaseObservedAt: coinbaseAllowedForAsset ? (params.quoteMaps.coinbaseObservedAtBySymbol.get(symbol) ?? null) : null,
-      curvePrice: currentCurvePrice(asset.id, params.quoteMaps, params.nowSec),
+      curvePrice: currentCurvePrice(asset.id, params.quoteMaps, params.nowSec, params.providerDiagnostics),
       curveObservedAt: params.quoteMaps.curveObservedAtByCoinId.get(asset.id) ?? null,
       curvePricePoolKeys: params.quoteMaps.curvePricePoolKeysByCoinId.get(asset.id),
       curveAnchorVenueKeys: params.quoteMaps.curveAnchorVenueKeysByCoinId?.get(asset.id),

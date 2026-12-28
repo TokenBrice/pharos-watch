@@ -39,7 +39,7 @@ function activeFluidPool(poolAddress: string, checkedAtSec: number) {
 function createStats(): PriceValidationStats { return { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 }; }
 
 type ConsensusOptions = Pick<Parameters<typeof buildPrimaryConsensusResults>[0],
-  "references" | "dexRows" | "dexPriceSources" | "nowSec" | "dexPriceSourceTelemetry">;
+  "references" | "dexRows" | "dexPriceSources" | "nowSec" | "dexPriceSourceTelemetry" | "providerDiagnostics" | "resolveDlListQuote">;
 
 function consensusFor(asset: PeggedAsset, quoteMaps: PrimaryConsensusQuoteMaps, options: Partial<ConsensusOptions> = {}) {
   const results = new Map<string, PrimaryPriceResult>();
@@ -95,7 +95,13 @@ describe("buildPrimaryConsensusResults", () => {
     expect(consensusFor(asset, solo, { nowSec: usgNow + 280 })?.source).toBe(source);
     solo.vetoedQuoteAssetIds = new Set(["usdt-tether"]);
     expect(consensusFor(asset, solo)).toBeUndefined();
+    q.cgQuotes.get(id)!.observedAt = usgNow - 650;
+    expect(consensusFor(asset, q)?.agreeSources).toContain(source);
     q.coinbasePrices.clear();
+    q.cgQuotes.get(id)!.observedAt = usgNow - 400;
+    expect(consensusFor(asset, q, { resolveDlListQuote: () => ({
+      price: 1, observedAt: usgNow, observedAtMode: "upstream",
+    }) })?.agreeSources).toContain(source);
     q.cgQuotes.set(id, { price: 1, observedAt: usgNow - 150, observedAtMode: "upstream" });
     expect(consensusFor(asset, q)).toMatchObject({ confidence: "high", source: "coingecko+uniswap-v4-onchain", observedAt: usgNow - 150 });
     const dexPriceSources = new Map([[id, [{ protocol: "curve", chain: "ethereum", price: 0.97,
@@ -114,9 +120,16 @@ describe("buildPrimaryConsensusResults", () => {
     q.curvePrices.set(id, 1);
     q.curveObservedAtByCoinId.set(id, usgNow);
     q.cgQuotes.set("ethena-staked-usde", { price: 1.26, observedAt: usgNow - 900, observedAtMode: "upstream" });
-    const run = (nowSec: number) => consensusFor({ ...usg, id, symbol: "DOLA" }, q, { nowSec });
+    const providerDiagnostics: ConsensusOptions["providerDiagnostics"] = [{
+      stage: "primary", source: "curve-onchain", endpoint: "curve-onchain", ok: true, success: true, status: 200, resolvedCount: 2,
+    }];
+    const run = (nowSec: number) => consensusFor({ ...usg, id, symbol: "DOLA" }, q, { nowSec, providerDiagnostics });
     expect(run(usgNow)).toMatchObject({ source: "curve-onchain", observedAt: usgNow, confidence: "single-source" });
     expect(run(usgNow + 1)).toBeUndefined();
+    expect(providerDiagnostics[0]).toMatchObject({ resolvedCount: 1, rejectionReasonCounts: { "missing-provider": 1 },
+      sellGuardRejectionCounts: { "wrapper-mark-unavailable": 1 }, assetAttempts: [
+        { assetId: id, result: "rejected", rejectionClass: "wrapper-mark-unavailable" },
+      ] });
   });
 
   it("publishes the actual snapshot anchor", () => {
