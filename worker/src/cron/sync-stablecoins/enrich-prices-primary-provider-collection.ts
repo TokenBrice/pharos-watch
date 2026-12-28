@@ -518,6 +518,10 @@ export async function buildPrimaryPricePlan(
 
 function ammRejectionReason(reason: string): PricingProviderRejectionReason {
   switch (reason) {
+    case "measured-active-read-error":
+    case "measured-shadow-read-error":
+    case "measured-active-inventory-limit":
+    case "measured-shadow-inventory-limit": return reason;
     case "quote-asset": return "unsupported-quote";
     case "unsupported-route":
     case "ineligible-target": return "unsupported-derivation";
@@ -530,7 +534,9 @@ function ammRejectionReason(reason: string): PricingProviderRejectionReason {
     case "unknown-route":
     case "invalid-quote": return "invalid-shape";
     case "liquidity": return "missing-liquidity";
+    case "pricing-catalog-missing-generation":
     case "usd-conversion": return "missing-provider";
+    case "pricing-catalog-stale-generation":
     case "quote-age":
     case "pricing-catalog-expired":
     case "target-age":

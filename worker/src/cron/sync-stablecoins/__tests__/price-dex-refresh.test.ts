@@ -8,6 +8,7 @@ import { runDepegPipeline, runPostEnrichmentPricePipeline, type PostEnrichmentIn
 import * as checks from "../single-source-price-checks";
 import { anchorBooksDisagree, freshMark, vetoedQuoteAssets } from "../quote-anchor";
 import { aeroTarget as makeAeroTarget, makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
+import * as inventory from "../../measured-execution/persistence";
 import { loadPricingProbeTargets, publishDexShadowMeasuredTargetInventory as stageShadow, publishDexMeasuredTargetInventory as stageActive } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
@@ -521,8 +522,16 @@ describe("DEX refresh continuity", () => {
         agreeSources: ["bitstamp"], upstreamKeysBySource: { bitstamp: ["venue:bitstamp"] },
         allPrices: { bitstamp: 1, kraken: conflict ? .98 : 1 }, observedAtBySource: { bitstamp: at, kraken: at },
         observedAtModeBySource: { bitstamp: "upstream", kraken: "upstream" } }));
+      const fallback = vi.spyOn(inventory, "loadActivePriceTargets");
+      if (mode === "direct") {
+        const catalog = await loadPricingProbeTargets(db, at);
+        vi.spyOn(inventory, "loadPricingProbeTargets").mockResolvedValueOnce({ ...catalog, targets: [makeAeroTarget(route)],
+          telemetry: { ...catalog.telemetry, status: "partial", lanes: { ...catalog.telemetry.lanes, active: "read-error" },
+            laneFailures: ["measured-active-read-error"] } });
+      }
       await runDepegPipeline(db, [asset], undefined, undefined, undefined, "", "", undefined, undefined, undefined,
         { primaryPriceResults, chainRpcs: mismatch ? undefined : chainRpcs, vetoedQuoteAssetIds: mode === "veto" ? new Set(["usdc-circle"]) : undefined });
+      if (mode === "direct") expect(fallback).toHaveBeenCalled();
       const promoted = !blocked && mode !== "opposed" && at > now;
       expect(await db.prepare("SELECT confirmation_evidence_json FROM depeg_pending").first()).toEqual(
         promoted ? null : { confirmation_evidence_json: blocked ? null : expect.stringContaining(route.poolId) });
@@ -630,6 +639,19 @@ describe("DEX refresh continuity", () => {
     expect((await run()).quotes.get(asset.id)).toMatchObject([{ source: "aero-dex" }]);
     await db.prepare("DELETE FROM dex_measured_execution_target_cohorts").run();
     await unchecked({ execution: { status: "read-error" } });
+    const gen = "dex-liquidity-" + now;
+    await inventory.rememberPricingProbeTargets(db, gen, [target], now);
+    const partial = await run();
+    expect(partial.summary).toMatchObject({ status: "partial", generationId: gen, generationIds: [gen],
+      rejections: { "measured-active-read-error": 1, "measured-shadow-read-error": 1 } });
+    wave.bitstampPrices.set("USDC", 1);
+    wave.bitstampObservedAtBySymbol.set("USDC", now);
+    const other = makeV3Target({ ...route, poolId: "ethereum:0x" + "5".repeat(40) });
+    const active = await stageActive({ db, capturedAt: now + 1, targets: [other] });
+    vi.setSystemTime((now + 1) * 1000);
+    const { summary } = await run();
+    expect(summary.generationId).toBeUndefined();
+    expect(summary.generationIds?.sort()).toEqual([gen,active.generationId].sort());
   });
 
   it("counts Jupiter as one upstream source", () => {

@@ -193,6 +193,7 @@ function executionRate({ target, small, depth }: PriceQuote) {
 interface ExecutionSummary {
   status: "not-needed" | "no-rpc" | "no-fresh-targets" | "inventory-limit" | "read-error" | "probe-error" | "deadline" | "ok" | "partial";
   generationId?: string;
+  generationIds?: string[];
   selected?: number;
   deferred?: number;
   requests?: number;
@@ -219,18 +220,20 @@ async function collectExecutionChecks(
     if (![...marks.values()].some(rows => rows.length)) { reject("usd-conversion"); return { status: "not-needed" }; }
     const inventory = await loadPricingProbeTargets(input.db, nowSec, timeout.signal, new Set(eligible.keys()));
     throwIfAborted(timeout.signal);
-    if (inventory.telemetry.pricingOnly !== "ok") reject("pricing-catalog-" + inventory.telemetry.pricingOnly);
-    if (inventory.telemetry.status !== "ok") {
-      return { status: inventory.telemetry.status === "missing-generation" ? "no-fresh-targets" : inventory.telemetry.status };
+    const { pricingOnly, status, laneFailures, expired, invalid } = inventory.telemetry;
+    if (pricingOnly !== "ok") reject("pricing-catalog-" + pricingOnly, invalid || 1);
+    if (expired) reject("target-age", expired);
+    if (laneFailures.length) summary.rejections = Object.fromEntries(laneFailures.map(reason => [reason, 1]));
+    if (status !== "ok" && status !== "partial") {
+      return { ...summary, status: status === "missing-generation" ? "no-fresh-targets" : status };
     }
-    if (inventory.telemetry.expired) reject("target-age", inventory.telemetry.expired);
     const plan = planRoutes(inventory, eligible, marks, Math.floor(Date.now() / 1000), reject);
-    if (plan.selected.length && plan.selected.every(route => route.generationId === plan.selected[0].generationId)) {
-      summary.generationId = plan.selected[0].generationId;
-    }
+    // planRoutes bounds the selected set at MAX_ROUTES before deduplication.
+    summary.generationIds = [...new Set(plan.selected.map(route => route.generationId))];
+    if (summary.generationIds.length === 1) summary.generationId = summary.generationIds[0];
     summary.selected = plan.selected.length;
     summary.deferred = plan.deferred;
-    if (!plan.selected.length) return { ...summary, status: "not-needed" };
+    if (!plan.selected.length) return { ...summary, status: status === "partial" ? status : "not-needed" };
     for (const { target } of plan.selected) quotes.set(target.stablecoinId, []);
     summary.status = "probe-error";
     // The probe has separate work and verification deadlines. A local
@@ -240,7 +243,7 @@ async function collectExecutionChecks(
     throwIfAborted(input.signal);
     summary.requests = result.requestsUsed;
     summary.quoted = result.quotes.length;
-    summary.rejections = result.rejections;
+    summary.rejections = { ...summary.rejections, ...result.rejections };
     const checkedAt = Math.floor(Date.now() / 1000);
     if (Date.now() >= deadlineMs && !result.quotes.length) return { ...summary, status: "deadline" };
     let usable = 0;
@@ -271,7 +274,7 @@ async function collectExecutionChecks(
       });
       usable++;
     }
-    summary.status = usable === plan.selected.length && !plan.deferred ? "ok" : "partial";
+    summary.status = status === "ok" && usable === plan.selected.length && !plan.deferred ? "ok" : "partial";
     return summary;
   } catch {
     throwIfAborted(input.signal);

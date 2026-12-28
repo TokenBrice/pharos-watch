@@ -396,11 +396,12 @@ describe("critical publication provider collection", () => {
   it("separates AMM route exclusions from unsupported quote assets and RPC failures", async () => {
     const db = mockD1([]), plan = await buildPlan([TEST_ASSET], db);
     vi.spyOn(checks, "runPreConsensusAmmProbes").mockResolvedValueOnce({
-      quotes: new Map(), vetoedQuoteAssetIds: new Set(), summary: { status: "partial", rejections: { "chain-probe-failed": 2 } },
-      rejects: { "unsupported-route": 80, "duplicate-route": 3, "quote-asset": 1, identity: 4, "target-age": 5, "quote-age": 6 },
+      quotes: new Map(), vetoedQuoteAssetIds: new Set(), summary: { status: "partial", rejections: { "chain-probe-failed": 2, "measured-active-read-error": 1, "measured-shadow-inventory-limit": 1 } },
+      rejects: { "pricing-catalog-missing-generation": 1, "unsupported-route": 80, "duplicate-route": 3, "quote-asset": 1, identity: 4, "target-age": 5, "quote-age": 6 },
     });
     const { providerDiagnostics } = await collectQuotes({ db, plan, chainRpcs });
     expect(providerDiagnostics.find(d => d.source === "protocol-dex")?.rejectionReasonCounts).toEqual({
+      "missing-provider": 1, "measured-active-read-error": 1, "measured-shadow-inventory-limit": 1,
       "unsupported-derivation": 80, blocked: 3, "unsupported-quote": 1, "invalid-shape": 4, stale: 11, "upstream-error": 2 });
   });
 
