@@ -152,7 +152,7 @@
     { "sources": ["public/data-bootstrap.js","src/components/data-bootstrap-script.tsx"], "tests": ["src/lib/__tests__/data-bootstrap.test.ts"] },
     { "sources": ["worker/scripts/lib/public-snapshot-parity.ts"], "tests": ["scripts/__tests__/r2-measurements-client.test.ts"] },
     {
-      "sources": ["worker/src/**/*.{ts,tsx}","shared/lib/**/*.{ts,tsx}","functions/**/*.{ts,tsx}","scripts/lib/isolate-local-state-registry-check.ts"],
+      "sources": ["worker/src/**/*.{ts,tsx}","shared/lib/**/*.{ts,tsx}","functions/**/*.{ts,tsx}","scripts/__tests__/isolate-local-state-registry.test-support.ts"],
       "tests": ["scripts/__tests__/isolate-local-state-registry.test.ts"]
     },
     {

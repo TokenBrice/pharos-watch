@@ -126,7 +126,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
 | [web vitals analysis](#web-vitals-analysis) | read-only | none | check | `analyze:gsc-coverage`, `analyze:gsc-performance` |
 | [web vitals analysis](#web-vitals-analysis) | local-write | remote | write | `analyze:web-vitals`, `fetch:gsc-search-analytics` |
-| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:mint-bridge-ownership`, `audit:redemption-registry-parity` |
+| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:mint-bridge-ownership` |
 | [curation audits](#curation-audits) | local-write | remote | check | `audit:coverage`, `audit:dependency-reconcile`, `audit:price-source-depth`, `calibrate:ddrr`, `check:registry-drift`, `research:dwellir-rpc`, `verify:detail-snapshot-sources`, `verify:failure-scenarios` |
 | [validation command index](#validation-command-index) | read-only | remote | check | `audit:deps`, `check:dependency-audit`, `check:remote-d1-baseline-ledger`, `ci:failures`, `verify:coingecko-ids` |
 | [curation audits](#curation-audits) | local-write | none | check | `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |
@@ -144,7 +144,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | check | `check:generated-artifacts` |
 | [validation command index](#validation-command-index) | local-write | none | check | `check:site-csp-sync` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `check:test-plan-parity`, `coverage:critical`, `lint`, `lint:changed`, `lint:typed:changed`, `test`, `test:critical-contracts`, `test:pr`, `test:profile` |
-| [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:worker` |
+| [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:tests:root`, `typecheck:tests:worker`, `typecheck:worker` |
 | [smoke and operations](#smoke-and-operations) | local-write | remote | execute | `dev`, `preview:agent` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:a11y`, `qa:visual` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |

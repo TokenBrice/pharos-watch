@@ -198,6 +198,7 @@ describe("local PR check orchestration", () => {
       "agent-guides",
       "doc-sync",
       "doc-ownership-invariants",
+      "git-ignored-tracked",
     ]);
   });
 

@@ -393,6 +393,47 @@ describe("syncLiveReserves", () => {
     expect(hist.some((e) => e.sql.includes("DELETE FROM reserve_sync_state WHERE stablecoin_id = ?"))).toBe(false);
   });
 
+  it("retains active configured rows through finalization while deleting retired adapter rows in SQLite", async () => {
+    const { db, sqlite } = fixtures.open();
+    const active = CONFIGURED_COINS[0]!;
+    const activeAdapter = active.liveReservesConfig.adapter;
+    const retired = [
+      { id: "stbt-matrixdock", adapter: "matrixdock-stbt" },
+      { id: "usdv-solomon", adapter: "solomon" },
+      { id: "usdh-hubble", adapter: "hubble" },
+    ];
+    const now = Math.floor(Date.now() / 1000);
+    sqlite.prepare("INSERT INTO reserve_composition (stablecoin_id, slices, fetched_at, source) VALUES (?, '[]', ?, ?)").run(active.id, now, activeAdapter);
+    sqlite.prepare("INSERT INTO reserve_sync_state (stablecoin_id, adapter_key, breaker_key, last_status) VALUES (?, ?, ?, 'ok')").run(active.id, activeAdapter, `live-reserves:${activeAdapter}`);
+    const getRow = (table: string, id: string) => sqlite.prepare(`SELECT * FROM ${table} WHERE stablecoin_id = ?`).get(id);
+    const activeCompositionBefore = getRow("reserve_composition", active.id);
+    const activeStateBefore = getRow("reserve_sync_state", active.id);
+    for (const { id, adapter } of retired) {
+      expect(CONFIGURED_COINS.some((c) => c.id === id)).toBe(false);
+      sqlite.prepare("INSERT INTO reserve_composition (stablecoin_id, slices, fetched_at, source) VALUES (?, '[]', ?, ?)").run(id, now, adapter);
+      sqlite.prepare("INSERT INTO reserve_sync_state (stablecoin_id, adapter_key, breaker_key, last_status) VALUES (?, ?, ?, 'ok')").run(id, adapter, `live-reserves:${adapter}`);
+    }
+
+    for (const elapsedSec of [4 * 3600, 31 * 86400]) {
+      vi.setSystemTime((now + elapsedSec) * 1000);
+      const result = await finalizeRun({
+        db, total: CONFIGURED_COINS.length, runStartedAt: now + elapsedSec, runStartedMs: (now + elapsedSec) * 1000,
+        counts: { synced: 0, failed: 0, persistenceFailed: 0, skipped: 0, circuitSkipped: 0, deferredSkipped: 0, deferredCoins: 0, attemptedCoins: 0 },
+      });
+      const deleted = elapsedSec === 4 * 3600 ? retired.length : 0;
+      expect(JSON.parse(result.metadata!)).toMatchObject({
+        artifactCleanupSkipped: false, artifactCleanupWarningCount: 0, historyPruneSkipped: false,
+        artifactCleanup: { syncStateDeleted: deleted, compositionDeleted: deleted },
+      });
+      expect(getRow("reserve_composition", active.id)).toEqual(activeCompositionBefore);
+      expect(getRow("reserve_sync_state", active.id)).toEqual(activeStateBefore);
+    }
+    for (const { id } of retired) {
+      expect(getRow("reserve_composition", id)).toBeUndefined();
+      expect(getRow("reserve_sync_state", id)).toBeUndefined();
+    }
+  });
+
   it.each([
     ["stale artifact cleanup", "cleanupStaleLiveReserveArtifacts", "artifact cleanup unavailable", "live-reserve-artifact-cleanup-failed"],
     ["history pruning", "pruneLiveReserveHistory", "history prune unavailable", "live-reserve-history-prune-failed"],

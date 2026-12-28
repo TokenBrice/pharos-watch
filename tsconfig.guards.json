@@ -8,7 +8,6 @@
   },
   "include": [
     "scripts/lib/cloudflare-account-state-manifest.mjs",
-    "scripts/lib/first-execution-imports.mjs",
     "scripts/lib/homepage-copy-policy.mjs",
     "scripts/lib/provider-resilience-registry.mjs"
   ]

@@ -258,11 +258,10 @@ function f<T>(e: JsonRequestExecutor, { get: load, post: save }: JsonRequestExec
   });
   it("rejects baseline growth while allowing seeding new guard sections and retiring removed keys", () => {
     const empty: Record<string, Record<string, number>> = {};
-    const base = { schemaVersion: 1 as const, guards: { "g1-fail-open-reads": empty, "g2-freshness-clock-hygiene": empty, "g3-sql-d1-safety": empty, "g4-unvalidated-json-generics": empty } };
+    const base = { schemaVersion: 1 as const, guards: { "g1-fail-open-reads": empty } };
     const doc = (n: number, seeded = false) => ({ schemaVersion: 1 as const, guards: {
       ...base.guards,
-      "g2-freshness-clock-hygiene-frontend": seeded ? { "src/a.ts": { "adhoc-age-clamp": 1 } } : empty,
-      "g4-json-parse-assertions": seeded ? { "worker/src/a.ts": { "concrete-json-parse-assertion": n } } : empty,
+      "g3-sql-d1-safety": seeded ? { "worker/src/a.ts": { "d1-heavy-table-scan": n } } : empty,
     } });
     expect(compareBaselineRatchet(base, doc(1, true))).toEqual([]);
     expect(compareBaselineRatchet(doc(1, true), doc(2, true))).toHaveLength(1);

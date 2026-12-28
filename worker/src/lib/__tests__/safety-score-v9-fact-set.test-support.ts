@@ -28,7 +28,6 @@ import type { CompiledV9FactSetV3 } from "@shared/types/safety-score-v9-facts";
 import { createReportCardsFixedInput } from "../../test-helpers/report-cards-fixed-input";
 import {
   makeV9FixedInput as exactFixedInput,
-  makeV9TwoAssetFixedInput as exactTwoAssetFixedInput,
   makeV9Extension as makeV9Extension,
   makeV9QueuedRedemptionFixedInput as queuedRedemptionFixedInput,
   v9CoinMaxReviewedAtSec,
@@ -36,11 +35,6 @@ import {
 } from "../../test-helpers/v9-fixed-input";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { V9FixedInputOptions } from "../../test-helpers/v9-fixed-input";
-import usdtMetaSource from "@shared/data/stablecoins/coins/usdt-tether.json";
-import usdtComplianceSource from "@shared/data/stablecoins/domains/compliance/usdt-tether.json";
-import usdtMintAuthoritySource from "@shared/data/stablecoins/domains/mint-authority/usdt-tether.json";
-import usdtReserveSource from "@shared/data/stablecoins/domains/reserves/usdt-tether.json";
-import usdtRiskReviewSource from "@shared/data/stablecoins/domains/risk-review/usdt-tether.json";
 import wrappedMSource from "@shared/data/stablecoins/coins/wm-m0.json";
 import xautMetaSource from "@shared/data/stablecoins/coins/xaut-tether.json";
 import wrappedMRiskReview from "@shared/data/stablecoins/domains/risk-review/wm-m0.json";
@@ -550,20 +544,6 @@ export function unmatchedFixture(
   return { fixed, extension, asset: extension.assets[0]! };
 }
 
-export function usdtMeta(): V9ExtensionRegistryMeta {
-  return {
-    ...usdtMetaSource,
-    ...withoutId(usdtComplianceSource),
-    ...withoutId(usdtMintAuthoritySource),
-    ...withoutId(usdtReserveSource),
-    ...withoutId(usdtRiskReviewSource),
-  } as unknown as V9ExtensionRegistryMeta;
-}
-
-function withoutId<T extends { id: string }>({ id: _id, ...fields }: T): Omit<T, "id"> {
-  return fields;
-}
-
 export function attestedReserveMeta(): V9ExtensionRegistryMeta {
   return alphaMeta({
     reserves: [
@@ -685,52 +665,6 @@ export function buildTransferBaseline(
     })),
     reviewedTransferFacts: new Map(transferReview ? [["alpha", transferReview]] : []),
   });
-}
-
-export function nativeSavingsFixedAndMeta() {
-  const original = exactTwoAssetFixedInput({ mapAlphaCollateral: true });
-  const redemptionInput = queuedRedemptionFixedInput();
-  const {
-    schemaVersion: _schemaVersion,
-    activeAssetIds: _activeAssetIds,
-    dexPayloadFingerprint: _dexPayloadFingerprint,
-    redemptionPayloadFingerprint: _redemptionPayloadFingerprint,
-    registryFingerprint: _registryFingerprint,
-    inputMethodologyVersions: _inputMethodologyVersions,
-    baseInputGenerationId: _baseInputGenerationId,
-    ...draft
-  } = original;
-  const parentReserve = structuredClone(original.liveReserveMap.alpha![0]!);
-  parentReserve.pct = 100;
-  const redemption = structuredClone(redemptionInput.redemptionBackstopMap.alpha!);
-  const observation = redemption.capacityProfile!.exitRouteObservations![0]!;
-  observation.requestedNotionalUsd = 10_000_000;
-  observation.executableUsd = 10_000_000;
-  observation.completionRatio = 1;
-  observation.capacityCurve = [...observation.capacityCurve!, {
-    requestedNotionalUsd: 10_000_000,
-    maxCostBps: 200,
-    executableUsd: 10_000_000,
-    completionRatio: 1,
-  }];
-  const fixed = createReportCardsFixedInput({
-    ...draft,
-    activeAssetIds: ["alpha", "beta"],
-    liveReserveMap: { ...draft.liveReserveMap, alpha: [parentReserve] },
-    redemptionGenerationId: redemptionInput.redemptionGenerationId,
-    redemptionBackstopMap: { alpha: redemption },
-    redemptionStale: false,
-    inputFreshness: { ...draft.inputFreshness, redemptionBackstops: redemptionInput.inputFreshness.redemptionBackstops },
-  });
-  const meta = metaMap(
-    alphaMeta({
-      variantOf: "beta",
-      variantKind: "savings-passthrough",
-      flags: { backing: "crypto-backed", pegCurrency: "USD", governance: "decentralized", yieldBearing: true, rwa: false, navToken: true },
-    }),
-    alphaMeta({ id: "beta" }),
-  );
-  return { fixed, meta };
 }
 
 export function reviewedResearchMeta(reviewedAt: string): V9ExtensionRegistryMeta {

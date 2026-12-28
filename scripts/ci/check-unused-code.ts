@@ -2,21 +2,22 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { walkAst as visit } from "./walk-ast.ts";
 import ts from "typescript";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectSourceFilesUnderRoot } from "../lib/source-files.mts";
-import { parseSourceFile } from "../lib/ts-ast.mts";
+import { parseSourceFile, walkAst as visit } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { collectScriptEntrypoints } from "./check-script-entrypoints";
 import { parse as parseYaml } from "yaml";
+import { isValidIsoDateOnly } from "../../shared/types/date-primitives";
 import {
   DEBT_EXPORTS,
   DEBT_MODULES,
   SCANNER_BLIND_SPOT_EXPORTS,
   SCANNER_BLIND_SPOT_MODULES,
-  TEST_ONLY_EXPORT_BASELINE,
+  type DebtModuleEntry,
+  type ScannerBlindSpotModuleEntry,
 } from "../lib/unused-code-allowlist.mts";
 
 type DependencyKind = "default" | "named" | "namespace" | "side-effect" | "re-export-named" | "re-export-all";
@@ -44,6 +45,9 @@ interface ModuleInfo {
 interface AllowlistMeta {
   section: AllowlistSection;
   reason: string;
+  consumer?: string;
+  reviewBy?: string;
+  permanentDecision?: string;
 }
 
 interface DeadModule {
@@ -87,18 +91,25 @@ let unusedExports: UnusedExport[] = [];
 let unusedModuleKeys = new Set<string>();
 let unusedExportKeys = new Set<string>();
 
+export interface UnusedCodeAllowlistOverride {
+  scannerBlindSpotModules?: Record<string, ScannerBlindSpotModuleEntry>;
+  debtModules?: Record<string, DebtModuleEntry>;
+  scannerBlindSpotExports?: Record<string, string>;
+  debtExports?: Record<string, string>;
+}
+
 export interface UnusedCodeScanOptions {
   /** Workspace root to scan; defaults to `process.cwd()`. */
   root?: string;
   /** CLI arguments; defaults to `process.argv.slice(2)`. */
   argv?: readonly string[];
-  /** Shrink-only test-only export baseline; defaults to `TEST_ONLY_EXPORT_BASELINE`. */
-  testOnlyExportBaseline?: number;
   /** Output sinks; default to the process streams. */
   io?: {
     out: (text: string) => void;
     err: (text: string) => void;
   };
+  /** Optional allowlist overrides for fixture tests; defaults to the committed allowlist. */
+  allowlist?: UnusedCodeAllowlistOverride;
 }
 
 export interface UnusedCodeScanResult {
@@ -193,13 +204,34 @@ const withSection = (
 ): Array<[string, AllowlistMeta]> =>
   Object.entries(entries).map(([entry, reason]) => [entry, { section, reason }]);
 
-const MODULE_ALLOWLIST = new Map([
-  ...withSection(SCANNER_BLIND_SPOT_MODULES as Record<string, string>, "SCANNER_BLIND_SPOTS"),
-  ...withSection(DEBT_MODULES as Record<string, string>, "DEBT"),
+const withBlindSpotModules = (
+  entries: Record<string, ScannerBlindSpotModuleEntry>,
+): Array<[string, AllowlistMeta]> =>
+  Object.entries(entries).map(([entry, meta]) => [
+    entry,
+    { section: "SCANNER_BLIND_SPOTS", reason: meta.reason, consumer: meta.consumer },
+  ]);
+
+const withDebtModules = (
+  entries: Record<string, DebtModuleEntry>,
+): Array<[string, AllowlistMeta]> =>
+  Object.entries(entries).map(([entry, meta]) => [
+    entry,
+    {
+      section: "DEBT",
+      reason: meta.reason,
+      ...("reviewBy" in meta ? { reviewBy: meta.reviewBy } : {}),
+      ...("permanentDecision" in meta ? { permanentDecision: meta.permanentDecision } : {}),
+    },
+  ]);
+
+let MODULE_ALLOWLIST = new Map([
+  ...withBlindSpotModules(SCANNER_BLIND_SPOT_MODULES),
+  ...withDebtModules(DEBT_MODULES),
 ]);
-const EXPORT_ALLOWLIST = new Map([
-  ...withSection(SCANNER_BLIND_SPOT_EXPORTS as Record<string, string>, "SCANNER_BLIND_SPOTS"),
-  ...withSection(DEBT_EXPORTS as Record<string, string>, "DEBT"),
+let EXPORT_ALLOWLIST = new Map([
+  ...withSection(SCANNER_BLIND_SPOT_EXPORTS, "SCANNER_BLIND_SPOTS"),
+  ...withSection(DEBT_EXPORTS, "DEBT"),
 ]);
 
 const USAGE = "Usage: npm run check:unused-code [-- [--json] [--verbose] [--list-test-only-exports] [--skip-allowlist-audit]]\n";
@@ -230,7 +262,6 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   }
   const AUDIT_ALLOWLIST = !values["skip-allowlist-audit"];
   const LIST_TEST_ONLY_EXPORTS = values["list-test-only-exports"];
-  const testOnlyExportBaseline = options.testOnlyExportBaseline ?? TEST_ONLY_EXPORT_BASELINE;
   let output = "";
   const out = (text: string) => {
     output += text;
@@ -240,6 +271,19 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
     output += text;
     if (!values.json) io.err(text);
   };
+
+  const activeBlindSpotModules = options.allowlist?.scannerBlindSpotModules ?? SCANNER_BLIND_SPOT_MODULES;
+  const activeDebtModules = options.allowlist?.debtModules ?? DEBT_MODULES;
+  const activeBlindSpotExports = options.allowlist?.scannerBlindSpotExports ?? SCANNER_BLIND_SPOT_EXPORTS;
+  const activeDebtExports = options.allowlist?.debtExports ?? DEBT_EXPORTS;
+  MODULE_ALLOWLIST = new Map([
+    ...withBlindSpotModules(activeBlindSpotModules),
+    ...withDebtModules(activeDebtModules),
+  ]);
+  EXPORT_ALLOWLIST = new Map([
+    ...withSection(activeBlindSpotExports, "SCANNER_BLIND_SPOTS"),
+    ...withSection(activeDebtExports, "DEBT"),
+  ]);
 
   VITEST_ALIASES = loadVitestAliases();
   WRANGLER_PRIVATE_TARGETS = loadWranglerPrivateTargets();
@@ -338,6 +382,16 @@ while (reachableQueue.length > 0) {
 deadModules = [];
 unusedExports = [];
 const testOnlyExports: string[] = [];
+let zeroLocalUseTestOnlyCount = 0;
+const localValueUsageCache = new Map<string, Set<string>>();
+const getLocalValueUsage = (file: string): Set<string> => {
+  let cached = localValueUsageCache.get(file);
+  if (!cached) {
+    cached = collectLocalValueUsage(file);
+    localValueUsageCache.set(file, cached);
+  }
+  return cached;
+};
 unusedModuleKeys = new Set<string>();
 unusedExportKeys = new Set<string>();
 
@@ -377,7 +431,12 @@ for (const file of files) {
     const waived = EXPORT_ALLOWLIST.has(exportKey) || isCoveredByDefinitionSiteWaiver(file, name);
     if (usedNames.has(name) || ambiguousUsage.has(file)) {
       // Credited by tests or test fixtures, never by production.
-      if (!waived) testOnlyExports.push(exportKey);
+      if (!waived) {
+        testOnlyExports.push(exportKey);
+        if (info.declaredExports.has(name) && !getLocalValueUsage(file).has(name)) {
+          zeroLocalUseTestOnlyCount += 1;
+        }
+      }
       continue;
     }
     unusedExportKeys.add(exportKey);
@@ -399,18 +458,12 @@ if (unusedExports.length > 0) {
   }
 }
 
-out(`Test-only exports: ${testOnlyExports.length} (upper-bound baseline ${testOnlyExportBaseline}).\n`);
+out(
+  `Test-only exports (informational): ${testOnlyExports.length} total, ` +
+  `${zeroLocalUseTestOnlyCount} declared with 0 local uses.\n`,
+);
 if (LIST_TEST_ONLY_EXPORTS) {
   for (const key of testOnlyExports) out(`  ${key.replace("::", " :: ")}\n`);
-}
-const testOnlyGrowth = testOnlyExports.length > testOnlyExportBaseline;
-if (testOnlyGrowth) {
-  err(
-    `Test-only exports grew above the baseline (${testOnlyExports.length} > ${testOnlyExportBaseline}): ` +
-    "drop the export or give it a production consumer (list with --list-test-only-exports).\n",
-  );
-} else if (testOnlyExports.length < testOnlyExportBaseline) {
-  out(`Note: TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts can be lowered to ${testOnlyExports.length}.\n`);
 }
 
 const stale: StaleAllowlistEntry[] = [];
@@ -451,9 +504,26 @@ if (AUDIT_ALLOWLIST) {
     }
   }
   for (const [mod, meta] of MODULE_ALLOWLIST) {
-    if (!meta.reason) {
+    if (!meta.reason?.trim()) {
       stale.push({ entry: mod, reason: `missing one-line reason in ${meta.section}` });
       continue;
+    }
+    if (meta.consumer !== undefined) {
+      if (!meta.consumer.trim() || !tryStat(resolve(ROOT, meta.consumer))?.isFile()) {
+        stale.push({ entry: mod, reason: `declared consumer does not exist: ${meta.consumer}` });
+        continue;
+      }
+    }
+    if (meta.section === "DEBT") {
+      if (meta.reviewBy !== undefined) {
+        if (!isValidIsoDateOnly(meta.reviewBy)) {
+          stale.push({ entry: mod, reason: `invalid reviewBy date in DEBT (expected YYYY-MM-DD): ${meta.reviewBy}` });
+          continue;
+        }
+      } else if (!meta.permanentDecision?.trim()) {
+        stale.push({ entry: mod, reason: "missing reviewBy or permanentDecision in DEBT" });
+        continue;
+      }
     }
     try {
       statSync(resolve(ROOT, mod));
@@ -472,18 +542,18 @@ if (AUDIT_ALLOWLIST) {
     }
     err(`\n${stale.length} stale entry/entries.\n`);
   } else {
-    const debtCount = Object.keys(DEBT_MODULES).length + Object.keys(DEBT_EXPORTS).length;
-    const blindSpotCount = Object.keys(SCANNER_BLIND_SPOT_MODULES).length + Object.keys(SCANNER_BLIND_SPOT_EXPORTS).length;
+    const debtCount = Object.keys(activeDebtModules).length + Object.keys(activeDebtExports).length;
+    const blindSpotCount = Object.keys(activeBlindSpotModules).length + Object.keys(activeBlindSpotExports).length;
     out(`Allowlist audit: all entries valid (${blindSpotCount} SCANNER_BLIND_SPOTS, ${debtCount} DEBT).\n`);
   }
 }
 
-const status = deadModules.length || unusedExports.length || stale.length
-  || testOnlyGrowth ? 1 : 0;
+const status = deadModules.length || unusedExports.length || stale.length ? 1 : 0;
 if (status === 0) out("No dead internal modules or unused named exports found.\n");
 if (values.json) {
   output = JSON.stringify({
-    status, deadModules, unusedExports, testOnlyExportBaseline, testOnlyExportCount: testOnlyExports.length,
+    status, deadModules, unusedExports, testOnlyExportCount: testOnlyExports.length,
+    zeroLocalUseTestOnlyCount,
     testOnlyExports: LIST_TEST_ONLY_EXPORTS ? testOnlyExports : undefined,
     staleAllowlist: AUDIT_ALLOWLIST ? stale : undefined,
     namespaceCounts: Object.fromEntries(opaqueImportCounts),
@@ -525,12 +595,7 @@ function analyzeModule(file: string): ModuleInfo {
   let namespaceChecker: ts.TypeChecker | undefined;
   const getNamespaceChecker = () => {
     if (!namespaceChecker) {
-      // Bind only this file: local symbols distinguish shadowed identifiers without
-      // loading dependencies or type-checking the workspace.
-      const options: ts.CompilerOptions = { noResolve: true, noLib: true, allowJs: true };
-      const host = ts.createCompilerHost(options);
-      host.getSourceFile = (name) => name === file ? sourceFile : undefined;
-      namespaceChecker = ts.createProgram([file], options, host).getTypeChecker();
+      namespaceChecker = createSingleFileTypeChecker(file, sourceFile);
     }
     return namespaceChecker;
   };
@@ -691,8 +756,10 @@ function analyzeModule(file: string): ModuleInfo {
   // not a declaration-only public surface. Only unreferenced exported types
   // should reach the unused-export gate.
   visit(sourceFile, (node) => {
-    if (!ts.isIdentifier(node) || !typeExports.has(node.text) || isTypeExportDeclarationName(node)) return;
-    localTypeUsage.add(node.text);
+    if (!ts.isIdentifier(node)) return;
+    if (typeExports.has(node.text) && !isTypeExportDeclarationName(node)) {
+      localTypeUsage.add(node.text);
+    }
   });
 
   exports.delete("default");
@@ -707,6 +774,114 @@ function analyzeModule(file: string): ModuleInfo {
     hasWildcardExports,
     hasSideEffectsOnly,
   };
+}
+
+function createSingleFileTypeChecker(file: string, sourceFile: ts.SourceFile): ts.TypeChecker {
+  // Bind only this file: local symbols distinguish shadowed identifiers without
+  // loading dependencies or type-checking the workspace.
+  const options: ts.CompilerOptions = { noResolve: true, noLib: true, allowJs: true };
+  const host = ts.createCompilerHost(options);
+  host.getSourceFile = (name) => name === file ? sourceFile : undefined;
+  return ts.createProgram([file], options, host).getTypeChecker();
+}
+
+function isInsideTypeOnlyNode(node: ts.Node): boolean {
+  let cur: ts.Node = node;
+  while (cur.parent && !ts.isSourceFile(cur.parent)) {
+    const parent = cur.parent;
+    if (ts.isTypeQueryNode(parent) && parent.exprName === cur) {
+      // `typeof Foo` references the runtime value binding `Foo` (e.g. `z.infer<typeof Schema>`).
+      return false;
+    }
+    if (
+      ts.isExpressionWithTypeArguments(parent)
+      && parent.expression === cur
+      && ts.isHeritageClause(parent.parent)
+      && parent.parent.token === ts.SyntaxKind.ExtendsKeyword
+      && (ts.isClassDeclaration(parent.parent.parent) || ts.isClassExpression(parent.parent.parent))
+    ) {
+      // `class Sub extends Base` evaluates `Base` at runtime; type arguments, implements, and interfaces stay type-only.
+      return false;
+    }
+    if (ts.isTypeNode(parent) || ts.isTypeAliasDeclaration(parent) || ts.isInterfaceDeclaration(parent)) {
+      return true;
+    }
+    cur = parent;
+  }
+  return false;
+}
+
+/**
+ * Resolve local runtime value references to declared exports using TypeScript
+ * symbol binding so aliases (`export { internal as seam }`) inherit local uses
+ * of `internal` while shadowed parameters/locals are never misattributed.
+ */
+function collectLocalValueUsage(file: string): Set<string> {
+  const { sourceFile } = parseSourceFile(file) as { sourceFile: ts.SourceFile };
+  const checker = createSingleFileTypeChecker(file, sourceFile);
+  const symbolToExportNames = new Map<ts.Symbol, Set<string>>();
+
+  const recordExportSymbol = (symbol: ts.Symbol | undefined, exportedName: string): void => {
+    if (!symbol || exportedName === "default") return;
+    const names = symbolToExportNames.get(symbol) ?? new Set<string>();
+    names.add(exportedName);
+    symbolToExportNames.set(symbol, names);
+  };
+  const recordBindingIdentifiers = (binding: ts.BindingName): void => {
+    if (ts.isIdentifier(binding)) {
+      recordExportSymbol(checker.getSymbolAtLocation(binding), binding.text);
+      return;
+    }
+    for (const element of binding.elements) {
+      if (ts.isBindingElement(element)) recordBindingIdentifiers(element.name);
+    }
+  };
+
+  for (const statement of sourceFile.statements) {
+    if (ts.isExportDeclaration(statement) && !statement.moduleSpecifier && !statement.isTypeOnly) {
+      if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
+        for (const element of statement.exportClause.elements) {
+          if (element.isTypeOnly) continue;
+          const localSymbol = checker.getExportSpecifierLocalTargetSymbol(element);
+          recordExportSymbol(localSymbol, element.name.text);
+        }
+      }
+      continue;
+    }
+    if (!hasExportModifier(statement)) continue;
+    if (ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)) {
+      continue;
+    }
+    if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)) {
+      if (statement.name) recordExportSymbol(checker.getSymbolAtLocation(statement.name), statement.name.text);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const decl of statement.declarationList.declarations) {
+        recordBindingIdentifiers(decl.name);
+      }
+    }
+  }
+
+  const used = new Set<string>();
+  if (symbolToExportNames.size === 0) return used;
+
+  const credit = (symbol: ts.Symbol | undefined): void => {
+    if (!symbol) return;
+    const names = symbolToExportNames.get(symbol);
+    if (!names) return;
+    for (const name of names) used.add(name);
+  };
+
+  visit(sourceFile, (node) => {
+    if (!ts.isIdentifier(node)) return;
+    if (ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node) {
+      credit(checker.getShorthandAssignmentValueSymbol(node.parent));
+      return;
+    }
+    if (isValueExportDeclarationOrMemberName(node)) return;
+    if (isInsideTypeOnlyNode(node)) return;
+    credit(checker.getSymbolAtLocation(node));
+  });
+  return used;
 }
 
 function propagateReExportUsage(usage: Map<string, Set<string>>, ambiguous: Set<string>): void {
@@ -867,6 +1042,50 @@ function isTypeExportDeclarationName(node: ts.Identifier): boolean {
   const parent = node.parent;
   if (ts.isTypeAliasDeclaration(parent) || ts.isInterfaceDeclaration(parent)) return parent.name === node;
   if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) return true;
+  return false;
+}
+
+function isValueExportDeclarationOrMemberName(node: ts.Identifier): boolean {
+  const parent = node.parent;
+  if (
+    ts.isVariableDeclaration(parent) ||
+    ts.isFunctionDeclaration(parent) ||
+    ts.isFunctionExpression(parent) ||
+    ts.isClassDeclaration(parent) ||
+    ts.isClassExpression(parent) ||
+    ts.isEnumDeclaration(parent) ||
+    ts.isInterfaceDeclaration(parent) ||
+    ts.isTypeAliasDeclaration(parent) ||
+    ts.isModuleDeclaration(parent) ||
+    ts.isParameter(parent) ||
+    ts.isTypeParameterDeclaration(parent) ||
+    ts.isPropertyAccessExpression(parent) ||
+    ts.isPropertyAssignment(parent) ||
+    ts.isPropertyDeclaration(parent) ||
+    ts.isPropertySignature(parent) ||
+    ts.isMethodDeclaration(parent) ||
+    ts.isMethodSignature(parent) ||
+    ts.isGetAccessorDeclaration(parent) ||
+    ts.isSetAccessorDeclaration(parent) ||
+    ts.isEnumMember(parent) ||
+    ts.isJsxAttribute(parent)
+  ) {
+    return parent.name === node;
+  }
+  if (ts.isBindingElement(parent)) return parent.name === node || parent.propertyName === node;
+  if (
+    ts.isExportSpecifier(parent) ||
+    ts.isImportSpecifier(parent) ||
+    ts.isImportClause(parent) ||
+    ts.isNamespaceImport(parent) ||
+    ts.isImportEqualsDeclaration(parent)
+  ) {
+    return true;
+  }
+  if (ts.isQualifiedName(parent)) return parent.right === node;
+  if (ts.isLabeledStatement(parent) || ts.isBreakStatement(parent) || ts.isContinueStatement(parent)) {
+    return parent.label === node;
+  }
   return false;
 }
 

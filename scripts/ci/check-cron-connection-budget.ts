@@ -11,13 +11,11 @@ import { SCHEDULED_SLOT_PLANS, type ScheduledWorkerRole } from "@shared/lib/sche
 import { SLOT_CATCH_UP_SCHEDULE_KEYS } from "@shared/lib/scheduled-slot-catch-up-policy";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
-  DEFAULT_FRESHNESS_HYGIENE_ROOTS,
   evaluateCadenceFreshnessAuthority,
   evaluateCronScheduleSync,
   parseWranglerCronTriggers,
   printCadenceFreshnessReports,
   printCronScheduleSyncReport,
-  scanFreshnessClockHygiene,
 } from "./check-cron-schedule-sync";
 import type {
   CronConnectionBudgetConfigForCheck,
@@ -353,8 +351,7 @@ runDirectCli(import.meta.url, () => {
   });
   printCronScheduleSyncReport(topology);
   const authority = evaluateCadenceFreshnessAuthority();
-  const hygiene = scanFreshnessClockHygiene(DEFAULT_FRESHNESS_HYGIENE_ROOTS);
-  const freshnessExit = printCadenceFreshnessReports(authority, hygiene);
+  const freshnessExit = printCadenceFreshnessReports(authority);
   if (topology.failed || freshnessExit !== 0) process.exit(1);
   const report = evaluateCronConnectionBudget();
   printReport(report);

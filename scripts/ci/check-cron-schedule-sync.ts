@@ -31,15 +31,7 @@ import {
   type ScheduledWorkerRole,
 } from "@shared/lib/scheduled-runner-registry";
 import { STATUS_YIELD_HEALTH_THRESHOLDS } from "@shared/lib/status-thresholds";
-import { reportViolations } from "../lib/report-violations.mts";
-import { scanSourceGate } from "../lib/source-gate.mts";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
-import {
-  applyGuardBaselineToViolations,
-  normalizeBaselineFilePath,
-  STATIC_GUARD_BASELINE_PATH,
-  verifyStaticGuardBaselineRatchet,
-} from "../lib/static-guard-baseline.mjs";
 import { parseAssignments } from "../lib/wrangler-toml.mjs";
 import { syncWranglerCronTriggers } from "../maintenance/generate-wrangler-cron-triggers";
 import type {
@@ -341,37 +333,8 @@ function isMainModule(): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Guard G2 (#2305): Cadence & freshness-budget single-authority + clock hygiene
+// Guard G2 (#2305): Cadence & freshness-budget single-authority alignment
 // ---------------------------------------------------------------------------
-
-export const DEFAULT_FRESHNESS_HYGIENE_ROOTS = [
-  "worker/src",
-  "shared/lib",
-  "scripts/maintenance",
-  "src",
-] as const;
-
-const FRESHNESS_HYGIENE_EXTENSIONS = new Set([".ts", ".tsx", ".mjs", ".mts"]);
-
-const CANONICAL_FRESHNESS_AUTHORITY_FILES = new Set([
-  "shared/lib/api-freshness-age.ts",
-  "worker/src/lib/api-freshness-age.ts",
-  "worker/src/lib/status/freshness-oracle.ts",
-  "shared/lib/relative-time.ts",
-]);
-
-// Pinned in shared/data/safety-score-v9/evaluation-build-manifest-v1.ts;
-// defer migration to the next planned evaluator release (zero digest churn).
-export const PINNED_EVALUATOR_DEFERRED_FILES = new Set([
-  "worker/src/lib/safety-score-v9/fact-set-exit.ts",
-  "shared/lib/p4-exit-route-observation-assembly.ts",
-]);
-
-const CANONICAL_STALE_HEADER_FILES = new Set([
-  "worker/src/lib/api-freshness.ts",
-  "worker/src/lib/api-freshness-headers.ts",
-  "worker/src/lib/safety-score-v9/http-response.ts",
-]);
 
 export interface ReviewedTighterAdvisoryBudget {
   apiFreshnessKey: keyof typeof API_FRESHNESS_MAX_AGE_SEC;
@@ -395,10 +358,6 @@ export const REVIEWED_TIGHTER_ADVISORY_BUDGETS: Readonly<Record<string, Reviewed
   },
 };
 
-const TIGHTER_ADVISORY_API_KEYS = new Set<string>(
-  Object.values(REVIEWED_TIGHTER_ADVISORY_BUDGETS).map((entry) => entry.apiFreshnessKey),
-);
-
 const REVIEWED_CAPTURE_CLOCK_FEEDS: Readonly<Record<string, { maxAgeSec: number; reason: string }>> = {
   "frxusd-frax": {
     maxAgeSec: 3600,
@@ -407,26 +366,6 @@ const REVIEWED_CAPTURE_CLOCK_FEEDS: Readonly<Record<string, { maxAgeSec: number;
 };
 
 const WEEKEND_CLOSURE_MIN_SEC = 72 * 3600;
-const ALLOW_FRESHNESS_CLAMP_PATTERN = /^\/\/\s*pharos-allow-freshness-clamp:\s*(\S[\s\S]*)/;
-const MIN_FRESHNESS_ESCAPE_REASON_LEN = 8;
-
-const CURRENT_CLOCK_IDENTIFIERS = new Set([
-  "now",
-  "nowSec",
-  "nowSeconds",
-  "nowMs",
-  "clockSec",
-  "assessedAt",
-  "assessedAtSec",
-  "readClock",
-  "currentSec",
-  "currentTs",
-  "currentTimeSec",
-  "currentTimeMs",
-]);
-
-const STORED_TIMESTAMP_NAME_PATTERN =
-  /(?:updatedAt|updated_at|publishedAt|published_at|acceptedAt|computedAt|computed_at|observedAt|observed_at|fetchedAt|fetched_at|recordedAt|recorded_at|reviewedAt|reviewed_at|generatedAt|generated_at|lastSuccessAt|lastSyncedAt|lastUpdated|lastSeenAt|timestamp|sourceTimestamp|cachedAt|snapshotAt|syncedAt|capturedAt|createdAt|created_at|pendingSince|lastPublish|blockTimestamp|lastCheckedAt|lastRunAt)(?:Sec|Ms)?$/i;
 
 export interface CadenceAuthorityViolation {
   rule:
@@ -445,31 +384,12 @@ export interface CadenceFreshnessAuthorityReport {
   violations: CadenceAuthorityViolation[];
 }
 
-export type FreshnessHygieneRule =
-  | "adhoc-age-clamp"
-  | "advisory-budget-as-admission"
-  | "hardcoded-stale-header"
-  | "stale-baseline"
-  | "baseline-ratchet";
-
-export interface FreshnessHygieneViolation {
-  file: string;
-  line: number;
-  text: string;
-  rule: FreshnessHygieneRule;
-}
-
-export interface FreshnessHygieneReport {
-  scannedFiles: string[];
-  violations: FreshnessHygieneViolation[];
-}
-
 function readSourceWithOverride(
   cwd: string,
   relPath: string,
   overrides?: Readonly<Record<string, string>>,
 ): string | null {
-  const normalized = normalizeBaselineFilePath(relPath);
+  const normalized = relPath.replaceAll("\\", "/").replace(/^\.\//, "");
   if (overrides && Object.hasOwn(overrides, normalized)) {
     return overrides[normalized]!;
   }
@@ -915,326 +835,20 @@ export function evaluateCadenceFreshnessAuthority(options: {
   };
 }
 
-function unwrapTsExpr(expr: ts.Expression): ts.Expression {
-  let cur = expr;
-  while (
-    ts.isParenthesizedExpression(cur)
-    || ts.isAsExpression(cur)
-    || ts.isSatisfiesExpression(cur)
-    || ts.isNonNullExpression(cur)
-  ) {
-    cur = cur.expression;
-  }
-  return cur;
-}
-
-function isZeroLiteral(expr: ts.Expression): boolean {
-  const unwrapped = unwrapTsExpr(expr);
-  return ts.isNumericLiteral(unwrapped) && Number(unwrapped.text) === 0;
-}
-
-function isDateNowCall(expr: ts.Expression): boolean {
-  const unwrapped = unwrapTsExpr(expr);
-  return ts.isCallExpression(unwrapped)
-    && ts.isPropertyAccessExpression(unwrapped.expression)
-    && ts.isIdentifier(unwrapped.expression.expression)
-    && unwrapped.expression.expression.text === "Date"
-    && unwrapped.expression.name.text === "now";
-}
-
-function isCurrentClockExpr(expr: ts.Expression): boolean {
-  const cur = unwrapTsExpr(expr);
-  if (ts.isIdentifier(cur)) {
-    return CURRENT_CLOCK_IDENTIFIERS.has(cur.text);
-  }
-  if (ts.isPropertyAccessExpression(cur)) {
-    return CURRENT_CLOCK_IDENTIFIERS.has(cur.name.text);
-  }
-  if (isDateNowCall(cur)) return true;
-  // Math.floor(Date.now() / 1000) / Math.round(Date.now() / 1_000)
-  if (ts.isCallExpression(cur) && ts.isPropertyAccessExpression(cur.expression)
-    && ts.isIdentifier(cur.expression.expression) && cur.expression.expression.text === "Math"
-    && (cur.expression.name.text === "floor" || cur.expression.name.text === "round" || cur.expression.name.text === "trunc")
-    && cur.arguments.length === 1) {
-    const inner = unwrapTsExpr(cur.arguments[0]!);
-    if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.SlashToken) {
-      return isDateNowCall(inner.left);
-    }
-  }
-  return false;
-}
-
-function isStoredTimestampExpr(expr: ts.Expression): boolean {
-  let cur = unwrapTsExpr(expr);
-  // Allow Number(row.updated_at) or Math.floor(tsMs / 1000)
-  if (ts.isCallExpression(cur) && ts.isIdentifier(cur.expression) && cur.expression.text === "Number"
-    && cur.arguments.length === 1) {
-    cur = unwrapTsExpr(cur.arguments[0]!);
-  } else if (ts.isCallExpression(cur) && ts.isPropertyAccessExpression(cur.expression)
-    && ts.isIdentifier(cur.expression.expression) && cur.expression.expression.text === "Math"
-    && (cur.expression.name.text === "floor" || cur.expression.name.text === "round" || cur.expression.name.text === "trunc")
-    && cur.arguments.length === 1) {
-    const inner = unwrapTsExpr(cur.arguments[0]!);
-    if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.SlashToken) {
-      cur = unwrapTsExpr(inner.left);
-    }
-  }
-  if (ts.isIdentifier(cur)) {
-    return STORED_TIMESTAMP_NAME_PATTERN.test(cur.text);
-  }
-  if (ts.isPropertyAccessExpression(cur)) {
-    return STORED_TIMESTAMP_NAME_PATTERN.test(cur.name.text);
-  }
-  return false;
-}
-
-function extractClockSubtraction(expr: ts.Expression): ts.BinaryExpression | null {
-  let cur = unwrapTsExpr(expr);
-  // Handle Math.floor((nowMs - updatedAtMs) / 1000) inside Math.max(0, ...)
-  if (ts.isCallExpression(cur) && ts.isPropertyAccessExpression(cur.expression)
-    && ts.isIdentifier(cur.expression.expression) && cur.expression.expression.text === "Math"
-    && (cur.expression.name.text === "floor" || cur.expression.name.text === "round" || cur.expression.name.text === "trunc")
-    && cur.arguments.length === 1) {
-    cur = unwrapTsExpr(cur.arguments[0]!);
-  }
-  if (ts.isBinaryExpression(cur) && cur.operatorToken.kind === ts.SyntaxKind.SlashToken) {
-    cur = unwrapTsExpr(cur.left);
-  }
-  if (ts.isBinaryExpression(cur) && cur.operatorToken.kind === ts.SyntaxKind.MinusToken) {
-    return cur;
-  }
-  return null;
-}
-
-function hasFreshnessClampAllowComment(target: ts.Node, sourceFile: ts.SourceFile): boolean {
-  const matchesAt = (position: number): boolean => (
-    ts.getLeadingCommentRanges(sourceFile.text, position) ?? []
-  ).some((comment) => {
-    if (comment.kind !== ts.SyntaxKind.SingleLineCommentTrivia) return false;
-    const match = ALLOW_FRESHNESS_CLAMP_PATTERN.exec(sourceFile.text.slice(comment.pos, comment.end));
-    return Boolean(match && match[1]!.trim().length >= MIN_FRESHNESS_ESCAPE_REASON_LEN);
-  });
-  let node: ts.Node = target;
-  while (!ts.isBlock(node) && !ts.isSourceFile(node)) {
-    if (matchesAt(node.getFullStart())) return true;
-    if (ts.isStatement(node) || !node.parent) break;
-    node = node.parent;
-  }
-  return false;
-}
-
-function isFreshnessTestOrHelperPath(relPath: string): boolean {
-  return /(?:^|\/)(?:__tests__|__mocks__|test-helpers|test-utils|fixtures)\//.test(relPath)
-    || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(relPath)
-    || /test-support\.[cm]?[jt]sx?$/.test(relPath);
-}
-
-export function scanFreshnessClockSource(file: string, source: string): FreshnessHygieneViolation[] {
-  const relPath = normalizeBaselineFilePath(file);
-  if (isFreshnessTestOrHelperPath(relPath)) return [];
-
-  const checkAgeClamp = !CANONICAL_FRESHNESS_AUTHORITY_FILES.has(relPath)
-    && !PINNED_EVALUATOR_DEFERRED_FILES.has(relPath);
-  const checkAdvisoryAdmission = !relPath.startsWith("worker/src/api/")
-    && !relPath.startsWith("src/")
-    && relPath !== "shared/lib/api-freshness.ts"
-    && relPath !== "shared/lib/data-surface-descriptors.ts";
-  const checkStaleHeader = !CANONICAL_STALE_HEADER_FILES.has(relPath);
-
-  const lines = source.split("\n");
-  const sourceFile = ts.createSourceFile(relPath, source, ts.ScriptTarget.Latest, true);
-  const violations: FreshnessHygieneViolation[] = [];
-
-  const visit = (node: ts.Node): void => {
-    // 1. adhoc-age-clamp: Math.max(0, now - ts) or Math.max(now - ts, 0)
-    if (checkAgeClamp && ts.isCallExpression(node)
-      && ts.isPropertyAccessExpression(node.expression)
-      && ts.isIdentifier(node.expression.expression) && node.expression.expression.text === "Math"
-      && node.expression.name.text === "max"
-      && node.arguments.length === 2) {
-      const [arg0, arg1] = node.arguments;
-      const candidate = isZeroLiteral(arg0!) ? arg1! : isZeroLiteral(arg1!) ? arg0! : null;
-      if (candidate) {
-        const sub = extractClockSubtraction(candidate);
-        if (sub && isCurrentClockExpr(sub.left) && isStoredTimestampExpr(sub.right)) {
-          if (!hasFreshnessClampAllowComment(node, sourceFile)) {
-            const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-            violations.push({
-              file: relPath,
-              line,
-              text: `${lines[line - 1]?.trim() ?? ""} (ad-hoc Math.max(0, now - ts) hides future clocks; use assessFreshnessTimestamp or classifyFreshness)`,
-              rule: "adhoc-age-clamp",
-            });
-          }
-        }
-      }
-    }
-
-    // 2. advisory-budget-as-admission: API_FRESHNESS_MAX_AGE_SEC.<tighterKey> outside API/UI
-    if (checkAdvisoryAdmission) {
-      if (ts.isPropertyAccessExpression(node)
-        && ts.isIdentifier(node.expression) && node.expression.text === "API_FRESHNESS_MAX_AGE_SEC"
-        && TIGHTER_ADVISORY_API_KEYS.has(node.name.text)
-        && !hasFreshnessClampAllowComment(node, sourceFile)) {
-        const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-        violations.push({
-          file: relPath,
-          line,
-          text: `${lines[line - 1]?.trim() ?? ""} (advisory budget API_FRESHNESS_MAX_AGE_SEC.${node.name.text} is tighter than producer cadence; use consumer admission constant)`,
-          rule: "advisory-budget-as-admission",
-        });
-      } else if (ts.isElementAccessExpression(node)
-        && ts.isIdentifier(node.expression) && node.expression.text === "API_FRESHNESS_MAX_AGE_SEC"
-        && ts.isStringLiteral(node.argumentExpression)
-        && TIGHTER_ADVISORY_API_KEYS.has(node.argumentExpression.text)
-        && !hasFreshnessClampAllowComment(node, sourceFile)) {
-        const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-        violations.push({
-          file: relPath,
-          line,
-          text: `${lines[line - 1]?.trim() ?? ""} (advisory budget API_FRESHNESS_MAX_AGE_SEC["${node.argumentExpression.text}"] is tighter than producer cadence; use consumer admission constant)`,
-          rule: "advisory-budget-as-admission",
-        });
-      }
-    }
-
-    // 3. hardcoded-stale-header: "X-Data-Freshness": "stale" or headers.set("X-Data-Freshness", "stale")
-    if (checkStaleHeader) {
-      if (ts.isPropertyAssignment(node)) {
-        const keyText = ts.isStringLiteral(node.name) ? node.name.text : null;
-        const init = unwrapTsExpr(node.initializer);
-        if (keyText?.toLowerCase() === "x-data-freshness"
-          && ts.isStringLiteral(init) && init.text.toLowerCase() === "stale") {
-          const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-          violations.push({
-            file: relPath,
-            line,
-            text: `${lines[line - 1]?.trim() ?? ""} (hardcoded X-Data-Freshness: stale outside canonical freshness header authority)`,
-            rule: "hardcoded-stale-header",
-          });
-        }
-      } else if (ts.isCallExpression(node)
-        && ts.isPropertyAccessExpression(node.expression)
-        && ["set", "append"].includes(node.expression.name.text)
-        && node.arguments.length >= 2) {
-        const headerArg = unwrapTsExpr(node.arguments[0]!);
-        const valueArg = unwrapTsExpr(node.arguments[1]!);
-        if (ts.isStringLiteral(headerArg) && headerArg.text.toLowerCase() === "x-data-freshness"
-          && ts.isStringLiteral(valueArg) && valueArg.text.toLowerCase() === "stale") {
-          const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-          violations.push({
-            file: relPath,
-            line,
-            text: `${lines[line - 1]?.trim() ?? ""} (hardcoded X-Data-Freshness: stale outside canonical freshness header authority)`,
-            rule: "hardcoded-stale-header",
-          });
-        }
-      }
-    }
-
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-
-  return violations;
-}
-
-export function scanFreshnessClockHygiene(
-  roots: readonly string[] = DEFAULT_FRESHNESS_HYGIENE_ROOTS,
-  cwd = ROOT,
-  options: { applyBaseline?: boolean; checkRatchet?: boolean; baseRef?: string } = {},
-): FreshnessHygieneReport {
-  const raw = scanSourceGate<FreshnessHygieneViolation>({
-    roots,
-    cwd,
-    extensions: FRESHNESS_HYGIENE_EXTENSIONS,
-    scanFile: ({ relativePath, content }) => scanFreshnessClockSource(relativePath, content),
-  });
-
-  const useBaseline = options.applyBaseline ?? true;
-  if (!useBaseline) {
-    return raw;
-  }
-
-  const isDefaultScan = roots.length === DEFAULT_FRESHNESS_HYGIENE_ROOTS.length
-    && DEFAULT_FRESHNESS_HYGIENE_ROOTS.every((root, index) => roots[index] === root);
-  const hasBaselineFile = existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH));
-  const coveredRoots = roots.map((root) => normalizeBaselineFilePath(root));
-  const isFrontendPath = (path: string) => path === "src" || path.startsWith("src/");
-  const coreRoots = coveredRoots.filter((root) => !isFrontendPath(root));
-  const frontendRoots = coveredRoots.filter(isFrontendPath);
-  const coreRaw = raw.violations.filter((v) => !isFrontendPath(normalizeBaselineFilePath(v.file)));
-  const frontendRaw = raw.violations.filter((v) => isFrontendPath(normalizeBaselineFilePath(v.file)));
-
-  const coreResult = coreRoots.length > 0 || coreRaw.length > 0
-    ? applyGuardBaselineToViolations("g2-freshness-clock-hygiene", coreRaw, {
-        cwd,
-        coveredRoots: coreRoots,
-        checkStale: hasBaselineFile,
-        required: isDefaultScan && hasBaselineFile,
-      })
-    : { violations: [], stale: [] };
-  const frontendResult = frontendRoots.length > 0 || frontendRaw.length > 0
-    ? applyGuardBaselineToViolations("g2-freshness-clock-hygiene-frontend", frontendRaw, {
-        cwd,
-        coveredRoots: frontendRoots,
-        checkStale: hasBaselineFile,
-        required: isDefaultScan && hasBaselineFile,
-      })
-    : { violations: [], stale: [] };
-
-  const combined: FreshnessHygieneViolation[] = [
-    ...coreResult.violations,
-    ...frontendResult.violations,
-    ...[...coreResult.stale, ...frontendResult.stale].map((item) => ({ ...item, rule: "stale-baseline" as const })),
-  ];
-
-  const shouldCheckRatchet = options.checkRatchet ?? (isDefaultScan && hasBaselineFile);
-  if (shouldCheckRatchet) {
-    const ratchetErrors = verifyStaticGuardBaselineRatchet({
-      cwd,
-      baseRef: options.baseRef,
-      required: true,
-    });
-    for (const error of ratchetErrors) {
-      combined.push({
-        file: STATIC_GUARD_BASELINE_PATH,
-        line: 1,
-        text: error,
-        rule: "baseline-ratchet",
-      });
-    }
-  }
-
-  return { scannedFiles: raw.scannedFiles, violations: combined };
-}
-
 export function printCadenceFreshnessReports(
   authority: CadenceFreshnessAuthorityReport,
-  hygiene: FreshnessHygieneReport,
 ): number {
-  let exitCode = 0;
   if (authority.failed) {
     console.error("Cadence & freshness-budget authority check failed:");
     for (const violation of authority.violations) {
       console.error(`  [${violation.rule}] ${violation.subject}: ${violation.message}`);
     }
-    exitCode = 1;
-  } else {
-    console.log(
-      `Cadence & freshness-budget authority: OK (${authority.checkedConsumers} consumer budgets, ${authority.checkedLanes} cache lanes verified).`,
-    );
+    return 1;
   }
-
-  const hygieneStatus = reportViolations({
-    label: "Freshness clock hygiene",
-    heading: "Freshness clock hygiene violations",
-    violations: hygiene.violations.map((v) => `${v.file}:${v.line}: [${v.rule}] ${v.text}`),
-    hint: "Fix: route age checks through assessFreshnessTimestamp / classifyFreshness, use consumer admission constants instead of tighter advisory API budgets, and use buildFreshnessMeta instead of hardcoded X-Data-Freshness: stale. Shrink .ci/static-guard-baselines.json when fixing baselined sites.",
-    scannedCount: hygiene.scannedFiles.length,
-  });
-  if (hygieneStatus !== 0) exitCode = 1;
-  return exitCode;
+  console.log(
+    `Cadence & freshness-budget authority: OK (${authority.checkedConsumers} consumer budgets, ${authority.checkedLanes} cache lanes verified).`,
+  );
+  return 0;
 }
 
 if (isMainModule()) {
@@ -1250,8 +864,7 @@ if (isMainModule()) {
     });
     printCronScheduleSyncReport(report);
     const authority = evaluateCadenceFreshnessAuthority({ cwd: ROOT });
-    const hygiene = scanFreshnessClockHygiene(DEFAULT_FRESHNESS_HYGIENE_ROOTS, ROOT);
-    const freshnessExit = printCadenceFreshnessReports(authority, hygiene);
+    const freshnessExit = printCadenceFreshnessReports(authority);
     if (report.failed || freshnessExit !== 0) {
       process.exit(1);
     }

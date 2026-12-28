@@ -714,7 +714,7 @@ describe("getThreatBand", () => {
   });
 });
 
-// Type assertions are checked by `npm run typecheck:worker`; Vitest transpiles
+// Type assertions are checked by `npm run typecheck:tests:worker`; Vitest transpiles
 // them away. The namespace import is the executable owner of this type-only
 // contract module, and its emptiness below is the runtime half of the same
 // boundary: wire contracts may not grow runtime state or side effects.

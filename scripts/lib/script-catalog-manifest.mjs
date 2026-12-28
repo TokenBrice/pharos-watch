@@ -25,7 +25,7 @@ const groups = [
   ["local-write", "remote", "check", "pr-and-release-gates", `
     check:release check:pages-release check:worker-package validate:pages-smoke check:pr check:pr:static check:focused`],
   ["local-write", "none", "check", "pr-and-release-gates", `
-    lint lint:changed lint:typed:changed typecheck typecheck:tests typecheck:worker test test:pr test:watch
+    lint lint:changed lint:typed:changed typecheck typecheck:tests typecheck:tests:root typecheck:tests:worker typecheck:worker test test:pr test:watch
     test:v9-resource test:profile test:critical-contracts coverage:critical check:test-plan-parity`],
   ["read-only", "none", "check", "pr-and-release-gates", "lint:advisory"],
   ["local-write", "none", "write", "pr-and-release-gates", `
@@ -57,7 +57,7 @@ const groups = [
     candidates:annotations candidates:ai-summaries candidates:l2beat-bridge-routes ci:census`],
   ["local-write", "none", "check", "curation-audits", "curation:impact audit:mint-authority-review audit:source-independence backtest:stress-signals digest:curation"],
   ["local-write", "none", "write", "curation-audits", "scenarios:approve"],
-  ["read-only", "none", "check", "curation-audits", "audit:mint-bridge-ownership audit:redemption-registry-parity audit:bridge-route-coverage"],
+  ["read-only", "none", "check", "curation-audits", "audit:mint-bridge-ownership audit:bridge-route-coverage"],
   ["local-write", "remote", "write", "web-vitals-analysis", "fetch:gsc-search-analytics analyze:web-vitals"],
   ["local-write", "remote", "check", "geo-citation-benchmark", "geo:benchmark"],
   ["read-only", "none", "check", "web-vitals-analysis", "analyze:gsc-coverage analyze:gsc-performance"],

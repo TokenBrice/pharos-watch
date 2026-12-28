@@ -29,10 +29,3 @@ export function mockFsImpl(impl: {
 }): typeof import("node:fs") {
   return impl as unknown as typeof import("node:fs");
 }
-
-export function captureProcessExit(onExit: (status: number | undefined) => void): typeof process.exit {
-  return ((status?: string | number | null) => {
-    onExit(typeof status === "number" ? status : undefined);
-    return undefined as never;
-  }) as typeof process.exit;
-}

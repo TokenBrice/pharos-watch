@@ -6,6 +6,7 @@ import ts from "typescript";
 import { reportViolations } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots, normalizeRelPath } from "../lib/source-files.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { createSourceChecker } from "../lib/ts-ast.mts";
 import {
   PROVIDER_RESILIENCE_REGISTRY,
   REQUIRED_PROVIDER_SURFACE_FAMILIES,
@@ -58,18 +59,6 @@ interface FetchCall {
 
 function mayContainBareFetch(source: string): boolean {
   return FETCH_TOKEN.test(source) || UNICODE_ESCAPE.test(source);
-}
-
-/** Bind the supplied source files in one program so the scan pays one checker
- * build instead of one per file. Script files stay out of the shared bind
- * (their top-level declarations are global) and get their own checker. */
-function createSourceChecker(sourceFiles: readonly ts.SourceFile[]): ts.TypeChecker {
-  const options: ts.CompilerOptions = { noLib: true, noResolve: true, allowJs: true };
-  const host = ts.createCompilerHost(options);
-  const sourcesByName = new Map(sourceFiles.map((sourceFile) => [sourceFile.fileName, sourceFile]));
-  host.getSourceFile = (name) => sourcesByName.get(name);
-  host.fileExists = (name) => sourcesByName.has(name);
-  return ts.createProgram(sourceFiles.map((sourceFile) => sourceFile.fileName), options, host).getTypeChecker();
 }
 
 /** True when the declaration makes the name a global: an ambient (`declare`)
@@ -148,7 +137,7 @@ function collectBareFetchCalls(
 export function findBareFetchCalls(source: string, file = "<source>"): FetchCall[] {
   const scanFile = file === "<source>" ? "scan.ts" : file;
   const sourceFile = ts.createSourceFile(scanFile, source, ts.ScriptTarget.Latest, true);
-  return collectBareFetchCalls(sourceFile, source, createSourceChecker([sourceFile]), file);
+  return collectBareFetchCalls(sourceFile, source, createSourceChecker([sourceFile], { allowJs: true }), file);
 }
 
 function readRelFile(cwd: string, relPath: string): string {
@@ -314,7 +303,7 @@ export function scanProviderResilience({
   const moduleCandidates = candidates.filter((candidate) => ts.isExternalModule(candidate.sourceFile));
   const scriptCandidates = candidates.filter((candidate) => !ts.isExternalModule(candidate.sourceFile));
   const moduleChecker = moduleCandidates.length > 0
-    ? createSourceChecker(moduleCandidates.map((candidate) => candidate.sourceFile))
+    ? createSourceChecker(moduleCandidates.map((candidate) => candidate.sourceFile), { allowJs: true })
     : undefined;
   const callsByFile = new Map<string, FetchCall[]>();
   for (const candidate of moduleCandidates) {
@@ -329,7 +318,7 @@ export function scanProviderResilience({
       collectBareFetchCalls(
         candidate.sourceFile,
         candidate.source,
-        createSourceChecker([candidate.sourceFile]),
+        createSourceChecker([candidate.sourceFile], { allowJs: true }),
         candidate.relPath,
       ),
     );

@@ -53,7 +53,7 @@ function runChecker(
   args: string[] = [],
   scaffold: Record<string, string> = SCAFFOLD,
 ): { status: number; output: string } {
-  return scanForUnusedCode({ root: writeFixture(files, scaffold), argv: args, testOnlyExportBaseline: 0 });
+  return scanForUnusedCode({ root: writeFixture(files, scaffold), argv: args });
 }
 
 /** The suite's single real-process invocation: it spawns the actual CLI. */
@@ -127,20 +127,127 @@ describe("check-unused-code production reachability", () => {
   const minimalScaffold = { "vitest.config.ts": SCAFFOLD["vitest.config.ts"] };
   const skipAudit = ["--skip-allowlist-audit"];
 
-  it("treats test-only export baseline as upper-bound-only and keeps namespace details opt-in", () => {
+  it("reports test-only exports as informational with 0-local-use count and keeps namespace details opt-in", () => {
     const root = writeFixture({
-      "src/app/page.ts": 'import * as ns from "@/lib/a"; consume(ns);',
+      "src/app/page.ts": 'import * as ns from "@/lib/a"; import { prod } from "@/lib/b"; consume(ns, prod);',
       "src/lib/a.ts": "export const a = 1;",
+      "src/lib/b.ts": "export const seam = 1;\nexport const zeroLocal = 2;\nexport const prod = seam + 1;\n",
+      "src/lib/__tests__/b.test.ts": 'import { seam, zeroLocal } from "../b";\nexport const check = [seam, zeroLocal];\n',
     }, minimalScaffold);
-    const scan = (testOnlyExportBaseline: number, ...args: string[]) => scanForUnusedCode({
-      root, testOnlyExportBaseline, argv: [...skipAudit, ...args], io: { out: vi.fn(), err: vi.fn() },
+    const scan = (...args: string[]) => scanForUnusedCode({
+      root, argv: [...skipAudit, ...args], io: { out: vi.fn(), err: vi.fn() },
     });
-    expect(scan(1)).toMatchObject({ status: 0, output: expect.stringContaining("TEST_ONLY_EXPORT_BASELINE") });
-    expect(scan(0).output).not.toContain(" -> ");
-    expect(scan(0, "--verbose").output).toContain("src/app/page.ts -> src/lib/a.ts");
-    expect(JSON.parse(scan(0, "--json").output)).toMatchObject({ status: 0, testOnlyExportCount: 0 });
-    expect(scan(1, "--help")).toMatchObject({ status: 0, output: expect.stringContaining("Usage:") });
-    expect(() => scan(0, "--bogus")).toThrow();
+    expect(scan()).toMatchObject({
+      status: 0,
+      output: expect.stringContaining("Test-only exports (informational): 2 total, 1 declared with 0 local uses."),
+    });
+    expect(scan().output).not.toContain(" -> ");
+    expect(scan("--verbose").output).toContain("src/app/page.ts -> src/lib/a.ts");
+    expect(JSON.parse(scan("--json").output)).toMatchObject({
+      status: 0,
+      testOnlyExportCount: 2,
+      zeroLocalUseTestOnlyCount: 1,
+    });
+    expect(scan("--help")).toMatchObject({ status: 0, output: expect.stringContaining("Usage:") });
+    expect(() => scan("--bogus")).toThrow();
+  });
+
+  it("resolves local export aliases and ignores shadowed parameters/locals in zero-local-use counts", () => {
+    const root = writeFixture({
+      "src/app/page.ts": 'import { prod, ProdChild, ExprChild, type RuntimeSchemaType } from "@/lib/seams"; export const out = [prod(1), ProdChild, ExprChild]; export type OutType = RuntimeSchemaType;',
+      "src/lib/seams.ts": [
+        "const internalUsed = 10;",
+        "const internalUnused = 20;",
+        "class InternalBase {}",
+        "export { internalUsed as usedAlias, internalUnused as unusedAlias, InternalBase as BaseAlias };",
+        "export class DirectBase {}",
+        "export class ProdChild extends DirectBase {}",
+        "export const ExprChild = class extends InternalBase {};",
+        "export const RuntimeSchema = { parse: (v: unknown) => v };",
+        "export type RuntimeSchemaType = typeof RuntimeSchema;",
+        "export const shadowedByParam = 30;",
+        "export const shadowedByLocal = 40;",
+        "export const shorthandUsed = 50;",
+        "export function prod(shadowedByParam: number) {",
+        "  const shadowedByLocal = shadowedByParam + 1;",
+        "  const obj = { shorthandUsed };",
+        "  return internalUsed + shadowedByLocal + obj.shorthandUsed + Number(new ProdChild() instanceof ExprChild);",
+        "}",
+      ].join("\n"),
+      "src/lib/__tests__/seams.test.ts":
+        'import { usedAlias, unusedAlias, BaseAlias, DirectBase, RuntimeSchema, shadowedByParam, shadowedByLocal, shorthandUsed } from "../seams";\n' +
+        "export const all = [usedAlias, unusedAlias, BaseAlias, DirectBase, RuntimeSchema, shadowedByParam, shadowedByLocal, shorthandUsed];\n",
+    }, minimalScaffold);
+
+    const result = scanForUnusedCode({
+      root,
+      argv: [...skipAudit, "--json"],
+      io: { out: vi.fn(), err: vi.fn() },
+    });
+    expect(JSON.parse(result.output)).toMatchObject({
+      status: 0,
+      testOnlyExportCount: 8,
+      // unusedAlias + shadowedByParam + shadowedByLocal have 0 genuine local uses;
+      // usedAlias, shorthandUsed, DirectBase/BaseAlias (class extends), and RuntimeSchema (typeof query) are used locally.
+      zeroLocalUseTestOnlyCount: 3,
+    });
+  });
+
+  it("fails allowlist audit on missing blind-spot consumers and invalid or missing DEBT_MODULES metadata", () => {
+    const root = writeFixture({
+      "src/app/page.ts": "export const live = 1;\n",
+      "src/lib/blind.ts": "export const blind = 1;\n",
+      "src/lib/debt-bad-date.ts": "export const a = 1;\n",
+      "src/lib/debt-padded-date.ts": "export const d = 1;\n",
+      "src/lib/debt-missing-meta.ts": "export const b = 1;\n",
+      "src/lib/debt-ok.ts": "export const c = 1;\n",
+    }, minimalScaffold);
+
+    const failing = scanForUnusedCode({
+      root,
+      argv: [],
+      io: { out: vi.fn(), err: vi.fn() },
+      allowlist: {
+        scannerBlindSpotModules: {
+          "src/lib/blind.ts": { reason: "Dynamic consumer", consumer: "src/lib/nonexistent-consumer.ts" },
+        },
+        debtModules: {
+          "src/lib/debt-bad-date.ts": { reason: "Pending cleanup", reviewBy: "2027-02-30" },
+          "src/lib/debt-padded-date.ts": { reason: "Padded date", reviewBy: " 2027-01-01 " },
+          "src/lib/debt-missing-meta.ts": { reason: "Missing date/decision", permanentDecision: "   " },
+          "src/lib/debt-ok.ts": { reason: "Bounded debt", reviewBy: "2027-06-30" },
+        },
+        scannerBlindSpotExports: {},
+        debtExports: {},
+      },
+    });
+    expect(failing.status).toBe(1);
+    expect(failing.output).toContain("src/lib/blind.ts — declared consumer does not exist: src/lib/nonexistent-consumer.ts");
+    expect(failing.output).toContain("src/lib/debt-bad-date.ts — invalid reviewBy date in DEBT (expected YYYY-MM-DD): 2027-02-30");
+    expect(failing.output).toContain("src/lib/debt-padded-date.ts — invalid reviewBy date in DEBT (expected YYYY-MM-DD):  2027-01-01 ");
+    expect(failing.output).toContain("src/lib/debt-missing-meta.ts — missing reviewBy or permanentDecision in DEBT");
+    expect(failing.output).not.toContain("src/lib/debt-ok.ts");
+
+    const passing = scanForUnusedCode({
+      root,
+      argv: [],
+      io: { out: vi.fn(), err: vi.fn() },
+      allowlist: {
+        scannerBlindSpotModules: {
+          "src/lib/blind.ts": { reason: "Dynamic consumer", consumer: "src/app/page.ts" },
+        },
+        debtModules: {
+          "src/lib/debt-bad-date.ts": { reason: "Permanent waiver", permanentDecision: "DEC-20261228-1" },
+          "src/lib/debt-padded-date.ts": { reason: "Normalized date", reviewBy: "2027-01-01" },
+          "src/lib/debt-missing-meta.ts": { reason: "Bounded debt", reviewBy: "2027-03-01" },
+          "src/lib/debt-ok.ts": { reason: "Bounded debt", reviewBy: "2027-06-30" },
+        },
+        scannerBlindSpotExports: {},
+        debtExports: {},
+      },
+    });
+    expect(passing.status).toBe(0);
+    expect(passing.output).toContain("Allowlist audit: all entries valid");
   });
 
   it("reports test-only modules and exports, narrowed opaque barrels and dead vendored UI", () => {
@@ -173,8 +280,8 @@ describe("check-unused-code production reachability", () => {
     expect(output).toContain(
       "shared/victim.ts (only referenced from modules that are not production-reachable)",
     );
-    expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*: 1 \(upper-bound baseline 0\)\.\n[^]*grew above/);
-    expect(output).not.toMatch(/reader\.ts|:: (exposed|testOnly)/);
+    expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*Test-only exports \(informational\): 1 total, 1 declared with 0 local uses\.\n/);
+    expect(output).not.toMatch(/reader\.ts|:: (exposed|testOnly)|grew above/);
     expect(status).toBe(1);
   });
 

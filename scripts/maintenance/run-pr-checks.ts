@@ -46,6 +46,7 @@ export type PrCheckLane =
   | "agent-guides"
   | "doc-sync"
   | "doc-ownership-invariants"
+  | "git-ignored-tracked"
   | "doc-artifacts"
   | "pr-static"
   | "pr-tests"
@@ -198,7 +199,7 @@ export function createLaneCommand(
     ? { ...getPrLane("static-compile").commands[0], id: "pr-static", args: ["run", "check:pr:static", "--"] }
     : lane === "v9-resource"
       ? PR_LOCAL_V9_RESOURCE_COMMAND
-      : (lane === "doc-artifacts" || DOC_CHECK_LANES.includes(lane) ? docCommands : getPrLane(
+      : (lane === "doc-artifacts" || lane === "git-ignored-tracked" || DOC_CHECK_LANES.includes(lane) ? docCommands : getPrLane(
           ["classifier-smoke", "gitleaks"].includes(lane)
             ? "preflight"
             : lane === "pr-tests"
@@ -233,6 +234,7 @@ export function createLaneCommand(
     case "agent-guides":
     case "doc-sync":
     case "doc-ownership-invariants":
+    case "git-ignored-tracked":
     case "doc-artifacts":
       return withLane(command, { PR_BASE_SHA: resolvedBaseSha, PR_HEAD_SHA: head });
     case "pr-static":

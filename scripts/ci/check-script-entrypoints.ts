@@ -44,34 +44,91 @@ const REVERSE_ENTRYPOINT_EXTENSIONS = new Set([".mjs", ".js", ".ts", ".mts"]);
 const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 // Reviewed data artifacts (the multi-MB curation ledger and its segments) cite
 // script paths as evidence; that never makes a script runnable, and reading them
-// is the bulk of this check's I/O.
-const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/", "scripts/lib/script-catalog-manifest.mjs"];
+// is the bulk of this check's I/O. Policy allowlists and lint restriction lists
+// also name scripts without making them runnable callers.
+const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [
+  ".github/artifacts/",
+  "scripts/lib/script-catalog-manifest.mjs",
+  "scripts/lib/eslint-rules/restrictions.mjs",
+  "scripts/lib/unused-code-allowlist.mts",
+];
 const REVERSE_REFERENCE_EXTENSIONS = new Set([".md", ".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
+
+export type ManualOperatorScriptEntry =
+  | { readonly reviewBy: string; readonly reason: string }
+  | { readonly permanentReason: string };
+
 // Standalone operator CLIs intentionally kept off package.json (destructive,
-// one-off, or rare runbook tools). Every entry must exist on disk and remain
-// documented under docs/; any new unreferenced script still fails the reverse check.
-const MANUAL_OPERATOR_SCRIPTS = new Set([
-  "scripts/maintenance/audit-dex-pricing-source-gaps.ts",
-  "scripts/maintenance/audit-seo-render-budget.mjs",
-  "scripts/maintenance/benchmark-worker-compatibility-date.ts",
-  "scripts/maintenance/measure-protocol-api-mechanism-metrics.ts",
-  "scripts/maintenance/migrate-stablecoin-sidecar.ts",
-  "scripts/maintenance/offload-public-snapshots.ts",
-  "scripts/maintenance/refresh-independent-assurance-reports.ts",
-  "worker/scripts/audit-mint-burn-conservation-admission.ts",
-  "worker/scripts/check-safety-score-attribution-evidence.ts",
-  "worker/scripts/export-safety-score-capture-archive.ts",
-  "worker/scripts/rebuild-blacklist-current-balances.ts",
-  "worker/scripts/reconcile-blacklist-current-balances-from-kyc-rip.ts",
-  "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts",
-  "worker/scripts/reconcile-night-watch-blacklist.ts",
-  "worker/scripts/record-depeg-input-corruption.ts",
-  "worker/scripts/replay-blacklist-config-history.ts",
-  "worker/scripts/report-live-reserve-config-changes.ts",
-  "worker/scripts/safety-score-movement-ledger.ts",
-  "worker/scripts/worker-status-profile.mjs",
-  "worker/scripts/yield-history-cleanup.ts",
-]);
+// one-off, or rare runbook tools). Every entry must exist on disk, remain
+// documented under docs/, and carry either a dated `reviewBy` (surfaced by
+// `npm run digest:curation`) or a `permanentReason`; any new unreferenced
+// script still fails the reverse check.
+export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScriptEntry>> = {
+  "scripts/maintenance/audit-dex-pricing-source-gaps.ts": {
+    permanentReason: "Recurring operator audit for DEX pricing source coverage gaps.",
+  },
+  "scripts/maintenance/audit-seo-render-budget.mjs": {
+    permanentReason: "Recurring operator SEO render-budget audit.",
+  },
+  "scripts/maintenance/benchmark-worker-compatibility-date.ts": {
+    permanentReason: "Recurring operator benchmark for Wrangler compatibility-date upgrades.",
+  },
+  "scripts/maintenance/measure-protocol-api-mechanism-metrics.ts": {
+    permanentReason: "Recurring operator measurement CLI for protocol API mechanism metrics.",
+  },
+  "scripts/maintenance/offload-public-snapshots.ts": {
+    permanentReason: "Recurring operator CLI to offload public snapshots to R2.",
+  },
+  "scripts/maintenance/qualify-worker-memory.mjs": {
+    reviewBy: "2027-06-30",
+    reason: "Offline heavy-worker memory qualification diagnostic (docs/testing.md).",
+  },
+  "scripts/maintenance/refresh-independent-assurance-reports.ts": {
+    permanentReason: "Recurring operator CLI to refresh independent assurance report captures.",
+  },
+  "scripts/maintenance/replay-reference-closures.ts": {
+    reviewBy: "2027-02-15",
+    reason: "Reference-market closure replay diagnostic pending OD-4 operator disposition.",
+  },
+  "worker/scripts/audit-mint-burn-conservation-admission.ts": {
+    permanentReason: "Recurring operator audit for mint/burn conservation admission.",
+  },
+  "worker/scripts/check-safety-score-attribution-evidence.ts": {
+    permanentReason: "Recurring operator check for Safety Score attribution evidence.",
+  },
+  "worker/scripts/export-safety-score-capture-archive.ts": {
+    permanentReason: "Recurring operator export of Safety Score capture archives from remote D1.",
+  },
+  "worker/scripts/rebuild-blacklist-current-balances.ts": {
+    permanentReason: "Destructive operator runbook CLI to rebuild blacklist current balances.",
+  },
+  "worker/scripts/reconcile-blacklist-current-balances-from-kyc-rip.ts": {
+    reviewBy: "2027-01-31",
+    reason: "Bounded kyc.rip balance reconciliation tool pending #2770 Gate 3 cleanup.",
+  },
+  "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts": {
+    reviewBy: "2027-01-31",
+    reason: "Bounded kyc.rip event reconciliation tool pending #2770 Gate 3 cleanup.",
+  },
+  "worker/scripts/record-depeg-input-corruption.ts": {
+    permanentReason: "Incident-response operator CLI to record depeg input corruption events.",
+  },
+  "worker/scripts/replay-blacklist-config-history.ts": {
+    permanentReason: "Recurring operator CLI to replay blacklist config history.",
+  },
+  "worker/scripts/report-live-reserve-config-changes.ts": {
+    permanentReason: "Recurring operator diff report for live reserve config changes.",
+  },
+  "worker/scripts/safety-score-movement-ledger.ts": {
+    permanentReason: "Recurring operator report for Safety Score movement ledger analysis.",
+  },
+  "worker/scripts/worker-status-profile.mjs": {
+    permanentReason: "Recurring operator live Worker status profiler.",
+  },
+  "worker/scripts/yield-history-cleanup.ts": {
+    permanentReason: "Destructive operator runbook CLI for yield-history cleanup.",
+  },
+};
 
 
 function isTestPath(path: string): boolean {
@@ -162,8 +219,11 @@ export function collectScriptEntrypoints(content: string, { allowLineBreaks = fa
 
 export function collectScriptEntrypointErrors({
   root = process.cwd(),
-  manualOperatorScripts = resolve(root) === resolve(process.cwd()) ? MANUAL_OPERATOR_SCRIPTS : new Set<string>(),
-}: { root?: string; manualOperatorScripts?: ReadonlySet<string> } = {}): { errors: string[]; scannedFileCount: number } {
+  manualOperatorScripts = resolve(root) === resolve(process.cwd()) ? MANUAL_OPERATOR_SCRIPTS : {},
+}: {
+  root?: string;
+  manualOperatorScripts?: Readonly<Record<string, ManualOperatorScriptEntry>>;
+} = {}): { errors: string[]; scannedFileCount: number } {
   const files = collectSourceFilesUnderRoots(SCAN_ROOTS, root, {
     extensions: SOURCE_EXTENSIONS,
     excludedDirs: SKIP_DIRS,
@@ -210,22 +270,31 @@ export function collectScriptEntrypointErrors({
     .filter((file) => !isTestPath(file) && !REVERSE_REFERENCE_EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix)))
     .map((file) => ({ file, content: readFileSync(resolve(root, file), "utf8") }));
 
+  const manualEntries = Object.entries(manualOperatorScripts);
+  const manualScriptSet = new Set(manualEntries.map(([script]) => script));
+
   const docContents = files
     .filter((file) => file.startsWith("docs/"))
     .map((file) => readFileSync(resolve(root, file), "utf8"));
-  for (const manualScript of manualOperatorScripts) {
+  for (const [manualScript, meta] of manualEntries) {
     if (!existsSync(resolve(root, manualScript))) {
       errors.push(`${manualScript}: listed in MANUAL_OPERATOR_SCRIPTS but missing on disk`);
     } else if (!docContents.some((content) => content.includes(manualScript))) {
       errors.push(`${manualScript}: listed in MANUAL_OPERATOR_SCRIPTS but not documented in docs/`);
     }
+    if ("reviewBy" in meta) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.reviewBy) || !meta.reason.trim()) {
+        errors.push(`${manualScript}: MANUAL_OPERATOR_SCRIPTS reviewBy must be YYYY-MM-DD with a non-empty reason`);
+      }
+    } else if (!meta.permanentReason.trim()) {
+      errors.push(`${manualScript}: MANUAL_OPERATOR_SCRIPTS permanentReason must be non-empty`);
+    }
   }
 
   for (const relPath of reverseCandidates) {
     if (isTestPath(relPath) || /\.d\.[cm]?ts$/.test(relPath)) continue;
-    if (manualOperatorScripts.has(relPath)) continue;
-    if (relPath.startsWith("worker/scripts/") && (relPath.includes("/lib/") || (relPath.slice("worker/scripts/".length).includes("/")
-      && !/runDirectCli\(|isDirectRun\(|^#!/m.test(readFileSync(resolve(root, relPath), "utf8"))))) continue;
+    if (manualScriptSet.has(relPath)) continue;
+    if (relPath.startsWith("worker/scripts/") && relPath.includes("/lib/")) continue;
     const bare = relPath.replace(/\.(mjs|js|ts|mts)$/, "");
     const referenced = referenceContents.some(
       ({ file, content }) => {

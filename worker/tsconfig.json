@@ -20,6 +20,16 @@
     "node_modules",
     "../shared/**/__tests__/**",
     "../shared/**/*.test.ts",
-    "../shared/**/*.spec.ts"
+    "../shared/**/*.spec.ts",
+    "src/**/__tests__/**",
+    "src/**/__mocks__/**",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.spec.ts",
+    "src/**/*.test-support.ts",
+    "src/test-helpers/**",
+    "scripts/**/__tests__/**",
+    "scripts/**/*.test.ts",
+    "scripts/**/*.test-support.ts"
   ]
 }

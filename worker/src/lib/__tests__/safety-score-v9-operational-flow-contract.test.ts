@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { computeV1005AuthorityStateHash, compileReviewedMintControlScopes, resolveV1005MintAuthorityProfile } from "@shared/lib/safety-score-v9/control-scope";
 import { reviewedScope, SCOPE_CONTROLLER } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
@@ -15,9 +17,6 @@ import type { V1005ExecutionCertificates, V1005AuthorityGraph, V1005OperationalI
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import ghoSidecar from "@shared/data/stablecoins/domains/mint-authority/gho-aave.json";
-import daiSidecar from "@shared/data/stablecoins/domains/mint-authority/dai-makerdao.json";
-import usdsSidecar from "@shared/data/stablecoins/domains/mint-authority/usds-sky.json";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { buildSafetyScoreV9BaselineExtension, buildSafetyScoreV9BaselineExtensionFromNormalizedInput } from "../safety-score-v9/extension";
 import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
@@ -26,6 +25,12 @@ import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-i
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-shared";
 import { compileSafetyScoreV9FactSet, alphaMeta, metaMap } from "./safety-score-v9-fact-set.test-support";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
+
+const readMintAuthoritySidecar = (name: string): { mintAuthority: unknown } =>
+  JSON.parse(readFileSync(resolve(import.meta.dirname, `../../../../shared/data/stablecoins/domains/mint-authority/${name}.json`), "utf8")) as { mintAuthority: unknown };
+const ghoSidecar = readMintAuthoritySidecar("gho-aave");
+const daiSidecar = readMintAuthoritySidecar("dai-makerdao");
+const usdsSidecar = readMintAuthoritySidecar("usds-sky");
 
 const CLOCK = Date.parse("2026-10-05T12:00:00Z") / 1000;
 const PROGRAM = "ethereum:0x2222222222222222222222222222222222222222";

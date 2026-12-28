@@ -1,8 +1,10 @@
+import { execFileSync, spawnSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import { PATH_FAMILIES } from "../lib/doc-ownership-registry.mts";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
 import { selectTypedLintWithImporters } from "../ci/run-changed-eslint.ts";
 import { collectStagedFiles } from "../lib/changed-files.mts";
+import { GIT_IGNORED_TRACKED_COMMAND, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { ALWAYS_RUN_TEST_FILES, parseVitestFileList, selectPrTestFiles } from "../lib/pr-test-selection.mts";
 import {
   buildPrStaticCheckPlan, createPrStaticLeafCommand, partitionPrStaticCheckPlan,
@@ -58,6 +60,13 @@ describe("adaptive PR checks", () => {
     expect(selectPrTestFiles(["src/deleted.test.ts"], [mandatory], [], new Map(), (p) => p.endsWith(mandatory))).toEqual([mandatory]);
     expect(() => selectPrTestFiles([], [], [], new Map(), () => true)).toThrow(/Empty/);
     expect(selectPrTestFiles([], ALWAYS_RUN_TEST_FILES, ["worker/src/lib/auth.ts"])).toContain("worker/src/lib/__tests__/auth.test.ts");
+    expect(selectPrTestFiles([], [], ["worker/src/lib/mint-burn-conservation-reviewed.json"], new Map())).toEqual(expect.arrayContaining([
+      "worker/scripts/__tests__/audit-mint-burn-conservation-admission.test.ts",
+      "worker/src/cron/__tests__/mint-burn-coverage-repair.test.ts",
+      "worker/src/lib/__tests__/mint-burn-conservation.test.ts",
+      "worker/src/lib/__tests__/mint-burn-parse.test.ts",
+      "worker/src/lib/__tests__/mint-burn-scoring.test.ts",
+    ]));
   });
 
   it("selects generated artifacts, staged deletions, bootstrap exclusions, and dependency audits", () => {
@@ -105,8 +114,8 @@ describe("adaptive PR checks", () => {
     const compile = buildPrStaticCheckPlan(cf, { group: "compile" }), part = partitionPrStaticCheckPlan(compile.commands);
     const typedLint = buildPrStaticCheckPlan(cf, { group: "typed-lint" });
     expect([names(compile.commands), names(part.parallel), names(part.sequential), names(typedLint.commands)]).toEqual([
-      ["lint:changed", "typecheck", "typecheck:tests", "typecheck:worker"],
-      ["typecheck", "typecheck:tests", "typecheck:worker"], ["lint:changed"], ["lint:typed:changed"],
+      ["lint:changed", "typecheck", "typecheck:tests:root", "typecheck:tests:worker", "typecheck:worker"],
+      ["typecheck", "typecheck:tests:root", "typecheck:tests:worker", "typecheck:worker"], ["lint:changed"], ["lint:typed:changed"],
     ]);
     const fullTyped = buildPrStaticCheckPlan(["package-lock.json", "worker/src/cron/x.ts"], { group: "typed-lint" });
     expect(names(fullTyped.commands)).toEqual(["lint:typed"]);
@@ -230,6 +239,17 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["scripts/lib/source-files.mts"])).toEqual(
       expect.arrayContaining(["check:provider-resilience", "check:fetch-body-timeouts", "check:editorial-content", "check:d1-write-fencing"]),
     );
+    expect(staticNames(["scripts/lib/ts-ast.mts"])).toEqual(
+      expect.arrayContaining([
+        "check:provider-resilience",
+        "check:fetch-body-timeouts",
+        "check:runtime-reachability",
+        "check:architecture-boundaries",
+        "check:editorial-content",
+        "check:stablecoin-data",
+        "check:cron-connections",
+      ]),
+    );
     expect(staticNames([".codex/skills/worker-cron-change/SKILL.md"])).toContain("check:agent-skills");
     expect(staticNames([".claude/skills/example/SKILL.md", "src/lib/feature-flags.ts"])).toContain("check:agent-skills");
     const cron = staticNames(["worker/src/cron/sync-stablecoins.ts"]);
@@ -297,29 +317,70 @@ describe("adaptive PR checks", () => {
     const compile = { group: "compile" } as const, g = { group: "guards" } as const;
     expect(staticNames(["scripts/lib/static-guard-baseline.mjs"], compile)).toContain("lint");
     expect(staticNames(["scripts/lib/eslint-rules/rule.mjs"], compile)).toEqual(expect.arrayContaining(["lint", "typecheck:guards"]));
-    expect(staticNames(["scripts/a.test.ts"], compile)).toContain("typecheck:tests");
-    expect(staticNames(["worker/src/api/health.ts"], compile)).not.toContain("typecheck:tests");
+    expect(staticNames(["scripts/a.test.ts"], compile)).toContain("typecheck:tests:root");
+    expect(staticNames(["scripts/a.test.ts"], compile)).not.toContain("typecheck:tests:worker");
+    expect(staticNames(["worker/src/api/health.ts"], compile)).not.toContain("typecheck:tests:root");
+    expect(staticNames(["worker/src/api/health.ts"], compile)).toContain("typecheck:tests:worker");
+    expect(staticNames(["worker/tsconfig.tests.json"], compile)).toContain("typecheck:tests:worker");
+    expect(staticNames(["shared/test-utils/mock-fetch.ts"], compile)).toContain("typecheck:tests:worker");
     expect(staticNames(["shared/contracts/api-meta.ts"], compile)).toContain("typecheck:contracts");
     const audit = (f: string) => buildPrStaticCheckPlan([f]).commands.find((c) => c.name === "audit:coverage")?.args;
     expect(audit("shared/data/stablecoins/coins/usdc.json")).toEqual(["--domain=oracle-risk", "--domain=mechanism-archetype", "--domain=redemption-backstops"]);
     expect(audit("scripts/ci/check-oracle-risk-coverage.ts")).toEqual(["--domain=oracle-risk"]);
     expect(audit("src/app/page.tsx")).toBeUndefined();
     const diff = { name: "git:diff-check" };
+    const ignoredTracked = { name: "git:ignored-tracked" };
     expect(createPrStaticLeafCommand(diff, prStaticLeafArgs(diff, { base: "B", head: "H" }))).toMatchObject({ executable: "git", args: ["diff", "--check", "--end-of-options", "B...H", "--"] });
+    const ignoredCmd = createPrStaticLeafCommand(ignoredTracked, prStaticLeafArgs(ignoredTracked, { base: "B", head: "H" }));
+    expect(ignoredCmd).toMatchObject({ executable: "node", scriptName: "git:ignored-tracked", args: ["-e", expect.stringContaining("ls-files")] });
+    expect(staticNames(["src/app/page.tsx"], g)).toContain("git:ignored-tracked");
     expect(staticNames([])).not.toContain(diff.name);
+    expect(staticNames([])).not.toContain(ignoredTracked.name);
+    // Docs-only PRs skip static-guards in both hosted CI and local check:pr,
+    // so both paths must include git-ignored-tracked via selectInlineDocCommands.
+    expect(selectInlineDocCommands(["docs/testing.md"])).toContainEqual(GIT_IGNORED_TRACKED_COMMAND);
+    const docsPlan = buildPrCheckPlan(["docs/testing.md"], classifyChangedFiles(["docs/testing.md"]), { withPages: false });
+    expect(docsPlan).toContain("git-ignored-tracked");
+    expect(createLaneCommand("git-ignored-tracked", {
+      base: "B", head: "H", resolvedBaseSha: "B", forwardedTestArgs: [], docCommands: selectInlineDocCommands(["docs/testing.md"]),
+    })).toMatchObject({ executable: "node", args: GIT_IGNORED_TRACKED_COMMAND.args });
+    withTempRepo("pharos-ignored-tracked", {
+      ".gitignore": "*.tmp\n",
+      "docs/readme.md": "# clean\n",
+    }, (cwd) => {
+      const git = (...gitArgs: string[]) => execFileSync("git", gitArgs, { cwd, encoding: "utf8", stdio: "pipe" });
+      git("init", "-q", "-b", "main");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.test");
+      git("add", ".gitignore", "docs/readme.md");
+      git("commit", "-qm", "clean");
+      const cleanRun = spawnSync(ignoredCmd.executable, ignoredCmd.args, { cwd, encoding: "utf8" });
+      expect(cleanRun.status, cleanRun.stderr).toBe(0);
+
+      execFileSync(process.execPath, ["-e", "require('node:fs').writeFileSync('docs/leak.tmp', 'oops\\n')"], { cwd });
+      git("add", "-f", "docs/leak.tmp");
+      const dirtyRun = spawnSync(ignoredCmd.executable, ignoredCmd.args, { cwd, encoding: "utf8" });
+      expect(dirtyRun.status).toBe(1);
+      expect(dirtyRun.stderr).toContain("Tracked files match .gitignore:");
+      expect(dirtyRun.stderr).toContain("docs/leak.tmp");
+    });
 
     expect(staticNames(["scripts/lib/eslint-rules/architecture.mjs"])).toContain("lint");
     for (const [check, file] of [
       ["check:worker-config", ".github/workflows/production-canaries.yml"], ["check:frozen-invariants", "shared/data/stablecoins/coins/usdt-tether.json"],
       ["check:frozen-invariants", "shared/lib/blacklist-contract-specs.ts"], ["check:frozen-invariants", "src/lib/compare-pairs.ts"],
-      ["check:cron-connections", "src/components/depeg/depeg-control-board.tsx"], ["check:failure-scenarios", "data/failure-scenarios.json"],
+      ["check:cron-connections", "scripts/ci/check-cron-schedule-sync.ts"], ["check:failure-scenarios", "data/failure-scenarios.json"],
     ]) expect(staticNames([file]), file).toContain(check);
+    expect(staticNames(["src/components/depeg/depeg-control-board.tsx"])).not.toContain("check:cron-connections");
     expect(staticNames(["shared/lib/stablecoins/__tests__/registry.test.ts"])).not.toContain("check:frozen-invariants");
 
     const s = "check:sql-safety", c = "check:cron-connections";
-    expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).toEqual(expect.arrayContaining([s, c]));
-    expect(staticNames([".ci/static-guard-baselines.json"])).toEqual(expect.arrayContaining(["lint", s, c]));
-    expect(staticNames(["src/lib/depeg-event-snapshot.ts"], g)).toEqual(expect.arrayContaining([s, c]));
+    expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).toContain(s);
+    expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).not.toContain(c);
+    expect(staticNames([".ci/static-guard-baselines.json"])).toEqual(expect.arrayContaining(["lint", s]));
+    expect(staticNames([".ci/static-guard-baselines.json"])).not.toContain(c);
+    expect(staticNames(["src/lib/depeg-event-snapshot.ts"], g)).toContain(s);
+    expect(staticNames(["src/lib/depeg-event-snapshot.ts"], g)).not.toContain(c);
     expect(staticNames(["functions/lib/site-data-rate-limit.ts"], g)).toContain(s);
     expect(staticNames(["worker/src/cron/sync-stablecoins.ts", "scripts/maintenance/build-safety-score-map.ts"], g).filter((n) => n === s || n === c)).toHaveLength(2);
 

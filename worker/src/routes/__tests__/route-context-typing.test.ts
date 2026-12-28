@@ -13,7 +13,7 @@ import type { CloudflareD1StatusBindings } from "../../lib/env";
 
 // `vitest.config.ts` has no typecheck block, so `expectTypeOf` inside `it()`
 // asserts nothing at runtime. Keep these narrowing assertions at module scope,
-// where `npm run typecheck:worker` checks them.
+// where `npm run typecheck:tests:worker` checks them.
 void defineStaticRoute("status", async (routeCtx) => {
   expectTypeOf(routeCtx).toEqualTypeOf<RouteContextFor<EndpointDependenciesForKey<"status">>>();
   expectTypeOf(routeCtx.coingeckoApiKey).toEqualTypeOf<string | null>();

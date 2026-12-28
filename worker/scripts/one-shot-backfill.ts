@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../../scripts/lib/cli-args.mjs";
+import type { OneShotBackfillJobName } from "../../scripts/lib/one-shot-backfill-retention.mts";
 import { createWorkerD1Client } from "./lib/remote-d1";
 import { createBackfillDatabase } from "./lib/backfill-d1";
 import { buildChainRpcs } from "../src/lib/chain-registry";
@@ -9,12 +10,12 @@ const jobs = {
   "backfill-depegs": {
     load: () => import("./backfills/backfill-depegs").then((module) => module.handleBackfillDepegsTrusted),
     atomicImportOrder: 0, previewParameter: "dry-run",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-supply-history": {
     load: () => import("./backfills/backfill-supply-history").then((module) => module.handleBackfillSupplyHistoryTrusted),
     atomicImportOrder: null, previewParameter: "dry-run",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-stability-index": {
     load: async () => {
@@ -24,69 +25,58 @@ const jobs = {
         handleBackfillStabilityIndex({ ...context, loadReferences: loadHistoricalPsiReferences });
     },
     atomicImportOrder: 1, previewParameter: "dry-run",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "audit-depeg-history": {
     load: () => import("./backfills/audit-depeg-history").then((module) => module.handleAuditDepegHistoryTrusted),
     atomicImportOrder: 2, previewParameter: "dry-run",
-    supportsGet: true, stagedCapture: false,
+    supportsGet: true,
   },
   "repair-reference-market-artifacts": {
     load: () => import("./backfills/repair-reference-market-artifacts").then((module) => module.handleRepairReferenceMarketArtifacts),
     atomicImportOrder: 8, previewParameter: "dry-run",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-cg-prices": {
     load: () => import("./backfills/backfill-cg-prices").then((module) => module.handleBackfillCgPricesTrusted),
     atomicImportOrder: null, previewParameter: null,
-    supportsGet: false, stagedCapture: false,
-  },
-  "backfill-yield-history": {
-    load: () => import("./backfills/backfill-yield-history").then((module) => module.handleBackfillYieldHistory),
-    atomicImportOrder: null, previewParameter: null,
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-mint-burn-prices": {
     load: () => import("./backfills/backfill-mint-burn-prices").then((module) => module.handleBackfillMintBurnPrices),
     atomicImportOrder: 4, previewParameter: "dry-run",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-mint-burn": {
     load: () => import("./backfills/backfill-mint-burn").then((module) => module.handleBackfillMintBurn),
     atomicImportOrder: 3, previewParameter: null,
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-tape": {
     load: () => import("./backfills/backfill-tape").then((module) => module.handleBackfillTape),
     atomicImportOrder: null, previewParameter: "dry-run",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "reclassify-atomic-roundtrips": {
     load: () => import("./backfills/reclassify-atomic-roundtrips").then((module) => module.handleReclassifyAtomicRoundtripsTrusted),
     atomicImportOrder: 5, previewParameter: null,
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-blacklist-historical-usd": {
     load: () => import("./backfills/backfill-blacklist-historical-usd").then((module) => module.handleBackfillBlacklistHistoricalUsd),
     atomicImportOrder: 9, previewParameter: "dryRun",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
   "backfill-blacklist-current-balances": {
     load: () => import("./backfills/backfill-blacklist-current-balances").then((module) => module.handleBackfillBlacklistCurrentBalances),
     atomicImportOrder: 7, previewParameter: "dryRun",
-    supportsGet: false, stagedCapture: false,
+    supportsGet: false,
   },
-  "bootstrap-jltxx-reserves": {
-    load: () => import("./backfills/bootstrap-jltxx-reserves").then((module) => module.handleBootstrapJltxxReserves),
-    atomicImportOrder: 6, previewParameter: null,
-    supportsGet: false, stagedCapture: true,
-  },
-} satisfies Record<string, {
+} satisfies Record<OneShotBackfillJobName, {
   load: () => unknown;
   atomicImportOrder: number | null;
   previewParameter: "dry-run" | "dryRun" | null;
   supportsGet: boolean;
-  stagedCapture: boolean;
 }>;
 export const ONE_SHOT_BACKFILL_JOBS = Object.keys(jobs);
 // These algorithms contain destructive swaps or fenced multi-row publication.
@@ -100,7 +90,7 @@ Jobs: ${ONE_SHOT_BACKFILL_JOBS.join(", ")}
 Offline command: prepare-depeg-ledger-manifest --sqlite <standalone-export> --attestation <source-receipt.json> --output-sql <new-file>
 --query <URL-encoded parameters> preserves each job's existing parameter names/defaults.
 --body-json <JSON> supplies the optional request body. --method GET|POST (default POST).
---idempotency-key <intent> supplies a run identity (required by staged capture and live price repair).
+--idempotency-key <intent> supplies a run identity (required by live price repair).
 --execute acknowledges writes; otherwise an explicit dry-run=true or dryRun=true query is required.
 --plan-digest <sha256> binds historical blacklist USD writes to the reviewed preview.
 --allow-atomic-import explicitly accepts temporary live D1 unavailability for atomic jobs.
@@ -151,9 +141,6 @@ export async function runOneShotBackfillCli(argv: readonly string[], dependencie
     }
   } else if (planDigest !== undefined) {
     throw new CliUsageError("--plan-digest is only supported for historical blacklist USD writes");
-  }
-  if (operation.stagedCapture && (url.search || values["body-json"] !== undefined || !values["idempotency-key"])) {
-    throw new CliUsageError("Staged capture requires --idempotency-key and accepts no query/body overrides");
   }
   const request = new Request(url, { method, headers: {
     ...(values["idempotency-key"] ? { "Idempotency-Key": String(values["idempotency-key"]) } : {}),

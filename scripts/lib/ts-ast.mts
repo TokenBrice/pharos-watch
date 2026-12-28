@@ -67,3 +67,55 @@ export function parseSourceFile(file: string): { source: string; sourceFile: ts.
   entry.sourceFile ??= ts.createSourceFile(path, entry.source, ts.ScriptTarget.Latest, true, getScriptKind(path));
   return { source: entry.source, sourceFile: entry.sourceFile };
 }
+
+export function walkAst(node: ts.Node, visit: (node: ts.Node) => void, tokens?: ts.SourceFile): void {
+  visit(node);
+  if (tokens) {
+    for (const child of node.getChildren(tokens)) walkAst(child, visit, tokens);
+  } else {
+    ts.forEachChild(node, (child) => walkAst(child, visit));
+  }
+}
+
+export function unwrapExpression(expr: ts.Expression): ts.Expression {
+  let current = expr;
+  while (
+    ts.isParenthesizedExpression(current)
+    || ts.isAsExpression(current)
+    || ts.isSatisfiesExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+export function unwrapTransparentExpression(expr: ts.Expression): ts.Expression {
+  let current = expr;
+  while (
+    ts.isParenthesizedExpression(current)
+    || ts.isNonNullExpression(current)
+    || ts.isAsExpression(current)
+    || ts.isSatisfiesExpression(current)
+    || ts.isTypeAssertionExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/** Bind the supplied source files in one program so the scan pays one checker
+ * build instead of one per file. Script files stay out of the shared bind
+ * (their top-level declarations are global) and get their own checker. */
+export function createSourceChecker(
+  sourceFiles: readonly ts.SourceFile[],
+  { allowJs = false }: { allowJs?: boolean } = {},
+): ts.TypeChecker {
+  const options: ts.CompilerOptions = allowJs
+    ? { noLib: true, noResolve: true, allowJs: true }
+    : { noLib: true, noResolve: true };
+  const host = ts.createCompilerHost(options);
+  const sourcesByName = new Map(sourceFiles.map((sourceFile) => [sourceFile.fileName, sourceFile]));
+  host.getSourceFile = (name) => sourcesByName.get(name);
+  host.fileExists = (name) => sourcesByName.has(name);
+  return ts.createProgram(sourceFiles.map((sourceFile) => sourceFile.fileName), options, host).getTypeChecker();
+}

@@ -15,7 +15,15 @@ export { ALWAYS_RUN_TEST_FILES };
 const RESERVE_TESTS = "worker/src/cron/reserve-adapters/__tests__";
 const CORPUS_OWNERS = [`${RESERVE_TESTS}/adapter-corpus.test.ts`, `${RESERVE_TESTS}/makina-strategy.test.ts`];
 const FILESYSTEM_OWNERS: Readonly<Record<string, string[]>> = {
+  ".gitignore": ["scripts/__tests__/run-generated-artifacts.test.ts"],
   "worker/src/cron/reserve-adapters/falcon.ts": ["scripts/__tests__/check-stablecoin-data.test.ts"],
+  "worker/src/lib/mint-burn-conservation-reviewed.json": [
+    "worker/scripts/__tests__/audit-mint-burn-conservation-admission.test.ts",
+    "worker/src/cron/__tests__/mint-burn-coverage-repair.test.ts",
+    "worker/src/lib/__tests__/mint-burn-conservation.test.ts",
+    "worker/src/lib/__tests__/mint-burn-parse.test.ts",
+    "worker/src/lib/__tests__/mint-burn-scoring.test.ts",
+  ],
   [`${RESERVE_TESTS}/fixtures/jpmorgan-nav.html`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/yield-optional-rpc-pacing.test.ts"],
   [`${RESERVE_TESTS}/fixtures/makina-strategy.json`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/sync-live-reserves.test.ts"],
   [`${RESERVE_TESTS}/fixtures/icp-gldt-get-swap-configs.json`]: [`${RESERVE_TESTS}/icp-gldt.test.ts`],

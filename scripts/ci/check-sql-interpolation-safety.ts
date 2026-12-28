@@ -15,6 +15,7 @@ import {
   verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { unwrapTransparentExpression as unwrapTransparentExpr } from "../lib/ts-ast.mts";
 import ts from "typescript";
 
 export const DEFAULT_SQL_SAFETY_ROOTS = ["worker/src", "worker/scripts", "scripts", "functions", "shared/lib"];
@@ -361,20 +362,6 @@ function isIdentifierBoundLocally(node: ts.Node, name: string, stopBefore?: ts.N
     scope = scope.parent;
   }
   return false;
-}
-
-function unwrapTransparentExpr(expr: ts.Expression): ts.Expression {
-  let current = expr;
-  while (
-    ts.isParenthesizedExpression(current)
-    || ts.isNonNullExpression(current)
-    || ts.isAsExpression(current)
-    || ts.isSatisfiesExpression(current)
-    || ts.isTypeAssertionExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
 }
 
 function collectAssignmentTargets(target: ts.Expression, out: ts.Expression[]): void {

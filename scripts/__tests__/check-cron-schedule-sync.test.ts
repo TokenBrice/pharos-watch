@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_FRESHNESS_HYGIENE_ROOTS, evaluateCadenceFreshnessAuthority, evaluateCronScheduleSync, parseWranglerCronTriggers, scanFreshnessClockSource } from "../ci/check-cron-schedule-sync";
+import { evaluateCadenceFreshnessAuthority, evaluateCronScheduleSync, parseWranglerCronTriggers, REVIEWED_TIGHTER_ADVISORY_BUDGETS } from "../ci/check-cron-schedule-sync";
+import { TIGHTER_ADVISORY_API_KEYS } from "../lib/eslint-rules/freshness-clock.mjs";
 import { compareBaselineRatchet } from "../lib/static-guard-baseline.mjs";
 
 import { replaceWranglerCronTriggers, syncWranglerCronTriggers } from "../maintenance/generate-wrangler-cron-triggers";
@@ -226,14 +227,15 @@ describe("check-cron-schedule-sync", () => {
       .toMatchObject({ failed: true, missingWranglerSchedules: ["1 * * * *"], extraWranglerSchedules: ["9 * * * *"] });
   });
 
-  it("enforces G2 authority, hygiene, and ratchet", () => {
-    const ev = evaluateCadenceFreshnessAuthority, sub = "consumer-admission-below-cadence", k = "g2-freshness-clock-hygiene", r = "adhoc-age-clamp";
+  it("enforces G2 authority, tighter advisory key sync, and ratchet", () => {
+    const ev = evaluateCadenceFreshnessAuthority, sub = "consumer-admission-below-cadence", k = "g3-sql-d1-safety", r = "d1-heavy-table-scan";
     expect(ev().failed).toBe(false);
     expect(ev({ extraConsumerBudgets: [{ consumer: "t", producerJob: "sync-stablecoins", maxAgeSec: 300 }] }).violations[0]?.rule).toBe(sub);
     expect(ev({ sourceOverrides: { "worker/src/lib/safety-score-v9/supply-attribution-capture.ts": "export const x = 1;" } }).violations[0]?.rule).toBe(sub);
-    expect(scanFreshnessClockSource("worker/src/cron/s.ts", `const a=Math.max(0,nowSec-r.updatedAt),b=Math.max(0,observedAt-prevObservedAt),c=Math.max(0,Date.now()-startedAtMs),e=API_FRESHNESS_MAX_AGE_SEC.stablecoins,f=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"];\n// pharos-allow-freshness-clamp: telemetry\nconst d=Math.max(0,nowSec-q.createdAt),g=API_FRESHNESS_MAX_AGE_SEC.mintBurnEvents,i=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"],h={"X-Data-Freshness":"stale"};`).map((v) => v.rule)).toEqual([r, "advisory-budget-as-admission", "advisory-budget-as-admission", "hardcoded-stale-header"]);
-    expect(DEFAULT_FRESHNESS_HYGIENE_ROOTS).toContain("src");
-    const g = { "g1-fail-open-reads": {}, [k]: { a: { [r]: 1 } }, "g3-sql-d1-safety": {} };
+    expect([...TIGHTER_ADVISORY_API_KEYS].sort()).toEqual(
+      Object.values(REVIEWED_TIGHTER_ADVISORY_BUDGETS).map((entry) => entry.apiFreshnessKey).sort(),
+    );
+    const g = { "g1-fail-open-reads": {}, [k]: { a: { [r]: 1 } } };
     expect(compareBaselineRatchet({ schemaVersion: 1, guards: g }, { schemaVersion: 1, guards: { ...g, [k]: { a: { [r]: 2 } } } })).toHaveLength(1);
     expect(compareBaselineRatchet({ schemaVersion: 1, guards: g }, { schemaVersion: 1, guards: { ...g, [k]: {} } })).toEqual([]);
   });

@@ -1,8 +1,14 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { AlchemyLogEntry, AlchemyTransactionContextBatch } from "../alchemy-logs";
 import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
 import type { MintBurnContractConfig, MintBurnEventDef } from "../mint-burn-contracts";
 import type { MintBurnPriceContext } from "../mint-burn-pipeline/types";
-import reviewed from "../mint-burn-conservation-reviewed.json";
+import type { ReviewedConservationEntry } from "../mint-burn-conservation";
+
+const reviewed = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../mint-burn-conservation-reviewed.json"), "utf8"),
+) as { entries: ReviewedConservationEntry[] };
 
 export const reviewedFalseBurnEntries = reviewed.entries.filter((entry) =>
   entry.unsupportedReason?.startsWith("zero-address-transfer-without-supply-change:"));

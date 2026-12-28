@@ -3,12 +3,11 @@
 import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
 import { readFileSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
-import { walkAst } from "./walk-ast.ts";
 import ts from "typescript";
 import { collectSourceFiles, collectSourceFilesUnderRoot } from "../lib/source-files.mts";
 import { splitLines } from "../lib/doc-files.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { parseSourceFile } from "../lib/ts-ast.mts";
+import { parseSourceFile, walkAst } from "../lib/ts-ast.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { findDocContractDrift } from "../lib/doc-sync/contract-blocks";
 import {

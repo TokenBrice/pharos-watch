@@ -42,8 +42,6 @@ import {
   makeYieldSourceMeta,
   mockD1,
 } from "./yield-publication.test-support";
-import { handleBackfillYieldHistory } from "../../../scripts/backfills/backfill-yield-history";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { baseEvaluationInput, resolvedYield } from "./yield-evaluation.test-support";
 import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import { loadTier1PrevRateRows } from "../yield-sync/resolve-observations";
@@ -453,7 +451,7 @@ describe("publishYieldCoordinatorResults", () => {
       .get(id)).toEqual({ apy, apy_base: apy, is_best: 1 });
   });
 
-  it("deduplicates Zephyr cron generations and backfill without weakening generation CAS or trailing statistics", async () => {
+  it("deduplicates Zephyr cron generations without weakening generation CAS or trailing statistics", async () => {
     const { sqlite, db } = openDb();
     const bucket = Math.floor(FIXED_NOW.getTime() / 1000 / 3600) * 3600;
     const sourceKey = "protocol-api:zys-zephyr-protocol";
@@ -468,10 +466,6 @@ describe("publishYieldCoordinatorResults", () => {
     try {
       expect((await publish(bucket + 10, bucket)).ok).toBe(true);
       expect((await publish(bucket + 25, bucket)).ok).toBe(true);
-      mockFetch([{ match: "zephyrprotocol.com/api/v1/historicalreturns",
-        headers: { "x-last-success-at": String((bucket + 123) * 1000) }, body: { oneDay: { effectiveApy: 4.8 } } }]);
-      const response = await handleBackfillYieldHistory({ db, url: new URL("https://operator.invalid/jobs/backfill-yield-history") });
-      expect((await response.json() as { rowsInserted: number }).rowsInserted).toBe(0);
       expect(sqlite.prepare("SELECT recorded_at, source_observed_at FROM yield_history").all())
         .toEqual([{ recorded_at: bucket, source_observed_at: bucket }]);
 

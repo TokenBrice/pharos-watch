@@ -22,10 +22,12 @@
  * human rollup read on a calendar cadence.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { resolveChainMaturityAdmissionsAt } from "../../shared/data/safety-score-v9/chain-maturity-reviews-v1.ts";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "../../shared/types/date-primitives.ts";
+import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "../../shared/types/live-reserve-adapter-declarations.ts";
 import { REVIEW_LEDGER_STATUSES, parseReviewLedger } from "../../shared/types/review-ledgers.ts";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "../../shared/lib/redemption-backstop-configs/index.ts";
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "../../shared/lib/exit-route-scoring.ts";
@@ -62,8 +64,11 @@ import {
 import { YIELD_ADAPTER_LIFECYCLE } from "../../worker/src/lib/yield-config/yield-config-rate-sources.ts";
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../worker/src/lib/yield-config/yield-opportunity-exclusions.ts";
 import { REVIEWED_CHART_BUCKET_REBASELINES } from "../../worker/src/lib/stablecoin-charts-continuity.ts";
+import { MANUAL_OPERATOR_SCRIPTS } from "../ci/check-script-entrypoints.ts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { ONE_SHOT_BACKFILL_RETENTION } from "../lib/one-shot-backfill-retention.mts";
 import { REGISTRY_DRIFT_ACCEPTED } from "../lib/registry-drift-accepted.ts";
+import { DEBT_MODULES } from "../lib/unused-code-allowlist.mts";
 
 const usage = "Usage: npm run digest:curation -- [--json] [--execute | --write] (archive Markdown locally)";
 export const TRACKER_QUERY = "is:issue is:open label:ops:tracker";
@@ -670,6 +675,37 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       coinField: "bridgeRouteRisk",
       entries: coins.flatMap((coin) => datedFields(coin.bridgeRouteRisk, coin.id)),
     },
+    {
+      registry: "Staged live-reserve adapters (LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS)",
+      ownerSkill: "review-registry-renewal",
+      entries: Object.entries(LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS)
+        .filter(([, descriptor]) => descriptor.provenance?.status === "staged")
+        .map(([id, descriptor]) => ({
+          id,
+          expiresAt: descriptor.provenance?.nextReview ?? null,
+          missingDateLabel: descriptor.provenance?.nextReview ? undefined : "missing nextReview date",
+        })),
+    },
+    {
+      registry: "One-shot backfill retention (ONE_SHOT_BACKFILL_RETENTION)",
+      ownerSkill: "review-registry-renewal",
+      entries: Object.entries(ONE_SHOT_BACKFILL_RETENTION)
+        .flatMap(([id, entry]) => typeof entry.retention === "object"
+          ? [{ id: `${id} (#${entry.retention.issue})`, expiresAt: entry.retention.retireBy }]
+          : []),
+    },
+    {
+      registry: "Manual operator scripts (MANUAL_OPERATOR_SCRIPTS)",
+      ownerSkill: "review-registry-renewal",
+      entries: Object.entries(MANUAL_OPERATOR_SCRIPTS)
+        .flatMap(([id, meta]) => "reviewBy" in meta ? [{ id, expiresAt: meta.reviewBy }] : []),
+    },
+    {
+      registry: "Unused-code debt modules (DEBT_MODULES)",
+      ownerSkill: "review-registry-renewal",
+      entries: Object.entries(DEBT_MODULES)
+        .flatMap(([id, meta]) => "reviewBy" in meta ? [{ id, expiresAt: meta.reviewBy }] : []),
+    },
     scoreRegistry("shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", "Exit execution model reviews"),
     scoreRegistry("shared/data/safety-score-v9/transfer-review-overlays-v1.json", "Transfer scope reviews"),
     scoreRegistry("shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json", "Wrapper allocation reviews"),
@@ -677,7 +713,7 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
 }
 
 /**
- * @param {readonly { registry: string; ownerSkill?: string; entries: readonly { id: string; expiresAt: string | number | null | undefined }[] }[]} registries
+ * @param {readonly { registry: string; ownerSkill?: string; entries: readonly { id: string; expiresAt: string | number | null | undefined; missingDateLabel?: string }[] }[]} registries
  * @param {number} [nowMs]
  * @param {number} [lookaheadDays]
  */
@@ -688,10 +724,24 @@ export function analyzeDatedReviewExpiries(registries, nowMs = Date.now(), looka
   let totalEntries = 0;
   let totalExpired = 0;
   let totalInvalid = 0;
+  let totalMissingDate = 0;
 
   for (const { registry, ownerSkill, entries } of registries) {
     const items = [];
     for (const entry of entries) {
+      if (entry.expiresAt == null && entry.missingDateLabel) {
+        items.push({
+          id: entry.id,
+          expiryDate: "(missing)",
+          expiryMs: Number.NEGATIVE_INFINITY,
+          expired: false,
+          invalid: false,
+          missingDateLabel: entry.missingDateLabel,
+          daysDelta: null,
+        });
+        totalMissingDate += 1;
+        continue;
+      }
       const expiryMs = parseExpiryMs(entry.expiresAt);
       if (!Number.isFinite(expiryMs)) {
         items.push({
@@ -734,6 +784,7 @@ export function analyzeDatedReviewExpiries(registries, nowMs = Date.now(), looka
     totalEntries,
     totalExpired,
     totalInvalid,
+    totalMissingDate,
     groups,
   };
 }
@@ -763,6 +814,7 @@ export function renderDatedReviewExpiries(report) {
     `${report.totalEntries} ${report.totalEntries === 1 ? "entry" : "entries"} across ${report.groups.length} of ${report.totalRegistries} registries`,
   ];
   if (report.totalExpired > 0) summaryParts.push(`${report.totalExpired} already expired`);
+  if (report.totalMissingDate > 0) summaryParts.push(`${report.totalMissingDate} missing review date`);
   if (report.totalInvalid > 0) summaryParts.push(`${report.totalInvalid} invalid date`);
   lines.push(`Expiring on or before ${report.horizonDate}: ${summaryParts.join("; ")}.`);
   lines.push("");
@@ -773,11 +825,13 @@ export function renderDatedReviewExpiries(report) {
   for (const group of report.groups) {
     lines.push(`### ${group.registry}${group.ownerSkill ? ` — ${group.ownerSkill}` : ""}`);
     for (const item of group.items) {
-      const statusTag = item.invalid
-        ? "invalid date"
-        : item.expired
-          ? (item.daysDelta === 0 ? "expired today" : `expired ${item.daysDelta}d ago`)
-          : `in ${item.daysDelta}d`;
+      const statusTag = item.missingDateLabel
+        ? item.missingDateLabel
+        : item.invalid
+          ? "invalid date"
+          : item.expired
+            ? (item.daysDelta === 0 ? "expired today" : `expired ${item.daysDelta}d ago`)
+            : `in ${item.daysDelta}d`;
       lines.push(`- ${item.id} — ${item.expiryDate} (${statusTag})`);
     }
     lines.push("");
@@ -903,6 +957,69 @@ export function renderReviewLedgers(ledgers) {
   return lines.join("\n");
 }
 
+function formatBytes(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+  return `${bytes} B`;
+}
+
+/** Report-only size visibility for top tracked directories (up to 2 levels deep). */
+export function measureTrackedDirectorySizes(root = ROOT, topN = 10) {
+  let tracked = "";
+  try {
+    tracked = execFileSync("git", ["ls-files", "-z"], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    const stderr = typeof error?.stderr === "string" ? error.stderr.trim() : "";
+    const reason = stderr || (error instanceof Error ? error.message : String(error));
+    return { available: false, reason, totalBytes: 0, totalFiles: 0, directories: [] };
+  }
+  const buckets = new Map();
+  let totalBytes = 0;
+  let totalFiles = 0;
+  for (const relPath of tracked.split("\0")) {
+    if (!relPath) continue;
+    const stat = statSync(resolve(root, relPath), { throwIfNoEntry: false });
+    if (!stat?.isFile()) continue;
+    const parts = relPath.split("/");
+    const dir = parts.length <= 1 ? "(root)" : parts.slice(0, Math.min(2, parts.length - 1)).join("/");
+    const current = buckets.get(dir) ?? { dir, bytes: 0, files: 0 };
+    current.bytes += stat.size;
+    current.files += 1;
+    buckets.set(dir, current);
+    totalBytes += stat.size;
+    totalFiles += 1;
+  }
+  const directories = [...buckets.values()]
+    .sort((a, b) => b.bytes - a.bytes || a.dir.localeCompare(b.dir))
+    .slice(0, topN);
+  return { available: true, totalBytes, totalFiles, directories };
+}
+
+export function renderTrackedDirectorySizes(report) {
+  const lines = [`## Tracked directory sizes (top ${report.directories.length || 10})`, ""];
+  if (!report.available) {
+    const detail = report.reason ? ` (${report.reason})` : "";
+    lines.push(`Status: **UNAVAILABLE** — git tracked file index unavailable in this working directory${detail}.`);
+    lines.push("");
+    return lines.join("\n");
+  }
+  lines.push(`Total tracked: ${formatBytes(report.totalBytes)} across ${report.totalFiles} files (report-only).`);
+  lines.push("");
+  lines.push("| Directory | Size | Files | Share |");
+  lines.push("| --- | ---: | ---: | ---: |");
+  for (const row of report.directories) {
+    const share = report.totalBytes > 0 ? `${((row.bytes / report.totalBytes) * 100).toFixed(1)}%` : "0.0%";
+    lines.push(`| \`${row.dir}\` | ${formatBytes(row.bytes)} | ${row.files} | ${share} |`);
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+
 function main() {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: { write: { type: "boolean" }, execute: { type: "boolean" }, json: { type: "boolean" } },
@@ -925,6 +1042,7 @@ function main() {
   const expiries = collectDatedReviewExpiries(Date.now(), EXPIRY_LOOKAHEAD_DAYS, coins);
   const quarterly = quarterlyDueIn(ledgers.annotations);
   const noticeHealth = analyzeNoticeHealth(coins);
+  const directorySizes = measureTrackedDirectorySizes();
 
   const out = [
     renderHeader(quarterly),
@@ -936,10 +1054,11 @@ function main() {
     renderQueueHealth(queue),
     renderReviewLedgers(ledgers),
     renderDatedReviewExpiries(expiries),
+    renderTrackedDirectorySizes(directorySizes),
   ].join("\n");
 
   process.stdout.write(values.json ? JSON.stringify({
-    trackerQuery: TRACKER_QUERY, quarterly, noticeHealth, oneLiner, archetype, attestor, summary, queue, ledgers, expiries,
+    trackerQuery: TRACKER_QUERY, quarterly, noticeHealth, oneLiner, archetype, attestor, summary, queue, ledgers, expiries, directorySizes,
   }) + "\n" : out);
 
   if (values.execute || values.write) {

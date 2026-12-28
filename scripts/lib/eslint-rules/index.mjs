@@ -6,6 +6,7 @@ import { frontendRules } from "./frontend.mjs";
 import { supplyRules } from "./supply.mjs";
 import { helperRules } from "./local-helpers.mjs";
 import { readRules } from "./fail-open.mjs";
+import { freshnessClockRules } from "./freshness-clock.mjs";
 import { hardRules } from "./hard-rules.mjs";
 import { escapeCommentProcessors, escapeCommentRules } from "./escape-comments.mjs";
 
@@ -17,5 +18,5 @@ for (const file of readdirSync(import.meta.dirname).filter((file) => file.endsWi
 export const pharos = {
   meta: { name: "pharos", version: version.digest("hex").slice(0, 16) },
   processors: { ...escapeCommentProcessors },
-  rules: { ...architectureBoundaryRules, ...moduleRules, ...frontendRules, ...supplyRules, ...helperRules, ...readRules, ...hardRules, ...escapeCommentRules },
+  rules: { ...architectureBoundaryRules, ...moduleRules, ...frontendRules, ...supplyRules, ...helperRules, ...readRules, ...freshnessClockRules, ...hardRules, ...escapeCommentRules },
 };

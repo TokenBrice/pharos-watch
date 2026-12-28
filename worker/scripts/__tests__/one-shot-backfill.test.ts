@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runOneShotBackfillCli, ONE_SHOT_BACKFILL_JOBS, ATOMIC_IMPORT_BACKFILL_JOBS } from "../one-shot-backfill";
+import { ONE_SHOT_BACKFILL_RETENTION } from "../../../scripts/lib/one-shot-backfill-retention.mts";
 import { bindBackfillSql, createBackfillDatabase } from "../lib/backfill-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { getEndpointDefinition, getStatusPageActions } from "@shared/lib/api-endpoints";
@@ -38,7 +39,8 @@ function commandEnvelope(changes: number, duration = 0) {
 
 describe("one-shot backfill operator lane", () => {
   it("removes every migrated job from HTTP routing and the admin action catalog", () => {
-    expect(ONE_SHOT_BACKFILL_JOBS).toHaveLength(14);
+    expect(ONE_SHOT_BACKFILL_JOBS.length).toBeGreaterThan(0);
+    expect([...ONE_SHOT_BACKFILL_JOBS].sort()).toEqual(Object.keys(ONE_SHOT_BACKFILL_RETENTION).sort());
     for (const job of ONE_SHOT_BACKFILL_JOBS) {
       expect(getEndpointDefinition(`/api/${job}`)).toBeUndefined();
       expect(getStatusPageActions().some((action) => action.path.startsWith(`/api/${job}`))).toBe(false);
@@ -55,7 +57,7 @@ describe("one-shot backfill operator lane", () => {
     expect(write.mock.calls[0]![0]).toContain("default remote");
     for (const args of [[], ["unknown", "--execute"], ["backfill-supply-history"],
       ["backfill-depegs", "--query", "dryRun=true"],
-      ["bootstrap-jltxx-reserves", "--execute"], ["backfill-depegs", "--execute", "--bogus"]]) {
+      ["backfill-depegs", "--execute", "--bogus"]]) {
       await expect(runOneShotBackfillCli(args, { client, write })).rejects.toThrow();
     }
     expectNoD1Calls(client);
@@ -132,7 +134,7 @@ describe("one-shot backfill operator lane", () => {
     expectNoD1Calls(client);
   });
 
-  it.each(["backfill-supply-history", "backfill-depegs", "backfill-cg-prices", "backfill-yield-history"])(
+  it.each(["backfill-supply-history", "backfill-depegs", "backfill-cg-prices"])(
     "preserves the exact existing out-of-range no-op response bytes for %s", async (job) => {
       const client = unusedClient();
       const write = vi.fn();

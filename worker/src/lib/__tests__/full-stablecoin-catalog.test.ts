@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { buildWorkerCatalogArtifacts as pack } from "../../../../scripts/build-data/generate-worker-stablecoin-catalog";
 import { createHash } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import sourceAsset from "@shared/data/stablecoins/coins.generated.json";
 import * as canonicalRegistry from "@shared/lib/stablecoins/registry";
 import { WorkerCatalogField } from "@shared/types/worker-catalog";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import decodedAsset, { decodeWorkerStablecoinCatalog as decode, loadWorkerCatalogExtensions } from "../full-stablecoin-catalog";
+
+const sourceAsset = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../../../../shared/data/stablecoins/coins.generated.json"), "utf8"),
+) as Array<{ id: string }>;
 
 function archive(blob: Uint8Array) {
   const get = vi.fn(async () => ({ size: blob.length, body: new Response(Uint8Array.from(blob)).body! }));

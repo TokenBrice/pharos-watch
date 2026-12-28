@@ -442,8 +442,6 @@ describe("DEX measured execution contract", () => {
     // cadence, so a single missed even-hour `:16` publication cannot expire
     // every measured profile at once.
     expect(getDexMeasuredExecutionFreshnessMaxSec()).toBe(10_800);
-    expect(getDexMeasuredExecutionFreshnessMaxSec()).toBe(10_800);
-    expect(getDexMeasuredExecutionFreshnessMaxSec()).toBe(10_800);
     expect(validateProfile(validationInput(retainedProfile, nowSec, {
       quotedTarget: currentTarget, currentTarget,
     }))).not.toContain("stale-observation");

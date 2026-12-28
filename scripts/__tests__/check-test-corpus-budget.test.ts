@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  MAX_NEW_BLOB_BYTES,
+  collectLargeNewBlobs,
   collectTouchedPrTestFiles,
   runTestCorpusBudgetCheck,
 } from "../ci/check-test-corpus-budget";
@@ -139,6 +141,82 @@ describe("PR slow-test-file duration guard", () => {
     write(testFile("added"), "export {};\n");
     commit("add test without timings");
     expect(checked(root, ["--base=HEAD~1"], 0)).toContain("unavailable for 1 touched file(s)");
+  });
+
+  it("warns on newly added non-media blobs >500 KiB only, always exits 0, and omits ::warning under --strict", () => {
+    const { root, write, commit } = createRepo();
+    const overLimit = "x".repeat(MAX_NEW_BLOB_BYTES + 1);
+    const atLimit = "x".repeat(MAX_NEW_BLOB_BYTES);
+    write("data/existing.json", overLimit);
+    commit("base");
+
+    write("data/existing.json", `${overLimit}!`);
+    write("data/added-large.json", overLimit);
+    write("data/added-exact.json", atLimit);
+    write("public/logos/large-icon.png", overLimit);
+    commit("head");
+
+    expect(collectLargeNewBlobs({ root, base: "HEAD~1" })).toEqual([
+      expect.objectContaining({ code: "large-new-blob", file: "data/added-large.json" }),
+    ]);
+
+    const ghOut = capture();
+    const ghErr = capture();
+    expect(check(root, ["--base=HEAD~1"], ghOut, ghErr, { NODE_ENV: "test", GITHUB_ACTIONS: "true" })).toBe(0);
+    expect(ghErr.text).toBe("");
+    const warningLines = ghOut.text.split("\n").filter((line) => line.startsWith("::warning "));
+    expect(warningLines).toHaveLength(1);
+    expect(warningLines[0]).toContain("file=data/added-large.json::[large-new-blob] ");
+
+    const strictOut = capture();
+    const strictErr = capture();
+    expect(check(root, ["--base=HEAD~1", "--strict"], strictOut, strictErr, { NODE_ENV: "test", GITHUB_ACTIONS: "true" })).toBe(0);
+    expect(strictOut.text).not.toContain("::warning");
+    expect(strictErr.text).toBe("");
+    expect(strictOut.text).toContain("[large-new-blob] data/added-large.json:");
+  });
+
+  it("ignores pure renames of existing >500 KiB blobs, rejects dash-prefixed refs, and treats blob-only lookup errors as advisory", () => {
+    const { root, git, write, commit } = createRepo();
+    const overLimit = "y".repeat(MAX_NEW_BLOB_BYTES + 1);
+    write("data/before-rename.json", overLimit);
+    write(OWNER, "base");
+    commit("base");
+
+    git("mv", "data/before-rename.json", "data/after-rename.json");
+    write(OWNER, "edited");
+    commit("rename-and-edit");
+
+    expect(collectLargeNewBlobs({ root, base: "HEAD~1" })).toEqual([]);
+    expect(() => collectLargeNewBlobs({ root, base: "-bad" })).toThrow(/Invalid git base ref/);
+    expect(() => collectLargeNewBlobs({ root, base: "HEAD~1", head: "--upload-pack=bad" })).toThrow(/Invalid git head ref/);
+    expect(() => check(root, ["--base=-bad"])).toThrow(/Invalid git base ref/);
+    expect(() => check(root, ["--base=HEAD~1", "--head=-bad"])).toThrow(/Invalid git head ref/);
+
+    const failBlobs = () => { throw new Error("ls-tree failed: missing promisor object"); };
+    const advisoryOut = capture();
+    expect(runTestCorpusBudgetCheck({
+      root, argv: ["--base=HEAD~1"], stdout: advisoryOut, stderr: advisoryOut, env: { NODE_ENV: "test" }, collectBlobs: failBlobs,
+    })).toBe(0);
+    expect(advisoryOut.text).toContain("large new blobs: unavailable — ls-tree failed: missing promisor object");
+
+    write(".tmp/test-timings.json", JSON.stringify({
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      files: { [OWNER]: 15_000 },
+    }));
+    const strictOut = capture();
+    const strictErr = capture();
+    expect(runTestCorpusBudgetCheck({
+      root, argv: ["--base=HEAD~1", "--strict"], stdout: strictOut, stderr: strictErr, env: { NODE_ENV: "test" }, collectBlobs: failBlobs,
+    })).toBe(1);
+    expect(strictOut.text).toContain("large new blobs: unavailable");
+    expect(strictErr.text).toContain(`${OWNER}: 15000 ms`);
+
+    const unusual = [" leading-space.json", "trailing-space.json ", "dir/literal\\slash.json", ":(glob)meta.json"];
+    for (const name of unusual) write(name, overLimit);
+    commit("unusual-filenames");
+    expect(collectLargeNewBlobs({ root, base: "HEAD~1" }).map((f) => f.file)).toEqual([...unusual].sort((a, b) => a.localeCompare(b)));
   });
 });
 

@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 
 import { reportViolations, type GuardViolation } from "../lib/report-violations.mts";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import {
-  STATIC_GUARD_BASELINE_PATH,
-  applyGuardBaselineToViolations,
-  verifyStaticGuardBaselineRatchet,
-} from "../lib/static-guard-baseline.mjs";
+import { createSourceChecker, unwrapTransparentExpression as unwrapExpression } from "../lib/ts-ast.mts";
 
 const USAGE = "Usage: npm run check:fetch-body-timeouts -- [--json]";
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
@@ -23,12 +19,9 @@ const UNICODE_ESCAPE = /\\u(?:[0-9a-f]{4}|\{[0-9a-f]{1,6}\})/i;
 // G4: unvalidated upstream JSON. Every `fetchJson*` helper except the
 // schema-validating `fetchJsonWithSchema` (and `JsonRequestExecutor.get/post`)
 // returns the parsed body unchecked, so an explicit concrete type argument is
-// an unverified cast. Legacy sites burn down through the shrink-only G4 entries
-// of the static guard baseline. `JSON.parse(...) as T` (or `<T>JSON.parse(...)`)
-// is the same unverified cast spelled as an assertion and burns down under its
-// own rule id; `as unknown` and enclosing type parameters stay allowed.
-const UNVALIDATED_JSON_GUARD = "g4-unvalidated-json-generics";
-const JSON_PARSE_ASSERTION_GUARD = "g4-json-parse-assertions";
+// an unverified cast. `JSON.parse(...) as T` (or `<T>JSON.parse(...)`) is the
+// same unverified cast spelled as an assertion; `as unknown` and enclosing
+// type parameters stay allowed.
 const UNVALIDATED_JSON_RULE = "concrete-json-generic";
 const JSON_PARSE_ASSERTION_RULE = "concrete-json-parse-assertion";
 const UNVALIDATED_JSON_ROOTS = ["worker/src"];
@@ -64,18 +57,6 @@ interface TrackedFetchAssignment {
 
 function mayContainFetch(source: string): boolean {
   return source.includes("fetch") || UNICODE_ESCAPE.test(source);
-}
-
-/** Bind the supplied source files in one program so the scan pays one checker
- * build instead of one per file. Script files keep their own checker because
- * their top-level declarations live in the global scope. */
-function createSourceChecker(sourceFiles: readonly ts.SourceFile[]): ts.TypeChecker {
-  const options: ts.CompilerOptions = { noLib: true, noResolve: true };
-  const host = ts.createCompilerHost(options);
-  const sourcesByName = new Map(sourceFiles.map((sourceFile) => [sourceFile.fileName, sourceFile]));
-  host.getSourceFile = (name) => sourcesByName.get(name);
-  host.fileExists = (name) => sourcesByName.has(name);
-  return ts.createProgram(sourceFiles.map((sourceFile) => sourceFile.fileName), options, host).getTypeChecker();
 }
 
 function collectFetchBodyTimeoutViolations(
@@ -255,20 +236,6 @@ function isPassThroughTypeArgument(node: ts.TypeNode): boolean {
     if (parameters?.some((parameter) => parameter.name.text === name)) return true;
   }
   return false;
-}
-
-function unwrapExpression(expr: ts.Expression): ts.Expression {
-  let current = expr;
-  while (
-    ts.isParenthesizedExpression(current)
-    || ts.isNonNullExpression(current)
-    || ts.isAsExpression(current)
-    || ts.isSatisfiesExpression(current)
-    || ts.isTypeAssertionExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
 }
 
 function staticMemberName(expr: ts.PropertyAccessExpression | ts.ElementAccessExpression): string | null {
@@ -547,47 +514,21 @@ function scanUnvalidatedJsonGenerics(cwd = process.cwd()): UnvalidatedJsonGeneri
   return scanCandidates(candidates, collectUnvalidatedJsonGenericSites);
 }
 
-function checkUnvalidatedJsonGenerics(cwd: string, sites: UnvalidatedJsonGenericSite[]): GuardViolation[] {
-  const hasBaselineFile = existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH));
-  const genericSites = sites.filter((site) => site.rule === UNVALIDATED_JSON_RULE);
-  const parseSites = sites.filter((site) => site.rule === JSON_PARSE_ASSERTION_RULE);
-  const genericResult = applyGuardBaselineToViolations(UNVALIDATED_JSON_GUARD, genericSites, {
-    cwd,
-    checkStale: hasBaselineFile,
-    required: hasBaselineFile,
-  });
-  const parseResult = applyGuardBaselineToViolations(JSON_PARSE_ASSERTION_GUARD, parseSites, {
-    cwd,
-    checkStale: hasBaselineFile,
-    required: hasBaselineFile,
-  });
-  const violations = [...genericResult.violations, ...parseResult.violations];
-  const stale = [...genericResult.stale, ...parseResult.stale];
-  const ratchet = hasBaselineFile
-    ? verifyStaticGuardBaselineRatchet({ cwd }).filter(
-        (error) => error.includes(`[${UNVALIDATED_JSON_GUARD}]`) || error.includes(`[${JSON_PARSE_ASSERTION_GUARD}]`),
-      )
-    : [];
-  return [
-    ...[...violations, ...stale].map(({ file, line, rule, text }) => ({ file, line, rule, message: text })),
-    ...ratchet.map((message) => ({ file: STATIC_GUARD_BASELINE_PATH, rule: "baseline-ratchet", message })),
-  ];
-}
-
 export function main({ cwd = process.cwd(), json = false }: {
   cwd?: string; json?: boolean;
 } = {}): number {
-  const sites = scanUnvalidatedJsonGenerics(cwd);
-  const summary = `Fetch body timeout check passed (${sites.length} baselined JSON sites).`;
-  const violations = [
-    ...checkUnvalidatedJsonGenerics(cwd, sites),
+  const violations: GuardViolation[] = [
+    ...scanUnvalidatedJsonGenerics(cwd).map(({ file, line, rule, text }) => ({ file, line, rule, message: text })),
     ...scanFetchBodyTimeouts({ cwd }).map(({ file, bodyLine, variable, method, fetchLine, fetchName }) => ({
       rule: "raw-fetch-body", file, line: bodyLine,
       message: `${variable}.${method}() after ${fetchName ?? "fetchWithRetry"} at line ${fetchLine}`,
     })),
   ];
   return reportViolations({
-    guard: "fetch-body-timeouts", violations, json, summary: violations.length ? undefined : summary,
+    guard: "fetch-body-timeouts",
+    violations,
+    json,
+    summary: violations.length ? undefined : "Fetch body timeout check passed.",
     stderr: { write: (line) => console.error(line.trimEnd()) },
   });
 }

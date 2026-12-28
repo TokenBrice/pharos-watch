@@ -1,20 +1,12 @@
 /**
  * DEWS source-state legacy compatibility bridge.
  *
- * Two distinct shape-migration concerns live here:
- *
- *   1. `stress_signals.signals_json` — older rows are flat
- *      `{ supply: { value, available }, pool: { ... } }` blobs without the
- *      `{ signals, amplifiers }` envelope introduced alongside contagion
- *      amplifier persistence. `decodeLegacyStressSignals` accepts either
- *      shape and returns the unwrapped signals map for the downstream
- *      smoothing read path.
- *
- *   2. `cache.yield-rankings` — the yield-rankings cron may emit
- *      forward-compatible fields that this consumer must coerce defensively.
- *      `normalizeYieldSourceRisk` / `normalizeYieldRankChangeAttribution`
- *      validate enum membership and discard unknown variants so future
- *      additions don't crash the DEWS run.
+ * `stress_signals.signals_json` — older rows are flat
+ * `{ supply: { value, available }, pool: { ... } }` blobs without the
+ * `{ signals, amplifiers }` envelope introduced alongside contagion
+ * amplifier persistence. `decodeLegacyStressSignals` accepts either
+ * shape and returns the unwrapped signals map for the downstream
+ * smoothing read path.
  *
  * Keep this bridge functional until all production rows have rolled forward
  * to the wrapped stress-signals envelope. Status today: both legacy and

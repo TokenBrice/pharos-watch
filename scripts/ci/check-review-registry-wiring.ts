@@ -42,7 +42,7 @@ export function checkWiring(root: string, registries: readonly Registry[], diges
     if (symbol) symbols.add(symbol);
   }
   const imports = new Set<string>();
-  for (const match of digest.matchAll(/from\s+["'](\.\.\/\.\.\/[^"']+)["']/g)) {
+  for (const match of digest.matchAll(/from\s+["'](\.\.\/[^"']+)["']/g)) {
     imports.add(relative(root, resolve(root, "scripts/maintenance", match[1]!)));
   }
   function verify(file: string, symbol: string, node: ts.Node) {

@@ -36,6 +36,7 @@ import { DependencyTypeSchema, defaultV9DependencyEconomicRole } from "@shared/t
 import { findBlacklistabilityReviewIssues } from "../lib/blacklistability-review";
 import { analyzeOracleRiskCoverage, isBlockingOracleRiskCoverageFinding } from "../lib/oracle-risk-coverage";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { unwrapExpression } from "../lib/ts-ast.mts";
 import { getTrackedAlgorithmicBackingIssue } from "../lib/stablecoin-data-gate-issues";
 import {
   CANONICAL_ORDER_ASSET_FILE,
@@ -709,18 +710,6 @@ export const REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS: Readonly<
   },
 };
 
-function unwrapExpression(expr: ts.Expression): ts.Expression {
-  let current = expr;
-  while (
-    ts.isParenthesizedExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isSatisfiesExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
 function propertyNameText(name: ts.PropertyName): string | null {
   if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name)) {
     return name.text;
@@ -1306,77 +1295,34 @@ function runStablecoinDataCheck(json: boolean): void {
         reportError(message);
       }
 
-      const reserveTotalIssue = getReserveTotalIssue(entry.coin);
-      if (reserveTotalIssue) {
-        reportError(`${entry.file} (${entry.coin.id}): ${reserveTotalIssue}`);
-      }
+      const prefix = `${entry.file} (${entry.coin.id}): `;
+      const reportCoinIssues = (issues: Iterable<string | null | undefined>, report = reportError) => {
+        for (const issue of issues) {
+          if (issue) report(`${prefix}${issue}`);
+        }
+      };
 
-      for (const reservePublicLabelIssue of getReservePublicLabelIssues(entry.coin)) {
-        reportError(`${entry.file} (${entry.coin.id}): ${reservePublicLabelIssue}`);
-      }
-
-      const dependencyTotalIssue = getDependencyTotalIssue(entry.coin);
-      if (dependencyTotalIssue) {
-        reportError(`${entry.file} (${entry.coin.id}): ${dependencyTotalIssue}`);
-      }
-
-      for (const pegMatchIssue of getCommodityAllocatedPegMatchIssues(entry.coin)) {
-        reportError(`${entry.file} (${entry.coin.id}): ${pegMatchIssue}`);
-      }
-
-      for (const overlapIssue of getDependencyReserveOverlapIssues(entry.coin)) {
-        reportError(`${entry.file} (${entry.coin.id}): ${overlapIssue}`);
-      }
-
-      for (const reserveDependencyTypeLinkIssue of getReserveDependencyTypeLinkIssues(entry.coin)) {
-        reportError(`${entry.file} (${entry.coin.id}): ${reserveDependencyTypeLinkIssue}`);
-      }
-      for (const issue of getLiveReserveDependencyTypeLinkIssues(entry.coin.liveReservesConfig?.params)) {
-        reportError(`${entry.file} (${entry.coin.id}): ${issue}`);
-      }
-      const terminalConfigIssue = getTerminalLiveReserveConfigIssue(entry.coin);
-      if (terminalConfigIssue) reportError(`${entry.file} (${entry.coin.id}): ${terminalConfigIssue}`);
-
-      const overdueListingReviewIssue = getOverdueListingStatusReviewIssue(entry.coin);
-      if (overdueListingReviewIssue) reportWarning(`${entry.file} (${entry.coin.id}): ${overdueListingReviewIssue}`);
-
-      const algorithmicBackingIssue = getTrackedAlgorithmicBackingIssue(entry.coin);
-      if (algorithmicBackingIssue) {
-        reportError(`${entry.file} (${entry.coin.id}): ${algorithmicBackingIssue}`);
-      }
-
-      const runtimeAdmissionIssue = getRuntimeAdmissionIssue(entry.coin);
-      if (runtimeAdmissionIssue) {
-        reportError(`${entry.file} (${entry.coin.id}): ${runtimeAdmissionIssue}`);
-      }
-
-      const commodityOuncesIssue = getCommodityOuncesIssue(entry.coin);
-      if (commodityOuncesIssue) {
-        reportError(`${entry.file} (${entry.coin.id}): ${commodityOuncesIssue}`);
-      }
-
-      const commodityProtocolSlugIssue = getCommodityProtocolSlugIssue(entry.coin);
-      if (commodityProtocolSlugIssue) {
-        reportWarning(`${entry.file} (${entry.coin.id}): ${commodityProtocolSlugIssue}`);
-      }
-
-      const pegRuntimeSupportIssue = getPegRuntimeSupportIssue(entry.coin);
-      if (pegRuntimeSupportIssue) {
-        reportError(`${entry.file} (${entry.coin.id}): ${pegRuntimeSupportIssue}`);
-      }
-
-      const reserveReviewDateOrderIssue = getReserveReviewDateOrderIssue(entry.coin);
-      if (reserveReviewDateOrderIssue) {
-        reportError(`${entry.file} (${entry.coin.id}): ${reserveReviewDateOrderIssue}`);
-      }
-
-      for (const referenceIssue of getReferenceIssues(entry.coin, knownIds)) {
-        reportError(`${entry.file} (${entry.coin.id}): ${referenceIssue}`);
-      }
-
-      for (const contractIssue of getContractDeploymentIssues(entry.coin)) {
-        reportError(`${entry.file} (${entry.coin.id}): ${contractIssue}`);
-      }
+      reportCoinIssues([
+        getReserveTotalIssue(entry.coin),
+        ...getReservePublicLabelIssues(entry.coin),
+        getDependencyTotalIssue(entry.coin),
+        ...getCommodityAllocatedPegMatchIssues(entry.coin),
+        ...getDependencyReserveOverlapIssues(entry.coin),
+        ...getReserveDependencyTypeLinkIssues(entry.coin),
+        ...getLiveReserveDependencyTypeLinkIssues(entry.coin.liveReservesConfig?.params),
+        getTerminalLiveReserveConfigIssue(entry.coin),
+        getTrackedAlgorithmicBackingIssue(entry.coin),
+        getRuntimeAdmissionIssue(entry.coin),
+        getCommodityOuncesIssue(entry.coin),
+        getPegRuntimeSupportIssue(entry.coin),
+        getReserveReviewDateOrderIssue(entry.coin),
+        ...getReferenceIssues(entry.coin, knownIds),
+        ...getContractDeploymentIssues(entry.coin),
+      ]);
+      reportCoinIssues([
+        getOverdueListingStatusReviewIssue(entry.coin),
+        getCommodityProtocolSlugIssue(entry.coin),
+      ], reportWarning);
     }
 
     for (const error of validateVariantRelationships(allEntries.map((entry) => entry.coin))) {

@@ -384,7 +384,7 @@ const CORPUS_BACKLOG = Object.fromEntries(
 const caseEntries = Object.entries(CORPUS_CASES) as [LiveReserveAdapterKey, NumericAdapterCorpusCase][];
 
 it("keeps the script probe's written declarations equal to the Worker exports", () => {
-  // The annotation is the type half: a missing, extra or differently typed export fails typecheck:worker.
+  // The annotation is the type half: a missing, extra or differently typed export fails typecheck:tests:worker.
   const exported: typeof indexProbe = {
     LIVE_RESERVE_ADAPTER_FETCHERS, LIVE_RESERVE_FRESHNESS_SEC, NEWER_UNREVIEWED_REPORT_WARNING_CODE, UNDATED_INDEX_REPORT_CANDIDATE_WARNING_CODE,
   };

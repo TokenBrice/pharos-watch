@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join, resolve, matchesGlob } from "node:path";
 import eslintConfig from "../../eslint.config.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
+import { REVIEWED_TIGHTER_ADVISORY_BUDGETS } from "../ci/check-cron-schedule-sync.ts";
+import { TIGHTER_ADVISORY_API_KEYS } from "../lib/eslint-rules/freshness-clock.mjs";
 import { readTypedLintPatterns } from "../ci/run-changed-eslint.ts";
 
 const eslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.config.mjs" });
@@ -203,6 +205,21 @@ describe("ESLint config ratchets", () => {
       ["G1-e shared", 'fetch(u, { redirect: "error" });', 1, "shared/lib/__f.ts"],
       ["G1 allow", "// pharos-allow-fail-open: bounded default\nexport const a = tryParseJson(x) ?? {};\n// pharos-allow-fail-open: bad\nexport const b = parseJsonObject(x) ?? {};", 1],
     ]),
+    ...probes("pharos/freshness-clock-hygiene", "worker/src/cron/__g2.ts", [
+      ["G2 clamp/advisory/header + allow", 'const a=Math.max(0,nowSec-r.updatedAt),b=Math.max(0,observedAt-prevObservedAt),c=Math.max(0,Date.now()-startedAtMs),e=API_FRESHNESS_MAX_AGE_SEC.stablecoins,f=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"];\n// pharos-allow-freshness-clamp: telemetry\nconst d=Math.max(0,nowSec-q.createdAt),g=API_FRESHNESS_MAX_AGE_SEC.mintBurnEvents,i=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"],h={"X-Data-Freshness":"stale"};', 4],
+      ["G2 trailing waiver on prev line rejects clamp", "const prev = 1; // pharos-allow-freshness-clamp: telemetry display only\nconst age = Math.max(0, nowSec - row.updatedAt);", 1],
+      ["G2 trailing waiver on prev line rejects advisory", "const prev = 1; // pharos-allow-freshness-clamp: telemetry display only\nconst max = API_FRESHNESS_MAX_AGE_SEC.stablecoins;", 1],
+      ["G2 standalone leading waiver allows clamp", "const prev = 1;\n// pharos-allow-freshness-clamp: telemetry display only\nconst age = Math.max(0, nowSec - row.updatedAt);", 0],
+      ["G2 standalone leading waiver allows advisory", "const prev = 1;\n// pharos-allow-freshness-clamp: telemetry display only\nconst max = API_FRESHNESS_MAX_AGE_SEC.stablecoins;", 0],
+      ["G2 header set/append", 'headers.set("X-Data-Freshness", "stale"); headers.append("x-data-freshness", "STALE");', 2],
+      ["G2 frontend clamp", "export const age = Math.max(0, nowSec - row.updatedAt);", 1, "src/lib/__g2.ts"],
+      ["G2 frontend advisory ok", "export const max = API_FRESHNESS_MAX_AGE_SEC.stablecoins;", 0, "src/lib/__g2.ts"],
+      ["G2 api advisory ok", "export const max = API_FRESHNESS_MAX_AGE_SEC.stablecoins;", 0, "worker/src/api/__g2.ts"],
+      ["G2 canonical freshness authority ok", "export const age = Math.max(0, nowSec - row.updatedAt);", 0, "shared/lib/api-freshness-age.ts"],
+      ["G2 pinned evaluator deferred ok", "export const age = Math.max(0, nowSec - row.updatedAt);", 0, "worker/src/lib/safety-score-v9/fact-set-exit.ts"],
+      ["G2 canonical stale header ok", 'export const h = { "X-Data-Freshness": "stale" };', 0, "worker/src/lib/api-freshness-headers.ts"],
+      ["G2 test exempt", 'export const age = Math.max(0, nowSec - row.updatedAt), h = { "X-Data-Freshness": "stale" };', 0, "worker/src/cron/__tests__/__g2.test.ts"],
+    ]),
     ...probes("no-restricted-syntax", "worker/src/cron/reserve-adapters/__fan-out-fixture.ts", [
       ["dynamic map and spread fan-outs", "export const f = (xs: number[]) => [Promise.all(xs.map(async (x) => x)), Promise.all([g(), ...xs.map(async (x) => x)])];", 2],
       ["fixed tuple and bounded map pass", "export const f = (xs: number[]) => [Promise.all([g(), h()]), mapWithConcurrency(xs, 4, async (x) => x)];", 0],
@@ -264,6 +281,12 @@ describe("ESLint config ratchets", () => {
   it.each(styleProbes)("$rule rejects $name", async ({ rule, source, count, filePath }) => {
     const [result] = await eslint.lintText(source, { filePath });
     expect(result.messages.filter((message) => message.ruleId === rule)).toHaveLength(count);
+  });
+
+  it("keeps pharos/freshness-clock-hygiene advisory keys synced with REVIEWED_TIGHTER_ADVISORY_BUDGETS", () => {
+    expect([...TIGHTER_ADVISORY_API_KEYS].sort()).toEqual(
+      Object.values(REVIEWED_TIGHTER_ADVISORY_BUDGETS).map((entry) => entry.apiFreshnessKey).sort(),
+    );
   });
 
   it.each(advisoryProbes)("$rule warns in advisory config without blocking PR lint ($name)", async ({ rule, source, count, filePath }) => {

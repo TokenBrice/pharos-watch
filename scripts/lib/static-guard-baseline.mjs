@@ -6,11 +6,7 @@ import { resolve } from "node:path";
 export const STATIC_GUARD_BASELINE_PATH = ".ci/static-guard-baselines.json";
 export const STATIC_GUARD_IDS = [
   "g1-fail-open-reads",
-  "g2-freshness-clock-hygiene",
-  "g2-freshness-clock-hygiene-frontend",
   "g3-sql-d1-safety",
-  "g4-unvalidated-json-generics",
-  "g4-json-parse-assertions",
 ];
 
 const ZERO_SHA_PATTERN = /^0+$/;

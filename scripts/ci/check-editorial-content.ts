@@ -15,6 +15,7 @@ import { CaseStudyContentSchema, DependencyExposureContentSchema, DependencyMapC
 import { editorialReferenceIssues, validateMethodologyVersion } from "../lib/editorial-content";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectSourceFiles } from "../lib/source-files.mts";
+import { unwrapExpression } from "../lib/ts-ast.mts";
 
 const USAGE = "Usage: npm run check:editorial-content -- [--json]\nValidate authored JSON content, registry membership, metadata, ADR-3, internal references, and prose in active notices, AI summaries, annotations and changelogs.";
 
@@ -302,14 +303,6 @@ const scenarioMap = z.record(z.string(), z.object({
 }));
 
 const MECHANISM_NON_PROSE_KEYS = new Set(["archetype", "id", "coinId", "href", "date", "name"]);
-
-function unwrapExpression(expr: ts.Expression): ts.Expression {
-  let current = expr;
-  while (ts.isAsExpression(current) || ts.isSatisfiesExpression(current) || ts.isParenthesizedExpression(current)) {
-    current = current.expression;
-  }
-  return current;
-}
 
 function findConstInitializer(sourceFile: ts.SourceFile, name: string): ts.Expression | null {
   for (const statement of sourceFile.statements) {
