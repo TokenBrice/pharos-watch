@@ -32,7 +32,7 @@ import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
 import { createAuthoritativeLivePriceOverrideStats, fetchAuthoritativeLivePriceOverrides } from "../../lib/authoritative-price-sources";
 import { loadOpenConfirmedDepegs, summarizeOpenDepegContinuity } from "../../lib/open-confirmed-depegs";
 import { isAbortResult, runSharedPriceCompletion } from "./post-enrichment";
-import { deriveFallbackCapQuantities, overlayFallbackCuratedAggregateSupply, runFallbackIntakePhase } from "./fallback-intake";
+import { deriveFallbackCapQuantities, overlayFallbackCuratedAggregateSupply, runFallbackIntakePhase, type CuratedSupplyReader } from "./fallback-intake";
 import {
   loadStablecoinsPublicationContinuity,
   runStablecoinsPostIntakePublication,
@@ -124,6 +124,7 @@ export async function syncViaCoingeckoFallback(
   chainRpcs?: Map<string, ChainRpcConfig>,
   dwellirNative?: DwellirNativeCapability,
   publishFxReferenceEvidence = false,
+  readCuratedSupply?: CuratedSupplyReader,
 ): Promise<CronResult> {
   const aborted = returnIfAborted(signal, "fallback-start");
   if (aborted) return aborted;
@@ -168,7 +169,7 @@ export async function syncViaCoingeckoFallback(
     replayPriceCache,
   );
   await overlayFallbackCuratedAggregateSupply(assets, signal, chainRpcs, dwellirNative, previousAssetsById,
-    replaySnapshot === null ? null : previousTrustedPrices, validationReferences);
+    replaySnapshot === null ? null : previousTrustedPrices, validationReferences, readCuratedSupply);
   const { previousActivePriceCoverage, previousMissingGenerationsById } =
     await loadStablecoinsPublicationContinuity(db, syncStartSec);
 

@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { ACTIVE_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import { FROZEN_SNAPSHOTS, FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { getCirculatingRawOrNull, getPrevDayRawOrNull, getPrevWeekRawOrNull, getPrevMonthRawOrNull, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
@@ -19,8 +19,12 @@ import { normalizeStablecoinsPayload } from "../shared";
 import { MIN_VALID_ASSET_COUNT } from "../../../lib/stablecoin-intake-policy";
 import * as structuredLog from "../../../lib/structured-log";
 import * as onchainSupply from "../supplemental-assets/onchain-supply";
+import * as supplemental from "../supplemental-assets";
+import { makePeggedAsset } from "./_fixtures";
+import { FIAT_CG_METAS } from "../supplemental-assets/fiat-cg";
+import * as transport from "../../../lib/fetch-retry";
+import * as circuit from "../../../lib/circuit-breaker";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type * as enrichment from "../enrich-prices";
 import type * as completion from "../post-enrichment";
 import type * as authoritative from "../../../lib/authoritative-price-sources";
@@ -45,11 +49,7 @@ const subPhaseMocks = vi.hoisted(() => ({
   buildPreviousTrustedPriceLookup: vi.fn(() => new Map()),
   prevalidatePrices: vi.fn<typeof pricing.prevalidatePrices>(() => {}),
   checkStablecoinsPriceStaleness: vi.fn(async () => ({
-    state: "missing-previous-cache" as string,
-    stalenessWarning: false,
-    stalenessSummary: null,
-    stalenessCheckFailed: false,
-    stalenessCheckFailureReason: undefined as string | undefined,
+    state: "missing-previous-cache" as string, stalenessWarning: false, stalenessSummary: null, stalenessCheckFailed: false, stalenessCheckFailureReason: undefined as string | undefined,
   })),
   enrichMissingPrices: vi.fn<typeof enrichment.enrichMissingPrices>(async () => ({
     totalMissing: 0, pass1: 0, pass1b: 0, passCmc: 0, passJupiter: 0, passDex: 0,
@@ -68,12 +68,7 @@ const subPhaseMocks = vi.hoisted(() => ({
   })),
   fillMissingSupplyHistory: vi.fn(async () => 0),
   validateAndWriteStablecoinsCache: vi.fn(async ({ syncStartSec }: { syncStartSec: number; assets: PeggedAsset[] }) => ({
-    written: true,
-    skippedBecauseNewer: false,
-    cacheKey: "stablecoins",
-    syncStartSec,
-    responseReadyCacheError: null,
-    quarantinedAssets: [],
+    written: true, skippedBecauseNewer: false, cacheKey: "stablecoins", syncStartSec, responseReadyCacheError: null, quarantinedAssets: [],
   })),
   commitReplayPriceCache: vi.fn(async () => null),
   runDepegPipeline: vi.fn(async () => ({
@@ -134,6 +129,7 @@ vi.mock("../runtime", async (importOriginal) => ({
 }));
 
 import { restoreFallbackCacheState, syncViaCoingeckoFallback } from "../fallback";
+import { syncStablecoins } from "../../sync-stablecoins";
 
 /** Build a CoinGecko mcap payload that returns positive data for the first N
  *  ACTIVE_STABLECOINS that have a geckoId. */
@@ -174,13 +170,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     const db = mockD1([]);
 
     const chainRpcs = new Map();
-    const result = await syncViaCoingeckoFallback(
-      db,
-      cgData,
-      undefined,
-      NOW_SEC,
-      undefined, undefined, undefined, undefined, chainRpcs,
-    );
+    const result = await syncViaCoingeckoFallback(db, cgData, undefined, NOW_SEC, undefined, undefined, undefined, undefined, chainRpcs);
 
     expect(result.status).toBe("degraded");
     expect(typeof result.itemCount).toBe("number");
@@ -268,18 +258,42 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
 
   it("forwards the run's RPC map to the fallback supply overlay", async () => {
     const chainRpcs = new Map();
-    await syncViaCoingeckoFallback(
-      mockD1([]),
-      buildRealCgData(Infinity),
-      undefined,
-      NOW_SEC,
-      undefined, undefined, undefined, undefined, chainRpcs,
-    );
+    await syncViaCoingeckoFallback(mockD1([]), buildRealCgData(Infinity), undefined, NOW_SEC,
+      undefined, undefined, undefined, undefined, chainRpcs);
 
     const usgCall = vi.mocked(onchainSupply.fetchCuratedAggregateOnChainMcap).mock.calls
       .find(([coin]) => coin.id === "usg-tangent");
     expect(usgCall).toBeDefined();
     expect(usgCall?.[2]).toBe(chainRpcs);
+  });
+
+  const rows = Array.from({ length: MIN_VALID_ASSET_COUNT }, () => makePeggedAsset({ circulating: { peggedUSD: 1 } }));
+  it.each([["open breaker"], ["failed fetch"], ["envelope", null], ["count", { peggedAssets: [] }],
+    ["invalid rows", { peggedAssets: rows.map(() => ({ id: "x" })) }], ["duplicates", { peggedAssets: rows }],
+  ])("reads Movement and Spark once per run on %s", async (path, body?: unknown) => {
+    const ids = ["susdc-spark-v1", "usdcx-movement"], cold = path === "open breaker";
+    const roster = FIAT_CG_METAS.splice(0, Infinity, ...FIAT_CG_METAS.filter(({ id }) => ids.includes(id)));
+    vi.spyOn(supplemental, "fetchCoinGeckoMarketData").mockResolvedValue(buildRealCgData(Infinity, 1.1));
+    vi.spyOn(circuit, "shouldAttemptFetch").mockResolvedValue(!cold);
+    vi.spyOn(circuit, "recordOutcome").mockResolvedValue({} as never);
+    const quote = { price: 1.05, confidence: 1, timestamp: NOW_SEC };
+    vi.spyOn(transport, "fetchTextWithRetry").mockImplementation(async (url) => {
+      const json = String(url).includes("/stablecoins?") ? body : { coins: { "coingecko:usdcx-movement": quote, "coingecko:spark-usdc": quote } };
+      return json === undefined ? null : { response: new Response(), body: JSON.stringify(json) };
+    });
+    const read = vi.mocked(onchainSupply.fetchCuratedAggregateOnChainMcap).mockImplementation(async ({ id }, usd) => id !== ids[1] ? null : {
+      mcap: 100 * usd, nativeSupply: 100, supplySource: "onchain-total-supply", observedAt: NOW_SEC - 9,
+      chainCirculating: { Movement: { current: 100 * usd } },
+    });
+    await syncStablecoins(mockD1([])).finally(() => FIAT_CG_METAS.splice(0, Infinity, ...roster));
+    expect(read.mock.calls.map(([{ id }, usd]) => [id, usd]).filter(([id]) => ids.includes(String(id))).sort())
+      .toEqual(ids.map((id) => [id, cold ? 1.1 : 1.05]));
+    const { assets } = subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0];
+    expect(ids.map((id) => assets.find((asset) => asset.id === id))).toMatchObject([
+      { circulating: {}, supplySource: "onchain-supply-withheld" },
+      { circulating: { peggedUSD: 100 * 1.1 }, circulatingNative: 100, valuationPriceUsd: 1.1, supplyObservedAt: NOW_SEC - 9,
+        chainCirculating: { Movement: { current: expect.closeTo(110) } } },
+    ]);
   });
 
   it.each(["ustb-superstate", "gtusdcp-gauntlet"])("retains %s's fresh CoinGecko total instead of token stock", async (id) => {
@@ -357,12 +371,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     const cgData = buildRealCgData(2);
     const db = mockD1([]);
 
-    const result = await syncViaCoingeckoFallback(
-      db,
-      cgData,
-      undefined,
-      NOW_SEC,
-    );
+    const result = await syncViaCoingeckoFallback(db, cgData, undefined, NOW_SEC);
 
     expect(result.itemCount).toBeUndefined();
     const meta = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
@@ -485,15 +494,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       providerDiagnostics: [],
     });
 
-    const cgData = buildRealCgData(200);
-    const db = mockD1([]);
-
-    const result = await syncViaCoingeckoFallback(
-      db,
-      cgData,
-      undefined,
-      NOW_SEC,
-    );
+    const result = await syncViaCoingeckoFallback(mockD1([]), buildRealCgData(200), undefined, NOW_SEC);
 
     expect(result.status).toBe("degraded");
     const meta = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
@@ -502,22 +503,10 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
 
   it("(h) degrades published fallback metadata when the staleness check fails", async () => {
     subPhaseMocks.checkStablecoinsPriceStaleness.mockResolvedValueOnce({
-      state: "check-failed",
-      stalenessWarning: false,
-      stalenessSummary: null,
-      stalenessCheckFailed: true,
-      stalenessCheckFailureReason: "malformed-previous-cache",
+      state: "check-failed", stalenessWarning: false, stalenessSummary: null, stalenessCheckFailed: true, stalenessCheckFailureReason: "malformed-previous-cache",
     });
 
-    const cgData = buildRealCgData(200);
-    const db = mockD1([]);
-
-    const result = await syncViaCoingeckoFallback(
-      db,
-      cgData,
-      undefined,
-      NOW_SEC,
-    );
+    const result = await syncViaCoingeckoFallback(mockD1([]), buildRealCgData(200), undefined, NOW_SEC);
 
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBeGreaterThan(0);
@@ -527,9 +516,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       stalenessCheckFailureReason: "malformed-previous-cache",
       cacheWriteSucceeded: true,
       downstreamSafe: false,
-      capabilities: {
-        stablecoinsCache: false,
-      },
+      capabilities: { stablecoinsCache: false },
       activePublicationCoverage: { complete: false },
     });
   });
@@ -570,26 +557,14 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     const freshObservedAt = NOW_SEC - 7 * 86400;
     const staleObservedAt = freshObservedAt - 1;
     const previous = (supplyObservedAt: number): PeggedAsset => ({
-      id: "fixture-usd",
-      name: "Fixture",
-      symbol: "FIX",
-      pegType: "peggedUSD",
-      pegMechanism: "fiat-backed",
-      circulating: { peggedUSD: 100 },
-      circulatingPrevDay: { peggedUSD: 90 },
-      circulatingPrevWeek: { peggedUSD: 80 },
-      circulatingPrevMonth: { peggedUSD: 70 },
-      chainCirculating: { Ethereum: { current: 100 } },
-      chains: ["Ethereum"],
+      id: "fixture-usd", name: "Fixture", symbol: "FIX", pegType: "peggedUSD", pegMechanism: "fiat-backed", circulating: { peggedUSD: 100 },
+      circulatingPrevDay: { peggedUSD: 90 }, circulatingPrevWeek: { peggedUSD: 80 }, circulatingPrevMonth: { peggedUSD: 70 },
+      chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
       supplyObservedAt,
     } as PeggedAsset);
     const current = (): PeggedAsset => ({
       ...previous(NOW_SEC),
-      circulatingPrevDay: null,
-      circulatingPrevWeek: null,
-      circulatingPrevMonth: null,
-      chainCirculating: {},
-      chains: [],
+      circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null, chainCirculating: {}, chains: [],
       supplyObservedAt: NOW_SEC,
     });
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(NOW_SEC * 1000);
@@ -601,11 +576,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     const fresh = current();
     await restoreFallbackCacheState({ db: mockD1([]), assets: [fresh] });
     expect(fresh).toMatchObject({
-      circulatingPrevDay: { peggedUSD: 90 },
-      circulatingPrevWeek: { peggedUSD: 80 },
-      circulatingPrevMonth: { peggedUSD: 70 },
-      chainCirculating: { Ethereum: { current: null } },
-      circulating: { peggedUSD: 100 },
+      circulatingPrevDay: { peggedUSD: 90 }, circulatingPrevWeek: { peggedUSD: 80 }, circulatingPrevMonth: { peggedUSD: 70 }, chainCirculating: { Ethereum: { current: null } }, circulating: { peggedUSD: 100 },
       supplyObservedAt: NOW_SEC,
     });
 

@@ -39,6 +39,7 @@ import {
   fetchSupplementalTrackedTokens,
   type CoinGeckoMcapData,
 } from "./supplemental-assets";
+import type { CuratedSupplyReader } from "./fallback-intake";
 import {
   reconcileTrackedSupplyGaps,
   type SupplyGapReconciliationResult,
@@ -247,6 +248,8 @@ export async function loadStablecoinsIntake(
     coingeckoApiKey?: string | null;
     chainRpcs?: Map<string, ChainRpcConfig>;
     dwellirNative?: DwellirNativeCapability;
+    /** The same per-run reader `fallbackToCoingecko` uses, so the fallback never repeats a shared attempt. */
+    readCuratedSupply?: CuratedSupplyReader;
     fallbackToCoingecko: (cgData: CoinGeckoMcapData) => Promise<CronResult>;
   },
 ): Promise<StablecoinsIntakeResult> {
@@ -298,6 +301,7 @@ export async function loadStablecoinsIntake(
       previousTrustedPrices,
     },
     dlFetchSettled,
+    ...(input.readCuratedSupply ? [input.readCuratedSupply] : []),
   );
 
   const [dlFetchResult, supplementalTokens] = await Promise.all([

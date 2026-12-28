@@ -29,6 +29,7 @@ import { loadReserveNavSupplyPrice, reserveNavSupplyScopeReason } from "../../..
 import { latestHbdQuote, loadReplayPriceCacheForTrustedContinuity, restoreCuratedAggregateChainPartition, restorePreferredNativeSupply, reviewedOnchainSupplyHoldFields } from "../shared";
 import { assetPriceObservationClock, validateAssetPricingSourceFreshness } from "../shared";
 import { MOVEMENT_USDCX_ID, fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition, fetchPinnedNativeShares, prefersOnChainSupplyMcap, toPublicChainCirculating } from "./onchain-supply";
+import type { CuratedSupplyReader } from "../fallback-intake";
 import {
   fetchSupplementalPriceData,
   buildSupplementalAsset,
@@ -116,6 +117,7 @@ export async function fetchFiatCoinGeckoTokens(
   replayPriceCache?: Map<string, PriceCacheEntry> | null,
   partitionStageGate?: Promise<void>,
   validationReferences?: PriceValidationReferences,
+  readCuratedSupply: CuratedSupplyReader = fetchCuratedAggregateOnChainMcap,
 ): Promise<PeggedAsset[]> {
   throwIfAborted(signal);
   const summary: OnchainPartitionSummary = {
@@ -386,7 +388,7 @@ export async function fetchFiatCoinGeckoTokens(
         // Fallback: on-chain totalSupply × market/peg-reference price when CG has no market cap.
         // This keeps preview-only plain-par fiat assets in supply coverage without inventing a live market quote.
         if (!needsClassScope && (preferOnChainMcap || !mcap) && priceForSupply != null) {
-          const aggregateOnChainMcap = await fetchCuratedAggregateOnChainMcap(meta, priceForSupply, chainRpcs, signal, dwellirNative);
+          const aggregateOnChainMcap = await readCuratedSupply(meta, priceForSupply, chainRpcs, signal, dwellirNative);
           if (aggregateOnChainMcap) {
             mcap = aggregateOnChainMcap.mcap;
             circulatingNative = aggregateOnChainMcap.nativeSupply;
