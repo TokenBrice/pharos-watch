@@ -107,7 +107,7 @@ const XRESERVE_COLLATERAL_SELECTOR = "0xc47cf5ef"; // balanceOfNativeCollateral(
 /** Both reserve chains together, the allowance of the other two-chain joined read (`fetchPinnedNativeShares`). */
 const MOVEMENT_XRESERVE_READ_BUDGET_MS = 20_000;
 const MOVEMENT_XRESERVE_EXCESS_TOLERANCE_BPS = 500n;
-const JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC = 5 * 60;
+export const JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC = 5 * 60;
 // Calibrated 2026-10-25: 45 candidates in band across three passes ($8.74B); frozen for this rollout.
 export const ONCHAIN_PARTITION_POLICY = {
   entry: { minRatio: 0.90, maxRatio: 1.10 },

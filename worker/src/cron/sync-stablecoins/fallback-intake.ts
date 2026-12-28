@@ -19,7 +19,13 @@ import { reportStablecoinsStage } from "./runtime";
 import type { PeggedAsset } from "./enrich-prices";
 import { mergeFrozenSnapshots } from "./intake";
 import { NAV_PARENT_ONLY_GECKO_IDS } from "./supplemental-assets";
-import { MOVEMENT_USDCX_ID, fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
+import {
+  JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC,
+  MOVEMENT_USDCX_ID,
+  fetchCuratedAggregateOnChainMcap,
+  fetchOnChainMcap,
+  toPublicChainCirculating,
+} from "./supplemental-assets/onchain-supply";
 import type { OnChainMcapResult } from "./supplemental-assets/onchain-supply";
 import { admitsSupplementalValuation, buildSupplementalAsset, getCoinGeckoCapQuantity, pegTypeKey, toPositiveFiniteNumber, type CoinGeckoMcapData } from "./supplemental-assets/shared";
 
@@ -33,6 +39,9 @@ const isReadOncePerRun = (id: string) => id === MOVEMENT_USDCX_ID || id === "sus
  * for a read whose share rates or attested chain split are bound to the first price. Neither coin has those today.
  */
 function revalueSupply(read: OnChainMcapResult, fromPriceUsd: number, toPriceUsd: number): OnChainMcapResult | null {
+  const now = Math.floor(Date.now() / 1000);
+  if (read.observedAtKind !== "pinned-state" || read.observedAt == null || !Number.isSafeInteger(read.observedAt)
+    || read.observedAt > now || now - read.observedAt > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC) return null;
   if (fromPriceUsd === toPriceUsd) return read;
   const mcap = (read.nativeSupply ?? Number.NaN) * toPriceUsd;
   if (!Number.isFinite(mcap) || !read.chainCirculating || read.valuationPriceUsd != null || read.nativeChainPartition) return null;
