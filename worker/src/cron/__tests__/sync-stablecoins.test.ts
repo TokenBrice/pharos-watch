@@ -134,6 +134,13 @@ function throwingDlResponse(): Response {
 
 const emptyPrimary = () => ({ results: new Map(), stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
 
+async function publishFrom(data: unknown, db = makeSyncDb()) {
+  const writes = trackCacheWrites(db);
+  mockFetchWithRetry(defaultSyncRoutes(data));
+  const result = await syncStablecoins(db);
+  return { result, writes, row: (id: string) => publishedAssets(writes).find((asset) => asset.id === id) };
+}
+
 describe("syncStablecoins", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -243,12 +250,8 @@ describe("syncStablecoins", () => {
     for (let i = 0; i < count; i++) Object.assign(data.peggedAssets[i], { price });
     Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", priceSource,
       priceConfidence: "single-source", circulating: { peggedUSD: 100_000_000 } });
-    const db = makeSyncDb();
-    const writes = trackCacheWrites(db);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
-    const asset = publishedAssets(writes).find(candidate => candidate.id === "usdt-tether");
+    const asset = (await publishFrom(data)).row("usdt-tether");
     expect(asset).toMatchObject({ price: null, priceSource: "missing" });
     expect(asset).not.toHaveProperty("priceListFillDefault");
     expect(warn.mock.calls.some(call => call.some(arg => typeof arg === "string" && arg.includes(reason)))).toBe(true);
@@ -258,11 +261,7 @@ describe("syncStablecoins", () => {
     const data = makeDlResponse(60);
     const observedAt = Math.floor(Date.now() / 1000) - 60;
     Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", price: 1, priceSource: "coingecko+defillama-list", priceConfidence: "high", priceObservedAt: observedAt, priceUpdatedAt: observedAt, consensusSources: ["coingecko", "defillama-list"], agreeSources: ["coingecko", "defillama-list"], circulating: { peggedUSD: 100_000_000 } });
-    const db = makeSyncDb();
-    const writes = trackCacheWrites(db);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
-    expect(publishedAssets(writes).find((candidate) => candidate.id === "usdt-tether"))
+    expect((await publishFrom(data)).row("usdt-tether"))
       .toMatchObject({ price: 1, priceSource: "coingecko+defillama-list", priceConfidence: "single-source" });
   });
 
@@ -273,11 +272,7 @@ describe("syncStablecoins", () => {
       Object.assign(data.peggedAssets[index], { price: sharedVariantPrice });
     }
     Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", priceSource: "defillama", priceConfidence: "single-source", circulating: { peggedUSD: 100_000_000 } });
-    const db = makeSyncDb();
-    const writes = trackCacheWrites(db);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
-    expect(publishedAssets(writes).find((candidate) => candidate.id === "usdt-tether"))
+    expect((await publishFrom(data)).row("usdt-tether"))
       .toMatchObject({ price: sharedVariantPrice, priceSource: "defillama", priceConfidence: "single-source" });
   });
 
@@ -313,13 +308,10 @@ describe("syncStablecoins", () => {
 
   it("clears a disagreeing undated list price when a primary source reports a severe downside", async () => {
     const data = mockUsdt(.9998, .15);
-    const db = makeSyncDb();
-    const writes = trackCacheWrites(db);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    const result = await syncStablecoins(db);
+    const { result, row } = await publishFrom(data);
     expect(JSON.parse(result.metadata!).rejectedSevereQuotes).toEqual([{ stablecoinId: "usdt-tether", price: 0.15,
       referencePrice: 1, deviationBps: 8500, volume24hUsd: null, observedAt: null, reason: "severe_downside_requires_corroboration" }]);
-    const asset = publishedAssets(writes).find((candidate) => candidate.id === "usdt-tether");
+    const asset = row("usdt-tether");
     expect(asset).toMatchObject({ price: null, priceSource: "missing", priceConfidence: null, consensusSources: [], agreeSources: [] });
   });
 
@@ -329,10 +321,7 @@ describe("syncStablecoins", () => {
     const db = makeSyncDb([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: { value: JSON.stringify(previous), updated_at: now - 90 } }]);
     const data = mockUsdt(.5, 1.05);
     Object.assign(data.peggedAssets[0], { geckoId: "tether" });
-    const writes = trackCacheWrites(db);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
-    const asset = publishedAssets(writes).find((candidate) => candidate.id === "usdt-tether");
+    const asset = (await publishFrom(data, db)).row("usdt-tether");
     expect(asset).toMatchObject({ price: 0.5, priceSource: "defillama", priceConfidence: "single-source" });
   });
 
@@ -341,10 +330,7 @@ describe("syncStablecoins", () => {
     const db = makeSyncDb([{ match: "SELECT asset_id, price, updated_at, source, confidence, observed_at, observed_at_mode, synced_at, agree_sources_json, consensus_sources_json FROM price_cache", rows: [{ asset_id: "usdt-tether", price: 0.25580214, updated_at: now - 120, source: "defillama-list+pyth", confidence: "high", observed_at: now - 120, observed_at_mode: null, synced_at: now - 135, agree_sources_json: '["defillama-list","pyth"]', consensus_sources_json: '["coingecko","defillama-list","pyth"]' }] }]);
     const data = makeDlResponse(60);
     Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether", price: null, priceSource: undefined, priceConfidence: null, circulating: { peggedUSD: 100_000_000 } });
-    const writes = trackCacheWrites(db);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
-    const asset = publishedAssets(writes).find((candidate) => candidate.id === "usdt-tether");
+    const asset = (await publishFrom(data, db)).row("usdt-tether");
     expect(asset).toMatchObject({ price: 0.25580214, priceSource: "cached", priceConfidence: "fallback", priceObservedAt: now - 120, priceSyncedAt: now - 135 });
   });
 
@@ -407,8 +393,6 @@ describe("syncStablecoins", () => {
   });
 
   it("holds the whole list only when post-enrichment quarantine drops the cohort below the floor", async () => {
-    const db = makeSyncDb();
-    const writes = trackCacheWrites(db);
     const data = makeDlResponse(60);
     // Tracked intake rows always carry a registry mechanism, so use untracked
     // rows: intake admits them, and the published row schema then rejects 11.
@@ -416,8 +400,7 @@ describe("syncStablecoins", () => {
       asset.id = `fixture-no-mechanism-${index}`;
       delete (asset as Partial<PeggedAsset>).pegMechanism;
     }
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    const result = await syncStablecoins(db);
+    const { result, writes } = await publishFrom(data);
     expect(result).toMatchObject({ itemCount: 60 + WITHHELD_PREFERRED_NATIVE_COUNT, status: "degraded" });
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ validationFailures: 1, cacheWriteMode: "blocked-invalid-payload", downstreamSafe: false });
     expect(writes.map((write) => write.key)).toContain("stablecoins:invalid-last");
@@ -425,8 +408,6 @@ describe("syncStablecoins", () => {
   });
 
   it("quarantines malformed rows per asset through intake and publication and publishes healthy peers", async () => {
-    const db = makeSyncDb();
-    const writes = trackCacheWrites(db);
     const data = makeDlResponse(60);
     const rows: unknown[] = [...data.peggedAssets];
     const extra = (id: string, fields: Record<string, unknown>) => ({ ...data.peggedAssets[0], id, name: id, symbol: id, ...fields });
@@ -443,8 +424,7 @@ describe("syncStablecoins", () => {
     Object.assign(data.peggedAssets[0], {
       chainCirculating: { Ethereum: { current: { peggedUSD: 1_000_000 }, circulatingPrevDay: {}, circulatingPrevWeek: { peggedUSD: 0 } } },
     });
-    mockFetchWithRetry(defaultSyncRoutes({ peggedAssets: rows }));
-    const result = await syncStablecoins(db);
+    const { result, writes } = await publishFrom({ peggedAssets: rows });
 
     const published = publishedAssets(writes);
     const publishedIds = published.map((asset) => asset.id);
@@ -536,10 +516,7 @@ describe("syncStablecoins", () => {
       })),
     });
     const staleDb = makeSyncDb([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [{ value: previous, updated_at: now - 8 * 3600 }], first: { value: previous, updated_at: now - 8 * 3600 } }]);
-    const writes = trackCacheWrites(staleDb);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-
-    const result = await syncStablecoins(staleDb);
+    const { result, writes } = await publishFrom(data, staleDb);
     const metadata = JSON.parse(result.metadata ?? "{}");
 
     expect(result.status).toBe("degraded");
@@ -565,10 +542,7 @@ describe("syncStablecoins", () => {
     Object.assign(historyData.peggedAssets[0], { circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null });
     const utcMidnight = (daysAgo: number) => { const date = new Date(); date.setUTCDate(date.getUTCDate() - daysAgo); return Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 1000); };
     const historyDb = makeSyncDb([{ match: "supply_history", rows: [{ stablecoin_id: "usdt-tether", snapshot_date: utcMidnight(1), circulating_usd: 900_000 }, { stablecoin_id: "usdt-tether", snapshot_date: utcMidnight(7), circulating_usd: 890_000 }, { stablecoin_id: "usdt-tether", snapshot_date: utcMidnight(30), circulating_usd: 880_000 }] }]);
-    const historyWrites = trackCacheWrites(historyDb);
-    mockFetchWithRetry(defaultSyncRoutes(historyData));
-    await syncStablecoins(historyDb);
-    const published = publishedAssets(historyWrites).find((asset) => asset.id === "usdt-tether");
+    const published = (await publishFrom(historyData, historyDb)).row("usdt-tether");
     expect(published).toMatchObject({ circulatingPrevDay: {}, circulatingPrevWeek: {}, circulatingPrevMonth: {} });
     expect(published).not.toHaveProperty("supplyChangeBaselines");
   });
@@ -581,9 +555,7 @@ describe("syncStablecoins", () => {
     const data = makeDlResponse(60);
     Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether", price: 0, priceConfidence: null, circulating: { peggedUSD: 100_000_000 } });
     const db = makeSyncDb([{ match: "SELECT asset_id, price, updated_at, source, confidence, observed_at, observed_at_mode, synced_at, agree_sources_json, consensus_sources_json FROM price_cache", rows: [{ asset_id: "usdt-tether", price: 0.999, updated_at: now - updatedAt, source, confidence, observed_at: source ? now - updatedAt : null, observed_at_mode: source ? "upstream" : null, synced_at: source ? now - updatedAt : null, agree_sources_json: source ? '["coingecko"]' : null, consensus_sources_json: source ? '["coingecko"]' : null }] }]);
-    const writes = trackCacheWrites(db);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
+    const { writes } = await publishFrom(data, db);
     const published = writes.find((write) => write.key === "stablecoins");
     expect(published).toBeDefined();
     const asset = (JSON.parse(published!.value) as { peggedAssets: PeggedAsset[] })
@@ -597,10 +569,7 @@ describe("syncStablecoins", () => {
     const data = makeDlResponse(60);
     Object.assign(data.peggedAssets[0], { id: "jpyc-jpyc", name: "JPYC", symbol: "JPYC", price: 0.0005, pegType: "peggedJPY" });
     const db = makeSyncDb([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["fx-rates"], rows: [], first: { value: JSON.stringify({ peggedJPY: 0.0067 }), updated_at: now - 8 * 3600 } }]);
-    const writes = trackCacheWrites(db);
-    mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
-    expect(publishedAssets(writes).find((asset) => asset.id === "jpyc-jpyc")?.price).toBe(0.0005);
+    expect((await publishFrom(data, db)).row("jpyc-jpyc")?.price).toBe(0.0005);
   });
 
   it.each([
