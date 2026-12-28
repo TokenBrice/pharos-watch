@@ -42,7 +42,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
-      "sha256": "700e42f8d43eb13862b67145630aa80aa4e3a9c81e2b35bdbc7ffc3b533a3319"
+      "sha256": "04c5501bc4dc2a9639ea76df9d804195159bda7b1e757f2ccf8929ab95fe8443"
     },
     {
       "path": "shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json",
@@ -54,7 +54,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/mechanism-review-overlays-v1.json",
-      "sha256": "800a329d9fe33cbb523ee8bda7db68c6bc1ad13e27a465243608d6be8df9d7fe"
+      "sha256": "5db5acc13d0e09da87488b217befccd08dd7e44a2fcacda1a389c65afd6a7fcc"
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
@@ -90,15 +90,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "81b364470a164c0bd850b43abb4ba47d331807de09b2d7ead80781617279a65c"
+      "sha256": "7e698e61df022a0d3905ec72a83b4307ca680ebf5540f355e2eba0dca09eb03f"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "48132c9317c7abace0fd08f38efc59765562f999691f287633ab664dd0629c19"
+      "sha256": "af83f5b64855d5172dd6c687549be9b5449d96f6be2d3c92c4e54c07ba32027e"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "eb3adc999d4d9ebfa41c2b504d8161e2028a6a20edce020b3f7bbade97456e04"
+      "sha256": "ae9402d02b1958e5d544c587f667f45aa4e8c0172c6ce88dd1d00fc727349e25"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -290,7 +290,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/onchain-supply-probe.ts",
-      "sha256": "1f14845e4894251a5de93688d3a3c2d5484a1ff7ef4e39cb27f504bc8c9e60b4"
+      "sha256": "7592374339ee9c202818e7b856e1ca5e10127f6f8277ebc817245fcc1d96893e"
     },
     {
       "path": "shared/lib/p4-exit-route-amm-simulation.ts",
@@ -846,7 +846,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/supply-perimeter-changes.ts",
-      "sha256": "9373b6eae57936b81c86881142cfe11d5971d2e95410e1b018b451341207390e"
+      "sha256": "39d64a373da42f81e0f4e8adf05d46281497266634b9371b207eca6e72a553b5"
     },
     {
       "path": "shared/lib/supply.ts",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "a78cfc0cb1c66e3d6fd65c70f6bfaca97bdc9a6fdd094c6ba8ce210d9c672c06"
+  "digest": "6ba6aac260bf5a049163c70e5fa75ff1c9809f193a6ffbc696fd2587d8345c61"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
