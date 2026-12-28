@@ -278,7 +278,7 @@ jobs:
           if-no-files-found: warn
       - name: Materialize history-derived artifacts when required
         id: bootstrap-history
-        if: ${{ steps.classify.outputs.docs_only != 'true' }}
+        if: ${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}
         env:
           BOOTSTRAP_HISTORY_REQUIRED: ${{ steps.classify.outputs.bootstrap_history_required }}
         run: |
@@ -304,7 +304,7 @@ jobs:
           fi
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
         id: publish-workspace
-        if: ${{ steps.classify.outputs.docs_only != 'true' }}
+        if: ${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}
         with:
           install-deps: "false"
           setup-node: "false"

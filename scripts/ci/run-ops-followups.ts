@@ -37,22 +37,32 @@ export interface OpsFollowupsResult {
   reminders: number[];
   invalid: number[];
   staleDecisions: Array<{ number: number; title: string; createdAt?: string }>;
+  decisionAgeUnavailable: number[];
+  staleDecisionsOutcome: "success" | "failure" | "unavailable";
   skippedCooldown: number[];
 }
 
 export type OpsGhExecutor = (...args: string[]) => string;
 
 function parseSlurpedPages<T>(raw: string): T[] {
+  if (raw.trim().length === 0) {
+    throw new Error("GitHub API returned empty output");
+  }
   const parsed: unknown = JSON.parse(raw);
-  if (!Array.isArray(parsed)) {
-    throw new Error("Expected slurped GitHub API pages array");
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error("Expected non-empty slurped GitHub API pages array");
   }
   const flattened: T[] = [];
   for (const page of parsed) {
     if (!Array.isArray(page)) {
       throw new Error("Expected array page inside slurped GitHub API response");
     }
-    for (const item of page) flattened.push(item as T);
+    for (const item of page) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw new Error("Expected object entry inside slurped GitHub API page");
+      }
+      flattened.push(item as T);
+    }
   }
   return flattened;
 }
@@ -122,6 +132,7 @@ export function runOpsFollowups({
   const invalid: number[] = [];
   const skippedCooldown: number[] = [];
   const staleDecisions: Array<{ number: number; title: string; createdAt?: string }> = [];
+  const decisionAgeUnavailable: number[] = [];
 
   for (const row of rows) {
     const rawIssue = issueByNumber.get(row.number);
@@ -131,6 +142,9 @@ export function runOpsFollowups({
         title: row.title,
         createdAt: rawIssue?.created_at,
       });
+    }
+    if (row.reasons.includes("Decision age unavailable")) {
+      decisionAgeUnavailable.push(row.number);
     }
 
     const hasDatedLabel = row.labels.some((label) => DATED_LABELS.has(label));
@@ -187,6 +201,14 @@ export function runOpsFollowups({
   }
 
   const hasStaleDecisions = staleDecisions.length > 0;
+  const staleDecisionsOutcome: "success" | "failure" | "unavailable" = hasStaleDecisions
+    ? "failure"
+    : decisionAgeUnavailable.length > 0
+      ? "unavailable"
+      : "success";
+  if (decisionAgeUnavailable.length > 0) {
+    warn(`::warning::Decision age unavailable for ops:decision issue(s) — ${decisionAgeUnavailable.join(" ")}; leaving ops-stale-decisions untouched unless stale decisions were confirmed.`);
+  }
   if (hasStaleDecisions && staleDecisionsBodyPath) {
     const runUrl = `${cleanServerUrl}/${repo}/actions/runs/${runId}`;
     const bodyLines = [
@@ -208,14 +230,14 @@ export function runOpsFollowups({
     appendFileSync(
       githubOutputPath,
       [
-        `stale_decisions_outcome=${hasStaleDecisions ? "failure" : "success"}`,
+        `stale_decisions_outcome=${staleDecisionsOutcome}`,
         `stale_decisions_body_ready=${hasStaleDecisions && Boolean(staleDecisionsBodyPath) ? "true" : "false"}`,
       ].join("\n") + "\n",
       "utf8",
     );
   }
 
-  return { today, reminders, invalid, staleDecisions, skippedCooldown };
+  return { today, reminders, invalid, staleDecisions, decisionAgeUnavailable, staleDecisionsOutcome, skippedCooldown };
 }
 
 runDirectCli(

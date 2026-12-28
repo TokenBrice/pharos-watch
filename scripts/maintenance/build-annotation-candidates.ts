@@ -995,27 +995,58 @@ function isWorkflowNotFoundError(error: unknown): boolean {
   return /\b404\b|not found/i.test(message);
 }
 
+function parseWorkflowRunIds(output: string, label: string): string[] {
+  const ids = output.trim().split(/\s+/).filter(Boolean);
+  if (ids.some((id) => !/^\d+$/.test(id))) {
+    throw new Error(`Invalid annotation run listing for ${label}`);
+  }
+  return ids;
+}
+
+function resolveWorkflowIdByPath(workflowFile: string, gh: (args: string[]) => string): string | null {
+  try {
+    const output = gh([
+      "api", "--paginate", "-X", "GET",
+      "repos/{owner}/{repo}/actions/workflows",
+      "-f", "per_page=100",
+      "--jq", `.workflows[] | select(.path == ".github/workflows/${workflowFile}") | .id`,
+    ]);
+    return output.trim().split(/\s+/).find((value) => /^\d+$/.test(value)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function listWorkflowRunIds(
   workflowFile: string,
   since: string,
   gh: (args: string[]) => string,
   allowNotFound: boolean,
 ): string[] {
+  const queryRuns = (workflowRef: string) =>
+    parseWorkflowRunIds(
+      gh([
+        "api", "--paginate", "-X", "GET",
+        `repos/{owner}/{repo}/actions/workflows/${workflowRef}/runs`,
+        "-f", `created=>=${since}`, "-f", "status=completed", "-f", "per_page=100",
+        "--jq", ".workflow_runs[].id",
+      ]),
+      workflowRef,
+    );
   try {
-    const output = gh([
-      "api", "--paginate", "-X", "GET",
-      `repos/{owner}/{repo}/actions/workflows/${workflowFile}/runs`,
-      "-f", `created=>=${since}`, "-f", "status=completed", "-f", "per_page=100",
-      "--jq", ".workflow_runs[].id",
-    ]);
-    const ids = output.trim().split(/\s+/).filter(Boolean);
-    if (ids.some((id) => !/^\d+$/.test(id))) {
-      throw new Error(`Invalid annotation run listing for ${workflowFile}`);
-    }
-    return ids;
+    return queryRuns(workflowFile);
   } catch (error) {
-    if (allowNotFound && isWorkflowNotFoundError(error)) return [];
-    throw error;
+    if (!allowNotFound || !isWorkflowNotFoundError(error)) throw error;
+    // Deleted workflows return 404 by filename immediately, while GitHub retains their
+    // 90-day run history under the workflow's numeric ID. Recover via ID when present.
+    const workflowId = resolveWorkflowIdByPath(workflowFile, gh);
+    if (!workflowId) return [];
+    try {
+      return queryRuns(workflowId);
+    } catch (fallbackError) {
+      if (isWorkflowNotFoundError(fallbackError)) return [];
+      throw fallbackError;
+    }
   }
 }
 

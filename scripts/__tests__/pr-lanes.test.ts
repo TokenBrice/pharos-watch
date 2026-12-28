@@ -66,13 +66,17 @@ describe("PR lane manifest", () => {
         { exitCode: 7, cmd: "npm run test:pr -- --shard=2/3", failedTests: ["Example > broken"] },
       ] }]);
 
-      // Green runs upload no lane-result-* artifacts; --run exits cleanly without downloading.
-      writeFileSync(join(dir, "gh"), "#!/bin/sh\nif [ \"$1\" = \"run\" ] && [ \"$2\" = \"view\" ]; then exit 0; fi\nexit 1\n", { mode: 0o755 });
+      // Green runs upload no lane-result-* artifacts; --run checks completed status and exits cleanly without downloading.
+      writeFileSync(join(dir, "gh"), "#!/bin/sh\nif [ \"$1\" = \"run\" ] && [ \"$2\" = \"view\" ]; then printf '{\"status\":\"completed\",\"conclusion\":\"success\",\"jobs\":[]}'; exit 0; fi\nexit 1\n", { mode: 0o755 });
       const greenEnv = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
       expect(execFileSync(process.execPath, ["scripts/ci/summarize-pr-failures.ts", "--run", "42"], { encoding: "utf8", env: greenEnv }).trim())
         .toBe("All PR lanes passed (no failure artifacts).");
       expect(execFileSync(process.execPath, ["scripts/ci/summarize-pr-failures.ts", "--run", "42", "--json"], { encoding: "utf8", env: greenEnv }).trim())
         .toBe("[]");
+      // In-progress runs must not be mislabeled as passed.
+      writeFileSync(join(dir, "gh"), "#!/bin/sh\nif [ \"$1\" = \"run\" ] && [ \"$2\" = \"view\" ]; then printf '{\"status\":\"in_progress\",\"conclusion\":null,\"jobs\":[]}'; exit 0; fi\nexit 1\n", { mode: 0o755 });
+      expect(execFileSync(process.execPath, ["scripts/ci/summarize-pr-failures.ts", "--run", "42"], { encoding: "utf8", env: greenEnv }).trim())
+        .toBe("Workflow run 42 is in_progress (no failed jobs yet).");
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -109,8 +113,8 @@ describe("PR lane manifest", () => {
       expect(diagnostic["continue-on-error"]).toBe(true);
     }
     expect(gateSteps.some((step) => step.run?.includes("summarize-pr-failures.ts --dir"))).toBe(true);
-    expect(prepare.steps.find((step) => step.id === "bootstrap-history")?.if).toBe("${{ steps.classify.outputs.docs_only != 'true' }}");
-    expect(prepare.steps.find((step) => step.id === "publish-workspace")?.if).toBe("${{ steps.classify.outputs.docs_only != 'true' }}");
+    expect(prepare.steps.find((step) => step.id === "bootstrap-history")?.if).toBe("${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}");
+    expect(prepare.steps.find((step) => step.id === "publish-workspace")?.if).toBe("${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}");
     expect(runner?.env.PR_LANE_SHARD).toBe("${{ matrix.shard }}");
     expect(runner?.env.PR_LANE_SHARD_COUNT).toBe("${{ matrix.shardCount }}");
     expect(runner?.env.V9_CONTAGION_REQUIRED).toBe("${{ needs.prepare.outputs.v9_contagion_required }}");

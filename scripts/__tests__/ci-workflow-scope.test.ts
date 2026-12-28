@@ -462,11 +462,68 @@ describe("deploy safety and credential isolation", () => {
       }
     }
     const curationWeekly = readWorkflow("curation-weekly.yml") as Workflow;
+    expect(curationWeekly.concurrency).toEqual({ group: "curation-weekly-${{ github.ref }}", "cancel-in-progress": false });
     for (const [jobId, job] of Object.entries(curationWeekly.jobs)) {
       if (jobId === "publish") continue;
       expect((job.permissions as Record<string, string> | undefined)?.issues, `curation-weekly:${jobId}`).not.toBe("write");
     }
+    // Verify assurance-discovery keeps findings-based classification for expiring-soon (exit 0 with `### `) while rejecting missing report headers.
+    const assuranceStep = namedStep(curationWeekly.jobs["assurance-discovery"].steps, "Compare reviewed reports with official indexes");
+    expect(assuranceStep?.run).toBeTruthy();
+    const assuranceRoot = mkdtempSync(join(tmpdir(), "assurance-step-test-"));
+    try {
+      const binDir = join(assuranceRoot, "bin");
+      const tempDir = join(assuranceRoot, "runner-temp");
+      const outFile = join(assuranceRoot, "gh-out");
+      const summaryFile = join(assuranceRoot, "gh-summary");
+      for (const [mode, expectedExit, expectedOutcome] of [
+        ["clean", 0, "success"],
+        ["expiring-soon", 0, "failure"],
+        ["overdue", 0, "failure"],
+        ["crash", 1, "unavailable"],
+      ] as const) {
+        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(binDir, { recursive: true, force: true });
+        spawnSync("mkdir", ["-p", binDir, tempDir]);
+        writeFileSync(outFile, "");
+        writeFileSync(summaryFile, "");
+        const script = mode === "clean"
+          ? "#!/usr/bin/env bash\necho '12 reviewed assurance reports checked, 21-day lead. Official indexes: 12 of 12 probes succeeded, 0 unavailable.'\nexit 0\n"
+          : mode === "expiring-soon"
+            ? "#!/usr/bin/env bash\nprintf '12 reviewed assurance reports checked, 21-day lead. Official indexes: 12 of 12 probes succeeded, 0 unavailable.\\n\\n### expiring-soon-live-reserve\\n\\n- RLUSD (rlusd-ripple): 11d left\\n'\nexit 0\n"
+            : mode === "overdue"
+              ? "#!/usr/bin/env bash\nprintf '12 reviewed assurance reports checked, 21-day lead. Official indexes: 12 of 12 probes succeeded, 0 unavailable.\\n\\n### overdue\\n\\n- USYC (usyc-hashnote): past limit\\n'\nexit 1\n"
+              : "#!/usr/bin/env bash\necho 'Error: tsx crashed' >&2\nexit 1\n";
+        writeFileSync(join(binDir, "npm"), script);
+        chmodSync(join(binDir, "npm"), 0o755);
+        const res = spawnSync("bash", ["-e", "-c", assuranceStep!.run!], {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${binDir}${delimiter}${process.env.PATH ?? ""}`,
+            RUNNER_TEMP: tempDir,
+            GITHUB_OUTPUT: outFile,
+            GITHUB_STEP_SUMMARY: summaryFile,
+            GITHUB_RUN_ID: "42",
+            GITHUB_SERVER_URL: "https://github.com",
+            GITHUB_REPOSITORY: "TokenBrice/pharos-watch",
+            LEAD_DAYS: "21",
+          },
+        });
+        expect(res.status, mode).toBe(expectedExit);
+        expect(readFileSync(outFile, "utf8"), mode).toContain(`outcome=${expectedOutcome}`);
+      }
+    } finally {
+      rmSync(assuranceRoot, { recursive: true, force: true });
+    }
+
+    // Prepare must still materialize history + publish workspace whenever pages-artifact is required, even on docs-only PRs.
+    const prepareSteps = prWorkflow().jobs.prepare.steps ?? [];
+    expect(prepareSteps.find((s) => s.id === "bootstrap-history")?.if).toContain("steps.classify.outputs.pages_artifact_required == 'true'");
+    expect(prepareSteps.find((s) => s.id === "publish-workspace")?.if).toContain("steps.classify.outputs.pages_artifact_required == 'true'");
+
     const opsDaily = readWorkflow("ops-daily.yml") as Workflow;
+    expect(opsDaily.concurrency).toEqual({ group: "ops-daily-${{ github.ref }}", "cancel-in-progress": false });
     expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Due: $(date -u -d '+1 day' +%F)");
     expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Origin: .github/workflows/ops-daily.yml (DDRv5)");
 

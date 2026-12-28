@@ -371,13 +371,14 @@ describe("shock coverage registry admission", () => {
 
 describe("shock coverage refresh workflow cadence", () => {
   const workflow = readFileSync(resolve(__dirname, "../../.github/workflows/shock-coverage-refresh.yml"), "utf8");
-  it("acquires daily with a 48h pre-run missed-day guard, checks 36h post-measure freshness, and rejects 48h-old rows", () => {
+  it("acquires daily with a 36h pre-run missed-day guard, checks 36h post-measure freshness, and rejects stale rows", () => {
     for (const s of [
       '- cron: "41 3 * * *"',
       "workflow_dispatch:",
-      "check-shock-coverage-freshness.ts --max-age-hours 48",
+      "check-shock-coverage-freshness.ts --max-age-hours 36",
       "measure-cdp-shock-coverage.ts",
       "pre_run_stale=true",
+      "pre_run_error=true",
     ]) {
       expect(workflow).toContain(s);
     }

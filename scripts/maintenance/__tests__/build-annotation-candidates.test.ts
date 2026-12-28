@@ -155,11 +155,31 @@ describe("retained annotation replay", () => {
     expect(downloadedRunIds).toEqual(["2", "4"]);
     const afterFetch = readFileSync(queue, "utf8");
     expect([afterFetch.includes("event 179"), afterFetch.includes("deferred: await postmortem")]).toEqual([true, true]);
-    // Legacy workflow 404 after 90d retirement is tolerated when curation-weekly.yml returns runs.
+    // Deleted legacy workflow returns 404 by filename immediately, so recover runs via its numeric workflow ID
+    // while still listed in /actions/workflows, and tolerate absence only once purged.
+    const legacyIdFallbackGh = vi.fn((args: string[]) => {
+      if (args[0] === "api") {
+        const endpoint = args[4] ?? "";
+        if (endpoint.includes("agent-maintenance-candidates.yml/runs")) throw new Error("gh: Not Found (HTTP 404)");
+        if (endpoint === "repos/{owner}/{repo}/actions/workflows") return "555123";
+        if (endpoint.includes("workflows/555123/runs")) return "1";
+        if (endpoint.includes("curation-weekly.yml/runs")) return "2\n3";
+        if (endpoint.includes("/runs/2/jobs")) return "success";
+        if (endpoint.includes("/runs/3/jobs")) return "skipped";
+      }
+      return "";
+    });
+    process.exitCode = undefined;
+    await runAnnotationCandidates(["--fetch-history", "--history-dir", history], root, legacyIdFallbackGh);
+    expect(process.exitCode).toBeUndefined();
+    expect(legacyIdFallbackGh.mock.calls.some(([args]) => args[4]?.includes("workflows/555123/runs"))).toBe(true);
+
+    // Once purged from /actions/workflows too, legacy 404 returns empty cleanly when curation-weekly.yml returns runs.
     const postRetirementGh = vi.fn((args: string[]) => {
       if (args[0] === "api") {
         const endpoint = args[4] ?? "";
         if (endpoint.includes("agent-maintenance-candidates.yml/runs")) throw new Error("gh: Not Found (HTTP 404)");
+        if (endpoint === "repos/{owner}/{repo}/actions/workflows") return "";
         if (endpoint.includes("curation-weekly.yml/runs")) return "2\n3";
         if (endpoint.includes("/runs/2/jobs")) return "success";
         if (endpoint.includes("/runs/3/jobs")) return "skipped";

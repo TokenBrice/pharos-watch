@@ -181,7 +181,11 @@ export function runLiveReserveRatiosStep(
     timeoutMs: GENERATOR_TIMEOUTS_MS.ratios,
   });
   if (d1.status !== 0) {
-    writeFileSync(ratiosMdPath, `${d1.stdout}${d1.stderr}\n`, "utf8");
+    // Raw wrangler stderr/stdout can embed CLOUDFLARE_ACCOUNT_ID (/accounts/<id>/d1/...);
+    // keep raw output in masked CI logs only and never publish it into public issue #945 or artifacts.
+    if (d1.stdout) process.stderr.write(d1.stdout);
+    if (d1.stderr) process.stderr.write(d1.stderr);
+    writeFileSync(ratiosMdPath, "D1 read failed; see run log.\n", "utf8");
     return 1;
   }
   writeFileSync(ratiosJsonPath, d1.stdout, "utf8");
@@ -798,7 +802,12 @@ export function runCurationExpirySweepGenerate({
     ratios,
   };
   writeFileSync(join(sweepDir, "statuses.json"), `${JSON.stringify(statuses, null, 2)}\n`, "utf8");
-  buildCompactReviewQueues(sweepDir, queuesDir);
+  try {
+    buildCompactReviewQueues(sweepDir, queuesDir);
+  } catch (error) {
+    // Preserve #945 issue publication even if compact queue artifact packing fails.
+    process.stderr.write(`::warning::Compact review queue packing failed: ${error instanceof Error ? error.message : String(error)}\n`);
+  }
   return statuses;
 }
 

@@ -145,8 +145,8 @@ jobs:
 
   incident:
     needs: plan
-    # Skip runner boot on clean no-op `ensure` skips (an earlier real refresh already closed any incident).
-    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && !(needs.plan.result == 'success' && needs.plan.outputs.should_render == 'false') }}
+    # Reconcile verified skips too so a clean `ensure` run still closes any incident stranded by an earlier failed attempt.
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
     concurrency:
       group: safety-map-refresh-incident
       cancel-in-progress: false

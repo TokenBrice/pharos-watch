@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { parse } from "yaml";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -257,6 +257,27 @@ describe("curation sweep workflow wiring and runner contract", () => {
     if (typeof report === "string") expect(md).toContain(report);
     else expect(md).toMatch(report);
   }, 60_000);
+
+  it("never leaks raw wrangler D1 errors or Cloudflare account IDs into live-ratios.md", () => {
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    mkdirSync(sweepDir, { recursive: true });
+    const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      const exitCode = runLiveReserveRatiosStep(sweepDir, root, process.env, () => ({
+        status: 1,
+        stdout: "",
+        stderr: "A request to the Cloudflare API (/accounts/acct-secret-999/d1/database/db-1/query) failed.",
+      }));
+      expect(exitCode).toBe(1);
+      const md = readFileSync(join(sweepDir, "live-ratios.md"), "utf8");
+      expect(md).toBe("D1 read failed; see run log.\n");
+      expect(md).not.toContain("acct-secret-999");
+      expect(stderrSpy.mock.calls.map(([chunk]) => String(chunk)).join("")).toContain("acct-secret-999");
+    } finally {
+      stderrSpy.mockRestore();
+    }
+  });
 
   it("ignores expired reviews and haircuts when it checks live ratios", () => {
     const overlay = (reviewedAt: string, measuredAt: string) => ({ reviewedAt, collateralizationMeasurement: { measuredAt } });

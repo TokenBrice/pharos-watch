@@ -38,6 +38,12 @@ on:
 
 permissions: {}
 
+# Serialize complete workflow runs so a slower scheduled Tuesday run can never
+# publish stale findings after a newer targeted manual dispatch finishes.
+concurrency:
+  group: curation-weekly-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   expiry-sweep:
     # Main-only before checkout or credential use.
@@ -391,15 +397,18 @@ jobs:
           report="$RUNNER_TEMP/assurance-reports.md"
           code=0
           npm run --silent check:assurance-freshness -- --probe-indexes --lead-days "$LEAD_DAYS" > "$report" || code=$?
-          # Exit 0 = clean or only expiring-soon; 1 = actionable findings (or runtime failure with empty report).
-          if [[ "$code" -eq 0 && -s "$report" ]]; then
-            outcome=success
-          elif [[ "$code" -eq 1 && -s "$report" ]]; then
-            outcome=failure
-          else
+          # Exit 0 = clean or only expiring-soon; 1 = actionable findings. Both print the report header.
+          # Any other exit or missing header means the check failed / was unavailable -> leave #2869 untouched.
+          if [[ ( "$code" -ne 0 && "$code" -ne 1 ) ]] || ! grep -qE '^[0-9]+ reviewed assurance reports checked,' "$report"; then
             echo "outcome=unavailable" >> "$GITHUB_OUTPUT"
             echo "body_ready=false" >> "$GITHUB_OUTPUT"
             exit 1
+          fi
+          # Keep findings-based classification so expiring-soon reports (which exit 0) still alert 21d early.
+          if grep -q '^### ' "$report"; then
+            outcome=failure
+          else
+            outcome=success
           fi
           printf '\n[Run](%s). [What to do](%s).\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/runbooks/workflow-incidents.md#assurance-report-age" >> "$report"

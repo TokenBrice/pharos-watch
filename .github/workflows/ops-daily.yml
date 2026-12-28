@@ -24,6 +24,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ops-daily-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   followups:
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.task != 'ddr') }}

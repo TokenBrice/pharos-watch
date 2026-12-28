@@ -165,8 +165,51 @@ describe("runOpsFollowups", () => {
     });
 
     expect(result.staleDecisions).toEqual([]);
+    expect(result.staleDecisionsOutcome).toBe("success");
     expect(readFileSync(ghOutputPath, "utf8")).toBe(
       "stale_decisions_outcome=success\nstale_decisions_body_ready=false\n",
     );
+  });
+
+  it("rejects empty pagination envelopes and emits unavailable when an ops:decision lacks created_at", () => {
+    const dir = tempDir();
+    const ghOutputPath = join(dir, "gh-output");
+    const warnings: string[] = [];
+
+    expect(() =>
+      runOpsFollowups({
+        repo: "TokenBrice/pharos-watch",
+        now,
+        execute: false,
+        gh: () => "[]",
+      }),
+    ).toThrow(/non-empty slurped/);
+
+    const missingCreatedAt: RawGitHubIssue[] = [
+      {
+        number: 201,
+        title: "Decision missing created_at",
+        body: "Needs ruling",
+        state: "open",
+        comments: 0,
+        labels: [{ name: "ops:decision" }],
+      },
+    ];
+    const result = runOpsFollowups({
+      repo: "TokenBrice/pharos-watch",
+      now,
+      execute: false,
+      githubOutputPath: ghOutputPath,
+      warn: (msg) => warnings.push(msg),
+      gh: () => JSON.stringify([missingCreatedAt]),
+    });
+
+    expect(result.staleDecisions).toEqual([]);
+    expect(result.decisionAgeUnavailable).toEqual([201]);
+    expect(result.staleDecisionsOutcome).toBe("unavailable");
+    expect(readFileSync(ghOutputPath, "utf8")).toBe(
+      "stale_decisions_outcome=unavailable\nstale_decisions_body_ready=false\n",
+    );
+    expect(warnings.some((w) => w.includes("Decision age unavailable"))).toBe(true);
   });
 });

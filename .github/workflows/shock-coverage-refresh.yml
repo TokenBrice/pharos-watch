@@ -45,18 +45,26 @@ jobs:
           node-modules-cache: "false"
           bootstrap-generated: "true"
 
-      - name: Check committed freshness before refresh (48h missed-day guard)
+      - name: Check committed freshness before refresh (36h missed-day guard)
         id: pre_freshness
         shell: bash
         run: |
           set -euo pipefail
+          log="$RUNNER_TEMP/pre-freshness.log"
           code=0
-          node --import tsx scripts/ci/check-shock-coverage-freshness.ts --max-age-hours 48 || code=$?
-          if [[ "$code" -ne 0 ]]; then
-            echo "::warning::Committed shock-coverage measurements were older than 48h before this refresh (missed daily attempt)."
-            echo "pre_run_stale=true" >> "$GITHUB_OUTPUT"
-          else
+          node --import tsx scripts/ci/check-shock-coverage-freshness.ts --max-age-hours 36 > "$log" 2>&1 || code=$?
+          cat "$log"
+          if [[ "$code" -eq 0 ]]; then
             echo "pre_run_stale=false" >> "$GITHUB_OUTPUT"
+            echo "pre_run_error=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$code" -eq 1 ]] && grep -q '^\[shock-coverage-freshness\] FAILED' "$log"; then
+            echo "::warning::Committed shock-coverage measurements were stale (>36h) before this refresh (missed daily attempt)."
+            echo "pre_run_stale=true" >> "$GITHUB_OUTPUT"
+            echo "pre_run_error=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Pre-run shock-coverage freshness checker failed unexpectedly (exit ${code}); freshness evidence unavailable."
+            echo "pre_run_stale=false" >> "$GITHUB_OUTPUT"
+            echo "pre_run_error=true" >> "$GITHUB_OUTPUT"
           fi
 
       # Measurement uses each target's public RPC list from
@@ -138,11 +146,17 @@ jobs:
             --body "$PR_BODY" \
             --auto-merge
 
-      - name: Surface missed-day pre-run freshness gap
-        if: ${{ !cancelled() && steps.pre_freshness.outputs.pre_run_stale == 'true' }}
+      - name: Surface missed-day pre-run freshness gap or checker failure
+        if: ${{ !cancelled() && (steps.pre_freshness.outputs.pre_run_stale == 'true' || steps.pre_freshness.outputs.pre_run_error == 'true') }}
+        env:
+          PRE_RUN_STALE: ${{ steps.pre_freshness.outputs.pre_run_stale }}
         shell: bash
         run: |
-          echo "::error::Shock coverage was already stale (>48h) before this refresh ran; inspect missed daily runs and confirm the refresh PR merged."
+          if [[ "$PRE_RUN_STALE" == "true" ]]; then
+            echo "::error::Shock coverage was already stale (>36h) before this refresh ran; inspect missed daily runs and confirm the refresh PR merged."
+          else
+            echo "::error::Pre-run shock-coverage freshness checker failed unexpectedly; inspect pre-freshness logs."
+          fi
           exit 1
 
   incident:

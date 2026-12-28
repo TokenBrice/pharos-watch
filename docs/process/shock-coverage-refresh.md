@@ -8,7 +8,7 @@ The [Shock Coverage Refresh](../../.github/workflows/shock-coverage-refresh.yml)
 
 ## Cadence
 
-`.github/workflows/shock-coverage-refresh.yml` measures at **03:41 UTC daily** (`41 3 * * *`), plus `workflow_dispatch` for a manual refresh from `main`. The `refresh` job requires `refs/heads/main` before checkout or credential use, so a feature-branch dispatch skips it; scheduled execution and main dispatch remain enabled. At the start of each run, `refresh` checks committed freshness against a 48h missed-day guard (`check-shock-coverage-freshness.ts --max-age-hours 48`) without aborting, proceeds to measure, attest, upload, and open any refresh PR, and fails at the end if the pre-run check detected a missed day so `incident` alerts.
+`.github/workflows/shock-coverage-refresh.yml` measures at **03:41 UTC daily** (`41 3 * * *`), plus `workflow_dispatch` for a manual refresh from `main`. The `refresh` job requires `refs/heads/main` before checkout or credential use, so a feature-branch dispatch skips it; scheduled execution and main dispatch remain enabled. At the start of each run, `refresh` checks committed freshness against a 36h missed-day guard (`check-shock-coverage-freshness.ts --max-age-hours 36`) without aborting, proceeds to measure, attest, upload, and open any refresh PR, and fails at the end if the pre-run check detected a missed day or checker failure so `incident` alerts.
 
 Nominal spacing between scheduled attempts is 24h against the 36h budget the post-measurement freshness check enforces, leaving 12h total block-age, scheduling and merge headroom. This is not a guaranteed successful-run SLA: a missed daily attempt requires prompt manual remediation. The freshness clock runs on the **pinned block timestamp**, not on merge time, so merge latency spends the same budget as scheduler latency; auto-merge (see [Merge path](#merge-path)) keeps that spend bounded by the required checks.
 
@@ -16,7 +16,7 @@ Nominal spacing between scheduled attempts is 24h against the 36h budget the pos
 
 | Stage                     | Command                                                                     | Failure meaning                                          |
 | ------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Pre-run freshness guard   | `scripts/ci/check-shock-coverage-freshness.ts --max-age-hours 48`           | Committed measurements were already past 48h (missed daily attempt); recorded and surfaced after the refresh completes |
+| Pre-run freshness guard   | `scripts/ci/check-shock-coverage-freshness.ts --max-age-hours 36`           | Committed measurements were already past 36h (missed daily attempt) or checker failed; recorded and surfaced after the refresh completes |
 | Measure all targets       | `measure-cdp-shock-coverage.ts` (all canonical targets sequentially)        | No RPC endpoint served a complete position snapshot for a target |
 | Attest journal replays    | `generate-safety-score-v9-shock-coverage-attestations.ts`                   | A journal did not replay byte-identically offline        |
 | Regenerate registry       | `generate-safety-score-v9-shock-coverage-registry.ts`                       | Journal/registry projection is inconsistent              |
