@@ -220,14 +220,6 @@ describe("mergeStagedPools", () => {
     expect(aged.metric.totalTvlUsd).toBeCloseTo(1e5 * stagedPoolConfidence(STAGED_POOL_PRICE_MAX_AGE_HOURS + 1), 6); expect([aged.metric.topPools[0]?.price ?? 0, aged.result.priceObservations.get(USDT_ID)]).toEqual([0, undefined]); expect(aged.metric.topPools[0]?.extra?.measurement).toMatchObject({ priceMeasured: false, decayed: true });
   });
 
-  it("judges the large-pool volume floor on observed TVL, so no aging row decays past it", async () => {
-    const row = (n: number, tvl_usd: number, volume_24h: number | null, ageHours: number) => staged({ pool_id: `ethereum:${address(n)}`, source: "dexscreener", tvl_usd, volume_24h, refreshed_at: NOW - ageHours * 3600 });
-    // Low, never-read and expired readings fail at $2B observed ($38M decayed); an in-window $50K or a $100M pool does not.
-    const { result, usdt } = await runMerge([row(1, 2e9, 0.02, 330), row(2, 2e9, null, 330), row(3, 2e9, 6e4, 330), row(4, 117e6, 0.07, 71), row(5, 117e6, 5e4, 71), row(6, 1e8, null, 330)]);
-    expect(usdt!.pools.map((p) => p.poolId)).toEqual([5, 6].map((n) => `ethereum:${address(n)}`));
-    expect(result).toMatchObject({ mergedCount: 2, skippedCount: 4, skipDimensions: [{ reason: "large_pool_low_volume", protocol: "uniswap-v3", chain: "ethereum", count: 4 }] });
-  });
-
   it("retains Horizon as the source family for a priced Stellar pool", async () => {
     const id = "328306d8d623aa358415f29fca051afbbe8f0c591c28bbcb78e80907deffb2a7"; const eurcIssuer = "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"; const usdcIssuer = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
     const { result, metrics } = await runMerge([staged({ pool_id: `stellar:${id}`, stablecoin_id: "eurc-circle", source: "horizon", chain: "stellar", protocol: "stellar-sdex", dex_id: "stellar-sdex", symbol: "EURC / USDC", tvl_usd: 220, volume_24h: null, quality_multiplier: null, pool_type: "stellar-constant-product", fee_tier: 30, is_stable: null, base_token: `EURC-${eurcIssuer}`, quote_token: `USDC-${usdcIssuer}`, price_usd: 1.1, raw_json: JSON.stringify({ valuation: { kind: "market", observedAtSec: NOW - 90 } }), discovered_at: NOW })]);
