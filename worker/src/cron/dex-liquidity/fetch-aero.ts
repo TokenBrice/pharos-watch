@@ -1,4 +1,4 @@
-import { logWorkerEventArgs } from "../../lib/structured-log";
+import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import { encodeFunctionData, keccak256, parseAbi } from "viem/utils";
 import type { DexApiFetchResult, DexApiPool, DexApiPricingOnlyInvalidation } from "../../lib/dex-api-types";
 import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
@@ -17,16 +17,28 @@ import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
 import { DIRECT_API_PROVIDER_TIMEOUT_MS, DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
-import { decodeStagedMulticallResult, mapStagedMulticallResults, rawAmountToDecimal } from "./staged-pool-recovery";
+import {
+  decodeStagedMulticallResult,
+  exactAmountToDecimal,
+  isErc20Decimals,
+  mapStagedMulticallResults,
+  rawAmountToDecimal,
+} from "./staged-pool-recovery";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 
 import { AERO_DEPLOYMENTS } from "@shared/lib/dex-aero-deployments";
 
-export { AERO_CHAINS, AERO_DEPLOYMENTS } from "@shared/lib/dex-aero-deployments";
+export { AERO_CHAINS } from "@shared/lib/dex-aero-deployments";
 
 /** Per-chain read bound; a larger census fails the chain with a named `pool-count-cap` reason (#1630). */
 const MAX_POOLS_PER_CHAIN = 5_000;
+/** Census size that warns before the cap fails the chain. */
+const POOL_COUNT_WARNING = MAX_POOLS_PER_CHAIN * 0.8;
+/** An opening head outside these bounds fails over, then fails the chain before any state is read. */
+const HEAD_MAX_AGE_SEC = 10 * 60;
+const HEAD_MAX_FUTURE_SKEW_SEC = 5;
+const MAX_ABS_TICK = 887_272;
 const SUGAR_PAGE_SIZE = 150;
 const MULTICALL_BATCH_SIZE = 150;
 const VOLUME_WINDOW_SEC = 86_400;
@@ -38,11 +50,8 @@ const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
 const AERO_RUN_BUDGET_MS = DIRECT_API_PROVIDER_TIMEOUT_MS - 15_000;
 const AERO_CHAIN_BUDGET_MS = 20_000;
 
-/**
- * Interface fragments only; field order is the deployed tuple layout.
- * @internal Exported for focused fixture encoding.
- */
-export const SUGAR_ABI = parseAbi([
+/** Interface fragments only; field order is the deployed tuple layout. */
+const SUGAR_ABI = parseAbi([
   "struct Lp { address lp; string symbol; uint8 decimals; uint256 liquidity; int24 poolType; int24 tick; uint160 sqrtRatio; address token0; uint256 reserve0; uint256 staked0; address token1; uint256 reserve1; uint256 staked1; address gauge; uint256 gaugeLiquidity; bool gaugeAlive; address rewardsManager; address factory; uint256 emissions; address emissionsToken; uint128 emissionsCap; uint256 poolFee; uint256 unstakedFee; uint256 token0Fees; uint256 token1Fees; uint48 createdAt; address nfpm; uint48 windowStart; uint48 windowEnd; int24 windowOpenTick; int24 windowCloseTick; uint256 windowSwapCount; uint256 windowVolume0; uint256 windowVolume1; uint256 windowFee0; uint256 windowFee1; uint256 windowMevVolume0; uint256 windowMevVolume1; uint256 windowMevFee0; uint256 windowMevFee1; }",
   "function count() view returns (uint256)",
   "function all(uint256 _limit, uint256 _offset, uint48 _window, uint8 _filter) view returns (Lp[])",
@@ -54,8 +63,8 @@ const FACTORY_ABI = parseAbi([
   "function clPoolTape() view returns (address)",
   "function allowedCaller(address pool) view returns (address)",
 ]);
-// Slipstream's trailing slot0 fields vary; only the first word is read.
-const CL_POOL_ABI = parseAbi(["function slot0() view returns (uint160 sqrtPriceX96)"]);
+// Slipstream's trailing slot0 fields vary; only the first two words are read.
+const CL_POOL_ABI = parseAbi(["function slot0() view returns (uint160 sqrtPriceX96, int24 tick)"]);
 const ERC20_ABI = parseAbi([
   "function decimals() view returns (uint8)",
   "function symbol() view returns (string)",
@@ -151,6 +160,8 @@ function aeroBasicSpotPrice(reserve0: number, reserve1: number, stable: boolean)
  */
 function aeroVolume24hUsd(
   row: SugarPool,
+  /** The CL pool's proven current tick; null when unproven and for basic pools. */
+  tick: number | null,
   headerTimestamp: number,
   tapeCaller: string | null,
   decimals: readonly [number, number],
@@ -159,16 +170,17 @@ function aeroVolume24hUsd(
   const isCl = row.poolType > 0;
   const enrolled = tapeCaller != null && (isCl ? tapeCaller !== ZERO_ADDRESS : tapeCaller === row.factory);
   const fullWindow = row.windowEnd === headerTimestamp && row.windowEnd - row.windowStart === VOLUME_WINDOW_SEC;
-  const tapeCurrent = !isCl || row.windowCloseTick === row.tick;
+  const tapeCurrent = !isCl || (tick != null && row.windowCloseTick === tick);
   if (!enrolled || !fullWindow || !tapeCurrent) return null;
-  if (row.windowVolume0 === 0n && row.windowVolume1 === 0n) return row.windowSwapCount === 0n ? 0 : null;
+  // Only a window without swaps or flow is a measured zero; any other zero contradicts itself.
+  if (row.windowSwapCount === 0n) return row.windowVolume0 === 0n && row.windowVolume1 === 0n ? 0 : null;
   if (row.windowVolume0 === 0n || row.windowVolume1 === 0n) return null;
   const sides = [row.windowVolume0, row.windowVolume1].flatMap((volume, index) => {
     const price = trackedPrices[index];
-    return price == null ? [] : [rawAmountToDecimal(volume, decimals[index]!) * price];
+    return price == null ? [] : [exactAmountToDecimal(volume, decimals[index]!) * price];
   });
   const volume = sides.reduce((sum, side) => sum + side, 0) / sides.length;
-  return Number.isFinite(volume) ? volume : null;
+  return Number.isFinite(volume) && volume > 0 ? volume : null;
 }
 
 /**
@@ -190,7 +202,11 @@ async function sweepAeroChain(
     // Keep the pinned reads on the endpoint that served the head.
     rpcAffinity: {},
   };
-  const header = await fetchEvmBlockHeaderAtTag(chain, "latest", options);
+  const header = await fetchEvmBlockHeaderAtTag(chain, "latest", {
+    ...options,
+    minTimestampSec: Math.floor(Date.now() / 1000) - HEAD_MAX_AGE_SEC,
+    maxFutureSkewSec: HEAD_MAX_FUTURE_SKEW_SEC,
+  });
   if (!header) throw new Error("block-unavailable");
   const block = header.number;
   const pinned: EvmRpcOptions = { ...options, stateBlockHash: header.hash };
@@ -219,6 +235,12 @@ async function sweepAeroChain(
   const count = decodeStagedMulticallResult<bigint>(authority.get("count"), SUGAR_ABI, "count");
   if (count == null) throw new Error("sugar-count-unavailable");
   if (count > BigInt(MAX_POOLS_PER_CHAIN)) throw new Error(`pool-count-cap:${sugarAddress}:${count}`);
+  if (count >= BigInt(POOL_COUNT_WARNING)) {
+    logWorkerEvent({
+      scope: "handler", level: "warn", event: "dex_liquidity.aero_pool_count_near_cap", source: "aero-sugar",
+      message: "Aero pool census is near the per-chain cap", metadata: { chain, pools: Number(count), cap: MAX_POOLS_PER_CHAIN },
+    });
+  }
   const tapes = new Map<string, string | null>();
   const expectedRows = new Map<string, bigint>();
   for (const [factory, kind] of factories) {
@@ -235,6 +257,7 @@ async function sweepAeroChain(
   const seen = new Set<string>();
   const rowsByFactory = new Map<string, number>();
   const mistyped = { "aero-slipstream": 0, "aero-basic": 0 };
+  const unreadable = { "aero-slipstream": 0, "aero-basic": 0 };
   const candidates: (SugarPool & { kind: PoolKind })[] = [];
   let rowCount = 0;
   for (let offset = 0; offset < Number(count); offset += SUGAR_PAGE_SIZE) {
@@ -251,14 +274,22 @@ async function sweepAeroChain(
     if (!page) throw new Error(`sugar-page-unavailable:${offset}`);
     rowCount += page.length;
     for (const row of page) {
-      const lp = canonicalEvmAddress(row.lp)!;
+      const lp = canonicalEvmAddress(row.lp, { allowZero: false });
       const factory = canonicalEvmAddress(row.factory)!;
+      // A zero LP is no pool identity, so the count check below fails the chain.
+      if (!lp) continue;
       seen.add(lp);
       rowsByFactory.set(factory, (rowsByFactory.get(factory) ?? 0) + 1);
       const kind = factories.get(factory);
       const token0 = canonicalEvmAddress(row.token0, { allowZero: false });
       const token1 = canonicalEvmAddress(row.token1, { allowZero: false });
-      if (!kind || !token0 || !token1 || token0 === token1 || (!isTracked(token0) && !isTracked(token1))) continue;
+      if (!kind) continue;
+      // Zero or identical legs are malformed evidence, unlike a valid pair Pharos does not track.
+      if (!token0 || !token1 || token0 === token1) {
+        unreadable[sourceOf(kind)]++;
+        continue;
+      }
+      if (!isTracked(token0) && !isTracked(token1)) continue;
       if (matchesPoolKind(row.poolType, kind)) candidates.push({ ...row, kind, lp, factory, token0, token1 });
       else mistyped[sourceOf(kind)]++;
     }
@@ -307,7 +338,6 @@ async function sweepAeroChain(
   const closing = await fetchEvmBlockHeader(chain, block, options);
   if (closing?.number !== header.number || closing.hash !== header.hash) throw new Error("sugar-block-changed");
 
-  const unreadable = { "aero-slipstream": 0, "aero-basic": 0 };
   for (const row of candidates) {
     const source = sourceOf(row.kind);
     const isCl = row.kind === "cl";
@@ -323,11 +353,13 @@ async function sweepAeroChain(
     const feePips = isCl
       ? decodeStagedMulticallResult<number>(state.get(`${row.factory}-fee-${row.poolType}`), FACTORY_ABI, "tickSpacingToFee")
       : null;
-    const sqrtRatio = isCl && row.sqrtRatio === 0n
-      ? decodeStagedMulticallResult<bigint>(state.get(`${row.lp}-slot0`), CL_POOL_ABI, "slot0")
-      : row.sqrtRatio;
+    // Sugar loses price and tick together, so both come from the direct read.
+    const [sqrtRatio, tick] = isCl && row.sqrtRatio === 0n
+      ? decodeStagedMulticallResult<readonly [bigint, number]>(state.get(`${row.lp}-slot0`), CL_POOL_ABI, "slot0") ?? [null, null]
+      : [row.sqrtRatio, row.tick];
+    const provenTick = isCl && tick != null && Number.isInteger(tick) && Math.abs(tick) <= MAX_ABS_TICK ? tick : null;
     // An unreadable pool is missing evidence, not a proven non-stablecoin or empty pool.
-    if (leg0.decimals == null || leg1.decimals == null || leg0.reserve == null || leg1.reserve == null || sqrtRatio == null) {
+    if (!isErc20Decimals(leg0.decimals) || !isErc20Decimals(leg1.decimals) || leg0.reserve == null || leg1.reserve == null || sqrtRatio == null) {
       unreadable[source]++;
       continue;
     }
@@ -345,14 +377,15 @@ async function sweepAeroChain(
     const price0 = leg0.reference ?? (leg1.reference != null && spot != null ? spot * leg1.reference : null);
     const price1 = leg1.reference ?? (leg0.reference != null && spot != null ? leg0.reference / spot : null);
     if (price0 == null || price1 == null || !Number.isFinite(price0) || !Number.isFinite(price1) || price0 <= 0 || price1 <= 0) continue;
-    const tvlUsd = balances[0] * price0 + balances[1] * price1;
+    // Dust below the balance truncation still has a value, so the pool stays observed below the floor.
+    const tvlUsd = exactAmountToDecimal(leg0.reserve, leg0.decimals) * price0 + exactAmountToDecimal(leg1.reserve, leg1.decimals) * price1;
     if (!Number.isFinite(tvlUsd) || tvlUsd <= 0) continue;
     const tapeCaller = canonicalEvmAddress(
       decodeStagedMulticallResult<string>(state.get(`${row.lp}-caller`), FACTORY_ABI, "allowedCaller"),
     );
     if (tapeCaller == null) sweep.tapeUnreadable[source]++;
     const volume24hUsd = aeroVolume24hUsd(
-      row, header.timestamp, tapeCaller, [leg0.decimals, leg1.decimals], [leg0.reference, leg1.reference],
+      row, provenTick, header.timestamp, tapeCaller, [leg0.decimals, leg1.decimals], [leg0.reference, leg1.reference],
     );
     const feeBps = aeroBaseFeeBps(feePips);
     const token = (address: string, decimals: number, priceUsd: number) => ({

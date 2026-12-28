@@ -145,6 +145,17 @@ export function rawAmountToDecimal(value: bigint, decimals: number): number {
   return Number(asString);
 }
 
+/** Scaled amount for valuation: a positive amount below the 12-digit truncation keeps its size. */
+export function exactAmountToDecimal(value: bigint, decimals: number): number {
+  const scaled = rawAmountToDecimal(value, decimals);
+  return scaled > 0 ? scaled : value > 0n ? Number(value) / 10 ** decimals : 0;
+}
+
+/** Decoders accept noncanonical words, so a `uint8` can still arrive above 255. */
+export function isErc20Decimals(value: number | null): value is number {
+  return value != null && Number.isInteger(value) && value >= 0 && value <= 255;
+}
+
 const CL_POOL_ABI = parseAbi([
   "function factory() view returns (address)",
   "function token0() view returns (address)",
@@ -233,7 +244,7 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
       const tokenState = stagedTokens ? state : bindings;
       const decimals = decodeStagedMulticallResult<number>(tokenState.get(`${row.prefix}-token-${tokenIndex}-decimals`), ERC20_RECOVERY_ABI, "decimals");
       const balance = decodeStagedMulticallResult<bigint>(tokenState.get(`${row.prefix}-token-${tokenIndex}-balance`), ERC20_RECOVERY_ABI, "balanceOf");
-      if (decimals == null || !Number.isInteger(decimals) || decimals < 0 || decimals > 255 || balance == null) return [];
+      if (!isErc20Decimals(decimals) || balance == null) return [];
       const id = input.chainAddressToId.get(buildChainAddressKey(input.chain, address));
       const reference = id ? input.trackedStablecoinPrices.get(id) : undefined;
       return [{ address, decimals, symbol: id ?? `TOKEN${index}`, rawBalance: balance, balance: rawAmountToDecimal(balance, decimals), id, reference }];
@@ -252,11 +263,9 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
     const price0 = tokenRows[0]!.reference ?? (tokenRows[1]!.reference != null ? price * tokenRows[1]!.reference : null);
     const price1 = tokenRows[1]!.reference ?? (tokenRows[0]!.reference != null ? tokenRows[0]!.reference / price : null);
     if (!Number.isFinite(price) || price <= 0 || price0 == null || price1 == null || !Number.isFinite(price0) || !Number.isFinite(price1) || price0 <= 0 || price1 <= 0) continue;
-    const exactBalance = (raw: bigint, decimals: number, decimal: number) =>
-      decimal > 0 ? decimal : raw > 0n ? Number(raw) / 10 ** decimals : 0;
     const tvlUsd =
-      exactBalance(tokenRows[0]!.rawBalance, tokenRows[0]!.decimals, tokenRows[0]!.balance) * price0 +
-      exactBalance(tokenRows[1]!.rawBalance, tokenRows[1]!.decimals, tokenRows[1]!.balance) * price1;
+      exactAmountToDecimal(tokenRows[0]!.rawBalance, tokenRows[0]!.decimals) * price0 +
+      exactAmountToDecimal(tokenRows[1]!.rawBalance, tokenRows[1]!.decimals) * price1;
     if (!Number.isFinite(tvlUsd) || tvlUsd <= 0) continue;
     pools.push({
       candidate: row.candidate, parameter: row.parameter, price, tvlUsd,
