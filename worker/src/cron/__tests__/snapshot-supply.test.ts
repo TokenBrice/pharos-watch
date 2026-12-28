@@ -43,6 +43,7 @@ const SLOT_0800 = Date.parse("2025-06-15T08:00:00Z") / 1000;
 const LAST_WRITE = "snapshot-supply:last-write";
 const INSERT_CACHE = "INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)";
 const UPSERT_CACHE = "INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)";
+const UPSERT_SUPPLY = "INSERT OR REPLACE INTO supply_history";
 const SEED_HISTORY = "INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, ?)";
 const wroteLastWrite = (db: { getHistory(): Array<{ sql: string; binds: unknown[] }> }) =>
   db.getHistory().some((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === LAST_WRITE);
@@ -60,10 +61,14 @@ const DEFAULT_REQUIRED_IDS = ["usdt-tether", "usdc-circle"] as const;
 
 const DEFAULT_OPTS = { requiredActiveIds: DEFAULT_REQUIRED_IDS, snapshotEligibleIds: DEFAULT_REQUIRED_IDS };
 
+const largeTether = () => makeAsset({ circulating: { peggedUSD: 100_000_000 } });
+const cacheDb = (updatedAt: number, peggedAssets = [largeTether()]) =>
+  mockD1({ stablecoins: { assets: JSON.stringify({ peggedAssets }), updatedAt } });
+
 function twoAssetCache(usdcPrice: number) {
   return {
     peggedAssets: [
-      makeAsset({ circulating: { peggedUSD: 100_000_000 } }),
+      largeTether(),
       makeAsset({ id: "usdc-circle", symbol: "USDC", price: usdcPrice, circulating: { peggedUSD: 50_000_000 } }),
     ],
   };
@@ -71,7 +76,7 @@ function twoAssetCache(usdcPrice: number) {
 
 const completionMarker = buildSupplySnapshotCompletionMarker;
 
-const wroteSupplyHistory = (db: { getHistory(): Array<{ sql: string }> }) => db.getHistory().some((entry) => entry.sql.includes("INSERT OR REPLACE INTO supply_history"));
+const wroteSupplyHistory = (db: { getHistory(): Array<{ sql: string }> }) => db.getHistory().some((entry) => entry.sql.includes(UPSERT_SUPPLY));
 
 const supplyRows = (usdcSupply: number) => [
   { stablecoin_id: "dai-sky", circulating_usd: 10 },
@@ -139,11 +144,7 @@ describe("snapshotSupply", () => {
   });
 
   it("skips the snapshot once the cache is older than two producer intervals (>1800s)", async () => {
-    const staleUpdatedAt = nowS() - 1801;
-    const cacheValue = JSON.stringify({
-      peggedAssets: [makeAsset({ circulating: { peggedUSD: 100_000_000 } })],
-    });
-    const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: staleUpdatedAt } });
+    const db = cacheDb(nowS() - 1801);
     const result = await snapshotSupply(db);
     expect(result.itemCount).toBe(0);
     expect(result.status).toBe("degraded");
@@ -152,13 +153,9 @@ describe("snapshotSupply", () => {
   });
 
   it("rejects a cache generation clock ahead of the snapshot clock instead of sealing the day", async () => {
-    const nowSec = nowS();
-    const cacheValue = JSON.stringify({
-      peggedAssets: [makeAsset({ circulating: { peggedUSD: 100_000_000 } })],
-    });
     // A clock step or restored row can stamp the cache ahead of the preflight
     // clock; a signed age would otherwise admit it and seal today from it.
-    const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: nowSec + 3600 } });
+    const db = cacheDb(nowS() + 3600);
 
     const result = await snapshotSupply(db);
     expect(result.itemCount).toBe(0);
@@ -174,8 +171,7 @@ describe("snapshotSupply", () => {
     const slotStartedAt = SLOT_0800;
     vi.setSystemTime(new Date(slotStartedAt * 1000));
     const staleForSlotUpdatedAt = slotStartedAt - 15 * 60;
-    const cacheValue = JSON.stringify(twoAssetCache(0.999));
-    const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: staleForSlotUpdatedAt } });
+    const db = cacheDb(staleForSlotUpdatedAt, twoAssetCache(0.999).peggedAssets);
 
     const result = await runDailySnapshot(db, slotStartedAt);
 
@@ -268,15 +264,10 @@ describe("snapshotSupply", () => {
   });
 
   it("inserts rows for tracked assets with valid supply", async () => {
-    const freshUpdatedAt = nowS() - 60;
-    const cacheValue = JSON.stringify({
-      peggedAssets: [
-        makeAsset({ circulating: { peggedUSD: 100_000_000 } }),
-        makeAsset({ id: "usdc-circle", symbol: "USDC", price: 0.999, circulating: { peggedUSD: 50_000_000 } }),
-        makeAsset({ id: "cash-stabl-fi", symbol: "CASH", circulating: { peggedUSD: 10_000 } }), // not tracked
-      ],
-    });
-    const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: freshUpdatedAt } });
+    const db = cacheDb(nowS() - 60, [
+      ...twoAssetCache(0.999).peggedAssets,
+      makeAsset({ id: "cash-stabl-fi", symbol: "CASH", circulating: { peggedUSD: 10_000 } }), // not tracked
+    ]);
     const result = await snapshotSupply(db);
     // Should insert 2 rows (IDs "usdt-tether" and "usdc-circle" are tracked, "cash-stabl-fi" is not)
     expect(result.itemCount).toBe(2);
@@ -323,14 +314,10 @@ describe("snapshotSupply", () => {
   });
 
   it("writes observed rows and reports restored-only required assets as skipped", async () => {
-    const freshUpdatedAt = nowS() - 60;
-    const cacheValue = JSON.stringify({
-      peggedAssets: [
-        makeAsset({ supplyRestored: true }),
-        makeAsset({ id: "usdc-circle", symbol: "USDC", price: 0.999, circulating: { peggedUSD: 50 } }),
-      ],
-    });
-    const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: freshUpdatedAt } });
+    const db = cacheDb(nowS() - 60, [
+      makeAsset({ supplyRestored: true }),
+      makeAsset({ id: "usdc-circle", symbol: "USDC", price: 0.999, circulating: { peggedUSD: 50 } }),
+    ]);
 
     const result = await snapshotSupply(db);
 
@@ -339,9 +326,9 @@ describe("snapshotSupply", () => {
       writtenRows: 1,
       quality: { reason: "snapshot_written_restored_skipped", restoredOnlyIds: ["usdt-tether"] },
     });
-    const insertedSql = db.getHistory().filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO supply_history"));
+    const insertedSql = db.getHistory().filter((entry) => entry.sql.includes(UPSERT_SUPPLY));
     expect(insertedSql.length).toBeGreaterThan(0);
-    expect(db.getHistory().some((entry) => entry.binds.includes("usdt-tether") && entry.sql.includes("INSERT OR REPLACE INTO supply_history"))).toBe(false);
+    expect(db.getHistory().some((entry) => entry.binds.includes("usdt-tether") && entry.sql.includes(UPSERT_SUPPLY))).toBe(false);
   });
 
   it.each([{}, { peggedUSD: 0 }])("never snapshots unavailable buckets as zero (%j)", async (circulating) => {
@@ -404,7 +391,7 @@ describe("snapshotSupply", () => {
     const deletes = db.getHistory().filter((entry) => entry.sql.includes("DELETE FROM supply_history"));
     expect(deletes.some((entry) => entry.binds.includes("eurt-test"))).toBe(true);
     expect(deletes.flatMap((entry) => entry.binds)).not.toContain("usdt-tether");
-    const inserts = db.getHistory().filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO supply_history"));
+    const inserts = db.getHistory().filter((entry) => entry.sql.includes(UPSERT_SUPPLY));
     expect(inserts.flatMap((entry) => entry.binds)).toContain("usdc-circle");
     expect(inserts.flatMap((entry) => entry.binds)).not.toContain("usdt-tether");
     expect(inserts.flatMap((entry) => entry.binds)).not.toContain("eurt-test");
@@ -959,7 +946,7 @@ describe("snapshotSupply", () => {
     const result = await snapshotSupply(db);
 
     expect(result.itemCount).toBe(2);
-    expect(db.getHistory().filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO supply_history"))).toHaveLength(1);
+    expect(db.getHistory().filter((entry) => entry.sql.includes(UPSERT_SUPPLY))).toHaveLength(1);
     const markerWrite = db.getHistory().find((entry) =>
       entry.sql.includes("INSERT INTO cache")
       && entry.binds[0] === LAST_WRITE
@@ -995,13 +982,7 @@ describe("snapshotSupply", () => {
   });
 
   it("blocks systemic publication gaps without sealing the day", async () => {
-    const freshUpdatedAt = nowS() - 30;
-    const cacheValue = JSON.stringify({
-      peggedAssets: [
-        makeAsset({ circulating: { peggedUSD: 100_000_000 } }),
-      ],
-    });
-    const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: freshUpdatedAt } });
+    const db = cacheDb(nowS() - 30);
 
     const result = await snapshotSupply(db);
 
@@ -1107,7 +1088,7 @@ describe("snapshotSupply", () => {
     const cacheValue = JSON.stringify(twoAssetCache(1));
     const db = mockD1({
       stablecoins: { assets: cacheValue, updatedAt: freshUpdatedAt },
-      tables: [matchRows("INSERT OR REPLACE INTO supply_history", [], { throwError: new Error("partial batch failure") })],
+      tables: [matchRows(UPSERT_SUPPLY, [], { throwError: new Error("partial batch failure") })],
     });
     const batches: D1PreparedStatement[][] = [];
     const originalBatch = db.batch.bind(db);
@@ -1123,7 +1104,7 @@ describe("snapshotSupply", () => {
     expect(batches).toHaveLength(1);
     expect(batches[0]!.map((statement) => (statement as { sql?: string }).sql)).toEqual(expect.arrayContaining([
       expect.stringContaining("DELETE FROM supply_history"),
-      expect.stringContaining("INSERT OR REPLACE INTO supply_history"),
+      expect.stringContaining(UPSERT_SUPPLY),
       expect.stringContaining("INSERT INTO cache"),
     ]));
   });

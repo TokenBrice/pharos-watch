@@ -47,6 +47,7 @@ const polygonRound = (at: number, id = 1) => vi.mocked(fetchEvmCallHexAtBlock).m
   `0x${[id, 99_980_000, at, at, 1].map(v => v.toString(16).padStart(64, "0")).join("")}`);
 const curveMock = vi.mocked(fetchCurveOnchainPrices);
 const CS = CIRCUIT_SOURCE;
+const spyOnOutcomes = () => vi.spyOn(circuit, "recordOutcomeSafe");
 const nowSec = () => Math.floor(Date.now() / 1000);
 const TEST_ASSET: PeggedAsset = { id: "test-usd", name: "Test USD", symbol: "TUSD", geckoId: "test-usd", pegType: "peggedUSD" };
 const HBD: PeggedAsset = { ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" };
@@ -98,7 +99,7 @@ describe("critical publication provider collection", () => {
     const native = vi.spyOn(hive, "fetchHiveNativeHbdPrice").mockImplementation(async (parent) => {
       expect(parent).toMatchObject({ id: "hive", price: 0.05 }); order.push("hive"); return evidence;
     });
-    const outcomes = vi.spyOn(circuit, "recordOutcomeSafe");
+    const outcomes = spyOnOutcomes();
     const result = await collectQuotes({ db, plan });
     expect([order, outcomes.mock.calls.map(([, k, ok]) => [k, ok])]).toEqual([["cg", "hive"], [[CS.CG_PRICES, true], [CS.HIVE_MARKET, true]]]);
     expect(native).toHaveBeenCalledOnce();
@@ -146,7 +147,7 @@ describe("critical publication provider collection", () => {
     const db = failingBookkeepingDb(), plan = await admittedCgPlan(db);
     if (res instanceof Error) vi.mocked(fetchCoingeckoSimplePrices).mockRejectedValue(res);
     else vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue(res);
-    const outcomes = vi.spyOn(circuit, "recordOutcomeSafe"), warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const outcomes = spyOnOutcomes(), warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
     const out = await collectQuotes({ db, plan });
     expect(out.quoteMaps.cgQuotes.size).toBe(ok ? 1 : 0);
     if (ok) expect(out.providerDiagnostics).toEqual([]);
@@ -175,7 +176,7 @@ describe("critical publication provider collection", () => {
     expect([plan.krakenSymbols, plan.coinbaseSymbols]).toEqual([["EURCV", "OUSD", "USDS"], ["USDS"]]);
     vi.mocked(fetchKrakenPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([["EURCV", 1.0975], ["OUSD", 0.99995], ["USDS", 0.9999]]), observedAtBySymbol: new Map([["EURCV", at], ["OUSD", at], ["USDS", at]]), quoteBasisBySymbol: new Map([["EURCV", "bid-ask-midpoint"], ["OUSD", "bid-ask-midpoint"]]), diagnostics: [] } });
     mockCoinbaseOk([["USDS", 1.0001, at, "USD", "book"]]);
-    const outcomes = vi.spyOn(circuit, "recordOutcomeSafe");
+    const outcomes = spyOnOutcomes();
     expect((await collectQuotes({ db, plan })).quoteMaps.krakenObservedAt).toBeNull();
     expect(outcomes.mock.calls.map(([, k, ok]) => [k, ok]).sort()).toEqual([[CS.COINBASE_PRICES, true], [CS.KRAKEN_PRICES, true]]);
     const { results } = await fetchPrimaryPrices(assets, db);
@@ -207,7 +208,7 @@ describe("critical publication provider collection", () => {
   it("propagates aborted provider rejection without recording failure", async () => {
     const db = mockD1([]), plan = await admittedCgPlan(db), controller = new AbortController(), failure = new Error("provider cancelled");
     vi.mocked(fetchCoingeckoSimplePrices).mockImplementation(async () => { controller.abort(failure); throw failure; });
-    const outcomes = vi.spyOn(circuit, "recordOutcomeSafe");
+    const outcomes = spyOnOutcomes();
     await expect(collectQuotes({ db, plan, signal: controller.signal })).rejects.toBe(failure);
     expect(outcomes).not.toHaveBeenCalled();
   });
@@ -269,7 +270,7 @@ describe("critical publication provider collection", () => {
   it("converts Coinbase EURC-USDC and TGBP-USDC with upstream clocks", async () => {
     const now = 1_800_000_000;
     freezeNow(now);
-    vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
+    spyOnOutcomes().mockResolvedValue(null);
     allowSources(CS.COINBASE_PRICES, CS.BITSTAMP_PRICES);
     const db = mockD1([]), assets: PeggedAsset[] = [{ id: "eurc-circle", name: "EURC", symbol: "EURC", pegType: "peggedEUR" }, { id: "tgbp-tokenised", name: "Tokenised GBP", symbol: "tGBP", pegType: "peggedGBP" }];
     const plan = await buildPlan(assets, db);
@@ -299,7 +300,7 @@ describe("critical publication provider collection", () => {
       : { ...TEST_ASSET, id: "frxusd-frax", symbol: "FRXUSD" };
     const budget = getPricingSourceRegistryEntry(source)!.maxTrustedAgeSec!;
     const anchorAt = now - budget + 1;
-    vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
+    spyOnOutcomes().mockResolvedValue(null);
     allowSources(CS.BITSTAMP_PRICES, circuitSource);
     mockBitstampUsdc(0.87, anchorAt);
     if (clock) vi.mocked(fetchCoinbasePrices).mockImplementation(async () => {
@@ -345,7 +346,7 @@ describe("critical publication provider collection", () => {
   it("handles USDC/USDT anchor failover, nested EURC lineage, >100bps vetoes, and lag", async () => {
     const now = 1_800_000_000, db = mockD1([]), coinId = CURVE_POOL_CONFIGS[0].stablecoinId;
     freezeNow(now);
-    const outcomes = vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
+    const outcomes = spyOnOutcomes().mockResolvedValue(null);
     allowSources(CS.CURVE_ONCHAIN, CS.BITSTAMP_PRICES, CS.KRAKEN_PRICES, CS.COINBASE_PRICES);
     const plan = await buildPlan([{ id: coinId, name: "Curve coin", symbol: "CRVCOIN" }, { id: "europ-schuman", name: "EUROP", symbol: "EUROP", pegType: "peggedEUR" }], db);
     expect(plan.krakenSymbols).toContain("USDC");
@@ -405,7 +406,7 @@ describe("critical publication provider collection", () => {
   });
 
   it("admits USDS Uniswap v4 through Bitstamp USDT/USD and withholds it without that book", async () => {
-    const db = mockD1([]), now = nowSec(), date = freezeNow(now), v4 = vi.mocked(fetchUsdsUniswapV4Price), outcomes = vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
+    const db = mockD1([]), now = nowSec(), date = freezeNow(now), v4 = vi.mocked(fetchUsdsUniswapV4Price), outcomes = spyOnOutcomes().mockResolvedValue(null);
     const setClock = (sec: number) => date.mockReturnValue((now + sec) * 1000);
     allowSources(CS.CG_PRICES, CS.BITSTAMP_PRICES, CS.COINBASE_PRICES, CS.CURVE_ORACLE, CS.USDS_UNISWAP_V4, CS.HIVE_MARKET);
     mockCg(["usds", upstreamQuote(0.9999, now - 20)]);
