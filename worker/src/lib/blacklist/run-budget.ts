@@ -69,20 +69,32 @@ export function blacklistShouldStopBeforeNextConfig(
 }
 
 export const RPC_CATCH_UP_BASE_CALLS = 100;
+/** A caught-up config reads its head and a few log pages. */
+const ESTABLISHED_CONFIG_RESERVE_CALLS = 10;
+const ONBOARDING_CONFIG_RESERVE_CALLS = RPC_CATCH_UP_BASE_CALLS + 1;
 
-/** Established configs run first. Protect a head and base log allowance per queued config
- * where possible, sharing scarce capacity evenly. Recompute after every attempt so unused
- * requests and paging time flow to the tail. The parent already excludes maintenance. */
+/** Configs still waiting behind the current one. */
+export interface BlacklistConfigQueue {
+  established: number;
+  onboarding: number;
+}
+
+/** Established configs run first and may spend whatever the queue behind them does not need, never
+ * less than an equal share when capacity is scarce. Onboarding configs split the rest evenly.
+ * Recompute after every attempt so unused requests and paging time flow to the tail. The parent
+ * already excludes maintenance. */
 export function createBlacklistConfigBudget(
   scan: BlacklistRunBudget,
-  remainingConfigs: number,
+  queued: BlacklistConfigQueue,
   onboarding: boolean,
 ): BlacklistRunBudget {
+  const remainingConfigs = queued.established + queued.onboarding + 1;
   const { count, limit } = scan.subrequestBudget;
   const remaining = limit - count;
   const share = Math.max(1, Math.floor(remaining / remainingConfigs));
-  const baseWithHead = RPC_CATCH_UP_BASE_CALLS + 1;
-  const allowance = onboarding || share <= baseWithHead ? share : remaining - baseWithHead * (remainingConfigs - 1);
+  const queueReserve = queued.established * ESTABLISHED_CONFIG_RESERVE_CALLS
+    + queued.onboarding * ONBOARDING_CONFIG_RESERVE_CALLS;
+  const allowance = onboarding ? share : Math.max(share, remaining - queueReserve);
   const now = Date.now();
   return {
     ...scan,

@@ -74,6 +74,8 @@ export interface ValidateAndCacheInput extends StablecoinsFxSelection {
   validationContext: "main" | "fallback";
   /** Validated guard state (`serializeChainDropoutState`), committed with the supply generation it describes. */
   chainDropoutState?: string;
+  /** Called once, as soon as the atomic batch commits this generation and before any companion work. */
+  onCommitted?: () => void;
 }
 
 type PublicationAdmission =
@@ -367,7 +369,8 @@ export async function validateAndWriteStablecoinsCache(
     db.prepare("DELETE FROM cache WHERE key = ? AND updated_at = ? AND changes() = 1").bind(responseReadyKey, syncStartSec),
     ...(input.chainDropoutState === undefined ? []
       : [prepareStablecoinsGenerationCompanion(db, CHAIN_DROPOUT_STATE_KEY, input.chainDropoutState, syncStartSec, coverageGeneration)]),
-  ], { returnResults: true, signal });
+  // A stop that lands while the batch is pending must not discard its outcome: readers may already be served it.
+  ], { returnResults: true, keepSettledResults: true, signal });
   const previous = prior.results[0] as { updated_at: number } | undefined;
   const written = committed.meta.changes === 1;
   if (bootstrap && !written && (previous?.updated_at ?? 0) <= syncStartSec) {
@@ -378,6 +381,7 @@ export async function validateAndWriteStablecoinsCache(
         metadata: JSON.stringify({ reason: "buidl-bootstrap-predecessor-unavailable" }) },
     };
   }
+  if (written) input.onCommitted?.();
   const cacheResult = { written, skippedBecauseNewer: !written };
   let responseReadyCacheError: string | null = null;
   if (cacheResult.written) {
@@ -397,7 +401,8 @@ export async function validateAndWriteStablecoinsCache(
       state: fxState, decisionAt: now, contributors: pegRates.contributors,
       pegs: input.fxReferenceObservations === undefined ? undefined : legacyFxPegSet,
     };
-    await recordFxAdmissionCoverage(db, coverageAssets, syncStartSec, coverageGeneration, legacy).catch((error: unknown) => {
+    // A stopped run leaves coverage continuity unknown for this generation rather than risk its settlement.
+    if (!signal?.aborted) await recordFxAdmissionCoverage(db, coverageAssets, syncStartSec, coverageGeneration, legacy).catch((error: unknown) => {
       logWorkerEventArgs("handler", "warn", "[sync-stablecoins] FX admission coverage write failed:", error);
     });
     try {

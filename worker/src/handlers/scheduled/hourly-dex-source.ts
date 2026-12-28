@@ -13,7 +13,7 @@ import { runSingleScheduledJob } from "./slot-groups";
 export async function runHourlyDexSourceSlot(runtime: ScheduledRuntimeContext) {
   return runSingleScheduledJob(runtime, "hourly dex source slot", {
     job: "sync-dex-liquidity-stage",
-    run: (signal, reportProgress) =>
+    run: (signal, reportProgress, deadlineMs) =>
       stageDexLiquidityScoring(
         runtime.db,
         runtime.env.GRAPH_API_KEY ?? null,
@@ -23,6 +23,8 @@ export async function runHourlyDexSourceSlot(runtime: ScheduledRuntimeContext) {
         reportProgress,
         runtime.slotStartedAt,
         runtime.deadline,
+        undefined,
+        deadlineMs,
       ),
   });
 }

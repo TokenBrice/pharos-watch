@@ -13,7 +13,7 @@ import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import type { LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
 import type { CurveNavQuoteRejectionRecord } from "./scoring-helpers";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { createD1CostTracker } from "../../lib/d1-cost";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { loadPriceValidationReferences } from "../../lib/price-validation";
@@ -264,6 +264,8 @@ export async function stageDexLiquidityScoring(
   sourceSlotStartedAt?: number,
   deadline?: SlotDeadline,
   readinessDeadlineMs?: number,
+  /** The runner's own stop instant for a leased run; stage recovery is stopped by `deadline` instead. */
+  runDeadlineMs?: number,
 ): Promise<CronResult> {
   const syncStartSec = Math.floor(Date.now() / 1000);
   const d1Cost = createD1CostTracker(db, DEX_D1_COST_EXCLUSIONS);
@@ -288,6 +290,7 @@ export async function stageDexLiquidityScoring(
     syncStartSec,
     sourceSlotStartedAt,
     deadline,
+    runDeadlineMs,
     readinessDeadlineMs: readinessDeadlineMs ?? dexLiquidityStageReadyDeadlineMs(sourceSlotStartedAt ?? syncStartSec),
     fallbackCounters,
     phaseTimingsMs,
@@ -347,6 +350,7 @@ export async function stageDexLiquidityScoring(
       ...(degradedReason != null ? { reason: degradedReason } : {}),
       rowsRead: scoringSourceState.primaryRawPoolCount,
       failedSources: scoringSourceState.failedSources,
+      dlProtocolsFailureReason: scoringSourceState.dlProtocolsFailureReason,
       degradedSources: scoringSourceState.degradedSources ?? [],
       poolIdentity: scoringSourceState.poolIdentity,
       ...(scoringSourceState.curveIdentityAttachment ? { curveIdentityAttachment: scoringSourceState.curveIdentityAttachment } : {}),
@@ -552,6 +556,8 @@ export interface DexLiquidityRunContext {
   /** Source-stage slot identity; execution budgets use the event deadline. */
   sourceSlotStartedAt?: number;
   deadline?: SlotDeadline;
+  /** Absolute instant the leased runner stops this job. */
+  runDeadlineMs?: number;
   readinessDeadlineMs?: number;
   signal?: AbortSignal;
   coingeckoApiKey?: string | null;
@@ -639,6 +645,7 @@ function buildDexLiquidityScoringSourceState(
     priceObservations: sourceState.priceObservations,
     dlYieldsAvailable: sourceState.dataSources.dlYieldsAvailable,
     dlProtocolsAvailable: sourceState.dataSources.dlProtocolsAvailable,
+    dlProtocolsFailureReason: sourceState.dataSources.dlProtocolsFailureReason,
     primaryRawPoolCount: sourceState.primaryPoolCounts.rawPoolCount,
     failedSources: sourceState.failedSources,
     criticalSourceFailures: sourceState.criticalSourceFailures,
@@ -748,7 +755,10 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     counts: { sourceFamilies: directApiFetchers.length },
   });
   const directApiStartedAtMs = Date.now();
-  const directApiPhase = await runDirectApiFetchPhase(ctx.db, directApiFetchers, lookups, ctx.signal);
+  // The stage job may stop before its slot does; a wait past either is wasted.
+  const directApiPhase = await runDirectApiFetchPhase(
+    ctx.db, directApiFetchers, lookups, ctx.signal, boundedWindowWait(ctx.runDeadlineMs, ctx.deadline?.platformDeadlineMs),
+  );
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.directApiMs = Date.now() - directApiStartedAtMs;
   const pendingPaginationUpdates = directApiPhase.results.flatMap((entry) => entry.result.pendingPaginationUpdates ?? []);
   const authoritativeConfirmation = buildAuthoritativeStagedPoolConfirmationIndex(directApiPhase.results);
@@ -1553,6 +1563,7 @@ async function scoreDexLiquidityPoolState(
     globalAgg,
     retainedPoolsByStablecoin,
     poolRejections: poolState.poolRejections,
+    poolIdentity: sourceState.poolIdentity,
     priceObservations: sourceState.priceObservations,
     diagnostics,
     stagedMergedCount: poolState.stagedMergedCount,

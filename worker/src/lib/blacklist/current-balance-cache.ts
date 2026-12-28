@@ -32,18 +32,24 @@ export async function enqueueCurrentBalanceDebt(
   db: D1Database,
   rows: readonly BlacklistRow[],
   windowWaitLimitMs?: number,
+  signal?: AbortSignal,
 ): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   await batchExecute(db, rows.filter((row) => row.suppression_reason == null).map((row) => db.prepare(
     "INSERT OR IGNORE INTO cache (key, value, updated_at) VALUES (?, ?, ?)",
-  ).bind(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, now)), { waitOutResourceWindow: true, windowWaitLimitMs });
+  ).bind(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, now)), { signal, waitOutResourceWindow: true, windowWaitLimitMs });
 }
 
-async function clearCurrentBalanceDebt(db: D1Database, eventId: string, windowWaitLimitMs?: number): Promise<void> {
+async function clearCurrentBalanceDebt(
+  db: D1Database,
+  eventId: string,
+  windowWaitLimitMs?: number,
+  signal?: AbortSignal,
+): Promise<void> {
   await runWithOverloadRetry(
     () => db.prepare("DELETE FROM cache WHERE key = ?").bind(`${CURRENT_BALANCE_DEBT_PREFIX}${eventId}`).run(),
     3,
-    undefined,
+    signal,
     { waitOutResourceWindow: true, windowWaitLimitMs },
   );
 }
@@ -60,10 +66,10 @@ export interface SyncCurrentBalanceCacheResult {
 /**
  * Live per-address captures admitted per scan-phase call. A mass freeze on one
  * config must not consume the shared scan budget (one serial provider fetch
- * plus ledger writes per address), so scans admit the same row count the
- * maintenance debt lane digests per run and leave the remainder as durable
- * `blacklist:current-balance-debt:` rows. Uncapped callers (debt lane,
- * operator backfills) keep their own bounds.
+ * plus ledger writes per address), so scans admit this many and leave the
+ * remainder as durable `blacklist:current-balance-debt:` rows, which the
+ * maintenance lane drains under its own larger `MAX_DEBT_DRAIN_CAPTURES`.
+ * Uncapped callers (operator backfills) keep their own bounds.
  */
 export const MAX_SCAN_PHASE_BALANCE_CAPTURES = 24;
 
@@ -178,7 +184,7 @@ export async function syncCurrentBalanceCacheForRows(
   }
 
   const { windowWaitLimitMs } = context.runBudget;
-  if (!context.reconcilingDebt) await enqueueCurrentBalanceDebt(db, rows, windowWaitLimitMs);
+  if (!context.reconcilingDebt) await enqueueCurrentBalanceDebt(db, rows, windowWaitLimitMs, context.signal);
   const latestRows = context.latestRows ?? buildCurrentBalanceSnapshotRows(rows);
   const counters: SyncCurrentBalanceCacheResult = {
     updated: 0,
@@ -209,7 +215,7 @@ export async function syncCurrentBalanceCacheForRows(
     if (row.event_type === "unblacklist") {
       // Preserve the freeze-ledger snapshot after releases so historical seized/frozen
       // totals do not disappear when the live blacklist status changes later.
-      if (!context.reconcilingDebt) await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
+      if (!context.reconcilingDebt) await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs, context.signal);
       continue;
     }
 
@@ -233,7 +239,7 @@ export async function syncCurrentBalanceCacheForRows(
         consecutiveFailures: 0,
       });
       counters.updated++;
-      if (!context.reconcilingDebt) await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
+      if (!context.reconcilingDebt) await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs, context.signal);
       continue;
     }
 
@@ -269,7 +275,7 @@ export async function syncCurrentBalanceCacheForRows(
     }
 
     const status = await persistCurrentBalanceResult(db, config, row.address, amount, now, assetPriceUsd, source);
-    if (!context.reconcilingDebt && status === "updated") await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
+    if (!context.reconcilingDebt && status === "updated") await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs, context.signal);
     counters[status]++;
   }
   if (!counters.budgetExhausted && counters.failed === 0 && latestRows.length > 0
@@ -277,7 +283,7 @@ export async function syncCurrentBalanceCacheForRows(
     for (const row of unambiguousRows(rows)) {
       // Never clear durable debt for work this call deferred.
       if (deferredRowIds.has(row.id)) continue;
-      await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
+      await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs, context.signal);
     }
   }
 

@@ -16,7 +16,7 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
-import { DIRECT_API_PROVIDER_TIMEOUT_MS, DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
+import { DIRECT_API_PROVIDER_TIMEOUT_MS } from "./direct-api-policy";
 import {
   decodeStagedMulticallResult,
   exactAmountToDecimal,
@@ -49,6 +49,8 @@ const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
  */
 const AERO_RUN_BUDGET_MS = DIRECT_API_PROVIDER_TIMEOUT_MS - 15_000;
 const AERO_CHAIN_BUDGET_MS = 20_000;
+/** One unretried attempt per endpoint, so a stalled RPC fails over well inside the chain budget. */
+const AERO_RPC_TIMEOUT_MS = 5_000;
 
 /** Interface fragments only; field order is the deployed tuple layout. */
 const SUGAR_ABI = parseAbi([
@@ -101,6 +103,8 @@ interface AeroSweepInput {
 
 interface AeroChainSweep {
   chain: string;
+  /** The read in flight, named when the chain budget expires. */
+  stage: string;
   pools: DexApiPool[];
   /** CL pools whose pinned reads prove them drained or unpriced; missing evidence never lands here. */
   confirmedInvalidations: DexApiPricingOnlyInvalidation[];
@@ -196,7 +200,8 @@ async function sweepAeroChain(
   const { chain, sugarAddress } = deployment;
   const options: EvmRpcOptions = {
     signal,
-    timeoutMs: DIRECT_API_REQUEST_TIMEOUT_MS,
+    timeoutMs: AERO_RPC_TIMEOUT_MS,
+    maxRetries: 0,
     chainRpcs: input.chainRpcs,
     multicallBatchSize: MULTICALL_BATCH_SIZE,
     // Keep the pinned reads on the endpoint that served the head.
@@ -210,10 +215,12 @@ async function sweepAeroChain(
   if (!header) throw new Error("block-unavailable");
   const block = header.number;
   const pinned: EvmRpcOptions = { ...options, stateBlockHash: header.hash };
+  sweep.stage = "sugar-code";
   const code = await fetchEvmCodeAtBlock(chain, sugarAddress, block, pinned);
   if (!code) throw new Error("sugar-code-unavailable");
   if (keccak256(code) !== deployment.sugarCodeHash) throw new Error("sugar-code-hash-mismatch");
   const readPinned = async (calls: readonly EvmMulticall3Call[], stage: string) => {
+    sweep.stage = stage;
     const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls, block, pinned);
     if (!results) throw new Error(`${stage}-unavailable`);
     return mapStagedMulticallResults(results);
@@ -262,6 +269,7 @@ async function sweepAeroChain(
   let rowCount = 0;
   for (let offset = 0; offset < Number(count); offset += SUGAR_PAGE_SIZE) {
     throwIfAborted(signal);
+    sweep.stage = `sugar-page-${offset}`;
     const data = await fetchEvmCallHexAtBlock(chain, sugarAddress, encodeFunctionData({
       abi: SUGAR_ABI,
       functionName: "all",
@@ -335,6 +343,7 @@ async function sweepAeroChain(
       ];
     }),
   ], "pool-state");
+  sweep.stage = "closing-head";
   const closing = await fetchEvmBlockHeader(chain, block, options);
   if (closing?.number !== header.number || closing.hash !== header.hash) throw new Error("sugar-block-changed");
 
@@ -430,10 +439,11 @@ export function createAeroSugarSweep(input: AeroSweepInput): AeroSugarSweep {
     for (const deployment of AERO_DEPLOYMENTS) {
       throwIfAborted(parentSignal);
       const sweep: AeroChainSweep = {
-        chain: deployment.chain, pools: [], confirmedInvalidations: [], failures: [], tapeUnreadable: { "aero-slipstream": 0, "aero-basic": 0 },
+        chain: deployment.chain, stage: "opening-head", pools: [], confirmedInvalidations: [], failures: [], tapeUnreadable: { "aero-slipstream": 0, "aero-basic": 0 },
       };
       sweeps.push(sweep);
-      const remainingMs = deadline - Date.now();
+      const startedAtMs = Date.now();
+      const remainingMs = deadline - startedAtMs;
       if (remainingMs <= 0) {
         sweep.failures.push({ reason: "run-budget-exhausted" });
         continue;
@@ -444,7 +454,7 @@ export function createAeroSugarSweep(input: AeroSweepInput): AeroSugarSweep {
       } catch (error) {
         if (parentSignal?.aborted) throw error;
         sweep.failures.push({ reason: !budget.aborted ? toErrorMessage(error)
-          : remainingMs > AERO_CHAIN_BUDGET_MS ? "chain-budget-exhausted" : "run-budget-exhausted" });
+          : remainingMs > AERO_CHAIN_BUDGET_MS ? `chain-budget-exhausted:${sweep.stage}:${Date.now() - startedAtMs}ms` : "run-budget-exhausted" });
       }
     }
     return sweeps;

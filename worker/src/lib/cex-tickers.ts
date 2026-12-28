@@ -28,6 +28,7 @@ import {
 } from "./pricing-provider-diagnostics";
 import type { FetcherOutcome } from "./fetcher-result";
 import {
+  isEnvironmentBlockHttpStatus,
   readProviderAvailability,
   recordProviderEnvironmentAvailable,
   recordProviderEnvironmentBlocked,
@@ -113,9 +114,7 @@ export const COINBASE_KNOWN_SYMBOLS: readonly string[] = [
 ].sort();
 
 function isBinanceProviderBlocked(diagnostics: readonly PricingProviderAttemptDiagnostic[]): boolean {
-  return (
-    diagnostics.length > 0 && diagnostics.every((diagnostic) => diagnostic.status === 403 || diagnostic.status === 451)
-  );
+  return diagnostics.length > 0 && diagnostics.every((diagnostic) => isEnvironmentBlockHttpStatus(diagnostic.status));
 }
 
 /** A book's top bid and ask as published, before any binary rounding. */
@@ -423,27 +422,36 @@ export async function fetchBinancePricesDetailed(
   return { kind: "upstream-error", value: { prices: emptyPrices, diagnostics }, reason };
 }
 
+/**
+ * One row per proven block status, so mixed hosts stay distinguishable while probes are deferred.
+ * An unproven host set yields a null status. The legacy scalar only informs the message, because
+ * downstream reviews read `status` as evidence.
+ */
 function suppressedBinanceOutcome(decision: {
   blockedStatus: number | null;
+  blockedStatuses: number[] | null;
   nextProbeAt: number | null;
 }): BinancePriceOutcome {
+  const unprovenNote = decision.blockedStatuses == null
+    ? ` (host statuses unknown, last recorded ${decision.blockedStatus ?? "none"})`
+    : "";
   return {
     kind: "blocked",
     value: {
       prices: new Map(),
-      diagnostics: [{
+      diagnostics: (decision.blockedStatuses ?? [null]).map((status) => ({
         source: "binance",
         stage: "health-probe",
         endpoint: "binance:environment-ttl",
-        status: decision.blockedStatus,
+        status,
         ok: false,
         success: false,
         errorClass: "environment-blocked",
-        errorMessage: decision.nextProbeAt == null
+        errorMessage: (decision.nextProbeAt == null
           ? "Binance unavailable from this runtime environment"
-          : `Binance environment probe deferred until ${decision.nextProbeAt}`,
+          : `Binance environment probe deferred until ${decision.nextProbeAt}`) + unprovenNote,
         rejectionReasonCounts: { blocked: 1 },
-      }],
+      })),
     },
   };
 }
@@ -470,10 +478,9 @@ export function fetchBinancePricesForRun(
     // host never permanently locks out a healthy secondary host.
     const outcome = await fetchBinancePricesDetailed(signal);
     if (outcome.kind === "blocked") {
-      const statuses = new Set(outcome.value.diagnostics.map((diagnostic) => diagnostic.status));
-      const unanimousStatus = statuses.size === 1 ? [...statuses][0] : null;
-      const blockedStatus = unanimousStatus === 403 || unanimousStatus === 451 ? unanimousStatus : null;
-      await recordProviderEnvironmentBlocked(db, "binance", blockedStatus, nowSec);
+      // A blocked outcome means every host answered 403 or 451.
+      const statuses = outcome.value.diagnostics.flatMap((diagnostic) => diagnostic.status ?? []);
+      await recordProviderEnvironmentBlocked(db, "binance", statuses, nowSec);
     } else if (outcome.kind === "ok" || outcome.kind === "no-data") {
       await recordProviderEnvironmentAvailable(db, "binance", nowSec);
     }

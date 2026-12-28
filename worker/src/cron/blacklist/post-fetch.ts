@@ -275,7 +275,7 @@ export async function processFetchedBlacklistRows(
   // Any other late row may precede stored ones, so the debt lane settles its address from the full stored
   // history. No later scan retries it: the debt must exist before the row does.
   const lateRows = filterCacheRepairLedgerRows(newRows.filter(isLate));
-  if (lateRows.length > 0) await enqueueCurrentBalanceDebt(options.db, lateRows, windowWaitLimitMs);
+  if (lateRows.length > 0) await enqueueCurrentBalanceDebt(options.db, lateRows, windowWaitLimitMs, options.signal);
   const insertedRows = await insertBlacklistRows(options.db, newRows, options.signal, windowWaitLimitMs);
   const ledgerRows = newRows.filter((row) => row.suppression_reason == null && !isLate(row));
   const duplicateLedgerRows = filterCacheRepairLedgerRows(duplicateRows);

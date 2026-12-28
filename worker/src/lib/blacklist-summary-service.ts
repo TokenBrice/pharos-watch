@@ -15,7 +15,7 @@ import { getBlacklistGapStatus, type FreshnessStatus } from "@shared/lib/status-
 import { CONTRACT_CONFIGS, getBlacklistConfigByContract } from "./blacklist-contracts";
 import { getDeferredBlacklistCoverage } from "./blacklist-coverage-manifest";
 import { loadBlacklistCurrentBalanceMap } from "./blacklist-current-balances";
-import { queryBlacklistGapMetrics, type BlacklistGapMetrics } from "./blacklist-gaps";
+import { queryBlacklistGapMetrics, type BlacklistGapMetrics, type BlacklistStatementRunner } from "./blacklist-gaps";
 import {
   BLACKLIST_STABLECOINS,
   BlacklistSummaryResponseSchema,
@@ -613,12 +613,25 @@ async function writeBlacklistSummarySnapshot(
   return result.meta.changes === 1;
 }
 
+/**
+ * Evidence the scheduled producer already holds. It must reconcile identities, then read the gap
+ * metrics, both after capturing the summary fence and finishing its own repairs: a later foreign
+ * repair rotates the generation, so the fenced write drops a summary built on these counts.
+ */
+export interface BlacklistSummaryProducerInput {
+  gapMetrics: BlacklistGapMetrics;
+  runStatement: BlacklistStatementRunner;
+}
+
 async function buildBlacklistSummaryPayload(
   db: D1Database,
   now = Math.floor(Date.now() / 1000),
-  options?: { freshnessTsOverride?: number | null },
+  options?: { freshnessTsOverride?: number | null; producer?: BlacklistSummaryProducerInput },
 ): Promise<BuiltBlacklistSummary> {
-  await reconcileBlacklistIdentities(db);
+  const producer = options?.producer;
+  if (!producer) await reconcileBlacklistIdentities(db);
+  // Request rebuilds keep one concurrent burst for latency; the cron tail paces the same reads.
+  const runStatement: BlacklistStatementRunner = producer?.runStatement ?? ((statement) => statement());
   const sevenDayCutoffSec = now - 7 * 86400;
   const [
     perCoinResult,
@@ -630,7 +643,7 @@ async function buildBlacklistSummaryPayload(
     gapMetrics,
     reconciliation,
   ] = await Promise.all([
-    db
+    runStatement(() => db
       .prepare(
         `/* blacklist-summary-per-coin-event-counts */
            SELECT stablecoin, event_type, COUNT(*) AS n, SUM(amount_usd_at_event) AS usd_sum,
@@ -639,12 +652,12 @@ async function buildBlacklistSummaryPayload(
            WHERE ${BLACKLIST_PUBLIC_EVENT_SQL}
            GROUP BY stablecoin, event_type`,
       )
-      .all<{ stablecoin: string; event_type: string; n: number; usd_sum: number | null; usd_known: number }>(),
+      .all<{ stablecoin: string; event_type: string; n: number; usd_sum: number | null; usd_known: number }>()),
 
     // Per-coin, per-quarter, per-event-type counts for the stablecoin detail
     // page chart. Bucketing matches the local quarterToSortKey helper
     // (year*4 + floor(month/3)) so labels align with the main-page chart.
-    db
+    runStatement(() => db
       .prepare(
         `/* blacklist-summary-quarterly-event-counts */
            SELECT
@@ -657,11 +670,11 @@ async function buildBlacklistSummaryPayload(
            WHERE ${BLACKLIST_PUBLIC_EVENT_SQL}
            GROUP BY stablecoin, quarter_sort_key, event_type`,
       )
-      .all<{ stablecoin: string; quarter_sort_key: number; event_type: string; n: number }>(),
+      .all<{ stablecoin: string; quarter_sort_key: number; event_type: string; n: number }>()),
 
     // Public summary contract: per-coin event-type counts over the last 7 days,
     // without requiring clients to fetch and aggregate the event payload.
-    db
+    runStatement(() => db
       .prepare(
         `/* blacklist-summary-per-coin-recent-7d per_coin_recent_7d */
            SELECT stablecoin, event_type, COUNT(*) AS n
@@ -671,12 +684,12 @@ async function buildBlacklistSummaryPayload(
            GROUP BY stablecoin, event_type`,
       )
       .bind(sevenDayCutoffSec)
-      .all<{ stablecoin: string; event_type: string; n: number }>(),
+      .all<{ stablecoin: string; event_type: string; n: number }>()),
 
     // Collapse total / max(timestamp) / recoverable-gap / recent-30d /
     // recent-24h and freeze-only window totals into a single aggregate pass
     // under the WHERE suppression_reason IS NULL predicate.
-    db
+    runStatement(() => db
       .prepare(
         `/* blacklist-summary-public-aggregate */
            SELECT
@@ -705,14 +718,16 @@ async function buildBlacklistSummaryPayload(
         freeze_usd_7d: number | null;
         freeze_known_24h: number;
         freeze_known_7d: number;
-      }>(),
+      }>()),
 
-    loadBlacklistCurrentBalanceMap(db),
+    runStatement(() => loadBlacklistCurrentBalanceMap(db)),
 
-    queryLatestEventTypeHistory(db, now),
-    // Gap cache writers are unfenced; a delayed pre-invalidation upsert cannot be summary evidence.
-    runWithOverloadRetry(() => queryBlacklistGapMetrics(db, now), 3, undefined, { waitOutResourceWindow: true }),
-    loadBlacklistReconciliationStatus(db),
+    runStatement(() => queryLatestEventTypeHistory(db, now)),
+    // Request gap-cache writers are unfenced; a delayed pre-invalidation upsert cannot be summary evidence.
+    producer?.gapMetrics
+      ?? runWithOverloadRetry(() => queryBlacklistGapMetrics(db, now), 3, undefined, { waitOutResourceWindow: true }),
+    // Every producer read shares the queue, so one failure refuses the rest before a retry starts.
+    runStatement(() => loadBlacklistReconciliationStatus(db)),
   ]);
   if (aggregateRow == null) throw new Error("blacklist-summary-aggregate-missing");
   const latestTs = aggregateRow.max_ts ?? now;
@@ -866,6 +881,7 @@ async function buildAndWriteBlacklistSummarySnapshot(
   behindConfigs?: BlacklistSummaryRefresh["behindConfigs"],
   claim?: CadenceBucketClaim,
   onboardingConfigCount?: number,
+  producer?: BlacklistSummaryProducerInput,
 ): Promise<{ snapshot: CachedBlacklistSummarySnapshot; written: boolean }> {
   const boundedFreshnessTs = freshnessTs == null
     ? freshnessTs
@@ -873,7 +889,7 @@ async function buildAndWriteBlacklistSummarySnapshot(
   const built = await buildBlacklistSummaryPayload(
     db,
     now,
-    boundedFreshnessTs === undefined ? undefined : { freshnessTsOverride: boundedFreshnessTs },
+    { producer, ...(boundedFreshnessTs === undefined ? {} : { freshnessTsOverride: boundedFreshnessTs }) },
   );
   const snapshot: CachedBlacklistSummarySnapshot = {
     version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION,
@@ -904,9 +920,11 @@ export async function materializeBlacklistSummarySnapshot(
   behindConfigs?: BlacklistSummaryRefresh["behindConfigs"],
   fence?: BlacklistSummaryFence,
   onboardingConfigCount?: number,
+  producer?: BlacklistSummaryProducerInput,
 ): Promise<{ written: boolean; reason?: "superseded" }> {
   const { written } = await buildAndWriteBlacklistSummarySnapshot(
     db, now, fence ?? await captureBlacklistSummaryFence(db), freshnessTs, behindConfigs, undefined, onboardingConfigCount,
+    producer,
   );
   return written ? { written } : { written, reason: "superseded" };
 }

@@ -1,5 +1,5 @@
 import { sampleDepegDeadBandNotices } from "../../detect-depegs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ACTIVE_STABLECOINS, ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import { PriceSourceHealthSchema } from "@shared/types/pricing-source-health";
 import { ActivePriceCoverageHealthSchema } from "@shared/types/status";
@@ -17,6 +17,10 @@ import {
   STABLECOIN_PRICE_GAP_REVIEWS,
 } from "../../../lib/stablecoin-publication-coverage";
 import { mockD1 } from "@shared/test-utils/mock-d1";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { createBinanceFetchSession, fetchBinancePricesForRun } from "../../../lib/cex-tickers";
+import { PRICING_CANARY_CHECKS } from "../../../lib/canary-checks-pricing";
 import type { PriceObservationEffectiveness } from "../price-corroboration-observations";
 import type { PeggedAsset } from "../enrich-prices";
 import { pendingPriceChecks } from "../../../lib/pegged-asset";
@@ -355,13 +359,19 @@ describe("stablecoins pricing metadata", () => {
     expect(dex.priceChecksByProtocol).not.toHaveProperty("chainlink-market");
     expect(dex.exclusionReasons).not.toHaveProperty("chainlink-suspect-frozen");
     expect(providers[ds].confirmedNoWork).toBeUndefined();
-    const refresh = (cohortSize: number, attemptedBatches: number, resolved = 0, failed = false) =>
+    const refresh = (cohortSize: number, attemptedBatches: number, resolved = 0, failed = false, extra = {}) =>
       mainMetadata({ ...syncInput(assets), priceObservationEffectiveness: { ...observationEffectiveness,
-        dexScreenerSummary: { cohortSize, attemptedBatches, resolved, failed } } }).pricingYield.providers[ds];
+        dexScreenerSummary: { cohortSize, attemptedBatches, resolved, failed, ...extra } } }).pricingYield.providers[ds];
     expect(refresh(0, 0).confirmedNoWork).toBe(true);
     expect(refresh(0, 0, 0, true).status).toBe("zero");
     expect(refresh(3, 1)).toMatchObject({ configured: 3, attempted: 1, resolved: 0, status: "zero" });
     expect(refresh(3, 1, 2)).toMatchObject({ resolved: 2, status: "ok" });
+    const reviewed = { acknowledgedCohort: 1, acknowledgedBatches: 1 };
+    expect(refresh(1, 1, 0, false, reviewed)).toEqual({ configured: 0, attempted: 0, resolved: 0, status: "not-run", confirmedNoWork: true, acknowledgedCohort: 1 });
+    expect(refresh(3, 2, 0, false, reviewed)).toMatchObject({ configured: 2, attempted: 1, resolved: 0, status: "zero" });
+    const failedRefresh = refresh(1, 1, 0, true, { ...reviewed, errorClasses: ["rate-limited"] });
+    expect(failedRefresh).toMatchObject({ status: "zero", errorClasses: ["rate-limited"] });
+    expect(failedRefresh.confirmedNoWork).toBeUndefined();
     const dsDiag = (d: Record<string, unknown>, fail = false) =>
       mainMetadata({ ...syncInput(assets), ...(fail ? { priceObservationEffectiveness: { ...observationEffectiveness, dexScreenerSummary: { cohortSize: 0, attemptedBatches: 0, resolved: 0, failed: true } } } : {}), providerDiagnostics: [{ source: ds, stage: "fallback", endpoint: ds, status: null, ok: true, success: true, resolvedCount: 0, ...d }] }).pricingYield.providers[ds];
     expect(dsDiag({ status: 200, candidateCount: 5 })).toMatchObject({ configured: 5, attempted: 5, resolved: 0, status: "zero" });
@@ -369,15 +379,60 @@ describe("stablecoins pricing metadata", () => {
     expect(dsDiag({ status: 500, ok: false, success: false, candidateCount: 3 })).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
     a1!.priceSource = ds;
     expect(mainMetadata(syncInput(assets)).pricingYield.providers[ds]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
-    const binanceFor = (...statuses: number[]) => mainMetadata({
+    const binanceFor = (...statuses: (number | null)[]) => mainMetadata({
       ...syncInput(assets),
-      providerDiagnostics: statuses.map((status, i) => ({ source: "binance" as const, stage: "primary" as const, endpoint: `h${i}`, status, ok: false, success: false })),
+      providerDiagnostics: statuses.map((status, i) => ({ source: "binance" as const, stage: "primary" as const, endpoint: `h${i}`, status, ok: false, success: false, ...(status == null ? { errorClass: "environment-blocked" } : {}) })),
     }).pricingYield.providers.binance;
-    expect(binanceFor(403, 403)).toMatchObject({ blocked: true, blockedStatus: 403, status: "blocked" });
-    expect(binanceFor(403, 451)).toMatchObject({ blocked: true, status: "blocked" });
+    expect(binanceFor(403, 403)).toMatchObject({ blocked: true, blockedStatus: 403, blockedStatuses: [403], status: "blocked" });
+    expect(binanceFor(451, 403)).toMatchObject({ blocked: true, blockedStatuses: [403, 451], status: "blocked" });
+    for (const statuses of [[null], [403, null]]) {
+      expect(binanceFor(...statuses).blocked).toBe(true);
+      expect(binanceFor(...statuses)).not.toHaveProperty("blockedStatuses");
+    }
     expect(binanceFor(403, 451).blockedStatus).toBeUndefined();
     expect(binanceFor(403, 503)).toMatchObject({ status: "zero" });
     expect(binanceFor(403, 503).blocked).toBeUndefined();
+  });
+
+  it.each([
+    ["a missing set", 403, null, false, "degraded"],
+    ["a malformed set", 403, "{", false, "degraded"],
+    ["a contradictory set", 403, "[403,451]", false, "degraded"],
+    ["an unsupported status", 200, "[200]", false, "degraded"],
+    ["a partly unsupported set", null, "[200,403]", false, "degraded"],
+    ["an unsupported set", null, "[-2,700]", false, "degraded"],
+    ["a proven set", 403, "[403]", false, "ok"],
+    ["a missing set that a live probe proves", 403, null, true, "ok"],
+  ])("carries %s from D1 through to the Binance outage review", async (_label, blockedStatus, blockedStatuses, probeDue, expected) => {
+    const fixtures = createLatestSchemaFixtureTracker(), now = 1_777_000_000;
+    try {
+      const { db } = fixtures.open();
+      await db.prepare(`INSERT INTO pricing_provider_runtime_state
+        (provider_id, availability, blocked_status, blocked_statuses, blocked_at, next_probe_at, updated_at)
+        VALUES ('binance', 'blocked', ?, ?, ?, ?, ?)`).bind(blockedStatus, blockedStatuses, now - 3_600, probeDue ? now : now + 3_600, now - 3_600).run();
+      const fetchMock = mockFetch([{ match: () => true, body: "blocked", status: 403 }]);
+      const outcome = await fetchBinancePricesForRun(db, createBinanceFetchSession(), undefined, now);
+      expect(fetchMock.mock.calls).toHaveLength(probeDue ? 2 : 0);
+      // The fallback path reports untouched providers as not-run, so the canary grades Binance alone.
+      const metadata = buildPath("fallback", pathInput(pricedAssets(), { providerDiagnostics: outcome.value.diagnostics })).metadata!;
+      const proven = expected === "ok";
+      const binance = JSON.parse(metadata).pricingYield.providers.binance;
+      expect(binance).toMatchObject({ blocked: true, resolved: 0, status: "blocked" });
+      expect([binance.blockedStatus, binance.blockedStatuses]).toEqual(proven ? [403, [403]] : [undefined, undefined]);
+      for (const startedAt of [now - 60, now - 960]) {
+        await db.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 1, 'ok', ?)").bind(startedAt, metadata).run();
+      }
+      const canary = await PRICING_CANARY_CHECKS.find((check) => check.checkId === "pricing-provider-zero-yield")!.run(db, now, {
+        pricingProviderKnownOutages: [{ provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture",
+          sources: ["https://example.org"], reviewedAt: now - 60, expiresAt: now + 60 }],
+      });
+      expect(canary.status).toBe(expected);
+      expect(canary.metadata?.acknowledgedProviders).toEqual(proven ? ["binance"] : undefined);
+      if (!proven) expect(canary.error).toMatch(/^binance blocked \(0\/\d+, statuses=unknown/);
+    } finally {
+      fixtures.closeAll();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("keeps health evidence intact after scheduler metadata enrichment and terminal compaction", async () => {
@@ -429,7 +484,10 @@ describe("stablecoins pricing metadata", () => {
     expect(metadataOf(fb)).toMatchObject({ priceSourceHealth: { totalAssets: assets.length }, pricingYield: { providers: { binance: { blocked: true, status: "blocked" } }, dex: { dexGenerationAt: null } }, nonNavSourceDepth: expect.any(Object) });
 
     for (const runMetadata of [persisted.metadata, terminal]) {
-      const report = await loadSupplyIntegrityReport(mockD1([{ match: "WHERE job = 'sync-stablecoins'", rows: [{ started_at: 1_777_000_000, status: "ok", metadata: runMetadata }] }]), 1_777_000_000);
+      // The runner stamps the generation clock that the served cache must match.
+      const recorded = JSON.stringify({ ...JSON.parse(runMetadata!), outputPublishedAt: 1_777_000_000 });
+      const report = await loadSupplyIntegrityReport(mockD1([{ match: "WHERE job = 'sync-stablecoins'", rows: [
+        { started_at: 1_777_000_000, status: "ok", metadata: recorded, served_generation: 1_777_000_000, served_run_in_flight: 0 }] }]), 1_777_000_000);
       expect(report.availability).toMatchObject({ status: "ok", reason: null, observedCount: coverage.observedCount, unavailableCount: coverage.unavailableCount });
     }
   });

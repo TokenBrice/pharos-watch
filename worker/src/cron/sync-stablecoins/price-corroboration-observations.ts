@@ -41,7 +41,14 @@ const DexScreenerSummarySchema = z.object({
   attemptedBatches: z.number().int().nonnegative(),
   resolved: z.number().int().nonnegative(),
   failed: z.boolean(),
-}).refine(row => row.resolved <= row.cohortSize && (row.resolved === 0 || row.attemptedBatches > 0));
+  /** Unresolved cohort assets whose missing price an active gap review covers. */
+  acknowledgedCohort: z.number().int().nonnegative().optional(),
+  /** Attempted batches that held only acknowledged assets. */
+  acknowledgedBatches: z.number().int().nonnegative().optional(),
+  errorClasses: z.array(z.string().min(1)).optional(),
+}).refine(row => row.resolved + (row.acknowledgedCohort ?? 0) <= row.cohortSize &&
+  (row.acknowledgedBatches ?? 0) <= row.attemptedBatches &&
+  (row.resolved === 0 || row.attemptedBatches > 0));
 export type DexScreenerSummary = z.infer<typeof DexScreenerSummarySchema>;
 
 const DISABLED_STAGING_SOURCES = new Set([

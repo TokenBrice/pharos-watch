@@ -160,6 +160,18 @@ describe("watch-worker-cron artifact gap classification", () => {
       }),
     ]);
   });
+
+  it.each([
+    ["overloaded", "D1 DB is overloaded. Requests queued for too long."],
+    ["missing-schema", "D1_ERROR: no such table: cron_runs"],
+    ["unclassified", "opaque failure"],
+  ])("classifies a required-ledger failure as %s without printing provider text", async (label, detail) => {
+    const cause = Object.assign(new Error("Command failed: npx wrangler"), { stderr: Buffer.from(`account-private ${detail}`) });
+    const error = await collectWorkerCronSnapshot(parseWorkerWatchArgs(["--local"]), {
+      select: () => { throw cause; }, probeCollector: async () => ({}),
+    }).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ message: `D1 read unavailable for cron_runs (${label})`, cause });
+  });
 });
 
 it("uses read-only SQLite and rejects multiple statements", async () => {

@@ -186,6 +186,17 @@ describe("loadStatusSupplements", () => {
     });
   });
 
+  it.each([undefined, { reason: "abandoned" }])("names a latest run without price-source health instead of substituting an older one (%o)", async (metadata) => {
+    const crons = cronsWithPriceSourceHealth({
+      sourceDistribution: {}, confidenceDistribution: { high: 1, "single-source": 0, low: 0, fallback: 0 }, totalAssets: 1, lastSync: NOW - 960,
+    });
+    crons["sync-stablecoins"].runs.unshift({ startedAt: NOW - 30, durationMs: 100, status: "error", ...(metadata ? { metadata } : {}) });
+    const supplements = await loadStatusSupplements(statusDb(), NOW, crons);
+    expect(supplements.priceSourceHealth).toBeNull();
+    expect(supplements.sectionErrors.priceSourceHealth?.code).toBe("price_source_health_latest_run_unavailable");
+    expect((await loadStatusSupplements(statusDb(), NOW, {})).sectionErrors.priceSourceHealth).toBeUndefined();
+  });
+
   it("adds source-depth distribution to valid price-source health metadata", async () => {
     const priceSourceHealth = {
       sourceDistribution: { coingecko: 1 },

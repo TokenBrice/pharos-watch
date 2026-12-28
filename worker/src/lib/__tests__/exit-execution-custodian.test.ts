@@ -32,7 +32,7 @@ const initialState = { ...state };
 vi.mock("../evm-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof EvmRpcModule>()),
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
-  fetchEvmBlockNumber: async () => 100,
+  fetchEvmBlockNumber: async () => 102, // The producer pins two blocks behind the head.
   fetchEvmBlockHeader: async () => ({ number: 100, hash: HASH, timestamp: CLOCK }),
   fetchEvmCodeStatusAtBlock: async (_chain: string, address: string) => ({ status: "available", code: address === SHARE && state.changedShareCode ? "0x6001" : "0x6000" }),
   fetchEvmStorageAtBlock: async (_chain: string, address: string, slot: string) => word(address === CUSTODIAN && slot === SLOT ? BigInt(IMPLEMENTATION) : 0n),

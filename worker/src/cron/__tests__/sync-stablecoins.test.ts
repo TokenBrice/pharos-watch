@@ -15,7 +15,10 @@ import {
 } from "../sync-stablecoins/__tests__/_fixtures";
 import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
+import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
 import { syncStablecoins } from "../sync-stablecoins";
+
+const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - 20_000;
 import { stampPriceMetadata } from "../sync-stablecoins/shared";
 import { enrichMissingPrices, fetchPrimaryPrices } from "../sync-stablecoins/enrich-prices";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
@@ -177,6 +180,65 @@ describe("syncStablecoins", () => {
     expect(published.fxAdmissionCoverageGeneration).toEqual(expect.any(String));
   });
 
+  it.each(["main", "fallback"])("settles a committed %s publication when the depeg pipeline outlives the soft deadline", async (path) => {
+    if (path === "fallback") vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.DL_STABLECOINS);
+    mockFetchWithRetry(defaultSyncRoutes(makeDlResponse(60), path === "fallback" ? fallbackCoinGeckoData() : {}));
+    vi.mocked(detectDepegEvents).mockImplementationOnce(async (_db, _assets, _fx, signal) => {
+      expect(signal?.aborted).toBe(false);
+      vi.advanceTimersByTime(POST_PUBLICATION_DEADLINE_MS);
+      throw signal!.reason;
+    });
+    const hardTimeout = new AbortController();
+    const result = await syncStablecoins(makeSyncDb(), hardTimeout.signal);
+    const metadata = JSON.parse(result.metadata!);
+    expect(hardTimeout.signal.aborted).toBe(false);
+    expect(result).toMatchObject({ status: "degraded", productivity: { productive: true } });
+    expect(metadata).toMatchObject({ reason: "aborted-after-publication", detail: "sync-stablecoins post-publication deadline",
+      cacheWriteMode: "published", capabilities: { stablecoinsCache: true, depegPipeline: false } });
+    expect(metadata.stageTimingsMs.depegPipeline).toBeGreaterThanOrEqual(POST_PUBLICATION_DEADLINE_MS);
+    expect(confirmPendingDepegs).not.toHaveBeenCalled();
+  });
+
+  it.each(["main", "fallback"])("keeps a %s publication committed after the soft deadline and starts no post-publication work", async (path) => {
+    if (path === "fallback") vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.DL_STABLECOINS);
+    mockFetchWithRetry(defaultSyncRoutes(makeDlResponse(60), path === "fallback" ? fallbackCoinGeckoData() : {}));
+    const db = makeSyncDb(); const writes = trackCacheWrites(db); const stages: unknown[] = [];
+    const result = await syncStablecoins(db, new AbortController().signal, {
+      deadlineMs: Date.now() + 10_000, reportProgress: async (update) => { stages.push(update.stage); },
+    });
+    expect(writes.some((write) => write.key === "stablecoins")).toBe(true);
+    expect(result).toMatchObject({ status: "degraded", productivity: { productive: true }, abortResultPolicy: "preserve-committed-publication" });
+    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "aborted-after-publication", stage: "post-publication",
+      detail: "sync-stablecoins post-publication deadline", cacheWriteMode: "published", capabilities: { stablecoinsCache: true, depegPipeline: false } });
+    expect(stages).not.toContain(path === "main" ? "cache-write" : "fallback-cache-write");
+    expect(detectDepegEvents).not.toHaveBeenCalled();
+  });
+
+  it.each([["main", 1], ["fallback", 1], ["main", 0], ["fallback", 0]] as const)("settles the %s publication batch result (changes %s) despite a cancellation before its acknowledgement", async (path, changes) => {
+    if (path === "fallback") vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.DL_STABLECOINS);
+    mockFetchWithRetry(defaultSyncRoutes(makeDlResponse(60), path === "fallback" ? fallbackCoinGeckoData() : {}));
+    const db = makeSyncDb(changes ? [] : [{ match: "INSERT INTO cache", rows: [], runMeta: { changes: 0 } }]);
+    const writes = trackCacheWrites(db); const controller = new AbortController();
+    const batch = db.batch.bind(db);
+    db.batch = (async (statements: D1PreparedStatement[]) => {
+      const results = await batch(statements);
+      if (writes.some((write) => write.key === "stablecoins")) controller.abort("cancelled");
+      return results;
+    }) as typeof db.batch;
+    const result = await syncStablecoins(db, controller.signal);
+    expect(controller.signal.aborted).toBe(true);
+    expect(detectDepegEvents).not.toHaveBeenCalled();
+    const metadata = JSON.parse(result.metadata!);
+    if (changes) {
+      expect(result).toMatchObject({ status: "degraded", productivity: { productive: true }, abortResultPolicy: "preserve-committed-publication" });
+      expect(metadata).toMatchObject({ reason: "aborted-after-publication", stage: "post-publication", cacheWriteMode: "published" });
+    } else {
+      expect(result.abortResultPolicy).toBeUndefined();
+      expect(metadata).toMatchObject({ rowsWritten: 0, cacheWriteMode: "skipped-newer", casSkipped: true });
+      expect(metadata.stageTimingsMs.postPublication).toBeUndefined();
+    }
+  });
+
   it.each([
     ["main", true, true], ["fallback", true, true],
     ["main", false, true], ["fallback", false, true],
@@ -233,7 +295,7 @@ describe("syncStablecoins", () => {
     expect(trackedDb).not.toBe(db);
     expect(primaryCall?.[8]).toMatchObject({ previousAssetsById: expect.any(Map) });
     expect(enrichMissingPrices).not.toHaveBeenCalled();
-    const args = [trackedDb, expect.any(Array), undefined, undefined, undefined, expect.any(Object)];
+    const args = [trackedDb, expect.any(Array), undefined, expect.any(AbortSignal), undefined, expect.any(Object)];
     expect(detectDepegEvents).toHaveBeenCalledWith(...args, null, new Map(), new Map());
     expect(confirmPendingDepegs).toHaveBeenCalledWith(...args, expect.any(Object), null, {
       primaryPriceResults: new Map(), withheldSevereQuotes: new Map(), vetoedQuoteAssetIds,

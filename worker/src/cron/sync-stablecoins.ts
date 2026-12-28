@@ -1,11 +1,14 @@
 import type { CronResult } from "./sync-stablecoins/shared";
 import type { OnchainPartitionSummary } from "@shared/types/status/cron";
+import { mergeAbortSignals } from "@shared/lib/abort-signals";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { readRecord } from "@shared/lib/type-guards";
 import { isMissingTableError } from "../lib/db";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import {
   loadStablecoinsPublicationContinuity,
   runStablecoinsPostIntakePublication,
+  type StablecoinsRunReporter,
 } from "./sync-stablecoins/publication";
 import {
   returnIfAborted,
@@ -16,6 +19,7 @@ import {
 import type { ChainRpcConfig } from "../lib/chain-registry";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import type { CronProgressReporter } from "../lib/cron-logger";
+import { CRON_TIMEOUT_MS } from "../lib/cron-timeouts";
 import { createBinanceFetchSession } from "../lib/cex-tickers";
 import { createNativePegQuoteSession } from "../lib/native-peg-quotes";
 import { createD1CostTracker } from "../lib/d1-cost";
@@ -38,6 +42,92 @@ export interface SyncStablecoinsOptions {
   dwellirNative?: DwellirNativeCapability;
   reportProgress?: CronProgressReporter;
   jupiterApiKey?: string | null;
+  /** Absolute instant the runner stops this run; standalone calls fall back to the configured timeout from now. */
+  deadlineMs?: number;
+}
+
+/**
+ * Settlement window before the run's hard stop. The hard abort allows about one
+ * second to settle, after which the runner records an abandoned run and discards a
+ * generation readers are already served.
+ */
+const POST_PUBLICATION_SETTLEMENT_MS = 20_000;
+
+/**
+ * Progress stages that open a timed phase; other stages stay inside the phase that
+ * reported them. The commit signal, not a stage, opens `postPublication`.
+ */
+const STAGE_TIMING_PHASES: Readonly<Record<string, string>> = {
+  "fallback-intake": "fallbackIntake",
+  "price-enrichment": "pricing",
+  "fallback-price-enrichment": "pricing",
+  "price-validation": "publication",
+  "fallback-price-validation": "publication",
+  "depeg-pipeline": "depegPipeline",
+  "fallback-depeg-pipeline": "depegPipeline",
+};
+
+/**
+ * Times the run by phase and stops post-publication work at the soft deadline,
+ * reserved against the caller's absolute deadline: lease acquisition or a short
+ * slot has already spent part of the configured timeout. An uncommitted run keeps
+ * its full hard timeout: stopping it early could only lose a publication.
+ */
+function superviseRun(
+  parentSignal: AbortSignal | undefined,
+  reportProgress: CronProgressReporter | undefined,
+  deadlineMs: number | undefined,
+) {
+  const startedAtMs = Date.now();
+  const softDeadlineMs = (deadlineMs ?? startedAtMs + CRON_TIMEOUT_MS["sync-stablecoins"]) - POST_PUBLICATION_SETTLEMENT_MS;
+  const stageTimingsMs: Record<string, number> = {};
+  let phase = "intake";
+  let phaseStartedAtMs = startedAtMs;
+  let committed = false;
+  const closePhase = (nowMs: number) => {
+    stageTimingsMs[phase] = (stageTimingsMs[phase] ?? 0) + nowMs - phaseStartedAtMs;
+    phaseStartedAtMs = nowMs;
+  };
+  const enterPhase = (nextPhase: string) => {
+    if (nextPhase === phase) return;
+    closePhase(Date.now());
+    phase = nextPhase;
+  };
+
+  const postPublication = new AbortController();
+  const stopReason = new DOMException("sync-stablecoins post-publication deadline", "TimeoutError");
+  const deadline = createTimeoutSignal({ timeoutMs: Math.max(0, softDeadlineMs - startedAtMs), timeoutReason: stopReason });
+  // The clock also decides: synchronous work can commit past the deadline before its timer runs.
+  const stopCommittedRun = () => {
+    if (committed && (deadline.signal.aborted || Date.now() >= softDeadlineMs)) postPublication.abort(stopReason);
+  };
+  deadline.signal.addEventListener("abort", stopCommittedRun, { once: true });
+  const merged = mergeAbortSignals([parentSignal, postPublication.signal]);
+
+  const report: StablecoinsRunReporter = async (update) => {
+    const nextPhase = update.stage == null ? undefined : STAGE_TIMING_PHASES[update.stage];
+    if (nextPhase !== undefined) enterPhase(nextPhase);
+    await reportProgress?.(update);
+  };
+  report.publicationCommitted = () => {
+    enterPhase("postPublication");
+    committed = true;
+    stopCommittedRun();
+  };
+  return {
+    signal: merged.signal,
+    reportProgress: report,
+    /** Phases the run never reached are absent, not zero. */
+    snapshotTimings: (): Record<string, number> => {
+      const nowMs = Date.now();
+      closePhase(nowMs);
+      return { ...stageTimingsMs, total: nowMs - startedAtMs };
+    },
+    dispose: () => {
+      deadline.dispose();
+      merged.dispose();
+    },
+  };
 }
 
 interface BinanceRuntimeBlockedRow {
@@ -47,9 +137,26 @@ interface BinanceRuntimeBlockedRow {
   consecutive_blocked: number | null;
 }
 
+/** Optional diagnostics: a stopped run skips or abandons the read rather than spend its settlement window. */
 async function readBinanceRuntimeBlockedState(
   db: D1Database,
+  signal: AbortSignal | undefined,
 ): Promise<BinanceRuntimeBlockedRow | null> {
+  if (signal?.aborted) return null;
+  const read = queryBinanceRuntimeBlockedState(db);
+  if (!signal) return read;
+  let stop = () => {};
+  const stopped = new Promise<null>((resolve) => { stop = () => resolve(null); });
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    return await Promise.race([read, stopped]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+/** Never rejects, so an abandoned read cannot surface as an unhandled rejection. */
+async function queryBinanceRuntimeBlockedState(db: D1Database): Promise<BinanceRuntimeBlockedRow | null> {
   try {
     return await db.prepare(
       `SELECT availability, blocked_status, blocked_at, consecutive_blocked
@@ -69,6 +176,22 @@ export async function syncStablecoins(
   signal?: AbortSignal,
   options: SyncStablecoinsOptions = {},
 ): Promise<CronResult> {
+  const supervision = superviseRun(signal, options.reportProgress, options.deadlineMs);
+  try {
+    return await runStablecoinsSync(
+      db, supervision.signal, { ...options, reportProgress: supervision.reportProgress }, supervision.snapshotTimings,
+    );
+  } finally {
+    supervision.dispose();
+  }
+}
+
+async function runStablecoinsSync(
+  db: D1Database,
+  signal: AbortSignal | undefined,
+  options: SyncStablecoinsOptions,
+  snapshotTimings: () => Record<string, number>,
+): Promise<CronResult> {
   const d1Cost = createD1CostTracker(db, ["outer-cron-lifecycle-excluded"]);
   db = d1Cost.db;
   let onchainPartition: OnchainPartitionSummary | null = null;
@@ -79,7 +202,7 @@ export async function syncStablecoins(
     const providers = readRecord(pricingYield?.providers);
     const binance = readRecord(providers?.binance);
     if (parsed.cacheWriteMode === "published" && binance && binance.blocked === true) {
-      const state = await readBinanceRuntimeBlockedState(db);
+      const state = await readBinanceRuntimeBlockedState(db, signal);
       if (state?.availability === "blocked") {
         const blockedAgeSec =
           typeof state.blocked_at === "number" && Number.isFinite(state.blocked_at)
@@ -97,6 +220,7 @@ export async function syncStablecoins(
         ...parsed,
         d1Cost: d1Cost.snapshot(),
         onchainPartition,
+        stageTimingsMs: snapshotTimings(),
       }),
     };
   };
@@ -139,7 +263,11 @@ export async function syncStablecoins(
   });
   if (intake.kind === "withheld") return withD1Cost(intake.result);
   if (intake.kind === "fallback") {
-    if (intake.result.itemCount && intake.result.itemCount > 0) {
+    let fallbackCacheWriteMode: unknown = null;
+    try {
+      fallbackCacheWriteMode = readRecord(JSON.parse(intake.result.metadata ?? "{}") as unknown)?.cacheWriteMode;
+    } catch { /* non-JSON fallback metadata stays treated as unaccepted */ }
+    if ((intake.result.itemCount && intake.result.itemCount > 0) || fallbackCacheWriteMode === "skipped-newer") {
       return withD1Cost(intake.result);
     }
     throw new Error(intake.errorMessage);

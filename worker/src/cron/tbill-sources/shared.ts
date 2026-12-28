@@ -6,6 +6,8 @@ import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { benchmarkRecordAgeSeconds, getYieldBenchmarkRecordMaxAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
 
+/** Contact-bearing product UA for publishers whose edge refuses the generic `USER_AGENT` from Workers. */
+export const CONTACT_USER_AGENT = "Pharos/1.0 (+https://pharos.watch)";
 /** FRED 3-month Treasury yield series (DGS3MO), used by fetch-tbill-rate cron. */
 export const FRED_TBILL_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO";
 /** Official New York Fed latest Effective Federal Funds Rate endpoint, used for EFFR-linked yield products. */
@@ -80,6 +82,8 @@ export interface BenchmarkResponseDiagnostic {
   relayFetchedAt?: number;
   relayWorkflowRunId?: string;
 }
+/** Why a well-formed observation is inadmissible: its own date, not the response, is the problem. */
+export type BenchmarkRecordRejection = Extract<BenchmarkResponseDiagnostic["failure"], "stale-record" | "future-record">;
 export interface BenchmarkProviderAttemptDiagnostic extends BenchmarkResponseDiagnostic {
   provider: string;
 }
@@ -182,6 +186,7 @@ export async function fetchAndParseBenchmark<T>({
   retries = BENCHMARK_FETCH_MAX_RETRIES,
   maxResponseBytes,
   parse,
+  classify,
   warnLabel,
   signal,
   onDiagnostic,
@@ -194,6 +199,8 @@ export async function fetchAndParseBenchmark<T>({
   retries?: number;
   maxResponseBytes?: number;
   parse: (body: string, contentType: string | null) => T | null;
+  /** Reject a parsed observation on its date. The result is null, but the diagnostic keeps its record date. */
+  classify?: (parsed: T) => BenchmarkRecordRejection | null;
   warnLabel: string;
   signal?: AbortSignal;
   onDiagnostic?: (diagnostic: BenchmarkResponseDiagnostic) => void;
@@ -286,15 +293,16 @@ export async function fetchAndParseBenchmark<T>({
       && typeof parsed.recordDate === "string"
       ? parsed.recordDate
       : null;
+    const rejection = parsed == null ? null : classify?.(parsed) ?? null;
     onDiagnostic?.({
       status: result.response.status,
       contentType,
       bodyBytes,
       parsed: parsed != null,
       recordDate,
-      failure: parsed == null ? "parse-failed" : null,
+      failure: parsed == null ? "parse-failed" : rejection,
     });
-    return parsed;
+    return rejection ? null : parsed;
   } catch (err) {
     rethrowIfAborted(err, signal);
     logWorkerEvent({

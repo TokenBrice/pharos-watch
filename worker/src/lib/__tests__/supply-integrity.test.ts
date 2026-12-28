@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { RESERVE_FEED_REVIEW_MAX_AGE_SEC, STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC } from "@shared/lib/status-thresholds";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
@@ -7,6 +8,7 @@ import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@sha
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
   buildSupplyIntegrityConditions,
+  compactSupplyIntegrityReport,
   confirmSupplyIntegrityConditions,
   loadSupplyIntegrityReport,
   SUPPLY_INTEGRITY_CONFIRM_KEY,
@@ -90,6 +92,7 @@ function supplyRun(unavailable: number, observed: number, startedAt = NOW - 900)
         active: { supplyCoverage: { complete: unavailable === 0, observedCount: observed, unavailableCount: unavailable } },
       },
       supplyChainGuard: { quarantinedAssetCount: 8, unavailableAssetCount: 0 },
+      cacheWriteMode: "published", outputPublishedAt: startedAt + 5,
     }),
   };
 }
@@ -127,7 +130,8 @@ function database(options: {
     ], ...(options.cacheThrows ? { throwError: new Error("D1_ERROR") } : {}) },
     { match: "supply-integrity-previous-rows", rows: options.assets.flatMap(historyRows),
       ...(options.historyThrows ? { throwError: new Error("D1_ERROR") } : {}) },
-    { match: "WHERE job = 'sync-stablecoins'", rows: options.syncRuns ?? [] },
+    { match: "WHERE job = 'sync-stablecoins'", rows: (options.syncRuns ?? []).map((run, _i, runs) => ({
+      ...run, served_generation: runs[0].started_at + 5, served_run_in_flight: 0 })) },
     { match: "WHERE job = 'sync-stablecoin-charts'", rows: [] },
     { match: "SELECT COUNT(*) AS count FROM supply_history", rows: [], first: {
       count: options.persistedRows ?? (Array.isArray(options.marker?.ownedRowIds) ? options.marker.ownedRowIds.length : 0),
@@ -175,7 +179,8 @@ function integrityReport(count = 100): SupplyIntegrityReport {
     },
     availability: {
       status: "ok", reason: null, observedCount: count, unavailableCount: 0, share: 0,
-      consecutiveGenerations: 0, latestRunStartedAt: NOW - 900,
+      consecutiveGenerations: 0, previousGenerationReason: null, latestRunStartedAt: NOW - 900,
+      servedGeneration: NOW - 900, maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
       charts: { status: "ok", reason: null, runStartedAt: NOW - 600, codes: [], maxAgeSec: CHARTS_MAX_AGE_SEC },
     },
     snapshot: {
@@ -357,6 +362,112 @@ describe("supply integrity", () => {
     }
   });
 
+  it("grades only the served generation its own published run recorded", async () => {
+    const { db, sqlite } = fixtures.open();
+    const failed = (age: number, metadata: unknown = { reason: "abandoned" }) =>
+      ({ started_at: NOW - age, status: "error", metadata: metadata === null ? null : JSON.stringify(metadata) });
+    const published = supplyRun(2, 98, NOW - 1200), older = supplyRun(2, 98, NOW - 2100);
+    const clock = NOW - 1195, newer = NOW - 295;
+    const withMetadata = (value: object) => ({ ...published, metadata: JSON.stringify({ cacheWriteMode: "published", ...value }) });
+    const served = (reason: string) => `served-generation-${reason}`;
+    // [case, runs, served clock (null: no cache row), expected reason (null: graded), lease seconds left of a run started at NOW - 300, heartbeat age]
+    for (const [name, runs, servedAt, reason, leaseLeftSec, heartbeatAgeSec = 30] of [
+      ["exact match behind failed attempts", [failed(300), published, failed(1500, null), older], clock, null],
+      ["missing clock", [published, older], null, served("unavailable")],
+      ["invalid clock", [published, older], 0, served("unavailable")],
+      ["older clock", [published, older], clock - 1, served("older")],
+      ["future clock", [published, older], NOW + 1, served("future")],
+      ["newer, recorded abandoned inside the timeout", [failed(300), published], newer, served("unrecorded"), 60],
+      ["newer, no run evidence", [published], newer, served("unrecorded")],
+      ["newer, killed run with an expired lease", [published], newer, served("unrecorded"), -1],
+      ["newer, killed run whose lease has gone silent", [published], newer, served("unrecorded"), 300, 300],
+      ["newer, run still in flight", [published], newer, served("recording"), 60],
+      ["older than the in-flight run", [published], NOW - 301, served("unrecorded"), 60],
+      ["publication without a clock", [withMetadata({ outputPublishedAt: null })], clock, "publication-clock-unavailable"],
+      ["publication without coverage", [withMetadata({ outputPublishedAt: clock }), older], clock, "supply-coverage-unavailable"],
+      ["stale", [failed(900), older], NOW - 2095, "publication-stale"],
+      ["no publication", [failed(900)], clock, "publication-unavailable"],
+    ] as ReadonlyArray<[string, Array<{ started_at: number; status: string; metadata: string | null }>, number | null, string | null, number?, number?]>) {
+      sqlite.exec("DELETE FROM cron_runs; DELETE FROM cache; DELETE FROM cron_run_progress; DELETE FROM cron_leases");
+      if (servedAt != null) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(servedAt);
+      for (const run of runs) sqlite.prepare(
+        "INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 0, ?, ?)",
+      ).run(run.started_at, run.status, run.metadata);
+      if (leaseLeftSec !== undefined) {
+        sqlite.prepare("INSERT INTO cron_run_progress (job, started_at, updated_at, lease_owner) VALUES ('sync-stablecoins', ?, ?, 'owner')")
+          .run(NOW - 300, NOW - 30);
+        sqlite.prepare("INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at) VALUES ('sync-stablecoins', 'owner', ?, ?, ?)")
+          .run(NOW + leaseLeftSec, NOW - heartbeatAgeSec, NOW - heartbeatAgeSec);
+      }
+      const report = await loadSupplyIntegrityReport(db, NOW);
+      expect(report.availability, name).toMatchObject(reason == null
+        ? { status: "ok", reason: null, consecutiveGenerations: 2, latestRunStartedAt: clock }
+        : { status: "unknown", reason: `sync-stablecoins-${reason}`, share: null, latestRunStartedAt: null });
+      // The observed served clock and its budget survive a verdict that grades nothing.
+      const freshness = { servedGeneration: reason === "publication-unavailable" ? null : servedAt || null, maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC };
+      expect(report.availability, name).toMatchObject(freshness);
+      expect(compactSupplyIntegrityReport(report).availability, name).toMatchObject(freshness);
+      if (reason === "publication-stale") {
+        expect(assessSupplyIntegrityQuality(report).causes[0].message)
+          .toContain(`served generation ${new Date(servedAt! * 1000).toISOString()}, budget 30m`);
+      }
+    }
+
+    // Out-of-Date-range microsecond clock must report supply_integrity_unknown without throwing RangeError.
+    sqlite.exec("DELETE FROM cron_runs; DELETE FROM cache");
+    const microsecondClock = NOW * 1_000_000;
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(microsecondClock);
+    sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 0, 'ok', ?)")
+      .run(published.started_at, published.metadata);
+    const report = await loadSupplyIntegrityReport(db, NOW);
+    expect(report.availability).toMatchObject({
+      status: "unknown", reason: "sync-stablecoins-served-generation-future",
+      servedGeneration: microsecondClock, maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
+    });
+    expect(assessSupplyIntegrityQuality(report).causes[0]).toMatchObject({
+      code: "supply_integrity_unknown",
+      message: expect.stringContaining(`invalid-clock(${microsecondClock}), budget 30m`),
+    });
+  });
+
+  it("confirms a streak only from a strictly older clocked generation", async () => {
+    const { db, sqlite } = fixtures.open();
+    const served = NOW - 895;
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(served);
+    const insert = (run: ReturnType<typeof supplyRun>, metadata = JSON.parse(run.metadata)) => sqlite.prepare(
+      "INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 0, 'ok', ?)",
+    ).run(run.started_at, JSON.stringify(metadata));
+    const prior = supplyRun(2, 98, NOW - 1800);
+    for (const [name, patch, reason] of [
+      ["older", {}, null],
+      ["null", { outputPublishedAt: null }, "clock-unavailable"],
+      ["zero", { outputPublishedAt: 0 }, "clock-unavailable"],
+      ["fractional", { outputPublishedAt: served - 900.5 }, "clock-unavailable"],
+      ["equal", { outputPublishedAt: served }, "clock-not-older"],
+      ["newer", { outputPublishedAt: served + 1 }, "clock-not-older"],
+      ["uncovered", { priceSourceHealth: null }, "supply-coverage-unavailable"],
+      ["absent", null, "unavailable"],
+    ] as const) {
+      sqlite.exec("DELETE FROM cron_runs");
+      insert(supplyRun(2, 98));
+      if (patch) insert(prior, { ...JSON.parse(prior.metadata), ...patch });
+      const report = await loadSupplyIntegrityReport(db, NOW);
+      const previousReason = reason && `sync-stablecoins-previous-publication-${reason}`;
+      expect(report.availability, name).toMatchObject({
+        status: "ok", reason: null, observedCount: 98, unavailableCount: 2, share: 0.02,
+        consecutiveGenerations: reason ? 1 : 2, previousGenerationReason: previousReason,
+      });
+      // Missing prior evidence neither raises the alert nor clears one already standing.
+      expect(conditionOf(report, "availability"), name).toMatchObject({ active: !reason, unknown: !!reason });
+      expect(codes(report).includes("supply_availability_degraded"), name).toBe(!reason);
+      if (previousReason) expect(assessSupplyIntegrityQuality(report).causes[0].message, name).toContain(previousReason);
+    }
+    // Coverage back inside the budget needs no prior generation to clear.
+    sqlite.exec("DELETE FROM cron_runs");
+    insert(supplyRun(0, 100));
+    expect(conditionOf(await loadSupplyIntegrityReport(db, NOW), "availability")).toMatchObject({ active: false, unknown: false });
+  });
+
   it("flags overdue, partial and lost snapshot rows", async () => {
     for (const [snapshot, persistedRows, condition, label] of [
       [marker({ snapshotDate: TODAY - 86_400 }), 14, "snapshot-overdue", "snapshot overdue"],
@@ -398,7 +509,7 @@ describe("supply integrity", () => {
   it("grades value/snapshot findings into ops-only data-quality causes", () => {
     const base = integrityReport(12);
     Object.assign(base.value, {
-      driftFindings: [{ stablecoinId: "usdt-tether", currentUsd: 40, previousUsd: 100, ratio: 0.4 }],
+      driftFindings: [{ stablecoinId: "usdt-tether", currentUsd: 40, previousUsd: 100, ratio: 0.4, baselineKind: "previous-row" }],
       aggregateCurrentUsd: 1_100, aggregatePreviousUsd: 1_200, aggregateRatio: 1.1, carryOldestAgeSec: null,
     });
     Object.assign(base.snapshot, { snapshotDate: TODAY - 86_400, due: true, current: false, persistedRows: null });
@@ -464,7 +575,11 @@ describe("supply integrity", () => {
       expect(r.value.heldDriftBaselines).toEqual(active ? { [id]: 100 } : {});
       expect(conditionOf(r, "value-drift")).toMatchObject({ active, unknown: false, held: active ? { [id]: 100 } : {} });
       const assessment = assessSupplyIntegrityQuality(r);
-      if (active) expect(assessment.status).toBe("degraded");
+      if (active) {
+        expect(assessment.status).toBe("degraded");
+        expect(assessment.causes.find((c) => c.code === "supply_value_drift")?.message)
+          .toContain(`1 asset(s) against the baseline held since the drift was first raised (${id} 0.13x)`);
+      }
       expect(codes(r).includes("supply_value_drift")).toBe(active);
     }
   });
@@ -485,6 +600,12 @@ describe("supply integrity", () => {
       const report = await loadReport({ assets });
       expect(report.value.driftFindings.map((finding) => finding.previousUsd)).toEqual(baseline == null ? [] : [baseline]);
       expect(conditionOf(report, "value-drift")?.held).toEqual(baseline == null ? {} : { [id]: baseline });
+      const message = assessSupplyIntegrityQuality(report).causes.find((c) => c.code === "supply_value_drift")?.message ?? "";
+      const usesMedian = baseline != null && baseline !== previous;
+      expect(report.value.driftFindings.map((finding) => finding.baselineKind))
+        .toEqual(baseline == null ? [] : [usesMedian ? "established-median" : "previous-row"]);
+      expect(message.includes(`1 asset(s) against the established median of earlier daily rows (${id} `)).toBe(usesMedian);
+      expect(message.includes(`1 asset(s) against the previous daily row (${id} `)).toBe(baseline != null && !usesMedian);
     }
   });
 
