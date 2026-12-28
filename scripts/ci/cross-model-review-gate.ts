@@ -38,16 +38,19 @@ const names = String.raw`[\w./-]+(?:[ \t]+[\w./-]+)*`;
 // Notes after a verdict use a closed vocabulary so a condition or withdrawal can never ride along with an approval.
 const note = String.raw`(?:[0-9a-f]{7,40}|(?:0|no) (?:blockers?|majors?|blocking findings)|(?:\d+|no) (?:non-blocking )?minors?)`;
 const reviewMarker = /^(?:\*\*)?Cross[- ]Model[- ]Review(?:\*\*)?\s*:(?:\*\*)?\s*/i;
-const reviewLine = new RegExp(
+const reviewBody =
   String.raw`^(${names}(?:\s*\+\s*${names})*)\s*\(\s*(?:${effort}\s*,\s*)?author\s*:\s*(${names})\s*\)` +
-  String.raw`\s*(?:->|→|—)\s*(\w+)(?:\s+\(${note}(?:,\s*${note})*\))?$`, "i");
+  String.raw`\s*(?:->|→|—)\s*(\w+?)(?:\s+\(${note}(?:,\s*${note})*\))?`;
+const reviewLine = new RegExp(reviewBody + "$", "i");
+// Match closing decoration at the boundary. Never join words across embedded markup.
+const decoratedReviewLine = new RegExp(reviewBody + String.raw`(?:[^\w<)]|_|<\/[a-z][\w-]*>)*$`, "i");
 
 const approval = /^(?:approved?|pass|approve_with_fixes)$/i;
 const markup = String.raw`(?:[^\w<[]|_|<[^>]*>|\[(?:x\])?)*`;
 const formattedMarker = new RegExp(String.raw`^(?:${markup}\d+[.)])?${markup}Cross[- ]Model[- ]Review(?:[^\w:<]|_|<[^>]*>)*:${markup}`, "i");
 
-function parseReview(text: string) {
-  const match = reviewLine.exec(text);
+function parseReview(text: string, pattern = reviewLine) {
+  const match = pattern.exec(text);
   return match ? match[1].split("+").map((reviewer) =>
     ({ reviewerModel: reviewer, authorModel: match[2], verdict: match[3] })) : [null];
 }
@@ -55,8 +58,9 @@ function parseReview(text: string) {
 /** Approvals need the documented form. Under any other markdown, only a line that is not a clean approval counts. */
 function parseReviewLine(line: string) {
   if (reviewMarker.test(line)) return parseReview(line.replace(reviewMarker, ""));
-  if (!formattedMarker.test(line)) return [];
-  const found = parseReview(line.replace(formattedMarker, "").replace(/<[^<>]*>/g, "").replace(/[^a-z\d)]+$/i, ""));
+  const prefix = formattedMarker.exec(line);
+  if (!prefix) return [];
+  const found = parseReview(line.slice(prefix[0].length), decoratedReviewLine);
   return found.every((record) => record && approval.test(record.verdict)) ? [] : found;
 }
 

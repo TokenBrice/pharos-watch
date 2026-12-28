@@ -87,10 +87,11 @@ describe("PR lane manifest", () => {
         expect(reviewVerdict(files, { ...input, enforce: true }).status, JSON.stringify(input)).toBe(status);
       }
     }
-    for (const format of ["### $", "> $", "1. $", "- [x] $", "`$`", "__$__", "<b>$</b>"]) {
+    for (const format of ["### $", "> $", "1. $", "- [x] $", "`$`", "__$__", "<b>$</b>", "<p><strong>$</strong></p>"]) {
       const check = (verdict: string) => reviewVerdict(files, { body: `${line("opus")}\n${format.replace("$", line("neon", verdict))}`, enforce: true });
       expect(check("REJECT").status, format).toBe("failed");
       expect(check("APPROVE"), format).toMatchObject({ status: "verified", reviewers: ["anthropic"] });
+      expect(check("APP<b>ROVE").status, format).toBe("failed");
     }
     expect(reviewVerdict(files, { body: "Cross-Model-Review: invalid", enforce: false }).status).toBe("advisory");
     expect(reviewVerdict([".github/workflows/pull-request-checks.yml"], { enforce: true }).status).toBe("failed");
