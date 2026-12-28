@@ -23,6 +23,7 @@ import {
   fetchJsonAdapterInput,
   freshnessMetadataFromTimestamp,
   normalizeSlices,
+  parseJsonSchema,
   parseTimestampLikeToUnixSeconds,
   reconcileRowsWithSourceTotal,
   reserveDegradedWarning,
@@ -1145,14 +1146,11 @@ function nonnegativeFinite(value: unknown): number | undefined {
  */
 export const fetchFraxBalanceSheetReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const rawPayload = await fetchJsonAdapterInput<unknown>(config, "frax-balance-sheet", signal, 12_000, ctx);
-  const parsed = fraxBalanceSheetSchema.safeParse(rawPayload);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(
-      `frax-balance-sheet payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
-  const payload: FraxBalanceSheetResponse = parsed.data;
+  const payload: FraxBalanceSheetResponse = parseJsonSchema(
+    fraxBalanceSheetSchema,
+    rawPayload,
+    "frax-balance-sheet payload",
+  );
 
   const recovery = coin.id === "frax-frax"
     ? await recoverErroredReviewedRows(payload, signal, ctx)

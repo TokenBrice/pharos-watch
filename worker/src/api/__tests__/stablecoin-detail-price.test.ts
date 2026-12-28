@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { writeEdgeCache } from "../../handlers/http/edge-cache";
-import { overlayCanonicalDetail } from "../stablecoin-detail/price";
+import { overlayCanonicalDetailForTest } from "../stablecoin-detail/__tests__/overlay.test-support";
 import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinDetailResponseSchema } from "@shared/types/supply";
 import { handleStablecoinDetail, resetStablecoinDetailStateForTests } from "../stablecoin-detail";
@@ -52,7 +52,7 @@ function makeResponse(body = detailBody) {
   return new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, s-maxage=300, max-age=10" } });
 }
 const resOf = (body?: unknown) => body === undefined ? makeResponse() : makeResponse(JSON.stringify(body));
-const overlay = (db: D1Database, res = makeResponse(), id = "usdt-tether") => overlayCanonicalDetail(db, id, res);
+const overlay = (db: D1Database, res = makeResponse(), id = "usdt-tether") => overlayCanonicalDetailForTest(db, id, res);
 
 async function overlayJson(coin: Record<string, unknown> & { id?: string }, provider?: unknown, id = coin.id) {
   const response = await overlay(makeDb(coin), resOf(provider), id);

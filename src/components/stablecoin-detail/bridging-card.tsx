@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CircleCheck, CircleDashed } from "lucide-react";
 import { pluralize } from "@shared/lib/plural";
 import { Badge } from "@/components/ui/badge";
-import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
+import { ControlRoleTag, SCORE_PILL_TONE_CLASS } from "@/components/stablecoin-detail/control-role-tag";
 import { DeploymentRouteGroups, type DeploymentRoute } from "@/components/stablecoin-detail/deployment-strip";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
 import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
@@ -12,7 +12,7 @@ import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosu
 import { StationLabel } from "@/components/stablecoin-detail/rail-station";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import type { FailureDomainRow, FailureDomainShareSummary, FailureDomainsView } from "@/lib/failure-domains";
-import type { ControlComponentRoles, ControlStripComponent, PillarStripTone } from "@/lib/pillar-evidence-strips";
+import type { ControlComponentRoles, ControlStripComponent } from "@/lib/pillar-evidence-strips";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import {
   bindBridgeRouteControlComponents,
@@ -34,13 +34,6 @@ import type { BridgeRouteRiskTier } from "@shared/types/bridge-risk";
 const ROLE_ORDER: readonly ControlComponentRole[] = ["limiting", "eligible", "diagnostic", "excluded"];
 
 const CHIP_CLASS = "border-border/60 bg-muted/30 text-2xs font-medium text-muted-foreground";
-
-/** Restrained score-pill tint, as on the Control strip: neutral unless the input is the problem. Never green. */
-const SCORE_PILL_TONE_CLASS: Record<PillarStripTone, string> = {
-  neutral: SEVERITY_TONE_CLASS.neutral.pill,
-  warn: SEVERITY_TONE_CLASS.caution.pill,
-  critical: SEVERITY_TONE_CLASS.danger.pill,
-};
 
 /** Stands in for the schema's placeholder tier on a route whose review is unresolved. */
 const UNRESOLVED_TIER_LABEL = "Unresolved route";

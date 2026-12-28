@@ -1171,12 +1171,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     return waiter.promise;
   }, [launchBlocksEdit, runMutationLane, showNotice]);
 
-  const performMutation = useCallback(
-    (operation: TelegramMiniAppOperation): Promise<TelegramMiniAppClientSnapshot | null> =>
-      dispatchMutation(operation),
-    [dispatchMutation],
-  );
-
   const mutate = useCallback((operation: TelegramMiniAppOperation) => {
     void dispatchMutation(operation);
   }, [dispatchMutation]);
@@ -1337,7 +1331,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     getIntendedCoinValue,
     getIntendedPresetValue,
     mutate,
-    performMutation,
+    performMutation: dispatchMutation,
     applyBulkWatchlist,
     remove,
     undo,

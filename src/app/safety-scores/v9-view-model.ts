@@ -3,7 +3,6 @@ import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { gradeRange, scoreToGrade } from "@shared/lib/report-card-core";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import type { SafetyGradeSupplyMix } from "@/components/safety-scores/safety-grade-distribution-bar";
 import {
   resolveSafetyCardMeta,
@@ -292,16 +291,4 @@ export function buildV9HeadlineStats(
         : `${formatCurrency(abSupply)}${unavailableCount > 0 ? ` · ${observedCount}/${ratedCount} rated assets observed` : ""}`,
     },
   ];
-}
-
-export function buildSafetyMcapMap(
-  peggedAssets?: Array<{
-    id: string;
-    circulating?: Record<string, number> | null;
-  }>,
-): Map<string, number | null> {
-  if (!peggedAssets) return new Map();
-  return new Map(
-    peggedAssets.map((asset) => [asset.id, getCirculatingRawOrNull(asset)]),
-  );
 }

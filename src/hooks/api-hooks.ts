@@ -65,14 +65,10 @@ type RegisteredApiQueryResult<T, TMode extends FrontendApiQueryDescriptor<T>["re
 
 /**
  * Narrow the union returned by `createRegisteredApiPollingQueryOptions` for a
- * descriptor the caller statically knows the response mode of. The descriptor's
- * mode type argument is the proof; TypeScript cannot carry it through the
- * runtime branch inside the builder.
+ * descriptor the caller statically knows is `"meta"`. The descriptor's mode
+ * type argument is the proof; TypeScript cannot carry it through the runtime
+ * branch inside the builder.
  */
-function asPlainQueryOptions<T>(options: RegisteredApiQueryOptions<T>): PlainApiQueryOptions<T> {
-  return options as PlainApiQueryOptions<T>;
-}
-
 export function asMetaQueryOptions<T>(options: RegisteredApiQueryOptions<T>): MetaApiQueryOptions<T> {
   return options as MetaApiQueryOptions<T>;
 }
@@ -118,7 +114,7 @@ function bindRegisteredApiQuery<T, TMode extends FrontendApiQueryDescriptor<T>["
 
 /**
  * Returns the union of both response modes. Callers that know the descriptor is
- * `"plain"` narrow with `asPlainQueryOptions(...)`; `useRegisteredApiQuery`
+ * `"meta"` narrow with `asMetaQueryOptions(...)`; `useRegisteredApiQuery`
  * keeps the descriptor-mode overloads so component call sites stay narrowed.
  */
 export function createRegisteredApiPollingQueryOptions<T>(
@@ -184,14 +180,8 @@ export function useYieldRankingsCoin(stablecoinId: string, overrides?: QueryCont
 }
 
 export function useDexLiquidityHistory(stablecoinId: string, days?: number) {
-  return useQuery<DexLiquidityHistoryPoint[], Error>(dexLiquidityHistoryQueryOptions(stablecoinId, days));
-}
-
-function dexLiquidityHistoryQueryOptions(stablecoinId: string, days?: number) {
-  return asPlainQueryOptions<DexLiquidityHistoryPoint[]>(
-    createRegisteredApiPollingQueryOptions<DexLiquidityHistoryPoint[]>(
-      FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityHistory(stablecoinId, days),
-    ),
+  return useRegisteredApiQuery<DexLiquidityHistoryPoint[]>(
+    FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityHistory(stablecoinId, days),
   );
 }
 

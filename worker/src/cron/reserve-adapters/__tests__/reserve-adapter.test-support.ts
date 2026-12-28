@@ -104,10 +104,6 @@ export function expectAdapterWarning(
   expect(result.warnings).toContainEqual(expect.objectContaining(effect === undefined ? { code } : { code, effect }));
 }
 
-export function mockedReserveHelper<T extends (...args: never[]) => unknown>(helper: T) {
-  return vi.mocked(helper);
-}
-
 export function expectValidAdapterOutput(
   adapterKey: LiveReserveAdapterKey,
   result: ValidationInput,

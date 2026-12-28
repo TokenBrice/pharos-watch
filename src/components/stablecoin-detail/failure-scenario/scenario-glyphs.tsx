@@ -1,8 +1,15 @@
 import { Fragment, type CSSProperties } from "react";
-import { KeyRound, LockOpen } from "lucide-react";
-import type { FailureScenarioEvidence } from "@shared/types/failure-scenarios";
+import { Circle, CircleCheck, CircleDashed, KeyRound, LockOpen, type LucideIcon } from "lucide-react";
+import type { FailureScenarioEvidence, FailureScenarioFalsifierStatus } from "@shared/types/failure-scenarios";
+import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { EVIDENCE_LABEL, type NumberedSource } from "./scenario-model";
+
+export const FALSIFIER_PRESENTATION: Record<FailureScenarioFalsifierStatus, { icon: LucideIcon; tone: string }> = {
+  "not-met": { icon: Circle, tone: "text-muted-foreground" },
+  met: { icon: CircleCheck, tone: SEVERITY_TONE_CLASS.danger.text },
+  unverified: { icon: CircleDashed, tone: "text-muted-foreground" },
+};
 
 /**
  * Evidence support as a shape, strongest to weakest: a filled disc

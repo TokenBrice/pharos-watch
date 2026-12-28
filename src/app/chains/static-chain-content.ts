@@ -146,12 +146,6 @@ export function rankChainDeployments<T extends { isNavOrVariant: boolean }>(
   ];
 }
 
-export function getChainTrackedDeploymentCount(chainId: string): number {
-  return getTrackedDeploymentsForChain(chainId)
-    .filter((deployment) => !isTokenizedFundId(deployment.id))
-    .reduce((sum, deployment) => sum + deployment.contractCount, 0);
-}
-
 /**
  * Count tracked stablecoin contracts per chain in a single O(stablecoins ×
  * contracts) pass so callers iterating every chain don't re-scan

@@ -15,7 +15,7 @@ import { McapChart } from "@/components/chart-primitives/mcap-chart";
 import { PegDeviationChart } from "@/components/chart-primitives/peg-deviation-chart";
 import { ChartRangeToggle } from "@/components/chart-primitives/scale-toggle";
 import { useSupplyHistory } from "@/hooks/use-stablecoins";
-import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
+import { RANGE_MS, type TimeRangeOption } from "@/lib/chart-time-range";
 import type { SupplyHistoryPoint } from "@/hooks/use-stablecoins";
 import { cn } from "@/lib/utils";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
@@ -32,13 +32,6 @@ const TIME_RANGE_OPTIONS: TimeRangeOption[] = ["7d", "30d", "90d", "1y", "all"];
 
 // Fill the shared grid row and bottom-align the plots even if one header wraps.
 const PAIRED_CHART_CLASS = "lg:flex lg:h-full lg:flex-col lg:justify-between";
-
-const RANGE_MS: Record<string, number> = {
-  "7d": 7 * 86400000,
-  "30d": 30 * 86400000,
-  "90d": 90 * 86400000,
-  "1y": 365 * 86400000,
-};
 
 interface MarketDataSectionProps {
   stablecoinId: string;

@@ -1,4 +1,4 @@
-import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
+import { SOURCE_DEPTH_TARGET } from "@shared/lib/price-source-depth";
 import { COVERAGE_FEATURES, type CoverageRow } from "@/lib/coverage";
 import { WEAKEST_SORT_OPTIONS, type CoverageFilterKey, type CoverageSortKey } from "@/lib/coverage-page-config";
 

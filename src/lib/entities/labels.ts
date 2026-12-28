@@ -62,6 +62,18 @@ export const EXPOSURE_LAYER_LABELS: Record<ExposureLayer, string> = {
   "borrower-collateral": "Borrower collateral",
 };
 
+export const SURFACE_DISPLAY_ORDER: readonly AliasSurface[] = [
+  "custody-provider",
+  "mica-issuer",
+  "genius-issuer",
+  "reserve-obligor",
+  "reserve-intermediary",
+  "attestor",
+  "oracle-provider",
+  "bridge-protocol",
+  "infrastructure-tag",
+];
+
 export const SURFACE_TO_GROUP_LABEL: Record<AliasSurface, string> = {
   "custody-provider": "Custodian & sub-custodian",
   "reserve-obligor": "Reserve obligor",

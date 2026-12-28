@@ -17,7 +17,6 @@ import {
   isAdminPath,
   isCacheBypassPath,
   isStaticEndpointPath,
-  isProtectedPublicApiPath,
   isSiteDataAllowedPath,
   matchDynamicAdminEndpoint,
   validateEndpointMethod,
@@ -91,7 +90,6 @@ describe("api endpoint registry", () => {
       publicApiAccess: "site-only", siteDataAccess: "denied", cacheBypass: true, methods: ["GET"],
     });
     expect(getPublicApiAccess(path)).toBe("site-only");
-    expect(isProtectedPublicApiPath(path)).toBe(false);
     expect(isSiteDataAllowedPath(path)).toBe(false);
     for (const group of ["public", "admin", "manual"] as const) {
       expect(getProbePaths(group).some((probe) => probe.split("?")[0] === path)).toBe(false);
@@ -285,7 +283,6 @@ describe("api endpoint registry", () => {
       "/api/telegram-pulse",
     ]) {
       expect(getPublicApiAccess(path), path).toBe("protected");
-      expect(isProtectedPublicApiPath(path), path).toBe(true);
     }
     for (const path of [
       "/api/health",
@@ -296,7 +293,6 @@ describe("api endpoint registry", () => {
       "/api/og/stablecoin/usdt-tether",
     ]) {
       expect(getPublicApiAccess(path), path).toBe("exempt");
-      expect(isProtectedPublicApiPath(path), path).toBe(false);
     }
     expect(getPublicApiAccess("/api/report-cards/v9-preview")).toBeNull();
     expect(getPublicApiAccess("/api/report-cards/v9-preview-412d818c031b7bc5")).toBeNull();

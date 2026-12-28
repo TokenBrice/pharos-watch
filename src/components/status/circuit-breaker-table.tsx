@@ -74,7 +74,6 @@ export function CircuitBreakerTable({ circuits, unavailableReason, tableChrome =
           primaryRows={tripped}
           secondaryRows={healthy}
           columns={CIRCUIT_BREAKER_COLUMNS}
-          idPrefix="circuit-breakers"
           primaryAriaLabel="Tripped circuit breakers"
           secondaryAriaLabel="Healthy circuit breakers"
           secondaryNoun="breaker"

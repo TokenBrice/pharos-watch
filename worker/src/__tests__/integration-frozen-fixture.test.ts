@@ -47,7 +47,7 @@ vi.mock("../lib/mint-burn-pipeline/rpc", async (importOriginal) => ({
 import { shouldCloseOrphanedDepeg } from "../cron/depeg-detection/repair";
 import { computeDexPruneSet } from "../cron/dex-liquidity/persistence";
 import { computeStressSignalPruneIds } from "../lib/dews/persistence";
-import { PSI_ELIGIBLE_IDS } from "@shared/lib/psi-eligible";
+import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { WORKER_ACTIVE_IDS, WORKER_READABLE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { handleStablecoinReserves } from "../api/stablecoin-reserves";
 import { handleBackfillMintBurn } from "../../scripts/backfills/backfill-mint-burn";
@@ -82,8 +82,8 @@ describe("frozen lifecycle consumers", () => {
   });
 
   it("PSI eligibility includes the active control and excludes the frozen control", () => {
-    expect(PSI_ELIGIBLE_IDS.has("fixture-active")).toBe(true);
-    expect(PSI_ELIGIBLE_IDS.has("fixture-frozen")).toBe(false);
+    expect(PSI_ELIGIBLE_META_BY_ID.has("fixture-active")).toBe(true);
+    expect(PSI_ELIGIBLE_META_BY_ID.has("fixture-frozen")).toBe(false);
   });
 
   it("reserves handler reads preserved reserve data for a frozen coin", async () => {

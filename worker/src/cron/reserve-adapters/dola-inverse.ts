@@ -13,6 +13,7 @@ import {
   fetchJsonAdapterInput,
   fetchJsonWithRetry,
   makeOnchainCallers,
+  parseJsonSchema,
   parseTimestampLikeToUnixSeconds,
   requireJsonInputFromConfig,
   reserveDegradedWarning,
@@ -63,14 +64,7 @@ async function readFirmMarkets(config: LiveReservesConfig, url: string, signal: 
     }
     throw error;
   }
-  const parsed = FirmMarketsResponseSchema.safeParse(rawPayload);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(
-      `dola-inverse FiRM markets payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
-  return parsed.data;
+  return parseJsonSchema(FirmMarketsResponseSchema, rawPayload, "dola-inverse FiRM markets payload");
 }
 
 type DolaBucket = "stablecoin" | "eth-lst" | "btc" | "governance" | "sinvusd" | "other";
@@ -502,14 +496,11 @@ async function readFrontierBadDebt(
     const rawPayload = await fetchJsonWithRetry<unknown>(
       FRONTIER_REPAYMENTS_URL, signal, 12_000, ctx, { maxRetries: 0 },
     );
-    const parsed = FrontierRepaymentsResponseSchema.safeParse(rawPayload);
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0];
-      throw new Error(
-        `dola-inverse Frontier repayments payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-      );
-    }
-    return parsed.data;
+    return parseJsonSchema(
+      FrontierRepaymentsResponseSchema,
+      rawPayload,
+      "dola-inverse Frontier repayments payload",
+    );
   } catch (error) {
     rethrowIfAborted(error, signal);
     return null;

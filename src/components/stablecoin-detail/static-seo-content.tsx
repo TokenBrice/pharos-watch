@@ -487,7 +487,7 @@ function getWebsiteHost(coin: StablecoinMeta): string | null {
   }
 }
 
-const GENERIC_NAME_WORDS: ReadonlySet<string> = new Set([
+export const GENERIC_NAME_WORDS: ReadonlySet<string> = new Set([
   "stablecoin",
   "token",
   "coin",

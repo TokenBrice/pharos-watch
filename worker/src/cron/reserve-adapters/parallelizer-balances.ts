@@ -8,6 +8,7 @@ import { encodeAddressCallData, encodeUint256, BALANCE_OF_SELECTOR } from "../..
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
+  executeMulticallObservationPlan,
   fetchOnchainMulticall3,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
@@ -19,7 +20,7 @@ import type { AdapterFn, AdapterContext } from "./types";
 import { decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { isRpcExecutionRevertError, type JsonRpcTransportOutcome } from "../../lib/evm-rpc";
 import { getRpcRequestObserver, withRpcRequestObserver } from "../../lib/rpc-request-observer";
-import { addressObservation, customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import { addressObservation, customObservation, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "parallelizer-balances";
 const SELECTORS = {
@@ -179,8 +180,9 @@ async function readDeployment(
     fallbackRpcUrl: deployment.fallbackRpcUrl,
   };
 
-  const identityStage = await executeEvmObservationPlan({
+  const identityStage = await executeMulticallObservationPlan({
     adapterKey: ADAPTER_KEY,
+    ...callOptions,
     fields: [
       addressObservation({
         label: "token-p", contract: deployment.vaultAddress, data: SELECTORS.tokenP,
@@ -207,12 +209,8 @@ async function readDeployment(
       if (label === "token-p") throw new Error(`${ADAPTER_KEY}: tokenP() returned an invalid address`);
       throw error;
     },
-    read: async (calls) => {
-      if (deployment.chain === "hyperevm") return readHyperEvmIdentity({ ...callOptions, calls });
-      const results = await fetchOnchainMulticall3({ ...callOptions, calls });
-      if (!results) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} identity multicall failed`);
-      return results;
-    },
+    multicallErrorMessage: `${ADAPTER_KEY}: ${deployment.chain} identity multicall failed`,
+    ...(deployment.chain === "hyperevm" ? { read: (calls) => readHyperEvmIdentity({ ...callOptions, calls }) } : {}),
   });
   const collateralAddresses = identityStage.values["collateral-list"];
   const configuredByAddress = new Map(
@@ -232,24 +230,22 @@ async function readDeployment(
   // flags but Redeem to the vault-wide `isRedemptionLive`, ignoring the
   // collateral argument. One read per deployment; the flag applies to every
   // collateral held by that vault.
-  const pauseStage = await executeEvmObservationPlan({
+  const pauseStage = await executeMulticallObservationPlan({
     adapterKey: ADAPTER_KEY,
+    ...callOptions,
     fields: [customObservation({
       label: "redemption-paused", contract: deployment.vaultAddress,
       data: encodePauseCall(collateralAddresses[0]!),
       optional: true, decode: decodeStrictBoolWord,
     })] as const,
-    read: async (calls) => {
-      const results = await fetchOnchainMulticall3({ ...callOptions, calls });
-      if (!results) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} redemption pause multicall failed`);
-      return results;
-    },
+    multicallErrorMessage: `${ADAPTER_KEY}: ${deployment.chain} redemption pause multicall failed`,
   });
   const paused = pauseStage.values["redemption-paused"];
   if (paused == null) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} redemption pause check failed`);
 
-  const assetStage = await executeEvmObservationPlan({
+  const assetStage = await executeMulticallObservationPlan({
     adapterKey: ADAPTER_KEY,
+    ...callOptions,
     fields: collateralAddresses.flatMap((address, index) => [
       customObservation({
         label: `asset:${index}:decimals`, contract: deployment.vaultAddress,
@@ -268,11 +264,7 @@ async function readDeployment(
       }),
     ]),
     onDecodeError: (error) => { throw error; },
-    read: async (calls) => {
-      const results = await fetchOnchainMulticall3({ ...callOptions, calls });
-      if (!results) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} asset multicall failed`);
-      return results;
-    },
+    multicallErrorMessage: `${ADAPTER_KEY}: ${deployment.chain} asset multicall failed`,
   });
 
   const valuationByAddress = new Map<string, { priceRaw: bigint; decimals: number }>();
@@ -315,8 +307,9 @@ async function readDeployment(
 
   let redemptionFeeBps: number | null = null;
   if (!paused && observations.some((observation) => observation.value > 0)) {
-    const quoteStage = await executeEvmObservationPlan({
+    const quoteStage = await executeMulticallObservationPlan({
       adapterKey: ADAPTER_KEY,
+      ...callOptions,
       fields: [customObservation({
         label: "redemption-quote",
         contract: deployment.vaultAddress,
@@ -324,11 +317,7 @@ async function readDeployment(
         decode: (raw) => parseRedemptionQuote(raw, `${deployment.chain} quoteRedemptionCurve()`),
       })] as const,
       onDecodeError: (error) => { throw error; },
-      read: async (calls) => {
-        const results = await fetchOnchainMulticall3({ ...callOptions, calls });
-        if (!results) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} redemption quote multicall failed`);
-        return results;
-      },
+      multicallErrorMessage: `${ADAPTER_KEY}: ${deployment.chain} redemption quote multicall failed`,
     });
     const quote = quoteStage.values["redemption-quote"];
     let totalPayoutWad = 0n;

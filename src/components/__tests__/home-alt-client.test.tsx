@@ -2,8 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
-import { HomeApiStrip } from "../homepage/home-api-strip";
-import { HomeMediaStrip } from "../homepage/home-media-strip";
+import { HomeApiStrip, HomeMediaStrip } from "../homepage/home-media-strip";
 import { lazy, Suspense, type ComponentType } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { expectNoRole, installIntersectionObserverMock } from "@/test-utils/frontend";

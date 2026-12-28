@@ -12,7 +12,7 @@ import {
 import {
   runWithOverloadRetry,
 } from "./d1-overload-retry";
-import { SAFETY_SCORE_V9_CACHE_KEYS } from "./safety-score-v9/publication-cache-keys";
+import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 import type { CronResult } from "./cron-logger";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, V9_PUBLIC_REPRESENTATION_VERSION } from "@shared/types/report-cards-v9-materialization";
 

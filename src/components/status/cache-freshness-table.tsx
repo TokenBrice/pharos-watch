@@ -160,7 +160,6 @@ export function CacheFreshnessTable({ caches, tableChrome = "content" }: CacheFr
           primaryRows={unhealthy}
           secondaryRows={ok}
           columns={CACHE_FRESHNESS_COLUMNS}
-          idPrefix="cache-freshness"
           primaryAriaLabel="Unhealthy cache freshness"
           secondaryAriaLabel="Healthy cache freshness"
           secondaryNoun="cache"

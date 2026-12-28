@@ -47,6 +47,7 @@ import {
   ENTITY_KIND_LABELS,
   ENTITY_ROLE_LABELS,
   REGULATORY_PERIMETER_LABELS,
+  SURFACE_DISPLAY_ORDER,
   SURFACE_TO_GROUP_LABEL,
   formatJurisdictionName,
 } from "./labels";
@@ -422,18 +423,6 @@ export interface EntityHubData {
   indexable: boolean;
   reviewedAt: string;
 }
-
-const SURFACE_DISPLAY_ORDER: readonly AliasSurface[] = [
-  "custody-provider",
-  "mica-issuer",
-  "genius-issuer",
-  "reserve-obligor",
-  "reserve-intermediary",
-  "attestor",
-  "oracle-provider",
-  "bridge-protocol",
-  "infrastructure-tag",
-];
 
 function toRelatedLink(target: ClientEntitySummary): EntityRelatedLink {
   return {

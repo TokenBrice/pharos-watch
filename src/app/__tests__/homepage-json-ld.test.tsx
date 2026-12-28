@@ -9,7 +9,7 @@ const previewMock = vi.hoisted(() => ({
 vi.mock("@/components/homepage/home-alt-client", () => ({ HomeAltClient: () => null }));
 vi.mock("@/components/homepage/home-alt-hero", () => ({ HomeAltHero: () => null }));
 vi.mock("@/components/homepage/home-blog-banner", () => ({ HomeBlogBanner: () => null }));
-vi.mock("@/components/homepage/home-media-strip", () => ({ HomeMediaStrip: () => null }));
+vi.mock("@/components/homepage/home-media-strip", () => ({ HomeApiStrip: () => null, HomeMediaStrip: () => null }));
 vi.mock("@/lib/homepage-static-snapshot", () => ({
   getHomepageHeroSnapshot: vi.fn(async () => null),
   getHomepageOverviewPreview: previewMock.getHomepageOverviewPreview,

@@ -5,7 +5,7 @@ import { isValidIanaTimezone, localDateInIanaTimezone } from "@shared/lib/iana-l
 import { THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification";
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import { dewsSeverityGlyph } from "../../../telegram/common/alerts-formatting";
-import { escapeHtml } from "../../../telegram/common/html";
+import { escapeHtml } from "@shared/lib/markup-escape";
 import { isQuietHoursActive } from "../../../telegram/common/quiet-hours";
 import type { StoredTelegramChange } from "./change-log";
 

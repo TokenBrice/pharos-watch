@@ -32,7 +32,6 @@ export {
   getSiteDataAccess,
   isAdminLikePath,
   isAdminPath,
-  isProtectedPublicApiPath,
   isSiteDataAllowedPath,
   matchDynamicAdminEndpoint,
   getEndpointAllowedMethods,

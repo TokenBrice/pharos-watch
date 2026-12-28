@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEpoch, parseEpochSeconds } from "../epoch";
+import { parseEpoch } from "../epoch";
 
 const workerOptions = {
   numericTextPolicy: "digits-only" as const,
@@ -41,13 +41,4 @@ describe("parseEpoch", () => {
     expect(parseEpoch(value, workerOptions)).toEqual({ kind: "invalid" });
   });
 
-});
-
-describe("parseEpochSeconds", () => {
-  const options = { numericTextPolicy: "any" as const, millisecondsThreshold: 10_000_000_000, millisecondsThresholdInclusive: false, floor: true, minExclusive: 0 };
-  it.each([
-    [9_999_999_999.9, options, 9_999_999_999], [10_000_000_000, options, 10_000_000_000], [10_000_000_001, options, 10_000_000], ["1700000000.9", options, 1_700_000_000],
-    ["2025-01-01T00:00:00.999Z", options, 1_735_689_600], [-1, options, null], [1_000_000_000_000, { ...options, millisecondsThreshold: 1_000_000_000_000, millisecondsThresholdInclusive: true }, 1_000_000_000],
-    [946_684_800_999, { ...options, minExclusive: 946_684_800 }, null],
-  ])("normalizes %s with explicit policy", (value, parserOptions, expected) => expect(parseEpochSeconds(value, parserOptions)).toBe(expected));
 });

@@ -131,7 +131,7 @@ inlining check as applicable.
 
 ## 2026-08-23 lifecycle review
 
-Historical deferral: [immutable record](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/process/feature-flags.md#2026-08-23-lifecycle-review). Current defaults and review deadlines come from `FEATURE_FLAGS` and `FEATURE_FLAG_LIFECYCLE`; unresolved acceptance stays in [approved retirement gates](#2026-10-08-approved-retirement-gates).
+Historical deferral: [immutable record](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/process/feature-flags.md#2026-08-23-lifecycle-review). Current defaults and review deadlines come from `FEATURE_FLAGS` in `src/lib/feature-flags.ts`; unresolved acceptance stays in [approved retirement gates](#2026-10-08-approved-retirement-gates).
 
 ## 2026-12-16 lifecycle review
 

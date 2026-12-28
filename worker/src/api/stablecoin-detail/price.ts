@@ -341,22 +341,3 @@ export function detailResponse(result: ResolvedDetail | Response): Response {
     headers: result.headers,
   });
 }
-
-/** Enrich the response only; historical detail cache generations stay provider-owned. */
-export async function overlayCanonicalDetail(
-  db: D1Database,
-  stablecoinId: string,
-  response: Response,
-  publication?: StablecoinsCacheLoadResult,
-): Promise<Response> {
-  try {
-    const source = response.ok ? {
-      detail: await response.clone().json(), status: response.status, statusText: response.statusText,
-      headers: response.headers, original: () => response,
-    } : response;
-    return detailResponse(await resolveDetailOverlay(db, stablecoinId, source, true, publication));
-  } catch (error) {
-    logWorkerEventArgs("api", "warn", `[detail] canonical price unavailable stablecoin=${stablecoinId}`, error);
-    return response;
-  }
-}

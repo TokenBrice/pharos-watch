@@ -114,11 +114,6 @@ function resolveFromRegistry(
   return null;
 }
 
-/** Resolve any tracked canonical stablecoin ID across every lifecycle state. */
-export function resolveTrackedStablecoinId(input: string): StablecoinIdResolution | null {
-  return resolveFromRegistry(TRACKED_REGISTRY_BY_ID, input);
-}
-
 /** Resolve public readback IDs: post-launch tracked records, excluding pre-launch and historical assets. */
 export function resolveReadableStablecoinId(input: string): StablecoinIdResolution | null {
   return resolveFromRegistry(READABLE_REGISTRY_BY_ID, input);

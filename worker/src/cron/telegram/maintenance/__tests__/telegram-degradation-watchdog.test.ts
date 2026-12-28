@@ -12,7 +12,7 @@ import { SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC } from "../../../../lib/safety-sco
 import type * as DbCache from "../../../../lib/db-cache";
 import { deliverOperatorAlert } from "../../../cron-sentinel-rules";
 import { recordOperatorAlertReceipt } from "../../../../lib/status/operator-alert-health";
-import { escapeHtml } from "../../../../telegram/common/html";
+import { escapeHtml } from "@shared/lib/markup-escape";
 
 vi.mock("../../../cron-sentinel-rules", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../cron-sentinel-rules")>()),

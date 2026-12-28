@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { getNextSortState, shouldToggleSortOnKeyDown } from "@/hooks/use-sort";
+import { getNextSortState } from "@/hooks/use-sort";
 import { sortTableRows, type TableSortState } from "@/hooks/use-sorted-table-rows";
 import {
   derivePagination,
@@ -20,18 +20,6 @@ describe("getNextSortState", () => {
   it("resets to descending when switching columns", () => {
     const next = getNextSortState<SortKey>({ key: "score", direction: "asc" }, "tvl");
     expect(next).toEqual({ key: "tvl", direction: "desc" });
-  });
-});
-
-describe("shouldToggleSortOnKeyDown", () => {
-  it("accepts keyboard activation keys", () => {
-    expect(shouldToggleSortOnKeyDown("Enter")).toBe(true);
-    expect(shouldToggleSortOnKeyDown(" ")).toBe(true);
-  });
-
-  it("ignores non-activation keys", () => {
-    expect(shouldToggleSortOnKeyDown("Tab")).toBe(false);
-    expect(shouldToggleSortOnKeyDown("ArrowDown")).toBe(false);
   });
 });
 

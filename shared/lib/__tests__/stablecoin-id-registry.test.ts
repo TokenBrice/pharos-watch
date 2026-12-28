@@ -10,7 +10,6 @@ import {
   resolvePsiInclusiveStablecoinId,
   resolveReadableStablecoinId,
   resolveStablecoinId,
-  resolveTrackedStablecoinId,
 } from "@shared/lib/stablecoin-id-registry";
 import {
   ACTIVE_STABLECOINS,
@@ -148,16 +147,6 @@ describe("resolveStablecoinId", () => {
 });
 
 describe("scoped ID resolvers", () => {
-  it("resolves tracked IDs across lifecycle states", () => {
-    expect(PRE_LAUNCH_ID).toBeTruthy();
-    expect(FROZEN_ID).toBeTruthy();
-    expect(resolveTrackedStablecoinId(PRE_LAUNCH_ID!)).toEqual({ canonicalId: PRE_LAUNCH_ID });
-    expect(resolveTrackedStablecoinId(FROZEN_ID!)).toEqual({ canonicalId: FROZEN_ID });
-    expect(resolveTrackedStablecoinId(QUARANTINED_ID!)).toEqual({ canonicalId: QUARANTINED_ID });
-    expect(resolveTrackedStablecoinId(DELISTED_ID!)).toEqual({ canonicalId: DELISTED_ID });
-    expect(resolveTrackedStablecoinId(HISTORICAL_ID!)).toBeNull();
-  });
-
   it("resolves readable IDs but excludes pre-launch and historical entries", () => {
     expect(FROZEN_ID).toBeTruthy();
     expect(resolveReadableStablecoinId(CANONICAL_USDT_ID)).toEqual({ canonicalId: CANONICAL_USDT_ID });

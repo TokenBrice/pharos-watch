@@ -4,7 +4,6 @@ import {
   WORKER_CORE_AGGREGATE_ACTIVE_STABLECOINS,
 } from "./stablecoins/worker-aggregate-registry";
 import {
-  WORKER_ACTIVE_IDS,
   WORKER_ACTIVE_META_BY_ID,
   WORKER_ACTIVE_STABLECOINS,
 } from "./stablecoins/worker-runtime-registry";
@@ -14,7 +13,6 @@ import type { WorkerStablecoinMetaView } from "./stablecoins/worker-runtime-regi
 export { PSI_HISTORICAL_IDS };
 
 /** Broad monitoring universe used by depeg, DEWS, and per-asset history lanes. */
-export const PSI_ELIGIBLE_IDS: ReadonlySet<string> = new Set([...WORKER_ACTIVE_IDS, ...PSI_HISTORICAL_IDS]);
 export const PSI_ELIGIBLE_META_BY_ID: ReadonlyMap<string, WorkerStablecoinMetaView> = new Map<string, WorkerStablecoinMetaView>([
   ...WORKER_ACTIVE_META_BY_ID,
   ...PSI_HISTORICAL_META_BY_ID,

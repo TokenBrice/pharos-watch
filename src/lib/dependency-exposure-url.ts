@@ -17,7 +17,3 @@ export function writeDependencyExposureUrl(search: string, state: DependencyExpo
   const query = params.toString();
   return query ? `?${query}` : "";
 }
-
-export function resetDependencyExposureUrl(search: string): string {
-  return writeDependencyExposureUrl(search, { mode: "explore", roots: [] });
-}

@@ -56,7 +56,7 @@ function compareFreshness(a: StagedPool, b: StagedPool): number {
   return b.refreshedAt - a.refreshedAt || compareText(a.source, b.source);
 }
 
-function sourceTier(source: StagedPool["source"]): number {
+export function sourceTier(source: StagedPool["source"]): number {
   // Unknown persisted sources retain the merge's legacy fallback handling,
   // but can never outrank a reviewed source.
   return Object.prototype.hasOwnProperty.call(SOURCE_TIER, source) ? SOURCE_TIER[source] : Infinity;

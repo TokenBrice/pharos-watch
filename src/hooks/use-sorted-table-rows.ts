@@ -16,7 +16,6 @@ interface UseSortedTableRowsReturn<T, K extends string> {
   sort: TableSortState<K>;
   toggleSort: (key: K) => void;
   getAriaSortValue: (columnKey: string) => "ascending" | "descending" | "none";
-  handleSortKeyDown: (e: React.KeyboardEvent, key: K) => void;
   sortedRows: T[];
 }
 
@@ -34,7 +33,7 @@ export function useSortedTableRows<T, K extends string>(
   compareRows: (a: T, b: T, sort: TableSortState<K>) => number
 ): UseSortedTableRowsReturn<T, K> {
   const { defaultKey, defaultDirection } = options;
-  const { sortKey, sortDirection, toggleSort, getAriaSortValue, handleSortKeyDown } = useSort<K>(
+  const { sortKey, sortDirection, toggleSort, getAriaSortValue } = useSort<K>(
     defaultKey,
     defaultDirection
   );
@@ -52,7 +51,6 @@ export function useSortedTableRows<T, K extends string>(
     sort,
     toggleSort,
     getAriaSortValue,
-    handleSortKeyDown,
     sortedRows,
   };
 }

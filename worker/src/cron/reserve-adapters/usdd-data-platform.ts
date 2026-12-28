@@ -11,6 +11,7 @@ import {
   decimalNumberFromBigInt,
   fetchJsonPostWithRetry,
   fetchJsonWithRetry,
+  parseJsonSchema,
   requireJsonInputFromConfig,
   requireRecord,
   reserveDegradedWarning,
@@ -71,12 +72,7 @@ const UsddCollateralHistoryResponseSchema: z.ZodType<UsddCollateralHistoryRespon
 });
 
 function parseUsddPayload<T>(schema: z.ZodType<T>, payload: unknown, label: string): T {
-  const parsed = schema.safeParse(payload);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(`usdd-data-platform ${label} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  return parsed.data;
+  return parseJsonSchema(schema, payload, `usdd-data-platform ${label}`);
 }
 
 const USDD_HISTORY_LOOKBACK_MS = 86_400_000;

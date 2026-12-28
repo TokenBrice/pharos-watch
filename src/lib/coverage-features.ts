@@ -1,5 +1,5 @@
 import { COVERAGE_FEATURE_MODULES as modules } from "@/lib/coverage-feature-modules";
-import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
+import { SOURCE_DEPTH_TARGET } from "@shared/lib/price-source-depth";
 import { countsTowardPriceDepth } from "@/lib/coverage/price";
 import { hasCertifiedExitWithoutScore, hasEventualScore } from "@/lib/coverage/redemption";
 import { countsTowardSafetyCoverage } from "@/lib/coverage/safety";

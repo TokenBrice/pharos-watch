@@ -1,5 +1,5 @@
 import { requireNonZeroAddressWord } from "./onchain";
-import { customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import { customObservation, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { decodeAbiParameters } from "viem/utils";
@@ -9,7 +9,7 @@ import { encodeAddressCallData, encodeUint256, DECIMALS_SELECTOR } from "../../l
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
-  fetchOnchainMulticall3,
+  executeMulticallObservationPlan,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveDegradedWarning,
@@ -257,8 +257,9 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
     };
   });
 
-  const firstStage = await executeEvmObservationPlan({
+  const firstStage = await executeMulticallObservationPlan({
     adapterKey: "resupply-pairs",
+    ...callOptions,
     fields: [
       ...(redemptionHandlerAddress ? [
         customObservation({
@@ -294,11 +295,7 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
       ]),
     ],
     onDecodeError: (error) => { throw error; },
-    read: async (calls) => {
-      const results = await fetchOnchainMulticall3({ ...callOptions, calls });
-      if (!results) throw new Error("resupply-pairs first-stage multicall failed");
-      return results;
-    },
+    multicallErrorMessage: "resupply-pairs first-stage multicall failed",
   });
   const pairState = pairs.map(({ index, pairAddress, ...pair }) => ({
     ...pair, index, pairAddress,
@@ -307,8 +304,9 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
     accounting: firstStage.values[`pair:${index}:accounting`],
   }));
 
-  const secondStage = await executeEvmObservationPlan({
+  const secondStage = await executeMulticallObservationPlan({
     adapterKey: "resupply-pairs",
+    ...callOptions,
     fields: pairState.flatMap(({ index, collateralAddress, underlyingAddress, accounting }) => [
       customObservation({
         label: `pair:${index}:collateral-assets`, contract: collateralAddress,
@@ -325,11 +323,7 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
       }),
     ]),
     onDecodeError: (error) => { throw error; },
-    read: async (calls) => {
-      const results = await fetchOnchainMulticall3({ ...callOptions, calls });
-      if (!results) throw new Error("resupply-pairs collateral conversion multicall failed");
-      return results;
-    },
+    multicallErrorMessage: "resupply-pairs collateral conversion multicall failed",
   });
 
   const snapshots = pairState.map(({

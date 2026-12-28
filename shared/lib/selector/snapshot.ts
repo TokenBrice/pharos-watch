@@ -9,24 +9,6 @@ import {
   SelectorCanonicalSourceEvidence,
 } from "./types";
 import { SelectorInputSchema, OutputShapeSchema } from "./snapshot-schemas";
-export {
-  SelectorInputSchema,
-  SelectorComponentSchema,
-  LowestSubDimensionSchema,
-  RecommendedSourceSchema,
-  SelectorChainHintsSchema,
-  SelectorRankRobustnessSchema,
-  SelectorConfidenceReasonSchema,
-  YieldRecommendationSchema,
-  SelectorRecommendationSchema,
-  SelectorLowerRankedSchema,
-  SkippedCoinSchema,
-  MethodologyVersionsSchema,
-  SelectorExclusionSummaryItemSchema,
-  SelectorClosestSurvivorSchema,
-  SelectorRelaxableConstraintSchema,
-  SelectorOutputSchema,
-} from "./snapshot-schemas";
 
 export const SELECTOR_SNAPSHOT_SID_PATTERN = /^[0-9a-f]{32}$/;
 // Creation reads only the wizard input (a few hundred bytes), never the output.
