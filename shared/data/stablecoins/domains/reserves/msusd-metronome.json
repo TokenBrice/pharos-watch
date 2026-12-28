@@ -2,11 +2,10 @@
   "id": "msusd-metronome",
   "reserves": [
     {
-      "name": "Metronome Synth eligible CDP collateral basket (stablecoins, ETH, WBTC, and Vesper yield-bearing tokens)",
-      "pct": 100,
+      "name": "Covered by debt (figures from the issuer)",
+      "pct": 70.63,
       "risk": "medium",
       "assetClass": "other",
-      "issuerOrObligor": "Metronome Synth user-deposited collateral",
       "riskFactors": [
         "market",
         "liquidity",
@@ -14,13 +13,28 @@
         "counterparty"
       ],
       "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "Without backing (figures from the issuer)",
+      "pct": 29.37,
+      "risk": "very-high",
+      "assetClass": "other",
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-30",
-    "reviewer": "Pharos Dependency Map WS1.D primary-evidence review",
+    "reviewedAt": "2026-12-28",
+    "reviewer": "Pharos reserve review, December 28, 2026",
     "confidence": "probable",
     "sources": [
+      {
+        "label": "Metronome Synth backing dashboard",
+        "url": "https://dune.com/dom_xyz1549/metronome-synth-backing"
+      },
+      {
+        "label": "December 25 record of the issuer's figures",
+        "url": "https://github.com/TokenBrice/pharos-watch/issues/2818#issuecomment-8069922063"
+      },
       {
         "label": "Metronome Synth deposit and mintage caps",
         "url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/metronome-synth-mintage-and-deposit-caps"
@@ -42,19 +56,26 @@
         "url": "https://paragraph.com/@metronomedao/metronome-recovery-update"
       }
     ],
-    "rationale": "The September 30 review of eligible collateral remains historical. Supplementary October 2, 2026 review: Metronome's September 16 recovery update reports that the July 30 shortfall was fully closed and a surplus established through treasury-funded buybacks and an $8 million USDC loan against treasury wstETH. The update also states that the synth swap remains closed indefinitely. This issuer-reported recovery does not supply a complete current msUSD-only collateral allocation, an independently scoped reserve-to-liability report, or an unconditional future recovery guarantee. Eligible multi-synth collateral is not a measured 100% msUSD allocation; NC-136 remains basket-needs-split, and compositionAsOf is unchanged. Supplemental source check 2026-10-09 by Sol curation campaign 2026-10-09 (Lane51Tokenised): the supported-assets and deposit-cap documentation still describes eligible assets and limits, while the September 16 recovery update promises a separate detailed report and continued itemized transparency work. These reviewed surfaces do not disclose a complete dated msUSD-only claim allocation reconciled across the multi-synth book, treasury debt, float and collateral. No deposit cap, buyback amount or pooled collateral balance has been substituted for measured reserve weights. The scoped campaign classification records the separate research timestamp without refreshing the historical composition.",
-    "compositionBasis": "Historical eligible collateral envelope; supported-assets and July 30 underbacking post-mortem re-read 2026-09-30, without a new measured composition",
-    "compositionAsOf": "2026-08-08",
+    "rationale": "The December 25 record quotes the dashboard linked by Metronome. The December 28 review could not independently reproduce the dashboard figures. Debt coverage does not identify the assets securing those debts or reconcile the issuer's circulating figure to all minted tokens. The September 30 review of eligible collateral remains historical. Supplementary October 2, 2026 review: Metronome's September 16 recovery update reports that the July 30 shortfall was fully closed and a surplus established through treasury-funded buybacks and an $8 million USDC loan against treasury wstETH. The update also states that the synth swap remains closed indefinitely. This issuer-reported recovery does not supply a complete current msUSD-only collateral allocation, an independently scoped reserve-to-liability report, or an unconditional future recovery guarantee. Eligible multi-synth collateral is not a measured 100% msUSD allocation; NC-136 remains basket-needs-split. Supplemental source check 2026-10-09 by Sol curation campaign 2026-10-09 (Lane51Tokenised): the supported-assets and deposit-cap documentation still describes eligible assets and limits, while the September 16 recovery update promises a separate detailed report and continued itemized transparency work. These reviewed surfaces do not disclose a complete dated msUSD-only claim allocation reconciled across the multi-synth book, treasury debt, float and collateral. No deposit cap, buyback amount or pooled collateral balance has been substituted for measured reserve weights. The scoped campaign classification records the separate research timestamp.",
+    "compositionBasis": "On December 25, Pharos recorded Metronome's figures for 8.07 million circulating msUSD. Of that amount, debt covered 5.70 million and 2.37 million had no backing. This split applies only to the issuer's reported circulation.",
+    "compositionAsOf": "2026-12-25",
     "scope": "selected-slices",
     "knownUnknownExposure": "A complete current msUSD-only collateral allocation is not established by the reviewed sources. Cross-margin multi-synth pooling prevents treating raw DepositToken supplies as msUSD-only composition. The July 2026 post-mortem documented approximately 4.57 million msUSD without matching debt positions; the September 16 issuer update reports that shortfall closed and a surplus established. Neither historical amount is treated as a current measured collateral allocation. On December 22, 2026, collateral deposited in the Ethereum, Optimism and Base pools was worth about $3.9 million, and it also secures other synths. msUSD debt positions totalled about 1.1 million msUSD against a supply of about 45 million, and about 27.6 million msUSD was recorded as AMO issuance. Deposited CDP collateral therefore covers only a small part of msUSD supply, and the backing of the rest has not been reconciled.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Metronome Synth eligible CDP collateral basket (stablecoins, ETH, WBTC, and Vesper yield-bearing tokens)",
-        "pct": 100,
+        "reserveName": "Covered by debt (figures from the issuer)",
+        "pct": 70.63,
         "disposition": "basket-needs-split",
-        "rationale": "NC-136: eligible collateral and multi-synth pool balances do not establish an msUSD-only measured share. Await a documented claim-allocation rule and debt/float/treasury reconciliation before computing weights. The historical composition date is unchanged."
+        "rationale": "NC-136: eligible collateral and multi-synth pool balances do not establish an msUSD-only measured share. Await a documented claim-allocation rule and debt/float/treasury reconciliation before computing weights."
+      },
+      {
+        "reserveIndex": 1,
+        "reserveName": "Without backing (figures from the issuer)",
+        "pct": 29.37,
+        "disposition": "insufficient-evidence",
+        "rationale": "The issuer reports no backing for this share. No asset or redemption claim is assigned to it."
       }
     ]
   },
