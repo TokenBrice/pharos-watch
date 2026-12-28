@@ -153,8 +153,12 @@
       "tests": ["scripts/__tests__/isolate-local-state-registry.test.ts"]
     },
     {
-      "sources": ["docs/**","README.md","scripts/lib/doc-ownership-registry.mts","scripts/lib/doc-markdown.mts","package.json",".ci/adr3-methodology-ledger.json"],
-      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/doc-sync.test.ts"]
+      "sources": ["docs/**","README.md","scripts/lib/doc-ownership-registry.mts","scripts/lib/doc-markdown.mts","package.json"],
+      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts"]
+    },
+    {
+      "sources": [".ci/adr3-methodology-ledger.json"],
+      "tests": ["scripts/__tests__/doc-sync.test.ts"]
     }
   ],
   "mappings": [

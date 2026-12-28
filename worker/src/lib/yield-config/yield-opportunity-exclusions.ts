@@ -83,7 +83,7 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
     },
     disposition: "temporary",
     since: "2026-11-18", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-07", owner: "ops",
-    reason: "sBOLD vault remains paused with convertToAssets()=0; awaiting K3 recovery outcome (#2106). https://yields.llama.fi/pools https://etherscan.io/block/26700019 https://x.com/i/article/2123376353923764224",
+    reason: "sBOLD vault remains paused with convertToAssets()=0; held until verified vault reopening and K3 recovery outcome (#2106). https://yields.llama.fi/pools https://etherscan.io/block/26700019 https://x.com/i/article/2123376353923764224",
   },
   {
     projects: ["yearn-finance"],
