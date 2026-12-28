@@ -594,7 +594,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       settlementModel: "days",
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["cost", "settlement"],
-      rationale: "The current SoFiUSD terms authorize fees but establish neither a numeric issuer fee maximum nor an unconditional completed-payout deadline. Fee authority is not a zero-fee schedule or proof of access or funded capacity.",
+      rationale: "The reviewed SoFiUSD terms effective May 27, 2026 authorize fees but establish neither a numeric issuer fee maximum nor an unconditional completed-payout deadline. Fee authority is not a zero-fee schedule or proof of access or funded capacity.",
       reviewedAt: "2026-10-07",
       docs: [
         sourceRef("SOFID Terms of Use (effective 2026-05-27; reviewed 2026-10-07)", "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SOFID-Terms-of-Use-1.pdf", ["fees", "settlement"]),

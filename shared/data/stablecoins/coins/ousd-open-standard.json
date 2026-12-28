@@ -16,7 +16,7 @@
     "url": "https://reserves.bridge.xyz/ousd",
     "provider": "Ernst & Young LLP",
     "attestorTier": "big4",
-    "cadence": "quarterly",
+    "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
       "periodEnd": "2026-08-31",
@@ -25,7 +25,7 @@
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "partial",
-      "reviewer": "C09 bottom-up refinement 2026-10-21; EY signed report and exact four-deployment liability scope retrieved 2026-10-20; pre-launch coverage re-reviewed 2026-11-01. The August 31 examination attests only $40,690.16 of OUSD supply (Base $10,066.76, Ethereum $10,287.20, Solana $10,115.18, Tempo $10,221.02) against $40,741.77 reserves with zero timing differences. That examined supply predates the 2026-09-30 launch and equals 0.0046% of the $893,011,828.85 aggregate on-chain supply observed 2026-11-01, so the report fully reconciles a pre-launch test-scale book but does not establish whole-token liability reconciliation, which is recorded as partial. No post-launch EY report existed at 2026-11-01: the September and October monthly-named URLs return 404, the issuer dashboard links no newer report, and Bridge documents independent attestations as quarterly and optional. Open Standard's monthly-attestation promise remains unfulfilled; cadence follows Bridge's documented quarterly/optional engagement, and this pin must not be read as current whole-token assurance.",
+      "reviewer": "C09 bottom-up refinement 2026-10-21; EY signed report and exact four-deployment liability scope retrieved 2026-10-20; pre-launch coverage re-reviewed 2026-11-01. The August 31 examination attests only $40,690.16 of OUSD supply (Base $10,066.76, Ethereum $10,287.20, Solana $10,115.18, Tempo $10,221.02) against $40,741.77 reserves with zero timing differences. That examined supply predates the 2026-09-30 launch and equals 0.0046% of the $893,011,828.85 aggregate on-chain supply observed 2026-11-01, so the report fully reconciles a pre-launch test-scale book but does not establish whole-token liability reconciliation, which is recorded as partial. The September and October links returned 404 on 2026-11-01. On 2026-12-28, Bridge listed the August, September and October attestations for OUSD. The published series follows Open Standard's monthly schedule, while Bridge's general reporting guide describes quarterly engagements. The two later reports have not been reviewed by Pharos. The August examination covers only the pre-launch supply.",
       "confidence": "verified",
       "sources": [
         {
@@ -33,7 +33,7 @@
           "url": "https://reserves.bridge.xyz/attestations/ousd/2026/ousd_attestation_2026_08.pdf"
         },
         {
-          "label": "Bridge OUSD attestation dashboard; lists only the August 2026 report (retrieved 2026-10-20 and 2026-11-01)",
+          "label": "Bridge OUSD dashboard, August alone at the November 1 check and three monthly reports at the December 28 check",
           "url": "https://reserves.bridge.xyz/ousd"
         },
         {
