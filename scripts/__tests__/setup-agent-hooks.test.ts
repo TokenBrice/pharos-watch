@@ -31,14 +31,14 @@ describe("agent hook setup", () => {
     expect(runAgentHookSetup({ ...options, install: false })).toBe(0);
   });
 
-  it("uses the observed shell/write tool matcher and keeps SessionStart unchanged", () => {
+  it("uses the observed shell/write tool matcher without a SessionStart hook", () => {
     const config = buildCodexHookConfig();
 
     expect(config.hooks.PermissionRequest[0].matcher).toBe("^(Bash|apply_patch|exec_command)$");
     expect(config.hooks.PreToolUse[0].matcher).toBe("^(Bash|apply_patch|exec_command)$");
     expect(config.hooks.PermissionRequest[0].hooks[0].timeout).toBe(5);
     expect(config.hooks.PreToolUse[0].hooks[0].timeout).toBe(5);
-    expect(config.hooks.SessionStart[0].matcher).toBe("startup|resume|clear|compact");
+    expect(config.hooks.SessionStart).toBeUndefined();
     expect(renderCodexHookConfig()).not.toContain('"matcher": ".*"');
   });
 
@@ -68,7 +68,6 @@ describe("agent hook setup", () => {
     expect(readFileSync(hooksPath, "utf8")).toBe(renderCodexHookConfig());
     expect(output).toContain("pre_tool_use[0]: installed, enabled=false");
     expect(output).toContain("permission_request[0]: installed, unknown (no state recorded)");
-    expect(output).toContain("session_start[0]: installed, unknown (no state recorded)");
     expect(output).toContain("Review disabled hooks in Codex /hooks; installation alone does not prove invocation.");
   });
 });

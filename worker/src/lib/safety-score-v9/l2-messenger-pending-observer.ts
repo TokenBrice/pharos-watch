@@ -454,7 +454,7 @@ export async function observeL2MessengerPending(input: {
               if (value !== 0n || event.args.value !== 0n) fail("message-value-invalid");
               const hash = keccak256(encodeAbiParameters(parseAbiParameters("uint256,address,address,uint256,uint256,bytes"), [event.args.nonce, event.args.sender, event.args.target, event.args.value, event.args.gasLimit, event.args.data]));
               // Both values are public on-chain withdrawal commitments, not secrets.
-              // eslint-disable-next-line security/detect-possible-timing-attacks
+              // eslint-disable-next-line security/detect-possible-timing-attacks -- public on-chain withdrawal commitment hashes, not secrets
               if (hash !== event.args.withdrawalHash) fail("withdrawal-hash-mismatch");
               verifyInitiation(await receipt(1, log.transactionHash, height, log.blockHash), false, payload);
               if (!bool((await read(1, end, [call(source.messagePasser, "sentMessages(bytes32)", hash.slice(2))]))[0])) fail("withdrawal-unproved");

@@ -104,7 +104,6 @@ Historical Markdown timeline files are intentionally not maintained.
 - **R4 — Keep public docs self-contained.** Link only to public-manifest sources or absolute URLs.
 - **R5 — State status and acceptance once.** Link every other mention to that authority.
 - `check:verified-doc-links` checks new version headings and “Since” notes outside changelogs and appendices (R1), new internal links and paths in raw public docs (R4), ADR metadata (R5) and inline path citations. Use `--audit-public` to list all R4 findings.
-- `check:doc-corpus-budget` caps total bytes, files ≥50 KiB, H2s over 20 KiB and per-file counts of lines over 1,200 characters. `check:route-context-budgets` blocks new class overruns and growth over 2,048 bytes per signature. Run both with `--update-baseline` after cuts.
 - Explain durable behavior and non-obvious invariants. Skip obvious component trees and implementation order. Link to or generate volatile inventories.
 - At 50 KiB or 400 lines, add a top `Agent navigation` block with headings and grep hints for section reads. Public HTML hides it and Markdown keeps it. Keep [API reference](./api-reference.md) near 1,500 lines.
 - Keep temporary audits, calibration captures, screenshots, and handoffs under ignored `/agents/` paths.

@@ -25,7 +25,7 @@ Columns: `#`/title/labels; `Due` (date, `none`, `overdue`); Area (`npm run agent
 7. Hygiene, future-dated rows included: flag tracker duplicates, split-date siblings and low-value polish for `close-redundant` or a batched retirement ruling; no open-ended audits.
 8. Keep buildable fixes apart from passive waits: close the fix; track an unmonitored wait (`ops:upstream-wait`) or soak (`ops:followup`) only if it clears the filing bar.
 
-Urgency: `ci:nightly-red`, reviews or waivers expiring before next session (`npm run digest:curation`), overdue `Due:`, [test corpus](../../../../docs/testing.md#test-corpus-budget) headroom. Intake (`data-correction`, `feature-request`) is verified against primary sources; a coin request must clear [Instrument Eligibility](../../../../docs/listing-policy.md#instrument-eligibility) (else `needs-decision` proposing decline) and the [runtime gate](../../stablecoin-runtime-price-marketcap-gate/SKILL.md) to be `fix` (else `excluded-blocked`).
+Urgency: `ci:nightly-red`, reviews or waivers expiring before next session (`npm run digest:curation`), overdue `Due:`, slow PR tests ([test corpus](../../../../docs/testing.md#test-corpus-budget)). Intake (`data-correction`, `feature-request`) is verified against primary sources; a coin request must clear [Instrument Eligibility](../../../../docs/listing-policy.md#instrument-eligibility) (else `needs-decision` proposing decline) and the [runtime gate](../../stablecoin-runtime-price-marketcap-gate/SKILL.md) to be `fix` (else `excluded-blocked`).
 
 ## Due-Check Verdicts
 
@@ -40,7 +40,7 @@ For unchanged `ops:upstream-wait` (and external `excluded-blocked`) re-checks, c
 `| D# | Class | Issue(s) | Question | Options | Recommended default and why | Ruling (verbatim, who, date) | Effect |`
 
 - `class: domain`: methodology, score or grade moves, listing, delisting, waivers, public copy, UX, ship approval. Only these go to the Operator, as plain stablecoin choices with affected coins and local screenshots for visible changes.
-- `class: engineering`: code, tests, CI lanes, tiers, budgets, gate scope, test-budget justifications, architecture memos; cross-model review, never the Operator.
+- `class: engineering`: code, tests, CI lanes, tiers, budgets, gate scope, architecture memos; cross-model review, never the Operator.
 - Unsure: `domain` if readers would see a different number, grade, coin list or sentence, else `engineering`.
 - One decision per row, exclusive options, default first, evidence in the question (no repo paths, lane names, JSON or CI jargon).
 - Never ask what code, docs or an owner comment settles, or what awaits data (`excluded-dated`). Re-check an overridden default against the plan.

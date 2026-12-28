@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { TELEGRAM_PROCESSING_STALE_SEC } from "../../common/constants";
@@ -74,13 +74,21 @@ describe("telegram processed-update claim", () => {
     await expect(claimTelegramProcessedUpdate(db, claimInput(reclaimAt))).resolves.toEqual({ status: "claimed" });
 
     // The original (slow) request now completes, then fails: neither touches the new claim.
-    await markTelegramProcessedUpdateProcessed(db, { updateId: 7, claimedAt: NOW, nowSec: reclaimAt + 1 });
-    await releaseTelegramProcessedUpdate(db, { updateId: 7, claimedAt: NOW });
-    expect(sqlite.prepare("SELECT status, received_at FROM telegram_processed_updates").get())
-      .toEqual({ status: "processing", received_at: reclaimAt });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(markTelegramProcessedUpdateProcessed(db, { updateId: 7, claimedAt: NOW, nowSec: reclaimAt + 1 }))
+        .resolves.toBe(false);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"reason":"claim-superseded"'));
+      await releaseTelegramProcessedUpdate(db, { updateId: 7, claimedAt: NOW });
+      expect(sqlite.prepare("SELECT status, received_at FROM telegram_processed_updates").get())
+        .toEqual({ status: "processing", received_at: reclaimAt });
 
-    await markTelegramProcessedUpdateProcessed(db, { updateId: 7, claimedAt: reclaimAt, nowSec: reclaimAt + 2 });
-    expect(sqlite.prepare("SELECT status FROM telegram_processed_updates").get()).toEqual({ status: "processed" });
+      await expect(markTelegramProcessedUpdateProcessed(db, { updateId: 7, claimedAt: reclaimAt, nowSec: reclaimAt + 2 }))
+        .resolves.toBe(true);
+      expect(sqlite.prepare("SELECT status FROM telegram_processed_updates").get()).toEqual({ status: "processed" });
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it.each([

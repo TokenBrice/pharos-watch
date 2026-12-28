@@ -131,7 +131,7 @@ export interface EvmObservationField<
 
 // `any` is intentional at the heterogeneous tuple boundary. `FieldValue`
 // immediately recovers each descriptor's concrete decoder type below.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous descriptor tuple recovered via FieldValue below
 export type AnyEvmObservationField = EvmObservationField<string, any, boolean>;
 type FieldValue<Field extends AnyEvmObservationField> =
   true extends Field["optional"]

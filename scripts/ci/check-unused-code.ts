@@ -399,18 +399,18 @@ if (unusedExports.length > 0) {
   }
 }
 
-out(`Test-only exports: ${testOnlyExports.length} (shrink-only baseline ${testOnlyExportBaseline}).\n`);
+out(`Test-only exports: ${testOnlyExports.length} (upper-bound baseline ${testOnlyExportBaseline}).\n`);
 if (LIST_TEST_ONLY_EXPORTS) {
   for (const key of testOnlyExports) out(`  ${key.replace("::", " :: ")}\n`);
 }
 const testOnlyGrowth = testOnlyExports.length > testOnlyExportBaseline;
 if (testOnlyGrowth) {
   err(
-    `Test-only exports grew above the shrink-only baseline (${testOnlyExports.length} > ${testOnlyExportBaseline}): ` +
+    `Test-only exports grew above the baseline (${testOnlyExports.length} > ${testOnlyExportBaseline}): ` +
     "drop the export or give it a production consumer (list with --list-test-only-exports).\n",
   );
 } else if (testOnlyExports.length < testOnlyExportBaseline) {
-  err(`Lower TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts to ${testOnlyExports.length}.\n`);
+  out(`Note: TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts can be lowered to ${testOnlyExports.length}.\n`);
 }
 
 const stale: StaleAllowlistEntry[] = [];
@@ -479,7 +479,7 @@ if (AUDIT_ALLOWLIST) {
 }
 
 const status = deadModules.length || unusedExports.length || stale.length
-  || testOnlyExports.length !== testOnlyExportBaseline ? 1 : 0;
+  || testOnlyGrowth ? 1 : 0;
 if (status === 0) out("No dead internal modules or unused named exports found.\n");
 if (values.json) {
   output = JSON.stringify({

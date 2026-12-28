@@ -8,4 +8,4 @@ contact_links:
     about: Use the production dashboard.
   - name: API access
     url: https://pharos.watch/api/
-    about: Request a self-serve API key.
+    about: Free Safety Score grades and datasets, supporter keys for donors, partner keys, and the API reference.

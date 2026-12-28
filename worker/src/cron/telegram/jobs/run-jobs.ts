@@ -147,9 +147,10 @@ export async function fanOutPlanningTelegramJobs(
           if (error.mode === "query") result.presetQueryFailures += 1;
           else result.presetResolutionFailures += 1;
         }
-        // SAFETY: telegramPlanningTable returns only literal table names.
-        await db.prepare(`UPDATE ${table} SET error = ? WHERE job_id = ? AND state = 'planning'`)
-          .bind(classifyTelegramLogError(error), job.job_id).run();
+        const failureMark =
+          // SAFETY: telegramPlanningTable returns only literal table names.
+          await db.prepare(`UPDATE ${table} SET error = ? WHERE job_id = ? AND state = 'planning'`)
+            .bind(classifyTelegramLogError(error), job.job_id).run();
         logTelegramEvent({
           level: "warn",
           message: "telegram job fan-out page failed closed",
@@ -157,6 +158,7 @@ export async function fanOutPlanningTelegramJobs(
           module: "telegram-job-runner",
           sourceType: job.kind,
           errorClass: classifyTelegramLogError(error),
+          ...((failureMark.meta.changes ?? 0) === 0 ? { reason: "job-left-planning" } : {}),
         });
       };
       let payload: unknown;

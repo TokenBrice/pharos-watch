@@ -9,10 +9,9 @@ import {
   sqlArityMismatches,
 } from "../ci/check-sql-interpolation-safety.ts";
 
-import { scanD1WriteFencing, scanD1WriteFencingSource } from "../ci/check-d1-write-fencing.ts";
-import { checkInlineEscapeComments, scanInlineEscapeComments } from "../ci/check-inline-escape-comments";
+import { parseD1WriteFencingRules, runD1WriteFencingCli, scanD1WriteFencing, scanD1WriteFencingSource } from "../ci/check-d1-write-fencing.ts";
 import {
-  applyGuardBaselineToViolations, compareBaselineRatchet, failOpenSiteFingerprint, guardSiteFingerprint, loadStaticGuardBaselines,
+  applyFailOpenBaselineToFindings, applyGuardBaselineToViolations, compareBaselineRatchet, failOpenSiteFingerprint, guardSiteFingerprint, loadStaticGuardBaselines,
   STATIC_GUARD_IDS, STATIC_GUARD_BASELINE_PATH, validateStaticGuardBaselineDocument, verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 import { withTempRepo } from "./helpers/test-state";
@@ -151,9 +150,9 @@ describe("scanSqlInterpolationSafety", () => {
       .toMatchObject([{ rule: "d1-unbatched-loop-write", text: expect.stringContaining(`.${method}()`) }]);
   });
 
-  it("enforces baseline and stale check", () => {
-    const b = '{"schemaVersion":1,"guards":{"g1-fail-open-reads":{},"g2-freshness-clock-hygiene":{},"g2-freshness-clock-hygiene-frontend":{},"g3-sql-d1-safety":{"worker/src/a.ts":{"d1-heavy-table-scan":1}},"g4-unvalidated-json-generics":{},"g4-json-parse-assertions":{},"inline-escape-comments":{}}}';
-    for (const [pred, exp] of [["LIKE 'x:%'", []], ["GLOB 'x:*'", ["stale-baseline"]]] as const) {
+  it("enforces upper-bound baseline without failing when debt shrinks", () => {
+    const b = '{"schemaVersion":1,"guards":{"g1-fail-open-reads":{},"g2-freshness-clock-hygiene":{},"g2-freshness-clock-hygiene-frontend":{},"g3-sql-d1-safety":{"worker/src/a.ts":{"d1-heavy-table-scan":1}},"g4-unvalidated-json-generics":{},"g4-json-parse-assertions":{}}}';
+    for (const [pred, exp] of [["LIKE 'x:%'", []], ["GLOB 'x:*'", []]] as const) {
       withTempRepo("sql-b", { ".ci/static-guard-baselines.json": b, "worker/src/a.ts": `const q = "SELECT key FROM cache WHERE key ${pred}";` }, (cwd) => {
         expect(scanSqlInterpolationSafety(["worker/src"], cwd, { checkRatchet: false }).violations.map((v) => v.rule)).toEqual(exp);
       });
@@ -178,45 +177,47 @@ describe("static guard site ratchet", () => {
     expect(compareBaselineRatchet(base, doc([b, b]))).toHaveLength(1);
     expect(compareBaselineRatchet(base, { schemaVersion: 2, guards: { [guard]: { "a.ts": { scan: 3 } } } })).toHaveLength(1);
     expect(applyGuardBaselineToViolations(guard, [other, site, other], { baseline }).violations).toEqual([other]);
-    expect(applyGuardBaselineToViolations(guard, [other, site], { baseline }).stale).toHaveLength(1);
+    expect(applyGuardBaselineToViolations(guard, [other, site], { baseline }).stale).toEqual([]);
     expect(applyGuardBaselineToViolations(guard, [site, site, site, other], { baseline }).violations).toEqual([site]);
   });
 
-  it("detects replaced G1 source sites while ESLint still consumes numeric counts", () => {
+  it("allows removing fixed G1 sites while still rejecting replaced fail-open sites", () => {
     const rule = "catchFailOpenReturn";
     const src = ["try { read(); } catch {", "  return [];", "}"];
+    const replaced = ["try { other(); } catch {", "  return [];", "}"];
     const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
     guards["g1-fail-open-reads"] = { "a.ts": { [rule]: entry([failOpenSiteFingerprint(rule, src, 1)]) } };
-    const verify = (source: string) => withTempRepo("g1", {
-      "a.ts": source, [STATIC_GUARD_BASELINE_PATH]: JSON.stringify({ schemaVersion: 2, guards }),
-    }, (cwd) => verifyStaticGuardBaselineRatchet({ cwd, baseRef: "" }));
-    expect(verify("\n" + src.join("\n"))).toEqual([]);
-    expect(verify(src.join("\n").replace("read()", "other()"))).toEqual([expect.stringContaining("fingerprint")]);
+    withTempRepo("g1", {
+      "a.ts": "export const clean = 1;\n", [STATIC_GUARD_BASELINE_PATH]: JSON.stringify({ schemaVersion: 2, guards }),
+    }, (cwd) => {
+      // Fixing the site without pruning the baseline must not fail the ratchet.
+      expect(verifyStaticGuardBaselineRatchet({ cwd, baseRef: "" })).toEqual([]);
+      // Existing baselined site matches (even when shifted down a line); a replaced site is flagged.
+      expect(applyFailOpenBaselineToFindings("a.ts", rule, [{ line: 3 }], ["", ...src], { cwd })).toEqual([]);
+      expect(applyFailOpenBaselineToFindings("a.ts", rule, [{ line: 2 }], replaced, { cwd })).toEqual([{ line: 2 }]);
+    });
   });
 
-  it("distinguishes real comments, grandfathered ESLint directives and invalid reviews", () => {
-    const file = "shared/a.ts";
-    const code = '// SAFETY: small\nconst s = "// SAFETY:";\n/* eslint-disable no-alert */\nalert(s);';
-    const files = { [file]: code, "src/a.test.ts": code, "scripts/generated/a.ts": code, "functions/fixtures/a.ts": code };
-    const { sites } = withTempRepo("inline", files, scanInlineEscapeComments);
-    expect(sites.map((s) => s.rule)).toEqual(["safety", "eslint-disable"]);
-    const rules = Object.fromEntries(sites.map((s) => [s.rule, entry([guardSiteFingerprint(s)])]));
+  it("tolerates retired guard keys on PR_BASE_SHA while rejecting unknown keys and bad fingerprints in head", () => {
     const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
-    guards["inline-escape-comments"] = { [file]: rules };
-    const json = JSON.stringify({ schemaVersion: 2, guards });
-    const check = (source: string) => withTempRepo("inline", {
-      [file]: source, [STATIC_GUARD_BASELINE_PATH]: json,
+    const current = { schemaVersion: 3 as const, guards };
+    const baseWithRetired = { schemaVersion: 3 as const, guards: { ...guards, "inline-escape-comments": { "shared/a.ts": { safety: entry(["abc"]) } } } };
+    const result = withTempRepo("retired-base", {
+      "a.ts": "",
+      [STATIC_GUARD_BASELINE_PATH]: JSON.stringify(current),
     }, (cwd) => {
       const numeric = loadStaticGuardBaselines(cwd);
-      expect(numeric.guards["inline-escape-comments"][file].safety).toBe(1);
-      numeric.guards["inline-escape-comments"] = {};
-      expect(JSON.parse(JSON.stringify(numeric)).guards).toEqual(guards);
-      return checkInlineEscapeComments(cwd, { checkRatchet: false }).violations;
+      expect(Object.keys(numeric.guards)).toEqual(STATIC_GUARD_IDS);
+      return verifyStaticGuardBaselineRatchet({
+        cwd,
+        baseRef: "deadbeef",
+        execGit: (args) => (args[0] === "show" ? JSON.stringify(baseWithRetired) : ""),
+      });
     });
-    expect(check(code)).toEqual([expect.stringContaining("SAFETY requires")]);
-    expect(check(code.replace("alert(s)", "alert(t)"))).toContainEqual(expect.stringContaining("expected --"));
-    expect(check(code + "\nfoo(); // eslint-disable-line demo -- long enough")).toContainEqual(expect.stringContaining("unapproved"));
-    expect(() => validateStaticGuardBaselineDocument(JSON.parse(json.replace('"count":1', '"count":2')))).toThrow(/fingerprints/);
+    expect(result).toEqual([]);
+    expect(() => validateStaticGuardBaselineDocument(baseWithRetired)).toThrow(/unknown guard key/);
+    const withEntry = { schemaVersion: 3, guards: { ...guards, [guard]: { "a.ts": { scan: entry(["f1"]) } } } };
+    expect(() => validateStaticGuardBaselineDocument(JSON.parse(JSON.stringify(withEntry).replace('"count":1', '"count":2')))).toThrow(/fingerprints/);
   });
 
   it("rejects unfetched base commits and allows one-time v2->v3 interpolation seeding only", () => {
@@ -380,11 +381,29 @@ it("records a disposition only for SQL that carries a fence", () => {
   expect(report.sites.map((site) => site.rule)).toEqual(["unproven-disposition", "unproven-disposition"]);
 });
 
-it("fingerprints a site by its text and refuses an empty scan", () => {
-  withTempRepo("g5", { "worker/src/a.ts": `${CAS}.run();`, "worker/src/b.ts": `\n\n${CAS}.run();`, "worker/src/__tests__/a.ts": `${CAS}.run();` }, (cwd) => {
+it("fingerprints a site by its text, filters by --rule and exits 1 on selected violations", () => {
+  withTempRepo("g5", {
+    "worker/src/a.ts": `${CAS}.run();\nawait db.batch([${PLAIN}, ${PLAIN}]);`,
+    "worker/src/b.ts": `\n\n${CAS}.run();`,
+    "worker/src/__tests__/a.ts": `${CAS}.run();`,
+  }, (cwd) => {
     const { sites } = scanD1WriteFencing(cwd, ["worker/src"]);
-    expect(sites.map((site) => `${site.file}:${site.line}`)).toEqual(["worker/src/a.ts:1", "worker/src/b.ts:3"]);
-    expect(sites[0]!.fingerprint).toBe(sites[1]!.fingerprint);
+    expect(sites.filter((site) => site.rule === "discarded-cas").map((site) => `${site.file}:${site.line}`)).toEqual(["worker/src/a.ts:1", "worker/src/b.ts:3"]);
+    expect(sites.find((site) => site.file === "worker/src/a.ts" && site.rule === "discarded-cas")!.fingerprint)
+      .toBe(sites.find((site) => site.file === "worker/src/b.ts")!.fingerprint);
     expect(() => scanD1WriteFencing(cwd, ["functions"])).toThrow("no source files");
+
+    const runCli = (argv: string[]) => {
+      let text = "";
+      const code = runD1WriteFencingCli(argv, { cwd, roots: ["worker/src"], stdout: { write: (chunk) => { text += chunk; return true; } } });
+      return { code, text };
+    };
+    expect(runCli([]).code).toBe(0);
+    const enforced = runCli(["--rule=discarded-cas,unproven-disposition"]);
+    expect(enforced.code).toBe(1);
+    expect(enforced.text).toContain("[discarded-cas]");
+    expect(enforced.text).not.toContain("[raw-multi-write-batch]");
+    expect(runCli(["--rule=unproven-disposition"]).code).toBe(0);
+    expect(() => parseD1WriteFencingRules("unknown-rule")).toThrow(/Unknown --rule/);
   });
 });

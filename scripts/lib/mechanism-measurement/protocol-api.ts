@@ -429,7 +429,7 @@ function parseEthenaTimestamp(value: string): string {
   const timestamp = value[10] === "T" && value.endsWith("Z")
     ? `${value.slice(0, 10)} ${value.slice(11, -1)} UTC`
     : value;
-  // eslint-disable-next-line security/detect-unsafe-regex
+  // eslint-disable-next-line security/detect-unsafe-regex -- anchored fixed-shape UTC timestamp regex with disjoint groups
   const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.([0-9]+))? UTC$/.exec(timestamp);
   if (!match) throw new Error(`Invalid Ethena collateralization timestamp: ${value}`);
   const [, date, time, fraction = ""] = match;

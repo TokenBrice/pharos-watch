@@ -25,6 +25,7 @@ import {
   type ResolvedCronTimeoutBudget,
 } from "./cron-timeouts";
 import { boundedWindowWait, runWithOverloadRetry } from "./d1-overload-retry";
+import { runFencedBestEffort } from "./db";
 import { setCache } from "./db-cache";
 import {
   recordProducerOutcome,
@@ -383,13 +384,15 @@ async function clearCronProgress(
   leaseOwner: string | null,
 ): Promise<void> {
   await runWithOverloadRetry(() =>
-    db
-      .prepare(
-        `DELETE FROM cron_run_progress
-          WHERE job = ? AND started_at = ? AND slot_started_at IS ? AND lease_owner IS ?`,
-      )
-      .bind(job, startedAt, slotStartedAt, leaseOwner)
-      .run(),
+    runFencedBestEffort(
+      db
+        .prepare(
+          `DELETE FROM cron_run_progress
+            WHERE job = ? AND started_at = ? AND slot_started_at IS ? AND lease_owner IS ?`,
+        )
+        .bind(job, startedAt, slotStartedAt, leaseOwner),
+      "owner-scoped-cleanup",
+    ),
   );
 }
 

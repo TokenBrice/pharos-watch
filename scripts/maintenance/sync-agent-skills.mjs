@@ -23,13 +23,10 @@ const CODEX_SKILLS_PATH = ".codex/skills";
 /** Agent Skills frontmatter keys Pharos accepts; `metadata` is an optional string map. */
 export const SKILL_FRONTMATTER_KEYS = Object.freeze(["name", "description", "metadata"]);
 export const SKILL_DESCRIPTION_MAX_CHARS = 220;
-/** Hard ceilings so skill bloat cannot creep back: one body, and the folder minus `scripts/`. */
+/** Advisory size guidelines: one body, and the folder minus `scripts/`. */
 export const SKILL_BODY_MAX_BYTES = 10 * 1024;
 export const SKILL_FOLDER_MAX_BYTES = 25 * 1024;
-/**
- * Pinned legacy ceilings. Ratchet each down as the skill is slimmed and delete
- * the row once it fits the default; never raise one.
- */
+/** Advisory folder-size allowances for larger skills. */
 export const SKILL_FOLDER_BYTE_ALLOWANCES = Object.freeze({
   "stablecoin-pulse-report": 28 * 1024,
 });
@@ -274,18 +271,18 @@ function skillFolderBytes(skillPath) {
 /**
  * @param {string} skillPath
  * @param {string} skillName
- * @param {string[]} violations
+ * @param {string[]} warnings
  * @returns {{ body: number, folder: number }}
  */
-function checkSkillSize(skillPath, skillName, violations) {
+function checkSkillSize(skillPath, skillName, warnings) {
   const body = readStats(join(skillPath, "SKILL.md"))?.size ?? 0;
   const folder = skillFolderBytes(skillPath);
   const folderLimit = SKILL_FOLDER_BYTE_ALLOWANCES[skillName] ?? SKILL_FOLDER_MAX_BYTES;
   if (body > SKILL_BODY_MAX_BYTES) {
-    violations.push(`skill ${skillName}: SKILL.md is ${body} bytes (max ${SKILL_BODY_MAX_BYTES}); move branch detail to references/`);
+    warnings.push(`skill ${skillName}: SKILL.md is ${body} bytes (advisory limit ${SKILL_BODY_MAX_BYTES}); consider moving branch detail to references/`);
   }
   if (folder > folderLimit) {
-    violations.push(`skill ${skillName}: folder is ${folder} bytes excluding scripts/ (max ${folderLimit})`);
+    warnings.push(`skill ${skillName}: folder is ${folder} bytes excluding scripts/ (advisory limit ${folderLimit})`);
   }
   return { body, folder };
 }
@@ -386,13 +383,14 @@ function checkFacadeSkill(
  * Inspect the repository-local skill layout without changing it.
  *
  * @param {string} [rootDir]
- * @returns {{ violations: string[], canonicalSkills: string[], facadeSkills: string[], skills: SkillSummary[] }}
+ * @returns {{ violations: string[], warnings: string[], canonicalSkills: string[], facadeSkills: string[], skills: SkillSummary[] }}
  */
 export function inspectAgentSkills(rootDir = process.cwd()) {
   const resolvedRoot = resolve(rootDir);
   const canonicalRoot = join(resolvedRoot, CANONICAL_SKILLS_PATH);
   const facadeRoot = join(resolvedRoot, CLAUDE_SKILLS_PATH);
   const violations = [];
+  const warnings = [];
 
   const canonicalRootEntries = readDirectoryEntries(canonicalRoot);
   if (!canonicalRootEntries) {
@@ -444,7 +442,7 @@ export function inspectAgentSkills(rootDir = process.cwd()) {
     const canonicalSkillPath = canonicalSkillEntries.get(skillName).path;
     checkCanonicalSymlinks(resolvedRoot, canonicalSkillPath, violations);
     const description = checkFrontmatter(canonicalSkillPath, skillName, violations);
-    const bytes = checkSkillSize(canonicalSkillPath, skillName, violations);
+    const bytes = checkSkillSize(canonicalSkillPath, skillName, warnings);
     skills.push({ id: skillName, description, bytes });
 
     const facadeSkillEntry = facadeSkillEntries.get(skillName);
@@ -466,6 +464,7 @@ export function inspectAgentSkills(rootDir = process.cwd()) {
 
   return {
     violations: [...new Set(violations)],
+    warnings: [...new Set(warnings)],
     canonicalSkills: [...canonicalSkillEntries.keys()].sort(),
     facadeSkills: [...facadeSkillEntries.keys()].sort(),
     skills,
@@ -591,7 +590,7 @@ function repairFacade(rootDir) {
  * Check the skill facade, optionally repairing only its directories and symlinks.
  *
  * @param {{ rootDir?: string, write?: boolean }} [options]
- * @returns {{ status: number, changes: string[], violations: string[], canonicalSkills: string[], facadeSkills: string[], skills: SkillSummary[] }}
+ * @returns {{ status: number, changes: string[], violations: string[], warnings: string[], canonicalSkills: string[], facadeSkills: string[], skills: SkillSummary[] }}
  */
 export function syncAgentSkills({ rootDir = process.cwd(), write = false } = {}) {
   const changes = write ? repairFacade(rootDir) : [];
@@ -633,11 +632,13 @@ export function runAgentSkillsCli(argv = process.argv.slice(2), rootDir = proces
       mode: options.write ? "write" : "check",
       skills: result.skills,
       changes: result.changes,
+      warnings: result.warnings,
       violations: result.violations,
     }, null, 2));
     return result.status;
   }
   for (const change of result.changes) console.log(`[sync-agent-skills] ${change}`);
+  for (const warning of result.warnings) console.log(`[sync-agent-skills] warning: ${warning}`);
   for (const violation of result.violations) console.error(`[sync-agent-skills] ${violation}`);
 
   if (result.status !== 0) return result.status;

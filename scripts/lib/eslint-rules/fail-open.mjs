@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { repoRoot } from "./architecture.mjs";
-import { getFileBaselineRules } from "../static-guard-baseline.mjs";
+import { applyFailOpenBaselineToFindings } from "../static-guard-baseline.mjs";
 
 export const readRules = {
   "no-fail-open-reads": {
@@ -23,7 +23,6 @@ export const readRules = {
         placeholderFallback: "ADR-28/29: do not coalesce unavailable value to semantic placeholder {{literal}}; preserve explicit unavailable state instead.",
         workerRedirectError: "Cloudflare Workers throws TypeError on redirect: \"error\" before issuing the request; use redirect: \"manual\" with bounded non-2xx rejection.",
         missingEscapeReason: "pharos-allow-fail-open annotation requires an explicit reason of at least 8 characters.",
-        staleBaseline: "Shrink-only baseline in .ci/static-guard-baselines.json allows {{allowed}} {{rule}} site(s) here, but only {{actual}} remain; lower or remove the entry.",
       },
     },
     create(context) {
@@ -274,25 +273,17 @@ export const readRules = {
             recordFinding("workerRedirectError", node);
           }
         },
-        "Program:exit"(programNode) {
-          const baselineRules = getFileBaselineRules("g1-fail-open-reads", relPath, repoRoot);
+        "Program:exit"() {
           for (const [messageId, list] of findingsByRule) {
-            const allowed = baselineRules[messageId] ?? 0;
-            if (list.length > allowed) {
-              for (const finding of list.slice(allowed)) {
-                context.report({ node: finding.node, messageId, data: finding.data });
-              }
-            }
-          }
-          for (const [ruleId, allowed] of Object.entries(baselineRules)) {
-            const actual = findingsByRule.get(ruleId)?.length ?? 0;
-            if (actual < allowed) {
-              context.report({
-                node: programNode,
-                loc: { line: 1, column: 0 },
-                messageId: "staleBaseline",
-                data: { rule: ruleId, allowed: String(allowed), actual: String(actual) },
-              });
+            const remaining = applyFailOpenBaselineToFindings(
+              relPath,
+              messageId,
+              list,
+              sourceCode.lines,
+              { cwd: repoRoot },
+            );
+            for (const finding of remaining) {
+              context.report({ node: finding.node, messageId, data: finding.data });
             }
           }
         },

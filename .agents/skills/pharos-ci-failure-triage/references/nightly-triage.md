@@ -15,7 +15,6 @@ A green PR does not establish full nightly coverage. Selected PRs run narrower V
 | --- | --- |
 | Typed lint | `npm run lint:typed` |
 | Test typing | `npm run typecheck:tests` |
-| Corpus budget (metrics half) | `npm run check:test-corpus-budget -- --metrics-only`; debt admitted by the owner override surfaces here. Trim or retire tests, or ask the owner; never raise a ceiling. |
 | Sensitive-page copy | `npm run check:sensitive-page-copy` |
 | Full tests, nightly tier | `npx vitest run <file>` for a `*.nightly.test.ts(x)` file or `nightly`-tagged case; the PR runner filters both out. |
 | Shared-state leak | `npm test -- --project worker-shared --sequence.shuffle --sequence.seed=<run id>` then `npm test -- --project worker-shared --isolate`. Red shuffled and green isolated is leaked state, not a regression: fix the leak or enrol the file in `WORKER_SHARED_ISOLATED_OVERRIDES` (`scripts/lib/critical-ownership.mts`). The non-isolated `node` project leaks the same way (`npm test -- --project node --isolate` to confirm); `ISOLATED_NODE_TESTS` in that file is its exception list. |

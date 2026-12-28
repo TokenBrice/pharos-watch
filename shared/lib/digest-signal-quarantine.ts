@@ -98,7 +98,7 @@ const QUARANTINE_SYMBOL_PATTERNS: ReadonlyMap<DigestSignalQuarantine, readonly R
     entry,
     // Symbols come from the checked-in registry above, never from user or model
     // input, and are escaped with escapeRegExp before interpolation.
-    // eslint-disable-next-line security/detect-non-literal-regexp
+    // eslint-disable-next-line security/detect-non-literal-regexp -- symbols come from checked-in registry and are escaped via escapeRegExp
     entry.symbols.map((symbol) => new RegExp(`\\b${escapeRegExp(symbol)}\\b`, "i")),
   ]),
 );
@@ -111,7 +111,7 @@ const FLOW_AMOUNT_PATTERNS: ReadonlyMap<DigestSignalQuarantine, RegExp> = new Ma
   DIGEST_SIGNAL_QUARANTINES.filter((entry) => entry.flowAmounts?.length).map((entry) => [
     entry,
     // Amounts come from the checked-in registry above and are escaped before interpolation.
-    // eslint-disable-next-line security/detect-non-literal-regexp
+    // eslint-disable-next-line security/detect-non-literal-regexp -- amounts come from checked-in registry and are escaped via escapeRegExp
     new RegExp(`(?<![\\d.])(?:${(entry.flowAmounts ?? []).map(escapeRegExp).join("|")})\\s*(?:m\\b|million\\b)`, "i"),
   ]),
 );

@@ -45,7 +45,7 @@ const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 // Reviewed data artifacts (the multi-MB curation ledger and its segments) cite
 // script paths as evidence; that never makes a script runnable, and reading them
 // is the bulk of this check's I/O.
-const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/", "scripts/lib/cli-argv-policy.mjs", "scripts/lib/script-catalog-manifest.mjs"];
+const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/", "scripts/lib/script-catalog-manifest.mjs"];
 const REVERSE_REFERENCE_EXTENSIONS = new Set([".md", ".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
 // Standalone operator CLIs under worker/scripts/ intentionally kept off
 // package.json (destructive/one-off runbook tools). Every entry must exist on

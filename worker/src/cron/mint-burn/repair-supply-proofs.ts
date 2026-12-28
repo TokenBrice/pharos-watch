@@ -1,3 +1,4 @@
+import { runFencedBestEffort } from "../../lib/db";
 import { getCache, getCaches } from "../../lib/db-cache";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import {
@@ -211,7 +212,7 @@ export async function advanceMintBurnSupplyProofRepairCursorIfContiguous(
   if (!getMintBurnRangeProofEligibility(config).supported) return;
   const key = mintBurnConfigKey(config);
   if (proof.configKey !== key) return;
-  await runWithOverloadRetry(() => db.prepare(`UPDATE cache
+  await runWithOverloadRetry(() => runFencedBestEffort(db.prepare(`UPDATE cache
     SET value = json_set(value, '$.lastBlock', ?), updated_at = ?
     WHERE key = ? AND json_valid(value)
       AND json_extract(value, '$.fingerprint') = ?
@@ -235,5 +236,5 @@ export async function advanceMintBurnSupplyProofRepairCursorIfContiguous(
       config.chain.chainId,
       proof.fromBlock,
       proof.toBlock,
-    ).run());
+    ), "loser-is-noop"));
 }

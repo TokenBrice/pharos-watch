@@ -3,11 +3,11 @@ import { collectScriptEntrypointErrors } from "../ci/check-script-entrypoints";
 import { runPostbuild } from "../maintenance/run-postbuild";
 import { withTempRepo } from "./helpers/test-state";
 
-it("scans both skill roots and Worker tools without counting CLI policy as a caller", () => {
+it("scans both skill roots and Worker tools without counting catalog manifests as callers", () => {
   const path = "scripts/maintenance/orphan.ts";
   const missing = "worker/scripts/missing.ts";
   withTempRepo("entrypoints", {
-    [path]: "", "scripts/lib/cli-argv-policy.mjs": JSON.stringify([path]),
+    [path]: "", "scripts/lib/script-catalog-manifest.mjs": JSON.stringify([path]),
     "package.json": JSON.stringify({ scripts: { run: "tsx " + missing } }),
     ...Object.fromEntries([".codex/skills", ".agents/skills", "worker/scripts"].map(root =>
       [root + "/example.md", "node --import tsx " + missing])),

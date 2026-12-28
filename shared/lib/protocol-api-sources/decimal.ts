@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 // Decimal grammar intentionally supports source exponent notation without Number coercion.
-// eslint-disable-next-line security/detect-unsafe-regex
+// eslint-disable-next-line security/detect-unsafe-regex -- anchored decimal-literal grammar with disjoint digit/exponent groups
 const DECIMAL_SOURCE_PATTERN = /^([+-]?)([0-9]+)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?$/;
-// eslint-disable-next-line security/detect-unsafe-regex
+// eslint-disable-next-line security/detect-unsafe-regex -- anchored canonical decimal format with disjoint integer/fraction groups
 const CANONICAL_DECIMAL_PATTERN = /^-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$/;
 export const JSON_NUMBER_TOKEN_KEY = "__protocolApiJsonNumberToken";
 

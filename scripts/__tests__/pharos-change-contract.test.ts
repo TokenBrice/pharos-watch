@@ -421,16 +421,12 @@ describe("reading selectors and context modes", () => {
     expect(result.stdout).toBe("");
   });
 
-  it.each(["auto", "contract"] as const)("routes aggregate, archive and test budget inputs in %s", (mode) => {
+  it.each(["auto", "contract"] as const)("routes aggregate and archive inputs in %s", (mode) => {
     const route = (file: string) => routeFile(file, mode);
     expectDocs(route("worker/src/lib/mint-burn-pipeline/flow-aggregate.ts"), ["docs/api-reference.md#get-apimint-burn-flows"]);
     expectDocs(route(".github/workflows/validation-archive-roll.yml"), [
       "docs/process/pre-cliff-baseline.md", "docs/process/pre-cliff-baseline-log.md", "docs/scripts.md#pre-cliff-validation-archive",
     ]);
-    const budget = ".ci/test-corpus-budget.json";
-    expect(mappingIds(route(budget))).toContain("validation-ci-policy");
-    expectDocs(route(budget), ["docs/testing.md#test-corpus-budget"]);
-    expect(focusedCommands([budget])).toContain("npm run check:test-corpus-budget -- --metrics-only");
   });
 
   it.each(["auto", "contract"] as const)("fails unmapped CLI routing without a runnable plan in %s mode", async (context) => {
@@ -1332,14 +1328,22 @@ describe("W2.7 protected command writes", () => {
 
   it("canonicalizes an innocuous symlink before checking a missing child write", () => {
     const root = mkdtempSync(join(process.cwd(), ".pharos-policy-"));
+    const external = mkdtempSync(join(tmpdir(), "pharos-ext-link-"));
     try {
       // The alias reaches the repository root, whose missing build child is protected.
       symlinkSync(process.cwd(), join(root, "innocuous"), "dir");
       const input = { cwd: root, tool_input: { command: "touch innocuous/build/audit-missing/file.js" } };
       expect(buildPreToolUseHookOutput(input)).toMatchObject(BLOCKED);
       expect(buildPreToolUseHookOutput({ cwd: root, tool_input: { command: "touch innocuous/agents/audit-missing/file.js" } })).toEqual({});
+      // An absolute path lexically outside REPO_ROOT that resolves back inside REPO_ROOT via symlink stays protected.
+      const extLink = join(external, "repo-link");
+      symlinkSync(process.cwd(), extLink, "dir");
+      expect(buildPreToolUseHookOutput({ tool_input: { command: `touch ${extLink}/.env.local` } })).toMatchObject(BLOCKED);
+      expect(buildPreToolUseHookOutput({ tool_input: { command: `echo bad >& ${extLink}/.env.local` } })).toMatchObject(BLOCKED);
+      expect(buildPreToolUseHookOutput({ tool_input: { command: `echo ok > ${external}/outside.txt` } })).toEqual({});
     } finally {
       rmSync(root, { recursive: true, force: true });
+      rmSync(external, { recursive: true, force: true });
     }
   });
   it.each([
@@ -1557,14 +1561,12 @@ describe("repo hook config", () => {
     }
   });
 
-  it("wires only SessionStart and the PreToolUse guards", () => {
+  it("wires only the PreToolUse guards without SessionStart", () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), ".claude/settings.json"), "utf8"));
 
     expect(config).toEqual(buildHookConfig("claude"));
-    expect(config.hooks.SessionStart[0].hooks[0].timeout).toBe(10);
+    expect(config.hooks.SessionStart).toBeUndefined();
     expect(config.hooks.PreToolUse[0].hooks[0].timeout).toBe(5);
-    expect(config.hooks.SessionStart[0].matcher).toBe("startup|resume|clear|compact|fork");
-    expect(config.hooks.SessionStart[0].hooks[0].command).toContain("--hook=session-start");
     expect(config.hooks.PreToolUse[0].hooks[0].command).toContain("--hook=pre-tool-use");
     expect(config.hooks.PreToolUse[0].hooks).toHaveLength(1);
     expect(config.hooks.PreToolUse).toHaveLength(1);
@@ -1585,6 +1587,7 @@ describe("plain Node enforcement", () => {
   const allowed = [
     ...commands(["rm -rf out", "rm -rf out/", "rm -rf .next", "git restore --staged .", "git push origin branch",
       "gh pr merge --merge", "echo 'git push --force'", "touch .env.example",
+      "cd docs && ls 2>/dev/null | head", "cd docs && ls 2>&1 | head", "cd docs && ls > /tmp/pharos-hook-out.txt | head",
       'node -e \'writeFileSync("docs/out/data", "build out of tree")\'']),
     { file_path: ".env.example" }, patch("CREATE TABLE t(id);", "DROP TABLE t;"),
     patch(`${marker}\n+DELETE FROM t;`, "DROP TABLE t;"),
@@ -1596,7 +1599,8 @@ describe("plain Node enforcement", () => {
       "gh pr -R o/r merge -ds", "gh pr --repo o/r merge -dr", "CMD=gh; $CMD pr merge 123 -s",
       "gh pr merge --squash=true", "gh pr merge --rebase=true",
       "gh pr merge --squash", "gh pr merge --rebase", "git -C worker restore -- .", "echo 'git push -f' | sh",
-      "rm -rf .next/file", "rm -rf out .env.local", "touch .env.example.local", "echo x > out/file"]),
+      "rm -rf .next/file", "rm -rf out .env.local", "touch .env.example.local", "echo x > out/file",
+      "echo bad >& .env", "echo bad >&.env", "echo bad &> .env", "echo bad &>> .env"]),
     patch("DELETE FROM t;", marker), patch(`${marker}\n+DROP TABLE t;`, ""),
     patch(marker, "DELETE FROM t;", "worker/migrations/other.sql"),
     patch(`/*\n+${marker}\n+*/\n+DELETE FROM t;`, ""),

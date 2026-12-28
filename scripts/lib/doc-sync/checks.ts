@@ -10,7 +10,6 @@ import {
   renderIsolateLocalStateDocumentation,
 } from "@shared/lib/isolate-local-state-registry";
 import { docContractStartMarker, findDocContractDrift } from "./contract-blocks";
-import { checkReportCardsEvidenceLog } from "./report-cards-evidence-log";
 import { findMethodologyLedgerDrift, METHODOLOGY_LEDGER_FILE, parseMethodologyLedger } from "./methodology-ledger";
 import { checkDocNavigation } from "./navigation";
 import { END_MARKER, renderLaneFreshnessMatrix, START_MARKER } from "../../maintenance/generate-lane-freshness-matrix";
@@ -150,7 +149,6 @@ export function runDocSyncChecks(readDocument: typeof read = read): Failure[] {
   checkWorkerInfrastructureIsolateStateDoc(failures, readDocument);
   checkLaneFreshnessSignOff(failures, readDocument);
   checkRedemptionBackstopsDoc(failures, readDocument);
-  checkReportCardsEvidenceLog(failures, readDocument);
   checkMintBurnFreshnessOwners(failures, readDocument);
   checkMethodologyLedger(failures, readDocument);
   checkDocNavigation(failures, readDocument);

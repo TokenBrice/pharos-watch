@@ -4,10 +4,17 @@
 // Keep the runtime dependency graph limited to builtins and plain ESM.
 import { createHash } from "node:crypto";
 import { appendFileSync, closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
+const REAL_REPO_ROOT = (() => {
+  try {
+    return realpathSync(REPO_ROOT);
+  } catch {
+    return REPO_ROOT;
+  }
+})();
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 function isHookObject(value) {
   return value != null && Object.getPrototypeOf(value) === Object.prototype;
@@ -334,6 +341,18 @@ function tokenizeShell(command) {
       continue;
     }
 
+    if (char === "&" && text[i + 1] === ">") {
+      pushToken();
+      if (text[i + 2] === ">") {
+        tokens.push("&>>");
+        i += 2;
+      } else {
+        tokens.push("&>");
+        i += 1;
+      }
+      continue;
+    }
+
     if (char === "&" || char === "|" || char === ";" || char === "(" || char === ")") {
       pushToken();
       tokens.push(char);
@@ -362,6 +381,9 @@ function tokenizeShell(command) {
         i += 1;
       } else if (text[i + 1] === ">") {
         tokens.push(">>");
+        i += 1;
+      } else if (text[i + 1] === "&") {
+        tokens.push(">&");
         i += 1;
       } else {
         tokens.push(">");
@@ -773,13 +795,15 @@ function getStaticStdinScript(tokens) {
   return script;
 }
 
+const OUTPUT_REDIRECTION_TOKENS = new Set([">", ">>", ">|", ">&", "&>", "&>>"]);
+
 /** A script filename or -c consumes stdin as data, not as a shell program. */
 /** @param {readonly string[]} tokens @returns {boolean} */
 function shellReadsStdin(tokens) {
   const args = tokens.filter((token, index) =>
-    !INPUT_REDIRECTION_RE.test(token) && ![">", ">>", ">|"].includes(token) &&
-    !(index > 0 && (INPUT_REDIRECTION_RE.test(tokens[index - 1]) || [">", ">>", ">|"].includes(tokens[index - 1]))) &&
-    !(/^\d+$/.test(token) && [">", ">>", ">|"].includes(tokens[index + 1])));
+    !INPUT_REDIRECTION_RE.test(token) && !OUTPUT_REDIRECTION_TOKENS.has(token) &&
+    !(index > 0 && (INPUT_REDIRECTION_RE.test(tokens[index - 1]) || OUTPUT_REDIRECTION_TOKENS.has(tokens[index - 1]))) &&
+    !(/^\d+$/.test(token) && OUTPUT_REDIRECTION_TOKENS.has(tokens[index + 1])));
   let start = 0;
   while (isEnvAssignment(args[start]) || SHELL_PREFIX_TOKENS.has(args[start])) start += 1;
   const executableIndex = resolveExecutableIndex(args, start);
@@ -1019,10 +1043,13 @@ function normalizeLocalPath(value) {
   if (!raw) return "";
 
   const withoutFilePrefix = raw.startsWith("file://") ? raw.slice("file://".length) : raw;
-  const repoRoot = REPO_ROOT.replaceAll("\\", "/");
-  const normalized = withoutFilePrefix.startsWith(`${repoRoot}/`)
-    ? withoutFilePrefix.slice(repoRoot.length + 1)
-    : withoutFilePrefix;
+  let normalized = withoutFilePrefix;
+  for (const root of new Set([REPO_ROOT.replaceAll("\\", "/"), REAL_REPO_ROOT.replaceAll("\\", "/")])) {
+    if (withoutFilePrefix.startsWith(`${root}/`)) {
+      normalized = withoutFilePrefix.slice(root.length + 1);
+      break;
+    }
+  }
 
   return normalized.replace(/^\.\//, "");
 }
@@ -1035,19 +1062,33 @@ function getHookWorkingDirectory(hookInput) {
   return typeof toolCwd === "string" ? resolve(sessionCwd, toolCwd) : sessionCwd;
 }
 
+/** @param {string} absolute @returns {string} */
+function canonicalizeAbsolutePath(absolute) {
+  let ancestor = absolute;
+  while (!existsSync(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor);
+  try {
+    return resolve(realpathSync(ancestor), relative(ancestor, absolute));
+  } catch {
+    // A missing/inaccessible target still has a lexical identity to check.
+    return absolute;
+  }
+}
+
+/** @param {string} absPath @returns {boolean} */
+function isInsideRepoRoot(absPath) {
+  for (const root of new Set([REPO_ROOT, REAL_REPO_ROOT])) {
+    const rel = relative(root, absPath);
+    if (rel === "" || (!rel.startsWith(`..${sep}`) && rel !== ".." && !isAbsolute(rel))) return true;
+  }
+  return false;
+}
+
 /** @param {unknown} value @param {string} cwd @returns {string[]} */
 function policyPaths(value, cwd) {
   const raw = shellValue(String(value ?? "").trim()).replace(/^file:\/\//, "");
   if (!raw) return [];
   const absolute = resolve(cwd, raw);
-  let ancestor = absolute;
-  while (!existsSync(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor);
-  let canonical = absolute;
-  try {
-    canonical = resolve(realpathSync(ancestor), relative(ancestor, absolute));
-  } catch {
-    // A missing/inaccessible target still has a lexical identity to check.
-  }
+  const canonical = canonicalizeAbsolutePath(absolute);
   return [...new Set([normalizeLocalPath(absolute), normalizeLocalPath(canonical)])];
 }
 
@@ -1265,9 +1306,22 @@ function extractBashWritePaths(tokens) {
   /** @type {string[]} */
   const paths = [];
   for (let i = 0; i < tokens.length; i += 1) {
-    if (tokens[i] === ">" || tokens[i] === ">>" || tokens[i] === ">|") paths.push(shellValue(tokens[i + 1] ?? ""));
+    const token = tokens[i];
+    if (token === ">&") {
+      const target = shellValue(tokens[i + 1] ?? "");
+      if (!target || target === "/dev/null" || /^(?:\d+|-)$/.test(target)) continue;
+      paths.push(target);
+      continue;
+    }
+    if (token === ">" || token === ">>" || token === ">|" || token === "&>" || token === "&>>") {
+      const target = shellValue(tokens[i + 1] ?? "");
+      if (!target || target === "/dev/null") continue;
+      paths.push(target);
+    }
   }
-  if (shellCommandName(tokens[0]) === "tee") paths.push(...getCommandOperands(tokens));
+  if (shellCommandName(tokens[0]) === "tee") {
+    paths.push(...getCommandOperands(tokens).filter((target) => target !== "/dev/null"));
+  }
   return paths;
 }
 
@@ -1405,8 +1459,19 @@ function collectShellWritePaths(analysis) {
     ].filter(Boolean);
     if (targets.length === 0) return;
     const cwd = invocation.cwd;
-    if (cwd === null) unresolved = true;
-    else paths.push(...targets.map((path) => resolve(cwd, shellValue(path))));
+    for (const target of targets) {
+      const cleanTarget = shellValue(target);
+      if (isAbsolute(cleanTarget)) {
+        const resolved = resolve(cleanTarget);
+        const canonical = canonicalizeAbsolutePath(resolved);
+        if (!isInsideRepoRoot(resolved) && !isInsideRepoRoot(canonical)) continue;
+        paths.push(resolved);
+      } else if (cwd === null) {
+        unresolved = true;
+      } else {
+        paths.push(resolve(cwd, cleanTarget));
+      }
+    }
   });
   return { paths, unresolved };
 }

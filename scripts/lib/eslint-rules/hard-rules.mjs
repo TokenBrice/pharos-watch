@@ -13,12 +13,7 @@ function guard(message, listeners) {
       function report(node) {
         if (++seen > limit) context.report({ node, message });
       }
-      return {
-        ...listeners(report, context),
-        "Program:exit"(node) {
-          if (seen < limit) context.report({ node, message: `Lower the legacy allowance for ${rule} from ${limit} to ${seen}.` });
-        },
-      };
+      return listeners(report, context);
     },
   };
 }

@@ -5,7 +5,7 @@ import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { writeJsonReport } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots, normalizeRelPath } from "../lib/source-files.mts";
-import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { siteFingerprint } from "../lib/static-guard-baseline.mjs";
 
 /**
@@ -21,7 +21,8 @@ import { siteFingerprint } from "../lib/static-guard-baseline.mjs";
  * disposition before this guard may block.
  */
 export const D1_WRITE_FENCING_GUARD = "g5-d1-write-fencing";
-export type D1WriteFencingRule = "discarded-cas" | "raw-multi-write-batch" | "unproven-disposition";
+export const D1_WRITE_FENCING_RULES = ["discarded-cas", "raw-multi-write-batch", "unproven-disposition"] as const;
+export type D1WriteFencingRule = (typeof D1_WRITE_FENCING_RULES)[number];
 
 export interface D1WriteFencingSite {
   file: string;
@@ -39,7 +40,7 @@ export interface D1WriteFencingReport {
   unresolvedRuns: number;
 }
 
-const USAGE = "Usage: npm run check:d1-write-fencing -- [--json]";
+const USAGE = "Usage: npm run check:d1-write-fencing -- [--rule=<rule[,rule...]>] [--json]";
 const ROOTS = ["worker/src", "functions", "shared/lib"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
 /** The admitted helpers own the raw calls. */
@@ -230,16 +231,58 @@ export function scanD1WriteFencing(cwd = process.cwd(), roots: readonly string[]
   };
 }
 
-runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
-  if (writeCliHelpIfRequested(values, USAGE)) return;
-  const report = scanD1WriteFencing();
-  if (values.json === true) return writeJsonReport({ guard: D1_WRITE_FENCING_GUARD, mode: "report-only", ...report });
-  for (const { file, line, rule, fingerprint, message } of report.sites) {
-    process.stdout.write(`${file}:${line} [${rule}] ${fingerprint} ${message}\n`);
+export function parseD1WriteFencingRules(raw: string | undefined): Set<D1WriteFencingRule> | null {
+  if (raw === undefined) return null;
+  const parts = raw.split(",").map((part) => part.trim()).filter(Boolean);
+  if (parts.length === 0) {
+    throw new CliUsageError(`--rule requires one or more of: ${D1_WRITE_FENCING_RULES.join(", ")}`);
   }
-  const count = (rule: D1WriteFencingRule) => report.sites.filter((site) => site.rule === rule).length;
-  process.stdout.write(`${D1_WRITE_FENCING_GUARD} (report-only): ${report.files} files, ${count("discarded-cas")} discarded CAS, `
+  const selected = new Set<D1WriteFencingRule>();
+  for (const part of parts) {
+    if (!(D1_WRITE_FENCING_RULES as readonly string[]).includes(part)) {
+      throw new CliUsageError(`Unknown --rule value "${part}". Expected one of: ${D1_WRITE_FENCING_RULES.join(", ")}`);
+    }
+    selected.add(part as D1WriteFencingRule);
+  }
+  return selected;
+}
+
+export function runD1WriteFencingCli(
+  argv: readonly string[] = process.argv.slice(2),
+  { cwd = process.cwd(), roots = ROOTS, stdout = process.stdout }: {
+    cwd?: string;
+    roots?: readonly string[];
+    stdout?: { write(chunk: string): unknown };
+  } = {},
+): number {
+  const { values } = parseStrictCliArgs(argv, { options: { json: { type: "boolean" }, rule: { type: "string" } } });
+  if (writeCliHelpIfRequested(values, USAGE, stdout)) return 0;
+  const selectedRules = parseD1WriteFencingRules(typeof values.rule === "string" ? values.rule : undefined);
+  const fullReport = scanD1WriteFencing(cwd, roots);
+  const sites = selectedRules
+    ? fullReport.sites.filter((site) => selectedRules.has(site.rule))
+    : fullReport.sites;
+  const mode = selectedRules ? "enforce" : "report-only";
+  const report = { ...fullReport, sites };
+  if (values.json === true) {
+    writeJsonReport({
+      guard: D1_WRITE_FENCING_GUARD,
+      mode,
+      ...(selectedRules ? { rules: [...selectedRules] } : {}),
+      ...report,
+    }, stdout);
+    return selectedRules && sites.length > 0 ? 1 : 0;
+  }
+  for (const { file, line, rule, fingerprint, message } of sites) {
+    stdout.write(`${file}:${line} [${rule}] ${fingerprint} ${message}\n`);
+  }
+  const count = (rule: D1WriteFencingRule) => sites.filter((site) => site.rule === rule).length;
+  stdout.write(`${D1_WRITE_FENCING_GUARD} (${mode}): ${report.files} files, ${count("discarded-cas")} discarded CAS, `
     + `${count("raw-multi-write-batch")} raw batches, ${count("unproven-disposition")} unproven of ${report.dispositions.length} dispositions, `
     + `${report.unresolvedRuns} unresolved writes.\n`);
+  return selectedRules && sites.length > 0 ? 1 : 0;
+}
+
+runDirectCli(import.meta.url, () => {
+  process.exitCode = runD1WriteFencingCli();
 }, { label: "check:d1-write-fencing", usage: USAGE });

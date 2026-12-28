@@ -25,7 +25,7 @@ export default function NotFound() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const path = window.location.pathname;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only location and userAgent lookup after static hydration
     setFailedPath(path);
     setSuggestions(guessRoute(path));
     if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setShortcutLabel("⌘K");

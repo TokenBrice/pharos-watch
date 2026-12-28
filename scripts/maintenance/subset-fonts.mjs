@@ -123,7 +123,7 @@ function parseAllowlistToUnicodes(path) {
     const trimmed = line.replace(/#.*$/, "").trim();
     if (!trimmed) continue;
     // Validate format: U+HHHH or U+HHHH-HHHH (case-insensitive hex)
-    // eslint-disable-next-line security/detect-unsafe-regex
+    // eslint-disable-next-line security/detect-unsafe-regex -- anchored fixed-length hex unicode-range validator
     if (!/^U\+[0-9A-Fa-f]{1,6}(-[0-9A-Fa-f]{1,6})?$/.test(trimmed)) {
       throw new Error(`[subset-fonts] Invalid allowlist entry: ${trimmed}`);
     }

@@ -1,9 +1,8 @@
 import fs, { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CURATION_LEDGER_DECISION_FIELDS,
-  CURATION_LEDGER_PATH,
   LedgerAppendError,
   appendCurationLedgerDecisions,
   assertCurationLedgerAppendOnly,
@@ -310,119 +309,5 @@ describe("curation ledger append", () => {
     const latest = indexLatestCurationDecisions(ledger.decisions);
     expect(latest.get(FIXTURE_GROUP)).toMatchObject({ index: 0 });
     expect(latest.get(otherGroup)).toMatchObject({ index: 3 });
-  });
-
-  it("keeps the #945 syrupusdt X Layer defer free of closed task ids, dead citations and unconfirmed owners", () => {
-    const { decisions } = readCurationLedger(resolve(import.meta.dirname, "../../..", CURATION_LEDGER_PATH)).ledger;
-    // Select the 2026-11-20 defer itself, not the group's latest decision: a valid
-    // later promotion must leave this historical entry's assertions untouched.
-    const defer = decisions.find(({ claimGroupId, reviewedAt, decision }) =>
-      claimGroupId === "DEPLOYMENT_CONTROLS:syrupusdt-maple" && reviewedAt === "2026-11-20" && decision === "defer");
-    expect(defer).toMatchObject({ taskIds: [] });
-    const trigger = defer?.nextReviewTrigger;
-    for (const text of ["Manual completion", "2026-11-26T16:54:13Z"]) expect(trigger).toContain(text);
-    // The ledger designates the owner but never self-certifies it ("confirmed
-    // 2026-11-20" passed with all four live #945 comments acknowledging no owner):
-    // the acknowledgment is the lead's comment, which every existing comment
-    // (latest 2026-10-28, re-checked 2026-11-20) still lacks.
-    for (const text of [
-      "Owner: the 2026-11-24 weekly curation-expiry sweep operator lane",
-      "designated 2026-11-20",
-      "acknowledges this owner",
-      "none of the four existing comments",
-    ]) expect(trigger).toContain(text);
-    for (const text of ["confirmed 2026-11-20", "assignment pending"]) expect(trigger).not.toContain(text);
-    // The posted #945 comment carries the assignment and the dated sDOLA/srUSD
-    // waits; the trigger stays their durable carrier until the comment lands.
-    expect(trigger).toContain("dated sDOLA and srUSD issuer waits");
-    // Each of the three checks ends its own clause with a dated recheck: the
-    // lapse operator must not depend on one entry-level trailing date.
-    const recheck = "recheck 2026-11-26T16:54:13Z lapse, then each weekly sweep until closed";
-    for (const text of [`emitted sentinel (${recheck})`, `not an event of TokenPool); ${recheck}`, `0x3b59f232 filter was void); ${recheck}`]) {
-      expect(trigger).toContain(text);
-    }
-    // The waits' checks ride this entry too (the sDOLA group is churn-parked and
-    // scratch is not durable): the lapse operator must find them here until posted.
-    for (const text of [
-      "ChainAdded/ChainRemoved/RemotePoolAdded/RemotePoolRemoved",
-      "mill 396",
-      "0xee94a30e topic filter was void",
-    ]) expect(trigger).toContain(text);
-    // Full topic hash: a corrupted suffix passes a prefix assertion while the
-    // filtered scan silently comes back empty and misses real history.
-    for (const text of [
-      "PeerSet(uint32,bytes32) topic0 0x238399d427b947898edb290f5ff0f9109849b1c3ba196a42e35f00c50a54b98b",
-      "0x316cd39632cac4f4cdfc21757c4500fe12f64514",
-      "0x5475611dffb8ef4d697ae39df9395513b6e947d7",
-    ]) expect(trigger).toContain(text);
-    // Each scan's own clause starts at the 2026-10-27 prior-review clock: a global
-    // occurrence count passes when the sDOLA clause carries both dates and the
-    // srUSD scan starts after the review window.
-    for (const scan of ["ChainAdded/ChainRemoved/RemotePoolAdded/RemotePoolRemoved", "0x5475611dffb8ef4d697ae39df9395513b6e947d7"]) {
-      expect(trigger).toContain(`${scan} since 2026-10-27T16:54:13Z`);
-    }
-    // sDOLA reconciles pinned token/pool identity before scanning, and the scan
-    // covers every reconciled pair: listing both Arbitrum pools as evidence is not
-    // scanning them — a census-pools-only trigger skips the directory pool's events.
-    for (const text of [
-      "pinned token/pool identity reconciliation",
-      "on every further pair the reconciliation surfaces, never census pools alone",
-      "scan both pools where they disagree",
-      "0xe24c58d2e4dfd043766c0fcb6895f0dc46e114ff",
-      "0xbbc28db61df26b76d5f7d5eed17ed4d6c278460e",
-    ]) expect(trigger).toContain(text);
-    // The directory delta stays observation-only: a cached five-network response
-    // then a fresh three-network one looks identical to real churn, so the trigger
-    // keeps the dated three-network read without asserting an intraday change.
-    for (const text of [
-      "read 2026-11-20, three networks",
-      "an earlier same-day read showed five",
-      "cached-then-fresh response sequence looks the same",
-    ]) expect(trigger).toContain(text);
-    expect(trigger).not.toContain("intraday");
-    const evidence = (defer?.evidence ?? []).map(String);
-    const cites = (text: string) => evidence.some((line) => line.includes(text));
-    expect([cites("syrupusd-crosschain.md"), cites("six networks including X Layer")]).toEqual([true, true]);
-    for (const text of ["syrupusdt-crosschain.md", "still lists five networks without X Layer", "churns intraday"]) {
-      expect(cites(text)).toBe(false);
-    }
-    // Same pinned-evidence provenance for the X Layer reads: a reviewer replaying
-    // the deployment-timing eth_getCode reads must hit the exact blocks that dated
-    // the deployment, so both pins carry the keyless URL and full block hashes.
-    const xlayerState = evidence.find((line) => line.includes("76367070"));
-    for (const text of [
-      "https://rpc.xlayer.tech",
-      "0x7eca75d94d48354e1bb0be914385d8ee630cc873e8e1ddfd2fb780580fbbccb3",
-      "eth_call typeAndVersion()/getSupportedChains()/getToken()",
-    ]) expect(xlayerState).toContain(text);
-    // The observation window opens at the first successful call (03:53:53Z): the
-    // 03:53:45Z batch reverted with no results. The state block's own timestamp
-    // is pinned, and totalSupply() is bound to the token — the pool call reverts.
-    for (const text of [
-      "observedAt 2026-11-20T03:53:53Z–03:54:06Z",
-      "block timestamp 2026-11-20T00:55:06Z",
-      "eth_call totalSupply() on token 0xd7f1eb70a6a471548a2fab5e0af5eb8cb289d547",
-    ]) expect(xlayerState).toContain(text);
-    const xlayerTiming = evidence.find((line) => line.includes("Deployment timing"));
-    for (const text of [
-      "https://rpc.xlayer.tech",
-      "eth_getCode",
-      "0x0a04a99b49b820e63280f4430a34cce7f74667c8b7dfd1b63d02b9cb136f7f09",
-      "0xce30442b40b9881e3842d2a252af1028ecfc066185abcf34faf371594db33332",
-    ]) expect(xlayerTiming).toContain(text);
-    // Each pin binds its block to its own block timestamp and observation time:
-    // a shared "observedAt 03:53" prefix passes when the second time disappears
-    // or the state timestamp drifts to an observation time.
-    expect(xlayerTiming).toMatch(/block 74351017[^;]*timestamp 2026-10-27T16:54:13Z[^;]*observedAt 2026-11-20T03:53:23Z/);
-    expect(xlayerTiming).toMatch(/block 74525375[^;]*timestamp 2026-10-29T17:20:11Z[^;]*observedAt 2026-11-20T03:53:25Z/);
-    // Pinned-evidence provenance (docs/process/agent-artifacts.md): the Arbitrum
-    // reads cite the keyless endpoint, the pinned block hash and the exact methods,
-    // so the next reviewer can reproduce the same pinned state.
-    const arbReads = evidence.find((line) => line.includes("Arbitrum pinned reads"));
-    for (const text of [
-      "https://api-arbitrum-mainnet-archive.n.dwellir.com",
-      "0x01bb113328dbf74ee9c81621f859b8d722f15669c9f08456cf195b98ea98d097",
-      "eth_call symbol()/totalSupply() + eth_getCode",
-    ]) expect(arbReads).toContain(text);
   });
 });

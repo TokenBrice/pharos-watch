@@ -1,4 +1,3 @@
-import { checkInlineEscapeComments } from "../ci/check-inline-escape-comments";
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -257,23 +256,18 @@ function f<T>(e: JsonRequestExecutor, { get: load, post: save }: JsonRequestExec
     expect(runMain({ "worker/src/cron/p.ts": `${ok}const a = JSON.parse(r) as A, b = <B>JSON.parse(r), c = (JSON.parse(r) as unknown) as C, d = globalThis.JSON["parse"](r)! as D, e = (JSON.parse)(r) as E;` }))
       .toEqual([1, ["A", "B", "C", "D", "E"].map((t) => `  - worker/src/cron/p.ts:3 JSON.parse(...) as ${t}`)]);
   });
-  it("caps inline pharos-allow escapes and allows seeding new guard sections", () => {
-    const base = { schemaVersion: 1 as const, guards: { "g1-fail-open-reads": {}, "g2-freshness-clock-hygiene": {}, "g3-sql-d1-safety": {}, "g4-unvalidated-json-generics": {} } };
-    const doc = (n: number, seeded = false) => JSON.stringify({ schemaVersion: 1, guards: {
+  it("rejects baseline growth while allowing seeding new guard sections and retiring removed keys", () => {
+    const empty: Record<string, Record<string, number>> = {};
+    const base = { schemaVersion: 1 as const, guards: { "g1-fail-open-reads": empty, "g2-freshness-clock-hygiene": empty, "g3-sql-d1-safety": empty, "g4-unvalidated-json-generics": empty } };
+    const doc = (n: number, seeded = false) => ({ schemaVersion: 1 as const, guards: {
       ...base.guards,
-      "g2-freshness-clock-hygiene-frontend": seeded ? { "src/a.ts": { "adhoc-age-clamp": 1 } } : {},
-      "g4-json-parse-assertions": seeded ? { "worker/src/a.ts": { "concrete-json-parse-assertion": 1 } } : {},
-      "inline-escape-comments": { "worker/src/a.ts": { "pharos-allow-fail-open": n } },
+      "g2-freshness-clock-hygiene-frontend": seeded ? { "src/a.ts": { "adhoc-age-clamp": 1 } } : empty,
+      "g4-json-parse-assertions": seeded ? { "worker/src/a.ts": { "concrete-json-parse-assertion": n } } : empty,
     } });
-    const esc = "// pharos-allow-fail-open: reviewed\n";
-    const repo = { ".ci/static-guard-baselines.json": doc(1), "worker/src/a.ts": `${esc}const s = "// pharos-allow-d1-scan: doc example";\n`, "src/x.test.ts": esc };
-    const scan = (files: Record<string, string>) => withTempRepo("inline", files, (cwd) => checkInlineEscapeComments(cwd, { checkRatchet: false }).violations);
-    expect(scan(repo)).toEqual([]);
-    expect(scan({ ...repo, "worker/scripts/b.ts": "const t = `a ${1} b`;\n// pharos-allow-d1-scan: reviewed\n" }))
-      .toEqual([expect.stringContaining("worker/scripts/b.ts:2 unapproved escape")]);
-    expect(scan({ ...repo, "worker/src/a.ts": "" })).toEqual([expect.stringContaining("baseline allows 1")]);
-    expect(compareBaselineRatchet(base, JSON.parse(doc(1, true)))).toEqual([]);
-    expect(compareBaselineRatchet(JSON.parse(doc(1)), JSON.parse(doc(2)))).toHaveLength(1);
+    expect(compareBaselineRatchet(base, doc(1, true))).toEqual([]);
+    expect(compareBaselineRatchet(doc(1, true), doc(2, true))).toHaveLength(1);
+    expect(compareBaselineRatchet(doc(2, true), doc(1, true))).toEqual([]);
+    expect(compareBaselineRatchet(doc(1, true), base)).toEqual([]);
   });
 });
 

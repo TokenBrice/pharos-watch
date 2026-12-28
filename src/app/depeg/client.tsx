@@ -207,7 +207,7 @@ export function DepegClient({ preview, stageClassName }: { preview?: React.React
   useEffect(() => {
     if (!heroPending) {
       // A settled external read must latch before a no-data retry can clear its error.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-way latch after initial external hero query settles
       setHeroReleased(true);
     }
   }, [heroPending]);

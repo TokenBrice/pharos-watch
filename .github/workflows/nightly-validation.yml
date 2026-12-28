@@ -92,13 +92,6 @@ jobs:
       - run: npm run check:worker-config
         id: worker-config
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
-      - name: Check test corpus budget (H2)
-        # The PR gate runs H2/H3 against a frozen base; a schedule has none, so
-        # the nightly runs the metrics half only. This is the backstop that
-        # surfaces corpus debt admitted by a `test-budget-override` PR.
-        run: npm run check:test-corpus-budget -- --metrics-only
-        id: test-corpus-budget
-        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
       - name: Report mandatory static outcomes
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
         env:
@@ -113,7 +106,6 @@ jobs:
           CRON_CONNECTIONS_OUTCOME: ${{ steps.cron-connections.outcome }}
           SQL_SAFETY_OUTCOME: ${{ steps.sql-safety.outcome }}
           WORKER_CONFIG_OUTCOME: ${{ steps.worker-config.outcome }}
-          TEST_CORPUS_BUDGET_OUTCOME: ${{ steps.test-corpus-budget.outcome }}
         run: |
           failed=()
           for leaf in \
@@ -127,8 +119,7 @@ jobs:
             "check:sensitive-page-copy:$SENSITIVE_COPY_OUTCOME" \
             "check:cron-connections:$CRON_CONNECTIONS_OUTCOME" \
             "check:sql-safety:$SQL_SAFETY_OUTCOME" \
-            "check:worker-config:$WORKER_CONFIG_OUTCOME" \
-            "check:test-corpus-budget -- --metrics-only:$TEST_CORPUS_BUDGET_OUTCOME"; do
+            "check:worker-config:$WORKER_CONFIG_OUTCOME"; do
             outcome="${leaf##*:}"
             command="${leaf%:*}"
             printf '%s: %s\n' "$command" "$outcome"

@@ -11,6 +11,7 @@ import {
   SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS,
 } from "./cron-timeouts";
 import { boundedWindowWait, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { runFencedBestEffort } from "./db";
 import { DEFAULT_SCHEDULED_SLOT_POLICY } from "./scheduled-slot-policy";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseJsonObject } from "./json-parse";
@@ -258,7 +259,10 @@ export async function releaseCronLease(
   db: D1Database, job: string, owner: string, windowWait?: OverloadRetryOptions,
 ): Promise<void> {
   await runWithOverloadRetry(
-    () => db.prepare("DELETE FROM cron_leases WHERE job = ? AND lease_owner = ?").bind(job, owner).run(),
+    () => runFencedBestEffort(
+      db.prepare("DELETE FROM cron_leases WHERE job = ? AND lease_owner = ?").bind(job, owner),
+      "owner-scoped-cleanup",
+    ),
     3, undefined, windowWait,
   );
 }

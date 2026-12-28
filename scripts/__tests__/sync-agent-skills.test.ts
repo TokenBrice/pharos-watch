@@ -60,21 +60,25 @@ describe("sync-agent-skills", () => {
     ]);
   });
 
-  it("caps SKILL.md and folder bytes, excluding scripts/ and honoring pinned allowances", () => {
+  it("reports SKILL.md and folder bytes over guidelines as advisory warnings while honoring allowances", () => {
     for (const name of ["example", "stablecoin-pulse-report"]) {
       const skillPath = createSkill(name);
-      createFacade(name);
+      const facadePath = createFacade(name);
       mkdirSync(join(skillPath, "scripts"));
+      symlinkSync(link(name, "scripts"), join(facadePath, "scripts"));
       writeFileSync(join(skillPath, "scripts/tool.mjs"), "x".repeat(30_000));
       writeFileSync(join(skillPath, "references/context.md"), "x".repeat(26_000));
     }
     writeFileSync(join(rootDir, ".agents/skills/example/SKILL.md"), `${skillSource("example")}${"x".repeat(10_240)}`);
 
-    expect(inspectAgentSkills(rootDir).violations).toEqual(expect.arrayContaining([
-      "skill example: SKILL.md is 10343 bytes (max 10240); move branch detail to references/",
-      "skill example: folder is 36343 bytes excluding scripts/ (max 25600)",
+    const inspected = inspectAgentSkills(rootDir);
+    expect(inspected.violations).toEqual([]);
+    expect(inspected.warnings).toEqual(expect.arrayContaining([
+      "skill example: SKILL.md is 10343 bytes (advisory limit 10240); consider moving branch detail to references/",
+      "skill example: folder is 36343 bytes excluding scripts/ (advisory limit 25600)",
     ]));
-    expect(inspectAgentSkills(rootDir).violations.join("\n")).not.toContain("skill stablecoin-pulse-report");
+    expect(inspected.warnings.join("\n")).not.toContain("skill stablecoin-pulse-report");
+    expect(syncAgentSkills({ rootDir }).status).toBe(0);
   });
 
   it("creates missing facades only in write mode and converges without further changes", () => {

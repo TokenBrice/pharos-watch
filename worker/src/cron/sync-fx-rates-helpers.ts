@@ -8,6 +8,7 @@ import { fetchRealtimeFxRates, getRealtimeFxTimestampRejection, type RealtimeFxO
 import { fetchChainlinkReferenceQuoteSnapshot, type ChainlinkReferenceQuote, type ChainlinkReferenceQuoteSnapshot } from "../lib/chainlink-feeds";
 import type { ChainRpcConfig } from "../lib/chain-registry";
 import { shouldAttemptFetch, recordOutcome } from "../lib/circuit-breaker";
+import { runFencedBestEffort } from "../lib/db";
 import { getCache, getCacheUpdatedAt, setCache } from "../lib/db-cache";
 import type { MetalPegKey, MetalsResolution } from "../lib/fx-metals";
 import type { FxContestedReference, FxContestedReferences, FxRateSourceMode, FxRateState, FxRateSyncMode, FxRatesMeta, FxSourceCadence } from "../lib/fx-rate-state";
@@ -1630,9 +1631,11 @@ export async function runOpenExchangeRatesOverlay(
       const realtimeApplied = observation ? state.applyRealtimeOverlayRates(observation) : 0;
       if (attemptedAt < halfHourMark && observation && observation.observedAt < hourStart) {
         await runBestEffort("fx-oxr-mark-prior-hour", async () => {
-          await db.prepare("UPDATE cache SET value = ? WHERE key = ? AND value = ?")
-            .bind(`${attemptedAt}:prior-hour:${reservationOwner.slice(reservationOwner.indexOf(":") + 1)}`, OXR_LAST_ATTEMPT_KEY, reservationOwner)
-            .run();
+          await runFencedBestEffort(
+            db.prepare("UPDATE cache SET value = ? WHERE key = ? AND value = ?")
+              .bind(`${attemptedAt}:prior-hour:${reservationOwner.slice(reservationOwner.indexOf(":") + 1)}`, OXR_LAST_ATTEMPT_KEY, reservationOwner),
+            "loser-is-noop",
+          );
         });
       }
       if (availableCount > 0) {
@@ -1659,8 +1662,11 @@ export async function runOpenExchangeRatesOverlay(
   return overlay.finally(async () => {
     if (requestStarted) return;
     try {
-      await db.prepare("DELETE FROM cache WHERE key = ? AND value = ? AND updated_at = ?")
-        .bind(OXR_LAST_ATTEMPT_KEY, reservationOwner, attemptedAt).run();
+      await runFencedBestEffort(
+        db.prepare("DELETE FROM cache WHERE key = ? AND value = ? AND updated_at = ?")
+          .bind(OXR_LAST_ATTEMPT_KEY, reservationOwner, attemptedAt),
+        "owner-scoped-cleanup",
+      );
     } catch (error) {
       await reservationFailed("release", error);
     }

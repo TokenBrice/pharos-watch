@@ -41,11 +41,6 @@ const REVIEWED_DEPENDENCY_AUDIT_PATHS: Record<string, true> = {
   "scripts/ci/dependency-audit-exceptions.json": true,
 };
 const RESERVE_FIXTURE_PREFIX = "worker/src/cron/reserve-adapters/__tests__/fixtures/";
-// The static guard baseline carries G4 (`check:fetch-body-timeouts`) counts, so
-// a baseline-only edit still re-runs the structural guard that consumes them.
-const STRUCTURAL_CHECK_EXACT_PATHS = new Set(["package.json", "package-lock.json", ".ci/static-guard-baselines.json"]);
-const STRUCTURAL_CHECK_PREFIXES = [".github/", "functions/", "scripts/", "shared/", "src/", "worker/"];
-const AGENT_SKILL_PREFIXES = [".agents/", ".claude/", ".codex/"];
 const STRUCTURAL_TEST_PATH_PATTERNS = [
   /(^|\/)__tests__(?:\/|$)/,
   /\.test\.tsx?$/,
@@ -171,7 +166,6 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   // changed-file run builds one or both parser programs (local 26-53 s).
   ["lint:typed", 99],
   ["check:structural", 75],
-  ["check:unused-code", 65],
   ["check:dependency-audit", 63],
   ["doc-ownership-invariants", 40],
   ["check:generated-artifacts", 38],
@@ -182,15 +176,22 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["check:critical-coverage-completeness", 15],
   ["check:worker-package", 13],
   ["check:verified-doc-links", 12],
+  ["check:provider-resilience", 10],
+  ["check:fetch-body-timeouts", 10],
+  ["check:runtime-reachability", 8],
+  ["check:architecture-boundaries", 8],
+  ["check:dependency-review-gaps", 8],
+  ["check:d1-write-fencing", 6],
+  ["check:editorial-content", 6],
   ["typecheck:worker", 8],
   ["check:stablecoin-data", 5],
+  ["check:script-entrypoints", 4],
   ["check:migrations", 3],
   ["audit:deps", 3],
   ["check:sql-safety", 2],
   ["check:doc-sync", 2],
   ["check:agent-guides", 1],
-  ["check:doc-corpus-budget", 1],
-  ["check:route-context-budgets", 2],
+  ["check:agent-skills", 2],
   ["check:safety-score-v9-data", 2],
   ["check:entity-registry", 2],
   ["check:review-registry-wiring", 1],
@@ -207,11 +208,9 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
 export const STRUCTURAL_CHECKS = [
   "check:provider-resilience",
   "check:fetch-body-timeouts",
-  "check:inline-escape-comments",
   "check:runtime-reachability",
   "check:architecture-boundaries",
   "check:script-entrypoints",
-  "check:cli-args-policy",
   "check:dependency-review-gaps",
   "check:editorial-content",
   "check:agent-skills",
@@ -220,6 +219,8 @@ export const STRUCTURAL_CHECKS = [
   "check:entity-registry",
   "check:review-registry-wiring",
 ] as const;
+
+export const PR_D1_WRITE_FENCING_RULES = "discarded-cas,unproven-disposition";
 
 function resolveStructuralConcurrency(env: NodeJS.ProcessEnv = process.env): number {
   const configured = Number.parseInt(env.PHAROS_STRUCTURAL_CONCURRENCY ?? "", 10);
@@ -341,13 +342,63 @@ async function runStructuralChecks({
   return result.status === 0 ? 0 : 1;
 }
 
-function hasProductionStructuralImpact(changedFiles: readonly string[]): boolean {
-  return changedFiles.some((file) => {
-    const isStructuralPath =
-      STRUCTURAL_CHECK_EXACT_PATHS.has(file) ||
-      STRUCTURAL_CHECK_PREFIXES.some((prefix) => file.startsWith(prefix));
-    return isStructuralPath && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file));
-  });
+const isTestLikePath = (file: string) => STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file));
+
+/**
+ * Path-scoped PR structural guard selection. Nightly runs the complete
+ * `STRUCTURAL_CHECKS` suite via `npm run check:structural` unconditionally.
+ */
+function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticCheckCommand[] {
+  const prod = changedFiles.filter((file) => !isTestLikePath(file));
+  const selected: PrStaticCheckCommand[] = [];
+  const hasProd = (pattern: RegExp) => prod.some((file) => pattern.test(file));
+  const sharedGuardInfra = hasProd(/^scripts\/lib\/(?:source-files\.mts|report-violations\.mts|cli-args\.mjs)$/);
+
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-provider-resilience\.ts|lib\/provider-resilience-registry\.mjs)$/)) {
+    selected.push({ name: "check:provider-resilience" });
+  }
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-fetch-body-timeouts\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
+    selected.push({ name: "check:fetch-body-timeouts" });
+  }
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs))$/)) {
+    selected.push({ name: "check:runtime-reachability" });
+  }
+  if (sharedGuardInfra || hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/(?:ci\/check-architecture-boundaries\.ts|lib\/(?:ts-ast\.mts|package-imports\.mts|homepage-copy-policy\.mjs))$/)) {
+    selected.push({ name: "check:architecture-boundaries" });
+  }
+  if (sharedGuardInfra || hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {
+    selected.push({ name: "check:script-entrypoints" });
+  }
+  if (hasProd(/^shared\/data\/(?:stablecoins|coverage-dispositions)\/|^shared\/lib\/(?:stablecoins|dependency|live-reserve|redemption|reserve-symbol-matchers|chains\/l2beat-audit|methodology-versions\/constants)|^shared\/types\/(?:dependency|reserves|stablecoin-meta)|^worker\/src\/(?:cron\/reserve-adapters|lib\/live-reserves)\/|^scripts\/(?:ci\/check-dependency-review-gaps\.ts|lib\/dependency-coverage-audit\.ts)$/)) {
+    selected.push({ name: "check:dependency-review-gaps" });
+  }
+  if (
+    sharedGuardInfra
+    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/editorial-content)/)
+    || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
+  ) {
+    selected.push({ name: "check:editorial-content" });
+  }
+  if (hasProd(/^(?:\.agents|\.claude|\.codex)\/|^scripts\/(?:maintenance\/sync-agent-skills\.mjs|ci\/check-verified-doc-links\.ts|lib\/cli-args\.mjs)$|^package\.json$/)) {
+    selected.push({ name: "check:agent-skills" });
+  }
+  if (sharedGuardInfra || hasProd(/(?:^|\/)AGENTS\.md$|^(?:CLAUDE|CONTRIBUTING)\.md$|^scripts\/(?:ci\/check-agent-guides\.ts|lib\/(?:doc-files|doc-markdown)\.mts)$/)) {
+    selected.push({ name: "check:agent-guides" });
+  }
+  if (sharedGuardInfra || hasProd(/^shared\/(?:data\/(?:safety-score-v9|stablecoins)|lib\/(?:safety-score-v9|stablecoin-id|type-guards)|types\/(?:safety-score-v9|date-primitives))|^scripts\/(?:ci\/check-safety-score-v9-data\.ts|build-data\/build-safety-score-v9-sharded-registries\.ts|lib\/(?:safety-score-v9-[^/]+|cdp-collateralization-drift|generated-artifacts)\.ts)$/)) {
+    selected.push({ name: "check:safety-score-v9-data" });
+  }
+  if (sharedGuardInfra || hasProd(/^shared\/(?:data\/(?:entities|loan-collateral-exposure|stablecoins|safety-score-v9\/lender-collateral-classes-v1\.json)|lib\/(?:entit(?:y|ies)|stablecoins\/status)|types\/(?:entit(?:y|ies)|loan-collateral-exposure|safety-score-v9-lender-book))|^scripts\/(?:ci\/check-entity-registry\.ts|build-data\/build-(?:entity-registry|loan-collateral-exposure)\.ts)$/)) {
+    selected.push({ name: "check:entity-registry" });
+  }
+  if (hasProd(/^(?:shared|worker\/src)\/|^scripts\/(?:maintenance\/weekly-curation-digest\.mjs|ci\/check-review-registry-wiring\.ts|lib\/cli-args\.mjs)$/)) {
+    selected.push({ name: "check:review-registry-wiring" });
+  }
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions)\/|^scripts\/(?:ci\/check-d1-write-fencing\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
+    selected.push({ name: "check:d1-write-fencing", args: [`--rule=${PR_D1_WRITE_FENCING_RULES}`] });
+  }
+
+  return selected;
 }
 
 function formatNpmFailure(result: ExecutionResult): string {
@@ -526,12 +577,11 @@ export function buildPrStaticCheckPlan(
   commands.push(...baselineChecks);
 
 
-  if (hasProductionStructuralImpact(changedFiles)) {
-    commands.push({ name: "check:structural" }, { name: "check:unused-code" });
-  } else if (changedFiles.some((file) => AGENT_SKILL_PREFIXES.some((prefix) => file.startsWith(prefix)))) {
-    // The skill trees sit outside the structural prefixes; without this a
-    // skill-only change reaches main unchecked and fails the nightly instead.
-    commands.push({ name: "check:agent-skills" });
+  const seenNames = new Set(commands.map((command) => command.name));
+  for (const structuralCommand of selectPrStructuralChecks(changedFiles)) {
+    if (seenNames.has(structuralCommand.name)) continue;
+    seenNames.add(structuralCommand.name);
+    commands.push(structuralCommand);
   }
 
 

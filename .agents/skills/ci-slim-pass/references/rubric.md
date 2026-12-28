@@ -38,9 +38,9 @@ Files that open `shared/test-utils/latest-schema-sqlite.ts` restore a per-run mi
 
 `npm run tests:retire -- <test paths> [--replacement <path>]` prints the registry edits a deletion needs, then `--write` applies them ([Retiring tests](../../../../docs/testing.md#retiring-tests)); `RETIREMENT_REGISTRIES` in `scripts/maintenance/retire-tests.ts` is the enrolled list. Apply its hand-fix list and fill its evidence table in the same commit. A refusal means a protected or last-owner path: supply a replacement or keep the file, never a waiver.
 
-## Corpus Budget And Labels
+## Per-File Runtime Guard
 
-[Test corpus budget](../../../../docs/testing.md#test-corpus-budget): ceilings only move down. `npm run check:test-corpus-budget -- --base=origin/main` is the authoring check and `npm run test-corpus:update` lowers ceilings after a trim. Apply `test-budget-override` only with a non-empty `Test-Budget-Justification:` PR-body line approved by cross-model review.
+[Test corpus budget](../../../../docs/testing.md#test-corpus-budget): `npm run check:test-corpus-budget -- --base=origin/main` warns on touched PR test files over `10 s` in the latest nightly timings (pass `--strict` for a nonzero exit). Split or optimize slow PR suites, or move slow cases to `*.nightly.test.ts`.
 
 ## Lane Hygiene
 

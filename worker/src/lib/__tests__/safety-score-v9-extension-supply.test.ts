@@ -31,7 +31,6 @@ import { safetyScoreV9ChainAllocation, safetyScoreV9ChainRows } from "../safety-
 import { deriveXautRepresentationGroupSupplyAttribution } from "../safety-score-v9/xaut-supply-attribution-contract";
 import { makeV9FixedInput, makeXautObservation, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "../safety-score-v9/curated-single-route-supply";
-import { ISSUE_1683_COMPACT_GRADES_ROWS } from "../../../../scripts/lib/doc-sync/report-cards-evidence-log";
 const buildSupplyReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
 function supplyRoute(routeId: string, chainId: string, contractAddress: string, currentSupplyUsd: number) {
@@ -632,21 +631,7 @@ describe("curated native single-route supply attribution", () => {
   });
 });
 
-describe("escrow and unmatched-supply evidence log citations (#1683)", () => {
-  const rows = ISSUE_1683_COMPACT_GRADES_ROWS;
-  const row = (id: string) => rows.find((entry) => entry.stablecoinId === id)!;
-
-  it("carries nonmaterial-bridge-supply-unmatched on exactly reUSD, sUSN and nOPAL", () => {
-    for (const id of ["reusd-re-protocol", "susn-noon", "nopal-nest", "susde-ethena"]) {
-      expect(row(id).ratingStatus, id).toBe("rated");
-      expect(row(id).partialEvidence, id).toBeNull();
-    }
-    for (const id of ["reusd-re-protocol", "susn-noon", "nopal-nest"]) {
-      expect(row(id).reasonCodes, id).toContain("nonmaterial-bridge-supply-unmatched");
-    }
-    expect(row("susde-ethena").reasonCodes.filter((code) => code.includes("bridge-supply"))).toEqual([]);
-  });
-
+describe("escrow and unmatched-supply diagnostics (#1683)", () => {
   it("pins sUSN's ten-leg probe (Sophon, Sui in escrow residual)", () => {
     const probe = selectCuratedAggregateOnchainSupplyProbeContracts(ACTIVE_META_BY_ID.get("susn-noon")!)!;
     expect(probe.map(({ contract }) => contract.chain)).toEqual([

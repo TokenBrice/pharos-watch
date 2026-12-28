@@ -1,5 +1,6 @@
 import { TELEGRAM_BOT_URL, TELEGRAM_BOT_USERNAME } from "@shared/lib/telegram-bot-registration";
 import { escapeHtml } from "../delivery/telegram";
+import { runFencedBestEffort } from "../../lib/db";
 import { deleteCache, getCache } from "../../lib/db-cache";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { classifyTelegramLogError, logTelegramEvent } from "../common/log";
@@ -177,8 +178,11 @@ export async function handleMyChatMember(
   }
   // The welcome is out. A failed stamp must neither release the claim nor fail
   // the update into a redelivery, either of which would send a second welcome.
-  await runWithOverloadRetry(() => db.prepare("UPDATE cache SET value = '1', updated_at = ? WHERE key = ? AND value = ?")
-    .bind(Math.floor(Date.now() / 1000), cacheKey, owner).run()).catch((err: unknown) => {
+  await runWithOverloadRetry(() => runFencedBestEffort(
+    db.prepare("UPDATE cache SET value = '1', updated_at = ? WHERE key = ? AND value = ?")
+      .bind(Math.floor(Date.now() / 1000), cacheKey, owner),
+    "loser-is-noop",
+  )).catch((err: unknown) => {
     logTelegramEvent({ message: "group welcome sent stamp failed", action: "my_chat_member", errorClass: classifyTelegramLogError(err) });
   });
 }

@@ -93,7 +93,7 @@
         "scripts/ci/check-failure-scenarios.ts",
         "scripts/ci/check-new-asset-evidence-packet.ts",
         "worker/scripts/build-safety-score-v9-admission-receipt.ts",
-        ".github/artifacts/new-asset-evidence-packet/**",
+        ".github/artifacts/new-asset-evidence-packet/{.gitkeep,*.json}",
         "scripts/maintenance/approve-failure-scenario.ts",
         "scripts/maintenance/verify-failure-scenarios.ts",
         ".github/workflows/scenario-verification.yml",
@@ -127,7 +127,7 @@
           "sources": [
             "scripts/ci/check-new-asset-evidence-packet.ts",
             "worker/scripts/build-safety-score-v9-admission-receipt.ts",
-            ".github/artifacts/new-asset-evidence-packet/**"
+            ".github/artifacts/new-asset-evidence-packet/{.gitkeep,*.json}"
           ],
           "local": [
             { "path": "docs/process/adding-a-stablecoin.md", "anchor": "additionevidence-handoff-packet" }
@@ -1487,10 +1487,7 @@
         "scripts/lib/critical-*.m*",
         ".ci/adr3-methodology-ledger.json",
         ".ci/critical-coverage-baseline.json",
-        ".ci/doc-corpus-budget.json",
-        ".ci/route-budgets.lock.json",
         ".ci/static-guard-baselines.json",
-        ".ci/test-corpus-budget.json",
         "scripts/lib/static-guard-baseline.mjs",
         "scripts/lib/static-guard-baseline.d.mts",
         "scripts/lib/vitest-ci-args.mts",
@@ -1513,11 +1510,13 @@
         "package-lock.json",
         "worker/package.json",
         ".gitignore",
+        ".ignore",
         ".gitleaks.toml",
         ".gitleaksignore",
         "functions/**",
         "next.config.ts",
         "eslint.config.mjs",
+        "eslint.advisory.config.mjs",
         "eslint.typed.config.mjs",
         "scripts/lib/eslint-rules/**",
         "scripts/lib/agent-harness-dirs.mjs",
@@ -1548,15 +1547,11 @@
           ]
         },
         {
-          "sources": [".ci/test-corpus-budget.json"],
-          "local": [{ "path": "docs/testing.md", "anchor": "test-corpus-budget" }]
-        },
-        {
           "sources": ["scripts/ci/pharos-change-contract.ts"],
           "local": [{ "path": "docs/process/harness-and-hooks.md", "anchor": "local-hook-setup" }]
         },
         {
-          "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/ci/check-doc-corpus-budget.ts", "scripts/ci/check-route-context-budgets.ts", "scripts/ci/check-agent-guides.ts", ".ci/doc-corpus-budget.json", ".ci/route-budgets.lock.json", ".ci/adr3-methodology-ledger.json"],
+          "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/ci/check-agent-guides.ts", ".ci/adr3-methodology-ledger.json"],
           "local": [
             { "path": "docs/README.md", "anchor": "documentation-rules" },
             { "path": "docs/testing.md", "anchor": "generated-artifact-failure-playbook" }
@@ -1772,14 +1767,6 @@
           "tests": ["worker/scripts/__tests__/curation-expiry-sweep-cli.test.ts"]
         },
         {
-          "sources": [".ci/test-corpus-budget.json"],
-          "tests": ["scripts/__tests__/check-test-corpus-budget.test.ts"]
-        },
-        {
-          "sources": ["scripts/ci/check-doc-corpus-budget.ts", ".ci/doc-corpus-budget.json"],
-          "tests": ["scripts/__tests__/check-doc-corpus-budget.test.ts"]
-        },
-        {
           "sources": ["scripts/ci/check-agent-guides.ts", "AGENTS.md"],
           "tests": ["scripts/__tests__/check-agent-guides.test.ts"]
         },
@@ -1844,7 +1831,7 @@
           "tests": ["scripts/__tests__/pulse-report.test.ts"]
         },
         {
-          "sources": ["scripts/maintenance/agent-closure-check.ts", "scripts/maintenance/agent-gc.ts", "scripts/ci/check-review-registry-wiring.ts"],
+          "sources": ["scripts/ci/check-review-registry-wiring.ts"],
           "tests": ["scripts/maintenance/__tests__/continuity-tools.test.ts"]
         },
         {
@@ -1896,9 +1883,7 @@
         "scripts/lib/hook-manifest.mjs",
         "scripts/lib/doc-markdown.mts", "scripts/maintenance/doc-ownership-edit.ts",
         "scripts/lib/doc-ownership-registry.mts",
-        "scripts/maintenance/agent-closure-check.ts",
         "scripts/maintenance/agent-doctor.ts",
-        "scripts/maintenance/agent-gc.ts",
         "scripts/maintenance/run-focused-checks.ts",
         "scripts/maintenance/setup-agent-hooks.ts",
         "scripts/maintenance/sync-agent-skills.mjs",
@@ -2317,7 +2302,7 @@
     { "skill": "dependency-coverage-drain", "sources": ["shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json", "shared/data/coverage-dispositions/dependency-target-dispositions.ts", "scripts/maintenance/generate-dependency-coverage-audit.ts"] },
     { "skill": "review-registry-renewal", "sources": ["docs/runbooks/review-renewal.md", "scripts/maintenance/weekly-curation-digest.mjs", "worker/src/lib/reserve-feed-reviews.ts", "worker/src/lib/stablecoin-publication-reviews.ts", "worker/src/lib/supply-integrity.ts", "worker/src/lib/canary-checks-depeg.ts", "worker/src/cron/sync-stablecoins/chain-dropout-seed.ts", "worker/src/cron/dex-liquidity/orchestrator-drift.ts", "shared/lib/dex-deployment-coverage.ts"] },
     { "skill": "pharos-ci-failure-triage", "sources": [".github/workflows/*.y*ml"] },
-    { "skill": "ci-slim-pass", "sources": ["scripts/lib/pr-lanes.mts", ".ci/test-corpus-budget.json", "scripts/lib/nightly-test-tier.mts"] },
+    { "skill": "ci-slim-pass", "sources": ["scripts/lib/pr-lanes.mts", "scripts/lib/nightly-test-tier.mts"] },
     { "skill": "stablecoin-pulse-report", "sources": ["scripts/maintenance/pulse-report/**"] },
     { "skill": "frontend-visual-qa", "sources": ["scripts/maintenance/qa-a11y.ts", "scripts/maintenance/qa-visual.ts", "scripts/maintenance/preview-agent.ts"] },
     { "skill": "prod-incident-triage", "sources": ["docs/runbooks/**", "docs/incident-response/**", "scripts/maintenance/worker-incident-bundle.mjs", "scripts/maintenance/worker-evidence-report.mjs", "scripts/maintenance/watch-worker-cron.mjs"] },

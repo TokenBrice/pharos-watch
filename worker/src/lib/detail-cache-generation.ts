@@ -1,5 +1,6 @@
 import { createLeaseOwner } from "./cron-lease-primitives";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runFencedBestEffort } from "./db";
 import { logWorkerEvent } from "./structured-log";
 
 /**
@@ -94,19 +95,22 @@ export async function publishDetailCacheGeneration(
   if (written) {
     try {
       await runWithOverloadRetry(() =>
-        db.prepare(
-          `UPDATE detail_cache_write_generations
-              SET published_at = ?, updated_at = ?
-            WHERE stablecoin_id = ?
-              AND generation = ?
-              AND claim_owner = ?`,
-        ).bind(
-          Math.floor(Date.now() / 1_000),
-          Math.floor(Date.now() / 1_000),
-          claim.stablecoinId,
-          claim.generation,
-          claim.owner,
-        ).run(),
+        runFencedBestEffort(
+          db.prepare(
+            `UPDATE detail_cache_write_generations
+                SET published_at = ?, updated_at = ?
+              WHERE stablecoin_id = ?
+                AND generation = ?
+                AND claim_owner = ?`,
+          ).bind(
+            Math.floor(Date.now() / 1_000),
+            Math.floor(Date.now() / 1_000),
+            claim.stablecoinId,
+            claim.generation,
+            claim.owner,
+          ),
+          "loser-is-noop",
+        ),
       );
     } catch (error) {
       // The cache row is the publication; published_at has no reader, so a
