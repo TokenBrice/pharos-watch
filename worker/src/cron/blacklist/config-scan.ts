@@ -702,8 +702,12 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     configState.lastOutcome = "running";
 
     const tronGridAllowed = config.chain.type === "tron" && await shouldAttemptFetch(args.db, CIRCUIT_SOURCE.TRONGRID);
+    const queuedStates = orderedConfigStates.slice(ci + 1);
+    const queuedOnboarding = queuedStates.filter(isBlacklistConfigOnboarding).length;
     const runBudget = shardSelection.onboardingSelectedCount > 0
-      ? createBlacklistConfigBudget(args.runBudget, orderedConfigStates.length - ci, isBlacklistConfigOnboarding(configState))
+      ? createBlacklistConfigBudget(args.runBudget,
+        { established: queuedStates.length - queuedOnboarding, onboarding: queuedOnboarding },
+        isBlacklistConfigOnboarding(configState))
       : args.runBudget;
     if (config.chain.type === "tron" && tronReader) {
       // Carry the verified head and header cache forward when rebinding the request cap.

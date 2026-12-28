@@ -213,7 +213,18 @@ describe("syncCurrentBalanceCacheForRows", () => {
   it("allocates the last request even with two configs queued", () => {
     const { runBudget } = makeContext();
     runBudget.subrequestBudget.count = 9;
-    expect(createBlacklistConfigBudget(runBudget, 2, true).subrequestBudget.limit).toBe(10);
+    expect(createBlacklistConfigBudget(runBudget, { established: 1, onboarding: 0 }, true).subrequestBudget.limit).toBe(10);
+  });
+
+  it.each([
+    [{ established: 10, onboarding: 6 }, false, 1_000 - 10 * 10 - 6 * 101],
+    [{ established: 0, onboarding: 0 }, false, 1_000],
+    [{ established: 0, onboarding: 19 }, false, 50],
+    [{ established: 0, onboarding: 4 }, true, 200],
+  ])("reserves the %j queue by config kind (onboarding=%s)", (queued, onboarding, allowance) => {
+    const { runBudget } = makeContext();
+    runBudget.subrequestBudget = createBudget(1_000);
+    expect(createBlacklistConfigBudget(runBudget, queued, onboarding).subrequestBudget.limit).toBe(allowance);
   });
 
   it.each(["capture", "request", "mid-failover"] as const)("retains debt beyond the config %s cap", async (cap) => {
@@ -231,7 +242,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
     }));
     const result = await syncCurrentBalanceCacheForRows(db, ethereumConfig, rows, {
       ...context, scanBudget: context.runBudget,
-      runBudget: createBlacklistConfigBudget(context.runBudget, cap === "capture" ? 1 : 2, true),
+      runBudget: createBlacklistConfigBudget(context.runBudget, { established: cap === "capture" ? 0 : 1, onboarding: 0 }, true),
       captureLimit: cap === "capture" ? limit : undefined,
     });
     const d = cap === "mid-failover" ? 7 : 6;

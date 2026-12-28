@@ -283,17 +283,17 @@ describe("Tron freeze JSON-RPC scan", () => {
     expect(result.failureSamples).toEqual([failure === "context" ? "tron-rpc-block-context-mismatch" : "tron-rpc-invalid-event-amount"]);
   });
 
-  it("retains a TronGrid failure when the following boundary-header read exhausts the budget", async () => {
-    const { scan, fetcher, reader } = harness({ logs: [], gridAllowed: true, limit: 13, respond: (_u, r) => {
+  it("spends the reserved last request dating the prefix proven before a TronGrid failure", async () => {
+    const { scan, fetcher, reader } = harness({ logs: [], gridAllowed: true, limit: 14, respond: (_u, r) => {
       if (r.method !== "eth_getLogs") return undefined;
       const f = r.params[0] as Filter;
       if (!f.address) return undefined;
       if (Number(f.fromBlock) === 4) return new Response("unavailable", { status: 503 });
       return Number(f.toBlock) > 3 ? tooLarge(r) : undefined;
     } });
-    expect(await scan()).toMatchObject({ incomplete: true, apiError: false, scannedToTimestamp: null, failureSamples: ["tron-rpc-budget-exhausted"], tronRpc: { fallbackReason: "tron-rpc-budget-exhausted", trongridFailureReason: "trongrid:tron-rpc-transport-error" } });
+    expect(await scan()).toMatchObject({ incomplete: true, apiError: true, scannedToTimestamp: blockTime(3) * 1000, failureSamples: ["tron-rpc-providers-unavailable"], tronRpc: { fallbackReason: "tron-rpc-providers-unavailable", trongridFailureReason: "trongrid:tron-rpc-transport-error" } });
     expect(reader.failures).toContain("trongrid:tron-rpc-transport-error");
-    expect(fetcher).toHaveBeenCalledTimes(13);
+    expect(fetcher).toHaveBeenCalledTimes(14);
   });
 
   it("supports opt-in tronRpcBootstrap from startBlock and bootstrapWindows without Event API fallback", async () => {
@@ -314,19 +314,39 @@ describe("Tron freeze JSON-RPC scan", () => {
   it.each([
     ["pages to the safe head", {}, 40_000, []],
     ["yields to the catch-up reserve after three windows", { runtimeBudgetMs: 60_000 }, 30_001, ["tron-rpc-range-budget"]],
-    ["keeps its last proven window on budget exhaustion", { limit: 8 }, 10_001, ["tron-rpc-budget-exhausted"]],
-    ["reports exhaustion that lands on a window boundary", { limit: 11 }, 30_001, ["tron-rpc-budget-exhausted"]],
-    ["rejects a boundary header two days past the safe head", { headerSec: blockTime(40_000) + 172_800 }, 10_001, ["tron-rpc-boundary-outside-window"]],
-    ["rejects a boundary header that does not advance", { headerSec: blockTime(10_001) }, 10_001, ["tron-rpc-boundary-outside-window"]],
-    ["rejects a first boundary header still at its cursor", { cursor: 10_002, headerSec: blockTime(10_002) }, 10_002, ["tron-rpc-boundary-outside-window"]],
+    ["keeps one request to date its last proven window on budget exhaustion", { limit: 8 }, 20_001, ["tron-rpc-budget-exhausted"]],
+    ["rejects a boundary header two days past the safe head", { head: 240_000, headerBlock: 200_001, headerSec: blockTime(240_000) + 172_800 }, 100_001, ["tron-rpc-boundary-outside-window"]],
+    ["rejects a boundary header that does not advance", { head: 240_000, headerBlock: 200_001, headerSec: blockTime(100_001) }, 100_001, ["tron-rpc-boundary-outside-window"]],
+    ["rejects a first boundary header still at its cursor", { head: 240_000, cursor: 10_002, headerBlock: 110_001, headerSec: blockTime(10_002) }, 10_002, ["tron-rpc-boundary-outside-window"]],
     ["keeps the reason of a stop on its cursor's own block", { cursor: 20_000, headerSec: 0, logs: [rawLog(20_001)] }, 20_000, ["tron-rpc-timestamp-outside-window"]],
     ["rejects a zero header on its first block", { startBlock: 20_001, headerSec: 0, logs: [{ ...rawLog(20_002, 2), data: "0x" }] }, 0, ["tron-rpc-boundary-outside-window"]],
   ] as const)("RPC bootstrap %s", async (_case, options, block, failureSamples) => {
     const headerSec = "headerSec" in options ? options.headerSec : null;
-    const { reader, runBudget } = harness({ head: 40_000, limit: 1_000, runtimeBudgetMs: 600_000, ...options, logs: "logs" in options ? [...options.logs] : [], respond: (_u, r) => headerSec != null && r.method === "eth_getBlockByNumber" && Number(r.params[0]) === 20_001
-      ? Response.json({ jsonrpc: "2.0", id: r.id, result: { number: quantity(20_001), hash: hash(20_001), timestamp: quantity(headerSec) } }) : undefined });
+    const headerBlock = "headerBlock" in options ? options.headerBlock : 20_001, head = "head" in options ? options.head : 40_000;
+    const { reader, runBudget } = harness({ head: 40_000, limit: 1_000, runtimeBudgetMs: 600_000, ...options, logs: "logs" in options ? [...options.logs] : [], respond: (_u, r) => headerSec != null && r.method === "eth_getBlockByNumber" && Number(r.params[0]) === headerBlock
+      ? Response.json({ jsonrpc: "2.0", id: r.id, result: { number: quantity(headerBlock), hash: hash(headerBlock), timestamp: quantity(headerSec) } }) : undefined });
     expect(await fetchTronEventsWithRpc({ config: { ...usdt, tronRpcBootstrap: true, startBlock: 2, ...options }, apiKey: null, lastTimestampMs: "cursor" in options ? blockTime(options.cursor) * 1000 : 0,
       runBudget, rateLimit: (fn) => fn(), reader, eventApiAllowed: false,
-    })).toMatchObject({ maxBlock: block && blockTime(block) * 1000, apiError: headerSec != null, incomplete: block < 40_000, failureSamples });
+    })).toMatchObject({ maxBlock: block && blockTime(block) * 1000, apiError: headerSec != null, incomplete: block < head, failureSamples });
+  });
+
+  it("dates every tenth bootstrap window and the stop, and resumes at the exact block", async () => {
+    const h = harness({ head: 240_000, limit: 1_000, runtimeBudgetMs: 600_000, logs: [], gridAllowed: true });
+    const boot = (lastTimestampMs: number) => fetchTronEventsWithRpc({ config: { ...usdt, tronRpcBootstrap: true, startBlock: 2 },
+      apiKey: null, lastTimestampMs, runBudget: h.runBudget, rateLimit: (fn) => fn(), reader: h.reader, eventApiAllowed: false });
+    const requests = () => h.fetcher.mock.calls.map(([, init]): RpcRequest => JSON.parse(String(init?.body)));
+    const respond = h.fetcher.getMockImplementation()!;
+    h.fetcher.mockImplementation(async (url, init) => {
+      const request: RpcRequest = JSON.parse(String(init?.body));
+      return request.method === "eth_getLogs" && Number((request.params[0] as Filter).fromBlock) === 130_002
+        ? new Response("unavailable", { status: 503 }) : respond(url, init);
+    });
+    const stopped = await boot(0);
+    expect(stopped).toMatchObject({ incomplete: true, scannedToTimestamp: blockTime(130_001) * 1000 });
+    expect(requests().filter((r) => r.method === "eth_getBlockByNumber").map((r) => Number(r.params[0])).filter((block) => block < 240_000 && block % 10_000 === 1))
+      .toEqual([100_001, 130_001]);
+    h.fetcher.mockClear().mockImplementation(respond);
+    expect(await boot(stopped.scannedToTimestamp!)).toMatchObject({ incomplete: false, scannedToTimestamp: blockTime(240_000) * 1000 });
+    expect(requests().find((r) => r.method === "eth_getLogs")?.params[0]).toMatchObject({ fromBlock: quantity(130_001) });
   });
 });

@@ -75,6 +75,12 @@ export const RPC_LOG_SCAN_WINDOWS: Record<string, { alchemy: number; fallback: n
   celo: { alchemy: 10_000, fallback: 10_000 },
 };
 
+/** Robinhood's official RPC serves its full log history at 100,000 blocks per call (40 consecutive pages, probed
+ * 2026-12-28), ten times the archive's cap. It has rate-limited steady traffic, so only onboarding tries it first. */
+const ROBINHOOD_ONBOARDING_LOG_RPC = { hostname: "rpc.mainnet.chain.robinhood.com", scanWindowBlocks: 100_000 } as const;
+/** Retains logs for about the last 100 blocks. Every scan ends 15 minutes behind the head, so it can prove nothing. */
+const ROBINHOOD_RECENT_ONLY_LOG_HOSTNAME = "robinhood-rpc.publicnode.com";
+
 /** Avalanche incumbents page serially: one window is shorter than six hours of blocks. */
 const AVALANCHE_INCUMBENT_PAGES = 8;
 
@@ -213,7 +219,8 @@ function rpcLogScanWindow(chainId: string, endpoint: RpcEndpoint): number {
  * admitted Dwellir log chains. Preserve metadata through the physical scan.
  * An onboarding config on a chain with reviewed windows tries keyed endpoints
  * before unkeyed public ones, widest window first within each; ties and
- * established configs keep the registry's Dwellir-first order.
+ * established configs keep the registry's Dwellir-first order. Robinhood
+ * onboarding alone starts at its official RPC, then falls back to Dwellir.
  */
 function getRpcLogCandidates(
   chainId: string,
@@ -226,6 +233,17 @@ function getRpcLogCandidates(
   const candidates = logScanRpcEndpoints(rpc)
     .filter((endpoint) => endpoint.url.length > 0)
     .map((endpoint) => ({ url: endpoint.url, endpoint, scanWindowBlocks: rpcLogScanWindow(chainId, endpoint) }));
+  if (chainId === "robinhood") {
+    const archive = candidates.filter(({ url }) => new URL(url).hostname !== ROBINHOOD_RECENT_ONLY_LOG_HOSTNAME);
+    if (!onboarding) return archive;
+    const isOfficial = ({ url }: RpcLogCandidate) => new URL(url).hostname === ROBINHOOD_ONBOARDING_LOG_RPC.hostname;
+    return [
+      ...archive.filter(isOfficial).map((candidate) => ({
+        ...candidate, scanWindowBlocks: ROBINHOOD_ONBOARDING_LOG_RPC.scanWindowBlocks,
+      })),
+      ...archive.filter((candidate) => !isOfficial(candidate)),
+    ];
+  }
   return onboarding && RPC_LOG_SCAN_WINDOWS[chainId] != null
     ? candidates.sort((a, b) => Number(b.endpoint.keyed) - Number(a.endpoint.keyed)
       || b.scanWindowBlocks - a.scanWindowBlocks) : candidates;
@@ -242,9 +260,11 @@ function localReadStop(read: { failureReason?: string }, runBudget: BlacklistRun
   return reason === "etherscan-timeout" && blacklistRuntimeBudgetReached(runBudget) ? "runtime-budget" : null;
 }
 
-/** Stop between reads while the 60 s config window remains, so the pages already read can still be dated. */
-function stopBeforeNextRead(runBudget: BlacklistRunBudget): BlacklistBudgetStop | null {
-  return blacklistShouldStopBeforeNextConfig(runBudget) ? "runtime-budget" : blacklistBudgetStop(runBudget);
+/** Stop between reads while the 60 s config window remains, so the pages already read can still be dated. The last
+ * queued onboarding config's paging deadline is that same instant: a planned stop, not an exhausted run. */
+function stopBeforeNextRead(runBudget: BlacklistRunBudget, onboarding: boolean): BlacklistBudgetStop | "planned" | null {
+  if (!blacklistShouldStopBeforeNextConfig(runBudget)) return blacklistBudgetStop(runBudget);
+  return onboarding && runBudget.catchUpDeadlineMs != null ? blacklistBudgetStop(runBudget) ?? "planned" : "runtime-budget";
 }
 
 interface EvmScanProviders {
@@ -535,14 +555,14 @@ export async function fetchEvmEventsIncremental(
       ? bootstrapCeiling ?? windowEnd : Math.min(bootstrapCeiling, windowEnd);
     if (merged) {
       // Real exhaustion is reported ahead of the planned reserve stop, which does not mark the run's budget as hit.
-      const exhausted = stopBeforeNextRead(runBudget);
+      const exhausted = stopBeforeNextRead(runBudget, onboarding);
       // Extra explorer windows are catch-up: leave the queued configs their reserve, as RPC paging does.
       const reserved = explorerWindow != null && bootstrapCeiling == null && blacklistCatchUpReserveReached(runBudget);
       const allowanceSpent = shouldPreferRpcLogScan(config.chain.chainId) && catchUpSpend.capped
         && catchUpSpend.calls >= RPC_CATCH_UP_MAX_CALLS;
       if (exhausted || reserved || allowanceSpent) {
         return { ...merged, incomplete: true, coverageOutcome: "incomplete",
-          failureSamples: [...merged.failureSamples.slice(0, 3), exhausted ?? "behind-safe-head"] };
+          failureSamples: [...merged.failureSamples.slice(0, 3), exhausted == null || exhausted === "planned" ? "behind-safe-head" : exhausted] };
       }
     }
     const result = await scanEvmEventRange(db, config, apiKey, cursor, timestampCache, runBudget, rateLimit,
@@ -731,8 +751,8 @@ async function scanEvmEventRange(
         const remaining = Math.min(groupRequests - topicCalls, limit - runBudget.subrequestBudget.count);
         allowance = Math.min(allowance, calls + remaining - RPC_TIMESTAMP_RESERVE);
       }
-      const exhausted = end < finalBlock ? stopBeforeNextRead(runBudget) : null;
-      budgetStop ??= exhausted;
+      const exhausted = end < finalBlock ? stopBeforeNextRead(runBudget, onboarding) : null;
+      if (exhausted !== "planned") budgetStop ??= exhausted;
       if (exhausted || calls >= allowance
         || (catchUp && (topicCalls >= topicBaseCalls || (onboarding && runBudget.catchUpDeadlineMs != null))
           && blacklistCatchUpReserveReached(runBudget))) {
