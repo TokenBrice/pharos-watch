@@ -46,11 +46,15 @@ function percent(ratio: number): string {
 }
 
 function isoDay(seconds: number | null): string {
-  return seconds == null ? "none" : new Date(seconds * 1000).toISOString().slice(0, 10);
+  if (seconds == null || !Number.isFinite(seconds)) return "none";
+  const date = new Date(seconds * 1000);
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : `invalid-clock(${seconds})`;
 }
 
 function isoInstant(seconds: number | null): string {
-  return seconds == null ? "unknown" : new Date(seconds * 1000).toISOString();
+  if (seconds == null || !Number.isFinite(seconds)) return "unknown";
+  const date = new Date(seconds * 1000);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : `invalid-clock(${seconds})`;
 }
 
 function cause(

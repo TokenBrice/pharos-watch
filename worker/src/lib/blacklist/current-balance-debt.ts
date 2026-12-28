@@ -44,11 +44,15 @@ async function flushCompletedWork(
   deadlineMs: number,
   callerSignal: AbortSignal | undefined,
 ): Promise<void> {
-  // An aborted run still gets its one attempt, but never a retry.
-  const aborted = callerSignal?.aborted === true;
-  await runWithOverloadRetry(() => db.batch(statements), aborted ? 0 : 3, aborted ? undefined : callerSignal, {
+  // An aborted or already-past-grace run still gets its one best-effort flush, never a retry.
+  const flushDeadlineMs = deadlineMs + COMPLETED_WORK_FLUSH_GRACE_MS;
+  if (callerSignal?.aborted === true || Date.now() >= flushDeadlineMs) {
+    await db.batch(statements);
+    return;
+  }
+  await runWithOverloadRetry(() => db.batch(statements), 3, callerSignal, {
     ...boundedWindowWait(deadlineMs),
-    deadlineMs: Math.max(deadlineMs, Date.now() + COMPLETED_WORK_FLUSH_GRACE_MS),
+    deadlineMs: flushDeadlineMs,
   });
 }
 
@@ -218,6 +222,8 @@ async function drainCurrentBalanceDebt(
   });
   try {
     await drainCurrentBalanceDebtUntil(db, callerContext, circuits, deadline);
+  } catch (error) {
+    if (!isDebtDeadlineStop(error, deadline)) throw error;
   } finally {
     deadline.dispose();
   }

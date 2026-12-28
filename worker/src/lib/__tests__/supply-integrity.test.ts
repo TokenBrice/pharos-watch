@@ -412,6 +412,22 @@ describe("supply integrity", () => {
           .toContain(`served generation ${new Date(servedAt! * 1000).toISOString()}, budget 30m`);
       }
     }
+
+    // Out-of-Date-range microsecond clock must report supply_integrity_unknown without throwing RangeError.
+    sqlite.exec("DELETE FROM cron_runs; DELETE FROM cache");
+    const microsecondClock = NOW * 1_000_000;
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(microsecondClock);
+    sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 0, 'ok', ?)")
+      .run(published.started_at, published.metadata);
+    const report = await loadSupplyIntegrityReport(db, NOW);
+    expect(report.availability).toMatchObject({
+      status: "unknown", reason: "sync-stablecoins-served-generation-future",
+      servedGeneration: microsecondClock, maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
+    });
+    expect(assessSupplyIntegrityQuality(report).causes[0]).toMatchObject({
+      code: "supply_integrity_unknown",
+      message: expect.stringContaining(`invalid-clock(${microsecondClock}), budget 30m`),
+    });
   });
 
   it("confirms a streak only from a strictly older clocked generation", async () => {

@@ -193,6 +193,66 @@ describe("durable current snapshot reconciliation", () => {
     });
   });
 
+  it("treats debt-deadline expiry during candidate lookup or post-wipe header fetch as a planned stop", async () => {
+    // 1. Candidate query refused with 25ms left -> planned stop, no throw.
+    expect(await drainThroughRefusals("JOIN blacklist_events AS events", 1, 25)).toMatchObject({
+      value: { pending: 4, drained: 0 }, elapsedMs: 60_000, attempts: 1, rotated: [],
+    });
+
+    // 2. Stalled finalized-header fetch past debt deadline -> planned stop, no throw.
+    vi.useFakeTimers();
+    const { sqlite, db } = fixtures.open();
+    const now = Math.floor(Date.now() / 1000);
+    const wipe = makeCacheRow({ id: "ethereum-0xfee9-0", config_key: ethereumConfig.configKey,
+      address: `0x${"9".repeat(40)}`, event_type: "destroy", block_number: 101, timestamp: now - 2 });
+    await insertBlacklistRows(db, [wipe]);
+    commitCursor(sqlite, wipe.block_number);
+    vi.mocked(fetchEvmBlockHeader).mockImplementationOnce(async (_chain, _sel, opts) =>
+      new Promise((_, reject) => {
+        opts?.signal?.addEventListener("abort", () => reject(opts.signal!.reason), { once: true });
+      }));
+    const pending = reconcileCurrentBalanceDebt(db, {
+      ...context(), runBudget: createBlacklistRunBudget({ subrequestLimit: 100, runtimeBudgetMs: 100 }),
+    }, { tronGridAllowed: true });
+    await vi.runAllTimersAsync();
+    expect(await pending).toMatchObject({ pending: 0, drained: 0 });
+  });
+
+  it("skips flush retries when a late history read finishes past the deadline grace window", async () => {
+    vi.useFakeTimers();
+    const { sqlite } = fixtures.open();
+    let historyReads = 0;
+    let flushAttempts = 0;
+    const db = createSqliteD1(sqlite, {
+      onAll: (sql) => {
+        if (sql.includes("WHERE config_key = ? AND (LOWER(address)") && ++historyReads === 2) {
+          vi.advanceTimersByTime(500);
+        }
+      },
+      onRun: (sql) => {
+        if (sql.includes("UPDATE cache SET updated_at")) {
+          flushAttempts++;
+          throw new Error("D1 DB is overloaded: consumed within a 10 second window");
+        }
+      },
+    });
+    const ids = ["a1", "b1"];
+    await insertBlacklistRows(db, ids.map((id) => makeCacheRow({ id, address: `0x${id[0]}`, config_key: ethereumConfig.configKey })));
+    for (const id of ids) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, 1)").run(`${CURRENT_BALANCE_DEBT_PREFIX}${id}`, id);
+    vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null);
+    try {
+      const pending = reconcileCurrentBalanceDebt(db, {
+        ...context(), runBudget: createBlacklistRunBudget({ subrequestLimit: 100, runtimeBudgetMs: 100 }),
+      }, { tronGridAllowed: true });
+      const settled = pending.then(() => null, (error: Error) => error);
+      await vi.runAllTimersAsync();
+      expect((await settled)?.message).toContain("overloaded");
+      expect(flushAttempts).toBe(1);
+    } finally {
+      vi.mocked(fetchEvmTokenBalance).mockReset().mockResolvedValue(125);
+    }
+  });
+
   it("warns when more fresh debt waits than one drain can retry", async () => {
     const { sqlite, db } = fixtures.open();
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
