@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CronProgressReporter, CronResult } from "../../../lib/cron-logger";
 import type { ScheduledRuntimeContext } from "../context";
 import { makeScheduledRuntime } from "../../../test-helpers/scheduled-runtime.test-support";
 import { resolveScheduledSlotPolicy } from "../../../lib/scheduled-slot-policy";
 import { confirmedCronOutputAt } from "../../../lib/cron-output";
 import { makeLiveReserveCheckpoint } from "../../../lib/__tests__/scheduled-recovery-checkpoint.test-support";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
 const mocks = vi.hoisted(() => ({
   claim: vi.fn(),
@@ -75,6 +76,10 @@ const EMPTY_INSPECTION = {
 
 let latestLeasedResult: CronResult | void;
 let latestLeaseSignal: AbortSignal;
+let leaseController: AbortController;
+/** The runner's stop instant, deliberately unlike anything the job could recompute. */
+const RUN_DEADLINE_MS = Date.now() + 123_456;
+const fixtures = createLatestSchemaFixtureTracker();
 const reportProgress = vi.fn();
 
 function runtime(mode: string | undefined): ScheduledRuntimeContext {
@@ -92,10 +97,11 @@ function runtime(mode: string | undefined): ScheduledRuntimeContext {
     },
     runLeasedCron: vi.fn(async (
       _job: string,
-      fn: (signal: AbortSignal, reportProgress: CronProgressReporter) => Promise<CronResult | void>,
+      fn: (signal: AbortSignal, reportProgress: CronProgressReporter, deadlineMs?: number) => Promise<CronResult | void>,
     ) => {
-      latestLeaseSignal = new AbortController().signal;
-      latestLeasedResult = await fn(latestLeaseSignal, reportProgress);
+      leaseController = new AbortController();
+      latestLeaseSignal = leaseController.signal;
+      latestLeasedResult = await fn(latestLeaseSignal, reportProgress, RUN_DEADLINE_MS);
       return latestLeasedResult;
     }),
   });
@@ -169,9 +175,8 @@ describe("reserve recovery mode", () => {
     expect(outer.reserveTailSettled).toBe(true);
     for (const [db, observedAt, retry, signal] of mocks.priority.mock.calls) {
       expect([db, observedAt, signal]).toEqual([outer.db, undefined, latestLeaseSignal]);
-      expect(retry.waitOutResourceWindow).toBe(true);
-      // The child's own timeout ends before the slot does.
-      expect(retry.windowWaitLimitMs).toBeLessThan(outer.deadline.platformDeadlineMs);
+      // The runner's exact deadline, not one recomputed after lease acquisition.
+      expect(retry).toEqual({ waitOutResourceWindow: true, windowWaitLimitMs: RUN_DEADLINE_MS });
     }
     expect(mocks.runReserveSlot).toHaveBeenCalledTimes(1);
     expect(leasedMetadata()).toMatchObject({
@@ -412,6 +417,65 @@ describe("reserve recovery mode", () => {
       expect(mocks.runReserveSlot).not.toHaveBeenCalled();
     },
   );
+
+  describe("a post-claim failure before replay", () => {
+    const row = (sqlite: ReturnType<typeof fixtures.open>["sqlite"]) =>
+      sqlite.prepare("SELECT * FROM worker_scheduled_checkpoints WHERE state != 'abandoned'").get();
+
+    /** A real claim, then real priority reads that every D1 attempt refuses. */
+    async function claimThenOverload() {
+      const { db, sqlite } = fixtures.open();
+      const real = await vi.importActual<typeof import("../../../lib/reserve-checkpoint")>("../../../lib/reserve-checkpoint");
+      const priority = await vi.importActual<typeof import("../../../lib/reserve-producer-priority")>("../../../lib/reserve-producer-priority");
+      const checkpoint = await real.beginLiveReserveCheckpoint(db, { slotStartedAt: 800, invocationId: "recovery-poll", nowSec: 801 });
+      sqlite.prepare("UPDATE worker_scheduled_checkpoints SET state = 'recovering', recovery_owner = 'recovery-poll', recovery_lease_until = 1900").run();
+      mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: await real.loadLiveReserveCheckpoint(db, checkpoint) });
+      mocks.release.mockImplementation(real.releaseUnstartedLiveReserveRecoveryClaim);
+      const refused = vi.fn(() => { throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window"); });
+      mocks.priority.mockResolvedValueOnce(null).mockImplementationOnce((_db, observedAt, retry, signal) =>
+        priority.getReserveProducerPriority({ prepare: refused } as unknown as D1Database, observedAt, retry, signal));
+      const value = runtime("recover");
+      value.db = db;
+      return { value, sqlite, refused };
+    }
+
+    afterEach(() => { vi.useRealTimers(); fixtures.closeAll(); });
+
+    it.each(["owned", "taken over"])("on an abort during the overload wait, frees only its own claim (%s)", async (ownership) => {
+      vi.useFakeTimers();
+      const { value, sqlite, refused } = await claimThenOverload();
+      const pending = runFiveMinuteReserveRecoverySlot(value);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(refused).toHaveBeenCalledTimes(1);
+      expect(row(sqlite)).toMatchObject({ state: "recovering", recovery_owner: "recovery-poll" });
+      if (ownership === "taken over") {
+        sqlite.prepare("UPDATE worker_scheduled_checkpoints SET invocation_id = 'successor', recovery_owner = 'successor'").run();
+      }
+      const before = row(sqlite);
+      leaseController.abort(new Error("lease lost"));
+      expect((await pending).jobs[0]).toMatchObject({ outcome: "error" });
+      expect(refused).toHaveBeenCalledTimes(1);
+      expect(mocks.runReserveSlot).not.toHaveBeenCalled();
+      if (ownership === "taken over") expect(row(sqlite)).toEqual(before);
+      else expect(row(sqlite)).toMatchObject({ state: "ready", recovery_owner: null, recovery_lease_until: null });
+    });
+
+    it.each(["priority read", "progress write"])("keeps the original %s error when the release also fails", async (step) => {
+      mockRecoveryClaim();
+      const primary = new Error("primary failure");
+      if (step === "priority read") mocks.priority.mockResolvedValueOnce(null).mockRejectedValueOnce(primary);
+      else reportProgress.mockResolvedValueOnce(undefined).mockRejectedValueOnce(primary);
+      mocks.release.mockRejectedValueOnce(new Error("release failed"));
+      const value = runtime("recover");
+      const leased = vi.mocked(value.runLeasedCron), run = leased.getMockImplementation()!;
+      const thrown = vi.fn();
+      leased.mockImplementationOnce((job, fn) => run(job, fn).catch((error: unknown) => { thrown(error); throw error; }));
+      await runFiveMinuteReserveRecoverySlot(value);
+      expect(thrown).toHaveBeenCalledExactlyOnceWith(primary);
+      expect(mocks.release).toHaveBeenCalledTimes(1);
+      expect(mocks.runReserveSlot).not.toHaveBeenCalled();
+    });
+  });
 
   it.each(["current-slot-unfinished", "next-slot-lookahead", "producer-slot-live"])("keeps config repair outside a claimed cohort's budget when %s defers it", async (condition) => {
     mocks.configRecovery.mockResolvedValue({ attempted: ["coin"], healed: [], failed: ["coin"] });

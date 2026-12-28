@@ -90,6 +90,9 @@ import { consumeDexLiquidityScoringStage as consumeStageFn, filterPrimaryPoolsPr
 import { filterPrimaryPoolsByAuthoritativeOrcaCensus } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { MissingDexLiquidityScoringStageError as MissingStageErr, loadDexLiquidityScoringStage as loadStage, loadDexLiquidityScoringStageWhenReady as loadStageReady, markDexLiquidityScoringStageConsumed as markConsumed, persistDexLiquidityScoringStage as persistStage } from "../dex-liquidity/scoring-stage";
 import { loadStablecoinsCache as loadCache } from "../../lib/stablecoins-cache";
+import * as directApiPhase from "../dex-liquidity/orchestrator-phases/direct-api";
+import { runHourlyDexSourceSlot } from "../../handlers/scheduled/hourly-dex-source";
+import { makeScheduledRuntime } from "../../test-helpers/scheduled-runtime.test-support";
 import { convertToGtNewPools as convGt, extractPriceObservations as extObs } from "../../lib/dex-api-pool-shaping";
 import { buildCurveLookups as buildCurve, fetchDataSources as fetchSrcs, buildKnownPoolAddresses as buildKnown } from "../dex-liquidity/fetch-primary";
 import { fetchUniV3Data as fetchV3, fetchUniswapV4Data } from "../dex-liquidity/subgraph-source-families";
@@ -163,6 +166,14 @@ describe("dex liquidity scoring stage cycle", () => {
     const v4S = deferred<void>(), qEnd = deferred<void>(), order: string[] = [], ref = vi.spyOn(priceRef, "refreshPoolPrices"); vi.spyOn(quoterEnrich, "enrichQuoterV2ExecutionTargets").mockImplementationOnce(async () => { order.push("quoter-start"); await v4S.promise; order.push("quoter-end"); qEnd.resolve(); return noProbe; });
     vi.spyOn(v4Enrich, "enrichUniswapV4ExecutionTargets").mockImplementationOnce(async () => { order.push("v4-start"); v4S.resolve(); await qEnd.promise; order.push("v4-end"); return []; }); await stageSrc(); expect(order).toEqual(["quoter-start", "v4-start", "quoter-end", "v4-end"]); expect(ref.mock.invocationCallOrder[0]).toBeGreaterThan(vm(mergeStaged).mock.invocationCallOrder[0]!);
     expect(persistStage).toHaveBeenCalledOnce();
+  });
+
+  it("bounds circuit window waits by the runner's exact deadline, and a recovered stage by its own", async () => {
+    const phase = vi.spyOn(directApiPhase, "runDirectApiFetchPhase"), runDeadlineMs = Date.now() + 123_456, runtime = makeScheduledRuntime({ db, scheduleKey: "halfHourlyOffset" });
+    const waitLimit = () => phase.mock.lastCall?.[4]?.windowWaitLimitMs;
+    runtime.runLeasedCron = async (_job, fn) => fn(new AbortController().signal, vi.fn(), runDeadlineMs);
+    await runHourlyDexSourceSlot(runtime); expect(waitLimit()).toBe(runDeadlineMs); expect(runDeadlineMs).toBeLessThan(runtime.deadline.platformDeadlineMs);
+    await stageFn(db, GK, undefined, undefined, undefined, undefined, undefined, runtime.deadline); expect(waitLimit()).toBe(runtime.deadline.platformDeadlineMs);
   });
 
   it("uses consumer time without restamping registry volume", async () => {

@@ -5,12 +5,13 @@ import {
   prepareEligibleLiveReserveCheckpointRecoveries,
   releaseUnstartedLiveReserveRecoveryClaim,
   retireSupersededLiveReserveCheckpoints,
+  type ScheduledRecoveryCheckpoint,
 } from "../../lib/reserve-checkpoint";
 import { createScheduledRuntimeContext, type ScheduledRuntimeContext } from "./context";
 import { runSingleScheduledJob } from "./slot-groups";
 import { sweepStaleScheduledSlotExecutions } from "../../lib/scheduled-slot-fence";
 import { createLeaseOwner } from "../../lib/cron-lease-primitives";
-import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
+import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter, CronResult } from "../../lib/cron-logger";
 import { createCronResult } from "../../lib/cron-result";
 import type { CronMetadataRecord } from "../../lib/cron-result";
@@ -55,12 +56,34 @@ function createReserveRecoveryResultBase(
   return createCronResult({ ...result, status: result.status, metadata: { ...result.metadata, reason } });
 }
 
+/**
+ * Run a step between the claim and the replay. Nothing has started yet, so a
+ * failure or abort returns the checkpoint to the ready queue instead of holding
+ * it for the 15-minute lease. The release is owner-fenced and best effort: its
+ * own failure must not replace the original error.
+ */
+async function releasingClaimOnFailure<T>(
+  db: D1Database, checkpoint: ScheduledRecoveryCheckpoint, step: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await step();
+  } catch (error) {
+    try {
+      await releaseUnstartedLiveReserveRecoveryClaim(db, checkpoint);
+    } catch (releaseError) {
+      logWorkerEventArgs("handler", "warn", "[reserve-recovery] Failed to release an unstarted recovery claim:", releaseError);
+    }
+    throw error;
+  }
+}
+
 async function runReserveRecovery(
   runtime: ScheduledRuntimeContext,
   signal: AbortSignal,
   reportProgress: CronProgressReporter,
+  /** The runner's own stop instant; waits must not outlast it. */
+  deadlineMs?: number,
 ) {
-  const startedAtMs = Date.now();
   const mode = normalizeReserveRecoveryMode(runtime.env.WORKER_RESERVE_RECOVERY_MODE);
   if (mode === "off") {
     return createCronResult({
@@ -69,9 +92,7 @@ async function runReserveRecovery(
     });
   }
   await reconcileReserveContinuations(runtime.db, signal);
-  const windowWait = boundedWindowWait(
-    startedAtMs + runtime.deadline.childCeilingMs(CRON_TIMEOUT_MS["reserve-recovery"]!, startedAtMs),
-  );
+  const windowWait = boundedWindowWait(deadlineMs);
   const { priority, currentSlot } = await resolveReserveProducerAdmission(runtime.db, undefined, windowWait, signal);
   // A never-delivered reserve slot has no producer to protect; say so on every outcome.
   const createReserveRecoveryResult = (result: Parameters<typeof createReserveRecoveryResultBase>[0]) =>
@@ -172,7 +193,8 @@ async function runReserveRecovery(
     });
   }
   const checkpoint = claim.checkpoint;
-  const replayPriority = await getReserveProducerPriority(runtime.db, undefined, windowWait, signal);
+  const replayPriority = await releasingClaimOnFailure(runtime.db, checkpoint,
+    () => getReserveProducerPriority(runtime.db, undefined, windowWait, signal));
   if (replayPriority) {
     const recoveryClaimRelease = await releaseUnstartedLiveReserveRecoveryClaim(runtime.db, checkpoint);
     return createReserveRecoveryResult({
@@ -197,8 +219,10 @@ async function runReserveRecovery(
     recoveryCheckpoint: checkpoint,
   });
   recoveryRuntime.slotSignal = signal;
-  await reportProgress({ stage: "replaying-reserve-checkpoint" });
-  const { runFourHourlyReserveSyncSlot } = await import("./four-hourly-reserves");
+  const { runFourHourlyReserveSyncSlot } = await releasingClaimOnFailure(runtime.db, checkpoint, async () => {
+    await reportProgress({ stage: "replaying-reserve-checkpoint" });
+    return import("./four-hourly-reserves");
+  });
   const summary = await runFourHourlyReserveSyncSlot(recoveryRuntime);
   runtime.pendingReserveContinuation = summary.reserveContinuation;
   runtime.reserveTailSettled = summary.reserveTailSettled;
@@ -265,6 +289,6 @@ export async function runFiveMinuteReserveRecoverySlot(runtime: ScheduledRuntime
   return runSingleScheduledJob(runtime, "isolated reserve recovery slot", {
     job: "reserve-recovery",
     errorMessage: "[reserve-recovery] Recovery poll failed:",
-    run: (signal, reportProgress) => runReserveRecovery(runtime, signal, reportProgress),
+    run: (signal, reportProgress, deadlineMs) => runReserveRecovery(runtime, signal, reportProgress, deadlineMs),
   });
 }

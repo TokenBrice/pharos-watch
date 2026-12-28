@@ -278,6 +278,42 @@ describe("circuit-breaker", () => {
       expect(await live).toBe(true);
     });
 
+    it.each(["directly", "after its overload retry"])("keeps a newer open record when an older closed read of another scope settles last (%s)", async (order) => {
+      const { db: inner, sqlite } = fixtures.open();
+      seedCircuitRow(sqlite, "src", { state: "closed" }, 100);
+      const retried = order !== "directly";
+      let attempts = 0, releaseClosed!: () => void;
+      const gate = new Promise<void>((resolve) => { releaseClosed = resolve; });
+      // The read that sees `closed` is held; when retried, it belongs to the caller that started last.
+      const db = { ...inner, prepare: (sql: string) => {
+        const attempt = ++attempts;
+        if (retried && attempt === 1) throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+        if (attempt !== (retried ? 2 : 1)) return inner.prepare(sql);
+        return { bind: (...args: unknown[]) => ({ first: async () => {
+          const closed = await inner.prepare(sql).bind(...args).first();
+          await gate;
+          return closed;
+        } }) };
+      } } as D1Database;
+      const retry = boundedWindowWait(Date.now() + 60_000);
+      const read = () => shouldAttemptFetch(db, "src", { retry, signal: new AbortController().signal });
+      const openExternally = () => sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'circuit:src'").run(JSON.stringify(
+        makeRecord({ state: "open", consecutiveFailures: 3, openedAt: Math.floor(Date.now() / 1000) })));
+      const first = read();
+      await vi.advanceTimersByTimeAsync(1);
+      if (!retried) openExternally();
+      const second = read();
+      await vi.advanceTimersByTimeAsync(1);
+      if (retried) openExternally();
+      await vi.advanceTimersByTimeAsync(retried ? 12_000 : 1);
+      expect(await (retried ? first : second)).toBe(false);
+      releaseClosed();
+      expect(await (retried ? second : first)).toBe(true);
+      const issued = attempts;
+      expect(await read()).toBe(false);
+      expect(attempts).toBe(issued);
+    });
+
     it.each(["memoized probe-ready", "corrupt"])("writes nothing when the caller aborts by the time a %s record is read", async (kind) => {
       const { db, sqlite } = fixtures.open(), controller = new AbortController(), memoized = kind !== "corrupt";
       seedCircuitRow(sqlite, "src", memoized ? probeReady() : "not-json", 100);

@@ -60,6 +60,8 @@ interface CircuitRecordMemoCache {
   records: Map<string, { record: CircuitRecord; expiresAtMs: number }>;
   reads: Map<string, PendingCircuitRead>;
   versions: Map<string, number>;
+  /** Per-source clock of issued D1 reads, and the newest one the memo has accepted (it outlives the memo's TTL). */
+  readSequences: Map<string, { issued: number; published: number }>;
 }
 
 let circuitRecordCacheByDb = new WeakMap<D1Database, CircuitRecordMemoCache>();
@@ -75,6 +77,7 @@ function getCircuitRecordCache(db: D1Database): CircuitRecordMemoCache {
       records: new Map(),
       reads: new Map(),
       versions: new Map(),
+      readSequences: new Map(),
     };
     circuitRecordCacheByDb.set(db, cache);
   }
@@ -145,9 +148,22 @@ export async function getCircuitRecord(
   }
 
   const version = cache.versions.get(source) ?? 0;
-  const promise = readCircuitRecordFromDb(db, source, retry, signal)
+  const sequences = cache.readSequences.get(source) ?? { issued: 0, published: 0 };
+  cache.readSequences.set(source, sequences);
+  let sequence = 0;
+  // Callers with different scopes read concurrently and may settle in reverse, so
+  // an older response must not replace a newer one. Each attempt takes a new
+  // sequence: after an overload wait, the first attempt's order means nothing.
+  const sequencedDb = {
+    prepare: (sql: string) => {
+      sequence = ++sequences.issued;
+      return db.prepare(sql);
+    },
+  } as D1Database;
+  const promise = readCircuitRecordFromDb(sequencedDb, source, retry, signal)
     .then((record) => {
-      if ((cache.versions.get(source) ?? 0) === version) {
+      if ((cache.versions.get(source) ?? 0) === version && sequence > sequences.published) {
+        sequences.published = sequence;
         cache.records.set(source, {
           record: cloneCircuitRecord(record),
           expiresAtMs: Date.now() + CIRCUIT_RECORD_MEMO_POLICY.ttlSec * 1_000,

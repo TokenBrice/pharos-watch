@@ -4,7 +4,7 @@ import { attachFluidSwapStatuses } from "./fluid-swap-status";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter, CronResult } from "../../lib/cron-logger";
-import { CRON_TIMEOUT_MS, type SlotDeadline } from "../../lib/cron-timeouts";
+import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
 import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences";
@@ -264,6 +264,8 @@ export async function stageDexLiquidityScoring(
   sourceSlotStartedAt?: number,
   deadline?: SlotDeadline,
   readinessDeadlineMs?: number,
+  /** The runner's own stop instant for a leased run; stage recovery is stopped by `deadline` instead. */
+  runDeadlineMs?: number,
 ): Promise<CronResult> {
   const syncStartSec = Math.floor(Date.now() / 1000);
   const d1Cost = createD1CostTracker(db, DEX_D1_COST_EXCLUSIONS);
@@ -288,6 +290,7 @@ export async function stageDexLiquidityScoring(
     syncStartSec,
     sourceSlotStartedAt,
     deadline,
+    runDeadlineMs,
     readinessDeadlineMs: readinessDeadlineMs ?? dexLiquidityStageReadyDeadlineMs(sourceSlotStartedAt ?? syncStartSec),
     fallbackCounters,
     phaseTimingsMs,
@@ -553,6 +556,8 @@ export interface DexLiquidityRunContext {
   /** Source-stage slot identity; execution budgets use the event deadline. */
   sourceSlotStartedAt?: number;
   deadline?: SlotDeadline;
+  /** Absolute instant the leased runner stops this job. */
+  runDeadlineMs?: number;
   readinessDeadlineMs?: number;
   signal?: AbortSignal;
   coingeckoApiKey?: string | null;
@@ -750,11 +755,9 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     counts: { sourceFamilies: directApiFetchers.length },
   });
   const directApiStartedAtMs = Date.now();
-  // The stage job times out before its slot does; a wait past either is wasted.
-  const jobStartedAtMs = ctx.syncStartSec * 1000;
+  // The stage job may stop before its slot does; a wait past either is wasted.
   const directApiPhase = await runDirectApiFetchPhase(
-    ctx.db, directApiFetchers, lookups, ctx.signal, boundedWindowWait(ctx.deadline
-      && jobStartedAtMs + ctx.deadline.childCeilingMs(CRON_TIMEOUT_MS["sync-dex-liquidity-stage"]!, jobStartedAtMs)),
+    ctx.db, directApiFetchers, lookups, ctx.signal, boundedWindowWait(ctx.runDeadlineMs, ctx.deadline?.platformDeadlineMs),
   );
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.directApiMs = Date.now() - directApiStartedAtMs;
   const pendingPaginationUpdates = directApiPhase.results.flatMap((entry) => entry.result.pendingPaginationUpdates ?? []);

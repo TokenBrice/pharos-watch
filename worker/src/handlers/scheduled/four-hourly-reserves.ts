@@ -247,15 +247,28 @@ async function recordPriorityDeferredReserveTasks(
 
 export async function runFourHourlyReserveSyncSlot(runtime: ScheduledRuntimeContext) {
   if (runtime.recoveryCheckpoint) {
-    const priority = await getReserveProducerPriority(
-      runtime.db, undefined, checkpointWindowWait(runtime, runtime.recoveryCheckpoint), runtime.slotSignal,
-    );
+    const checkpoint = runtime.recoveryCheckpoint;
+    const releaseClaim = async () => runtime.invocationId === checkpoint.invocationId
+      && runtime.invocationId === checkpoint.recoveryOwner
+      ? releaseUnstartedLiveReserveRecoveryClaim(runtime.db, checkpoint)
+      : { disposition: "not-owned" };
+    let priority: Awaited<ReturnType<typeof getReserveProducerPriority>>;
+    try {
+      priority = await getReserveProducerPriority(
+        runtime.db, undefined, checkpointWindowWait(runtime, checkpoint), runtime.slotSignal,
+      );
+    } catch (error) {
+      // Nothing has started, so the next poll may reclaim now instead of after the
+      // 15-minute lease. A failed release must not replace the original error.
+      try {
+        await releaseClaim();
+      } catch (releaseError) {
+        logWorkerEventArgs("handler", "warn", "[hourly-live-reserves] Failed to release an unstarted recovery claim:", releaseError);
+      }
+      throw error;
+    }
     if (priority) {
-      const checkpoint = runtime.recoveryCheckpoint;
-      const recoveryClaimRelease = runtime.invocationId === checkpoint.invocationId
-        && runtime.invocationId === checkpoint.recoveryOwner
-        ? await releaseUnstartedLiveReserveRecoveryClaim(runtime.db, checkpoint)
-        : { disposition: "not-owned" };
+      const recoveryClaimRelease = await releaseClaim();
       const jobs = buildReserveSyncSlotGroups(runtime, runtime.recoveryCheckpoint)
         .flatMap((group) => group.tasks.map((task) => task.job));
       return recordPriorityDeferredReserveTasks(runtime, jobs, priority.reason, {
