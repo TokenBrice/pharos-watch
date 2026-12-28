@@ -3,10 +3,10 @@ import { createPacedBlacklistStatementRunner } from "../blacklist-gaps";
 import { CONTRACT_CONFIGS, getBlacklistConfigByContract } from "../blacklist-contracts";
 import { blacklistEventOrderSql } from "@shared/lib/blacklist-event-order";
 import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
+import { createTimeoutSignal, type TimeoutSignalHandle } from "@shared/lib/timeout-signal";
 import { BLACKLIST_POST_WIPE_CONTRACT } from "@shared/lib/blacklist-active-records";
 import { BLACKLIST_POST_WIPE_BALANCE_PREFIX, BLACKLIST_POST_WIPE_MAX_AGE_SEC } from "../blacklist-cache-keys";
 import { fetchEvmBlockHeader } from "../evm-rpc";
-import { batchExecute } from "../db";
 import { rethrowIfAborted } from "../abort";
 import { logWorkerEventArgs } from "../structured-log";
 import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
@@ -29,7 +29,36 @@ export const MAX_DEBT_DRAIN_CAPTURES = 3 * MAX_SCAN_PHASE_BALANCE_CAPTURES;
 /** Every row should be retried within one full roster cycle. */
 const DEBT_BACKLOG_STALE_AGE_SEC = CRON_INTERVALS["sync-blacklist"];
 
-async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFetchContext, limit: number): Promise<number> {
+/** Retry time a flush of completed work may borrow from the next stage once the debt deadline has passed. */
+const COMPLETED_WORK_FLUSH_GRACE_MS = 250;
+
+/** The debt phase ran out of time: a planned stop like a spent budget, unlike a caller abort or a D1 failure. */
+function isDebtDeadlineStop(error: unknown, deadline: TimeoutSignalHandle): boolean {
+  return deadline.isTimedOut() && error === deadline.signal.reason;
+}
+
+/** Persist finished work past a stop. Statements stay within one batch because both callers cap their captures. */
+async function flushCompletedWork(
+  db: D1Database,
+  statements: D1PreparedStatement[],
+  deadlineMs: number,
+  callerSignal: AbortSignal | undefined,
+): Promise<void> {
+  // An aborted run still gets its one attempt, but never a retry.
+  const aborted = callerSignal?.aborted === true;
+  await runWithOverloadRetry(() => db.batch(statements), aborted ? 0 : 3, aborted ? undefined : callerSignal, {
+    ...boundedWindowWait(deadlineMs),
+    deadlineMs: Math.max(deadlineMs, Date.now() + COMPLETED_WORK_FLUSH_GRACE_MS),
+  });
+}
+
+async function refreshPostWipeBalances(
+  db: D1Database,
+  context: CurrentBalanceFetchContext,
+  limit: number,
+  deadline: TimeoutSignalHandle,
+  callerSignal: AbortSignal | undefined,
+): Promise<number> {
   const config = getBlacklistConfigByContract("ethereum", BLACKLIST_POST_WIPE_CONTRACT);
   if (!config || blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) {
     return 0;
@@ -111,21 +140,22 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
         .bind(`${BLACKLIST_POST_WIPE_BALANCE_PREFIX}${row.id}`, value, attemptedAt, cursor));
     }
   } catch (error) {
-    threw = true;
-    throw error;
+    if (!isDebtDeadlineStop(error, deadline)) {
+      threw = true;
+      throw error;
+    }
   } finally {
     // Persist completed captures even on abort or later balance failure without
     // letting a secondary flush error mask the primary exception.
     if (writes.length > 0) {
-      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, ...boundedWindowWait(deadlineMs) };
       if (threw) {
         try {
-          await batchExecute(db, writes, flushOptions);
+          await flushCompletedWork(db, writes, deadlineMs, callerSignal);
         } catch {
           // Preserve the primary exception from the try block.
         }
       } else {
-        await batchExecute(db, writes, flushOptions);
+        await flushCompletedWork(db, writes, deadlineMs, callerSignal);
       }
     }
   }
@@ -179,9 +209,33 @@ async function drainCurrentBalanceDebt(
   callerContext: CurrentBalanceFetchContext,
   circuits: { tronGridAllowed: boolean },
 ): Promise<void> {
-  // The next maintenance stages own the time past this deadline, so no D1 window wait here may cross it.
+  // The next maintenance stages own the time past this deadline, so no D1 wait or retry here may cross it.
   const { deadlineMs } = callerContext.runBudget;
-  const context = { ...callerContext, runBudget: { ...callerContext.runBudget, windowWaitLimitMs: deadlineMs } };
+  const deadline = createTimeoutSignal({
+    timeoutMs: Math.max(0, deadlineMs - Date.now()),
+    timeoutReason: new DOMException("Current-balance debt deadline reached", "TimeoutError"),
+    parentSignal: callerContext.signal,
+  });
+  try {
+    await drainCurrentBalanceDebtUntil(db, callerContext, circuits, deadline);
+  } finally {
+    deadline.dispose();
+  }
+}
+
+async function drainCurrentBalanceDebtUntil(
+  db: D1Database,
+  callerContext: CurrentBalanceFetchContext,
+  circuits: { tronGridAllowed: boolean },
+  deadline: TimeoutSignalHandle,
+): Promise<void> {
+  const { deadlineMs } = callerContext.runBudget;
+  const callerSignal = callerContext.signal;
+  const context = {
+    ...callerContext,
+    signal: deadline.signal,
+    runBudget: { ...callerContext.runBudget, windowWaitLimitMs: deadlineMs },
+  };
   const windowWait = boundedWindowWait(deadlineMs);
   const eligibleConfigKeys = CONTRACT_CONFIGS
     .filter((config) => config.chain.type !== "tron" || circuits.tronGridAllowed)
@@ -203,7 +257,7 @@ async function drainCurrentBalanceDebt(
   // Post-wipe refreshes use the slots a scan-sized debt batch leaves spare, plus a small reserve.
   const debt = candidates.results ?? [];
   const postWipeLimit = Math.max(RESERVED_POST_WIPE_CAPTURES, MAX_SCAN_PHASE_BALANCE_CAPTURES - debt.length);
-  const postWipeAttempts = await refreshPostWipeBalances(db, context, postWipeLimit);
+  const postWipeAttempts = await refreshPostWipeBalances(db, context, postWipeLimit, deadline, callerSignal);
   // Each history read scans its config's events, so space them out; the provider call between two reads counts.
   const runHistoryRead = createPacedBlacklistStatementRunner({
     idleUntilMs: deadlineMs, signal: context.signal,
@@ -243,21 +297,22 @@ async function drainCurrentBalanceDebt(
         .bind(Math.floor(Date.now() / 1000), JSON.stringify([...siblings])));
     }
   } catch (error) {
-    threw = true;
-    throw error;
+    if (!isDebtDeadlineStop(error, deadline)) {
+      threw = true;
+      throw error;
+    }
   } finally {
     // Persist completed rotations even on abort or later failure so head rows
     // do not starve the debt tail; never mask the primary exception.
     if (rotations.length > 0) {
-      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, ...windowWait };
       if (threw) {
         try {
-          await batchExecute(db, rotations, flushOptions);
+          await flushCompletedWork(db, rotations, deadlineMs, callerSignal);
         } catch {
           // Preserve the primary exception from the try block.
         }
       } else {
-        await batchExecute(db, rotations, flushOptions);
+        await flushCompletedWork(db, rotations, deadlineMs, callerSignal);
       }
     }
   }

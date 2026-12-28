@@ -4,6 +4,7 @@ import type { ContractEventConfig } from "../../../lib/blacklist-contracts";
 import { createBlacklistConfigBudget, type BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
 import { ethereumConfig, makeCacheRow } from "./balance.test-support";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 
 vi.mock("../../../lib/blacklist-current-balances", () => ({
   upsertBlacklistCurrentBalance: vi.fn(),
@@ -209,6 +210,28 @@ describe("syncCurrentBalanceCacheForRows", () => {
       status: "resolved",
     });
   });
+
+  it.each(["INSERT OR IGNORE INTO cache", "DELETE FROM cache"])(
+    "wakes %s from a D1 window wait when the run aborts", async (match) => {
+      vi.useFakeTimers();
+      try {
+        let attempts = 0;
+        const db = createSqliteD1(fixtures.open().sqlite, { onRun: (sql) => {
+          if (!sql.includes(match)) return;
+          attempts++;
+          throw new Error("D1 DB is overloaded: consumed within a 10 second window");
+        } });
+        const run = new AbortController();
+        const startedAt = Date.now();
+        setTimeout(() => run.abort(new Error("run cancelled")), 1_000);
+        const rows = ["1", "2"].map((id) => makeCacheRow({ id, event_type: "unblacklist", config_key: ethereumConfig.configKey }));
+        const settled = syncCurrentBalanceCacheForRows(db, ethereumConfig, rows, { ...makeContext(), signal: run.signal })
+          .then(() => null, (error: Error) => [error.message, Date.now() - startedAt]);
+        await vi.runAllTimersAsync();
+        expect(await settled).toEqual(["run cancelled", 1_000]);
+        expect(attempts).toBe(1);
+      } finally { vi.useRealTimers(); }
+    });
 
   it("allocates the last request even with two configs queued", () => {
     const { runBudget } = makeContext();

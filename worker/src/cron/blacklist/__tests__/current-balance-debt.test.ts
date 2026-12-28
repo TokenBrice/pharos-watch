@@ -136,6 +136,63 @@ describe("durable current snapshot reconciliation", () => {
       expect(Date.now() - startedAt).toBeLessThan(10_000);
     });
 
+  // Each address holds two debt rows; D1 refuses `match` from the nth statement on, `headroomMs` before the deadline.
+  async function drainThroughRefusals(match: string, nth: number, headroomMs: number, abortAfterMs?: number) {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0.25);
+    const { sqlite } = fixtures.open();
+    const caller = new AbortController();
+    const startedAt = Date.now();
+    const attempts: number[] = [];
+    const refuse = (sql: string) => {
+      if (!sql.includes(match)) return;
+      attempts.push(Date.now() - startedAt);
+      if (attempts.length < nth) return;
+      if (attempts.length === nth) {
+        vi.advanceTimersByTime(60_000 - headroomMs);
+        if (abortAfterMs != null) setTimeout(() => caller.abort(new Error("run cancelled")), abortAfterMs);
+      }
+      throw new Error("D1 DB is overloaded: consumed within a 10 second window");
+    };
+    const db = createSqliteD1(sqlite, { onAll: refuse, onRun: refuse });
+    const ids = ["a1", "a2", "b1", "b2"];
+    await insertBlacklistRows(db, ids.map((id) => makeCacheRow({ id, address: `0x${id[0]}`, config_key: ethereumConfig.configKey })));
+    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, 1)");
+    for (const id of ids) insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${id}`, id);
+    // The first address stays unresolved, so only its rotation is completed work.
+    vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null);
+    const settled = reconcileCurrentBalanceDebt(db, { ...context(), signal: caller.signal }, { tronGridAllowed: true })
+      .then((value) => ({ value, elapsedMs: Date.now() - startedAt }), (error: Error) => ({ error, elapsedMs: Date.now() - startedAt }));
+    await vi.runAllTimersAsync();
+    const outcome = await settled;
+    vi.mocked(Math.random).mockRestore();
+    const rotated = sqlite.prepare("SELECT value FROM cache WHERE key GLOB ? AND updated_at > 1 ORDER BY value")
+      .all(`${CURRENT_BALANCE_DEBT_PREFIX}*`).map((row) => row.value);
+    return { ...outcome, attempts: attempts.length, rotated };
+  }
+
+  it.each([
+    ["DELETE FROM cache", 1, 1],
+    ["DELETE FROM cache", 1, 90],
+    ["WHERE config_key = ? AND (LOWER(address)", 2, 1],
+  ])("starts no retry of %s (statement %i) past a debt deadline %i ms away", async (match, nth, headroomMs) => {
+    expect(await drainThroughRefusals(match, nth, headroomMs)).toMatchObject({
+      value: { pending: 4, drained: 0 }, elapsedMs: 60_000, attempts: nth, rotated: ["a1", "a2"],
+    });
+  });
+
+  it("caps a refused rotation flush just past the debt deadline", async () => {
+    const outcome = await drainThroughRefusals("UPDATE cache SET updated_at", 1, 1);
+    expect(outcome).toMatchObject({ error: expect.objectContaining({ message: expect.stringContaining("overloaded") }), rotated: [] });
+    expect(outcome.elapsedMs).toBeLessThanOrEqual(60_250);
+  });
+
+  it("wakes a sibling cleanup on a caller abort and still keeps the finished rotation", async () => {
+    expect(await drainThroughRefusals("DELETE FROM cache", 2, 40_000, 1_000)).toMatchObject({
+      error: expect.objectContaining({ message: "run cancelled" }), elapsedMs: 21_000, attempts: 2, rotated: ["a1", "a2"],
+    });
+  });
+
   it("warns when more fresh debt waits than one drain can retry", async () => {
     const { sqlite, db } = fixtures.open();
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
