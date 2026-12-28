@@ -163,6 +163,8 @@ const PROTOCOL_ASSET_CONFIG: Record<string, ProtocolAssetConfig> = {
   SGG: { risk: "high" },
   XAUH: { risk: "high" },
   WXAUH: { risk: "high" },
+  // Asseto tokenized Partners Group infrastructure asset (DEC-20261228-26)
+  "PGNGI+": { risk: "high" },
 };
 
 function getProtocolAssetConfig(symbol: string): ProtocolAssetConfig | null {

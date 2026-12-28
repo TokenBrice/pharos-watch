@@ -81,11 +81,13 @@ describe("adaptCollateralPositions", () => {
     expect(result.slices).toContainEqual(expectedSlice("collateral-positions-api:ysybold", "ysyBOLD (Staked yBOLD)", expect.closeTo(0.14977533699450823, 8), "medium", "ybold-yearn", "collateral"));
   });
 
-  // SGG: issuer-linked contract; wXAUH holds its whole supply in XAUH; SPCXx is Backed's verified xStocks proxy.
+  // SGG: issuer-linked contract; wXAUH holds its whole supply in XAUH; SPCXx is Backed's verified xStocks proxy;
+  // PGNGI+: Asseto's tokenized Partners Group infrastructure asset (DEC-20261228-26).
   it.each([
     ["SGG", "SWISSGRAMS GOLD", 6, "1000000"],
     ["wXAUH", "Wrapped Herculis Gold Coin", 18, "100000000000000000000"],
     ["SPCXx", "SpaceX xStock", 18, "100000000000000000000"],
+    ["PGNGI+", "PGNGIPlus", 18, "10000000000000000000"],
   ] as const)("identifies %s (%s) at the high tier without a tracked dependency", (symbol, name, decimals, collateralBalance) => {
     const address = `0x${symbol.toLowerCase()}`;
     const result = adaptCollateralPositions({
