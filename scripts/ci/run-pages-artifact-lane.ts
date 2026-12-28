@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -10,6 +10,12 @@ import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { PAGES_RELEASE_DATA_ARCHIVE, PAGES_RELEASE_DATA_PATHS, preparePagesReleaseData, overlayPagesReleaseData, replayPagesDetailSnapshots, type PagesReleaseDataAcquisitionResult } from "../lib/pages-release-data.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { DEPEG_LEDGER_CAPTURE_RELATIVE_PATH, depegLedgerCaptureId } from "../lib/depeg-ledger-capture.ts";
+import { classifyDomainChanges, type DomainChangeTier } from "./classify-deploy-changes.ts";
+import {
+  diffPagesDomManifestFiles,
+  formatOperatorVisibilityReport,
+  type OperatorVisibilityVisualQaSummary,
+} from "./diff-pages-dom-manifest.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const PAGES_PREVIOUS_SITEMAP_URL = "https://stablecoin-dashboard.pages.dev/sitemap.xml";
@@ -153,53 +159,203 @@ export interface PagesArtifactResult {
   artifactName?: string;
 }
 
+export const VISUAL_QA_TIMEOUT_MS = 240_000;
+export const VISUAL_QA_CI_MAX_ROUTES = 6;
+export const PAGES_DOM_MANIFEST_RELATIVE_PATH = ".tmp/pages-artifact/pages-dom-manifest.json";
+export const PAGES_DOM_DIFF_REPORT_RELATIVE_PATH = ".tmp/pages-artifact/dom-diff-report.json";
+export const OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH = ".tmp/pages-artifact/operator-visibility-report.md";
+
+export type VisualQaMode = "off" | "auto" | "force";
+
+export function resolveVisualQaMode(env: Partial<NodeJS.ProcessEnv>, cliVisualQa = false): VisualQaMode {
+  if (cliVisualQa || env.PHAROS_VISUAL_QA === "1") return "force";
+  if (env.PHAROS_VISUAL_QA !== "auto") return "off";
+  // Never auto-run visual QA on nightly or merge_group runs.
+  if (env.GITHUB_EVENT_NAME === "schedule"
+    || env.GITHUB_EVENT_NAME === "merge_group"
+    || env.PHAROS_LIGHTHOUSE_ENFORCE !== undefined) {
+    return "off";
+  }
+  return "auto";
+}
+
+export function isVisualChangePath(path: string): boolean {
+  return /^src\/(?:app|components|styles)\//.test(path) || path === "data/failure-scenarios.json";
+}
+
+// Concrete flagship fixtures for dynamic Next.js route segments under src/app/.
+const DYNAMIC_ROUTE_FIXTURES: ReadonlyArray<{ prefix: readonly string[]; replacement: readonly string[] }> = [
+  { prefix: ["stablecoin", "[id]"], replacement: ["stablecoin", "usdt-tether"] },
+  { prefix: ["learn", "scenarios", "[coinId]"], replacement: ["learn", "scenarios", "usdt-tether"] },
+  { prefix: ["chains", "[chain]"], replacement: ["chains", "ethereum"] },
+  { prefix: ["freezewatch", "[coin]"], replacement: ["freezewatch", "usdt-tether"] },
+  { prefix: ["compare", "[slug]"], replacement: ["compare", "usdt-tether-vs-usdc-circle"] },
+  { prefix: ["docs", "[slug]"], replacement: ["docs", "safety-scores"] },
+  { prefix: ["methodology", "[slug]"], replacement: ["methodology", "safety-score"] },
+  { prefix: ["stablecoins", "[peg]"], replacement: ["stablecoins", "usd"] },
+  { prefix: ["stablecoins", "backing", "[backing]"], replacement: ["stablecoins", "backing", "rwa-backed"] },
+  { prefix: ["stablecoins", "governance", "[governance]"], replacement: ["stablecoins", "governance", "centralized"] },
+  { prefix: ["learn", "mechanisms", "[archetype]"], replacement: ["learn", "mechanisms", "fiat-backed"] },
+  { prefix: ["entities", "[slug]"], replacement: ["entities", "tether"] },
+];
+
 // The hosted checkout is shallow. Acquisition fetches the trusted base, but
 // a merge base need not exist locally, so compare the two trees directly.
-function visualChanges(repoRoot: string, env: NodeJS.ProcessEnv): string[] {
-  const local = collectGitPaths({ kind: "working", includeUntracked: true }, { cwd: repoRoot })
-    .filter((path) => /^src\/(app|components)\//.test(path));
-  const event = env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) : null;
+function collectLaneChangedPaths(repoRoot: string, env: NodeJS.ProcessEnv): { paths: string[]; diffUnavailable: boolean; baseSha?: string } {
+  const local = collectGitPaths({ kind: "working", includeUntracked: true }, { cwd: repoRoot, failure: "empty" });
+  const event = env.GITHUB_EVENT_PATH && existsSync(env.GITHUB_EVENT_PATH)
+    ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"))
+    : null;
   const base = env.PR_BASE_SHA || event?.pull_request?.base?.sha;
-  if (!base && local.length) return local;
+  if (!base && local.length) return { paths: local, diffUnavailable: false };
   const ref = typeof base === "string" && /^[a-f0-9]{40}$/i.test(base) ? base : "HEAD^";
   const diff = spawnSync("git", ["diff", "--name-only", "-z", ref, "HEAD", "--"], {
     cwd: repoRoot, env, encoding: "utf8", timeout: 5000,
   });
-  if (diff.error || diff.status !== 0) console.warn("[pages-artifact] Visual QA could not read the base tree; using local paths or defaults");
-  return [...local, ...splitNullDelimited(diff.stdout)];
+  if (diff.error || diff.status !== 0) {
+    console.warn("[pages-artifact] Visual QA could not read the base tree; using local paths or defaults");
+    return { paths: local, diffUnavailable: true };
+  }
+  return {
+    paths: [...new Set([...local, ...splitNullDelimited(diff.stdout)])],
+    diffUnavailable: false,
+    baseSha: ref,
+  };
 }
 
-export function changedVisualRoutes(paths: string[], hasPage: (route: string) => boolean): string[] {
-  const routes = new Set<string>();
-  for (const path of paths) {
-    if (!/^src\/(app|components)\//.test(path)) continue;
-    const parts = path.split("/").slice(2, -1).filter((part) => !part.startsWith("("));
-    if (parts[0] === "stablecoin-detail" || (parts[0] === "stablecoin" && parts[1]?.startsWith("["))) {
-      parts.splice(0, 2, "stablecoin", "usdt-tether");
+function visualChanges(repoRoot: string, env: NodeJS.ProcessEnv): { paths: string[]; diffUnavailable: boolean } {
+  const collected = collectLaneChangedPaths(repoRoot, env);
+  return {
+    paths: collected.paths.filter(isVisualChangePath),
+    diffUnavailable: collected.diffUnavailable,
+  };
+}
+
+function resolveDynamicParts(parts: string[]): string[] {
+  if (parts[0] === "stablecoin-detail") {
+    return ["stablecoin", "usdt-tether"];
+  }
+  if (parts[0] === "failure-scenario" || parts.includes("failure-scenario")) {
+    return ["stablecoin", "usdt-tether"];
+  }
+  for (const fixture of DYNAMIC_ROUTE_FIXTURES) {
+    if (parts.length >= fixture.prefix.length
+      && fixture.prefix.every((segment, index) => parts[index] === segment)) {
+      return [...fixture.replacement, ...parts.slice(fixture.prefix.length)];
     }
+  }
+  const resolved: string[] = [];
+  for (const part of parts) {
+    if (part === "[coinId]" || part === "[id]" || part === "[coin]") {
+      resolved.push("usdt-tether");
+    } else if (part.startsWith("[") && part.endsWith("]")) {
+      // Stop before unresolved dynamic segments so the walker resolves to the parent hub.
+      break;
+    } else {
+      resolved.push(part);
+    }
+  }
+  return resolved;
+}
+
+export function changedVisualRoutes(
+  paths: string[],
+  hasPage: (route: string) => boolean,
+  maxRoutes = VISUAL_QA_CI_MAX_ROUTES,
+): string[] {
+  const routes = new Set<string>();
+  const addIfPresent = (route: string) => {
+    if (routes.size < maxRoutes && !route.startsWith("/admin/") && hasPage(route)) {
+      routes.add(route);
+      return true;
+    }
+    return false;
+  };
+
+  for (const path of paths) {
+    if (routes.size >= maxRoutes) break;
+    if (!isVisualChangePath(path)) continue;
+    if (path === "data/failure-scenarios.json") {
+      addIfPresent("/stablecoin/usdt-tether/");
+      addIfPresent("/learn/scenarios/usdt-tether/");
+      addIfPresent("/learn/scenarios/");
+      continue;
+    }
+    if (path.startsWith("src/styles/")) {
+      const addedHome = addIfPresent("/");
+      addIfPresent("/stablecoin/usdt-tether/");
+      if (!addedHome) routes.add("/");
+      continue;
+    }
+    const rawParts = path.split("/").slice(2, -1).filter((part) => !part.startsWith("(") && !part.startsWith("_"));
+    const parts = resolveDynamicParts(rawParts);
+    let matched = false;
     while (parts.length) {
       const route = `/${parts.join("/")}/`;
       if (/^\/[a-zA-Z0-9_/-]+\/$/.test(route) && !route.startsWith("/admin/") && hasPage(route)) {
         routes.add(route);
+        matched = true;
         break;
       }
       parts.pop();
     }
-    if (!parts.length) routes.add("/");
+    if (!matched) routes.add("/");
   }
-  return [...routes].slice(0, 3);
+  return [...routes].slice(0, maxRoutes);
 }
 
-function runVisualQa(repoRoot: string, env: NodeJS.ProcessEnv, report: (line: string) => void) {
+function runVisualQa(
+  repoRoot: string,
+  env: NodeJS.ProcessEnv,
+  mode: Exclude<VisualQaMode, "off">,
+  report: (line: string) => void,
+  commitSha?: string,
+): OperatorVisibilityVisualQaSummary {
   const outDir = ".tmp/pages-artifact/visual-qa";
-  const changed = changedVisualRoutes(visualChanges(repoRoot, env), (route) => existsSync(join(repoRoot, "out", route, "index.html")));
+  const artifactName = commitSha ? `visual-qa-${commitSha}` : "visual-qa-local";
+  const { paths, diffUnavailable } = visualChanges(repoRoot, env);
+  const changed = changedVisualRoutes(paths, (route) => existsSync(join(repoRoot, "out", route, "index.html")));
+  if (mode === "auto" && changed.length === 0 && !diffUnavailable) {
+    report("- Visual QA: skipped (no visual routes changed)");
+    return { status: "skipped", reason: "no visual routes changed", artifactName };
+  }
   const routes = changed.length ? changed : ["/", "/stablecoin/usdt-tether/"];
   const result = spawnSync(process.execPath, [
-    "--import", "tsx", "scripts/maintenance/qa-visual.ts", "--routes", routes.join(","), "--out-dir", outDir,
-  ], { cwd: repoRoot, env, stdio: "inherit", timeout: 90_000, killSignal: "SIGKILL" });
-  if (result.error || result.status !== 0) throw result.error ?? new Error(`capture exited ${result.status}`);
-  const summary = JSON.parse(readFileSync(join(repoRoot, outDir, "report.json"), "utf8"));
-  report(`- Visual QA (advisory): ${summary.captured} captures, ${summary.issueCount} issues · \`${outDir}/index.html\``);
+    "--import", "tsx", "scripts/maintenance/qa-visual.ts",
+    "--ci-matrix", "--routes", routes.join(","), "--out-dir", outDir,
+  ], { cwd: repoRoot, env, stdio: "inherit", timeout: VISUAL_QA_TIMEOUT_MS, killSignal: "SIGKILL" });
+  if (result.error || result.status !== 0) {
+    const reason = result.error?.message ?? `capture exited ${result.status}${result.signal ? ` (${result.signal})` : ""}`;
+    report(`- Visual QA (\`visual-qa-unavailable\`): ${reason}`);
+    return { status: "visual-qa-unavailable", reason, routes, artifactName };
+  }
+  const reportPath = join(repoRoot, outDir, "report.json");
+  if (!existsSync(reportPath)) {
+    const reason = "missing visual QA report.json after capture";
+    report(`- Visual QA (\`visual-qa-unavailable\`): ${reason}`);
+    return { status: "visual-qa-unavailable", reason, routes, artifactName };
+  }
+  const summary = JSON.parse(readFileSync(reportPath, "utf8")) as {
+    status?: string;
+    captured?: number;
+    issueCount?: number;
+    results?: unknown[];
+  };
+  const total = Array.isArray(summary.results) ? summary.results.length : (summary.captured ?? 0);
+  if (summary.status !== "ok" || summary.captured !== total) {
+    const reason = `incomplete capture (${summary.captured ?? 0}/${total})`;
+    report(`- Visual QA (\`visual-qa-unavailable\`): ${reason}`);
+    return { status: "visual-qa-unavailable", reason, captured: summary.captured, total, issueCount: summary.issueCount, routes, artifactName };
+  }
+  report(`- Visual QA (advisory, full-page CI matrix): ${summary.captured}/${total} captures, ${summary.issueCount ?? 0} issues · \`${outDir}/index.html\``);
+  return {
+    status: "ok",
+    captured: summary.captured,
+    total,
+    issueCount: summary.issueCount ?? 0,
+    routes,
+    artifactName,
+  };
 }
 
 /** Production-profile export/gates without refresh, credentials, or publishing. */
@@ -208,7 +364,7 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
   acquireReleaseData?: boolean;
   previousSitemapUrl?: string;
   preserveTypecheck?: boolean;
-  visualQa?: boolean;
+  visualQa?: boolean | VisualQaMode;
 } = {}): Promise<PagesArtifactResult> {
   const temporary = mkdtempSync(join(tmpdir(), "pharos-pages-artifact-"));
   const env = pagesArtifactEnvironment(process.env, previousSitemapUrl);
@@ -324,13 +480,74 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
     });
     command("postbuild", "npm", ["run", "postbuild"], { PHAROS_CRITICAL_CSS_SCOPE: criticalCssScope });
     command("pages-release-artifact-gates", "npm", ["run", "check:pages-release"]);
-    command("offline-static-export-ui", "npm", ["run", "smoke:static-export-ui", "--", "--out-dir", "out", "--data-status", result.dataStatus]);
-    if (visualQa) {
+    command("offline-static-export-ui", "npm", [
+      "run", "smoke:static-export-ui", "--",
+      "--out-dir", "out",
+      "--data-status", result.dataStatus,
+      "--manifest-out", PAGES_DOM_MANIFEST_RELATIVE_PATH,
+    ]);
+    const visualQaMode: VisualQaMode = typeof visualQa === "string"
+      ? visualQa
+      : resolveVisualQaMode(process.env, visualQa === true);
+    const commitSha = process.env.GITHUB_SHA || process.env.PR_HEAD_SHA;
+    let visualQaSummary: OperatorVisibilityVisualQaSummary = {
+      status: "skipped",
+      reason: "visual QA disabled for this lane",
+      artifactName: commitSha ? `visual-qa-${commitSha}` : "visual-qa-local",
+    };
+    if (visualQaMode !== "off") {
       try {
-        runVisualQa(repoRoot, env, report);
+        visualQaSummary = runVisualQa(repoRoot, env, visualQaMode, report, commitSha);
       } catch (error) {
-        report(`- Visual QA (advisory) incomplete: ${String(error)}`);
+        const reason = error instanceof Error ? error.message : String(error);
+        report(`- Visual QA (\`visual-qa-unavailable\`): ${reason}`);
+        visualQaSummary = {
+          status: "visual-qa-unavailable",
+          reason,
+          artifactName: commitSha ? `visual-qa-${commitSha}` : "visual-qa-local",
+        };
       }
+    }
+    const candidateManifestPath = join(repoRoot, PAGES_DOM_MANIFEST_RELATIVE_PATH);
+    if (existsSync(candidateManifestPath)) {
+      const baselinePath = process.env.PAGES_DOM_BASELINE_PATH?.trim() || undefined;
+      const domDiff = diffPagesDomManifestFiles({ baselinePath, candidatePath: candidateManifestPath });
+      const diffReportPath = join(repoRoot, PAGES_DOM_DIFF_REPORT_RELATIVE_PATH);
+      mkdirSync(dirname(diffReportPath), { recursive: true });
+      writeFileSync(diffReportPath, `${JSON.stringify(domDiff, null, 2)}\n`);
+      const laneChanges = collectLaneChangedPaths(repoRoot, env);
+      const localDomain = classifyDomainChanges(
+        laneChanges.paths,
+        laneChanges.baseSha
+          ? {
+              baseSha: laneChanges.baseSha,
+              headSha: "HEAD",
+              execFile: (cmd, args, options) => execFileSync(cmd, [...args], { ...options, cwd: repoRoot }),
+            }
+          : undefined,
+      );
+      const envDomainTier = process.env.PAGES_DOMAIN_TIER as DomainChangeTier | undefined;
+      const domainTier: DomainChangeTier = localDomain.domainTier === "sizeable-public-change"
+        || envDomainTier === "sizeable-public-change"
+        ? "sizeable-public-change"
+        : localDomain.domainTier === "notify" || envDomainTier === "notify"
+          ? "notify"
+          : "none";
+      const domainReasons = localDomain.domainReasons.length > 0
+        ? localDomain.domainReasons
+        : (domainTier !== "none" ? [`prepare classifier flagged domain_tier=${domainTier}`] : []);
+      const visibilityMarkdown = formatOperatorVisibilityReport({
+        domDiff,
+        domainTier,
+        domainReasons,
+        visualQa: visualQaSummary,
+        commitSha,
+      });
+      const visibilityReportPath = join(repoRoot, OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH);
+      mkdirSync(dirname(visibilityReportPath), { recursive: true });
+      writeFileSync(visibilityReportPath, `${visibilityMarkdown}\n`);
+      report("");
+      report(visibilityMarkdown);
     }
     // Lighthouse is an explicit opt-in so the PR lane stays off the critical
     // path; nightly sets PHAROS_LIGHTHOUSE_ENFORCE (0 = advisory, 1 = blocking).
@@ -378,9 +595,9 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
   }
 }
 
-const USAGE = "Usage: npm run check:pages-artifact -- [--visual-qa] (or set PHAROS_VISUAL_QA=1)";
+const USAGE = "Usage: npm run check:pages-artifact -- [--visual-qa] (or set PHAROS_VISUAL_QA=auto|1)";
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { "visual-qa": { type: "boolean" } } });
   if (values.help) return console.log(USAGE);
-  await runPagesArtifactLane({ visualQa: values["visual-qa"] === true || process.env.PHAROS_VISUAL_QA === "1" });
+  await runPagesArtifactLane({ visualQa: resolveVisualQaMode(process.env, values["visual-qa"] === true) });
 }, { label: "pages-artifact", usage: USAGE });

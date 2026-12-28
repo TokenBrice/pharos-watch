@@ -211,7 +211,7 @@ Use `analyze:web-vitals` with a numeric GA4 property and read-only service accou
 
 ### Smoke And Operations
 
-Use [runbooks](./README.md#runbook-index) before remediation. Local export smoke uses `NEXT_PUBLIC_FORCE_SITE_DATA_PROXY=true` and `smoke:static-export-ui -- --out-dir out --data-status degraded-data` for offline snapshots. Preserve status and endpoint coverage. Do not infer live health from local fixtures. `ops:cron-delivery` compares scheduled invocation analytics against D1 starts.
+Use [runbooks](./README.md#runbook-index) before remediation. Local export smoke uses `NEXT_PUBLIC_FORCE_SITE_DATA_PROXY=true` and `smoke:static-export-ui -- --out-dir out --data-status degraded-data [--manifest-out <path>]` for offline snapshots, verifying flagship routes (including USDT `#failure-scenario`, `/learn/scenarios/`, and `/learn/scenarios/usdt-tether/`) and optionally emitting the hydrated `pages-dom-manifest.json`. `qa:visual` captures full-page screenshots across up to 4 concurrent browser contexts with relative `<img src>` links in `index.html`; `--ci-matrix` narrows to `390x844,1280x900` light/dark across at most 6 routes. Preserve status and endpoint coverage. Do not infer live health from local fixtures. `ops:cron-delivery` compares scheduled invocation analytics against D1 starts.
 
 ### Worker Incident Evidence And Status Profile
 

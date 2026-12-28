@@ -116,6 +116,8 @@ function runClassify(env: NodeJS.ProcessEnv): number {
   const parsed = JSON.parse(jsonResult.stdout) as {
     changedFiles: string[];
     docsOnly: boolean;
+    domainReasons?: string[];
+    domainTier?: "none" | "notify" | "sizeable-public-change";
     pagesArtifactRequired: boolean;
     pagesChanged: boolean;
     pagesCriticalCssFullPass: boolean;
@@ -130,6 +132,8 @@ function runClassify(env: NodeJS.ProcessEnv): number {
     parsed.changedFiles,
     parsed,
   );
+  const domainTier = parsed.domainTier ?? "none";
+  const domainReasons = parsed.domainReasons ?? [];
   const outputPath = env.GITHUB_OUTPUT;
   if (!outputPath) throw new Error("GITHUB_OUTPUT is required for classification");
   const flag = (value: boolean) => (value ? "true" : "false");
@@ -137,6 +141,7 @@ function runClassify(env: NodeJS.ProcessEnv): number {
     outputPath,
     [
       `docs_only=${flag(parsed.docsOnly)}`,
+      `domain_tier=${domainTier}`,
       `pages_artifact_required=${flag(parsed.pagesArtifactRequired)}`,
       `pages_critical_css_full_pass=${flag(parsed.pagesCriticalCssFullPass)}`,
       `pages_deploy_required=${flag(parsed.pagesDeployRequired)}`,
@@ -149,6 +154,21 @@ function runClassify(env: NodeJS.ProcessEnv): number {
       `bootstrap_history_required=${flag(bootstrapHistoryRequired)}`,
     ].join("\n") + "\n",
   );
+  if (domainTier !== "none" && !parsed.pagesArtifactRequired && env.GITHUB_STEP_SUMMARY) {
+    const headline = domainTier === "sizeable-public-change"
+      ? "Sizeable public-facing domain change detected"
+      : "Public-facing domain change notification";
+    const lines = [
+      `## Operator Visibility Report — ${headline}`,
+      "",
+      "> **Pause before merging:** Show the plain-language impact summary to the Operator and wait for explicit approval before merging.",
+      "",
+      `- **Domain tier:** \`${domainTier}\``,
+      ...domainReasons.map((reason) => `- Domain: ${reason}`),
+      "",
+    ];
+    appendFileSync(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+  }
   return 0;
 }
 

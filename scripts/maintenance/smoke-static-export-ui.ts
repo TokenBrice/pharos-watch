@@ -1,28 +1,31 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type Browser, type BrowserContext, type Page, type Request, type Route } from "playwright";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { projectV9Detail } from "@shared/lib/report-cards-v9-projections";
 import { toSiteDataPath } from "@shared/lib/site-data-lane";
 import { ReportCardsV9CurrentResponseSchema } from "@shared/types/report-cards-v9-current";
+import type { PagesDomManifest, PagesDomManifestRoute } from "../ci/diff-pages-dom-manifest";
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { launchChromiumBrowser } from "../lib/smoke-runtime.mjs";
 import { loadSafetyScoresReplay } from "../lib/safety-scores-replay";
 import { createStaticExportServer, type StaticExportReplayEntry } from "./serve-static-export";
 
-const USAGE = "Usage: npm run smoke:static-export-ui -- [--out-dir out] --data-status degraded-data|release-snapshot";
+const USAGE = "Usage: npm run smoke:static-export-ui -- [--out-dir out] --data-status degraded-data|release-snapshot [--manifest-out <path>]";
 const HOST = "127.0.0.1";
-const PROBE_TIMEOUT_MS = 60_000;
+const PROBE_TIMEOUT_MS = 120_000;
 const LAUNCH_TIMEOUT_MS = 25_000;
 const STEP_TIMEOUT_MS = 10_000;
 const TETHER = "/stablecoin/usdt-tether/";
+const SCENARIOS_HUB = "/learn/scenarios/";
+const TETHER_SCENARIO = "/learn/scenarios/usdt-tether/";
 const SCREENER = "/screener/";
 const STATUS = "/status/";
 const STATUS_OPERATIONAL = "All systems operational";
@@ -31,6 +34,24 @@ const REPLAY_FIXTURE_EPOCH_SEC = 1_796_256_000;
 const LEGACY_MINT_BURN_SYNC_EPOCH_SEC = 1_699_999_970;
 const LOOPBACK_CHROME_ARGS = ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"];
 const ASSET_ERROR_GLOBAL = "__pharosAssetErrors";
+
+export const MANIFEST_FLAGSHIP_ROUTES = [
+  "/",
+  "/stablecoin/usdt-tether/",
+  "/stablecoin/usdc-circle/",
+  "/stablecoin/usde-ethena/",
+  "/learn/scenarios/",
+  "/learn/scenarios/usdt-tether/",
+  "/safety-scores/",
+  "/depeg/",
+  "/yield/",
+  "/chains/",
+  "/compare/",
+  "/liquidity/",
+  "/flows/",
+  "/methodology/",
+  "/docs/",
+] as const;
 
 export const ASSET_LOAD_WATCHER_SCRIPT = `(() => {
   const errors = [];
@@ -58,7 +79,9 @@ const ROUTES: Record<string, {
   afterShell?: (page: Page, origin: string, waitForQuiet: () => Promise<void>) => Promise<void>;
 }> = {
   "/": { heading: /^Stablecoin Market Pulse$/ },
-  [TETHER]: { heading: /^Tether \(USDT\)$/ },
+  [TETHER]: { heading: /^Tether \(USDT\)$/, afterShell: assertTetherFlagshipSections },
+  [SCENARIOS_HUB]: { heading: /^How stablecoins could break$/, afterShell: assertScenariosHub },
+  [TETHER_SCENARIO]: { heading: /^How could USDT break\?$/, afterShell: assertTetherScenarioDossier },
   "/depeg/": { heading: /^Depeg Tracker$/ },
   "/safety-scores/": { heading: /^Safety Scores$/ },
   [SCREENER]: { heading: /^Pharos Screener$/, afterShell: proveScreenerHydration },
@@ -77,14 +100,127 @@ const HEALTH_PATHS = [API_PATHS.health(), toSiteDataPath(API_PATHS.health())];
 
 export function parseSmokeOptions(argv: readonly string[]) {
   const { values } = parseStrictCliArgs(argv, {
-    options: { "out-dir": { type: "string" }, "data-status": { type: "string" } },
+    options: {
+      "out-dir": { type: "string" },
+      "data-status": { type: "string" },
+      "manifest-out": { type: "string" },
+    },
   });
   if (values.help) return null;
   const dataStatus = values["data-status"];
   if (dataStatus !== "release-snapshot" && dataStatus !== "degraded-data") {
     throw new CliUsageError("--data-status must be release-snapshot or degraded-data");
   }
-  return { outDir: resolve(String(values["out-dir"] ?? "out")), dataStatus };
+  const typedDataStatus: "release-snapshot" | "degraded-data" = dataStatus;
+  const manifestOut = typeof values["manifest-out"] === "string" && values["manifest-out"].trim().length > 0
+    ? resolve(values["manifest-out"])
+    : undefined;
+  return { outDir: resolve(String(values["out-dir"] ?? "out")), dataStatus: typedDataStatus, ...(manifestOut ? { manifestOut } : {}) };
+}
+
+/**
+ * Runs inside Chromium (or jsdom in unit tests). Keep every step inline without
+ * nested named helper functions so tsx/esbuild never injects `__name(...)`
+ * references into the browser-evaluated function body.
+ */
+export function collectRouteDomSnapshot(route: string): PagesDomManifestRoute {
+  const main = document.querySelector("main") ?? document.body;
+  const landmarkSelector = [
+    "section[id]",
+    "article[id]",
+    "nav[id]",
+    "aside[id]",
+    '[role="region"][id]',
+    '[role="complementary"][id]',
+    "#failure-scenario",
+    "#how-it-breaks",
+    "#reserves",
+    "#report-card",
+    "#failure-map",
+    "#scenario-path",
+    "#scenario-steps",
+    "#scenario-defenders",
+    "#scenario-exposure",
+    "#scenario-falsifiers",
+    "#scenario-sources",
+  ].join(", ");
+
+  const landmarkSet = new Set<string>();
+  const landmarkTextLengths: Record<string, number> = {};
+  if (main) {
+    const mainRaw = (main as HTMLElement).innerText ?? main.textContent ?? "";
+    landmarkTextLengths.main = mainRaw.replace(/\s+/g, " ").trim().length;
+    for (const el of main.querySelectorAll(landmarkSelector)) {
+      const id = el.getAttribute("id");
+      if (!id || el.closest("[hidden], .sr-only, [aria-hidden='true'], [inert]")) continue;
+      let visible = true;
+      if (typeof (el as HTMLElement).checkVisibility === "function") {
+        try {
+          visible = (el as HTMLElement).checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        } catch {
+          visible = true;
+        }
+      } else if (typeof getComputedStyle === "function") {
+        const style = getComputedStyle(el);
+        visible = style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+      }
+      if (!visible) continue;
+      landmarkSet.add(id);
+      const text = ((el as HTMLElement).innerText ?? el.textContent ?? "").replace(/\s+/g, " ").trim();
+      landmarkTextLengths[id] = text.length;
+    }
+  }
+
+  let routeLayoutCount = 0;
+  let chartCount = 0;
+  let tableCount = 0;
+  let hasKeyFigures = false;
+
+  if (main) {
+    for (const el of main.querySelectorAll("[data-route-layout]")) {
+      if (!el.closest("[hidden], .sr-only, [aria-hidden='true'], [inert]")) routeLayoutCount++;
+    }
+    for (const svg of main.querySelectorAll('svg.recharts-surface, [role="figure"] svg, figure svg')) {
+      if (svg.closest("button, .lucide, .sr-only, [hidden], [aria-hidden='true'], [inert]")) continue;
+      let visible = true;
+      if (typeof (svg as unknown as HTMLElement).checkVisibility === "function") {
+        try {
+          visible = (svg as unknown as HTMLElement).checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        } catch {
+          visible = true;
+        }
+      }
+      if (visible) chartCount++;
+    }
+    for (const table of main.querySelectorAll("table")) {
+      if (table.closest(".sr-only, [hidden], [aria-hidden='true'], [inert]")) continue;
+      let visible = true;
+      if (typeof (table as HTMLElement).checkVisibility === "function") {
+        try {
+          visible = (table as HTMLElement).checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        } catch {
+          visible = true;
+        }
+      }
+      if (visible) tableCount++;
+    }
+    for (const keyFigures of main.querySelectorAll('[aria-label="Key figures"], [aria-labelledby="scenario-figures-heading"]')) {
+      if (!keyFigures.closest("[hidden], .sr-only, [aria-hidden='true'], [inert]")) {
+        hasKeyFigures = true;
+        break;
+      }
+    }
+  }
+
+  return {
+    route,
+    landmarkIds: [...landmarkSet].sort(),
+    routeLayoutCount,
+    chartCount,
+    tableCount,
+    hasKeyFigures,
+    landmarkTextLengths,
+  };
 }
 
 export function routeLoopbackOnly(origin: string, route: Route) {
@@ -201,7 +337,9 @@ async function loadReplay(nowSec = Math.floor(Date.now() / 1000)) {
   ) as Record<string, unknown>;
   const fixtures = shiftReplayTimestamps(rawFixtures, nowSec);
   const v9 = ReportCardsV9CurrentResponseSchema.parse(fixtures[API_PATHS.reportCardsV9()]);
-  fixtures[`${API_PATHS.reportCardsV9Detail("usdt-tether")}&freshness=operands&payout=assets`] = projectV9Detail(v9, "usdt-tether");
+  for (const card of v9.cards) {
+    fixtures[`${API_PATHS.reportCardsV9Detail(card.id)}&freshness=operands&payout=assets`] = projectV9Detail(v9, card.id);
+  }
   for (const [path, value] of Object.entries(fixtures)) {
     const entry = { file: Buffer.from(JSON.stringify(value)), filePath };
     replay.set(path, entry);
@@ -249,6 +387,49 @@ export async function verifyRoute(
       throw new Error(`${path}: ${String(runtimeError)}`, { cause: error });
     }
     throw new Error(`${path}: ${String(error)}`, { cause: error });
+  }
+}
+
+async function assertTetherFlagshipSections(page: Page) {
+  const main = page.getByRole("main");
+  const failureScenario = main.locator("#failure-scenario");
+  await failureScenario.waitFor({ state: "visible" });
+  const routeLayouts = failureScenario.locator("[data-route-layout]");
+  assert((await routeLayouts.count()) > 0, `${TETHER}: #failure-scenario is missing [data-route-layout]`);
+  await failureScenario.locator("[data-route-layout]:visible").first().waitFor({ state: "visible" });
+  await failureScenario.locator('[aria-label="Key figures"]').first().waitFor({ state: "visible" });
+
+  const reserves = main.locator("#reserves");
+  await reserves.waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const el = document.querySelector("#reserves");
+    return Boolean(el && el.getAttribute("aria-busy") !== "true" && (el.textContent ?? "").trim().length > 0);
+  });
+
+  const reportCard = main.locator("#report-card");
+  await reportCard.waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const el = document.querySelector("#report-card");
+    return Boolean(el && !el.querySelector("[data-score-card-placeholder]") && (el.textContent ?? "").trim().length > 0);
+  });
+}
+
+async function assertScenariosHub(page: Page) {
+  const main = page.getByRole("main");
+  await main.locator("#failure-map").waitFor({ state: "visible" });
+  await main.locator(`a[href="${TETHER_SCENARIO}"]`).first().waitFor({ state: "visible" });
+}
+
+async function assertTetherScenarioDossier(page: Page) {
+  const main = page.getByRole("main");
+  await main.locator("#scenario-figures-heading").waitFor({ state: "visible" });
+  const pathSection = main.locator("#scenario-path");
+  await pathSection.waitFor({ state: "visible" });
+  assert((await pathSection.locator("[data-route-layout]").count()) > 0,
+    `${TETHER_SCENARIO}: #scenario-path is missing [data-route-layout]`);
+  await pathSection.locator("[data-route-layout]:visible").first().waitFor({ state: "visible" });
+  for (const id of ["#scenario-steps", "#scenario-defenders", "#scenario-falsifiers", "#scenario-sources"]) {
+    await main.locator(id).waitFor({ state: "visible" });
   }
 }
 
@@ -403,7 +584,29 @@ async function runNegativeControls(browser: Browser) {
   }
 }
 
-async function smoke(outDir: string) {
+async function captureManifestOnlyRoute(
+  context: BrowserContext,
+  origin: string,
+  route: string,
+): Promise<PagesDomManifestRoute> {
+  const page = await context.newPage();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(`pageerror: ${error.message}`));
+  try {
+    const response = await page.goto(origin + route, { waitUntil: "load" });
+    assert.equal(response?.status(), 200, `${route}: expected document HTTP 200; received ${response?.status()}`);
+    await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
+    const { findFrameworkErrorMarker } = await import("../lib/pages-asset-smoke.mjs");
+    const marker = findFrameworkErrorMarker(await page.locator("body").innerText());
+    assert(!marker, `${route}: framework error marker: ${marker}`);
+    assert.equal(pageErrors.length, 0, `${route}: ${pageErrors.join("; ")}`);
+    return await page.evaluate(collectRouteDomSnapshot, route);
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+async function smoke(outDir: string, dataStatus: "release-snapshot" | "degraded-data", manifestOut?: string) {
   const started = performance.now();
   const replay = await loadReplay();
   const app = createStaticExportServer({ host: HOST, port: 0, rootDir: outDir, offlineReplay: replay, compression: "none" });
@@ -433,10 +636,34 @@ async function smoke(outDir: string) {
     page = await context.newPage();
     const expected503s = new Set<string>();
     const runtime = await watchRuntime(page, origin, expected503s);
+    const manifestRoutes: Record<string, PagesDomManifestRoute> = {};
+    const manifestRouteSet = new Set<string>(MANIFEST_FLAGSHIP_ROUTES);
     for (const path of Object.keys(ROUTES)) {
       const routeStarted = performance.now();
       await verifyRoute(page, origin, path, runtime);
+      if (manifestOut && manifestRouteSet.has(path)) {
+        manifestRoutes[path] = await page.evaluate(collectRouteDomSnapshot, path);
+      }
       console.log(`[smoke-static-export-ui] Healthy replay: ${path} (${Math.round(performance.now() - routeStarted)}ms)`);
+    }
+    if (manifestOut) {
+      for (const route of MANIFEST_FLAGSHIP_ROUTES) {
+        if (Object.hasOwn(manifestRoutes, route)) continue;
+        const routeStarted = performance.now();
+        manifestRoutes[route] = await captureManifestOnlyRoute(context, origin, route);
+        console.log(`[smoke-static-export-ui] Manifest snapshot: ${route} (${Math.round(performance.now() - routeStarted)}ms)`);
+      }
+      const orderedRoutes = Object.fromEntries(
+        MANIFEST_FLAGSHIP_ROUTES.map((route) => [route, manifestRoutes[route]!]),
+      );
+      const manifest: PagesDomManifest = {
+        schemaVersion: 1,
+        dataStatus,
+        routes: orderedRoutes,
+      };
+      mkdirSync(dirname(manifestOut), { recursive: true });
+      writeFileSync(manifestOut, `${JSON.stringify(manifest, null, 2)}\n`);
+      console.log(`[smoke-static-export-ui] Wrote hydrated DOM manifest (${MANIFEST_FLAGSHIP_ROUTES.length} routes) -> ${manifestOut}`);
     }
     for (const path of HEALTH_PATHS) {
       expected503s.add(path);
@@ -474,5 +701,5 @@ runDirectCli(import.meta.url, async () => {
   const provenance = `- Offline UI smoke build data: \`${options.dataStatus}\`. Runtime: simulated loopback replay, independent of production API health.`;
   console.log(provenance);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${provenance}\n`);
-  await smoke(options.outDir);
+  await smoke(options.outDir, options.dataStatus, options.manifestOut);
 }, { label: "smoke-static-export-ui", usage: USAGE });

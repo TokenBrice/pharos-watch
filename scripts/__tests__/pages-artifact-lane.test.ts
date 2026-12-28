@@ -3,7 +3,18 @@ import type * as ChildProcess from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { compileInputStageArtifacts, criticalCssScopeForLane, dropRetiredDepegEventEntries, ogRenderCheckForLane, pagesArtifactEnvironment, preparedWorkspaceCompileInputArtifacts, runPagesArtifactLane } from "../ci/run-pages-artifact-lane.ts";
+import {
+  compileInputStageArtifacts,
+  criticalCssScopeForLane,
+  dropRetiredDepegEventEntries,
+  ogRenderCheckForLane,
+  PAGES_DOM_MANIFEST_RELATIVE_PATH,
+  pagesArtifactEnvironment,
+  preparedWorkspaceCompileInputArtifacts,
+  resolveVisualQaMode,
+  runPagesArtifactLane,
+  VISUAL_QA_TIMEOUT_MS,
+} from "../ci/run-pages-artifact-lane.ts";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { depegLedgerCaptureId } from "../lib/depeg-ledger-capture.ts";
@@ -141,7 +152,7 @@ describe("Pages artifact input profile", () => {
     stub("PHAROS_PAGES_REPLAY", "1"); stub("GITHUB_STEP_SUMMARY", join(r, "summary.md"));
     for (const k of keys) stub(k, "test-credential");
     expect((await runDeg(r)).dataStatus).toBe("degraded-data");
-    expect(findCall(SMOKE)?.[1]).toEqual(["run", SMOKE, "--", "--out-dir", "out", "--data-status", "degraded-data"]);
+    expect(findCall(SMOKE)?.[1]).toEqual(["run", SMOKE, "--", "--out-dir", "out", "--data-status", "degraded-data", "--manifest-out", PAGES_DOM_MANIFEST_RELATIVE_PATH]);
     const md = read(r, "summary.md");
     expect(md).toContain("Data status: `degraded-data`"); expect(md).toContain("Reason: `pages-artifact-data-unavailable`");
     expect(spawn.mock.calls.length).toBeGreaterThan(0);
@@ -168,7 +179,7 @@ describe("Pages artifact input profile", () => {
     write(acq, "release-data-result.json", JSON.stringify({ schemaVersion: 1, dataStatus: "release-snapshot", artifactName: name }));
     stub("PAGES_RELEASE_DATA_DIR", acq); stub("GITHUB_STEP_SUMMARY", join(r, "summary.md"));
     await expect(runPagesArtifactLane({ repoRoot: cand })).resolves.toEqual({ dataStatus: "release-snapshot", artifactName: name });
-    expect(findCall(SMOKE)?.[1]).toEqual(["run", SMOKE, "--", "--out-dir", "out", "--data-status", "release-snapshot"]);
+    expect(findCall(SMOKE)?.[1]).toEqual(["run", SMOKE, "--", "--out-dir", "out", "--data-status", "release-snapshot", "--manifest-out", PAGES_DOM_MANIFEST_RELATIVE_PATH]);
     const md = read(r, "summary.md");
     expect(md).toContain(`Release artifact: \`${name}\``); expect(md).not.toContain("pages-artifact-data-unavailable");
     expect(spawn.mock.calls.length).toBeGreaterThan(0);
@@ -205,6 +216,82 @@ describe("Pages artifact input profile", () => {
     spawn.mockImplementation((_p: string, args: string[]) => ({ status: args.includes(SMOKE) ? 1 : 0, signal: null }));
     await expect(runDeg(fixtureRoot())).rejects.toThrow("pages-artifact-stage-failed: offline-static-export-ui (exit 1");
     expect(callsWith("lighthouse:static")).toEqual([]);
+  });
+
+  it("gates PHAROS_VISUAL_QA=auto strictly off nightly and merge_group and enforces 240s --ci-matrix capture + visual-qa-unavailable", async () => {
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_EVENT_NAME: "pull_request" })).toBe("auto");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_EVENT_NAME: "merge_group" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_EVENT_NAME: "schedule" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", PHAROS_LIGHTHOUSE_ENFORCE: "1" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "1" })).toBe("force");
+    expect(resolveVisualQaMode({}, true)).toBe("force");
+    expect(resolveVisualQaMode({})).toBe("off");
+    expect(VISUAL_QA_TIMEOUT_MS).toBe(240_000);
+
+    const r = fixtureRoot();
+    const summaryPath = join(r, "summary.md");
+    stub("GITHUB_STEP_SUMMARY", summaryPath);
+    stub("GITHUB_SHA", "deadbeef");
+    const manifest = {
+      schemaVersion: 1,
+      dataStatus: "degraded-data",
+      routes: {
+        "/stablecoin/usdt-tether/": {
+          route: "/stablecoin/usdt-tether/",
+          landmarkIds: ["how-it-breaks"],
+          routeLayoutCount: 0,
+          chartCount: 1,
+          tableCount: 1,
+          hasKeyFigures: false,
+          landmarkTextLengths: { main: 1200, "how-it-breaks": 140 },
+        },
+      },
+    };
+    const baseline = {
+      schemaVersion: 1,
+      dataStatus: "release-snapshot",
+      routes: {
+        "/stablecoin/usdt-tether/": {
+          route: "/stablecoin/usdt-tether/",
+          landmarkIds: ["failure-scenario", "how-it-breaks"],
+          routeLayoutCount: 2,
+          chartCount: 1,
+          tableCount: 1,
+          hasKeyFigures: true,
+          landmarkTextLengths: { main: 2200, "how-it-breaks": 980, "failure-scenario": 900 },
+        },
+      },
+    };
+    const baselinePath = join(r, "baseline.json");
+    write(r, "baseline.json", JSON.stringify(baseline));
+    stub("PAGES_DOM_BASELINE_PATH", baselinePath);
+
+    spawn.mockImplementation((_p: string, args: string[]) => {
+      if (args.includes(SMOKE)) {
+        write(r, PAGES_DOM_MANIFEST_RELATIVE_PATH, JSON.stringify(manifest));
+      }
+      if (args.includes("scripts/maintenance/qa-visual.ts")) {
+        return { status: 1, signal: null };
+      }
+      return { status: 0, signal: null };
+    });
+
+    await expect(runPagesArtifactLane({ repoRoot: r, acquireReleaseData: false, visualQa: "force" }))
+      .resolves.toMatchObject({ dataStatus: "degraded-data" });
+
+    const qaCall = findCall("scripts/maintenance/qa-visual.ts");
+    expect(qaCall).toBeTruthy();
+    expect(qaCall?.[1]).toContain("--ci-matrix");
+    expect(qaCall?.[2]).toMatchObject({ timeout: 240_000, killSignal: "SIGKILL" });
+
+    const md = read(r, "summary.md");
+    expect(md).toContain("visual-qa-unavailable");
+    expect(md).toContain("Operator Visibility Report — Sizeable public-facing change detected");
+    expect(md).toContain("visual-qa-deadbeef");
+    expect(JSON.parse(read(r, ".tmp/pages-artifact/dom-diff-report.json"))).toMatchObject({
+      status: "ok",
+      visualTier: "sizeable-public-change",
+    });
   });
 
   it("restores post-refresh outputs it regenerated from release data, even when a gate fails", async () => {

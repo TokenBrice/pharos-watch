@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { chromium, type Browser } from "playwright";
 import { escapeHtml } from "@shared/lib/markup-escape";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
@@ -11,9 +11,15 @@ import { previewRoutes, requireExport, startReplay } from "./preview-agent";
 import { routeLoopbackOnly } from "./smoke-static-export-ui";
 
 const USAGE = `Usage: npm run qa:visual -- [--routes /,/status/] [--viewports 390x844,768x1024,1280x900]
-  [--themes light,dark] [--out-dir agents/visual-qa/latest] [--base-dir prior-run]
+  [--themes light,dark] [--ci-matrix] [--out-dir agents/visual-qa/latest] [--base-dir prior-run]
   [--dry-run] [--json] [--fail-on-issues]
-Uses the existing out/ export with simulated data. Dry runs only print the capture plan.`;
+Uses the existing out/ export with simulated data. Dry runs only print the capture plan.
+--ci-matrix caps routes at 6 and defaults viewports to 390x844,1280x900 (light & dark).`;
+
+export const DEFAULT_VISUAL_VIEWPORTS = "390x844,768x1024,1280x900";
+export const CI_MATRIX_VIEWPORTS = "390x844,1280x900";
+export const CI_MATRIX_MAX_ROUTES = 6;
+export const VISUAL_QA_CONCURRENCY = 4;
 
 type Capture = { route: string; width: number; height: number; theme: "light" | "dark"; file: string };
 type Issue = { kind: "page" | "console" | "overflow" | "chart" | "touch" | "contrast" | "capture"; message: string };
@@ -23,16 +29,18 @@ export function parseVisualOptions(argv: readonly string[]) {
   const { values } = parseStrictCliArgs(argv, {
     options: {
       routes: { type: "string" }, viewports: { type: "string" }, themes: { type: "string" },
+      "ci-matrix": { type: "boolean" },
       "out-dir": { type: "string" }, "base-dir": { type: "string" },
       json: { type: "boolean" }, "dry-run": { type: "boolean" }, "fail-on-issues": { type: "boolean" },
     },
   });
   if (values.help) return null;
+  const ciMatrix = !!values["ci-matrix"];
   const outDir = resolve(String(values["out-dir"] ?? "agents/visual-qa/latest"));
   const baseDir = values["base-dir"] ? resolve(String(values["base-dir"])) : undefined;
   assertCliUsage(baseDir !== outDir, "--base-dir must differ from --out-dir");
   const csv = (value: unknown) => [...new Set(String(value).split(",").map((item) => item.trim()))];
-  const viewports = csv(values.viewports ?? "390x844,768x1024,1280x900").map((size) => {
+  const viewports = csv(values.viewports ?? (ciMatrix ? CI_MATRIX_VIEWPORTS : DEFAULT_VISUAL_VIEWPORTS)).map((size) => {
     const [width, height] = size.split("x").map(Number);
     assertCliUsage(/^[1-9]\d*x[1-9]\d*$/.test(size) && width <= 8192 && height <= 8192,
       "--viewports requires WIDTHxHEIGHT pairs with dimensions from 1 to 8192");
@@ -42,8 +50,10 @@ export function parseVisualOptions(argv: readonly string[]) {
     assertCliUsage(theme === "light" || theme === "dark", "--themes accepts light,dark");
     return theme;
   });
+  const routes = previewRoutes(values.routes);
+  const boundedRoutes = ciMatrix ? routes.slice(0, CI_MATRIX_MAX_ROUTES) : routes;
   const captures: Capture[] = [];
-  for (const route of previewRoutes(values.routes)) {
+  for (const route of boundedRoutes) {
     const key = createHash("sha256").update(route).digest("hex").slice(0, 12);
     for (const { width, height } of viewports) {
       for (const theme of themes) {
@@ -51,7 +61,24 @@ export function parseVisualOptions(argv: readonly string[]) {
       }
     }
   }
-  return { captures, outDir, baseDir, json: !!values.json, dryRun: !!values["dry-run"], failOnIssues: !!values["fail-on-issues"] };
+  return { captures, outDir, baseDir, ciMatrix, json: !!values.json, dryRun: !!values["dry-run"], failOnIssues: !!values["fail-on-issues"] };
+}
+
+export async function runBoundedPool<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  const concurrency = Math.max(1, Math.min(limit, items.length));
+  let cursor = 0;
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      results[index] = await worker(items[index]!, index);
+    }
+  }));
+  return results;
 }
 
 // Runs inside Chromium. Canvas converts computed colours (including oklch)
@@ -248,7 +275,7 @@ async function capturePage(browser: Browser, origin: string, outDir: string, cap
       issues.push({ kind: "chart", message: "A visible chart figure did not render an SVG" });
     }
     issues.push(...await page.evaluate(scanPage, { mobile: width < 768, selector: CONTRAST_SCAN_SELECTOR }));
-    await page.screenshot({ path: join(outDir, file), animations: "disabled", caret: "hide" });
+    await page.screenshot({ path: join(outDir, file), fullPage: true, animations: "disabled", caret: "hide" });
     return { ...capture, issues, captured: true };
   } catch (error) {
     issues.push({ kind: "capture", message: error instanceof Error ? error.message : String(error) });
@@ -269,6 +296,15 @@ export function visualReport(results: Result[], frozenTime: Date) {
   return { status: captured === results.length ? "ok" : "incomplete", frozenTime: frozenTime.toISOString(), captured, issueCount, counts, results };
 }
 
+function relativeImageSrc(fromDir: string, targetDir: string, file: string): string {
+  const rel = relative(fromDir, join(targetDir, file)).replaceAll("\\", "/");
+  const prefixed = rel.startsWith("./") || rel.startsWith("../") ? rel : `./${rel}`;
+  return prefixed
+    .split("/")
+    .map((segment) => (segment === "." || segment === ".." ? segment : encodeURIComponent(segment)))
+    .join("/");
+}
+
 export function contactSheet(report: ReturnType<typeof visualReport>, outDir: string, baseDir?: string) {
   const sections = new Map<string, string[]>();
   const path = baseDir && join(baseDir, "report.json");
@@ -280,9 +316,9 @@ export function contactSheet(report: ReturnType<typeof visualReport>, outDir: st
     const { route, theme, width, height, file, issues } = result;
     const label = `${width}×${height} · ${theme}`;
     const picture = (dir: string, caption: string, available: boolean) => {
-      const src = available ? `data:image/png;base64,${readFileSync(join(dir, file)).toString("base64")}` : null;
+      const src = available ? relativeImageSrc(outDir, dir, file) : null;
       return `<figure><figcaption>${caption}</figcaption>${src
-        ? `<label><input type="checkbox" aria-label="Enlarge ${label} ${caption}"><img alt="${label} ${caption}" src="${src}"></label>`
+        ? `<label><input type="checkbox" aria-label="Enlarge ${label} ${caption}"><img alt="${label} ${caption}" src="${escapeHtml(src)}" loading="lazy"></label>`
         : "No capture"}</figure>`;
     };
     const before = baseDir ? picture(baseDir, "Before", availableFiles.has(file) && existsSync(join(baseDir, file))) : "";
@@ -321,8 +357,11 @@ runDirectCli(import.meta.url, async () => {
     browser = await launchChromiumBrowser(chromium, {
       log: console.error, timeout: 25_000, args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
     });
-    const results: Result[] = [];
-    for (const capture of captures) results.push(await capturePage(browser, replay.origin, outDir, capture, frozenTime));
+    const results = await runBoundedPool(
+      captures,
+      VISUAL_QA_CONCURRENCY,
+      (capture) => capturePage(browser!, replay.origin, outDir, capture, frozenTime),
+    );
     const report = visualReport(results, frozenTime);
     const sheet = join(outDir, "index.html");
     writeFileSync(join(outDir, "report.json"), JSON.stringify(report, null, 2) + "\n");

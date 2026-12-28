@@ -83,7 +83,7 @@ describe("PR lane manifest", () => {
     expect(Object.keys(WORKFLOW.jobs)).toEqual(["secrets", "prepare", "validation", "pages-artifact", "pr-gate"]);
     expect(WORKFLOW.jobs["pr-gate"].needs).toEqual(["secrets", "prepare", "validation", "pages-artifact"]);
     expect(Object.keys(prepare.outputs ?? {})).toEqual([
-      "docs_only", "docs_inline_succeeded", "matrix", "pages_critical_css_full_pass",
+      "docs_only", "docs_inline_succeeded", "domain_tier", "matrix", "pages_critical_css_full_pass",
       "playwright_firefox_required", "pages_artifact_required", "v9_contagion_required",
       "workspace_artifact_name", "workspace_has_node_modules",
     ]);

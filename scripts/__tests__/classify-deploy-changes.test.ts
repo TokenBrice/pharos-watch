@@ -8,6 +8,7 @@ import {
   activatedWorkerBase,
   classifyChangedFiles,
   classifyDeployChanges,
+  classifyDomainChanges,
   emitGithubOutputs,
   hasCriticalCssPipelineImpact,
   hasDeployImpact,
@@ -344,6 +345,54 @@ describe("V9 resource selection", () => {
     expect(classifyChangedFiles([coinPath], {
       coinJsonDiff: { baseSha: "a".repeat(40), headSha: "b".repeat(40), execFile: () => { throw new Error("new file"); } },
     })).toMatchObject({ v9ResourceRequired: true, pagesArtifactRequired: true });
+  });
+
+  it("classifies Operator-owned domain changes (methodology ledger/versions, listing decisions, coin status/add/remove)", () => {
+    expect(classifyDomainChanges([".ci/adr3-methodology-ledger.json"]).domainTier).toBe("sizeable-public-change");
+    expect(classifyDomainChanges(["shared/lib/methodology-versions/safety-score.ts"]).domainTier).toBe("sizeable-public-change");
+    expect(classifyDomainChanges(["shared/data/stablecoins/listing-decisions.json"]).domainTier).toBe("sizeable-public-change");
+    expect(classifyDomainChanges(["shared/data/listing-decisions.json"]).domainTier).toBe("sizeable-public-change");
+    expect(classifyDomainChanges(["data/failure-scenarios.json"]).domainTier).toBe("notify");
+    expect(classifyDomainChanges(["src/components/header.tsx"]).domainTier).toBe("none");
+
+    const coinPath = "shared/data/stablecoins/coins/usdc-circle.json";
+    const baseSha = "a".repeat(40);
+    const headSha = "b".repeat(40);
+    const makeDiff = (baseObj: unknown | null, headObj: unknown | null) => ({
+      baseSha,
+      headSha,
+      execFile: (_cmd: string, args: readonly string[]) => {
+        const spec = args[1] ?? "";
+        if (spec === `${baseSha}:${coinPath}`) {
+          if (baseObj === null) throw new Error("missing base");
+          return JSON.stringify(baseObj);
+        }
+        if (spec === `${headSha}:${coinPath}`) {
+          if (headObj === null) throw new Error("missing head");
+          return JSON.stringify(headObj);
+        }
+        throw new Error(`unexpected ${spec}`);
+      },
+    });
+
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      { id: "usdc-circle", status: "active", oneLiner: "a" },
+      { id: "usdc-circle", status: "frozen", oneLiner: "a" },
+    ))).toMatchObject({ domainTier: "sizeable-public-change", domainReasons: ["Coin listing status changed (usdc-circle)"] });
+
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      { id: "usdc-circle", status: "active", oneLiner: "a" },
+      { id: "usdc-circle", status: "active", oneLiner: "b" },
+    ))).toEqual({ domainTier: "none", domainReasons: [] });
+
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      null,
+      { id: "usdc-circle", status: "active" },
+    ))).toMatchObject({ domainTier: "sizeable-public-change", domainReasons: ["Coin added to catalog (usdc-circle)"] });
+
+    expect(classifyChangedFiles([".ci/adr3-methodology-ledger.json"])).toMatchObject({
+      domainTier: "sizeable-public-change",
+    });
   });
 });
 

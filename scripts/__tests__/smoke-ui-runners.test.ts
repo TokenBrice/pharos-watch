@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { parsePreviewOptions } from "../maintenance/preview-agent";
 import { buildA11yReport, parseA11yOptions, WCAG_21_AA_TAGS } from "../maintenance/qa-a11y";
-import { contactSheet, CONTRAST_SCAN_SELECTOR, parseVisualOptions, scanPage, visualReport } from "../maintenance/qa-visual";
+import { contactSheet, CONTRAST_SCAN_SELECTOR, parseVisualOptions, runBoundedPool, scanPage, visualReport } from "../maintenance/qa-visual";
 import { changedVisualRoutes } from "../ci/run-pages-artifact-lane";
 import { CliUsageError } from "../lib/cli-args.mjs";
 import { JSDOM } from "jsdom";
@@ -73,9 +73,32 @@ describe("offline operator previews", () => {
     }
   });
 
-  it("plans the full matrix and strictly validates visual overrides", () => {
+  it("plans the full and --ci-matrix capture matrices and strictly validates visual overrides", async () => {
     expect(parseVisualOptions(["--help"])).toBeNull();
     expect(parseVisualOptions(["--dry-run"])?.captures).toHaveLength(30);
+    const ciPlan = parseVisualOptions([
+      "--ci-matrix",
+      "--routes", "/,/status/,/depeg/,/yield/,/chains/,/flows/,/liquidity/,/docs/",
+    ]);
+    expect(ciPlan?.ciMatrix).toBe(true);
+    // 6 routes cap x 2 viewports (390x844, 1280x900) x 2 themes = 24 captures.
+    expect(ciPlan?.captures).toHaveLength(24);
+    expect([...new Set(ciPlan?.captures.map((c) => `${c.width}x${c.height}`))]).toEqual(["390x844", "1280x900"]);
+    expect([...new Set(ciPlan?.captures.map((c) => c.route))]).toHaveLength(6);
+
+    let active = 0;
+    let peak = 0;
+    const poolResults = await runBoundedPool([1, 2, 3, 4, 5, 6, 7], 4, async (item) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise((done) => setTimeout(done, 5));
+      active--;
+      return item * 10;
+    });
+    expect(poolResults).toEqual([10, 20, 30, 40, 50, 60, 70]);
+    expect(peak).toBeLessThanOrEqual(4);
+    expect(peak).toBeGreaterThan(1);
+
     const plan = parseVisualOptions(["--routes", "/status/", "--viewports", "320x640", "--themes", "dark", "--fail-on-issues", "--json"]);
     expect(plan).toMatchObject({ json: true, failOnIssues: true, captures: [{ route: "/status/", width: 320, height: 640, theme: "dark" }] });
     for (const args of [["--viewports", "0x12"], ["--themes", "system"], ["--routes", "/,"], ["--out-dir", ".", "--base-dir", "./"]]) {
@@ -93,7 +116,7 @@ describe("offline operator previews", () => {
     expect(a.tasks.some((t) => t.interactive)).toBe(true);
   });
 
-  it("aggregates issues and embeds escaped before/after pairs in a portable sheet", () => {
+  it("aggregates issues and links escaped relative before/after PNGs without base64 bloat", () => {
     const [light, dark] = parseVisualOptions(["--routes", "/?q=<script>", "--viewports", "390x844"])!.captures;
     const report = visualReport([
       { ...light, captured: true, issues: [{ kind: "touch", message: "<script>" }, { kind: "touch", message: "tiny" }] },
@@ -103,19 +126,41 @@ describe("offline operator previews", () => {
     withTempRepo("visual", { [light.file]: "after", [`base/${light.file}`]: "before" }, (dir) => {
       const base = join(dir, "base");
       writeFileSync(join(base, "report.json"), JSON.stringify(report));
-      expect(contactSheet(report, dir, base)).not.toContain(Buffer.from("before").toString("base64"));
+      expect(contactSheet(report, dir, base)).not.toContain(`./base/${light.file}`);
       writeFileSync(join(base, "report.json"), JSON.stringify(visualReport([report.results[0]!], new Date(0))));
       const html = contactSheet(report, dir, base);
       expect(html).not.toContain("<script>");
+      expect(html).not.toContain("data:image/png;base64,");
       expect(html).toContain("No capture");
-      for (const value of ["before", "after"]) expect(html).toContain(`data:image/png;base64,${Buffer.from(value).toString("base64")}`);
+      expect(html).toContain(`src="./base/${light.file}"`);
+      expect(html).toContain(`src="./${light.file}"`);
     });
   });
 
-  it("targets exported routes, samples dynamic detail and bounds the Pages lane", () => {
-    const routes = changedVisualRoutes(["src/app/(public)/status/page.tsx", "src/app/stablecoin/[id]/page.tsx",
-      "src/components/ui/button.tsx", "src/app/yield/page.tsx"], (route) => route !== "/ui/");
-    expect(routes).toEqual(["/status/", "/stablecoin/usdt-tether/", "/"]);
+  it("targets exported routes, resolves dynamic segments, styles and failure scenarios, and caps CI routes at 6", () => {
+    const routes = changedVisualRoutes([
+      "src/app/(public)/status/page.tsx",
+      "src/app/stablecoin/[id]/page.tsx",
+      "src/app/learn/scenarios/[coinId]/page.tsx",
+      "src/app/docs/[slug]/page.tsx",
+      "src/components/ui/button.tsx",
+      "src/app/yield/page.tsx",
+      "src/app/depeg/page.tsx",
+    ], (route) => route !== "/ui/");
+    expect(routes).toEqual([
+      "/status/",
+      "/stablecoin/usdt-tether/",
+      "/learn/scenarios/usdt-tether/",
+      "/docs/safety-scores/",
+      "/",
+      "/yield/",
+    ]);
+    expect(changedVisualRoutes(["src/styles/tokens/semantic.css"], () => true)).toEqual(["/", "/stablecoin/usdt-tether/"]);
+    expect(changedVisualRoutes(["data/failure-scenarios.json"], () => true)).toEqual([
+      "/stablecoin/usdt-tether/",
+      "/learn/scenarios/usdt-tether/",
+      "/learn/scenarios/",
+    ]);
   });
 });
 
