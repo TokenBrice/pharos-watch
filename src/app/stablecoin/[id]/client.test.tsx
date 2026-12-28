@@ -19,6 +19,7 @@ import { buildStablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
 import { makeReportCardsV9Response as v9Res, makeV9Card as v9 } from "@/test/fixtures/safety-score-v9";
 import { DISABLED_DETAIL_QUERY_CONTROLS } from "@/hooks/__tests__/use-stablecoin-detail-view-model.test-support";
 import failureScenarios from "@data/failure-scenarios.json";
+import { projectFailureScenarioPreview } from "@/components/stablecoin-detail/failure-scenario/scenario-preview";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 
@@ -105,8 +106,9 @@ describe("StablecoinDetailClient", () => {
   beforeEach(() => { useVmMock.mockReset(); mockReady(); scrollspyMock.mockClear(); });
 
   it("keeps the retained History preview through loading and list-error, then hands it to the ready dossier", () => {
-    const { title, thesis } = (failureScenarios as FailureScenariosById)[ID]!;
-    const el = () => detailEl(USDS, { failureScenario: { isDraft: false, title, thesis, stepCount: 6, reviewedOn: "2026-11-20" }, depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
+    const scenario = (failureScenarios as FailureScenariosById)[ID]!;
+    const preview = projectFailureScenarioPreview(scenario);
+    const el = () => detailEl(USDS, { failureScenario: preview, depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
     mockLoading();
     const { container: c, rerender } = render(el());
     const check = (outside = false) => {
@@ -126,9 +128,12 @@ describe("StablecoinDetailClient", () => {
     mockReady();
     rerender(el());
     check(true);
-    const teaser = q(c, "#failure-scenario")!;
-    for (const text of [title, thesis, "6 steps", "Last reviewed 2026-11-20"]) expect(teaser.textContent).toContain(text);
-    expect(q(teaser, "details")).toBeNull();
+    const scenarioSection = q(c, "#failure-scenario")!;
+    for (const text of [preview.title, preview.thesis, preview.keyFigures[0]!.label, `Content approved ${preview.reviewedOn}`]) {
+      expect(scenarioSection.textContent).toContain(text);
+    }
+    expect(qa(scenarioSection, `[data-route-layout="horizontal"] a[href^="/learn/scenarios/${ID}/#failure-scenario-"]`).length).toBeGreaterThan(0);
+    expect(q(scenarioSection, "details")).toBeNull();
     expect(follows(tid("hero-card"), tid("first-fold"))).toBe(true);
   });
 

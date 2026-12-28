@@ -212,3 +212,118 @@ export function partitionFailureScenarioDossiers<C extends DossierCoin>(
   }
   return partition;
 }
+
+export type FailureScenarioEntryGroupId =
+  | "single-key"
+  | "signer-quorum"
+  | "token-vote"
+  | "reserve-or-oracle"
+  | "control-or-backing";
+
+export interface FailureScenarioEntryGroupMeta {
+  readonly id: FailureScenarioEntryGroupId;
+  readonly label: string;
+  readonly description: string;
+}
+
+/**
+ * Descriptive hub groupings for `/learn/scenarios/` ("what gives way first").
+ * Lives outside `data/failure-scenarios.json` so grouping never invalidates
+ * per-scenario SHA-256 content approvals. Order is descriptive, never a
+ * severity ranking.
+ */
+const FAILURE_SCENARIO_ENTRY_GROUPS: readonly FailureScenarioEntryGroupMeta[] = [
+  {
+    id: "single-key",
+    label: "One key or address",
+    description:
+      "A single compromised key or address can mint without cap, freeze balances, or alter token logic on its own — with no multisig quorum required on the entry branch.",
+  },
+  {
+    id: "signer-quorum",
+    label: "A signer quorum",
+    description:
+      "No single key suffices, but a threshold of multisig or council signers can redirect settlement, drain bridge escrow, or expand minting authority.",
+  },
+  {
+    id: "token-vote",
+    label: "A token vote",
+    description:
+      "Governance token weight or a delegated voting bloc passes an on-chain proposal to halt liquidity exits, upgrade contracts, or mint unbacked supply after the public notice window.",
+  },
+  {
+    id: "reserve-or-oracle",
+    label: "A reserve bank, market, or price feed",
+    description:
+      "The path starts outside an admin key compromise: a reserve-bank freeze, an ETH collateral crash, or a misreported price feed impairs exits or collateralization.",
+  },
+  {
+    id: "control-or-backing",
+    label: "Either control or backing",
+    description:
+      "Dual-entry paths where independent branches can break the coin through privileged contract control on one lane or off-chain custody, allowlist, and collateral lockups on another.",
+  },
+];
+
+const FAILURE_SCENARIO_ENTRY_GROUP_BY_COIN: Readonly<Record<string, FailureScenarioEntryGroupId>> = {
+  // One key or address
+  "usd1-world-liberty-financial": "single-key",
+  "pyusd-paypal": "single-key",
+  "usdg-paxos": "single-key",
+  "usdtb-ethena": "single-key",
+  "usdf-falcon": "single-key",
+  "paxg-paxos": "single-key",
+  // A signer quorum
+  "usdt-tether": "signer-quorum",
+  "rlusd-ripple": "signer-quorum",
+  "pusd-polymarket": "signer-quorum",
+  "gho-aave": "signer-quorum",
+  "usde-ethena": "signer-quorum",
+  "xaut-tether": "signer-quorum",
+  // A token vote
+  "usds-sky": "token-vote",
+  "susds-sky": "token-vote",
+  "dai-makerdao": "token-vote",
+  "crvusd-curve": "token-vote",
+  // A reserve bank, market, or price feed
+  "usdc-circle": "reserve-or-oracle",
+  "eurc-circle": "reserve-or-oracle",
+  "bold-liquity": "reserve-or-oracle",
+  "lusd-liquity": "reserve-or-oracle",
+  // Either control or backing
+  "fdusd-first-digital": "control-or-backing",
+  "usd0-usual": "control-or-backing",
+  "frxusd-frax": "control-or-backing",
+  "susde-ethena": "control-or-backing",
+};
+
+export interface FailureScenarioGroupedBucket<T> {
+  readonly group: FailureScenarioEntryGroupMeta;
+  readonly entries: readonly T[];
+}
+
+/**
+ * Group published scenarios in canonical `FAILURE_SCENARIO_ENTRY_GROUPS` order,
+ * preserving each group's internal caller (catalog) order. Fails closed if a
+ * published scenario is missing from `FAILURE_SCENARIO_ENTRY_GROUP_BY_COIN`.
+ */
+export function groupFailureScenariosByEntry<
+  T extends { readonly id?: string; readonly coin?: { readonly id: string } },
+>(entries: readonly T[]): FailureScenarioGroupedBucket<T>[] {
+  const buckets = new Map<FailureScenarioEntryGroupId, T[]>(
+    FAILURE_SCENARIO_ENTRY_GROUPS.map((group) => [group.id, []]),
+  );
+  for (const entry of entries) {
+    const coinId = entry.id ?? entry.coin?.id;
+    const groupId = coinId ? FAILURE_SCENARIO_ENTRY_GROUP_BY_COIN[coinId] : undefined;
+    if (!groupId) {
+      throw new Error(
+        `Published failure scenario "${coinId ?? "unknown"}" is missing a FAILURE_SCENARIO_ENTRY_GROUP_BY_COIN entry`,
+      );
+    }
+    buckets.get(groupId)!.push(entry);
+  }
+  return FAILURE_SCENARIO_ENTRY_GROUPS
+    .map((group) => ({ group, entries: buckets.get(group.id) ?? [] }))
+    .filter((bucket) => bucket.entries.length > 0);
+}

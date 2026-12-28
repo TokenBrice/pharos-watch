@@ -11,6 +11,35 @@ import type {
 import { buildExplorerUrl } from "@shared/lib/explorer";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 
+/** Anchor prefix of the module; steps anchor as `failure-scenario-<stageId>`. */
+export const FAILURE_SCENARIO_MODULE_ID = "failure-scenario";
+
+/** Minimal stage fields needed to draw the route map. */
+export type ScenarioMapStage = Pick<
+  FailureScenarioStage,
+  "id" | "kind" | "title" | "evidence" | "missingDefense"
+>;
+
+/** Minimal branch fields needed to draw parallel routes on the route map. */
+export interface ScenarioMapBranch<TStage extends ScenarioMapStage = ScenarioMapStage> {
+  id: string;
+  label: string;
+  keys: string;
+  stages: readonly TStage[];
+}
+
+/** Minimal scenario shape consumed by `buildScenarioRoute`. */
+export interface ScenarioMapInput<
+  TStage extends ScenarioMapStage = ScenarioMapStage,
+  TBranch extends ScenarioMapBranch<TStage> = ScenarioMapBranch<TStage>,
+> {
+  stages: readonly TStage[];
+  branchPoint?: {
+    afterStageId: string;
+    branches: readonly TBranch[];
+  };
+}
+
 /** What the route passes down: one publishable (or dev-preview draft) record. */
 export interface FailureScenarioSelection {
   scenario: FailureScenario;
@@ -51,12 +80,12 @@ export const FALSIFIER_EFFECT_GROUPS: readonly { effect: FailureScenarioFalsifie
  * A step is drawn as a hypothetical hop (dashed node and incoming line) when
  * it is a premise or its support stops at inference.
  */
-export function isHypotheticalStage(stage: FailureScenarioStage): boolean {
+export function isHypotheticalStage(stage: Pick<ScenarioMapStage, "kind" | "evidence">): boolean {
   return stage.kind === "premise" || stage.evidence === "inferred" || stage.evidence === "unverified";
 }
 
-export interface RouteStep {
-  stage: FailureScenarioStage;
+export interface RouteStep<TStage extends ScenarioMapStage = FailureScenarioStage> {
+  stage: TStage;
   /**
    * 1-based position on the path. Alternative routes are not sequential, so
    * their first steps share the position immediately after the trunk prefix.
@@ -66,9 +95,12 @@ export interface RouteStep {
   laneId: string | null;
 }
 
-export interface RouteLane {
-  branch: FailureScenarioBranch;
-  steps: RouteStep[];
+export interface RouteLane<
+  TStage extends ScenarioMapStage = ScenarioMapStage,
+  TBranch extends ScenarioMapBranch<TStage> = ScenarioMapBranch<TStage>,
+> {
+  branch: TBranch;
+  steps: RouteStep<TStage>[];
 }
 
 /**
@@ -76,19 +108,27 @@ export interface RouteLane {
  * alternative routes side by side (`lanes`, empty without a branch point),
  * then the trunk they all rejoin (`post`).
  */
-export interface ScenarioRoute {
-  pre: RouteStep[];
-  lanes: RouteLane[];
-  post: RouteStep[];
+export interface ScenarioRoute<
+  TStage extends ScenarioMapStage = ScenarioMapStage,
+  TBranch extends ScenarioMapBranch<TStage> = ScenarioMapBranch<TStage>,
+> {
+  pre: RouteStep<TStage>[];
+  lanes: RouteLane<TStage, TBranch>[];
+  post: RouteStep<TStage>[];
   /** Steps on the longest way through, i.e. the last step's number. */
   length: number;
   /** Every step in reading order: trunk prefix, each route in authored order, trunk suffix. */
-  steps: RouteStep[];
+  steps: RouteStep<TStage>[];
   /** The path's outcome: the last trunk step. */
   terminalStageId: string;
 }
 
-export function buildScenarioRoute(scenario: FailureScenario): ScenarioRoute {
+export type FullScenarioRoute = ScenarioRoute<FailureScenarioStage, FailureScenarioBranch>;
+
+export function buildScenarioRoute<
+  TStage extends ScenarioMapStage,
+  TBranch extends ScenarioMapBranch<TStage> = ScenarioMapBranch<TStage>,
+>(scenario: ScenarioMapInput<TStage, TBranch>): ScenarioRoute<TStage, TBranch> {
   const forkIndex = scenario.branchPoint
     ? scenario.stages.findIndex((stage) => stage.id === scenario.branchPoint?.afterStageId)
     : -1;
@@ -96,15 +136,15 @@ export function buildScenarioRoute(scenario: FailureScenario): ScenarioRoute {
   const preStages = hasLanes ? scenario.stages.slice(0, forkIndex + 1) : scenario.stages;
   const postStages = hasLanes ? scenario.stages.slice(forkIndex + 1) : [];
 
-  const pre = preStages.map((stage, index) => ({ stage, number: index + 1, laneId: null }));
-  const lanes: RouteLane[] = hasLanes
+  const pre: RouteStep<TStage>[] = preStages.map((stage, index) => ({ stage, number: index + 1, laneId: null }));
+  const lanes: RouteLane<TStage, TBranch>[] = hasLanes
     ? (scenario.branchPoint?.branches ?? []).map((branch) => ({
         branch,
         steps: branch.stages.map((stage, index) => ({ stage, number: pre.length + index + 1, laneId: branch.id })),
       }))
     : [];
   const laneLength = Math.max(0, ...lanes.map((lane) => lane.steps.length));
-  const post = postStages.map((stage, index) => ({
+  const post: RouteStep<TStage>[] = postStages.map((stage, index) => ({
     stage,
     number: pre.length + laneLength + index + 1,
     laneId: null,
@@ -119,6 +159,16 @@ export function buildScenarioRoute(scenario: FailureScenario): ScenarioRoute {
     steps,
     terminalStageId: trunkTail?.stage.id ?? "",
   };
+}
+
+/** Locks sit on outgoing hops; the terminal outcome has none, so the legend counts only drawn locks. */
+export function countDrawnRouteLocks<
+  TStage extends ScenarioMapStage,
+  TBranch extends ScenarioMapBranch<TStage>,
+>(route: ScenarioRoute<TStage, TBranch>): number {
+  return route.steps.filter(
+    (step) => Boolean(step.stage.missingDefense) && step.stage.id !== route.terminalStageId,
+  ).length;
 }
 
 const CLOCK_SUFFIX = " (or earlier)";
@@ -284,7 +334,7 @@ function buildClockRow(
  * Authored path order need not be chronological. An optional window is drawn
  * only when its endpoints describe a forward interval.
  */
-export function buildScenarioClock(scenario: FailureScenario, route: ScenarioRoute): ScenarioClockModel | null {
+export function buildScenarioClock(scenario: FailureScenario, route: FullScenarioRoute): ScenarioClockModel | null {
   const positions = route.steps.map((step) => parseElapsed(step.stage.elapsed));
   if (positions.length === 0 || !positions.every((position): position is { start: number; end: number } => position !== null)) {
     return null;

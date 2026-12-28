@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { KeyRound, LockOpen } from "lucide-react";
 import type { FailureScenarioEvidence } from "@shared/types/failure-scenarios";
 import { cn } from "@/lib/utils";
@@ -107,17 +107,50 @@ export function MissingDefenseMark({ size = "md", className }: { size?: "sm" | "
   );
 }
 
+/** A figure-bearing token (digit or currency sign) or a ticker stays mono; words read in sans. */
+const MONO_TOKEN = /[\d$€£¥]|^[A-Z][A-Z0-9]{1,5}$/;
+
+/** One step down for a sub-unit magnitude: "0.808M" reads "808K", "0.5B" reads "500M". */
+const SMALLER_SUFFIX: Readonly<Record<string, string>> = { M: "K", B: "M", T: "B" };
+
+function tidyFigureToken(token: string): string {
+  const smaller = SMALLER_SUFFIX[token.slice(-1)];
+  const amount = Number(token.slice(0, -1));
+  if (!smaller || !token.startsWith("0.") || !Number.isFinite(amount)) return token;
+  return `${Number((amount * 1000).toFixed(3))}${smaller}`;
+}
+
+/**
+ * Key figures mix numbers and words ("48 hours", "7.04bn SKY", "No surplus").
+ * Mono is for the figure token only; the authored casing is kept, never
+ * uppercased. The separating spaces stay outside the mono spans, so "5 of 10"
+ * never shows a monospace-wide gap.
+ */
+export function ScenarioFigureValue({ value }: { value: string }) {
+  const tokens = value.trim().split(/\s+/);
+  return (
+    <>
+      {tokens.map((token, index) => (
+        <Fragment key={index}>
+          {index > 0 ? " " : null}
+          <span className={MONO_TOKEN.test(token) ? "pharos-numeric" : undefined}>{tidyFigureToken(token)}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 /** A route's key threshold ("3 of 5", "1 key"), the fork's headline fact. */
 export function KeysPill({ children, className }: { children: string; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/80 bg-card px-1.5 py-px text-2xs font-semibold tabular-nums text-foreground",
+        "inline-flex max-w-full items-center gap-1 rounded-full border border-border/80 bg-card px-1.5 py-px text-2xs font-semibold tabular-nums text-foreground",
         className,
       )}
     >
-      <KeyRound aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
-      {children}
+      <KeyRound aria-hidden="true" className="h-3 w-3 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 leading-snug">{children}</span>
     </span>
   );
 }

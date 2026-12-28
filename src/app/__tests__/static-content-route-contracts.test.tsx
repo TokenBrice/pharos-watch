@@ -8,7 +8,10 @@ import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
-import { computeFailureScenarioContentHash } from "@shared/lib/failure-scenarios";
+import {
+  computeFailureScenarioContentHash,
+  groupFailureScenariosByEntry,
+} from "@shared/lib/failure-scenarios";
 import { TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { FailureScenario } from "@shared/types/failure-scenarios";
 import { PUBLISHED_FAILURE_SCENARIOS as PUB, WITHDRAWN_FAILURE_SCENARIO_COINS, selectFailureScenarioDossiers } from "@/lib/failure-scenario-index";
@@ -149,8 +152,10 @@ describe("static content route adapters", () => {
 
   it("lists exactly the published failure scenarios on /learn/scenarios/ and filters ineligible records", () => {
     const html = renderToStaticMarkup(<FailureScenariosHub />);
+    const grouped = groupFailureScenariosByEntry(PUB);
     const hrefs = [...html.matchAll(/href="([^"]+#how-it-breaks)"/g)].map((match) => match[1]);
-    expect(hrefs).toEqual(PUB.map(({ id }) => `${buildStablecoinUrl(id)}#how-it-breaks`));
+    expect(hrefs).toEqual(grouped.flatMap((b) => b.entries).map(({ id }) => `${buildStablecoinUrl(id)}#how-it-breaks`));
+    expect(new Set(hrefs)).toEqual(new Set(PUB.map(({ id }) => `${buildStablecoinUrl(id)}#how-it-breaks`)));
     expect(html).toContain("not Safety Score inputs");
     const withWindow = PUB.find((e) => e.scenario.window);
     if (withWindow) expect(html).toContain(`${withWindow.scenario.window!.label}:`);
@@ -201,10 +206,15 @@ describe("static content route adapters", () => {
 
   it("renders dossiers with reciprocal links", async () => {
     const study = CASE_STUDY_LIST.find((s) => PUB.some((e) => e.id === s.primaryCoinId))!;
-    const { id, coin } = PUB.find((e) => e.id === study.primaryCoinId)!, url = buildStablecoinUrl(id);
+    const { id, coin, scenario } = PUB.find((e) => e.id === study.primaryCoinId)!, url = buildStablecoinUrl(id);
     const html = renderToStaticMarkup(await DossierPage(p({ coinId: id })));
     expect(html).toMatch(/Edited by .*#team.*TokenBrice.*#editorial-ai-policy.*#person-tokenbrice/s);
     expect([`${url}#how-it-breaks"`, `${study.slug}/"`, `"about":{"@id":"${SITE_ORIGIN}${url}#stablecoin"}`, "by/4.0"].filter((t) => !html.replaceAll("\\u002f", "/").includes(t))).toEqual([]);
+    // Approved narrative text stays intact in static HTML (including folded sections).
+    const plain = html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"');
+    for (const excerpt of [scenario.thesis, scenario.premise.slice(0, 48), scenario.stages[0]!.explanation.slice(0, 48), scenario.defenders[0]!.why.slice(0, 48), scenario.falsifiers[0]!.condition.slice(0, 48), scenario.sources[0]!.label]) {
+      expect(plain).toContain(excerpt);
+    }
     expect(renderToStaticMarkup(await CaseStudyPage(p({ slug: study.slug })))).toContain(`/learn/scenarios/${id}/"`);
     expect((await dossierRoute.generateMetadata(p({ coinId: id }))).title).toBe(`How Could ${coin.symbol} Break? Failure Scenario Analysis`);
   });

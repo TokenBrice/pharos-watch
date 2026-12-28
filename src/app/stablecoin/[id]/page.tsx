@@ -62,7 +62,7 @@ import {
 import type { StablecoinAiSummariesById } from "@shared/types/editorial";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import { selectFailureScenario } from "@shared/lib/failure-scenarios";
-import { buildScenarioRoute, formatIsoDay } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
+import { projectFailureScenarioPreview } from "@/components/stablecoin-detail/failure-scenario/scenario-preview";
 import type { DetailFailureScenario } from "./detail-risk-context-sections";
 import { formatPharosUrn } from "@shared/lib/citation/urn";
 import { formatCoinDisplayLabel } from "@shared/lib/metadata-copy";
@@ -71,19 +71,17 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 
 const typedSummaries = aiSummaries as StablecoinAiSummariesById;
 const typedFailureScenarios = failureScenarios as FailureScenariosById;
-/** Only the teaser's fields cross into the client tree for a published record, never its stages or sources. */
+/**
+ * Only the preview fields (thesis, summary premise, key figures, map stages
+ * and pin/approval stamp) cross into the client tree for a published record;
+ * stage explanations, defenders, exposure, falsifiers and sources stay on the
+ * standalone dossier (`/learn/scenarios/<id>/`).
+ */
 function toDetailFailureScenario(selection: ReturnType<typeof selectFailureScenario>): DetailFailureScenario | null {
   if (!selection) return null;
   const { scenario } = selection;
   if (scenario.review.status !== "approved") return { scenario, isDraft: true };
-  return {
-    isDraft: false,
-    title: scenario.title,
-    thesis: scenario.thesis,
-    // The dossier's own count: steps on the longest way through.
-    stepCount: buildScenarioRoute(scenario).length,
-    reviewedOn: formatIsoDay(scenario.review.reviewedAt),
-  };
+  return projectFailureScenarioPreview(scenario);
 }
 
 /** Only a permanent event page may take a preview row's link. */

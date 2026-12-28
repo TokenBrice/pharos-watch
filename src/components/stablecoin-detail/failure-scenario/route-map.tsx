@@ -1,24 +1,40 @@
+"use client";
+
 import { Fragment, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { IntentLink } from "@/components/intent-link";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { KeysPill, MissingDefenseMark, StepNumber } from "./scenario-glyphs";
-import { isHypotheticalStage, stepAnchorId, type RouteStep, type ScenarioRoute } from "./scenario-model";
+import {
+  isHypotheticalStage,
+  stepAnchorId,
+  type RouteStep,
+  type ScenarioMapBranch,
+  type ScenarioMapStage,
+  type ScenarioRoute,
+} from "./scenario-model";
 
 export type OpenStepHandler = (event: MouseEvent<HTMLAnchorElement>, stageId: string) => void;
 
-interface RouteMapProps {
-  route: ScenarioRoute;
-  anchorPrefix: string;
-  onOpenStep: OpenStepHandler;
+export type RouteMapFrame = "module" | "flush";
+
+export type RouteMapLinkTarget =
+  | { kind: "anchor"; anchorPrefix: string; onOpenStep: OpenStepHandler }
+  | { kind: "dossier"; dossierPath: string; anchorPrefix: string };
+
+interface RouteMapInternalProps<TStage extends ScenarioMapStage, TBranch extends ScenarioMapBranch<TStage>> {
+  route: ScenarioRoute<TStage, TBranch>;
+  linkTarget: RouteMapLinkTarget;
+  activeStageId?: string | null;
 }
 
 /**
  * Measured compact-title minimum: a 100px node plus a 32px lock connector.
- * Fork brackets add 24px beyond ordinary hops; reserve another 56px for the
- * evidence body's padding, since the named query measures its ancestor's
- * content box, not the map. Longer titles must be shortened by the author:
- * a three-line title budget is not guaranteed by word count alone.
- * Whole static variants cover ten columns; longer paths stay vertical.
+ * Fork brackets add 24px beyond ordinary hops; `module` reserves another 56px
+ * for an `EvidenceModule` body's padding, while `flush` targets an unpadded or
+ * compact container (such as the standalone dossier). Longer titles must be
+ * shortened by the author: a three-line title budget is not guaranteed by word
+ * count alone. Whole static variants cover ten columns; longer paths stay vertical.
  */
 const HORIZONTAL_BREAKPOINTS = [
   { maxLength: 5, show: "hidden @[45rem]/evidence:block", hide: "@[45rem]/evidence:hidden" },
@@ -28,15 +44,24 @@ const HORIZONTAL_BREAKPOINTS = [
   { maxLength: 10, show: "hidden @[86rem]/evidence:block", hide: "@[86rem]/evidence:hidden" },
 ];
 
-export function routeMapBreakpoint(length: number) {
-  return HORIZONTAL_BREAKPOINTS.find(({ maxLength }) => length <= maxLength);
+const FLUSH_HORIZONTAL_BREAKPOINTS = [
+  { maxLength: 5, show: "hidden @[41.5rem]/evidence:block", hide: "@[41.5rem]/evidence:hidden" },
+  { maxLength: 7, show: "hidden @[57.5rem]/evidence:block", hide: "@[57.5rem]/evidence:hidden" },
+  { maxLength: 8, show: "hidden @[65.5rem]/evidence:block", hide: "@[65.5rem]/evidence:hidden" },
+  { maxLength: 9, show: "hidden @[74.5rem]/evidence:block", hide: "@[74.5rem]/evidence:hidden" },
+  { maxLength: 10, show: "hidden @[82.5rem]/evidence:block", hide: "@[82.5rem]/evidence:hidden" },
+];
+
+export function routeMapBreakpoint(length: number, frame: RouteMapFrame = "module") {
+  const table = frame === "flush" ? FLUSH_HORIZONTAL_BREAKPOINTS : HORIZONTAL_BREAKPOINTS;
+  return table.find(({ maxLength }) => length <= maxLength);
 }
 
 /**
  * Below the one-row threshold a linear path of 6–10 steps wraps into two
  * balanced rows (`ceil(n / 2)` columns) instead of dropping to the vertical
  * spine, which would leave most of a tablet-width module blank. Each column
- * keeps a ~140px node plus its 32px hop, and the same 56px padding reserve.
+ * keeps a ~140px node plus its 32px hop, and the same frame padding reserve.
  */
 const WRAPPED_BREAKPOINTS = [
   { length: 6, basis: "basis-1/3", show: "hidden @[36rem]/evidence:block @[61rem]/evidence:hidden", hide: "@[36rem]/evidence:hidden" },
@@ -46,8 +71,21 @@ const WRAPPED_BREAKPOINTS = [
   { length: 10, basis: "basis-1/5", show: "hidden @[57rem]/evidence:block @[86rem]/evidence:hidden", hide: "@[57rem]/evidence:hidden" },
 ];
 
-export function routeMapWrappedBreakpoint(route: ScenarioRoute) {
-  return route.lanes.length === 0 ? WRAPPED_BREAKPOINTS.find(({ length }) => length === route.length) : undefined;
+const FLUSH_WRAPPED_BREAKPOINTS = [
+  { length: 6, basis: "basis-1/3", show: "hidden @[32.5rem]/evidence:block @[57.5rem]/evidence:hidden", hide: "@[32.5rem]/evidence:hidden" },
+  { length: 7, basis: "basis-1/4", show: "hidden @[42.5rem]/evidence:block @[57.5rem]/evidence:hidden", hide: "@[42.5rem]/evidence:hidden" },
+  { length: 8, basis: "basis-1/4", show: "hidden @[42.5rem]/evidence:block @[65.5rem]/evidence:hidden", hide: "@[42.5rem]/evidence:hidden" },
+  { length: 9, basis: "basis-1/5", show: "hidden @[53.5rem]/evidence:block @[74.5rem]/evidence:hidden", hide: "@[53.5rem]/evidence:hidden" },
+  { length: 10, basis: "basis-1/5", show: "hidden @[53.5rem]/evidence:block @[82.5rem]/evidence:hidden", hide: "@[53.5rem]/evidence:hidden" },
+];
+
+export function routeMapWrappedBreakpoint<TStage extends ScenarioMapStage, TBranch extends ScenarioMapBranch<TStage>>(
+  route: ScenarioRoute<TStage, TBranch>,
+  frame: RouteMapFrame = "module",
+) {
+  if (route.lanes.length > 0) return undefined;
+  const table = frame === "flush" ? FLUSH_WRAPPED_BREAKPOINTS : WRAPPED_BREAKPOINTS;
+  return table.find(({ length }) => length === route.length);
 }
 
 /** Hop lines: solid into an established step, dashed into a hypothetical one. */
@@ -68,9 +106,9 @@ function ArrowHead({ className }: { className?: string }) {
 }
 
 /**
- * The open lock on a hop. Hovering it shows the missing defense; the same
- * text is the collapsed line of that step in the step list, so nothing here is
- * hover-only.
+ * The open lock on a hop. Hovering or focusing it shows the missing defense;
+ * the same text is the collapsed line of that step in the step list, so
+ * nothing here is hover-only. Keeps a 24x24 hit target (WCAG 2.5.8).
  */
 function HopLock({ defense, className }: { defense: string; className?: string }) {
   return (
@@ -79,7 +117,7 @@ function HopLock({ defense, className }: { defense: string; className?: string }
         <button
           type="button"
           aria-label={`Missing defense: ${defense}`}
-          className={cn("pharos-focus-ring absolute z-1 inline-flex cursor-help rounded-full", className)}
+          className={cn("pharos-focus-ring absolute z-1 inline-flex h-6 w-6 cursor-help items-center justify-center rounded-full", className)}
         >
           <MissingDefenseMark />
         </button>
@@ -91,37 +129,81 @@ function HopLock({ defense, className }: { defense: string; className?: string }
   );
 }
 
-function RouteNodeLink({
+/**
+ * Inserts soft break opportunities after underscores and slashes so long
+ * contract/role identifiers inside compact route boxes break cleanly before
+ * falling back to `[overflow-wrap:anywhere]`. Plain scan, no regex literal.
+ */
+function wrapRouteTitle(title: string): ReactNode {
+  const parts: string[] = [];
+  let current = "";
+  for (const char of title) {
+    current += char;
+    if (char === "_" || char === "/") {
+      parts.push(current);
+      current = "";
+    }
+  }
+  if (current) parts.push(current);
+  if (parts.length <= 1) return title;
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
+}
+
+function RouteNodeLink<TStage extends ScenarioMapStage>({
   step,
   terminal,
-  anchorPrefix,
-  onOpenStep,
+  active,
+  linkTarget,
   className,
   children,
 }: {
-  step: RouteStep;
+  step: RouteStep<TStage>;
   terminal: boolean;
-  anchorPrefix: string;
-  onOpenStep: OpenStepHandler;
+  active: boolean;
+  linkTarget: RouteMapLinkTarget;
   className?: string;
   children?: ReactNode;
 }) {
   const hypothetical = isHypotheticalStage(step.stage);
-  return (
-    <a
-      href={`#${stepAnchorId(anchorPrefix, step.stage.id)}`}
-      onClick={(event) => onOpenStep(event, step.stage.id)}
-      className={cn("pharos-focus-ring group/node", className)}
-    >
+  const anchor = stepAnchorId(linkTarget.anchorPrefix, step.stage.id);
+  const content = (
+    <>
       {children ?? (
         <>
           <StepNumber number={step.number} hypothetical={hypothetical} terminal={terminal} />
-          <span className="min-w-0 text-xs font-medium leading-snug text-foreground text-pretty group-hover/node:underline group-hover/node:decoration-foreground/30 group-hover/node:underline-offset-2">
-            {step.stage.title}
+          <span className="min-w-0 hyphens-auto text-xs font-medium leading-snug text-foreground text-pretty [overflow-wrap:anywhere] group-hover/node:underline group-hover/node:decoration-foreground/30 group-hover/node:underline-offset-2">
+            {wrapRouteTitle(step.stage.title)}
           </span>
         </>
       )}
       {hypothetical ? <span className="sr-only">, hypothetical step</span> : null}
+    </>
+  );
+
+  if (linkTarget.kind === "dossier") {
+    return (
+      <IntentLink
+        href={`${linkTarget.dossierPath}#${anchor}`}
+        className={cn("pharos-focus-ring group/node", className)}
+      >
+        {content}
+      </IntentLink>
+    );
+  }
+
+  return (
+    <a
+      href={`#${anchor}`}
+      aria-current={active ? "step" : undefined}
+      onClick={(event) => linkTarget.onOpenStep(event, step.stage.id)}
+      className={cn("pharos-focus-ring group/node", className)}
+    >
+      {content}
     </a>
   );
 }
@@ -129,28 +211,29 @@ function RouteNodeLink({
 const HORIZONTAL_NODE_CLASS =
   "flex h-full min-w-0 items-start gap-1.5 rounded-md border bg-card px-2 py-1.5 transition-colors hover:border-foreground/40 hover:bg-muted/30";
 
-function HorizontalNode({
+function HorizontalNode<TStage extends ScenarioMapStage>({
   step,
   terminal,
-  anchorPrefix,
-  onOpenStep,
+  active,
+  linkTarget,
 }: {
-  step: RouteStep;
+  step: RouteStep<TStage>;
   terminal: boolean;
-  anchorPrefix: string;
-  onOpenStep: OpenStepHandler;
+  active: boolean;
+  linkTarget: RouteMapLinkTarget;
 }) {
   const hypothetical = isHypotheticalStage(step.stage);
   return (
     <RouteNodeLink
       step={step}
       terminal={terminal}
-      anchorPrefix={anchorPrefix}
-      onOpenStep={onOpenStep}
+      active={active}
+      linkTarget={linkTarget}
       className={cn(
         HORIZONTAL_NODE_CLASS,
         hypothetical ? "border-dashed border-muted-foreground/60" : "border-border",
         terminal && "border-foreground/45",
+        active && "border-brand-accent-text/70 bg-muted/40 ring-1 ring-brand-accent-text/50",
       )}
     />
   );
@@ -170,19 +253,24 @@ function HorizontalHop({ defense, dashed, arrow = true }: { defense?: string; da
 }
 
 /**
- * Left to right, from 56rem: the trunk, a bracket that forks into one row per
- * route (labelled with the route and its key threshold), a bracket that
- * rejoins them, and the rest of the trunk. Trunk nodes span every row and sit
- * at its middle; the brackets are drawn per row so they meet each route's
- * node at its own centre, however tall that row grows.
+ * Left to right: the trunk, a bracket that forks into one row per route
+ * (labelled with the route and its key threshold), a bracket that rejoins
+ * them, and the rest of the trunk. Trunk nodes span every row and sit at its
+ * middle; the brackets are drawn per row so they meet each route's node at its
+ * own centre, however tall that row grows.
  */
-function HorizontalRouteMap({ route, anchorPrefix, onOpenStep }: RouteMapProps) {
+function HorizontalRouteMap<TStage extends ScenarioMapStage, TBranch extends ScenarioMapBranch<TStage>>({
+  route,
+  linkTarget,
+  activeStageId,
+}: RouteMapInternalProps<TStage, TBranch>) {
   const laneLength = Math.max(0, ...route.lanes.map((lane) => lane.steps.length));
   const hasLanes = route.lanes.length > 0;
   const columns: string[] = [];
   const cells: ReactNode[] = [];
   const allRows = "1 / -1";
-  const isTerminal = (step: RouteStep) => step.stage.id === route.terminalStageId;
+  const isTerminal = (step: RouteStep<TStage>) => step.stage.id === route.terminalStageId;
+  const isActive = (step: RouteStep<TStage>) => activeStageId === step.stage.id;
 
   const place = (key: string, column: number, row: string, className: string, children: ReactNode, span = 1) => {
     const style: CSSProperties = { gridColumn: `${column} / span ${span}`, gridRow: row };
@@ -193,12 +281,12 @@ function HorizontalRouteMap({ route, anchorPrefix, onOpenStep }: RouteMapProps) 
     );
   };
 
-  const placeTrunk = (steps: readonly RouteStep[]) => {
+  const placeTrunk = (steps: readonly RouteStep<TStage>[]) => {
     steps.forEach((step, index) => {
       columns.push("minmax(0,1fr)");
       // A linear path is one row: its boxes stretch to the tallest title.
       place(step.stage.id, columns.length, allRows, hasLanes ? "min-w-0 self-center" : "min-w-0", (
-        <HorizontalNode step={step} terminal={isTerminal(step)} anchorPrefix={anchorPrefix} onOpenStep={onOpenStep} />
+        <HorizontalNode step={step} terminal={isTerminal(step)} active={isActive(step)} linkTarget={linkTarget} />
       ));
       const next = steps[index + 1];
       if (!next) return;
@@ -246,9 +334,9 @@ function HorizontalRouteMap({ route, anchorPrefix, onOpenStep }: RouteMapProps) 
       const upper = laneIndex > 0;
       const lower = laneIndex < lastLane;
 
-      place(`${lane.branch.id}:label`, laneStart, labelRow, cn("flex min-w-0 items-center gap-2 pb-1.5", upper && "pt-3"), (
+      place(`${lane.branch.id}:label`, laneStart, labelRow, cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5", upper && "pt-3"), (
         <>
-          <span className="truncate text-xs font-medium text-foreground">{lane.branch.label}</span>
+          <span className="text-xs font-medium leading-snug text-foreground">{lane.branch.label}</span>
           <KeysPill>{lane.branch.keys}</KeysPill>
         </>
       ), laneSpan);
@@ -276,7 +364,7 @@ function HorizontalRouteMap({ route, anchorPrefix, onOpenStep }: RouteMapProps) 
       lane.steps.forEach((step, stepIndex) => {
         const column = laneStart + stepIndex * 2;
         place(step.stage.id, column, nodeRow, "min-w-0 py-0.5", (
-          <HorizontalNode step={step} terminal={isTerminal(step)} anchorPrefix={anchorPrefix} onOpenStep={onOpenStep} />
+          <HorizontalNode step={step} terminal={isTerminal(step)} active={isActive(step)} linkTarget={linkTarget} />
         ));
         const next = lane.steps[stepIndex + 1];
         if (next) {
@@ -338,7 +426,12 @@ function HorizontalRouteMap({ route, anchorPrefix, onOpenStep }: RouteMapProps) 
  * row shares the row's height. The hop ending a row leads on to the first
  * step of the next.
  */
-function WrappedRouteMap({ route, anchorPrefix, onOpenStep, basis }: RouteMapProps & { basis: string }) {
+function WrappedRouteMap<TStage extends ScenarioMapStage, TBranch extends ScenarioMapBranch<TStage>>({
+  route,
+  linkTarget,
+  activeStageId,
+  basis,
+}: RouteMapInternalProps<TStage, TBranch> & { basis: string }) {
   return (
     <ol className="flex flex-wrap gap-y-2">
       {route.pre.map((step, index) => {
@@ -349,8 +442,8 @@ function WrappedRouteMap({ route, anchorPrefix, onOpenStep, basis }: RouteMapPro
               <HorizontalNode
                 step={step}
                 terminal={step.stage.id === route.terminalStageId}
-                anchorPrefix={anchorPrefix}
-                onOpenStep={onOpenStep}
+                active={activeStageId === step.stage.id}
+                linkTarget={linkTarget}
               />
             </div>
             <span className="relative w-8 shrink-0">
@@ -370,20 +463,20 @@ const VERTICAL_GRID_CLASS = "grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5";
  * the hop leaving it (with its lock when a defense is missing), so the list
  * holds steps only.
  */
-function VerticalStep({
+function VerticalStep<TStage extends ScenarioMapStage>({
   step,
   terminal,
+  active,
   incoming,
   hop,
-  anchorPrefix,
-  onOpenStep,
+  linkTarget,
 }: {
-  step: RouteStep;
+  step: RouteStep<TStage>;
   terminal: boolean;
+  active: boolean;
   incoming: boolean;
   hop: { defense?: string; dashed: boolean } | null;
-  anchorPrefix: string;
-  onOpenStep: OpenStepHandler;
+  linkTarget: RouteMapLinkTarget;
 }) {
   const hypothetical = isHypotheticalStage(step.stage);
   return (
@@ -396,11 +489,14 @@ function VerticalStep({
       <RouteNodeLink
         step={step}
         terminal={terminal}
-        anchorPrefix={anchorPrefix}
-        onOpenStep={onOpenStep}
-        className="flex min-h-8 min-w-0 items-start rounded-sm py-1.5 text-sm font-medium leading-snug text-foreground text-pretty hover:underline hover:decoration-foreground/30 hover:underline-offset-2"
+        active={active}
+        linkTarget={linkTarget}
+        className={cn(
+          "flex min-h-8 min-w-0 items-start rounded-sm px-1.5 py-1.5 text-sm font-medium leading-snug text-foreground text-pretty [overflow-wrap:anywhere] hover:underline hover:decoration-foreground/30 hover:underline-offset-2",
+          active && "bg-muted/50 text-brand-accent-text",
+        )}
       >
-        {step.stage.title}
+        {wrapRouteTitle(step.stage.title)}
       </RouteNodeLink>
       {hop ? (
         <span aria-hidden={hop.defense ? undefined : true} className="relative h-6">
@@ -414,22 +510,22 @@ function VerticalStep({
   );
 }
 
-function VerticalRun({
+function VerticalRun<TStage extends ScenarioMapStage, TBranch extends ScenarioMapBranch<TStage>>({
   steps,
   route,
   leadIn,
   leadOut,
-  anchorPrefix,
-  onOpenStep,
+  linkTarget,
+  activeStageId,
 }: {
-  steps: readonly RouteStep[];
-  route: ScenarioRoute;
+  steps: readonly RouteStep<TStage>[];
+  route: ScenarioRoute<TStage, TBranch>;
   /** The run continues a line drawn above it. */
   leadIn: boolean;
   /** A hop (with the last step's lock) leaves the run downward. */
   leadOut: boolean;
-  anchorPrefix: string;
-  onOpenStep: OpenStepHandler;
+  linkTarget: RouteMapLinkTarget;
+  activeStageId?: string | null;
 }) {
   return (
     <ol className="min-w-0">
@@ -440,14 +536,14 @@ function VerticalRun({
             key={step.stage.id}
             step={step}
             terminal={step.stage.id === route.terminalStageId}
+            active={activeStageId === step.stage.id}
             incoming={index > 0 || leadIn}
             hop={
               next || leadOut
                 ? { defense: step.stage.missingDefense, dashed: next ? isHypotheticalStage(next.stage) : false }
                 : null
             }
-            anchorPrefix={anchorPrefix}
-            onOpenStep={onOpenStep}
+            linkTarget={linkTarget}
           />
         );
       })}
@@ -456,11 +552,16 @@ function VerticalRun({
 }
 
 /**
- * Top to bottom, below 56rem: the trunk on a spine, then the routes stacked
- * on a bus that leaves the spine, each route hanging off it by an arm under
- * its label, separated by "or", and merging back before the trunk resumes.
+ * Top to bottom: the trunk on a spine, then the routes stacked on a bus that
+ * leaves the spine, each route hanging off it by an arm under its label,
+ * separated by "or", and merging back before the trunk resumes.
  */
-function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: RouteMapProps & { sharedLabel: string }) {
+function VerticalRouteMap<TStage extends ScenarioMapStage, TBranch extends ScenarioMapBranch<TStage>>({
+  route,
+  linkTarget,
+  activeStageId,
+  sharedLabel,
+}: RouteMapInternalProps<TStage, TBranch> & { sharedLabel: string }) {
   const hasLanes = route.lanes.length > 0;
   return (
     <div className="min-w-0">
@@ -469,8 +570,8 @@ function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: Rout
         route={route}
         leadIn={false}
         leadOut={hasLanes}
-        anchorPrefix={anchorPrefix}
-        onOpenStep={onOpenStep}
+        linkTarget={linkTarget}
+        activeStageId={activeStageId}
       />
       {hasLanes ? (
         <>
@@ -498,7 +599,7 @@ function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: Rout
                         </span>
                         <p className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 py-0.5">
                           <span className="text-xs font-medium text-foreground">{lane.branch.label}</span>
-                          <KeysPill className="max-w-full">{lane.branch.keys}</KeysPill>
+                          <KeysPill>{lane.branch.keys}</KeysPill>
                         </p>
                       </div>
                       <VerticalRun
@@ -506,11 +607,11 @@ function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: Rout
                         route={route}
                         leadIn
                         leadOut={false}
-                        anchorPrefix={anchorPrefix}
-                        onOpenStep={onOpenStep}
+                        linkTarget={linkTarget}
+                        activeStageId={activeStageId}
                       />
                       <div aria-hidden={last?.stage.missingDefense ? undefined : true} className={VERTICAL_GRID_CLASS}>
-                        <span className="relative h-5">
+                        <span className="relative h-6">
                           <span aria-hidden="true" className={cn("absolute left-1/2 top-0 bottom-1/2 w-0 border-l", LINE_SOLID)} />
                           <span aria-hidden="true" className={cn("absolute -left-[1.375rem] right-1/2 top-1/2 h-0 border-t", LINE_SOLID)} />
                           {last?.stage.missingDefense ? (
@@ -533,8 +634,8 @@ function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: Rout
             route={route}
             leadIn
             leadOut={false}
-            anchorPrefix={anchorPrefix}
-            onOpenStep={onOpenStep}
+            linkTarget={linkTarget}
+            activeStageId={activeStageId}
           />
         </>
       ) : null}
@@ -545,29 +646,35 @@ function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: Rout
 /**
  * The at-a-glance attack path: every step title on its route, the fork drawn
  * as parallel routes that rejoin, and an open lock on every hop that lacks a
- * defense. Each node links to its step in the step-by-step list, which it
- * opens. Horizontal when the path fits (see `HORIZONTAL_BREAKPOINTS`), two
- * wrapped rows below that for a long linear path (`WRAPPED_BREAKPOINTS`),
- * vertical below either; the other drawings are `display: none`, so
- * assistive tech meets one copy.
+ * defense. Each node links either to its step disclosure on the same page or
+ * to the corresponding step anchor on the standalone dossier. Horizontal when
+ * the path fits, two wrapped rows below that for a long linear path, vertical
+ * below either; inactive drawings are `display: none`, so assistive tech meets
+ * one copy.
  */
-export function RouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: RouteMapProps & { sharedLabel: string }) {
-  const breakpoint = routeMapBreakpoint(route.length);
-  const wrapped = routeMapWrappedBreakpoint(route);
+export function RouteMap<TStage extends ScenarioMapStage, TBranch extends ScenarioMapBranch<TStage>>({
+  route,
+  linkTarget,
+  activeStageId,
+  frame = "module",
+  sharedLabel,
+}: RouteMapInternalProps<TStage, TBranch> & { frame?: RouteMapFrame; sharedLabel: string }) {
+  const breakpoint = routeMapBreakpoint(route.length, frame);
+  const wrapped = routeMapWrappedBreakpoint(route, frame);
   return (
     <TooltipProvider delayDuration={120}>
       {breakpoint ? (
         <div data-route-layout="horizontal" className={breakpoint.show}>
-          <HorizontalRouteMap route={route} anchorPrefix={anchorPrefix} onOpenStep={onOpenStep} />
+          <HorizontalRouteMap route={route} linkTarget={linkTarget} activeStageId={activeStageId} />
         </div>
       ) : null}
       {wrapped ? (
         <div data-route-layout="wrapped" className={wrapped.show}>
-          <WrappedRouteMap route={route} anchorPrefix={anchorPrefix} onOpenStep={onOpenStep} basis={wrapped.basis} />
+          <WrappedRouteMap route={route} linkTarget={linkTarget} activeStageId={activeStageId} basis={wrapped.basis} />
         </div>
       ) : null}
       <div data-route-layout="vertical" className={(wrapped ?? breakpoint)?.hide}>
-        <VerticalRouteMap route={route} anchorPrefix={anchorPrefix} onOpenStep={onOpenStep} sharedLabel={sharedLabel} />
+        <VerticalRouteMap route={route} linkTarget={linkTarget} activeStageId={activeStageId} sharedLabel={sharedLabel} />
       </div>
     </TooltipProvider>
   );
