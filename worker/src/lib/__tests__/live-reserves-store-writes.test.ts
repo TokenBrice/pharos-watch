@@ -32,6 +32,8 @@ import {
 } from "../live-reserves/store-write";
 
 describe("live-reserves-store", () => {
+  const refuseWindow = () => { throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window."); };
+
   it("requires a pending attempt and records repeated finalization exactly once", async () => {
     const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
@@ -116,6 +118,21 @@ describe("live-reserves-store", () => {
     })).rejects.toThrow("deadline");
     expect(sqlite.prepare("SELECT pending_attempt_id FROM reserve_sync_state").get())
       .toEqual({ pending_attempt_id: "owned" });
+  });
+
+  it("keeps short retries for a standalone reserve start even with time left", async () => {
+    vi.useFakeTimers();
+    try {
+      const db = makeNoopD1(), now = Date.now();
+      const prepare = vi.spyOn(db, "prepare").mockImplementation(refuseWindow);
+      const failed = expect(beginReserveSyncAttempt(db, {
+        ...attemptInput("standalone"), deadlineMs: now + 30_000,
+      })).rejects.toThrow("overloaded");
+      await vi.runAllTimersAsync();
+      await failed;
+      expect(prepare).toHaveBeenCalledTimes(4);
+      expect(Date.now() - now).toBeLessThan(10_000);
+    } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
   });
 
   it("uses two binding calls per scheduled success while checkpointing before pending state", async () => {
@@ -209,6 +226,37 @@ describe("live-reserves-store", () => {
     } finally { vi.restoreAllMocks(); sqlite.close(); }
   });
 
+  it.each([
+    ["waits", 30_000, null, null, 2],
+    ["cannot fit", 10_999, null, "10 second window", 4],
+    ["expires", 11_000, null, "deadline expired", 1],
+    ["aborts", 30_000, "abort", "lease lost", 1],
+    ["is displaced", 30_000, "displace", "ownership", 2],
+  ] as const)("D1 window refusal of a scheduled begin: %s", async (_name, budgetMs, event, error, calls) => {
+    const { sqlite, db } = openSqlite();
+    const checkpoint = await beginLiveReserveCheckpoint(db, { slotStartedAt: 1000, invocationId: "owner" });
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(Math, "random").mockReturnValue(1);
+      const batch = db.batch.bind(db), opensAt = Date.now() + 10_000, job = new AbortController();
+      const spy = vi.spyOn(db, "batch").mockImplementation(async (statements) => {
+        if (Date.now() < opensAt) refuseWindow();
+        return batch(statements);
+      });
+      const outcome = beginReserveSyncAttempt(db, {
+        ...attemptInput("windowed"), checkpoint,
+        checkpointProgress: { itemsDone: 0, itemsTotal: 1 }, deadlineMs: Date.now() + budgetMs,
+      }, job.signal).then(() => null, String);
+      await vi.advanceTimersByTimeAsync(5_000);
+      if (event === "abort") job.abort(new Error("lease lost"));
+      if (event === "displace") sqlite.exec("UPDATE worker_scheduled_checkpoints SET execution_generation = 9");
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(await outcome).toEqual(error && expect.stringContaining(error));
+      expect(spy).toHaveBeenCalledTimes(calls);
+      expect(sqlite.prepare("SELECT pending_attempt_id id, last_attempted_at at FROM reserve_sync_state").all())
+        .toEqual(error ? [] : [{ id: "windowed", at: 1_000 }]);
+    } finally { vi.useRealTimers(); vi.restoreAllMocks(); sqlite.close(); }
+  });
 
   it("paginates large prunes into multiple capped DELETE statements", async () => {
     // Each DELETE call returns `batchSize` until the table drains, then a final

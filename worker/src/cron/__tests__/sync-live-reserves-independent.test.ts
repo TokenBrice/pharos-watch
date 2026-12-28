@@ -317,6 +317,16 @@ describe("syncLiveReserves", () => {
     expect(bindIncludes(finalizeSuccess, "stale-source-data")).toBe(true);
   });
 
+  it.each([["onAttemptStarted", 0], ["onAttemptPending", 1]] as const)("never reads once aborted at %s", async (hook, begun) => {
+    const { db, sqlite } = fixtures.open(), job = new AbortController(), runAdapter = vi.fn();
+    await expect(syncReserveCoin({
+      ...syncInputs(db, getIndependentConfiguredCoin()), signal: job.signal, runAdapter,
+      [hook]: async () => job.abort(new Error("lost")),
+    })).rejects.toThrow("lost");
+    expect(runAdapter).not.toHaveBeenCalled();
+    expect(sqlite.prepare("SELECT * FROM reserve_sync_state").all()).toHaveLength(begun);
+  });
+
   it("classifies transport outages across the eligible reserve cohort", async () => {
     const { db } = fixtures.open();
     const { getReserveAdapter } = await vi.importActual<typeof import("../reserve-adapters/index")>("../reserve-adapters/index");
