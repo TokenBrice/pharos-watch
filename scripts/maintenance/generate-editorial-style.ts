@@ -228,10 +228,15 @@ export function loadBaselinePolicyFromGit(
       { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     ).trim();
   } catch (error) {
-    if (isExplicit) {
-      throw new Error(`[editorial-style] Failed to inspect ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
+    const stderr =
+      typeof error === "object" && error !== null && "stderr" in error && error.stderr != null
+        ? String(error.stderr)
+        : "";
+    const detail = `${error instanceof Error ? error.message : String(error)}\n${stderr}`;
+    if (!isExplicit && /Not a valid object name HEAD/i.test(detail)) {
+      return null;
     }
-    return null;
+    throw new Error(`[editorial-style] Failed to inspect ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
   }
   if (!listed) return null;
 
@@ -243,10 +248,7 @@ export function loadBaselinePolicyFromGit(
       stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (error) {
-    if (isExplicit) {
-      throw new Error(`[editorial-style] Failed to read ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    return null;
+    throw new Error(`[editorial-style] Failed to read ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
   }
   return validatePolicy(raw);
 }
