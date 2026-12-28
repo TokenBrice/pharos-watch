@@ -1,4 +1,5 @@
-import fs, { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -11,6 +12,7 @@ import {
   indexLatestCurationDecisions,
   parseCurationLedger,
   readCurationLedger,
+  recoverInterruptedCompaction,
   runLedgerAppendCli,
   serializeCurationLedger,
   serializeCurationLedgerSegment,
@@ -499,6 +501,20 @@ describe("curation ledger append", () => {
       expectedSha256: fresh.sha256,
       segment0000Sha256: baseSha,
       pinSourcePath: pinFile,
+      onAfterValidateStage: () => {
+        // An interleaved writeCurationLedger must fail closed under the shared exclusive lock.
+        expectAppendReason(
+          () => writeCurationLedger({
+            path: segmentedDir,
+            ledger: appendCurationLedgerDecisions({
+              ledger: fresh.ledger,
+              decisions: [datedDecision(6, { claimGroupId: "ACCESS_REVIEW:interleaved", workType: "ACCESS_REVIEW" })],
+            }).ledger,
+            segment0000Sha256: baseSha,
+          }),
+          "ledger-changed",
+        );
+      },
       onBeforeRemoveBackup: (backupDir) => {
         observedBackup = backupDir;
         throw new Error("interrupted backup cleanup");
@@ -509,7 +525,69 @@ describe("curation ledger append", () => {
     const newSha = sha256Hex(readFileSync(join(segmentedDir, "0000.json")));
     expect(readFileSync(pinFile, "utf8")).toContain(newSha);
     expect(readCurationLedger(segmentedDir, { segment0000Sha256: newSha }).ledger.decisions).toHaveLength(2);
-    rmSync(observedBackup, { recursive: true, force: true });
+    // Journal recovery cleans up leftover backup directory cleanly.
+    expect(recoverInterruptedCompaction(segmentedDir)).toBe("completed");
+    expect(fs.existsSync(observedBackup)).toBe(false);
+
+    // Crash recovery: SIGKILL between rename 1 & rename 2 (live dir absent) + dead-PID lockfile restores backup.
+    const crashDir = join(directory, "crash-between-renames");
+    const crashStage = join(directory, ".crash-between-renames.compact-stage-dead");
+    const crashBackup = join(directory, ".crash-between-renames.compact-prev-dead");
+    mkdirSync(crashBackup);
+    mkdirSync(crashStage);
+    writeFileSync(join(crashBackup, "0000.json"), baseSerialized);
+    const nextSerialized = serializeCurationLedger(freshCompacted);
+    const nextCrashSha = sha256Hex(nextSerialized);
+    writeFileSync(join(crashStage, "0000.json"), nextSerialized);
+    const crashPin = join(directory, "crash-pin.ts");
+    writeFileSync(crashPin, `export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n  "${baseSha}";\n`);
+    writeFileSync(join(directory, ".crash-between-renames.lock"), JSON.stringify({ pid: 999_999_999, host: hostname() }));
+    writeFileSync(
+      join(directory, ".crash-between-renames.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: crashDir,
+        stageDir: crashStage,
+        backupDir: crashBackup,
+        prevSha: baseSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: crashPin,
+      }),
+    );
+    expect(recoverInterruptedCompaction(crashDir)).toBe("rolled-back");
+    expect(readCurationLedger(crashDir, { segment0000Sha256: baseSha }).ledger.decisions).toHaveLength(2);
+    expect(fs.existsSync(crashStage)).toBe(false);
+    expect(fs.existsSync(crashBackup)).toBe(false);
+
+    // Crash recovery: SIGKILL after rename 2 before pin write completes pin atomically and cleans backup.
+    renameSync(crashDir, crashBackup);
+    mkdirSync(crashDir);
+    writeFileSync(join(crashDir, "0000.json"), nextSerialized);
+    writeFileSync(join(directory, ".crash-between-renames.lock"), JSON.stringify({ pid: 999_999_999, host: hostname() }));
+    writeFileSync(
+      join(directory, ".crash-between-renames.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: crashDir,
+        stageDir: crashStage,
+        backupDir: crashBackup,
+        prevSha: baseSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: crashPin,
+      }),
+    );
+    expect(recoverInterruptedCompaction(crashDir)).toBe("completed");
+    expect(readFileSync(crashPin, "utf8")).toContain(nextCrashSha);
+    expect(readCurationLedger(crashDir, { segment0000Sha256: nextCrashSha }).ledger.decisions).toHaveLength(2);
+    expect(fs.existsSync(crashBackup)).toBe(false);
+
+    // CLI refuses --update-pin against a non-canonical copy directory or single file.
+    const copyDir = join(directory, "copy-ledger");
+    mkdirSync(copyDir);
+    writeFileSync(join(copyDir, "0000.json"), baseSerialized);
+    const out = { write: () => true };
+    expect(() => runLedgerAppendCli(["--compact", "--write", "--update-pin", "--ledger", copyDir], { stdout: out }))
+      .toThrow(/canonical default ledger directory/);
   });
 
   it("supports --compact preview and --write on a single-file ledger", () => {

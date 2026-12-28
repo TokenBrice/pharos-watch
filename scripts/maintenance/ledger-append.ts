@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import fs, { mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync } from "node:fs";
+import fs, { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync } from "node:fs";
+import { hostname } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -999,77 +1000,313 @@ export interface WriteCurationLedgerInput extends CurationLedgerReadOptions {
   expectedSha256?: string;
 }
 
-/**
- * Persist an appended ledger. The on-disk ledger is re-read to prove history is
- * preserved and to detect a concurrent append. A single file is rewritten
- * atomically; a segmented ledger only gains its next segment, written in full
- * to a sibling temporary and hard-linked into place, so a failed write never
- * leaves a truncated segment and an existing segment is never overwritten.
- */
-export function writeCurationLedger(input: WriteCurationLedgerInput): void {
-  const source = resolveCurationLedgerLayout(input.path);
-  let existing: ReadCurationLedgerResult | null = null;
+interface CompactionJournal {
+  schemaVersion: 1;
+  targetAbs: string;
+  stageDir: string;
+  backupDir: string;
+  prevSha: string;
+  nextSha: string;
+  pinSourcePath: string | null;
+}
+
+const PIN_CONSTANT_PATTERN =
+  /^(export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n\s*)"([0-9a-f]{64})";$/m;
+
+function canonicalLedgerPath(path: string): string {
+  const abs = resolve(path);
   try {
-    existing = readCurationLedger(input.path, input);
+    return realpathSync(abs);
+  } catch {
+    try {
+      return join(realpathSync(dirname(abs)), basename(abs));
+    } catch {
+      return abs;
+    }
+  }
+}
+
+function ledgerLockPath(targetAbs: string): string {
+  return join(dirname(targetAbs), `.${basename(targetAbs)}.lock`);
+}
+
+function ledgerCompactionJournalPath(targetAbs: string): string {
+  return join(dirname(targetAbs), `.${basename(targetAbs)}.compact.journal.json`);
+}
+
+function isDeadLocalLock(lockPath: string): boolean {
+  let raw: string;
+  try {
+    raw = readFileSync(lockPath, "utf8");
+  } catch {
+    return false;
+  }
+  if (!raw.trim()) return false;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return false;
+  }
+  if (typeof parsed !== "object" || parsed === null) return false;
+  const record = parsed as Record<string, unknown>;
+  if (record.host !== hostname()) return false;
+  if (typeof record.pid !== "number" || !Number.isInteger(record.pid) || record.pid <= 0) return false;
+  try {
+    process.kill(record.pid, 0);
+    return false;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+    return (error as NodeJS.ErrnoException)?.code === "ESRCH";
   }
-  if (existing === null) {
-    if (input.expectedSha256 !== undefined) {
-      throw new LedgerAppendError("ledger-changed", `${input.path} disappeared after it was read`);
-    }
-  } else {
-    if (input.expectedSha256 !== undefined && existing.sha256 !== input.expectedSha256) {
-      throw new LedgerAppendError(
-        "ledger-changed",
-        `${input.path} changed after it was read; re-read it and retry the append`,
-      );
-    }
-    assertCurationLedgerAppendOnly(existing.ledger, input.ledger);
+}
+
+function resolveLockTargetAbs(path: string): string {
+  const source = resolveCurationLedgerLayout(path);
+  if (source.layout === "segmented") return canonicalLedgerPath(source.directory);
+  // If an interrupted compaction moved `<dir>` to backup, recover on the directory target.
+  const abs = canonicalLedgerPath(source.path);
+  if (statOrNull(ledgerCompactionJournalPath(abs)) !== null) return abs;
+  if (source.path.endsWith(".json")) {
+    const dirCandidate = canonicalLedgerPath(source.path.slice(0, -".json".length));
+    if (statOrNull(ledgerCompactionJournalPath(dirCandidate)) !== null) return dirCandidate;
   }
-  if (source.layout === "segmented") {
-    if (existing?.segments === undefined) {
-      throw new LedgerAppendError("ledger-changed", `${source.directory} disappeared after it was read`);
-    }
-    const appended = input.ledger.decisions.slice(existing.ledger.decisions.length);
-    if (appended.length === 0) return;
-    const index = existing.segments.length;
-    if (index > 9999) throw new LedgerAppendError("ledger-segment-invalid", "segment index space exhausted");
-    const dir = resolve(source.directory);
-    const parent = dirname(dir);
-    const path = join(dir, `${String(index).padStart(4, "0")}.json`);
-    const payload = serializeCurationLedgerSegment(index, existing.ledger, appended);
-    const stageName = `.ledger-append-${basename(path, ".json")}-${process.pid}-${randomUUID()}.tmp`;
-    // Prefer parent on the same device so dir stays spotless; fall back inside
-    // dir for separate mounts or Linux same-device bind mounts (EXDEV on link).
-    const stageDirs = statSync(dir).dev === statSync(parent).dev ? [parent, dir] : [dir];
-    for (let i = 0; i < stageDirs.length; i++) {
-      const temporary = join(stageDirs[i]!, stageName);
-      try {
-        fs.writeFileSync(temporary, payload, { flag: "wx", flush: true });
-        // link(2) never replaces: a racing append that published first wins.
-        fs.linkSync(temporary, path);
-        return;
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException)?.code;
-        if (code === "EXDEV" && i + 1 < stageDirs.length) continue;
-        if (code === "EEXIST") {
-          throw new LedgerAppendError("ledger-changed", `${path} was created concurrently; re-read and retry`);
+  return abs;
+}
+
+function reconcileCompactionJournalUnderLock(targetAbs: string): "none" | "rolled-back" | "completed" {
+  const journalPath = ledgerCompactionJournalPath(targetAbs);
+  if (statOrNull(journalPath) === null) return "none";
+  const journal = JSON.parse(readFileSync(journalPath, "utf8")) as CompactionJournal;
+  if (journal.schemaVersion !== 1 || canonicalLedgerPath(journal.targetAbs) !== canonicalLedgerPath(targetAbs)) {
+    throw new LedgerAppendError("ledger-segment-invalid", `invalid compaction journal at ${journalPath}`);
+  }
+  const hasTarget = statOrNull(targetAbs)?.isDirectory() ?? false;
+  const hasBackup = statOrNull(journal.backupDir)?.isDirectory() ?? false;
+  const hasStage = statOrNull(journal.stageDir)?.isDirectory() ?? false;
+
+  // Crash between rename(dir -> backup) and rename(stage -> dir): restore backup.
+  if (!hasTarget && hasBackup) {
+    fs.renameSync(journal.backupDir, targetAbs);
+    if (hasStage) rmSync(journal.stageDir, { recursive: true, force: true });
+    unlinkSync(journalPath);
+    return "rolled-back";
+  }
+
+  // Crash after rename(stage -> dir): finish pin update if needed and clean backup.
+  if (hasTarget) {
+    const live0000 = join(targetAbs, "0000.json");
+    const liveSha = statOrNull(live0000)?.isFile() ? sha256Hex(readFileSync(live0000)) : null;
+    if (liveSha === journal.nextSha) {
+      if (journal.pinSourcePath !== null) {
+        const pinText = readFileSync(journal.pinSourcePath, "utf8");
+        const match = PIN_CONSTANT_PATTERN.exec(pinText);
+        if (!match) {
+          throw new LedgerAppendError(
+            "ledger-segment-invalid",
+            `${journal.pinSourcePath} does not declare CURATION_LEDGER_SEGMENT_0000_SHA256`,
+          );
         }
-        throw error;
-      } finally {
-        try {
-          unlinkSync(temporary);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+        if (match[2] === journal.prevSha) {
+          atomicWriteFileSync(
+            journal.pinSourcePath,
+            pinText.replace(PIN_CONSTANT_PATTERN, `$1"${journal.nextSha}";`),
+          );
+        } else if (match[2] !== journal.nextSha) {
+          // Unexpected pin state; roll back to backup if available.
+          if (hasBackup) {
+            const aside = hasStage ? `${journal.stageDir}-rollback` : journal.stageDir;
+            fs.renameSync(targetAbs, aside);
+            fs.renameSync(journal.backupDir, targetAbs);
+            rmSync(aside, { recursive: true, force: true });
+            unlinkSync(journalPath);
+            return "rolled-back";
+          }
+          throw new LedgerAppendError(
+            "ledger-changed",
+            `compaction recovery pin mismatch in ${journal.pinSourcePath} (${match[2]})`,
+          );
         }
       }
+      if (hasBackup) rmSync(journal.backupDir, { recursive: true, force: true });
+      if (hasStage) rmSync(journal.stageDir, { recursive: true, force: true });
+      unlinkSync(journalPath);
+      return "completed";
     }
-    return;
   }
-  const serialized = serializeCurationLedger(input.ledger);
-  if (existing?.text === serialized) return;
-  atomicWriteFileSync(input.path, serialized);
+
+  throw new LedgerAppendError(
+    "ledger-segment-invalid",
+    `cannot safely reconcile interrupted compaction journal at ${journalPath}`,
+  );
+}
+
+function withCurationLedgerLock<T>(targetAbs: string, fn: () => T): T {
+  const lockPath = ledgerLockPath(targetAbs);
+  let lockFd: number | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      lockFd = fs.openSync(lockPath, "wx");
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
+      if (attempt === 0 && isDeadLocalLock(lockPath)) {
+        try {
+          unlinkSync(lockPath);
+        } catch (unlinkError) {
+          if ((unlinkError as NodeJS.ErrnoException)?.code !== "ENOENT") throw unlinkError;
+        }
+        continue;
+      }
+      throw new LedgerAppendError(
+        "ledger-changed",
+        `ledger lock ${lockPath} is already held by another writer`,
+      );
+    }
+  }
+  if (lockFd === null) {
+    throw new LedgerAppendError("ledger-changed", `could not acquire ledger lock ${lockPath}`);
+  }
+  try {
+    fs.writeSync(lockFd, `${JSON.stringify({ pid: process.pid, host: hostname() })}\n`);
+    reconcileCompactionJournalUnderLock(targetAbs);
+    return fn();
+  } finally {
+    try {
+      fs.closeSync(lockFd);
+    } catch {
+      // Ignore close error on cleanup.
+    }
+    try {
+      unlinkSync(lockPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+    }
+  }
+}
+
+/**
+ * Recover a ledger directory whose compaction was interrupted (e.g. SIGKILL
+ * mid-swap or before pin write) and reclaim any proven-dead local lockfile.
+ */
+export function recoverInterruptedCompaction(path: string = CURATION_LEDGER_PATH): "none" | "rolled-back" | "completed" {
+  const targetAbs = resolveLockTargetAbs(path);
+  let outcome: "none" | "rolled-back" | "completed" = "none";
+  const lockPath = ledgerLockPath(targetAbs);
+  let lockFd: number | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      lockFd = fs.openSync(lockPath, "wx");
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
+      if (attempt === 0 && isDeadLocalLock(lockPath)) {
+        try {
+          unlinkSync(lockPath);
+        } catch (unlinkError) {
+          if ((unlinkError as NodeJS.ErrnoException)?.code !== "ENOENT") throw unlinkError;
+        }
+        continue;
+      }
+      throw new LedgerAppendError("ledger-changed", `ledger lock ${lockPath} is already held by another writer`);
+    }
+  }
+  if (lockFd === null) {
+    throw new LedgerAppendError("ledger-changed", `could not acquire ledger lock ${lockPath}`);
+  }
+  try {
+    fs.writeSync(lockFd, `${JSON.stringify({ pid: process.pid, host: hostname() })}\n`);
+    outcome = reconcileCompactionJournalUnderLock(targetAbs);
+    return outcome;
+  } finally {
+    try {
+      fs.closeSync(lockFd);
+    } catch {
+      // Ignore close error on cleanup.
+    }
+    try {
+      unlinkSync(lockPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+    }
+  }
+}
+
+/**
+ * Persist an appended ledger. Both normal appends and compactions acquire the
+ * same exclusive lock so neither can interleave with the other. The on-disk
+ * ledger is re-read under lock to prove history is preserved and detect
+ * concurrent writes. A single file is rewritten atomically; a segmented ledger
+ * only gains its next segment, written in full to a sibling temporary and
+ * hard-linked into place, so a failed write never leaves a truncated segment
+ * and an existing segment is never overwritten.
+ */
+export function writeCurationLedger(input: WriteCurationLedgerInput): void {
+  const targetAbs = resolveLockTargetAbs(input.path);
+  withCurationLedgerLock(targetAbs, () => {
+    const source = resolveCurationLedgerLayout(input.path);
+    let existing: ReadCurationLedgerResult | null = null;
+    try {
+      existing = readCurationLedger(input.path, input);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+    }
+    if (existing === null) {
+      if (input.expectedSha256 !== undefined) {
+        throw new LedgerAppendError("ledger-changed", `${input.path} disappeared after it was read`);
+      }
+    } else {
+      if (input.expectedSha256 !== undefined && existing.sha256 !== input.expectedSha256) {
+        throw new LedgerAppendError(
+          "ledger-changed",
+          `${input.path} changed after it was read; re-read it and retry the append`,
+        );
+      }
+      assertCurationLedgerAppendOnly(existing.ledger, input.ledger);
+    }
+    if (source.layout === "segmented") {
+      if (existing?.segments === undefined) {
+        throw new LedgerAppendError("ledger-changed", `${source.directory} disappeared after it was read`);
+      }
+      const appended = input.ledger.decisions.slice(existing.ledger.decisions.length);
+      if (appended.length === 0) return;
+      const index = existing.segments.length;
+      if (index > 9999) throw new LedgerAppendError("ledger-segment-invalid", "segment index space exhausted");
+      const dir = resolve(source.directory);
+      const parent = dirname(dir);
+      const path = join(dir, `${String(index).padStart(4, "0")}.json`);
+      const payload = serializeCurationLedgerSegment(index, existing.ledger, appended);
+      const stageName = `.ledger-append-${basename(path, ".json")}-${process.pid}-${randomUUID()}.tmp`;
+      // Prefer parent on the same device so dir stays spotless; fall back inside
+      // dir for separate mounts or Linux same-device bind mounts (EXDEV on link).
+      const stageDirs = statSync(dir).dev === statSync(parent).dev ? [parent, dir] : [dir];
+      for (let i = 0; i < stageDirs.length; i++) {
+        const temporary = join(stageDirs[i]!, stageName);
+        try {
+          fs.writeFileSync(temporary, payload, { flag: "wx", flush: true });
+          // link(2) never replaces: a racing append that published first wins.
+          fs.linkSync(temporary, path);
+          return;
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException)?.code;
+          if (code === "EXDEV" && i + 1 < stageDirs.length) continue;
+          if (code === "EEXIST") {
+            throw new LedgerAppendError("ledger-changed", `${path} was created concurrently; re-read and retry`);
+          }
+          throw error;
+        } finally {
+          try {
+            unlinkSync(temporary);
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+          }
+        }
+      }
+      return;
+    }
+    const serialized = serializeCurationLedger(input.ledger);
+    if (existing?.text === serialized) return;
+    atomicWriteFileSync(input.path, serialized);
+  });
 }
 
 export interface WriteCompactedCurationLedgerInput extends CurationLedgerReadOptions {
@@ -1079,46 +1316,32 @@ export interface WriteCompactedCurationLedgerInput extends CurationLedgerReadOpt
   expectedSha256: string;
   /** Optional source file defining `CURATION_LEDGER_SEGMENT_0000_SHA256` to update atomically with the swap. */
   pinSourcePath?: string;
+  /** Test hook invoked after validating the staged generation and before swapping directories. */
+  onAfterValidateStage?: () => void;
   /** Test hook invoked right after swapping the staged generation live, before pin write and backup removal. */
   onAfterSwap?: () => void;
   /** Test hook invoked during backup removal to exercise interrupted cleanup behavior. */
   onBeforeRemoveBackup?: (backupDir: string) => void;
 }
 
-const PIN_CONSTANT_PATTERN =
-  /^(export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n\s*)"([0-9a-f]{64})";$/m;
-
 /**
  * Persist a compacted ledger safely:
- * 1. Acquire an exclusive lockfile so concurrent compactions serialize cleanly.
+ * 1. Acquire the shared exclusive ledger lockfile (also used by `writeCurationLedger`)
+ *    and reconcile any previously interrupted compaction journal.
  * 2. Re-read under lock and verify `expectedSha256` so concurrent appends abort fail-closed.
  * 3. Stage the new single-segment `0000.json` generation in a sibling directory and
  *    re-read/validate it against its exact SHA-256 before touching the live directory.
- * 4. Swap directories atomically (`dir -> backupDir`, `stageDir -> dir`), update any
- *    coordinated `pinSourcePath` (rolling back `dir` on failure), and remove `backupDir`.
- *    Even an interrupted backup cleanup leaves `dir` containing only the validated single segment.
+ * 4. Persist a sibling compaction journal before renaming, swap directories atomically
+ *    (`dir -> backupDir`, `stageDir -> dir`), update any coordinated `pinSourcePath`
+ *    (rolling back `dir` on exception; crash-recoverable via `recoverInterruptedCompaction`),
+ *    and remove `backupDir` + journal.
  */
 export function writeCompactedCurationLedger(input: WriteCompactedCurationLedgerInput): { segment0000Sha256: string } {
   const serialized = serializeCurationLedger(input.ledger);
   const nextSha = sha256Hex(serialized);
-  const source = resolveCurationLedgerLayout(input.path);
-  const targetAbs = resolve(source.layout === "segmented" ? source.directory : source.path);
-  const parent = dirname(targetAbs);
-  const lockPath = join(parent, `.${basename(targetAbs)}.compact.lock`);
-  let lockFd: number | null = null;
-  try {
-    try {
-      lockFd = fs.openSync(lockPath, "wx");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code === "EEXIST") {
-        throw new LedgerAppendError(
-          "ledger-changed",
-          `compaction lock ${lockPath} is already held by another writer`,
-        );
-      }
-      throw error;
-    }
-
+  const targetAbs = resolveLockTargetAbs(input.path);
+  return withCurationLedgerLock(targetAbs, () => {
+    const source = resolveCurationLedgerLayout(input.path);
     const current = readCurationLedger(input.path, input);
     if (current.sha256 !== input.expectedSha256) {
       throw new LedgerAppendError(
@@ -1133,32 +1356,40 @@ export function writeCompactedCurationLedger(input: WriteCompactedCurationLedger
       return { segment0000Sha256: nextSha };
     }
 
+    const dirAbs = canonicalLedgerPath(source.directory);
+    const parent = dirname(dirAbs);
     const currentPin = current.segments?.[0]?.sha256;
+    if (currentPin === undefined) {
+      throw new LedgerAppendError("ledger-segment-invalid", `${dirAbs} is missing segment 0000`);
+    }
     let pinOriginal: string | undefined;
     let pinNext: string | undefined;
-    if (input.pinSourcePath !== undefined) {
-      pinOriginal = readFileSync(input.pinSourcePath, "utf8");
+    const pinSourceAbs = input.pinSourcePath !== undefined ? resolve(input.pinSourcePath) : null;
+    if (pinSourceAbs !== null) {
+      pinOriginal = readFileSync(pinSourceAbs, "utf8");
       const match = PIN_CONSTANT_PATTERN.exec(pinOriginal);
       if (!match) {
         throw new LedgerAppendError(
           "ledger-segment-invalid",
-          `${input.pinSourcePath} does not declare CURATION_LEDGER_SEGMENT_0000_SHA256`,
+          `${pinSourceAbs} does not declare CURATION_LEDGER_SEGMENT_0000_SHA256`,
         );
       }
-      if (currentPin !== undefined && match[2] !== currentPin) {
+      if (match[2] !== currentPin) {
         throw new LedgerAppendError(
           "ledger-changed",
-          `${input.pinSourcePath} pin (${match[2]}) does not match current segment 0000 (${currentPin})`,
+          `${pinSourceAbs} pin (${match[2]}) does not match current segment 0000 (${currentPin})`,
         );
       }
       pinNext = pinOriginal.replace(PIN_CONSTANT_PATTERN, `$1"${nextSha}";`);
     }
 
     const runToken = `${process.pid}-${randomUUID()}`;
-    const stageDir = join(parent, `.${basename(targetAbs)}.compact-stage-${runToken}`);
-    const backupDir = join(parent, `.${basename(targetAbs)}.compact-prev-${runToken}`);
+    const stageDir = join(parent, `.${basename(dirAbs)}.compact-stage-${runToken}`);
+    const backupDir = join(parent, `.${basename(dirAbs)}.compact-prev-${runToken}`);
+    const journalPath = ledgerCompactionJournalPath(dirAbs);
     let swapped = false;
     let movedOriginalToBackup = false;
+    let journalWritten = false;
     try {
       mkdirSync(stageDir, { mode: 0o700 });
       fs.writeFileSync(join(stageDir, "0000.json"), serialized, { flag: "wx", flush: true });
@@ -1169,31 +1400,51 @@ export function writeCompactedCurationLedger(input: WriteCompactedCurationLedger
           `staged compaction generation failed validation (${validated.segments?.length ?? 0} segment(s))`,
         );
       }
+      input.onAfterValidateStage?.();
 
-      fs.renameSync(targetAbs, backupDir);
+      const journal: CompactionJournal = {
+        schemaVersion: 1,
+        targetAbs: dirAbs,
+        stageDir,
+        backupDir,
+        prevSha: currentPin,
+        nextSha,
+        pinSourcePath: pinSourceAbs,
+      };
+      atomicWriteFileSync(journalPath, `${JSON.stringify(journal, null, 2)}\n`);
+      journalWritten = true;
+
+      fs.renameSync(dirAbs, backupDir);
       movedOriginalToBackup = true;
-      fs.renameSync(stageDir, targetAbs);
+      fs.renameSync(stageDir, dirAbs);
       swapped = true;
       input.onAfterSwap?.();
-      if (input.pinSourcePath !== undefined && pinNext !== undefined) {
-        atomicWriteFileSync(input.pinSourcePath, pinNext);
+      if (pinSourceAbs !== null && pinNext !== undefined) {
+        atomicWriteFileSync(pinSourceAbs, pinNext);
       }
     } catch (error) {
       if (swapped) {
         try {
-          fs.renameSync(targetAbs, stageDir);
+          fs.renameSync(dirAbs, stageDir);
         } catch {
           // Best-effort move aside before restoring backup.
         }
       }
-      if (movedOriginalToBackup && statOrNull(backupDir)?.isDirectory() && statOrNull(targetAbs) === null) {
-        fs.renameSync(backupDir, targetAbs);
+      if (movedOriginalToBackup && statOrNull(backupDir)?.isDirectory() && statOrNull(dirAbs) === null) {
+        fs.renameSync(backupDir, dirAbs);
       }
-      if (input.pinSourcePath !== undefined && pinOriginal !== undefined) {
+      if (pinSourceAbs !== null && pinOriginal !== undefined) {
         try {
-          if (readFileSync(input.pinSourcePath, "utf8") !== pinOriginal) {
-            atomicWriteFileSync(input.pinSourcePath, pinOriginal);
+          if (readFileSync(pinSourceAbs, "utf8") !== pinOriginal) {
+            atomicWriteFileSync(pinSourceAbs, pinOriginal);
           }
+        } catch {
+          // Preserve original error.
+        }
+      }
+      if (journalWritten && statOrNull(dirAbs)?.isDirectory() && statOrNull(backupDir) === null) {
+        try {
+          unlinkSync(journalPath);
         } catch {
           // Preserve original error.
         }
@@ -1205,27 +1456,16 @@ export function writeCompactedCurationLedger(input: WriteCompactedCurationLedger
       }
     }
 
-    // Backup cleanup runs only after the validated generation and pin are live.
-    // Even if interrupted here, `targetAbs` contains solely the validated 0000.json.
+    // Backup and journal cleanup run only after the validated generation and pin are live.
     if (statOrNull(backupDir) !== null) {
       input.onBeforeRemoveBackup?.(backupDir);
       rmSync(backupDir, { recursive: true, force: true });
     }
-    return { segment0000Sha256: nextSha };
-  } finally {
-    if (lockFd !== null) {
-      try {
-        fs.closeSync(lockFd);
-      } catch {
-        // Ignore close error on cleanup.
-      }
-      try {
-        unlinkSync(lockPath);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
-      }
+    if (statOrNull(journalPath) !== null) {
+      unlinkSync(journalPath);
     }
-  }
+    return { segment0000Sha256: nextSha };
+  });
 }
 
 /**
@@ -1431,7 +1671,14 @@ export function runLedgerAppendCli(
     const updatePin = values["update-pin"] === true;
     const source = resolveCurationLedgerLayout(ledgerPath);
     const isDefaultPinnedLedger =
-      source.layout === "segmented" && resolve(source.directory) === resolve(CURATION_LEDGER_PATH);
+      source.layout === "segmented"
+      && canonicalLedgerPath(source.directory) === canonicalLedgerPath(CURATION_LEDGER_PATH);
+    if (updatePin && !isDefaultPinnedLedger) {
+      assertCliUsage(
+        false,
+        "--update-pin may only be used when compacting the canonical default ledger directory",
+      );
+    }
     if (write && isDefaultPinnedLedger && !updatePin) {
       assertCliUsage(
         false,
