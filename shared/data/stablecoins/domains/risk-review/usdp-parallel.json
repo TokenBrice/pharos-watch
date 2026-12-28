@@ -73,7 +73,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "USDp backing is held on four Parallelizer chains: Ethereum, Base, Avalanche and HyperEVM. On Arbitrum, Scroll, Gnosis, Plume, Katana, Fraxtal, Hemi, Unichain, Polygon and Linea, lasting supply can only arrive over Parallel's LayerZero bridge, so USDp there is a bridge copy. Together those copies were about 3 USDp in late December 2026. Sonic stays native, because its own Parallelizer could mint until April 8, 2026. Optimism, Sei, Ink, World Chain, BNB Chain, X Layer, Berachain and Plasma also stay native, because public sources did not supply their full mint history. Their supply matched the bridge's own count on December 27, 2026. The issuer documents a DAO-controlled LayerZero OFT Bridging Module across 24 chains, with required LayerZero Labs and Nethermind DVNs plus one of Horizen or Canary.",
+    "summary": "USDp backing is held on four Parallelizer chains: Ethereum, Base, Avalanche and HyperEVM. On Arbitrum, Scroll, Gnosis, Plume, Katana, Fraxtal, Hemi, Unichain, Polygon and Linea, lasting supply can only arrive over Parallel's LayerZero bridge, so USDp there is a bridge copy. Together those copies were about 3 USDp in late December 2026. Sonic stays native, because its own Parallelizer could mint until April 8, 2026. World Chain has a further 0.051 USDp from the bridge. Scoring keeps its local mint classification pending a reviewed economic supply plan. Optimism, Sei, Ink, BNB Chain, X Layer, Berachain and Plasma stay native because their complete mint histories were unavailable. Their supply matched the bridge's own count on December 27, 2026. The issuer documents a DAO-controlled LayerZero OFT Bridging Module across 24 chains, with required LayerZero Labs and Nethermind DVNs plus one of Horizen or Canary.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20); Codex mint/bridge boundary migration (2026-08-16)",
     "confidence": "verified",
@@ -748,20 +748,32 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Local mint rights on World Chain: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 39539353 (2026-12-27T23:32:25Z) the LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and the flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2 held that role, and two RPC operators matched. Supply was 0.05 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 12.7 million blocks and the widest public log endpoint that worked serves 1,000 blocks per request, about 12,700 requests. This row stays native until that history is read.",
+        "reviewNote": "Local mint rights on World Chain: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 39554996 (2026-12-28T08:13:51Z, hash 0x06b93b4d1a37f1a9656f47b2a724a9339db8312b19d0ec7413e26e6a16f3ccbd) the LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and the flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2 held that role, and two RPC operators, Alchemy and thirdweb, matched. The Alchemy explorer supplied the manager history from block 26854753 and token history from block 26908975 at 08:13:13–08:13:18 UTC. A separate thirdweb read found no events from either contract across blocks 39554496–39554996, covering the interval through the state check. Neither contract had code one block earlier. The history showed no other holder of the role, but no second operator supplied a full history to check that against. All 19 mint transactions came through the bridge from 19 different source networks. Mints of 0.271 USDp minus 22 burns of 0.220 USDp equal the supply of 0.051 USDp and the bridge's own net count. The history supports a bridge copy. Scoring retains the previous local mint treatment until the economic supply plan covers this deployment. Flash loans are repaid at once. There is no Parallelizer. The Parallel team Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95, 4-of-6, can change who holds the role without a delay.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-12-27",
+        "observedAt": "2026-12-28T08:13:51Z",
         "sources": [
           {
-            "label": "parallel-parallelizer deploy configs (GitHub)",
-            "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
+            "label": "Parallel V3 docs",
+            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
           },
           {
-            "label": "ParallelAccessManager role-110 state on World Chain",
+            "label": "ParallelAccessManager event history on World Chain (block explorer)",
+            "url": "https://worldchain-mainnet.explorer.alchemy.com/address/0xfd28f108e95f4d41daae9dbfff707d677985998e"
+          },
+          {
+            "label": "USDp token event history on World Chain (block explorer)",
+            "url": "https://worldchain-mainnet.explorer.alchemy.com/address/0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+          },
+          {
+            "label": "ParallelAccessManager role-110 state on World Chain (Alchemy)",
             "url": "https://worldchain-mainnet.g.alchemy.com/public"
+          },
+          {
+            "label": "ParallelAccessManager role-110 state on World Chain (thirdweb)",
+            "url": "https://480.rpc.thirdweb.com"
           }
         ],
-        "observedBlock": 39539353
+        "observedBlock": 39554996
       },
       {
         "id": "bsc:0x048c4e07d170eedee8772ca76aee1c4e2d133d5c",

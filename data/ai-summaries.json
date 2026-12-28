@@ -3921,12 +3921,10 @@
   },
   "usdp-parallel": {
     "title": "Parallelizer basket dollar",
-    "text": "Parallel USDp is minted and burned at oracle value against a governed basket of other stablecoins through the Parallelizer, a licensed fork of Angle's Transmuter. Accepted collateral spans frxUSD, sfrxUSD, USDe, sUSDe, USDS, sUSDS, and USDC across four native Parallelizer chains (Ethereum, Base, Avalanche, and HyperEVM), with sPRL governance setting exposure limits and adaptive fees widening if collateral depegs. Pharos reads backing live on-chain, where the book has leaned on yield-bearing wrappers, led by sUSDe, stacking each upstream protocol's custody and strategy risk beneath USDp. Pharos confirmed LayerZero bridge copies on ten other chains, including Polygon and Linea. Basket pricing draws on external Chainlink, RedStone, and DIA feeds without documented failover. On the {{grade}} card, economic control reflects team authority: Parallel's team Safes (4-of-6 on most chains, 5-of-8 on Fraxtal and Sei) administer minting and can modify mint-critical diamond logic without an execution delay, leaving proxy-level freeze and upgrade discretion in team hands.",
+    "text": "Parallel USDp is minted and burned at oracle value against a governed basket of other stablecoins through the Parallelizer, a licensed fork of Angle's Transmuter. Accepted collateral spans frxUSD, sfrxUSD, USDe, sUSDe, USDS, sUSDS, and USDC across four native Parallelizer chains (Ethereum, Base, Avalanche, and HyperEVM), with sPRL governance setting exposure limits and adaptive fees widening if collateral depegs. Pharos reads backing live on-chain, where the book has leaned on yield-bearing wrappers, led by sUSDe, stacking each upstream protocol's custody and strategy risk beneath USDp. Pharos counts ten bridge copies, including Polygon and Linea. All 19 mints on World Chain also came through the bridge. The score still treats World Chain as local issuance pending a review of how to count that supply. Basket pricing draws on external Chainlink, RedStone, and DIA feeds without documented failover. On the {{grade}} card, economic control reflects team authority: Parallel's team Safes (4-of-6 on most chains, 5-of-8 on Fraxtal and Sei) administer minting and can modify mint-critical diamond logic without an execution delay, leaving proxy-level freeze and upgrade discretion in team hands.",
     "updatedAt": "2026-12-28",
     "authoredBy": "ai",
     "model": "gpt-6.3-astra",
-    "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-28",
     "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
@@ -7377,19 +7375,17 @@
   },
   "ousd-open-standard": {
     "title": "A consortium dollar on Bridge's terms",
-    "text": "Open USD is issued by Bridge Building Inc. for Open Standard (whose founding partners include Coinbase, Mastercard, Shopify, Stripe and Visa) natively on Tempo, Ethereum, Base and Solana, distinct from Origin Protocol's OUSD. Onboarded partner businesses mint and redeem 1:1 with no issuer fee and earn activity-based rewards, while ordinary holders have no property interest in reserves and can redeem directly only if eligible and onboarded as Bridge users within two business days after compliance approval. Holders outside that gate rely on market pools, weighed in the {{grade}} overall grade. Bridge's dashboard reported roughly 87% short-term Treasuries and 13% cash as of October 30, 2026 across BlackRock, Lead Bank and BNY without per-institution splits. Although Ernst & Young examined August 31, 2026 reserves, that report covered only $40,690 of pre-launch test supply, and no post-launch monthly attestation has been published despite launch commitments; Bridge signals GENIUS intent without current PPSI approval. Every deployment is restrictable: shared EOAs administer minting and pausing across EVM chains (with seizure keys on Base), while Solana carries freeze and permanent-delegate authorities. The durable constraint is partner-driven supply expansion alongside gated redemption and unattested post-launch reserves.",
-    "updatedAt": "2026-12-25",
+    "text": "Open USD is issued by Bridge Building Inc. for Open Standard (whose founding partners include Coinbase, Mastercard, Shopify, Stripe and Visa) natively on Tempo, Ethereum, Base and Solana, distinct from Origin Protocol's OUSD. Onboarded partner businesses mint and redeem 1:1 with no issuer fee and earn activity-based rewards, while ordinary holders have no property interest in reserves and can redeem directly only if eligible and onboarded as Bridge users within two business days after compliance approval. Holders outside that gate rely on market pools, weighed in the {{grade}} overall grade. Bridge's dashboard reported roughly 87% short-term Treasuries and 13% cash as of October 30, 2026 across BlackRock, Lead Bank and BNY without per-institution splits. Bridge lists monthly attestations for August through October 2026. Pharos has reviewed only the August examination by Ernst & Young, which covered $40,690 of pre-launch supply. The scope and conclusions of the two later reports remain unverified here. Bridge signals GENIUS intent without current PPSI approval. Every deployment is restrictable: shared EOAs administer minting and pausing across EVM chains (with seizure keys on Base), while Solana carries freeze and permanent-delegate authorities. The durable constraint is partner-driven supply expansion alongside gated redemption and limited independent evidence reviewed by Pharos.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-25",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },

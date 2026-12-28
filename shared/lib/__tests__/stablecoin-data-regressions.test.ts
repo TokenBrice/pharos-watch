@@ -125,7 +125,7 @@ describe("stablecoin source-data regressions", () => {
 
   it("pins OUSD's pre-launch EY examination as scoped rather than current whole-token assurance", () => {
     const report = ousdMetadata.proofOfReserves.latestReport;
-    expect(ousdMetadata.proofOfReserves.cadence).toBe("quarterly");
+    expect(ousdMetadata.proofOfReserves.cadence).toBe("monthly");
     expect(report).toMatchObject({
       periodEnd: "2026-08-31",
       liabilityReconciliation: "partial",
@@ -140,12 +140,14 @@ describe("stablecoin source-data regressions", () => {
     expect(overlay?.components.assuranceAndReconciliation).toMatchObject({ quality: "limited" });
   });
 
-  it("does not claim a published monthly attestation for OUSD's quarterly proof cadence", () => {
-    // docs/genius-tracker.md: only a published attestation series supports
-    // monthlyAttestationPresent; the single pre-launch EY examination and a
-    // documented quarterly/optional engagement do not.
-    expect(ousdMetadata.proofOfReserves.cadence).toBe("quarterly");
-    expect(ousdCompliance.genius.monthlyAttestationPresent).toBe(false);
+  it("records the OUSD monthly series without treating it as a new review or regulatory approval", () => {
+    expect(ousdMetadata.proofOfReserves.cadence).toBe("monthly");
+    expect(ousdCompliance.genius.monthlyAttestationPresent).toBe(true);
+    expect(ousdCompliance.genius.authorizationStatus).toBe("issuer-announced-intent");
+    expect(ousdCompliance.genius.references).toContainEqual(expect.objectContaining({
+      sourceKind: "issuer-disclosure", url: "https://reserves.bridge.xyz/ousd", accessedAt: "2026-12-28",
+    }));
+    expect(ousdMetadata.proofOfReserves.latestReport.reviewer).toContain("September and October");
   });
 
   it("refreshes syrupUSDC's collateral dashboard pin and includes the third pool", () => {

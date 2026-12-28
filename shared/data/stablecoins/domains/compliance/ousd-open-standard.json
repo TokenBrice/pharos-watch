@@ -48,8 +48,8 @@
     "reserveDisclosurePresent": true,
     "reserveDisclosureUrl": "https://reserves.bridge.xyz/ousd",
     "redemptionPolicyPresent": true,
-    "monthlyAttestationPresent": false,
-    "notes": "Authorization posture reviewed 2026-10-07 and not renewed here: Bridge's token-specific OUSD overview names the GENIUS Act, supporting issuer-announced intent rather than statutory compliance or official authorization. Bridge Building Inc. remains the named current issuer; the separate Bridge National Trust Bank in organization and its preliminary conditional charter approval do not establish current OUSD prudential supervision or PPSI approval. Issuer pathway stays unknown. Binding BBI terms provide eligible-user redemption subject to onboarding, compliance and processing conditions. Reserve-attestation posture re-reviewed 2026-11-01: the dashboard links one EY independent examination of the August 31 pre-launch book, signed October 1, and Bridge documents independent attestations as quarterly and optional. Open Standard's announced monthly attestations remain unpublished (the September and October monthly-named URLs returned 404), so neither a single pre-launch report nor a promise is a published monthly series; monthlyAttestationPresent is false. Canonical report dates are authored only in proofOfReserves.latestReport; no current holdings or authorization claim is inferred from the report. DASP posture remains the prior pre-effective finding, and no enforcement-history or primary-regulator assignment is added.",
+    "monthlyAttestationPresent": true,
+    "notes": "Authorization posture reviewed 2026-10-07 and not renewed here: Bridge's token-specific OUSD overview names the GENIUS Act, supporting issuer-announced intent rather than statutory compliance or official authorization. Bridge Building Inc. remains the named current issuer; the separate Bridge National Trust Bank in organization and its preliminary conditional charter approval do not establish current OUSD prudential supervision or PPSI approval. Issuer pathway stays unknown. Binding BBI terms provide eligible-user redemption subject to onboarding, compliance and processing conditions. On 2026-12-28, Bridge listed three consecutive monthly OUSD attestations, matching Open Standard's stated publication schedule. Bridge's general reporting guide describes quarterly engagements. For OUSD the asset-specific series establishes publication only. Pharos has not assessed the two later reports. The last reviewed examination covers the pre-launch book. The authorization, enforcement and DASP findings retain their original review dates.",
     "references": [
       {
         "label": "Bridge OUSD launch: current BBI issuer and explicit national trust bank limitation",
@@ -63,7 +63,7 @@
         "url": "https://joinopenstandard.com/blog/ousd-is-live",
         "sourceKind": "issuer-disclosure",
         "sourceDate": "2026-09-30",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-28"
       },
       {
         "label": "Bridge Building Inc binding stablecoin terms: reserves and conditional redemption rights",
@@ -93,10 +93,10 @@
         "accessedAt": "2026-10-07"
       },
       {
-        "label": "Bridge OUSD live reserve dashboard",
+        "label": "Bridge OUSD dashboard listing the August, September and October 2026 attestations",
         "url": "https://reserves.bridge.xyz/ousd",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-28"
       },
       {
         "label": "Bridge stablecoin FAQ: MSB/MTL disclosure and quarterly OUSD transparency-report commitment",
@@ -125,10 +125,10 @@
         "sourceDate": "2026-10-01"
       },
       {
-        "label": "Bridge reporting documentation: independent attestations are quarterly and optional; monthly reports are transaction/balance summaries",
+        "label": "Bridge general reporting guide on optional quarterly independent attestations",
         "url": "https://apidocs.bridge.xyz/platform/issuance/reporting-and-transparency",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-11-01"
+        "accessedAt": "2026-12-28"
       }
     ],
     "reviewer": "Pharos compliance research",
