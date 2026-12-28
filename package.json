@@ -208,7 +208,6 @@
     "validate:sidecar-candidate": "node --import tsx scripts/maintenance/validate-sidecar-candidate.ts",
     "verify:coin-live": "node --import tsx scripts/maintenance/verify-coin-live.ts",
     "register:telegram": "node --import tsx scripts/maintenance/register-telegram.ts",
-    "audit:redemption-registry-parity": "node --import tsx scripts/maintenance/audit-redemption-registry-parity.ts",
     "safety-score-v9:mint-posture-queue": "node --import tsx scripts/maintenance/generate-safety-score-v9-mint-posture-queue.ts",
     "v9:evidence": "node --import tsx scripts/maintenance/v9-evidence-upsert.ts",
     "check:safety-score-v9-data": "node --import tsx scripts/ci/check-safety-score-v9-data.ts",

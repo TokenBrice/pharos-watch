@@ -325,21 +325,6 @@
           ]
         }
       },
-      "worker/scripts/reconcile-night-watch-blacklist.ts": {
-        "interpolation": {
-          "count": 6,
-          "kind": "debt",
-          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
-          "fingerprints": [
-            "0a792c6d7c57e47d7f3c2b9f",
-            "6923ed6ac67ca4762a3167c6",
-            "d09af506921108880ade1db9",
-            "eb261fc8ed4132822467ebdd",
-            "90d80e52b4223e37b7f2e251",
-            "69f475e2943a23d0f0394a62"
-          ]
-        }
-      },
       "worker/scripts/record-depeg-input-corruption.ts": {
         "interpolation": {
           "count": 1,

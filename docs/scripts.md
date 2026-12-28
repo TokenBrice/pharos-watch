@@ -126,7 +126,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
 | [web vitals analysis](#web-vitals-analysis) | read-only | none | check | `analyze:gsc-coverage`, `analyze:gsc-performance` |
 | [web vitals analysis](#web-vitals-analysis) | local-write | remote | write | `analyze:web-vitals`, `fetch:gsc-search-analytics` |
-| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:mint-bridge-ownership`, `audit:redemption-registry-parity` |
+| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:mint-bridge-ownership` |
 | [curation audits](#curation-audits) | local-write | remote | check | `audit:coverage`, `audit:dependency-reconcile`, `audit:price-source-depth`, `calibrate:ddrr`, `check:registry-drift`, `research:dwellir-rpc`, `verify:detail-snapshot-sources`, `verify:failure-scenarios` |
 | [validation command index](#validation-command-index) | read-only | remote | check | `audit:deps`, `check:dependency-audit`, `check:remote-d1-baseline-ledger`, `ci:failures`, `verify:coingecko-ids` |
 | [curation audits](#curation-audits) | local-write | none | check | `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |

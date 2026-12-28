@@ -47,7 +47,7 @@ Route by capability, not controller location or reuse of a Safe. Follow the [nat
 
 1. Check whether `domains/<domain>/<id>.json` exists.
 2. If it exists, edit the sidecar. Do not copy its fields back into `coins/<id>.json`.
-3. If it does not exist, create it; never author domain-owned fields in the base file. If an old branch or malformed source reintroduces them, use `scripts/maintenance/migrate-stablecoin-sidecar.ts --help` and preview with `--dry-run` before applying: it moves only authored fields and refuses the write unless the complete merged projection, including other domain sidecars and cross-domain refinements, remains deeply equal.
+3. If it does not exist, create it; never author domain-owned fields in the base file.
 4. Preserve existing evidence and values unless the task includes reviewed research. A layout migration must not invent or refresh facts.
 5. Run focused schema/loader tests before regenerating artifacts.
 

@@ -35,7 +35,6 @@ For an abandonment, inspect `metadata.progressStage`, `progressUpdatedAt`, `prog
 Pick the narrowest repair that matches the First checks evidence. Never use `reset-blacklist-sync` for amount gaps, missed event families or transient provider failures.
 
 - **Missed events after an event-family configuration fix:** run the guarded [config-scoped historical topic recovery](../process/blacklist-sync-architecture.md#config-scoped-historical-topic-recovery). It replays only the current configured topics inside an inclusive window ending at or below the existing EVM cursor and never changes sync state.
-- **Night Watch USDT/Tron freeze drift:** run the guarded [Frozen Night Watch reconciliation](../process/blacklist-sync-architecture.md#frozen-night-watch-reconciliation) against its immutable manifest only. It never invokes the global reset path.
 - **Stale or wrong current balances:** use the current-balance rebuild below.
 
 ### Blacklist Current-Balance Rebuild

@@ -57,7 +57,7 @@ const groups = [
     candidates:annotations candidates:ai-summaries candidates:l2beat-bridge-routes ci:census`],
   ["local-write", "none", "check", "curation-audits", "curation:impact audit:mint-authority-review audit:source-independence backtest:stress-signals digest:curation"],
   ["local-write", "none", "write", "curation-audits", "scenarios:approve"],
-  ["read-only", "none", "check", "curation-audits", "audit:mint-bridge-ownership audit:redemption-registry-parity audit:bridge-route-coverage"],
+  ["read-only", "none", "check", "curation-audits", "audit:mint-bridge-ownership audit:bridge-route-coverage"],
   ["local-write", "remote", "write", "web-vitals-analysis", "fetch:gsc-search-analytics analyze:web-vitals"],
   ["local-write", "remote", "check", "geo-citation-benchmark", "geo:benchmark"],
   ["read-only", "none", "check", "web-vitals-analysis", "analyze:gsc-coverage analyze:gsc-performance"],

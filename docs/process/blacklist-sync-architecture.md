@@ -220,7 +220,7 @@ The [public event rules](../blacklist-tracker.md#event-and-coverage-rules) own t
 
 Destroy proof uses each family's configured victim key and same-origin/contract pagination preserving confirmation, family and time filters. It shares the replay page budget; failed/rejected pages count too. Stale evidence is `state_raced`, runtime stops are `runtime_budget` (neither consumes an attempt), invalid provider data is `provider_null`, and matching destroys or exceeded evidence caps are `evidence_mismatch`. Operator zero repair reads this window live even in dry-run and audits request URLs, minimum watermark, pages and outcome alongside the capture hash.
 
-`shared/lib/blacklist-event-order.ts` owns execution order: timestamp/block, numeric EVM log index or proven Tron `transactionIndex`, then event/array position. Transaction hashes are never execution order. Conflicting same-address/block Tron effects with missing/contradictory positions remain `tron-cross-transaction-order`: unknown amounts, excluded from confirmed active counts and snapshot/rebuild candidates. Same-direction repetition is unambiguous; a later ordered transition may resolve state, but repairs never fall back before the conflict. All folds retain relevant address history; admin limits count canonical addresses, not transitions. Night Watch's lexical ordering is only for its immutable manifest hash.
+`shared/lib/blacklist-event-order.ts` owns execution order: timestamp/block, numeric EVM log index or proven Tron `transactionIndex`, then event/array position. Transaction hashes are never execution order. Conflicting same-address/block Tron effects with missing/contradictory positions remain `tron-cross-transaction-order`: unknown amounts, excluded from confirmed active counts and snapshot/rebuild candidates. Same-direction repetition is unambiguous; a later ordered transition may resolve state, but repairs never fall back before the conflict. All folds retain relevant address history; admin limits count canonical addresses, not transitions.
 
 RPC timestamp caches are block-hash-bound (`0267`); unknown/mismatching hashes are refetched and log/header fork disagreement leaves the frontier unresolved.
 
@@ -266,7 +266,7 @@ EVM timestamp cache writes require an atomic header with the exact requested blo
 - `blacklist`, `unblacklist`, and `destroy` transitions;
 - stablecoin, chain, contract/config, transaction, block, and event-signature provenance;
 - authoritative `amount_native` and justified `amount_usd_at_event` values;
-- the deployed legacy `amount` column remains pending a separately operated schema cleanup; normal ingestion/recovery and the operator tools (`worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts`, `worker/scripts/reconcile-night-watch-blacklist.ts`, `worker/scripts/replay-blacklist-config-history.ts`) read/write canonical amount fields only;
+- the deployed legacy `amount` column remains pending a separately operated schema cleanup; normal ingestion/recovery and the operator tools (`worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts`, `worker/scripts/replay-blacklist-config-history.ts`) read/write canonical amount fields only;
 - amount source, resolution status, recovery attempts, provider, and bounded error diagnostics;
 - optional suppression reason for audit-only rows.
 
@@ -320,7 +320,7 @@ Unblacklist events do not delete historical snapshot rows. Destroy events may re
 
 Operator rebuilds and KYC current-balance admission also preserve this complete ledger. They use runtime contract/config identities and the same last-known-value upsert policy, stage every observation before any authoritative write, and publish scoped upserts with canonical summary/gap-cache invalidation in one file transaction. A failed admission cannot remove or partially replace retained rows; rows absent from the active/provider set are not deletion candidates. The [balance-maintenance procedure](../runbooks/blacklist-sync.md#blacklist-current-balance-rebuild) owns staging, failure recovery, and writer-pause handling.
 
-The shared KYC input validator admits only finite, nonnegative decimal balances (including exponent notation and explicit numeric/string zero). It trims surrounding whitespace, rejects empty/whitespace-only, negative, nonnumeric and alternate-base strings, and counts rejected rows as malformed rather than successful zero observations. Current-balance reconciliation and Night Watch consume this same admission authority; rejected observations leave prior successful balances and timestamps intact.
+The shared KYC input validator admits only finite, nonnegative decimal balances (including exponent notation and explicit numeric/string zero). It trims surrounding whitespace, rejects empty/whitespace-only, negative, nonnumeric and alternate-base strings, and counts rejected rows as malformed rather than successful zero observations. Current-balance reconciliation consumes this same admission authority; rejected observations leave prior successful balances and timestamps intact.
 
 Legacy `activeAddressCount`, `activeFrozenTotal`, and `activeAmountGapCount` remain in `/api/blacklist-summary` for wire compatibility. They represent the local net-active event state, not the public historical freeze-ledger total. Retained successful balances do not reactivate released addresses or add destroyed balances to the active frozen total; those snapshots remain part of the historical ledger.
 
@@ -440,7 +440,7 @@ A first isolated EVM partial scan stays `ok` with `quality.reason = "blacklist-i
 
 ## Recovery procedures
 
-Both procedures are operator-only, guarded and dry-run first. Start from the [runbook](../runbooks/blacklist-sync.md#first-checks) to confirm which one applies.
+This procedure is operator-only, guarded and dry-run first. Start from the [runbook](../runbooks/blacklist-sync.md#first-checks) to confirm it applies.
 
 ### Config-scoped historical topic recovery
 
@@ -495,42 +495,7 @@ Block evidence keeps only validated block number, hash, and timestamp — never 
 On import failure, replay surfaces Wrangler's stdout/stderr (with JSON errors) and keeps credential-free SQL at `agents/blacklist-history-replay-failures/<run>/statements.sql` (owner-only permissions; removed on success, never created on dry-run). Inspect the error and audit/run identity, fix the cause, and rerun the guarded CLI rather than applying the retained SQL directly.
 
 
-### Frozen Night Watch reconciliation
-
-Use the guarded reconciliation only for the immutable `night-watch-usdt-tron-2026-07-09` manifest. It contains the exact 86 confirmed events after the audited cursor through `2026-07-09T20:28:03Z`: 72 blacklist additions, 3 removals, and 11 destroys totaling `8,874,287.612325 USDT`. The tool never invokes the global reset path.
-
-1. Confirm the deployed Worker has the guarded reconciliation writers and production D1 has the required blacklist reconciliation/run/repair schema from the active baseline. Historical migration 0181 is squashed; use `worker/migrations/MANIFEST.md` only for lineage. If code or schema is missing in a fresh or recovered environment, use the standard deployment flow before running this action.
-2. Run the read-only preflight from the repository root:
-
-   ```bash
-   npx tsx worker/scripts/reconcile-night-watch-blacklist.ts --dry-run
-   ```
-
-   The preflight re-fetches confirmed TronGrid events, rejects any mismatch with the committed SHA-256 manifest, compares exact D1 identities, builds the affected-address balance replay, and reports Tron plus all required Arbitrum frontiers. It performs no D1 writes.
-
-3. Immediately before mutation, obtain the current bookmark:
-
-   ```bash
-   cd worker
-   npx wrangler d1 time-travel info stablecoin-db --json
-   cd ..
-   ```
-
-4. Apply with that exact bookmark and the explicit script confirmation:
-
-   ```bash
-   npx tsx worker/scripts/reconcile-night-watch-blacklist.ts \
-     --execute \
-     --confirm worker/scripts/reconcile-night-watch-blacklist.ts \
-     --time-travel-bookmark '<bookmark>'
-   ```
-
-   The tool checks that the bookmark is still current both before building the mutation and immediately before writing. If D1 changed, acquire a fresh bookmark and rerun. Writes are idempotent per canonical event ID, attach manifest/run/provider provenance, rebuild only affected contract-scoped balance identities, and advance the Tron cursor only after the full confirmed interval is enumerated. Balance upserts also require the stored observation and attempt timestamps to be no newer than the replay row; a concurrent fresher balance is preserved and causes verification to fail so the operator can review and retry with a fresh bookmark. The tool never deletes all events or balances.
-
-   The first mutation import invalidates the canonical producer summary and producer/request gap-metric caches before authoritative event or balance writes. Earlier file imports may remain committed if a later import fails; the next public summary request therefore recomputes from the persisted partial result rather than serving the pre-maintenance producer snapshot. Require the verification below before treating a partial run as recovered.
-
-5. Require `status=verified`, `presentEventCount=86`, `missingEventCount=0`, `duplicateIdentityCount=0`, `destroyedAmountActualRaw=8874287612325`, exact balance replay parity, `tron.atSafeHead=true`, all seven Arbitrum configs at safe head, and `unresolvedManifestGapCount=0`.
-6. Confirm the same durable result in `GET /api/blacklist-summary` at `reconciliation` and in admin `GET /api/status` at `dataQuality.blacklistReconciliation`; public run IDs must not include the Time Travel bookmark. A failed run remains recorded for forensic review and can be rerun idempotently with a fresh bookmark after its stated gap is fixed.
+### Additional recovery operations
 
 - **Backfill active balances:** Operator CLI (`npx tsx worker/scripts/one-shot-backfill.ts backfill-blacklist-current-balances --execute --allow-atomic-import`, preview with `--query 'dryRun=true'` first without execution flags) when `blacklist_current_balances` is missing, stale, or provider-failed. Provider failures preserve prior values with error metadata; this refreshes current balances only (not historical Tron amounts). The [atomic import gate](../runbooks/one-shot-backfills.md#transport-safety) preserves Tron alias reconciliation and acknowledges brief D1 unavailability.
 - **Debug sync state:** Admin page → Recommended now / Complete action catalog → `Debug sync state` (`GET /api/debug-sync-state`) to inspect cursors before moving pointers.
