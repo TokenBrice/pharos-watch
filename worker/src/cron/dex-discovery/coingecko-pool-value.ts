@@ -6,6 +6,7 @@ import { CG_ONCHAIN_MIN_RESERVE_USD, cgPoolVolume24hReading, type CgPool } from 
 import { fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
 import { isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
+import { resolvePairViewPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { parseStrictFiniteDecimal } from "../dex-liquidity/direct-api-json";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
 import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
@@ -124,8 +125,14 @@ export function isCgPoolRetirement(pool: Pick<StagedPool, "source" | "tvlUsd">):
   return pool.source === "cg_onchain" && pool.tvlUsd != null && pool.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD;
 }
 
-/** Two nulls denote three or more assets only where the venue supports them. */
-export function cgPoolComposition({ attributes, relationships }: CgPool): readonly [number, number] | "multi" | null {
+/**
+ * Two nulls denote three or more assets only where the venue supports them. So
+ * does a Ref Finance pair view on NEAR (`refv1-N:k`): each view carries the pool's first
+ * two balances under its own pair's decimals (2026-12-28: `refv1-1910:1` read
+ * 0.00000045 DAI for 452,178 USDC.e), so they are not that pair's amounts. Ref's
+ * `refv2-tokenA:tokenB:fee` ids are ordinary two-token pools and stay decoded.
+ */
+export function cgPoolComposition({ attributes, relationships }: CgPool, chain: string): readonly [number, number] | "multi" | null {
   const { base_token_balance: base, quote_token_balance: quote } = attributes;
   if (base === null && quote === null) {
     const dex = relationships.dex.data.id.toLowerCase();
@@ -133,14 +140,15 @@ export function cgPoolComposition({ attributes, relationships }: CgPool): readon
       ? null : "multi";
   }
   const amounts = [cgTokenBalance(base), cgTokenBalance(quote)] as const;
-  return amounts.every(Number.isFinite) ? amounts : null;
+  if (!amounts.every(Number.isFinite)) return null;
+  return resolvePairViewPoolId(chain, attributes.address, null, null) ? "multi" : amounts;
 }
 
 /** A low reserve needs the tracked side's support. For zero, both sides must agree. */
-export function isBelowFloorReading(pool: CgPool, parsed: ParsedPool, trackedAddress: string): boolean {
+export function isBelowFloorReading(pool: CgPool, parsed: ParsedPool, trackedAddress: string, chain: string): boolean {
   if (!(parsed.tvlUsd >= 0 && parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD) ||
     ![parsed.baseTokenAddress, parsed.quoteTokenAddress].includes(trackedAddress)) return false;
-  const balances = cgPoolComposition(pool);
+  const balances = cgPoolComposition(pool, chain);
   if (!balances || balances === "multi") return false;
   let heldUsd = 0;
   for (const [i, address] of [parsed.baseTokenAddress, parsed.quoteTokenAddress].entries()) {
@@ -205,7 +213,7 @@ export function createCgPoolValuer(
     const large = pools.flatMap((pool) => {
       const parsed = parseCgPool(pool, chain);
       if (!parsed || !needsCgPoolValue(chain, parsed)) return [];
-      const composition = cgPoolComposition(pool);
+      const composition = cgPoolComposition(pool, chain);
       if (!composition || composition === "multi" || parsed.baseTokenAddress === parsed.quoteTokenAddress) {
         const multi = composition === "multi" && parsed.baseTokenAddress !== parsed.quoteTokenAddress;
         values.set(parsed.poolAddress, multi ? parsed.tvlUsd : null);

@@ -395,38 +395,45 @@ describe("stablecoins pricing metadata", () => {
   });
 
   it.each([
-    ["a missing set", 403, null, false, "degraded"],
-    ["a malformed set", 403, "{", false, "degraded"],
-    ["a contradictory set", 403, "[403,451]", false, "degraded"],
-    ["an unsupported status", 200, "[200]", false, "degraded"],
-    ["a partly unsupported set", null, "[200,403]", false, "degraded"],
-    ["an unsupported set", null, "[-2,700]", false, "degraded"],
-    ["a proven set", 403, "[403]", false, "ok"],
-    ["a missing set that a live probe proves", 403, null, true, "ok"],
-  ])("carries %s from D1 through to the Binance outage review", async (_label, blockedStatus, blockedStatuses, probeDue, expected) => {
+    ["a missing set", 403, null, null, null],
+    ["a missing mixed set", null, null, null, null],
+    ["a malformed set", 403, "{", null, null],
+    ["a contradictory set", 403, "[403,451]", null, null],
+    ["an unsupported status", 200, "[200]", null, null],
+    ["a partly unsupported set", null, "[200,403]", null, null],
+    ["a set with a server error", null, "[403,500]", null, null],
+    ["an unsupported set", null, "[-2,700]", null, null],
+    ["a proven 403 set", 403, "[403]", null, [403]],
+    ["a proven 451 set", 451, "[451]", null, [451]],
+    ["a proven mixed set", null, "[403,451]", null, [403, 451]],
+    ["a missing set that a live 403 probe proves", 403, null, [403, 403], [403]],
+    ["a missing set that a live mixed probe proves", null, null, [403, 451], [403, 451]],
+  ] as const)("carries %s from D1 through to the Binance outage review", async (_label, blockedStatus, blockedStatuses, probe, proven) => {
     const fixtures = createLatestSchemaFixtureTracker(), now = 1_777_000_000;
     try {
       const { db } = fixtures.open();
       await db.prepare(`INSERT INTO pricing_provider_runtime_state
         (provider_id, availability, blocked_status, blocked_statuses, blocked_at, next_probe_at, updated_at)
-        VALUES ('binance', 'blocked', ?, ?, ?, ?, ?)`).bind(blockedStatus, blockedStatuses, now - 3_600, probeDue ? now : now + 3_600, now - 3_600).run();
-      const fetchMock = mockFetch([{ match: () => true, body: "blocked", status: 403 }]);
+        VALUES ('binance', 'blocked', ?, ?, ?, ?, ?)`).bind(blockedStatus, blockedStatuses, now - 3_600, probe ? now : now + 3_600, now - 3_600).run();
+      const fetchMock = mockFetch([
+        { match: "data-api.binance.vision", body: "blocked", status: probe?.[0] ?? 403 },
+        { match: () => true, body: "blocked", status: probe?.[1] ?? 403 },
+      ]);
       const outcome = await fetchBinancePricesForRun(db, createBinanceFetchSession(), undefined, now);
-      expect(fetchMock.mock.calls).toHaveLength(probeDue ? 2 : 0);
+      expect(fetchMock.mock.calls).toHaveLength(probe ? 2 : 0);
       // The fallback path reports untouched providers as not-run, so the canary grades Binance alone.
       const metadata = buildPath("fallback", pathInput(pricedAssets(), { providerDiagnostics: outcome.value.diagnostics })).metadata!;
-      const proven = expected === "ok";
       const binance = JSON.parse(metadata).pricingYield.providers.binance;
       expect(binance).toMatchObject({ blocked: true, resolved: 0, status: "blocked" });
-      expect([binance.blockedStatus, binance.blockedStatuses]).toEqual(proven ? [403, [403]] : [undefined, undefined]);
+      expect([binance.blockedStatus, binance.blockedStatuses]).toEqual(proven ? [proven.length === 1 ? proven[0] : undefined, proven] : [undefined, undefined]);
       for (const startedAt of [now - 60, now - 960]) {
         await db.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 1, 'ok', ?)").bind(startedAt, metadata).run();
       }
       const canary = await PRICING_CANARY_CHECKS.find((check) => check.checkId === "pricing-provider-zero-yield")!.run(db, now, {
-        pricingProviderKnownOutages: [{ provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture",
+        pricingProviderKnownOutages: [{ provider: "binance", blockedStatuses: [403, 451], owner: "ops", reason: "fixture",
           sources: ["https://example.org"], reviewedAt: now - 60, expiresAt: now + 60 }],
       });
-      expect(canary.status).toBe(expected);
+      expect(canary.status).toBe(proven ? "ok" : "degraded");
       expect(canary.metadata?.acknowledgedProviders).toEqual(proven ? ["binance"] : undefined);
       if (!proven) expect(canary.error).toMatch(/^binance blocked \(0\/\d+, statuses=unknown/);
     } finally {

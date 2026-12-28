@@ -27,7 +27,7 @@ import {
   toPublicChainCirculating,
 } from "./supplemental-assets/onchain-supply";
 import type { OnChainMcapResult } from "./supplemental-assets/onchain-supply";
-import { admitsSupplementalValuation, buildSupplementalAsset, getCoinGeckoCapQuantity, pegTypeKey, toPositiveFiniteNumber, type CoinGeckoMcapData } from "./supplemental-assets/shared";
+import { admitsSupplementalValuation, buildSupplementalAsset, getCoinGeckoCapQuantity, pegTypeKey, toPositiveFiniteNumber, valuesSupplyAtContractRate, type CoinGeckoMcapData } from "./supplemental-assets/shared";
 
 export type CuratedSupplyReader = typeof fetchCuratedAggregateOnChainMcap;
 
@@ -239,9 +239,9 @@ export async function overlayFallbackCuratedAggregateSupply(
     if (isKinesisWrapperSupplyId(asset.id) && !isKinesisWrapperSupplyCutoverActive(asset.id, Math.floor(Date.now() / 1000))) continue;
     const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
     if (!meta) continue;
-    if (isPinnedNativeSharesWorkflow(meta) || meta.id === "susd-solayer") {
+    if (isPinnedNativeSharesWorkflow(meta) || valuesSupplyAtContractRate(meta.id)) {
       // Pinned-native-shares workflows never inherit a CoinGecko outage cap; restore an eligible native packet or withhold.
-      // Solayer sUSD neither: its raw stock is worth the fixed payout, which this lane does not read.
+      // Solayer sUSD and Lorenzo sUSD1+ neither: their stock is worth a contract value, which this lane does not read.
       Object.assign(asset, restorePreferredNativeSupply(asset, previousAssetsById?.get(meta.id), Math.floor(Date.now() / 1000)));
       continue;
     }

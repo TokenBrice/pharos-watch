@@ -291,8 +291,8 @@ async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, t
       if (needsCgPoolValue(chain, parsed)) {
         large.set(address, { pool, reserve: parsed.tvlUsd });
       } else if (parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD) {
-        if (isBelowFloorReading(pool, parsed, trackedAddress)) values.set(address, parsed.tvlUsd);
-      } else if (cgPoolComposition(pool) != null) {
+        if (isBelowFloorReading(pool, parsed, trackedAddress, chain)) values.set(address, parsed.tvlUsd);
+      } else if (cgPoolComposition(pool, chain) != null) {
         values.set(address, parsed.tvlUsd);
       }
     }

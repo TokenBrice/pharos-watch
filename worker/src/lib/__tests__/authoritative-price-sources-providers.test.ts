@@ -52,6 +52,7 @@ import { createAuthoritativeLivePriceOverrideStats as overrideStats, resolveVaul
 import { buildPriceValidationContext } from "../price-validation";
 import { validatePublishedAssetPrice } from "../price-publish-policy";
 import * as extraction from "../historical-depeg-extraction";
+import { lorenzoUnitNavProvider } from "../authoritative-price-sources/lorenzo-nav";
 import { m0ExtensionProvider } from "../authoritative-price-sources/m0-extension";
 import { nusdSynapsePoolProvider } from "../authoritative-price-sources/nusd-synapse-pool";
 import { usduFinanceCurvePoolProvider } from "../authoritative-price-sources/usdu-finance-curve-pool";
@@ -475,6 +476,69 @@ describe("idleCdoTrancheProvider", () => {
     const context = { assetsById: new Map() };
     await expect(live(context, asset("unknown-tranche"))).resolves.toBeNull();
     await expect(live(context)).resolves.toBeNull();
+  });
+});
+
+describe("lorenzoUnitNavProvider", () => {
+  const ID = "susd1plus-lorenzo", USD1 = "usd1-world-liberty-financial", NOW = 1_800_000_000;
+  const NAV_RAW = 1_035_593_290_000_000_000n;
+  const usd1 = (source = "coingecko+binance") => freshParent(USD1, 0.9994, source);
+  const ctxWith = (parent = usd1(), cached?: { rate: number; observedAt: number }): LivePriceContext => ({
+    assetsById: new Map([[parent.id, parent]]), vaultRateWrites: new Map(),
+    ...(cached ? { vaultRateCache: new Map([[ID, cached]]) } : {}),
+  });
+  const live = (context: LivePriceContext) => lorenzoUnitNavProvider.fetchLivePrice!(unpricedChild(ID), context);
+  beforeEach(() => { resetMocks(); vi.useFakeTimers(); vi.setSystemTime(NOW * 1_000); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("prices one share at the BNB Chain unit NAV times USD1, in a value the publication gate accepts", async () => {
+    evmCall.mockResolvedValue(`0x${encodeUint256(NAV_RAW)}`);
+    const context = ctxWith();
+    const override = await live(context);
+    expect(override).toMatchObject({
+      price: 1.03559329 * 0.9994, source: "protocol-redeem", confidence: "high", observedAt: NOW - 60, observedAtMode: "upstream",
+      metadata: { inheritedFrom: USD1, parentReplaySafe: true },
+    });
+    expect(evmCall.mock.calls[0]!.slice(0, 4)).toEqual(["bsc", "0x4f2760b32720f013e900dc92f65480137391199b", "0x4924afaf", "latest"]);
+    expect(context.vaultRateWrites?.get(ID)).toEqual({ rate: 1.03559329, observedAt: NOW });
+    expect(await resolveVaultNavSupplyPrice(ID, context.assetsById)).toEqual(override);
+    // The last market mark, from a pool without volume.
+    expect(validatePublishedAssetPrice({
+      asset: { price: 1.03559329 * 0.9994, priceSource: "protocol-redeem", priceConfidence: "high" },
+      validationContext: buildPriceValidationContext({ stablecoinId: ID }),
+      previousTrustedPrice: { price: 1.0656, source: "dexscreener-exact", confidence: "single-source", agreeSources: ["dexscreener-exact"], observedAt: NOW - 900 },
+    }).accepted).toBe(true);
+  });
+
+  it.each(["coingecko", "cached"])("reads no NAV when USD1 is priced from %s alone", async (source) => {
+    const context = ctxWith({ ...usd1(source), priceConfidence: "single-source" });
+    expect(await live(context)).toBeNull();
+    expect(context.lastUntrustedParent).toMatchObject({ parentId: USD1 });
+    expect(evmCall).not.toHaveBeenCalled();
+  });
+
+  it.each([0n, 499_999_000_000_000_000n, 10_000_001_000_000_000_000n])("rejects a NAV of %s and fences the cached rate", async (raw) => {
+    evmCall.mockResolvedValue(`0x${encodeUint256(raw)}`);
+    const context = ctxWith(undefined, { rate: 1.0355, observedAt: NOW - 300 });
+    expect(await live(context)).toMatchObject({ kind: "validated-no-quote" });
+    expect(context.lastRejectionReason).toBe("vault-rate-rejected");
+    expect(context.vaultRateWrites?.get(ID)).toEqual({ rate: 0, observedAt: NOW });
+  });
+
+  it("carries the last rate at low confidence for a day when BNB Chain is unreadable", async () => {
+    evmCall.mockRejectedValue(new Error("RPC unavailable"));
+    await expect(live(ctxWith(undefined, { rate: 1.0355, observedAt: NOW - 300 }))).resolves.toMatchObject({
+      price: 1.0355 * 0.9994, source: "protocol-redeem-cached-rate", confidence: "low", observedAt: NOW - 300,
+    });
+    await expect(live(ctxWith(undefined, { rate: 1.0355, observedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC - 1 }))).rejects.toThrow("RPC unavailable");
+  });
+
+  it("lets a market quote never block the cached-rate rescue", async () => {
+    evmCall.mockRejectedValue(new Error("RPC unavailable"));
+    const rescue = (priceSource: string) => lorenzoUnitNavProvider.fetchLivePrice!(
+      freshParent(ID, 1.009, priceSource), ctxWith(undefined, { rate: 1.0355, observedAt: NOW - 300 }));
+    await expect(rescue("coingecko")).resolves.toMatchObject({ price: 1.0355 * 0.9994, source: "protocol-redeem-cached-rate" });
+    await expect(rescue("protocol-redeem")).rejects.toThrow("RPC unavailable");
   });
 });
 

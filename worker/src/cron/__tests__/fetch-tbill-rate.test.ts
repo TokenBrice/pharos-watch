@@ -1388,10 +1388,12 @@ describe("fetchTbillRate", () => {
   const runAfterCatchUp = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV,
     { minRegistryAgeSec: RETRY_BOUND_SEC, deferUnlessUrgent: true });
 
-  it.each(["USD", "EUR", "GBP"] as const)("refreshes %s nearing its record bound even after a catch-up", async (key) => {
+  it.each([
+    ["USD", NEAR_BOUND_DATE], ["EUR", NEAR_BOUND_DATE], ["USD_EFFR", "2026-06-20"], ["GBP", "2026-06-19"],
+  ] as const)("refreshes %s nearing its record bound (%s) even after a catch-up", async (key, recordDate) => {
     seedRegistry({
       USD: usdEntry(FROZEN_SEC - 3600),
-      [key]: { ...usdEntry(FROZEN_SEC - 3600, NEAR_BOUND_DATE), key },
+      [key]: { ...usdEntry(FROZEN_SEC - 3600, recordDate), key },
     }, FROZEN_SEC - 3600);
     const calls = trackRequests();
     await runAfterCatchUp();
@@ -1500,6 +1502,30 @@ describe("benchmark resolution and freshness", () => {
         recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC[key],
       })).toBe(expected);
     });
+
+    // DEC-20261228-23: holiday closures set these bounds. The bound itself is current; one second or one day later is not.
+    it.each([
+      ["USD_EFFR", 6], ["GBP", 7], ["AUD", 7], ["JPY", 7],
+    ] as const)("holds a %s record for exactly %s days", (key, days) => {
+      const recordDate = "2026-12-23";
+      const boundSec = Date.parse(`${recordDate}T00:00:00Z`) / 1000 + days * 86_400;
+      const classifyAt = (nowSec: number) => classifyYieldBenchmarkFreshness(freshFetch, {
+        recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC[key], nowSec,
+      });
+      expect([boundSec, boundSec + 1, boundSec + 86_400].map(classifyAt)).toEqual(["healthy", "stale", "stale"]);
+    });
+
+    it.each([
+      ["USD_EFFR", "2026-12-23", "2026-12-28T14:55:00Z"],
+      ["GBP", "2026-12-23", "2026-12-29T16:55:00Z"],
+      ["AUD", "2026-12-23", "2026-12-29T08:00:00Z"],
+      ["JPY", "2026-12-29", "2027-01-04T08:00:00Z"],
+    ] as const)("keeps the %s print of %s current at %s, where the former five-day bound did not", (key, recordDate, now) => {
+      const nowSec = Date.parse(now) / 1000;
+      const maxRecordAgeSec = YIELD_BENCHMARK_RECORD_MAX_AGE_SEC[key];
+      expect(classifyYieldBenchmarkFreshness(freshFetch, { recordDate, maxRecordAgeSec, nowSec })).toBe("healthy");
+      expect(classifyYieldBenchmarkFreshness(freshFetch, { recordDate, maxRecordAgeSec: 5 * 86_400, nowSec })).toBe("stale");
+    });
   });
 });
 
@@ -1563,16 +1589,16 @@ describe("tbill-sources parsers", () => {
   describe("observation date classification", () => {
     freezeClock();
     beforeEach(resetFetch);
-    // Midnight puts the five-day bound and FRED's one-day future allowance exactly on a record date.
+    // Midnight puts FRED's five-day argument, NY Fed's six-day bound and FRED's one-day future allowance exactly on a record date.
     it.each([
       ["FRED", "2026-06-20", null], ["FRED", "2026-06-19", "stale-record"],
       ["FRED", "2026-06-26", null], ["FRED", "2026-06-27", "future-record"],
-      ["NY Fed", "2026-06-20", null], ["NY Fed", "2026-06-19", "stale-record"],
+      ["NY Fed", "2026-06-19", null], ["NY Fed", "2026-06-18", "stale-record"],
       ["NY Fed", "2026-06-25", null], ["NY Fed", "2026-06-26", "future-record"],
     ] as const)("%s observation dated %s reports %s", async (publisher, recordDate, failure) => {
       vi.setSystemTime(new Date("2026-06-25T00:00:00Z"));
       mockFeeds({
-        "id=DFF": new Response(`DATE,DFF\n2026-06-18,4.31\n${recordDate},4.33\n`),
+        "id=DFF": new Response(`DATE,DFF\n2026-06-17,4.31\n${recordDate},4.33\n`),
         [NY_FED_HOST]: Response.json({ refRates: [{ type: "EFFR", effectiveDate: recordDate, percentRate: 4.33 }] }),
       });
       const observe = vi.fn();

@@ -61,6 +61,7 @@ import {
   getHorizonValuationAt, getRegistryCurveOverlap, getRegistryPriceObservedAt, isCurveWriteback, isPancakeV3Writeback,
 } from "./registry-writeback-evidence";
 import { DEX_VOLUME_TRADE_VERIFIED_ZERO_SOURCES } from "./constants";
+import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
 import { isDeadPool } from "./scoring-helpers";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC, classifyDexPoolVolumeObservation } from "@shared/lib/dex-volume-availability";
@@ -103,6 +104,7 @@ export type StagedPoolSkipReason =
   | "below_reserve_floor"
   | "invalid_price"
   | "stale_confidence_zero"
+  | "large_pool_low_volume"
   | "legacy_lowercase_identity_superseded"
   | "authoritative_confirmation_missing"
   | "duplicate_exact_identity"
@@ -1083,6 +1085,13 @@ export async function mergeStagedPools(
     const chainTradeIndexed = tradeIndexedChains.has(viewChain);
     const registryReading = buildRegistryVolumeReading(view, signatureBeforeChainGate && chainTradeIndexed);
     const deadPool = isDeadRegistryPool(registryReading, adjustedTvl, registryEvaluatedAtSec);
+    // Scoring applies the large-pool volume floor to decayed TVL, so an aging row
+    // would escape it just by shrinking under the size bound. Judge the observed
+    // TVL with the reading scoring will admit. The turnover limit stays with
+    // scoring: decay only raises that ratio.
+    const admittedVolumeUsd = isMeasuredReading(registryReading, registryEvaluatedAtSec) ? registryReading.volume24hUsd : null;
+    const largePoolLowVolume =
+      retainedPoolVolumeSanityRejection(stagedPool.tvlUsd ?? 0, admittedVolumeUsd) === "large-pool-low-volume";
     if (
       signatureBeforeChainGate && !chainTradeIndexed &&
       isDeadRegistryPool(buildRegistryVolumeReading(view, true), adjustedTvl, registryEvaluatedAtSec)
@@ -1100,10 +1109,12 @@ export async function mergeStagedPools(
     // carry priceUsd. These observations still feed diagnostics and later retained-
     // pool price eligibility, but dex_prices is now rebuilt only from the final
     // retained pool set after dedupe and filtering. A dead pool (v6.92) stages
-    // no observation: its reserve-seeded price carries no traded evidence.
+    // no observation: its reserve-seeded price carries no traded evidence. Nor
+    // does a pool the large-pool volume floor rejects (v7.75).
     if (deadPool && priceEligible && stagedPool.priceUsd != null && stagedPool.priceUsd > 0) {
       if (fallbackCounters) fallbackCounters.stagedDeadPoolPriceObservationExcluded++;
     } else if (
+      !largePoolLowVolume &&
       priceEligible &&
       stagedPool.priceUsd != null &&
       stagedPool.priceUsd > 0 &&
@@ -1236,6 +1247,12 @@ export async function mergeStagedPools(
         stagedPool,
         { conflict: dedupReason },
       );
+      continue;
+    }
+    // Duplicates were handled above, so a live pool still gets this row's volume.
+    if (largePoolLowVolume) {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "large_pool_low_volume", stagedPool);
       continue;
     }
     registerKnownPoolIdentity(

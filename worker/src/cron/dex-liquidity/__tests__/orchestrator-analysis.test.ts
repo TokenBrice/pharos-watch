@@ -4,7 +4,7 @@ import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { makeCompleteVolumeAvailability, onCurrentTvlBasis } from "../../__tests__/dex-liquidity-persistence.test-support";
 import { matchFirst, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { analyzeDexLiquidityPostScoring } from "../orchestrator-analysis";
-import type { DexLiquidityDriftCandidate } from "../orchestrator-drift";
+import { REVIEWED_CHAIN_TVL_DISPOSITIONS, type DexLiquidityDriftCandidate } from "../orchestrator-drift";
 import { buildDexLiquidityPublicationGenerationId } from "../persistence";
 import type { FullScoreResult, GlobalAgg } from "../types";
 import { assessPoolRejectionCoverage, buildPoolRejectionMetadata, processPoolMetrics, scopePoolRejections } from "../process-pools";
@@ -307,6 +307,24 @@ describe("analyzeDexLiquidityPostScoring", () => {
       expect(await run(2e7)).toEqual({ held: "previous-run-pool-identity-malformed", recoveryHeld: [], flags: [], candidates: [] });
     } finally {
       close();
+    }
+  });
+
+  it("does not retire a held chain drop on its replayed value", async () => {
+    const { flag, baselineValue, observedValue, reviewedAt } = REVIEWED_CHAIN_TVL_DISPOSITIONS.find((entry) => entry.flag === "chain-tvl-drop:cronos")!;
+    const prior = { flag, baselineValue, observedValue, consecutiveRuns: 3 };
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse(reviewedAt) + 3_600_000);
+    const run = async (cronos: number, deferred: number) => {
+      const { sourceCoverage } = await analyze({ db: cliffAnalysisDb(1, [prior]), globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { cronos } }, poolIdentity: { deferred } });
+      return { held: sourceCoverage.chainTvlRecoveryHeldFlags, flags: sourceCoverage.cohortDriftFlags, candidates: sourceCoverage.qualityDriftCandidates,
+        accepted: sourceCoverage.qualityDriftAccepted?.map((entry) => entry.flag), rebaselined: sourceCoverage.qualityDriftRebaselined.map((entry) => entry.acceptedValue) };
+    };
+    try {
+      // Only the replayed $1.09M is inside the reviewed 2% window; the live $2.19M is not.
+      expect(await run(2_190_000, 191)).toEqual({ held: [flag], flags: [flag], candidates: [prior], accepted: [], rebaselined: [] });
+      expect(await run(observedValue, 0)).toEqual({ held: [], flags: [], candidates: [], accepted: [flag], rebaselined: [observedValue] });
+    } finally {
+      now.mockRestore();
     }
   });
 

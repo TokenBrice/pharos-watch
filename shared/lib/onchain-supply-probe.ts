@@ -1055,6 +1055,27 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("unichain", { allowZeroSupply: true }),
     ],
   },
+  // Reviewed 2026-12-28 (DEC-20261228-22): BNB Chain issues sUSD1+; Chainlink BurnMintTokenPool 1.5.1
+  // pools burn it there and mint the Ethereum and Plume stock, so the three registers sum. No pool holds
+  // any (no escrow). CoinGecko's cap had not moved since 2026-12-23T06:47:13Z ($78,048,119).
+  // 18-decimal supplies at pinned hashes, each read on two operators:
+  // BSC 77,267,473.737695990089677816 (142040156, 0x499b7361b774d3d8c27fd21f974a0f550b997789e34c566f4d0ff42e6fa3eeaf)
+  // Ethereum 132.863634664536236170 (26730904, 0xb3ec450a876bf68080219c79c3c455312d92d46cdedb82ef2f7e87add50c2220)
+  // Plume 5.474587261677751275 (115378841, 0xd4f75b8789c2324c2c2619add369c7d6fdb28a3f4f9a649bdb76584ee0110e25)
+  // Bridging back can empty either copy, so only the issuing chain must be nonzero.
+  // The stock is worth getCurrentUnitNav() in USD1 (lorenzo-nav.ts), never a market quote.
+  // Three legs took at most 1.6s on 2026-12-28; past the budget the last supply is carried.
+  "susd1plus-lorenzo": {
+    preferMcap: true,
+    requireStateClock: true,
+    readBudgetSec: 6,
+    maxConcurrentLegs: 1,
+    aggregateContracts: [
+      { chain: "bsc" },
+      { chain: "ethereum", allowZeroSupply: true },
+      supplyProbeChain("plume", { allowZeroSupply: true }),
+    ],
+  },
   // DefiLlama currently lists these active assets but intermittently reports a
   // zero supply row. Use only verified live deployments and fail closed if any
   // configured chain cannot be read, so this cannot silently undercount.

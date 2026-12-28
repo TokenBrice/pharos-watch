@@ -455,13 +455,15 @@ describe("worker data invariant canaries", () => {
     expect(findCheck(await runNow(healthyD1({ usdRecordDateMissing: true })), "yield-usd-benchmark-current")).toMatchObject({ status: "degraded", error: expect.stringContaining("USD benchmark observation is stale") });
   });
 
-  it.each([-1, 0, 1])("uses shared 5-day GBP/USD record budget (offset=%s)", async (offset) => {
+  it.each([
+    ["usd", 5, -1], ["usd", 5, 0], ["usd", 5, 1], ["gbp", 7, -1], ["gbp", 7, 0], ["gbp", 7, 1],
+  ] as const)("uses the shared %s record budget of %s days (offset=%s)", async (currency, days, offset) => {
     const recordDate = new Date(NOW * 1000).toISOString().slice(0, 10);
-    const observedAt = Date.parse(`${recordDate}T00:00:00Z`) / 1000 + 5 * 86_400 + offset;
+    const observedAt = Date.parse(`${recordDate}T00:00:00Z`) / 1000 + days * 86_400 + offset;
     vi.useFakeTimers();
     vi.setSystemTime(new Date(observedAt * 1000));
     const s = await runCanaryChecks(mockD1([matchCacheLookup(gbpCanaryCacheRows({ recordDate, fetchedAt: observedAt }))]), { mode: "status", observedAt });
-    for (const c of ["gbp", "usd"]) expect(findCheck(s, `yield-${c}-benchmark-current`)).toMatchObject({ status: offset <= 0 ? "ok" : "degraded", executionStatus: "completed", metadata: { maxRecordAgeSec: 5 * 86_400, maxFetchAgeSec: 48 * 3600 } });
+    expect(findCheck(s, `yield-${currency}-benchmark-current`)).toMatchObject({ status: offset <= 0 ? "ok" : "degraded", executionStatus: "completed", metadata: { maxRecordAgeSec: days * 86_400, maxFetchAgeSec: 48 * 3600 } });
   });
 
   it.each(["{}", "{", '{"consecutiveFreshRuns":-1}', '{"consecutiveFreshRuns":1.5}'])("keeps malformed benchmark streak unknown (%s)", async (streakValue) => {
@@ -762,20 +764,95 @@ describe("pricing canaries", () => {
     const authored = PRICING_PROVIDER_KNOWN_OUTAGES.find(r => r.provider === "binance");
     if (authored && authored.reviewedAt > NOW) expect(early?.metadata?.invalidKnownOutages).toContain("binance");
     const zeroYield = pricingCheck("pricing-provider-zero-yield");
-    const fixture = (entry: unknown, expiresAt = NOW + 1, reviewedAt = NOW - 60) => zeroYield.run(pricingDb(rows(entry, NOW)), NOW, { pricingProviderKnownOutages: [{
-      provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt, expiresAt,
+    const fixture = (entry: unknown, expiresAt = NOW + 1, reviewedAt = NOW - 60, blockedStatuses: readonly number[] = [403, 451]) => zeroYield.run(pricingDb(rows(entry, NOW)), NOW, { pricingProviderKnownOutages: [{
+      provider: "binance", blockedStatuses: blockedStatuses as [number, ...number[]], owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt, expiresAt,
     }] });
-    expect(await fixture(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
+    const hosts = (...statuses: number[]) => ({ ...blocked, blockedStatus: statuses.length === 1 ? statuses[0] : undefined, blockedStatuses: statuses });
+    for (const entry of [blocked, hosts(451), hosts(403, 451), hosts(451, 403, 451)])
+      expect(await fixture(entry)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
     for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, blockedStatus: undefined }, { ...blocked, resolved: 3 },
-      { ...blocked, blockedStatuses: undefined }, { ...blocked, blockedStatuses: null }, { ...blocked, blockedStatuses: [] }, { ...blocked, blockedStatuses: [403, 451] }])
+      { ...blocked, blockedStatuses: undefined }, { ...blocked, blockedStatuses: null }, { ...blocked, blockedStatuses: [] }, { ...blocked, blockedStatuses: [403, 451] },
+      { ...hosts(403, 451), blocked: undefined }, { ...hosts(403, 451), resolved: 3 }, { ...hosts(403, 451), blockedStatuses: [403, "451"] },
+      hosts(429), hosts(503), hosts(200, 403), hosts(403, 500), hosts(403, 429, 451)])
       expect((await fixture(entry)).status).toBe("degraded");
-    expect(await fixture({ ...blocked, blockedStatus: undefined, blockedStatuses: [403, 451] })).toMatchObject({
-      error: expect.stringContaining("statuses=403/451"), metadata: { providers: { binance: { blockedStatus: null, blockedStatuses: [403, 451] } } } });
+    // A present scalar that cannot be read is contradictory evidence, not an absent one.
+    for (const blockedStatus of ["500", "403", "", -1, 1.5, {}, false]) {
+      const malformed = await fixture({ ...hosts(403, 451), blockedStatus });
+      expect(malformed, JSON.stringify(blockedStatus)).toMatchObject({ status: "degraded", metadata: { providers: { binance: { blockedStatusMalformed: true } } } });
+      expect(malformed.metadata).not.toHaveProperty("acknowledgedProviders");
+    }
+    for (const status of ["ok", "zero", "partial", "BLOCKED", undefined])
+      expect((await fixture({ ...hosts(403, 451), status })).status, String(status)).toBe("degraded");
+    for (const [label, entry] of [
+      ["blocked hosts marked not-run", { ...hosts(403, 451), status: "not-run" }],
+      ["blocked hosts with malformed scalar marked not-run", { ...hosts(403, 451), status: "not-run", blockedStatus: "500" }],
+      ["attempted work marked not-run", { configured: 8, attempted: 8, resolved: 0, status: "not-run" }],
+      ["resolved work marked not-run", { configured: 8, attempted: 0, resolved: 2, status: "not-run" }],
+      ["malformed blockedStatuses marked not-run", { configured: 8, attempted: 0, resolved: 0, status: "not-run", blockedStatuses: ["403"] }],
+    ] as const) {
+      const badNotRun = await fixture(entry);
+      expect(badNotRun, label).toMatchObject({ status: "degraded", metadata: { providers: { binance: { malformedNotRun: true } } } });
+      expect(badNotRun.metadata, label).not.toHaveProperty("acknowledgedProviders");
+    }
+    // Missing or non-integer counters on not-run rows alongside healthy siblings must still degrade and preserve an active watermark.
+    const binanceOutageCtx = { pricingProviderKnownOutages: [{
+      provider: "binance" as const, blockedStatuses: [403, 451] as [number, ...number[]], owner: "ops", reason: "fixture",
+      sources: ["https://example.org"], reviewedAt: NOW - 60, expiresAt: NOW + 1,
+    }] };
+    for (const [label, entry] of [
+      ["omitted attempted on blocked not-run", { configured: 8, resolved: 0, status: "not-run", blocked: true, blockedStatuses: [403, 451] }],
+      ["string attempted on blocked not-run", { configured: 8, attempted: "8", resolved: 0, status: "not-run", blocked: true, blockedStatuses: [403, 451] }],
+    ] as const) {
+      for (const generations of [1, 2] as const) {
+        const curRow = stablecoinsRunRows({ startedAt: NOW - 60, pricingYield: { providers: { ...YIELD_OK.providers, binance: entry } } })[0]!;
+        const prevRow = stablecoinsRunRows({ startedAt: NOW - 960, pricingYield: { providers: { ...YIELD_OK.providers, ...(generations === 2 ? { binance: entry } : {}) } } })[0]!;
+        const db = pricingDb([curRow, prevRow], undefined,
+          matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers: { binance: { baseline: 8, active: true } } })]));
+        const outcome = await zeroYield.run(db, NOW, binanceOutageCtx);
+        expect(outcome, `${label} (${generations}g)`).toMatchObject({
+          status: "degraded",
+          metadata: { providers: { binance: { malformedNotRun: true, countersMalformed: true } } },
+        });
+        expect(outcome.metadata, `${label} (${generations}g)`).not.toHaveProperty("acknowledgedProviders");
+        const watermarkWrite = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+        const writtenProviders = watermarkWrite
+          ? (JSON.parse(String(watermarkWrite.binds[1])) as { providers: Record<string, { baseline: number; active: boolean }> }).providers
+          : { binance: { baseline: 8, active: true } };
+        expect(writtenProviders.binance, `${label} (${generations}g) watermark preserved`).toEqual({ baseline: 8, active: true });
+      }
+    }
+    // A malformed prior row must not count as a prior zero/half generation toward a single-generation current zero or reviewed block.
+    for (const [label, curEntry] of [
+      ["unreviewed 0/8 after null prior", py(8, 0, { status: "zero" })],
+      ["reviewed block after null prior", hosts(403, 451)],
+    ] as const) {
+      const curRow = stablecoinsRunRows({ startedAt: NOW - 60, pricingYield: { providers: { ...YIELD_OK.providers, binance: curEntry } } })[0]!;
+      const prevRow = stablecoinsRunRows({ startedAt: NOW - 960, pricingYield: { providers: { ...YIELD_OK.providers, binance: null } } })[0]!;
+      const db = pricingDb([curRow, prevRow]);
+      const outcome = await zeroYield.run(db, NOW, binanceOutageCtx);
+      expect(outcome.status, label).toBe("ok");
+      expect(outcome.metadata, label).not.toHaveProperty("acknowledgedProviders");
+      const wmWrite = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      const written = wmWrite ? (JSON.parse(String(wmWrite.binds[1])) as { providers: Record<string, { baseline: number; active: boolean }> }).providers : {};
+      expect(written.binance?.active ?? false, `${label} watermark inactive`).toBe(false);
+    }
+    // Coherent fallback skip (no work attempted, no block metadata) stays healthy without being acknowledged.
+    const coherentSkip = await fixture({ configured: 8, attempted: 0, resolved: 0, status: "not-run" });
+    expect(coherentSkip.status).toBe("ok");
+    expect(coherentSkip.metadata).not.toHaveProperty("acknowledgedProviders");
+    expect(await fixture({ ...hosts(403, 451), blockedStatus: null, status: "blocked" })).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
+    expect((await fixture(hosts(403), undefined, undefined, [403])).status).toBe("ok");
+    expect(await fixture(hosts(403, 451), undefined, undefined, [403])).toMatchObject({
+      status: "degraded", error: expect.stringContaining("statuses=403/451"), metadata: { providers: { binance: { blockedStatus: null, blockedStatuses: [403, 451] } } } });
     expect((await fixture({ ...blocked, blockedStatus: undefined, blockedStatuses: undefined })).error).toContain("statuses=unknown");
+    for (const reviewed of [[], [451, 403], [403, 403], [399, 403], [403, 500], [403.5], [NaN]])
+      expect(await fixture(blocked, undefined, undefined, reviewed)).toMatchObject({ status: "degraded", metadata: { invalidKnownOutages: ["binance"] } });
     expect(await fixture(blocked, NOW)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
     expect(await fixture(blocked, NOW + 3600, NOW + 60)).toMatchObject({ status: "degraded", metadata: { invalidKnownOutages: ["binance"] } });
     if (authored) {
-      expect(await zeroYield.run(pricingDb(rows(blocked, authored.reviewedAt)), authored.reviewedAt, {})).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
+      expect(authored.blockedStatuses).toEqual([403, 451]);
+      for (const entry of [blocked, hosts(451), hosts(403, 451)])
+        expect(await zeroYield.run(pricingDb(rows(entry, authored.reviewedAt)), authored.reviewedAt, {})).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
       expect((await zeroYield.run(pricingDb(rows({ ...blocked, blockedStatus: undefined }, authored.reviewedAt)), authored.reviewedAt, {})).status).toBe("degraded");
     }
   });

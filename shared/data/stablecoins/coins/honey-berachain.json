@@ -160,6 +160,10 @@
             "address": "0x688e72142674041f8f6af4c808a4045ca1d6ac82",
             "decimals": 6
           },
+          "priceToken": {
+            "chain": "ethereum",
+            "address": "0x6c3ea9036406852006290770bedfcaba0e23a0e8"
+          },
           "risk": "low",
           "coinId": "pyusd-paypal",
           "depType": "collateral"

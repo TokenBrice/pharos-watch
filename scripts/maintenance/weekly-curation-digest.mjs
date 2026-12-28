@@ -570,7 +570,7 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
     {
       registry: "Pricing provider known-outage reviews (PRICING_PROVIDER_KNOWN_OUTAGES)",
       ownerSkill: "review-registry-renewal",
-      entries: PRICING_PROVIDER_KNOWN_OUTAGES.map((entry) => ({ id: `${entry.provider}:${entry.blockedStatus}`, expiresAt: entry.expiresAt })),
+      entries: PRICING_PROVIDER_KNOWN_OUTAGES.map((entry) => ({ id: `${entry.provider}:${entry.blockedStatuses.join("/")}`, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Commodity redemption reviews (physicalToUsd.reviewExpiresAt)",

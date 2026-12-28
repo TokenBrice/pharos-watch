@@ -466,6 +466,12 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
     sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://api.dexscreener.com/token-pairs/v1/ethereum/0xa6707a8a00e94d1834ccda2856c9cf948941078d"],
     reviewedAt: Date.UTC(2026, 11, 27, 11, 15) / 1000, expiresAt: Date.UTC(2027, 0, 10, 11, 15) / 1000,
   },
+  {
+    eventId: 91061, stablecoinId: "lusd-liquity", owner: "ops",
+    reason: "Reviewed 2026-12-28 19:32 UTC (DEC-20261228-25). Event 91061 (started 2026-12-17 22:01:49 UTC, peak +331 bps) remained open and blind at 19:31:15 UTC (blindAge 15,159s; last trusted price 15:04:43 UTC). Low-confidence curve-onchain $1.023132 (+231 bps, observed 19:17:41 UTC) requires confirmation because CoinGecko no longer agrees with it. No DEX aggregate was admitted at 19:10:34 UTC: the $12.92M Curve LUSD-3CRV pool carries no price, and the largest priced pool, Curve BOLD-LUSD ($575,017), is one family below the $1M/two-family floor.",
+    sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
+    reviewedAt: Date.UTC(2026, 11, 28, 19, 32) / 1000, expiresAt: Date.UTC(2027, 0, 11, 19, 32) / 1000,
+  },
 ];
 
 export function resolveDepegBlindEventReviews(nowSec: number, reviews: readonly unknown[] = DEPEG_BLIND_EVENT_REVIEWS) {

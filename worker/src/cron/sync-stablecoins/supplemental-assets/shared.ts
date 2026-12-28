@@ -9,6 +9,7 @@ import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-ru
 import { fetchTextWithRetry } from "../../../lib/fetch-retry";
 import type { ChainRpcConfig } from "../../../lib/chain-registry";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
+import { SUSD1PLUS_LORENZO_ID } from "../../../lib/authoritative-price-sources/lorenzo-nav";
 import { CIRCUIT_SOURCE, DEFILLAMA_COINS } from "../../../lib/constants";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import {
@@ -37,6 +38,11 @@ export interface SupplementalPriceResolution {
   source: "defillama-contract" | "coingecko-mirror" | "coingecko" | "coingecko-low-volume";
   observedAt: number | null;
   observedAtMode: PriceObservedAtMode | null;
+}
+
+/** Coins whose native stock is worth a value read from the issuer's contract and never a market quote. */
+export function valuesSupplyAtContractRate(stablecoinId: string): boolean {
+  return stablecoinId === "susd-solayer" || stablecoinId === SUSD1PLUS_LORENZO_ID;
 }
 
 export interface CommodityValuationEvidence {

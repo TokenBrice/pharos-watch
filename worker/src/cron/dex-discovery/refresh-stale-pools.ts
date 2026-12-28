@@ -1131,7 +1131,7 @@ async function classifyRefreshBatch(
         }
         failure = furtherFailure(failure, FAILURE_BY_ADMISSION_REJECT[admission.reason]);
         if (admission.reason === "min-tvl" && candidate.tvlUsd >= CG_ONCHAIN_MIN_RESERVE_USD &&
-          isBelowFloorReading(pool, parsed, trackedAddress)) {
+          isBelowFloorReading(pool, parsed, trackedAddress, candidate.chain)) {
           staged.push(buildCgStagedPool(
             { pool, parsed, poolId: candidate.poolId, chain: candidate.chain, context: { stablecoinId, nowSec, references } },
             { tvlUsd: parsed.tvlUsd, volume24h: null, priceUsd: null },

@@ -604,6 +604,57 @@ describe("restoreMissingTrackedAssets", () => {
       .toEqual({ assets: [], restoredIds: [], droppedIds });
   });
 
+  it("clears carried contract-NAV prices when restoring Lorenzo sUSD1+ across clocked, unclocked-clone, and supplemental paths", () => {
+    const id = "susd1plus-lorenzo";
+    const nativeSupply = {
+      supplySource: "onchain-total-supply" as const,
+      supplyObservedAtKind: "pinned-state" as const,
+      circulating: { peggedUSD: 79_970_000 },
+      chainCirculating: {
+        BSC: { chainId: "bsc", current: 79_969_850 },
+        Ethereum: { chainId: "ethereum", current: 140 },
+        Plume: { chainId: "plume", current: 10 },
+      },
+      chains: ["BSC", "Ethereum", "Plume"],
+    };
+    const prevLive = trackedAsset({
+      id, symbol: "sUSD1+", ...nativeSupply, supplyObservedAt: NOW_SEC - 840,
+      price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high",
+      priceObservedAt: NOW_SEC - 840, priceObservedAtMode: "upstream",
+      agreeSources: ["protocol-redeem"], consensusSources: ["protocol-redeem"],
+    });
+    const prevCachedRate = trackedAsset({
+      id, symbol: "sUSD1+", ...nativeSupply, supplyObservedAt: NOW_SEC - 10_800,
+      price: 1.035, priceSource: "protocol-redeem-cached-rate", priceConfidence: "low",
+      priceObservedAt: NOW_SEC - 10_800, priceObservedAtMode: "local_fetch",
+      agreeSources: ["protocol-redeem-cached-rate"], consensusSources: ["protocol-redeem-cached-rate"],
+    });
+    const prevUnclocked = trackedAsset({
+      id, symbol: "sUSD1+", ...nativeSupply, supplyObservedAt: undefined,
+      price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high",
+      priceObservedAt: NOW_SEC - 600, priceObservedAtMode: "upstream",
+      agreeSources: ["protocol-redeem"], consensusSources: ["protocol-redeem"],
+    });
+
+    for (const previous of [prevLive, prevCachedRate]) {
+      const restored = restoreOmitted(id, previous);
+      expect(restored.restoredIds).toEqual([id]);
+      const row = restored.assets.find((entry) => entry.id === id)!;
+      expect(row).toMatchObject({ circulating: { peggedUSD: 79_970_000 }, supplyRestored: true, price: null, priceSource: undefined, priceConfidence: null });
+    }
+
+    // Clone path when prior supply has no observation clock: supply withheld and price cleared.
+    const unclocked = restoreOmitted(id, prevUnclocked);
+    const unclockedRow = unclocked.assets.find((entry) => entry.id === id)!;
+    expect(unclockedRow).toMatchObject({ supplySource: "onchain-supply-withheld", circulating: {}, price: null, priceSource: undefined, priceConfidence: null });
+
+    // Supplemental carry-forward when current supplemental row has unavailable supply.
+    const suppMissing = trackedAsset({ id, symbol: "sUSD1+", circulating: {}, chainCirculating: {}, price: null });
+    const merged = mergeSupplementalLastKnownGood([suppMissing], new Map([[id, prevLive]]), new Set(), NOW_SEC);
+    expect(merged.restoredCount).toBe(1);
+    expect(merged.assets[0]).toMatchObject({ id, circulating: { peggedUSD: 79_970_000 }, supplyRestored: true, price: null, priceSource: undefined, priceConfidence: null });
+  });
+
   it("keeps a reviewed hold published with withheld supply when its prior row has none", () => {
     const id = ACTIVE_STABLECOINS.find((meta) => getOnchainSupplyHoldReason(meta.id))!.id;
     // Publication always withholds a held coin, so the previous row is the withheld one.

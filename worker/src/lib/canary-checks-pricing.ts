@@ -51,7 +51,8 @@ const ACTIVE_EXECUTION_ADAPTERS = [...EXECUTION_SOURCES.values()];
 
 export interface PricingProviderKnownOutageReview {
   provider: CorePricingYieldProvider;
-  blockedStatus: number;
+  /** Approved 4xx block statuses, strictly ascending. Every host's status must be in this set. */
+  blockedStatuses: readonly [number, ...number[]];
   owner: string;
   reason: string;
   sources: readonly string[];
@@ -63,19 +64,36 @@ export interface PricingProviderKnownOutageReview {
 export const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [
   {
     provider: "binance",
-    blockedStatus: 403,
+    blockedStatuses: [403, 451],
     owner: "ops",
-    reason: "DEC-20261227-4. Binance consistently blocks Cloudflare Worker egress requests with HTTP 403 (665 consecutive blocked checks as of 2026-12-27 11:00 UTC). Scoped strictly to blocked HTTP 403; non-403 failures and unblocked zero or partial yield remain alertable.",
+    reason: "DEC-20261228-24 (supersedes DEC-20261227-4). Binance blocks Cloudflare Worker egress on both queried hosts: at the 2026-12-28 17:48 UTC probe data-api.binance.vision returned HTTP 403 and api.binance.com returned HTTP 451 (\"restricted location\"), the 671st consecutive blocked check. Scoped to blocked zero yield where every host status is known and within {403, 451}; any other status, an unknown status set, and unblocked zero or partial yield remain alertable.",
     sources: [
       "https://data-api.binance.vision/api/v3/ticker/price",
       "https://api.binance.com/api/v3/ticker/price",
       "https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints",
       "https://github.com/TokenBrice/pharos-watch/issues/2867#issuecomment-8119020504",
     ],
-    reviewedAt: Date.UTC(2026, 11, 27, 11, 15) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 28, 19, 32) / 1000,
     expiresAt: Date.UTC(2027, 0, 26, 11, 15) / 1000,
   },
 ];
+
+function isValidReviewedStatusSet(statuses: readonly number[]): boolean {
+  return Array.isArray(statuses) && statuses.length > 0 && statuses.every((status, index) =>
+    Number.isSafeInteger(status) && status >= 400 && status <= 499 && (index === 0 || status > statuses[index - 1]!));
+}
+
+/**
+ * A review covers a block only when every host's status is known and approved.
+ * A set that disagrees with the yield status or the unanimous status, or sits
+ * beside an unreadable unanimous status, is contradictory, so unknown.
+ */
+function matchesReviewedBlock(cur: ParsedProviderYield, review: PricingProviderKnownOutageReview): boolean {
+  const observed = cur.blockedStatuses;
+  if (!cur.blocked || cur.status !== "blocked" || cur.blockedStatusMalformed || cur.resolved !== 0 || observed == null || observed.length === 0) return false;
+  if ((observed.length === 1 ? observed[0] : null) !== cur.blockedStatus) return false;
+  return observed.every((status) => review.blockedStatuses.includes(status));
+}
 
 function resolvePricingProviderKnownOutages(
   nowSec: number,
@@ -97,7 +115,7 @@ function resolvePricingProviderKnownOutages(
     if (
       (counts.get(review.provider) ?? 0) > 1 ||
       !(CORE_PRICING_YIELD_PROVIDERS as readonly string[]).includes(review.provider) ||
-      !Number.isSafeInteger(review.blockedStatus) || review.blockedStatus < 400 || review.blockedStatus > 499 ||
+      !isValidReviewedStatusSet(review.blockedStatuses) ||
       review.owner.trim().length === 0 ||
       review.reason.trim().length === 0 ||
       !validHttps ||
@@ -534,8 +552,14 @@ interface ParsedProviderYield {
   resolved: number;
   blocked: boolean;
   blockedStatus: number | null;
+  /** The producer sent a unanimous status that is not a status integer; absent (null) is not malformed. */
+  blockedStatusMalformed: boolean;
   /** Null when the producer could not name every host's block status. */
   blockedStatuses: number[] | null;
+  /** The producer sent a blockedStatuses payload that was empty or not an array of status integers. */
+  blockedStatusesMalformed: boolean;
+  /** The producer omitted or corrupted a required counter (configured, attempted, resolved). */
+  countersMalformed: boolean;
   errorClasses: string[];
   acknowledgedCohort: number | null;
   confirmedNoWork: boolean;
@@ -557,29 +581,52 @@ function parseProviderYieldMap(
   if (!providers) return null;
   const parsed: Partial<Record<CorePricingYieldProvider, ParsedProviderYield>> = {};
   for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
-    const entry = asRecord(providers[provider]);
-    if (!entry) continue;
-    const configured = integerOrNull(entry.configured);
-    const attempted = entry.attempted === null ? null : integerOrNull(entry.attempted);
-    const resolved = integerOrNull(entry.resolved);
-    if (configured == null || (entry.attempted !== null && attempted == null) || resolved == null) continue;
+    const rawEntry = providers[provider];
+    if (rawEntry === undefined) continue;
+    const entry = asRecord(rawEntry);
+    const configured = entry ? integerOrNull(entry.configured) : null;
+    const attempted = entry ? (entry.attempted === null ? null : integerOrNull(entry.attempted)) : null;
+    const resolved = entry ? integerOrNull(entry.resolved) : null;
+    const countersMalformed = !entry || configured == null || (entry.attempted !== null && attempted == null) || resolved == null;
+    const blockedStatus = entry ? integerOrNull(entry.blockedStatus) : null;
+    const blockedStatuses = entry ? parseBlockedStatuses(entry.blockedStatuses) : null;
     parsed[provider] = {
-      configured,
+      configured: configured ?? 0,
       attempted,
-      resolved,
-      blocked: entry.blocked === true,
-      blockedStatus: integerOrNull(entry.blockedStatus),
-      blockedStatuses: parseBlockedStatuses(entry.blockedStatuses),
-      errorClasses: Array.isArray(entry.errorClasses)
+      resolved: resolved ?? 0,
+      blocked: entry?.blocked === true,
+      blockedStatus,
+      blockedStatusMalformed: entry != null && entry.blockedStatus != null && blockedStatus == null,
+      blockedStatuses,
+      blockedStatusesMalformed: entry != null && entry.blockedStatuses != null && blockedStatuses == null,
+      countersMalformed,
+      errorClasses: entry && Array.isArray(entry.errorClasses)
         ? entry.errorClasses.filter((errorClass): errorClass is string => typeof errorClass === "string") : [],
-      acknowledgedCohort: integerOrNull(entry.acknowledgedCohort),
-      confirmedNoWork: entry.confirmedNoWork === true && configured === 0 && attempted === 0 && resolved === 0,
-      consecutiveBlocked: integerOrNull(entry.consecutiveBlocked),
-      blockedAgeSec: integerOrNull(entry.blockedAgeSec),
-      status: typeof entry.status === "string" ? entry.status : "ok",
+      acknowledgedCohort: entry ? integerOrNull(entry.acknowledgedCohort) : null,
+      confirmedNoWork: !countersMalformed && entry?.confirmedNoWork === true && configured === 0 && attempted === 0 && resolved === 0,
+      consecutiveBlocked: entry ? integerOrNull(entry.consecutiveBlocked) : null,
+      blockedAgeSec: entry ? integerOrNull(entry.blockedAgeSec) : null,
+      status: entry && typeof entry.status === "string" ? entry.status : "ok",
     };
   }
   return Object.keys(parsed).length > 0 ? parsed : null;
+}
+
+function isCoherentNotRunProviderYield(cur: ParsedProviderYield): boolean {
+  return (
+    cur.status === "not-run" &&
+    !cur.countersMalformed &&
+    !cur.blocked &&
+    cur.blockedStatus == null &&
+    !cur.blockedStatusMalformed &&
+    cur.blockedStatuses == null &&
+    !cur.blockedStatusesMalformed &&
+    cur.consecutiveBlocked == null &&
+    cur.blockedAgeSec == null &&
+    (cur.attempted === 0 || cur.attempted == null) &&
+    cur.resolved === 0 &&
+    cur.errorClasses.length === 0
+  );
 }
 
 /**
@@ -627,7 +674,7 @@ async function checkPricingProviderZeroYield(
     for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
       const cur = currentMap[provider];
       if (!cur) continue;
-      if (cur.status === "not-run") {
+      if (isCoherentNotRunProviderYield(cur)) {
         // Unlatch a previously active fallback-only watermark when the fallback did not need to run.
         if (cur.confirmedNoWork && priorWatermarks[provider]?.active === true) {
           nextWatermarks[provider] = { baseline: priorWatermarks[provider].baseline, active: false };
@@ -635,7 +682,7 @@ async function checkPricingProviderZeroYield(
         continue;
       }
       const prev = previousMap?.[provider];
-      const prevRan = prev != null && prev.status !== "not-run";
+      const prevRan = prev != null && !prev.countersMalformed && !isCoherentNotRunProviderYield(prev);
       const stored = priorWatermarks[provider];
       const baseline = stored?.baseline ?? Math.max(cur.resolved, prevRan ? prev.resolved : 0);
 
@@ -647,12 +694,18 @@ async function checkPricingProviderZeroYield(
       const zeroActive = curZero && (stored?.active === true || prevZero);
       const halfActive = !zeroActive && curBelowHalf && (stored?.active === true || prevBelowHalf);
       const active = zeroActive || halfActive;
+      const malformedNotRun = cur.status === "not-run";
 
       providerSummary[provider] = {
         configured: cur.configured,
+        ...(malformedNotRun && cur.attempted != null ? { attempted: cur.attempted } : {}),
         resolved: cur.resolved,
         status: cur.status,
+        ...(malformedNotRun ? { malformedNotRun: true } : {}),
+        ...(cur.countersMalformed ? { countersMalformed: true } : {}),
         ...(cur.blocked ? { blocked: true, blockedStatus: cur.blockedStatus, blockedStatuses: cur.blockedStatuses } : {}),
+        ...(cur.blockedStatusMalformed ? { blockedStatusMalformed: true } : {}),
+        ...(cur.blockedStatusesMalformed ? { blockedStatusesMalformed: true } : {}),
         ...(cur.errorClasses.length > 0 ? { errorClasses: cur.errorClasses } : {}),
         ...(cur.acknowledgedCohort != null ? { acknowledgedCohort: cur.acknowledgedCohort } : {}),
         ...(cur.consecutiveBlocked != null ? { consecutiveBlocked: cur.consecutiveBlocked } : {}),
@@ -660,12 +713,28 @@ async function checkPricingProviderZeroYield(
         baseline,
       };
 
+      if (malformedNotRun || cur.countersMalformed) {
+        const contradictions = [
+          ...(cur.countersMalformed ? ["malformed counters"] : []),
+          ...(cur.blocked ? [`blocked (statuses=${cur.blockedStatuses?.join("/") ?? cur.blockedStatus ?? "unknown"})`] : []),
+          ...(cur.blockedStatusMalformed ? ["malformed blockedStatus"] : []),
+          ...(cur.blockedStatusesMalformed ? ["malformed blockedStatuses"] : []),
+          ...(cur.attempted != null && cur.attempted > 0 ? [`attempted=${cur.attempted}`] : []),
+          ...(cur.resolved > 0 ? [`resolved=${cur.resolved}`] : []),
+          ...(cur.errorClasses.length > 0 ? [`errors=${cur.errorClasses.join(",")}`] : []),
+          ...(!cur.blocked && (cur.blockedStatus != null || cur.blockedStatuses != null || cur.consecutiveBlocked != null || cur.blockedAgeSec != null) ? ["block-metadata-present"] : []),
+        ];
+        issues.push(malformedNotRun
+          ? `${provider} reported contradictory not-run status (${contradictions.join(", ")})`
+          : `${provider} reported malformed pricing yield counters (${contradictions.join(", ")})`);
+        if (!cur.countersMalformed && active) nextWatermarks[provider] = { baseline, active: true };
+        continue;
+      }
+
       if (active) {
         nextWatermarks[provider] = { baseline, active: true };
         const review = outages.activeByProvider.get(provider);
-        // Mixed or unknown host statuses never match a single-status review.
-        if (review && curZero && cur.blocked && cur.blockedStatus === review.blockedStatus &&
-            cur.blockedStatuses?.length === 1 && cur.blockedStatuses[0] === review.blockedStatus) {
+        if (review && matchesReviewedBlock(cur, review)) {
           acknowledgedProviders.push(provider);
           continue;
         }
