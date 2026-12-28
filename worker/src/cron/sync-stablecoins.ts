@@ -22,6 +22,7 @@ import { createD1CostTracker } from "../lib/d1-cost";
 import { loadStablecoinsIntake } from "./sync-stablecoins/intake";
 import { deriveExactParListNativeQuantities } from "./sync-stablecoins/phase-helpers";
 import { syncViaCoingeckoFallback } from "./sync-stablecoins/fallback";
+import { createRunSupplyReader } from "./sync-stablecoins/fallback-intake";
 
 // Dormant dual path (intentionally off since the 2026-11-19 owner decision, #2118):
 // review by 2027-03-04 and either enable it or retire the clocked-evidence branch so
@@ -120,7 +121,9 @@ export async function syncStablecoins(
   // Failed/non-2xx/malformed batches are evicted so they never suppress a
   // later caller's own attempt.
   const nativePegSession = createNativePegQuoteSession({ disableConversionFallback: true });
+  const readCuratedSupply = createRunSupplyReader();
   const intake = await loadStablecoinsIntake({
+    readCuratedSupply,
     reportPartitionSummary: (summary) => { onchainPartition = summary; },
     db,
     syncStartSec,
@@ -131,7 +134,7 @@ export async function syncStablecoins(
     reportProgress,
     fallbackToCoingecko: (cgData) => syncViaCoingeckoFallback(
       db, cgData, cmcApiKey, syncStartSec, signal, coingeckoApiKey,
-      reportProgress, jupiterApiKey, chainRpcs, dwellirNative, publishFxReferenceEvidence,
+      reportProgress, jupiterApiKey, chainRpcs, dwellirNative, publishFxReferenceEvidence, readCuratedSupply,
     ),
   });
   if (intake.kind === "withheld") return withD1Cost(intake.result);

@@ -114,7 +114,8 @@ export async function fetchMoveFungibleAssetSupply(
   network?: "aptos" | "movement",
 ): Promise<MoveFungibleAssetSupplyObservation | null> {
   if (!ctx?.dwellirNative) {
-    return fetchMoveSupplyAtEndpoint(metadataAddress, signal, rpcUrl, ctx, options);
+    const movementPin: MoveReadPin | undefined = network === "movement" ? { network } : undefined;
+    return fetchMoveSupplyAtEndpoint(metadataAddress, signal, rpcUrl, ctx, options, movementPin);
   }
   const knownEndpoint = DWELLIR_NATIVE_ENDPOINTS.find((entry): entry is DwellirMoveEndpoint =>
     entry.protocol === "aptos-rest" && (options?.expectedChainId !== undefined

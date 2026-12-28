@@ -46,6 +46,36 @@ const THUSD_POOL = {
   token0Price: "0.9988856322499521", token1Price: "1.0011156109509132",
 };
 
+const readQuery = async (request: Request) => (await request.json() as { query: string }).query;
+const mockGraph = (respond: Parameters<typeof graphResponse>[0]) => mockFetch([graphResponse(respond)], { requireMatch: true });
+const fetchExact = (chain: string, ids: string[]) => fetchUniswapV4Data("graph-key", new Map([[chain, ids]]));
+const v4Candidates = (result: Awaited<ReturnType<typeof fetchUniswapV4Data>>) =>
+  [...result.uniswapV4ExecutionCandidates.values()].flat();
+const loggedEvents = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map(([message]) => JSON.parse(String(message)));
+
+/** The thUSD row at another fee, re-keyed to that fee's exact PoolKey id. */
+const thusdPoolAtFee = (feePips: number) => ({
+  ...THUSD_POOL, feeTier: String(feePips),
+  id: computeUniswapV4PoolId({
+    currency0: THUSD_POOL.token0.id as `0x${string}`,
+    currency1: THUSD_POOL.token1.id as `0x${string}`,
+    feePips, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
+  }),
+});
+
+/** Aborts only the timeout signals whose 1-based creation order matches; the rest stay real. */
+function abortTimeouts(message: string, matches: (order: number) => boolean) {
+  const createTimeout = AbortSignal.timeout.bind(AbortSignal);
+  let timeoutCount = 0;
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) =>
+    matches(++timeoutCount)
+      ? AbortSignal.abort(new DOMException(message, "TimeoutError"))
+      : createTimeout(milliseconds));
+}
+/** Broad listings take one signal per chain first, so every later signal is an exact lookup. */
+const abortExactTimeouts = () =>
+  abortTimeouts("Exact lookup timed out", (order) => order > Object.keys(UNISWAP_V4_SUBGRAPHS).length);
+
 function createDeferred<T>(): {
   promise: Promise<T>;
   resolve: (value: T) => void;
@@ -96,9 +126,9 @@ describe("subgraph source families", () => {
     expect(buildUniswapV4PoolQuery(0, "base")).not.toContain("feeTier: fee");
     expect(buildUniswapV4ExactPoolQuery([THUSD_POOL.id], "base")).not.toContain("feeTier: fee");
     const infos = vi.spyOn(console, "info");
-    mockFetch([graphResponse(async (request) => {
+    mockGraph(async (request) => {
         const ethereum = request.url.endsWith(UNISWAP_V4_SOURCE_PROVENANCE.ethereum.subgraphId);
-        const { query } = await request.json() as { query: string };
+        const query = await readQuery(request);
         if (ethereum) expect(query).toContain("feeTier: fee");
         if (ethereum && !query.includes("id_in")) {
           expect(query).toContain('token0_: { id_gte: "0x0000000000000000000000000000000000000000" }');
@@ -110,16 +140,16 @@ describe("subgraph source families", () => {
         return { body: { data: { pools: ethereum ? [{
           ...THUSD_POOL, feeTier: 100, tickSpacing: 1, totalValueLockedUSD: "100000",
         }] : [] } } };
-      })], { requireMatch: true });
+      });
     const broad = await fetchUniswapV4Data("graph-key", new Map());
-    const exact = await fetchUniswapV4Data("graph-key", new Map([["ethereum", [THUSD_POOL.id]]]));
+    const exact = await fetchExact("ethereum", [THUSD_POOL.id]);
     for (const result of [broad, exact]) {
       expect(result.failedChains).toEqual([]);
-      expect([...result.uniswapV4ExecutionCandidates.values()].flat()).toEqual([
+      expect(v4Candidates(result)).toEqual([
         expect.objectContaining({ poolId: THUSD_POOL.id, feePips: 100, tickSpacing: 1 }),
       ]);
     }
-    const provenance = infos.mock.calls.map(([message]) => JSON.parse(String(message)))
+    const provenance = loggedEvents(infos)
       .find((event) => event.event === "uniswap-v4-subgraph-source");
     expect(provenance?.metadata).toMatchObject(UNISWAP_V4_SOURCE_PROVENANCE.ethereum);
     expect(provenance?.metadata.repository).toBe("doryoku/copypools-subgraph");
@@ -146,20 +176,20 @@ describe("subgraph source families", () => {
     expect(buildUniswapV4PoolQuery(0, "arbitrum")).not.toContain("feeTier: fee");
     expect(buildUniswapV4ExactPoolQuery([pool.id], "arbitrum")).not.toContain("feeTier: fee");
     const infos = vi.spyOn(console, "info");
-    mockFetch([graphResponse(async (request) => {
+    mockGraph(async (request) => {
         const arbitrum = request.url.endsWith(source.subgraphId);
-        const { query } = await request.json() as { query: string };
+        const query = await readQuery(request);
         if (arbitrum) expect(query).not.toContain("feeTier: fee");
         return { body: { data: { pools: arbitrum ? [
           pool, { ...pool, id: changedId },
         ] : [] } } };
-      })], { requireMatch: true });
-    const result = await fetchUniswapV4Data("graph-key", new Map([["arbitrum", [pool.id, changedId]]]));
+      });
+    const result = await fetchExact("arbitrum", [pool.id, changedId]);
     expect(result.failedChains).toEqual([]);
-    expect([...result.uniswapV4ExecutionCandidates.values()].flat()).toEqual([
+    expect(v4Candidates(result)).toEqual([
       expect.objectContaining({ chain: "arbitrum", poolId: pool.id, feePips: 8, tickSpacing: 1 }),
     ]);
-    const provenance = infos.mock.calls.map(([message]) => JSON.parse(String(message)))
+    const provenance = loggedEvents(infos)
       .find((event) => event.event === "uniswap-v4-subgraph-source" && event.metadata.chain === "arbitrum");
     expect(provenance?.metadata).toMatchObject({
       ...source, chain: "arbitrum", broadScanFailed: false,
@@ -171,36 +201,27 @@ describe("subgraph source families", () => {
       match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
       body: { data: { pools: [{ ...THUSD_POOL, feeTier, tickSpacing: 1 }] } },
     }], { requireMatch: true });
-    const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum", [THUSD_POOL.id]]]));
+    const result = await fetchExact("ethereum", [THUSD_POOL.id]);
     expect(result.uniswapV4ExecutionCandidates.size).toBe(0);
   });
 
   it("retains raw negative exact identity while rejecting missing, malformed, changed and conflicting rows", async () => {
-    const poolWithFee = (fee: number) => ({
-      ...THUSD_POOL, feeTier: String(fee),
-      id: computeUniswapV4PoolId({
-        currency0: THUSD_POOL.token0.id as `0x${string}`,
-        currency1: THUSD_POOL.token1.id as `0x${string}`,
-        feePips: fee, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-      }),
-    });
-    const malformed = poolWithFee(200);
-    const changed = poolWithFee(300);
-    const conflicting = poolWithFee(400);
-    const missing = poolWithFee(500);
-    mockFetch([graphResponse(async (request) => {
-        const body = await request.json() as { query: string };
-        const query = body.query;
+    const malformed = thusdPoolAtFee(200);
+    const changed = thusdPoolAtFee(300);
+    const conflicting = thusdPoolAtFee(400);
+    const missing = thusdPoolAtFee(500);
+    mockGraph(async (request) => {
+        const query = await readQuery(request);
         return { body: { data: { pools: query.includes("id_in") ? [
           THUSD_POOL,
           { ...malformed, token0: { ...malformed.token0, decimals: "NaN" } },
           { ...changed, token1: { ...changed.token1, id: "0x0000000000000000000000000000000000000001" } },
           conflicting, { ...conflicting, liquidity: "2" },
         ] : [] } } };
-      })], { requireMatch: true });
-    const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum",
-      [THUSD_POOL.id, malformed.id, changed.id, conflicting.id, missing.id]]]));
-    const candidates = [...result.uniswapV4ExecutionCandidates.values()].flat();
+      });
+    const result = await fetchExact("ethereum",
+      [THUSD_POOL.id, malformed.id, changed.id, conflicting.id, missing.id]);
+    const candidates = v4Candidates(result);
     expect(candidates).toEqual([expect.objectContaining({
       poolId: THUSD_POOL.id, tvlUsd: -222031.942086, activeLiquidity: "1215742317323",
     })]);
@@ -212,15 +233,7 @@ describe("subgraph source families", () => {
   });
 
   it.each(["ethereum", "polygon"])("consumes each %s exact response before requesting the next bounded batch", async (chain) => {
-    const rows = Array.from({ length: 101 }, (_, index) => {
-      const feePips = index + 100;
-      return { ...THUSD_POOL, feeTier: String(feePips),
-        id: computeUniswapV4PoolId({
-          currency0: THUSD_POOL.token0.id as `0x${string}`,
-          currency1: THUSD_POOL.token1.id as `0x${string}`,
-          feePips, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-        }) };
-    });
+    const rows = Array.from({ length: 101 }, (_, index) => thusdPoolAtFee(index + 100));
     const bodyStarted = createDeferred<void>();
     const releaseBody = createDeferred<void>();
     const batches: number[] = [];
@@ -254,7 +267,7 @@ describe("subgraph source families", () => {
         },
       }));
     }));
-    const pending = fetchUniswapV4Data("graph-key", new Map([[chain, rows.map((row) => row.id)]]));
+    const pending = fetchExact(chain, rows.map((row) => row.id));
     void pending.then(
       () => bodyStarted.reject(new Error("Exact body did not start")),
       (error: unknown) => bodyStarted.reject(error),
@@ -267,7 +280,7 @@ describe("subgraph source families", () => {
     }
     const result = await pending;
     expect(batches).toEqual([100, 1]);
-    expect([...result.uniswapV4ExecutionCandidates.values()].flat().map((candidate) => candidate.poolId))
+    expect(v4Candidates(result).map((candidate) => candidate.poolId))
       .toEqual(rows.map((row) => row.id));
   });
 
@@ -278,24 +291,24 @@ describe("subgraph source families", () => {
     { name: "malformed alias", aliases: { pool0: "unavailable" }, failed: true, candidates: 0 },
     { name: "wrong identity", aliases: { pool0: { ...THUSD_POOL, id: `0x${"a".repeat(64)}` } }, failed: true, candidates: 0 },
   ])("distinguishes Polygon exact $name from a failed read", async ({ aliases, failed, candidates }) => {
-    mockFetch([graphResponse(async (request) => {
-        const { query } = await request.json() as { query: string };
+    mockGraph(async (request) => {
+        const query = await readQuery(request);
         return { body: { data: query.includes("pool0: pool(") ? aliases : { pools: [] } } };
-      })], { requireMatch: true });
-    const result = await fetchUniswapV4Data("graph-key", new Map([["polygon", [THUSD_POOL.id]]]));
+      });
+    const result = await fetchExact("polygon", [THUSD_POOL.id]);
     expect(result.failedChains).toEqual(failed ? ["polygon"] : []);
     if (failed) expect(result.failedChainReasons.polygon).toBe("malformed-response");
-    expect([...result.uniswapV4ExecutionCandidates.values()].flat()).toHaveLength(candidates);
+    expect(v4Candidates(result)).toHaveLength(candidates);
   });
 
   it("rejects Polygon aliased GraphQL failures instead of treating null as verified absence", async () => {
-    mockFetch([graphResponse(async (request) => {
-        const { query } = await request.json() as { query: string };
+    mockGraph(async (request) => {
+        const query = await readQuery(request);
         return { body: query.includes("pool0: pool(")
           ? { data: { pool0: null }, errors: [{ message: "Exact lookup unavailable" }] }
           : { data: { pools: [] } } };
-      })], { requireMatch: true });
-    const result = await fetchUniswapV4Data("graph-key", new Map([["polygon", [THUSD_POOL.id]]]));
+      });
+    const result = await fetchExact("polygon", [THUSD_POOL.id]);
     expect(result.failedChains).toEqual(["polygon"]);
     expect(result.failedChainReasons.polygon).toBe("graphql");
     expect(result.uniswapV4ExecutionCandidates.size).toBe(0);
@@ -303,16 +316,15 @@ describe("subgraph source families", () => {
 
   it("names a failed exact identity source without accepting a broad copy", async () => {
     const warnings = vi.spyOn(console, "warn");
-    mockFetch([graphResponse(async (request) => {
-        const body = await request.json() as { query: string };
-        return body.query.includes("id_in")
+    mockGraph(async (request) => {
+        return (await readQuery(request)).includes("id_in")
           ? { body: { errors: [{ message: "Exact lookup unavailable" }] } }
           : { body: { data: { pools: [{ ...THUSD_POOL, totalValueLockedUSD: "5561855" }] } } };
-      })], { requireMatch: true });
-    const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum", [THUSD_POOL.id]]]));
+      });
+    const result = await fetchExact("ethereum", [THUSD_POOL.id]);
     expect(result.failedChains).toEqual(["ethereum"]);
     expect(result.failedChainReasons.ethereum).toBe("graphql");
-    const diagnostic = warnings.mock.calls.map(([message]) => JSON.parse(String(message)))
+    const diagnostic = loggedEvents(warnings)
       .find((event) => event.event === "uniswap-v4-exact-source-failed");
     expect(diagnostic?.metadata).toEqual({
       chain: "ethereum", failureReason: "graphql", timedOut: false,
@@ -320,18 +332,13 @@ describe("subgraph source families", () => {
     });
     expect(result.chainFailures).toEqual([{ chain: "ethereum", phase: "exact", reason: "graphql", timedOut: false }]);
     expect(result.exactAnsweredPoolIdsByChain.get("ethereum")).toEqual(new Set());
-    expect([...result.uniswapV4ExecutionCandidates.values()].flat()
+    expect(v4Candidates(result)
       .some((candidate) => candidate.chain === "ethereum" && candidate.poolId === THUSD_POOL.id)).toBe(false);
   });
 
   it("logs a safe exact timeout diagnostic without exposing the authenticated URL", async () => {
     const warnings = vi.spyOn(console, "warn");
-    const createTimeout = AbortSignal.timeout.bind(AbortSignal);
-    let timeoutCount = 0;
-    vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) =>
-      ++timeoutCount > Object.keys(UNISWAP_V4_SUBGRAPHS).length
-        ? AbortSignal.abort(new DOMException("Exact lookup timed out", "TimeoutError"))
-        : createTimeout(milliseconds));
+    abortExactTimeouts();
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
       const query = (JSON.parse(init.body as string) as { query: string }).query;
       expect(query).not.toContain("id_in");
@@ -339,7 +346,7 @@ describe("subgraph source families", () => {
     }));
     const result = await fetchUniswapV4Data("private-key", new Map([["ethereum", [THUSD_POOL.id]]]));
     expect(result.failedChains).toEqual(["ethereum"]);
-    const diagnostics = warnings.mock.calls.map(([message]) => JSON.parse(String(message)))
+    const diagnostics = loggedEvents(warnings)
       .filter((event) => event.event === "uniswap-v4-exact-source-failed");
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].metadata).toMatchObject({ chain: "ethereum", failureReason: "http", timedOut: true });
@@ -352,21 +359,21 @@ describe("subgraph source families", () => {
     const ids = Array.from({ length: 100 }, (_, index) => `0x${(index + 1).toString(16).padStart(64, "0")}`);
     function mockExact(isBad: (query: string) => boolean) {
       const exactQueries: string[] = [];
-      mockFetch([graphResponse(async (request) => {
-          const { query } = await request.json() as { query: string };
+      mockGraph(async (request) => {
+          const query = await readQuery(request);
           if (!query.includes("id_in")) return { body: { data: { pools: [] } } };
           exactQueries.push(query);
           return isBad(query)
             ? { body: { data: null, errors: [{ message: "Null value resolved for non-null field `token1`" }] } }
             : { body: { data: { pools: [] } } };
-        })], { requireMatch: true });
+        });
       return exactQueries;
     }
 
     it("isolates one bad pool in a batch of 100 and answers the other 99", async () => {
       const bad = ids[37]!;
       const exactQueries = mockExact((query) => query.includes(bad));
-      const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum", ids]]));
+      const result = await fetchExact("ethereum", ids);
       expect(result.failedChains).toEqual([]);
       const answered = result.exactAnsweredPoolIdsByChain.get("ethereum")!;
       expect(answered.size).toBe(99);
@@ -382,7 +389,7 @@ describe("subgraph source families", () => {
     it("stops at the per-run request cap and fails the chain", async () => {
       const bad = new Set(ids.filter((_, index) => index % 10 === 0));
       const exactQueries = mockExact((query) => [...bad].some((id) => query.includes(id)));
-      const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum", ids]]));
+      const result = await fetchExact("ethereum", ids);
       expect(exactQueries).toHaveLength(1 + UNISWAP_V4_EXACT_BISECT_MAX_REQUESTS);
       expect(result.failedChains).toEqual(["ethereum"]);
       expect(result.chainFailures).toEqual([{ chain: "ethereum", phase: "exact", reason: "graphql", timedOut: false }]);
@@ -391,21 +398,16 @@ describe("subgraph source families", () => {
 
     it("fails the chain without excluding pools when every part errors", async () => {
       mockExact(() => true);
-      const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum", ids]]));
+      const result = await fetchExact("ethereum", ids);
       expect(result.failedChains).toEqual(["ethereum"]);
       expect(result.chainFailures.some((failure) => failure.isolatedPoolIdCount != null)).toBe(false);
       expect(result.exactAnsweredPoolIdsByChain.get("ethereum")!.size).toBe(0);
     });
 
     it("does not bisect a timed-out batch", async () => {
-      const createTimeout = AbortSignal.timeout.bind(AbortSignal);
-      let timeoutCount = 0;
-      vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) =>
-        ++timeoutCount > Object.keys(UNISWAP_V4_SUBGRAPHS).length
-          ? AbortSignal.abort(new DOMException("Exact lookup timed out", "TimeoutError"))
-          : createTimeout(milliseconds));
+      abortExactTimeouts();
       const exactQueries = mockExact(() => false);
-      const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum", ids]]));
+      const result = await fetchExact("ethereum", ids);
       expect(exactQueries).toHaveLength(0);
       expect(result.failedChains).toEqual(["ethereum"]);
       expect(result.chainFailures).toEqual([{ chain: "ethereum", phase: "exact", reason: "http", timedOut: true }]);
@@ -413,12 +415,7 @@ describe("subgraph source families", () => {
   });
 
   it("records a broad listing timeout with its machine-readable reason and flag", async () => {
-    const createTimeout = AbortSignal.timeout.bind(AbortSignal);
-    let timeoutCount = 0;
-    vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) =>
-      ++timeoutCount === 1
-        ? AbortSignal.abort(new DOMException("Listing timed out", "TimeoutError"))
-        : createTimeout(milliseconds));
+    abortTimeouts("Listing timed out", (order) => order === 1);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ data: { pools: [] } }))));
     const result = await fetchUniswapV4Data("graph-key", new Map());
     expect(result.failedChains).toEqual(["ethereum"]);
@@ -578,11 +575,15 @@ describe("subgraph source families", () => {
 
     const token0 = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
     const token1 = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+    const samePair = {
+      token0: { id: token0, symbol: "USDC", decimals: "6" }, token1: { id: token1, symbol: "USDT", decimals: "6" },
+      feeTier: "100", tickSpacing: "1", token0Price: "1", token1Price: "1",
+    };
     let inFlight = 0;
     let maxInFlight = 0;
     const waveStarted = createDeferred<void>();
     const releaseWave = createDeferred<void>();
-    const fetchMock = mockFetch([graphResponse(async () => {
+    const fetchMock = mockGraph(async () => {
         inFlight++;
         maxInFlight = Math.max(maxInFlight, inFlight);
         if (inFlight === 4) waveStarted.resolve(undefined);
@@ -591,32 +592,16 @@ describe("subgraph source families", () => {
         return {
           body: { data: { pools: [
             {
-              id: `0x${"1".repeat(64)}`,
-              token0: { id: token0, symbol: "USDC", decimals: "6" },
-              token1: { id: token1, symbol: "USDT", decimals: "6" },
-              feeTier: "100",
-              tickSpacing: "1",
-              hooks: "0x0000000000000000000000000000000000000000",
-              liquidity: "123456789",
-              totalValueLockedUSD: "1000000",
-              token0Price: "1",
-              token1Price: "1",
+              ...samePair, id: `0x${"1".repeat(64)}`, hooks: "0x0000000000000000000000000000000000000000",
+              liquidity: "123456789", totalValueLockedUSD: "1000000",
             },
             {
-              id: `0x${"2".repeat(64)}`,
-              token0: { id: token0, symbol: "USDC", decimals: "6" },
-              token1: { id: token1, symbol: "USDT", decimals: "6" },
-              feeTier: "100",
-              tickSpacing: "1",
-              hooks: "0x0000000000000000000000000000000000000001",
-              liquidity: "0",
-              totalValueLockedUSD: "900000",
-              token0Price: "1",
-              token1Price: "1",
+              ...samePair, id: `0x${"2".repeat(64)}`, hooks: "0x0000000000000000000000000000000000000001",
+              liquidity: "0", totalValueLockedUSD: "900000",
             },
           ] } },
         };
-      })], { requireMatch: true });
+      });
 
     const pending = fetchUniswapV4Data("graph-key", new Map());
     void pending.catch((error: unknown) => waveStarted.reject(error));
@@ -781,9 +766,9 @@ describe("subgraph source families", () => {
   });
 
   it("records chains whose subgraph answers with a GraphQL error and no entities", async () => {
-    mockFetch([graphResponse(async () => ({
+    mockGraph(async () => ({
         body: { errors: [{ message: "Type 'Query' has no field 'pools'" }] },
-      }))], { requireMatch: true });
+      }));
 
     const result = await fetchUniV3Data("graph-key", new Map(), new Map());
 

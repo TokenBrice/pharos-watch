@@ -77,6 +77,8 @@ const PSI_ROW = {
   methodology_version: "3.3",
 };
 
+const PSI_TABLE = { match: "FROM stability_index", rows: [], first: PSI_ROW };
+
 const STRESS_ROWS = [
   {
     stablecoin_id: "usdc-circle",
@@ -139,16 +141,20 @@ function buildDb(
 ): MockD1Database {
   return mockD1([
     publishedDewsPointer(),
-    snapshotCacheRows([
-      ...BASE_CACHE_ROWS,
-    ]),
-    { match: "FROM stability_index", rows: [], first: PSI_ROW },
+    snapshotCacheRows(BASE_CACHE_ROWS),
+    PSI_TABLE,
     { match: "FROM stress_signal_publication_rows", rows: STRESS_ROWS },
     { match: "pharos:snapshot-public-dataset:published-dex-generation", rows: dexGeneration ? [dexGeneration] : [], first: dexGeneration },
     { match: "SELECT stablecoin_id, total_tvl_usd", rows: [...dexRows] },
     { match: "INSERT OR IGNORE INTO public_snapshots", rows: [], runMeta: { changes: insertChanges } },
   ]);
 }
+
+const meta = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}");
+const staleForSlotUpdatedAt = NOW_SEC - 15 * 60;
+const staleSlotDb = () => mockD1([stablecoinsCacheTable({
+  assets: STABLECOINS_CACHE_PAYLOAD, updatedAt: staleForSlotUpdatedAt, first: false,
+})]);
 
 async function gunzipToText(bytes: Uint8Array): Promise<string> {
   const stream = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"));
@@ -228,9 +234,7 @@ describe("snapshotPublicDataset", () => {
     // The wall clock is already 2026-05-16; the admitted slot is 2026-05-15 23:45.
     const db = mockD1([
       publishedDewsPointer(),
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
+      snapshotCacheRows(BASE_CACHE_ROWS),
       matchFirst("FROM stability_index", {
         ...PSI_ROW, computed_at: slotDayStartedAtSec - 86_400,
       }),
@@ -249,12 +253,7 @@ describe("snapshotPublicDataset", () => {
   });
 
   it("degrades before immutable insert when the stablecoins cache predates the scheduled slot", async () => {
-    const staleForSlotUpdatedAt = NOW_SEC - 15 * 60;
-    const db = mockD1([stablecoinsCacheTable({
-      assets: STABLECOINS_CACHE_PAYLOAD,
-      updatedAt: staleForSlotUpdatedAt,
-      first: false,
-    })]);
+    const db = staleSlotDb();
 
     const result = await snapshotPublicDataset(db, undefined, {
       minStablecoinsCacheUpdatedAtSec: NOW_SEC,
@@ -274,12 +273,7 @@ describe("snapshotPublicDataset", () => {
   });
 
   it("retries a pre-slot stablecoins cache before degrading", async () => {
-    const staleForSlotUpdatedAt = NOW_SEC - 15 * 60;
-    const db = mockD1([stablecoinsCacheTable({
-      assets: STABLECOINS_CACHE_PAYLOAD,
-      updatedAt: staleForSlotUpdatedAt,
-      first: false,
-    })]);
+    const db = staleSlotDb();
 
     const resultPromise = snapshotPublicDataset(db, undefined, {
       minStablecoinsCacheUpdatedAtSec: NOW_SEC,
@@ -330,7 +324,7 @@ describe("snapshotPublicDataset", () => {
     const result = await snapshotPublicDataset(db, undefined, { completionReason: "same_day_catch_up" });
 
     expect(result.itemCount).toBe(1);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "same_day_catch_up",
       snapshotDate: ISO_DATE,
     });
@@ -501,7 +495,7 @@ describe("snapshotPublicDataset", () => {
     const db = buildDb();
 
     const result = await snapshotDegraded(db);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "active_safety_score_unavailable",
       sourceReason: "stale-cache",
     });
@@ -515,7 +509,7 @@ describe("snapshotPublicDataset", () => {
       .mockReturnValue(NOW_MS + (SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC + 1) * 1000);
     const db = buildDb();
     const result = await snapshotPublicDataset(db);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "active_safety_score_changed_before_insert", sourceReason: "stale-cache",
     });
     expect(getInsertBinds(db)).toBeUndefined();
@@ -524,7 +518,7 @@ describe("snapshotPublicDataset", () => {
   it("reports an unavailable generation when the atomic insert fence rejects it", async () => {
     const result = await snapshotPublicDataset(buildDb(DEX_ROWS, 0));
     expect(result.status).toBe("degraded");
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "active_safety_score_changed_before_insert",
     });
     expect(activeSafetyScoreSource.loadActiveSafetyScoreSource).toHaveBeenCalledTimes(1);
@@ -585,9 +579,7 @@ describe("snapshotPublicDataset", () => {
     ["degrades instead of writing when the PSI daily snapshot is stale", "psi_snapshot_stale", { ...PSI_ROW, computed_at: EXPECTED_PSI_COMPUTED_AT - 86400 }],
   ] as const)("%s", async (_title, reason, first) => {
     const db = mockD1([
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
+      snapshotCacheRows(BASE_CACHE_ROWS),
       { match: "FROM stability_index", rows: [], first },
     ]);
 
@@ -602,17 +594,15 @@ describe("snapshotPublicDataset", () => {
     row.value = JSON.stringify({ updatedAt: row.updated_at, source: "compute-dews", publishStatus: "published" });
     const db = mockD1([
       pointer,
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
-      { match: "FROM stability_index", rows: [], first: PSI_ROW },
+      snapshotCacheRows(BASE_CACHE_ROWS),
+      PSI_TABLE,
       { match: "FROM stress_signal_publication_rows", rows: kind === "missing" ? [] : STRESS_ROWS },
       { match: "SELECT stablecoin_id, total_tvl_usd", rows: [] },
       { match: "INSERT OR IGNORE INTO public_snapshots", rows: [] },
     ]);
 
     const result = await snapshotDegraded(db);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: ["dews"],
       ...(kind === "unverified" && { failedSections: [{ error: "invalid-pointer:missing coverage proof" }] }),
@@ -623,16 +613,14 @@ describe("snapshotPublicDataset", () => {
   it("does not seal a mixed DEWS generation while a newer chunk is staging", async () => {
     const db = mockD1([
       publishedDewsPointer(),
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
-      { match: "FROM stability_index", rows: [], first: PSI_ROW },
+      snapshotCacheRows(BASE_CACHE_ROWS),
+      PSI_TABLE,
       { match: "pharos:stress-signals:published-exact", rows: [STRESS_ROWS[1]!] },
       { match: "SELECT stablecoin_id, total_tvl_usd", rows: DEX_ROWS },
     ]);
 
     const result = await snapshotDegraded(db);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: ["dews"],
       failedSections: [
@@ -651,16 +639,14 @@ describe("snapshotPublicDataset", () => {
   ])("%s", async (_title, stressRows, liquidityRows, section, error) => {
     const db = mockD1([
       publishedDewsPointer(),
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
-      { match: "FROM stability_index", rows: [], first: PSI_ROW },
+      snapshotCacheRows(BASE_CACHE_ROWS),
+      PSI_TABLE,
       stressRows,
       liquidityRows,
     ]);
 
     const result = await snapshotDegraded(db);
-    expect(JSON.parse(String(result.metadata))).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: [section],
       failedSections: [{ section, error }],
@@ -671,7 +657,7 @@ describe("snapshotPublicDataset", () => {
   it("does not seal a day whose liquidity export is smaller than the published generation", async () => {
     const db = buildDb(DEX_ROWS, 1, { current_row_count: 2 });
     const result = await snapshotDegraded(db);
-    expect(JSON.parse(String(result.metadata))).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "public_snapshot_section_incomplete",
       snapshotDate: ISO_DATE,
       incompleteSections: [{ section: "liquidity", reason: "liquidity-rows:1/2" }],
@@ -683,17 +669,15 @@ describe("snapshotPublicDataset", () => {
     const staleDewsRows = STRESS_ROWS.map((row) => ({ ...row, computed_at: NOW_SEC - 4_000 }));
     const db = mockD1([
       publishedDewsPointer(staleDewsRows),
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
-      { match: "FROM stability_index", rows: [], first: PSI_ROW },
+      snapshotCacheRows(BASE_CACHE_ROWS),
+      PSI_TABLE,
       { match: "FROM stress_signal_publication_rows", rows: staleDewsRows },
       { match: "pharos:snapshot-public-dataset:published-dex-generation", rows: [], first: null },
       { match: "SELECT stablecoin_id, total_tvl_usd", rows: [...DEX_ROWS] },
     ]);
 
     const result = await snapshotDegraded(db);
-    expect(JSON.parse(String(result.metadata))).toMatchObject({
+    expect(meta(result)).toMatchObject({
       reason: "public_snapshot_section_incomplete",
       incompleteSections: [{ section: "dews", reason: "dews-generation-stale:4000s>3600s" }],
     });
@@ -705,7 +689,7 @@ describe("snapshotPublicDataset", () => {
     const result = await snapshotPublicDataset(db);
 
     expect(result.status).toBeUndefined();
-    expect(JSON.parse(String(result.metadata))).toMatchObject({
+    expect(meta(result)).toMatchObject({
       dewsComputedAt: NOW_SEC - 600,
       dexPublicationRowCount: 1,
       dewsCount: 2,

@@ -16,7 +16,7 @@ import type {
   LiveReserveLiabilityScopeMetadata,
   LiveReserveWarning,
 } from "@shared/types/live-reserves";
-import { hasRegistryRpc, registryRpcEndpoints, registryRpcUrls } from "../../lib/chain-registry";
+import { hasRegistryRpc, primaryRpcUrl, registryRpcEndpoints } from "../../lib/chain-registry";
 import { rethrowIfAborted } from "../../lib/abort";
 import { DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import { redactProviderUrls } from "../../lib/safe-error-message";
@@ -308,7 +308,7 @@ async function readIncludedSupply(
     case "aptos-fungible-asset": {
       if (entry.chain !== "aptos") return fail(`reader aptos-fungible-asset does not serve chain ${entry.chain}`);
       // Retain the configured incumbent after any admitted native preference.
-      const restUrl = registryRpcUrls(ctx?.chainRpcs?.get("aptos"))[0] ?? APTOS_PUBLIC_REST_URL;
+      const restUrl = primaryRpcUrl(ctx?.chainRpcs?.get("aptos")) ?? APTOS_PUBLIC_REST_URL;
       const asset = await fetchMoveFungibleAssetSupply(contract.address, signal, restUrl, ctx, undefined, "aptos");
       if (!asset) return fail("fungible-asset ledger read failed");
       return admit(asset.rawSupply, asset.decimals, asset.ledgerTimestampSec);

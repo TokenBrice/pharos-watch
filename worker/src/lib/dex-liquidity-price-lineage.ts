@@ -83,6 +83,10 @@ export interface DexObservationLineage {
 }
 
 export const CURVE_USDC_USD_VENUE_KEY = "venue:bitstamp";
+/** Lineage of the primary USDS quote. Kept here so lineage consumers do not load the RPC reader. */
+export const USDS_UNISWAP_V4_STABLECOIN_ID = "usds-sky";
+export const USDS_UNISWAP_V4_POOL_KEY = "ethereum:0x3b1b1f2e775a6db1664f8e7d59ad568605ea2406312c11aef03146c0cf89d5b9";
+export const USDS_UNISWAP_V4_UPSTREAM_KEYS: readonly string[] = [USDS_UNISWAP_V4_POOL_KEY, "venue:bitstamp"];
 export { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "@shared/lib/chainlink-market-feeds";
 
 /** Resolve the dynamic USDC/USD anchor venue/oracle key with legacy Bitstamp default. */
@@ -108,6 +112,9 @@ export function configuredPrimaryUpstreamKeys(
   // Reserve configured books for rollback without guessing their live conversion anchor.
   for (const venue of GLOBAL_CEX_VENUES) {
     if (GLOBAL_CEX_MARKETS[venue].some((market) => market.stablecoinId === stablecoinId)) keys.add(`venue:${venue}`);
+  }
+  if (stablecoinId === USDS_UNISWAP_V4_STABLECOIN_ID) {
+    for (const key of USDS_UNISWAP_V4_UPSTREAM_KEYS) keys.add(key);
   }
   const visited = new Set<string>();
   const queue = [stablecoinId];
@@ -234,11 +241,17 @@ export function classifyDexObservationLineage(row: DexPriceObs): DexObservationL
   const published = readDexPriceLineage(mark);
   if (typeof mark.source !== "string" || !mark.source.trim()) return "counterparty-mark-invalid";
   const symbol = WORKER_TRACKED_META_BY_ID.get(mark.stablecoinId)?.symbol;
-  const venueKeys = mark.source.split("+").map((source) => directUsdVenueKeys(source, symbol, mark.stablecoinId));
+  const sources = mark.source.split("+");
+  const venueKeys = sources.map((source) => directUsdVenueKeys(source, symbol, mark.stablecoinId));
   if (published.upstreamKeys?.length === 0 || (published.pricePoolKeys?.length === 0 && !published.upstreamKeys)) {
     return "counterparty-lineage-unproven";
   }
   if (!published.upstreamKeys?.length && venueKeys.some((keys) => keys == null)) return "counterparty-venue-unmapped";
+  // USDS marks always carry their configured pool and venue as vetoes. Those keys cannot vouch for another source.
+  if (mark.stablecoinId === USDS_UNISWAP_V4_STABLECOIN_ID && sources.some((source, index) => venueKeys[index] == null &&
+    !published.upstreamKeys?.includes(source === "uniswap-v4-onchain" ? USDS_UNISWAP_V4_POOL_KEY : `venue:${source}`))) {
+    return "counterparty-venue-unmapped";
+  }
   const inferredVenues = venueKeys.flatMap((keys) => keys ?? []);
   const upstreamKeys = [...new Set([key, ...(published.upstreamKeys ?? []), ...(published.pricePoolKeys ?? []), ...inferredVenues])];
   // DEWS has room for one provider and one venue per counted input. Do not

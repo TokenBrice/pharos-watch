@@ -57,6 +57,10 @@ afterEach(() => { vi.restoreAllMocks(); });
 const parentQuote = (ageSec: number, usd = 1): CoinGeckoMcapData => ({
   "yuzu-usd": { usd, usd_market_cap: 50_000_000, last_updated_at: nowSec() - ageSec },
 });
+// Preferred supply keeps the unpriced Spark row even when the mocked five-vault read fails.
+const onlyWithheldSpark = [expect.objectContaining({
+  id: susdc.id, price: null, circulating: {}, supplySource: "onchain-supply-withheld",
+})];
 const parentPassed = () => (mocks.resolveNav.mock.calls[0]![1] as ReadonlyMap<string, PeggedAsset>);
 
 describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)", () => {
@@ -129,7 +133,7 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
       [YUZU_PLASMA_KEY]: { ...contractQuote, ...invalid },
       "coingecko:yuzu-usd": { price: 1, symbol: "yzUSD", confidence: 1 },
     }));
-    expect(await fetchFiatCoinGeckoTokens({})).toEqual([]);
+    expect(await fetchFiatCoinGeckoTokens({})).toEqual(onlyWithheldSpark);
     expect(parentPassed().has(yzusd.id)).toBe(false);
   });
 
@@ -140,7 +144,7 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
       [YUZU_PLASMA_KEY]: placeholder,
       [keyrockKey]: { ...placeholder, symbol: krusdc.symbol },
     }));
-    expect(await fetchFiatCoinGeckoTokens({})).toEqual([]);
+    expect(await fetchFiatCoinGeckoTokens({})).toEqual(onlyWithheldSpark);
     expect(mocks.fetchPrices.mock.calls[0]?.[0]).toContain(keyrockKey);
     expect(parentPassed().has(yzusd.id)).toBe(false);
   });
@@ -187,20 +191,20 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
     ["non-positive", parentQuote(60, 0)],
     ["unreasonable", parentQuote(60, 5)],
   ])("keeps syzUSD supply unavailable for a %s parent quote", async (_label, cgData) => {
-    expect(await fetchFiatCoinGeckoTokens(cgData)).toEqual([]);
+    expect(await fetchFiatCoinGeckoTokens(cgData)).toEqual(onlyWithheldSpark);
     expect(parentPassed().has("yzusd-yuzu")).toBe(false);
     expect(mocks.onChainMcap).not.toHaveBeenCalled();
   });
 
   it("keeps supply unavailable when the parent is admitted but the NAV read fails", async () => {
     mocks.resolveNav.mockResolvedValue(null);
-    expect(await fetchFiatCoinGeckoTokens(parentQuote(60))).toEqual([]);
+    expect(await fetchFiatCoinGeckoTokens(parentQuote(60))).toEqual(onlyWithheldSpark);
     expect(mocks.onChainMcap).not.toHaveBeenCalled();
   });
 
   it("keeps supply unavailable when an on-chain supply leg is unreadable", async () => {
     mocks.onChainMcap.mockResolvedValue(null);
-    expect(await fetchFiatCoinGeckoTokens(parentQuote(60))).toEqual([]);
+    expect(await fetchFiatCoinGeckoTokens(parentQuote(60))).toEqual(onlyWithheldSpark);
   });
 
   it("does not consult the NAV route when the vault has its own market price", async () => {

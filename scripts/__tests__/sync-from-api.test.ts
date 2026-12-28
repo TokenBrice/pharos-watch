@@ -351,6 +351,7 @@ describe("AI summary claims", () => {
     ["USDC at a fifth", "reserve-share"],
     ["About 20% is held in TRX.", "reserve-share"],
     ["The basket is led by USDC.", "reserve-leader"],
+    ["The shared basket holds mostly TRX alongside Smart Allocator.", "reserve-leader"],
   ])("flags a contradicted pillar, cap or reserve claim: %s", (text, kind) => {
     expect(extractFindings(text, card).map((finding) => finding.kind)).toEqual([kind]);
   });
@@ -383,6 +384,10 @@ describe("AI summary claims", () => {
     for (const text of [
       "Exit is the strongest pillar.", "The grade is held down by economic control.",
       "The card carries a track-record cap.", "The basket is led by Smart Allocator.", "TRX is 40% of it.",
+      "The basket holds mostly Smart Allocator alongside TRX.",
+      "The reserve holds MOSTLY TRX and USDC.", "The lending sleeve holds mostly USDC.",
+      "Inside the CDP branch, the basket holds mostly USDC alongside TRX.",
+      "One sub-basket holds mostly USDC.", "The liquidity reserve holds mostly TRX.",
       "In 2026 holders redeemed at par.",
       "The Smart Allocator sleeve, more than a third of the book, is opaque.",
       "50% borrow limit on USDC, with the CDP branch a remainder led by USDC.",

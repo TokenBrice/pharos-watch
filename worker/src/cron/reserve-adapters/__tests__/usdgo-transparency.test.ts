@@ -70,12 +70,36 @@ describe("usdgo-transparency", () => {
     await expect(runUsdgo(issuerNetwork(), { validate: false })).rejects.toThrow("report hash drift");
   });
 
+  it("keeps the December 23 BRSRV amount in the issuer comparison alone", async () => {
+    const amounts = ["389.08", "0.00", "367.17", "10.05", "164.68"];
+    const assets = ISSUER_ASSETS.map(({ fieldKey }, i) => ({ fieldKey, amountM: amounts[i] }));
+    assets.push({ fieldKey: "brsrv_reserves", amountM: "333.06" });
+    const { result } = await runUsdgo(issuerNetwork({
+      assets, backingAssetsM: "1264.04", circulationSupplyMFormatted: "1260.54", lastUpdated: "Dec 23, 2026",
+    }));
+    expect(result.metadata).toMatchObject({
+      totalReserveUsd: 1_267_727_572, sourceTimestamp: REPORT_TIMESTAMP,
+      issuerCrossCheck: { values: { brsrvUsd: 333_060_000, buidlUsd: 0, totalReserveUsd: 1_264_040_000 } },
+    });
+    expect(result.slices).toHaveLength(4);
+  });
+
   it("rejects same-period issuer disagreement", async () => {
     await expect(runUsdgo(issuerNetwork({ lastUpdated: "Oct 31, 2026" }), { validate: false })).rejects.toThrow("issuer cross-check disagrees");
+    const october = ["740.80", "376.48", "100.30", "0", "50.14"];
+    const assets = ISSUER_ASSETS.map(({ fieldKey }, i) => ({ fieldKey, amountM: october[i] }));
+    assets.push({ fieldKey: "brsrv_reserves", amountM: "0.01" });
+    await expect(runUsdgo(issuerNetwork({
+      assets, lastUpdated: "Oct 31, 2026", backingAssetsM: "1267.73", circulationSupplyMFormatted: "1262.57",
+    }), { validate: false })).rejects.toThrow("disagrees with Deloitte report for brsrvUsd");
   });
 
   it("fails the issuer cross-check closed on malformed assets[]", async () => {
-    for (const assets of [[...ISSUER_ASSETS.slice(1), { fieldKey: "jpm_reserves", amountM: "-1" }], [...ISSUER_ASSETS, { fieldKey: "x", amountM: "1" }]]) {
+    const fund = { fieldKey: "brsrv_reserves", amountM: "0" };
+    for (const assets of [
+      [...ISSUER_ASSETS.slice(1), { fieldKey: "jpm_reserves", amountM: "-1" }], [...ISSUER_ASSETS, { fieldKey: "x", amountM: "1" }],
+      [...ISSUER_ASSETS, fund, fund], [...ISSUER_ASSETS, { ...fund, amountM: " " }], [...ISSUER_ASSETS, { ...fund, amountM: "0x0" }],
+    ]) {
       const { result } = await runUsdgo(issuerNetwork({ assets }));
       expect(result.metadata).not.toHaveProperty("issuerCrossCheck");
       expect(result.warnings).toEqual([expect.objectContaining({ code: "usdgo-issuer-cross-check-unavailable", severity: "info" })]);

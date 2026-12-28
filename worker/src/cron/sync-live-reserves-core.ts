@@ -444,12 +444,14 @@ export async function syncReserveCoin(args: {
       deadlineMs: args.deadlineMs,
       checkpoint: args.checkpoint,
       checkpointProgress: args.checkpointProgress,
-    }));
+    }, args.signal));
   } finally {
     d1DurationMs += Date.now() - beginStartedMs;
   }
   attemptStarted = true;
   await timeStage("checkpoint", async () => { await args.onAttemptPending?.(attemptId); });
+  // A begin can commit as the job loses its lease; leave it pending for recovery, never read.
+  throwIfAborted(args.signal);
   try {
     const canFetch = breakerCanFetch.get(breakerKey)
       ?? await timeStage("breakerRead", () => shouldAttemptFetch(db, breakerKey));

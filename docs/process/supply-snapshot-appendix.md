@@ -8,6 +8,12 @@ These records describe what reviewers observed and decided at the time. Referenc
 
 ## Native supply reviews
 
+### December 28, 2026
+
+DEC-20261228-13. Each [legacy Spark USDC vault](https://github.com/sparkdotfi/spark-address-registry) held matching local sUSDS. Count five independent liabilities on Ethereum, Arbitrum, Base, Optimism and Unichain. CoinGecko counted only Ethereum. Pin all five reads and mark only this asset’s cutover.
+
+DEC-20261228-14. Verify Movement USDCx against [both reserves](../supply-snapshot.md#supply-data-source). Arc held 136.947918 USDC. The 48 USDC surplus remains unexplained. Keep the alert.
+
 ### Blast halt
 
 The 2026-12-21 review retained both liabilities after Blast halted on 2026-11-04. For sFRAX, Blast block 41876093 (`2026-10-21T05:53:21Z`, `0xf2f0474836af02349b507f266b11578bc650c9e3fabd00f2877727bcffea4966`) held `2681380244000000000000` raw. Ethereum adapter `0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e` recorded three matching burns via `OFTReceived(srcEid=30243)`.
@@ -24,15 +30,25 @@ For sUSDe, Ethereum `totalSupply()` stays canonical. The entire stranded Blast r
 
 ### Zero-list repair
 
-The 2026-12-12 ftUSD review verified three additive native registers in [Flying Tulip's address book](https://flyingtulip.com/address-book/flying-tulip-address-book-prod.json). Each local FtUSDCore reported debt equal to the token supply at Ethereum block 26611528, Sonic block 83988100 and BSC block 138845969. The fallback requires all three reads. [DefiLlama 421](https://github.com/DefiLlama/peggedassets-server/blob/3966fc41b8c1afc396c05b26575426ecdc0bd414/src/peggedData/peggedData.ts#L12858-L12890) already counts BSC, so the primary supply perimeter stays unchanged.
+On 2026-12-12, all three registers in [Flying Tulip's address book](https://flyingtulip.com/address-book/flying-tulip-address-book-prod.json) matched FtUSDCore debt at Ethereum block 26611528, Sonic block 83988100 and BSC block 138845969. Require all three. [DefiLlama 421](https://github.com/DefiLlama/peggedassets-server/blob/3966fc41b8c1afc396c05b26575426ecdc0bd414/src/peggedData/peggedData.ts#L12858-L12890) already counts BSC, so the primary supply perimeter stays unchanged.
 
 ### Native-stock preferences
 
-USYC's reviewed four-chain roster is preferred after the 2026-10-31 BSC burns left the CoinGecko cap above observable native stock (2026-11-01). Tangent USG is preferred (2026-11-02) because its circulating stock is the issuer-native Ethereum `totalSupply` less the two PegKeeper balances its own UI excludes; the CoinGecko cap counts that keeper inventory, and a single-register preferred asset is read through the single-deployment probe when no curated roster exists. MXNe is preferred (2026-11-04, owner-approved restatement from ~1.43M to ~8.79M MXNe) because its complete Base/Solana/Stellar native registers contradict the CoinGecko cap. IDRT is preferred (2026-11-12): its Ethereum, BSC and Polygon issuer-native stocks sum; the unreadable legacy Harmony representation stays outside the reviewed perimeter alongside IDRTB/IDRTL, never as observed zero.
+- USYC (2026-11-01). Prefer four native registers after the October 31 BSC burns left CoinGecko above their sum.
+- Tangent USG (2026-11-02). Subtract the two UI-excluded PegKeepers from Ethereum `totalSupply`. CoinGecko includes them. Use the single-deployment probe for one preferred register without a curated roster.
+- MXNe (2026-11-04). Base, Solana and Stellar supported the approved restatement from ~1.43M to ~8.79M despite CoinGecko’s cap.
+- IDRT (2026-11-12). Sum Ethereum, BSC and Polygon native stocks. Exclude IDRTB, IDRTL and the unreadable legacy Harmony representation without treating them as zero.
 
-EURCV (Ethereum, XRPL, classic Stellar with explicit `stellarAssetCode: "EURCV"` bound to the cataloged issuer account, and Solana), BRLA (Polygon, Gnosis and Celo with halted Moonbeam recorded in `unreadableDeployments` so live chains enforce EIP-1898 block clocks), ZCHF (Ethereum plus seven CCIP `BurnMintTokenPool` L2s with zero Ethereum pool escrow; Avalanche/Sonic `allowZeroSupply`) and EURI (Ethereum and BSC) are preferred (2026-11-22, #2169 Wave 1), followed by EURC (2026-11-23, #2169 D5: Ethereum, Base, Avalanche, World Chain, classic Stellar, Solana minus Circle's three published pre-mint SPL token accounts read atomically via `fetchSolanaAccounts`, Cronos via `SUPPLY_RPC_DEFAULTS.cronos`, Plasma and Arc; five Ethereum-escrowed bridge representations conserved in `excludedRepresentations`; labeled `onchain-circulating-supply`).
+#2169 Wave 1 preferred these native stocks on 2026-11-22.
 
-Wrapped M `wm-m0` joined the preferred roster (2026-11-25, #2306 Option A2, Pricing v6.96: 17 clocked `CHAIN_META` deployments — Ethereum, Solana, Arbitrum, Base, Plume, Linea, BSC, HyperEVM, Soneium, Plasma, Citrea, Monad, Optimism, Rise, 0G, Sei and Fluent — with zero wM Portal escrow deduction, Nexus L1-bounded in `unreadableDeployments`, and `allowZeroSupply` on all 15 EVM spoke legs).
+- EURCV on Ethereum, XRPL, Solana and classic Stellar with `stellarAssetCode: "EURCV"` bound to the cataloged issuer.
+- BRLA on Polygon, Gnosis and Celo with EIP-1898 clocks. Halted Moonbeam stays in `unreadableDeployments`.
+- ZCHF on Ethereum and seven CCIP `BurnMintTokenPool` L2s. Ethereum escrow is zero. Avalanche and Sonic use `allowZeroSupply`.
+- EURI on Ethereum and BSC.
+
+#2169 D5 added EURC on 2026-11-23. Count Ethereum, Base, Avalanche, World Chain, classic Stellar, Solana, Cronos (`SUPPLY_RPC_DEFAULTS.cronos`), Plasma and Arc. Subtract Circle’s three pre-mint SPL accounts atomically via `fetchSolanaAccounts`. Conserve five Ethereum-escrowed copies in `excludedRepresentations`. Publish `onchain-circulating-supply`.
+
+Wrapped M (`wm-m0`, 2026-11-25, #2306 A2, Pricing v6.96) prefers 17 clocked `CHAIN_META` deployments. Count Ethereum, Solana, Arbitrum, Base, Plume, Linea, BSC, HyperEVM, Soneium, Plasma, Citrea, Monad, Optimism, Rise, 0G, Sei and Fluent. Portal escrow deduction is zero. Nexus is L1-bounded in `unreadableDeployments`. All 15 EVM spokes use `allowZeroSupply`.
 
 Wave 0 re-admitted tokenized funds
 

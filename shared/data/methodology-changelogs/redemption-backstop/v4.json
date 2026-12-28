@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.73",
+    "title": "How Pharos checks autoUSD when its withdrawal estimate fails",
+    "date": "2026-12-28",
+    "effectiveAt": 1798459860,
+    "summary": "When only the autoUSD withdrawal estimate reverts, Pharos can still count a simulated redemption that pays the full previewed amount in the same Ethereum block.",
+    "impact": [
+      "The vault must allow redemption of every requested share. A pause, a shortfall, missing proof or a cost above the usual limit rules out the exit. A smaller redemption or an older reading cannot qualify."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.72",
     "title": "A missed redemption check can use the last verified amount",
     "date": "2026-12-27",

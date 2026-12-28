@@ -3,14 +3,20 @@ import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../../../lib/
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { configuredPrimaryUpstreamKeys, readDexPriceLineage } from "../../../lib/dex-liquidity-price-lineage";
+import {
+  configuredPrimaryUpstreamKeys,
+  directUsdVenueKeys,
+  readDexPriceLineage,
+  USDS_UNISWAP_V4_STABLECOIN_ID,
+  USDS_UNISWAP_V4_UPSTREAM_KEYS,
+} from "../../../lib/dex-liquidity-price-lineage";
 import { pricesAgreeWithinBps } from "../../../lib/price-divergence";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
-import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import type { DexAmmExecutionToken } from "@shared/types/dex-execution";
 import { IndependentMarketMarkSchema, type StablecoinData } from "@shared/types/supply";
 import { hasIndependentMarketFamilies, isEligibleDexMarketMarkSource, type DexMarketMark, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";
@@ -26,15 +32,18 @@ export interface TrackedStablecoinMaps {
   stablecoinPriceProvenanceById: Map<string, Required<Pick<DexAmmExecutionToken, "referencePriceSourceId" | "referencePriceObservedAt">>>;
 }
 
-function marketMarkSourceScope(asset: StablecoinData): "market" | "curve-pools" | null {
+function marketMarkSourceScope(asset: StablecoinData): { scope: "market" | "curve-pools" | "uniswap-v4"; sources: string[] } | null {
   if (WORKER_TRACKED_META_BY_ID.get(asset.id)?.flags.navToken || asset.priceObservedAtMode === "unknown") return null;
   const sources = normalizePricingSourceKeys([asset.priceSource, ...(asset.agreeSources ?? [])]);
   const eligible = sources.length > 0 && sources.every((source) => {
     if (source === "curve-onchain") return CURVE_POOL_CONFIGS.some((config) => config.stablecoinId === asset.id);
+    if (source === "uniswap-v4-onchain") return asset.id === USDS_UNISWAP_V4_STABLECOIN_ID;
     return isEligibleDexMarketMarkSource(source);
   });
   if (!eligible) return null;
-  return sources.includes("curve-onchain") ? "curve-pools" : "market";
+  if (sources.includes("curve-onchain")) return { scope: "curve-pools", sources };
+  if (sources.includes("uniswap-v4-onchain")) return { scope: "uniswap-v4", sources };
+  return { scope: "market", sources };
 }
 
 /** Re-proves the non-DEX subset of a DEX-backed price before it can value a closed-session leg. */
@@ -134,19 +143,35 @@ export async function loadTrackedStablecoinMaps(
             referencePriceSourceId: asset.priceSource,
             referencePriceObservedAt: observedAt!,
           });
-          const scope = observedAt === asset.priceObservedAt ? marketMarkSourceScope(asset) : null;
-          if (scope) {
+          const scoped = observedAt === asset.priceObservedAt ? marketMarkSourceScope(asset) : null;
+          if (scoped) {
             const lineage = readDexPriceLineage(asset);
             const mark: DexMarketMark = { priceUsd: asset.price, observedAtSec: observedAt!, source: asset.priceSource,
               ...(asset.priceObservedAtMode === "upstream" ? { observedAtMode: asset.priceObservedAtMode } : {}),
               ...(hasFreshMultiSourcePrimaryAgreement(asset, syncStartSec) ? { corroboration: "multi-source" as const } : {}),
               ...lineage };
-            if (scope === "market") {
+            if (scoped.scope === "market") {
               marketMarks.set(asset.id, mark);
             } else if (lineage.upstreamKeys?.length !== 0 && (lineage.pricePoolKeys?.length !== 0 || lineage.upstreamKeys)) {
-              // A configured Curve quote is independent only outside its complete physical pool/hop set.
-              const upstreamKeys = [...new Set([...configuredPrimaryUpstreamKeys(asset.id), ...(lineage.upstreamKeys ?? []), ...(lineage.pricePoolKeys ?? [])])];
-              curveExecutionMarks.set(asset.id, { ...mark, upstreamKeys });
+              // Configured on-chain DEX primaries are independent only outside their physical pool/venue lineage.
+              const baseUpstreamKeys = scoped.scope === "uniswap-v4"
+                ? [
+                    ...USDS_UNISWAP_V4_UPSTREAM_KEYS,
+                    ...scoped.sources.flatMap((source) => directUsdVenueKeys(source, asset.symbol, asset.id) ?? []),
+                  ]
+                : [...configuredPrimaryUpstreamKeys(asset.id)];
+              const upstreamKeys = [...new Set([...baseUpstreamKeys, ...(lineage.upstreamKeys ?? []), ...(lineage.pricePoolKeys ?? [])])];
+              const pricePoolKeys = upstreamKeys.filter(isCanonicalPricePoolKey);
+              const scopedMark: DexMarketMark = {
+                ...mark,
+                upstreamKeys,
+                ...(pricePoolKeys.length > 0 ? { pricePoolKeys } : {}),
+              };
+              if (scoped.scope === "uniswap-v4") {
+                marketMarks.set(asset.id, scopedMark);
+              } else {
+                curveExecutionMarks.set(asset.id, scopedMark);
+              }
             }
           }
         }

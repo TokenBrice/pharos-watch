@@ -13,6 +13,7 @@ import { validatePrimaryPriceCandidate } from "../../../lib/price-publish-policy
 import { buildPrimaryConsensusResults } from "../enrich-prices-primary-consensus";
 import { applyListAggregatorDowngrade } from "../enrich-prices-primary-hardening";
 import { validateCompositePricingSourceFreshness } from "../../../lib/pricing-source-freshness";
+import { USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "../../../lib/dex-liquidity-price-lineage";
 import { classifyPrimaryDepegTrust, getDexAggregateObservedAt } from "../../../lib/depeg-trust-policy";
 import { decodeCurrentReserveNavPrice } from "../../../lib/reserve-nav-price";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
@@ -38,7 +39,7 @@ function activeFluidPool(poolAddress: string, checkedAtSec: number) {
 function createStats(): PriceValidationStats { return { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 }; }
 
 type ConsensusOptions = Pick<Parameters<typeof buildPrimaryConsensusResults>[0],
-  "references" | "dexRows" | "dexPriceSources" | "nowSec" | "dexPriceSourceTelemetry">;
+  "references" | "dexRows" | "dexPriceSources" | "nowSec" | "dexPriceSourceTelemetry" | "providerDiagnostics" | "resolveDlListQuote">;
 
 function consensusFor(asset: PeggedAsset, quoteMaps: PrimaryConsensusQuoteMaps, options: Partial<ConsensusOptions> = {}) {
   const results = new Map<string, PrimaryPriceResult>();
@@ -73,6 +74,64 @@ const trustOf = (r: PrimaryPriceResult, now: number) => classifyPrimaryDepegTrus
 const expectFresh = (result: PrimaryPriceResult, nowSec: number) => expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
 
 describe("buildPrimaryConsensusResults", () => {
+  it("keeps the existing USDS parent when the oldest agreeing clock cannot support the pool vote", () => {
+    const id = "usds-sky", source = "uniswap-v4-onchain", q = emptyQuotes();
+    q.coinbasePrices.set("USDS", 1);
+    q.coinbaseObservedAtBySymbol.set("USDS", usgNow - 10);
+    q.uniswapV4QuotesByCoinId = new Map([[id, { price: 1.001, observedAt: usgNow - 20, tvlUsd: 5e7, blockNumber: 1,
+      poolKey: USDS_UNISWAP_V4_POOL_KEY, upstreamKeys: USDS_UNISWAP_V4_UPSTREAM_KEYS }]]);
+    for (const age of [120, 121, 250, 290, 300, 301, 400]) {
+      q.cgQuotes.set(id, { price: 1.002, observedAt: usgNow - age, observedAtMode: "upstream" });
+      const result = consensusFor({ ...usg, id, symbol: "USDS", geckoId: id }, q)!;
+      expectFresh(result, usgNow);
+      expect(result.observedAt).toBe(usgNow - age);
+      expectFresh(result, usgNow + 180);
+      expect(result.source).toBe(age === 120 ? "coinbase+coingecko+uniswap-v4-onchain" : "coinbase+coingecko");
+      expect(result).toMatchObject({ [age === 120 ? "allPrices" : "diagnosticPrices"]: { [source]: 1.001 } });
+    }
+    const solo = emptyQuotes();
+    solo.uniswapV4QuotesByCoinId = q.uniswapV4QuotesByCoinId;
+    const asset = { ...usg, id, symbol: "USDS", geckoId: id };
+    expect(consensusFor(asset, solo, { nowSec: usgNow + 280 })?.source).toBe(source);
+    solo.vetoedQuoteAssetIds = new Set(["usdt-tether"]);
+    expect(consensusFor(asset, solo)).toBeUndefined();
+    q.cgQuotes.get(id)!.observedAt = usgNow - 650;
+    expect(consensusFor(asset, q)?.agreeSources).toContain(source);
+    q.coinbasePrices.clear();
+    q.cgQuotes.get(id)!.observedAt = usgNow - 400;
+    expect(consensusFor(asset, q, { resolveDlListQuote: () => ({
+      price: 1, observedAt: usgNow, observedAtMode: "upstream",
+    }) })?.agreeSources).toContain(source);
+    q.cgQuotes.set(id, { price: 1, observedAt: usgNow - 150, observedAtMode: "upstream" });
+    expect(consensusFor(asset, q)).toMatchObject({ confidence: "high", source: "coingecko+uniswap-v4-onchain", observedAt: usgNow - 150 });
+    const dexPriceSources = new Map([[id, [{ protocol: "curve", chain: "ethereum", price: 0.97,
+      tvl: 7e6, updatedAt: usgNow - 600, pricePoolKeys: [usgPool] }]]]);
+    q.uniswapV4QuotesByCoinId.get(id)!.price = 0.97;
+    for (const withCg of [true, false]) {
+      if (!withCg) q.cgQuotes.clear();
+      expect(consensusFor(asset, q, { dexPriceSources })).toMatchObject({
+        price: 0.97, source: "curve-dex+uniswap-v4-onchain", observedAt: usgNow - 600,
+      });
+    }
+  });
+
+  it("expires the wrapper guard before admitting DOLA, without treating it as a voter", () => {
+    const id = "dola-inverse-finance", q = emptyQuotes();
+    q.curvePrices.set(id, 1);
+    q.curveObservedAtByCoinId.set(id, usgNow);
+    q.cgQuotes.set("ethena-staked-usde", { price: 1.26, observedAt: usgNow - 900, observedAtMode: "upstream" });
+    const providerDiagnostics: ConsensusOptions["providerDiagnostics"] = [{
+      stage: "primary", source: "curve-onchain", endpoint: "curve-onchain", ok: true, success: true, status: 200, resolvedCount: 2,
+    }];
+    const run = (nowSec: number) => consensusFor({ ...usg, id, symbol: "DOLA" }, q, { nowSec, providerDiagnostics });
+    expect(run(usgNow)).toMatchObject({ source: "curve-onchain", observedAt: usgNow, confidence: "single-source" });
+    expect(run(usgNow + 1)).toBeUndefined();
+    expect(providerDiagnostics[0]).toMatchObject({ resolvedCount: 1, rejectionReasonCounts: { "missing-provider": 1 },
+      sellGuardRejectionCounts: { "wrapper-mark-unavailable": 1 }, assetAttempts: [
+        { assetId: id, result: "rejected", rejectionClass: "wrapper-mark-unavailable" },
+      ] });
+  });
+
   it("publishes the actual snapshot anchor", () => {
     const id = "fdusd-first-digital", maps = emptyQuotes(), upstreamKeys = ["venue:coinbase", "venue:gate"];
     maps.additionalCexQuotesByCoinId = new Map([[id, [{ source: "gate", price: 1, observedAt: usgNow, observedAtMode: "local_fetch", upstreamKeys }]]]);

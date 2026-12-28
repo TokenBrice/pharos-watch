@@ -28,7 +28,8 @@ import { validatePricingSourceFreshness } from "../../../lib/pricing-source-fres
 import { loadReserveNavSupplyPrice, reserveNavSupplyScopeReason } from "../../../lib/reserve-nav-price";
 import { latestHbdQuote, loadReplayPriceCacheForTrustedContinuity, restoreCuratedAggregateChainPartition, restorePreferredNativeSupply, reviewedOnchainSupplyHoldFields } from "../shared";
 import { assetPriceObservationClock, validateAssetPricingSourceFreshness } from "../shared";
-import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition, fetchPinnedNativeShares, prefersOnChainSupplyMcap, toPublicChainCirculating } from "./onchain-supply";
+import { MOVEMENT_USDCX_ID, fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition, fetchPinnedNativeShares, prefersOnChainSupplyMcap, toPublicChainCirculating } from "./onchain-supply";
+import type { CuratedSupplyReader } from "../fallback-intake";
 import {
   fetchSupplementalPriceData,
   buildSupplementalAsset,
@@ -116,6 +117,7 @@ export async function fetchFiatCoinGeckoTokens(
   replayPriceCache?: Map<string, PriceCacheEntry> | null,
   partitionStageGate?: Promise<void>,
   validationReferences?: PriceValidationReferences,
+  readCuratedSupply: CuratedSupplyReader = fetchCuratedAggregateOnChainMcap,
 ): Promise<PeggedAsset[]> {
   throwIfAborted(signal);
   const summary: OnchainPartitionSummary = {
@@ -386,7 +388,7 @@ export async function fetchFiatCoinGeckoTokens(
         // Fallback: on-chain totalSupply × market/peg-reference price when CG has no market cap.
         // This keeps preview-only plain-par fiat assets in supply coverage without inventing a live market quote.
         if (!needsClassScope && (preferOnChainMcap || !mcap) && priceForSupply != null) {
-          const aggregateOnChainMcap = await fetchCuratedAggregateOnChainMcap(meta, priceForSupply, chainRpcs, signal, dwellirNative);
+          const aggregateOnChainMcap = await readCuratedSupply(meta, priceForSupply, chainRpcs, signal, dwellirNative);
           if (aggregateOnChainMcap) {
             mcap = aggregateOnChainMcap.mcap;
             circulatingNative = aggregateOnChainMcap.nativeSupply;
@@ -400,7 +402,8 @@ export async function fetchFiatCoinGeckoTokens(
           }
         }
 
-        if (!needsClassScope && !mcap && priceForSupply != null) {
+        // Movement's one register is already part of the budgeted two-reserve check.
+        if (!needsClassScope && !mcap && priceForSupply != null && meta.id !== MOVEMENT_USDCX_ID) {
           const onChainMcap = await fetchOnChainMcap(meta, priceForSupply, chainRpcs, signal, dwellirNative);
           if (onChainMcap) {
             mcap = onChainMcap.mcap;

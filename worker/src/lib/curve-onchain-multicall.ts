@@ -4,9 +4,11 @@
  */
 
 import type {
+  CurveErc4626WrapperConfig,
   CurvePoolConfig,
   CurveSellGuardConfig,
 } from "@shared/lib/curve-pool-configs";
+import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import type { ChainRpcConfig } from "./chain-registry";
 import { mapWithConcurrency } from "./concurrency";
 import {
@@ -16,11 +18,13 @@ import {
   type EvmMulticall3Call,
   type EvmMulticall3Result,
 } from "./evm-rpc";
-import { encodeUint256 } from "./evm-selectors";
+import { DECIMALS_SELECTOR, encodeUint256, TOTAL_SUPPLY_SELECTOR } from "./evm-selectors";
 import { logWorkerEventArgs } from "./structured-log";
 
 export const CURVE_CHAIN_CONCURRENCY = 2;
 const CURVE_MULTICALL_BATCH_SIZE = 24;
+/** Wall clock from a chain's first pin read to its closing hash. Unlisted chains keep only the per-request limits. */
+const CURVE_CHAIN_BUDGET_MS: Readonly<Partial<Record<string, number>>> = { arbitrum: 12_000 };
 
 const CURVE_DEFAULT_MIN_SELL_DEPTH_USD = 25_000;
 const CURVE_DEFAULT_MIN_INPUT_BALANCE_USD = 25_000;
@@ -35,6 +39,12 @@ const GET_DY_UINT256_SELECTOR = "0x556d6e9f";
 // get_dy_underlying(int128,int128,uint256) selector
 const GET_DY_UNDERLYING_SELECTOR = "0x07211ef7";
 
+// ERC-4626 trusted-wrapper selectors: asset(), convertToAssets(uint256), totalAssets()
+const ERC4626_ASSET_SELECTOR = "0x38d52e0f";
+const ERC4626_CONVERT_TO_ASSETS_SELECTOR = "0x07a2d13a";
+const ERC4626_TOTAL_ASSETS_SELECTOR = "0x01e1d114";
+const WRAPPER_CALL_COUNT = 5;
+
 const HEX_UINT256_PREFIX_RE = /^0x[\da-f]{64}/i;
 
 // get_dy floors its return value to whole output quanta. Size the buy quote so
@@ -46,6 +56,8 @@ export interface PinnedCurveChainBlock {
   blockTimestamp: number;
   blockHash: `0x${string}`;
   rpcAffinity: { url?: string };
+  /** Shared by every later read on a budgeted chain. */
+  deadlineMs?: number;
 }
 
 export interface Pass1CallMeta {
@@ -54,14 +66,37 @@ export interface Pass1CallMeta {
   buyIdx: number;
   quoteBalIdx?: number;
   inputBalIdx?: number;
+  /** First of the five consecutive ERC-4626 wrapper reads. */
+  wrapperIdx?: number;
+}
+
+/** Exact quote tokens per target token from the raw buy quote. Internal only: never serialize. */
+export interface CurveBuyRatio {
+  numerator: bigint;
+  denominator: bigint;
+}
+
+/** Preserve the exact decimal input when comparing a configured limit or USD price with base units. */
+export function curveDecimal(value: number | string) {
+  const [whole, fraction = ""] = canonicalizeDecimal(String(value)).split(".");
+  return { units: BigInt(whole + fraction), scale: 10n ** BigInt(fraction.length) };
+}
+
+export interface CurveWrapperRate {
+  assetsPerShare: number;
+  /** Decoded `convertToAssets(1 share)` in underlying base units. */
+  assetsRaw: bigint;
 }
 
 export interface Pass1RouteReading {
   config: CurvePoolConfig;
   selector: string;
   buyPrice: number;
+  buyRatio: CurveBuyRatio;
   quoteBalanceRaw?: bigint;
   inputBalanceRaw?: bigint;
+  /** Underlying assets per share. Null means the wrapper check failed and the route must be withheld. */
+  wrapperRate?: CurveWrapperRate | null;
 }
 
 export function buildPass1ChainCalls(chainConfigs: readonly CurvePoolConfig[]): {
@@ -100,6 +135,18 @@ export function buildPass1ChainCalls(chainConfigs: readonly CurvePoolConfig[]): 
     } else {
       callMeta.push({ config, selector, buyIdx });
     }
+    const wrapper = config.hop?.wrapper;
+    if (wrapper) {
+      callMeta[callMeta.length - 1]!.wrapperIdx = calls.length;
+      for (const callData of encodeWrapperReads(wrapper)) {
+        calls.push({
+          label: `${i}:wrapper:${config.stablecoinId}`,
+          target: wrapper.vaultAddress,
+          callData,
+          allowFailure: true,
+        });
+      }
+    }
   }
   return { calls, callMeta };
 }
@@ -120,7 +167,11 @@ export function decodePass1ChainReadings(
     const buyPrice = inputFloat / outputFloat;
     if (!Number.isFinite(buyPrice) || buyPrice <= 0 || buyPrice >= maxValidPriceUsd) continue;
 
-    const reading: Pass1RouteReading = { config: meta.config, selector: meta.selector, buyPrice };
+    const buyRatio: CurveBuyRatio = {
+      numerator: buyDx * 10n ** BigInt(meta.config.outputDecimals),
+      denominator: buyOutRaw * 10n ** BigInt(meta.config.inputDecimals),
+    };
+    const reading: Pass1RouteReading = { config: meta.config, selector: meta.selector, buyPrice, buyRatio };
     if (meta.quoteBalIdx != null && meta.inputBalIdx != null) {
       const qRes = results[meta.quoteBalIdx]!;
       const iRes = results[meta.inputBalIdx]!;
@@ -129,9 +180,43 @@ export function decodePass1ChainReadings(
       if (qRaw != null) reading.quoteBalanceRaw = qRaw;
       if (iRaw != null) reading.inputBalanceRaw = iRaw;
     }
+    const wrapper = meta.config.hop?.wrapper;
+    if (wrapper) {
+      reading.wrapperRate = meta.wrapperIdx == null
+        ? null
+        : decodeWrapperRate(wrapper, results.slice(meta.wrapperIdx, meta.wrapperIdx + WRAPPER_CALL_COUNT));
+    }
     decoded.push(reading);
   }
   return decoded;
+}
+
+function encodeWrapperReads(wrapper: CurveErc4626WrapperConfig): string[] {
+  return [
+    ERC4626_ASSET_SELECTOR,
+    DECIMALS_SELECTOR,
+    `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(10n ** BigInt(wrapper.shareDecimals))}`,
+    ERC4626_TOTAL_ASSETS_SELECTOR,
+    TOTAL_SUPPLY_SELECTOR,
+  ];
+}
+
+/** Verify the pinned vault identity and state, then return its bounded assets-per-share rate. */
+function decodeWrapperRate(
+  wrapper: CurveErc4626WrapperConfig,
+  results: readonly EvmMulticall3Result[],
+): CurveWrapperRate | null {
+  const words = results.map((result) => result.success ? parseFirstUint256Word(result.returnData) : null);
+  const [asset, decimals, assets, totalAssets, totalSupply] = words;
+  if (asset == null || decimals == null || assets == null || !totalAssets || !totalSupply) return null;
+  if (asset !== BigInt(wrapper.expectedUnderlyingAddress)) return null;
+  if (decimals !== BigInt(wrapper.shareDecimals)) return null;
+  if (!Number.isFinite(wrapper.minAssetsPerShare) || wrapper.minAssetsPerShare <= 0 || !Number.isFinite(wrapper.maxAssetsPerShare)) return null;
+  const low = curveDecimal(wrapper.minAssetsPerShare);
+  const high = curveDecimal(wrapper.maxAssetsPerShare);
+  const scale = 10n ** BigInt(wrapper.underlyingDecimals);
+  if (assets * low.scale < low.units * scale || assets * high.scale > high.units * scale) return null;
+  return { assetsPerShare: Number(assets) / Number(scale), assetsRaw: assets };
 }
 
 function getDySelector(config: CurvePoolConfig): string {
@@ -210,6 +295,13 @@ export function resolveEffectiveSellGuard(
   };
 }
 
+/** Rejects any read that settles at or after the chain deadline, even when it returned data. */
+function budgetFailure(chain: string, deadlineMs: number | undefined): { ok: false; reason: string } | null {
+  return deadlineMs != null && Date.now() >= deadlineMs
+    ? { ok: false, reason: `Curve reads exceeded the ${CURVE_CHAIN_BUDGET_MS[chain]}ms budget on ${chain}` }
+    : null;
+}
+
 export async function openPinnedChainBlocks(
   chains: readonly string[],
   maxAgeSec: number,
@@ -231,12 +323,18 @@ export async function openPinnedChainBlocks(
     CURVE_CHAIN_CONCURRENCY,
     async (chain) => {
       const rpcAffinity: { url?: string } = {};
+      const budgetMs = CURVE_CHAIN_BUDGET_MS[chain];
+      const deadlineMs = budgetMs == null ? undefined : Date.now() + budgetMs;
       try {
-        const blockNumber = await fetchEvmBlockNumber(chain, { chainRpcs, signal, rpcAffinity });
+        const blockNumber = await fetchEvmBlockNumber(chain, { chainRpcs, signal, rpcAffinity, deadlineMs });
+        const lateNumber = budgetFailure(chain, deadlineMs);
+        if (lateNumber) return { chain, ...lateNumber };
         if (blockNumber == null) {
           return { chain, ok: false, reason: `eth_blockNumber unavailable for ${chain}` };
         }
-        const header = await fetchEvmBlockHeader(chain, blockNumber, { chainRpcs, signal, rpcAffinity });
+        const header = await fetchEvmBlockHeader(chain, blockNumber, { chainRpcs, signal, rpcAffinity, deadlineMs });
+        const lateHeader = budgetFailure(chain, deadlineMs);
+        if (lateHeader) return { chain, ...lateHeader };
         if (!header) {
           return { chain, ok: false, reason: `eth_getBlockByNumber header unavailable for ${chain}` };
         }
@@ -256,6 +354,7 @@ export async function openPinnedChainBlocks(
             blockTimestamp: header.timestamp,
             blockHash: header.hash,
             rpcAffinity,
+            deadlineMs,
           },
         };
       } catch (err) {
@@ -290,8 +389,11 @@ export async function runChainMulticall(
       signal,
       chainRpcs,
       rpcAffinity: block.rpcAffinity,
+      deadlineMs: block.deadlineMs,
       multicallBatchSize: CURVE_MULTICALL_BATCH_SIZE,
     });
+    const late = budgetFailure(chain, block.deadlineMs);
+    if (late) return late;
     if (!results || results.length !== calls.length) {
       return { ok: false, reason: `Multicall3 aggregate3 unavailable on ${chain} at block ${block.blockNumber}` };
     }
@@ -313,7 +415,10 @@ export async function verifyClosingChainBlock(
       chainRpcs,
       signal,
       rpcAffinity: block.rpcAffinity,
+      deadlineMs: block.deadlineMs,
     });
+    const late = budgetFailure(chain, block.deadlineMs);
+    if (late) return late;
     if (!closingHeader) {
       return { ok: false, reason: `closing block header unavailable on ${chain} at block ${block.blockNumber}` };
     }

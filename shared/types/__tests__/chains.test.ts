@@ -70,6 +70,10 @@ const validChainsPayload = {
   }),
 };
 
+const admitsChain = (overrides: object) => ChainsResponseSchema.safeParse({
+  ...validChainsPayload, chains: [{ ...validChainsPayload.chains[0], ...overrides }],
+}).success;
+
 describe("ChainsResponseSchema", () => {
   it("preserves unavailable dependency evidence without widening the chains envelope", () => {
     const meta = {
@@ -149,56 +153,33 @@ describe("ChainsResponseSchema", () => {
   });
 
   it("rejects unknown chain runtime types", () => {
-    expect(ChainsResponseSchema.safeParse({
-      ...validChainsPayload,
-      chains: [{ ...validChainsPayload.chains[0], type: "solana" }],
-    }).success).toBe(false);
+    expect(admitsChain({ type: "solana" })).toBe(false);
   });
 
   it("rejects unknown health bands", () => {
-    expect(ChainsResponseSchema.safeParse({
-      ...validChainsPayload,
-      chains: [{ ...validChainsPayload.chains[0], healthBand: "excellent" }],
-    }).success).toBe(false);
+    expect(admitsChain({ healthBand: "excellent" })).toBe(false);
   });
 
   it("rejects positive-supply chains with incomplete cargo", () => {
-    expect(ChainsResponseSchema.safeParse({
-      ...validChainsPayload,
-      chains: [{
-        ...validChainsPayload.chains[0],
-        topStablecoins: validChainsPayload.chains[0].topStablecoins.slice(0, 1),
-      }],
-    }).success).toBe(false);
+    expect(admitsChain({ topStablecoins: validChainsPayload.chains[0].topStablecoins.slice(0, 1) })).toBe(false);
   });
 
   it("caps positive-supply cargo at exactly five rows", () => {
     const cargo = Array.from({ length: 6 }, (_, index) => ({
       id: `coin-${index}`, symbol: `C${index}`, share: 0.1, supplyUsd: 100,
     }));
-    const payload = {
-      ...validChainsPayload,
-      chains: [{ ...validChainsPayload.chains[0], stablecoinCount: 8, topStablecoins: cargo.slice(0, 5) }],
-    };
-    expect(ChainsResponseSchema.safeParse(payload).success).toBe(true);
-    expect(ChainsResponseSchema.safeParse({
-      ...payload, chains: [{ ...payload.chains[0], topStablecoins: cargo }],
-    }).success).toBe(false);
+    const caps = { stablecoinCount: 8, topStablecoins: cargo };
+    expect(admitsChain({ ...caps, topStablecoins: cargo.slice(0, 5) })).toBe(true);
+    expect(admitsChain(caps)).toBe(false);
   });
 
   it("rejects oversized cargo below the five-row cap", () => {
     expect(ChainsResponseSchema.safeParse(validChainsPayload).success).toBe(true);
-    expect(ChainsResponseSchema.safeParse({
-      ...validChainsPayload,
-      chains: [{ ...validChainsPayload.chains[0], stablecoinCount: 1 }],
-    }).success).toBe(false);
+    expect(admitsChain({ stablecoinCount: 1 })).toBe(false);
   });
 
   it("allows empty cargo for zero supply despite a nonzero coin count", () => {
-    expect(ChainsResponseSchema.safeParse({
-      ...validChainsPayload,
-      chains: [{ ...validChainsPayload.chains[0], totalUsd: 0, topStablecoins: [] }],
-    }).success).toBe(true);
+    expect(admitsChain({ totalUsd: 0, topStablecoins: [] })).toBe(true);
   });
 
   it("rejects a non-finite global 7d ratio", () => {

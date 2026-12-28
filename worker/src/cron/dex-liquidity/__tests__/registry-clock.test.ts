@@ -54,6 +54,13 @@ afterEach(() => {
   }
 });
 
+function track<T extends { sqlite: DatabaseSync }>(fixture: T): T {
+  openDatabases.push(fixture.sqlite);
+  return fixture;
+}
+const openStaged = (nowSec = READ_CLOCK) => track(seedStagedDexGeneration({ nowSec }));
+const openLatest = () => track(createLatestSchemaSqlite());
+
 async function merge(rows: StagedPoolRow[]) {
   let wallClock = SOURCE_CLOCK;
   vi.spyOn(Date, "now").mockImplementation(() => wallClock * 1000);
@@ -118,22 +125,30 @@ function poolState(metrics: Map<string, SourcePoolGraph>, registryEvaluatedAtSec
   };
 }
 
+function persistStage(db: D1Database, stage: DexLiquidityPoolState, source = sourceState(), clock = SOURCE_CLOCK) {
+  return persistDexLiquidityScoringStage(db, { sourceSlotStartedAt: clock, syncStartSec: clock, sourceState: source, poolState: stage });
+}
+
+type PriceRun = Parameters<typeof computeDexPrices>[0];
+/** Publishes into the fixture's own generation at the read clock, with USDC as the only primary price. */
+function publishPrices(
+  h: ReturnType<typeof seedStagedDexGeneration>,
+  run: Partial<PriceRun> & Pick<PriceRun, "retainedPoolsByStablecoin">,
+) {
+  return computeDexPrices({
+    db: h.db, nowSec: READ_CLOCK, generationId: h.generationId, primaryPrices: new Map([["usdc-circle", 1]]), ...run,
+  });
+}
+
 function score(db: D1Database, metrics: Map<string, SourcePoolGraph>, registryEvaluatedAtSec: number) {
   return computeStablecoinScores(db, metrics, new Map(), undefined, SOURCE_CLOCK, new Map(), undefined, new Map(), "none", registryEvaluatedAtSec);
 }
 
 describe("registry read-consumption clock", () => {
   it("expires the API price at the original 24h bound, not the publication bound", async () => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const pool = makePool({ poolId: "base:old", project: "orca", price: 1, tvlUsd: 5e6, priceObservedAt: READ_CLOCK - 86_100 });
-    await computeDexPrices({
-      db: h.db,
-      retainedPoolsByStablecoin: new Map([["usdc-circle", [pool]]]),
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["usdc-circle", 1]]),
-    });
+    await publishPrices(h, { retainedPoolsByStablecoin: new Map([["usdc-circle", [pool]]]) });
     const date = vi.spyOn(Date, "now").mockReturnValue((READ_CLOCK + 300) * 1000);
     const read = async () =>
       (await (await handleDexLiquidity(h.db, "usdc-circle")).json() as { coins: Record<string, { dexPriceUsd: number | null }> }).coins["usdc-circle"];
@@ -145,8 +160,7 @@ describe("registry read-consumption clock", () => {
   it("anchors the API trend to the served observation across UTC noon and ignores an unclocked bucket", async () => {
     const day = Math.floor(READ_CLOCK / 86_400) * 86_400;
     const clock = day + 600;
-    const h = seedPublishedDexGeneration({ nowSec: day + 500 });
-    openDatabases.push(h.sqlite);
+    const h = track(seedPublishedDexGeneration({ nowSec: day + 500 }));
     const record = (at: number) =>
       JSON.stringify(summarizeRetainedPoolVolume([], { asOfSec: at, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC }).volumeAvailability);
     h.sqlite.prepare("UPDATE dex_liquidity SET total_tvl_usd = 80, coverage_class = 'primary', coverage_confidence = 1, volume_availability_json = ? WHERE stablecoin_id = 'usdc-circle'").run(record(clock));
@@ -168,20 +182,14 @@ describe("registry read-consumption clock", () => {
     [0.4, 60, true],
     [0.4, 21_600, true],
   ] as const)("dates subset %s / %s / %s", async (oldPrice, age, aggregateOnly) => {
-    const h = seedStagedDexGeneration({ nowSec: SOURCE_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged(SOURCE_CLOCK);
     const pools = [
       makePool({ poolId: "base:old", project: "orca", price: oldPrice, tvlUsd: aggregateOnly ? 5e6 : 5e7, priceObservedAt: READ_CLOCK - age }),
       makePool({ poolId: "base:fresh1", project: "curve", price: 1, priceObservedAt: READ_CLOCK - 60 }),
       makePool({ poolId: "base:fresh2", project: "curve", price: 1, priceObservedAt: READ_CLOCK - 30 }),
     ].slice(0, aggregateOnly ? 1 : 3);
-    const diagnostics = await computeDexPrices({
-      db: h.db,
-      retainedPoolsByStablecoin: new Map([["usdc-circle", pools]]),
-      nowSec: SOURCE_CLOCK,
-      admissionNowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["usdc-circle", 1]]),
+    const diagnostics = await publishPrices(h, {
+      retainedPoolsByStablecoin: new Map([["usdc-circle", pools]]), nowSec: SOURCE_CLOCK, admissionNowSec: READ_CLOCK,
     });
     const clock = READ_CLOCK - (aggregateOnly ? age : 60);
     const [row] = readPublicPriceRows(h.sqlite);
@@ -210,14 +218,12 @@ describe("registry read-consumption clock", () => {
   });
 
   it("separates absent from unproven lineage and counts coins with two usable price lanes", async () => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const lane = (n: number, project: string, source?: string, ageSec = 60) => makePool({
       poolId: `ethereum:0x${n.toString(16).padStart(40, "0")}`, chain: "ethereum", project, price: 1, priceObservedAt: READ_CLOCK - ageSec,
       ...(source && { source: "direct_api", priceCounterparty: { stablecoinId: "usdt-tether", priceUsd: 1, observedAtSec: READ_CLOCK - 30, source } }),
     });
-    const { priceLaneLineage } = await computeDexPrices({
-      db: h.db, nowSec: READ_CLOCK, generationId: h.generationId,
+    const { priceLaneLineage } = await publishPrices(h, {
       primaryPrices: new Map([["usdc-circle", 1], ["usde-ethena", 1], ["gho-aave", 1]]),
       retainedPoolsByStablecoin: new Map([
         ["usdc-circle", [lane(1, "curve"), lane(2, "uniswap-v3", "coingecko+kraken"), lane(3, "balancer", "kraken")]],
@@ -237,13 +243,8 @@ describe("registry read-consumption clock", () => {
   });
 
   it.each([60, DEX_FRESHNESS_SEC, 21_600, null, -1, NaN, Infinity])("ages ticker %s", async (age) => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
-    await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["usdc-circle", 1]]),
+    const h = openStaged();
+    await publishPrices(h, {
       retainedPoolsByStablecoin: new Map([["usdc-circle", [makePool({ price: 1, priceObservedAt: READ_CLOCK - 30 })]]]),
       exactPriceEvidenceByStablecoin: new Map([["usdc-circle", [{
         price: 0.8,
@@ -267,27 +268,17 @@ describe("registry read-consumption clock", () => {
       registryRow(2, { source: "dl", tvl_usd: 200_000, volume_24h: 25_000, price_usd: null, refreshed_at: READ_CLOCK }),
       registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000, price_usd: 0.998, refreshed_at: quoteClock }),
     ]);
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const source = sourceState();
     source.priceObservations = result.priceObservations;
-    await persistDexLiquidityScoringStage(h.db, {
-      sourceSlotStartedAt: SOURCE_CLOCK,
-      syncStartSec: SOURCE_CLOCK,
-      sourceState: source,
-      poolState: poolState(metrics, result.registryEvaluatedAtSec),
-    });
+    await persistStage(h.db, poolState(metrics, result.registryEvaluatedAtSec), source);
     const loaded = await loadDexLiquidityScoringStage(h.db, { nowSec: READ_CLOCK, expectedSourceSlotStartedAt: SOURCE_CLOCK });
     expect(loaded.sourceState.priceObservations.get("usdc-circle")?.[0]?.observedAt).toBe(quoteClock);
     expect(loaded.poolState.metrics.get("usdc-circle")?.pools[0]?.priceObservedAt).toBe(quoteClock);
     const scored = await score(h.db, loaded.poolState.metrics, loaded.poolState.registryEvaluatedAtSec);
-    await computeDexPrices({
-      db: h.db,
+    await publishPrices(h, {
       retainedPoolsByStablecoin: scored.retainedPoolsByStablecoin,
-      nowSec: READ_CLOCK,
       exactPriceEvidenceByStablecoin: loaded.sourceState.priceObservations,
-      generationId: h.generationId,
-      primaryPrices: new Map([["usdc-circle", 1]]),
     });
     const [row] = readPublicPriceRows(h.sqlite);
     expect(row.updated_at).toBe(READ_CLOCK);
@@ -304,8 +295,7 @@ describe("registry read-consumption clock", () => {
     expect(result.registryEvaluatedAtSec).toBe(READ_CLOCK);
     expect(result.mergedCount).toBe(2);
     expect(result.priceObservations.get("usdc-circle")?.map((o) => o.poolKey)).toEqual([poolId(2)]);
-    const h = createLatestSchemaSqlite();
-    openDatabases.push(h.sqlite);
+    const h = openLatest();
     const scored = await score(h.db, metrics, result.registryEvaluatedAtSec);
     expect(scored.diagnostics.deadPoolExclusions).toMatchObject({
       reason: "dead-pool-zero-trade-untracked-counter",
@@ -339,8 +329,7 @@ describe("registry read-consumption clock", () => {
   ])("keeps the inclusive 24h/72h boundaries at registry age $ageSec", async ({ ageSec, priceCount, admittedVolume }) => {
     const { metrics, result } = await merge([registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000, refreshed_at: READ_CLOCK - ageSec })]);
     expect(result.priceObservations.get("usdc-circle")?.length ?? 0).toBe(priceCount);
-    const h = createLatestSchemaSqlite();
-    openDatabases.push(h.sqlite);
+    const h = openLatest();
     const scored = await score(h.db, metrics, result.registryEvaluatedAtSec);
     expect(scored.scores.get("usdc-circle")?.vol24h).toBe(admittedVolume);
     expect(scored.globalAgg.totalVol24h).toBe(admittedVolume);
@@ -350,14 +339,8 @@ describe("registry read-consumption clock", () => {
     const { metrics, result } = await merge([
       registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000, refreshed_at: READ_CLOCK - DEX_VOLUME_OBSERVATION_MAX_AGE_SEC }),
     ]);
-    const h = createLatestSchemaSqlite();
-    openDatabases.push(h.sqlite);
-    await persistDexLiquidityScoringStage(h.db, {
-      sourceSlotStartedAt: SOURCE_CLOCK,
-      syncStartSec: SOURCE_CLOCK,
-      sourceState: sourceState(),
-      poolState: poolState(metrics, result.registryEvaluatedAtSec),
-    });
+    const h = openLatest();
+    await persistStage(h.db, poolState(metrics, result.registryEvaluatedAtSec));
     vi.spyOn(Date, "now").mockReturnValue((SOURCE_CLOCK + delay) * 1000);
     const loaded = await loadDexLiquidityScoringStage(h.db, { nowSec: SOURCE_CLOCK + delay, expectedSourceSlotStartedAt: SOURCE_CLOCK });
     expect(loaded.syncStartSec).toBe(SOURCE_CLOCK);
@@ -382,8 +365,7 @@ describe("registry read-consumption clock", () => {
     const sourceAt = observedAtSec + (stageClock ? 24 * 60 : DEPEG_PRIMARY_PRICE_MAX_AGE_SEC - 60);
     const nowSec = stageClock ? sourceAt + 390 : observedAtSec + DEPEG_PRIMARY_PRICE_MAX_AGE_SEC + Number(receipt === "expired");
     vi.spyOn(Date, "now").mockReturnValue(sourceAt * 1000);
-    const h = createLatestSchemaSqlite();
-    openDatabases.push(h.sqlite);
+    const h = openLatest();
     const base = makeV3Target();
     const mark = { stablecoinId: "eurc-circle", priceUsd: 1.13, observedAtSec, observedAtMode: "upstream" as const, source: "kraken+coinbase" };
     const target = makeV3Target({
@@ -401,12 +383,7 @@ describe("registry read-consumption clock", () => {
       stage.closureValuationMarketMarks = receipt === "empty" ? [] : [[id, mark]];
     }
     if (stageClock) stage.closureValuationAssessedAtSec = sourceAt + 120;
-    await persistDexLiquidityScoringStage(h.db, {
-      sourceSlotStartedAt: sourceAt,
-      syncStartSec: sourceAt,
-      sourceState: sourceState(),
-      poolState: stage,
-    });
+    await persistStage(h.db, stage, undefined, sourceAt);
     const loaded = await loadDexLiquidityScoringStage(h.db, { nowSec, expectedSourceSlotStartedAt: sourceAt });
     const marks = loaded.poolState.closureValuationMarketMarks;
     expect(marks).toEqual(stage.closureValuationMarketMarks);
@@ -437,8 +414,7 @@ describe("registry read-consumption clock", () => {
 
   it("selects quotes at the source clock", async () => {
     const { metrics, result } = await merge([registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000 })]);
-    const h = createLatestSchemaSqlite();
-    openDatabases.push(h.sqlite);
+    const h = openLatest();
     const target = makeV3Target({ capturedAt: SOURCE_CLOCK - 100 });
     seedGeneration(h.sqlite, {
       generationId: "quote-before-source",
@@ -466,8 +442,7 @@ describe("registry read-consumption clock", () => {
 function publishStusdsPrice(h: ReturnType<typeof seedStagedDexGeneration>, pools: SourcePoolGraph["pools"]) {
   // Each call is a fresh candidate cutover for the same staged generation.
   h.sqlite.prepare("UPDATE dex_liquidity_publication_generations SET state = 'staged'").run();
-  return computeDexPrices({
-    db: h.db, nowSec: READ_CLOCK, generationId: h.generationId,
+  return publishPrices(h, {
     primaryPrices: new Map([["stusds-sky", 1.09]]),
     retainedPoolsByStablecoin: new Map([["stusds-sky", pools]]),
   });
@@ -477,12 +452,9 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   it("keeps low-unit medians and deviations consistent", async () => {
     const nowSec = 1_800_000_000;
     const primaryPrice = 0.0000615;
-    const h = seedStagedDexGeneration({ nowSec });
-    openDatabases.push(h.sqlite);
-    await computeDexPrices({
-      db: h.db,
+    const h = openStaged(nowSec);
+    await publishPrices(h, {
       nowSec,
-      generationId: h.generationId,
       primaryPrices: new Map([["idrx-idrx", primaryPrice]]),
       retainedPoolsByStablecoin: makePricePoolMap([0.000061, 0.0000615, 0.000062].map((price, index) => ({
         stablecoinId: "idrx-idrx",
@@ -503,8 +475,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("enforces R8 split: full isolation on admission/integrity rejection, per-pool quarantine on eligibility/staleness rejection", async () => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const addr = "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae";
     const staleCurveAddr = "ethereum:0xf292eb6c5dcb693eaaf392d0562a01c3710e5978";
     const ratioAt = READ_CLOCK - 120;
@@ -556,10 +527,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
       quoteOverrides: { poolRatioObservedAt: READ_CLOCK + 10, quoteMarkObservedAt: READ_CLOCK - 30, captureEvaluatedAtSec: READ_CLOCK + 10 },
     });
 
-    const diagnostics = await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
+    const diagnostics = await publishPrices(h, {
       primaryPrices: new Map([["stusds-sky", 1.0934], ["sfrxusd-frax", 1.22], ["susde-ethena", 1.15], ["usdc-circle", 1]]),
       retainedPoolsByStablecoin: new Map([
         ["stusds-sky", [
@@ -614,8 +582,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
     [CURVE_NAV_SPOT_QUOTE_POLICY.captureMaxAgeSec, true],
     [CURVE_NAV_SPOT_QUOTE_POLICY.captureMaxAgeSec + 1, false],
   ] as const)("enforces 600s/601s capture-to-scoring boundary even with frozen captureEvaluatedAtSec (%i)", async (ageSec, admitted) => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const ratioAt = READ_CLOCK - ageSec;
     const pool = makeClockedCurveNavPool(READ_CLOCK, {
       generationId: h.generationId,
@@ -630,8 +597,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("preserves clocked Curve NAV across duplicate collapse and quarantines conflicting price or counter-mark provenance", async () => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const addr = "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae";
     const clocked = makeClockedCurveNavPool(READ_CLOCK, { poolId: addr, tvlUsd: 2_500_000, price: 1.07, generationId: h.generationId });
     const dupNonClocked = makePool({ poolId: addr, project: "curve", chain: "ethereum", tvlUsd: 9e6, price: 0.99, priceObservedAt: READ_CLOCK - 10, source: "dl" });
@@ -657,31 +623,22 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("defensively quarantines malformed staged/persisted Curve NAV quotes without aborting sibling assets", async () => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const malformed = makeClockedCurveNavPool(READ_CLOCK, {
       generationId: h.generationId,
       price: 1.07,
       quoteOverrides: { blockHash: undefined as unknown as string },
     });
     const sibling = makePool({ poolId: "base:0x0000000000000000000000000000000000000005", project: "curve", tvlUsd: 5e6, price: 1, priceObservedAt: READ_CLOCK - 30 });
-    await persistDexLiquidityScoringStage(h.db, {
-      sourceSlotStartedAt: SOURCE_CLOCK,
-      syncStartSec: SOURCE_CLOCK,
-      sourceState: sourceState(),
-      poolState: poolState(new Map([
-        ["stusds-sky", { stablecoinId: "stusds-sky", symbol: "stUSDS", pools: [malformed] }],
-        ["usdc-circle", { stablecoinId: "usdc-circle", symbol: "USDC", pools: [sibling] }],
-      ]), READ_CLOCK),
-    });
+    await persistStage(h.db, poolState(new Map([
+      ["stusds-sky", { stablecoinId: "stusds-sky", symbol: "stUSDS", pools: [malformed] }],
+      ["usdc-circle", { stablecoinId: "usdc-circle", symbol: "USDC", pools: [sibling] }],
+    ]), READ_CLOCK));
     const loaded = await loadDexLiquidityScoringStage(h.db, { nowSec: READ_CLOCK, expectedSourceSlotStartedAt: SOURCE_CLOCK });
     expect(loaded.poolState.metrics.get("stusds-sky")?.pools[0]?.curveNavSpotQuote).toBeUndefined();
     expect(loaded.poolState.metrics.get("usdc-circle")?.pools).toHaveLength(1);
 
-    const diag = await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
+    const diag = await publishPrices(h, {
       primaryPrices: new Map([["stusds-sky", 1.09], ["usdc-circle", 1]]),
       retainedPoolsByStablecoin: new Map([["stusds-sky", [malformed]], ["usdc-circle", [sibling]]]),
     });
@@ -692,8 +649,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("re-verifies corroborators after plausibility filtering and retains corroboratorPoolIds in quoteCaptures", async () => {
-    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
-    openDatabases.push(h.sqlite);
+    const h = openStaged();
     const corrPool = makeVerifiedMeasuredNonCurvePool(READ_CLOCK, { price: 1.07, tvlUsd: 300_000 });
     const corrCurve = makeClockedCurveNavPool(READ_CLOCK, {
       tvlUsd: 300_000,

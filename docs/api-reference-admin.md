@@ -767,7 +767,7 @@ For chains in `DWELLIR_ONLY_REGISTRY_CHAINS` (e.g. `linea`) without HTTP log-sca
 Selection skips two groups before applying `limit`, so they never crowd out actionable gaps:
 
 - `unsupported`: destroy events. Their receipts need Etherscan, which only scheduled `sync-blacklist` repair uses, under its circuit breaker.
-- `unsupported_rpc`: freezes and releases on chains without HTTP log-scan RPC.
+- `unsupported_rpc`: freezes and releases without HTTP log coverage, including Celo before block 31,056,500.
 
 `resolutionCounts` reports every matching skipped row, while `candidateCount` and `truncated` cover actionable rows only. Dry-run `sample` lists skipped rows after actionable ones. Writes report `applied.skippedUnsupported` and `applied.skippedUnsupportedRpc`, and leave those rows and attempt counts unchanged.
 

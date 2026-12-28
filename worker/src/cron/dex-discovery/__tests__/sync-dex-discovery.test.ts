@@ -885,6 +885,52 @@ describe("dex discovery deployment-window rotation", () => {
     );
   });
 
+  function currentDeployments(current: ContractDeployment[]) {
+    const at = Math.floor(Date.now() / 1000) - 3600;
+    vi.mocked(readDiscoveryDeploymentOutcomes).mockResolvedValueOnce(current.map(({ chain, address }) => ({
+      stablecoin_id: discoveryFixture.megaCoin.id, chain, contract_address: address,
+      provider_set_json: JSON.stringify(getDexDiscoveryProviders(chain, address)),
+      outcome: "observed_pools", observed_pool_count: 1, observed_at: at,
+      reason: "At least one eligible direct-token pool was observed",
+      discovery_last_crawl_at: at, deployment_last_attempt_at: at, deployment_fence_attribution_at: at,
+    })));
+  }
+
+  it("skips a current deployment immediately after the saved cursor", async () => {
+    await syncDexDiscovery(rotationDb, null);
+    const [cursor, fresh, next] = lastCrawlWindow();
+    if (!cursor || !next) throw new Error("Expected at least three deployments in the first window");
+    discoveryFixture.cursorStore.set(discoveryFixture.megaCoin.id, cursor);
+    currentDeployments(discoveryFixture.footprint.filter(t => discoveryTargetCursorKey(t) === fresh));
+    await syncDexDiscovery(rotationDb, null);
+    expect(lastCrawlWindow()[0]).toBe(next);
+  });
+
+  it("crawls just the remaining deployment when the due set fits the budget", async () => {
+    const { footprint } = discoveryFixture;
+    currentDeployments(footprint.slice(1));
+    const run = await syncDexDiscovery(rotationDb, null);
+    expect(lastCrawlWindow()).toEqual(footprint.slice(0, 1).map(discoveryTargetCursorKey));
+    expect(JSON.parse(run.metadata ?? "{}")).toMatchObject({ windowedCoins: 0, windowedDeploymentsDeferred: 0 });
+  });
+
+  it("reaches the tail when the previous window is current but earlier deployments are due again", async () => {
+    const visited = new Set<string>();
+    let previous: ContractDeployment[] = [];
+    for (let i = 0; i < Math.ceil(totalFootprintCostMs() / 25_000) + 1; i++) {
+      currentDeployments(previous);
+      const run = await syncDexDiscovery(rotationDb, null);
+      const window = lastCrawlWindow();
+      expect(JSON.parse(run.metadata!)).toMatchObject({ outcomeCurrentDeployments: previous.length,
+        windowedDeploymentsDeferred: discoveryFixture.footprint.length - previous.length - window.length });
+      expect(vi.mocked(recordDiscoveryAttemptFence).mock.calls.at(-1)?.[2].map(discoveryTargetCursorKey)).toEqual(window);
+      for (const t of previous) expect(window).not.toContain(discoveryTargetCursorKey(t));
+      for (const key of window) visited.add(key);
+      previous = discoveryFixture.footprint.filter(t => window.includes(discoveryTargetCursorKey(t)));
+    }
+    expect(visited).toEqual(new Set(discoveryFixture.footprint.map(discoveryTargetCursorKey)));
+  });
+
   it("advances past a window whose crawl failed so it cannot block the rotation", async () => {
     await syncDexDiscovery(rotationDb, null);
     const firstWindow = lastCrawlWindow();

@@ -34,9 +34,10 @@ const MULTICALL = parseAbi(["function aggregate3((address target,bool allowFailu
 const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidity: null as bigint | null, rejectPartial: false, feeBps: 0n, grossPreview: false, grossReturn: false, escrowOnly: false, maxBps: 10_000n, paused: false, override: "supported", identity: false, code: false as boolean | "absent" | "then-lost", realizedMismatch: false, redeemFails: false, nonBinding: false, reorg: false, unconfirmed: false, headers: 0,
   feeShares: 0n, unexplainedSupplyDelta: 0n, feeRecipientDelta: null as bigint | null,
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
-  totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false, conversionFails: false, simulationFails: false, withdrawLimit: null as bigint | null, dropped: "" as "" | "unexecuted" | "twice", rateBps: 10_000n, sharePricedAt: null as number | null,
+  totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false, conversionFails: false, simulationFails: false, withdrawLimit: null as bigint | null, withdrawFault: null as { code: number; message: string } | null, dropped: "" as "" | "unexecuted" | "twice", rateBps: 10_000n, sharePricedAt: null as number | null,
   feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n, previewDust: 0n,
   blockTimestamp: null as number | null,
+  boundsFault: "", proofFault: "", expectedVault: "",
   urls: [] as (string | undefined)[], faults: {} as Record<string, "ignored-override" | { code: number; message: string } | undefined> }));
 const initialState = { ...state };
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}` as `0x${string}`;
@@ -53,6 +54,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
   fetchEvmStorageAtBlock: async () => word(0n),
   fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[], options?: EvmRpcModule.EvmRpcOptions) => {
     const results: unknown[] = []; const errors: { index: number }[] = [];
+    let corruptProof = false;
     state.urls.push(options?.onlyRpcUrl);
     const fault = state.faults[options?.onlyRpcUrl ?? ""];
     for (const [index, call] of calls.entries()) {
@@ -60,7 +62,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
       if (typeof fault === "object") { errors.push({ index, ...fault }); results.push(undefined); continue; }
       const tx = call.params[0] as { data: `0x${string}`; to: string };
       const override = call.params[2] as Record<string, { stateDiff: Record<string, string> }> | undefined;
-      const shares = override ? BigInt(Object.values(override[VAULT]!.stateDiff)[0]!) : 0n;
+      const shares = override ? BigInt(Object.values(override[state.expectedVault || VAULT]!.stateDiff)[0]!) : 0n;
       if (override && state.override === "unsupported") { errors.push({ index }); results.push(undefined); continue; }
       const selector = tx.data.slice(0, 10);
       const amount = tx.data.length >= 74 ? BigInt("0x" + tx.data.slice(10, 74)) : 0n;
@@ -68,6 +70,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
         const decoded = decodeFunctionData({ abi: MULTICALL, data: tx.data });
         const innerCalls = decoded.args![0];
         const redeem = innerCalls.find((entry) => entry.callData.slice(0, 10) === sel("redeem(uint256,address,address)"));
+        corruptProof = !!state.proofFault && (state.proofFault === "preview" ? innerCalls.length === 2 : !!redeem);
         if (innerCalls.length === 2 && state.preview === "unavailable") { errors.push({ index }); results.push(undefined); continue; }
         if (redeem && state.simulationFails) { errors.push({ index }); results.push(undefined); continue; }
         const executed = redeem ? BigInt("0x" + redeem.callData.slice(10, 74)) : 0n;
@@ -112,6 +115,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
       const quotedMaximum = (state.optimisticMax || shares < state.liquidity ? shares : state.liquidity) * state.maxBps / 10_000n;
       if (selector === sel("totalSupply()") && state.totalSupplyReadFails || state.conversionFails && selector === sel("convertToAssets(uint256)") ||
           state.withdrawLimit !== null && selector === sel("maxRedeem(address)")) { errors.push({ index }); results.push(undefined); continue; }
+      if (state.withdrawFault && selector === sel("maxWithdraw(address)")) { errors.push({ index, ...state.withdrawFault }); results.push(undefined); continue; }
       const values: Record<string, bigint> = {
         [sel("asset()")]: state.identity ? 3n : 2n,
         [sel("decimals()")]: 6n,
@@ -127,10 +131,21 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
       if (!(selector in values)) throw new Error(`unexpected fixture selector ${selector}`);
       results.push(word(values[selector]!));
     }
-    if (state.dropped && errors.length) {
-      // The real transport drops every answer of a batch with an unexecuted row or a repeated id.
-      const error = state.dropped === "twice" ? { code: 3 } : { code: -32000, message: "batch did not execute" };
-      const rows = calls.map((_call, index) => ({ jsonrpc: "2.0", id: index + 1, ...(errors.some((row) => row.index === index) ? { error } : { result: results[index] }) }));
+    if (corruptProof || (errors.length && (state.dropped || state.withdrawFault && calls.length === 3))) {
+      // Pass ambiguous answers and real withdrawal errors through the actual batch transport.
+      const failed = { code: -32000, message: "batch did not execute" };
+      const rows = calls.map((_, i) => {
+        const error = state.dropped === "twice" ? { code: 3 } : state.dropped ? failed :
+          i === 1 ? state.withdrawFault : { code: -32000, message: "header not found" };
+        return { jsonrpc: "2.0", id: i + 1, ...(errors.some(row => row.index === i) ? { error } : { result: results[i] }) };
+      });
+      if (state.boundsFault === "mixed") Object.assign(rows[1]!, { result: word(0n) });
+      if (state.boundsFault === "version") rows[0]!.jsonrpc = "1.0";
+      if (state.boundsFault === "bad-sibling") Object.assign(rows[0]!, { error: null });
+      if (state.boundsFault === "missing") rows.pop();
+      if (state.boundsFault === "unexecuted") rows[2] = { jsonrpc: "2.0", id: 3, error: failed };
+      if (corruptProof) Object.assign(rows[0]!, state.proofFault === "version"
+        ? { jsonrpc: "1.0" } : { error: state.proofFault === "false" ? false : null });
       vi.stubGlobal("fetch", async () => Response.json(state.dropped === "twice" ? [...rows, ...rows] : rows));
       return (await vi.importActual<typeof EvmRpcModule>("../evm-rpc")).fetchEvmRpcBatchDetailed(_chain, calls, options);
     }
@@ -451,6 +466,51 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
         expect((await build(CLOCK + 14_401)).executionRouteFailures).toHaveLength(1);
         sqlite.close();
       });
+    });
+  });
+  describe("autoUSD's reverted maxWithdraw", () => {
+    const AUTO = "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35", reason = "erc4626-read-reverted:0xce96cb77";
+    const vaultCall = (assetId = "autousd-auto-finance", contract = AUTO) => {
+      state.expectedVault = contract;
+      const deployment = `ethereum:${contract}`;
+      return { review: { ...withProducer({ contract }), identity: { ...review.identity, assetId, deployment, endpoint: deployment } },
+        inputReference: { ...inputReference, assetKey: assetId, deployment }, rpcOptions: { extraRpcUrls: ["https://a.io"] } };
+    };
+    beforeEach(() => { Object.assign(state, { withdrawFault: { code: 3, message: "execution reverted" }, urls: [] }); });
+    it("counts a same-block full redemption", async () => {
+      state.feeBps = 200n;
+      expect(await firstPoint(vaultCall())).toMatchObject({ certification: "exact-complete", executedRawInput: "100000000000", allInCostBps: 200, outputs: [{ rawUnits: "98000000000" }] });
+      const reads = state.urls.length;
+      Object.assign(state, { withdrawFault: null, urls: [] });
+      expect((await firstPoint(vaultCall())).certification).toBe("exact-complete");
+      expect(state.urls).toHaveLength(reads);
+    });
+    it.each<Partial<typeof state>>([
+      { boundsFault: "mixed" }, { boundsFault: "version" }, { boundsFault: "bad-sibling" },
+      { boundsFault: "missing" }, { boundsFault: "unexecuted" },
+      { proofFault: "version" }, { proofFault: "null" }, { proofFault: "false" }, { proofFault: "preview" },
+      { withdrawFault: { code: -32000, message: "batch rejected, reverting to single requests" } },
+      { withdrawFault: { code: 3, message: "invalid params" } },
+      { redeemFails: true }, { paused: true }, { maxBps: 9_999n }, { totalSupply: 50_000_000_000n }, { feeBps: 201n }, { preview: "revert" }, { previewDust: 1n },
+      { liquidity: 40_000_000_000n, optimisticMax: true }, { liquidity: 0n, deferIlliquid: true, optimisticMax: true },
+      { realizedMismatch: true }, { holderBurnMismatch: true }, { unexplainedSupplyDelta: 1n },
+      { conversionFails: true }, { preview: "unavailable" }, { simulationFails: true }, { unconfirmed: true }, { reorg: true },
+    ])("withholds it after %o without another provider or old reading", async (change) => {
+      Object.assign(state, change);
+      const { review: model, ...reference } = vaultCall(), loadPreviousRoutes = vi.fn(async () => []);
+      expect(await observeRoutes({ ...reference, assetId: model.identity.assetId, reviews: [model], outputReference, circulatingUsd: 1_000_000, loadPreviousRoutes,
+        rpcOptions: { extraRpcUrls: ["https://a.io", "https://b.io"] } })).toMatchObject({ observations: [], failures: [{
+          reason: state.boundsFault ? "erc4626-read-reverted:batch" : reason,
+        }] });
+      expect(loadPreviousRoutes).not.toHaveBeenCalled();
+      expect(new Set(state.urls).size).toBe(1);
+      expect(state.urls.length).toBeLessThan(12);
+    });
+    it("excludes other vaults", async () => {
+      await expect(firstPoint(vaultCall("fixture-vault"))).rejects.toThrow(reason);
+      await expect(firstPoint(vaultCall(undefined, VAULT))).rejects.toThrow(reason);
+      state.withdrawFault = { code: -32000, message: "header not found" };
+      await expect(firstPoint(vaultCall())).rejects.toThrow("erc4626-read-unavailable:0xce96cb77");
     });
   });
   it("quantifies a 50bps withdrawal fee in output units exactly once", async () => {

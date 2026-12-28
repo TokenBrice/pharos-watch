@@ -610,6 +610,30 @@
       "origin": "Weekly pre-launch update, 2026-12-27"
     },
     {
+      "id": "DEC-20261228-3",
+      "date": "2026-12-28",
+      "domain": "pricing-and-coverage",
+      "question": "Which weekday checks release the five routes held under DEC-20261225-7?",
+      "decision": "Require two fresh confirming Monday readings after 08:00 UTC on December 28. All five routes must pass their approved depth, price and slippage checks in both readings before release.",
+      "bindsTo": [
+        "shared/lib/curve-pool-configs.ts",
+        "worker/src/lib/usds-uniswap-v4-price.ts"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2853#issuecomment-8133118263"
+    },
+    {
+      "id": "DEC-20261228-4",
+      "date": "2026-12-28",
+      "domain": "pricing-and-coverage",
+      "question": "How should the release describe the Curve additions?",
+      "decision": "DOLA, sDOLA, sUSDai and sUSDat add Curve price checks. Pharos withholds the DOLA quote if sUSDe’s market price differs from its vault value by more than 1%. Leave the score live without predicting a depeg or grade.",
+      "bindsTo": [
+        "shared/data/methodology-changelogs/pricing-pipeline/v7.json",
+        "src/lib/methodology-content.ts"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2853#issuecomment-8133118263"
+    },
+    {
       "id": "DEC-20261228-7",
       "date": "2026-12-28",
       "domain": "reserves",
@@ -643,6 +667,127 @@
         "worker/src/lib/supply-integrity.ts"
       ],
       "origin": "#2867, overnight issue resolution, Operator ruling of December 28, 2026"
+    },
+    {
+      "id": "DEC-20261228-10",
+      "date": "2026-12-28",
+      "domain": "scores",
+      "question": "Can an autoUSD redemption qualify when only the withdrawal estimate reverts?",
+      "decision": "For autoUSD alone, require same-block proof that every requested share can be redeemed and that the simulated redemption pays the full preview within the existing cost limit. Withhold on a pause, shortfall, failure or missing proof. The expected score recovery to about 71 B is approved. Hold any other score move.",
+      "bindsTo": [
+        "worker/src/lib/exit-execution/erc4626-instant.ts",
+        "shared/data/methodology-changelogs/redemption-backstop/v4.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2814#issuecomment-8140240917"
+    },
+    {
+      "id": "DEC-20261228-11",
+      "date": "2026-12-28",
+      "domain": "pricing-and-coverage",
+      "question": "Which units describe the USDS pool depth check?",
+      "decision": "The pool must hold at least one million tokens on each side and at least $1 million in total. Keep both Monday readings required by DEC-20261228-3.",
+      "bindsTo": [
+        "shared/data/methodology-changelogs/pricing-pipeline/v7.json",
+        "worker/src/lib/usds-uniswap-v4-price.ts"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2853#issuecomment-8142334781"
+    },
+    {
+      "id": "DEC-20261228-12",
+      "date": "2026-12-28",
+      "domain": "scores",
+      "question": "How should the autoUSD exception be explained?",
+      "decision": "If the autoUSD vault reverts only on the withdrawal estimate, Pharos checks whether it allows redemption of all requested shares. The simulation must pay the full previewed amount in the same Ethereum block, within the existing cost limit. A pause, a shortage or missing proof rules out the exit.",
+      "bindsTo": [
+        "shared/data/methodology-changelogs/redemption-backstop/v4.json",
+        "src/lib/methodology-content.ts"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2814#issuecomment-8142335274"
+    },
+    {
+      "id": "DEC-20261228-13",
+      "date": "2026-12-28",
+      "domain": "scores-and-supply",
+      "question": "Which vaults count toward legacy Spark USDC?",
+      "decision": "Count all five independently backed vaults. Mark wider coverage, preserve history and use only a still-current verified total if a vault cannot be read. The comparison moves only legacy sUSDC, 64 to 63 C+.",
+      "bindsTo": [
+        "shared/lib/onchain-supply-probe.ts",
+        "shared/lib/supply-perimeter-changes.ts",
+        "shared/data/methodology-changelogs/pricing-pipeline/v7.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2813#issuecomment-8142340462"
+    },
+    {
+      "id": "DEC-20261228-14",
+      "date": "2026-12-28",
+      "domain": "supply-integrity",
+      "question": "How should Pharos check Movement USDCx?",
+      "decision": "Require the USDC that Circle reserves for Movement on both Ethereum and Arc. Preserve the deficit and excess limits and the existing alert. The residual 48 USDC remains unexplained.",
+      "bindsTo": [
+        "worker/src/cron/sync-stablecoins/supplemental-assets/onchain-supply.ts",
+        "shared/data/methodology-changelogs/pricing-pipeline/v7.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2867#issuecomment-8142341150"
+    },
+    {
+      "id": "DEC-20261228-15",
+      "date": "2026-12-28",
+      "domain": "scores-and-supply",
+      "question": "May the Polygon and Ink PYUSD labels stay native before a separate supply plan is admitted?",
+      "decision": "Yes, for these two existing labels only. Retain the published total and record that subtracting Ink issuance from Arbitrum may undercount supply by about 0.04%.",
+      "bindsTo": [
+        "docs/mint-authority-scoring.md",
+        "shared/data/stablecoins/domains/risk-review/pyusd-paypal.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2813#issuecomment-8142370323"
+    },
+    {
+      "id": "DEC-20261228-16",
+      "date": "2026-12-28",
+      "domain": "data-accuracy",
+      "question": "Should verified changes to TRYB and cNGN controls and Parallel USDp bridge routes be published?",
+      "decision": "Publish the corrected control records and summaries, including the Polygon and Linea bridge copies. Accept score changes supported by the evidence.",
+      "bindsTo": [
+        "shared/data/stablecoins/domains/mint-authority/tryb-bilira.json",
+        "shared/data/stablecoins/domains/mint-authority/cngn-compliant-naira.json",
+        "shared/data/stablecoins/domains/mint-authority/usdp-parallel.json",
+        "shared/data/stablecoins/domains/risk-review/usdp-parallel.json",
+        "data/ai-summaries.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2817#issuecomment-8142370931"
+    },
+    {
+      "id": "DEC-20261228-17",
+      "date": "2026-12-28",
+      "domain": "reserves",
+      "question": "How should the December 25 Metronome figures be labelled?",
+      "decision": "Use the dated issuer split for msUSD. Debt covers 70.63% at medium risk. The other 29.37% has no backing and is very high risk. Do not change circulating supply.",
+      "bindsTo": [
+        "shared/data/stablecoins/domains/reserves/msusd-metronome.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2818#issuecomment-8142376521"
+    },
+    {
+      "id": "DEC-20261228-18",
+      "date": "2026-12-28",
+      "domain": "reserves",
+      "question": "Can the USDPT note cite October balances?",
+      "decision": "Cite the October 31 examination of $19,330,930 of reserves against 19,219,793 redeemable tokens. Preserve the scope of the July review.",
+      "bindsTo": [
+        "shared/data/safety-score-v9/mechanism-review-overlays/usdpt-western-union.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2818#issuecomment-8142376521"
+    },
+    {
+      "id": "DEC-20261228-19",
+      "date": "2026-12-28",
+      "domain": "data-accuracy",
+      "question": "Which reserve descriptions may change?",
+      "decision": "Remove stale reserve rankings or percentages from the reviewed KESm, GHSm, invUSD, hyUSD and suiUSDe summaries. Leave live reserve readings unchanged.",
+      "bindsTo": [
+        "data/ai-summaries.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2787#issuecomment-8142377238"
     }
   ]
 }

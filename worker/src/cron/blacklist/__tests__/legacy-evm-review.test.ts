@@ -1,3 +1,4 @@
+import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isBlacklistAmountGapStatus } from "@shared/lib/blacklist";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -32,14 +33,21 @@ function legacyRow(overrides: Partial<BlacklistRow> = {}): BlacklistRow {
   });
 }
 
-function runBudget(): BlacklistRunBudget {
-  return { subrequestBudget: { count: 0, limit: 20 }, deadlineMs: Date.now() + 10_000, minimumConfigWindowMs: 0 };
+function runBudget(limit = 20, count = 0): BlacklistRunBudget {
+  return { subrequestBudget: { count, limit }, deadlineMs: Date.now() + 10_000, minimumConfigWindowMs: 0 };
 }
 
+type BracketResult = Awaited<ReturnType<typeof recoverEvmBracketAmount>>;
+const bracketResult = (lastErrorClass: BracketResult["lastErrorClass"], amount: number | null = null): BracketResult =>
+  ({ amount, lastErrorClass, lastProvider: "chain_rpc" });
+const backfill = (db: D1Database, budget = runBudget()) => backfillAmounts(db, null, limiter, budget);
+const queueState = (sqlite: DatabaseSync, eventId: string) =>
+  sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = ?").get(eventId);
+const pendingCount = (sqlite: DatabaseSync) =>
+  sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get();
+
 beforeEach(() => {
-  vi.mocked(recoverEvmBracketAmount).mockReset().mockResolvedValue({
-    amount: null, lastErrorClass: "provider_null", lastProvider: "chain_rpc",
-  });
+  vi.mocked(recoverEvmBracketAmount).mockReset().mockResolvedValue(bracketResult("provider_null"));
 });
 afterEach(() => {
   fixtures.closeAll();
@@ -57,9 +65,9 @@ describe("legacy EVM event-time re-review", () => {
   it.each([0, 25])("automatically resolves an unchanged legacy generation to %s without mirror suppression", async (amount) => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [legacyRow()]);
-    vi.mocked(recoverEvmBracketAmount).mockResolvedValue({ amount, lastErrorClass: null, lastProvider: "chain_rpc" });
+    vi.mocked(recoverEvmBracketAmount).mockResolvedValue(bracketResult(null, amount));
 
-    expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 1, resolved: 1, retried: 0 });
+    expect(await backfill(db)).toMatchObject({ attempted: 1, resolved: 1, retried: 0 });
     expect(sqlite.prepare("SELECT * FROM blacklist_events WHERE id = ?").get(id)).toMatchObject({
       amount_native: amount, amount_usd_at_event: null, amount_source: "historical_balance",
       amount_status: "resolved", amount_last_error_class: null, suppression_reason: null,
@@ -67,7 +75,7 @@ describe("legacy EVM event-time re-review", () => {
     expect(sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue WHERE event_id = ?").get(id)).toMatchObject({
       status: "resolved", attempt_count: 1,
     });
-    expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 0 });
+    expect(await backfill(db)).toMatchObject({ attempted: 0 });
     expect(recoverEvmBracketAmount).toHaveBeenCalledTimes(1);
   });
 
@@ -75,7 +83,7 @@ describe("legacy EVM event-time re-review", () => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [legacyRow({ amount_attempt_count: 25 })]);
     for (let attempt = 1; attempt <= MAX_LEGACY_EVM_REVIEW_ATTEMPTS; attempt++) {
-      expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({
+      expect(await backfill(db)).toMatchObject({
         attempted: 1, resolved: 0, retried: attempt < MAX_LEGACY_EVM_REVIEW_ATTEMPTS ? 1 : 0,
         unrecoverable: attempt === MAX_LEGACY_EVM_REVIEW_ATTEMPTS ? 1 : 0,
       });
@@ -91,39 +99,35 @@ describe("legacy EVM event-time re-review", () => {
         attempt_count: attempt, last_error_class: "provider_null",
       });
       if (attempt < MAX_LEGACY_EVM_REVIEW_ATTEMPTS) {
-        expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 0 });
+        expect(await backfill(db)).toMatchObject({ attempted: 0 });
         sqlite.prepare("UPDATE blacklist_amount_repair_queue SET available_at = 0 WHERE event_id = ?").run(id);
       }
     }
-    expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 0 });
+    expect(await backfill(db)).toMatchObject({ attempted: 0 });
     expect(recoverEvmBracketAmount).toHaveBeenCalledTimes(MAX_LEGACY_EVM_REVIEW_ATTEMPTS);
   });
 
   it("makes a failed bracket terminal without reopening an amount gap", async () => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [legacyRow()]);
-    vi.mocked(recoverEvmBracketAmount).mockResolvedValue({
-      amount: null, lastErrorClass: "event_time_unreconciled", lastProvider: "chain_rpc",
-    });
-    expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 1, unrecoverable: 1 });
+    vi.mocked(recoverEvmBracketAmount).mockResolvedValue(bracketResult("event_time_unreconciled"));
+    expect(await backfill(db)).toMatchObject({ attempted: 1, unrecoverable: 1 });
     expect(sqlite.prepare("SELECT amount_status, amount_last_error_class FROM blacklist_events WHERE id = ?").get(id)).toEqual({
       amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unreconciled",
     });
-    expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = ?").get(id))
-      .toEqual({ status: "unrecoverable", attempt_count: 1 });
-    expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 0 });
+    expect(queueState(sqlite, id)).toEqual({ status: "unrecoverable", attempt_count: 1 });
+    expect(await backfill(db)).toMatchObject({ attempted: 0 });
   });
 
   it.each(["runtime_budget", "budget_exhausted"] as const)("preserves the review allowance after %s interrupts the bracket", async (lastErrorClass) => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [legacyRow()]);
-    vi.mocked(recoverEvmBracketAmount).mockResolvedValue({ amount: null, lastErrorClass, lastProvider: "chain_rpc" });
-    expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 0, resolved: 0, retried: 0 });
+    vi.mocked(recoverEvmBracketAmount).mockResolvedValue(bracketResult(lastErrorClass));
+    expect(await backfill(db)).toMatchObject({ attempted: 0, resolved: 0, retried: 0 });
     expect(sqlite.prepare("SELECT amount_status, amount_last_error_class, amount_attempt_count FROM blacklist_events WHERE id = ?").get(id)).toEqual({
       amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven", amount_attempt_count: 0,
     });
-    expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = ?").get(id))
-      .toEqual({ status: "pending", attempt_count: 0 });
+    expect(queueState(sqlite, id)).toEqual({ status: "pending", attempt_count: 0 });
   });
 
   it("processes successive candidate pages without retrying a raced row", async () => {
@@ -135,89 +139,84 @@ describe("legacy EVM event-time re-review", () => {
       if (row.id === newestId) {
         sqlite.prepare("UPDATE blacklist_events SET provenance_source = 'operator-refresh' WHERE id = ?").run(row.id);
       }
-      return { amount: null, lastErrorClass: "provider_null", lastProvider: "chain_rpc" };
+      return bracketResult("provider_null");
     });
-    const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
+    const wide = runBudget(900);
 
-    expect(await backfillAmounts(db, null, limiter, wide)).toMatchObject({ attempted: 129, retried: 129 });
+    expect(await backfill(db, wide)).toMatchObject({ attempted: 129, retried: 129 });
     const attemptedIds = vi.mocked(recoverEvmBracketAmount).mock.calls.map(([{ row }]) => row.id);
     expect(attemptedIds).toHaveLength(130);
     expect(new Set(attemptedIds).size).toBe(130);
     expect(attemptedIds[0]).toBe(newestId);
-    expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = ?").get(newestId))
-      .toEqual({ status: "pending", attempt_count: 0 });
+    expect(queueState(sqlite, newestId)).toEqual({ status: "pending", attempt_count: 0 });
   });
 
   it("stops paging when no event CAS applies", async () => {
     const { sqlite, db } = await openLegacyRows(130);
     vi.mocked(recoverEvmBracketAmount).mockImplementation(async ({ row }) => {
       sqlite.prepare("UPDATE blacklist_events SET provenance_source = 'operator-refresh' WHERE id = ?").run(row.id);
-      return { amount: null, lastErrorClass: "provider_null", lastProvider: "chain_rpc" };
+      return bracketResult("provider_null");
     });
-    const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
+    const wide = runBudget(900);
 
-    expect(await backfillAmounts(db, null, limiter, wide)).toMatchObject({ attempted: 0 });
+    expect(await backfill(db, wide)).toMatchObject({ attempted: 0 });
     expect(recoverEvmBracketAmount).toHaveBeenCalledTimes(100);
     expect(sqlite.prepare("SELECT SUM(attempt_count) AS n FROM blacklist_amount_repair_queue").get()).toEqual({ n: 0 });
   });
 
   it("stops at the subrequest reserve and leaves deferred rows queued", async () => {
     const { sqlite, db } = await openLegacyRows(10);
-    const reserved = { ...runBudget(), subrequestBudget: { count: 748, limit: 900 } };
+    const reserved = runBudget(900, 748);
     vi.mocked(recoverEvmBracketAmount).mockImplementation(async ({ runBudget: proofBudget }) => {
       expect(proofBudget.subrequestBudget.limit).toBe(750);
       proofBudget.subrequestBudget.count++;
-      return { amount: null, lastErrorClass: "provider_null", lastProvider: "chain_rpc" };
+      return bracketResult("provider_null");
     });
 
-    expect(await backfillAmounts(db, null, limiter, reserved)).toMatchObject({ attempted: 2, retried: 2 });
+    expect(await backfill(db, reserved)).toMatchObject({ attempted: 2, retried: 2 });
     expect([vi.mocked(recoverEvmBracketAmount).mock.calls.length, reserved.subrequestBudget.count]).toEqual([2, 750]);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
-      .toEqual({ n: 8 });
+    expect(pendingCount(sqlite)).toEqual({ n: 8 });
   });
 
   it("stops admitting rows when the runtime deadline is reached", async () => {
     const { sqlite, db } = await openLegacyRows(10);
-    const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
+    const wide = runBudget(900);
     const now = vi.spyOn(Date, "now");
     vi.mocked(recoverEvmBracketAmount).mockImplementation(async () => {
       now.mockReturnValue(wide.deadlineMs);
-      return { amount: null, lastErrorClass: "provider_null", lastProvider: "chain_rpc" };
+      return bracketResult("provider_null");
     });
 
-    expect(await backfillAmounts(db, null, limiter, wide)).toMatchObject({ runtimeBudgetReached: true, attempted: 1, retried: 1 });
+    expect(await backfill(db, wide)).toMatchObject({ runtimeBudgetReached: true, attempted: 1, retried: 1 });
     expect(recoverEvmBracketAmount).toHaveBeenCalledTimes(1);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
-      .toEqual({ n: 9 });
+    expect(pendingCount(sqlite)).toEqual({ n: 9 });
   });
 
   it("stops at its repair deadline without reporting maintenance exhaustion", async () => {
     const { sqlite, db } = await openLegacyRows(130);
     let nowMs = Date.now();
     vi.spyOn(Date, "now").mockImplementation(() => nowMs);
-    const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
+    const wide = runBudget(900);
     const attemptDeadlineMs = nowMs + 1_000;
     vi.mocked(recoverEvmBracketAmount).mockImplementation(async ({ runBudget: proofBudget }) => {
       expect(proofBudget.deadlineMs).toBe(attemptDeadlineMs);
       nowMs += 600;
-      return { amount: null, lastErrorClass: nowMs >= attemptDeadlineMs ? "runtime_budget" : "provider_null", lastProvider: "chain_rpc" };
+      return bracketResult(nowMs >= attemptDeadlineMs ? "runtime_budget" : "provider_null");
     });
 
     expect(await backfillAmounts(db, null, limiter, wide, undefined, { attemptDeadlineMs }))
       .toMatchObject({ runtimeBudgetReached: false, repairWindowExhausted: true, attempted: 1, retried: 1 });
     expect(recoverEvmBracketAmount).toHaveBeenCalledTimes(2);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
-      .toEqual({ n: 129 });
+    expect(pendingCount(sqlite)).toEqual({ n: 129 });
   });
 
   it("keeps the 500-row runaway ceiling even when mocked proofs spend no budget", async () => {
     const { sqlite, db } = await openLegacyRows(520);
-    const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
+    const wide = runBudget(900);
 
-    expect(await backfillAmounts(db, null, limiter, wide)).toMatchObject({ attempted: 500, retried: 500 });
+    expect(await backfill(db, wide)).toMatchObject({ attempted: 500, retried: 500 });
     expect(recoverEvmBracketAmount).toHaveBeenCalledTimes(500);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
-      .toEqual({ n: 20 });
+    expect(pendingCount(sqlite)).toEqual({ n: 20 });
   });
 
   it("leaves suppressed and other terminal generations untouched before attempting proof", async () => {
@@ -228,7 +227,7 @@ describe("legacy EVM event-time re-review", () => {
     ]);
     sqlite.prepare("UPDATE blacklist_events SET suppression_reason = 'operator-suppressed' WHERE id = 'suppressed'").run();
     const before = sqlite.prepare("SELECT * FROM blacklist_events ORDER BY id").all();
-    expect(await backfillAmounts(db, null, limiter, runBudget())).toMatchObject({ attempted: 0 });
+    expect(await backfill(db)).toMatchObject({ attempted: 0 });
     expect(sqlite.prepare("SELECT * FROM blacklist_events ORDER BY id").all()).toEqual(before);
     expect(recoverEvmBracketAmount).not.toHaveBeenCalled();
   });

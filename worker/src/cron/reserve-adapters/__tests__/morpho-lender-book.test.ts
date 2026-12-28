@@ -31,6 +31,7 @@ const SMOKE_PIN = { number: 26192161, timestamp: 1791997991, hash: "0x27fcd55ab3
 const BASE_VAULT = "0x392b3ccf36c8adb8094f45573346b457414cd752";
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 const WAD = 10n ** 18n;
+const BORROW_RATE = "borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))";
 function packed(values: (bigint | string)[]): `0x${string}` {
   return `0x${values.map(value => typeof value === "bigint" ? encodeUint256(value) : value.slice(2).padStart(64, "0")).join("")}`;
 }
@@ -69,7 +70,7 @@ function fixture(rows = [market(100n)], assetId = "kpkusdcprime-kpk", mode: "dir
       return value;
     },
     "lastUpdate()": BigInt(PIN.timestamp), "maxRate()": 0n,
-    "borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))": 0n,
+    [BORROW_RATE]: 0n,
   };
   for (const [index, row] of rows.entries()) {
     rpc[`${ADAPTER}:${data("marketIds(uint256)", encodeUint256(index))}`] = row.id;
@@ -93,12 +94,22 @@ function addIdleDeployment(f: ReturnType<typeof fixture>, vault = BASE_VAULT, lo
     [`${loan}:${data("balanceOf(address)", vault.slice(2).padStart(64, "0"))}`]: 1n });
   f.spec.code![vault] = f.spec.code![loan] = "0x60006000";
 }
+function readBook(f: ReturnType<typeof fixture>, ctx: Parameters<typeof observeMorphoLenderBook>[3],
+  signal = new AbortController().signal) {
+  return observeMorphoLenderBook(f.coin, f.config, signal, ctx);
+}
 async function observe(f = fixture(), signal = new AbortController().signal) {
   const network = installAdapterNetwork(f.spec);
   const ctx = { chainRpcs: network.chainRpcs, requestCache: new Map<string, Promise<unknown>>(),
     ioLimiter: createAdapterIoLimiter(), nowSec: PIN.timestamp + 60 };
-  const result = await observeMorphoLenderBook(f.coin, f.config, signal, ctx);
+  const result = await readBook(f, ctx, signal);
   return { result, network, ctx };
+}
+async function observeOk(...args: Parameters<typeof observe>) {
+  const { result, network } = await observe(...args);
+  expect(result.status).toBe("ok");
+  if (result.status !== "ok") throw new Error("Expected available lender book");
+  return { result, network };
 }
 async function unavailable(reason: string, ...args: Parameters<typeof observe>) {
   expect((await observe(...args)).result).toMatchObject({ status: "unavailable", reason, deployments: null });
@@ -139,11 +150,9 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     await expectRecentPinRouting(options);
   });
   it("emits the PIN Prime eight-market exact total and preserves one-unit dust", async () => {
-    const { result, network } = await observe(fixture(primeRows));
-    expect(result.status).toBe("ok");
+    const { result, network } = await observeOk(fixture(primeRows));
     expect(LenderBookObservationSchema.safeParse(result).success).toBe(true);
     expect(lenderBookAdmissionReason(result, "kpkusdcprime-kpk", PIN.timestamp + 60, V9_CANDIDATE_POLICY_V1.policy.semantic.backing.lenderCollateralBook)).toBeNull();
-    if (result.status !== "ok") return;
     expect(result.deployments[0]).toMatchObject({ totalAssetsRaw: "29787716153634", idleAssetsRaw: "0", reconciliationResidualRaw: "0" });
     expect(result.deployments[0].markets).toHaveLength(8);
     expect(result.deployments[0].markets.some(row => row.includedAssetsRaw === "1")).toBe(true);
@@ -158,21 +167,21 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     const requestCache = new Map<string, Promise<unknown>>();
     const ctx = { chainRpcs: network.chainRpcs, requestCache, ioLimiter };
     const signal = new AbortController().signal;
-    const first = await observeMorphoLenderBook(f.coin, f.config, signal, ctx);
+    const first = await readBook(f, ctx, signal);
     expect(first.status).toBe("ok");
     // Forty tuple/position/accounting calls fit two <=32-call waves.
     expect(io.mock.calls.filter(([label]) => label === "lender-book-batch:ethereum")).toHaveLength(7);
     expect(io.mock.calls.filter(([label]) => label === `lender-book-code:ethereum:${MULTICALL3_ADDRESS}`)).toHaveLength(1);
     const firstRequests = network.requests.length;
     io.mockClear();
-    const second = await observeMorphoLenderBook(f.coin, f.config, signal, ctx);
+    const second = await readBook(f, ctx, signal);
     expect(second).toEqual(first);
     // Cached immutable state still needs a fresh canonicality check.
     expect(network.requests.length - firstRequests).toBe(1);
     expect(io.mock.calls.map(([label]) => label)).toEqual(["lender-book-recheck:ethereum"]);
     requestCache.clear();
     io.mockClear();
-    expect((await observeMorphoLenderBook(f.coin, f.config, signal, ctx)).status).toBe("ok");
+    expect((await readBook(f, ctx, signal)).status).toBe("ok");
     expect(io.mock.calls.some(([label]) => label.startsWith("lender-book-code:"))).toBe(true);
   });
 
@@ -204,9 +213,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
       const row = market(1n, i);
       f.rpc[`${ADAPTER}:${data("expectedSupplyAssets(bytes32)", row.id.slice(2))}`] = 1n;
     }
-    const { result, network } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status !== "ok") return;
+    const { result, network } = await observeOk(f);
     expect(result.deployments).toHaveLength(2);
     const ethereum = result.deployments.find(deployment => deployment.chain === "ethereum")!;
     expect(ethereum.totalAssetsRaw).toBe("13255106628776");
@@ -218,9 +225,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     const contracts = f.coin.contracts!;
     for (const { chain, address } of contracts.filter(row => row.chain !== "ethereum"))
       addIdleDeployment(f, address, chain === "base" ? BASE_USDC : "0xaf88d065e77c8cc2239327c5edb3a432268e5831");
-    const { result } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status !== "ok") throw new Error("Expected complete deployment census");
+    const { result } = await observeOk(f);
     expect(result.deployments.map(row => `${row.chain}:${row.vault}`).sort())
       .toEqual(contracts.map(row => `${row.chain}:${row.address}`).sort());
     for (const supplied of [contracts.slice(0, -1), [...contracts.slice(0, -1), contracts[0]]])
@@ -275,7 +280,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
         return fetch(request);
       });
       const requestCache = new Map<string, Promise<unknown>>();
-      const result = await observeMorphoLenderBook(f.coin, f.config, new AbortController().signal, {
+      const result = await readBook(f, {
         chainRpcs: network.chainRpcs, requestCache, ioLimiter: createAdapterIoLimiter(), nowSec: PIN.timestamp + 60,
       });
       expect(probes).toBeGreaterThan(0);
@@ -321,9 +326,8 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     for (const [key, value] of Object.entries(f.rpc)) if (key.startsWith(`${ADAPTER}:`)) f.rpc[key.replace(ADAPTER, replacement)] = value;
     const oldPosition = `${CORE}:${data("position(bytes32,address)", `${market(100n).id.slice(2)}${ADAPTER.slice(2).padStart(64, "0")}`)}`;
     f.rpc[oldPosition.replace(ADAPTER.slice(2), replacement.slice(2))] = packed([100_000_000n, 0n, 0n]);
-    const { result } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status === "ok") expect(result.deployments[0].markets[0].account).toBe(replacement);
+    const { result } = await observeOk(f);
+    expect(result.deployments[0].markets[0].account).toBe(replacement);
   });
   it("enforces the adapter count and global included-market cap", async () => {
     const f = fixture(); f.rpc[`${f.vault}:adaptersLength()`] = 17n;
@@ -331,9 +335,8 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     await unavailable("census-limit", fixture(Array.from({ length: 129 }, (_, i) => market(1n, i + 1))));
   });
   it("accepts the inclusive 128-market bound and splits queue reads into at most 32-call requests", async () => {
-    const { result, network } = await observe(fixture(Array.from({ length: 128 }, (_, index) => market(1n, index + 1))));
-    expect(result.status).toBe("ok");
-    if (result.status === "ok") expect(result.deployments[0].markets).toHaveLength(128);
+    const { result, network } = await observeOk(fixture(Array.from({ length: 128 }, (_, index) => market(1n, index + 1))));
+    expect(result.deployments[0].markets).toHaveLength(128);
     expect(network.rpcCalls.filter(row => row.selector === toFunctionSelector("marketIds(uint256)"))).toHaveLength(128);
   });
   it("accepts exactly sixteen empty adapters only after complete successful reads", async () => {
@@ -366,8 +369,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
       }
       return response;
     });
-    const result = await observeMorphoLenderBook(f.coin, f.config, new AbortController().signal,
-      { chainRpcs: network.chainRpcs, requestCache: new Map(), ioLimiter: createAdapterIoLimiter() });
+    const result = await readBook(f, { chainRpcs: network.chainRpcs, requestCache: new Map(), ioLimiter: createAdapterIoLimiter() });
     expect(result.status).toBe("unavailable");
     if (result.status === "unavailable") expect(["rpc-unavailable", "identity-mismatch", "malformed"]).toContain(result.reason);
   });
@@ -379,14 +381,13 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     const control = new AbortController(); control.abort();
     await unavailable("aborted", fixture(), control.signal);
     const f = fixture();
-    expect(await observeMorphoLenderBook(f.coin, f.config, new AbortController().signal, { chainRpcs: new Map() }))
+    expect(await readBook(f, { chainRpcs: new Map() }))
       .toMatchObject({ status: "unavailable", reason: "unsupported-chain" });
   });
   it("accepts an exhaustive all-idle root, never an unread queue", async () => {
     const f = fixture([]); f.rpc["totalAssets()"] = 100n; f.rpc["balanceOf(address)"] = 100n;
-    const { result } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status === "ok") expect(result.deployments[0]).toMatchObject({ idleAssetsRaw: "100", markets: [] });
+    const { result } = await observeOk(f);
+    expect(result.deployments[0]).toMatchObject({ idleAssetsRaw: "100", markets: [] });
     f.rpc[`${f.vault}:adaptersLength()`] = null;
     await unavailable("incomplete-census", f);
   });
@@ -432,7 +433,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
   it("skips the optional census when only the attempt return margin remains", async () => {
     const f = fixture();
     const network = installAdapterNetwork(f.spec);
-    const result = await observeMorphoLenderBook(f.coin, f.config, new AbortController().signal, {
+    const result = await readBook(f, {
       chainRpcs: network.chainRpcs, attemptDeadlineMs: Date.now() + 250,
     });
     expect(result).toMatchObject({ status: "unavailable", reason: "deadline", deployments: null });
@@ -447,7 +448,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     let resolvePin!: (pin: typeof PIN) => void;
     const sharedPin = new Promise<typeof PIN>(resolve => { resolvePin = resolve; });
     requestCache.set("morpho-book:finalized:ethereum", sharedPin);
-    const pending = observeMorphoLenderBook(f.coin, f.config, new AbortController().signal, {
+    const pending = readBook(f, {
       chainRpcs: network.chainRpcs, requestCache, attemptDeadlineMs: Date.now() + 1_000,
     });
     await vi.advanceTimersByTimeAsync(750);
@@ -549,8 +550,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
         async cancel(reason) { finish(); await reader.cancel(reason); },
       }), { status: response.status, headers: response.headers });
     });
-    const result = await observeMorphoLenderBook(f.coin, f.config, new AbortController().signal,
-      { chainRpcs: network.chainRpcs, requestCache: new Map(), ioLimiter: createAdapterIoLimiter(), nowSec: PIN.timestamp + 60 });
+    const result = await readBook(f, { chainRpcs: network.chainRpcs, requestCache: new Map(), ioLimiter: createAdapterIoLimiter(), nowSec: PIN.timestamp + 60 });
     expect(result.status).toBe("ok");
     expect(peak).toBe(1); expect(active).toBe(0);
     if (mode === "direct-fallback") expect(network.rpcCalls.some(row => !row.viaMulticall && row.selector === toFunctionSelector("expectedSupplyAssets(bytes32)"))).toBe(true);
@@ -576,9 +576,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     f.rpc["lastUpdate()"] = 1791996851n;
     f.rpc["maxRate()"] = 2204656901n;
     f.rpc[`${LOAN}:${data("balanceOf(address)", f.vault.slice(2).padStart(64, "0"))}`] = 135557964n;
-    const { result } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status !== "ok") throw new Error("Expected exact pinned capped book");
+    const { result } = await observeOk(f);
     expect(result.deployments[0]).toMatchObject({
       totalAssetsRaw: "35313917080660", realAssetsRaw: "35320724763403", undistributedAssetsRaw: "6807682743",
       idleAssetsRaw: "135557964", reconciledAssetsRaw: "35320724763403", reconciliationResidualRaw: "0",
@@ -610,10 +608,8 @@ describe("MetaMorpho source-defined integer accrual", () => {
     f.spec.block = SMOKE_PIN;
     vi.spyOn(Date, "now").mockReturnValue((SMOKE_PIN.timestamp + 60) * 1000);
     f.rpc["balanceOf(address)"] = 4601n;
-    f.rpc["borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))"] = 2561732276n;
-    const { result } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status !== "ok") throw new Error("Expected donation-excluded book");
+    f.rpc[BORROW_RATE] = 2561732276n;
+    const { result } = await observeOk(f);
     expect(result.deployments[0]).toMatchObject({ totalAssetsRaw: "3150377586784",
       idleAssetsRaw: "0", reconciledAssetsRaw: "3150377586784", reconciliationResidualRaw: "0" });
     f.rpc["balanceOf(address)"] = null;
@@ -627,11 +623,10 @@ describe("MetaMorpho source-defined integer accrual", () => {
       position: packed([100_000_000_000_000n, 0n, 0n]),
     });
     const f = fixture([row], "bbqusdc-steakhouse", "meta");
-    f.rpc["borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))"] = 1_000_000_000_000_000n;
-    const { result, network } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status === "ok") expect(result.deployments[0].markets[0].includedAssetsRaw).toBe(expected.toString());
-    expect(network.rpcCalls.some(call => call.contract === IRM && call.selector === toFunctionSelector("borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))"))).toBe(true);
+    f.rpc[BORROW_RATE] = 1_000_000_000_000_000n;
+    const { result, network } = await observeOk(f);
+    expect(result.deployments[0].markets[0].includedAssetsRaw).toBe(expected.toString());
+    expect(network.rpcCalls.some(call => call.contract === IRM && call.selector === toFunctionSelector(BORROW_RATE))).toBe(true);
   });
   it("batches eligible IRM probes only after the complete pinned market-state wave", async () => {
     const rows = Array.from({ length: 8 }, (_, index) => market(100n, index + 1, {
@@ -641,7 +636,7 @@ describe("MetaMorpho source-defined integer accrual", () => {
     const network = installAdapterNetwork(f.spec);
     const ioLimiter = createAdapterIoLimiter();
     const io = vi.spyOn(ioLimiter, "run");
-    const result = await observeMorphoLenderBook(f.coin, f.config, new AbortController().signal, {
+    const result = await readBook(f, {
       chainRpcs: network.chainRpcs, requestCache: new Map(), ioLimiter,
     });
     expect(result.status).toBe("ok");
@@ -650,7 +645,7 @@ describe("MetaMorpho source-defined integer accrual", () => {
       expect(result.deployments[0].reconciliationResidualRaw).toBe("0");
     }
     expect(io.mock.calls.filter(([label]) => label === "lender-book-batch:ethereum")).toHaveLength(5);
-    const rateSelector = toFunctionSelector("borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))");
+    const rateSelector = toFunctionSelector(BORROW_RATE);
     const rates = network.rpcCalls.filter(call => call.selector === rateSelector);
     expect(rates).toHaveLength(8);
     const firstRate = network.rpcCalls.findIndex(call => call.selector === rateSelector);
@@ -664,25 +659,22 @@ describe("MetaMorpho source-defined integer accrual", () => {
   });
   it("reads actual MetaMorpho-owned positions and reconciles the queue union", async () => {
     const f = fixture([market(100n)], "bbqusdc-steakhouse", "meta");
-    const { result } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status === "ok") expect(result.deployments[0].markets[0]).toMatchObject({ account: f.vault, adapter: null, accruedMethod: "morpho-blue-expected-balances" });
+    const { result } = await observeOk(f);
+    expect(result.deployments[0].markets[0]).toMatchObject({ account: f.vault, adapter: null, accruedMethod: "morpho-blue-expected-balances" });
   });
   it("distinguishes a proven nonborrowable idle market from debt-bearing unsecured supply", async () => {
     const params = packed([LOAN, ZERO, ZERO, ZERO, 0n]);
     const idleRow = market(100n, 1, { params, id: keccak256(params) });
-    const idle = await observe(fixture([idleRow], "bbqusdc-steakhouse", "meta"));
-    expect(idle.result.status).toBe("ok");
-    if (idle.result.status === "ok") expect(idle.result.deployments[0]).toMatchObject({ idleAssetsRaw: "100", markets: [] });
+    const idle = await observeOk(fixture([idleRow], "bbqusdc-steakhouse", "meta"));
+    expect(idle.result.deployments[0]).toMatchObject({ idleAssetsRaw: "100", markets: [] });
     const debt = { ...idleRow, state: packed([100n, 100_000_000n, 50n, 50_000_000n, BigInt(PIN.timestamp), 0n]) };
-    const unsecured = await observe(fixture([debt], "bbqusdc-steakhouse", "meta"));
-    expect(unsecured.result.status).toBe("ok");
-    if (unsecured.result.status === "ok") expect(unsecured.result.deployments[0].markets[0].collateralMode).toBe("unsecured");
+    const unsecured = await observeOk(fixture([debt], "bbqusdc-steakhouse", "meta"));
+    expect(unsecured.result.deployments[0].markets[0].collateralMode).toBe("unsecured");
   });
   it("does not substitute zero rate for an unsupported IRM", async () => {
     const row = market(100n, 1, { state: packed([100n, 100_000_000n, 50n, 50_000_000n, BigInt(PIN.timestamp - 100), 0n]) });
     const f = fixture([row], "bbqusdc-steakhouse", "meta");
-    f.rpc["borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))"] = null;
+    f.rpc[BORROW_RATE] = null;
     await unavailable("unsupported-irm", f);
   });
   it("includes only a nested adapter's partial inner ownership with actual virtual-share conversion", async () => {
@@ -697,9 +689,8 @@ describe("MetaMorpho source-defined integer accrual", () => {
     // Rounded claims total 49 versus adapter's 50; never plug the residual.
     expect(result).toMatchObject({ status: "unavailable", reason: "unreconciled" });
     f.rpc[`${INNER}:totalSupply()`] = 999_999n;
-    const exact = await observe(f);
-    expect(exact.result.status).toBe("ok");
-    if (exact.result.status === "ok") expect(exact.result.deployments[0].markets[0]).toMatchObject({ includedAssetsRaw: "50", account: INNER, adapter: ADAPTER });
+    const exact = await observeOk(f);
+    expect(exact.result.deployments[0].markets[0]).toMatchObject({ includedAssetsRaw: "50", account: INNER, adapter: ADAPTER });
   });
   it("preserves the nested source's zero-allocation accounting gate despite residual shares", async () => {
     const f = fixture([market(100n)], "kpkusdcprime-kpk", "nested");
@@ -709,12 +700,9 @@ describe("MetaMorpho source-defined integer accrual", () => {
     f.rpc[`${LOAN}:${data("balanceOf(address)", f.vault.slice(2).padStart(64, "0"))}`] = 100n;
     f.rpc["DECIMALS_OFFSET()"] = 0n; f.rpc["fee()"] = 0n; f.rpc["lastTotalAssets()"] = 100n;
     f.rpc[`${ADAPTER}:allocation()`] = 0n; f.rpc["previewRedeem(uint256)"] = 50n;
-    const { result } = await observe(f);
-    expect(result.status).toBe("ok");
-    if (result.status === "ok") {
-      expect(result.deployments[0].idleAssetsRaw).toBe("100");
-      expect(result.deployments[0].markets[0].includedAssetsRaw).toBe("0");
-      expect(result.deployments[0].markets[0].supplySharesRaw).toBe("100000000");
-    }
+    const { result } = await observeOk(f);
+    expect(result.deployments[0].idleAssetsRaw).toBe("100");
+    expect(result.deployments[0].markets[0].includedAssetsRaw).toBe("0");
+    expect(result.deployments[0].markets[0].supplySharesRaw).toBe("100000000");
   });
 });

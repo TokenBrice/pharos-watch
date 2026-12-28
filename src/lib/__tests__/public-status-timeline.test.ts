@@ -45,8 +45,12 @@ const live = (overrides: Partial<Record<string, PublicStatusComponent["state"]>>
   PUBLIC_STATUS_COMPONENT_IDS.map((id) => ({ id, state: overrides[id] ?? "operational" as const }));
 const allStarted = (at: number, overrides: Record<string, number> = {}) =>
   ({ ...Object.fromEntries(PUBLIC_STATUS_COMPONENT_IDS.map((id) => [id, at])), ...overrides });
-const dayCells = (opts: Partial<Parameters<typeof buildComponentDayCells>[0]> & { days: number }) =>
-  buildComponentDayCells({ transitions: [], liveComponents: live(), liveObservedAt: NOW, publicHistoryStartedAt: TODAY - 10 * DAY, nowSec: NOW, ...opts });
+const component = (id: PublicStatusComponent["id"], state: PublicStatusComponent["state"], ...reasons: string[]) => ({ id, state, reasons });
+const dayCells = ({ publicHistoryStartedAt = TODAY - 10 * DAY, ...opts }: Partial<Parameters<typeof buildComponentDayCells>[0]> & { days: number }) =>
+  buildComponentDayCells({
+    transitions: [], liveComponents: live(), liveObservedAt: NOW, nowSec: NOW, publicHistoryStartedAt,
+    componentHistoryStartedAt: publicHistoryStartedAt === null ? undefined : allStarted(publicHistoryStartedAt), ...opts,
+  });
 const states = (cells: { state: string }[]) => cells.map((c) => c.state);
 
 describe("buildComponentDayCells", () => {
@@ -70,7 +74,7 @@ describe("buildComponentDayCells", () => {
     const start = TODAY - DAY + 3600;
     const cells = dayCells({
       transitions: [row(1, start, [], { transitionType: "init", from: null })],
-      publicHistoryStartedAt: start, componentHistoryStartedAt: allStarted(start), days: 4,
+      publicHistoryStartedAt: start, days: 4,
     });
     expect(states(cells.yield)).toEqual(["no-data", "no-data", "operational", "operational"]);
     expect(cells.yield.at(-1)!.date).toBe("2026-10-13");
@@ -78,8 +82,8 @@ describe("buildComponentDayCells", () => {
 
   it("marks a day with the worst state the component held and leaves others operational", () => {
     const cells = dayCells({
-      transitions: [row(3, TODAY - DAY + 7200, []), row(2, TODAY - DAY + 3600, [{ id: "yield", state: "degraded", reasons: ["cache-stale:yield-data"] }])],
-      boundary: { at: TODAY - 10 * DAY, components: [] }, componentHistoryStartedAt: allStarted(TODAY - 10 * DAY), days: 3,
+      transitions: [row(3, TODAY - DAY + 7200, []), row(2, TODAY - DAY + 3600, [component("yield", "degraded", "cache-stale:yield-data")])],
+      boundary: { at: TODAY - 10 * DAY, components: [] }, days: 3,
     });
     expect(states(cells.yield)).toEqual(["operational", "degraded", "operational"]);
     expect(states(cells["mint-burn"])).toEqual(["operational", "operational", "operational"]);
@@ -88,15 +92,15 @@ describe("buildComponentDayCells", () => {
   it("does not invent the state before the oldest loaded row when it left a non-operational state", () => {
     const cells = dayCells({
       transitions: [row(5, TODAY - DAY, [], { from: "degraded" })],
-      publicHistoryStartedAt: TODAY - 40 * DAY, componentHistoryStartedAt: allStarted(TODAY - 40 * DAY), days: 3,
+      publicHistoryStartedAt: TODAY - 40 * DAY, days: 3,
     });
     expect(states(cells.charts)).toEqual(["no-data", "operational", "operational"]);
   });
 
   it("leaves days before the oldest loaded row unknown when the page was truncated", () => {
     const cells = dayCells({
-      transitions: [row(3, TODAY - DAY + 7200, []), row(2, TODAY - DAY + 3600, [{ id: "yield", state: "degraded", reasons: ["cache:yield-data:stale"] }])],
-      boundary: { at: TODAY - 10 * DAY, components: [] }, componentHistoryStartedAt: allStarted(TODAY - 10 * DAY), days: 3, truncated: true,
+      transitions: [row(3, TODAY - DAY + 7200, []), row(2, TODAY - DAY + 3600, [component("yield", "degraded", "cache:yield-data:stale")])],
+      boundary: { at: TODAY - 10 * DAY, components: [] }, days: 3, truncated: true,
     });
     expect(states(cells.yield)).toEqual(["no-data", "degraded", "operational"]);
   });
@@ -118,7 +122,7 @@ describe("buildComponentDayCells", () => {
 
   it("retains a pre-window incident when live health recovers without a persisted transition", () => {
     const cells = dayCells({
-      boundary: { at: TODAY - 40 * DAY, components: [{ id: "charts", state: "outage", reasons: [] }] },
+      boundary: { at: TODAY - 40 * DAY, components: [component("charts", "outage")] },
       publicHistoryStartedAt: TODAY - 50 * DAY, componentHistoryStartedAt: { charts: TODAY - 50 * DAY }, days: 3,
     });
     expect(states(cells.charts)).toEqual(["outage", "outage", "outage"]);
@@ -134,7 +138,7 @@ describe("buildComponentDayCells", () => {
 
   it("does not infer operational component history from the oldest row's healthy headline level", () => {
     const cells = dayCells({
-      transitions: [row(1, TODAY - DAY, [{ id: "yield", state: "delayed", reasons: [] }])],
+      transitions: [row(1, TODAY - DAY, [component("yield", "delayed")])],
       publicHistoryStartedAt: TODAY - 40 * DAY, componentHistoryStartedAt: { yield: TODAY - 40 * DAY }, days: 3,
     });
     expect(states(cells.yield)).toEqual(["no-data", "delayed", "delayed"]);
@@ -143,22 +147,22 @@ describe("buildComponentDayCells", () => {
   it("uses a pre-window incident seed only until its in-window recovery", () => {
     const cells = dayCells({
       transitions: [row(2, TODAY - DAY + 3600, [], { from: "stale" })],
-      boundary: { at: TODAY - 40 * DAY, components: [{ id: "yield", state: "outage", reasons: [] }] },
+      boundary: { at: TODAY - 40 * DAY, components: [component("yield", "outage")] },
       publicHistoryStartedAt: TODAY - 50 * DAY, componentHistoryStartedAt: { yield: TODAY - 50 * DAY }, days: 3,
     });
     expect(states(cells.yield)).toEqual(["outage", "outage", "operational"]);
   });
 
   it("colours a day only for states held 60 minutes cumulatively, keeping shorter blips as brief", () => {
-    const yieldDelayed = [{ id: "yield" as const, state: "delayed" as const, reasons: ["cache:yield-data:delayed"] }];
+    const yieldDelayed = [component("yield", "delayed", "cache:yield-data:delayed")];
     const cells = dayCells({
       transitions: [
-        row(1, TODAY - 2 * DAY + 3600, [{ id: "stablecoin-data", state: "degraded", reasons: ["price-coverage-breadth"] }]),
+        row(1, TODAY - 2 * DAY + 3600, [component("stablecoin-data", "degraded", "price-coverage-breadth")]),
         row(2, TODAY - 2 * DAY + 4500, []),
         row(3, TODAY - DAY + 3600, yieldDelayed), row(4, TODAY - DAY + 5400, []),
         row(5, TODAY - DAY + 7200, yieldDelayed), row(6, TODAY - DAY + 9000, []),
       ],
-      boundary: { at: TODAY - 10 * DAY, components: [] }, componentHistoryStartedAt: allStarted(TODAY - 10 * DAY), days: 3,
+      boundary: { at: TODAY - 10 * DAY, components: [] }, days: 3,
     });
     expect(cells["stablecoin-data"]).toEqual([
       { date: "2026-10-11", state: "operational", brief: "degraded" },
@@ -171,13 +175,13 @@ describe("buildComponentDayCells", () => {
   it("counts worse states toward a milder band and keeps an outage under an hour brief", () => {
     const cells = dayCells({
       transitions: [
-        row(1, TODAY - DAY + 3600, [{ id: "yield", state: "delayed", reasons: [] }]),
-        row(2, TODAY - DAY + 6000, [{ id: "yield", state: "degraded", reasons: [] }]),
+        row(1, TODAY - DAY + 3600, [component("yield", "delayed")]),
+        row(2, TODAY - DAY + 6000, [component("yield", "degraded")]),
         row(3, TODAY - DAY + 7500, []),
-        row(4, TODAY + 3600, [{ id: "yield", state: "outage", reasons: [] }]),
+        row(4, TODAY + 3600, [component("yield", "outage")]),
         row(5, TODAY + 4500, []),
       ],
-      boundary: { at: TODAY - 10 * DAY, components: [] }, componentHistoryStartedAt: allStarted(TODAY - 10 * DAY), days: 2,
+      boundary: { at: TODAY - 10 * DAY, components: [] }, days: 2,
     });
     expect(cells.yield).toEqual([
       { date: "2026-10-12", state: "delayed", brief: "degraded" },
@@ -201,19 +205,19 @@ describe("buildComponentDayCells", () => {
 
 describe("foldPublicIncidents", () => {
   it("retains component degradation without opening a service incident for a bounded listing notice", () => {
-    const notice = row(1, NOW - 3600, [{ id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] }], {
+    const notice = row(1, NOW - 3600, [component("stablecoin-data", "degraded", "publication-incomplete:asset-scoped")], {
       to: "healthy", headline: { state: "operational", title: "Systems operational with notices", affected: ["stablecoin-data"] },
     });
     expect(foldPublicIncidents([notice])).toEqual([]);
     expect(foldPublicIncidents([], {
-      boundary: { at: NOW - 7200, components: [{ id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] }] },
+      boundary: { at: NOW - 7200, components: [component("stablecoin-data", "degraded", "publication-incomplete:asset-scoped")] },
     })).toEqual([]);
     expect(foldPublicIncidents([], {
       boundary: {
         at: NOW - 7200,
         components: [
-          { id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] },
-          { id: "yield", state: "delayed", reasons: ["cache-stale:yield"] },
+          component("stablecoin-data", "degraded", "publication-incomplete:asset-scoped"),
+          component("yield", "delayed", "cache-stale:yield"),
         ],
       },
     })).toEqual([expect.objectContaining({
@@ -224,7 +228,7 @@ describe("foldPublicIncidents", () => {
     })]);
     const cells = dayCells({
       transitions: [notice], liveComponents: live({ "stablecoin-data": "degraded" }),
-      publicHistoryStartedAt: TODAY, componentHistoryStartedAt: allStarted(TODAY), boundary: { at: TODAY, components: [] }, days: 1,
+      publicHistoryStartedAt: TODAY, boundary: { at: TODAY, components: [] }, days: 1,
     });
     expect(cells["stablecoin-data"][0].state).toBe("degraded");
     expect(cells["mint-burn"][0].state).toBe("operational");
@@ -234,10 +238,10 @@ describe("foldPublicIncidents", () => {
     const incidents = foldPublicIncidents([
       row(3, NOW - 600, []),
       row(2, NOW - 1800, [
-        { id: "yield", state: "outage", reasons: ["cache-stale:yield-data:outage"] },
-        { id: "mint-burn", state: "delayed", reasons: ["mint-burn-sync-age:delayed"] },
+        component("yield", "outage", "cache-stale:yield-data:outage"),
+        component("mint-burn", "delayed", "mint-burn-sync-age:delayed"),
       ]),
-      row(1, NOW - 3600, [{ id: "yield", state: "degraded", reasons: ["cache-stale:yield-data"] }]),
+      row(1, NOW - 3600, [component("yield", "degraded", "cache-stale:yield-data")]),
     ]);
     expect(incidents).toHaveLength(1);
     expect(incidents[0]).toMatchObject({
@@ -249,13 +253,13 @@ describe("foldPublicIncidents", () => {
 
   it("keeps an unresolved incident ongoing at its current state and flags a start before the loaded window", () => {
     const incidents = foldPublicIncidents([
-      row(1, NOW - 3600, [{ id: "charts", state: "outage", reasons: [] }], { from: "degraded" }),
-      row(2, NOW - 600, [{ id: "charts", state: "delayed", reasons: [] }]),
+      row(1, NOW - 3600, [component("charts", "outage")], { from: "degraded" }),
+      row(2, NOW - 600, [component("charts", "delayed")]),
     ]);
     expect(incidents[0]).toMatchObject({
       resolvedAt: null, startKnown: false, worstState: "outage", currentState: "delayed", current: [{ id: "charts", state: "delayed" }],
     });
-    const boundary = { at: NOW - 7200, components: [{ id: "charts" as const, state: "outage" as const, reasons: [] }] };
+    const boundary = { at: NOW - 7200, components: [component("charts", "outage")] };
     expect(foldPublicIncidents([row(3, NOW - 600, [])], { boundary })[0]).toMatchObject({
       startedAt: NOW - 7200, startKnown: false, resolvedAt: NOW - 600, worstState: "outage",
     });
@@ -264,8 +268,8 @@ describe("foldPublicIncidents", () => {
 
   it("ignores legacy rows and lists incidents newest first", () => {
     const incidents = foldPublicIncidents([
-      row(4, NOW - 100, []), row(3, NOW - 200, [{ id: "yield", state: "degraded", reasons: [] }]),
-      row(2, NOW - 900, []), row(1, NOW - 1000, [{ id: "charts", state: "degraded", reasons: [] }]),
+      row(4, NOW - 100, []), row(3, NOW - 200, [component("yield", "degraded")]),
+      row(2, NOW - 900, []), row(1, NOW - 1000, [component("charts", "degraded")]),
       { id: 9, at: NOW - 5000, source: "legacy", from: "healthy", to: "stale", transitionType: "degrade", reason: "raw-stale" },
     ]);
     expect(incidents.map((i) => i.id)).toEqual([3, 1]);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { mockWorkerFixture } from "../../../../test-helpers/cron";
 import type { MockRegistryStablecoin } from "../../../../test-helpers/cron/mock-registry";
+import { buildChainRpcs } from "../../../../lib/chain-registry";
 import * as evmRpc from "../../../../lib/evm-rpc";
 import type * as FetchRetry from "../../../../lib/fetch-retry";
 import syrup from "@shared/data/stablecoins/coins/syrupusdt-maple.json";
@@ -96,6 +97,7 @@ vi.mock("../../../reserve-adapters/hive-hbd-protocol", () => ({
 }));
 
 import { fetchFiatCoinGeckoTokens as fetchFiatTokens, FIAT_CG_METAS } from "../fiat-cg";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { prevalidatePrices, applyConsensusResults, createValidationContextResolver } from "../../pricing";
 import { normalizeStablecoinsPayload, restoreMissingTrackedAssets, reviewedOnchainSupplyHoldFields } from "../../shared";
 import { overlayFallbackCuratedAggregateSupply } from "../../fallback-intake";
@@ -362,6 +364,56 @@ describe("fetchFiatCoinGeckoTokens", () => {
       expect(rows.find(row => row.id === "eurq-quantoz")).toMatchObject({
         circulating: { peggedEUR: 1e8 }, circulatingNative: null, valuationPriceUsd: null, valuationObservedAtSec: null,
       });
+    } finally { FIAT_CG_METAS.pop(); }
+  });
+
+  it("checks Movement once when no pinned reserve observation is available", async () => {
+    const meta = WORKER_TRACKED_META_BY_ID.get("usdcx-movement")!;
+    const ledger = vi.spyOn(await import("../../../../lib/chain-observation"), "fetchMoveFungibleAssetSupply").mockResolvedValue(null);
+    FIAT_CG_METAS.push(meta);
+    try {
+      fetchWithRetryMock.mockImplementation(emptyPrices);
+      const rows = await fetchFiatTokens({
+        [meta.geckoId!]: { usd: 1, usd_market_cap: 100, last_updated_at: nowSec },
+      }, undefined, buildChainRpcs());
+      expect(ledger).toHaveBeenCalledOnce();
+      expect(rows.find(t => t.id === meta.id)?.supplySource).toBe("onchain-supply-withheld");
+    } finally { FIAT_CG_METAS.pop(); }
+  });
+
+  it("counts all five Legacy sUSDC vaults even with a fresh Ethereum-only cap, or withholds the total", async () => {
+    const legacySpark = WORKER_TRACKED_META_BY_ID.get("susdc-spark-v1")!;
+    FIAT_CG_METAS.push(legacySpark);
+    try {
+      fetchWithRetryMock.mockImplementation(emptyPrices);
+      const read = async () => (await fetchFiatTokens({
+        [legacySpark.geckoId!]: { usd: 1.125, usd_market_cap: 4.5, last_updated_at: nowSec },
+      })).find(({ id }) => id === legacySpark.id);
+      const units = 4n * 10n ** 18n;
+      let active = 0, peak = 0;
+      const rpc = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async () => {
+        peak = Math.max(peak, ++active);
+        await Promise.resolve();
+        active--;
+        return units;
+      });
+      const complete = await read();
+      expect(complete).toMatchObject({
+        price: 1.125, circulatingNative: 20, circulating: { peggedUSD: 22.5 },
+        supplySource: "onchain-total-supply", supplyObservedAt: observedAt, supplyObservedAtKind: "pinned-state",
+      });
+      expect(Object.keys(complete!.chainCirculating!)).toHaveLength(5);
+      expect(peak).toBe(1);
+      rpc.mockImplementation(async chain => chain === "arbitrum" ? null : units);
+      expect(await read()).toMatchObject({ price: 1.125, circulating: {}, supplySource: "onchain-supply-withheld" });
+      vi.useFakeTimers();
+      try {
+        rpc.mockImplementationOnce((_chain, _to, _data, _block, options) => new Promise((_resolve, reject) =>
+          options!.signal!.addEventListener("abort", () => reject(options!.signal!.reason))));
+        const late = read();
+        await vi.advanceTimersByTimeAsync(15_000);
+        expect(await late).toMatchObject({ price: 1.125, supplySource: "onchain-supply-withheld" });
+      } finally { vi.useRealTimers(); }
     } finally { FIAT_CG_METAS.pop(); }
   });
 

@@ -32,6 +32,18 @@ import type { CompiledV9FactSetV3, V9FactSetCoreV3, V9EconomicControlReviewV2 } 
 import { V9FactSetCoreV3Schema } from "../../types/safety-score-v9-facts";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "../safety-score-v9/evidence";
 
+type CoreInput = ReturnType<typeof coreFixture>;
+type InvalidFactCase = [label: string, mutate: (input: CoreInput) => void, message: string];
+
+function expectInvalidFacts(mutate: InvalidFactCase[1], message: string) {
+  const input = coreFixture();
+  mutate(input);
+  expect(() => compileFacts(input)).toThrow(message);
+}
+
+function expectAdmission(asset: unknown, admitted: boolean) {
+  expect(safeParseV9AssetFactsV3(asset).success).toBe(admitted);
+}
 
 function currentCore(): V9FactSetCoreV3 {
   // Mutable authoring inputs must not retain the compiled graph's interned aliases.
@@ -136,7 +148,7 @@ describe("current cause admission", () => {
     const proof = asset.gaps.find((gap) => gap.gapId === "classified-liquidity")!.causeProof;
     if (proof.cause !== "B" && proof.cause !== "C") throw new Error("Expected researched fixture proof");
     proof.sources[0]!.excerpt = "Changed assertion bytes.";
-    expect(safeParseV9AssetFactsV3(asset).success).toBe(false);
+    expectAdmission(asset, false);
     expect(() => compileV9FactSetV3(core)).toThrow();
   });
 
@@ -144,7 +156,7 @@ describe("current cause admission", () => {
     const core = classifiedCore("B");
     const asset = core.assets[0]!;
     asset.gaps.find((gap) => gap.gapId === "classified-liquidity")!.causeScope!.factorKey = "maturity";
-    expect(safeParseV9AssetFactsV3(asset).success).toBe(false);
+    expectAdmission(asset, false);
     expect(() => compileV9FactSetV3(core)).toThrow();
   });
 
@@ -158,14 +170,14 @@ describe("current cause admission", () => {
     const asset = core.assets[0]!;
     const exposure = asset.reserveExposures.find((row) => row.maturityDaysMax !== null)!;
     exposure.liquidityHorizon = "unknown";
-    expect(safeParseV9AssetFactsV3(asset).success).toBe(false);
+    expectAdmission(asset, false);
   });
 
   it("requires unknown modeled confidence to carry its own cause-bearing status", () => {
     const core = currentCore();
     const asset = core.assets[0]!;
     asset.exitRoutes.find((route) => route.scoreEligible)!.modelConfidence = "unknown";
-    expect(safeParseV9AssetFactsV3(asset).success).toBe(false);
+    expectAdmission(asset, false);
   });
 
   it.each(["reconciliation", "supervision", "upgrade", "oracle", "bridge-route"] as const)(
@@ -198,7 +210,7 @@ describe("current cause admission", () => {
       asset.gaps = asset.gaps.filter((gap) => !replacedGapIds.includes(gap.gapId));
       target.factorStatuses = { ...target.factorStatuses };
       delete target.factorStatuses[key];
-      expect(safeParseV9AssetFactsV3(asset).success).toBe(false);
+      expectAdmission(asset, false);
       const gap = createV9FactGapV3({
         gapId: `economic:${factor}`, reasonCode: "scoped-control-question", ownerDomain: "control",
         policyRuleId: `economic:${factor}`, observationState: "missing", path: { kind: "local-component", componentKey: `economic:${factor}` },
@@ -206,12 +218,12 @@ describe("current cause admission", () => {
       });
       const status = createV9FactStatus({ observationState: "missing", applicability: requiredV9Applicability(`economic:${factor}`), gapIds: [gap.gapId] });
       target.factorStatuses[key] = status;
-      expect(safeParseV9AssetFactsV3(asset).success).toBe(false);
+      expectAdmission(asset, false);
       asset.gaps.push(gap);
       const admitted = compileV9FactSetV3(core).assets[0]!;
       expect(admitted.economicControlReview.mint.status.observationState).toBe("known");
       expect(admitted.controls).toEqual(asset.controls);
-      expect(safeParseV9AssetFactsV3(admitted).success).toBe(true);
+      expectAdmission(admitted, true);
     },
   );
 
@@ -269,29 +281,29 @@ describe("current cause admission", () => {
     expect(admitted.controls).toEqual(asset.controls);
     const dangling = structuredClone(admitted);
     dangling.gaps.find((candidate) => candidate.gapId === gap.gapId)!.evidenceHistory!.evidenceRefIds = ["not-captured"];
-    expect(safeParseV9AssetFactsV3(dangling).success).toBe(false);
+    expectAdmission(dangling, false);
   });
   it("admits compatible composition strength only with an actual composition and rejects live/static contradictions", () => {
     const core = currentCore();
     const asset = core.assets[0]!;
     asset.reserveCompositionEvidenceClass = "issuer-attested";
     asset.reserveCompositionProvenance = "curated";
-    expect(safeParseV9AssetFactsV3(asset).success).toBe(true);
+    expectAdmission(asset, true);
     const contradictory = structuredClone(asset);
     contradictory.reserveCompositionProvenance = "live";
-    expect(safeParseV9AssetFactsV3(contradictory).success).toBe(false);
+    expectAdmission(contradictory, false);
     delete contradictory.reserveCompositionEvidenceClass;
-    expect(safeParseV9AssetFactsV3(contradictory).success).toBe(true);
+    expectAdmission(contradictory, true);
     const incomplete = structuredClone(asset);
     delete incomplete.reserveCompositionEvidenceClass;
-    expect(safeParseV9AssetFactsV3(incomplete).success).toBe(false);
+    expectAdmission(incomplete, false);
     const absent = core.assets.find((candidate) => candidate.reserveExposures.length === 0)!;
-    expect(safeParseV9AssetFactsV3(absent).success).toBe(true);
+    expectAdmission(absent, true);
     absent.reserveCompositionProvenance = "live";
-    expect(safeParseV9AssetFactsV3(absent).success).toBe(false);
+    expectAdmission(absent, false);
     const uncaptured = structuredClone(asset);
     uncaptured.reserveStatus.evidenceRefIds = ["not-captured"];
-    expect(safeParseV9AssetFactsV3(uncaptured).success).toBe(false);
+    expectAdmission(uncaptured, false);
   });
 
   it("rejects a measured adverse proof on a reserve remainder without rejecting the same admitted proof as a separate adverse fact", () => {
@@ -325,12 +337,12 @@ describe("current cause admission", () => {
       observationState: "missing", applicability: requiredV9Applicability("reserve-remainder"), gapIds: [remainder.gapId],
     });
     asset.reserveResiduals.push({ residualId: "unclassified-tail", weight: 0.1, status });
-    expect(safeParseV9AssetFactsV3(asset).success).toBe(true);
+    expectAdmission(asset, true);
     const forged = structuredClone(asset);
     forged.reserveResiduals[0]!.status.gapIds = [adverse.gapId];
-    expect(safeParseV9AssetFactsV3(forged).success).toBe(false);
+    expectAdmission(forged, false);
     expect(() => compileV9FactSetV3({ ...core, assets: [forged, ...core.assets.slice(1)] })).toThrow();
-    expect(safeParseV9AssetFactsV3(core.assets[1]!).success).toBe(true);
+    expectAdmission(core.assets[1]!, true);
   });
 });
 
@@ -426,7 +438,7 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
   });
 
   it("keeps an authored chain failure unresolved when distribution is unavailable or supply is bounded", () => {
-    const configureImmaterialChain = (input: ReturnType<typeof coreFixture>) => {
+    const configureImmaterialChain = (input: CoreInput) => {
       for (const asset of input.assets.slice(1)) {
         asset.supply.failureDomains = [{ kind: "chain", key: "celo" }];
         asset.supply.chainDistribution = {
@@ -439,7 +451,7 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
         };
       }
     };
-    const chainSignal = (input: ReturnType<typeof coreFixture>, assetId: string) =>
+    const chainSignal = (input: CoreInput, assetId: string) =>
       evaluateV9FactSet(compileFacts(input), V9_CANDIDATE_POLICY_V1)
         .assets.find((asset) => asset.assetId === assetId)!
         .scoreInput.dependencyStructuralSignals.find((signal) =>
@@ -554,20 +566,20 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     });
   });
 
-  it.each([
+  it.each<InvalidFactCase>([
     [
       "compile clock",
-      (input: ReturnType<typeof coreFixture>) => (input.compiledAtSec = AS_OF_SEC - 1),
+      (input) => (input.compiledAtSec = AS_OF_SEC - 1),
       "compiledAtSec cannot predate",
     ],
     [
       "source clock",
-      (input: ReturnType<typeof coreFixture>) => (input.sourceFingerprints.dex.observedAtSec = AS_OF_SEC + 1),
+      (input) => (input.sourceFingerprints.dex.observedAtSec = AS_OF_SEC + 1),
       "Source observation is later",
     ],
     [
       "evidence clock",
-      (input: ReturnType<typeof coreFixture>) => {
+      (input) => {
         const evidence = input.assets[0]!.evidence.find((row) => row.evidenceId === "evidence:base")!;
         evidence.observedAtSec = evidence.publishedAtSec = AS_OF_SEC + 1;
       },
@@ -575,30 +587,26 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     ],
     [
       "evidence age",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.evidence[0]!.freshness.ageSec = 99),
+      (input) => (input.assets[0]!.evidence[0]!.freshness.ageSec = 99),
       "Evidence age is not clock-derived",
     ],
     [
       "implementation clock",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.implementation.launchedAtSec = AS_OF_SEC + 1),
+      (input) => (input.assets[0]!.implementation.launchedAtSec = AS_OF_SEC + 1),
       "Implementation date is later",
     ],
     [
       "valuation clock",
-      (input: ReturnType<typeof coreFixture>) =>
+      (input) =>
         (input.assets[0]!.exitRoutes[0]!.output.valuation!.asOfSec = AS_OF_SEC - 1),
       "Valuation clock does not match",
     ],
-  ])("rejects an invalid %s", (_label, mutate, message) => {
-    const input = coreFixture();
-    mutate(input);
-    expect(() => compileFacts(input)).toThrow(message);
-  });
+  ])("rejects an invalid %s", (_label, mutate, message) => expectInvalidFacts(mutate, message));
 
-  it.each([
+  it.each<InvalidFactCase>([
     [
       "self dependency",
-      (input: ReturnType<typeof coreFixture>) => {
+      (input) => {
         const edge = input.assets[0]!.dependencies.edges[0]!;
         edge.upstreamAssetId = "alpha";
         edge.edgeKey = "collateral:alpha";
@@ -607,12 +615,12 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     ],
     [
       "route key",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.exitRoutes[0]!.routeKey = "wrong"),
+      (input) => (input.assets[0]!.exitRoutes[0]!.routeKey = "wrong"),
       "Canonical route key must",
     ],
     [
       "route generation",
-      (input: ReturnType<typeof coreFixture>) => {
+      (input) => {
         const route = input.assets[0]!.exitRoutes[0]!;
         route.sourceGenerationId = "dex:other";
         route.routeKey = canonicalV9RouteKey("dex", route.sourceGenerationId, route.routeId);
@@ -621,31 +629,27 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     ],
     [
       "evidence reference",
-      (input: ReturnType<typeof coreFixture>) =>
+      (input) =>
         (input.assets[0]!.implementation.status.evidenceRefIds = ["evidence:unknown"]),
       "Unknown evidence reference",
     ],
     [
       "gap path",
-      (input: ReturnType<typeof coreFixture>) =>
+      (input) =>
         (input.assets[0]!.gaps[0]!.path = optionalExitV9Path("dex:dex:g1:absent")),
       "Exit path does not reference",
     ],
     [
       "reserve generation",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.reserveExposures[0]!.sourceGenerationId = "wrong"),
+      (input) => (input.assets[0]!.reserveExposures[0]!.sourceGenerationId = "wrong"),
       "Reserve provenance generation is inconsistent",
     ],
     [
       "control generation",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.controls[0]!.sourceGenerationId = "wrong"),
+      (input) => (input.assets[0]!.controls[0]!.sourceGenerationId = "wrong"),
       "Control provenance generation is inconsistent",
     ],
-  ])("rejects an invalid %s identity", (_label, mutate, message) => {
-    const input = coreFixture();
-    mutate(input);
-    expect(() => compileFacts(input)).toThrow(message);
-  });
+  ])("rejects an invalid %s identity", (_label, mutate, message) => expectInvalidFacts(mutate, message));
   it("requires native V3 dependency identities to include their economic role", () => {
     const { v9FactSetDigest: _digest, ...core } = structuredClone(compileFacts(coreFixture()));
     const edge = core.assets[0]!.dependencies.edges.find((candidate) => candidate.upstreamAssetId === "beta")!;
@@ -674,52 +678,48 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     expect(() => compileFacts(input)).toThrow("Live reserve exposure must not carry a static evidence class");
   });
 
-  it.each([
+  it.each<InvalidFactCase>([
     [
       "execution cost",
-      (input: ReturnType<typeof coreFixture>) =>
+      (input) =>
         (input.assets[0]!.exitRoutes[0]!.capacityCurve[0]!.executionCostBps = 201),
       "Execution cost exceeds",
     ],
     [
       "value retention",
-      (input: ReturnType<typeof coreFixture>) =>
+      (input) =>
         (input.assets[0]!.exitRoutes[0]!.output.valuation!.valueRetentionRatio = 0.9),
       "Value retention is inconsistent",
     ],
     [
       "holder access",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.exitRoutes[0]!.holderAccess = "unknown"),
+      (input) => (input.assets[0]!.exitRoutes[0]!.holderAccess = "unknown"),
       "Unknown route subfields require",
     ],
     [
       "coverage class",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.exitRoutes[0]!.coverageClass = "diagnostic"),
+      (input) => (input.assets[0]!.exitRoutes[0]!.coverageClass = "diagnostic"),
       "Diagnostic coverage cannot",
     ],
     [
       "settlement evidence",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.exitRoutes[0]!.settlementEvidenceRefIds = []),
+      (input) => (input.assets[0]!.exitRoutes[0]!.settlementEvidenceRefIds = []),
       "lacks resource identity or settlement evidence",
     ],
     [
       "bounded control without bound",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.controls[1]!.capSemantics.bound = null),
+      (input) => (input.assets[0]!.controls[1]!.capSemantics.bound = null),
       "Bounded control requires a bound",
     ],
     [
       "freeze-only loss scope",
-      (input: ReturnType<typeof coreFixture>) => {
+      (input) => {
         input.assets[0]!.controls[2]!.claimImpairment = "unbounded";
         input.assets[0]!.controls[2]!.economicLossScope = "global-claim";
       },
       "Freeze-only posture cannot",
     ],
-  ])("rejects incomplete score-bearing %s facts", (_label, mutate, message) => {
-    const input = coreFixture();
-    mutate(input);
-    expect(() => compileFacts(input)).toThrow(message);
-  });
+  ])("rejects incomplete score-bearing %s facts", (_label, mutate, message) => expectInvalidFacts(mutate, message));
   it("rejects v8 report-card fields at the independent fact boundary", () => {
     const input = coreFixture();
     expect(() =>
@@ -812,7 +812,7 @@ describe("Safety Score v9 fact digest canonicalization", () => {
   });
   it("canonicalizes Hyperliquid exposure and rejects ambiguous alias shares without pricing missing reviews", () => {
     const configure = (
-      input: ReturnType<typeof coreFixture>,
+      input: CoreInput,
       chains: Array<{ chainId: string; supplyUsd: number; supplyShare: number }>,
     ) => {
       for (const asset of input.assets.slice(1)) {
@@ -824,7 +824,7 @@ describe("Safety Score v9 fact digest canonicalization", () => {
         asset.supply.failureDomains = [{ kind: "chain", key: "hyperliquid" }];
       }
     };
-    const chainSignal = (input: ReturnType<typeof coreFixture>) =>
+    const chainSignal = (input: CoreInput) =>
       evaluateV9FactSet(compileFacts(input), V9_CANDIDATE_POLICY_V1)
         .assets.find((asset) => asset.assetId === "beta")!
         .scoreInput.dependencyStructuralSignals.find((signal) => signal.failureDomainKeys.includes("chain:hyperliquid"));

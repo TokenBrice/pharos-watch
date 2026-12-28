@@ -313,7 +313,7 @@ Admit complete D1 envelopes before projecting rows. Reject malformed or failed n
 
 ### AI summary candidates
 
-`candidates:ai-summaries` reports numeric matches, contradictions and unadjudicated claims, respecting directional bounds (`above`, `below`, `no more than`) and hyphenated fractions. The JSON `coverage` rows retain reasons, including absent cards and fewer than two reserve slices. Reserve drift uses 20% of the current share, bounded to 1–10 percentage points. Only resolved tokens auto-close. Invalid registrations and unavailable values need review. `--sidecars-only` leaves live tokens unchecked.
+`candidates:ai-summaries` reports numeric matches, contradictions and unadjudicated claims, respecting directional bounds (`above`, `below`, `no more than`) and hyphenated fractions. The JSON `coverage` rows retain reasons, including absent cards and fewer than two reserve slices. Reserve drift uses 20% of the current share, bounded to 1–10 percentage points. A reserve or basket that “holds mostly” one named asset is checked against the largest holding. Combined claims stay out of this check. Only resolved tokens auto-close. Invalid registrations and unavailable values need review. `--sidecars-only` leaves live tokens unchecked.
 
 ### Catalog and static export checks
 

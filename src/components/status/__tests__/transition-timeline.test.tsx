@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { ComponentProps } from "react";
 import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -10,33 +11,28 @@ import type { ApiKeyAuditEntry } from "@pharos/contracts/api-keys";
 import type { AdminActionAuditEntry } from "@/lib/actions-workbench-model";
 import { OperationalActivity, type OperationalActivitySourceState } from "../operational-activity";
 
+const makeTransition = (overrides: Partial<StatusTransition>): StatusTransition => ({
+  id: 19, scope: "global", from: "healthy", to: "degraded", rawStatus: "degraded", transitionType: "degrade",
+  reason: "Cause payload unavailable", confidence: 1, at: 1_700_000_000, causes: [], ...overrides,
+});
+const renderTimeline = (props: Partial<ComponentProps<typeof TransitionTimeline>>) => render(
+  <TransitionTimeline
+    transitions={[]}
+    nowSeconds={1_700_000_100}
+    transitionsLast24h={1}
+    window="24h"
+    filters={DEFAULT_INCIDENT_HISTORY_QUERY}
+    onWindowChange={vi.fn()}
+    onFiltersChange={vi.fn()}
+    isLoading={false}
+    {...props}
+  />,
+);
+
 describe("TransitionTimeline", () => {
   it("exposes all filter controls and keeps cause-less evidence Unknown", () => {
     const onFiltersChange = vi.fn();
-    const transition: StatusTransition = {
-      id: 19,
-      scope: "global",
-      from: "healthy",
-      to: "degraded",
-      rawStatus: "degraded",
-      transitionType: "degrade",
-      reason: "Cause payload unavailable",
-      confidence: 0.4,
-      at: 1_700_000_000,
-      causes: [],
-    };
-    render(
-      <TransitionTimeline
-        transitions={[transition]}
-        nowSeconds={1_700_000_100}
-        transitionsLast24h={1}
-        window="24h"
-        filters={DEFAULT_INCIDENT_HISTORY_QUERY}
-        onWindowChange={vi.fn()}
-        onFiltersChange={onFiltersChange}
-        isLoading={false}
-      />,
-    );
+    renderTimeline({ transitions: [makeTransition({ confidence: 0.4 })], onFiltersChange });
 
     expect(screen.getAllByText("Unknown").length).toBeGreaterThanOrEqual(3);
     expectNoText(/Flapping detected/i);
@@ -71,18 +67,7 @@ describe("TransitionTimeline", () => {
       }],
       at: 1_700_000_000,
     };
-    render(
-      <TransitionTimeline
-        transitions={[recovery]}
-        nowSeconds={1_700_000_100}
-        transitionsLast24h={1}
-        window="24h"
-        filters={DEFAULT_INCIDENT_HISTORY_QUERY}
-        onWindowChange={vi.fn()}
-        onFiltersChange={vi.fn()}
-        isLoading={false}
-      />,
-    );
+    renderTimeline({ transitions: [recovery] });
 
     const episode = screen.getByTitle("Worst admin state: stale").closest("li")!;
     expect(episode.textContent).toContain("—");
@@ -91,31 +76,11 @@ describe("TransitionTimeline", () => {
   });
 
   it("marks the newest row last known when the clock comes from a retained read", () => {
-    const transition: StatusTransition = {
-      id: 21,
-      scope: "global",
-      from: "healthy",
-      to: "degraded",
-      rawStatus: "degraded",
-      transitionType: "degrade",
-      reason: "Retained degradation",
-      confidence: 1,
-      causes: [],
-      at: 1_700_000_000,
-    };
-    render(
-      <TransitionTimeline
-        transitions={[transition]}
-        nowSeconds={1_700_003_600}
-        transitionsLast24h={1}
-        window="24h"
-        filters={DEFAULT_INCIDENT_HISTORY_QUERY}
-        onWindowChange={vi.fn()}
-        onFiltersChange={vi.fn()}
-        isLoading={false}
-        retainedClock
-      />,
-    );
+    renderTimeline({
+      transitions: [makeTransition({ id: 21, reason: "Retained degradation" })],
+      nowSeconds: 1_700_003_600,
+      retainedClock: true,
+    });
 
     expectText(/Last known state: 1h/);
     expectNoText(/Current state/);
@@ -123,20 +88,7 @@ describe("TransitionTimeline", () => {
 
   it("renders a failed read as an error with retry, never as an empty history", () => {
     const onRetry = vi.fn();
-    render(
-      <TransitionTimeline
-        transitions={[]}
-        nowSeconds={1_700_001_000}
-        transitionsLast24h={null}
-        window="24h"
-        filters={DEFAULT_INCIDENT_HISTORY_QUERY}
-        onWindowChange={vi.fn()}
-        onFiltersChange={vi.fn()}
-        isLoading={false}
-        readFailed
-        onRetry={onRetry}
-      />,
-    );
+    renderTimeline({ nowSeconds: 1_700_001_000, transitionsLast24h: null, readFailed: true, onRetry });
 
     expectNoText(/No status transitions recorded/i);
     expect(screen.getByRole("alert").textContent).toContain("could not be loaded");
@@ -145,18 +97,7 @@ describe("TransitionTimeline", () => {
   });
 
   it("only claims an empty window after a successful read", () => {
-    render(
-      <TransitionTimeline
-        transitions={[]}
-        nowSeconds={1_700_001_000}
-        transitionsLast24h={0}
-        window="24h"
-        filters={DEFAULT_INCIDENT_HISTORY_QUERY}
-        onWindowChange={vi.fn()}
-        onFiltersChange={vi.fn()}
-        isLoading={false}
-      />,
-    );
+    renderTimeline({ nowSeconds: 1_700_001_000, transitionsLast24h: 0 });
     expectText("No status transitions recorded in this window.");
   });
 

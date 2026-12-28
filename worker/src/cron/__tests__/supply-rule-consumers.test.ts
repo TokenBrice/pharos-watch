@@ -23,7 +23,8 @@ const RULES: Record<string, (meta: Meta) => unknown> = {
  * Two rows record gaps, not goals: intake still carries a gross total for `out` plans, and history dates an unclocked JLTXX.
  */
 const SIGNATURES: [rules: string, id: string, consumers: string][] = [
-  ["plan", "susdc-spark-v1", "YYYY unlocated"],
+  ["plan", "ftusd-flying-tulip", "YYYY unlocated"],
+  ["plan mcap clock native original fiat", "susdc-spark-v1", "YY-- YY stale unlocated"],
   ["plan mcap clock native original fiat", "buidl-blackrock", "YY-Y YY stale unlocated"],
   ["plan canonical", "sdai-sky", "YYYY unlocated"],
   ["plan mcap native fiat", "usyc-hashnote", "YY-Y YY unlocated"],

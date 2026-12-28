@@ -164,6 +164,33 @@ describe("EVM bracket recovery", () => {
     [rpcTransfer(transfer(2, 20_000000n, address, other)), rpcTransfer(transfer(7, 30_000000n, address, other))],
     [rpcTransfer(transfer(1, 10_000000n)), rpcTransfer(transfer(8, 7_000000n))]];
 
+  it("requires explorer transfers before Celo L2 even when the block's opening and closing balances match", async () => {
+    const celo = CONTRACT_CONFIGS.find(c => c.stablecoin === "USDC" && c.chain.chainId === "celo")!;
+    const chainRpcs = new Map([["celo", { ...sharedRpc.get("ethereum")!, chainId: "celo" }]]);
+    const block = 31_056_499, balance = rawWord(100_000000n);
+    const read = (height: number, etherscanApiKey: string | null) => recoverBlacklistAmountForRow({
+      ...row, id: `celo-${txHash}-0x5`, block_number: height, event_type: "blacklist",
+    }, celo, { ...recoveryOptions(), chainRpcs, etherscanApiKey });
+    const transfers = [transfer(1, 10_000000n), transfer(7, 10_000000n, address, other)]
+      .map(log => ({ ...log, address: celo.contractAddress, blockNumber: "0x" + block.toString(16) }));
+    mockBracket(100_000000n, 100_000000n, transfers);
+    const mock = vi.mocked(fetchJsonWithRetry), explorer = mock.getMockImplementation()!;
+    mock.mockImplementation(async (...args) => {
+      if (!args[1]?.body) return explorer(...args);
+      args[3]?.beforeRequest?.();
+      const rpc = JSON.parse(String(args[1].body));
+      const answer = (call: { id: number; method: string }) =>
+        ({ jsonrpc: "2.0", id: call.id, result: call.method === "eth_call" ? balance : [] });
+      return served(Array.isArray(rpc) ? rpc.map(answer) : answer(rpc));
+    });
+    expect(await read(block, "test")).toMatchObject({ amount: 110, lastProvider: "etherscan" });
+    mock.mockClear();
+    expect(await read(block, null)).toMatchObject({ amount: null, amountStatus: "provider_failed" });
+    expect(mock).not.toHaveBeenCalled();
+    expect(await read(block + 1, null)).toMatchObject({ amount: 100, lastProvider: "chain_rpc" });
+    expect(mock).toHaveBeenCalledOnce();
+  });
+
   it("batches the same event-position proof into one metered request", async () => {
     mockRpcBracket(bracketResults());
     const options = { ...recoveryOptions(), chainRpcs: sharedRpc };

@@ -28,8 +28,9 @@ describe("Curve authored configuration equivalence", () => {
     expect(policies).toHaveLength(13);
     expect(policies).toStrictEqual(curveExpandedPostA19.policies);
 
-    expect(CURVE_POOL_CONFIGS).toHaveLength(46);
+    expect(CURVE_POOL_CONFIGS).toHaveLength(50);
     const byId = new Map(CURVE_POOL_CONFIGS.map((route) => [route.stablecoinId, route]));
+    for (const id of ["dola-inverse-finance", "sdola-inverse-finance", "susdai-usd-ai", "susdat-saturn"]) expect(byId.get(id)?.sellGuard).toBeDefined();
     for (const removed of ["ausd-agora", "usdq-quantoz", "trusd-tori"]) {
       expect(byId.has(removed)).toBe(false);
     }

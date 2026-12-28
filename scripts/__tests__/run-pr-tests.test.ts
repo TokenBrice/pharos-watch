@@ -31,14 +31,19 @@ const env: NodeJS.ProcessEnv = { NODE_ENV: "test", PR_BASE_SHA: "base" };
 const docOwnership = "scripts/__tests__/doc-ownership-registry.test.ts";
 const changeContractTest = "scripts/__tests__/pharos-change-contract.test.ts";
 
+const files = ["scripts/__tests__/run-pr-tests.test.ts", "scripts/__tests__/critical-ownership.test.ts"];
+
 function selectingSpawn(changes = "") {
   return vi.fn((file: string, args: string[]) => ({ status: 0, stdout: file === "git" ? changes : args[0] === "list"
-    ? "scripts/__tests__/run-pr-tests.test.ts\nscripts/__tests__/critical-ownership.test.ts\n" : "", stderr: "" }));
+    ? `${files.join("\n")}\n` : "", stderr: "" }));
 }
 /** Inject a selection so the suite never builds the real import graph. */
 function selection(files: string[]) {
   return () => ({ files, mode: "closure" as const });
 }
+const runSelected = (argv: string[], files: string[], spawn = selectingSpawn()) =>
+  runPrTests({ argv, env, spawn: spawn as never, planSelection: selection(files) });
+const vitestArgs = (spawn: ReturnType<typeof selectingSpawn>) => spawn.mock.calls.find(([, args]) => args[0] === "run")?.[1];
 
 describe("PR test runner prepared plans", () => {
   afterEach(() => { for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true }); });
@@ -46,13 +51,11 @@ describe("PR test runner prepared plans", () => {
   it("retains critical-owner files despite a retired coverage-deferral environment flag", async () => {
     const spawn = selectingSpawn("worker/src/telegram/webhook/telegram-webhook-auth.ts\0");
     await runPrTests({ env: { ...env, PR_TESTS_DEFER_CRITICAL_OWNERS: "1" }, spawn: spawn as never, planSelection: selection([]) });
-    expect(spawn.mock.calls.find(([, args]) => args[0] === "run")?.[1])
-      .toContain("worker/src/telegram/webhook/__tests__/telegram-webhook-auth.test.ts");
+    expect(vitestArgs(spawn)).toContain("worker/src/telegram/webhook/__tests__/telegram-webhook-auth.test.ts");
   });
 
   it("executes only the requested prepared files without rerunning selection or native Vitest sharding", async () => {
     const path = planPath();
-    const files = ["scripts/__tests__/run-pr-tests.test.ts", "scripts/__tests__/critical-ownership.test.ts"];
     const plan = createPrTestPlan("base", files);
     writeFileSync(path, JSON.stringify(plan));
     const spawn = selectingSpawn();
@@ -63,15 +66,9 @@ describe("PR test runner prepared plans", () => {
   });
 
   it("filters the nightly tier from every PR shard without dropping a caller's own tag filter", async () => {
-    const files = ["scripts/__tests__/run-pr-tests.test.ts", "scripts/__tests__/critical-ownership.test.ts"];
     const spawn = selectingSpawn();
-    expect(await runPrTests({
-      argv: ["--base=base", "--shard=1/1", "--tagsFilter=network"],
-      env,
-      spawn: spawn as never,
-      planSelection: selection(files),
-    })).toBe(0);
-    const args = spawn.mock.calls.find(([, spawnArgs]) => spawnArgs[0] === "run")![1];
+    expect(await runSelected(["--base=base", "--shard=1/1", "--tagsFilter=network"], files, spawn)).toBe(0);
+    const args = vitestArgs(spawn);
     // `--tagsFilter` values apply with AND, so the appended filter narrows.
     expect(args).toContain("--tagsFilter=network");
     expect(args).toContain("--tagsFilter=!nightly");
@@ -84,19 +81,18 @@ describe("PR test runner prepared plans", () => {
       `scripts/__tests__/${index + 100}${suffix}.test.ts`));
     const select = vi.spyOn(prTestSelection, "selectPrTestFiles").mockReturnValue(shards.flat());
     onTestFinished(() => { select.mockRestore(); });
-    expect(await runPrTests({ argv: ["--plan-out", path], env, spawn: prepare as never, planSelection: selection([]) })).toBe(0);
+    expect(await runSelected(["--plan-out", path], [], prepare)).toBe(0);
     expect(prepare.mock.calls.some(([, args]) => args[0] === "run")).toBe(false);
     const plan = readPrTestPlan(path);
     expect(plan.shards).toEqual(shards);
     for (const [index, files] of shards.entries()) {
       const spawn = selectingSpawn();
-      expect(await runPrTests({ argv: [`--shard=${index + 1}/2`], env, spawn: spawn as never, planSelection: selection([]) })).toBe(0);
-      expect(spawn.mock.calls.find(([, args]) => args[0] === "run")?.[1]).toEqual(["run", ...files, "--tagsFilter=!nightly"]);
+      expect(await runSelected([`--shard=${index + 1}/2`], [], spawn)).toBe(0);
+      expect(vitestArgs(spawn)).toEqual(["run", ...files, "--tagsFilter=!nightly"]);
     }
   });
 
   it("plans a duration partition from nightly timings and ignores unusable timing evidence", async () => {
-    const files = ["scripts/__tests__/run-pr-tests.test.ts", "scripts/__tests__/critical-ownership.test.ts"];
     const timings = temporaryPath("timings.json");
     writeFileSync(timings, JSON.stringify({
       version: 1,
@@ -104,7 +100,7 @@ describe("PR test runner prepared plans", () => {
       files: Object.fromEntries(files.map((file) => [file, 2_000])),
     }));
     const path = planPath();
-    expect(await runPrTests({ argv: ["--plan-out", path, `--timings=${timings}`], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toBe(0);
+    expect(await runSelected(["--plan-out", path, `--timings=${timings}`], files)).toBe(0);
     const planned = readPrTestPlan(path);
     expect(planned.partitionMode).toBe("duration");
     expect(planned.timingsGeneratedAt).toBeDefined();
@@ -112,9 +108,9 @@ describe("PR test runner prepared plans", () => {
     const stale = temporaryPath("stale.json");
     writeFileSync(stale, JSON.stringify({ version: 1, generatedAt: "2020-01-01T00:00:00.000Z", files: { "a.test.ts": 1_000 } }));
     const stalePlan = planPath();
-    expect(await runPrTests({ argv: ["--plan-out", stalePlan, "--timings", stale], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toBe(0);
+    expect(await runSelected(["--plan-out", stalePlan, "--timings", stale], files)).toBe(0);
     expect(readPrTestPlan(stalePlan).partitionMode).toBe("round-robin");
-    await expect(runPrTests({ argv: ["--timings", timings], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).rejects.toThrow("--timings requires --plan-out");
+    await expect(runSelected(["--timings", timings], files)).rejects.toThrow("--timings requires --plan-out");
   });
 
   it("keeps catalog owners alongside Vitest results on unresolved imports", async () => {
@@ -132,7 +128,7 @@ describe("PR test runner prepared plans", () => {
       stderr.mockRestore();
     }
     expect(spawn.mock.calls.some(([, args]) => args[0] === "list")).toBe(true);
-    const run = spawn.mock.calls.find(([, args]) => args[0] === "run")![1].slice(1);
+    const run = vitestArgs(spawn)!.slice(1);
     expect(run).toContain("scripts/__tests__/critical-ownership.test.ts");
     expect(run).toContain(owner);
   });
@@ -144,7 +140,7 @@ describe("PR test runner prepared plans", () => {
     ["docs/testing.md\0package.json", [changeContractTest], []],
   ] as const)("runs each invariant once and propagates failures for %s (%j)", async (changes, affected, remaining) => {
     const path = planPath();
-    await runPrTests({ argv: ["--plan-out", path], env, spawn: selectingSpawn(changes) as never, planSelection: selection([...affected]) });
+    await runSelected(["--plan-out", path], [...affected], selectingSpawn(changes));
     const planned = readPrTestPlan(path).shards.flat();
     expect(planned.length).toBeGreaterThan(0);
     const ran: string[] = [];

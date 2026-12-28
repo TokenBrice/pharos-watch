@@ -84,6 +84,12 @@ function defaultBlacklistSyncState(nowSec: number) {
     }));
 }
 
+function staleBlacklistConfig() {
+  const now = epochNow(), config = CONTRACT_CONFIGS.find((c) => WORKER_ACTIVE_IDS.has(c.stablecoinId))!, states = defaultBlacklistSyncState(now);
+  for (const s of states) if (s.config_key === config.configKey) s.last_succeeded_at = now - 12 * 3600 - 1;
+  return { config, states };
+}
+
 /** Latest-schema fixtures start with an empty blacklist state table; seed a healthy roster. */
 function openFixture() {
   const opened = fixtures.open();
@@ -198,20 +204,18 @@ function startClock(at: number | Date = new Date("2026-08-22T12:00:00Z")) {
   vi.setSystemTime(at);
 }
 
+const mockCaches = (caches: Record<string, unknown>) =>
+  buildCacheStatusesMock.mockResolvedValue({ caches, warnings: [], failures: [], diagnostics: [] });
+
 function mockCacheStatus(ages: Record<string, number | null>) {
-  buildCacheStatusesMock.mockResolvedValue({
-    caches: {
-      stablecoins: { ageSeconds: ages.stablecoins ?? 0 },
-      "fx-rates": { ageSeconds: ages["fx-rates"] ?? 0 },
-      "dex-liquidity": { ageSeconds: ages["dex-liquidity"] ?? 0 },
-      "yield-data": { ageSeconds: ages["yield-data"] ?? 0 },
-      dews: { ageSeconds: ages.dews ?? 0 },
-      "stablecoin-charts": { ageSeconds: ages["stablecoin-charts"] ?? 0 },
-      "usds-status": { ageSeconds: ages["usds-status"] ?? 0 },
-    },
-    warnings: [],
-    failures: [],
-    diagnostics: [],
+  mockCaches({
+    stablecoins: { ageSeconds: ages.stablecoins ?? 0 },
+    "fx-rates": { ageSeconds: ages["fx-rates"] ?? 0 },
+    "dex-liquidity": { ageSeconds: ages["dex-liquidity"] ?? 0 },
+    "yield-data": { ageSeconds: ages["yield-data"] ?? 0 },
+    dews: { ageSeconds: ages.dews ?? 0 },
+    "stablecoin-charts": { ageSeconds: ages["stablecoin-charts"] ?? 0 },
+    "usds-status": { ageSeconds: ages["usds-status"] ?? 0 },
   });
 }
 
@@ -225,6 +229,9 @@ function seedOtherFreshnessProducers(sqlite: ReturnType<typeof fixtures.open>["s
       || definition.job === "sync-stablecoin-charts") continue;
     runs.run(definition.job, nowSec - 600, JSON.stringify({ published: true }));
   }
+  // The control-plane liveness lane needs a completed dispatch run; the
+  // freshnessSurface:none filter above omits it from the generic seed.
+  runs.run("dispatch-telegram-alerts", nowSec - 60, JSON.stringify({ published: true }));
   return runs;
 }
 
@@ -246,6 +253,16 @@ const cacheInsert = (sqlite: ReturnType<typeof fixtures.open>["sqlite"], value =
 const meta = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}");
 const runWatchdog = (db: D1Database, opts: Parameters<typeof runCronStalenessWatchdog>[2] = options) => runCronStalenessWatchdog(db, undefined, opts);
 const runCanary = (db: D1Database) => runWatchdog(db, canaryOptions);
+
+const cachedAssets = (ids: string[], supplyObservedAt: number, peggedUSD: number, carriedAt?: (id: string) => number | undefined) =>
+  JSON.stringify({
+    peggedAssets: ids.map((id) => ({
+      id, symbol: id.slice(0, 4).toUpperCase(), name: id, price: 1,
+      supplySource: "defillama", supplyObservedAt: carriedAt?.(id) ?? supplyObservedAt,
+      ...(carriedAt?.(id) == null ? {} : { supplyRestored: true }),
+      circulating: { peggedUSD },
+    })),
+  });
 
 const completionMarker = (today: number, ids: string[]) => ({
   ...buildSupplySnapshotCompletionMarker({
@@ -285,8 +302,7 @@ describe("cron staleness watchdog", () => {
 
   it("alerts a blacklist config that has not succeeded for two producer intervals", async () => {
     startClock();
-    const now = epochNow(), config = CONTRACT_CONFIGS.find((c) => WORKER_ACTIVE_IDS.has(c.stablecoinId))!, states = defaultBlacklistSyncState(now);
-    for (const s of states) if (s.config_key === config.configKey) s.last_succeeded_at = now - 12 * 3600 - 1;
+    const { config, states } = staleBlacklistConfig();
     const db = fakeDb([], undefined, {}, states); mockCacheStatus({});
     const raised = await runWatchdog(db); expectSentMessage(1, 0, "Stale blacklist configs");
     expect(sendToChatMock.mock.calls[0]?.[1]).toContain(config.stablecoin);
@@ -300,8 +316,7 @@ describe("cron staleness watchdog", () => {
 
   it("holds a stale blacklist config through a failed watch read and recovers it once", async () => {
     startClock();
-    const now = epochNow(), config = CONTRACT_CONFIGS.find((c) => WORKER_ACTIVE_IDS.has(c.stablecoinId))!, states = defaultBlacklistSyncState(now);
-    for (const s of states) if (s.config_key === config.configKey) s.last_succeeded_at = now - 12 * 3600 - 1;
+    const { config, states } = staleBlacklistConfig();
     const operatorWatch: FakeOperatorWatchRows = {}, db = fakeDb([], undefined, operatorWatch, states); mockCacheStatus({});
     await runWatchdog(db); expectSends(1);
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z")); operatorWatch.blacklistReadError = true;
@@ -363,9 +378,7 @@ describe("cron staleness watchdog", () => {
     startClock();
     mockCacheStatus({});
     const nowSec = Math.floor(Date.now() / 1000);
-    const result = await runCronStalenessWatchdog(fakeDb([], nowSec - 700), undefined, {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const result = await runWatchdog(fakeDb([], nowSec - 700));
     const metadata = meta(result);
     expect(metadata.stale).toContainEqual(expect.objectContaining({
       producerJob: "dispatch-telegram-alerts",
@@ -416,10 +429,7 @@ describe("cron staleness watchdog", () => {
     const now = 1_790_000_000;
     startClock(now * 1000);
     const publishedAt = now - 7 * 86400;
-    buildCacheStatusesMock.mockResolvedValue({
-      caches: { "dex-liquidity": { ageSeconds: now - publishedAt, publishedAt, generationId: "dex-generation:42" } },
-      warnings: [], failures: [], diagnostics: [],
-    });
+    mockCaches({ "dex-liquidity": { ageSeconds: now - publishedAt, publishedAt, generationId: "dex-generation:42" } });
     const result = await runCronStalenessWatchdog(fakeDb([], publishedAt));
     const metadata = JSON.parse(result.metadata!);
     expect(metadata.stale.find((observation: { cacheKey: string }) => observation.cacheKey === "dex-liquidity")).toMatchObject({
@@ -460,10 +470,7 @@ describe("cron staleness watchdog", () => {
 
   it("treats missing or malformed watched cache freshness as stale", async () => {
     startClock();
-    buildCacheStatusesMock.mockResolvedValue({
-      caches: { stablecoins: { ageSeconds: Number.NaN }, "fx-rates": { ageSeconds: Number.POSITIVE_INFINITY }, "dex-liquidity": { ageSeconds: 0 }, dews: { ageSeconds: 0 }, "stablecoin-charts": { ageSeconds: 0 }, "usds-status": { ageSeconds: 0 } },
-      warnings: [], failures: [], diagnostics: [],
-    });
+    mockCaches({ stablecoins: { ageSeconds: Number.NaN }, "fx-rates": { ageSeconds: Number.POSITIVE_INFINITY }, "dex-liquidity": { ageSeconds: 0 }, dews: { ageSeconds: 0 }, "stablecoin-charts": { ageSeconds: 0 }, "usds-status": { ageSeconds: 0 } });
     expect(meta(await runWatchdog(fakeDb([]))).stale.map((e: { cacheKey: string }) => e.cacheKey)).toEqual(["stablecoins", "fx-rates", "yield-data"]);
   });
 
@@ -476,10 +483,7 @@ describe("cron staleness watchdog", () => {
     startClock(new Date("2026-08-22T12:00:00Z"));
     const slotStart = Date.UTC(2026, 7, 22, 8, 0, 0) / 1000, db = fakeDb();
     const baseCaches = { stablecoins: { ageSeconds: 0 }, "dex-liquidity": { ageSeconds: 0 }, "yield-data": { ageSeconds: 0 }, dews: { ageSeconds: 0 }, "stablecoin-charts": { ageSeconds: 0 } };
-    buildCacheStatusesMock.mockResolvedValue({
-      caches: { ...baseCaches, "fx-rates": { ageSeconds: 60, publishedAt: epochNow() - 60, mode: "cached-fallback", sourceStatus: "stale", consecutiveFallbackRuns: 3, warning: "peggedEUR business-daily reference is 2 publishes behind" }, "usds-status": { ageSeconds: 1_000, publishedAt: slotStart - 86_400 } },
-      warnings: [], failures: [], diagnostics: [],
-    });
+    mockCaches({ ...baseCaches, "fx-rates": { ageSeconds: 60, publishedAt: epochNow() - 60, mode: "cached-fallback", sourceStatus: "stale", consecutiveFallbackRuns: 3, warning: "peggedEUR business-daily reference is 2 publishes behind" }, "usds-status": { ageSeconds: 1_000, publishedAt: slotStart - 86_400 } });
     const raised = await runWatchdog(db), text = String(sendToChatMock.mock.calls[0]?.[1] ?? "");
     expect(text).toContain("FX rate publication degraded"); expect(text).toContain("peggedEUR business-daily reference is 2 publishes behind");
     expect(text).toContain("FX rate publication degraded: source stale: "); expect(text).toContain("cached fallback (3 consecutive runs)");
@@ -487,10 +491,7 @@ describe("cron staleness watchdog", () => {
     expect(meta(raised).alertTransitions).toMatchObject({ stale: expect.arrayContaining(["fx-rates:source-stale", "fx-rates:cached-fallback"]) });
     expect(meta(raised).firedRuleIds).toEqual(expect.arrayContaining(["fx-source-stale", "fx-cached-fallback", "daily-lane-completion"]));
     vi.setSystemTime(new Date(Date.now() + COOLDOWN_SEC * 1_000));
-    buildCacheStatusesMock.mockResolvedValue({
-      caches: { ...baseCaches, "fx-rates": { ageSeconds: 60, publishedAt: epochNow() - 60, mode: "live", sourceStatus: "fresh", consecutiveFallbackRuns: 0 }, "usds-status": { ageSeconds: 60, publishedAt: slotStart + 60 } },
-      warnings: [], failures: [], diagnostics: [],
-    });
+    mockCaches({ ...baseCaches, "fx-rates": { ageSeconds: 60, publishedAt: epochNow() - 60, mode: "live", sourceStatus: "fresh", consecutiveFallbackRuns: 0 }, "usds-status": { ageSeconds: 60, publishedAt: slotStart + 60 } });
     await runWatchdog(db);
     const recoveryText = String(sendToChatMock.mock.calls[1]?.[1] ?? "");
     expect(recoveryText).toContain("FX rate publication recovered"); expect(recoveryText).toContain("Daily pricing lanes complete");
@@ -528,9 +529,7 @@ describe("cron staleness watchdog", () => {
       ok: String(args[1] ?? "").length <= 4_096,
     }));
 
-    const result = await runCronStalenessWatchdog(db, undefined, {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const result = await runWatchdog(db);
     const alerts = sendToChatMock.mock.calls.map((call) => String(call[1] ?? ""));
     const alertText = alerts.join("\n");
 
@@ -587,30 +586,9 @@ describe("cron staleness watchdog", () => {
     const today = startOfUtcDaySec(new Date(nowSec * 1000));
     const yesterday = today - 86_400;
     const ids = [...ACTIVE_IDS].slice(0, 12);
-    const marker = {
-      ...buildSupplySnapshotCompletionMarker({
-        snapshotDate: yesterday,
-        coverage: buildSupplySnapshotCoverageExpectation(ids, []),
-        accountedActiveCount: ids.length,
-        ownedRowIds: ids,
-        missingActiveIds: [],
-        unavailableActiveIds: [],
-      }),
-      writtenRows: ids.length,
-    };
     cacheInsert(sqlite)
-      .run("snapshot-supply:last-write", JSON.stringify(marker), nowSec - 3_600);
-    cacheInsert(sqlite).run(
-      "stablecoins",
-      JSON.stringify({
-        peggedAssets: ids.map((id) => ({
-          id, symbol: id.slice(0, 4).toUpperCase(), name: id, price: 1,
-          supplySource: "defillama", supplyObservedAt: nowSec - 3_600,
-          circulating: { peggedUSD: 101 },
-        })),
-      }),
-      nowSec - 60,
-    );
+      .run("snapshot-supply:last-write", JSON.stringify(completionMarker(yesterday, ids)), nowSec - 3_600);
+    cacheInsert(sqlite).run("stablecoins", cachedAssets(ids, nowSec - 3_600, 101), nowSec - 60);
     const history = sqlite.prepare(
       "INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, supply_provenance) VALUES (?, ?, ?, ?)",
     );
@@ -622,9 +600,6 @@ describe("cron staleness watchdog", () => {
       }));
     }
     const runs = seedOtherFreshnessProducers(sqlite, nowSec);
-    // The control-plane liveness lane needs a completed dispatch run; the
-    // freshnessSurface:none filter above omits it from the generic seed.
-    runs.run("dispatch-telegram-alerts", nowSec - 60, JSON.stringify({ published: true }));
     seedStablecoinFreshness(runs, nowSec, ids.length);
 
     await runWatchdog(db);
@@ -654,15 +629,8 @@ describe("cron staleness watchdog", () => {
     mockCacheStatus({});
     const { sqlite, db } = openFixture();
     const ids = [...ACTIVE_IDS].slice(0, 12);
-    const cachePayload = (carried: Set<string>) => JSON.stringify({
-      peggedAssets: ids.map((id) => ({
-        id, symbol: id.slice(0, 4).toUpperCase(), name: id, price: 1,
-        supplySource: "defillama",
-        supplyObservedAt: carried.has(id) ? nowSec - 5 * 86_400 : nowSec - 3_600,
-        ...(carried.has(id) ? { supplyRestored: true } : {}),
-        circulating: { peggedUSD: 100 },
-      })),
-    });
+    const cachePayload = (carried: Set<string>) =>
+      cachedAssets(ids, nowSec - 3_600, 100, (id) => carried.has(id) ? nowSec - 5 * 86_400 : undefined);
     const insertCache = cacheInsert(sqlite);
     insertCache.run("stablecoins", cachePayload(new Set(ids.slice(0, 5))), nowSec - 60);
     const today = startOfUtcDaySec(new Date(nowSec * 1000));
@@ -670,7 +638,6 @@ describe("cron staleness watchdog", () => {
     const history = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES (?, ?, 100)");
     for (const id of ids) history.run(id, today);
     const runs = seedOtherFreshnessProducers(sqlite, nowSec);
-    runs.run("dispatch-telegram-alerts", nowSec - 60, JSON.stringify({ published: true }));
     seedStablecoinFreshness(runs, nowSec, ids.length);
 
     await runWatchdog(db);
@@ -693,7 +660,6 @@ describe("cron staleness watchdog", () => {
       .run(cachePayload(new Set()));
     const recoverySec = nowSec + COOLDOWN_SEC;
     seedOtherFreshnessProducers(sqlite, recoverySec);
-    runs.run("dispatch-telegram-alerts", recoverySec - 60, JSON.stringify({ published: true }));
     seedStablecoinFreshness(runs, recoverySec, ids.length);
     vi.setSystemTime(recoverySec * 1_000);
     const recovered = await runWatchdog(db);
@@ -709,19 +675,8 @@ describe("cron staleness watchdog", () => {
     mockCacheStatus({});
     const { sqlite, db } = openFixture();
     const ids = [...ACTIVE_IDS].slice(0, 12);
-    cacheInsert(sqlite).run(
-      "stablecoins",
-      JSON.stringify({
-        peggedAssets: ids.map((id) => ({
-          id, symbol: id.slice(0, 4).toUpperCase(), name: id, price: 1,
-          supplySource: "defillama", supplyObservedAt: nowSec - 3_600,
-          circulating: { peggedUSD: 100 },
-        })),
-      }),
-      nowSec - 60,
-    );
+    cacheInsert(sqlite).run("stablecoins", cachedAssets(ids, nowSec - 3_600, 100), nowSec - 60);
     const runs = seedOtherFreshnessProducers(sqlite, nowSec);
-    runs.run("dispatch-telegram-alerts", nowSec - 60, JSON.stringify({ published: true }));
     runs.run("sync-stablecoin-charts", nowSec - 600, JSON.stringify({
       reason: "chart-history-truncated",
       quality: { codes: ["point-count-collapse", "history-start-truncated"] },
@@ -831,9 +786,7 @@ describe("cron staleness watchdog", () => {
 
   it("degrades when detail cache writes are failing", async () => {
     mockCacheStatus({ stablecoins: 0 });
-    const result = await runCronStalenessWatchdog(fakeDb([{ key: "detail-write-failure:usdt-tether", value: JSON.stringify({ reason: "value-too-large", bytes: 21_000_000 }), updated_at: Math.floor(Date.now() / 1000) - 60 }]), undefined, {
-      operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
-    });
+    const result = await runWatchdog(fakeDb([{ key: "detail-write-failure:usdt-tether", value: JSON.stringify({ reason: "value-too-large", bytes: 21_000_000 }), updated_at: Math.floor(Date.now() / 1000) - 60 }]));
     const metadata = meta(result) as { detailWriteFailures: Array<{ stablecoinId: string }> };
     expect(result.status).toBe("ok");
     expect(meta(result).quality.reasons).toContain("detail-cache-write-failed");
