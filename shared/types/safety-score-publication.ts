@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BaseInputGenerationIdSchema, Sha256Schema } from "./safety-schema-primitives";
+import { BaseInputGenerationIdSchema, CommitShaSchema, Sha256Schema } from "./safety-schema-primitives";
 
 /**
  * Persisted identity for the retired V8 projection and the compatible private
@@ -48,6 +48,7 @@ export const SafetyScoreV9PublicationIdentitySchema = SafetyScoreIdentityBaseSch
   model: z.literal("v9"),
   policyId: z.string().trim().min(1),
   policyDigest: Sha256Schema,
+  evaluatorCommitSha: CommitShaSchema.optional(),
 });
 
 export type SafetyScoreV9PublicationIdentity = z.infer<typeof SafetyScoreV9PublicationIdentitySchema>;

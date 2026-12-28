@@ -294,8 +294,15 @@ export async function main(
     const capture = JSON.parse(readFileSync(resolve(directory, "capture.json"), "utf8"));
     const captureRegistryFingerprint = capture?.fixedInput?.registryFingerprint;
     if (typeof captureRegistryFingerprint !== "string") throw new Error("dependency-scenario-source-capture-registry-unavailable");
-    const resolved = resolveDependencyScenarioEvaluatorSource({ cwd: process.cwd(), trustedRef: values["trusted-ref"] as string,
-      evaluationBuildDigest: source.safetyScoreIdentity.evaluationBuildDigest, captureRegistryFingerprint });
+    const resolved = resolveDependencyScenarioEvaluatorSource({
+      cwd: process.cwd(),
+      trustedRef: values["trusted-ref"] as string,
+      evaluationBuildDigest: source.safetyScoreIdentity.evaluationBuildDigest,
+      captureRegistryFingerprint,
+      ...(source.safetyScoreIdentity.evaluatorCommitSha === undefined
+        ? {}
+        : { evaluatorCommitSha: source.safetyScoreIdentity.evaluatorCommitSha }),
+    });
     writeFileSync(resolve(directory, "source.json"), JSON.stringify(resolved));
     console.log(JSON.stringify(resolved));
     return;

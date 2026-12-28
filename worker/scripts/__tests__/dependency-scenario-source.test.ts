@@ -32,8 +32,19 @@ function repo() {
   };
   return { cwd, git, commit };
 }
-const resolveIn = (cwd: string, evaluationBuildDigest: string, trustedRef = "main") =>
-  resolveDependencyScenarioEvaluatorSource({ cwd, trustedRef, evaluationBuildDigest, captureRegistryFingerprint: FINGERPRINT });
+const resolveIn = (
+  cwd: string,
+  evaluationBuildDigest: string,
+  trustedRef = "main",
+  evaluatorCommitSha?: string,
+) =>
+  resolveDependencyScenarioEvaluatorSource({
+    cwd,
+    trustedRef,
+    evaluationBuildDigest,
+    captureRegistryFingerprint: FINGERPRINT,
+    ...(evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha }),
+  });
 
 describe("dependency scenario evaluator source resolver", () => {
   it("selects the newest first-parent commit carrying the accepted manifest while main is ahead", () => {
@@ -101,5 +112,61 @@ describe("dependency scenario evaluator source resolver", () => {
     directories.push(clone);
     execFileSync("git", ["clone", "-q", "--depth", "1", `file://${cwd}`, clone]);
     expect(() => resolveIn(clone, accepted.digest, "HEAD")).toThrow("dependency-scenario-source-ancestry-shallow");
+  });
+
+  it("resolves directly via evaluatorCommitSha for post-untracking first-parent ancestors without a committed manifest", () => {
+    const { cwd, commit } = repo();
+    const postUntrack = commit("untracked manifest evaluator", { "worker/eval.ts": "export const v = 1;" });
+    const tip = commit("later commit on main", { "README.md": "later" });
+    const digest = "1".repeat(64);
+    expect(resolveIn(cwd, digest, "main", postUntrack)).toEqual({
+      schemaVersion: 1,
+      kind: "dependency-scenario-evaluator-source",
+      trustedRefSha: tip,
+      commitSha: postUntrack,
+      evaluationBuildDigest: digest,
+      manifestDomain: "safety-score-v9.evaluation-build.v2",
+      registry: { ref: postUntrack, captureFingerprint: FINGERPRINT },
+    });
+  });
+
+  it("verifies a committed manifest digest when evaluatorCommitSha points to a pre-untracking commit", () => {
+    const { cwd, commit } = repo();
+    const v1 = manifestText("a".repeat(64), "safety-score-v9.evaluation-build.v1");
+    const preUntrack = commit("pre-untracking evaluator", { [MANIFEST_PATH]: v1.text });
+    const tip = commit("later commit", { "README.md": "later" });
+    expect(resolveIn(cwd, v1.digest, "main", preUntrack)).toEqual({
+      schemaVersion: 1,
+      kind: "dependency-scenario-evaluator-source",
+      trustedRefSha: tip,
+      commitSha: preUntrack,
+      evaluationBuildDigest: v1.digest,
+      manifestDomain: "safety-score-v9.evaluation-build.v1",
+      registry: { ref: preUntrack, captureFingerprint: FINGERPRINT },
+    });
+    expect(() => resolveIn(cwd, "2".repeat(64), "main", preUntrack))
+      .toThrow("dependency-scenario-source-commit-digest-mismatch");
+  });
+
+  it("fails closed when evaluatorCommitSha is invalid, forged, on a merged side branch, or in a shallow clone", () => {
+    const { cwd, git, commit } = repo();
+    const root = commit("root", { "README.md": "root" });
+    git("checkout", "-q", "-b", "side");
+    const sideCommit = commit("side work", { "side.txt": "side" });
+    git("checkout", "-q", "main");
+    commit("main work", { "main.txt": "main" });
+    git("merge", "-q", "--no-ff", "-m", "merge side", "side");
+    const digest = "3".repeat(64);
+
+    for (const invalid of ["", "not-a-sha", "A".repeat(40), `${"a".repeat(39)}`, `--flag=${"a".repeat(33)}`]) {
+      expect(() => resolveIn(cwd, digest, "main", invalid)).toThrow("dependency-scenario-source-commit-sha-invalid");
+    }
+    expect(() => resolveIn(cwd, digest, "main", sideCommit)).toThrow("dependency-scenario-source-commit-untrusted");
+    expect(() => resolveIn(cwd, digest, "main", "9".repeat(40))).toThrow("dependency-scenario-source-commit-untrusted");
+
+    const clone = mkdtempSync(resolve(tmpdir(), "pharos-scenario-source-shallow-sha-"));
+    directories.push(clone);
+    execFileSync("git", ["clone", "-q", "--depth", "1", `file://${cwd}`, clone]);
+    expect(() => resolveIn(clone, digest, "HEAD", root)).toThrow("dependency-scenario-source-ancestry-shallow");
   });
 });

@@ -134,8 +134,8 @@ describe("adaptive PR checks", () => {
 
     const mixed = partitionPrStaticCheckPlan(buildPrStaticCheckPlan(["package.json", "README.md", "worker/src/cron/sync-stablecoins.ts"], { group: "guards" }).commands);
     expect([mixed.sequential, names(mixed.parallel).slice(0, 8)]).toEqual([[], [
-      "check:dependency-audit", "doc-ownership-invariants", "check:env-contract", "check:critical-coverage-completeness",
-      "check:worker-package", "check:verified-doc-links", "check:provider-resilience", "check:fetch-body-timeouts",
+      "check:dependency-audit", "doc-ownership-invariants", "check:generated-artifacts", "check:env-contract",
+      "check:critical-coverage-completeness", "check:worker-package", "check:verified-doc-links", "check:provider-resilience",
     ]]);
   });
 

@@ -11,6 +11,9 @@ const CHUNKED_EVAL_PLAN_ENTRY = "worker/src/lib/safety-score-v9/chunked-eval-pla
 const LANE_CATALOG_ENTRY = "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts";
 // The evaluator embeds this generated digest; hashing it would be recursive.
 export const MANIFEST_PATH = "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts";
+const SCORE_INPUT_JSON_PATHS = new Set<string>(
+  V9_SCORE_INPUT_DATA_PATHS.filter((path) => extname(path) === ".json"),
+);
 
 function resolveStaticImport(root: string, fromPath: string, specifier: string): string | null {
   const privateTarget = resolveLocalPackageImport(specifier, root);
@@ -35,6 +38,11 @@ function resolveStaticImport(root: string, fromPath: string, specifier: string):
         `${base}/index.tsx`,
       ];
   if (candidates.includes(MANIFEST_PATH)) return null;
+  // Generated score-input JSONs are pinned separately in V9_SCORE_INPUT_DATA_PATHS
+  // and filtered out of the evaluator source list, so resolving them does not
+  // require materialized JSON outputs on disk.
+  const knownScoreInputJson = candidates.find((candidate) => SCORE_INPUT_JSON_PATHS.has(candidate));
+  if (knownScoreInputJson) return knownScoreInputJson;
   const found = candidates.find((candidate) => {
     const absolute = resolve(root, candidate);
     return existsSync(absolute) && statSync(absolute).isFile();

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import {
   buildV9EvaluationBuildManifest as buildManifest,
   collectV9EvaluationBuildSourcePaths,
   renderV9EvaluationBuildManifest,
+  runV9EvaluationBuildManifestGenerator,
 } from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
 import { createTempRepoTracker } from "./helpers/test-state";
 
@@ -64,7 +65,19 @@ describe("Safety Score v9 evaluation-build manifest", () => {
   it("enrolls every fixed identity input and recursive capture summaries for regeneration", () => {
     const artifact = GENERATED_ARTIFACT_REGISTRY
       .find((entry: { id: string }) => entry.id === "safety-score-v9-evaluation-build")!;
-    expect(artifact.outputPaths).toContain("scripts/lib/safety-score-v9-evaluation-inputs.mts");
+    const inputsArtifact = GENERATED_ARTIFACT_REGISTRY
+      .find((entry: { id: string }) => entry.id === "safety-score-v9-evaluation-inputs")!;
+    expect(artifact).toMatchObject({
+      buildLifecycle: "compile-input",
+      bootstrap: true,
+      ciDriftCheck: false,
+      outputPaths: ["shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"],
+    });
+    expect(inputsArtifact).toMatchObject({
+      buildLifecycle: "maintenance-only",
+      outputPaths: ["scripts/lib/safety-score-v9-evaluation-inputs.mts"],
+    });
+    expect(inputsArtifact.bootstrap).not.toBe(true);
     expect(artifact.sourcePaths).toEqual(expect.arrayContaining([
       ...V9_EVALUATION_BUILD_SOURCE_PATHS,
       "scripts/lib/safety-score-v9-evaluation-closure.mts",
@@ -322,5 +335,27 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     const root = fixtureRoot();
     rmSync(resolve(root, "shared/types/safety-score-v9.ts"));
     expect(() => buildV9EvaluationBuildManifest(root)).toThrow(/Missing.*safety-score-v9\.ts/);
+  });
+
+  it("supports --manifest-only and --inputs-only isolation without cross-writing", () => {
+    const root = fixtureRoot();
+    const manifestFile = resolve(root, "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts");
+    const inputsFile = resolve(root, "scripts/lib/safety-score-v9-evaluation-inputs.mts");
+    // --manifest-only writes only the manifest and never creates or edits safety-score-v9-evaluation-inputs.mts.
+    runV9EvaluationBuildManifestGenerator(["--manifest-only"], root);
+    expect(existsSync(manifestFile)).toBe(true);
+    expect(existsSync(inputsFile)).toBe(false);
+    runV9EvaluationBuildManifestGenerator(["--manifest-only", "--check"], root);
+
+    // --inputs-only writes only safety-score-v9-evaluation-inputs.mts and works even without generated JSON files.
+    rmSync(manifestFile);
+    rmSync(resolve(root, "shared/data/safety-score-v9/shock-coverage-runtime.generated.json"));
+    runV9EvaluationBuildManifestGenerator(["--inputs-only"], root);
+    expect(existsSync(inputsFile)).toBe(true);
+    expect(existsSync(manifestFile)).toBe(false);
+    runV9EvaluationBuildManifestGenerator(["--inputs-only", "--check"], root);
+
+    expect(() => runV9EvaluationBuildManifestGenerator(["--manifest-only", "--inputs-only"], root))
+      .toThrow(/cannot be combined/);
   });
 });

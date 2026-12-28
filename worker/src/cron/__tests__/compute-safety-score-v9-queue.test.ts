@@ -28,7 +28,10 @@ import { recoverSafetyScoreV9PublicMaterialization } from "../../lib/safety-scor
 import * as materialization from "../../lib/report-cards-v9-materialization";
 import { loadSafetyScoreV9FailedPublicationAttempt } from "../../lib/safety-score-v9/publication-attempts";
 import { loadSafetyScoreV9PublicationHealth } from "../../lib/safety-score-v9/publication-health";
-import { loadSafetyScoreV9Publication } from "../../lib/safety-score-v9/publication-store";
+import {
+  loadSafetyScoreV9Publication,
+  loadSafetyScoreV9PublicationIdentityEnvelope,
+} from "../../lib/safety-score-v9/publication-store";
 import * as supplyAttrGen from "../../lib/safety-score-v9/supply-attribution-generation";
 import * as captureArchive from "../../lib/safety-score-v9/capture-archive";
 import { V9_CONTINUATION_CONNECTION_BUDGET } from "@shared/lib/v9-continuation-budget";
@@ -631,5 +634,36 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       value: { ...commitCtx, expiredRoutes: { ...expiredRoutes, dexGenerationId: 42 } }, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
     });
     await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-expired-gen", queueOptions())).rejects.toThrow(/expected string dexGenerationId/);
+  }, 45_000);
+
+  it("propagates evaluatorCommitSha from CF_VERSION_METADATA.tag across monolithic and queue publications", async () => {
+    const [mono, chunk] = [fixtures.open(), fixtures.open()];
+    await Promise.all([seedDb(mono.db), seedDb(chunk.db)]);
+    const commitSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+    const workerTag = `sha-${commitSha}`;
+
+    await computeSafetyScoreV9(mono.db, undefined, undefined, {
+      queueMode: "off",
+      deferPublicMaterialization: false,
+      workerMetadata: { ...V9_QUEUE_TEST_WORKER_META, tag: workerTag },
+    });
+    const commit = await advanceToCommit(chunk.db, (await seedRun(chunk.db, COHORT_IDS.length, "test:commit-sha")).first);
+    const committed = await deliver(chunk.db, commit, { workerTag });
+    expect(committed.acked).toBe(true);
+    await confirmSelection(chunk.db, committed.sent[0]!);
+
+    const [monoPub, chunkPub, monoId, chunkId, scoreIndexRow] = await Promise.all([
+      loadSafetyScoreV9Publication(mono.db),
+      loadSafetyScoreV9Publication(chunk.db),
+      loadSafetyScoreV9PublicationIdentityEnvelope(mono.db),
+      loadSafetyScoreV9PublicationIdentityEnvelope(chunk.db),
+      chunk.db.prepare("SELECT json_extract(value, '$.safetyScoreIdentity.evaluatorCommitSha') AS sha FROM cache WHERE key = ?")
+        .bind(SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex).first<{ sha: string | null }>(),
+    ]);
+    expect(monoPub?.evaluatorCommitSha).toBe(commitSha);
+    expect(chunkPub).toEqual(monoPub);
+    expect(monoId?.evaluatorCommitSha).toBe(commitSha);
+    expect(chunkId?.evaluatorCommitSha).toBe(commitSha);
+    expect(scoreIndexRow?.sha).toBe(commitSha);
   }, 45_000);
 });

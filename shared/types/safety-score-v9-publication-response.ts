@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { issue } from "./safety-schema-primitives";
+import { CommitShaSchema, issue } from "./safety-schema-primitives";
 import {
   SafetyScoreV9CompletenessSchema,
   SafetyScoreV9CommonModeGroupsSchema,
@@ -39,6 +39,7 @@ const SafetyScoreV9ResponseShape = {
   resultDigest: Sha256Schema,
   policy: z.object({ id: z.string().min(1), semanticDigest: Sha256Schema }).strict(),
   evaluationBuildDigest: Sha256Schema,
+  evaluatorCommitSha: CommitShaSchema.optional(),
   sourceGenerations: z.record(z.string().min(1), z.string().min(1)),
   asOfSec: z.number().int().nonnegative(),
   publishedAtSec: z.number().int().nonnegative(),

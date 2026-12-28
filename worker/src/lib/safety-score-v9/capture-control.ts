@@ -12,8 +12,17 @@ import { getV9ExecutionDeadlineMs, V9_EXECUTION_WINDOW_POLICY } from "../v9-slot
 import { SOURCE_FIXED_INPUT_MAX_AGE_SEC, type SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 
 export const SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY = "report-cards:v9:capture-control:v1";
-export type V9WorkerProvenance = { id: string; timestamp?: string };
+export type V9WorkerProvenance = { id: string; tag?: string; timestamp?: string };
 type CaptureSource = Pick<SafetyScoreV9SupplyAttributionInput, "baseInputGenerationId" | "sourceGeneration" | "clockSec" | "registryFingerprint">;
+
+const WORKER_COMMIT_SHA_TAG_PATTERN = /^sha-([0-9a-f]{40})$/u;
+
+/** Extract the 40-hex lowercase commit SHA from a `sha-<commit>` Worker version tag. */
+export function parseWorkerCommitSha(metadata?: { tag?: string } | null): string | undefined {
+  const tag = metadata?.tag;
+  if (typeof tag !== "string") return undefined;
+  return WORKER_COMMIT_SHA_TAG_PATTERN.exec(tag)?.[1];
+}
 
 export function v9WorkerProvenance(metadata?: V9WorkerProvenance): Pick<SafetyScoreV9CaptureTuple, "workerVersion" | "workerUploadedAtSec"> {
   const uploadedMs = metadata?.timestamp ? Date.parse(metadata.timestamp) : NaN;

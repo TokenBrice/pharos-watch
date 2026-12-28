@@ -29,6 +29,7 @@ import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 import { V9_QUALITY_PILLARS } from "@shared/types/safety-score-v9-quality-pillars";
 import type { SafetyScoreCaptureArchiveCacheRows } from "@shared/types/safety-score-capture-archive";
 import { z } from "zod";
+import { buildSafetyScoreV9PublicationIdentity } from "../report-cards-v9-projection";
 import {
   stageV9PublicMaterialization,
   v9StagedPublicMaterializationStatements,
@@ -390,16 +391,7 @@ export async function persistSafetyScoreV9Publication(
     }
     scoreIndexValue = stableJsonStringifyV1(SafetyScoreIndexSchema.parse({
       schemaVersion: 2,
-      safetyScoreIdentity: {
-        model: "v9",
-        schemaVersion: 1,
-        methodologyVersion: publication.policyVersion,
-        evaluationBuildDigest: publication.evaluationBuildDigest,
-        baseInputGenerationId: publication.baseInputGenerationId,
-        publicationGenerationId: publication.publicationGenerationId,
-        policyId: publication.policy.id,
-        policyDigest: publication.policy.semanticDigest,
-      },
+      safetyScoreIdentity: buildSafetyScoreV9PublicationIdentity(publication),
       publicationResultDigest: publication.resultDigest,
       asOfSec: publication.asOfSec,
       publishedAtSec: publication.publishedAtSec,

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 
@@ -9,9 +9,11 @@ import { runShockCoverageReplayAttestationsCli } from "../generate-safety-score-
 import {
   SHOCK_COVERAGE_REGISTRY_PATH,
   SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH,
+  SHOCK_RUNTIME_PATH,
   buildShockCoverageMeasurementRegistry,
   collectShockCoverageCaptureSources,
   renderShockCoverageMeasurementRegistry,
+  runShockCoverageMeasurementRegistryGenerator,
 } from "../generate-safety-score-v9-shock-coverage-registry";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
@@ -189,5 +191,26 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
       await expect(runShockCoverageReplayAttestationsCli([...args], f.root))
         .rejects.toThrow(/projection mismatch/);
     }
+  });
+
+  it("supports --runtime-only and --measurements-only without touching the sibling output", () => {
+    const f = fixture();
+    const runtimePath = resolve(f.root, SHOCK_RUNTIME_PATH);
+    const measurementsPath = resolve(f.root, SHOCK_COVERAGE_REGISTRY_PATH);
+
+    runShockCoverageMeasurementRegistryGenerator(["--runtime-only"], f.root);
+    expect(existsSync(runtimePath)).toBe(true);
+    expect(existsSync(measurementsPath)).toBe(false);
+    runShockCoverageMeasurementRegistryGenerator(["--runtime-only", "--check"], f.root);
+
+    rmSync(runtimePath);
+    runShockCoverageMeasurementRegistryGenerator(["--measurements-only"], f.root);
+    expect(existsSync(measurementsPath)).toBe(true);
+    expect(existsSync(runtimePath)).toBe(false);
+    runShockCoverageMeasurementRegistryGenerator(["--measurements-only", "--check"], f.root);
+
+    expect(() =>
+      runShockCoverageMeasurementRegistryGenerator(["--runtime-only", "--measurements-only"], f.root),
+    ).toThrow(/cannot be combined/);
   });
 });

@@ -567,7 +567,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     compositionAsOfSec: "Unix-second (UTC) as-of timestamp of the reserve composition rejected for exceeding `maxAgeSec`.",
   },
 
-  Shared_baseInputGenerationId_evaluationBuildDigest_methodologyVersion_h05e0fb9af471: {
+  Shared_baseInputGenerationId_evaluationBuildDigest_evaluatorCommitSha_ha6ad6aed4b71: {
     model: "Safety Score model discriminator (`v9`) identifying an active V9 publication identity.",
   },
 

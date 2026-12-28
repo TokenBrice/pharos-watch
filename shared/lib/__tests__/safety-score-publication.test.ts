@@ -40,6 +40,15 @@ describe("Safety Score publication identity comparisons", () => {
     const rotated = v9({ evaluationBuildDigest: d("f"), publicationGenerationId: "report-cards:v9:101" });
     expect([isComparable(id9, rotated), sharesContract(id9, rotated), sharesContract(id9, v9({ policyDigest: d("f") })),
       sharesContract(id9, v9({ methodologyVersion: "0.0" })), sharesContract(id8, id9)]).toEqual([false, true, false, false, false]);
+    const shaA = "a".repeat(40), shaB = "b".repeat(40);
+    expect([
+      isMatch(v9({ evaluatorCommitSha: shaA }), v9({ evaluatorCommitSha: shaA })),
+      isMatch(v9({ evaluatorCommitSha: shaA }), v9({ evaluatorCommitSha: shaB })),
+      isMatch(v9({ evaluatorCommitSha: shaA }), id9),
+      isComparable(v9({ evaluatorCommitSha: shaA }), v9({ evaluatorCommitSha: shaB })),
+      isComparable(v9({ evaluatorCommitSha: shaA }), id9),
+      sharesContract(v9({ evaluatorCommitSha: shaA }), v9({ evaluatorCommitSha: shaB })),
+    ]).toEqual([true, false, false, true, true, true]);
   });
 
   it("classifies every boundary cause across v8 and v9 without making build changes comparable", () => {

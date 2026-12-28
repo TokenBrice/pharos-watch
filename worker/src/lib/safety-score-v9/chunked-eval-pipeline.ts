@@ -1185,6 +1185,7 @@ export interface RunChunkedV9StageOptions {
   captureArchiveBucket?: R2Bucket;
   captureArchiveContext?: ExecutionContext;
   workerVersion: string | null;
+  evaluatorCommitSha?: string;
   deadlineMs: number;
   signal?: AbortSignal;
   /** Test-only hook for deterministic evaluation-error quarantine tests. */
@@ -1622,6 +1623,9 @@ async function prepareV9Commit(
     }
   } else {
     publication = applySafetyScoreV9GradeHysteresis(publication, liveBaseline);
+  }
+  if (options.evaluatorCommitSha !== undefined) {
+    publication = { ...publication, evaluatorCommitSha: options.evaluatorCommitSha };
   }
   const expiry = alreadyCommitted ? null : resolveMeasuredExitExpiry(
     expiredRoutes, publication, liveBaseline, assembled.internalExitRoutesByAssetId,

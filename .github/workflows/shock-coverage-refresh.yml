@@ -180,7 +180,7 @@ jobs:
         run: node --import tsx scripts/lib/mechanism-measurement/upload.ts
 
       - name: Regenerate evaluation build manifest
-        run: npx tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts
+        run: npx tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only
 
       - name: Detect journal diff
         id: diff

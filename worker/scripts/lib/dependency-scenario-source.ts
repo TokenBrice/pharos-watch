@@ -7,9 +7,11 @@ export const DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH = "shared/data/safety-s
 // (v2 changes only how JSON member hashes are computed); an unlisted domain is
 // unknown, never guessed.
 const KNOWN_MANIFEST_DOMAINS = new Set(["safety-score-v9.evaluation-build.v1", "safety-score-v9.evaluation-build.v2"]);
+const DEFAULT_POST_CUTOVER_MANIFEST_DOMAIN = "safety-score-v9.evaluation-build.v2";
 const MANIFEST_PREFIX = "export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = ";
 const MANIFEST_SUFFIX = " as const;";
 const Sha256 = z.string().regex(/^[a-f0-9]{64}$/u);
+const CommitSha = z.string().regex(/^[0-9a-f]{40}$/u);
 const ManifestSchema = z.object({
   schemaVersion: z.literal(1),
   domain: z.string().min(1),
@@ -61,22 +63,58 @@ export function parseCommittedEvaluationBuildManifest(text: string) {
 }
 
 /**
- * Freeze the trusted ref, then walk its full first-parent ancestry newest
- * first and select the newest commit whose committed manifest names the
- * accepted evaluation-build digest.
+ * Freeze the trusted ref, then select the evaluator commit from its full
+ * first-parent ancestry. When the accepted publication names an
+ * `evaluatorCommitSha`, verify it is a valid first-parent ancestor of
+ * `trustedRef` (and that any committed manifest at that commit matches
+ * `evaluationBuildDigest`); otherwise fall back to walking pre-cutover commits
+ * whose committed manifest names `evaluationBuildDigest`.
  */
 export function resolveDependencyScenarioEvaluatorSource(options: {
   cwd: string;
   trustedRef: string;
   evaluationBuildDigest: string;
   captureRegistryFingerprint: string;
+  evaluatorCommitSha?: string;
 }): DependencyScenarioEvaluatorSource {
-  const { cwd, trustedRef, evaluationBuildDigest } = options;
+  const { cwd, trustedRef, evaluationBuildDigest, evaluatorCommitSha } = options;
   Sha256.parse(evaluationBuildDigest);
   if (trustedRef.startsWith("-")) throw new Error("dependency-scenario-source-trusted-ref-invalid");
   if (gitOk(cwd, ["rev-parse", "--is-shallow-repository"]).trim() !== "false") throw new Error("dependency-scenario-source-ancestry-shallow");
   const trustedRefSha = gitOk(cwd, ["rev-parse", "--verify", "--end-of-options", `${trustedRef}^{commit}`]).trim();
   const commits = gitOk(cwd, ["rev-list", "--first-parent", trustedRefSha]).trim().split("\n");
+  if (evaluatorCommitSha !== undefined) {
+    if (!CommitSha.safeParse(evaluatorCommitSha).success) {
+      throw new Error("dependency-scenario-source-commit-sha-invalid");
+    }
+    if (!commits.includes(evaluatorCommitSha)) {
+      throw new Error(
+        `dependency-scenario-source-commit-untrusted: ${evaluatorCommitSha} is not a first-parent ancestor of ${trustedRefSha}`,
+      );
+    }
+    const [blob, type] = gitOk(
+      cwd,
+      ["cat-file", "--batch-check=%(objectname) %(objecttype)"],
+      `${evaluatorCommitSha}:${DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH}\n`,
+    ).trim().split(" ");
+    let manifestDomain = DEFAULT_POST_CUTOVER_MANIFEST_DOMAIN;
+    if (type === "blob") {
+      const manifest = parseCommittedEvaluationBuildManifest(gitOk(cwd, ["cat-file", "blob", blob!]));
+      if (manifest.digest !== evaluationBuildDigest) {
+        throw new Error(
+          `dependency-scenario-source-commit-digest-mismatch: commit ${evaluatorCommitSha} commits evaluation build ${manifest.digest}, expected ${evaluationBuildDigest}`,
+        );
+      }
+      manifestDomain = manifest.domain;
+    } else if (type !== "missing") {
+      throw new Error("dependency-scenario-source-manifest-malformed: not a file");
+    }
+    return {
+      schemaVersion: 1, kind: "dependency-scenario-evaluator-source", trustedRefSha, commitSha: evaluatorCommitSha,
+      evaluationBuildDigest, manifestDomain,
+      registry: { ref: evaluatorCommitSha, captureFingerprint: options.captureRegistryFingerprint },
+    };
+  }
   const blobs = gitOk(cwd, ["cat-file", "--batch-check=%(objectname) %(objecttype)"],
     commits.map(sha => `${sha}:${DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH}\n`).join("")).trim().split("\n");
   if (blobs.length !== commits.length) throw new Error("dependency-scenario-source-git-failed: cat-file batch length");

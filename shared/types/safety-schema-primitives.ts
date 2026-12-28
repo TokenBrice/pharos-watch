@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "./date-primitives";
 
 const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const BASE_INPUT_GENERATION_ID_PATTERN = /^report-cards-input:v1:[a-f0-9]{64}$/u;
 
 /** Emit a custom refinement issue without changing its path, message, or order. */
@@ -33,6 +34,7 @@ export const CanonicalChainIdSchema = CanonicalTextSchema.refine(
 );
 
 export const Sha256Schema = z.string().regex(SHA256_PATTERN);
+export const CommitShaSchema = z.string().regex(COMMIT_SHA_PATTERN);
 export const BaseInputGenerationIdSchema = z.string().regex(BASE_INPUT_GENERATION_ID_PATTERN);
 export const UnixSecondsSchema = z.number().int().nonnegative();
 export const FractionSchema = z.number().finite().min(0).max(1);

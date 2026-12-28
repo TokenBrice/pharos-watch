@@ -102,6 +102,7 @@ interface SafetyScoreV9PublicationOptions {
   fixedInputCacheValue?: string;
   signal?: AbortSignal;
   nowSec?: number;
+  evaluatorCommitSha?: string;
   transferMaterialityGeneration?: SafetyScoreV9TransferMaterialityGeneration | null;
 }
 
@@ -395,7 +396,10 @@ export async function runSafetyScoreV9Publication(
     preparedInput.owner.reload = releasedPublicationInput;
     // Grade hysteresis (10.26) is applied before assessment and journaling so
     // every consumer sees the grade that will actually be published.
-    const publication = applySafetyScoreV9GradeHysteresis(pipeline.candidate, acceptedPublication);
+    const hysteresisPublication = applySafetyScoreV9GradeHysteresis(pipeline.candidate, acceptedPublication);
+    const publication = input.evaluatorCommitSha === undefined
+      ? hysteresisPublication
+      : { ...hysteresisPublication, evaluatorCommitSha: input.evaluatorCommitSha };
     const coverageFloors = observationCoverageFloors(
       publication.cards.length,
       fixedInput.activeAssetIds.length,

@@ -2,6 +2,7 @@ import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-sco
 import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
 import { getScheduledTaskDescriptor } from "@shared/lib/scheduled-runner-registry";
 import { summarizeHoldReasons } from "../lib/safety-score-v9/publication-lifecycle-helpers";
+import { parseWorkerCommitSha } from "../lib/safety-score-v9/capture-control";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import type { admitV9Continuation } from "./v9-continuation-admission";
@@ -179,6 +180,7 @@ export async function handleV9Continuation(
 ): Promise<void> {
   const deadline = createSlotDeadline(eventEntryMs);
   const workerVersion = env.CF_VERSION_METADATA?.id ?? null;
+  const evaluatorCommitSha = parseWorkerCommitSha(env.CF_VERSION_METADATA);
   const consumer = createContinuationConsumer("v9-queue", deadline);
   const owner = createLeaseOwner("v9-queue");
   const leaseOwner = owner;
@@ -234,6 +236,7 @@ export async function handleV9Continuation(
                   captureArchiveBucket: env.SAFETY_CAPTURE_ARCHIVE,
                   captureArchiveContext: ctx,
                   workerVersion,
+                  ...(evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha }),
                   deadlineMs: deadline.platformDeadlineMs,
                   signal,
                   onBeforeEvaluateAsset: options.onBeforeEvaluateAsset,

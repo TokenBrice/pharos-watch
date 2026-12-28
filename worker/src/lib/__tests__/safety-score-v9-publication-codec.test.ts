@@ -22,6 +22,8 @@ import {
   SafetyScoreV9StorageMetadataSchema,
   serializeSafetyScoreV9Publication as serializePublication,
 } from "../safety-score-v9/publication-codec";
+import { buildSafetyScoreV9PublicationIdentity } from "../report-cards-v9-projection";
+import { parseWorkerCommitSha } from "../safety-score-v9/capture-control";
 import {
   decodePublicationDictionary, encodePublicationDictionary,
   PUBLICATION_DICTIONARY_MAX_ENTRIES, PUBLICATION_DICTIONARY_MAX_ENTRY_BYTES, PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
@@ -475,7 +477,36 @@ describe("Safety Score V9 publication codec", () => {
       baseInputGenerationId: publication.baseInputGenerationId,
       publicationGenerationId: publication.publicationGenerationId,
     });
+    expect("evaluatorCommitSha" in (stored.identity as Record<string, unknown>)).toBe(false);
     expect(publicationIdentityFromStorageEnvelope({ policyId: "only" })).toBeNull();
     expect(publicationIdentityFromStorageEnvelope(null)).toBeNull();
+  });
+
+  it("round-trips optional evaluatorCommitSha and extracts valid sha-<commit> worker tags", async () => {
+    const commitSha = "0123456789abcdef0123456789abcdef01234567";
+    expect(parseWorkerCommitSha({ tag: `sha-${commitSha}` })).toBe(commitSha);
+    for (const invalid of [
+      undefined,
+      null,
+      {},
+      { tag: "" },
+      { tag: commitSha },
+      { tag: `sha-${commitSha.toUpperCase()}` },
+      { tag: `sha-${commitSha.slice(0, 39)}` },
+      { tag: ` sha-${commitSha}` },
+    ]) {
+      expect(parseWorkerCommitSha(invalid)).toBeUndefined();
+    }
+
+    const publication = { ...makePublication(), evaluatorCommitSha: commitSha };
+    const storedText = await serializePublication(publication);
+    const parsed = await parsePublication(storedText);
+    expect(parsed.evaluatorCommitSha).toBe(commitSha);
+    expect(buildSafetyScoreV9PublicationIdentity(parsed)).toMatchObject({ evaluatorCommitSha: commitSha });
+    const stored = JSON.parse(storedText) as { identity: Record<string, unknown> };
+    expect(stored.identity.evaluatorCommitSha).toBe(commitSha);
+    expect(publicationIdentityFromStorageEnvelope(stored.identity)).toMatchObject({ evaluatorCommitSha: commitSha });
+
+    await expect(serializePublication({ ...makePublication(), evaluatorCommitSha: "not-a-sha" })).rejects.toThrow();
   });
 });

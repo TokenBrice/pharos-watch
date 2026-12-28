@@ -1,4 +1,7 @@
-import { V9_EVALUATION_BUILD_SOURCE_PATHS } from "./safety-score-v9-evaluation-inputs.mts";
+import {
+  V9_EVALUATION_BUILD_SOURCE_PATHS,
+  V9_SCORE_EVALUATOR_SOURCE_PATHS,
+} from "./safety-score-v9-evaluation-inputs.mts";
 import { SITEMAP_COMMIT_DERIVED_SOURCE_PATHS } from "./sitemap-source-paths.mts";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -398,13 +401,30 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ],
   }),
   generatedArtifact({
-    id: "safety-score-v9-shock-coverage-registry",
+    id: "safety-score-v9-shock-coverage-measurements",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --check",
-    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
-    bootstrap: true,
+    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only --check",
+    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only",
+    dependsOn: [],
     outputPaths: [
       "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
+    ],
+    phase: 0,
+    script: "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
+    sourcePaths: [
+      "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
+      "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
+    ],
+  }),
+  generatedArtifact({
+    id: "safety-score-v9-shock-coverage-runtime",
+    buildLifecycle: "compile-input",
+    ciDriftCheck: false,
+    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --runtime-only --check",
+    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --runtime-only",
+    bootstrap: true,
+    dependsOn: [],
+    outputPaths: [
       "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
     ],
     phase: 0,
@@ -417,6 +437,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "safety-score-v9-custody-entities",
     buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts",
     bootstrap: true,
@@ -433,22 +454,42 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ],
   }),
   generatedArtifact({
-    id: "safety-score-v9-evaluation-build",
+    id: "safety-score-v9-evaluation-inputs",
     buildLifecycle: "maintenance-only",
-    // Regenerated once per integration head, not per commit: CI prepare still
-    // fails a stale head through the bootstrap tracked-output assertion.
+    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --inputs-only --check",
+    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --inputs-only",
+    dependsOn: [],
+    outputPaths: [
+      "scripts/lib/safety-score-v9-evaluation-inputs.mts",
+    ],
+    phase: 0,
+    script: "scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts",
+    sourcePaths: [
+      ...V9_SCORE_EVALUATOR_SOURCE_PATHS,
+      "scripts/lib/safety-score-v9-evaluation-closure.mts",
+      "scripts/lib/safety-score-v9-evaluation-data.mts",
+      "scripts/lib/package-imports.mts",
+      "package.json",
+    ],
+  }),
+  generatedArtifact({
+    id: "safety-score-v9-evaluation-build",
+    buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --check",
-    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts",
+    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only --check",
+    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only",
     bootstrap: true,
+    importExceptions: [{
+      outputPath: "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
+      reason: "Hashes the committed shock-coverage measurements registry; safety-score-v9-shock-coverage-measurements checks it independently without running during bootstrap.",
+    }],
     // The packed score-input bytes must exist before their identity is hashed.
     dependsOn: [
       "safety-score-v9-sharded-registries", "safety-score-v9-custody-entities",
       "stablecoin-worker-full-catalog", "safety-score-v9-incident-runtime", "stablecoin-client-registry",
-      "safety-score-v9-shock-coverage-registry", "safety-score-v9-lane-emitter-descriptors",
+      "safety-score-v9-shock-coverage-runtime", "safety-score-v9-lane-emitter-descriptors",
     ],
     outputPaths: [
-      "scripts/lib/safety-score-v9-evaluation-inputs.mts",
       "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",
     ],
     phase: 2,
@@ -599,6 +640,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "safety-score-v9-incident-runtime",
     buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-runtime.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-runtime.ts",
     bootstrap: true,
@@ -618,6 +660,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "safety-score-v9-lane-emitter-descriptors",
     buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts",
     bootstrap: true,

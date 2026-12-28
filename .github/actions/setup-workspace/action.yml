@@ -257,11 +257,6 @@ runs:
       shell: bash
       run: npm run bootstrap:generated:history
 
-    - name: Verify bootstrap preserved committed artifacts
-      if: ${{ inputs.workspace-artifact != 'none' || (inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true') }}
-      shell: bash
-      run: node --input-type=module -e 'import { assertBootstrapTrackedOutputsUnchanged } from "./scripts/lib/bootstrap-tracked-outputs.mts"; assertBootstrapTrackedOutputsUnchanged();'
-
     - name: Package required workspace
       id: package-workspace
       if: ${{ inputs.workspace-artifact == 'publish' }}

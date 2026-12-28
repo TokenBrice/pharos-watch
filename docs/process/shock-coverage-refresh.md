@@ -55,7 +55,7 @@ npx tsx scripts/maintenance/measure-cdp-shock-coverage.ts
 npx tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-attestations.ts
 npx tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts
 node --import tsx scripts/lib/mechanism-measurement/upload.ts
-npx tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts
+npx tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only
 ```
 
 Measuring the same head block twice is idempotent: the measure script keeps the existing journal and verifies the new measurement matches it, rather than overwriting.

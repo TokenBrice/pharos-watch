@@ -4,7 +4,7 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
-import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 import {
   CAPTURE_SUMMARY_SUFFIX,
@@ -30,9 +30,11 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const USAGE = `Usage: node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts [options]
 
 Options:
-  --check      Fail instead of writing when the registry is stale
-  --json       Print machine-readable results
-  -h, --help   Show this help`;
+  --check              Fail instead of writing when the registry is stale
+  --json               Print machine-readable results
+  --measurements-only  Write/check only the tracked shock-coverage measurements registry
+  --runtime-only       Write/check only the gitignored shock-coverage runtime projection
+  -h, --help           Show this help`;
 
 export interface CompactShockCoverageCodePin {
   name: string;
@@ -339,19 +341,31 @@ export function renderShockRuntime(registry: ShockCoverageMeasurementRegistryV1)
 }
 
 export function runShockCoverageMeasurementRegistryGenerator(args = process.argv.slice(2), root = REPO_ROOT): void {
-  const { values } = parseStrictCliArgs(args, { options: { check: { type: "boolean" }, json: { type: "boolean" } } });
+  const { values } = parseStrictCliArgs(args, {
+    options: {
+      check: { type: "boolean" },
+      json: { type: "boolean" },
+      "measurements-only": { type: "boolean" },
+      "runtime-only": { type: "boolean" },
+    },
+  });
   if (writeCliHelpIfRequested(values, USAGE)) return;
+  const measurementsOnly = values["measurements-only"] === true;
+  const runtimeOnly = values["runtime-only"] === true;
+  assertCliUsage(!(measurementsOnly && runtimeOnly), "--measurements-only and --runtime-only cannot be combined");
 
   const registry = buildShockCoverageMeasurementRegistry(root);
   const report = (message: string, ok = true) => values.json
     ? JSON.stringify({ ok, journals: registry.measurements.length, message }) : message;
   syncGeneratedArtifacts({
     artifacts: [
-      { path: resolve(root, SHOCK_RUNTIME_PATH), contents: renderShockRuntime(registry) },
-      {
-        path: resolve(root, SHOCK_COVERAGE_REGISTRY_PATH),
-        contents: renderShockCoverageMeasurementRegistry(registry),
-      },
+      ...(measurementsOnly ? [] : [{ path: resolve(root, SHOCK_RUNTIME_PATH), contents: renderShockRuntime(registry) }]),
+      ...(runtimeOnly
+        ? []
+        : [{
+            path: resolve(root, SHOCK_COVERAGE_REGISTRY_PATH),
+            contents: renderShockCoverageMeasurementRegistry(registry),
+          }]),
     ],
     check: values.check === true,
     staleMessage: report("Shock-coverage registry is stale. Run node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts", false),
