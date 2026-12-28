@@ -1367,6 +1367,14 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     expect(economics(ARBITRUM_ROUTE)).toEqual(["bounded", lapse === "current" ? "raiseable" : "bounded"]);
   });
 
+  function localMintReview({ metadata, profile, control }: ReturnType<typeof scopedMintReach>, ability: MintAuthorityControl["directMintAbility"]) {
+    profile.controls = [{ ...control, directMintAbility: ability, deploymentRefs: [ARBITRUM_ROUTE, BASE_ROUTE] }];
+    profile.economicCapSemantics = "bounded";
+    delete profile.review.scopedQuestions;
+    metadata.bridgeRouteRisk = bridgeProfile([ETHEREUM_ROUTE, ARBITRUM_ROUTE, BASE_ROUTE].map((id) => route(id, OBSERVED)), { reviewedAt: "2026-10-01" });
+    return compileFixture(metadata, scopeAt).asset;
+  }
+
   it.each([
     { ability: "parameter-only", capability: "custody-transfer", expected: { [ARBITRUM_ROUTE]: "unknown", [BASE_ROUTE]: "bounded" } },
     // The lapsed path adds a mint power, whose reviewed cap must not cover the upgrade.
@@ -1378,12 +1386,38 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       capabilities: [capability], capSemantics: { kind: "not-applicable", bound: null }, claimImpairment: "unknown",
       reach: "deployment", affectedLiabilityIds: [metadata.id], affectedDeployments: [ARBITRUM_ROUTE],
     });
-    profile.controls = [{ ...control, directMintAbility: ability, deploymentRefs: [ARBITRUM_ROUTE, BASE_ROUTE] }];
-    profile.economicCapSemantics = "bounded";
-    delete profile.review.scopedQuestions;
-    metadata.bridgeRouteRisk = bridgeProfile([ETHEREUM_ROUTE, ARBITRUM_ROUTE, BASE_ROUTE].map((id) => route(id, OBSERVED)), { reviewedAt: "2026-10-01" });
-    const rows = controlsFor(compileFixture(metadata, scopeAt).asset, metadata.id, "mint");
+    const asset = localMintReview({ metadata, profile, control }, ability);
+    const rows = controlsFor(asset, metadata.id, "mint");
     expect(Object.fromEntries(rows.map((row) => [row.deploymentKey, row.claimImpairment]))).toEqual(expected);
+    if (ability === "parameter-only") {
+      expect(rows.find(r => r.deploymentKey === BASE_ROUTE)?.capabilities).toEqual(["parameter-change"]);
+    } else {
+      expect(asset.economicControlReview.mint.controlKey).toBeNull();
+    }
+  });
+
+  it.each(["expired", "changed"] as const)("limits the %s upgrade risk to Arbitrum without granting upgrade credit", lapse => {
+    const f = scopedMintReach();
+    const scope = Object.assign(f.control.executionScope!, lapses[lapse]);
+    Object.assign(scope.paths[0]!, {
+      capabilities: ["upgrade"], reach: "deployment", economicLossScope: "deployment",
+      affectedLiabilityIds: [f.metadata.id], affectedDeployments: [ARBITRUM_ROUTE],
+    });
+    const asset = localMintReview(f, "parameter-only");
+    const [arb, base] = controlsFor(asset, f.metadata.id, "mint");
+    expect(base).toMatchObject({ deploymentKey: BASE_ROUTE, capabilities: ["parameter-change"], claimImpairment: "bounded" });
+    expect(asset.economicControlReview.mint.upgrade.state).toBe("unknown");
+    expect(evaluateOwnReview(asset).structuralFailures.filter(x => x.kind === "centralized-mint").flatMap(x => x.controlKeys)).toEqual([arb!.controlKey]);
+  });
+
+  it.each([lapses.future, { controllerDeployment: BASE_ROUTE }])("ignores unverified mint reach %j", change => {
+    const f = scopedMintReach(true);
+    const scope = Object.assign(f.control.executionScope!, change);
+    scope.paths[0]!.claimImpairment = "none";
+    const rows = controlsFor(localMintReview(f, "none"), f.metadata.id, "mint");
+    expect(rows.map(r => [r.deploymentKey, r.economicLossScope, r.incidentState])).toEqual([
+      [ARBITRUM_ROUTE, "access-only", "none"], [BASE_ROUTE, "access-only", "none"],
+    ]);
   });
 
   it("keeps an investigated unknown mint reach bounded without erasing verified adverse mint power", () => {
