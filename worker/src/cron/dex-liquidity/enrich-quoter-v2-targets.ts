@@ -343,13 +343,13 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       : buildUniV3DirectMeasuredExecutionTargets;
     const targets = buildTargets(builderInput);
     const pricingOnlyTargets = input.pricingOnly?.buildFromPools(buildTargets, builderInput);
+    const verifiedPoolByAddress = new Map<`0x${string}`, DexApiPool>();
+    for (const capturedPool of result.pools) {
+      const addr = canonicalEvmAddress(capturedPool.poolAddress);
+      if (addr) verifiedPoolByAddress.set(addr, capturedPool);
+    }
     const descriptorCache = slipstreamDescriptorsByGroup.get(key);
     if (descriptorCache) {
-      const verifiedPoolByAddress = new Map<`0x${string}`, DexApiPool>();
-      for (const capturedPool of result.pools) {
-        const addr = canonicalEvmAddress(capturedPool.poolAddress);
-        if (addr) verifiedPoolByAddress.set(addr, capturedPool);
-      }
       for (const address of selected) {
         const capturedPool = verifiedPoolByAddress.get(address);
         if (
@@ -385,6 +385,9 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     }
     for (const address of selected) {
       let attached = false;
+      const capturedPool = verifiedPoolByAddress.get(address);
+      const confirmedSubFloor = capturedPool != null && capturedPool.tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD;
+      const confirmedDisqualified = result.disqualifiedAddresses?.has(address) === true;
       for (const reference of group.pools.get(address)!) {
         const physicalId = canonicalExitRouteAssetKey(group.chain, address);
         const directionKey = buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId);
@@ -392,7 +395,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
           const pricingTarget = pricingOnlyTargets?.get(directionKey);
           if (pricingTarget) {
             input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd), { authoritative: true });
-          } else {
+          } else if (confirmedDisqualified || confirmedSubFloor) {
             input.pricingOnly?.evict(reference.stablecoinId, physicalId);
           }
           continue;
@@ -403,12 +406,13 @@ export async function enrichQuoterV2ExecutionTargets(input: {
           const pricingTarget = pricingOnlyTargets?.get(directionKey);
           if (pricingTarget) {
             input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd), { authoritative: true });
-          } else {
+          } else if (confirmedDisqualified || confirmedSubFloor) {
             input.pricingOnly?.evict(reference.stablecoinId, physicalId);
           }
           if (groupTelemetry) incrementReason(groupTelemetry.dropReasons, "descriptor-builder-unresolved");
           continue;
         }
+        if (confirmedSubFloor) input.pricingOnly?.evict(reference.stablecoinId, physicalId);
         const retainedTarget = { ...target, retainedTvlUsd: reference.pool.tvlUsd };
         const extra = { ...(reference.pool.extra ?? {}) };
         // Factory membership has now proved the exact CL family; a preexisting

@@ -23,7 +23,7 @@ export async function captureQuoterV2Pools(input: {
   chainRpcs?: Map<string, ChainRpcConfig>;
   signal?: AbortSignal;
   rpcBudget?: DexMeasuredExecutionRpcBudget;
-}): Promise<DexApiFetchResult & { blockNumber?: number }> {
+}): Promise<DexApiFetchResult & { blockNumber?: number; disqualifiedAddresses?: ReadonlySet<`0x${string}`> }> {
   try {
     const deployment = getDexMeasuredExecutionDeployment(input.adapterProfileId, input.chain);
     if (!deployment) throw new Error("quoter-v2-deployment-unreviewed");
@@ -63,7 +63,11 @@ export async function captureQuoterV2Pools(input: {
       ...(slipstream ? { tickSpacing: pool.parameter } : {}),
       balances: pool.balances, balancesNormalized: true,
     }));
-    return { ...makeDexApiFetchResult(pools, { ok: true, degraded: false, errors: [] }), blockNumber: capture.blockNumber };
+    return {
+      ...makeDexApiFetchResult(pools, { ok: true, degraded: false, errors: [] }),
+      blockNumber: capture.blockNumber,
+      disqualifiedAddresses: capture.disqualifiedAddresses,
+    };
   } catch (error) {
     if (input.signal?.aborted) throw error;
     return makeDexApiFetchResult([], { ok: false, degraded: true, errors: [toErrorMessage(error)] });

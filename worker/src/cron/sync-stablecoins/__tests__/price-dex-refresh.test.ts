@@ -532,6 +532,13 @@ describe("DEX refresh continuity", () => {
     const { quotes } = await checks.runPreConsensusAmmProbes({ db, chainRpcs: buildChainRpcs(), syncStartSec: now }, [cg(id, "DOLA", now)], wave);
     expect(probe.mock.calls[0][0].targets).toEqual(targets);
     expect(quotes.get(id)).toMatchObject([{ poolKey: targets[0].poolId, generationId: "liq", tvlUsd: 150_000 }]);
+    if (project === "uniswap-v3") {
+      const unsized = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map(), chainAddressToId });
+      unsized.evict(id, targets[0].poolId);
+      await rememberPricingProbeTargets(db, "liq2", [], now + 60, undefined, [...unsized.evictedKeys]);
+      const after = await checks.runPreConsensusAmmProbes({ db, chainRpcs: buildChainRpcs(), syncStartSec: now + 60 }, [cg(id, "DOLA", now + 60)], wave);
+      expect([probe.mock.calls.length, after.quotes.has(id)]).toEqual([1, false]);
+    }
   });
 
   it.each(["forward", "reverse", "plain", "Jupiter", "opposed", "veto", "direct", "USDC", "USDT"])("hands off two execution slots (%s)", async mode => {

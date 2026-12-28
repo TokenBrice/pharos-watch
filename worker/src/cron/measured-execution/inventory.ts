@@ -79,8 +79,10 @@ export function createPricingOnlyCapture(input: {
     const ids = addresses.map((address) => input.chainAddressToId.get(buildChainAddressKey(chain, address)) ?? "");
     return ids.length === 2 && ids.some((id) => quoteIds.has(id)) ? ids.find((id) => sizedIds.has(id)) ?? null : null;
   };
+  /** Confirmed physical invalidations (sub-floor/drained/unregistered) do not depend on current sizing or quote marks. */
   const evict = (stablecoinId: string, poolId: string): void => {
-    if (!sizedIds.has(stablecoinId)) return;
+    const { pegClass, navToken } = buildPriceValidationContext({ stablecoinId });
+    if (pegClass !== "usd" || navToken) return;
     const key = buildMeasuredPoolDirectionKey(stablecoinId, poolId);
     targets.delete(key);
     evictedKeys.add(key);

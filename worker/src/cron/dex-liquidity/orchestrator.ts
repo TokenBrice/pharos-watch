@@ -52,7 +52,8 @@ import {
 import { buildDexLiquidityPublicationGenerationId, persistScores, writeHistoricalSnapshots } from "./persistence";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DexApiPool } from "../../lib/dex-api-types";
-import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import { canonicalExitRouteAssetKey, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { isPreferredDirectApiPool } from "../../lib/dex-api-pool-shaping";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { buildFxReferenceClosureMarks, getClosedReferenceDexValuation } from "../../lib/dex-api-token-pricing";
@@ -787,6 +788,14 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     }).values(),
     ...pricingOnly.buildFromPools(buildUniV3DirectMeasuredExecutionTargets, directTargetInput).values(),
   ]) pricingOnly.add(target, target.retainedTvlUsd, { authoritative: true });
+  for (const pool of directTargetInput.pools) {
+    if (pool.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD) continue;
+    const poolId = canonicalExitRouteAssetKey(pool.chain, pool.poolAddress);
+    for (const token of pool.tokens) {
+      const coinId = lookups.chainAddressToId.get(canonicalExitRouteAssetKey(pool.chain, token.address));
+      if (coinId) pricingOnly.evict(coinId, poolId);
+    }
+  }
   const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
   const fluidMeasuredExecutionTargets = buildFluidMeasuredExecutionTargets({
     ...directTargetInput,
