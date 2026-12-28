@@ -51,7 +51,8 @@ const ACTIVE_EXECUTION_ADAPTERS = [...EXECUTION_SOURCES.values()];
 
 export interface PricingProviderKnownOutageReview {
   provider: CorePricingYieldProvider;
-  blockedStatus: number;
+  /** Approved 4xx block statuses, strictly ascending. Every host's status must be in this set. */
+  blockedStatuses: readonly [number, ...number[]];
   owner: string;
   reason: string;
   sources: readonly string[];
@@ -63,19 +64,35 @@ export interface PricingProviderKnownOutageReview {
 export const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [
   {
     provider: "binance",
-    blockedStatus: 403,
+    blockedStatuses: [403, 451],
     owner: "ops",
-    reason: "DEC-20261227-4. Binance consistently blocks Cloudflare Worker egress requests with HTTP 403 (665 consecutive blocked checks as of 2026-12-27 11:00 UTC). Scoped strictly to blocked HTTP 403; non-403 failures and unblocked zero or partial yield remain alertable.",
+    reason: "DEC-20261228-24 (supersedes DEC-20261227-4). Binance blocks Cloudflare Worker egress on both queried hosts: at the 2026-12-28 17:48 UTC probe data-api.binance.vision returned HTTP 403 and api.binance.com returned HTTP 451 (\"restricted location\"), the 671st consecutive blocked check. Scoped to blocked zero yield where every host status is known and within {403, 451}; any other status, an unknown status set, and unblocked zero or partial yield remain alertable.",
     sources: [
       "https://data-api.binance.vision/api/v3/ticker/price",
       "https://api.binance.com/api/v3/ticker/price",
       "https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints",
       "https://github.com/TokenBrice/pharos-watch/issues/2867#issuecomment-8119020504",
     ],
-    reviewedAt: Date.UTC(2026, 11, 27, 11, 15) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 28, 19, 32) / 1000,
     expiresAt: Date.UTC(2027, 0, 26, 11, 15) / 1000,
   },
 ];
+
+function isValidReviewedStatusSet(statuses: readonly number[]): boolean {
+  return Array.isArray(statuses) && statuses.length > 0 && statuses.every((status, index) =>
+    Number.isSafeInteger(status) && status >= 400 && status <= 499 && (index === 0 || status > statuses[index - 1]!));
+}
+
+/**
+ * A review covers a block only when every host's status is known and approved.
+ * A set that disagrees with the unanimous status is contradictory, so unknown.
+ */
+function matchesReviewedBlock(cur: ParsedProviderYield, review: PricingProviderKnownOutageReview): boolean {
+  const observed = cur.blockedStatuses;
+  if (!cur.blocked || cur.resolved !== 0 || observed == null || observed.length === 0) return false;
+  if ((observed.length === 1 ? observed[0] : null) !== cur.blockedStatus) return false;
+  return observed.every((status) => review.blockedStatuses.includes(status));
+}
 
 function resolvePricingProviderKnownOutages(
   nowSec: number,
@@ -97,7 +114,7 @@ function resolvePricingProviderKnownOutages(
     if (
       (counts.get(review.provider) ?? 0) > 1 ||
       !(CORE_PRICING_YIELD_PROVIDERS as readonly string[]).includes(review.provider) ||
-      !Number.isSafeInteger(review.blockedStatus) || review.blockedStatus < 400 || review.blockedStatus > 499 ||
+      !isValidReviewedStatusSet(review.blockedStatuses) ||
       review.owner.trim().length === 0 ||
       review.reason.trim().length === 0 ||
       !validHttps ||
@@ -663,9 +680,7 @@ async function checkPricingProviderZeroYield(
       if (active) {
         nextWatermarks[provider] = { baseline, active: true };
         const review = outages.activeByProvider.get(provider);
-        // Mixed or unknown host statuses never match a single-status review.
-        if (review && curZero && cur.blocked && cur.blockedStatus === review.blockedStatus &&
-            cur.blockedStatuses?.length === 1 && cur.blockedStatuses[0] === review.blockedStatus) {
+        if (review && matchesReviewedBlock(cur, review)) {
           acknowledgedProviders.push(provider);
           continue;
         }

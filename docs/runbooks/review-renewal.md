@@ -90,7 +90,7 @@ Inspect `canaries.checks["depeg-open-coverage"].metadata`: `blindMaxAgeSec` uses
 
 ### Pricing provider known-outage reviews
 
-Edit `PRICING_PROVIDER_KNOWN_OUTAGES` in `worker/src/lib/canary-checks-pricing.ts` only with Operator approval for a documented environment block on a core pricing provider. Record `provider`, the exact integer 4xx `blockedStatus`, `owner`, `reason`, public HTTPS `sources` naming the queried endpoints, a nonfuture `reviewedAt`, and an `expiresAt` within the 31-day cap. Matching requires unanimous `blockedStatus` across all queried provider hosts and zero resolved quotes; mixed host statuses (such as `403`/`451` or `403`/`503`), non-blocked zero/partial yield, and expired or duplicate entries stay degraded and alert normally.
+Edit `PRICING_PROVIDER_KNOWN_OUTAGES` in `worker/src/lib/canary-checks-pricing.ts` only with Operator approval for a documented environment block on a core pricing provider. Record `provider`, the approved integer 4xx `blockedStatuses` (non-empty, strictly ascending), `owner`, `reason`, public HTTPS `sources` naming the queried endpoints, a nonfuture `reviewedAt`, and an `expiresAt` within the 31-day cap. Matching requires a blocked provider with zero resolved quotes, a known status for every queried host, and every observed status in the approved set. For example, `[403, 451]` covers hosts that return `403`, `451` or a mix of both. An unknown status set, any status outside the approved set (such as `403`/`503`), non-blocked zero/partial yield, and expired, invalid or duplicate entries stay degraded and alert normally. Widening the set needs a new Operator decision.
 
 ### Supply-carry reviews
 
