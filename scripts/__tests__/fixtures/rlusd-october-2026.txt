@@ -1,0 +1,140 @@
+RLUSD Reserve Report
+   October 2026
+Standard Custody & Trust Company, LLC
+   d/b/a Ripple Custody & Trust Co.
+
+             CONTENTS
+
+                                        Page(s)
+                                           1
+
+                                         2-4
+Independent Accountant’s Report
+
+Audit Committee and Management
+Standard Custody & Trust Company, LLC
+
+We have examined management of Standard Custody & Trust Company, LLC d/b/a Ripple Custody & Trust
+Co.’s (the “Company”) assertion that the RLUSD Reserve Report is presented in accordance with the
+criteria defined in the accompanying RLUSD Reserve Report as of October 13, 2026, and October 30,
+2026, at 5:00pm Eastern Time (the “Report Dates”). The Company’s management is responsible for its
+assertion. Our responsibility is to express an opinion on management’s assertion based on our
+examination.
+
+Our examination was conducted in accordance with attestation standards established by the American
+Institute of Certified Public Accountants (AICPA). Those standards require that we plan and perform the
+examination to obtain reasonable assurance about whether management’s assertion is fairly stated, in all
+material respects. An examination involves performing procedures to obtain evidence about
+management’s assertion. The nature, timing, and extent of the procedures selected depend on our
+judgment, including an assessment of the risks of material misstatement of management’s assertion,
+whether due to fraud or error. We believe that the evidence we obtained is sufficient and appropriate to
+provide a reasonable basis for our opinion.
+
+We are required to be independent and to meet our other ethical responsibilities in accordance with
+relevant ethical requirements relating to the engagement.
+
+In our opinion, management’s assertion that the RLUSD Reserve Report is presented in accordance with
+the criteria set forth therein as of the Report Dates is fairly stated, in all material respects.
+
+
+
+
+November 23, 2026
+                MANAGEMENT S ASSERTION AND RLUSD RESERVE REPORT
+
+
+Standard Custody & Trust Company, LLC d/b/a Ripple Custody & Trust Co.
+Ripple Labs Inc. as the ultimate parent company, is a New York limited purpose trust company and the issuer of
+                                          -denominated stablecoin. The Company is responsible for the
+completeness, accuracy, and validity of the RLUSD Reserve Report as of October 13, 2026, and October 30,
+                                                                                                   the Report
+Dates:
+
+        The Market Value of the Assets in the Reserve, both in aggregate and broken down by asset class, and
+        the quantity of Outstanding Stablecoin Units in the RLUSD Reserve Report are presented in accordance
+        with the criteria below,
+        The Market Value of the Assets in the Reserve was equal or greater than the Outstanding Stablecoin
+        Units, and
+        The DFS-imposed Conditions on the Assets in the Reserve have been met.
+
+
+CRITERIA
+
+This criteria was derived from items 3(a)(i) through 3 (a)(iv) set forth in Paragraph 3 of the industry letter issued
+
+of U.S. Dollar-Backed Stableco
+    1. Market Value means the total balance of U.S. dollar denominated Assets in the Reserve at the Report
+       Dates held by the Company with regulated financial institutions on behalf of RLUSD holders.
+    2. Reserve means the account utilized by Management to hold the Assets on behalf of RLUSD holders at
+       the Report Dates. The Reserve is segregated from the proprietary assets of the Company.
+    3. Outstanding Stablecoin Units means the aggregate amount of RLUSD currently on the NYDFS approved
+       blockchain networks1 at the Report Dates.
+    4. DFS-imposed Conditions means:
+            o    The Assets in the Reserve must be segregated from the proprietary assets of the issuing entity
+                 and must be held in custody with (i) U.S. state or federally chartered depository institutions with
+
+                 custodians, approved in advance in writing by the DFS.
+            o    The Assets in the Reserve consist of the following classes:
+                         U.S. Treasury bills acquired by the Issuer three months or less from their respective
+                         maturities.
+                         Reverse repurchase agreements fully collateralized by U.S. Treasury bills, U.S.
+                         Treasury notes, and/or U.S. Treasury bonds on an overnight basis, subject to DFS-
+                         approved requirements concerning overcollateralization. Such reverse repurchase
+                         agreements shall be either (A) tri-party or (B) bilateral with a counterparty whose identity
+                         has been submitted to DFS in writing, without objection, at least 14 days prior to the
+
+
+
+
+                                                                                                                        2
+                            Government money-market funds, subject to DFS-approved caps on the fraction of the
+                            Reserve assets to be held in such funds and DFS-approved restrictions on the funds,
+                            such as a minimum percentage allocation to direct obligations of the Government of the
+                            United States and reverse repurchase agreements on such obligations.
+                            Deposit accounts at US State or federally chartered depository institutions, subject to
+                            DFS-approved restrictions such as (A) percentage-of-Reserve or absolute-dollar-value
+                            caps on the assets to be deposited at any given depository institution and/or (B)
+
+                            institutions, taking into consideration the amounts reasonably needed to be held at
+                            depository institutions to meet anticipated redemption demands.
+
+
+RLUSD RESERVE REPORT The total Outstanding Stablecoin Units and total Market Value of the Reserve, in
+aggregate, as of the Report Dates, are as follows:
+
+                                                      October 13, 2026                    October 30, 2026
+                                          2
+          Outstanding Stablecoin Units                      2,395,845,163                         2,431,297,558
+          Market value of the Reserves        $             2,524,280,492       $                 2,563,810,766
+
+
+
+
+1
+  NYDFS-approved blockchain networks include XRPL, Ethereum, Base, Unichain, Optimism, Ink, Robinhood and the XRPL
+   EVM Sidechain.
+2
+  Inclusive of RLUSD held in wallets restricted from transmitting or receiving RLUSD in order to comply with applicable laws,
+
+    Frozen Units as of the Report Dates amount to 304,308 and 40,845,373, respectively.
+
+
+
+
+                                                                                                                           3
+The total Market Value of the assets in the Reserve, broken down by asset class as of the Report Dates are as
+follows:
+
+
+
+
+________________________________
+Jack McDonald
+Chief Executive Officer
+Standard Custody & Trust Company, LLC
+d/b/a Ripple Custody & Trust Co.
+November 23, 2026
+
+
+                                                                                                                4
+
