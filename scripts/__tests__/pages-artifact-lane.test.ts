@@ -255,9 +255,21 @@ describe("Pages artifact input profile", () => {
     expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toEqual({
       ok: true, captured: 4, total: 4, issueCount: 0,
     });
-    // Missing one viewport/theme or missing PNG fails closed.
+    // Missing one viewport/theme, missing issueCount, non-PNG / directory path, or missing PNG fails closed.
     write(qaDir, "report.json", JSON.stringify({ status: "ok", captured: 0, issueCount: 0, results: [] }));
     expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toMatchObject({ ok: false });
+    write(qaDir, "report.json", JSON.stringify({ status: "ok", captured: 4, results: fullResults }));
+    expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toMatchObject({
+      ok: false, reason: expect.stringContaining("issueCount"),
+    });
+    mkdirSync(join(qaDir, "dir.png"));
+    write(qaDir, "report.json", JSON.stringify({
+      status: "ok", captured: 4, issueCount: 0,
+      results: [...fullResults.slice(0, 3), { ...fullResults[3], file: "dir.png" }],
+    }));
+    expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toMatchObject({
+      ok: false, reason: expect.stringContaining("missing or empty screenshot PNG"),
+    });
     rmSync(join(qaDir, "home-1280-d.png"));
     write(qaDir, "report.json", JSON.stringify({ status: "ok", captured: 4, issueCount: 0, results: fullResults }));
     expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toMatchObject({
@@ -266,6 +278,8 @@ describe("Pages artifact input profile", () => {
 
     const r = fixtureRoot();
     const summaryPath = join(r, "summary.md");
+    stub("GITHUB_EVENT_NAME", "pull_request");
+    stub("PHAROS_LIGHTHOUSE_ENFORCE", undefined);
     stub("GITHUB_STEP_SUMMARY", summaryPath);
     stub("GITHUB_SHA", "deadbeef");
     const manifest = {
@@ -307,7 +321,7 @@ describe("Pages artifact input profile", () => {
         write(r, PAGES_DOM_MANIFEST_RELATIVE_PATH, JSON.stringify(manifest));
       }
       if (args.includes("scripts/maintenance/qa-visual.ts")) {
-        return { status: 1, signal: null };
+        return { status: 1, signal: null, error: new Error("boom\n## injected <script>x</script>") };
       }
       return { status: 0, signal: null };
     });
@@ -324,6 +338,8 @@ describe("Pages artifact input profile", () => {
     expect(md).toContain("visual-qa-unavailable");
     expect(md).toContain("Operator Visibility Report — Sizeable public-facing change detected");
     expect(md).not.toContain("Before/After screenshots from `visual-qa-deadbeef`");
+    expect(md).not.toContain("\n## injected");
+    expect(md).not.toContain("<script>");
     expect(JSON.parse(read(r, ".tmp/pages-artifact/dom-diff-report.json"))).toMatchObject({
       status: "ok",
       visualTier: "sizeable-public-change",
@@ -332,6 +348,8 @@ describe("Pages artifact input profile", () => {
     // Missing candidate manifest still emits Operator Visibility Report with domain tier & candidate-unavailable.
     const rMissing = fixtureRoot();
     const missingSummary = join(rMissing, "summary.md");
+    stub("GITHUB_EVENT_NAME", "pull_request");
+    stub("PHAROS_LIGHTHOUSE_ENFORCE", undefined);
     stub("GITHUB_STEP_SUMMARY", missingSummary);
     stub("PAGES_DOMAIN_TIER", "sizeable-public-change");
     spawn.mockReset().mockReturnValue({ status: 0, signal: null });
@@ -341,14 +359,17 @@ describe("Pages artifact input profile", () => {
     expect(missingMd).toContain("sizeable-public-change");
     expect(existsSync(join(rMissing, OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH))).toBe(true);
 
-    // Nightly Lighthouse runs keep writing manifest via smoke but skip Operator Visibility Report emission.
-    const rNightly = fixtureRoot();
-    const nightlySummary = join(rNightly, "summary.md");
-    stub("GITHUB_STEP_SUMMARY", nightlySummary);
-    stub("PHAROS_LIGHTHOUSE_ENFORCE", "1");
-    await runDeg(rNightly);
-    expect(existsSync(join(rNightly, OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH))).toBe(false);
-    expect(read(rNightly, "summary.md")).not.toContain("Operator Visibility Report");
+    // Nightly Lighthouse & scheduled runs keep writing manifest via smoke but skip Operator Visibility Report emission.
+    for (const envPatch of [{ PHAROS_LIGHTHOUSE_ENFORCE: "1", GITHUB_EVENT_NAME: "push" }, { PHAROS_LIGHTHOUSE_ENFORCE: undefined, GITHUB_EVENT_NAME: "schedule" }] as const) {
+      const rNightly = fixtureRoot();
+      const nightlySummary = join(rNightly, "summary.md");
+      stub("GITHUB_STEP_SUMMARY", nightlySummary);
+      stub("PHAROS_LIGHTHOUSE_ENFORCE", envPatch.PHAROS_LIGHTHOUSE_ENFORCE);
+      stub("GITHUB_EVENT_NAME", envPatch.GITHUB_EVENT_NAME);
+      await runDeg(rNightly);
+      expect(existsSync(join(rNightly, OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH))).toBe(false);
+      expect(read(rNightly, "summary.md")).not.toContain("Operator Visibility Report");
+    }
   });
 
   it("restores post-refresh outputs it regenerated from release data, even when a gate fails", async () => {

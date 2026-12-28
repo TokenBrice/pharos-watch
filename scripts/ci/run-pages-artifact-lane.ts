@@ -15,6 +15,7 @@ import { classifyDomainChanges, type DomainChangeTier } from "./classify-deploy-
 import {
   diffPagesDomManifestFiles,
   formatOperatorVisibilityReport,
+  sanitizeSummaryText,
   type OperatorVisibilityVisualQaSummary,
 } from "./diff-pages-dom-manifest.ts";
 
@@ -347,10 +348,15 @@ export function validateVisualQaReport(
   }
   const results = summary.results as VisualQaReportEntry[];
   const expectedCount = expectedRoutes.length * CI_MATRIX_EXPECTED_SLOTS.length;
-  const issueCount = typeof summary.issueCount === "number" ? summary.issueCount : 0;
+  const issueCount = typeof summary.issueCount === "number" && Number.isInteger(summary.issueCount) && summary.issueCount >= 0
+    ? summary.issueCount
+    : undefined;
   const captured = typeof summary.captured === "number" ? summary.captured : 0;
   if (expectedCount === 0) {
     return { ok: false, reason: "no expected routes for visual QA capture", captured, total: results.length, issueCount };
+  }
+  if (issueCount === undefined) {
+    return { ok: false, reason: "visual QA report.json missing valid non-negative integer issueCount", captured, total: results.length };
   }
   if (summary.status !== "ok" || captured !== results.length || results.length < expectedCount) {
     return {
@@ -370,6 +376,7 @@ export function validateVisualQaReport(
       || (entry.theme !== "light" && entry.theme !== "dark")
       || typeof entry.file !== "string"
       || entry.file.trim().length === 0
+      || !entry.file.toLowerCase().endsWith(".png")
       || isAbsolute(entry.file)
       || entry.file.includes("..")
       || entry.file.includes("/")
@@ -377,7 +384,11 @@ export function validateVisualQaReport(
       return { ok: false, reason: "visual QA report contains invalid or uncaptured entry", captured, total: results.length, issueCount };
     }
     const pngPath = join(outDirAbs, entry.file);
-    if (!existsSync(pngPath) || statSync(pngPath).size === 0) {
+    if (!existsSync(pngPath)) {
+      return { ok: false, reason: `missing or empty screenshot PNG (${entry.file})`, captured, total: results.length, issueCount };
+    }
+    const stat = statSync(pngPath);
+    if (!stat.isFile() || stat.size === 0) {
       return { ok: false, reason: `missing or empty screenshot PNG (${entry.file})`, captured, total: results.length, issueCount };
     }
     seenSlots.set(`${entry.route}|${entry.width}x${entry.height}|${entry.theme}`, entry.file);
@@ -423,12 +434,12 @@ function runVisualQa(
   ], { cwd: repoRoot, env, stdio: "inherit", timeout: VISUAL_QA_TIMEOUT_MS, killSignal: "SIGKILL" });
   if (result.error || result.status !== 0) {
     const reason = result.error?.message ?? `capture exited ${result.status}${result.signal ? ` (${result.signal})` : ""}`;
-    report(`- Visual QA (\`visual-qa-unavailable\`): ${reason}`);
+    report(`- Visual QA (\`visual-qa-unavailable\`): ${sanitizeSummaryText(reason)}`);
     return { status: "visual-qa-unavailable", reason, routes, artifactName };
   }
   const validation = validateVisualQaReport(join(outDirAbs, "report.json"), outDirAbs, routes);
   if (!validation.ok) {
-    report(`- Visual QA (\`visual-qa-unavailable\`): ${validation.reason}`);
+    report(`- Visual QA (\`visual-qa-unavailable\`): ${sanitizeSummaryText(validation.reason)}`);
     return {
       status: "visual-qa-unavailable",
       reason: validation.reason,
@@ -595,7 +606,7 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
         visualQaSummary = runVisualQa(repoRoot, env, visualQaMode, report, commitSha);
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        report(`- Visual QA (\`visual-qa-unavailable\`): ${reason}`);
+        report(`- Visual QA (\`visual-qa-unavailable\`): ${sanitizeSummaryText(reason)}`);
         visualQaSummary = {
           status: "visual-qa-unavailable",
           reason,

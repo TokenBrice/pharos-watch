@@ -12,7 +12,7 @@ Nothing readers see changes.
 
 none
 
-<!-- For any visible or domain-facing change, attach Before/After screenshots (from local preview or the PR `visual-qa-<sha>` artifact) and summarize any flagged Operator Visibility Report findings. -->
+<!-- For any visible or domain-facing change, attach local Before/After screenshots (`npm run qa:visual -- --base-dir <prior>`) or candidate-only screenshots from the PR `visual-qa-<sha>` artifact, and summarize any flagged Operator Visibility Report findings. -->
 
 ## Owner Decisions Applied
 

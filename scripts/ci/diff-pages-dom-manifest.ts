@@ -507,7 +507,7 @@ export function formatOperatorVisibilityReport(input: OperatorVisibilityInput): 
   } else if (visualQa.status === "ok") {
     pauseCallout = `> **Pause before merging:** Show the plain-language summary and candidate screenshots from \`${artifactLabel}\` to the Operator (CI captures candidate screenshots only; run local \`npm run qa:visual -- --base-dir <prior>\` for Before/After comparison) and wait for explicit approval before merging.`;
   } else if (visualQa.status === "visual-qa-unavailable") {
-    pauseCallout = "> **Pause before merging:** Visual QA screenshots could not be captured (`visual-qa-unavailable`; do not treat visual evidence as green). Capture Before/After screenshots locally (`npm run qa:visual`) and show the plain-language summary to the Operator before merging.";
+    pauseCallout = "> **Pause before merging:** Visual QA screenshots could not be captured (`visual-qa-unavailable`; do not treat visual evidence as green). Capture Before/After screenshots locally (`npm run qa:visual -- --base-dir <prior>`), show the plain-language summary to the Operator, and wait for explicit approval before merging.";
   } else {
     pauseCallout = `> **Pause before merging:** Show the plain-language summary to the Operator (CI visual screenshots were skipped: ${safeVisualReason ?? "no visual routes changed"}; run local \`npm run qa:visual\` if visual comparison is needed) and wait for explicit approval before merging.`;
   }
@@ -539,7 +539,13 @@ export function formatOperatorVisibilityReport(input: OperatorVisibilityInput): 
       lines.push(`- ${item}`);
     }
     if (readerChanges.length > 25) {
-      lines.push(`- ... and ${readerChanges.length - 25} more finding(s) in \`dom-diff-report.json\``);
+      const omitted = readerChanges.length - 25;
+      const omittedHasDomFindings = domDiff.findings.length > 0 && domainReasons.length < readerChanges.length && 25 < domainReasons.length + domDiff.findings.length;
+      lines.push(
+        omittedHasDomFindings
+          ? `- ... and ${omitted} more item(s) omitted (see \`dom-diff-report.json\` for full DOM findings)`
+          : `- ... and ${omitted} more item(s) omitted (inspect the PR diff for the full list)`,
+      );
     }
   }
 

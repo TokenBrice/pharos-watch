@@ -331,10 +331,22 @@ describe("diff-pages-dom-manifest", () => {
     });
     expect(unavailableMd).toContain("Operator Visibility Report — Visual / DOM visibility evidence unavailable");
     expect(unavailableMd).toContain("visual-qa-unavailable");
+    expect(unavailableMd).toContain("--base-dir <prior>");
+    expect(unavailableMd).toContain("wait for explicit approval before merging");
     expect(unavailableMd).toContain("SIGKILL");
     expect(unavailableMd).not.toContain("Before/After screenshots from `visual-qa-abc`");
     expect(unavailableMd).toContain("\\`rm -rf\\`");
     expect(sanitizeSummaryText("a".repeat(300), 20)).toHaveLength(20);
+
+    // 26 domain reasons with zero DOM findings must not point to nonexistent dom-diff-report.json findings.
+    const manyDomainMd = formatOperatorVisibilityReport({
+      domDiff: clean,
+      domainTier: "sizeable-public-change",
+      domainReasons: Array.from({ length: 26 }, (_, i) => `Domain reason ${i + 1}`),
+      visualQa: { status: "skipped" },
+    });
+    expect(manyDomainMd).toContain("1 more item(s) omitted (inspect the PR diff for the full list)");
+    expect(manyDomainMd).not.toContain("dom-diff-report.json");
   });
 });
 
