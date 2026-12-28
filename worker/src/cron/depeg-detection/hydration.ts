@@ -130,10 +130,10 @@ export async function hydrateDepegDetection(
             source != 'direct_api' OR (COALESCE(pool_type, '') NOT GLOB 'aero-*' AND COALESCE(protocol, '') != 'aero')
             OR (json_valid(raw_json) = 1
               AND json_type(raw_json, '$.aeroVolumeWindowEndSec') = 'integer'
-              AND json_extract(raw_json, '$.aeroVolumeWindowEndSec') BETWEEN ? AND min(?, refreshed_at + ${AERO_WINDOW_END_MAX_LEAD_SEC}))
+              AND json_extract(raw_json, '$.aeroVolumeWindowEndSec') BETWEEN ? AND min(?, refreshed_at + ?))
           )
         GROUP BY stablecoin_id, pool_id`)
-        .bind(JSON.stringify([...activeIds]), activityFloor, now, activityFloor, now)
+        .bind(JSON.stringify([...activeIds]), activityFloor, now, activityFloor, now, AERO_WINDOW_END_MAX_LEAD_SEC)
         .all<{stablecoin_id: string; pool_id: string; volume: number}>();
       const activity = new Map(rows.results.map((row) => [row.stablecoin_id + ":" + row.pool_id, row.volume]));
       for (const { id, pool } of largePools) {
