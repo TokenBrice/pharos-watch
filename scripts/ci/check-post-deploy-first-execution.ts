@@ -318,6 +318,7 @@ function preDeployBaselineReasons({ runs, gap }: CronEvidence, window: ServingWi
 
 function evaluateJob(
   input: MonitorInput, job: Job, window: ServingWindow, evidence: CronEvidence, since: number, mode: Mode,
+  queueDelegated = false,
 ): ExecutionVerdict | null {
   const { runs, gap } = evidence;
   const { workerVersion, activationAtSec } = window.deployment;
@@ -366,10 +367,22 @@ function evaluateJob(
     if (!delivered(delivery)) return knownOutage(delivery) ??
       { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
     if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
+    const delegatedChildJobs = [...new Set(
+      served
+        .filter((run) => run.status === "degraded" && run.metadata.workerVersion === workerVersion && delivered(run))
+        .flatMap((run) => run.childJobs),
+    )];
     if (delivery.status === "degraded") {
-      return { outcome: "passed", reason: "queue-delivery-confirmed", ...degradedReason, childJobs: delivery.childJobs };
+      return { outcome: "passed", reason: "queue-delivery-confirmed", ...degradedReason, childJobs: delegatedChildJobs };
     }
-    return mode === "unconfirmed" ? null : { outcome: "passed", reason: "queue-delivery-confirmed" };
+    if (mode === "unconfirmed") {
+      return delegatedChildJobs.length ? { outcome: "passed", reason: "queue-delivery-confirmed", childJobs: delegatedChildJobs } : null;
+    }
+    return {
+      outcome: "passed",
+      reason: "queue-delivery-confirmed",
+      ...(delegatedChildJobs.length ? { childJobs: delegatedChildJobs } : {}),
+    };
   }
   const attempts = served.filter((run) => run.startedAt >= from);
   const evaluate = (run: CronRun | undefined, requirePublication = false) => evaluateFirstExecutionAcceptance({
@@ -428,6 +441,38 @@ function evaluateJob(
     const passedAfter = last.startedAt >= candidate.startedAt && qualifies(last);
     if (!hardFailure && passedAfter && !unreadFrom(activationAtSec)) {
       return { outcome: "recovered", reason: "subsequent-execution-confirmed", degradedReason: transient };
+    }
+    const allAttributedDegraded = failures.every(run => attributed(run) && run.status === "degraded");
+    // Require the final two chronological eligible attempts (including any excused outages)
+    // to qualify, and reject flapping where a degradation recurs after an intervening pass.
+    const twoConsecutivePasses = candidates.length >= 2 && candidates.slice(-2).every(qualifies);
+    let sawPassAfterFailure = false;
+    let sawFailureBeforePass = false;
+    let flappedAfterPass = false;
+    for (const run of candidates) {
+      if (qualifies(run)) {
+        if (sawFailureBeforePass) sawPassAfterFailure = true;
+      } else if (!excused.includes(run) && inspect(run).outcome === "failed") {
+        if (sawPassAfterFailure) {
+          flappedAfterPass = true;
+          break;
+        }
+        sawFailureBeforePass = true;
+      }
+    }
+    if (
+      allAttributedDegraded &&
+      twoConsecutivePasses &&
+      !flappedAfterPass &&
+      recurringReasons(evidence, window).size === 0 &&
+      !unreadFrom(activationAtSec) &&
+      !queueDelegated
+    ) {
+      return {
+        outcome: "recovered",
+        reason: "subsequent-executions-confirmed",
+        ...(candidate.degradedReason ? { degradedReason: candidate.degradedReason } : {}),
+      };
     }
     return { ...inspect(candidate), ...(candidate.degradedReason ? { degradedReason: candidate.degradedReason } : {}), passedAfter };
   }
@@ -554,6 +599,17 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     // Queues first: a job that a degraded delivery is graded on is then graded in every serving window.
     const gradedJobs = trackedJobs.toSorted((a, b) => Number(QUEUES.has(b)) - Number(QUEUES.has(a)));
     const delegated = new Set<Job>();
+    const delegatedByWindow = new Map<ServingWindow, Set<Job>>();
+    const markDelegated = (window: ServingWindow, child: Job) => {
+      delegated.add(child);
+      let windowSet = delegatedByWindow.get(window);
+      if (!windowSet) {
+        windowSet = new Set<Job>();
+        delegatedByWindow.set(window, windowSet);
+      }
+      windowSet.add(child);
+      if (!gradedJobs.includes(child)) gradedJobs.push(child);
+    };
     for (const job of gradedJobs) {
       const runs = readCronRuns(input.cronRuns, job, since);
       const graded: Array<{ window: ServingWindow; verdict: ExecutionVerdict }> = [];
@@ -565,12 +621,11 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
         const mode: Mode | null = window.deployment.activationAtSec >= since ? "first"
           : !window.active ? null : workerHasIssue ? "recover" : "unconfirmed";
         if (!mode) continue;
-        const verdict = runs ? evaluateJob(input, job, window, runs, since, mode)
+        const verdict = runs ? evaluateJob(input, job, window, runs, since, mode, delegatedByWindow.get(window)?.has(job) ?? false)
           : { outcome: "unavailable" as const, reason: "cron-runs-input-unavailable" };
         if (verdict) graded.push({ window, verdict });
         for (const child of verdict?.childJobs ?? []) {
-          delegated.add(child);
-          if (!gradedJobs.includes(child)) gradedJobs.push(child);
+          markDelegated(window, child);
         }
       }
       const repeated = repeatedFailures(graded.map(({ verdict }) => verdict));
@@ -647,7 +702,7 @@ export function renderPostDeployFirstExecutionSummary(verdict: Verdict, nowSec: 
       `Origin: ${shas.map((sha) => sha ? `\`${sha}\`` : "Worker deploy SHA unavailable").join(", ")}`,
       "[First-execution runbook](https://github.com/TokenBrice/pharos-watch/blob/main/docs/deployment-process.md#independent-production-monitors)",
       ...Array.from(new Set(verdict.issue?.recurring), key => `<!-- recurring: ${key} -->\nRecurring failure: \`${key}\``),
-      "Check: Run Post-deploy First Execution on main and review the per-job verdicts.",
+      "Check: Run Cron Liveness Monitor (mode=post-deploy) on main and review the per-job verdicts.",
       "Done when: The monitor confirms the tracked executions for the affected jobs on the active Worker versions.",
       `<!-- post-deploy-failed-jobs: ${scopedJobs.filter(({ job }) => failedJobs.has(job)).map(({ key }) => key).join(" ")} -->`,
       "",

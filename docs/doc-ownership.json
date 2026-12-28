@@ -104,8 +104,8 @@
     },
     { "sources": [".github/workflows/weekly-validation.yml"], "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"] },
     {
-      "sources": [".github/workflows/post-deploy-first-execution.yml","scripts/ci/check-post-deploy-first-execution.ts"],
-      "tests": ["scripts/__tests__/first-execution-acceptance.test.ts"]
+      "sources": [".github/workflows/cron-liveness.yml","scripts/ci/check-post-deploy-first-execution.ts"],
+      "tests": ["scripts/__tests__/first-execution-acceptance.test.ts","scripts/__tests__/ci-workflow-scope.test.ts"]
     },
     {
       "sources": ["public/critical-css-loader.js","scripts/maintenance/inline-homepage-critical-css.ts"],
@@ -115,7 +115,7 @@
     { "sources": ["scripts/maintenance/report-build-size.mjs"], "tests": ["scripts/maintenance/__tests__/report-build-size.test.ts"] },
     {
       "sources": [".github/workflows/production-canaries.yml"],
-      "tests": ["scripts/__tests__/check-live-api-cache-policy.test.ts","scripts/__tests__/ci-workflow-scope.test.ts"]
+      "tests": ["scripts/__tests__/check-live-api-cache-policy.test.ts","scripts/__tests__/ci-workflow-scope.test.ts","scripts/__tests__/check-dex-drift-owner.test.ts","scripts/__tests__/hypercore-usdc-cross-check.test.ts","scripts/maintenance/__tests__/probe-page-performance.test.ts"]
     },
     {
       "sources": ["scripts/maintenance/check-assurance-report-freshness.ts","scripts/lib/reserve-index-probe.*"],
@@ -214,7 +214,7 @@
     },
     {
       "id": "status-and-runbooks", "label": "Status model and operational runbooks", "risk": "high",
-      "sources": ["worker/src/lib/status/**","worker/src/lib/mint-burn-supply-reconciliation.ts","worker/src/cron/mint-burn-reconciliation-watchdog.ts","shared/lib/mint-burn-reconciliation-policy.ts","worker/src/lib/status-evaluation.ts","worker/src/lib/status-reliability-shared.ts","worker/src/lib/public-health-assessment.ts","src/lib/status/**","src/lib/status-dashboard-model.ts","scripts/maintenance/monitor-worker-memory.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts","scripts/maintenance/__tests__/fixtures/worker-memory/**","scripts/maintenance/cron-delivery.mjs",".github/workflows/worker-memory-monitor.yml",".github/workflows/dex-drift-monitor.yml","scripts/maintenance/night-watch-worker.mjs","scripts/maintenance/watch-worker-cron.mjs","scripts/maintenance/worker-evidence-report.mjs","scripts/maintenance/worker-incident-bundle.mjs","worker/scripts/worker-status-profile.mjs"],
+      "sources": ["worker/src/lib/status/**","worker/src/lib/mint-burn-supply-reconciliation.ts","worker/src/cron/mint-burn-reconciliation-watchdog.ts","shared/lib/mint-burn-reconciliation-policy.ts","worker/src/lib/status-evaluation.ts","worker/src/lib/status-reliability-shared.ts","worker/src/lib/public-health-assessment.ts","src/lib/status/**","src/lib/status-dashboard-model.ts","scripts/maintenance/monitor-worker-memory.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts","scripts/maintenance/__tests__/fixtures/worker-memory/**","scripts/maintenance/cron-delivery.mjs",".github/workflows/worker-memory-monitor.yml",".github/workflows/production-canaries.yml","scripts/maintenance/night-watch-worker.mjs","scripts/maintenance/watch-worker-cron.mjs","scripts/maintenance/worker-evidence-report.mjs","scripts/maintenance/worker-incident-bundle.mjs","worker/scripts/worker-status-profile.mjs"],
       "checks": ["npx vitest run scripts/maintenance/__tests__/monitor-worker-memory.test.ts scripts/maintenance/__tests__/cron-delivery.test.ts scripts/maintenance/__tests__/worker-evidence-report.test.ts scripts/__tests__/night-watch-worker.test.ts scripts/__tests__/watch-worker-cron.test.ts worker/scripts/__tests__/worker-status-profile.test.ts"]
     },
     {

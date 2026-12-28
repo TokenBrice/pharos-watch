@@ -36,7 +36,7 @@ Read [Follow-up issues](../../../docs/process/agent-artifacts.md#follow-up-issue
 4. Close-eligible: the plan covers every open `Done when` clause, the owner ruled one out, or the row is `close-redundant`. Never close to spawn replacements for an issue's own acceptance or soak clauses; keep it open and advance `Due:`. A green deploy is not runtime health.
 5. Plan, comments and briefs keep the follow-up contract's public-repo limits; credentials by name.
 6. Net reduction: no child follow-up under an open parent; never copy `#945`, `#1302`, `npm run digest:curation`, `reviewBy` or `expiresAtSec` items into manual issues; never file polish or unverified notes. Raise an untracked item only for a verified active outage or alert, or a confirmed material `bug`.
-7. **Monitor-owned issues are read-only in both operations**: never close, re-date, re-label or comment-reschedule an issue its monitor opens and closes on recovery (the bot's `Post-deploy first-execution failure` from `.github/workflows/post-deploy-first-execution.yml`, any `ci:nightly-red` or `ci:weekly-red`). Triage as `standing-tracker`; route repairs as bounded fixes.
+7. **Monitor-owned issues are read-only in both operations**: never close, re-date, re-label or comment-reschedule an issue its monitor opens and closes on recovery (the bot's `Post-deploy first-execution failure` from `.github/workflows/cron-liveness.yml`, any `ci:nightly-red` or `ci:weekly-red`). Triage as `standing-tracker`; route repairs as bounded fixes.
 
 ## Branch Reads And Actions
 

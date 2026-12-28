@@ -91,7 +91,7 @@ Schemas `0315`–`0318` live in `worker/migrations/0000_baseline.sql`. Rollback 
 
 ## Independent production monitors
 
-Read-only monitors outside `production-deploy`: [`production-canaries.yml`](../.github/workflows/production-canaries.yml) (API/OG/Pages/HTTPS; Monday dwell in `page-dwell`), [`worker-memory-monitor.yml`](../.github/workflows/worker-memory-monitor.yml) ([cron-slot-abandonment](./runbooks/cron-slot-abandonment.md#first-checks)), [`dex-drift-monitor.yml`](../.github/workflows/dex-drift-monitor.yml), and [`post-deploy-first-execution.yml`](../.github/workflows/post-deploy-first-execution.yml) (`:41`, Worker kick, post-deploy `first-execution-kick`).
+Read-only monitors outside `production-deploy`: [`production-canaries.yml`](../.github/workflows/production-canaries.yml) (daily API/OG/Pages/HTTPS/SEO/performance + `signals` for HyperCore USDC and DEX liquidity drift; monthly Safe Browsing; manual opt-in `include_dwell`), [`worker-memory-monitor.yml`](../.github/workflows/worker-memory-monitor.yml) ([cron-slot-abandonment](./runbooks/cron-slot-abandonment.md#first-checks)), and [`cron-liveness.yml`](../.github/workflows/cron-liveness.yml) (`43 */4 * * *`, 4-hourly Worker kick, and post-deploy `first-execution-kick` with `mode=post-deploy`).
 
 [`check-post-deploy-first-execution.ts`](../scripts/ci/check-post-deploy-first-execution.ts) grades critical/changed jobs, queues, `sync-dex-liquidity`, and `compute-safety-score-v9` per Worker version, fetching 3 pre-deploy runs to classify chronic upstream degradations as `pre-existing` while failing closed on new degradations/errors. Active failures update `Post-deploy first-execution failure` (`Due:` + `<!-- post-deploy-failed-jobs: ... -->`); unreadable inputs fail closed as `unavailable`.
 

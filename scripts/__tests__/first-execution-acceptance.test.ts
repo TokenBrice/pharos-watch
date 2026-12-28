@@ -308,6 +308,193 @@ describe("post-deploy first-execution monitor", () => {
     expect(grade({ metadata: { reasons: [degraded_reason, "other"] } }).status).toBe("failed");
   });
 
+  it("recovers non-transient attributed degradations only after 2 consecutive qualifying passes without recurrence, unread gaps, or queue delegation", () => {
+    const degradedRow = (id: number, offset: number, reason = "source-stale", patch: object = {}) => ({
+      ...dex, id, started_at: startedAt + offset, status: "degraded", degraded_reason: reason, ...patch,
+    });
+    const okRow = (id: number, offset: number, patch: object = {}) => ({
+      ...dex, id, started_at: startedAt + offset, status: "ok", ...patch,
+    });
+    const openDexIssue = { number: 77, body: "<!-- post-deploy-failed-jobs: stablecoin-heavy:sync-dex-liquidity -->" };
+
+    // 1 qualifying pass after non-transient degraded -> stays failed.
+    expect(check({
+      openIssue: openDexIssue,
+      cronRuns: { ...cronRuns, [dex.job]: [degradedRow(1, 0), okRow(2, 10)] },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+
+    // 2 consecutive attributed qualifying passes -> recovers and can close open issue.
+    const recovered = check({
+      openIssue: openDexIssue,
+      cronRuns: { ...cronRuns, [dex.job]: [degradedRow(1, 0), okRow(2, 10), okRow(3, 20)] },
+    });
+    expect(recovered).toMatchObject({ status: "recovered", canCloseIssue: true });
+    expect(recovered.jobs).toContainEqual(expect.objectContaining({
+      job: dex.job, outcome: "recovered", reason: "subsequent-executions-confirmed", degradedReason: "source-stale",
+    }));
+
+    // Flapping degraded -> pass -> degraded -> pass (even followed by 2 trailing passes: FPFPFPFPP and FFPFFPP) -> stays failed.
+    expect(check({
+      openIssue: openDexIssue,
+      cronRuns: { ...cronRuns, [dex.job]: [degradedRow(1, 0), okRow(2, 10), degradedRow(3, 20), okRow(4, 30)] },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+    expect(check({
+      openIssue: openDexIssue,
+      cronRuns: {
+        ...cronRuns,
+        [dex.job]: [
+          degradedRow(1, 0), okRow(2, 10), degradedRow(3, 20), okRow(4, 30),
+          degradedRow(5, 40), okRow(6, 50), degradedRow(7, 60), okRow(8, 70), okRow(9, 80),
+        ],
+      },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+    expect(check({
+      openIssue: openDexIssue,
+      cronRuns: {
+        ...cronRuns,
+        [dex.job]: [
+          degradedRow(1, 0), degradedRow(2, 10), okRow(3, 20),
+          degradedRow(4, 30), degradedRow(5, 40), okRow(6, 50), okRow(7, 60),
+        ],
+      },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+
+    // An excused known-outage / pre-existing degradation between two passes (F -> P -> K -> P) breaks the 2-pass streak.
+    expect(check({
+      openIssue: openDexIssue,
+      knownOutages: [{ worker: "stablecoin-heavy", job: dex.job, reason: "known-upstream", issue: 2353, expiresAt: "2027-01-16" }],
+      cronRuns: {
+        ...cronRuns,
+        [dex.job]: [degradedRow(1, 0, "source-stale"), okRow(2, 10), degradedRow(3, 20, "known-upstream"), okRow(4, 30)],
+      },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+
+    // Recurring reason (3 consecutive identical degradations) followed by 2 passes -> stays failed.
+    expect(check({
+      openIssue: openDexIssue,
+      cronRuns: {
+        ...cronRuns,
+        [dex.job]: [degradedRow(1, 0), degradedRow(2, 10), degradedRow(3, 20), okRow(4, 30), okRow(5, 40)],
+      },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+
+    // Unread gap between split pages -> stays failed even with 2 trailing passes.
+    const filler = Array.from({ length: 499 }, (_, i) => okRow(10 + i, 10 + i));
+    const nowLater = startedAt + 100_000;
+    const latestPage = Array.from({ length: 500 }, (_, i) => okRow(900 + i, nowLater - startedAt - 500 + i));
+    expect(check({
+      nowSec: nowLater,
+      lookbackSec: 129_600,
+      openIssue: openDexIssue,
+      cronRuns: {
+        ...cronRuns,
+        [dex.job]: {
+          first: [degradedRow(1, 0), ...filler],
+          latest: latestPage,
+        },
+      },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+
+    // Hard failure (error) or unattributed degraded followed by 2 passes -> stays failed.
+    expect(check({
+      openIssue: openDexIssue,
+      cronRuns: { ...cronRuns, [dex.job]: [{ ...dex, id: 1, status: "error" }, okRow(2, 10), okRow(3, 20)] },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+    expect(check({
+      openIssue: openDexIssue,
+      cronRuns: { ...cronRuns, [dex.job]: [degradedRow(1, 0, "source-stale", { worker_version: null }), okRow(2, 10), okRow(3, 20)] },
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+
+    // Queue-delegated child job stays failed even after 2 subsequent passes.
+    const queue = { ...coins, job: "pharos-reserve-continuation", delivery_id: "d-1" };
+    const child = "sync-live-reserves";
+    const childDegraded = {
+      ...coins, id: 1, job: child, started_at: startedAt,
+      status: "degraded", degraded_reason: "reserve-persist-failed", metadata: { reserveQueue: { deliveryId: "d-1" } },
+    };
+    const childOk1 = { ...coins, id: 2, job: child, started_at: startedAt + 10, status: "ok", metadata: null };
+    const childOk2 = { ...coins, id: 3, job: child, started_at: startedAt + 20, status: "ok", metadata: null };
+    const queueVerdict = check({
+      cronRuns: {
+        ...cronRuns,
+        [queue.job]: [{
+          ...queue,
+          status: "degraded",
+          metadata: { jobs: [{ job: child, outcome: "degraded", reason: "reserve-persist-failed" }] },
+        }],
+        [child]: [childDegraded, childOk1, childOk2],
+      },
+    });
+    expect(queueVerdict.status).toBe("failed");
+    expect(queueVerdict.jobs).toContainEqual(expect.objectContaining({ job: child, outcome: "failed" }));
+
+    // A healthy first queue delivery followed by a later degraded delivery enrolls even an untracked child AND blocks 2-pass recovery.
+    const laterDelegatedVerdict = check({
+      cronRuns: {
+        ...cronRuns,
+        [queue.job]: [
+          { ...queue, id: 1, started_at: startedAt, delivery_id: "d-0", status: "ok", metadata: null },
+          {
+            ...queue,
+            id: 2,
+            started_at: startedAt + 5,
+            delivery_id: "d-1",
+            status: "degraded",
+            metadata: { jobs: [{ job: child, outcome: "degraded", reason: "reserve-persist-failed" }] },
+          },
+        ],
+        [child]: [childDegraded, childOk1, childOk2],
+      },
+    });
+    expect(laterDelegatedVerdict).toMatchObject({ status: "failed", canCloseIssue: false });
+    expect(laterDelegatedVerdict.jobs).toContainEqual(expect.objectContaining({ job: child, outcome: "failed" }));
+
+    // A superseded version's degraded queue delivery must not block independent 2-pass recovery on a newer active version.
+    const oldApiVersion = workerVersion.replace("aaaa", "0000");
+    const activeStart = startedAt + 1_000;
+    const oldStart = startedAt;
+    const scopedDelegationVerdict = check({
+      nowSec: activeStart + 60,
+      publishedStablecoins: publication(activeStart),
+      openIssue: { number: 79, body: `<!-- post-deploy-failed-jobs: stablecoin-api:${child} -->` },
+      deployments: {
+        ...deployments,
+        "stablecoin-api": [deploy(workerVersion, activeStart - 5), deploy(oldApiVersion, oldStart - 5)],
+      },
+      cronRuns: {
+        ...cronRuns,
+        [job]: [
+          { ...coins, id: 1, started_at: oldStart, worker_version: oldApiVersion, metadata: { ...metadata, workerVersion: oldApiVersion, syncStartSec: oldStart } },
+          { ...coins, id: 2, started_at: activeStart, worker_version: workerVersion, metadata: { ...metadata, workerVersion, syncStartSec: activeStart } },
+        ],
+        [queue.job]: [
+          {
+            ...queue,
+            id: 1,
+            started_at: oldStart,
+            worker_version: oldApiVersion,
+            delivery_id: "d-old",
+            status: "degraded",
+            metadata: { workerVersion: oldApiVersion, jobs: [{ job: child, outcome: "degraded", reason: "reserve-persist-failed" }] },
+          },
+        ],
+        [child]: [
+          { ...coins, id: 1, job: child, started_at: oldStart, worker_version: oldApiVersion, status: "degraded", degraded_reason: "reserve-persist-failed", metadata: { workerVersion: oldApiVersion, reserveQueue: { deliveryId: "d-old" } } },
+          { ...coins, id: 2, job: child, started_at: activeStart, worker_version: workerVersion, status: "degraded", degraded_reason: "source-timeout", metadata: null },
+          { ...coins, id: 3, job: child, started_at: activeStart + 10, worker_version: workerVersion, status: "ok", metadata: null },
+          { ...coins, id: 4, job: child, started_at: activeStart + 20, worker_version: workerVersion, status: "ok", metadata: null },
+        ],
+      },
+    });
+    expect(scopedDelegationVerdict).toMatchObject({ status: "recovered", canCloseIssue: true });
+    expect(scopedDelegationVerdict.jobs).toContainEqual(expect.objectContaining({
+      job: child,
+      active: true,
+      outcome: "recovered",
+      reason: "subsequent-executions-confirmed",
+    }));
+  });
+
   it("excuses only a known outage's own reason, until its row expires", () => {
     const degraded_reason = "circuit-open:xsgd", down = { ...dex, status: "degraded", degraded_reason };
     const verdict = (rows: object[], expiresAt = "2027-01-16") => check({

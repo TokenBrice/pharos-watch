@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
@@ -180,11 +180,27 @@ type WorkerMemoryReport = {
   queries: QueryRecord[]; verdict: Verdict; caveats: string[]; outputFiles: string[];
 };
 const USAGE = `Usage: npm run ops:worker-memory -- [--from <ISO timestamp> --to <ISO timestamp>] [--out-dir <path>]
+       npm run ops:worker-memory -- --probe-dlq --out-dir <path> [--emit-github-output]
+       npm run ops:worker-memory -- --evaluate-verdicts --out-dir <path> [--emit-github-output]
 Reads sampled Cloudflare Worker isolate memory and independently filtered exceededMemory outcomes; no production mutations.
 Requires CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; permissions: docs/deployment-process.md#github-deploy-inputs.
 Windows require timezone-qualified timestamps, at most 48 hours. Default: previous UTC day plus today, with 900s ingestion lag.
 Writes report.json, report.md, capacity.md, samples.ndjson, exceeded-memory.ndjson, queries.json under agents/worker-memory/<run>/.
 Exits: 0 complete/no alert, 1 heavy kill, unavailable required evidence or stale default coverage (after writing evidence), 2 invalid usage. -h/--help: help.`;
+
+export const WORKER_MEMORY_REQUIRED_FILES = [
+  "report.json",
+  "report.md",
+  "capacity.md",
+  "samples.ndjson",
+  "exceeded-memory.ndjson",
+  "queries.json",
+] as const;
+
+export const WORKER_DLQ_NAMES = [
+  "pharos-reserve-continuation-dlq",
+  "pharos-v9-continuation-dlq",
+] as const;
 
 export function resolveWorkerMemoryWindow(from: string | undefined, to: string | undefined, now = new Date()) {
   assertCliUsage(Boolean(from) === Boolean(to), "--from and --to must be supplied together");
@@ -197,12 +213,41 @@ export function resolveWorkerMemoryWindow(from: string | undefined, to: string |
   return { from: new Date(start).toISOString(), to: new Date(end).toISOString() };
 }
 export function parseWorkerMemoryArgs(argv: string[], now = new Date()) {
-  const { values } = parseStrictCliArgs(argv, { options: { from: { type: "string" }, to: { type: "string" }, "out-dir": { type: "string" } } });
+  const { values } = parseStrictCliArgs(argv, {
+    conflicts: [
+      ["probe-dlq", "evaluate-verdicts"],
+      ["probe-dlq", "from"],
+      ["probe-dlq", "to"],
+      ["evaluate-verdicts", "from"],
+      ["evaluate-verdicts", "to"],
+    ],
+    options: {
+      from: { type: "string" },
+      to: { type: "string" },
+      "out-dir": { type: "string" },
+      "probe-dlq": { type: "boolean" },
+      "evaluate-verdicts": { type: "boolean" },
+      "emit-github-output": { type: "boolean" },
+    },
+  });
   if (values.help) return { help: true as const };
+  const probeDlq = values["probe-dlq"] === true;
+  const evaluateVerdicts = values["evaluate-verdicts"] === true;
+  const outDir = values["out-dir"] as string | undefined;
+  const emitGithubOutput = values["emit-github-output"] === true;
+  if (probeDlq || evaluateVerdicts) {
+    assertCliUsage(typeof outDir === "string" && outDir.trim().length > 0, "--out-dir is required with --probe-dlq or --evaluate-verdicts");
+    return {
+      help: false as const,
+      mode: probeDlq ? ("probe-dlq" as const) : ("evaluate-verdicts" as const),
+      outDir,
+      emitGithubOutput,
+    };
+  }
   const from = values.from as string | undefined;
   const to = values.to as string | undefined;
   resolveWorkerMemoryWindow(from, to, now);
-  return { help: false as const, from, to, outDir: values["out-dir"] as string | undefined };
+  return { help: false as const, mode: "collect" as const, from, to, outDir, emitGithubOutput };
 }
 function adaptiveQuery(kind: Exclude<Kind, "scheduled">) {
   // coloCode is requested only for event-grouped Adaptive reads; it splits a
@@ -757,9 +802,363 @@ export async function writeWorkerMemoryReport(report: WorkerMemoryReport, outDir
     writeFile(resolve(outDir, "queries.json"), `${JSON.stringify(report.queries, null, 2)}\n`),
   ]);
 }
+export function sanitizeWorkflowAnnotation(value: unknown): string {
+  return String(value)
+    .replace(/[^\x20-\x7e]/g, " ")
+    .replace(/::/g, ": :")
+    .slice(0, 160)
+    .replace(/%/g, "%25");
+}
+
+function appendGithubOutputs(outputPath: string | undefined, entries: Record<string, string>): void {
+  if (!outputPath) return;
+  const lines = Object.entries(entries).map(([key, value]) => {
+    const clean = value.replace(/[\r\n]+/g, " ");
+    return `${key}=${clean}\n`;
+  });
+  appendFileSync(outputPath, lines.join(""));
+}
+
+function buildRunUrl(env: Readonly<Record<string, string | undefined>>): string {
+  const server = (env.GITHUB_SERVER_URL?.trim() || "https://github.com").replace(/\/+$/, "");
+  const repo = env.GITHUB_REPOSITORY?.trim() || "TokenBrice/pharos-watch";
+  const runId = env.GITHUB_RUN_ID?.trim() || "";
+  return `${server}/${repo}/actions/runs/${runId}`;
+}
+
+export interface DlqProbeResult {
+  outcome: "success" | "failure" | "unavailable";
+  reason: string | null;
+  markdown: string;
+  queues: Array<{ name: string; count: number; oldest: string }>;
+}
+
+/**
+ * Isolated, error-quarantined Cloudflare Queues DLQ depth probe.
+ * Never throws: API/credential/schema failures resolve to `outcome: "unavailable"`
+ * so DLQ read failures never abort capacity or heavy-kill alerting.
+ */
+export async function probeDeadLetterQueues(options: {
+  token?: string;
+  accountId?: string;
+  now?: Date;
+  repo?: string;
+  runUrl?: string;
+  fetchImpl?: typeof fetch;
+} = {}): Promise<DlqProbeResult> {
+  const now = options.now ?? new Date();
+  const repo = options.repo?.trim() || "TokenBrice/pharos-watch";
+  const runUrl = options.runUrl ?? `https://github.com/${repo}/actions`;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const unavailable = (reason: string): DlqProbeResult => ({
+    outcome: "unavailable",
+    reason,
+    queues: [],
+    markdown: [
+      `Dead-letter queue depth probe was unavailable (${sanitizeWorkflowAnnotation(reason)}) at ${now.toISOString()}.`,
+      "",
+      "Any existing `dead-letter-queue-depth` issue was left untouched.",
+      "",
+      `Run: ${runUrl}`,
+      `[Runbook](https://github.com/${repo}/blob/main/docs/runbooks/cron-slot-abandonment.md)`,
+      "",
+    ].join("\n"),
+  });
+
+  const token = options.token?.trim();
+  const accountId = options.accountId?.trim();
+  if (!token || !accountId) return unavailable("missing-credentials");
+
+  const readJson = async (suffix: string): Promise<unknown> => {
+    const response = await fetchImpl(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/queues${suffix}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        redirect: "error",
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+    if (!response.ok) {
+      await response.arrayBuffer().catch(() => undefined);
+      throw new Error(`http-${response.status}`);
+    }
+    return response.json();
+  };
+
+  try {
+    const listPayload = await readJson("?per_page=500") as {
+      success?: unknown;
+      result?: Array<{ queue_name?: unknown; queue_id?: unknown }>;
+    };
+    if (listPayload?.success !== true || !Array.isArray(listPayload.result)) {
+      return unavailable("list");
+    }
+    let outcome: "success" | "failure" = "success";
+    const queues: Array<{ name: string; count: number; oldest: string }> = [];
+    for (const name of WORKER_DLQ_NAMES) {
+      const entry = listPayload.result.find((row) => row?.queue_name === name);
+      if (!entry || typeof entry.queue_id !== "string" || !entry.queue_id.trim()) {
+        return unavailable(name);
+      }
+      let metricsPayload: {
+        success?: unknown;
+        result?: { backlog_count?: unknown; oldest_message_timestamp_ms?: unknown };
+      };
+      try {
+        metricsPayload = await readJson(`/${encodeURIComponent(entry.queue_id)}/metrics`) as typeof metricsPayload;
+      } catch {
+        return unavailable(name);
+      }
+      const count = metricsPayload?.result?.backlog_count;
+      if (metricsPayload?.success !== true || typeof count !== "number" || !Number.isFinite(count) || count < 0) {
+        return unavailable(name);
+      }
+      const oldestMs = metricsPayload.result?.oldest_message_timestamp_ms;
+      const oldest = typeof oldestMs === "number" && Number.isFinite(oldestMs) && oldestMs > 0
+        ? new Date(Math.floor(oldestMs / 1000) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z")
+        : "not recorded";
+      if (count !== 0) outcome = "failure";
+      queues.push({ name, count, oldest });
+    }
+    const rows = queues.map(({ name, count, oldest }) => `| \`${name}\` | ${count} | ${oldest} |`).join("\n");
+    const markdown = [
+      `Dead-letter queue depth, read ${now.toISOString().replace(/\.\d{3}Z$/, "Z")}. Cloudflare reports it as approximate.`,
+      "",
+      "| Queue | Messages | Oldest |",
+      "| --- | ---: | --- |",
+      rows,
+      "",
+      "Each message is a continuation whose every delivery failed. Compare it with `reserve_continuation_executions` or `v9_eval_queue_executions` and check that a later run of the job succeeded. Messages expire after 14 days; the monitor closes this issue when both queues are empty.",
+      `[Runbook](https://github.com/${repo}/blob/main/docs/runbooks/cron-slot-abandonment.md)`,
+      "",
+    ].join("\n");
+    return { outcome, reason: null, markdown, queues };
+  } catch {
+    return unavailable("list");
+  }
+}
+
+export interface CapacityWorkflowDecision {
+  decision: "open-or-update" | "close" | "no-mutation" | "report-only" | "unknown" | "unavailable";
+  outcome: "failure" | "success" | "";
+  body: string | null;
+}
+
+export function evaluateCapacityWorkflowDecision(
+  outDir: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): CapacityWorkflowDecision {
+  const reportPath = resolve(outDir, "report.json");
+  const capacityPath = resolve(outDir, "capacity.md");
+  if (!existsSync(reportPath) || !existsSync(capacityPath)) {
+    return { decision: "unavailable", outcome: "", body: null };
+  }
+  try {
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Partial<WorkerMemoryReport>;
+    const capacity = report?.capacity;
+    const action = capacity?.issueAction;
+    const warningCleared = capacity?.warningCleared;
+    const reportOnly = env.EVENT_NAME !== "schedule" || report?.window?.mode !== "default";
+    const valid = typeof warningCleared === "boolean" && (
+      (action === "open-or-update" && !warningCleared)
+      || (action === "close" && warningCleared)
+      || (action === "no-mutation" && !warningCleared)
+    );
+    const decision = reportOnly ? "report-only" : valid ? action! : "unknown";
+    if (decision === "open-or-update") {
+      const capacityMd = readFileSync(capacityPath, "utf8");
+      const body = [
+        "The daily capacity headroom check crossed its warning threshold.",
+        `Run: ${buildRunUrl(env)}`,
+        capacityMd,
+      ].join("\n");
+      return { decision, outcome: "failure", body };
+    }
+    if (decision === "close") {
+      const collection = evaluateCollectionWorkflowVerdict(outDir, env);
+      if (!collection.ok) {
+        return { decision: "no-mutation", outcome: "", body: null };
+      }
+      return { decision, outcome: "success", body: null };
+    }
+    return { decision, outcome: "", body: null };
+  } catch {
+    return { decision: "unknown", outcome: "", body: null };
+  }
+}
+
+export interface HeavyKillWorkflowDecision {
+  outcome: "failure" | "success" | "";
+  observed: boolean;
+  summary: string;
+  body: string | null;
+}
+
+export function evaluateHeavyKillWorkflowDecision(
+  outDir: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): HeavyKillWorkflowDecision {
+  const reportPath = resolve(outDir, "report.json");
+  if (!existsSync(reportPath)) {
+    return { outcome: "", observed: false, summary: "", body: null };
+  }
+  try {
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Partial<WorkerMemoryReport>;
+    const verdict = report?.verdict;
+    if (report.schemaVersion !== 1 || typeof verdict?.heavyKillObserved !== "boolean") {
+      return { outcome: "", observed: false, summary: "", body: null };
+    }
+    const observed = verdict.heavyKillObserved === true;
+    const scheduled = env.EVENT_NAME === "schedule" && report.window?.mode === "default";
+    const completeHealthy = !observed
+      && verdict.collectionIncomplete === false
+      && verdict.freshnessFailed === false
+      && verdict.exitCode === 0
+      && env.COLLECT_OUTCOME === "success";
+    const outcome = scheduled && observed ? "failure" : scheduled && completeHealthy ? "success" : "";
+    if (!observed) {
+      return { outcome, observed: false, summary: "", body: null };
+    }
+    const groups = report.exceededMemory?.groups ?? [];
+    const lanes = groups
+      .filter((row) => row.workerRole === "heavy"
+        && Date.parse(row.adaptive.dimensions.datetime ?? "") >= Date.parse(verdict.alertFrom)
+        && Date.parse(row.adaptive.dimensions.datetime ?? "") < Date.parse(verdict.alertTo))
+      .slice(0, 5)
+      .map((row) => `lane=${sanitizeWorkflowAnnotation(row.lane?.cron ?? "unattributed")} schedule=${sanitizeWorkflowAnnotation(row.lane?.scheduleKey ?? "unattributed")} correlation=${sanitizeWorkflowAnnotation(row.correlation)} requests=${sanitizeWorkflowAnnotation(row.adaptive.sum.requests)}`);
+    const summary = lanes.join("; ") || "lane=unattributed";
+    const server = (env.GITHUB_SERVER_URL?.trim() || "https://github.com").replace(/\/+$/, "");
+    const repo = env.GITHUB_REPOSITORY?.trim() || "TokenBrice/pharos-watch";
+    const runId = env.GITHUB_RUN_ID?.trim() || "";
+    const body = [
+      `Heavy Worker exceeded-memory kill(s) observed in [run ${runId}](${server}/${repo}/actions/runs/${runId}).`,
+      "",
+      `Window: \`${verdict.alertFrom}\` → \`${verdict.alertTo}\``,
+      "",
+      ...(lanes.length > 0 ? lanes.map((line) => `- \`${line}\``) : ["- `lane=unattributed`"]),
+      "",
+      `Runbook: [cron-slot-abandonment.md](${server}/${repo}/blob/main/docs/runbooks/cron-slot-abandonment.md)`,
+      "",
+    ].join("\n");
+    return { outcome, observed: true, summary, body };
+  } catch {
+    return { outcome: "", observed: false, summary: "", body: null };
+  }
+}
+
+export interface CollectionWorkflowVerdict {
+  ok: boolean;
+  errors: string[];
+  body: string | null;
+}
+
+export function evaluateCollectionWorkflowVerdict(
+  outDir: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): CollectionWorkflowVerdict {
+  const errors: string[] = [];
+  try {
+    const report = JSON.parse(readFileSync(resolve(outDir, "report.json"), "utf8")) as Partial<WorkerMemoryReport>;
+    const verdict = report.verdict;
+    if (
+      report.schemaVersion !== 1
+      || typeof verdict?.heavyKillObserved !== "boolean"
+      || typeof verdict?.collectionIncomplete !== "boolean"
+      || typeof verdict?.freshnessFailed !== "boolean"
+      || (verdict.exitCode !== 0 && verdict.exitCode !== 1)
+      || !WORKER_MEMORY_REQUIRED_FILES.every((file) => existsSync(resolve(outDir, file)))
+    ) {
+      throw new Error("unreadable");
+    }
+    if (verdict.collectionIncomplete || env.COLLECT_OUTCOME !== (verdict.exitCode === 0 ? "success" : "failure")) {
+      errors.push("collection-incomplete; inspect retained source coverage and machine reasons");
+    }
+    if (verdict.freshnessFailed) {
+      errors.push("coverage-stale; default-window evidence exceeds the coverage-lag budget");
+    }
+  } catch {
+    errors.push("report-unreadable; required memory evidence unavailable");
+  }
+  if (errors.length === 0) return { ok: true, errors: [], body: null };
+  const server = (env.GITHUB_SERVER_URL?.trim() || "https://github.com").replace(/\/+$/, "");
+  const repo = env.GITHUB_REPOSITORY?.trim() || "TokenBrice/pharos-watch";
+  const body = [
+    `Worker memory monitor collection failed or was stale on [run ${env.GITHUB_RUN_ID ?? ""}](${buildRunUrl(env)}).`,
+    "",
+    ...errors.map((err) => `- \`${sanitizeWorkflowAnnotation(err)}\``),
+    "",
+    `Runbook: [cron-slot-abandonment.md](${server}/${repo}/blob/main/docs/runbooks/cron-slot-abandonment.md)`,
+    "",
+  ].join("\n");
+  return { ok: false, errors, body };
+}
+
+export function evaluateWorkerMemoryWorkflowVerdicts(
+  outDir: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+) {
+  const issuesDir = resolve(outDir, "issues");
+  mkdirSync(issuesDir, { recursive: true });
+  const summaryPath = env.GITHUB_STEP_SUMMARY;
+  if (summaryPath) {
+    for (const file of ["report.md", "capacity.md"]) {
+      const path = resolve(outDir, file);
+      if (existsSync(path)) appendFileSync(summaryPath, readFileSync(path, "utf8"));
+    }
+  }
+  const capacity = evaluateCapacityWorkflowDecision(outDir, env);
+  const heavyKill = evaluateHeavyKillWorkflowDecision(outDir, env);
+  const collection = evaluateCollectionWorkflowVerdict(outDir, env);
+  if (capacity.body) writeFileSync(join(issuesDir, "capacity-issue.md"), capacity.body);
+  if (heavyKill.body) writeFileSync(join(issuesDir, "heavy-oom-issue.md"), heavyKill.body);
+  if (collection.body) writeFileSync(join(issuesDir, "collection-issue.md"), collection.body);
+  return { capacity, heavyKill, collection };
+}
+
 runDirectCli(import.meta.url, async () => {
   const args = parseWorkerMemoryArgs(process.argv.slice(2));
   if (writeCliHelpIfRequested(args, USAGE) || args.help) return;
+  if (args.mode === "probe-dlq") {
+    const result = await probeDeadLetterQueues({
+      token: process.env.CLOUDFLARE_API_TOKEN,
+      accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+      repo: process.env.GITHUB_REPOSITORY,
+      runUrl: buildRunUrl(process.env),
+    });
+    const issuesDir = resolve(args.outDir, "issues");
+    mkdirSync(issuesDir, { recursive: true });
+    const targetFile = result.outcome === "unavailable" ? "dlq-unavailable.md" : "dlq-issue.md";
+    writeFileSync(join(issuesDir, targetFile), result.markdown);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.markdown);
+    if (args.emitGithubOutput) {
+      appendGithubOutputs(process.env.GITHUB_OUTPUT, {
+        dlq_outcome: result.outcome,
+        dlq_body_ready: "true",
+        dlq_error: result.reason ? sanitizeWorkflowAnnotation(result.reason) : "",
+      });
+    }
+    console.log(`Worker DLQ probe: outcome=${result.outcome}${result.reason ? ` reason=${result.reason}` : ""}`);
+    return;
+  }
+  if (args.mode === "evaluate-verdicts") {
+    const { capacity, heavyKill, collection } = evaluateWorkerMemoryWorkflowVerdicts(args.outDir, process.env);
+    if (args.emitGithubOutput) {
+      appendGithubOutputs(process.env.GITHUB_OUTPUT, {
+        capacity_decision: capacity.decision,
+        capacity_outcome: capacity.outcome,
+        capacity_body_ready: capacity.body ? "true" : "false",
+        heavy_oom_outcome: heavyKill.outcome,
+        heavy_oom_body_ready: heavyKill.body ? "true" : "false",
+        heavy_kill_observed: heavyKill.observed ? "true" : "false",
+        heavy_kill_summary: heavyKill.summary,
+        collection_ok: collection.ok ? "true" : "false",
+        collection_body_ready: collection.body ? "true" : "false",
+        collection_errors: collection.errors.map(sanitizeWorkflowAnnotation).join(" | "),
+      });
+    }
+    console.log(`Capacity verdict: ${capacity.decision}; heavy-kill-observed=${heavyKill.observed}; collection-ok=${collection.ok}`);
+    return;
+  }
   const runIdentity = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"}` : new Date().toISOString().replace(/[:.]/g, "-");
   const report = await collectWorkerMemory({ ...args, token: process.env.CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN, accountId: process.env.CLOUDFLARE_ACCOUNT_ID, sourceSha: process.env.GITHUB_SHA ?? null, runIdentity });
   await writeWorkerMemoryReport(report, args.outDir ?? `agents/worker-memory/${runIdentity}`);

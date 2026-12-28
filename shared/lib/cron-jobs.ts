@@ -948,13 +948,13 @@ const CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS: readonly CronConnectionBudgetDefi
   ...(["digestTriggerPoll", "v9SupplyAttributionOffset"] as const).map((scheduleKey) => ({
     job: "cron-liveness-kick",
     label: "Cron liveness monitor kick",
-    intervalSec: 3_600,
+    intervalSec: 14_400,
     scheduleKey,
     maxConnections: 1,
     connectionGroup: "cron-liveness-kick",
     statusTracked: false,
     notes:
-      "Both Workers' fastest owned lanes claim one D1 cache slot per UTC hour and dispatch the cron-liveness workflow once, so either role stalling is still reported; only the claimant records telemetry.",
+      "Both Workers' fastest owned lanes claim one D1 cache slot per 4-hour UTC window and dispatch the consolidated cron-liveness workflow once, so either role stalling is still reported; only the claimant records telemetry.",
   })),
   {
     job: "digest-trigger-poll",

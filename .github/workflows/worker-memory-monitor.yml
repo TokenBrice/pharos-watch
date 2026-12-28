@@ -14,24 +14,28 @@ on:
         required: false
         type: string
 
-permissions:
-  contents: read
-
-  actions: read
-concurrency:
-  group: worker-memory-monitor
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
   memory:
-    name: Collect Worker memory evidence
+    name: Collect Worker memory and DLQ evidence
     if: ${{ github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: worker-memory-monitor-memory
+      cancel-in-progress: false
     permissions:
       contents: read
-      actions: read
-      issues: write # Bot-owned incident upsert/close only; no other job mutates issues.
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      capacity_outcome: ${{ steps.verdicts.outputs.capacity_outcome }}
+      capacity_body_ready: ${{ steps.verdicts.outputs.capacity_body_ready }}
+      dlq_outcome: ${{ steps.dlq.outputs.dlq_outcome }}
+      dlq_body_ready: ${{ steps.dlq.outputs.dlq_body_ready }}
+      heavy_oom_outcome: ${{ steps.verdicts.outputs.heavy_oom_outcome }}
+      heavy_oom_body_ready: ${{ steps.verdicts.outputs.heavy_oom_body_ready }}
+      collection_ok: ${{ steps.verdicts.outputs.collection_ok }}
+      collection_body_ready: ${{ steps.verdicts.outputs.collection_body_ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,9 +44,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-generated: "false"
-          bootstrap-history: "false"
-          install-playwright-chromium: "false"
-          install-playwright-firefox: "false"
+          node-modules-cache: "false"
       - name: Collect sampled isolate memory and filtered kills
         id: collect
         continue-on-error: true
@@ -57,13 +59,6 @@ jobs:
           if [[ -n "$INPUT_FROM" ]]; then args+=(--from "$INPUT_FROM"); fi
           if [[ -n "$INPUT_TO" ]]; then args+=(--to "$INPUT_TO"); fi
           npm run ops:worker-memory -- "${args[@]}"
-      - name: Append evidence summary
-        if: ${{ always() }}
-        shell: bash
-        run: |
-          if [[ -f "$RUNNER_TEMP/worker-memory/report.md" ]]; then
-            cat "$RUNNER_TEMP/worker-memory/report.md" >> "$GITHUB_STEP_SUMMARY"
-          fi
       - name: Preserve memory evidence before verdicts
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -78,184 +73,66 @@ jobs:
             ${{ runner.temp }}/worker-memory/queries.json
           if-no-files-found: error
           retention-days: 30
-      - name: Capacity headroom
-        id: capacity
-        if: ${{ always() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/worker-memory"
-          if [[ ! -f "$root/capacity.md" || ! -f "$root/report.json" ]]; then
-            echo "Capacity evidence unavailable; the collection verdict owns this failure."
-            exit 0
-          fi
-          cat "$root/capacity.md" >> "$GITHUB_STEP_SUMMARY"
-          decision="$(node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          const report = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/worker-memory/report.json`, 'utf8'));
-          const capacity = report?.capacity;
-          const action = capacity?.issueAction;
-          const warningCleared = capacity?.warningCleared;
-          const reportOnly = process.env.EVENT_NAME !== 'schedule' || report?.window?.mode !== 'default';
-          const valid = typeof warningCleared === 'boolean' && ((action === 'open-or-update' && !warningCleared) || (action === 'close' && warningCleared) || (action === 'no-mutation' && !warningCleared));
-          process.stdout.write(reportOnly ? 'report-only' : valid ? action : 'unknown');
-          NODE
-          )"
-          case "$decision" in
-            open-or-update)
-              {
-                echo 'The daily capacity headroom check crossed its warning threshold.'
-                echo "Run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-                cat "$root/capacity.md"
-              } > "$RUNNER_TEMP/worker-capacity-issue.md"
-              echo "outcome=failure" >> "$GITHUB_OUTPUT" ;;
-            close) echo "outcome=success" >> "$GITHUB_OUTPUT" ;;
-            *) echo "Capacity verdict: $decision" ;;
-          esac
-      - name: Reconcile Worker capacity headroom issue
-        if: always() && steps.capacity.outputs.outcome != ''
-        uses: $/.github/actions/upsert-incident-issue
-        with:
-          key: worker-capacity-headroom
-          title: Worker capacity headroom
-          outcome: ${{ steps.capacity.outputs.outcome }}
-          body-file: ${{ runner.temp }}/worker-capacity-issue.md
-      - name: Dead-letter queue depth
+      - name: Probe dead-letter queue depth
         id: dlq
-        if: ${{ always() }}
+        if: ${{ !cancelled() }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
-        run: |
-          set -euo pipefail
-          read_queues() { curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues$1"; }
-          not_read() { echo "::error::dead-letter-queue-not-read ($1); the open issue is left as it is"; exit 1; }
-          queues="$(read_queues '?per_page=500')" || not_read list
-          outcome=success rows=""
-          for name in pharos-reserve-continuation-dlq pharos-v9-continuation-dlq; do
-            id="$(jq -er --arg name "$name" '.result[] | select(.queue_name == $name).queue_id' <<< "$queues")" || not_read "$name"
-            metrics="$(read_queues "/$id/metrics")" || not_read "$name"
-            count="$(jq -er 'select(.success == true).result.backlog_count | select(type == "number" and . >= 0)' <<< "$metrics")" || not_read "$name"
-            oldest="$(jq -r '.result.oldest_message_timestamp_ms | if type == "number" and . > 0 then . / 1000 | floor | todate else "not recorded" end' <<< "$metrics")"
-            if [[ "$count" != 0 ]]; then outcome=failure; fi
-            rows+="| \`$name\` | $count | $oldest |"$'\n'
-          done
-          {
-            echo "Dead-letter queue depth, read $(date -u +%FT%TZ). Cloudflare reports it as approximate."
-            printf '\n| Queue | Messages | Oldest |\n| --- | ---: | --- |\n%s\n' "$rows"
-            echo "Each message is a continuation whose every delivery failed. Compare it with \`reserve_continuation_executions\` or \`v9_eval_queue_executions\` and check that a later run of the job succeeded. Messages expire after 14 days; the monitor closes this issue when both queues are empty."
-            echo "[Runbook](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/runbooks/cron-slot-abandonment.md)"
-          } > "$RUNNER_TEMP/dlq-issue.md"
-          cat "$RUNNER_TEMP/dlq-issue.md" >> "$GITHUB_STEP_SUMMARY"
-          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
-      - name: Reconcile dead-letter queue issue
-        if: always() && steps.dlq.outputs.outcome != ''
-        uses: $/.github/actions/upsert-incident-issue
-        with:
-          key: dead-letter-queue-depth
-          title: Messages in a dead-letter queue
-          outcome: ${{ steps.dlq.outputs.outcome }}
-          body-file: ${{ runner.temp }}/dlq-issue.md
-      - name: Heavy kill verdict
-        id: heavy-kill
-        if: ${{ always() }}
+        run: npm run ops:worker-memory -- --probe-dlq --out-dir "$RUNNER_TEMP/worker-memory" --emit-github-output
+      - name: Evaluate memory, capacity and collection verdicts
+        id: verdicts
+        if: ${{ !cancelled() }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           COLLECT_OUTCOME: ${{ steps.collect.outcome }}
         shell: bash
-        run: |
-          node --input-type=module <<'NODE'
-          import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
-          try {
-            const report = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/worker-memory/report.json`, 'utf8'));
-            const verdict = report?.verdict;
-            if (report.schemaVersion !== 1 || typeof verdict?.heavyKillObserved !== 'boolean') process.exit(0);
-            const observed = verdict.heavyKillObserved === true;
-            const scheduled = process.env.EVENT_NAME === 'schedule' && report.window?.mode === 'default';
-            const completeHealthy = !observed
-              && verdict.collectionIncomplete === false
-              && verdict.freshnessFailed === false
-              && verdict.exitCode === 0
-              && process.env.COLLECT_OUTCOME === 'success';
-            if (scheduled && observed) {
-              appendFileSync(process.env.GITHUB_OUTPUT, 'outcome=failure\n');
-            } else if (scheduled && completeHealthy) {
-              appendFileSync(process.env.GITHUB_OUTPUT, 'outcome=success\n');
-            }
-            if (observed) {
-              const safe = value => String(value).replace(/[^\x20-\x7e]/g, ' ').replace(/::/g, ': :').slice(0, 160).replace(/%/g, '%25');
-              const lanes = report.exceededMemory.groups
-                .filter(row => row.workerRole === 'heavy' && Date.parse(row.adaptive.dimensions.datetime) >= Date.parse(verdict.alertFrom) && Date.parse(row.adaptive.dimensions.datetime) < Date.parse(verdict.alertTo))
-                .slice(0, 5)
-                .map(row => `lane=${safe(row.lane?.cron ?? 'unattributed')} schedule=${safe(row.lane?.scheduleKey ?? 'unattributed')} correlation=${safe(row.correlation)} requests=${safe(row.adaptive.sum.requests)}`);
-              const summary = lanes.join('; ') || 'lane=unattributed';
-              const body = [
-                `Heavy Worker exceeded-memory kill(s) observed in [run ${process.env.GITHUB_RUN_ID}](${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}).`,
-                '',
-                `Window: \`${verdict.alertFrom}\` → \`${verdict.alertTo}\``,
-                '',
-                ...(lanes.length > 0 ? lanes.map(line => `- \`${line}\``) : ['- `lane=unattributed`']),
-                '',
-                `Runbook: [cron-slot-abandonment.md](${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/blob/main/docs/runbooks/cron-slot-abandonment.md)`,
-              ].join('\n');
-              writeFileSync(`${process.env.RUNNER_TEMP}/worker-heavy-oom-issue.md`, `${body}\n`);
-              appendFileSync(process.env.GITHUB_OUTPUT, `observed=true\nsummary=${summary}\n`);
-            }
-          } catch { /* Missing evidence belongs to the separate collection incident. */ }
-          NODE
-      - name: Reconcile Worker heavy OOM issue
-        if: always() && steps.heavy-kill.outputs.outcome != ''
-        uses: $/.github/actions/upsert-incident-issue
+        run: npm run ops:worker-memory -- --evaluate-verdicts --out-dir "$RUNNER_TEMP/worker-memory" --emit-github-output
+      - name: Upload Worker memory issue evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          key: worker-heavy-oom
-          title: Worker heavy OOM kill observed
-          outcome: ${{ steps.heavy-kill.outputs.outcome }}
-          body-file: ${{ runner.temp }}/worker-heavy-oom-issue.md
-          runbook: docs/runbooks/cron-slot-abandonment.md
-      - name: Heavy kill observed
-        if: ${{ always() && steps.heavy-kill.outputs.observed == 'true' }}
+          name: worker-memory-issues-${{ github.run_id }}
+          path: ${{ runner.temp }}/worker-memory/issues
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Enforce memory and DLQ verdicts
+        if: ${{ !cancelled() }}
         env:
-          HEAVY_KILL_SUMMARY: ${{ steps.heavy-kill.outputs.summary }}
+          HEAVY_KILL_OBSERVED: ${{ steps.verdicts.outputs.heavy_kill_observed }}
+          HEAVY_KILL_SUMMARY: ${{ steps.verdicts.outputs.heavy_kill_summary }}
+          COLLECTION_OK: ${{ steps.verdicts.outputs.collection_ok }}
+          COLLECTION_ERRORS: ${{ steps.verdicts.outputs.collection_errors }}
+          DLQ_OUTCOME: ${{ steps.dlq.outputs.dlq_outcome }}
+          DLQ_ERROR: ${{ steps.dlq.outputs.dlq_error }}
         shell: bash
         run: |
-          echo "::error::heavy-exceeded-memory-observed; ${HEAVY_KILL_SUMMARY}; inspect retained candidate-job evidence"
-          exit 1
-      - name: Collection incomplete
-        if: ${{ always() }}
-        env:
-          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
-        shell: bash
-        run: |
-          node --input-type=module <<'NODE'
-          import { existsSync, readFileSync } from 'node:fs';
-          try {
-            const root = `${process.env.RUNNER_TEMP}/worker-memory`;
-            const report = JSON.parse(readFileSync(`${root}/report.json`, 'utf8'));
-            const verdict = report.verdict;
-            if (report.schemaVersion !== 1 || typeof verdict?.heavyKillObserved !== 'boolean' || typeof verdict?.collectionIncomplete !== 'boolean' || typeof verdict?.freshnessFailed !== 'boolean' || ![0, 1].includes(verdict.exitCode)
-                || !['report.json', 'report.md', 'capacity.md', 'samples.ndjson', 'exceeded-memory.ndjson', 'queries.json'].every(file => existsSync(`${root}/${file}`))) throw new Error();
-            if (verdict.collectionIncomplete || process.env.COLLECT_OUTCOME !== (verdict.exitCode === 0 ? 'success' : 'failure')) {
-              console.error('::error::collection-incomplete; inspect retained source coverage and machine reasons');
-              process.exitCode = 1;
-            }
-            if (verdict.freshnessFailed) {
-              console.error('::error::coverage-stale; default-window evidence exceeds the coverage-lag budget');
-              process.exitCode = 1;
-            }
-          } catch {
-            console.error('::error::report-unreadable; required memory evidence unavailable');
-            process.exitCode = 1;
-          }
-          NODE
+          failed=0
+          if [[ "$HEAVY_KILL_OBSERVED" == "true" ]]; then
+            echo "::error::heavy-exceeded-memory-observed; ${HEAVY_KILL_SUMMARY}; inspect retained candidate-job evidence"
+            failed=1
+          fi
+          if [[ "$COLLECTION_OK" != "true" ]]; then
+            echo "::error::${COLLECTION_ERRORS:-report-unreadable; required memory evidence unavailable}"
+            failed=1
+          fi
+          if [[ "$DLQ_OUTCOME" != "success" && "$DLQ_OUTCOME" != "failure" ]]; then
+            echo "::error::dead-letter-queue-not-read (${DLQ_ERROR:-unavailable}); the open issue is left as it is"
+            failed=1
+          fi
+          exit "$failed"
 
   incidents:
     name: Capture 21-day Worker incident evidence
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 1 * * *') }}
+    if: ${{ github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: worker-memory-monitor-incidents
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -266,80 +143,24 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-generated: "false"
-          bootstrap-history: "false"
-          install-playwright-chromium: "false"
-          install-playwright-firefox: "false"
+          node-modules-cache: "false"
       - name: Restore latest rolling evidence archive
         id: restore-archive
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/worker-incidents-previous"
-          # Pull-request runs execute in this repository and expose the PR head
-          # ref in workflow_run.head_branch, so artifact metadata alone is not a
-          # producer identity: a fork branch named "main" matches it. Authenticate
-          # the producing run before trusting any archive, then bind the artifact
-          # name to that run. Any completed non-cancelled run qualifies: the
-          # memory job exits red on a heavy kill and the incidents job exits red
-          # on an unavailable read, but both still upload that day's shard, so
-          # requiring a green conclusion would discard the incident day itself.
-          # A run whose own restore failed never captures (see the capture
-          # step), so it uploads no truncated shard to be restored here.
-          # Anything else is ignored newest-to-oldest.
-          candidates="$(gh api --paginate --slurp "repos/$GH_REPO/actions/artifacts?per_page=100" \
-            | jq -r '[.[].artifacts[] | select(.expired == false and (.name | startswith("worker-incidents-")) and .workflow_run.head_branch == "main")]
-              | sort_by(.created_at) | reverse
-              | .[] | [.id, .name, .workflow_run.id, .workflow_run.head_sha] | @tsv')"
-          rejected=0
-          while IFS=$'\t' read -r artifact_id artifact_name run_id head_sha; do
-            [[ -n "$artifact_id" ]] || continue
-            # A failed lookup is not a rejection: fail the step so capture is
-            # skipped rather than starting a one-day window over a good archive.
-            if ! run_json="$(gh api "repos/$GH_REPO/actions/runs/$run_id")"; then
-              echo "::error::Could not read producing run $run_id; refusing to start a fresh window."
-              exit 1
-            fi
-            if ! jq -e --arg repo "$GH_REPO" --arg head_sha "$head_sha" --arg name "$artifact_name" --argjson run_id "$run_id" '
-                  .path == ".github/workflows/worker-memory-monitor.yml" and
-                  (.event == "schedule" or .event == "workflow_dispatch") and
-                  .status == "completed" and .conclusion != "cancelled" and
-                  .head_branch == "main" and .head_sha == $head_sha and
-                  .head_repository.full_name == $repo and
-                  ($name | startswith("worker-incidents-\($run_id)-"))
-                ' <<< "$run_json" >/dev/null; then
-              rejected=$((rejected + 1))
-              continue
-            fi
-            gh api "repos/$GH_REPO/actions/artifacts/$artifact_id/zip" > "$RUNNER_TEMP/worker-incidents-previous.zip"
-            # The producer uploads exactly these two files; any other member
-            # shape is not an archive this restore path knows how to trust.
-            if [[ "$(unzip -Z1 "$RUNNER_TEMP/worker-incidents-previous.zip" | LC_ALL=C sort | tr '\n' ' ')" == "bundle.json report.md " ]]; then
-              unzip -q "$RUNNER_TEMP/worker-incidents-previous.zip" -d "$RUNNER_TEMP/worker-incidents-previous"
-              break
-            fi
-            rm -f "$RUNNER_TEMP/worker-incidents-previous.zip"
-            rejected=$((rejected + 1))
-          done <<< "$candidates"
-          if [[ ! -f "$RUNNER_TEMP/worker-incidents-previous/bundle.json" && "$rejected" -gt 0 ]]; then
-            echo "::warning::Ignored $rejected incident artifact(s) that failed producer authentication or archive validation; starting a fresh 21-day window."
-          fi
+        run: npm run ops:worker-incidents -- --restore-archive --archive-dir "$RUNNER_TEMP/worker-incidents-previous"
       - name: Capture deployment delivery child and publication evidence
-        # Without the restored archive the bundle would hold only today's shard;
-        # restoring that later would drop the rest of the 21-day window.
-        if: ${{ always() && !cancelled() && steps.restore-archive.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.restore-archive.outcome == 'success' }}
         id: incidents
         continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN }}
-        run: >-
-          npm run ops:worker-incidents --
-          --out-dir "${{ runner.temp }}/worker-incidents"
-          --archive-dir "${{ runner.temp }}/worker-incidents-previous"
+        shell: bash
+        run: npm run ops:worker-incidents -- --out-dir "$RUNNER_TEMP/worker-incidents" --archive-dir "$RUNNER_TEMP/worker-incidents-previous"
       - name: Preserve incident evidence before collection verdict
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -358,7 +179,76 @@ jobs:
             cat "$RUNNER_TEMP/worker-incidents/report.md" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Incident collection failed
-        if: ${{ always() && steps.incidents.outcome != 'success' }}
+        if: ${{ always() && !cancelled() && steps.incidents.outcome != 'success' }}
+        shell: bash
         run: |
           echo "::error::Worker incident collection failed; retained completeness labels distinguish unavailable from empty evidence."
           exit 1
+
+  incident:
+    name: Reconcile Worker memory and DLQ incidents
+    needs: [memory]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'schedule' }}
+    concurrency:
+      group: worker-memory-monitor-incident
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download Worker memory issue evidence
+        if: ${{ !cancelled() && (needs.memory.outputs.capacity_body_ready == 'true' || needs.memory.outputs.dlq_body_ready == 'true' || needs.memory.outputs.heavy_oom_body_ready == 'true' || needs.memory.outputs.collection_body_ready == 'true') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: worker-memory-issues-${{ github.run_id }}
+          path: ${{ runner.temp }}/worker-memory-issues
+      - name: Reconcile Worker capacity headroom issue
+        if: ${{ !cancelled() && (needs.memory.outputs.capacity_outcome == 'success' || needs.memory.outputs.capacity_outcome == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: worker-capacity-headroom
+          title: Worker capacity headroom
+          outcome: ${{ needs.memory.outputs.capacity_outcome }}
+          body-file: ${{ needs.memory.outputs.capacity_body_ready == 'true' && format('{0}/worker-memory-issues/capacity-issue.md', runner.temp) || '' }}
+          runbook: docs/runbooks/cron-slot-abandonment.md
+      - name: Reconcile dead-letter queue issue
+        if: ${{ !cancelled() && (needs.memory.outputs.dlq_outcome == 'success' || needs.memory.outputs.dlq_outcome == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: dead-letter-queue-depth
+          title: Messages in a dead-letter queue
+          outcome: ${{ needs.memory.outputs.dlq_outcome }}
+          body-file: ${{ needs.memory.outputs.dlq_body_ready == 'true' && format('{0}/worker-memory-issues/dlq-issue.md', runner.temp) || '' }}
+          runbook: docs/runbooks/cron-slot-abandonment.md
+      - name: Reconcile dead-letter queue probe availability issue
+        if: ${{ !cancelled() && (needs.memory.result == 'success' || needs.memory.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: worker-dlq-unavailable
+          title: Dead-letter queue monitor unavailable
+          outcome: ${{ (needs.memory.outputs.dlq_outcome == 'success' || needs.memory.outputs.dlq_outcome == 'failure') && 'success' || 'failure' }}
+          body-file: ${{ needs.memory.outputs.dlq_outcome == 'unavailable' && needs.memory.outputs.dlq_body_ready == 'true' && format('{0}/worker-memory-issues/dlq-unavailable.md', runner.temp) || '' }}
+          runbook: docs/runbooks/cron-slot-abandonment.md
+      - name: Reconcile Worker heavy OOM issue
+        if: ${{ !cancelled() && (needs.memory.outputs.heavy_oom_outcome == 'success' || needs.memory.outputs.heavy_oom_outcome == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: worker-heavy-oom
+          title: Worker heavy OOM kill observed
+          outcome: ${{ needs.memory.outputs.heavy_oom_outcome }}
+          body-file: ${{ needs.memory.outputs.heavy_oom_body_ready == 'true' && format('{0}/worker-memory-issues/heavy-oom-issue.md', runner.temp) || '' }}
+          runbook: docs/runbooks/cron-slot-abandonment.md
+      - name: Reconcile Worker memory collection availability issue
+        if: ${{ !cancelled() && (needs.memory.result == 'success' || needs.memory.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: worker-memory-collection-unavailable
+          title: Worker memory collection unavailable
+          outcome: ${{ needs.memory.outputs.collection_ok == 'true' && 'success' || 'failure' }}
+          body-file: ${{ needs.memory.outputs.collection_ok != 'true' && needs.memory.outputs.collection_body_ready == 'true' && format('{0}/worker-memory-issues/collection-issue.md', runner.temp) || '' }}
+          runbook: docs/runbooks/cron-slot-abandonment.md

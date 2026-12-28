@@ -69,7 +69,7 @@ Verified property: `pharos.watch` (Domain property). Owner: `me@tokenbrice.com`.
 
 ### Safe Browsing direct lookup
 
-`npm run check:safe-browsing` submits the [curated public URLs](../scripts/ci/check-safe-browsing.ts) in one [Safe Browsing v4 lookup](https://developers.google.com/safe-browsing/v4/lookup-api) (up to 500 URLs). Requires `GOOGLE_SAFE_BROWSING_API_KEY` env var. The `Safe Browsing Monitor` GitHub workflow runs it monthly (the 1st, 07:17 UTC) and also supports manual dispatch. A workflow failure is treated as an incident trigger and should be triaged through `docs/incident-response/safe-browsing-flag.md`.
+`npm run check:safe-browsing` submits the [curated public URLs](../scripts/ci/check-safe-browsing.ts) in one [Safe Browsing v4 lookup](https://developers.google.com/safe-browsing/v4/lookup-api) (up to 500 URLs). Requires `GOOGLE_SAFE_BROWSING_API_KEY` env var. The `safe-browsing` job in [Production Canaries](../.github/workflows/production-canaries.yml) runs it monthly (the 1st, 07:17 UTC) and also supports manual dispatch (`scope=safe-browsing`). A threat match is treated as an incident trigger and should be triaged through `docs/incident-response/safe-browsing-flag.md`.
 
 To get a key: https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com
 
