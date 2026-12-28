@@ -180,39 +180,46 @@ describe("HyperCore live-read orchestration (offline)", () => {
 });
 
 describe("HyperCore workflow issue lifecycle (offline)", () => {
-  it("classifies healthy/divergence/unavailable verdicts and delegates reconciliation to upsert-incident-issue", () => {
-    const workflow = parseYaml(readFileSync(".github/workflows/hypercore-usdc-cross-check.yml", "utf8")) as {
+  it("classifies healthy/divergence/unavailable verdicts in production-canaries and delegates reconciliation to incident job", () => {
+    const workflow = parseYaml(readFileSync(".github/workflows/production-canaries.yml", "utf8")) as {
       jobs: Record<string, { steps: Array<{ name?: string; run?: string; uses?: string; if?: string; with?: Record<string, string> }> }>;
     };
-    const steps = workflow.jobs["cross-check"].steps;
-    const classify = steps.find(step => step.name === "Classify cross-check verdict")?.run;
-    const reconcile = steps.find(step => step.name === "Reconcile divergence issue");
+    const signalSteps = workflow.jobs.signals.steps;
+    const classify = signalSteps.find(step => step.name === "Classify HyperCore USDC cross-check verdict")?.run;
+    const reconcile = workflow.jobs.incident.steps.find(step => step.name === "Reconcile HyperCore USDC divergence issue");
     expect(classify).toBeTypeOf("string");
     expect(reconcile).toMatchObject({
       uses: "$/.github/actions/upsert-incident-issue",
-      if: "${{ steps.verdict.outputs.outcome != '' }}",
       with: {
         key: "hypercore-usdc-cross-check",
         label: "ops:followup",
-        outcome: "${{ steps.verdict.outputs.outcome }}",
+        outcome: "${{ needs.signals.outputs.hypercore_outcome }}",
       },
     });
+    expect(reconcile?.if).toContain("needs.signals.outputs.hypercore_outcome == 'success' || needs.signals.outputs.hypercore_outcome == 'failure'");
     const dir = mkdtempSync(join(tmpdir(), "hypercore-issue-test-"));
+    const signalsDir = join(dir, "signals");
     const out = join(dir, "gh.out");
+    const summary = join(dir, "summary.md");
     try {
-      for (const [status, exitCode, expected] of [
-        ["healthy", 0, "outcome=success\n"],
-        ["divergence", 0, "outcome=failure\n"],
-        ["unavailable", 1, ""],
+      spawnSync("mkdir", ["-p", signalsDir]);
+      writeFileSync(join(signalsDir, "hypercore-usdc.md"), "report\n");
+      for (const [status, expectedOutcome, expectedBodyReady] of [
+        ["healthy", "success", "true"],
+        ["divergence", "failure", "true"],
+        ["unavailable", "unavailable", "false"],
       ] as const) {
-        writeFileSync(join(dir, "hypercore-usdc.json"), JSON.stringify({ status }));
+        writeFileSync(join(signalsDir, "hypercore-usdc.json"), JSON.stringify({ status }));
         writeFileSync(out, "");
+        writeFileSync(summary, "");
         const result = spawnSync("bash", ["-c", classify!], {
           encoding: "utf8",
-          env: { ...process.env, RUNNER_TEMP: dir, GITHUB_OUTPUT: out },
+          env: { ...process.env, RUNNER_TEMP: dir, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary },
         });
-        expect(result.status, result.stderr).toBe(exitCode);
-        expect(readFileSync(out, "utf8")).toBe(expected);
+        expect(result.status, result.stderr).toBe(0);
+        const output = readFileSync(out, "utf8");
+        expect(output).toContain(`outcome=${expectedOutcome}\n`);
+        expect(output).toContain(`body_ready=${expectedBodyReady}\n`);
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });

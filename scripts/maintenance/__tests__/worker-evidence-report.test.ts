@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { summarizeWorkerEvidence, renderWorkerEvidenceTable } from "../worker-evidence-report.mjs";
-import { assembleIncidentBundle, captureWorkerIncidentBundle, joinIncidentEvidence } from "../worker-incident-bundle.mjs";
+import {
+  assembleIncidentBundle,
+  captureWorkerIncidentBundle,
+  joinIncidentEvidence,
+  restorePreviousIncidentArchive,
+  validateArchiveProducerRun,
+} from "../worker-incident-bundle.mjs";
 
 const DAY = 86400;
 
@@ -190,5 +196,71 @@ describe("21-day incident evidence", () => {
         expect.objectContaining({ job: "job", status: "error", invocation_id: null, worker_version: null }),
       ]);
     } finally { rmSync(outDir, { recursive: true, force: true }); }
+  });
+
+  it("authenticates 21-day incident archive producer runs and fails closed on run lookup errors", () => {
+    const repo = "TokenBrice/pharos-watch";
+    const headSha = "a".repeat(40);
+    const validRun = {
+      path: ".github/workflows/worker-memory-monitor.yml",
+      event: "schedule",
+      status: "completed",
+      conclusion: "failure",
+      head_branch: "main",
+      head_sha: headSha,
+      head_repository: { full_name: repo },
+    };
+    const meta = { repo, artifactName: "worker-incidents-101-1", runId: 101, headSha };
+    expect(validateArchiveProducerRun(validRun, meta)).toBe(true);
+    for (const bad of [
+      { path: ".github/workflows/other.yml" },
+      { event: "pull_request" },
+      { status: "in_progress" },
+      { conclusion: "cancelled" },
+      { head_branch: "feat" },
+      { head_sha: "b".repeat(40) },
+      { head_repository: { full_name: "attacker/pharos-watch" } },
+    ]) {
+      expect(validateArchiveProducerRun({ ...validRun, ...bad }, meta)).toBe(false);
+    }
+
+    const root = mkdtempSync(join(tmpdir(), "worker-incidents-restore-"));
+    try {
+      const archiveDir = join(root, "previous");
+      const artifactsPayload = JSON.stringify([{
+        artifacts: [
+          { id: 1, name: "worker-incidents-200-1", expired: false, created_at: "2026-10-19T01:20:00Z", workflow_run: { id: 200, head_branch: "main", head_sha: headSha } },
+          { id: 2, name: "worker-incidents-101-1", expired: false, created_at: "2026-10-18T01:20:00Z", workflow_run: { id: 101, head_branch: "main", head_sha: headSha } },
+        ],
+      }]);
+      const extracted: string[] = [];
+      const result = restorePreviousIncidentArchive({
+        archiveDir,
+        repo,
+        ghText: (...args: string[]) => {
+          if (args.at(-1)?.includes("/actions/artifacts")) return artifactsPayload;
+          if (args.at(-1)?.endsWith("/runs/200")) return JSON.stringify({ ...validRun, event: "pull_request" });
+          return JSON.stringify(validRun);
+        },
+        ghBuffer: () => Buffer.from("zip-bytes"),
+        unzipList: () => "report.md\nbundle.json\n",
+        unzipExtract: (_zip: string, dest: string) => { extracted.push(dest); },
+        log: () => {},
+      });
+      expect(result).toEqual({ restored: true, artifact: { id: 2, name: "worker-incidents-101-1", runId: 101 }, rejected: 1 });
+      expect(extracted).toHaveLength(1);
+
+      expect(() => restorePreviousIncidentArchive({
+        archiveDir,
+        repo,
+        ghText: (...args: string[]) => {
+          if (args.at(-1)?.includes("/actions/artifacts")) return artifactsPayload;
+          throw new Error("502");
+        },
+        log: () => {},
+      })).toThrow(/Could not read producing run 200/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

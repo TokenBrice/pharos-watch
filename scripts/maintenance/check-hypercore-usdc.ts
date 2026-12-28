@@ -167,7 +167,7 @@ export function renderHypercoreReport(report: Awaited<ReturnType<typeof runHyper
     `Run: ${runUrl}`,
     "",
     "## Check",
-    "Run `node --env-file=.env.local --import tsx scripts/maintenance/check-hypercore-usdc.ts` or dispatch HyperCore USDC Cross-check.",
+    "Run `node --env-file=.env.local --import tsx scripts/maintenance/check-hypercore-usdc.ts` or dispatch Production Canaries (scope=signals).",
     "Done when: a complete fresh comparison is within the threshold, or the upstream bucket perimeter is reconciled.",
     "",
     "Aggregate cross-check only: HyperEVM native USDC totalSupply + residual Arbitrum Bridge2 escrow, assuming $1/USDC. Includes HyperEVM holdings; does not isolate HyperCore or override published supply.",

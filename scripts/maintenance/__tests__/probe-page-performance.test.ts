@@ -397,7 +397,7 @@ describe("production performance probe", () => {
     expect(row.scopedDiagnosticsOmitted).toBe(5);
   });
 
-  it("supports --dwell-only with --dwell-seconds and decouples Monday dwell from immediate canary alerts", () => {
+  it("supports --dwell-only with --dwell-seconds and gates 30-minute dwell strictly on manual workflow_dispatch opt-in", () => {
     expect(parseProbeCliOptions(["--dwell-only", "--dwell-seconds", "1800", "--out", ".tmp/page-dwell.json"])).toMatchObject({
       help: false,
       dwellOnly: true,
@@ -407,14 +407,24 @@ describe("production performance probe", () => {
     expect(() => parseProbeCliOptions(["--dwell-only"])).toThrow(/--dwell-only requires --dwell-seconds/);
 
     const workflow = parseYaml(readFileSync(".github/workflows/production-canaries.yml", "utf8")) as {
-      jobs: Record<string, { needs?: string[]; if?: string; steps?: Array<{ run?: string; with?: Record<string, string> }> }>;
+      jobs: Record<string, {
+        needs?: string[];
+        if?: string;
+        steps?: Array<{ name?: string; if?: string; run?: string; "continue-on-error"?: boolean; with?: Record<string, string> }>;
+      }>;
     };
-    expect(workflow.jobs.incident.needs).toEqual(["api-contracts", "pages-assets", "transport", "page-performance"]);
-    expect(workflow.jobs.incident.needs).not.toContain("page-dwell");
-    expect(workflow.jobs["page-performance"].steps?.some((step) => step.run?.includes("--dwell-seconds"))).toBe(false);
-    expect(workflow.jobs["page-dwell"].steps?.some((step) => step.run?.includes("--dwell-only --dwell-seconds 1800"))).toBe(true);
-    expect(workflow.jobs["dwell-incident"].needs).toEqual(["page-dwell"]);
-    expect(workflow.jobs["dwell-incident"].if).toContain("needs.page-dwell.result == 'failure'");
-    expect(workflow.jobs["dwell-incident"].steps?.some((step) => step.with?.key === "production-page-dwell")).toBe(true);
+    expect(workflow.jobs.incident.needs).toEqual(["api-and-transport", "pages-browser", "signals", "safe-browsing"]);
+    const browserSteps = workflow.jobs["pages-browser"].steps ?? [];
+    const matrixStep = browserSteps.find((step) => step.name === "Capture home and detail viewport matrix");
+    expect(matrixStep?.run).toBe("node scripts/maintenance/probe-page-performance.mjs");
+    expect(matrixStep?.run).not.toContain("--dwell-seconds");
+    const dwellStep = browserSteps.find((step) => step.run?.includes("--dwell-only --dwell-seconds 1800"));
+    expect(dwellStep).toBeDefined();
+    expect(dwellStep?.if).toContain("github.event_name == 'workflow_dispatch' && inputs.include_dwell == true");
+    const seoStep = browserSteps.find((step) => step.run?.includes("check-seo-live-smoke.mjs"));
+    expect(seoStep).toBeDefined();
+    expect(seoStep?.["continue-on-error"]).not.toBe(true);
+    expect(workflow.jobs["page-dwell"]).toBeUndefined();
+    expect(workflow.jobs.incident.steps?.some((step) => step.with?.key === "production-canaries")).toBe(true);
   });
 });

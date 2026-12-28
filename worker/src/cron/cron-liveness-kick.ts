@@ -11,35 +11,38 @@ import {
 } from "../handlers/scheduled/context";
 
 /**
- * Hourly `workflow_dispatch` kick for cron liveness and post-deploy first execution.
+ * Four-hourly `workflow_dispatch` kick for the consolidated cron-liveness and
+ * post-deploy first-execution monitor.
  *
  * GitHub starts that monitor's own `schedule` hours late, so both Workers ask
- * for one dispatch per UTC hour from their fastest owned lane: either role
- * stalling leaves the other to start the monitor that reports the stall. The
- * D1 `cache` claim grants one dispatch per hour across both roles; it is taken
- * before the request is sent, so a lost response costs at most that hour. A
- * full Cloudflare outage silences both kicks and leaves only GitHub's schedule.
+ * for one dispatch per 4-hour UTC window from their fastest owned lane: either
+ * role stalling leaves the other to start the monitor that reports the stall.
+ * The D1 `cache` claim grants one dispatch per window across both roles; it is
+ * taken before the request is sent, so a lost response costs at most that
+ * window. A full Cloudflare outage silences both kicks and leaves only GitHub's
+ * schedule.
  *
- * Public polls every five minutes and would claim every hour before heavy's
+ * Public polls every five minutes and would claim every window before heavy's
  * first poll at :08, so a broken heavy kick would stay hidden until public also
- * stalled. Every fourth hour is therefore heavy's until :20.
+ * stalled. Every fourth window (every 16 hours) is therefore heavy's for its
+ * first 20 minutes.
  */
 
 const CRON_LIVENESS_KICK_JOB = "cron-liveness-kick";
-const HOUR_SEC = 3_600;
+const WINDOW_SEC = 4 * 3_600;
 const CLAIM_KEY = "cron-liveness:kick-claim:v1";
 const HEAVY_FIRST_UNTIL_SEC = 20 * 60;
 
-/** 03, 07, 11, 15, 19 and 23 UTC, before :20. */
+/** Every fourth 4-hour UTC window (every 16h), before :20. */
 function isReservedForHeavy(nowSec: number): boolean {
-  return Math.floor(nowSec / HOUR_SEC) % 4 === 3 && nowSec % HOUR_SEC < HEAVY_FIRST_UNTIL_SEC;
+  return Math.floor(nowSec / WINDOW_SEC) % 4 === 3 && nowSec % WINDOW_SEC < HEAVY_FIRST_UNTIL_SEC;
 }
 
 type CronLivenessKickAction = "claimed" | "token-missing" | "dispatched" | "dispatch-failed";
 
 interface CronLivenessKickResult {
   action: CronLivenessKickAction;
-  /** Null when another poll already owns this hour or it is reserved for heavy: nothing to report. */
+  /** Null when another poll already owns this window or it is reserved for heavy: nothing to report. */
   outcome: BudgetSurfaceOutcome | null;
   worker: ScheduledWorkerRole;
   hourStart: number;
@@ -59,13 +62,13 @@ async function runCronLivenessKick({
   githubToken: string | null | undefined;
   signal?: AbortSignal;
 }): Promise<CronLivenessKickResult> {
-  const hourStart = nowSec - (nowSec % HOUR_SEC);
+  const hourStart = nowSec - (nowSec % WINDOW_SEC);
   const base = { worker, hourStart, error: null };
   const claimed = { ...base, action: "claimed", outcome: null } as const;
   if (worker === "public" && isReservedForHeavy(nowSec)) return claimed;
   if (((await getCache(db, CLAIM_KEY, signal))?.updatedAt ?? -1) >= hourStart) return claimed;
-  // Unclaimed hour only: a token-less role reports itself without consuming
-  // the claim, so a configured role can still dispatch this hour.
+  // Unclaimed window only: a token-less role reports itself without consuming
+  // the claim, so a configured role can still dispatch this window.
   const token = githubToken?.trim();
   if (!token) {
     return { ...base, action: "token-missing", outcome: "degraded", error: "GITHUB_PAT is not configured" };
@@ -74,9 +77,9 @@ async function runCronLivenessKick({
   if (!await claimCacheWindow(db, CLAIM_KEY, value, { updatedAt: nowSec, windowStartSec: hourStart, signal })) {
     return claimed;
   }
-  // Share the hourly claim and one connection. Either monitor can still run if its sibling fails.
+  // Share the 4-hour claim and one connection.
   const failures: string[] = [];
-  for (const workflowFile of ["cron-liveness.yml", "post-deploy-first-execution.yml"]) {
+  for (const workflowFile of ["cron-liveness.yml"]) {
     const dispatch = await dispatchGithubWorkflow({
       token, workflowFile, userAgent: `pharos-worker-cron-liveness-kick/1.0 (${worker})`, signal,
     });

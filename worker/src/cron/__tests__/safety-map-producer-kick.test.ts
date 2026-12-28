@@ -5,7 +5,7 @@ import { SAFETY_MAP_KICK_MAX_DISPATCHES, runSafetyMapProducerKick } from "../saf
 
 const DATE = "2026-09-29";
 const MANIFEST_URL = "https://pharos.watch/safety-scores/map.json";
-const [DISPATCH_URL, LIVENESS_URL, FIRST_URL] = ["safety-map-refresh", "cron-liveness", "post-deploy-first-execution"]
+const [DISPATCH_URL, LIVENESS_URL] = ["safety-map-refresh", "cron-liveness"]
   .map((name) => `https://api.github.com/repos/TokenBrice/pharos-watch/actions/workflows/${name}.yml/dispatches`);
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -24,7 +24,7 @@ function stubFetch(script: { manifest: () => Response; dispatch?: () => Response
     const url = String(input);
     calls.push({ url, init });
     if (url === MANIFEST_URL) return script.manifest();
-    if ((url === DISPATCH_URL || url === LIVENESS_URL || url === FIRST_URL) && script.dispatch) return script.dispatch();
+    if ((url === DISPATCH_URL || url === LIVENESS_URL) && script.dispatch) return script.dispatch();
     throw new Error(`unexpected fetch ${url}`);
   }));
   return { calls, dispatches: () => calls.filter((call) => call.url.endsWith("/dispatches")) };
@@ -150,11 +150,11 @@ describe("cron liveness kick", () => {
     } as never);
   };
 
-  it("dispatches once per UTC hour from whichever Worker claims it", async () => {
+  it("dispatches cron-liveness once per 4-hour UTC window from whichever Worker claims it", async () => {
     const { db } = fixtures.open();
     const fetchLog = stubFetch({ manifest: accepted, dispatch: accepted });
-    const polls = [["heavy", "10:08"], ["public", "10:10", "t"], ["heavy", "10:23", "t"], ["heavy", "10:53"],
-      ["heavy", "11:08", "t"], ["public", "11:10", "t"]] as const;
+    const polls = [["heavy", "08:08"], ["public", "08:10", "t"], ["heavy", "08:23", "t"], ["heavy", "11:53"],
+      ["heavy", "12:08", "t"], ["public", "12:10", "t"]] as const;
     const seen: string[] = [];
     for (const [worker, time, githubToken] of polls) {
       const result = await kick(db, worker, time, githubToken);
@@ -162,27 +162,28 @@ describe("cron liveness kick", () => {
     }
     expect(seen).toEqual(["token-missing:degraded", "dispatched:ok", "claimed:null", "claimed:null", "dispatched:ok", "claimed:null"]);
     expect(fetchLog.dispatches().map((call) => [call.url, String(call.init?.body)]))
-      .toEqual([LIVENESS_URL, FIRST_URL, LIVENESS_URL, FIRST_URL].map(url => [url, '{"ref":"main"}']));
+      .toEqual([LIVENESS_URL, LIVENESS_URL].map(url => [url, '{"ref":"main"}']));
   });
 
-  it("holds every fourth hour for heavy until :20, then lets public cover", async () => {
+  it("holds every fourth 4-hour window (every 16h) for heavy until :20, then lets public cover", async () => {
     const { db } = fixtures.open();
     const fetchLog = stubFetch({ manifest: accepted, dispatch: accepted });
     const actions: Array<string | undefined> = [];
-    for (const [worker, time] of [["public", "03:00"], ["heavy", "03:08"], ["public", "03:20"],
-      ["public", "04:00"], ["public", "07:15"], ["public", "07:20"], ["heavy", "07:23"]] as const) {
+    // On 2026-09-29, 04:00 UTC and 20:00 UTC are windowIdx % 4 === 3 (reserved for heavy until :20).
+    for (const [worker, time] of [["public", "04:00"], ["heavy", "04:08"], ["public", "04:20"],
+      ["public", "08:00"], ["public", "20:15"], ["public", "20:20"], ["heavy", "20:23"]] as const) {
       actions.push((await kick(db, worker, time, "t"))?.action);
     }
     expect(actions).toEqual(["claimed", "dispatched", "claimed", "dispatched", "claimed", "dispatched", "claimed"]);
-    expect(fetchLog.dispatches()).toHaveLength(6);
+    expect(fetchLog.dispatches()).toHaveLength(3);
   });
 
   it("reports a rejected dispatch and never fails its slot", async () => {
     const { db } = fixtures.open();
     stubFetch({ manifest: accepted, dispatch: () => new Response("nope", { status: 500 }) });
-    expect(await kick(db, "public", "10:00", "t"))
-      .toMatchObject({ action: "dispatch-failed", outcome: "degraded", error: expect.stringContaining("post-deploy-first-execution.yml: dispatch-http-500: nope") });
+    expect(await kick(db, "public", "08:00", "t"))
+      .toMatchObject({ action: "dispatch-failed", outcome: "degraded", error: expect.stringContaining("cron-liveness.yml: dispatch-http-500: nope") });
     // Resolves despite a D1 outage, so the slot is never failed.
-    expect(await kick({ prepare: () => { throw new Error("D1 down"); } } as never, "heavy", "10:00", "t")).toBeNull();
+    expect(await kick({ prepare: () => { throw new Error("D1 down"); } } as never, "heavy", "08:00", "t")).toBeNull();
   });
 });

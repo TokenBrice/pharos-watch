@@ -505,4 +505,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run post-deploy-first-execution.yml --ref main -f deploy_sha="$GITHUB_SHA"
+        run: gh workflow run cron-liveness.yml --ref main -f mode=post-deploy -f deploy_sha="$GITHUB_SHA"
