@@ -47,11 +47,19 @@ const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 // is the bulk of this check's I/O.
 const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/", "scripts/lib/script-catalog-manifest.mjs"];
 const REVERSE_REFERENCE_EXTENSIONS = new Set([".md", ".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
-// Standalone operator CLIs under worker/scripts/ intentionally kept off
-// package.json (destructive/one-off runbook tools). Every entry must exist on
-// disk and remain documented under docs/; any new unreferenced worker/scripts/
-// entrypoint still fails the reverse check.
-const MANUAL_OPERATOR_WORKER_SCRIPTS = new Set([
+// Standalone operator CLIs intentionally kept off package.json (destructive,
+// one-off, or rare runbook tools). Every entry must exist on disk and remain
+// documented under docs/; any new unreferenced script still fails the reverse check.
+const MANUAL_OPERATOR_SCRIPTS = new Set([
+  "scripts/maintenance/audit-dex-pricing-source-gaps.ts",
+  "scripts/maintenance/audit-seo-render-budget.mjs",
+  "scripts/maintenance/benchmark-worker-compatibility-date.ts",
+  "scripts/maintenance/measure-protocol-api-mechanism-metrics.ts",
+  "scripts/maintenance/migrate-stablecoin-sidecar.ts",
+  "scripts/maintenance/offload-public-snapshots.ts",
+  "scripts/maintenance/refresh-independent-assurance-reports.ts",
+  "worker/scripts/audit-mint-burn-conservation-admission.ts",
+  "worker/scripts/check-safety-score-attribution-evidence.ts",
   "worker/scripts/export-safety-score-capture-archive.ts",
   "worker/scripts/rebuild-blacklist-current-balances.ts",
   "worker/scripts/reconcile-blacklist-current-balances-from-kyc-rip.ts",
@@ -59,7 +67,9 @@ const MANUAL_OPERATOR_WORKER_SCRIPTS = new Set([
   "worker/scripts/reconcile-night-watch-blacklist.ts",
   "worker/scripts/record-depeg-input-corruption.ts",
   "worker/scripts/replay-blacklist-config-history.ts",
+  "worker/scripts/report-live-reserve-config-changes.ts",
   "worker/scripts/safety-score-movement-ledger.ts",
+  "worker/scripts/worker-status-profile.mjs",
   "worker/scripts/yield-history-cleanup.ts",
 ]);
 
@@ -152,8 +162,8 @@ export function collectScriptEntrypoints(content: string, { allowLineBreaks = fa
 
 export function collectScriptEntrypointErrors({
   root = process.cwd(),
-  manualOperatorWorkerScripts = resolve(root) === resolve(process.cwd()) ? MANUAL_OPERATOR_WORKER_SCRIPTS : new Set<string>(),
-}: { root?: string; manualOperatorWorkerScripts?: ReadonlySet<string> } = {}): { errors: string[]; scannedFileCount: number } {
+  manualOperatorScripts = resolve(root) === resolve(process.cwd()) ? MANUAL_OPERATOR_SCRIPTS : new Set<string>(),
+}: { root?: string; manualOperatorScripts?: ReadonlySet<string> } = {}): { errors: string[]; scannedFileCount: number } {
   const files = collectSourceFilesUnderRoots(SCAN_ROOTS, root, {
     extensions: SOURCE_EXTENSIONS,
     excludedDirs: SKIP_DIRS,
@@ -203,17 +213,17 @@ export function collectScriptEntrypointErrors({
   const docContents = files
     .filter((file) => file.startsWith("docs/"))
     .map((file) => readFileSync(resolve(root, file), "utf8"));
-  for (const manualScript of manualOperatorWorkerScripts) {
+  for (const manualScript of manualOperatorScripts) {
     if (!existsSync(resolve(root, manualScript))) {
-      errors.push(`${manualScript}: listed in MANUAL_OPERATOR_WORKER_SCRIPTS but missing on disk`);
+      errors.push(`${manualScript}: listed in MANUAL_OPERATOR_SCRIPTS but missing on disk`);
     } else if (!docContents.some((content) => content.includes(manualScript))) {
-      errors.push(`${manualScript}: listed in MANUAL_OPERATOR_WORKER_SCRIPTS but not documented in docs/`);
+      errors.push(`${manualScript}: listed in MANUAL_OPERATOR_SCRIPTS but not documented in docs/`);
     }
   }
 
   for (const relPath of reverseCandidates) {
     if (isTestPath(relPath) || /\.d\.[cm]?ts$/.test(relPath)) continue;
-    if (manualOperatorWorkerScripts.has(relPath)) continue;
+    if (manualOperatorScripts.has(relPath)) continue;
     if (relPath.startsWith("worker/scripts/") && (relPath.includes("/lib/") || (relPath.slice("worker/scripts/".length).includes("/")
       && !/runDirectCli\(|isDirectRun\(|^#!/m.test(readFileSync(resolve(root, relPath), "utf8"))))) continue;
     const bare = relPath.replace(/\.(mjs|js|ts|mts)$/, "");

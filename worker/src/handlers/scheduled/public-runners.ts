@@ -8,13 +8,13 @@ export const PUBLIC_SLOT_RUNNER_LOADERS = {
   quarterHourly: () => import("./quarter-hourly").then((mod) => mod.runQuarterHourlySlot),
   depegResolverOffset: () => import("./depeg-resolver").then((mod) => mod.runDepegResolverSlot),
   statusSelfCheckOffset: () => import("./status-self-check").then((mod) => mod.runStatusSelfCheckSlot),
-  sixHourlyBlacklist: () => import("./hourly-blacklist").then((mod) => mod.runSixHourlyBlacklistSlot),
+  sixHourlyBlacklist: () => import("./blacklist-slot").then((mod) => mod.runSixHourlyBlacklistSlot),
   halfHourlyMintBurnCritical: () =>
-    import("./twenty-minute-mint-burn-critical").then((mod) => mod.runHalfHourlyMintBurnCriticalSlot),
+    import("./mint-burn-critical-slot").then((mod) => mod.runHalfHourlyMintBurnCriticalSlot),
   twoHourlyDexDiscovery: () =>
-    import("./thirty-minute-dex-discovery").then((mod) => mod.runTwoHourlyDexDiscoverySlot),
+    import("./dex-discovery-slot").then((mod) => mod.runTwoHourlyDexDiscoverySlot),
   halfHourlyMintBurnExtended: () =>
-    import("./twenty-minute-mint-burn-extended").then((mod) => mod.runHalfHourlyMintBurnExtendedSlot),
+    import("./mint-burn-extended-slot").then((mod) => mod.runHalfHourlyMintBurnExtendedSlot),
   halfHourlyMeasuredExecution: () =>
     import("./half-hourly-measured-execution").then((mod) => mod.runHalfHourlyMeasuredExecutionSlot),
   halfHourlyMeasuredExecutionSupplemental: () =>
@@ -29,7 +29,7 @@ export const PUBLIC_SLOT_RUNNER_LOADERS = {
   digestTriggerPoll: () => import("./digest-trigger-poll").then((mod) => mod.runDigestTriggerPollSlot),
   daily0300Utc: () => import("./daily-0300").then((mod) => mod.runDaily0300Slot),
   daily0800Utc: () => import("./daily-0800").then((mod) => mod.runDaily0800Slot),
-  daily0805Utc: () => import("./daily-0805").then((mod) => mod.runDaily0805Slot),
+  daily0805Utc: () => import("./daily-digest-slot").then((mod) => mod.runDaily0805Slot),
   daily0810Utc: () => import("./daily-0810").then((mod) => mod.runDaily0810Slot),
   monthlyYieldAudit: () => import("./monthly-yield-audit").then((mod) => mod.runMonthlyYieldAuditSlot),
 } satisfies Partial<Record<CronScheduleKey, SlotRunnerLoader>>;

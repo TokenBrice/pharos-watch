@@ -100,8 +100,8 @@ const { values: parsed } = parseStrictCliArgs(process.argv.slice(2), {
     out: { type: "string" },
   },
 });
-if (writeCliHelpIfRequested(parsed, `Usage: npm run refresh:assurance-reports -- --check
-       npm run refresh:assurance-reports -- --product <${PRODUCTS.join("|")}> --pdf <report.pdf> [--check | --write] [--out <manifest.json>]`)) {
+if (writeCliHelpIfRequested(parsed, `Usage: node --import tsx scripts/maintenance/refresh-independent-assurance-reports.ts --check
+       node --import tsx scripts/maintenance/refresh-independent-assurance-reports.ts --product <${PRODUCTS.join("|")}> --pdf <report.pdf> [--check | --write] [--out <manifest.json>]`)) {
   process.exit(0);
 }
 const values = parsed as { check: boolean; write: boolean; product?: string; pdf?: string; out?: string };

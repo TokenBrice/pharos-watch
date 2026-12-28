@@ -26,8 +26,7 @@
  * passes, avoiding WebP churn on another OS;
  * `--force` re-renders anyway.
  *
- *   npm run logos:cemetery-atlas
- *   npm run logos:cemetery-atlas -- --check
+ *   npm run generated:write -- --only=cemetery-logo-atlas
  *   npm run check:generated-artifacts -- --only=cemetery-logo-atlas
  */
 import { dirname, resolve } from "node:path";
@@ -50,7 +49,7 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../..");
 const GENERATED_BY = "scripts/maintenance/build-cemetery-logo-atlas.ts";
-const REFRESH_COMMAND = "npm run logos:cemetery-atlas";
+const REFRESH_COMMAND = "npm run generated:write -- --only=cemetery-logo-atlas";
 
 /** Bump when rendering or layout logic changes so the signature rotates. */
 export const ATLAS_GENERATOR_VERSION = 3;

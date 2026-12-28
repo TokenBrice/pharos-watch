@@ -136,7 +136,7 @@ A winning v6 snapshot retires the captured v5 row in the same D1 batch. A v5 wri
 ## Schedule And Runtime
 
 - **Expression:** `3 */2 * * *` (slot `sixHourlyBlacklist`; `shardCount = 3` stratified oldest-first cohorts preserving 6h full-cycle `intervalSec`)
-- **Slot:** `worker/src/handlers/scheduled/hourly-blacklist.ts`
+- **Slot:** `worker/src/handlers/scheduled/blacklist-slot.ts`
 - **Producer:** `syncBlacklist()` in `worker/src/cron/sync-blacklist.ts`
 - **Runtime budget:** scans and their balance captures stop at 470 s (60 s minimum before starting another config). Cutoff requests report `runtime-budget` (not provider failure), keeping cursor/debt with no circuit charge. The next 30 s cover final writes and queue admission (D1 overload waits end by 500 s), reserving 90 s for EVM repair before its 590 s cutoff; run budget is 600 s, maintenance tail 645 s
 - **Subrequest budget:** 3,000 total: 2,000 scan ceiling + 1,000 maintenance reserve (`600` for EVM `backfillAmounts` under a 2,600 shared-counter cap; `400` strictly reserved for Tron order/replay, balance debt, and coverage publication). Self-imposed inside the 10,000 Workers cap; wall deadlines bind first on slow providers
