@@ -117,7 +117,7 @@ function retainProvenPaths(paths: V9ControlExecutionScope["paths"], diagnostics:
 function pathHasUnknownIssuanceCap(path: V9ControlExecutionScope["paths"][number]): boolean {
   return path.capSemantics.kind === "unknown" && (path.capabilities.includes("mint") || path.capabilities.includes("bridge-mint"));
 }
-function controlPathReachesDeployment(path: V9ControlExecutionScope["paths"][number], deployment: string | undefined): boolean {
+export function controlPathReachesDeployment(path: V9ControlExecutionScope["paths"][number], deployment: string | undefined): boolean {
   return deployment === undefined || path.reach !== "deployment" || path.affectedDeployments.includes(deployment);
 }
 /** Lapsed hazards stay on the deployments their review named. */
