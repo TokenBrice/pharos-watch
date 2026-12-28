@@ -772,10 +772,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // Movement USDCx is a Circle xReserve representation. Its fungible-asset
   // supply is admitted only after the Worker reconciles it to the matching
-  // Ethereum xReserve domain balance (0 bps under-collateralized fail-closed,
+  // Ethereum and Arc xReserve balances for domain 10005 (no deficit,
   // up to 500 bps excess backing for asynchronous deposit/burn settlement).
-  // Reviewed 2026-11-22 (owner-approved): prefer xReserve-reconciled Movement
-  // stock over stalled CoinGecko market caps.
+  // Reviewed 2026-11-22 for native stock, 2026-12-28 for both reserve sources (DEC-20261228-14).
   "usdcx-movement": {
     aggregateContracts: [{ chain: "movement" }],
     preferMcap: true,
@@ -1039,7 +1038,10 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Reviewed 2026-10-15: five independently deposit-backed Legacy sUSDC vaults.
   // Local held sUSDS equals each local sUSDC supply. These native liabilities
   // sum; they are not remote tokens minted against Ethereum sUSDC escrow.
+  // DEC-20261228-13: prefer all five as of December 28. CoinGecko's spark-usdc cap counts Ethereum alone.
   "susdc-spark-v1": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       { chain: "ethereum", allowZeroSupply: true },
       { chain: "arbitrum", allowZeroSupply: true },

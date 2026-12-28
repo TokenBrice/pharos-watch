@@ -96,6 +96,7 @@ vi.mock("../../../reserve-adapters/hive-hbd-protocol", () => ({
 }));
 
 import { fetchFiatCoinGeckoTokens as fetchFiatTokens, FIAT_CG_METAS } from "../fiat-cg";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { prevalidatePrices, applyConsensusResults, createValidationContextResolver } from "../../pricing";
 import { normalizeStablecoinsPayload, restoreMissingTrackedAssets, reviewedOnchainSupplyHoldFields } from "../../shared";
 import { overlayFallbackCuratedAggregateSupply } from "../../fallback-intake";
@@ -362,6 +363,27 @@ describe("fetchFiatCoinGeckoTokens", () => {
       expect(rows.find(row => row.id === "eurq-quantoz")).toMatchObject({
         circulating: { peggedEUR: 1e8 }, circulatingNative: null, valuationPriceUsd: null, valuationObservedAtSec: null,
       });
+    } finally { FIAT_CG_METAS.pop(); }
+  });
+
+  it("counts all five Legacy sUSDC vaults even with a fresh Ethereum-only cap, or withholds the total", async () => {
+    const legacySpark = WORKER_TRACKED_META_BY_ID.get("susdc-spark-v1")!;
+    FIAT_CG_METAS.push(legacySpark);
+    try {
+      fetchWithRetryMock.mockImplementation(emptyPrices);
+      const read = async () => (await fetchFiatTokens({
+        [legacySpark.geckoId!]: { usd: 1.125, usd_market_cap: 4.5, last_updated_at: nowSec },
+      })).find(({ id }) => id === legacySpark.id);
+      const units = 4n * 10n ** 18n;
+      const rpc = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockResolvedValue(units);
+      const complete = await read();
+      expect(complete).toMatchObject({
+        price: 1.125, circulatingNative: 20, circulating: { peggedUSD: 22.5 },
+        supplySource: "onchain-total-supply", supplyObservedAt: observedAt, supplyObservedAtKind: "pinned-state",
+      });
+      expect(Object.keys(complete!.chainCirculating!)).toHaveLength(5);
+      rpc.mockImplementation(async chain => chain === "arbitrum" ? null : units);
+      expect(await read()).toMatchObject({ price: 1.125, circulating: {}, supplySource: "onchain-supply-withheld" });
     } finally { FIAT_CG_METAS.pop(); }
   });
 
