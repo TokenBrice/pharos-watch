@@ -9,7 +9,7 @@ import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitive
 import { bridgeNetworkKey, reachesSupply, compileBridgeReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { providerRowExclusionShares } from "@shared/lib/safety-score-v9/control-bridge-join";
-import { compileReviewedControlScope, effectiveAuthoritySignatureRequirement, partialControlScopeSemantics, reviewedControlScopeSemantics, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
+import { compileReviewedControlScope, effectiveAuthoritySignatureRequirement, partialControlScopeSemantics, provenControlPathsOn, reviewedControlScopeSemantics, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
 import { REVIEWED_ECONOMIC_SUPPLY_PLANS, reviewedSupplyRouteKind, unreconciledProviderDestination } from "./supply-attribution-contract";
 import type {
   V9BridgeJoinDiagnosticsV1,
@@ -339,11 +339,12 @@ function structuredBridgeRouteControl(
     ? mergedBridgeCapSemantics(entries)
     : { kind: "unknown" as const, bound: null };
   const claims = entries.map((entry) => entry.overlay.claimImpairment);
+  // Joining capabilities can worsen the loss, but cannot settle one that a
+  // contributor leaves explicitly unknown.
+  if (!entries.some((entry) => entry.overlay.executionScopeComplete === true)) claims.push(bridgeClaimImpairment(capabilities, capSemantics));
   const claimImpairment = !routeObservationCurrent
     ? "unknown" as const
-    : entries.some((entry) => entry.overlay.executionScopeComplete === true)
-      ? claims.includes("unbounded") ? "unbounded" : claims.includes("unknown") ? "unknown" : claims.includes("bounded") ? "bounded" : "none"
-      : claims.includes("unbounded") ? "unbounded" : bridgeClaimImpairment(capabilities, capSemantics);
+    : claims.includes("unbounded") ? "unbounded" : claims.includes("unknown") ? "unknown" : claims.includes("bounded") ? "bounded" : "none";
   const delays = entries.map((entry) => entry.overlay.delaySec ?? 0);
   const controlIds = entries.map((entry) => entry.sourceControl.id).sort(compareText);
   // Authored identity, independent of the digest above: one authored id for a
@@ -459,12 +460,12 @@ function structuredBridgeControl(
   const coarseCapabilities = bridgeControlCapabilities(control);
   const capabilities = control.executionScope && projection.complete
     ? [...new Set(projection.paths.flatMap((path) => path.capabilities))].sort(compareText)
-    : [...new Set([...coarseCapabilities, ...projection.provenPaths.flatMap((path) => path.capabilities)])].sort(compareText);
+    : [...new Set([...coarseCapabilities, ...provenControlPathsOn(projection, deploymentId).flatMap((path) => path.capabilities)])].sort(compareText);
   const legacyCap = bridgeCapSemantics(control, capabilities);
   const legacySemantics = { capSemantics: legacyCap, claimImpairment: bridgeClaimImpairment(capabilities, legacyCap) };
   const resolvedSemantics = projection.complete
     ? reviewedControlScopeSemantics(projection.paths)
-    : projection.reviewed ? partialControlScopeSemantics(legacySemantics, projection) : legacySemantics;
+    : partialControlScopeSemantics(legacySemantics, projection, deploymentId);
   const { capSemantics, claimImpairment } = routeObservationCurrent
     ? resolvedSemantics
     : { capSemantics: { kind: "unknown" as const, bound: null }, claimImpairment: "unknown" as const };
