@@ -9,12 +9,19 @@ export interface LearnPageShellProps {
   backLink?: { href: string; label: string };
   /** Optional short uppercase route or article eyebrow (`.pharos-eyebrow`). */
   eyebrow?: string;
+  /** Optional custom eyebrow row (e.g. coin identity + eyebrow + status chip). */
+  eyebrowNode?: React.ReactNode;
   title: string;
   subtitle?: string;
   /** Optional metadata/actions row rendered directly beneath the subtitle and above lead paragraphs. */
   headerMeta?: React.ReactNode;
   leadParagraphs?: readonly string[];
   titleClassName?: string;
+  subtitleClassName?: string;
+  /** Optional max-width container override; defaults to `max-w-[68rem]`. */
+  maxWidthClassName?: string;
+  /** Optional vertical section-rhythm override; defaults to `space-y-12`. */
+  spacingClassName?: string;
   children: React.ReactNode;
 }
 
@@ -22,15 +29,19 @@ export function LearnPageShell({
   breadcrumbItems,
   backLink,
   eyebrow,
+  eyebrowNode,
   title,
   subtitle,
   headerMeta,
   leadParagraphs = [],
   titleClassName = "max-w-[28ch]",
+  subtitleClassName = "max-w-3xl",
+  maxWidthClassName = "max-w-[68rem]",
+  spacingClassName = "space-y-12",
   children,
 }: LearnPageShellProps) {
   return (
-    <div className="mx-auto w-full max-w-[68rem] space-y-12">
+    <div className={cn("mx-auto w-full", spacingClassName, maxWidthClassName)}>
       <BreadcrumbJsonLd items={breadcrumbItems} />
       <header className="space-y-5">
         {backLink ? (
@@ -43,12 +54,12 @@ export function LearnPageShell({
           </Link>
         ) : null}
         <div className="space-y-3">
-          {eyebrow ? <p className="pharos-eyebrow">{eyebrow}</p> : null}
+          {eyebrowNode ?? (eyebrow ? <p className="pharos-eyebrow">{eyebrow}</p> : null)}
           <h1 className={cn("pharos-page-title text-balance text-foreground", titleClassName)}>
             {title}
           </h1>
           {subtitle ? (
-            <p className="pharos-page-lead max-w-3xl">{subtitle}</p>
+            <p className={cn("pharos-page-lead", subtitleClassName)}>{subtitle}</p>
           ) : null}
         </div>
         {headerMeta}

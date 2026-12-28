@@ -11,6 +11,9 @@ import type {
 } from "@shared/types/failure-scenarios";
 import { selectFailureScenario } from "@shared/lib/failure-scenarios";
 import { FailureScenarioModule } from "../failure-scenario-module";
+import { FailureScenarioPreviewCard } from "../failure-scenario-preview-card";
+import { ScenarioExplorer } from "../scenario-explorer";
+import { projectFailureScenarioPreview } from "../scenario-preview";
 import { buildScenarioClock, buildScenarioRoute, EVIDENCE_LABEL, parseElapsed } from "../scenario-model";
 import {
   findSummaryBudgetViolations,
@@ -344,11 +347,52 @@ describe("coin-agnostic failure scenarios", () => {
   it("uses static length bands and an explicit vertical fallback", () => {
     for (const length of [1, 5, 6, 7, 8, 9, 10]) expect(routeMapBreakpoint(length)).toBeDefined();
     expect(routeMapBreakpoint(8)?.show).toBe("hidden @[69rem]/evidence:block");
+    expect(routeMapBreakpoint(8, "flush")?.show).toBe("hidden @[65.5rem]/evidence:block");
     expect(routeMapBreakpoint(11)).toBeUndefined();
     const scenario = makeScenario({ stages: Array.from({ length: 11 }, (_, index) => makeStage(`long-${index}`, `T+${index}h`)) });
     const { container } = renderDraft(scenario);
     expect(container.querySelector('[data-route-layout="horizontal"]')).toBeNull();
     expect(container.querySelector('[data-route-layout="vertical"]')!.querySelectorAll("a")).toHaveLength(11);
+  });
+
+  it("projects a bounded profile preview and connects the dossier explorer to step hashes", () => {
+    const scenario = scenarios["pusd-polymarket"]!;
+    const preview = projectFailureScenarioPreview(scenario);
+    const serialized = JSON.stringify(preview);
+    for (const omitted of [
+      scenario.stages[0]!.explanation,
+      scenario.defenders[0]!.why,
+      scenario.exposure[0]!.detail,
+      scenario.falsifiers[0]!.condition,
+      scenario.sources[0]!.url,
+    ]) {
+      expect(serialized).not.toContain(omitted);
+    }
+    const { container: previewDom, unmount } = render(<FailureScenarioPreviewCard coinId="pusd-polymarket" preview={preview} />);
+    const ctaLinks = [...previewDom.querySelectorAll("a")].filter((a) => /^\/learn\/scenarios\/pusd-polymarket\/?$/.test(a.getAttribute("href") ?? ""));
+    expect(ctaLinks).toHaveLength(1);
+    const stepLink = previewDom.querySelector('[data-route-layout="horizontal"] a[href$="#failure-scenario-take-keys"]');
+    expect(stepLink?.getAttribute("href")).toMatch(/^\/learn\/scenarios\/pusd-polymarket\/?#failure-scenario-take-keys$/);
+    expect(previewDom.querySelector("details")).toBeNull();
+    unmount();
+
+    window.history.replaceState(null, "", "#failure-scenario-linear-4");
+    const { container: dossierDom } = render(<ScenarioExplorer scenario={LINEAR} />);
+    const activeHref = () => dossierDom.querySelector('[data-route-layout="horizontal"] a[aria-current="step"]')?.getAttribute("href");
+    expect((dossierDom.querySelector("#failure-scenario-linear-4") as HTMLDetailsElement).open).toBe(true);
+    expect(activeHref()).toBe("#failure-scenario-linear-4");
+    const step2 = dossierDom.querySelector("#failure-scenario-linear-2") as HTMLDetailsElement;
+    step2.scrollIntoView = () => {};
+    fireEvent.click(dossierDom.querySelector('[data-route-layout="horizontal"] a[href="#failure-scenario-linear-2"]')!);
+    expect([step2.open, activeHref()]).toEqual([true, "#failure-scenario-linear-2"]);
+    // Bulk Expand all keeps the current step highlight instead of jumping to the last step.
+    fireEvent.click(within(dossierDom).getByRole("button", { name: "Expand all" }));
+    expect([dossierDom.querySelectorAll("details[data-scenario-step][open]").length, activeHref()]).toEqual([LINEAR.stages.length, "#failure-scenario-linear-2"]);
+    // Browser Back restores the prior hash's active step highlight.
+    window.history.replaceState(null, "", "#failure-scenario-linear-4");
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(activeHref()).toBe("#failure-scenario-linear-4");
+    window.history.replaceState(null, "", "#");
   });
 });
 
