@@ -19,7 +19,7 @@ import { reportStablecoinsStage } from "./runtime";
 import type { PeggedAsset } from "./enrich-prices";
 import { mergeFrozenSnapshots } from "./intake";
 import { NAV_PARENT_ONLY_GECKO_IDS } from "./supplemental-assets";
-import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
+import { MOVEMENT_USDCX_ID, fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
 import type { OnChainMcapResult } from "./supplemental-assets/onchain-supply";
 import { admitsSupplementalValuation, buildSupplementalAsset, getCoinGeckoCapQuantity, pegTypeKey, toPositiveFiniteNumber, type CoinGeckoMcapData } from "./supplemental-assets/shared";
 
@@ -207,7 +207,7 @@ export async function overlayFallbackCuratedAggregateSupply(
       // a readable native stock; withholding it would publish unavailable
       // supply the one deployment can prove. `fetchOnChainMcap` refuses every
       // multi-contract footprint, so no ambiguous perimeter is summed here.
-      if (!onChainMcap && prefersOnChainSupplyMcap(meta) && !getOnchainSupplyHoldReason(meta.id)) {
+      if (!onChainMcap && meta.id !== MOVEMENT_USDCX_ID && prefersOnChainSupplyMcap(meta) && !getOnchainSupplyHoldReason(meta.id)) {
         onChainMcap = await fetchOnChainMcap(meta, priceUsd, chainRpcs, signal, dwellirNative);
       }
     }

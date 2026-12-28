@@ -415,6 +415,15 @@ describe("overlayFallbackCuratedAggregateSupply", () => {
     },
   );
 
+  it("does not restart Movement reconciliation after a missing reserve", async () => {
+    onchainSupplyMocks.fetchCuratedAggregateOnChainMcap.mockResolvedValue(null);
+    const assets = [makeAsset({ id: "usdcx-movement", price: 1, supplySource: "coingecko-fallback" })];
+    await overlayFallbackCuratedAggregateSupply(assets);
+    expect(onchainSupplyMocks.fetchCuratedAggregateOnChainMcap).toHaveBeenCalledOnce();
+    expect(onchainSupplyMocks.fetchOnChainMcap).not.toHaveBeenCalled();
+    expect(assets[0]?.supplySource).toBe("onchain-supply-withheld");
+  });
+
   it("reads a preferred single-register asset instead of withholding its provable supply", async () => {
     onchainSupplyMocks.fetchCuratedAggregateOnChainMcap.mockResolvedValue(null);
     onchainSupplyMocks.fetchOnChainMcap.mockResolvedValue({

@@ -449,6 +449,8 @@ interface ReviewedOnchainSupplyPlan {
   requireStateClock?: boolean;
   /** Longest time all legs together may take; past it the plan is unreadable and the last supply is carried. */
   readBudgetSec?: number;
+  /** Limit simultaneous legs of a budgeted aggregate to preserve the intake slot's connection ceiling. */
+  maxConcurrentLegs?: 1 | 2;
   /**
    * Every leg is a separate ERC-4626 vault with its own share price, and the asset price quotes the
    * first leg's vault. Each leg is valued by its own convertToAssets rate, read at its pinned block.
@@ -1042,6 +1044,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "susdc-spark-v1": {
     preferMcap: true,
     requireStateClock: true,
+    readBudgetSec: 15,
+    maxConcurrentLegs: 1,
     aggregateContracts: [
       { chain: "ethereum", allowZeroSupply: true },
       { chain: "arbitrum", allowZeroSupply: true },

@@ -343,7 +343,12 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     }));
     expect(fetchMoveFungibleAssetSupplyMock.mock.calls[0]?.[3]).toEqual({ dwellirNative });
     expect(evmUint256().mock.calls.map(([chain]) => chain)).toEqual([...Array(4).fill("ethereum"), ...Array(4).fill("arc")]);
-    for (const [, , , , options] of evmUint256().mock.calls) expect(options).toMatchObject({ chainRpcs, stateBlockHash: BLOCK_HASH, deadlineMs: Date.now() + 20_000 });
+    for (const [, , , , options] of evmUint256().mock.calls) expect(options).toMatchObject({
+      chainRpcs, stateBlockHash: BLOCK_HASH, deadlineMs: Date.now() + 20_000, timeoutMs: 4_000, maxRetries: 0,
+    });
+    const affinities = evmUint256().mock.calls.map(call => call[4]?.rpcAffinity);
+    expect(affinities[0]).toBeDefined();
+    expect(new Set(affinities).size).toBe(2);
   });
 
   it.each([

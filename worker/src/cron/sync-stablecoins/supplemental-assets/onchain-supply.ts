@@ -93,7 +93,7 @@ export { prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
 const EXCLUDED_BALANCE_READ_CONCURRENCY = 1;
 /** Longer holder lists are read in one Multicall3 call or not at all; one by one they would outlast the block's freshness. */
 const MAX_SINGLE_BALANCE_READS = 10;
-const MOVEMENT_USDCX_ID = "usdcx-movement";
+export const MOVEMENT_USDCX_ID = "usdcx-movement";
 const MOVEMENT_XRESERVE = "0x8888888199b2Df864bf678259607d6D5EBb4e3Ce";
 const MOVEMENT_XRESERVE_REMOTE_DOMAIN = encodeUint256(10_005n);
 /** Circle's own domain id and ERC-20 USDC on each chain that collateralizes Movement USDCx; read back live 2026-12-28. */
@@ -603,11 +603,14 @@ async function readReconciledMovementSupply(input: {
   }
   if (supply.ledgerTimestampSec > Math.floor(Date.now() / 1000)) throw new OnchainSupplyValidationError("Movement ledger clock is in the future");
 
-  const options: EvmRpcOptions = { ...joinedSupplyRpcOptions({ chainRpcs: input.chainRpcs, signal: input.signal }),
-    deadlineMs: Date.now() + MOVEMENT_XRESERVE_READ_BUDGET_MS };
+  const deadlineMs = Date.now() + MOVEMENT_XRESERVE_READ_BUDGET_MS;
   let backingRaw = 0n;
   let observedAt = supply.ledgerTimestampSec;
   for (const { chain, circleDomain, usdc } of MOVEMENT_XRESERVE_LEGS) {
+    // Give the next endpoint time to answer. Reuse a working endpoint only on its own chain.
+    const options: EvmRpcOptions = {
+      chainRpcs: input.chainRpcs, signal: input.signal, deadlineMs, timeoutMs: 4_000, maxRetries: 0, rpcAffinity: {},
+    };
     const block = await readJoinedSupplyBlock(chain, options);
     const read = async (contract: string, data: string): Promise<bigint> => {
       const value = await fetchEvmUint256AtBlock(chain, contract, data, block.number, { ...options, stateBlockHash: block.hash });
@@ -962,20 +965,22 @@ export async function fetchListedChainSupplyUsd(
 
 /**
  * A plan with a `readBudgetSec` must be read within it, and its oldest leg must still be fresh once the last one is read.
- * Otherwise the plan is unreadable and the caller carries the last supply; the other coins of the job go on. Two legs are
- * read at a time: with the other coin read alongside and the DefiLlama list that is four connections, the slot's share.
+ * Otherwise the plan is unreadable and the caller carries the last supply; the other coins of the job go on.
+ * MAI reads up to two legs at a time. Legacy Spark stays serial so their overlap with the list costs at most four connections.
  */
 export async function fetchCuratedAggregateOnChainMcap(
   ...args: Parameters<typeof readCuratedAggregateOnChainMcap>
 ): Promise<OnChainMcapResult | null> {
   const [meta, priceUsd, chainRpcs, signal, dwellirNative, onFailure, legConcurrency = 2] = args;
-  const budgetSec = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.readBudgetSec;
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
+  const budgetSec = plan?.readBudgetSec;
   if (budgetSec == null) return readCuratedAggregateOnChainMcap(...args);
   const budget = createTimeoutSignal({ timeoutMs: budgetSec * 1000, parentSignal: signal,
     timeoutReason: new DOMException("On-chain supply plan deadline", "TimeoutError") });
   let reason = "read-budget-exhausted";
   try {
-    const result = await readCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, budget.signal, dwellirNative, onFailure, legConcurrency);
+    const width = Math.min(legConcurrency, plan.maxConcurrentLegs ?? legConcurrency);
+    const result = await readCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, budget.signal, dwellirNative, onFailure, width);
     if (result?.observedAt == null || Math.floor(Date.now() / 1000) - result.observedAt <= JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC) return result;
     reason = "oldest-leg-stale";
   } catch (error) {
