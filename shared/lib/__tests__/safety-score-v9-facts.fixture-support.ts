@@ -630,21 +630,6 @@ export function coreFixture(reversed = false) {
   };
 }
 
-export function completeEmptyCoreFixture() {
-  const input = coreFixture();
-  const asset = input.assets.find(
-    (candidate) => candidate.assetId === "alpha",
-  ) as unknown as V9AssetFactsV2;
-  asset.exitRoutes = [];
-  asset.gaps = asset.gaps.filter(
-    (gap) => gap.ownerDomain !== "exit",
-  );
-  asset.evidence = asset.evidence.filter(
-    (evidence) => evidence.evidenceId === "evidence:base",
-  );
-  return input;
-}
-
 export function nativeWrapperLocalFactsForFixture(asset: V9AssetFactsV2) {
   const wrapperEdge = asset.dependencies.edges.find(
     (edge) => edge.pathKind === "serial-dependency" && edge.dependencyType === "wrapper",
@@ -745,10 +730,4 @@ export function compileNativeV3FactSet(input: unknown) {
       };
     }),
   });
-}
-
-export function nativeCompleteEmptyCoreFixture() {
-  const native = structuredClone(compileNativeV3FactSet(completeEmptyCoreFixture()));
-  const { v9FactSetDigest: _digest, ...core } = native;
-  return core;
 }

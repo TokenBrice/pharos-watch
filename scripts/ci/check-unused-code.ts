@@ -2,11 +2,10 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { walkAst as visit } from "./walk-ast.ts";
 import ts from "typescript";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectSourceFilesUnderRoot } from "../lib/source-files.mts";
-import { parseSourceFile } from "../lib/ts-ast.mts";
+import { parseSourceFile, walkAst as visit } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { collectScriptEntrypoints } from "./check-script-entrypoints";

@@ -139,6 +139,23 @@ const eslintConfig = defineConfig([
     rules: { "pharos/no-fail-open-reads": ["error", { scope: "frontend" }] },
   },
   {
+    // Fix-cause static guard G2 (#2305): ban ad-hoc Math.max(0, now - ts)
+    // age clamping outside canonical freshness authorities, tighter advisory
+    // API budgets used as non-API admission, and hardcoded X-Data-Freshness: stale.
+    files: [
+      "worker/src/**/*.{ts,tsx,mjs,mts}",
+      "shared/lib/**/*.{ts,tsx,mjs,mts}",
+      "scripts/maintenance/**/*.{ts,tsx,mjs,mts}",
+      "src/**/*.{ts,tsx,mjs,mts}",
+    ],
+    ignores: [
+      "**/__tests__/**", "**/*.{test,spec}.{ts,tsx,mjs,mts}",
+      "**/test-helpers/**", "**/test-utils/**", "**/fixtures/**", "**/__mocks__/**",
+      "**/*test-support.*",
+    ],
+    rules: { "pharos/freshness-clock-hygiene": "error" },
+  },
+  {
     files: ["{functions,shared,src,scripts}/**/*.{ts,tsx,mts,cts}", "worker/src/**/*.{ts,tsx,mts,cts}"],
     rules: { "pharos/shared-types-imports": "error" },
   },

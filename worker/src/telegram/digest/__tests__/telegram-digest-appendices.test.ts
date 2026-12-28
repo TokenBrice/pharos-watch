@@ -200,7 +200,6 @@ describe("prepareTelegramDigestAppendices", () => {
     });
     expect(prepared.appendixHtml).toContain("<b>Tracking Changes</b>");
     expect(prepared.appendixHtml).toContain("<code>USDX</code> Example, USD");
-    expect(prepared.appendixHtml).toContain("<code>USDX</code> Example, USD");
 
     expect(mockSetCache).toHaveBeenCalledTimes(1);
     expect(mockSetCache.mock.calls[0]).toEqual([

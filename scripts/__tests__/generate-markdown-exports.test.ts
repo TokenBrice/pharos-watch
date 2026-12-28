@@ -11,7 +11,7 @@ import { EXACT_EXPORTED_MARKDOWN_ROUTES, getCanonicalPathForMarkdownAsset, isExp
 import { parsePharosUrn } from "@shared/lib/citation/urn";
 import { NOINDEX_DEPEG_EVENT_SLUGS, STATIC_DEPEG_EVENT_ENTRIES } from "../../src/lib/depeg-event-page-data";
 import { renderLlmsTxt } from "../maintenance/generate-llms-txt";
-import { MARKDOWN_FIXTURE_RELEASE } from "../lib/markdown-fixture-release";
+import type { SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
 import { ContractDeployments } from "../../src/components/stablecoin-detail/contract-deployments";
 import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-currency";
@@ -33,6 +33,12 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { makeCoverageCoin as coin } from "./helpers/coverage-coin";
 
 vi.mock("next/image", () => ({ default: () => null }));
+
+/** Fixed release view for synthetic Markdown examples, independent of daily mirrors. */
+const MARKDOWN_FIXTURE_RELEASE: SnapshotReleasePin = {
+  snapshotDate: "2026-10-22",
+  assessments: { "usdt-tether": { grade: "A", score: 83, bucket: "safe" } },
+};
 
 const claimedSummary: StablecoinAiSummary = {
   title: "Summary", text: "Holds a {{grade}} grade.", updatedAt: "2026-09-01",

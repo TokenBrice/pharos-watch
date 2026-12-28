@@ -36,11 +36,6 @@ export const CASE_STUDY_DETAIL_SHARED_SOURCES = [
   `${SOURCE_ROOTS.app.path}/learn/case-studies/case-study-timeline.tsx`,
   SOURCE_ROOTS.editorialSchema.path,
 ];
-export const BLOG_DETAIL_SHARED_SOURCES = [
-  // Per-post dates must not move with the post registry or a site-wide
-  // metadata module: only the renderer every article body shares.
-  `${SOURCE_ROOTS.app.path}/blog/[slug]/page.tsx`,
-];
 export const METHODOLOGY_CHANGELOG_SHARED_SOURCES = [
   // This route owns the shared display config as well as dynamic route metadata.
   `${SOURCE_ROOTS.app.path}/methodology/[slug]/page.tsx`,
@@ -53,10 +48,6 @@ export const METHODOLOGY_CHANGELOG_ENTRY_SOURCES = Object.fromEntries(
 ) as Record<MethodologyChangelogRegistryKey, string>;
 export const SCORING_CHANGELOG_CONTENT_SOURCES = [
   `${SOURCE_ROOTS.app.path}/methodology/changelog-content/scoring`,
-];
-export const CHAIN_PROFILE_SOURCES = [
-  `${SOURCE_ROOTS.app.path}/chains/[chain]`,
-  `${SOURCE_ROOTS.app.path}/chains/static-chain-content.ts`,
 ];
 export const ENTITY_HUB_SOURCES = [
   `${SOURCE_ROOTS.app.path}/entities/[slug]`,

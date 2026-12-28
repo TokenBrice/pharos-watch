@@ -105,8 +105,8 @@ describe("adaptive PR checks", () => {
     const compile = buildPrStaticCheckPlan(cf, { group: "compile" }), part = partitionPrStaticCheckPlan(compile.commands);
     const typedLint = buildPrStaticCheckPlan(cf, { group: "typed-lint" });
     expect([names(compile.commands), names(part.parallel), names(part.sequential), names(typedLint.commands)]).toEqual([
-      ["lint:changed", "typecheck", "typecheck:tests", "typecheck:worker"],
-      ["typecheck", "typecheck:tests", "typecheck:worker"], ["lint:changed"], ["lint:typed:changed"],
+      ["lint:changed", "typecheck", "typecheck:tests:root", "typecheck:tests:worker", "typecheck:worker"],
+      ["typecheck", "typecheck:tests:root", "typecheck:tests:worker", "typecheck:worker"], ["lint:changed"], ["lint:typed:changed"],
     ]);
     const fullTyped = buildPrStaticCheckPlan(["package-lock.json", "worker/src/cron/x.ts"], { group: "typed-lint" });
     expect(names(fullTyped.commands)).toEqual(["lint:typed"]);
@@ -297,29 +297,41 @@ describe("adaptive PR checks", () => {
     const compile = { group: "compile" } as const, g = { group: "guards" } as const;
     expect(staticNames(["scripts/lib/static-guard-baseline.mjs"], compile)).toContain("lint");
     expect(staticNames(["scripts/lib/eslint-rules/rule.mjs"], compile)).toEqual(expect.arrayContaining(["lint", "typecheck:guards"]));
-    expect(staticNames(["scripts/a.test.ts"], compile)).toContain("typecheck:tests");
-    expect(staticNames(["worker/src/api/health.ts"], compile)).not.toContain("typecheck:tests");
+    expect(staticNames(["scripts/a.test.ts"], compile)).toContain("typecheck:tests:root");
+    expect(staticNames(["scripts/a.test.ts"], compile)).not.toContain("typecheck:tests:worker");
+    expect(staticNames(["worker/src/api/health.ts"], compile)).not.toContain("typecheck:tests:root");
+    expect(staticNames(["worker/src/api/health.ts"], compile)).toContain("typecheck:tests:worker");
+    expect(staticNames(["worker/tsconfig.tests.json"], compile)).toContain("typecheck:tests:worker");
     expect(staticNames(["shared/contracts/api-meta.ts"], compile)).toContain("typecheck:contracts");
     const audit = (f: string) => buildPrStaticCheckPlan([f]).commands.find((c) => c.name === "audit:coverage")?.args;
     expect(audit("shared/data/stablecoins/coins/usdc.json")).toEqual(["--domain=oracle-risk", "--domain=mechanism-archetype", "--domain=redemption-backstops"]);
     expect(audit("scripts/ci/check-oracle-risk-coverage.ts")).toEqual(["--domain=oracle-risk"]);
     expect(audit("src/app/page.tsx")).toBeUndefined();
     const diff = { name: "git:diff-check" };
+    const ignoredTracked = { name: "git:ignored-tracked" };
     expect(createPrStaticLeafCommand(diff, prStaticLeafArgs(diff, { base: "B", head: "H" }))).toMatchObject({ executable: "git", args: ["diff", "--check", "--end-of-options", "B...H", "--"] });
+    const ignoredCmd = createPrStaticLeafCommand(ignoredTracked, prStaticLeafArgs(ignoredTracked, { base: "B", head: "H" }));
+    expect(ignoredCmd).toMatchObject({ executable: "node", scriptName: "git:ignored-tracked", args: ["-e", expect.stringContaining("ls-files")] });
+    expect(staticNames(["src/app/page.tsx"], g)).toContain("git:ignored-tracked");
     expect(staticNames([])).not.toContain(diff.name);
+    expect(staticNames([])).not.toContain(ignoredTracked.name);
 
     expect(staticNames(["scripts/lib/eslint-rules/architecture.mjs"])).toContain("lint");
     for (const [check, file] of [
       ["check:worker-config", ".github/workflows/production-canaries.yml"], ["check:frozen-invariants", "shared/data/stablecoins/coins/usdt-tether.json"],
       ["check:frozen-invariants", "shared/lib/blacklist-contract-specs.ts"], ["check:frozen-invariants", "src/lib/compare-pairs.ts"],
-      ["check:cron-connections", "src/components/depeg/depeg-control-board.tsx"], ["check:failure-scenarios", "data/failure-scenarios.json"],
+      ["check:cron-connections", "scripts/ci/check-cron-schedule-sync.ts"], ["check:failure-scenarios", "data/failure-scenarios.json"],
     ]) expect(staticNames([file]), file).toContain(check);
+    expect(staticNames(["src/components/depeg/depeg-control-board.tsx"])).not.toContain("check:cron-connections");
     expect(staticNames(["shared/lib/stablecoins/__tests__/registry.test.ts"])).not.toContain("check:frozen-invariants");
 
     const s = "check:sql-safety", c = "check:cron-connections";
-    expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).toEqual(expect.arrayContaining([s, c]));
-    expect(staticNames([".ci/static-guard-baselines.json"])).toEqual(expect.arrayContaining(["lint", s, c]));
-    expect(staticNames(["src/lib/depeg-event-snapshot.ts"], g)).toEqual(expect.arrayContaining([s, c]));
+    expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).toContain(s);
+    expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).not.toContain(c);
+    expect(staticNames([".ci/static-guard-baselines.json"])).toEqual(expect.arrayContaining(["lint", s]));
+    expect(staticNames([".ci/static-guard-baselines.json"])).not.toContain(c);
+    expect(staticNames(["src/lib/depeg-event-snapshot.ts"], g)).toContain(s);
+    expect(staticNames(["src/lib/depeg-event-snapshot.ts"], g)).not.toContain(c);
     expect(staticNames(["functions/lib/site-data-rate-limit.ts"], g)).toContain(s);
     expect(staticNames(["worker/src/cron/sync-stablecoins.ts", "scripts/maintenance/build-safety-score-map.ts"], g).filter((n) => n === s || n === c)).toHaveLength(2);
 

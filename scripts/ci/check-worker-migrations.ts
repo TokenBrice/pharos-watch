@@ -655,11 +655,6 @@ function seedPreMigrationFixture(db: DatabaseSync, targets: readonly string[]): 
       `);
       continue;
     }
-    if (target === "supply_history") {
-      db.exec(`INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price, price_observed_at)
-        VALUES ('usdt-tether', 172800, 100000000, 1.05, 172860);`);
-      continue;
-    }
     if (target === "stress_signal_history") {
       db.exec(`INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json)
         VALUES ('usdt-tether', 172800, 12, 'CALM', '{}'), ('usdc-circle', 172800, 12, 'CALM', '{}');`);
@@ -669,140 +664,10 @@ function seedPreMigrationFixture(db: DatabaseSync, targets: readonly string[]): 
       }
       continue;
     }
-    if (target === "mint_burn_events") {
-      db.exec(`
-        INSERT INTO mint_burn_events (id, stablecoin_id, symbol, chain_id, direction, amount, amount_usd,
-          tx_hash, block_number, timestamp, explorer_tx_url, flow_type)
-        VALUES ('legacy-fee', 'ousd-origin-protocol', 'OUSD', 'ethereum', 'mint', 12000000, 12000000,
-          '0x1', 100, 3600, 'https://example.org/tx/1', 'protocol_internal'),
-          ('legacy-spoke', 'meusd-mezo', 'MUSD', 'ethereum', 'mint', 12000000, 12000000,
-          '0x2', 101, 3600, 'https://example.org/tx/2', 'standard');
-        INSERT INTO mint_burn_events (id, stablecoin_id, symbol, chain_id, direction, amount, amount_usd,
-          tx_hash, block_number, timestamp, explorer_tx_url, flow_type, burn_type, burn_review_reason)
-        VALUES ('legacy-review', 'usdz-anzen', 'USDz', 'ethereum', 'burn', 12000000, 12000000,
-          '0x3', 102, 3600, 'https://example.org/tx/3', 'standard', 'review_required', 'known-bridge-pool-without-bridge-signal');
-      `);
-      continue;
-    }
-    if (target === "mint_burn_hourly") {
-      db.exec(`INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts, mint_count, mint_volume_usd, net_flow_usd)
-        VALUES ('meusd-mezo', 'ethereum', 3600, 1, 12000000, 12000000);`);
-      continue;
-    }
-    if (target === "mint_burn_publication_policy") {
-      db.exec(`INSERT INTO mint_burn_publication_policy (id, disabled_keys, paused_keys, updated_at)
-        VALUES (1, '["operator-disabled"]', '["operator-paused"]', 1);`);
-      continue;
-    }
     if (target === "cron_runs") {
       db.exec(
         "INSERT INTO cron_runs (job, started_at, duration_ms, status) VALUES ('migration-gate-fixture', 1, 0, 'ok');",
       );
-      continue;
-    }
-    if (target === "dex_deployment_outcomes") {
-      db.exec(`
-        INSERT INTO dex_discovery_meta (stablecoin_id, last_crawl_at)
-        VALUES ('migration-gate-fixture', 100);
-        INSERT INTO dex_deployment_outcomes (
-          stablecoin_id, chain, contract_address, outcome, reason, observed_at
-        ) VALUES (
-          'migration-gate-fixture', 'ethereum', '0x0000000000000000000000000000000000000001',
-          'verified_no_pools', 'migration-gate-fixture', 90
-        );
-      `);
-      continue;
-    }
-    if (target === "telegram_subscribers") {
-      db.exec(`
-        INSERT INTO telegram_subscribers (
-          chat_id, username, created_at, last_active_at, global_alert_dews
-        ) VALUES (
-          'migration-gate-fixture', 'migration_gate_fixture', 1, 1, 1
-        );
-      `);
-      continue;
-    }
-    if (target === "telegram_subscriptions") {
-      db.exec(`
-        INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_dews)
-        VALUES ('migration-gate-fixture', 'mnee-mnee', 1), ('migration-gate-fixture', 'usdt-tether', 1);
-      `);
-      continue;
-    }
-    if (target === "telegram_watcher_lifecycle_events_daily") {
-      db.exec(`
-        INSERT INTO telegram_watcher_lifecycle_events_daily (
-          day, subscribe_events, unsubscribe_events, reactivate_events, updated_at
-        ) VALUES ('2026-01-01', 1, 1, 0, 1);
-      `);
-      continue;
-    }
-    if (target === "blacklist_events") {
-      db.exec(`
-        INSERT OR IGNORE INTO blacklist_events (
-          id, stablecoin, chain_id, chain_name, event_type, address, tx_hash,
-          block_number, timestamp, explorer_tx_url, explorer_address_url,
-          amount_native, amount_usd_at_event, amount_source, amount_status,
-          suppression_reason
-        ) VALUES
-          ('tron-unblacklist-pending', 'USDT', 'tron', 'Tron', 'unblacklist',
-            '0x1111111111111111111111111111111111111111', '0x' || hex(zeroblob(32)),
-            100, 1776816000, 'https://tronscan.org/#/transaction/1', 'https://tronscan.org/#/address/1',
-            NULL, NULL, 'unavailable', 'recoverable_pending', NULL),
-          ('tron-blacklist-pending', 'USDT', 'tron', 'Tron', 'blacklist',
-            '0x2222222222222222222222222222222222222222', '0x' || hex(zeroblob(32)),
-            101, 1776816100, 'https://tronscan.org/#/transaction/2', 'https://tronscan.org/#/address/2',
-            NULL, NULL, 'unavailable', 'recoverable_pending', NULL),
-          ('eth-unblacklist-pending', 'USDT', 'ethereum', 'Ethereum', 'unblacklist',
-            '0x3333333333333333333333333333333333333333', '0x' || hex(zeroblob(32)),
-            102, 1776816200, 'https://etherscan.io/tx/3', 'https://etherscan.io/address/3',
-            NULL, NULL, 'unavailable', 'recoverable_pending', NULL),
-          ('tron-unblacklist-suppressed', 'USDT', 'tron', 'Tron', 'unblacklist',
-            '0x4444444444444444444444444444444444444444', '0x' || hex(zeroblob(32)),
-            103, 1776816300, 'https://tronscan.org/#/transaction/4', 'https://tronscan.org/#/address/4',
-            NULL, NULL, 'unavailable', 'recoverable_pending', 'duplicate_log_identity');
-      `);
-      continue;
-    }
-    if (target === "blacklist_amount_repair_queue") {
-      db.exec(`
-        INSERT OR IGNORE INTO blacklist_events (
-          id, stablecoin, chain_id, chain_name, event_type, address, tx_hash,
-          block_number, timestamp, explorer_tx_url, explorer_address_url,
-          amount_native, amount_usd_at_event, amount_source, amount_status
-        ) VALUES
-          ('tron-unblacklist-pending', 'USDT', 'tron', 'Tron', 'unblacklist',
-            '0x1111111111111111111111111111111111111111', '0x' || hex(zeroblob(32)),
-            100, 1776816000, 'https://tronscan.org/#/transaction/1', 'https://tronscan.org/#/address/1',
-            NULL, NULL, 'unavailable', 'recoverable_pending'),
-          ('tron-blacklist-pending', 'USDT', 'tron', 'Tron', 'blacklist',
-            '0x2222222222222222222222222222222222222222', '0x' || hex(zeroblob(32)),
-            101, 1776816100, 'https://tronscan.org/#/transaction/2', 'https://tronscan.org/#/address/2',
-            NULL, NULL, 'unavailable', 'recoverable_pending');
-        INSERT OR IGNORE INTO blacklist_amount_repair_queue (
-          event_id, status, priority, reason, attempt_count, available_at, created_at, updated_at
-        ) VALUES
-          ('tron-unblacklist-pending', 'pending', 20, 'missing-event-amount', 0, 0, 1776816000, 1776816000),
-          ('tron-blacklist-pending', 'pending', 20, 'missing-event-amount', 0, 0, 1776816100, 1776816100);
-      `);
-      continue;
-    }
-    if (target === "tape_events") {
-      db.exec(`
-        INSERT INTO tape_events (
-          event_id, type, severity, ts, chain, title, summary, payload_json,
-          source_table, source_row_id, transition, created_at
-        ) VALUES (
-          'migration-gate-freeze', 'freeze.blocked', 'notice', 1000, 'Ethereum',
-          'USDT freeze · Ethereum', 'Fixture freeze.', '{"chainName":"Ethereum"}',
-          'blacklist_events', 'migration-gate-fixture', 'opened', 1
-        );
-        INSERT INTO tape_events (event_id, type, severity, ts, coin_id, chain, title, summary, payload_json,
-          source_table, source_row_id, transition, created_at)
-        VALUES ('legacy-spoke-claim', 'mint_burn.large_mint', 'notice', 3600000, 'meusd-mezo', 'ethereum',
-          'MUSD minted $12.0M', '', '{}', 'mint_burn_events', 'legacy-spoke', 'updated', 3600);
-      `);
       continue;
     }
     throw new Error(

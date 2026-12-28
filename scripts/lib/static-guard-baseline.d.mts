@@ -1,10 +1,6 @@
 export type StaticGuardId =
   | "g1-fail-open-reads"
-  | "g2-freshness-clock-hygiene"
-  | "g2-freshness-clock-hygiene-frontend"
-  | "g3-sql-d1-safety"
-  | "g4-unvalidated-json-generics"
-  | "g4-json-parse-assertions";
+  | "g3-sql-d1-safety";
 
 export interface GuardBaselineEntry {
   count: number;

@@ -8,7 +8,7 @@ import {
   findUnregisteredIsolateLocalState,
   listStateScanFiles,
   matchesCandidatePrefilter,
-} from "../lib/isolate-local-state-registry-check";
+} from "./isolate-local-state-registry.test-support";
 import {
   ISOLATE_LOCAL_STATE_REGISTRY,
 } from "@shared/lib/isolate-local-state-registry";

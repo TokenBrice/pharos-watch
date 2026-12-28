@@ -138,6 +138,8 @@ const COMPILE_STATIC_CHECKS: Record<string, true> = {
   typecheck: true,
   "typecheck:worker": true,
   "typecheck:tests": true,
+  "typecheck:tests:root": true,
+  "typecheck:tests:worker": true,
   "typecheck:guards": true,
   "typecheck:contracts": true,
 };
@@ -176,6 +178,8 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["lint:typed:changed", 35],
   ["typecheck", 20],
   ["typecheck:tests", 18],
+  ["typecheck:tests:root", 18],
+  ["typecheck:tests:worker", 16],
   ["check:critical-coverage-completeness", 15],
   ["check:worker-package", 13],
   ["check:verified-doc-links", 12],
@@ -396,7 +400,7 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-provider-resilience\.ts|lib\/provider-resilience-registry\.mjs)$/)) {
     selected.push({ name: "check:provider-resilience" });
   }
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-fetch-body-timeouts\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/ci\/check-fetch-body-timeouts\.ts$/)) {
     selected.push({ name: "check:fetch-body-timeouts" });
   }
   if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs))$/)) {
@@ -520,7 +524,14 @@ export function buildPrStaticCheckPlan(
   if (selectsRootTypecheck(changedFiles, cwd)) commands.push({ name: "typecheck" });
   const compilerChanged = changedFiles.some((file) => ROOT_DEPENDENCY_PATHS.has(file) || file === "tsconfig.base.json");
   if (selectsTestTypecheck(changedFiles, cwd)) {
-    commands.push({ name: "typecheck:tests" });
+    commands.push({ name: "typecheck:tests:root" });
+  }
+  if (
+    classification.workerChanged
+    || compilerChanged
+    || changedFiles.some((file) => file === "worker/tsconfig.json" || file === "worker/tsconfig.tests.json")
+  ) {
+    commands.push({ name: "typecheck:tests:worker" });
   }
   if (compilerChanged || changedFiles.some((file) => file === "tsconfig.guards.json" || /^scripts\/.*\.mjs$/.test(file))) {
     commands.push({ name: "typecheck:guards" });
@@ -528,7 +539,9 @@ export function buildPrStaticCheckPlan(
   if (compilerChanged || changedFiles.some((file) => file.startsWith("shared/contracts/"))) {
     commands.push({ name: "typecheck:contracts" });
   }
-  if (changedFiles.length && existsSync(resolve(cwd, ".git"))) commands.push({ name: "git:diff-check" });
+  if (changedFiles.length && existsSync(resolve(cwd, ".git"))) {
+    commands.push({ name: "git:diff-check" }, { name: "git:ignored-tracked" });
+  }
 
   // This lane has no head-bound LCOV artifact. For 1–5 directly edited critical
   // sources run CRITICAL_COVERAGE_COMPARE_REF=<frozen base> npm run coverage:critical
@@ -582,14 +595,7 @@ export function buildPrStaticCheckPlan(
   }
   const hasCronGuardScriptTrigger = changedFiles.some((file) =>
     file === "scripts/ci/check-cron-schedule-sync.ts"
-    || file === "scripts/ci/check-cron-connection-budget.ts"
-    || file === "scripts/lib/static-guard-baseline.mjs"
-    || file === "scripts/lib/static-guard-baseline.d.mts"
-    || file === ".ci/static-guard-baselines.json"
-    || hasStaticGuardBaselineEntry(file, cwd)
-    || ((file.startsWith("scripts/maintenance/") || file.startsWith("src/"))
-      && ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
-      && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))),
+    || file === "scripts/ci/check-cron-connection-budget.ts",
   );
   if (hasCronGuardScriptTrigger && !baselineChecks.some((command) => command.name === "check:cron-connections")) {
     commands.push({ name: "check:cron-connections" });
@@ -716,6 +722,15 @@ export function prStaticLeafArgs(
 /** Preserve direct npm exec docs checks alongside npm-script static leaves. */
 export function createPrStaticLeafCommand(command: PrStaticCheckCommand, args: readonly string[]): NpmScriptCommand {
   if (command.name === "git:diff-check") return { ...createSpawnCommand("git", args), scriptName: command.name };
+  if (command.name === "git:ignored-tracked") {
+    return {
+      ...createSpawnCommand("node", [
+        "-e",
+        "const { execFileSync } = require('node:child_process'); const out = execFileSync('git', ['ls-files', '-ci', '--exclude-standard'], { encoding: 'utf8' }).trim(); if (out) { process.stderr.write(`Tracked files match .gitignore:\\n${out}\\n`); process.exit(1); }",
+      ]),
+      scriptName: command.name,
+    };
+  }
   if (command.name === "typecheck:guards" || command.name === "typecheck:contracts") {
     const config = command.name === "typecheck:guards" ? "tsconfig.guards.json" : "shared/contracts/tsconfig.json";
     return { ...createSpawnCommand("node", ["node_modules/typescript-7/bin/tsc", "-p", config]), scriptName: command.name };

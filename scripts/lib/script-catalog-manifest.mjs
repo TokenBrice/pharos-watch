@@ -25,7 +25,7 @@ const groups = [
   ["local-write", "remote", "check", "pr-and-release-gates", `
     check:release check:pages-release check:worker-package validate:pages-smoke check:pr check:pr:static check:focused`],
   ["local-write", "none", "check", "pr-and-release-gates", `
-    lint lint:changed lint:typed:changed typecheck typecheck:tests typecheck:worker test test:pr test:watch
+    lint lint:changed lint:typed:changed typecheck typecheck:tests typecheck:tests:root typecheck:tests:worker typecheck:worker test test:pr test:watch
     test:v9-resource test:profile test:critical-contracts coverage:critical check:test-plan-parity`],
   ["read-only", "none", "check", "pr-and-release-gates", "lint:advisory"],
   ["local-write", "none", "write", "pr-and-release-gates", `

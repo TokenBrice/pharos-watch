@@ -49,11 +49,6 @@ export function scorePoolGraph(graph: SourcePoolGraph): LiquidityMetrics {
 
 export type PoolOverrides = Partial<PoolEntry> & Pick<PoolEntry, "poolId" | "project" | "chain" | "tvlUsd">;
 
-export interface PoolMapEntry {
-  stablecoinId: string;
-  pools: readonly PoolOverrides[];
-}
-
 export type PricePoolSpec = PoolOverrides & { stablecoinId: string };
 
 export interface ObservationMapEntry {
@@ -102,10 +97,6 @@ export function makeObs(overrides: Partial<DexPriceObs> = {}): DexPriceObs {
     protocol: "uniswap-v3",
     ...overrides,
   };
-}
-
-export function makePoolMap(entries: readonly PoolMapEntry[]): Map<string, PoolEntry[]> {
-  return new Map(entries.map(({ stablecoinId, pools }) => [stablecoinId, pools.map((pool) => makePool(pool))]));
 }
 
 export function makePricePoolMap(entries: readonly PricePoolSpec[]): Map<string, PoolEntry[]> {

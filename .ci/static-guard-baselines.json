@@ -227,8 +227,6 @@
         }
       }
     },
-    "g2-freshness-clock-hygiene": {},
-    "g2-freshness-clock-hygiene-frontend": {},
     "g3-sql-d1-safety": {
       "scripts/maintenance/cron-delivery.mjs": {
         "interpolation": {
@@ -686,8 +684,6 @@
           ]
         }
       }
-    },
-    "g4-unvalidated-json-generics": {},
-    "g4-json-parse-assertions": {}
+    }
   }
 }

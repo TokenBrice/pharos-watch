@@ -2,15 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { missingBridgeMatcher } from "../lib/mint-burn-bridge-coverage";
 import { runAdmissionAuditCli } from "../audit-mint-burn-conservation-admission";
 import { MINT_BURN_CONFIGS } from "../../src/lib/mint-burn-contracts";
 import { transferMintBurn } from "../../src/lib/mint-burn-contracts-helpers";
-import reviewedSidecar from "../../src/lib/mint-burn-conservation-reviewed.json";
 import { renderMintBurnConservationRuntime } from "../../../scripts/maintenance/generate-mint-burn-conservation-runtime";
 import type { ReviewedConservationEntry } from "../../src/lib/mint-burn-conservation";
+
+const reviewedSidecar = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../../src/lib/mint-burn-conservation-reviewed.json"), "utf8"),
+) as { version: number; entries: ReviewedConservationEntry[] };
 
 const config = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "gusd-gemini")!;
 const reviewed = reviewedSidecar.entries.find((item) => item.stablecoinId === config.stablecoinId)!;

@@ -30,8 +30,5 @@ export const legacy = {
     "src/components/chart-primitives/data-table.tsx": 1,
     "src/components/compliance/regime-hub-sections.tsx": 1,
     "src/components/table/table-element.tsx": 1
-  },
-  "no-math-random": {
-    "src/components/feedback-modal.tsx": 1
   }
 };

@@ -30,8 +30,8 @@ let stdoutPipeErrorHandlerInstalled = false;
 
 function installStdoutPipeErrorHandler(output: OutputWriter): void {
   if (output !== process.stdout || stdoutPipeErrorHandlerInstalled) return;
-  process.stdout.on("error", (error) => {
-    if ((error as NodeJS.ErrnoException).code !== "EPIPE") throw error;
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code !== "EPIPE") throw error;
   });
   stdoutPipeErrorHandlerInstalled = true;
 }
