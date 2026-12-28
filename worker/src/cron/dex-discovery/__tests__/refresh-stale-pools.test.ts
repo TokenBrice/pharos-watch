@@ -172,12 +172,16 @@ describe("refreshStaleRegistryPools", () => {
       { poolId: `ton:${ton}`, chain: "ton", source: "dexscreener", tvlUsd: 12e6, refreshedAt: NOW - 48 * HOUR },
       { poolId: `ink:${a(4)}`, chain: "ink", source: "direct_api", poolType: "aero-slipstream-1bp", tvlUsd: 1e7, refreshedAt: NOW - HOUR },
       { poolId: `elysium:${a(5)}`, chain: "elysium", source: "direct_api", poolType: "aero-slipstream-5bp", tvlUsd: 5e6, refreshedAt: NOW - HOUR },
-      // Only a fresh native window skips the CoinGecko read.
-      ...([[7, 1, 0], [8, 23, 5], [9, 1, null]] as const).map(([i, age, volume24h]) => ({ poolId: `base:${a(i)}`, chain: "base", source: "direct_api" as const, poolType: "aero-stable", tvlUsd: 1e6 - i, volume24h, rawJson: JSON.stringify({ aeroVolumeWindowEndSec: NOW - age * HOUR }), refreshedAt: NOW - HOUR })),
+      // Only a fresh valid integer native window with nonnegative volume skips the CoinGecko read.
+      ...([
+        [7, NOW - HOUR, 0, NOW - HOUR], [8, NOW - 23 * HOUR, 5, NOW - HOUR], [9, NOW - HOUR, null, NOW - HOUR],
+        [10, NOW + 2, 5, NOW - HOUR], [11, String(NOW - HOUR), 5, NOW - HOUR], [12, NOW - 10.5, 5, NOW - HOUR],
+        [13, NOW - HOUR + 1, 5, NOW - 2 * HOUR], [14, NOW - HOUR, -1, NOW - HOUR],
+      ] as const).map(([i, end, volume24h, refreshedAt]) => ({ poolId: `base:${a(i)}`, chain: "base", source: "direct_api" as const, poolType: "aero-stable", tvlUsd: 1e6 - i, volume24h, rawJson: JSON.stringify({ aeroVolumeWindowEndSec: end }), refreshedAt })),
     ]);
     const deps = makeDeps(async (net, addrs) => ({ transportOk: true, schemaDegraded: false, pools: addrs.map((address) => usdcPool(net as keyof typeof USDC, address, { network: net, dex: `aero-slipstream-${net}` })) }));
-    const summary = await refreshFixturePools(db, deps); expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([n, xs]) => [n, xs])).toEqual([["arc", [a(3)]], ["base", [a(2), a(1), a(8), a(9)]], ["soneium", [a(6)]], ["ink", [a(4)]], ["elysium", [a(5)]], ["ton", [ton]]]);
-    expect(summary).toMatchObject({ refreshed: 9, unreadSelected: 1, unreadRefreshed: 1, unreadDeferred: 0 }); expect(sqlite.prepare("SELECT base_token FROM dex_pool_registry WHERE pool_id = ? AND source = 'cg_onchain'").get(`ton:${ton}`)).toEqual({ base_token: USDC.ton });
+    const summary = await refreshFixturePools(db, deps); expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([n, xs]) => [n, xs])).toEqual([["arc", [a(3)]], ["base", [a(2), a(1), a(8), a(9), a(10), a(11), a(12), a(13), a(14)]], ["soneium", [a(6)]], ["ink", [a(4)]], ["elysium", [a(5)]], ["ton", [ton]]]);
+    expect(summary).toMatchObject({ refreshed: 14, unreadSelected: 1, unreadRefreshed: 1, unreadDeferred: 0 }); expect(sqlite.prepare("SELECT base_token FROM dex_pool_registry WHERE pool_id = ? AND source = 'cg_onchain'").get(`ton:${ton}`)).toEqual({ base_token: USDC.ton });
   });
 
   it("rejects zero-volume unread/non-CG Solana refreshes while admitting positive-volume ones", async () => {

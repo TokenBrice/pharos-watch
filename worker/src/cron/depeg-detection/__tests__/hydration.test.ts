@@ -386,16 +386,22 @@ describe("hydrateDepegDetection", () => {
   it("keeps quotes without inventing activity when optional I/O fails", async () => {
     const { db, sqlite } = fixtures.open();
     seedEvents(sqlite);
-    const challenger = { ...pool(1, 6e6, "curve"), poolId: "p", observedAt: NOW };
-    vi.spyOn(dex, "loadDexPoolChallengers").mockResolvedValue(new Map([[BRZ, [challenger]]]));
+    const ins = sqlite.prepare("INSERT INTO dex_pool_registry(pool_id,stablecoin_id,source,chain,protocol,symbol,tvl_usd,volume_24h,pool_type,raw_json,discovered_at,refreshed_at) VALUES(?,?,?,?,?,'BRZ-USDC',?,?,?,?,?,?)");
+    ins.run("p", BRZ, "direct_api", "base", "aero", 6e6, 123, "aero-stable", JSON.stringify({ aeroVolumeWindowEndSec: NOW + 2 }), NOW - 60, NOW - 30);
+    ins.run("q", BRZ, "direct_api", "base", "aero", 6e6, 999, "aero-stable", JSON.stringify({ aeroVolumeWindowEndSec: NOW + 2 }), NOW - 60, NOW - 30);
+    ins.run("q", BRZ, "cg_onchain", "base", "aero", 6e6, 456, "aero-stable", null, NOW - 60, NOW - 30);
+    ins.run("r", BRZ, "direct_api", "base", "aero", 6e6, 789, "aero-stable", JSON.stringify({ aeroVolumeWindowEndSec: NOW - 10 }), NOW - 60, NOW - 30);
+    const [p, q, r] = ["p", "q", "r"].map((poolId) => ({ ...pool(1, 6e6, "aero"), poolId, observedAt: NOW }));
+    vi.spyOn(dex, "loadDexPoolChallengers").mockResolvedValue(new Map([[BRZ, [p, q, r]]]));
     await hyd(db, []);
+    expect([p, q, r].map((x) => (x as { volume24hUsd?: number }).volume24hUsd)).toEqual([undefined, 456, 789]);
     sqlite.exec("DROP TABLE dex_pool_registry");
     vi.spyOn(db, "batch").mockRejectedValueOnce(new Error("cache"));
     const warn = vi.spyOn(console, "warn");
     const quote = { stablecoinId: BRZ, geckoId: "brz", pegCurrency: "BRL", price: 1, updatedAt: NOW, derivation: tradedPair };
     const h = await hyd(db, [asset], undefined, undefined, undefined, { batches: new Map(), tradedPairQuotes: new Map([[BRZ, quote]]) });
     expect(h.nativePegQuotes.get(BRZ)).toEqual(quote);
-    expect(challenger).not.toHaveProperty("volume24hUsd");
+    expect(p).not.toHaveProperty("volume24hUsd");
     for (const reason of ["pool-activity-unavailable", "native-quote-cache-write-failed"])
       expect(warn).toHaveBeenCalledWith(expect.stringContaining(reason));
   });

@@ -53,6 +53,7 @@ import {
 import { hasValidStagedPoolTvl, isValidStagedPoolId, upsertStagedPools } from "./persistence";
 import { buildStageSignal, DISCOVERY_STAGE_TIMEOUT_MS } from "./staged-pool";
 import {
+  AERO_WINDOW_END_MAX_LEAD_SEC,
   CG_POOL_REVIEW_VERSION,
   DEX_UNREAD_VOLUME_CANDIDATES_KEY,
   DEX_UNREAD_VOLUME_CANDIDATES_MAX_AGE_SEC,
@@ -205,8 +206,10 @@ const SLIPSTREAM_SCOPE_SQL = SLIPSTREAM_REFRESH_SCOPES
 const REMEMBERED_DIRECT_API_SCOPE_SQL =
   "(r.protocol IN ('meteora', 'pancakeswap') OR r.pool_type = 'orca-whirlpool' OR r.pool_type LIKE 'meteora-%' OR r.pool_type LIKE 'pancakeswap-%')";
 
-const FRESH_AERO_VOLUME_SQL = `(r.pool_type GLOB 'aero-*' AND r.volume_24h IS NOT NULL
-         AND COALESCE(CASE WHEN json_valid(r.raw_json) THEN json_extract(r.raw_json, '$.aeroVolumeWindowEndSec') END, 0) >= ?)`;
+const FRESH_AERO_VOLUME_SQL = `(CASE WHEN r.pool_type GLOB 'aero-*' AND r.volume_24h IS NOT NULL AND r.volume_24h >= 0
+         AND json_valid(r.raw_json) = 1 AND json_type(r.raw_json, '$.aeroVolumeWindowEndSec') = 'integer'
+         AND json_extract(r.raw_json, '$.aeroVolumeWindowEndSec') BETWEEN ? AND min(?, r.refreshed_at + ${AERO_WINDOW_END_MAX_LEAD_SEC})
+         THEN 1 ELSE 0 END = 1)`;
 
 // One row per stablecoin attribution whose CG-family reading is due, retained
 // Slipstream/Aero rows lacking a fresh native or same-id CG-family reading, or remembered
@@ -805,6 +808,7 @@ export async function refreshStaleRegistryPools({
         nowSec - policy.horizonSec,
         ...SLIPSTREAM_REFRESH_SCOPES.flatMap((scope) => [scope.chain, scope.poolTypePrefix]),
         nowSec - policy.dueAgeSec,
+        nowSec,
         nowSec - policy.dueAgeSec,
         staleCutoff,
         staleCutoff,

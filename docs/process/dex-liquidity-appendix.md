@@ -687,7 +687,7 @@ The cohort frontier and changed `discovery_target_cursors` commit in one D1 batc
 
 `refresh-stale-pools.ts` is attempted before cohort crawling on every discovery tick that still has a finalization window, continuation slices included. Deduplicate physical identity, drop inactive/unowned attributions, and take in-horizon pools in order:
 
-1. CG/GT pools whose newest same-coin CG reading is >12h old (24h minus two ticks), and Slipstream/Aero rows lacking one. Expired ones go first and are never displaced.
+1. CG/GT pools whose newest same-coin CG reading is >12h old (24h minus two ticks), and Slipstream/Aero rows lacking one (skipping Aero rows with a fresh native volume clock). Expired ones go first and are never displaced.
 2. Up to 25 requests for unread pools: the hourly merge's `dex_unread_volume_candidates` queue (at most 300 live pools still without 24h volume, ignored past 2h, ids in provider spelling), and remembered `dexscreener`, `dl`, direct `meteora`/`pancakeswap`/`orca-whirlpool` rows that are >24h old or lack volume, without a fresh `cg_onchain` sibling. Nearest the 72h limit first, then TVL. Other due pools follow.
 
 `arc`, `soneium` and `ton` resolve to CoinGecko slugs here only; other unmapped chains stay cohort-only.
