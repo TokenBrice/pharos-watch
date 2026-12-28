@@ -39,8 +39,7 @@ on:
           - ensure
         default: force
 
-permissions:
-  contents: read
+permissions: {}
 
 # Writers serialize and never cancel so two runs cannot interleave KV writes.
 concurrency:
@@ -53,6 +52,10 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      should_render: ${{ steps.plan.outputs.should_render }}
     env:
       MAP_OUT_DIR: agents/safety-score-map/ci
       WRANGLER_SEND_METRICS: "false"
@@ -75,10 +78,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.SAFETY_MAP_KV_TOKEN }}
           KV_NAMESPACE_ID: ${{ vars.SAFETY_MAP_KV_NAMESPACE_ID }}
+          EVENT_NAME: ${{ github.event_name }}
           PLAN_MODE: ${{ github.event_name == 'schedule' && 'ensure' || inputs.mode }}
         run: >-
           node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/maintenance/publish-safety-score-map.ts plan
-          --event-name="${{ github.event_name }}"
+          --event-name="${EVENT_NAME}"
           --mode="${PLAN_MODE}"
           --out-dir="${MAP_OUT_DIR}"
 
@@ -86,19 +90,9 @@ jobs:
         if: ${{ steps.plan.outputs.should_render == 'true' }}
         with:
           setup-node: "false"
+          node-modules-cache: "false"
           browser-cache: "true"
           install-playwright-firefox: "true"
-
-      - name: Verify render credentials
-        if: ${{ steps.plan.outputs.should_render == 'true' }}
-        env:
-          PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
-        run: |
-          set -euo pipefail
-          if [ -z "${PHAROS_API_KEY:-}" ]; then
-            echo "::error title=Safety map refresh is not provisioned::Missing secrets.PHAROS_API_KEY."
-            exit 1
-          fi
 
       - name: Render and validate publication files
         id: render
@@ -125,6 +119,7 @@ jobs:
             ${{ env.MAP_OUT_DIR }}/latest.manifest.json
             ${{ env.MAP_OUT_DIR }}/kv-manifest.json
           if-no-files-found: error
+          overwrite: true
           retention-days: 14
 
       - name: Publish in commit-marker order and verify readback
@@ -150,12 +145,25 @@ jobs:
 
   incident:
     needs: plan
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    # Skip runner boot on clean no-op `ensure` skips (an earlier real refresh already closed any incident).
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && !(needs.plan.result == 'success' && needs.plan.outputs.should_render == 'false') }}
+    concurrency:
+      group: safety-map-refresh-incident
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       issues: write
-    uses: $/.github/workflows/upsert-incident-issue.yml
-    with:
-      key: safety-map-refresh
-      title: Safety map refresh failed
-      outcome: ${{ needs.plan.result == 'success' && 'success' || 'failure' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reconcile safety map refresh incident
+        if: ${{ !cancelled() && (needs.plan.result == 'success' || needs.plan.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: safety-map-refresh
+          title: Safety map refresh failed
+          outcome: ${{ needs.plan.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/workflow-incidents.md

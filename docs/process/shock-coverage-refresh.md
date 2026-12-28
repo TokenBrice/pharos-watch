@@ -8,25 +8,25 @@ The [Shock Coverage Refresh](../../.github/workflows/shock-coverage-refresh.yml)
 
 ## Cadence
 
-`.github/workflows/shock-coverage-refresh.yml` measures at **03:41 UTC daily** (`41 3 * * *`), plus `workflow_dispatch` for a manual refresh from `main`. The `targets`, `measure` and `refresh` jobs require `refs/heads/main` before checkout or credential use, so a feature-branch dispatch skips them; scheduled execution and main dispatch remain enabled. A separate **daily 09:11 UTC** (`11 9 * * *`) job checks committed freshness without regenerating measurements.
+`.github/workflows/shock-coverage-refresh.yml` measures at **03:41 UTC daily** (`41 3 * * *`), plus `workflow_dispatch` for a manual refresh from `main`. The `refresh` job requires `refs/heads/main` before checkout or credential use, so a feature-branch dispatch skips it; scheduled execution and main dispatch remain enabled. At the start of each run, `refresh` checks committed freshness against a 48h missed-day guard (`check-shock-coverage-freshness.ts --max-age-hours 48`) without aborting, proceeds to measure, attest, upload, and open any refresh PR, and fails at the end if the pre-run check detected a missed day so `incident` alerts.
 
-Nominal spacing between scheduled attempts is 24h against the 36h budget the freshness check enforces, leaving 12h total block-age, scheduling and merge headroom. This is not a guaranteed successful-run SLA: a missed daily attempt requires prompt manual remediation. The freshness clock runs on the **pinned block timestamp**, not on merge time, so merge latency spends the same budget as scheduler latency; auto-merge (see [Merge path](#merge-path)) keeps that spend bounded by the required checks.
+Nominal spacing between scheduled attempts is 24h against the 36h budget the post-measurement freshness check enforces, leaving 12h total block-age, scheduling and merge headroom. This is not a guaranteed successful-run SLA: a missed daily attempt requires prompt manual remediation. The freshness clock runs on the **pinned block timestamp**, not on merge time, so merge latency spends the same budget as scheduler latency; auto-merge (see [Merge path](#merge-path)) keeps that spend bounded by the required checks.
 
 ## What the workflow does
 
 | Stage                     | Command                                                                     | Failure meaning                                          |
 | ------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `targets` job | Validate `shared/data/safety-score-v9/shock-coverage-targets.json` and emit the asset matrix | Invalid, empty, or duplicate asset roster |
-| `measure` matrix jobs | `measure-cdp-shock-coverage.ts --asset <matrix.asset>` for each roster asset, then upload that asset's artifact | No RPC endpoint served a complete position snapshot for that asset |
+| Pre-run freshness guard   | `scripts/ci/check-shock-coverage-freshness.ts --max-age-hours 48`           | Committed measurements were already past 48h (missed daily attempt); recorded and surfaced after the refresh completes |
+| Measure all targets       | `measure-cdp-shock-coverage.ts` (all canonical targets sequentially)        | No RPC endpoint served a complete position snapshot for a target |
 | Attest journal replays    | `generate-safety-score-v9-shock-coverage-attestations.ts`                   | A journal did not replay byte-identically offline        |
 | Regenerate registry       | `generate-safety-score-v9-shock-coverage-registry.ts`                       | Journal/registry projection is inconsistent              |
 | Verify self-consistency   | both generators with `--check`                                              | A generated artifact is stale after its own run          |
 | Assert scoring freshness  | `scripts/ci/check-shock-coverage-freshness.ts`                              | A target is missing, incomplete, unattested, or past the 36h refresh budget the check enforces (half the 72h policy bound) |
 | Run shock-coupled tests   | `vitest` over the registry, extension-shock, and fact-set suites            | The refreshed data would fail the PR gate — the PR would be unmergeable |
 
-`measure` depends on `targets` and uses `fail-fast: false`, so all asset jobs may finish even when one fails. The `refresh` fan-in job has `needs: measure`: it runs only after the whole measurement matrix succeeds, downloads the artifacts, then executes the attestation, registry, consistency, freshness, and test steps above before creating a branch, commit, or PR. A partial matrix refresh cannot create a partial PR.
+`refresh` executes measurement, attestation, registry regeneration, consistency checks, freshness enforcement, and shock-coupled tests sequentially in one job before creating a branch, commit, or PR, so a partial measurement cannot create a partial PR.
 
-Each matrix job writes the journal and its committed `<journal>.summary.json` projection together. Both generators discover through summaries, not raw bodies; the collector carries each parsed source into registry admission without reopening it. A summary written only during R2 upload would leave fresh measurements invisible and fail freshness checks.
+Measurement writes each journal and its committed `<journal>.summary.json` projection together. Both generators discover through summaries, not raw bodies; the collector carries each parsed source into registry admission without reopening it. A summary written only during R2 upload would leave fresh measurements invisible and fail freshness checks.
 
 ### Replay attestations are load-bearing
 

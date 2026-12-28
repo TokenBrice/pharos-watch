@@ -86,7 +86,7 @@ const QUEUE_WARN_ROW_THRESHOLD = 30;
 const QUEUE_WARN_AGE_DAYS = 60;
 const ANNOTATION_STALE_YEARS = 2;
 const QUARTERLY_HAND_CHECK_DAYS = 90;
-// The producer runs weekly (Monday cron in agent-maintenance-candidates.yml);
+// The producer runs weekly (Tuesday cron in curation-weekly.yml);
 // one extra day absorbs a late run before the queue counts as stale.
 const QUEUE_FRESHNESS_BUDGET_DAYS = 8;
 export const EXPIRY_LOOKAHEAD_DAYS = 14;

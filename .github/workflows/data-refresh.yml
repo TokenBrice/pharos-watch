@@ -1,26 +1,71 @@
-name: Dependency Scenarios Refresh
+name: Data Refresh
 
-# Offline Node compute only. This does not add work to Worker publication or cron.
-# Existing stablecoin-db cache stores immutable artifacts, then a latest commit marker.
+# Off-Worker production D1 writers confined to `environment: production`:
+# - `bcb-selic`: relays official BCB SGS11/SGS1178 SELIC rates (11:17 and 22:17 UTC)
+#   because api.bcb.gov.br blocks Cloudflare Worker egress.
+# - `dependency-scenarios`: offline Node modeled contagion scenarios (02:17 UTC)
+#   verifying accepted-generation provenance and equivalence before publishing to D1.
+
 on:
   schedule:
-    - cron: "17 2 * * *"
+    - cron: "17 2 * * *"  # dependency-scenarios
+    - cron: "17 11 * * *" # bcb-selic
+    - cron: "17 22 * * *" # bcb-selic
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Production data target to refresh"
+        required: true
+        type: choice
+        options:
+          - bcb-selic
+          - dependency-scenarios
 
-permissions:
-  contents: read
-
-concurrency:
-  group: dependency-scenarios-refresh
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  scenarios:
-    if: ${{ github.ref == 'refs/heads/main' }}
+  bcb-selic:
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && (github.event.schedule == '17 11 * * *' || github.event.schedule == '17 22 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.target == 'bcb-selic')) }}
     # The protected environment confines the D1 write credential to main.
     environment: production
+    concurrency:
+      group: data-refresh-bcb-selic
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "false"
+          browser-cache: "false"
+          bootstrap-generated: "false"
+          install-playwright-firefox: "false"
+      - name: Relay official SGS SELIC into D1 with readback verification
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_WRITE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RUN_ID: ${{ github.run_id }}
+        run: node --import tsx worker/scripts/relay-bcb-selic.ts --workflow-run-id "${RUN_ID}"
+
+  dependency-scenarios:
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '17 2 * * *') || (github.event_name == 'workflow_dispatch' && inputs.target == 'dependency-scenarios')) }}
+    # The protected environment confines the D1 write credential to main.
+    environment: production
+    concurrency:
+      group: data-refresh-dependency-scenarios
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       SCENARIO_OUT_DIR: agents/dependency-scenarios/ci
       EVALUATOR_DIR: agents/dependency-scenarios/evaluator
@@ -32,6 +77,7 @@ jobs:
           fetch-depth: 0
       - uses: $/.github/actions/setup-workspace
         with:
+          node-modules-cache: "false"
           browser-cache: "false"
           bootstrap-generated: "true"
           install-playwright-firefox: "false"
@@ -53,27 +99,42 @@ jobs:
           evaluation_build_digest="$(jq -r .evaluationBuildDigest "${SCENARIO_OUT_DIR}/source.json")"
           [[ "${commit_sha}" =~ ^[0-9a-f]{40}$ ]] || { echo "dependency-scenario-source-commit-invalid" >&2; exit 1; }
           [[ "${evaluation_build_digest}" =~ ^[0-9a-f]{64}$ ]] || { echo "dependency-scenario-source-digest-invalid" >&2; exit 1; }
+          if [[ "${commit_sha}" == "${TRUSTED_REF}" ]]; then
+            evaluator_dir="."
+            needs_worktree="false"
+          else
+            evaluator_dir="${EVALUATOR_DIR}"
+            needs_worktree="true"
+          fi
           {
             echo "commit_sha=${commit_sha}"
             echo "evaluation_build_digest=${evaluation_build_digest}"
             echo "registry_ref=$(jq -r .registry.ref "${SCENARIO_OUT_DIR}/source.json")"
+            echo "evaluator_dir=${evaluator_dir}"
+            echo "needs_worktree=${needs_worktree}"
           } >> "${GITHUB_OUTPUT}"
       - name: Check out the compatible evaluator as an immutable detached tree
+        if: ${{ steps.source.outputs.needs_worktree == 'true' }}
         env:
           COMMIT_SHA: ${{ steps.source.outputs.commit_sha }}
         run: |
           git worktree add --detach "${EVALUATOR_DIR}" "${COMMIT_SHA}"
           test "$(git -C "${EVALUATOR_DIR}" rev-parse HEAD)" = "${COMMIT_SHA}"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ steps.source.outputs.needs_worktree == 'true' }}
         with:
           node-version-file: ${{ env.EVALUATOR_DIR }}/.nvmrc
-      - name: Install the evaluator and verify its rebuilt manifest matches the accepted digest
+      - name: Install the historical evaluator
+        if: ${{ steps.source.outputs.needs_worktree == 'true' }}
         working-directory: ${{ env.EVALUATOR_DIR }}
-        env:
-          EXPECTED_EVALUATION_BUILD_DIGEST: ${{ steps.source.outputs.evaluation_build_digest }}
         run: |
           npm ci
           npm run bootstrap:generated
+      - name: Verify the evaluator rebuilt manifest matches the accepted digest
+        working-directory: ${{ steps.source.outputs.evaluator_dir }}
+        env:
+          EXPECTED_EVALUATION_BUILD_DIGEST: ${{ steps.source.outputs.evaluation_build_digest }}
+        run: |
           npm run generate:safety-score-v9-evaluation-build -- --check
           git diff --exit-code
           rebuilt_digest="$(node --import tsx -e 'import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "./shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"; process.stdout.write(SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST);')"
@@ -83,7 +144,7 @@ jobs:
           fi
       - name: Recompile under the compatible evaluator and verify accepted-generation equivalence
         # Credential-free: no secrets reach the historical checkout.
-        working-directory: ${{ env.EVALUATOR_DIR }}
+        working-directory: ${{ steps.source.outputs.evaluator_dir }}
         run: |
           out="${GITHUB_WORKSPACE}/${SCENARIO_OUT_DIR}"
           mkdir -p "${out}/historical"
@@ -94,6 +155,7 @@ jobs:
             --input "${out}/historical/capture.json" --publication "${out}/publication.json"
           cp "${out}/historical/artifact.json" "${out}/historical/artifact.verified.sha256" "${out}/"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ steps.source.outputs.needs_worktree == 'true' }}
         with:
           node-version-file: .nvmrc
       - name: Preserve validated modeled artifact
@@ -105,6 +167,7 @@ jobs:
             ${{ env.SCENARIO_OUT_DIR }}/artifact.verified.sha256
             ${{ env.SCENARIO_OUT_DIR }}/source.json
           if-no-files-found: error
+          overwrite: true
           retention-days: 14
       - name: Publish immutable payload then commit marker with readback verification
         env:
@@ -115,13 +178,33 @@ jobs:
           --mode publish --out-dir "${SCENARIO_OUT_DIR}"
 
   incident:
-    needs: scenarios
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    needs: [bcb-selic, dependency-scenarios]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: data-refresh-incident
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       issues: write
-    uses: $/.github/workflows/upsert-incident-issue.yml
-    with:
-      key: dependency-scenarios-refresh
-      title: Dependency scenarios refresh failed
-      outcome: ${{ needs.scenarios.result == 'success' && 'success' || 'failure' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reconcile BCB SELIC relay incident
+        if: ${{ !cancelled() && (needs.bcb-selic.result == 'success' || needs.bcb-selic.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: bcb-selic-relay
+          title: BCB SELIC relay failed
+          outcome: ${{ needs.bcb-selic.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/yield-benchmark-fallback-stale.md
+      - name: Reconcile dependency scenarios refresh incident
+        if: ${{ !cancelled() && (needs.dependency-scenarios.result == 'success' || needs.dependency-scenarios.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: dependency-scenarios-refresh
+          title: Dependency scenarios refresh failed
+          outcome: ${{ needs.dependency-scenarios.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/dependency-network.md

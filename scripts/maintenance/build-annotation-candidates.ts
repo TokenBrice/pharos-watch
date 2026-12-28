@@ -990,12 +990,60 @@ function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly
   return `${message} in ${ledgerPath}\n`;
 }
 
+function isWorkflowNotFoundError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /\b404\b|not found/i.test(message);
+}
+
+function listWorkflowRunIds(
+  workflowFile: string,
+  since: string,
+  gh: (args: string[]) => string,
+  allowNotFound: boolean,
+): string[] {
+  try {
+    const output = gh([
+      "api", "--paginate", "-X", "GET",
+      `repos/{owner}/{repo}/actions/workflows/${workflowFile}/runs`,
+      "-f", `created=>=${since}`, "-f", "status=completed", "-f", "per_page=100",
+      "--jq", ".workflow_runs[].id",
+    ]);
+    const ids = output.trim().split(/\s+/).filter(Boolean);
+    if (ids.some((id) => !/^\d+$/.test(id))) {
+      throw new Error(`Invalid annotation run listing for ${workflowFile}`);
+    }
+    return ids;
+  } catch (error) {
+    if (allowNotFound && isWorkflowNotFoundError(error)) return [];
+    throw error;
+  }
+}
+
+function wasMaintenanceCandidatesSkipped(runId: string, gh: (args: string[]) => string): boolean {
+  try {
+    const output = gh([
+      "api", "--paginate", "-X", "GET",
+      `repos/{owner}/{repo}/actions/runs/${runId}/jobs`,
+      "-f", "per_page=100",
+      "--jq", '.jobs[] | select(.name == "maintenance-candidates") | .conclusion // ""',
+    ]);
+    const conclusions = output.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    return conclusions.length > 0 && conclusions.every((conclusion) => conclusion === "skipped");
+  } catch {
+    // Fail closed: an unreadable job listing stays in scope so a real gap is never hidden.
+    return false;
+  }
+}
+
 function downloadHistory(directory: string, gh: (args: string[]) => string) {
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
-  const output = gh(["api", "--paginate", "-X", "GET", "repos/{owner}/{repo}/actions/workflows/agent-maintenance-candidates.yml/runs",
-    "-f", "created=>=" + since, "-f", "status=completed", "-f", "per_page=100", "--jq", ".workflow_runs[].id"]);
-  const ids = output.trim().split(/\s+/).filter(Boolean);
-  if (!ids.length || ids.some(id => !/^\d+$/.test(id))) throw new Error("Missing or invalid annotation run listing");
+  const legacyIds = listWorkflowRunIds("agent-maintenance-candidates.yml", since, gh, true);
+  const weeklyIds = listWorkflowRunIds("curation-weekly.yml", since, gh, false)
+    .filter((id) => !wasMaintenanceCandidatesSkipped(id, gh));
+  const ids = [...new Set([...legacyIds, ...weeklyIds])];
+  if (!ids.length || ids.some((id) => !/^\d+$/.test(id))) {
+    throw new Error("Missing or invalid annotation run listing");
+  }
   const gaps: string[] = [];
   for (const id of ids) {
     const dir = join(directory, id);

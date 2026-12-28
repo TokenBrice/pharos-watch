@@ -102,7 +102,14 @@ describe("maintenance skill loops", () => {
   });
   it("excludes monitor owners before flagging invalid dates and decisions", () => {
     const item = { number: 1, title: "Review", body: "Due: 2026-02-29", createdAt: "2026-02-25T00:00:00Z", labels: ["ops:decision"] };
-    const rows = sweepIssues([item,{ ...item, labels: ["ci:nightly-red"] },{ ...item, title: "Post-deploy first-execution failure" }],"2026-03-01");
+    const rows = sweepIssues([
+      item,
+      { ...item, labels: ["ci:nightly-red"] },
+      { ...item, title: "Post-deploy first-execution failure" },
+      { ...item, title: "Scheduled delivery incident" },
+      { ...item, title: "Custom", body: "<!-- pharos-incident:cron-liveness -->\nStalled", labels: ["ops:followup"] },
+      { ...item, title: "Custom", body: "<!-- pharos-incident:post-deploy-first-execution -->\nFailed", labels: ["ops:followup"] },
+    ], "2026-03-01");
     expect(rows.map(r => r.reasons.length)).toEqual([2]);
   });
   it("uses source schemas and keeps receipts after generation for active coins only", () => {

@@ -18,7 +18,7 @@ An orchestrator-assigned worktree, branch, and schema count as asked. Delegates 
 
 ## Recurring Maintenance
 
-`.github/workflows/agent-maintenance-candidates.yml` produces advisory annotation/AI-summary/curation queues weekly with immutable 90-day artifacts; it never publishes or edits reviewed data. [Annotation review](../../.agents/skills/annotations-refresh/SKILL.md) owns source-window completeness, offline replay, and explicit candidate-ID decisions. Pre-launch/funding research still needs current sources and explicit approval; discovery never grants editorial/financial authority.
+The `maintenance-candidates` job in `.github/workflows/curation-weekly.yml` produces advisory annotation/AI-summary/curation queues weekly with immutable 90-day artifacts; it never publishes or edits reviewed data. [Annotation review](../../.agents/skills/annotations-refresh/SKILL.md) owns source-window completeness, offline replay, and explicit candidate-ID decisions. Pre-launch/funding research still needs current sources and explicit approval; discovery never grants editorial/financial authority.
 
 ## Plugins And MCP
 

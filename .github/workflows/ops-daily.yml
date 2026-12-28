@@ -1,0 +1,164 @@
+name: Ops Daily
+
+# Daily operational maintenance on main:
+# - `followups`: remind on overdue/missing-Due ops:{followup,calendar,upstream-wait}
+#   issues (6-day per-marker cooldown) and surface stale ops:decision (>2d) via
+#   the dedicated `ops-stale-decisions` incident issue.
+# - `ddr-watch`: open one ops:followup issue per active catastrophic below-peg
+#   DDR incident so issuer wind-down / lifecycle status is curated before DDR locks.
+
+on:
+  schedule:
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Daily ops task to run"
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - followups
+          - ddr
+
+permissions: {}
+
+jobs:
+  followups:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.task != 'ddr') }}
+    concurrency:
+      group: ops-daily-followups
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      stale_decisions_outcome: ${{ steps.remind.outputs.stale_decisions_outcome }}
+      stale_decisions_body_ready: ${{ steps.remind.outputs.stale_decisions_body_ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "true"
+          bootstrap-generated: "false"
+      - name: Remind on due dates and check aging decisions
+        id: remind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/ci/run-ops-followups.ts \
+            --execute \
+            --stale-decisions-body "$RUNNER_TEMP/stale-decisions.md"
+      - name: Upload stale decisions report
+        if: ${{ !cancelled() && steps.remind.outputs.stale_decisions_body_ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ops-stale-decisions-${{ github.run_id }}
+          path: ${{ runner.temp }}/stale-decisions.md
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  ddr-watch:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.task != 'followups') }}
+    concurrency:
+      group: ops-daily-ddr
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open curation follow-ups for catastrophic breaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Breaks from the last 14 days, strictly deeper than 2,500 bps (DDR's catastrophic depth
+          # bucket), using the worse of peak and live deviation. One issue per incident, ever.
+          curl -fsS --max-time 30 -H "X-API-Key: ${PHAROS_API_KEY}" \
+            'https://api.pharos.watch/api/depeg-resolver' -o "$RUNNER_TEMP/ddr.json"
+          jq -r '
+            .rows[]
+            | select(.direction == "below" and .live.eventState == "active")
+            | select(.startedAt >= (now - 14 * 86400))
+            | ([(.live.peakDeviationBps // 0), (.live.currentDeviationBps // 0)] | map(if . < 0 then -. else . end) | max) as $depth
+            | select($depth > 2500)
+            | [.incidentKey, .stablecoinId, .symbol, ($depth | floor | tostring), (.startedAt | todate[0:10])]
+            | @tsv' "$RUNNER_TEMP/ddr.json" \
+            | while IFS=$'\t' read -r incident coin symbol depth started; do
+                marker="<!-- ddr-curation:${incident} -->"
+                existing=$(gh issue list --label ops:followup --state all --limit 20 \
+                  --search "\"ddr-curation:${incident}\" in:body" --json number --jq 'length')
+                if [ "$existing" -gt 0 ]; then
+                  continue
+                fi
+                gh issue create --label ops:followup \
+                  --title "DDR curation: ${symbol} catastrophic below-peg break" \
+                  --body "${marker}
+          Due: $(date -u -d '+1 day' +%F)
+          Origin: .github/workflows/ops-daily.yml (DDRv5)
+          Check: has the issuer of \`${coin}\` announced a wind-down or termination, or is the asset frozen/dead? Break started ${started}, depth ~${depth} bps below peg (https://pharos.watch/depeg/).
+          Done when: \`windDownAnnouncedAt\` / lifecycle status is curated in the registry with a source, or the issuer is confirmed operating (comment with the evidence).
+          Evidence: public DDR row for incident \`${incident}\`"
+                echo "Opened curation follow-up for ${symbol} (${incident})"
+              done
+
+  incident:
+    needs: [followups, ddr-watch]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: ops-daily-incident
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reconcile ops follow-up reminders incident
+        if: ${{ !cancelled() && (needs.followups.result == 'success' || needs.followups.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: ops-followups
+          title: Ops follow-up reminders failed
+          outcome: ${{ needs.followups.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/workflow-incidents.md
+      - name: Download stale decisions report
+        if: ${{ !cancelled() && needs.followups.result == 'success' && needs.followups.outputs.stale_decisions_body_ready == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ops-stale-decisions-${{ github.run_id }}
+          path: ${{ runner.temp }}/ops-stale-decisions
+      - name: Reconcile stale ops:decision incident
+        if: ${{ !cancelled() && needs.followups.result == 'success' && (needs.followups.outputs.stale_decisions_outcome == 'success' || needs.followups.outputs.stale_decisions_outcome == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: ops-stale-decisions
+          title: Open ops:decision issues older than 2 days
+          outcome: ${{ needs.followups.outputs.stale_decisions_outcome }}
+          body-file: ${{ needs.followups.outputs.stale_decisions_body_ready == 'true' && format('{0}/ops-stale-decisions/stale-decisions.md', runner.temp) || '' }}
+          runbook: docs/process/agent-artifacts.md
+      - name: Reconcile DDR curation watch incident
+        if: ${{ !cancelled() && (needs.ddr-watch.result == 'success' || needs.ddr-watch.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: ddr-curation-watch
+          title: DDR curation watch failed
+          outcome: ${{ needs.ddr-watch.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/workflow-incidents.md

@@ -193,7 +193,8 @@ describe("CI security and action pinning", () => {
         }
       }
     }
-    expect((readWorkflow("dependency-scenarios-refresh.yml") as Workflow).jobs.scenarios.environment).toBe("production");
+    expect((readWorkflow("data-refresh.yml") as Workflow).jobs["dependency-scenarios"].environment).toBe("production");
+    expect((readWorkflow("data-refresh.yml") as Workflow).jobs["bcb-selic"].environment).toBe("production");
   });
 
   it("resolves local action references only in pull-request-checks after workflow-commit checkout", () => {
@@ -292,7 +293,7 @@ describe("CI security and action pinning", () => {
     expect(baselineUpload?.with?.name).toBe("pages-dom-manifest-${{ github.sha }}");
     expect(readRepoFile(".github/workflows/pages-release.yml")).not.toContain("pages-dom-manifest");
 
-    for (const name of ["assurance-report-discovery", "scenario-verification", "cron-liveness", "production-canaries", "agent-maintenance-candidates", "curation-expiry-sweep", "worker-memory-monitor", "security"]) {
+    for (const name of ["curation-weekly", "ops-daily", "data-refresh", "safety-map-refresh", "shock-coverage-refresh", "cron-liveness", "production-canaries", "worker-memory-monitor", "security"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       if (workflow.includes("uses: $/.github/actions/upsert-incident-issue")) {
         const cli = readRepoFile("scripts/ci/upsert-incident-issue.ts");
@@ -333,10 +334,14 @@ describe("deploy safety and credential isolation", () => {
     expect(steps[publicVerify]?.env?.VERIFY_WORKER_VERSION_TAG).toBe("true");
     expect(steps[markers]?.run).toContain("WHERE excluded.updated_at >= cache.updated_at");
     expect(steps[markers]?.run).not.toContain("exit 0");
-    const scenarioSteps = (readWorkflow("dependency-scenarios-refresh.yml") as Workflow).jobs.scenarios.steps ?? [];
+    const scenarioSteps = (readWorkflow("data-refresh.yml") as Workflow).jobs["dependency-scenarios"].steps ?? [];
     expect(scenarioSteps.some((s) =>
       s.run?.includes("SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST") &&
       s.run?.includes("EXPECTED_EVALUATION_BUILD_DIGEST"),
+    )).toBe(true);
+    expect(scenarioSteps.some((s) =>
+      s.run?.includes("git worktree add") &&
+      s.if?.includes("needs_worktree == 'true'"),
     )).toBe(true);
   });
 
@@ -427,14 +432,43 @@ describe("deploy safety and credential isolation", () => {
     expect(weekly.jobs["web-vitals"].if).toBe("${{ github.ref == 'refs/heads/main' && vars.GA4_PROPERTY_ID != '' }}");
     expect(weekly.jobs["weekly-red"].needs).not.toContain("web-vitals");
 
-    for (const name of ["bcb-selic-relay", "dependency-scenarios-refresh", "ops-followups", "ddr-curation-watch", "rebuild-pages",
-      "safety-map-refresh", "shock-coverage-refresh", "validation-archive-roll"]) {
+    for (const name of ["rebuild-pages", "validation-archive-roll"]) {
       const { incident, ...work } = (readWorkflow(`${name}.yml`) as Workflow).jobs;
       expect([incident.needs].flat().sort()).toEqual(Object.keys(work).sort());
       expect(incident.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
       expect(incident).toMatchObject({ uses: "$/.github/workflows/upsert-incident-issue.yml", permissions: { contents: "read", issues: "write" } });
       expect(existsSync(String(incident.with?.runbook ?? "docs/runbooks/workflow-incidents.md"))).toBe(true);
     }
+
+    // Consolidated curation, daily ops, and data-producer workflows reconcile directly via the shared action.
+    for (const [name, reconcileJob, expectedKeys] of [
+      ["curation-weekly", "publish", ["agent-maintenance-candidates", "assurance-report-discovery", "curation-expiry-sweep", "registry-drift", "scenario-verification"]],
+      ["ops-daily", "incident", ["ddr-curation-watch", "ops-followups", "ops-stale-decisions"]],
+      ["data-refresh", "incident", ["bcb-selic-relay", "dependency-scenarios-refresh"]],
+      ["safety-map-refresh", "incident", ["safety-map-refresh"]],
+      ["shock-coverage-refresh", "incident", ["shock-coverage-refresh"]],
+    ] as const) {
+      const workflow = readWorkflow(`${name}.yml`) as Workflow;
+      const { [reconcileJob]: sink, ...work } = workflow.jobs;
+      expect([sink.needs].flat().sort(), name).toEqual(Object.keys(work).sort());
+      expect(sink.if, name).toContain("always() && !cancelled() && github.ref == 'refs/heads/main'");
+      expect(sink.permissions, name).toEqual({ contents: "read", issues: "write" });
+      expect(sink.concurrency?.["cancel-in-progress"], name).toBe(false);
+      const upserts = (sink.steps ?? []).filter((step) => step.uses === "$/.github/actions/upsert-incident-issue");
+      expect(upserts.map((step) => step.with?.key).sort(), name).toEqual([...expectedKeys].sort());
+      for (const step of upserts) {
+        expect(step.if, `${name}:${step.with?.key}`).toContain("!cancelled()");
+        if (step.with?.runbook) expect(existsSync(String(step.with.runbook)), `${name}:${step.with?.key}`).toBe(true);
+      }
+    }
+    const curationWeekly = readWorkflow("curation-weekly.yml") as Workflow;
+    for (const [jobId, job] of Object.entries(curationWeekly.jobs)) {
+      if (jobId === "publish") continue;
+      expect((job.permissions as Record<string, string> | undefined)?.issues, `curation-weekly:${jobId}`).not.toBe("write");
+    }
+    const opsDaily = readWorkflow("ops-daily.yml") as Workflow;
+    expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Due: $(date -u -d '+1 day' +%F)");
+    expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Origin: .github/workflows/ops-daily.yml (DDRv5)");
 
     const security = readWorkflow("security.yml") as Workflow;
     expect(security.permissions).toEqual({});

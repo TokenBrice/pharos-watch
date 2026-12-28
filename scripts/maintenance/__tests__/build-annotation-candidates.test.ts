@@ -120,12 +120,55 @@ describe("retained annotation replay", () => {
     const legacy = "## 2026-08-20\n- legacy-usd | depeg | old deferred event | source: issuer | deferred: await postmortem\n  Await source: https://issuer.example/postmortem\n\n<!-- last_swept_at: 2026-09-07 -->\n";
     writeFileSync(queue, legacy);
     const fetch = vi.fn(() => { throw new Error("offline"); }); vi.stubGlobal("fetch", fetch);
-    const gh = vi.fn((args: string[]) => { if (args[0] === "api") return "1\n2"; writeSnap("2", first); return ""; });
+    const gh = vi.fn((args: string[]) => {
+      if (args[0] === "api") {
+        const endpoint = args[4] ?? "";
+        if (endpoint.includes("agent-maintenance-candidates.yml/runs")) return "1";
+        if (endpoint.includes("curation-weekly.yml/runs")) return "2\n3\n4";
+        if (endpoint.includes("/runs/2/jobs")) return "success";
+        // Monthly scenario-only run where maintenance-candidates was skipped -> must be ignored.
+        if (endpoint.includes("/runs/3/jobs")) return "skipped";
+        // Crashed/failed run with missing artifact -> must stay in scope and register a gap.
+        if (endpoint.includes("/runs/4/jobs")) return "failure";
+        return "";
+      }
+      if (args[0] === "run" && args[1] === "download") {
+        if (args[2] === "2") { writeSnap("2", first); return ""; }
+        throw new Error(`artifact expired for ${args[2]}`);
+      }
+      return "";
+    });
     await expect(runAnnotationCandidates(["--fetch-history", "--replay", history], root, gh)).rejects.toThrow();
     await expect(runAnnotationCandidates(["--fetch-history"], root, () => { throw new Error("listing failed"); })).rejects.toThrow("listing failed");
-    await runAnnotationCandidates(["--fetch-history", "--history-dir", history], root, gh);
+    const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      process.exitCode = undefined;
+      await runAnnotationCandidates(["--fetch-history", "--history-dir", history], root, gh);
+      // Run 4 had conclusion=failure and missing artifact -> registers a real gap (exitCode=1); run 3 (skipped) was ignored.
+      expect(process.exitCode).toBe(1);
+      expect(stderrSpy.mock.calls.map(([chunk]) => String(chunk)).join("")).toContain("Annotation history gap for run 4");
+    } finally {
+      process.exitCode = undefined;
+      stderrSpy.mockRestore();
+    }
+    const downloadedRunIds = gh.mock.calls.filter(([args]) => args[0] === "run" && args[1] === "download").map(([args]) => args[2]);
+    expect(downloadedRunIds).toEqual(["2", "4"]);
     const afterFetch = readFileSync(queue, "utf8");
-    expect([gh.mock.calls[1][0].includes("download"), afterFetch.includes("event 179"), afterFetch.includes("deferred: await postmortem")]).toEqual([true, true, true]);
+    expect([afterFetch.includes("event 179"), afterFetch.includes("deferred: await postmortem")]).toEqual([true, true]);
+    // Legacy workflow 404 after 90d retirement is tolerated when curation-weekly.yml returns runs.
+    const postRetirementGh = vi.fn((args: string[]) => {
+      if (args[0] === "api") {
+        const endpoint = args[4] ?? "";
+        if (endpoint.includes("agent-maintenance-candidates.yml/runs")) throw new Error("gh: Not Found (HTTP 404)");
+        if (endpoint.includes("curation-weekly.yml/runs")) return "2\n3";
+        if (endpoint.includes("/runs/2/jobs")) return "success";
+        if (endpoint.includes("/runs/3/jobs")) return "skipped";
+      }
+      return "";
+    });
+    process.exitCode = undefined;
+    await runAnnotationCandidates(["--fetch-history", "--history-dir", history], root, postRetirementGh);
+    expect(process.exitCode).toBeUndefined();
     const decide = (id: string, ...s: string[]) => runAnnotationCandidates(["--record-decision", id, "--reason", "R", "--status", ...s], root);
     await decide("tape:2", "deferred", "--trigger", "T"); await decide("tape:1", "dismissed"); await decide("tape:0", "promoted");
     const review = join(root, "shared/data/annotations/review-ledger.json"), decisions = readFileSync(review, "utf8");

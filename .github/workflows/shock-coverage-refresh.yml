@@ -1,20 +1,14 @@
 name: Shock Coverage Refresh
 
-# Keeps the V9 CDP shock-coverage fact inside its 72h policy freshness bound.
+# Keeps the V9 CDP shock-coverage fact inside its 72h policy freshness bound
+# for every canonical target in shared/data/safety-score-v9/shock-coverage-targets.json
+# (LUSD and BOLD). Past the 72h bound the engine fails closed to legacy LCR.
 #
-# Closes the manual dependency under the LUSD, BOLD, and BD safety scores: the
-# measurement was previously produced by hand. Past the 72h bound the engine
-# fails closed to legacy LCR, dropping LUSD to `unsafe-backing:high` (~77/B+ ->
-# 59/C) and taking BOLD's and BD's ratings down with it.
-#
-# Refresh cadence is daily at 03:41 UTC. The independent freshness check
-# enforces a 36h budget on the measured BLOCK timestamp, so 24h nominal spacing
-# leaves 12h total block-age/scheduling/merge headroom (not a guaranteed
-# successful-run SLA); a missed daily attempt needs prompt manual remediation.
-# A separate daily 09:11 UTC job
-# checks committed freshness without regenerating data. The freshness clock runs
-# on the measured BLOCK timestamp, not on merge time, so the PR this opens must
-# be merged promptly.
+# Refresh cadence is daily at 03:41 UTC (plus workflow_dispatch on main).
+# Before measuring, the job checks committed freshness against a 48h missed-day
+# guard without aborting; after measuring, uploading, and opening any refresh PR,
+# it fails if that pre-run check detected a missed day so `incident` alerts.
+# Post-measurement validation still enforces the strict 36h refresh budget.
 #
 # The 72h bound itself lives in
 # shared/data/safety-score-v9/methodology-policy-candidate-v1.json and is not
@@ -23,122 +17,53 @@ name: Shock Coverage Refresh
 on:
   schedule:
     - cron: "41 3 * * *"
-    # Independently detect stale/missing committed measurements without regeneration.
-    - cron: "11 9 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: shock-coverage-refresh
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  targets:
-    timeout-minutes: 10
+  refresh:
     # Main-only before checkout or credential use: a feature-branch dispatch
     # would otherwise measure, upload with the R2 keys, and run the automation
     # PR token against branch code.
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || github.event.schedule == '41 3 * * *') }}
+    if: ${{ github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: shock-coverage-refresh
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.targets.outputs.matrix }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
 
-      - id: targets
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "false"
+          bootstrap-generated: "true"
+
+      - name: Check committed freshness before refresh (48h missed-day guard)
+        id: pre_freshness
         shell: bash
         run: |
           set -euo pipefail
-          target_file="shared/data/safety-score-v9/shock-coverage-targets.json"
-          jq -e '
-            (.targets | type == "array" and length > 0 and all(.[];
-              type == "object" and (.assetId | type == "string" and test("^[a-z0-9][a-z0-9-]*$"))
-            )) and
-            ([.targets[].assetId] | length == (unique | length))
-          ' "$target_file" >/dev/null
-          echo "matrix=$(jq -c '{asset: [.targets[].assetId]}' "$target_file")" >> "$GITHUB_OUTPUT"
-
-  freshness:
-    timeout-minutes: 10
-    if: github.event_name == 'schedule' && github.event.schedule == '11 9 * * *'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - uses: $/.github/actions/setup-workspace
-
-      - name: Assert committed measurements remain fresh
-        run: node --import tsx scripts/ci/check-shock-coverage-freshness.ts
-
-  measure:
-    needs: targets
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: $/.github/actions/setup-workspace
+          code=0
+          node --import tsx scripts/ci/check-shock-coverage-freshness.ts --max-age-hours 48 || code=$?
+          if [[ "$code" -ne 0 ]]; then
+            echo "::warning::Committed shock-coverage measurements were older than 48h before this refresh (missed daily attempt)."
+            echo "pre_run_stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pre_run_stale=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # Measurement uses each target's public RPC list from
-      # shared/data/safety-score-v9/shock-coverage-targets.json, loaded by
-      # shock-targets.ts with per-endpoint failover. No RPC credential is required.
-      # Any target unmeasurable on all endpoints fails before anything is committed.
-      - name: Measure shock coverage for ${{ matrix.asset }}
-        env:
-          ASSET_ID: ${{ matrix.asset }}
-        run: npx tsx scripts/maintenance/measure-cdp-shock-coverage.ts --asset "$ASSET_ID"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: shock-coverage-${{ matrix.asset }}
-          path: shared/data/safety-score-v9/mechanism-measurements/${{ matrix.asset }}
-          if-no-files-found: error
-
-  refresh:
-    needs: measure
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: $/.github/actions/setup-workspace
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: shock-coverage-*
-          path: .tmp/shock-coverage-artifacts
-          merge-multiple: false
-
-      - name: Restore measured target directories
-        run: |
-          set -euo pipefail
-          target_root="shared/data/safety-score-v9/mechanism-measurements"
-          for artifact_dir in .tmp/shock-coverage-artifacts/shock-coverage-*; do
-            [ -d "$artifact_dir" ] || continue
-            asset="${artifact_dir##*/}"
-            asset="${asset#shock-coverage-}"
-            mkdir -p "$target_root/$asset"
-            cp -R "$artifact_dir"/. "$target_root/$asset/"
-          done
+      # shared/data/safety-score-v9/shock-coverage-targets.json with per-endpoint
+      # failover. Invoking without --asset covers every canonical target sequentially.
+      - name: Measure shock coverage for all configured targets
+        run: npx tsx scripts/maintenance/measure-cdp-shock-coverage.ts
 
       # Byte-replays every new journal offline and attests it. A journal that
       # does not replay byte-identically throws here, so an unverified
@@ -179,9 +104,6 @@ jobs:
           R2_MEASUREMENTS_SECRET_ACCESS_KEY: ${{ secrets.R2_MEASUREMENTS_SECRET_ACCESS_KEY }}
         run: node --import tsx scripts/lib/mechanism-measurement/upload.ts
 
-      - name: Regenerate evaluation build manifest
-        run: npx tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only
-
       - name: Detect journal diff
         id: diff
         run: |
@@ -196,7 +118,7 @@ jobs:
           fi
 
       - name: Open or update refresh PR
-        if: steps.diff.outputs.has_diff == 'true'
+        if: ${{ steps.diff.outputs.has_diff == 'true' }}
         env:
           AUTOMATION_GITHUB_TOKEN: ${{ secrets.SHOCK_COVERAGE_GITHUB_TOKEN || secrets.OG_REFRESH_GITHUB_TOKEN }}
           PR_BODY: |
@@ -216,16 +138,33 @@ jobs:
             --body "$PR_BODY" \
             --auto-merge
 
+      - name: Surface missed-day pre-run freshness gap
+        if: ${{ !cancelled() && steps.pre_freshness.outputs.pre_run_stale == 'true' }}
+        shell: bash
+        run: |
+          echo "::error::Shock coverage was already stale (>48h) before this refresh ran; inspect missed daily runs and confirm the refresh PR merged."
+          exit 1
+
   incident:
-    needs: [targets, measure, refresh, freshness]
-    # The morning freshness check can open this issue; only a completed refresh closes it.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.refresh.result == 'success') }}
+    needs: refresh
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: shock-coverage-incident
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       issues: write
-    uses: $/.github/workflows/upsert-incident-issue.yml
-    with:
-      key: shock-coverage-refresh
-      title: Shock coverage refresh failed
-      outcome: ${{ needs.refresh.result == 'success' && 'success' || 'failure' }}
-      runbook: docs/process/shock-coverage-refresh.md
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reconcile shock coverage refresh incident
+        if: ${{ !cancelled() && (needs.refresh.result == 'success' || needs.refresh.result == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: shock-coverage-refresh
+          title: Shock coverage refresh failed
+          outcome: ${{ needs.refresh.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/process/shock-coverage-refresh.md

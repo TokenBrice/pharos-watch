@@ -159,7 +159,7 @@ export function classifyBcbSelicObservation(
 
 /**
  * Cloudflare Worker egress receives HTML 403s from api.bcb.gov.br, so the
- * `bcb-selic-relay.yml` GitHub Actions job reads the same official SGS series
+ * `bcb-selic` job in `data-refresh.yml` reads the same official SGS series
  * with the same parsers and writes this row. It is a transport for SGS11/SGS1178
  * evidence only; no other Brazilian rate may be written here.
  */
