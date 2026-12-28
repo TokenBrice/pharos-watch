@@ -67,6 +67,9 @@ describe("normalizeProtocol and classifyPoolType", () => {
       ["aero volatile", "aero"],
       ["iaero-protocol", "iaero-protocol"],
       ["aerostrategy", "aerostrategy"],
+      ["aero-arc", "aero"],
+      [" Aero-Arc ", "aero"],
+      ...["aeroarc", "aero_arc", "aer-oarc", "aero-arcade"].map((name) => [name, name] as const),
     ];
     for (const [input, expected] of cases) {
       expect(normalizeProtocol(input)).toBe(expected);
@@ -125,31 +128,13 @@ describe("normalizeProtocol and classifyPoolType", () => {
 
 describe("computePoolQualityContribution and trackedSideBalanceRatio", () => {
   it.each([
-    {
-      label: "single retained TVL",
-      input: { qualityTvlUsd: 60_000_000, effectiveTvlUsd: 60_000_000, qualityMultiplier: 0.85, balanceRatio: 1, pairQuality: 1 },
-      expected: { balanceHealth: 1, combinedQuality: 0.85, qualityAdjustedTvl: 51_000_000, effectiveTvl: 51_000_000 },
-    },
-    {
-      label: "unmeasured balance defaults to neutral health",
-      input: { qualityTvlUsd: 100_000, effectiveTvlUsd: 100_000, qualityMultiplier: 0.85, balanceRatio: 0.5, pairQuality: 0.8, hasMeasuredBalance: false },
-      expected: { balanceHealth: 1, qualityAdjustedTvl: 85_000, effectiveTvl: 68_000 },
-    },
-    {
-      label: "out-of-range balance ratio > 1",
-      input: { qualityTvlUsd: 1_000_000, effectiveTvlUsd: 800_000, qualityMultiplier: 0.85, balanceRatio: 2, pairQuality: 1 },
-      expected: { balanceHealth: 1, combinedQuality: 0.85, qualityAdjustedTvl: 850_000, effectiveTvl: 680_000 },
-    },
-    {
-      label: "NaN balance ratio",
-      input: { qualityTvlUsd: 100_000, effectiveTvlUsd: 100_000, qualityMultiplier: 0.85, balanceRatio: NaN, pairQuality: 0.8 },
+    { label: "single retained TVL", input: { qualityTvlUsd: 60_000_000, effectiveTvlUsd: 60_000_000, qualityMultiplier: 0.85, balanceRatio: 1, pairQuality: 1 }, expected: { balanceHealth: 1, combinedQuality: 0.85, qualityAdjustedTvl: 51_000_000, effectiveTvl: 51_000_000 } },
+    { label: "unmeasured balance defaults to neutral health", input: { qualityTvlUsd: 100_000, effectiveTvlUsd: 100_000, qualityMultiplier: 0.85, balanceRatio: 0.5, pairQuality: 0.8, hasMeasuredBalance: false }, expected: { balanceHealth: 1, qualityAdjustedTvl: 85_000, effectiveTvl: 68_000 } },
+    { label: "out-of-range balance ratio > 1", input: { qualityTvlUsd: 1_000_000, effectiveTvlUsd: 800_000, qualityMultiplier: 0.85, balanceRatio: 2, pairQuality: 1 }, expected: { balanceHealth: 1, combinedQuality: 0.85, qualityAdjustedTvl: 850_000, effectiveTvl: 680_000 } },
+    ...[["NaN", NaN], ["negative", -0.5]].map(([label, balanceRatio]) => ({
+      label: `${label} balance ratio`, input: { qualityTvlUsd: 100_000, effectiveTvlUsd: 100_000, qualityMultiplier: 0.85, balanceRatio: balanceRatio as number, pairQuality: 0.8 },
       expected: { balanceHealth: 0, qualityAdjustedTvl: 0, effectiveTvl: 0 },
-    },
-    {
-      label: "negative balance ratio",
-      input: { qualityTvlUsd: 100_000, effectiveTvlUsd: 100_000, qualityMultiplier: 0.85, balanceRatio: -0.5, pairQuality: 0.8 },
-      expected: { balanceHealth: 0, qualityAdjustedTvl: 0, effectiveTvl: 0 },
-    },
+    })),
   ])("computes pool quality contribution ($label)", ({ input, expected }) => {
     expect(computePoolQualityContribution(input)).toMatchObject(expected);
   });
@@ -175,13 +160,7 @@ describe("computeLiquidityScore, durability, and stress", () => {
   it.each([100_000_000, undefined])(
     "preserves measured zero effective depth through rebuild and scoring (mcap %s)",
     (circulatingUsd) => {
-      const contribution = computePoolQualityContribution({
-        qualityTvlUsd: 10_000_000,
-        effectiveTvlUsd: 10_000_000,
-        qualityMultiplier: 0.85,
-        balanceRatio: 0,
-        pairQuality: 1,
-      });
+      const contribution = computePoolQualityContribution({ qualityTvlUsd: 10_000_000, effectiveTvlUsd: 10_000_000, qualityMultiplier: 0.85, balanceRatio: 0, pairQuality: 1 });
       const rebuilt = rebuildMetricsFromPools([{
         poolId: "ethereum:depleted",
         project: "curve",
@@ -201,86 +180,37 @@ describe("computeLiquidityScore, durability, and stress", () => {
   );
 
   it("scores component anchors, caps, clamps, and NR reasons across liquidity score inputs", () => {
+    const score = (metrics: Parameters<typeof makeMetrics>[0], durability = 50, mcap = 10_000_000) => computeLiquidityScore(makeMetrics(metrics), durability, mcap);
     const depthMetrics = () => makeMetrics({ effectiveTvl: 5_000_000, totalTvlUsd: 5_000_000, qualityAdjustedTvl: 5_000_000, poolCount: 1 });
     const ratioDepth = computeLiquidityScore(depthMetrics(), 0, 1_000_000_000);
     expect(ratioDepth.components.tvlDepth).toBeCloseTo(30, 0);
     const fallbackDepth = computeLiquidityScore(depthMetrics(), 50, undefined);
     expect(Math.abs(computeLiquidityScore(depthMetrics(), 50, 1_000_000_000).components.tvlDepth - fallbackDepth.components.tvlDepth)).toBeLessThan(2);
 
-    const zeroVol = computeLiquidityScore(
-      withCompleteVolume(makeMetrics({ effectiveTvl: 1_000_000, totalTvlUsd: 1_000_000, totalVolume24hUsd: 0, qualityAdjustedTvl: 1_000_000, poolCount: 5 })),
-      50,
-      10_000_000,
-    );
+    const zeroVol = computeLiquidityScore(withCompleteVolume(makeMetrics({ effectiveTvl: 1_000_000, totalTvlUsd: 1_000_000, totalVolume24hUsd: 0, qualityAdjustedTvl: 1_000_000, poolCount: 5 })), 50, 10_000_000);
     expect(zeroVol.components.volumeActivity).toBe(0);
 
-    const halfQuality = computeLiquidityScore(
-      makeMetrics({ effectiveTvl: 10_000_000, totalTvlUsd: 10_000_000, qualityAdjustedTvl: 5_000_000, poolCount: 5 }),
-      50,
-      100_000_000,
-    );
+    const halfQuality = score({ effectiveTvl: 10_000_000, totalTvlUsd: 10_000_000, qualityAdjustedTvl: 5_000_000, poolCount: 5 }, 50, 100_000_000);
     expect(halfQuality.components.poolQuality).toBeCloseTo(54, 0);
 
-    const cappedDiv = computeLiquidityScore(
-      makeMetrics({ effectiveTvl: 1_000_000, totalTvlUsd: 1_000_000, qualityAdjustedTvl: 1_000_000, poolCount: 20 }),
-      50,
-      10_000_000,
-    );
+    const cappedDiv = score({ effectiveTvl: 1_000_000, totalTvlUsd: 1_000_000, qualityAdjustedTvl: 1_000_000, poolCount: 20 });
     expect(cappedDiv.components.pairDiversity).toBe(100);
 
-    const extreme = computeLiquidityScore(
-      withCompleteVolume(makeMetrics({
-        effectiveTvl: 1_000_000_000,
-        totalTvlUsd: 1_000_000_000,
-        totalVolume24hUsd: 1_000_000_000,
-        qualityAdjustedTvl: 1_000_000_000,
-        poolCount: 1000,
-      })),
-      100,
-      1_000_000,
-    );
+    const extreme = computeLiquidityScore(withCompleteVolume(makeMetrics({ effectiveTvl: 1_000_000_000, totalTvlUsd: 1_000_000_000, totalVolume24hUsd: 1_000_000_000, qualityAdjustedTvl: 1_000_000_000, poolCount: 1000 })), 100, 1_000_000);
     expect(extreme.score).toBe(100);
 
     const noPools = computeLiquidityScore(withCompleteVolume(makeMetrics()), 0);
     expect(noPools).toMatchObject({ score: null, unavailableReason: "no-retained-pools" });
 
-    const unknownActivity = computeLiquidityScore(
-      makeMetrics({ effectiveTvl: 1_000_000, totalTvlUsd: 1_000_000, poolCount: 5 }),
-      50,
-      10_000_000,
-    );
+    const unknownActivity = score({ effectiveTvl: 1_000_000, totalTvlUsd: 1_000_000, poolCount: 5 });
     expect(unknownActivity).toMatchObject({ score: null, unavailableReason: "activity-completeness-unknown" });
 
-    const sizeAware = computeLiquidityScore(
-      withCompleteVolume(makeMetrics({
-        effectiveTvl: 10_000_000,
-        totalTvlUsd: 20_000_000,
-        totalVolume24hUsd: 1_000_000,
-        qualityAdjustedTvl: 12_000_000,
-        poolCount: 8,
-      })),
-      70,
-      100_000_000,
-    );
-    expect(sizeAware.components).toEqual({
-      tvlDepth: 75,
-      volumeActivity: 65,
-      poolQuality: 69,
-      durability: 70,
-      pairDiversity: 40,
-    });
+    const sizeAware = computeLiquidityScore(withCompleteVolume(makeMetrics({ effectiveTvl: 10_000_000, totalTvlUsd: 20_000_000, totalVolume24hUsd: 1_000_000, qualityAdjustedTvl: 12_000_000, poolCount: 8 })), 70, 100_000_000);
+    expect(sizeAware.components).toEqual({ tvlDepth: 75, volumeActivity: 65, poolQuality: 69, durability: 70, pairDiversity: 40 });
     expect(sizeAware.score).toBe(67);
 
-    expect(computeLiquidityScore(
-      makeMetrics({ effectiveTvl: 500_000, totalTvlUsd: 10_000_000, totalVolume24hUsd: 50_000, qualityAdjustedTvl: 1_000_000, poolCount: 3 }),
-      50,
-      50_000_000,
-    ).components.poolQuality).toBe(0);
-    expect(computeLiquidityScore(
-      makeMetrics({ effectiveTvl: 8_000_000, totalTvlUsd: 10_000_000, totalVolume24hUsd: 500_000, qualityAdjustedTvl: 9_000_000, poolCount: 10 }),
-      80,
-      50_000_000,
-    ).components.poolQuality).toBe(100);
+    expect(score({ effectiveTvl: 500_000, totalTvlUsd: 10_000_000, totalVolume24hUsd: 50_000, qualityAdjustedTvl: 1_000_000, poolCount: 3 }, 50, 50_000_000).components.poolQuality).toBe(0);
+    expect(score({ effectiveTvl: 8_000_000, totalTvlUsd: 10_000_000, totalVolume24hUsd: 500_000, qualityAdjustedTvl: 9_000_000, poolCount: 10 }, 80, 50_000_000).components.poolQuality).toBe(100);
   });
 
   it("computes durability, pool stress, and default/healthy score invariants", () => {
@@ -290,38 +220,17 @@ describe("computeLiquidityScore, durability, and stress", () => {
     expect(computePoolStress(0.4, 0.2, 30, 0.3)).toBeGreaterThan(60);
 
     expect(computeDurabilityScore(makeMetrics({ oldestPoolDays: 365 }), null, null)).toBe(66);
-    expect(computeDurabilityScore(
-      makeMetrics({ organicTvlWeightedSum: 250_000, totalTvlForOrganic: 1_000_000, oldestPoolDays: 180 }),
-      0.8,
-      0.6,
-    )).toBe(63);
+    expect(computeDurabilityScore(makeMetrics({ organicTvlWeightedSum: 250_000, totalTvlForOrganic: 1_000_000, oldestPoolDays: 180 }), 0.8, 0.6)).toBe(63);
 
     const empty = makeMetrics({}, "usdt-tether", "USDT");
     expect(computeDurabilityScore(empty, null, null)).toBe(41);
-    const rich = makeMetrics({
-      organicTvlWeightedSum: 80,
-      totalTvlForOrganic: 100,
-      oldestPoolDays: 730,
-      lockedLiqWeightedSum: 60,
-      totalTvlForLocked: 100,
-    }, "usdc-circle", "USDC");
+    const rich = makeMetrics({ organicTvlWeightedSum: 80, totalTvlForOrganic: 100, oldestPoolDays: 730, lockedLiqWeightedSum: 60, totalTvlForLocked: 100 }, "usdc-circle", "USDC");
     expect(computeDurabilityScore(rich, 0.9, 0.8)).toBe(90);
 
     const zeroLiquidity = computeLiquidityScore(withCompleteVolume(empty), 41);
-    expect(zeroLiquidity).toMatchObject({
-      score: null,
-      unavailableReason: "no-retained-pools",
-      components: { tvlDepth: 0, volumeActivity: 0, poolQuality: 0, durability: 41, pairDiversity: 0 },
-    });
+    expect(zeroLiquidity).toMatchObject({ score: null, unavailableReason: "no-retained-pools", components: { tvlDepth: 0, volumeActivity: 0, poolQuality: 0, durability: 41, pairDiversity: 0 } });
 
-    Object.assign(rich, {
-      effectiveTvl: 10_000_000,
-      totalTvlUsd: 5_000_000,
-      totalVolume24hUsd: 1_000_000,
-      qualityAdjustedTvl: 8_000_000,
-      poolCount: 8,
-      chains: new Set(["Ethereum", "Base", "Arbitrum"]),
-    });
+    Object.assign(rich, { effectiveTvl: 10_000_000, totalTvlUsd: 5_000_000, totalVolume24hUsd: 1_000_000, qualityAdjustedTvl: 8_000_000, poolCount: 8, chains: new Set(["Ethereum", "Base", "Arbitrum"]) });
     const healthy = computeLiquidityScore(withCompleteVolume(rich), 90);
     expect(healthy.score).toBeGreaterThan(60);
     expect(healthy.components.pairDiversity).toBe(40);
@@ -358,13 +267,7 @@ describe("dex-liquidity pool identity and lookup helpers", () => {
     expect(isCryptoSwap("tricrypto")).toBe(true);
     expect(isCryptoSwap("stableswap")).toBe(false);
 
-    expect(GT_CHAIN_MAP).toMatchObject({
-      bob: "bob-network",
-      manta: "manta-pacific",
-      plume: "plume-network",
-      sei: "sei-network",
-      worldchain: "world-chain",
-    });
+    expect(GT_CHAIN_MAP).toMatchObject({ bob: "bob-network", manta: "manta-pacific", plume: "plume-network", sei: "sei-network", worldchain: "world-chain" });
     expect(CG_CHAIN_MAP.plasma).toBe("plasma");
     expect(CG_CHAIN_MAP.mantle).toBe("mantle");
     expect(GT_ONLY_CHAIN_MAP.soneium).toBe("soneium");
@@ -387,12 +290,7 @@ describe("dex-liquidity pool identity and lookup helpers", () => {
 
     expect(
       getTrackedContracts({
-        contracts: [
-          { chain: "solana", address: "MintCase", decimals: 6 },
-          { chain: "solana", address: "mintCase", decimals: 6 },
-          { chain: "ethereum", address: "0xAbC", decimals: 6 },
-          { chain: "ethereum", address: "0xabc", decimals: 6 },
-        ],
+        contracts: [{ chain: "solana", address: "MintCase", decimals: 6 }, { chain: "solana", address: "mintCase", decimals: 6 }, { chain: "ethereum", address: "0xAbC", decimals: 6 }, { chain: "ethereum", address: "0xabc", decimals: 6 }],
       }).map(({ chain, address }) => `${chain}:${address}`),
     ).toEqual(["solana:MintCase", "solana:mintCase", "ethereum:0xAbC"]);
   });
@@ -401,18 +299,7 @@ describe("dex-liquidity pool identity and lookup helpers", () => {
 function makePoolEntry(
   overrides: Partial<LiquidityMetrics["topPools"][number]> = {},
 ): LiquidityMetrics["topPools"][number] {
-  return {
-    poolId: "pool-1",
-    project: "uniswap-v3",
-    chain: "Ethereum",
-    tvlUsd: 100_000,
-    symbol: "USDC-USDT",
-    volumeUsd1d: 10_000,
-    volumeUsd7d: 70_000,
-    poolType: "uniswap-v3-5bp",
-    source: "dl",
-    ...overrides,
-  };
+  return { poolId: "pool-1", project: "uniswap-v3", chain: "Ethereum", tvlUsd: 100_000, symbol: "USDC-USDT", volumeUsd1d: 10_000, volumeUsd7d: 70_000, poolType: "uniswap-v3-5bp", source: "dl", ...overrides };
 }
 
 describe("computeDurabilityScore fallback counters", () => {
@@ -429,11 +316,7 @@ describe("computeDurabilityScore fallback counters", () => {
 
   it("stays at zero when all inputs are measured", () => {
     const counters = initLiquidityFallbackCounters();
-    const m = makeMetrics({
-      totalTvlForOrganic: 1_000_000,
-      organicTvlWeightedSum: 600_000,
-      oldestPoolDays: 365,
-    }, "usdc-circle", "USDC");
+    const m = makeMetrics({ totalTvlForOrganic: 1_000_000, organicTvlWeightedSum: 600_000, oldestPoolDays: 365 }, "usdc-circle", "USDC");
     const withCounters = computeDurabilityScore(m, 0.8, 0.7, counters);
     expect(counters.durabilityOrganicFractionDefault).toBe(0);
     expect(counters.durabilityTvlStabilityDefault).toBe(0);
@@ -490,10 +373,7 @@ describe("rebuildMetricsFromPools TVL fallback counters", () => {
   it("counts pools whose quality/effective TVL fall back to raw tvlUsd", () => {
     const counters = initLiquidityFallbackCounters();
     const bare = makePoolEntry({ poolId: "bare" });
-    const measured = makePoolEntry({
-      poolId: "measured",
-      extra: { qualityAdjustedTvl: 80_000, effectiveTvl: 70_000 },
-    });
+    const measured = makePoolEntry({ poolId: "measured", extra: { qualityAdjustedTvl: 80_000, effectiveTvl: 70_000 } });
     const rebuilt = rebuildMetricsFromPools([bare, measured], counters);
     expect(counters.rebuildQualityAdjustedTvlFallback).toBe(1);
     expect(counters.rebuildEffectiveTvlFallback).toBe(1);
