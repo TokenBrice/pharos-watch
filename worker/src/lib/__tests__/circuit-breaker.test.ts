@@ -18,6 +18,7 @@ import {
   resetCircuitBreakerStateForTests,
 } from "../circuit-breaker";
 import { CIRCUIT_SOURCE } from "../constants";
+import { boundedWindowWait } from "../d1-overload-retry";
 import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { countPublicImpactOpenCircuits, getCircuitImpactStatus } from "@shared/lib/public-health";
@@ -236,6 +237,19 @@ describe("circuit-breaker", () => {
 
 
   describe("shouldAttemptFetch", () => {
+    it.each([[true, true], [false, false]])("waits out a D1 resource window only when the caller passes a bound (%s)", async (bounded, admitted) => {
+      const { db: inner } = fixtures.open();
+      const clearsAtMs = Date.now() + 9_000;
+      const db: D1Database = { ...inner, prepare: (sql) => {
+        if (Date.now() < clearsAtMs) throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+        return inner.prepare(sql);
+      } };
+      const outcome = shouldAttemptFetch(db, "src", bounded ? { retry: boundedWindowWait(Date.now() + 60_000) } : {})
+        .catch(() => false);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await outcome).toBe(admitted);
+    });
+
     it("allows fetch when circuit is closed", async () => {
       const db = mockDbWithCircuit("src", makeRecord({ state: "closed" }));
       expect(await shouldAttemptFetch(db, "src")).toBe(true);

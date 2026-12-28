@@ -250,9 +250,10 @@ export async function readCacheWithPolicy<T>(
   policy: CachePolicy<T>,
   nowSec = Math.floor(Date.now() / 1000),
   signal?: AbortSignal,
+  options?: OverloadRetryOptions,
 ): Promise<PolicyCacheRead<T>> {
   if (policy.storage !== "d1-kv") throw new Error(`cache policy ${policy.schemaId} is not backed by D1 key/value cache`);
-  const cached = await getCache(db, policy.key, signal);
+  const cached = await getCache(db, policy.key, signal, undefined, options);
   if (!cached) return { state: "missing", value: null, updatedAt: null, usable: false };
   const timestamp = assessFreshnessTimestamp(nowSec, cached.updatedAt);
   if (timestamp.reason != null) {

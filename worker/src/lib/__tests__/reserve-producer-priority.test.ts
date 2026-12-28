@@ -13,8 +13,9 @@ import {
   resolveReserveProducerAdmission,
 } from "../reserve-producer-priority";
 import { runCronWithLease } from "../cron-lease-primitives";
+import { boundedWindowWait } from "../d1-overload-retry";
 import { beginLiveReserveCheckpoint, claimNextLiveReserveCheckpointRecovery } from "../reserve-checkpoint";
-import { SCHEDULED_SLOT_JOB_BUDGET_MS } from "../cron-timeouts";
+import { createSlotDeadline, SCHEDULED_SLOT_JOB_BUDGET_MS } from "../cron-timeouts";
 import { resolveScheduledSlotPolicy } from "../scheduled-slot-policy";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 
@@ -261,6 +262,28 @@ describe("reserve recovery admission", () => {
       .toEqual({ lease_owner: "live-continuation", lease_until: fixture.now + 900 });
     expect(resolveScheduledSlotPolicy("fiveMinuteReserveRecovery").hardDeadSec).toBeGreaterThan(300);
   });
+
+  it.each([[60_000, true], [5_000, false], [null, false]] as const)(
+    "waits out one D1 resource window only inside the caller deadline (%s ms left)", async (leftMs, admitted) => {
+      const fixture = admittedFixture();
+      const clearsAtMs = Date.now() + 9_000;
+      const db: D1Database = { ...fixture.db, prepare: (sql) => {
+        if (sql.startsWith("SELECT state, finished_at") && Date.now() < clearsAtMs) {
+          throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+        }
+        return fixture.db.prepare(sql);
+      } };
+      const direct = resolveReserveProducerAdmission(db, undefined, boundedWindowWait(leftMs && Date.now() + leftMs))
+        .then(({ priority }) => priority === null, () => false);
+      const work = publishWork();
+      const leased = runCronWithLease(db, "sync-live-reserves", work, {
+        admissionPolicy: reserveRecoveryLeaseAdmission,
+        ...(leftMs == null ? {} : { deadline: createSlotDeadline(Date.now(), Date.now() + leftMs) }),
+      }).then(({ status }) => status === "ok", () => false);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect([await direct, await leased, work.mock.calls.length]).toEqual([admitted, admitted, admitted ? 1 : 0]);
+    },
+  );
 
   it("propagates failed slot reads instead of admitting work", async () => {
     const fixture = admittedFixture();

@@ -11,6 +11,7 @@ import {
   type CircuitOutcomeRecord,
   type CircuitState,
 } from "../../../lib/circuit-breaker";
+import type { OverloadRetryOptions } from "../../../lib/d1-overload-retry";
 import { abortError, throwIfAborted } from "../../../lib/abort";
 import type { DexApiPool, DexApiPricingOnlyInvalidation } from "../../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD, convertToGtNewPools, extractPriceObservations, hydrateDirectApiPoolMetadata, isEligibleDirectApiPool, makeDexApiFetchResult, normalizeDexApiPoolsForMerge } from "../../../lib/dex-api-pool-shaping";
@@ -154,10 +155,11 @@ async function executeDirectApiProvider(
   db: D1Database,
   fetcher: Pick<DirectApiFetcher, "name" | "circuitKey" | "fn">,
   parentSignal?: AbortSignal,
+  retry?: OverloadRetryOptions,
 ): Promise<{ value: PaginatedDexApiFetchResult; circuitOutcome: CircuitOutcomeRecord | null }> {
   const { name, circuitKey, fn } = fetcher;
   const providerId = `dex-direct-api:${name.toLowerCase().replaceAll(/\s+/g, "-")}`;
-  if (!(await shouldAttemptFetch(db, circuitKey))) {
+  if (!(await shouldAttemptFetch(db, circuitKey, { retry }))) {
     throw new DirectApiCircuitOpenError();
   }
   throwIfAborted(parentSignal);
@@ -433,6 +435,8 @@ export async function runDirectApiFetchPhase(
   fetchers: DirectApiFetcher[],
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds" | "contractMetaByChainAddress">,
   signal?: AbortSignal,
+  /** Bounds the circuit reads' overload wait; provider reads keep their own timeouts. */
+  retry?: OverloadRetryOptions,
 ): Promise<DirectApiFetchPhaseResult> {
   const independentPriceMemo = createIndependentTokenPriceMemo();
   const entries = await mapWithConcurrency(
@@ -467,7 +471,7 @@ export async function runDirectApiFetchPhase(
             }
             return fetched;
           },
-        }, signal);
+        }, signal, retry);
         const result = execution.value;
         fetchedInvalidations = result.confirmedPricingOnlyInvalidations;
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);

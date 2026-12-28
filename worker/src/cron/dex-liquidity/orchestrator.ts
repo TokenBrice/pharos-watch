@@ -13,7 +13,7 @@ import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import type { LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
 import type { CurveNavQuoteRejectionRecord } from "./scoring-helpers";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { createD1CostTracker } from "../../lib/d1-cost";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { loadPriceValidationReferences } from "../../lib/price-validation";
@@ -748,7 +748,9 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     counts: { sourceFamilies: directApiFetchers.length },
   });
   const directApiStartedAtMs = Date.now();
-  const directApiPhase = await runDirectApiFetchPhase(ctx.db, directApiFetchers, lookups, ctx.signal);
+  const directApiPhase = await runDirectApiFetchPhase(
+    ctx.db, directApiFetchers, lookups, ctx.signal, boundedWindowWait(ctx.deadline?.platformDeadlineMs),
+  );
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.directApiMs = Date.now() - directApiStartedAtMs;
   const pendingPaginationUpdates = directApiPhase.results.flatMap((entry) => entry.result.pendingPaginationUpdates ?? []);
   const authoritativeConfirmation = buildAuthoritativeStagedPoolConfirmationIndex(directApiPhase.results);

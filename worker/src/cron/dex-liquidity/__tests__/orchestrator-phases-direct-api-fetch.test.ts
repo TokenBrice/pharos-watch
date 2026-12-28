@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DexApiPool } from "../../../lib/dex-api-types";
 import { makeDexApiFetchResult } from "../../../lib/dex-api-pool-shaping";
-import { recordOutcomeSafe } from "../../../lib/circuit-breaker";
+import { recordOutcomeSafe, shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import type { DirectApiFetcher } from "../orchestrator-phases/direct-api";
 import { buildAttemptedProtocolChains, buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../orchestrator-phases/direct-api";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
@@ -54,6 +54,12 @@ describe("runDirectApiFetchPhase", () => {
   });
 
   afterEach(() => { vi.restoreAllMocks(); });
+
+  it("passes the job's overload bound to each circuit read", async () => {
+    const retry = { waitOutResourceWindow: true, windowWaitLimitMs: 1 };
+    await runDirectApiFetchPhase({} as D1Database, [makeFetcher("fixture", async () => okRes())], defaultLookups, undefined, retry);
+    expect(shouldAttemptFetch).toHaveBeenCalledWith(expect.anything(), "fixture-circuit", { retry });
+  });
 
   const okRes = (pools: DexApiPool[] = [], o: Partial<Parameters<typeof makeDexApiFetchResult>[1]> = {}) =>
     makeDexApiFetchResult(pools, { ok: true, degraded: false, errors: [], ...o });

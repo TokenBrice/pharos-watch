@@ -13,6 +13,7 @@ import {
 } from "./db-cache";
 import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
+import type { OverloadRetryOptions } from "./d1-overload-retry";
 import { CIRCUIT_SOURCE } from "./constants";
 import { WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { z } from "zod";
@@ -106,8 +107,10 @@ function circuitRecordPolicy(source: string): CachePolicy<CircuitRecord> {
 
 class InvalidCircuitRecordError extends Error {}
 
-async function readCircuitRecordFromDb(db: D1Database, source: string): Promise<CircuitRecord> {
-  const cached = await readCacheWithPolicy(db, circuitRecordPolicy(source));
+async function readCircuitRecordFromDb(
+  db: D1Database, source: string, retry?: OverloadRetryOptions,
+): Promise<CircuitRecord> {
+  const cached = await readCacheWithPolicy(db, circuitRecordPolicy(source), undefined, undefined, retry);
   // A missing record intentionally permits first boot. Corrupt state must not
   // masquerade as that missing/closed record and admit reads.
   if (cached.state === "invalid") {
@@ -118,7 +121,9 @@ async function readCircuitRecordFromDb(db: D1Database, source: string): Promise<
     : cloneCircuitRecord(DEFAULT_RECORD);
 }
 
-export async function getCircuitRecord(db: D1Database, source: string): Promise<CircuitRecord> {
+export async function getCircuitRecord(
+  db: D1Database, source: string, retry?: OverloadRetryOptions,
+): Promise<CircuitRecord> {
   const cache = getCircuitRecordCache(db);
   const nowMs = Date.now();
   const memoized = cache.records.get(source);
@@ -132,7 +137,7 @@ export async function getCircuitRecord(db: D1Database, source: string): Promise<
   }
 
   const version = cache.versions.get(source) ?? 0;
-  const read = readCircuitRecordFromDb(db, source)
+  const read = readCircuitRecordFromDb(db, source, retry)
     .then((record) => {
       if ((cache.versions.get(source) ?? 0) === version) {
         cache.records.set(source, {
@@ -166,9 +171,10 @@ export interface CircuitRecordAdmission {
 export async function getCircuitRecordForAdmission(
   db: D1Database,
   source: string,
+  retry?: OverloadRetryOptions,
 ): Promise<CircuitRecordAdmission> {
   try {
-    return { record: await getCircuitRecord(db, source), invalid: false };
+    return { record: await getCircuitRecord(db, source, retry), invalid: false };
   } catch (error) {
     if (!(error instanceof InvalidCircuitRecordError)) throw error;
     return { record: await repairInvalidCircuitRecord(db, source, error), invalid: true };
@@ -267,17 +273,19 @@ export async function getCircuitRecordsForSources(
  * "preview" checks eligibility without reserving a new probe. A planner
  * must repeat normal admission once the dependencies for a real read exist.
  * Corrupt records and abandoned probes still receive the usual repairs.
+ * `retry` lets a scheduled caller wait out a D1 resource window within its own
+ * deadline; request paths omit it and keep the short backoff.
  */
 export async function shouldAttemptFetch(
   db: D1Database,
   source: string,
-  options: { allowHalfOpenProbe?: boolean | "preview" } = {},
+  options: { allowHalfOpenProbe?: boolean | "preview"; retry?: OverloadRetryOptions } = {},
 ): Promise<boolean> {
   // Corrupt state must not admit a read (R2), but an admission predicate must
   // not fail its caller's request either: a public endpoint degrades to its
   // retained cache instead of a 500. The admission read persists a fail-closed
   // open row, so the next probe interval can produce a measured outcome.
-  const { record, invalid } = await getCircuitRecordForAdmission(db, source);
+  const { record, invalid } = await getCircuitRecordForAdmission(db, source, options.retry);
   if (invalid) return false;
   if (record.state === "closed") return true;
   if (options.allowHalfOpenProbe === false) return false;

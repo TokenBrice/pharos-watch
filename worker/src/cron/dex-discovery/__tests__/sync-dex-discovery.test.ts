@@ -420,6 +420,8 @@ describe("syncDexDiscovery", () => {
     expect(vi.mocked(upsertStagedPools)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(updateDiscoveryMeta)).toHaveBeenCalledWith(db, "coin-a", 2, expect.any(Number), undefined);
     expect(vi.mocked(cleanupStaging)).toHaveBeenCalledTimes(1);
+    expect(cleanupStaging).toHaveBeenCalledWith(db, expect.any(Number), undefined,
+      { waitOutResourceWindow: true, windowWaitLimitMs: expect.any(Number) });
 
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
     expect(metadata.sundaeswapAdaUsd).toBeUndefined();

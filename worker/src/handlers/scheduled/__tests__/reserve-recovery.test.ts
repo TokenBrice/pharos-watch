@@ -165,6 +165,10 @@ describe("reserve recovery mode", () => {
     const outer = runtime("recover");
     await runFiveMinuteReserveRecoverySlot(outer);
     expect(outer.reserveTailSettled).toBe(true);
+    for (const call of mocks.priority.mock.calls) {
+      expect(call).toEqual([outer.db, undefined,
+        { waitOutResourceWindow: true, windowWaitLimitMs: outer.deadline.platformDeadlineMs }]);
+    }
     expect(mocks.runReserveSlot).toHaveBeenCalledTimes(1);
     expect(leasedMetadata()).toMatchObject({
       disposition: "recovery-executed",

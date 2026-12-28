@@ -22,6 +22,7 @@ import {
 import { resolveScheduledSlotPolicy } from "../../lib/scheduled-slot-policy";
 import { reconcileReserveContinuations } from "../../lib/reserve-continuation-reconciliation";
 import { runSlotCatchUpDetection } from "../../lib/scheduled-slot-catch-up";
+import { boundedWindowWait } from "../../lib/d1-overload-retry";
 
 type ReserveRecoveryMode = "off" | "recover";
 
@@ -66,7 +67,8 @@ async function runReserveRecovery(
     });
   }
   await reconcileReserveContinuations(runtime.db, signal);
-  const { priority, currentSlot } = await resolveReserveProducerAdmission(runtime.db);
+  const windowWait = boundedWindowWait(runtime.deadline.platformDeadlineMs);
+  const { priority, currentSlot } = await resolveReserveProducerAdmission(runtime.db, undefined, windowWait);
   // A never-delivered reserve slot has no producer to protect; say so on every outcome.
   const createReserveRecoveryResult = (result: Parameters<typeof createReserveRecoveryResultBase>[0]) =>
     createReserveRecoveryResultBase(currentSlot ? { ...result, metadata: { ...result.metadata, currentSlot } } : result);
@@ -136,7 +138,7 @@ async function runReserveRecovery(
       configReasons.push("reserve-config-recovery-deferred");
     }
     const beforeReplayPriority = "producerPriority" in configRecovery && configRecovery.producerPriority
-      ? configRecovery.producerPriority : await getReserveProducerPriority(runtime.db);
+      ? configRecovery.producerPriority : await getReserveProducerPriority(runtime.db, undefined, windowWait);
     if (beforeReplayPriority) return createReserveRecoveryResult({
       status: configReasons.length > 0 ? "degraded" : priorityPollStatus(beforeReplayPriority), itemCount: configRecovery.healed.length,
       metadata: { mode, configRecovery, checkpointsClaimed: 0, producerPriority: beforeReplayPriority,
@@ -166,7 +168,7 @@ async function runReserveRecovery(
     });
   }
   const checkpoint = claim.checkpoint;
-  const replayPriority = await getReserveProducerPriority(runtime.db);
+  const replayPriority = await getReserveProducerPriority(runtime.db, undefined, windowWait);
   if (replayPriority) {
     const recoveryClaimRelease = await releaseUnstartedLiveReserveRecoveryClaim(runtime.db, checkpoint);
     return createReserveRecoveryResult({
@@ -199,7 +201,7 @@ async function runReserveRecovery(
   const admissionReason = summary.jobs?.find((job) =>
     job.reason === "producer-slot-priority" || job.reason === "same-role-slot-co-tenancy")?.reason;
   const admissionPriority = admissionReason && summary.jobsErrored === 0 && summary.jobsDegraded === 0
-    ? await getReserveProducerPriority(runtime.db) : null;
+    ? await getReserveProducerPriority(runtime.db, undefined, windowWait) : null;
   const admissionPollReason = admissionReason
     ? admissionPriority ? priorityPollReason(admissionPriority) : admissionReason
     : null;

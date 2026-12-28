@@ -4,7 +4,7 @@ import { RESERVE_RECOVERY_CONFLICT_SLOT_KEYS } from "@shared/lib/scheduled-runne
 import { deriveSlotCatchUpPolicy } from "@shared/lib/scheduled-slot-catch-up-policy";
 import { resolveLiveReserveSyncBudgetConfig } from "./live-reserves/sync-budget-config";
 import { CRON_TIMEOUT_MS, SCHEDULED_SLOT_JOB_BUDGET_MS } from "./cron-timeouts";
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { resolveScheduledSlotPolicy } from "./scheduled-slot-policy";
 import { CRON_LEASE_TTL_ALLOWANCE_SEC, type CronLeaseAdmissionPolicy } from "./cron-lease-primitives";
 
@@ -66,7 +66,7 @@ export function reserveRecoveryAdmissionSql(clockSql = "unixepoch()") {
 }
 
 export const reserveRecoveryLeaseAdmission: CronLeaseAdmissionPolicy<ReserveProducerPriority> = {
-  getPriority: getReserveProducerPriority,
+  getPriority: (db, retry) => getReserveProducerPriority(db, undefined, retry),
   sql: reserveRecoveryAdmissionSql,
 };
 
@@ -79,14 +79,17 @@ export type ReserveCurrentSlotAdmission = {
 
 export async function getReserveProducerPriority(
   db: D1Database,
-  observedAt = Math.floor(Date.now() / 1000),
+  observedAt?: number,
+  retry?: OverloadRetryOptions,
 ): Promise<ReserveProducerPriority | null> {
-  return (await resolveReserveProducerAdmission(db, observedAt)).priority;
+  return (await resolveReserveProducerAdmission(db, observedAt, retry)).priority;
 }
 
 export async function resolveReserveProducerAdmission(
   db: D1Database,
   observedAt = Math.floor(Date.now() / 1000),
+  /** Scheduled callers pass their deadline-bounded window wait; omitted, an overload gets only the short backoff. */
+  retry?: OverloadRetryOptions,
 ): Promise<{ priority: ReserveProducerPriority | null; currentSlot: ReserveCurrentSlotAdmission | null }> {
   const scheduleKey = "fourHourlyReserveSync";
   const current = getCronSlotStartedAtForSchedule(scheduleKey, observedAt * 1000);
@@ -94,7 +97,7 @@ export async function resolveReserveProducerAdmission(
   const lookaheadSec = getReserveRecoveryLookaheadSec();
   const row = await runWithOverloadRetry(() => db.prepare(
     "SELECT state, finished_at, updated_at FROM cron_slot_executions WHERE slot_key = ? AND slot_started_at = ?",
-  ).bind(scheduleKey, current).first<{ state: string; finished_at: number | null; updated_at: number | null }>());
+  ).bind(scheduleKey, current).first<{ state: string; finished_at: number | null; updated_at: number | null }>(), 3, undefined, retry);
   const neverDelivered = !row && observedAt - current >= RESERVE_SLOT_NEVER_DELIVERED_GRACE_SEC;
   if (!neverDelivered && (!row || row.state !== "finished" || row.finished_at == null)) {
     const policy = resolveScheduledSlotPolicy(scheduleKey);
@@ -125,7 +128,7 @@ export async function resolveReserveProducerAdmission(
         AND state = 'running' AND started_at > ? AND started_at <= ?
       ORDER BY started_at DESC, slot_key ASC LIMIT 1`,
   ).bind(...RESERVE_RECOVERY_CONFLICT_SLOT_KEYS, observedAt - SCHEDULED_SLOT_JOB_BUDGET_MS / 1000, observedAt)
-    .first<{ slot_key: CronScheduleKey; slot_started_at: number }>());
+    .first<{ slot_key: CronScheduleKey; slot_started_at: number }>(), 3, undefined, retry);
   return { currentSlot, priority: conflict ? { reason: "same-role-slot-co-tenancy", scheduleKey: conflict.slot_key,
     slotStartedAt: conflict.slot_started_at, observedAt, lookaheadSec, condition: "same-role-slot-running" } : null };
 }
