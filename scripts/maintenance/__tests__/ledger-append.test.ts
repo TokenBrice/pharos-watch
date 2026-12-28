@@ -671,6 +671,8 @@ describe("curation ledger append", () => {
     try {
       expect(() => runLedgerAppendCli(["--compact", "--write", "--update-pin"], { stdout: out }))
         .toThrow(/canonical default ledger directory/);
+      expect(() => runLedgerAppendCli(["--compact", "--write"], { stdout: out }))
+        .toThrow(/another checkout's default ledger/);
     } finally {
       process.chdir(prevCwd);
     }

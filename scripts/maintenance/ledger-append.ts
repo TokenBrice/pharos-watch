@@ -1716,10 +1716,19 @@ export function runLedgerAppendCli(
     const isDefaultPinnedLedger =
       source.layout === "segmented"
       && canonicalLedgerPath(source.directory) === canonicalLedgerPath(CANONICAL_DEFAULT_LEDGER_PATH);
+    const isCwdDefaultLedger =
+      source.layout === "segmented"
+      && canonicalLedgerPath(source.directory) === canonicalLedgerPath(CURATION_LEDGER_PATH);
     if (updatePin && !isDefaultPinnedLedger) {
       assertCliUsage(
         false,
         "--update-pin may only be used when compacting the canonical default ledger directory",
+      );
+    }
+    if (write && isCwdDefaultLedger && !isDefaultPinnedLedger) {
+      assertCliUsage(
+        false,
+        "--compact --write cannot compact another checkout's default ledger; run that checkout's own ledger-append.ts",
       );
     }
     if (write && isDefaultPinnedLedger && !updatePin) {
