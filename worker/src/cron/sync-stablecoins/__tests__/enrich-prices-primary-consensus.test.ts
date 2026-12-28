@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readPublicPriceRows, seedStagedDexGeneration } from "../../dex-liquidity/__tests__/scoring-test-support";
 import { makePricePoolMap } from "../../dex-liquidity/__tests__/scoring-test-builders";
 import { computeDexPrices } from "../../dex-liquidity/dex-price-publisher";
@@ -38,7 +38,7 @@ function activeFluidPool(poolAddress: string, checkedAtSec: number) {
 function createStats(): PriceValidationStats { return { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 }; }
 
 type ConsensusOptions = Pick<Parameters<typeof buildPrimaryConsensusResults>[0],
-  "references" | "dexRows" | "dexPriceSources" | "nowSec">;
+  "references" | "dexRows" | "dexPriceSources" | "nowSec" | "dexPriceSourceTelemetry">;
 
 function consensusFor(asset: PeggedAsset, quoteMaps: PrimaryConsensusQuoteMaps, options: Partial<ConsensusOptions> = {}) {
   const results = new Map<string, PrimaryPriceResult>();
@@ -240,6 +240,24 @@ describe("buildPrimaryConsensusResults", () => {
     maps.bitstampPrices.set("EURCV", 1.091); maps.bitstampObservedAtBySymbol.set("EURCV", usgNow - 60);
     expect(consensusFor(asset, maps)).toMatchObject({ observedAt: usgNow - 90, independentMarketMark: {
       priceUsd: 1.0905, observedAtSec: usgNow - 60, observedAtMode: "upstream", source: "bitstamp+coingecko" } });
+    maps.usdcAnchorVenueKey = "venue:coinbase"; maps.krakenPrices.set("EURCV", 1.091); maps.krakenQuoteBasisBySymbol.set("EURCV", "bid-ask-midpoint");
+    const source = "bitstamp+coingecko+curve-onchain+kraken", undated = consensusFor(asset, maps);
+    expect(undated).toMatchObject({ source, confidence: "high", observedAt: null });
+    expect(undated).not.toHaveProperty("independentMarketMark");
+    maps.krakenObservedAt = usgNow - 70;
+    expect(consensusFor(asset, maps)).toMatchObject({ source, independentMarketMark: { observedAtSec: usgNow - 70, observedAtMode: "local_fetch", source: "bitstamp+coingecko+kraken" } });
+  });
+
+  it("names a malformed DEX price row and still publishes the coin's dated venue quote", () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {}), q = emptyQuotes(), stablecoinId = "usdt-tether";
+    q.bitstampPrices.set("USDT", 1); q.bitstampObservedAtBySymbol.set("USDT", usgNow - 12);
+    try {
+      expect(consensusFor({ ...usg, id: stablecoinId, symbol: "USDT" }, q, { dexPriceSourceTelemetry: {
+        staleRows: [], malformedRows: [{ stablecoinId, updatedAt: usgNow - 60, reason: "invalid-shape" }],
+      } })).toMatchObject({ source: "bitstamp", observedAt: usgNow - 12 });
+      expect(info.mock.calls.map(([line]) => JSON.parse(String(line)).message)).toEqual([`[primary-prices] dex-source-filter ${JSON.stringify({
+        stablecoinId, reason: "malformed_price_sources_json", decodeReason: "invalid-shape", updatedAt: usgNow - 60 })}`]);
+    } finally { info.mockRestore(); }
   });
 
   it("withholds an undated CoinGecko price from primary consensus", () => {
