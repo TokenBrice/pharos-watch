@@ -1429,6 +1429,17 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     ]);
   });
 
+  it.each([lapses.future, { controllerDeployment: BASE_ROUTE }])("admits uncertain bridge loss beside a pause %j", change => {
+    const scope = Object.assign(bridgeExecutionScope(BASE_ROUTE), change);
+    scope.paths[0]!.claimImpairment = "unknown";
+    const { bridge } = compileBridge(bridgeMeta("alpha", [route(BASE_ROUTE, OBSERVED)], {
+      reviewedAt: "2026-10-01", controls: [bridgeControl({
+        controllerChain: "ethereum", controllerAddress: addr("1"), capabilities: ["pause"], executionScope: scope,
+      })],
+    }), scopeAt);
+    expect(bridge).toMatchObject({ capabilities: [], claimImpairment: "unknown" });
+  });
+
   it.each(["current", "expired", "changed"] as const)("admits %s unresolved mint reach without granting access-only status", lapse => {
     const f = scopedMintReach(true);
     Object.assign(f.control.executionScope!, lapses[lapse]);
@@ -1448,6 +1459,22 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     expect(rows.map(r => [r.capabilities, r.economicLossScope])).toEqual([[[], "unknown"], [["freeze"], "access-only"]]);
   });
 
+  function expectBindingLoss(asset: ReturnType<typeof localMintReview>) {
+    expect(evaluateOwnReview(asset).structuralFailures).toContainEqual(expect.objectContaining({ kind: "centralized-mint", binding: true }));
+  }
+
+  it.each(["current", "expired", "changed"] as const)("keeps a %s wider loss when local powers differ", lapse => {
+    const f = localUpgrade(lapse);
+    const { paths } = f.control.executionScope!;
+    paths[0]!.affectedDeployments = [ETHEREUM_ROUTE];
+    expectBindingLoss(localMintReview(f, "parameter-only"));
+    Object.assign(paths[0]!, { affectedDeployments: [ARBITRUM_ROUTE], capabilities: ["parameter-change"], claimImpairment: "bounded" });
+    expectBindingLoss(localMintReview(f, "upgrade-only", true));
+    paths.push({ ...scopedMintReach().control.executionScope!.paths[0]!, id: "custody", capabilities: ["custody-transfer"] });
+    expectBindingLoss(localMintReview(f, "parameter-only", true));
+    expectBindingLoss(localMintReview(f, "parameter-only"));
+  });
+
   it.each(["current", "expired", "changed"] as const)("keeps %s local and unknown mint exposures separate", lapse => {
     const f = localUpgrade(lapse);
     const scope = f.control.executionScope!;
@@ -1457,12 +1484,14 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     expect(rows.find(r => r.scope === "global")?.economicLossScope).toBe("unknown");
     expect(rows.filter(r => r.capabilities.includes("upgrade")).map(r => r.deploymentKey)).toEqual([ARBITRUM_ROUTE]);
     expect(evaluateOwnReview(asset).structuralFailures.some(x => x.kind === "centralized-mint")).toBe(true);
+    expectBindingLoss(localMintReview(f, "direct"));
+    expectBindingLoss(localMintReview(f, "cap-limited"));
   });
 
-  it("preserves an unbounded global custody loss beside unresolved mint reach", () => {
+  it.each(["global-claim", "reserve-claim"] as const)("preserves an unbounded %s custody loss beside unresolved mint reach", economicLossScope => {
     const f = scopedMintReach();
     const scope = Object.assign(f.control.executionScope!, lapses.expired);
-    Object.assign(scope.paths[0]!, { capabilities: ["custody-transfer"], capSemantics: { kind: "not-applicable", bound: null } });
+    Object.assign(scope.paths[0]!, { economicLossScope, capabilities: ["custody-transfer"], capSemantics: { kind: "not-applicable", bound: null } });
     scope.paths.push({ ...scopedMintReach(true).control.executionScope!.paths[0]!, id: "unknown-mint" });
     f.profile.controls = [f.control];
     f.profile.upgradeability = immutableMintLogic();

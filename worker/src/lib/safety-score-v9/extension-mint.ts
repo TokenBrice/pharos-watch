@@ -956,14 +956,16 @@ function adaptMintControl(
   const localPaths = projection.provenPaths.filter((path) => path.reach === "deployment");
   const root = localPaths.length === 0 ? full : exposureWith(projection.provenPaths.filter((path) => path.reach !== "deployment"));
   const { capSemantics, claimImpairment } = root.legacy;
-  const globalLoss = projection.provenPaths.some((path) =>
-    path.economicLossScope === "global-claim" && (path.claimImpairment === "unbounded" ||
-      (path.capabilities.includes("mint") && path.capSemantics.kind === "unbounded")),
-  );
+  const provenLosses = projection.provenPaths.filter((path) =>
+    path.claimImpairment === "unbounded" ||
+    (path.capabilities.includes("mint") && path.capSemantics.kind === "unbounded"));
+  const globalLoss = provenLosses.some((path) =>
+    path.economicLossScope === "global-claim" || path.economicLossScope === "reserve-claim");
+  const unboundedRoot = root.semantics.claimImpairment === "unbounded" || root.semantics.capSemantics.kind === "unbounded";
   // Retain uncertainty from a previously valid review. Future, mismatched
   // or unverified scopes cannot establish that a mint path exists. A stale
   // question cannot soften an independently established unbounded loss.
-  const scopedMintReachUnresolved =
+  const unresolvedMintPath =
     projection.diagnostics.every((code) => code === "execution-inventory-incomplete" ||
       code === "execution-review-expired" || code === "execution-identity-changed") &&
     ((projection.reviewed && scopedQuestionFresh && !scopedQuestionIsCustodyOnly) || (capSemantics.kind !== "unbounded" && claimImpairment !== "unbounded")) &&
@@ -974,13 +976,17 @@ function adaptMintControl(
       (path.activation === "unknown" || path.reach === "unknown" || path.economicLossScope === "unknown"),
     ) &&
     !globalLoss;
-  const distinctReach = localPaths.some((path) =>
-    control.deploymentRefs?.some((ref) => !path.affectedDeployments.includes(normalizeDeploymentId(ref))),
-  );
+  // A partial inventory may reveal a wider risk. Its local assertions cannot
+  // narrow a proven root loss, or erase reach outside the declared references.
+  const refs = new Set(control.deploymentRefs?.map(normalizeDeploymentId));
+  const outside = localPaths.some((path) => path.affectedDeployments.some((ref) => !refs.has(ref)));
+  const distinctReach = localPaths.some((path) => [...refs].some((ref) => !path.affectedDeployments.includes(ref)));
   const deploymentScopes = resolveMintControlDeploymentScopes(
-    control, supplyReview, reviewComplete && (!scopedMintReachUnresolved || localPaths.length > 0),
-    full.capabilities.includes("mint"), distinctReach || scopedMintReachUnresolved,
+    control, supplyReview, reviewComplete && !outside && !globalLoss && (!unresolvedMintPath || localPaths.length > 0),
+    full.capabilities.includes("mint"), !unboundedRoot && (distinctReach || unresolvedMintPath),
   );
+  // Without a reconciled partition, retain the proven adverse fallback.
+  const scopedMintReachUnresolved = unresolvedMintPath && (deploymentScopes !== null || provenLosses.length === 0);
   // An unresolved mint reaches beyond the local evidence. Retain a separate
   // global gap rather than spreading a known local hazard across the asset.
   const separateGap = scopedMintReachUnresolved && deploymentScopes !== null;

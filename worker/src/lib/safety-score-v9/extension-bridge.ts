@@ -368,7 +368,9 @@ function structuredBridgeRouteControl(
     // failure-domain evidence, but the native liability is not a separate
     // bridge deployment whose missing share should create a materiality gap.
     scope: nativeRoute ? "global" : "deployment",
-    capabilities,
+    // One economic fact per route. A pause remains an access power in the
+    // authored control, never the mechanism for a loss we cannot attribute.
+    capabilities: claimImpairment !== "none" && capabilities.length === 1 && capabilities[0] === "freeze" ? [] : capabilities,
     capSemantics,
     claimImpairment,
     economicLossScope:
@@ -1011,17 +1013,10 @@ function collectActiveIncidentBridgeControls(
   for (const [routeId, entries] of structuredByDeployment) {
     const route = routesById.get(routeId);
     if (!route) continue;
-    structuredRouteControls.push({
-      ...structuredBridgeRouteControl(
-        assetId,
-        route,
-        entries,
-        safetyScoreV9RouteSupplyShare(supplyReview ?? null, routeId),
-      ),
-      // Stale/retired bridge reviews cannot carry known reviewed cap/claim semantics (R2/R3).
-      capSemantics: { kind: "unknown", bound: null },
-      claimImpairment: "unknown",
-    });
+    // Keep the stale incident but withhold the route's reviewed economics.
+    structuredRouteControls.push(structuredBridgeRouteControl(
+      assetId, route, entries, safetyScoreV9RouteSupplyShare(supplyReview ?? null, routeId), false,
+    ));
   }
   const routeControls = profileRoutes
     .filter((route) => !structuredRouteIds.has(normalizedBridgeDeploymentId(route.id)))
