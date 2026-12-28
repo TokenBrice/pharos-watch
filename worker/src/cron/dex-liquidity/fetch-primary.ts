@@ -756,20 +756,59 @@ async function attachNonCurvePoolIdentities(
   return failedList;
 }
 
+export interface PrimaryDataSources extends DataSources {
+  /** Bounded reason the Protocols index is unavailable; absent when it loaded. */
+  dlProtocolsFailureReason?: string;
+}
+
+/** Names the failure class only; provider text never reaches run metadata. */
+function classifyProtocolsError(error: unknown): string {
+  if (isResponseBodyTooLargeError(error)) return "body-over-cap";
+  const name = error instanceof Error ? error.name : typeof error;
+  return name === "TimeoutError" ? "timeout" : `error:${name.replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "unknown"}`;
+}
+
+/** The retry helper returns null for a final HTTP error, so its status comes from the observer. */
+async function fetchDefiLlamaProtocols(
+  signal?: AbortSignal,
+): Promise<{ result: FetchWithRetryBodyResult<unknown> | null; failureReason?: string }> {
+  let status: number | undefined;
+  try {
+    const result = await fetchJsonWithRetry<unknown>(
+      DEFILLAMA_PROTOCOLS_URL,
+      { headers: { "User-Agent": USER_AGENT }, signal },
+      2,
+      {
+        timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS,
+        maxResponseBytes: DEFILLAMA_PROTOCOLS_MAX_RESPONSE_BYTES,
+        throwOnFinalNetworkError: true,
+        onResponse: (response) => {
+          status = response.status;
+        },
+      },
+    );
+    if (result?.response.ok) return { result };
+    return { result: null, failureReason: status == null ? "no-response" : `http-${status}` };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return { result: null, failureReason: classifyProtocolsError(error) };
+  }
+}
+
 /** Fetch DeFiLlama Yields, Protocols list, and Curve API data. Returns null only on truly catastrophic failure. */
 export async function fetchDataSources(
   graphApiKey: string | null,
   db: D1Database,
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
   signal?: AbortSignal,
-): Promise<DataSources | null> {
+): Promise<PrimaryDataSources | null> {
   const dlYieldsAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_YIELDS);
   const dlProtocolsAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_PROTOCOLS);
 
   // Fetch DL first, consume bodies immediately to release connections before Curve batch.
   // Jobs on this trigger run sequentially; consume early to stay within the
   // repo's six-request budget during the Curve parallel phase that follows.
-  let [llamaResult, protocolsResult] = await Promise.all([
+  let [llamaResult, protocolsRead] = await Promise.all([
     dlYieldsAllowed
       ? fetchJsonWithRetry<unknown>(
           DEFILLAMA_YIELDS_URL,
@@ -778,12 +817,7 @@ export async function fetchDataSources(
           { timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS, maxResponseBytes: DEFILLAMA_YIELDS_MAX_RESPONSE_BYTES },
         )
       : Promise.resolve(null),
-    dlProtocolsAllowed
-      ? fetchJsonWithRetry<unknown>(DEFILLAMA_PROTOCOLS_URL, { headers: { "User-Agent": USER_AGENT }, signal }, 2, {
-          timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS,
-          maxResponseBytes: DEFILLAMA_PROTOCOLS_MAX_RESPONSE_BYTES,
-        })
-      : Promise.resolve(null),
+    dlProtocolsAllowed ? fetchDefiLlamaProtocols(signal) : Promise.resolve(null),
   ]);
 
   // --- DL Yields (consume body to release connection) ---
@@ -943,14 +977,16 @@ export async function fetchDataSources(
   const nonDexProjects = new Set<string>();
   const protocolTvlCaps = new Map<string, number>();
   let dlProtocolsAvailable = false;
+  let dlProtocolsFailureReason = protocolsRead ? protocolsRead.failureReason : "circuit-open";
 
   if (dlProtocolsAllowed) {
-    if (protocolsResult?.response.ok) {
+    if (protocolsRead?.result) {
       try {
-        if (!Array.isArray(protocolsResult.body)) {
+        if (!Array.isArray(protocolsRead.result.body)) {
+          dlProtocolsFailureReason = "invalid-payload";
           throw new Error("DefiLlama protocols payload is not an array");
         }
-        const protocols = protocolsResult.body as DefiLlamaProtocolRow[];
+        const protocols = protocolsRead.result.body as DefiLlamaProtocolRow[];
         try {
           await setCache(db, CIRCUIT_SOURCE.DL_PROTOCOLS, buildProtocolCategoryCachePayload(protocols), signal);
         } catch (cacheError) {
@@ -974,6 +1010,7 @@ export async function fetchDataSources(
           }
         }
         dlProtocolsAvailable = dexProjects.size > 0;
+        if (!dlProtocolsAvailable) dlProtocolsFailureReason = "no-active-dex-projects";
         await recordOutcome(db, CIRCUIT_SOURCE.DL_PROTOCOLS, dlProtocolsAvailable);
         if (dlProtocolsAvailable) {
           logWorkerEvent({
@@ -995,6 +1032,7 @@ export async function fetchDataSources(
           });
         }
       } catch (e) {
+        if (!dlProtocolsAvailable) dlProtocolsFailureReason ??= classifyProtocolsError(e);
         logWorkerEvent({
           scope: "lib",
           job: "sync-dex-liquidity",
@@ -1012,6 +1050,7 @@ export async function fetchDataSources(
         level: "warn",
         event: "defillama-protocols-fetch-failed",
         message: "DeFiLlama protocols fetch failed; dead-protocol filtering is degraded",
+        metadata: { reason: dlProtocolsFailureReason },
       });
       await recordOutcome(db, CIRCUIT_SOURCE.DL_PROTOCOLS, false);
     }
@@ -1024,7 +1063,7 @@ export async function fetchDataSources(
       message: "DL protocols circuit open; dead-protocol filtering is degraded",
     });
   }
-  protocolsResult = null;
+  protocolsRead = null;
 
   if (dexProjects.size === 0 && fallbackDexProjects.size > 0) {
     for (const project of fallbackDexProjects) dexProjects.add(project);
@@ -1114,6 +1153,7 @@ export async function fetchDataSources(
     graphApiKey,
     dlYieldsAvailable,
     dlProtocolsAvailable,
+    ...(dlProtocolsFailureReason == null ? {} : { dlProtocolsFailureReason }),
   };
 }
 

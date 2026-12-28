@@ -1,10 +1,9 @@
 import type {
-  CircuitRecord,
   ProviderCircuitHealth,
   ProviderCircuitHealthEntry,
   ProviderCircuitHealthFamilySummary,
 } from "@shared/types/status";
-import { getCircuitRecordsForSources, listActiveCircuitSources } from "./circuit-breaker";
+import { getCircuitRecordsForSources, listActiveCircuitSources, type CircuitRecord } from "./circuit-breaker";
 
 function providerFamily(source: string): string {
   if (source.startsWith("live-reserves:")) return "live-reserves";
@@ -45,13 +44,15 @@ function incrementFamily(
 }
 
 function toProviderEntry(source: string, record: CircuitRecord, now: number): ProviderCircuitHealthEntry {
+  // Every half-open probe restamps openedAt; only firstOpenedAt spans the whole outage.
+  const outageSince = record.firstOpenedAt ?? record.openedAt;
   return {
     providerId: source,
     family: providerFamily(source),
     state: record.state,
     consecutiveFailures: record.consecutiveFailures,
     openedAt: record.openedAt,
-    openAgeSec: record.openedAt == null ? null : Math.max(0, now - record.openedAt),
+    openAgeSec: outageSince == null ? null : Math.max(0, now - outageSince),
     lastFailureAt: record.lastFailureAt,
     lastSuccessAt: record.lastSuccessAt,
   };
