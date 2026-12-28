@@ -6,6 +6,7 @@ import {
   diffPagesDomManifests,
   formatOperatorVisibilityReport,
   parsePagesDomManifest,
+  sanitizeSummaryText,
   shouldEmitLoudOperatorVisibilityReport,
   type PagesDomManifest,
   type PagesDomManifestRoute,
@@ -132,13 +133,23 @@ describe("diff-pages-dom-manifest", () => {
       domDiff: report,
       domainTier: "none",
       domainReasons: [],
-      visualQa: { status: "ok", captured: 8, total: 8, issueCount: 0, artifactName: "visual-qa-2872" },
+      visualQa: { status: "ok", captured: 8, total: 8, issueCount: 0, artifactName: "visual-qa-2872", hasBaselineComparison: false },
       commitSha: "2872",
     });
     expect(md).toContain("Operator Visibility Report — Sizeable public-facing change detected");
     expect(md).toContain("Pause before merging");
-    expect(md).toContain("visual-qa-2872");
+    expect(md).toContain("candidate screenshots from `visual-qa-2872`");
+    expect(md).toContain("CI captures candidate screenshots only");
     expect(md).toContain("#failure-scenario");
+
+    const beforeAfterMd = formatOperatorVisibilityReport({
+      domDiff: report,
+      domainTier: "none",
+      domainReasons: [],
+      visualQa: { status: "ok", captured: 8, total: 8, issueCount: 0, artifactName: "visual-qa-local", hasBaselineComparison: true },
+      commitSha: "2872",
+    });
+    expect(beforeAfterMd).toContain("Before/After screenshots from `visual-qa-local`");
   });
 
   it("catches PR #2899 restoration (restoring RouteMap [data-route-layout] + Key figures) as sizeable-public-change", () => {
@@ -206,11 +217,54 @@ describe("diff-pages-dom-manifest", () => {
     expect(degraded.findings.map((finding) => finding.kind)).toEqual(["chart-removed", "table-removed"]);
   });
 
-  it("handles missing or invalid main baseline gracefully as baseline-unavailable (ADR-28)", () => {
+  it("handles missing, invalid, empty, or dataStatus-mismatched manifests fail-closed (ADR-28)", () => {
     const candidate = makeManifest([USDT_FULL_SCENARIO_ROUTE]);
+    const degradedCandidate: PagesDomManifest = { ...candidate, dataStatus: "degraded-data" };
+    const emptyManifest = makeManifest([]);
+
+    expect(diffPagesDomManifests(candidate, degradedCandidate)).toEqual({
+      schemaVersion: 1,
+      status: "baseline-unavailable",
+      reason: "baseline-data-status-mismatch",
+      visualTier: "baseline-unavailable",
+      comparedRoutes: 0,
+      findings: [],
+    });
+    expect(diffPagesDomManifests(emptyManifest, candidate)).toEqual({
+      schemaVersion: 1,
+      status: "baseline-unavailable",
+      reason: "baseline-manifest-empty",
+      visualTier: "baseline-unavailable",
+      comparedRoutes: 0,
+      findings: [],
+    });
+    expect(diffPagesDomManifests(emptyManifest, emptyManifest)).toEqual({
+      schemaVersion: 1,
+      status: "candidate-unavailable",
+      reason: "candidate-manifest-empty",
+      visualTier: "candidate-unavailable",
+      comparedRoutes: 0,
+      findings: [],
+    });
+
     withTempRepo("dom-diff", {}, (dir) => {
       const candidatePath = join(dir, "candidate.json");
       writeFileSync(candidatePath, JSON.stringify(candidate));
+
+      const missingCandidate = diffPagesDomManifestFiles({ candidatePath: join(dir, "no-candidate.json") });
+      expect(missingCandidate).toEqual({
+        schemaVersion: 1,
+        status: "candidate-unavailable",
+        reason: "candidate-manifest-missing",
+        visualTier: "candidate-unavailable",
+        comparedRoutes: 0,
+        findings: [],
+      });
+      expect(shouldEmitLoudOperatorVisibilityReport({
+        domDiff: missingCandidate,
+        domainTier: "none",
+        visualQa: { status: "skipped" },
+      })).toBe(true);
 
       const missing = diffPagesDomManifestFiles({ baselinePath: join(dir, "missing.json"), candidatePath });
       expect(missing).toEqual({
@@ -244,7 +298,7 @@ describe("diff-pages-dom-manifest", () => {
     expect(parsePagesDomManifest({ schemaVersion: 2, dataStatus: "release-snapshot", routes: {} })).toBeNull();
   });
 
-  it("emits a loud Operator Visibility Report on domain changes or visual-qa-unavailable", () => {
+  it("emits honest unavailable/skipped wording and sanitizes Markdown/HTML in Operator Visibility Reports", () => {
     const clean = diffPagesDomManifests(
       makeManifest([USDT_FULL_SCENARIO_ROUTE]),
       makeManifest([USDT_FULL_SCENARIO_ROUTE]),
@@ -255,16 +309,32 @@ describe("diff-pages-dom-manifest", () => {
       visualQa: { status: "skipped" },
     })).toBe(true);
 
+    const skippedDomainMd = formatOperatorVisibilityReport({
+      domDiff: clean,
+      domainTier: "sizeable-public-change",
+      domainReasons: ["Methodology changed\n## Injected <script>alert(1)</script> [link](https://evil.example)"],
+      visualQa: { status: "skipped", reason: "no visual routes changed" },
+      commitSha: "abc",
+    });
+    expect(skippedDomainMd).toContain("CI visual screenshots were skipped");
+    expect(skippedDomainMd).not.toContain("Before/After screenshots from");
+    expect(skippedDomainMd).not.toContain("<script>");
+    expect(skippedDomainMd).not.toContain("\n## Injected");
+    expect(skippedDomainMd).toContain("\\[link\\]");
+
     const unavailableMd = formatOperatorVisibilityReport({
       domDiff: clean,
       domainTier: "none",
       domainReasons: [],
-      visualQa: { status: "visual-qa-unavailable", reason: "capture exited 137 (SIGKILL)", artifactName: "visual-qa-abc" },
+      visualQa: { status: "visual-qa-unavailable", reason: "capture exited 137 (SIGKILL)\n`rm -rf`", artifactName: "visual-qa-abc" },
       commitSha: "abc",
     });
-    expect(unavailableMd).toContain("Operator Visibility Report — Visual QA evidence unavailable");
+    expect(unavailableMd).toContain("Operator Visibility Report — Visual / DOM visibility evidence unavailable");
     expect(unavailableMd).toContain("visual-qa-unavailable");
     expect(unavailableMd).toContain("SIGKILL");
+    expect(unavailableMd).not.toContain("Before/After screenshots from `visual-qa-abc`");
+    expect(unavailableMd).toContain("\\`rm -rf\\`");
+    expect(sanitizeSummaryText("a".repeat(300), 20)).toHaveLength(20);
   });
 });
 
@@ -280,9 +350,42 @@ describe("static SEO profile #failure-scenario structure checks", () => {
       hasSection: true,
       hasRouteLayout: true,
       hasKeyFigures: true,
+      isLoadingShell: false,
     });
     expect(collectStablecoinProfileRenderErrors("/stablecoin/usdt-tether/", validHtml, "/tmp/nonexistent/index.html", validTags)
       .filter((error: string) => error.includes("failure-scenario"))).toEqual([]);
+
+    // DetailLoadingShell (degraded-data / unseeded static profile) renders #how-it-breaks link only
+    // without #failure-scenario; static SEO skips #failure-scenario enforcement while hydrated smoke still checks it.
+    const loadingShellHtml = `<main><h1 id="stablecoin-static-profile-title">Tether (USDT)</h1><p>Loading research dossier</p><section id="how-it-breaks"><a href="/learn/scenarios/usdt-tether/">Read failure scenario</a></section></main>`;
+    const loadingShellTags = collectElementTags(stripNonElementMarkup(loadingShellHtml));
+    expect(inspectFailureScenarioModule(loadingShellTags, { isLoadingShell: true })).toEqual({
+      hasHowItBreaks: true,
+      hasSection: false,
+      hasRouteLayout: false,
+      hasKeyFigures: false,
+      isLoadingShell: true,
+    });
+    expect(collectStablecoinProfileRenderErrors("/stablecoin/usdt-tether/", loadingShellHtml, "/tmp/nonexistent/index.html", loadingShellTags)
+      .filter((error: string) => error.includes("failure-scenario"))).toEqual([]);
+    const loadingDossierErrors: string[] = [];
+    validateFailureScenarioDossiers([
+      { route: "/learn/scenarios/", indexable: true, hrefs: ["/learn/scenarios/usdt-tether/"], structuredDataNodes: [] },
+      {
+        route: "/learn/scenarios/usdt-tether/",
+        indexable: true,
+        hrefs: ["/stablecoin/usdt-tether/#how-it-breaks"],
+        structuredDataNodes: [{ "@type": "Article", about: { "@id": "https://pharos.watch/stablecoin/usdt-tether/#stablecoin" } }],
+      },
+      {
+        route: "/stablecoin/usdt-tether/",
+        indexable: true,
+        hrefs: ["/learn/scenarios/usdt-tether/"],
+        structuredDataNodes: [],
+        failureScenarioModule: { hasHowItBreaks: false, hasSection: false, hasRouteLayout: false, hasKeyFigures: false, isLoadingShell: true },
+      },
+    ], loadingDossierErrors);
+    expect(loadingDossierErrors).toEqual([]);
 
     // PR #2872 teaser: #how-it-breaks exists without #failure-scenario.
     const teaserHtml = `<main><section id="how-it-breaks"><a href="/learn/scenarios/usdt-tether/">Read failure scenario</a></section></main>`;

@@ -172,11 +172,17 @@ describe("CI security and action pinning", () => {
     expect(visualUpload?.if).toContain("github.event_name == 'pull_request'");
     expect(visualUpload?.with?.name).toBe("visual-qa-${{ github.sha }}");
 
+    const baselineAcquire = namedStep(pagesSteps, "Acquire baseline DOM manifest from main");
+    expect(baselineAcquire?.run).toContain('.conclusion == "success"');
+    expect(baselineAcquire?.run).toContain("(keys | length) > 0");
+
     // Baseline hydrated DOM manifest is uploaded separately in nightly (main)
-    // and never bundled into pages-release-data.
+    // only on success() and never bundled into pages-release-data.
     const nightlyLighthouse = nightlyWorkflow().jobs.lighthouse;
     expect(nightlyLighthouse.if).toContain("github.ref == 'refs/heads/main'");
     const baselineUpload = namedStep(nightlyLighthouse.steps, "Retain hydrated Pages DOM manifest baseline");
+    expect(baselineUpload?.if).toContain("success()");
+    expect(baselineUpload?.if).toContain("refs/heads/main");
     expect(baselineUpload?.with?.name).toBe("pages-dom-manifest-${{ github.sha }}");
     expect(readRepoFile(".github/workflows/pages-release.yml")).not.toContain("pages-dom-manifest");
 

@@ -32,9 +32,22 @@ export interface PagesDomManifest {
 }
 
 export type DomDiffSeverity = "notify" | "sizeable-public-change";
-export type VisualChangeTier = "none" | "notify" | "sizeable-public-change" | "baseline-unavailable";
+export type VisualChangeTier =
+  | "none"
+  | "notify"
+  | "sizeable-public-change"
+  | "baseline-unavailable"
+  | "candidate-unavailable";
 export type DomainChangeTier = "none" | "notify" | "sizeable-public-change";
-export type BaselineUnavailableReason = "baseline-manifest-missing" | "baseline-manifest-invalid";
+export type BaselineUnavailableReason =
+  | "baseline-manifest-missing"
+  | "baseline-manifest-invalid"
+  | "baseline-manifest-empty"
+  | "baseline-data-status-mismatch";
+export type CandidateUnavailableReason =
+  | "candidate-manifest-missing"
+  | "candidate-manifest-invalid"
+  | "candidate-manifest-empty";
 
 export type DomDiffFindingKind =
   | "route-removed"
@@ -63,8 +76,8 @@ export interface DomDiffFinding {
 
 export interface PagesDomDiffReport {
   schemaVersion: 1;
-  status: "ok" | "baseline-unavailable";
-  reason?: BaselineUnavailableReason;
+  status: "ok" | "baseline-unavailable" | "candidate-unavailable";
+  reason?: BaselineUnavailableReason | CandidateUnavailableReason;
   visualTier: VisualChangeTier;
   comparedRoutes: number;
   findings: DomDiffFinding[];
@@ -78,6 +91,8 @@ export interface OperatorVisibilityVisualQaSummary {
   routes?: readonly string[];
   reason?: string;
   artifactName?: string;
+  /** True only when the capture directory was built with `--base-dir` before/after pairs. */
+  hasBaselineComparison?: boolean;
 }
 
 export interface OperatorVisibilityInput {
@@ -134,15 +149,36 @@ export function parsePagesDomManifest(raw: unknown): PagesDomManifest | null {
   };
 }
 
-function readManifestFile(filePath: string): { manifest: PagesDomManifest | null; error: BaselineUnavailableReason | null } {
-  if (!existsSync(filePath)) return { manifest: null, error: "baseline-manifest-missing" };
+function readManifestFile(filePath: string): { manifest: PagesDomManifest | null; kind: "missing" | "invalid" | null } {
+  if (!existsSync(filePath)) return { manifest: null, kind: "missing" };
   try {
     const parsed = parsePagesDomManifest(JSON.parse(readFileSync(filePath, "utf8")));
-    if (!parsed) return { manifest: null, error: "baseline-manifest-invalid" };
-    return { manifest: parsed, error: null };
+    if (!parsed) return { manifest: null, kind: "invalid" };
+    return { manifest: parsed, kind: null };
   } catch {
-    return { manifest: null, error: "baseline-manifest-invalid" };
+    return { manifest: null, kind: "invalid" };
   }
+}
+
+export function sanitizeSummaryText(value: string, maxLength = 240): string {
+  const flattened = value.replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim();
+  const bounded = flattened.length > maxLength ? `${flattened.slice(0, Math.max(1, maxLength - 1))}…` : flattened;
+  return bounded
+    .replaceAll("\\", "\\\\")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll("`", "\\`")
+    .replaceAll("|", "\\|")
+    .replaceAll("[", "\\[")
+    .replaceAll("]", "\\]")
+    .replaceAll("*", "\\*")
+    .replaceAll("_", "\\_");
+}
+
+export function sanitizeSummaryCode(value: string, maxLength = 120): string {
+  const flattened = value.replace(/[\r\n\t`<>]+/g, " ").replace(/\s{2,}/g, " ").trim();
+  return flattened.length > maxLength ? `${flattened.slice(0, Math.max(1, maxLength - 1))}…` : flattened;
 }
 
 export function diffPagesDomManifests(
@@ -150,11 +186,41 @@ export function diffPagesDomManifests(
   candidate: PagesDomManifest,
   unavailableReason: BaselineUnavailableReason = "baseline-manifest-missing",
 ): PagesDomDiffReport {
+  if (Object.keys(candidate.routes).length === 0) {
+    return {
+      schemaVersion: 1,
+      status: "candidate-unavailable",
+      reason: "candidate-manifest-empty",
+      visualTier: "candidate-unavailable",
+      comparedRoutes: 0,
+      findings: [],
+    };
+  }
   if (!baseline) {
     return {
       schemaVersion: 1,
       status: "baseline-unavailable",
       reason: unavailableReason,
+      visualTier: "baseline-unavailable",
+      comparedRoutes: 0,
+      findings: [],
+    };
+  }
+  if (Object.keys(baseline.routes).length === 0) {
+    return {
+      schemaVersion: 1,
+      status: "baseline-unavailable",
+      reason: "baseline-manifest-empty",
+      visualTier: "baseline-unavailable",
+      comparedRoutes: 0,
+      findings: [],
+    };
+  }
+  if (baseline.dataStatus !== candidate.dataStatus) {
+    return {
+      schemaVersion: 1,
+      status: "baseline-unavailable",
+      reason: "baseline-data-status-mismatch",
       visualTier: "baseline-unavailable",
       comparedRoutes: 0,
       findings: [],
@@ -363,13 +429,23 @@ export function diffPagesDomManifestFiles({
 }): PagesDomDiffReport {
   const candidate = readManifestFile(candidatePath);
   if (!candidate.manifest) {
-    throw new Error(`Invalid or missing candidate DOM manifest at ${candidatePath}`);
+    return {
+      schemaVersion: 1,
+      status: "candidate-unavailable",
+      reason: candidate.kind === "invalid" ? "candidate-manifest-invalid" : "candidate-manifest-missing",
+      visualTier: "candidate-unavailable",
+      comparedRoutes: 0,
+      findings: [],
+    };
   }
   if (!baselinePath) {
     return diffPagesDomManifests(null, candidate.manifest, "baseline-manifest-missing");
   }
   const baseline = readManifestFile(baselinePath);
-  return diffPagesDomManifests(baseline.manifest, candidate.manifest, baseline.error ?? "baseline-manifest-missing");
+  const baselineReason: BaselineUnavailableReason = baseline.kind === "invalid"
+    ? "baseline-manifest-invalid"
+    : "baseline-manifest-missing";
+  return diffPagesDomManifests(baseline.manifest, candidate.manifest, baselineReason);
 }
 
 export function shouldEmitLoudOperatorVisibilityReport({
@@ -379,6 +455,7 @@ export function shouldEmitLoudOperatorVisibilityReport({
 }: Pick<OperatorVisibilityInput, "domDiff" | "domainTier" | "visualQa">): boolean {
   return domDiff.visualTier === "notify"
     || domDiff.visualTier === "sizeable-public-change"
+    || domDiff.visualTier === "candidate-unavailable"
     || domainTier === "notify"
     || domainTier === "sizeable-public-change"
     || visualQa.status === "visual-qa-unavailable";
@@ -386,19 +463,23 @@ export function shouldEmitLoudOperatorVisibilityReport({
 
 export function formatOperatorVisibilityReport(input: OperatorVisibilityInput): string {
   const { domDiff, domainTier, domainReasons, visualQa, commitSha } = input;
-  const artifactLabel = visualQa.artifactName ?? (commitSha ? `visual-qa-${commitSha}` : "visual-qa-<sha>");
+  const artifactLabel = sanitizeSummaryCode(visualQa.artifactName ?? (commitSha ? `visual-qa-${commitSha}` : "visual-qa-<sha>"));
   const isSizeable = domDiff.visualTier === "sizeable-public-change" || domainTier === "sizeable-public-change";
   const loud = shouldEmitLoudOperatorVisibilityReport(input);
+  const safeVisualReason = visualQa.reason ? sanitizeSummaryText(visualQa.reason) : undefined;
+  const hasBeforeAfter = visualQa.status === "ok" && visualQa.hasBaselineComparison === true;
 
   const visualQaLine = visualQa.status === "ok"
-    ? `${visualQa.captured ?? 0}/${visualQa.total ?? visualQa.captured ?? 0} full-page captures, ${visualQa.issueCount ?? 0} issues (artifact \`${artifactLabel}\`)`
+    ? `${visualQa.captured ?? 0}/${visualQa.total ?? visualQa.captured ?? 0} full-page ${hasBeforeAfter ? "Before/After" : "candidate-only"} captures, ${visualQa.issueCount ?? 0} issues (artifact \`${artifactLabel}\`)`
     : visualQa.status === "visual-qa-unavailable"
-      ? `\`visual-qa-unavailable\` (${visualQa.reason ?? "capture failed — do not treat visual evidence as green"})`
-      : `skipped (${visualQa.reason ?? "no visual routes changed"})`;
+      ? `\`visual-qa-unavailable\` (${safeVisualReason ?? "capture failed — do not treat visual evidence as green"})`
+      : `skipped (${safeVisualReason ?? "no visual routes changed"})`;
 
   const baselineLine = domDiff.status === "ok"
     ? `compared ${domDiff.comparedRoutes} flagship route(s)`
-    : `\`baseline-unavailable\` (${domDiff.reason ?? "baseline-manifest-missing"})`;
+    : domDiff.status === "candidate-unavailable"
+      ? `\`candidate-unavailable\` (\`${sanitizeSummaryCode(domDiff.reason ?? "candidate-manifest-missing")}\`)`
+      : `\`baseline-unavailable\` (\`${sanitizeSummaryCode(domDiff.reason ?? "baseline-manifest-missing")}\`)`;
 
   if (!loud) {
     return [
@@ -409,16 +490,32 @@ export function formatOperatorVisibilityReport(input: OperatorVisibilityInput): 
     ].join("\n");
   }
 
+  const evidenceOnlyUnavailable = !isSizeable
+    && domDiff.visualTier !== "notify"
+    && domainTier !== "notify"
+    && (visualQa.status === "visual-qa-unavailable" || domDiff.visualTier === "candidate-unavailable");
+
   const headline = isSizeable
     ? "Sizeable public-facing change detected"
-    : visualQa.status === "visual-qa-unavailable" && domDiff.visualTier !== "notify" && domainTier !== "notify"
-      ? "Visual QA evidence unavailable"
+    : evidenceOnlyUnavailable
+      ? "Visual / DOM visibility evidence unavailable"
       : "Public-facing change notification";
+
+  let pauseCallout: string;
+  if (visualQa.status === "ok" && hasBeforeAfter) {
+    pauseCallout = `> **Pause before merging:** Show the plain-language summary and Before/After screenshots from \`${artifactLabel}\` to the Operator and wait for explicit approval before merging.`;
+  } else if (visualQa.status === "ok") {
+    pauseCallout = `> **Pause before merging:** Show the plain-language summary and candidate screenshots from \`${artifactLabel}\` to the Operator (CI captures candidate screenshots only; run local \`npm run qa:visual -- --base-dir <prior>\` for Before/After comparison) and wait for explicit approval before merging.`;
+  } else if (visualQa.status === "visual-qa-unavailable") {
+    pauseCallout = "> **Pause before merging:** Visual QA screenshots could not be captured (`visual-qa-unavailable`; do not treat visual evidence as green). Capture Before/After screenshots locally (`npm run qa:visual`) and show the plain-language summary to the Operator before merging.";
+  } else {
+    pauseCallout = `> **Pause before merging:** Show the plain-language summary to the Operator (CI visual screenshots were skipped: ${safeVisualReason ?? "no visual routes changed"}; run local \`npm run qa:visual\` if visual comparison is needed) and wait for explicit approval before merging.`;
+  }
 
   const lines: string[] = [
     `## Operator Visibility Report — ${headline}`,
     "",
-    `> **Pause before merging:** Show the plain-language summary and Before/After screenshots from \`${artifactLabel}\` to the Operator and wait for explicit approval before merging.`,
+    pauseCallout,
     "",
     `- **Visual / DOM tier:** \`${domDiff.visualTier}\` (${baselineLine})`,
     `- **Domain tier:** \`${domainTier}\``,
@@ -426,11 +523,14 @@ export function formatOperatorVisibilityReport(input: OperatorVisibilityInput): 
   ];
 
   const readerChanges: string[] = [
-    ...domainReasons.map((reason) => `Domain: ${reason}`),
-    ...domDiff.findings.map((finding) => `Page DOM (${finding.severity}): ${finding.message}`),
+    ...domainReasons.map((reason) => `Domain: ${sanitizeSummaryText(reason)}`),
+    ...domDiff.findings.map((finding) => `Page DOM (${finding.severity}): ${sanitizeSummaryText(finding.message)}`),
   ];
+  if (domDiff.status === "candidate-unavailable") {
+    readerChanges.push(`Candidate DOM manifest unavailable: \`${sanitizeSummaryCode(domDiff.reason ?? "candidate-manifest-missing")}\``);
+  }
   if (visualQa.status === "visual-qa-unavailable") {
-    readerChanges.push(`Visual capture unavailable: ${visualQa.reason ?? "unknown capture error"}`);
+    readerChanges.push(`Visual capture unavailable: ${safeVisualReason ?? "unknown capture error"}`);
   }
 
   if (readerChanges.length > 0) {
@@ -473,5 +573,8 @@ runDirectCli(import.meta.url, () => {
     console.log(
       `[diff-pages-dom-manifest] status=${report.status} visualTier=${report.visualTier} comparedRoutes=${report.comparedRoutes} findings=${report.findings.length}`,
     );
+  }
+  if (report.status === "candidate-unavailable") {
+    process.exitCode = 1;
   }
 }, { label: "diff-pages-dom-manifest", usage: USAGE });

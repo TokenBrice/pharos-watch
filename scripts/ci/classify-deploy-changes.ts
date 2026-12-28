@@ -285,15 +285,29 @@ export function hasV9ResourceImpact(
 
 const LISTING_DECISION_PATHS = new Set([
   "shared/data/stablecoins/listing-decisions.json",
-  "shared/data/listing-decisions.json",
 ]);
 
-function coinBlobExistsAtRef(file: string, ref: string, exec: NonNullable<CoinJsonDiffContext["execFile"]>): boolean {
+const SAFE_GIT_REF_RE = /^[A-Za-z0-9._/~^@{}][A-Za-z0-9._/~^@{}-]*$/;
+
+type BlobPresence = "present" | "absent" | "unknown";
+
+/**
+ * Check coin file presence at a ref using tree-only git commands so blobless
+ * shallow checkouts cannot misclassify a modified coin as added or removed.
+ */
+function coinBlobPresenceAtRef(
+  file: string,
+  ref: string,
+  exec: NonNullable<CoinJsonDiffContext["execFile"]>,
+): BlobPresence {
+  if (!ref || ZERO_SHA.test(ref) || !SAFE_GIT_REF_RE.test(ref)) return "unknown";
   try {
-    exec("git", ["show", `${ref}:${file}`], { encoding: "utf8" });
-    return true;
+    exec("git", ["cat-file", "-e", `${ref}^{commit}`], { encoding: "utf8" });
+    const tree = exec("git", ["ls-tree", "--name-only", ref, "--", file], { encoding: "utf8" }).toString();
+    const entries = tree.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    return entries.includes(file) ? "present" : "absent";
   } catch {
-    return false;
+    return "unknown";
   }
 }
 
@@ -326,16 +340,18 @@ export function classifyDomainChanges(
             sizeableReasons.push(`Coin listing status changed (${coinId})`);
           }
         } else {
-          const inBase = coinBlobExistsAtRef(file, coinJsonDiff.baseSha, exec);
-          const inHead = coinBlobExistsAtRef(file, coinJsonDiff.headSha, exec);
-          if (!inBase && inHead) {
+          const inBase = coinBlobPresenceAtRef(file, coinJsonDiff.baseSha, exec);
+          const inHead = coinBlobPresenceAtRef(file, coinJsonDiff.headSha, exec);
+          if (inBase === "absent" && inHead === "present") {
             sizeableReasons.push(`Coin added to catalog (${coinId})`);
-          } else if (inBase && !inHead) {
+          } else if (inBase === "present" && inHead === "absent") {
             sizeableReasons.push(`Coin removed from catalog (${coinId})`);
           } else {
             notifyReasons.push(`Coin metadata changed (${coinId}; status diff unavailable)`);
           }
         }
+      } else {
+        notifyReasons.push(`Coin metadata changed (${coinId}; status diff unavailable)`);
       }
     } else if (file === "data/failure-scenarios.json") {
       notifyReasons.push("Failure scenarios updated (data/failure-scenarios.json)");
@@ -412,8 +428,8 @@ export function classifyDeployChanges({
     deployRequired: true,
     docsChanged: false,
     docsOnly: false,
-    domainReasons: [],
-    domainTier: "none",
+    domainReasons: [`Domain diff unavailable (${reason})`],
+    domainTier: "notify",
     pagesArtifactRequired: true,
     pagesChanged: true,
     pagesCriticalCssFullPass: true,

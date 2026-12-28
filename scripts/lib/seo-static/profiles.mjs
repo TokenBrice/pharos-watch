@@ -8,6 +8,7 @@ import { collectElementTags, stripNonElementMarkup, VOID_ELEMENT_NAMES } from ".
 import { PHAROS_ORIGIN } from "./routes.mjs";
 
 export const FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN = /^\/learn\/scenarios\/([^/]+)\/$/;
+export const LOADING_DOSSIER_TEXT = "Loading research dossier";
 
 export const CORE_FLAGSHIP_FAILURE_SCENARIO_IDS = new Set([
   "usdt-tether",
@@ -20,7 +21,7 @@ export const CORE_FLAGSHIP_FAILURE_SCENARIO_IDS = new Set([
  * and `#failure-scenario` (outside any hidden streamed segment) with both a
  * `RouteMap` (`[data-route-layout]`) and `Key figures` (`[aria-label="Key figures"]`).
  */
-export function inspectFailureScenarioModule(tags) {
+export function inspectFailureScenarioModule(tags, { isLoadingShell = false } = {}) {
   let streamDepth = 0;
   let scenarioDepth = 0;
   let hasHowItBreaks = false;
@@ -51,11 +52,14 @@ export function inspectFailureScenarioModule(tags) {
       if (!selfClosing && !VOID_ELEMENT_NAMES.has(name)) scenarioDepth++;
     }
   }
-  return { hasHowItBreaks, hasSection, hasRouteLayout, hasKeyFigures };
+  return { hasHowItBreaks, hasSection, hasRouteLayout, hasKeyFigures, isLoadingShell: Boolean(isLoadingShell) };
 }
 
 function pushFailureScenarioModuleErrors(route, moduleState, errors, context) {
-  if (!moduleState) return;
+  // Degraded-data or unseeded static exports render DetailLoadingShell alongside
+  // StablecoinDetailSeoContent (which only renders the #how-it-breaks link);
+  // hydrated browser smoke still enforces #failure-scenario on both modes.
+  if (!moduleState || moduleState.isLoadingShell) return;
   if (!moduleState.hasSection) {
     errors.push(`${route}: ${context} is missing the #failure-scenario module`);
     return;
@@ -125,7 +129,6 @@ const UNRESOLVED_GRADE_CLAIM_PATTERN = /\bN\/A (?:overall grade|report card)\b/;
 const UNRESOLVED_MARKDOWN_CLAIM_PATTERN = /\b(?:N\/A (?:overall grade|report card|grade)\b|N\/A\s*\/\s*100\b|(?:grade|score) (?:of )?N\/A\b)/i;
 const UNRESOLVED_OVERVIEW_CLAIM_PATTERN = /\bN\/A\b|\{\{[^{}\r\n]*\}\}/i;
 
-const LOADING_DOSSIER_TEXT = "Loading research dossier";
 // The server-rendered static profile (StablecoinDetailSeoContent), outside the dossier's Suspense boundary.
 const STATIC_PROFILE_MARKER = 'id="stablecoin-static-profile-title"';
 const HISTORY_PREVIEW_CAPTION_PATTERN = /Latest [\d,]+ of [\d,]+ archived incidents · as of \d{4}-\d{2}-\d{2} UTC\. Recorded history; coverage may be incomplete\./;
@@ -221,7 +224,8 @@ export function collectStablecoinProfileRenderErrors(route, html, filePath, tags
   const errors = [];
   const elements = tags ?? collectElementTags(stripNonElementMarkup(html));
   checkStreamedProfile(route, elements, errors);
-  const scenarioModule = inspectFailureScenarioModule(elements);
+  const isLoadingShell = html.includes(LOADING_DOSSIER_TEXT);
+  const scenarioModule = inspectFailureScenarioModule(elements, { isLoadingShell });
   if (scenarioModule.hasHowItBreaks) {
     pushFailureScenarioModuleErrors(route, scenarioModule, errors, "#how-it-breaks");
   }

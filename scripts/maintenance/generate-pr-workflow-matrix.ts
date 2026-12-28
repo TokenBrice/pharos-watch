@@ -5,6 +5,7 @@ import { appendFileSync, rmSync } from "node:fs";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectChangedFiles } from "../lib/changed-files.mts";
 import { PR_TEST_PLAN_PATH, readPrTestPlan } from "../lib/pr-test-plan.mts";
+import { sanitizeSummaryText } from "../ci/diff-pages-dom-manifest.ts";
 import { selectsRootTypecheck, selectsTestTypecheck } from "./run-pr-static-checks.ts";
 import {
   OG_RENDER_CHECK_OUT_DIR,
@@ -164,7 +165,7 @@ function runClassify(env: NodeJS.ProcessEnv): number {
       "> **Pause before merging:** Show the plain-language impact summary to the Operator and wait for explicit approval before merging.",
       "",
       `- **Domain tier:** \`${domainTier}\``,
-      ...domainReasons.map((reason) => `- Domain: ${reason}`),
+      ...domainReasons.map((reason) => `- Domain: ${sanitizeSummaryText(reason)}`),
       "",
     ];
     appendFileSync(env.GITHUB_STEP_SUMMARY, lines.join("\n"));

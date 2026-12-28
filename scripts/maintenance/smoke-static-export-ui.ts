@@ -638,6 +638,7 @@ async function smoke(outDir: string, dataStatus: "release-snapshot" | "degraded-
     const runtime = await watchRuntime(page, origin, expected503s);
     const manifestRoutes: Record<string, PagesDomManifestRoute> = {};
     const manifestRouteSet = new Set<string>(MANIFEST_FLAGSHIP_ROUTES);
+    let pendingManifest: PagesDomManifest | null = null;
     for (const path of Object.keys(ROUTES)) {
       const routeStarted = performance.now();
       await verifyRoute(page, origin, path, runtime);
@@ -656,14 +657,11 @@ async function smoke(outDir: string, dataStatus: "release-snapshot" | "degraded-
       const orderedRoutes = Object.fromEntries(
         MANIFEST_FLAGSHIP_ROUTES.map((route) => [route, manifestRoutes[route]!]),
       );
-      const manifest: PagesDomManifest = {
+      pendingManifest = {
         schemaVersion: 1,
         dataStatus,
         routes: orderedRoutes,
       };
-      mkdirSync(dirname(manifestOut), { recursive: true });
-      writeFileSync(manifestOut, `${JSON.stringify(manifest, null, 2)}\n`);
-      console.log(`[smoke-static-export-ui] Wrote hydrated DOM manifest (${MANIFEST_FLAGSHIP_ROUTES.length} routes) -> ${manifestOut}`);
     }
     for (const path of HEALTH_PATHS) {
       expected503s.add(path);
@@ -675,6 +673,14 @@ async function smoke(outDir: string, dataStatus: "release-snapshot" | "degraded-
     const controlsStarted = performance.now();
     await runNegativeControls(browser);
     console.log(`[smoke-static-export-ui] Negative controls verified (${Math.round(performance.now() - controlsStarted)}ms)`);
+    assert(!expired, `Offline UI smoke exceeded ${PROBE_TIMEOUT_MS / 1000}s`);
+    // Write the hydrated DOM manifest only after every route, fallback, and
+    // negative control succeeds so a failed smoke run never publishes a manifest.
+    if (manifestOut && pendingManifest) {
+      mkdirSync(dirname(manifestOut), { recursive: true });
+      writeFileSync(manifestOut, `${JSON.stringify(pendingManifest, null, 2)}\n`);
+      console.log(`[smoke-static-export-ui] Wrote hydrated DOM manifest (${MANIFEST_FLAGSHIP_ROUTES.length} routes) -> ${manifestOut}`);
+    }
   } catch (error) {
     if (expired) throw new Error(`Offline UI smoke exceeded ${PROBE_TIMEOUT_MS / 1000}s`, { cause: error });
     throw error;

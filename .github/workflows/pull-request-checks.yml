@@ -493,19 +493,19 @@ jobs:
           work="$(mktemp -d "${RUNNER_TEMP}/dom-baseline.XXXXXX")"
           trap 'rm -rf "${work}"' EXIT
           cutoff="$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)"
-          if runs="$(gh run list --repo "${GH_REPO}" --workflow=nightly-validation.yml --branch=main --status=completed --limit=14 --json databaseId,headSha,createdAt 2>/dev/null)"; then
+          if runs="$(gh run list --repo "${GH_REPO}" --workflow=nightly-validation.yml --branch=main --status=completed --limit=14 --json databaseId,headSha,createdAt,conclusion 2>/dev/null)"; then
             while IFS=$'\t' read -r run_id head_sha; do
               [[ -n "${run_id}" && -n "${head_sha}" ]] || continue
               rm -rf "${work:?}"/*
               if gh run download "${run_id}" --repo "${GH_REPO}" --name "pages-dom-manifest-${head_sha}" --dir "${work}" >/dev/null 2>&1; then
                 source_file="$(find "${work}" -type f -name 'pages-dom-manifest.json' -print -quit)"
-                if [[ -n "${source_file}" ]] && jq -e 'type == "object" and .schemaVersion == 1 and (.routes | type == "object")' "${source_file}" >/dev/null 2>&1; then
+                if [[ -n "${source_file}" ]] && jq -e 'type == "object" and .schemaVersion == 1 and (.dataStatus == "release-snapshot" or .dataStatus == "degraded-data") and (.routes | type == "object" and (keys | length) > 0)' "${source_file}" >/dev/null 2>&1; then
                   cp "${source_file}" "${target}"
                   echo "Using baseline pages-dom-manifest-${head_sha} from nightly run ${run_id}."
                   break
                 fi
               fi
-            done < <(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff)] | sort_by(.createdAt) | reverse | .[] | "\(.databaseId)\t\(.headSha)"')
+            done < <(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff and .conclusion == "success")] | sort_by(.createdAt) | reverse | .[] | "\(.databaseId)\t\(.headSha)"')
           fi
           if [[ ! -s "${target}" ]]; then
             rm -f "${target}"

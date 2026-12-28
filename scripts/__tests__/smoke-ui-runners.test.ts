@@ -137,7 +137,7 @@ describe("offline operator previews", () => {
     });
   });
 
-  it("targets exported routes, resolves dynamic segments, styles and failure scenarios, and caps CI routes at 6", () => {
+  it("targets exported routes using canonical dynamic representatives, styles and failure scenarios, and caps CI routes at 6", () => {
     const routes = changedVisualRoutes([
       "src/app/(public)/status/page.tsx",
       "src/app/stablecoin/[id]/page.tsx",
@@ -151,9 +151,27 @@ describe("offline operator previews", () => {
       "/status/",
       "/stablecoin/usdt-tether/",
       "/learn/scenarios/usdt-tether/",
-      "/docs/safety-scores/",
+      "/docs/classification/",
       "/",
       "/yield/",
+    ]);
+    expect(changedVisualRoutes([
+      "src/app/methodology/[slug]/page.tsx",
+      "src/app/learn/case-studies/[slug]/page.tsx",
+      "src/app/freezewatch/[coin]/page.tsx",
+      "src/app/entities/[slug]/page.tsx",
+      "src/app/stablecoins/backing/[backing]/page.tsx",
+      "src/app/stablecoins/governance/[governance]/page.tsx",
+    ], () => true)).toEqual([
+      "/methodology/scoring-changelog/",
+      "/learn/case-studies/usdc-svb-2023/",
+      "/freezewatch/usdt/",
+      "/entities/aave/",
+      "/stablecoins/backing/rwa/",
+      "/stablecoins/governance/cefi-dependent/",
+    ]);
+    expect(changedVisualRoutes(["src/app/learn/mechanisms/[archetype]/page.tsx"], () => true)).toEqual([
+      "/learn/mechanisms/fiat-cash/",
     ]);
     expect(changedVisualRoutes(["src/styles/tokens/semantic.css"], () => true)).toEqual(["/", "/stablecoin/usdt-tether/"]);
     expect(changedVisualRoutes(["data/failure-scenarios.json"], () => true)).toEqual([

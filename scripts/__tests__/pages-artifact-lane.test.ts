@@ -8,11 +8,14 @@ import {
   criticalCssScopeForLane,
   dropRetiredDepegEventEntries,
   ogRenderCheckForLane,
+  OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH,
   PAGES_DOM_MANIFEST_RELATIVE_PATH,
   pagesArtifactEnvironment,
   preparedWorkspaceCompileInputArtifacts,
   resolveVisualQaMode,
   runPagesArtifactLane,
+  shouldEmitOperatorVisibilityReport,
+  validateVisualQaReport,
   VISUAL_QA_TIMEOUT_MS,
 } from "../ci/run-pages-artifact-lane.ts";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
@@ -218,15 +221,48 @@ describe("Pages artifact input profile", () => {
     expect(callsWith("lighthouse:static")).toEqual([]);
   });
 
-  it("gates PHAROS_VISUAL_QA=auto strictly off nightly and merge_group and enforces 240s --ci-matrix capture + visual-qa-unavailable", async () => {
-    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_EVENT_NAME: "pull_request" })).toBe("auto");
-    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_EVENT_NAME: "merge_group" })).toBe("off");
-    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_EVENT_NAME: "schedule" })).toBe("off");
+  it("gates PHAROS_VISUAL_QA=auto strictly on pull_request in Actions, skips visibility report on nightly, validates 4 PNGs/route, and surfaces missing candidate", async () => {
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "pull_request" })).toBe("auto");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "push" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "workflow_dispatch" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "merge_group" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "schedule" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true" })).toBe("off");
+    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto" })).toBe("auto"); // local opt-in preserved
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", PHAROS_LIGHTHOUSE_ENFORCE: "1" })).toBe("off");
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "1" })).toBe("force");
     expect(resolveVisualQaMode({}, true)).toBe("force");
     expect(resolveVisualQaMode({})).toBe("off");
+    expect(shouldEmitOperatorVisibilityReport({})).toBe(true);
+    expect(shouldEmitOperatorVisibilityReport({ GITHUB_EVENT_NAME: "pull_request" })).toBe(true);
+    expect(shouldEmitOperatorVisibilityReport({ GITHUB_EVENT_NAME: "schedule" })).toBe(false);
+    expect(shouldEmitOperatorVisibilityReport({ PHAROS_LIGHTHOUSE_ENFORCE: "1" })).toBe(false);
     expect(VISUAL_QA_TIMEOUT_MS).toBe(240_000);
+
+    // Validate strict 4-capture-per-route + on-disk PNG checks.
+    const qaDir = makeRoot();
+    const mkEntry = (route: string, width: number, height: number, theme: "light" | "dark", file: string) => {
+      write(qaDir, file, "png-bytes");
+      return { route, width, height, theme, file, captured: true, issues: [] };
+    };
+    const fullResults = [
+      mkEntry("/", 390, 844, "light", "home-390-l.png"),
+      mkEntry("/", 390, 844, "dark", "home-390-d.png"),
+      mkEntry("/", 1280, 900, "light", "home-1280-l.png"),
+      mkEntry("/", 1280, 900, "dark", "home-1280-d.png"),
+    ];
+    write(qaDir, "report.json", JSON.stringify({ status: "ok", captured: 4, issueCount: 0, results: fullResults }));
+    expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toEqual({
+      ok: true, captured: 4, total: 4, issueCount: 0,
+    });
+    // Missing one viewport/theme or missing PNG fails closed.
+    write(qaDir, "report.json", JSON.stringify({ status: "ok", captured: 0, issueCount: 0, results: [] }));
+    expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toMatchObject({ ok: false });
+    rmSync(join(qaDir, "home-1280-d.png"));
+    write(qaDir, "report.json", JSON.stringify({ status: "ok", captured: 4, issueCount: 0, results: fullResults }));
+    expect(validateVisualQaReport(join(qaDir, "report.json"), qaDir, ["/"])).toMatchObject({
+      ok: false, reason: expect.stringContaining("missing or empty screenshot PNG"),
+    });
 
     const r = fixtureRoot();
     const summaryPath = join(r, "summary.md");
@@ -249,7 +285,7 @@ describe("Pages artifact input profile", () => {
     };
     const baseline = {
       schemaVersion: 1,
-      dataStatus: "release-snapshot",
+      dataStatus: "degraded-data",
       routes: {
         "/stablecoin/usdt-tether/": {
           route: "/stablecoin/usdt-tether/",
@@ -287,11 +323,32 @@ describe("Pages artifact input profile", () => {
     const md = read(r, "summary.md");
     expect(md).toContain("visual-qa-unavailable");
     expect(md).toContain("Operator Visibility Report — Sizeable public-facing change detected");
-    expect(md).toContain("visual-qa-deadbeef");
+    expect(md).not.toContain("Before/After screenshots from `visual-qa-deadbeef`");
     expect(JSON.parse(read(r, ".tmp/pages-artifact/dom-diff-report.json"))).toMatchObject({
       status: "ok",
       visualTier: "sizeable-public-change",
     });
+
+    // Missing candidate manifest still emits Operator Visibility Report with domain tier & candidate-unavailable.
+    const rMissing = fixtureRoot();
+    const missingSummary = join(rMissing, "summary.md");
+    stub("GITHUB_STEP_SUMMARY", missingSummary);
+    stub("PAGES_DOMAIN_TIER", "sizeable-public-change");
+    spawn.mockReset().mockReturnValue({ status: 0, signal: null });
+    await runDeg(rMissing);
+    const missingMd = read(rMissing, "summary.md");
+    expect(missingMd).toContain("candidate-unavailable");
+    expect(missingMd).toContain("sizeable-public-change");
+    expect(existsSync(join(rMissing, OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH))).toBe(true);
+
+    // Nightly Lighthouse runs keep writing manifest via smoke but skip Operator Visibility Report emission.
+    const rNightly = fixtureRoot();
+    const nightlySummary = join(rNightly, "summary.md");
+    stub("GITHUB_STEP_SUMMARY", nightlySummary);
+    stub("PHAROS_LIGHTHOUSE_ENFORCE", "1");
+    await runDeg(rNightly);
+    expect(existsSync(join(rNightly, OPERATOR_VISIBILITY_REPORT_RELATIVE_PATH))).toBe(false);
+    expect(read(rNightly, "summary.md")).not.toContain("Operator Visibility Report");
   });
 
   it("restores post-refresh outputs it regenerated from release data, even when a gate fails", async () => {
