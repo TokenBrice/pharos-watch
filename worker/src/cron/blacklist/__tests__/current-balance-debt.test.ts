@@ -1,6 +1,7 @@
 import { includeActiveTrackedIds } from "../../shared/exclude-frozen";
 import { publishBlacklistEventCoverage } from "../coverage";
 import { collectWeeklyBlacklistPeriods } from "../../weekly-recap/blacklist";
+import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { computeBlacklistTrackedSummaryStats } from "@shared/lib/blacklist-active-records";
@@ -39,6 +40,13 @@ function context() {
     runBudget: createBlacklistRunBudget({ subrequestLimit: 100, runtimeBudgetMs: 60_000, minimumConfigWindowMs: 0 }),
   };
 }
+const debtCount = (sqlite: DatabaseSync) =>
+  sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ?").get(`${CURRENT_BALANCE_DEBT_PREFIX}*`);
+const commitCursor = (sqlite: DatabaseSync, block: number) =>
+  sqlite.prepare("INSERT INTO blacklist_sync_state (config_key, last_block, cursor_value, cursor_kind) VALUES (?, ?, ?, 'evm_block')")
+    .run(ethereumConfig.configKey, block, block);
+const summaryStats = async (db: D1Database) =>
+  (await (await handleBlacklistSummary(db)).json<{ stats: unknown }>()).stats;
 afterEach(() => { fixtures.closeAll(); vi.clearAllMocks(); vi.useRealTimers(); });
 
 const blockHash = `0x${"a".repeat(64)}` as const;
@@ -62,8 +70,7 @@ describe("durable current snapshot reconciliation", () => {
     } finally { CONTRACT_CONFIGS.splice(registrySize); }
     expect(fetchEvmTokenBalance).toHaveBeenCalledTimes(24);
     expect(fetchTronTokenCurrentBalance).toHaveBeenCalledTimes(0);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ?").get(`${CURRENT_BALANCE_DEBT_PREFIX}*`))
-      .toEqual({ n: 25 });
+    expect(debtCount(sqlite)).toEqual({ n: 25 });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ? AND updated_at < 24")
       .get(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual({ n: 24 });
   });
@@ -88,9 +95,8 @@ describe("durable current snapshot reconciliation", () => {
     exhausted.runBudget.subrequestBudget.count = 100;
     expect(await syncCurrentBalanceCacheForRows(db, ethereumConfig, [row], exhausted))
       .toMatchObject({ skippedDueBudget: 1, budgetExhausted: true });
-    sqlite.prepare("INSERT INTO blacklist_sync_state (config_key, last_block, cursor_value, cursor_kind) VALUES (?, ?, ?, 'evm_block')")
-      .run(ethereumConfig.configKey, row.block_number, row.block_number);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ?").get(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual({ n: 1 });
+    commitCursor(sqlite, row.block_number);
+    expect(debtCount(sqlite)).toEqual({ n: 1 });
     expect((await loadBlacklistCurrentBalanceMap(db)).size).toBe(0);
     vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null);
     await retryDebt(db);
@@ -100,7 +106,7 @@ describe("durable current snapshot reconciliation", () => {
     expect(computeBlacklistTrackedSummaryStats(balances)).toMatchObject({ trackedAddressCount: 1, trackedFrozenTotal: 125 });
     expect(sqlite.prepare("SELECT cursor_value FROM blacklist_sync_state WHERE config_key = ?").get(ethereumConfig.configKey))
       .toEqual({ cursor_value: row.block_number });
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ?").get(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual({ n: 0 });
+    expect(debtCount(sqlite)).toEqual({ n: 0 });
   });
 
   it("keeps an emitted destroy snapshot when a deferred replay folds a later release", async () => {
@@ -167,8 +173,7 @@ describe("durable current snapshot reconciliation", () => {
     });
     expect(vi.mocked(fetchEvmTokenBalance)).not.toHaveBeenCalled();
     expect(computeBlacklistTrackedSummaryStats(await loadBlacklistCurrentBalanceMap(db)).trackedFrozenTotal).toBe(500);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ?").get(`${CURRENT_BALANCE_DEBT_PREFIX}*`))
-      .toEqual({ n: 0 });
+    expect(debtCount(sqlite)).toEqual({ n: 0 });
   });
 
   it.each([[0, null], [100_000, ethereumConfig.configKey]])("refreshes an open Ethereum USDT wipe at %s with config %s", async (amount, configKey) => {
@@ -183,13 +188,12 @@ describe("durable current snapshot reconciliation", () => {
       amount_source: "event", amount_status: "resolved" });
     await insertBlacklistRows(db, [freeze, { ...wipe, config_key: configKey }]);
     await syncCurrentBalanceCacheForRows(db, ethereumConfig, [wipe], context());
-    sqlite.prepare("INSERT INTO blacklist_sync_state (config_key, last_block, cursor_value, cursor_kind) VALUES (?, ?, ?, 'evm_block')")
-      .run(ethereumConfig.configKey, wipe.block_number, wipe.block_number);
+    commitCursor(sqlite, wipe.block_number);
     vi.mocked(fetchEvmBlockHeader).mockResolvedValue({ number: wipe.block_number, hash: blockHash, timestamp: now - 2 });
     async function stats() {
       const at = Math.floor(Date.now() / 1000);
       await materializeBlacklistSummarySnapshot(db, at, at);
-      return ((await (await handleBlacklistSummary(db)).json()) as { stats: unknown }).stats;
+      return summaryStats(db);
     }
     vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null).mockResolvedValueOnce(amount).mockResolvedValueOnce(null);
     await retryDebt(db);
@@ -219,8 +223,7 @@ describe("durable current snapshot reconciliation", () => {
       address: `0x${"1".repeat(40)}`, event_type: "destroy", block_number: 101, timestamp: now - 2 });
     await insertBlacklistRows(db, [wipe]);
     await syncCurrentBalanceCacheForRows(db, ethereumConfig, [wipe], context());
-    sqlite.prepare("INSERT INTO blacklist_sync_state (config_key, last_block, cursor_value, cursor_kind) VALUES (?, ?, ?, 'evm_block')")
-      .run(ethereumConfig.configKey, wipe.block_number, wipe.block_number);
+    commitCursor(sqlite, wipe.block_number);
     const header = { number: 101, hash: blockHash, timestamp: now - 1 };
     vi.mocked(fetchEvmBlockHeader).mockResolvedValueOnce({ ...header, number: 100 }).mockResolvedValueOnce(header);
     const amount = vi.mocked(fetchEvmTokenBalance);
@@ -240,8 +243,7 @@ describe("durable current snapshot reconciliation", () => {
     const summary = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
     expect(JSON.parse(String(summary?.value))).toMatchObject({ version: 6,
       postWipeValidThrough: header.timestamp + BLACKLIST_POST_WIPE_MAX_AGE_SEC });
-    expect((await (await handleBlacklistSummary(db)).json<{ stats: unknown }>()).stats)
-      .toMatchObject({ activeFrozenTotal: 125, activeAmountGapCount: 0 });
+    expect(await summaryStats(db)).toMatchObject({ activeFrozenTotal: 125, activeAmountGapCount: 0 });
 
     const expired = now + BLACKLIST_POST_WIPE_MAX_AGE_SEC;
     vi.setSystemTime(expired * 1000);
@@ -250,8 +252,7 @@ describe("durable current snapshot reconciliation", () => {
     amount.mockResolvedValueOnce(null);
     await retryDebt(db);
     expect(snapshot()).toEqual({ value, updated_at: expired });
-    expect((await (await handleBlacklistSummary(db)).json<{ stats: unknown }>()).stats)
-      .toMatchObject({ activeAddressCount: 1, activeFrozenTotal: 0, activeAmountGapCount: 1 });
+    expect(await summaryStats(db)).toMatchObject({ activeAddressCount: 1, activeFrozenTotal: 0, activeAmountGapCount: 1 });
   });
 
   it("withholds a post-wipe read above its committed cursor and folds the subsequently ingested release", async () => {
@@ -260,8 +261,7 @@ describe("durable current snapshot reconciliation", () => {
     const wipe = makeCacheRow({ id: "wipe-before-release", tx_hash: "0x123", address: `0x${"1".repeat(40)}`,
       config_key: ethereumConfig.configKey, event_type: "destroy", block_number: 100, timestamp: now - 2 });
     await insertBlacklistRows(db, [wipe]);
-    sqlite.prepare("INSERT INTO blacklist_sync_state (config_key, last_block, cursor_value, cursor_kind) VALUES (?, 100, 100, 'evm_block')")
-      .run(ethereumConfig.configKey);
+    commitCursor(sqlite, 100);
     vi.mocked(fetchEvmBlockHeader).mockImplementation(async (_, selector) =>
       selector === "finalized" ? { number: 110, hash: blockHash, timestamp: now - 1 } : null);
     await retryDebt(db);
@@ -269,7 +269,7 @@ describe("durable current snapshot reconciliation", () => {
     expect(fetchEvmTokenBalance).not.toHaveBeenCalled();
     const stats = async () => {
       await materializeBlacklistSummarySnapshot(db, now, now);
-      return (await (await handleBlacklistSummary(db)).json<{ stats: unknown }>()).stats;
+      return summaryStats(db);
     };
     expect(await stats()).toMatchObject({ activeAddressCount: 1, activeFrozenTotal: 0, activeAmountGapCount: 1 });
     await insertBlacklistRows(db, [makeCacheRow({ ...wipe, id: "release-on-ledger", tx_hash: "0x456",
