@@ -131,7 +131,7 @@ describe("critical publication provider collection", () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
   it("checks only the fifteen active primary circuits", async () => {
-    await buildPlan([TEST_ASSET], {} as D1Database);
+    await buildPlan([TEST_ASSET, { ...TEST_ASSET, id: "usds-sky" }], {} as D1Database);
     expect(vi.mocked(shouldAttemptFetch).mock.calls.map(([, s]) => s)).toEqual([
       CS.CG_PRICES, CS.BINANCE_PRICES, CS.KRAKEN_PRICES, CS.BITSTAMP_PRICES, CS.COINBASE_PRICES, CS.CURVE_ONCHAIN, CS.CURVE_ORACLE,
       CS.HIVE_MARKET, CS.OKX_PRICES, CS.BITGET_PRICES, CS.BITVAVO_PRICES, CS.GATE_PRICES, CS.KUCOIN_PRICES, CS.CHAINLINK_MARKET_FEEDS, CS.USDS_UNISWAP_V4,
@@ -522,6 +522,24 @@ describe("critical publication provider collection", () => {
       expect(v4).toHaveBeenCalledTimes(state === "closed" ? 1 : 0);
     }
     sqlite.close();
+  });
+
+  it.each([false, true])("isolates USDS breaker read failures (USDS requested: %s)", async requested => {
+    const db = mockD1([]), q = upstreamQuote(1, nowSec());
+    const preview = vi.fn(async () => { throw new Error("D1 unavailable"); });
+    vi.mocked(shouldAttemptFetch).mockImplementation(async (_, s) =>
+      s === CS.USDS_UNISWAP_V4 ? preview() : s === CS.CG_PRICES);
+    mockCg(["test-usd", q]);
+    const plan = await buildPlan(requested ? [TEST_ASSET, { ...TEST_ASSET, id: "usds-sky", symbol: "USDS", geckoId: "usds" }] : [TEST_ASSET], db);
+    const result = await collectQuotes({ db, plan });
+    expect(preview).toHaveBeenCalledTimes(Number(requested));
+    expect(result.quoteMaps.cgQuotes.get("test-usd")).toEqual(q);
+    expect(plan.shouldFetchBitstamp).toBe(false);
+    expect(fetchUsdsUniswapV4Price).not.toHaveBeenCalled();
+    const diag = result.providerDiagnostics.filter(d => d.source === "uniswap-v4-onchain");
+    expect(diag).toMatchObject(requested ? [{ ok: false, errorMessage: "circuit_admission_unavailable",
+      errorClass: "dependency-unavailable",
+      assetAttempts: [{ state: "skipped", skipReason: "missing-provider", assetId: "usds-sky" }] }] : []);
   });
 
   it("skips fetch when circuit admission rejects", async () => {

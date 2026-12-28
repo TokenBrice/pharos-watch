@@ -111,6 +111,7 @@ export interface PrimaryPricePlan {
   krakenSymbols: string[];
   shouldFetchBitstamp: boolean;
   needsUsdcAnchor: boolean;
+  usdsPreviewUnavailable?: boolean;
   navPriceIds: string[];
   sourceAllowed: {
     cg: boolean;
@@ -412,6 +413,8 @@ export async function buildPrimaryPricePlan(
     };
   }
 
+  const candidateIdSet = new Set(candidates.map((asset) => asset.id));
+  let usdsPreviewUnavailable = false;
   const [
     cgAllowed,
     binanceAllowed,
@@ -435,8 +438,17 @@ export async function buildPrimaryPricePlan(
     CIRCUIT_SOURCE.OKX_PRICES, CIRCUIT_SOURCE.BITGET_PRICES, CIRCUIT_SOURCE.BITVAVO_PRICES,
     CIRCUIT_SOURCE.GATE_PRICES, CIRCUIT_SOURCE.KUCOIN_PRICES, CIRCUIT_SOURCE.CHAINLINK_MARKET_FEEDS,
     CIRCUIT_SOURCE.USDS_UNISWAP_V4,
-  ], 4, source => source === CIRCUIT_SOURCE.USDS_UNISWAP_V4
-    ? shouldAttemptFetch(db, source, { allowHalfOpenProbe: "preview" }) : shouldAttemptFetch(db, source));
+  ], 4, async source => {
+    if (source !== CIRCUIT_SOURCE.USDS_UNISWAP_V4) return shouldAttemptFetch(db, source);
+    if (!candidateIdSet.has(USDS_UNISWAP_V4_STABLECOIN_ID)) return false;
+    try {
+      return await shouldAttemptFetch(db, source, { allowHalfOpenProbe: "preview" });
+    } catch {
+      // This preview is specific to one pool. Keep shared provider failures fatal.
+      usdsPreviewUnavailable = true;
+      return false;
+    }
+  });
 
   if (
     !cgAllowed &&
@@ -464,8 +476,6 @@ export async function buildPrimaryPricePlan(
       .filter((asset) => matchesCuratedKrakenAsset(asset.symbol, asset.id))
       .map((asset) => asset.symbol.toUpperCase()),
   );
-  const candidateIdSet = new Set(candidates.map((asset) => asset.id));
-  const usdsUniswapV4Requested = usdsUniswapV4Eligible && candidateIdSet.has(USDS_UNISWAP_V4_STABLECOIN_ID);
   const curveRequested = candidates.some((asset) => curveEligibleIds.has(asset.id));
   // The wrapper market quote gates the Curve route, so request it even when the wrapper is not a candidate.
   for (const { stablecoinId, hop } of CURVE_POOL_CONFIGS) {
@@ -482,7 +492,7 @@ export async function buildPrimaryPricePlan(
   };
   const chainlinkMarketRequested = CHAINLINK_MARKET_FEEDS.some((f) => candidateIdSet.has(f.stablecoinId));
   let needsUsdtAnchor = (gateAllowed && globalCexRequested.gate) || (kucoinAllowed && globalCexRequested.kucoin) ||
-    (bitgetAllowed && globalCexRequested.bitget) || (okxAllowed && globalCexRequested.okx) || usdsUniswapV4Requested;
+    (bitgetAllowed && globalCexRequested.bitget) || (okxAllowed && globalCexRequested.okx) || usdsUniswapV4Eligible;
   if (curveAllowed && curveRequested) {
     for (const config of CURVE_POOL_CONFIGS) {
       if (!candidateIdSet.has(config.stablecoinId)) continue;
@@ -523,6 +533,7 @@ export async function buildPrimaryPricePlan(
     krakenSymbols,
     shouldFetchBitstamp,
     needsUsdcAnchor,
+    usdsPreviewUnavailable,
     navPriceIds,
     sourceAllowed: {
       cg: cgAllowed,
@@ -539,7 +550,7 @@ export async function buildPrimaryPricePlan(
       gate: gateAllowed && globalCexRequested.gate,
       kucoin: kucoinAllowed && globalCexRequested.kucoin,
       chainlinkMarket: chainlinkMarketAllowed && chainlinkMarketRequested,
-      usdsUniswapV4: usdsUniswapV4Requested,
+      usdsUniswapV4: usdsUniswapV4Eligible,
     },
   };
 }
@@ -1087,17 +1098,26 @@ export async function collectPrimaryProviderQuotes(params: {
   // and before the AMM probes, so a venue veto also withholds this quote.
   const collectUsdsUniswapV4 = async () => {
     // Admission can reserve a recovering breaker, so it waits until the dependency is ready.
+    const unavailable = () => diagnoseUsdsUniswapV4({
+      ok: false, reason: "circuit_admission_unavailable", dependencyUnavailable: true,
+    });
+    if (plan.usdsPreviewUnavailable) {
+      unavailable();
+      return;
+    }
     if (!sourceAllowed.usdsUniswapV4 || !readyUsdtUsd()) return;
-    let admitted = false, denial = "circuit_open";
+    let admitted: boolean;
     try {
       admitted = await shouldAttemptFetch(db, CIRCUIT_SOURCE.USDS_UNISWAP_V4);
     } catch (err) {
-      denial = "circuit_admission_unavailable";
+      throwIfAborted(signal);
       logWorkerEventArgs("handler", "warn", "[primary-prices] USDS Uniswap v4 on-chain admission failed:", err);
+      unavailable();
+      return;
     }
     throwIfAborted(signal);
     if (!admitted) {
-      diagnoseUsdsUniswapV4({ ok: false, reason: denial, skipReason: "circuit-open" });
+      diagnoseUsdsUniswapV4({ ok: false, reason: "circuit_open", skipReason: "circuit-open" });
       return;
     }
     // Admission awaited D1, so check both gates again. A skip here records no outcome: a reserved
