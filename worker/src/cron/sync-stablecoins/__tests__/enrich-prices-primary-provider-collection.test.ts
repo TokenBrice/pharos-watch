@@ -542,6 +542,19 @@ describe("critical publication provider collection", () => {
       assetAttempts: [{ state: "skipped", skipReason: "missing-provider", assetId: "usds-sky" }] }] : []);
   });
 
+  it("does not report an unread USDS circuit as open when no sources are admitted", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.mocked(shouldAttemptFetch).mockImplementation(async (_, source) => {
+      if (source === CS.USDS_UNISWAP_V4) throw new Error("D1 unavailable");
+      return false;
+    });
+    await buildPlan([{ ...TEST_ASSET, id: "usds-sky", symbol: "USDS" }], mockD1([]));
+    const messages = warn.mock.calls.flat().join(" ");
+    expect(messages).toContain("USDS Uniswap v4 on-chain preview failed");
+    expect(messages).toContain("No live primary fetches admitted");
+    expect(messages).not.toContain("circuits are open");
+  });
+
   it("skips fetch when circuit admission rejects", async () => {
     const failure = new Error("admission unavailable");
     vi.mocked(shouldAttemptFetch).mockRejectedValue(failure);

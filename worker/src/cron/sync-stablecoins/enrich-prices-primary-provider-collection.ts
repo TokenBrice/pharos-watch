@@ -443,8 +443,9 @@ export async function buildPrimaryPricePlan(
     if (!candidateIdSet.has(USDS_UNISWAP_V4_STABLECOIN_ID)) return false;
     try {
       return await shouldAttemptFetch(db, source, { allowHalfOpenProbe: "preview" });
-    } catch {
+    } catch (err) {
       // This preview is specific to one pool. Keep shared provider failures fatal.
+      logWorkerEventArgs("handler", "warn", "[primary-prices] USDS Uniswap v4 on-chain preview failed:", err);
       usdsPreviewUnavailable = true;
       return false;
     }
@@ -460,7 +461,7 @@ export async function buildPrimaryPricePlan(
     !curveOracleAllowed && !hiveMarketAllowed && !chainlinkMarketAllowed &&
     !okxAllowed && !bitgetAllowed && !bitvavoAllowed && !gateAllowed && !kucoinAllowed && !usdsUniswapV4Eligible
   ) {
-    logWorkerEventArgs("handler", "warn", "[primary-prices] All live primary fetch circuits are open; continuing with local DL/DEX inputs only");
+    logWorkerEventArgs("handler", "warn", "[primary-prices] No live primary fetches admitted. Continuing with local DL/DEX inputs only");
   }
 
   const geckoIds = [...new Set(candidates.map((asset) => asset.geckoId).filter(isUsableGeckoId))];
