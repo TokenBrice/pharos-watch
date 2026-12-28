@@ -14,7 +14,7 @@ import { SnapshotIntegrityError } from "../lib/sync-from-api";
 import { readDepegEventPageEntries, readDepegEventSnapshot } from "../../src/lib/depeg-event-snapshot";
 import { buildDepegEventTitle } from "../../src/lib/depeg-event-display";
 import { projectDepegHistory } from "../lib/public-dataset-projections";
-import { readDepegLedgerCapture } from "../lib/depeg-ledger-capture";
+import { readDepegLedgerCapture, serializeDepegJsonArray } from "../lib/depeg-ledger-capture";
 
 const { cleanup, makeRoot } = createTempRepoTracker("depeg-event-shards-test");
 
@@ -502,5 +502,9 @@ describe("sync-depeg-events", () => {
     expect(JSON.parse(readFileSync(olderShardPath, "utf8"))).toHaveLength(1);
     expect(JSON.parse(readFileSync(currentShardPath, "utf8"))).toHaveLength(2);
     expect(JSON.parse(readFileSync(indexPath, "utf8"))).toHaveLength(2);
+    expect(readFileSync(currentShardPath, "utf8")).toBe(serializeDepegJsonArray(JSON.parse(readFileSync(currentShardPath, "utf8"))));
+    expect(readFileSync(indexPath, "utf8")).toBe(serializeDepegJsonArray(JSON.parse(readFileSync(indexPath, "utf8"))));
+    expect(readFileSync(currentShardPath, "utf8").trim().split("\n")).toHaveLength(4);
+    expect(serializeDepegJsonArray([])).toBe("[]\n");
   });
 });

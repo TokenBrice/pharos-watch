@@ -32,16 +32,76 @@ RPC_URLS_<chainId>/RPC_URL_<chainId> configure ordered providers; RPC_URLS/RPC_U
 ALCHEMY_API_KEY, when set, adds Alchemy after any configured provider and before the public defaults.`;
 
 const DOCUMENT_PATH = resolve("shared/data/failure-scenario-documents.json");
+const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/);
 const documentSchema = z.object({
   sourceId: z.string(), url: z.url(), publisher: z.string(), fetchedAt: z.iso.datetime(),
   fingerprint: z.object({
-    contentHash: z.string().regex(/^[a-f0-9]{64}$/), lastModified: z.string().nullable(),
+    contentHash: sha256Schema, lastModified: z.string().nullable(),
     etag: z.string().nullable(), revision: z.string().nullable(),
-    fileHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    fileHash: sha256Schema.optional(),
   }).optional(),
   normalizedText: z.string().optional(), unavailableReason: z.string().optional(),
 }).strict();
 const baselinesSchema = z.record(z.string(), z.record(z.string(), z.array(documentSchema)));
+const dedupedBaselinesSchema = z.object({
+  texts: z.record(sha256Schema, z.string()),
+  baselines: baselinesSchema,
+}).strict();
+
+export function readScenarioDocumentBaselines(filePath = DOCUMENT_PATH): ScenarioDocumentBaselines {
+  if (!existsSync(filePath)) return {};
+  const { texts, baselines } = dedupedBaselinesSchema.parse(JSON.parse(readFileSync(filePath, "utf8")));
+  const hydrated: ScenarioDocumentBaselines = {};
+  for (const [coinId, checks] of Object.entries(baselines)) {
+    const coinChecks: Record<string, ScenarioDocument[]> = {};
+    for (const [checkId, documents] of Object.entries(checks)) {
+      coinChecks[checkId] = documents.map((document) => {
+        if (!document.fingerprint) return document;
+        const hash = document.fingerprint.contentHash;
+        const sharedText = Object.hasOwn(texts, hash) ? texts[hash] : undefined;
+        if (document.normalizedText !== undefined) {
+          if (sharedText !== undefined && sharedText !== document.normalizedText) {
+            throw new Error(`Conflicting text for ${coinId}.${checkId}.${document.sourceId} (${hash})`);
+          }
+          return document;
+        }
+        if (sharedText === undefined) {
+          throw new Error(`Missing deduplicated text for ${coinId}.${checkId}.${document.sourceId} (${hash})`);
+        }
+        return { ...document, normalizedText: sharedText };
+      });
+    }
+    hydrated[coinId] = coinChecks;
+  }
+  return hydrated;
+}
+
+export function serializeScenarioDocumentBaselines(baselines: ScenarioDocumentBaselines): string {
+  const textsByHash = new Map<string, string>();
+  const compacted: ScenarioDocumentBaselines = {};
+  for (const [coinId, checks] of Object.entries(baselines)) {
+    const coinChecks: Record<string, ScenarioDocument[]> = {};
+    for (const [checkId, documents] of Object.entries(checks)) {
+      coinChecks[checkId] = documents.map((document) => {
+        if (document.normalizedText === undefined || !document.fingerprint) return document;
+        const hash = document.fingerprint.contentHash;
+        const existing = textsByHash.get(hash);
+        if (existing !== undefined && existing !== document.normalizedText) {
+          throw new Error(`Content hash collision for ${hash} when serializing ${coinId}.${checkId}.${document.sourceId}`);
+        }
+        textsByHash.set(hash, document.normalizedText);
+        const { normalizedText: _normalizedText, ...rest } = document;
+        return rest;
+      });
+    }
+    compacted[coinId] = coinChecks;
+  }
+  const texts: Record<string, string> = {};
+  for (const hash of [...textsByHash.keys()].sort()) {
+    texts[hash] = textsByHash.get(hash)!;
+  }
+  return `${JSON.stringify({ texts, baselines: compacted }, null, 2)}\n`;
+}
 const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
   JSDOM: new (html: string) => { window: { document: Document; close(): void } };
 };
@@ -378,8 +438,7 @@ runDirectCli(import.meta.url, async () => {
   const all = FailureScenariosByIdSchema.parse(JSON.parse(readFileSync(resolve("data/failure-scenarios.json"), "utf8")));
   assertScenarioRegistry(all);
   const selected = typeof coinId === "string" ? [coinId] : Object.keys(FAILURE_SCENARIO_CHECKS);
-  const baselines: ScenarioDocumentBaselines = existsSync(DOCUMENT_PATH)
-    ? baselinesSchema.parse(JSON.parse(readFileSync(DOCUMENT_PATH, "utf8"))) : {};
+  const baselines = readScenarioDocumentBaselines();
   const documentCache = new Map<string, Promise<ScenarioDocument>>();
   const fetchedWatches: { coinId: string; checkId: string; fetched: ScenarioDocument[] }[] = [];
   const chainIds = [...new Set(selected.flatMap((id) => FAILURE_SCENARIO_CHECKS[id]!.chainIds))];
@@ -463,7 +522,7 @@ runDirectCli(import.meta.url, async () => {
   const refresh = refreshSelection && typeof coinId === "string"
     ? planDocumentRefresh(baselines, coinId, fetchedWatches.filter((watch) => watch.coinId === coinId), refreshSelection)
     : null;
-  if (refresh && !refresh.refused) writeFileSync(DOCUMENT_PATH, `${JSON.stringify(refresh.baselines, null, 2)}\n`);
+  if (refresh && !refresh.refused) writeFileSync(DOCUMENT_PATH, serializeScenarioDocumentBaselines(refresh.baselines));
   const summary = {
     falsifiers: { holds: 0, changed: 0, unavailable: 0, unchecked: 0 },
     repinTriggers: { holds: 0, repinDue: 0, unavailable: 0, unchecked: 0 },

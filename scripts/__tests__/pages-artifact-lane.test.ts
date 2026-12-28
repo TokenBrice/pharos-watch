@@ -20,7 +20,7 @@ import {
 } from "../ci/run-pages-artifact-lane.ts";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
-import { depegLedgerCaptureId } from "../lib/depeg-ledger-capture.ts";
+import { depegLedgerCaptureId, serializeDepegJsonArray } from "../lib/depeg-ledger-capture.ts";
 import { PAGES_RELEASE_DATA_ARCHIVE, createPagesReleaseDataArchive, isPagesReleaseDataMember, mergeDatasetAliases, overlayPagesReleaseData, preparePagesReleaseData, selectPagesReleaseArtifacts, selectPagesReleaseRuns } from "../lib/pages-release-data.mts";
 import { createTempRepoTracker } from "./helpers/test-state";
 
@@ -530,8 +530,8 @@ describe("dropRetiredDepegEventEntries", () => {
     write(r, "data/depeg-events/index.json", `${JSON.stringify(rows, null, 2)}\n`);
     write(r, "data/depeg-events/metadata/capture.json", `${JSON.stringify({ captureId: "sha256:stale", eventCount: 3, shardSource: "fetched-ledger", ledgerProof: { generation: "a".repeat(64), coveredFromSec: 1, coveredThroughSec: 42 } })}\n`);
     expect(dropRetiredDepegEventEntries(r)).toEqual(["eurs-2026-04-19"]);
-    expect(JSON.parse(read(r, "data/depeg-events/2026.json"))).toEqual([{ slug: "usdc-2023-03-11" }]);
-    expect(JSON.parse(read(r, "data/depeg-events/index.json"))).toEqual([{ slug: "usdc-2023-03-11" }]);
+    expect(read(r, "data/depeg-events/2026.json")).toBe(serializeDepegJsonArray([{ slug: "usdc-2023-03-11" }]));
+    expect(read(r, "data/depeg-events/index.json")).toBe(serializeDepegJsonArray([{ slug: "usdc-2023-03-11" }]));
     expect(JSON.parse(read(r, "data/depeg-events/metadata/capture.json"))).toEqual({ captureId: depegLedgerCaptureId(dir), eventCount: 2 });
   });
 });
