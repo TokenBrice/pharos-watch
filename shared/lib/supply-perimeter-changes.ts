@@ -677,6 +677,15 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/sparkdotfi/spark-address-registry",
     marketWide: false,
   },
+  // DEC-20261228-22: from CoinGecko's stalled cap (~$78.05M) to three on-chain registers at the
+  // contract's unit NAV in USD1 (~$80.02M). Provisional clock; replace it with the first publication.
+  {
+    stablecoinId: "susd1plus-lorenzo",
+    changedAt: Date.parse("2026-12-28T23:00:00Z") / 1000,
+    chainIds: ["bsc", "ethereum", "plume"],
+    evidenceUrl: "https://bscscan.com/token/0x4f2760b32720f013e900dc92f65480137391199b",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): excludes tokenized fund shares from market-wide totals.
   {
     stablecoinId: null as string | null,

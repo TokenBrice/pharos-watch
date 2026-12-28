@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.81",
+    "title": "Lorenzo sUSD1+ uses its on-chain supply and contract NAV",
+    "date": "2026-12-28",
+    "effectiveAt": 1798498800,
+    "summary": "Pharos now counts Lorenzo sUSD1+ on BNB Chain, Ethereum and Plume and values it at the vault’s own unit NAV in USD1. This replaces a CoinGecko market cap that had not changed since December 23, 2026 (DEC-20261228-22).",
+    "impact": [
+      "The published supply moves from about $78.05M to about $80.02M with USD1 at $1. The increase reflects the new method, not new deposits. Earlier figures stay as published.",
+      "The price is the BNB Chain vault’s getCurrentUnitNav() times the USD1 price. It replaces quotes from pools with almost no volume. Lorenzo alone posts this NAV and last did so on November 6, 2026, so the price does not show gains or losses since then.",
+      "If Pharos cannot read all three chains or the NAV, it keeps the last verified total for up to seven days. After that, supply is unavailable."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.80",
     "title": "USDS adds its main Uniswap pool, and DOLA, sDOLA, sUSDai and sUSDat add Curve pools",
     "date": "2026-12-28",

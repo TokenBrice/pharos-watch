@@ -61,6 +61,7 @@ import { inheritedTrackedPriceProvider } from "./inherited-tracked";
 import { iusdInfinifiProvider } from "./infinifi-iusd";
 import { readVaultRateCache, writeVaultRateCache } from "./rate-cache";
 import { kavaUsdxPricefeedProvider } from "./kava-pricefeed";
+import { lorenzoUnitNavProvider } from "./lorenzo-nav";
 import { protocolParProvider } from "./protocol-par";
 
 export type {
@@ -97,6 +98,7 @@ const AUTHORITATIVE_PRICE_PROVIDERS: PriceSourceProvider[] = [
   erc4626NavProvider,
   previewRedeemProvider,
   idleCdoTrancheProvider,
+  lorenzoUnitNavProvider,
 ];
 
 /** False once a coin's protocol route is retired. */
