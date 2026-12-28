@@ -122,13 +122,13 @@ export async function fetchGoldTokens(
     );
     const PROTOCOL_BATCH = 3;
     const protocolsAllowed = tokensWithProtocol.length > 0 && db
-      ? await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_PROTOCOLS)
+      ? await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_PROTOCOL_DETAIL)
       : true;
     let protocolFetchAttempts = 0;
     let protocolFetchSuccesses = 0;
 
     if (!protocolsAllowed) {
-      logWorkerEventArgs("handler", "warn", "[gold] DefiLlama protocols circuit open; using CoinGecko market-cap fallback when available");
+      logWorkerEventArgs("handler", "warn", "[gold] DefiLlama protocol-detail circuit open; using CoinGecko market-cap fallback when available");
     } else {
       for (let pi = 0; pi < tokensWithProtocol.length; pi += PROTOCOL_BATCH) {
         const batch = tokensWithProtocol.slice(pi, pi + PROTOCOL_BATCH);
@@ -154,9 +154,8 @@ export async function fetchGoldTokens(
               logWorkerEventArgs("handler", "warn", `[sync-stablecoins] Protocol payload was malformed for ${token.protocolSlug}`);
               return;
             }
-            // A valid 200 JSON object proves DefiLlama's protocol API is reachable even when
-            // a slug (e.g. paxos-gold dummy.js) reports mcap: null; do not trip the source-wide
-            // DL_PROTOCOLS breaker shared with sync-dex-liquidity-stage.
+            // A valid object proves the detail endpoint answered even if the slug has no cap.
+            // Only the DEX stage can attest to the separate /protocols list.
             protocolFetchSuccesses += 1;
             const protocolMcap = toPositiveFiniteNumber(data.mcap);
             if (protocolMcap == null) {
@@ -172,7 +171,7 @@ export async function fetchGoldTokens(
         }));
       }
       if (db && protocolFetchAttempts > 0) {
-        await recordOutcomeSafe(db, CIRCUIT_SOURCE.DL_PROTOCOLS, protocolFetchSuccesses > 0);
+        await recordOutcomeSafe(db, CIRCUIT_SOURCE.DL_PROTOCOL_DETAIL, protocolFetchSuccesses > 0);
       }
     }
 
