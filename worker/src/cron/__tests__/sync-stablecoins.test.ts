@@ -15,7 +15,10 @@ import {
 } from "../sync-stablecoins/__tests__/_fixtures";
 import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
-import { POST_PUBLICATION_DEADLINE_MS, syncStablecoins } from "../sync-stablecoins";
+import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
+import { syncStablecoins } from "../sync-stablecoins";
+
+const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - 20_000;
 import { stampPriceMetadata } from "../sync-stablecoins/shared";
 import { enrichMissingPrices, fetchPrimaryPrices } from "../sync-stablecoins/enrich-prices";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";

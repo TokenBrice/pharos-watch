@@ -49,7 +49,7 @@ export interface SyncStablecoinsOptions {
  * generation readers are already served.
  */
 const POST_PUBLICATION_SETTLEMENT_MS = 20_000;
-export const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - POST_PUBLICATION_SETTLEMENT_MS;
+const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - POST_PUBLICATION_SETTLEMENT_MS;
 
 /** Progress stages that open a timed phase; other stages stay inside the phase that reported them. */
 const STAGE_TIMING_PHASES: Readonly<Record<string, string>> = {

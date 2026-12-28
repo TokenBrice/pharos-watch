@@ -97,7 +97,7 @@ function rowError(errors: readonly EvmRpcBatchError[], unavailable: string, reve
 const MAX_PROVIDER_ATTEMPTS = 3;
 
 /** A load-balanced provider can announce a head that its other nodes lack, and they answer a read pinned to that hash with -32001. */
-export const DEFAULT_EXIT_SIMULATION_HEAD_LAG_BLOCKS = 2;
+const DEFAULT_EXIT_SIMULATION_HEAD_LAG_BLOCKS = 2;
 
 /** DEC-20261228-10: when only this vault's `maxWithdraw` reverts, a full redemption proven at the same block still counts. */
 const WITHDRAW_REVERT_EXCEPTION = { assetId: "autousd-auto-finance", endpoint: "ethereum:0xa7569a44f348d3d70d8ad5889e50f78e33d80d35" };

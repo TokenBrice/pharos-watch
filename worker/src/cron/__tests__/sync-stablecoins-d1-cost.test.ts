@@ -14,7 +14,9 @@ vi.mock("../sync-stablecoins/publication", () => ({
 }));
 
 import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
-import { POST_PUBLICATION_DEADLINE_MS, syncStablecoins } from "../sync-stablecoins";
+import { syncStablecoins } from "../sync-stablecoins";
+
+const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - 20_000;
 
 const replay = new Map();
 const tradedPairNativeQuotes = new Map([["brz", {}]]);
