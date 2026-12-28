@@ -14,21 +14,36 @@ function chainsOf(label: string): readonly string[] {
   return SHARED_LABELS.get(label) ?? (chain ? [chain] : []);
 }
 
+function assetId(id: unknown): string | null {
+  if (typeof id === "string" && id.trim()) return id;
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? String(id) : null;
+}
+
+/** List and detail must each have exactly one matching currency. The optional bridge breakdown is not a second quantity. */
+function quantity(bucket: unknown, peg: string, allowBridges = false): number | null {
+  if (!isRecord(bucket) || !Object.hasOwn(bucket, peg)) return null;
+  const { bridges, ...amounts } = bucket;
+  if (Object.hasOwn(bucket, "bridges") && (!allowBridges || !isRecord(bridges))) return null;
+  if (Object.keys(amounts).length !== 1 || !Object.hasOwn(amounts, peg)) return null;
+  const admitted = admitSupplyBuckets(amounts);
+  return admitted.status === "observed" ? admitted.total : null;
+}
+
 /**
  * A chain can have circulating tokens from a bridge alone. Require evidence of issued stock beyond issuer
  * inventory and of circulation beyond bridged copies. Detail amounts are native units, list amounts are USD.
  * Null means that the detail cannot answer, also when it describes another coin or peg than the list.
  */
 function hasIssuance(detail: unknown, llamaId: string, pegType: string, label: string, now: number): boolean | null {
-  if (!isRecord(detail) || String(detail.id) !== llamaId || detail.pegType !== pegType || !isRecord(detail.chainBalances)) return null;
+  if (!isRecord(detail) || assetId(detail.id) !== llamaId || detail.pegType !== pegType || !isRecord(detail.chainBalances)) return null;
   const balances = detail.chainBalances[label];
   const point: unknown = isRecord(balances) && Array.isArray(balances.tokens) ? balances.tokens.at(-1) : null;
   if (!isRecord(point) || typeof point.date !== "number" || !Number.isSafeInteger(point.date)
     || point.date * 1000 > now || now - point.date * 1000 > MAX_POINT_AGE_MS) return null;
-  const [circulating, minted, unreleased, bridged] = [point.circulating, point.minted, point.unreleased, point.bridgedTo].map((bucket) => {
-    const value = isRecord(bucket) ? bucket[pegType] : null;
-    return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
-  });
+  const circulating = quantity(point.circulating, pegType);
+  const minted = quantity(point.minted, pegType);
+  const unreleased = quantity(point.unreleased, pegType, true);
+  const bridged = quantity(point.bridgedTo, pegType, true);
   if (circulating == null || minted == null || unreleased == null || bridged == null || circulating === 0) return null;
   return minted > unreleased && circulating > bridged;
 }
@@ -44,7 +59,7 @@ export async function compareDeploymentChains(
   coins: readonly RegistryCoin[], list: unknown, readDetail: (llamaId: string) => Promise<unknown>, now = Date.now(),
 ): Promise<Comparison> {
   if (!isRecord(list) || !Array.isArray(list.peggedAssets) || !list.peggedAssets.length) throw new Error("defillama-response-invalid");
-  const assets = Map.groupBy(list.peggedAssets.filter(isRecord), (row) => String(row.id));
+  const assets = Map.groupBy(list.peggedAssets.filter(isRecord), (row) => assetId(row.id));
   const eligible = coins.filter((coin) => (coin.status ?? "active") === "active" && coin.llamaId);
   const findings: Finding[] = [];
   const judged = new Set<string>();
@@ -67,10 +82,9 @@ export async function compareDeploymentChains(
       const chains = chainsOf(label);
       const key = `${coin.id}:${chains[0]}`;
       const row = usable && Object.hasOwn(chainRows, label) ? chainRows[label] : null;
-      const current = isRecord(row) && isRecord(row.current) ? row.current : {};
-      const usd = admitSupplyBuckets(Object.keys(current).every((peg) => peg === pegType) ? current : null);
+      const usd = usable && isRecord(row) ? quantity(row.current, pegType) : null;
       const registered = chains.some((chain) => known.has(chain));
-      if (!usable || !chains.length || usd.status !== "observed") {
+      if (!usable || !chains.length || usd === null) {
         if (!chains.length) unrecognized++;
         else if (registered) unusable++;
         else unknown++;
@@ -78,13 +92,13 @@ export async function compareDeploymentChains(
         continue;
       }
       if (registered) covered++;
-      else if (usd.total === 0) empty++;
+      else if (usd === 0) empty++;
       else {
         detail ??= readDetail(coin.llamaId!).catch(() => null);
         const issued = hasIssuance(await detail, coin.llamaId!, pegType, label, now);
         if (issued === null) { unknown++; unread.add(key); continue; }
         if (issued) {
-          const value = usd.total.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+          const value = usd.toLocaleString("en-US", { maximumSignificantDigits: 4 });
           findings.push({ key, text: `DefiLlama reports issuance on ${chains.join(" or ")} (USD ${value} circulating in total)` });
         } else copies++;
       }

@@ -281,19 +281,28 @@ describe("registry drift", () => {
 
   it("finds a chain with issued tokens, not bridged copies, issuer stock or an unreadable feed", async () => {
     const compare = ({ circulating = 20e6, minted = 20e6 as number | null, unreleased = 0, over = {}, label = "Ink", known = ["ethereum"],
-      covered = ["Ethereum"], absent = [] as string[], pegType = "peggedEUR", current = { [pegType]: 21.6e6 } as object | null } = {}) => {
+      covered = ["Ethereum"], absent = [] as string[], pegType = "peggedEUR", current = { [pegType]: 21.6e6 } as object | null,
+      listId = "50" as unknown, detailId = "50" as unknown } = {}) => {
       const bucket = (peggedEUR: number | null) => ({ peggedEUR });
       const tokens = [{ date: NOW / 1000, circulating: bucket(circulating), minted: bucket(minted), unreleased: bucket(unreleased), bridgedTo: bucket(0), ...over }];
       const balances = [...covered, label];
       return compareDeploymentChains([coin("eurc", { llamaId: "50", contracts: known.map((chain) => ({ chain, address: addr("a") })) })],
-        { peggedAssets: [{ id: "50", pegType, chains: [...balances, ...absent], chainCirculating: Object.fromEntries(balances.map((name) => [name, { current: name === label ? current : { [pegType]: 21.6e6 } }])) }] },
-        async () => ({ id: "50", pegType: "peggedEUR", chainBalances: { [label]: { tokens } } }), NOW);
+        { peggedAssets: [{ id: listId, pegType, chains: [...balances, ...absent], chainCirculating: Object.fromEntries(balances.map((name) => [name, { current: name === label ? current : { [pegType]: 21.6e6 } }])) }] },
+        async () => ({ id: detailId, pegType: "peggedEUR", chainBalances: { [label]: { tokens } } }), NOW);
     };
     const check = async ({ key = "eurc:ink", ...row }: Parameters<typeof compare>[0] & { key?: string } = {}) => {
       const result = await compare(row);
       return [keys(result), result.unread!(key), result.mostlyUnread];
     };
     expect(await check()).toEqual([["eurc:ink"], false, false]);
+    const prior = { key: "eurc:ink", text: "earlier" };
+    for (const row of [{ listId: ["50"] }, { detailId: ["50"] }, { over: { bridgedTo: { peggedEUR: 0, bridges: 1 } } },
+      ...["circulating", "minted", "unreleased", "bridgedTo"].map((k) => ({ over: { [k]: { peggedEUR: 10, peggedUSD: -10 } } }))]) {
+      const result = await runSection("deployment-chains", () => compare({ minted: 0, ...row }), NOW, [], [prior]);
+      expect(result.findings).toEqual([{ ...prior, kept: true }]);
+      expect(result.unavailable).toBeTruthy();
+    }
+    expect(await check({ over: { bridgedTo: { peggedEUR: 20e6, bridges: { tempo: { Ethereum: { amount: 20e6 } } } } } })).toEqual([[], false, false]);
     // One label covers both Hyperliquid chains, so either contract settles the finding, also after the label is gone.
     for (const label of ["Hyperliquid L1", "Ethereum"]) {
       expect(await check({ label, known: ["ethereum", "hyperevm"], covered: [], key: "eurc:hyperliquid" })).toEqual([[], false, false]);
