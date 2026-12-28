@@ -28,216 +28,6 @@ import {
   v9DeploymentMintComponentKey,
 } from "../safety-score-v9/control-component-keys";
 
-const MATERIAL_SHARE_THRESHOLD = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.deploymentMaterialSharePct / 100;
-
-function bridgeControl(
-  controlKey: string,
-  overrides: Partial<V9DeploymentControlFactV2> = {},
-): V9DeploymentControlFactV2 {
-  return control(controlKey, "bridge", {
-    scope: "deployment",
-    economicLossScope: "deployment",
-    ...overrides,
-  });
-}
-
-/**
- * One reviewed, known bridge route under a bounded ("bounded-unknown") bridge
- * review, with the supply the compiler could not attribute expressed as
- * `unknownRouteSupplyShare` / `unreviewedRouteSupplyShare`.
- */
-function boundedReviewResult(
-  unattributedShare: number | null,
-  options: { selectSupplyRow?: boolean; supplyKnown?: boolean } = {},
-) {
-  const selectSupplyRow = options.selectSupplyRow ?? true;
-  const supplyKnown = options.supplyKnown ?? true;
-  const reviewedShare = unattributedShare === null ? 1 : 1 - unattributedShare;
-  const reviewed = bridgeControl("bridge:reviewed", {
-    deploymentKey: "ethereum:0xreviewed",
-    materialSupplyShare: reviewedShare,
-  });
-  return evaluateV9EconomicControl(
-    args({
-      facts: {
-        ...baseFacts([reviewed]),
-        supply: makeSupplyPartition({
-          status: supplyKnown ? requiredKnown("supply") : boundedUnknown("supply"),
-          routes: selectSupplyRow
-            ? [{ deploymentRouteKey: reviewed.deploymentKey, supplyShare: reviewedShare, reviewState: "selected-reviewed", reviewedRouteKind: "controlled" }]
-            : [],
-          selectedRouteSupplyShare: reviewedShare,
-          unknownRouteSupplyShare: unattributedShare,
-          unreviewedRouteSupplyShare: unattributedShare === null ? null : 0,
-        }),
-      },
-      bridge: {
-        status: boundedUnknown("bridge"),
-        routes: [{ controlKey: reviewed.controlKey, tier: "issuer-native-burn-mint" }],
-      },
-    }),
-  );
-}
-
-const REVIEWED_COMPONENT_KEY = "bridge:ethereum:0xreviewed:bridge:reviewed";
-
-function expectUnverifiedBridge(result: V9EconomicControlResult) {
-  expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
-  expect(result.components.map((component) => component.componentKey)).not.toContain(REVIEWED_COMPONENT_KEY);
-}
-
-describe("Safety Score v9 control bridge sections", () => {
-  it("does not invent bridge risk from retained unmatched dust after native-census admission", () => {
-    const share = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.nativeInventoryUnmatchedDustShareMax;
-    const supply = makeSupplyPartition({
-      routes: [
-        { deploymentRouteKey: "ethereum:0xnative", supplyShare: 1 - share,
-          reviewState: "selected-reviewed", reviewedRouteKind: "native" },
-        { deploymentRouteKey: "unmatched-chain:fixture-asset:tempo", supplyShare: share,
-          reviewState: "unmatched" },
-      ],
-    });
-    const before = structuredClone(supply);
-    const facts = { ...baseFacts([]), supply };
-    const admitted = evaluateV9EconomicControl(args({
-      facts, bridge: { status: notApplicable("reviewed-native-census"), routes: [] },
-    }));
-    expect(admitted.components.filter((component) => component.componentKey.startsWith("bridge:"))).toEqual([
-      expect.objectContaining({ componentKey: "bridge:native", score: V9_CANDIDATE_POLICY_V1.policy.semantic.control.bridgeTierQuality["single-chain-or-native"] }),
-    ]);
-    expect(admitted.reasons.map((reason) => reason.code)).not.toContain("missing-bridge-routes");
-    const bridgeKey = (status: V9BridgeControlReview["status"]) =>
-      evaluateV9EconomicControl(args({ facts, bridge: { status, routes: [] } })).components.find(({ kind }) => kind === "bridge")?.componentKey;
-    expect(bridgeKey(missing("missing-native-census"))).toBe("bridge:unverified");
-    expect(supply).toEqual(before);
-    supply.selectedBridgeRoutes[1]!.deploymentRouteKey = "x:unlocated-supply";
-    expect(bridgeKey(boundedUnknown("lost-row"))).toBe("bridge:native");
-  });
-  it("keeps a bounded bridge review's reviewed rows when the unattributed supply is immaterial", () => {
-    const result = boundedReviewResult(0.02);
-
-    expect(result.components.map((component) => component.componentKey)).toContain(REVIEWED_COMPONENT_KEY);
-    expect(result.components.some((component) => component.componentKey === "bridge:unverified")).toBe(false);
-    // The bounded review still carries its reason-coded ceiling.
-    expect(result.reasons.map((reason) => reason.code)).toContain("runtime-bridge-materiality-unavailable");
-  });
-
-  it("fails closed when the unattributed supply of a bounded bridge review is material", () => {
-    expect(MATERIAL_SHARE_THRESHOLD).toBeLessThanOrEqual(0.2);
-    const result = boundedReviewResult(0.2);
-
-    expectUnverifiedBridge(result);
-    expect(result.reasons.map((reason) => reason.code)).toContain("runtime-bridge-materiality-unavailable");
-  });
-
-  it("fails closed when the unattributed supply share of a bounded bridge review is unavailable", () => {
-    const result = boundedReviewResult(null);
-
-    expectUnverifiedBridge(result);
-    expect(result.reasons.map((reason) => reason.code)).toContain("runtime-bridge-materiality-unavailable");
-  });
-
-  it("fails closed when no supply partition produced bridge shares at all", () => {
-    // A null share means no supply partition exists for the asset, never that the
-    // partition ran and found no bridge route. It must not be read as a zero.
-    const result = boundedReviewResult(null, { selectSupplyRow: false });
-
-    expectUnverifiedBridge(result);
-  });
-
-  it("keeps a missing bridge observation on the unverified fallback", () => {
-    const result = evaluateV9EconomicControl(
-      args({
-        bridge: { status: missing("bridge"), routes: [] },
-      }),
-    );
-
-    expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
-    expect(result.reasons.map((reason) => reason.code)).toContain("missing-bridge-routes");
-  });
-
-  it("bounds a null-share deployment on an ambiguous chain by the unsplit chain row", () => {
-    const control = bridgeControl("bridge:xlayer", {
-      deploymentKey: "xlayer:0x74b7f16337b8972027f6196a17a631ac6de26d22",
-    });
-    const factsWithAmbiguousRow = (ambiguousShare: number) => ({
-      ...baseFacts([control]),
-      supply: makeSupplyPartition({
-        routes: [
-          { deploymentRouteKey: "ethereum:0xnative", supplyShare: 1 - ambiguousShare, reviewState: "selected-reviewed", reviewedRouteKind: "native" },
-          { deploymentRouteKey: "ambiguous-chain:fixture-asset:xlayer", supplyShare: ambiguousShare, reviewState: "unmatched" },
-        ],
-      }),
-    });
-    const materialityPath = `control:${control.controlKey}:materiality`;
-    // Supply without a chain row could sit on the ambiguous chain.
-    const open = factsWithAmbiguousRow(1).supply.selectedBridgeRoutes[1]!, gap = { ...open, deploymentRouteKey: "x:unlocated-supply" };
-    expect([[gap], [gap, open]].map((rows) => providerRowExclusionShares("x", { selectedBridgeRoutes: rows }).unknown)).toEqual([1, 0]);
-
-    const immaterialFacts = factsWithAmbiguousRow(0.0002);
-    expect(provenNullShareDeploymentBound(immaterialFacts, control)).toBeCloseTo(0.0002, 12);
-    expect(
-      evaluateV9EconomicControl(args({ facts: immaterialFacts })).reasons.map((reason) => reason.path),
-    ).not.toContain(materialityPath);
-
-    // The unsplit chain row is an upper bound, not a zero: a material row keeps
-    // the null-share deployment fail-closed.
-    const materialFacts = factsWithAmbiguousRow(0.2);
-    expect(provenNullShareDeploymentBound(materialFacts, control)).toBeCloseTo(0.2, 12);
-    expect(evaluateV9EconomicControl(args({ facts: materialFacts })).reasons).toContainEqual(
-      expect.objectContaining({ code: "runtime-bridge-materiality-unavailable", path: materialityPath }),
-    );
-  });
-
-  it("proves a null-share bridge deployment immaterial from a <10% census upper bound without publishing it as a share", () => {
-    const deploymentKey = "base:0x1111111111111111111111111111111111111111";
-    const control = bridgeControl("bridge:census-immaterial", {
-      deploymentKey, materialSupplyShare: null, failureDomains: [{ kind: "bridge-route", key: deploymentKey }],
-    });
-    const makeFacts = (boundShare: number, supplyStatus = requiredKnown("supply")) => ({
-      ...baseFacts([control]),
-      supply: makeSupplyPartition({
-        status: supplyStatus,
-        routes: [
-          { deploymentRouteKey: "ethereum:0xnative", supplyShare: 1 - boundShare - 0.01, reviewState: "selected-reviewed", reviewedRouteKind: "native" },
-          { deploymentRouteKey: deploymentKey, supplyShare: boundShare, reviewState: "selected-reviewed", reviewedRouteKind: "controlled", evidenceKind: "upper-bound" },
-          { deploymentRouteKey: "ambiguous-chain:fixture-asset:base", supplyShare: 0.01, reviewState: "unmatched" },
-        ],
-      }),
-    });
-    const evalCtrl = (facts: ReturnType<typeof makeFacts>, status = requiredKnown("bridge")) =>
-      evaluateV9EconomicControl(args({ facts, bridge: { status, routes: [{ controlKey: control.controlKey, tier: "external-lock-mint" }] } }));
-
-    const subFacts = makeFacts(0.05);
-    expect(provenNullShareDeploymentBound(subFacts, control)).toBeCloseTo(0.05, 12);
-    const sub = evalCtrl(subFacts, boundedUnknown("bridge"));
-    expect(sub.reasons.map((r) => r.code)).not.toContain("runtime-bridge-materiality-unavailable");
-    expect(sub.components.find((c) => c.controlKeys.includes(control.controlKey))?.binding).toBe(false);
-    expect(sub.failureDomains.some((d) => d.key === deploymentKey)).toBe(false);
-    expect(sub.structuralFailures).toContainEqual(expect.objectContaining({ kind: "peripheral-bridge", binding: false, materialSharePct: null }));
-    expect(sub.controlFacts?.find((c) => c.controlKey === control.controlKey)?.materialSupplyShare).toBeNull();
-
-    const at = evalCtrl(makeFacts(MATERIAL_SHARE_THRESHOLD));
-    expect(at.reasons.map((r) => r.code)).toContain("runtime-bridge-materiality-unavailable");
-    expect(at.components.find((c) => c.controlKeys.includes(control.controlKey))?.binding).toBe(true);
-    expect(at.structuralFailures).toContainEqual(expect.objectContaining({ kind: "material-bridge", binding: true, materialSharePct: null }));
-
-    const staleFacts = makeFacts(0.05, boundedUnknown("supply"));
-    expect(provenNullShareDeploymentBound(staleFacts, control)).toBeNull();
-    const stale = evalCtrl(staleFacts);
-    expect(stale.reasons.map((r) => r.code)).toContain("runtime-bridge-materiality-unavailable");
-    expect(stale.components.find((c) => c.controlKeys.includes(control.controlKey))?.binding).toBe(true);
-  });
-
-  it("caps lapsed bridge", () => {
-    const c = bridgeControl("b:r", { deploymentKey: "b:1", materialSupplyShare: 0.05 }), f = (b: ReturnType<typeof args>["bridge"], facts = baseFacts()) => evaluateV9EconomicControl(args({ facts, bridge: b }));
-    const u = (l?: true) => f({ status: missing("bridge"), ...(l ? { lapsedReview: l } : {}), routes: [] }).components.find((k) => k.kind === "bridge")?.score, r = f({ status: requiredKnown("bridge"), routes: [{ controlKey: "b:r", tier: "opaque-or-unknown", lapsedReview: true }] }, baseFacts([c]));
-    const inc = (s: number) => { const x = f({ status: boundedUnknown("bridge"), lapsedReview: true, routes: [] }, baseFacts([bridgeControl("b:i", { deploymentKey: "k:1", materialSupplyShare: s, incidentState: "active", status: boundedUnknown("control") })])); return [x.score, x.components.find((k) => k.controlKeys[0] === "b:i")?.binding]; };
-    const sl = (k: string, exposureShare: number) => ({ signalKey: k, exposureKey: k, riskEventKey: k, failureDomainKeys: [k], economicLossScope: "deployment" as const, exposureShare, exposedScore: 45, reason: k }), add = resolveV9ScopedRisk(60, [sl("b1", 0.2), sl("l:b2", 0.12)]);
-    expect([u(), u(true), r.components.find((x) => x.kind === "bridge")?.score, r.reasons.some((x) => x.code === "selected-bridge-route-unresolved"), ...inc(0.2), ...inc(0.05), add.adjustments.length, +add.finalScore.toFixed(2)]).toEqual([60, 45, 45, true, 25, true, 45, false, 2, 55.2]);
-  });
-});
-
 const P = V9_CANDIDATE_POLICY_V1;
 const SEMANTIC_POLICY = P.policy.semantic;
 const MAT = SEMANTIC_POLICY.materiality;
@@ -259,19 +49,203 @@ const reviewedSupplyRoute = (
   deploymentRouteKey: string, supplyShare: number, supplyUsd: number,
   reviewedRouteKind: V9EconomicControlAssetFacts["supply"]["selectedBridgeRoutes"][number]["reviewedRouteKind"],
 ) => ({ deploymentRouteKey, supplyShare, supplyUsd, reviewState: "selected-reviewed" as const, reviewedRouteKind });
-const unmatchedSupplyRoute = (deploymentRouteKey: string, supplyShare: number, supplyUsd: number) =>
+const unmatchedSupplyRoute = (deploymentRouteKey: string, supplyShare: number, supplyUsd = supplyShare * 100) =>
   ({ deploymentRouteKey, supplyShare, supplyUsd, reviewState: "unmatched" as const });
 const unresolvedSupplyRoute = (deploymentRouteKey: string, supplyShare: number, supplyUsd: number) =>
   ({ deploymentRouteKey, supplyShare, supplyUsd, reviewState: "selected-unresolved" as const });
 
 const reviewedBridge = (routes: V9BridgeControlReview["routes"]): V9BridgeControlReview => ({ status: requiredKnown("bridge"), routes });
+const bridgeReviewFor = (route: V9DeploymentControlFactV2, tier: V9BridgeControlReview["routes"][number]["tier"]) =>
+  reviewedBridge([{ controlKey: route.controlKey, tier }]);
+const supplyFacts = (controls: readonly V9DeploymentControlFactV2[], partition: Parameters<typeof makeSupplyPartition>[0]): V9EconomicControlAssetFacts =>
+  ({ ...baseFacts(controls), supply: makeSupplyPartition(partition) });
 const reasonCodes = (r: ReturnType<typeof evaluate>) => r.reasons.map((x) => x.code);
+const hasUnverifiedBridge = (r: ReturnType<typeof evaluate>) => r.components.some((c) => c.componentKey === "bridge:unverified");
 const comp = (r: ReturnType<typeof evaluate>, kind: string) => r.components.find((c) => c.kind === kind);
 const joinCheck = (
   economicFacts: V9EconomicControlAssetFacts,
   controls: readonly V9DeploymentControlFactV2[],
   routes: V9BridgeControlReview["routes"],
 ) => evaluateV9SubthresholdUnresolvedBridgeJoins(economicFacts, controls, routes, DEP_THRESHOLD, MAT.commonModeShareThreshold, UNRES_THRESHOLD);
+
+/**
+ * One reviewed, known bridge route under a bounded ("bounded-unknown") bridge
+ * review, with the supply the compiler could not attribute expressed as
+ * `unknownRouteSupplyShare` / `unreviewedRouteSupplyShare`.
+ */
+function boundedReviewResult(
+  unattributedShare: number | null,
+  options: { selectSupplyRow?: boolean; supplyKnown?: boolean } = {},
+) {
+  const selectSupplyRow = options.selectSupplyRow ?? true;
+  const supplyKnown = options.supplyKnown ?? true;
+  const reviewedShare = unattributedShare === null ? 1 : 1 - unattributedShare;
+  const reviewed = depBridge("bridge:reviewed", {
+    deploymentKey: "ethereum:0xreviewed",
+    materialSupplyShare: reviewedShare,
+  });
+  return evaluate({
+    facts: supplyFacts([reviewed], {
+      status: supplyKnown ? requiredKnown("supply") : boundedUnknown("supply"),
+      routes: selectSupplyRow ? [reviewedSupplyRoute(reviewed.deploymentKey, reviewedShare, reviewedShare * 100, "controlled")] : [],
+      selectedRouteSupplyShare: reviewedShare,
+      unknownRouteSupplyShare: unattributedShare,
+      unreviewedRouteSupplyShare: unattributedShare === null ? null : 0,
+    }),
+    bridge: {
+      status: boundedUnknown("bridge"),
+      routes: [{ controlKey: reviewed.controlKey, tier: "issuer-native-burn-mint" }],
+    },
+  });
+}
+
+const REVIEWED_COMPONENT_KEY = "bridge:ethereum:0xreviewed:bridge:reviewed";
+
+function expectUnverifiedBridge(result: V9EconomicControlResult) {
+  expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
+  expect(result.components.map((component) => component.componentKey)).not.toContain(REVIEWED_COMPONENT_KEY);
+}
+
+describe("Safety Score v9 control bridge sections", () => {
+  it("does not invent bridge risk from retained unmatched dust after native-census admission", () => {
+    const share = MAT.nativeInventoryUnmatchedDustShareMax;
+    const supply = makeSupplyPartition({
+      routes: [
+        { deploymentRouteKey: "ethereum:0xnative", supplyShare: 1 - share,
+          reviewState: "selected-reviewed", reviewedRouteKind: "native" },
+        unmatchedSupplyRoute("unmatched-chain:fixture-asset:tempo", share),
+      ],
+    });
+    const before = structuredClone(supply);
+    const facts = { ...baseFacts([]), supply };
+    const admitted = evaluate({
+      facts, bridge: { status: notApplicable("reviewed-native-census"), routes: [] },
+    });
+    expect(admitted.components.filter((component) => component.componentKey.startsWith("bridge:"))).toEqual([
+      expect.objectContaining({ componentKey: "bridge:native", score: V9_CANDIDATE_POLICY_V1.policy.semantic.control.bridgeTierQuality["single-chain-or-native"] }),
+    ]);
+    expect(reasonCodes(admitted)).not.toContain("missing-bridge-routes");
+    const bridgeKey = (status: V9BridgeControlReview["status"]) =>
+      evaluate({ facts, bridge: { status, routes: [] } }).components.find(({ kind }) => kind === "bridge")?.componentKey;
+    expect(bridgeKey(missing("missing-native-census"))).toBe("bridge:unverified");
+    expect(supply).toEqual(before);
+    supply.selectedBridgeRoutes[1]!.deploymentRouteKey = "x:unlocated-supply";
+    expect(bridgeKey(boundedUnknown("lost-row"))).toBe("bridge:native");
+  });
+  it("keeps a bounded bridge review's reviewed rows when the unattributed supply is immaterial", () => {
+    const result = boundedReviewResult(0.02);
+
+    expect(result.components.map((component) => component.componentKey)).toContain(REVIEWED_COMPONENT_KEY);
+    expect(hasUnverifiedBridge(result)).toBe(false);
+    // The bounded review still carries its reason-coded ceiling.
+    expect(reasonCodes(result)).toContain("runtime-bridge-materiality-unavailable");
+  });
+
+  it("fails closed when the unattributed supply of a bounded bridge review is material", () => {
+    expect(DEP_THRESHOLD).toBeLessThanOrEqual(0.2);
+    const result = boundedReviewResult(0.2);
+
+    expectUnverifiedBridge(result);
+    expect(reasonCodes(result)).toContain("runtime-bridge-materiality-unavailable");
+  });
+
+  it("fails closed when the unattributed supply share of a bounded bridge review is unavailable", () => {
+    const result = boundedReviewResult(null);
+
+    expectUnverifiedBridge(result);
+    expect(reasonCodes(result)).toContain("runtime-bridge-materiality-unavailable");
+  });
+
+  it("fails closed when no supply partition produced bridge shares at all", () => {
+    // A null share means no supply partition exists for the asset, never that the
+    // partition ran and found no bridge route. It must not be read as a zero.
+    const result = boundedReviewResult(null, { selectSupplyRow: false });
+
+    expectUnverifiedBridge(result);
+  });
+
+  it("keeps a missing bridge observation on the unverified fallback", () => {
+    const result = evaluate({ bridge: { status: missing("bridge"), routes: [] } });
+
+    expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
+    expect(reasonCodes(result)).toContain("missing-bridge-routes");
+  });
+
+  it("bounds a null-share deployment on an ambiguous chain by the unsplit chain row", () => {
+    const control = depBridge("bridge:xlayer", {
+      deploymentKey: "xlayer:0x74b7f16337b8972027f6196a17a631ac6de26d22",
+    });
+    const factsWithAmbiguousRow = (ambiguousShare: number) => supplyFacts([control], {
+      routes: [
+        { deploymentRouteKey: "ethereum:0xnative", supplyShare: 1 - ambiguousShare, reviewState: "selected-reviewed", reviewedRouteKind: "native" },
+        unmatchedSupplyRoute("ambiguous-chain:fixture-asset:xlayer", ambiguousShare),
+      ],
+    });
+    const materialityPath = `control:${control.controlKey}:materiality`;
+    // Supply without a chain row could sit on the ambiguous chain.
+    const open = factsWithAmbiguousRow(1).supply.selectedBridgeRoutes[1]!, gap = { ...open, deploymentRouteKey: "x:unlocated-supply" };
+    expect([[gap], [gap, open]].map((rows) => providerRowExclusionShares("x", { selectedBridgeRoutes: rows }).unknown)).toEqual([1, 0]);
+
+    const immaterialFacts = factsWithAmbiguousRow(0.0002);
+    expect(provenNullShareDeploymentBound(immaterialFacts, control)).toBeCloseTo(0.0002, 12);
+    expect(
+      evaluate({ facts: immaterialFacts }).reasons.map((reason) => reason.path),
+    ).not.toContain(materialityPath);
+
+    // The unsplit chain row is an upper bound, not a zero: a material row keeps
+    // the null-share deployment fail-closed.
+    const materialFacts = factsWithAmbiguousRow(0.2);
+    expect(provenNullShareDeploymentBound(materialFacts, control)).toBeCloseTo(0.2, 12);
+    expect(evaluate({ facts: materialFacts }).reasons).toContainEqual(
+      expect.objectContaining({ code: "runtime-bridge-materiality-unavailable", path: materialityPath }),
+    );
+  });
+
+  it("proves a null-share bridge deployment immaterial from a <10% census upper bound without publishing it as a share", () => {
+    const deploymentKey = "base:0x1111111111111111111111111111111111111111";
+    const control = depBridge("bridge:census-immaterial", {
+      deploymentKey, materialSupplyShare: null, failureDomains: [{ kind: "bridge-route", key: deploymentKey }],
+    });
+    const makeFacts = (boundShare: number, supplyStatus = requiredKnown("supply")) => supplyFacts([control], {
+      status: supplyStatus,
+      routes: [
+        { deploymentRouteKey: "ethereum:0xnative", supplyShare: 1 - boundShare - 0.01, reviewState: "selected-reviewed", reviewedRouteKind: "native" },
+        { deploymentRouteKey: deploymentKey, supplyShare: boundShare, reviewState: "selected-reviewed", reviewedRouteKind: "controlled", evidenceKind: "upper-bound" },
+        unmatchedSupplyRoute("ambiguous-chain:fixture-asset:base", 0.01),
+      ],
+    });
+    const evalCtrl = (facts: ReturnType<typeof makeFacts>, status = requiredKnown("bridge")) =>
+      evaluate({ facts, bridge: { status, routes: [{ controlKey: control.controlKey, tier: "external-lock-mint" }] } });
+
+    const subFacts = makeFacts(0.05);
+    expect(provenNullShareDeploymentBound(subFacts, control)).toBeCloseTo(0.05, 12);
+    const sub = evalCtrl(subFacts, boundedUnknown("bridge"));
+    expect(reasonCodes(sub)).not.toContain("runtime-bridge-materiality-unavailable");
+    expect(sub.components.find((c) => c.controlKeys.includes(control.controlKey))?.binding).toBe(false);
+    expect(sub.failureDomains.some((d) => d.key === deploymentKey)).toBe(false);
+    expect(sub.structuralFailures).toContainEqual(expect.objectContaining({ kind: "peripheral-bridge", binding: false, materialSharePct: null }));
+    expect(sub.controlFacts?.find((c) => c.controlKey === control.controlKey)?.materialSupplyShare).toBeNull();
+
+    const at = evalCtrl(makeFacts(DEP_THRESHOLD));
+    expect(reasonCodes(at)).toContain("runtime-bridge-materiality-unavailable");
+    expect(at.components.find((c) => c.controlKeys.includes(control.controlKey))?.binding).toBe(true);
+    expect(at.structuralFailures).toContainEqual(expect.objectContaining({ kind: "material-bridge", binding: true, materialSharePct: null }));
+
+    const staleFacts = makeFacts(0.05, boundedUnknown("supply"));
+    expect(provenNullShareDeploymentBound(staleFacts, control)).toBeNull();
+    const stale = evalCtrl(staleFacts);
+    expect(reasonCodes(stale)).toContain("runtime-bridge-materiality-unavailable");
+    expect(stale.components.find((c) => c.controlKeys.includes(control.controlKey))?.binding).toBe(true);
+  });
+
+  it("caps lapsed bridge", () => {
+    const c = depBridge("b:r", { deploymentKey: "b:1", materialSupplyShare: 0.05 }), f = (b: ReturnType<typeof args>["bridge"], facts = baseFacts()) => evaluate({ facts, bridge: b });
+    const u = (l?: true) => f({ status: missing("bridge"), ...(l ? { lapsedReview: l } : {}), routes: [] }).components.find((k) => k.kind === "bridge")?.score, r = f({ status: requiredKnown("bridge"), routes: [{ controlKey: "b:r", tier: "opaque-or-unknown", lapsedReview: true }] }, baseFacts([c]));
+    const inc = (s: number) => { const x = f({ status: boundedUnknown("bridge"), lapsedReview: true, routes: [] }, baseFacts([depBridge("b:i", { deploymentKey: "k:1", materialSupplyShare: s, incidentState: "active", status: boundedUnknown("control") })])); return [x.score, x.components.find((k) => k.controlKeys[0] === "b:i")?.binding]; };
+    const sl = (k: string, exposureShare: number) => ({ signalKey: k, exposureKey: k, riskEventKey: k, failureDomainKeys: [k], economicLossScope: "deployment" as const, exposureShare, exposedScore: 45, reason: k }), add = resolveV9ScopedRisk(60, [sl("b1", 0.2), sl("l:b2", 0.12)]);
+    expect([u(), u(true), r.components.find((x) => x.kind === "bridge")?.score, r.reasons.some((x) => x.code === "selected-bridge-route-unresolved"), ...inc(0.2), ...inc(0.05), add.adjustments.length, +add.finalScore.toFixed(2)]).toEqual([60, 45, 45, true, 25, true, 45, false, 2, 55.2]);
+  });
+});
 
 type NullShareDeploymentScenario = {
   controlKey: string; deploymentKey: string; status: V9DeploymentControlFactV2["status"];
@@ -296,7 +270,7 @@ function nullShareDeploymentScenario(scenario: NullShareDeploymentScenario) {
           selectedRouteSupplyShare: reviewedShare, unknownRouteSupplyShare: gapShare, unreviewedRouteSupplyShare: gapShare === null ? null : 0,
         }),
       },
-      ...(isReviewed ? { bridge: reviewedBridge([{ controlKey: nullShareBridge.controlKey, tier: "issuer-native-burn-mint" }]) } : {}),
+      ...(isReviewed ? { bridge: bridgeReviewFor(nullShareBridge, "issuer-native-burn-mint") } : {}),
     }),
   };
 }
@@ -336,7 +310,7 @@ function chainLabelPoolResult(assetId: string, poolShare: number | null, { withP
         selectedRouteSupplyShare: reviewedShare, unknownRouteSupplyShare: (poolShare ?? 0) + namedShare, unreviewedRouteSupplyShare: 0,
       }),
     },
-    bridge: reviewedBridge([{ controlKey: reviewedControl.controlKey, tier: "issuer-native-burn-mint" }]),
+    bridge: bridgeReviewFor(reviewedControl, "issuer-native-burn-mint"),
   });
 }
 
@@ -363,7 +337,7 @@ describe("Safety Score v9 economic control", () => {
 
   it("keeps a weak peripheral bridge scoped, share-bands material bridges, and separates known deployment controls", () => {
     const bridgeControl = depBridge("bridge:edge", { materialSupplyShare: 0.05 });
-    const bridgeReview = reviewedBridge([{ controlKey: bridgeControl.controlKey, tier: "external-lock-mint" }]);
+    const bridgeReview = bridgeReviewFor(bridgeControl, "external-lock-mint");
     const peripheral = evaluate({ facts: baseFacts([bridgeControl]), bridge: bridgeReview });
     const canonical = evaluate({ facts: baseFacts([{ ...bridgeControl, economicLossScope: "global-claim" }]), bridge: bridgeReview });
     expect(peripheral.score).not.toBeNull();
@@ -374,7 +348,7 @@ describe("Safety Score v9 economic control", () => {
 
     const evalLockMint = (materialSupplyShare: number | null, policy = P) => {
       const b = depBridge("bridge:lock-mint", { materialSupplyShare });
-      return evaluate({ facts: baseFacts([b]), policy, bridge: reviewedBridge([{ controlKey: b.controlKey, tier: "external-lock-mint" }]) })
+      return evaluate({ facts: baseFacts([b]), policy, bridge: bridgeReviewFor(b, "external-lock-mint") })
         .structuralFailures.find((f) => f.kind === "material-bridge");
     };
     expect(evalLockMint(0.15)).toMatchObject({ binding: true, severity: "moderate" });
@@ -387,7 +361,7 @@ describe("Safety Score v9 economic control", () => {
     const mintControl = control("mint:global", "mint", { capSemantics: { kind: "raiseable", bound: { amount: 0.1, unit: "supply-fraction" } } });
     const poly = depBridge("bridge:polygon", { materialSupplyShare: 0.15 });
     const evalScoped = (tier: V9BridgeControlReview["routes"][number]["tier"], share: number | null) => evaluate({
-      facts: baseFacts([mintControl, { ...poly, materialSupplyShare: share }]), mint: boundedMint(mintControl.controlKey), bridge: reviewedBridge([{ controlKey: poly.controlKey, tier }]),
+      facts: baseFacts([mintControl, { ...poly, materialSupplyShare: share }]), mint: boundedMint(mintControl.controlKey), bridge: bridgeReviewFor(poly, tier),
     });
     const scoped = evalScoped("external-lock-mint", 0.15);
     expect(scoped.score).not.toBeNull();
@@ -407,18 +381,18 @@ describe("Safety Score v9 economic control", () => {
     const p1 = mkPeripheral("bridge:unresolved-peripheral");
     const r1 = evaluate({
       facts: { ...baseFacts([control("freeze:unresolved", "freeze", { status: boundedUnknown("control.peripheral") }), p1]), controlStatus: requiredKnown("controls") },
-      bridge: reviewedBridge([{ controlKey: p1.controlKey, tier: "opaque-or-unknown" }]),
+      bridge: bridgeReviewFor(p1, "opaque-or-unknown"),
     });
     expect(r1).toMatchObject({ state: "rated", reasons: [], structuralFailures: [] });
-    expect(r1.components.some((c) => c.componentKey === "bridge:unverified")).toBe(false);
+    expect(hasUnverifiedBridge(r1)).toBe(false);
 
     const p2 = mkPeripheral("bridge:unresolved-peripheral-mixed");
     const r2 = evaluate({
       facts: { ...baseFacts([control("custody:known-material", "custody"), p2]), controlStatus: requiredKnown("controls") },
-      bridge: reviewedBridge([{ controlKey: p2.controlKey, tier: "opaque-or-unknown" }]),
+      bridge: bridgeReviewFor(p2, "opaque-or-unknown"),
     });
     expect(r2).toMatchObject({ state: "rated", reasons: [] });
-    expect(r2.components.some((c) => c.componentKey === "bridge:unverified")).toBe(false);
+    expect(hasUnverifiedBridge(r2)).toBe(false);
 
     const r3 = evaluate({ facts: { ...baseFacts([control("custody:known", "custody")]), controlStatus: boundedUnknown("control.unrepresented-residue") } });
     expect(r3.reasons).toEqual([expect.objectContaining({ code: "unresolved-control-identity", path: "controls", controlKey: null })]);
@@ -426,10 +400,10 @@ describe("Safety Score v9 economic control", () => {
     const p4 = mkPeripheral("bridge:unresolved-peripheral-residue");
     const r4 = evaluate({
       facts: { ...baseFacts([control("custody:known-with-residue", "custody"), p4]), controlStatus: boundedUnknown("control.aggregate-residue") },
-      bridge: reviewedBridge([{ controlKey: p4.controlKey, tier: "opaque-or-unknown" }]),
+      bridge: bridgeReviewFor(p4, "opaque-or-unknown"),
     });
     expect(r4.reasons).toEqual([expect.objectContaining({ code: "unresolved-control-identity", path: "controls", controlKey: null })]);
-    expect(r4.components.some((c) => c.componentKey === "bridge:unverified")).toBe(false);
+    expect(hasUnverifiedBridge(r4)).toBe(false);
   });
 
   it("handles null-share deployment scenarios across subthreshold, absent, material, no-partition, and reviewed inventories", () => {
@@ -485,16 +459,13 @@ describe("Safety Score v9 economic control", () => {
     const first = depBridge("bridge:first", { deploymentKey: "ethereum:controlled", materialSupplyShare: 0.95 });
     const second = { ...first, controlKey: "bridge:second" };
     const route = { controlKey: first.controlKey, tier: "external-validated-network" as const };
-    const economicFacts: V9EconomicControlAssetFacts = {
-      ...baseFacts([first]),
-      supply: makeSupplyPartition({
-        routes: [
-          reviewedSupplyRoute(first.deploymentKey, 0.95, 95, "controlled"),
-          unmatchedSupplyRoute("unmatched-chain:fixture:arbitrum", 0.05, 5),
-        ],
-        selectedRouteSupplyShare: 0.95, unknownRouteSupplyShare: 0.05, unreviewedRouteSupplyShare: 0,
-      }),
-    };
+    const economicFacts: V9EconomicControlAssetFacts = supplyFacts([first], {
+      routes: [
+        reviewedSupplyRoute(first.deploymentKey, 0.95, 95, "controlled"),
+        unmatchedSupplyRoute("unmatched-chain:fixture:arbitrum", 0.05, 5),
+      ],
+      selectedRouteSupplyShare: 0.95, unknownRouteSupplyShare: 0.05, unreviewedRouteSupplyShare: 0,
+    });
     expect(joinCheck(economicFacts, [first], [route])).toEqual({ complete: true, cause: null });
     for (const [controls, routes, code, controlKeys] of [
       [[first], [route, route], "duplicate-bridge-route-control", [first.controlKey]],
@@ -531,7 +502,7 @@ describe("Safety Score v9 economic control", () => {
     "keeps an unresolved deployment control fail-closed when its share is %s", (_label, materialSupplyShare) => {
       const status = boundedUnknown("control.material");
       const b = depBridge("bridge:unresolved-material", { status, materialSupplyShare });
-      const result = evaluate({ facts: { ...baseFacts([b]), controlStatus: status }, bridge: reviewedBridge([{ controlKey: b.controlKey, tier: "opaque-or-unknown" }]) });
+      const result = evaluate({ facts: { ...baseFacts([b]), controlStatus: status }, bridge: bridgeReviewFor(b, "opaque-or-unknown") });
       expect(reasonCodes(result)).toEqual(expect.arrayContaining(["selected-bridge-route-unresolved", "unresolved-control-identity"]));
       expect(result.components).toContainEqual(expect.objectContaining({ kind: "bridge", binding: true }));
       expect(result.score).toBe(unknownQuality("control", "U"));
@@ -540,7 +511,7 @@ describe("Safety Score v9 economic control", () => {
 
   it("keeps deployment control materiality independent from common-mode thresholds", () => {
     const b = depBridge("bridge:separate-materiality", { status: boundedUnknown("control.separate-materiality"), materialSupplyShare: DEP_THRESHOLD });
-    const input = { facts: { ...baseFacts([b]), controlStatus: boundedUnknown("control.separate-materiality") }, bridge: reviewedBridge([{ controlKey: b.controlKey, tier: "opaque-or-unknown" }]) };
+    const input = { facts: { ...baseFacts([b]), controlStatus: boundedUnknown("control.separate-materiality") }, bridge: bridgeReviewFor(b, "opaque-or-unknown") };
     const changed = structuredClone(P.policy);
     changed.semantic.materiality.commonModeHighShareThreshold = 0.2;
     expect(evaluate({ ...input, policy: loadV9MethodologyPolicy(changed) })).toEqual(evaluate(input));
@@ -550,23 +521,20 @@ describe("Safety Score v9 economic control", () => {
     const resultFor = (share: number, supplyStatus = requiredKnown("supply")) => {
       const b = depBridge("bridge:unresolved-residue", { status: boundedUnknown("control.unresolved-residue"), materialSupplyShare: share });
       return evaluate({
-        facts: {
-          ...baseFacts([b]),
-          supply: makeSupplyPartition({
-            status: supplyStatus,
-            routes: [
-              reviewedSupplyRoute("ethereum:native", 1 - share, 100 * (1 - share), "native"),
-              unresolvedSupplyRoute(b.deploymentKey, share, 100 * share),
-            ],
-            selectedRouteSupplyShare: 1 - share, unreviewedRouteSupplyShare: share,
-          }),
-        },
+        facts: supplyFacts([b], {
+          status: supplyStatus,
+          routes: [
+            reviewedSupplyRoute("ethereum:native", 1 - share, 100 * (1 - share), "native"),
+            unresolvedSupplyRoute(b.deploymentKey, share, 100 * share),
+          ],
+          selectedRouteSupplyShare: 1 - share, unreviewedRouteSupplyShare: share,
+        }),
         bridge: reviewedBridge([]),
       });
     };
     const peripheral = resultFor(UNRES_THRESHOLD - 0.001);
     expect(peripheral.reasons).toEqual([]);
-    expect(peripheral.components.some((c) => c.componentKey === "bridge:unverified")).toBe(false);
+    expect(hasUnverifiedBridge(peripheral)).toBe(false);
     expect(peripheral.score).not.toBeNull();
 
     for (const bad of [resultFor(UNRES_THRESHOLD), resultFor(UNRES_THRESHOLD - 0.001, boundedUnknown("supply.stale"))]) {
@@ -578,6 +546,8 @@ describe("Safety Score v9 economic control", () => {
   it("clears DAI's immaterial unrecognized-chain-label pool without weakening the RULED D-J floor", () => {
     const ASSET_ID = "dai-makerdao";
     const run = (poolShare: number | null, opts?: ChainLabelPoolOptions) => chainLabelPoolResult(ASSET_ID, poolShare, opts);
+    const namedBsc = (row: { share: number; withControl?: boolean }) =>
+      ({ withPoolControl: false, namedUnmatched: [{ key: `unmatched-chain:${ASSET_ID}:bsc`, ...row }] });
     expect(run(null).reasons).toEqual([]);
     expect(run(null).score).not.toBeNull();
     expect(run(0.0999, { withPoolControl: false }).reasons).toEqual([]);
@@ -586,30 +556,27 @@ describe("Safety Score v9 economic control", () => {
     expect(reasonCodes(floorWithControl)).toEqual(["material-bridge-supply-unmatched", "selected-bridge-route-unresolved"]);
     expect(floorWithControl.score).not.toBeNull();
 
-    expect(run(0.07, { withPoolControl: false, namedUnmatched: [{ key: `unmatched-chain:${ASSET_ID}:bsc`, share: 0.02 }] }).reasons).toEqual([]);
-    expect(run(0.07, { withPoolControl: false, namedUnmatched: [{ key: `unmatched-chain:${ASSET_ID}:bsc`, share: 0.02, withControl: false }] }).reasons).toEqual([]);
-    expect(reasonCodes(run(null, { withPoolControl: false, namedUnmatched: [{ key: `unmatched-chain:${ASSET_ID}:bsc`, share: 0.1, withControl: false }] }))).toEqual(["material-bridge-supply-unmatched"]);
-    expect(reasonCodes(run(0.0999, { withPoolControl: false, namedUnmatched: [{ key: `unmatched-chain:${ASSET_ID}:bsc`, share: 0.02 }] }))).toEqual(["material-bridge-supply-unmatched"]);
+    expect(run(0.07, namedBsc({ share: 0.02 })).reasons).toEqual([]);
+    expect(run(0.07, namedBsc({ share: 0.02, withControl: false })).reasons).toEqual([]);
+    expect(reasonCodes(run(null, namedBsc({ share: 0.1, withControl: false })))).toEqual(["material-bridge-supply-unmatched"]);
+    expect(reasonCodes(run(0.0999, namedBsc({ share: 0.02 })))).toEqual(["material-bridge-supply-unmatched"]);
   });
 
   it("keeps the tolerated pool from authorizing the bounded bridge fallback", () => {
     const namedControl = unknownPoolBridge("bridge-supply:named-0", "unmatched-chain:fixture-asset:bsc", 0.02, "control.named-0");
     const result = evaluate({
-      facts: {
-        ...baseFacts([namedControl]),
-        supply: makeSupplyPartition({
-          routes: [
-            reviewedSupplyRoute("ethereum:native", 0.94, 94, "native"),
-            unmatchedSupplyRoute("unmatched-chain-label-pool:fixture-asset", 0.04, 4),
-            unmatchedSupplyRoute("unmatched-chain:fixture-asset:bsc", 0.02, 2),
-          ],
-          selectedRouteSupplyShare: 0.94, unknownRouteSupplyShare: 0.06, unreviewedRouteSupplyShare: 0,
-        }),
-      },
+      facts: supplyFacts([namedControl], {
+        routes: [
+          reviewedSupplyRoute("ethereum:native", 0.94, 94, "native"),
+          unmatchedSupplyRoute("unmatched-chain-label-pool:fixture-asset", 0.04, 4),
+          unmatchedSupplyRoute("unmatched-chain:fixture-asset:bsc", 0.02, 2),
+        ],
+        selectedRouteSupplyShare: 0.94, unknownRouteSupplyShare: 0.06, unreviewedRouteSupplyShare: 0,
+      }),
       bridge: reviewedBridge([]),
     });
     expect(result.reasons).toEqual([]);
-    expect(result.components.some((c) => c.componentKey === "bridge:unverified")).toBe(false);
+    expect(hasUnverifiedBridge(result)).toBe(false);
   });
 
   it("ignores umbrella native controls but fails closed when a reviewed controlled row does not join", () => {
@@ -617,16 +584,13 @@ describe("Safety Score v9 economic control", () => {
     const check = (controlKey: string, controlDeployment: string, supplyDeployment: string, reviewedRouteKind: "native" | "controlled") => {
       const ctrl = control(controlKey, "bridge", { deploymentKey: controlDeployment });
       const routes = [{ controlKey: ctrl.controlKey, tier: "external-validated-network" as const }];
-      const economicFacts: V9EconomicControlAssetFacts = {
-        ...baseFacts([ctrl]),
-        supply: makeSupplyPartition({
-          routes: [
-            reviewedSupplyRoute(supplyDeployment, 1 - residue, 100 * (1 - residue), reviewedRouteKind),
-            unmatchedSupplyRoute("unmatched-chain:fixture-asset:arbitrum", residue, 100 * residue),
-          ],
-          selectedRouteSupplyShare: 1 - residue, unknownRouteSupplyShare: residue, unreviewedRouteSupplyShare: 0,
-        }),
-      };
+      const economicFacts: V9EconomicControlAssetFacts = supplyFacts([ctrl], {
+        routes: [
+          reviewedSupplyRoute(supplyDeployment, 1 - residue, 100 * (1 - residue), reviewedRouteKind),
+          unmatchedSupplyRoute("unmatched-chain:fixture-asset:arbitrum", residue, 100 * residue),
+        ],
+        selectedRouteSupplyShare: 1 - residue, unknownRouteSupplyShare: residue, unreviewedRouteSupplyShare: 0,
+      });
       return { join: joinCheck(economicFacts, [ctrl], routes), result: evaluate({ facts: economicFacts, bridge: reviewedBridge(routes) }) };
     };
     const nativeRes = check("bridge:native-umbrella", "ethereum:native", "ethereum:native", "native");
@@ -641,21 +605,18 @@ describe("Safety Score v9 economic control", () => {
 
   it("fails closed when reviewed bridge inventory has no route joins or omits reviewedRouteKind", () => {
     const noJoins = evaluate({
-      facts: { ...baseFacts(), supply: makeSupplyPartition({ routes: [{ deploymentRouteKey: "ethereum:reviewed", supplyUsd: 100, supplyShare: 1, reviewState: "selected-reviewed" }] }) },
+      facts: supplyFacts([], { routes: [{ deploymentRouteKey: "ethereum:reviewed", supplyUsd: 100, supplyShare: 1, reviewState: "selected-reviewed" }] }),
       bridge: reviewedBridge([]),
     });
     const unresolvedBridge = depBridge("bridge:retained-unresolved", { status: boundedUnknown("control.retained-unresolved"), materialSupplyShare: 0.09 });
     const mixedNoKind = evaluate({
-      facts: {
-        ...baseFacts([unresolvedBridge]),
-        supply: makeSupplyPartition({
-          routes: [
-            { deploymentRouteKey: "ethereum:retained-reviewed", supplyUsd: 91, supplyShare: 0.91, reviewState: "selected-reviewed" },
-            unresolvedSupplyRoute(unresolvedBridge.deploymentKey, 0.09, 9),
-          ],
-          selectedRouteSupplyShare: 0.91, unreviewedRouteSupplyShare: 0.09,
-        }),
-      },
+      facts: supplyFacts([unresolvedBridge], {
+        routes: [
+          { deploymentRouteKey: "ethereum:retained-reviewed", supplyUsd: 91, supplyShare: 0.91, reviewState: "selected-reviewed" },
+          unresolvedSupplyRoute(unresolvedBridge.deploymentKey, 0.09, 9),
+        ],
+        selectedRouteSupplyShare: 0.91, unreviewedRouteSupplyShare: 0.09,
+      }),
       bridge: reviewedBridge([]),
     });
     for (const res of [noJoins, mixedNoKind]) {

@@ -40,6 +40,9 @@ const word = (n: number | bigint) => `0x${n.toString(16).padStart(64, "0")}` as 
 const rpcCfg = (chainId: string, endpoints: ChainRpcConfig["endpoints"]): ChainRpcConfig => ({
   chainId, chainName: chainId, type: "evm", explorerUrl: "https://explorer.example", endpoints,
 });
+const archiveEndpoint = (url: string, overrides: Partial<ChainRpcConfig["endpoints"][number]> = {}): ChainRpcConfig["endpoints"][number] => ({
+  url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full", ...overrides,
+});
 const mustAccept = (r: Awaited<ReturnType<typeof observeCcipPending>>) => {
   if (r.status !== "accepted") throw new Error(r.reason);
   return r;
@@ -101,8 +104,7 @@ function source(version: CcipVersion = "1.6"): CcipPendingRead {
     lanes: [{ id: "eth-base", version, source: side("ethereum", "1", 10, 11), destination: side("base", "2", 20, 21),
       onRampAddress: addr(30), offRampAddress: addr(31), onRampRuntimeCodeSha256: sha256Hex(CODE), offRampRuntimeCodeSha256: sha256Hex(CODE), sourceStartBlock: 100 }] };
 }
-function send(sequence: number, amount = 10n, block = 100, version: "1.5" | "1.6" = "1.6", applicationData: `0x${string}` = "0x", destinationSelector = 2n) {
-  const messageId = word(1000 + sequence);
+function send(sequence: number, amount = 10n, block = 100, version: "1.5" | "1.6" = "1.6", applicationData: `0x${string}` = "0x", destinationSelector = 2n, messageId = word(1000 + sequence)) {
   const data = version === "1.6" ? encodeAbiParameters(parseAbiParameters(MESSAGE_16), [{
     header: { messageId, sourceChainSelector: 1n, destChainSelector: destinationSelector, sequenceNumber: BigInt(sequence), nonce: 0n },
     sender: addr(40), data: applicationData, receiver: word(40), extraArgs: "0x", feeToken: addr(41), feeTokenAmount: 1n, feeValueJuels: 1n,
@@ -154,17 +156,30 @@ let activeRead: CcipPendingRead;
 let peersRemoved: boolean;
 let lockBoxAddr: number, stagedChains: bigint[], tokOvr: Record<string, number>, codeOvr: Record<string, string>;
 let logRanges: Array<{ chain: string; from: number; to: number }>;
+const rangesOn = (chain: string) => logRanges.filter(range => range.chain === chain);
 function input(read = source(), checkpoint?: CcipPendingCheckpoint) {
   activeRead = read; protocol = read.lanes[0]!.version;
   const chains = [...new Set(read.lanes.flatMap(lane => [lane.source.chainId, lane.destination.chainId]))];
-  const chainRpcs = new Map<string, ChainRpcConfig>(chains.map(chainId => [chainId, rpcCfg(chainId, [{
-    url: `https://${chainId}.example`, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full",
-  }])]));
+  const chainRpcs = new Map<string, ChainRpcConfig>(chains.map(chainId => [chainId, rpcCfg(chainId, [archiveEndpoint(`https://${chainId}.example`)])]));
   return { source: read, clockSec: 1000, headers: new Map(chains.map(chain => [chain, { number: pinNumber, timestamp: 1000, hash: word(pinNumber) }])), chainRpcs, checkpoint };
 }
 type ObserveArgs = Parameters<typeof observeCcipPending>[0];
 function observe(read?: CcipPendingRead, checkpoint?: CcipPendingCheckpoint, overrides?: Partial<ObserveArgs>) {
   return observeCcipPending({ ...input(read, checkpoint), ...overrides });
+}
+/** Refuses log pages wider than `maxSpan` blocks like a capped provider, returning the refused ranges. */
+function refuseWideLogPages(maxSpan: number, refusedChain?: string) {
+  const original = batchMock.getMockImplementation()!, refused: Array<{ from: number; to: number }> = [];
+  batchMock.mockImplementation(async (chain, requests, options) => {
+    for (const request of requests) {
+      if ((refusedChain && chain !== refusedChain) || request.method !== "eth_getLogs") continue;
+      const filter = request.params[0] as { fromBlock: string; toBlock: string };
+      const from = Number(BigInt(filter.fromBlock)), to = Number(BigInt(filter.toBlock));
+      if (to - from + 1 > maxSpan) { refused.push({ from, to }); return null; }
+    }
+    return original(chain, requests, options);
+  });
+  return refused;
 }
 function witnessedSource(version: "1.6" | "2.0.0" = "1.6") {
   const read = source(version), lane = read.lanes[0]!, deployer = addr(70), nonce = "3", initcode = "0x6001600055";
@@ -550,7 +565,7 @@ describe("authenticated CCIP pending quantities", () => {
     expect(first.checkpoint.lanes[0]!.sent.nextBlock).toBe(16100);
     logRanges = [];
     expect(await observe(undefined, first.checkpoint)).toMatchObject({ status: "accepted", amount: "30", proof: { lanes: [{ pendingCount: 2, lastSequence: "2" }] } });
-    expect(logRanges.filter(range => range.chain === "ethereum")).toEqual([{ chain: "ethereum", from: 16100, to: 16105 }]);
+    expect(rangesOn("ethereum")).toEqual([{ chain: "ethereum", from: 16100, to: 16105 }]);
   });
   it("persists authenticated bootstrap before a later lane aborts and resumes only incomplete history", async () => {
     const read = source(), template = read.lanes[0]!;
@@ -610,7 +625,7 @@ describe("authenticated CCIP pending quantities", () => {
     expect(onDiagnostic.mock.calls.some(([value]) => value.persisted && value.authenticatedCursorAdvanced)).toBe(true);
     jsonMock.mockImplementation(discover); logRanges = [];
     expect((await observe(undefined, saved)).status).toBe("accepted");
-    expect(logRanges.filter(range => range.chain === "ethereum").every(range => range.from >= 16100)).toBe(true);
+    expect(rangesOn("ethereum").every(range => range.from >= 16100)).toBe(true);
   });
   it("requires non-null indexed receipt evidence before accepting discovery", async () => {
     indexed = [word(1001)];
@@ -638,7 +653,7 @@ describe("authenticated CCIP pending quantities", () => {
     const acc = mustAccept(resumed);
     expect(acc.checkpoint.lanes[0]!.lastSequence).toBe("200");
     expect(acc.checkpoint.lanes[0]!.sent.nextBlock).toBe(200);
-    expect(logRanges.filter(range => range.chain === "ethereum").every(range => range.from >= 132)).toBe(true);
+    expect(rangesOn("ethereum").every(range => range.from >= 132)).toBe(true);
   });
   it("keeps dense history incomplete within eight pages and rejects a forged deferred block", async () => {
     pinNumber = 399; sent = Array.from({ length: 300 }, (_, i) => send(i + 1, 10n, 100 + i)); expectedNext = 301;
@@ -689,12 +704,8 @@ describe("authenticated CCIP pending quantities", () => {
     read.lanes = ["base", "optimism", "arbitrum", "bsc", "plasma"].map((chainId, i) => ({ ...template, id: `lane-${i}`,
       offRampAddress: addr(200 + i), destination: { ...template.destination, chainId, chainSelector: String(2 + i) } }));
     sent = read.lanes.map((lane, i) => ({
-      ...send(1), address: lane.onRampAddress, topics: [SEND_16, word(2 + i), word(1)],
-      data: encodeAbiParameters(parseAbiParameters(MESSAGE_16), [{
-        header: { messageId: word(1000 + i), sourceChainSelector: 1n, destChainSelector: BigInt(2 + i), sequenceNumber: 1n, nonce: 0n },
-        sender: addr(40), data: "0x", receiver: word(40), extraArgs: "0x", feeToken: addr(41), feeTokenAmount: 1n, feeValueJuels: 1n,
-        tokenAmounts: [{ sourcePoolAddress: addr(11), destTokenAddress: word(20), extraData: "0x", amount: 10n, destExecData: "0x" }],
-      }]), transactionHash: word(3000 + i), logIndex: `0x${i.toString(16)}`,
+      ...send(1, 10n, 100, "1.6", "0x", BigInt(2 + i), word(1000 + i)),
+      address: lane.onRampAddress, transactionHash: word(3000 + i), logIndex: `0x${i.toString(16)}`,
     }));
     pinNumber = 32105; finalized = 100000;
     let checkpoint: CcipPendingCheckpoint | undefined, accepted = false;
@@ -725,10 +736,9 @@ describe("authenticated CCIP pending quantities", () => {
   it("resumes complete history using the first eligible declared endpoint span", async () => {
     pinNumber = 12105; sent = [send(1, 10n, 100), send(2, 20n, 12100)]; expectedNext = 3;
     const args = input();
-    const endpoint = { url: "https://rpc.example", operator: "public" as const, keyed: false, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const };
     args.chainRpcs.set("ethereum", rpcCfg("ethereum", [
-      { ...endpoint, maxLogBlockSpan: 1000 }, { ...endpoint, url: "https://fallback.example", maxLogBlockSpan: 1500 },
-      { ...endpoint, url: "https://state.example", position: "supplemental", logsHistory: "none", maxLogBlockSpan: 1 },
+      archiveEndpoint("https://rpc.example", { maxLogBlockSpan: 1000 }), archiveEndpoint("https://fallback.example", { maxLogBlockSpan: 1500 }),
+      archiveEndpoint("https://state.example", { position: "supplemental", logsHistory: "none", maxLogBlockSpan: 1 }),
     ]));
     const rawFirst = await observeCcipPending(args);
     expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
@@ -744,9 +754,9 @@ describe("authenticated CCIP pending quantities", () => {
   it("uses a reviewed large endpoint span without the old 2,000-block ceiling", async () => {
     pinNumber = 2_000_105; finalized = pinNumber;
     const args = input();
-    args.chainRpcs.set("ethereum", rpcCfg("ethereum", [{ url: "https://archive.example", operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 2_000_000 }]));
+    args.chainRpcs.set("ethereum", rpcCfg("ethereum", [archiveEndpoint("https://archive.example", { operator: "alchemy", keyed: true, maxLogBlockSpan: 2_000_000 })]));
     expect(await observeCcipPending(args)).toMatchObject(pendingAmount("10"));
-    expect(logRanges.filter(range => range.chain === "ethereum")).toEqual([
+    expect(rangesOn("ethereum")).toEqual([
       { chain: "ethereum", from: 100, to: 2_000_099 }, { chain: "ethereum", from: 2_000_100, to: 2_000_105 },
     ]);
   });
@@ -768,16 +778,7 @@ describe("authenticated CCIP pending quantities", () => {
   });
   it("subdivides a refused Monad range without skipping history or expanding the page budget", async () => {
     const { read, chainRpcs, first } = await destBaseline("monad");
-    const original = batchMock.getMockImplementation()!, refused: Array<{ from: number; to: number }> = [];
-    batchMock.mockImplementation(async (chain, requests, options) => {
-      for (const request of requests) {
-        if (chain !== "monad" || request.method !== "eth_getLogs") continue;
-        const filter = request.params[0] as { fromBlock: string; toBlock: string };
-        const from = Number(BigInt(filter.fromBlock)), to = Number(BigInt(filter.toBlock));
-        if (to - from + 1 > 10_000) { refused.push({ from, to }); return null; }
-      }
-      return original(chain, requests, options);
-    });
+    const refused = refuseWideLogPages(10_000, "monad");
     pinNumber = 200_105; finalized = pinNumber; logRanges = [];
     const result = await observeCcipPending(destArgs(read, first.checkpoint, chainRpcs));
     expect(result).toMatchObject(pendingRejection("history-incomplete"));
@@ -804,7 +805,7 @@ describe("authenticated CCIP pending quantities", () => {
     const { read, chainRpcs, first } = await destBaseline(chain, { dwellirApiKey: "dwellir-key" });
     pinNumber = 12106; logRanges = [];
     expect(await observe(read, first.checkpoint, { chainRpcs })).toMatchObject(pendingAmount("10"));
-    expect(logRanges.filter(range => range.chain === chain)).toEqual([{ chain, from: 106, to: 10105 }, { chain, from: 10106, to: 12106 }]);
+    expect(rangesOn(chain)).toEqual([{ chain, from: 106, to: 10105 }, { chain, from: 10106, to: 12106 }]);
     for (const [, , options] of batchMock.mock.calls) expect(options).toMatchObject({ chainRpcs });
     for (const [, , options] of headerMock.mock.calls) expect(options).toMatchObject({ chainRpcs });
   });
@@ -812,7 +813,7 @@ describe("authenticated CCIP pending quantities", () => {
     const { read, chainRpcs, first } = await destBaseline("ink", admission === "unadmitted" ? undefined : { dwellirApiKey: "dwellir-key", dwellirRoutingDisabledChains: new Set(["ink"]) });
     pinNumber = 2106; logRanges = [];
     expect(await observe(read, first.checkpoint, { chainRpcs })).toMatchObject(pendingAmount("10"));
-    expect(logRanges.filter(range => range.chain === "ink")).toEqual([
+    expect(rangesOn("ink")).toEqual([
       { chain: "ink", from: 106, to: 1105 }, { chain: "ink", from: 1106, to: 2105 }, { chain: "ink", from: 2106, to: 2106 },
     ]);
   });
@@ -829,15 +830,7 @@ describe("authenticated CCIP pending quantities", () => {
     expect(await actualRpc.fetchEvmRpcBatch("ink", [{ method: "eth_getCode", params: [addr(21), { blockHash: word(105), requireCanonical: true }] }], { chainRpcs, maxRetries: 0 })).toEqual([CODE]);
     expect(actualRpc.usableCcipRpcEndpoints("ink", chainRpcs, { kind: "logs", fromBlock: 1, toBlock: 1 })).toEqual([alchemy]);
     jsonMock.mockImplementation(originalFetch);
-    const originalBatch = batchMock.getMockImplementation()!;
-    batchMock.mockImplementation(async (chain, requests, options) => {
-      for (const request of requests) {
-        if (chain !== "ink" || request.method !== "eth_getLogs") continue;
-        const filter = request.params[0] as { fromBlock: string; toBlock: string };
-        if (BigInt(filter.toBlock) - BigInt(filter.fromBlock) + 1n > 1000n) return null;
-      }
-      return originalBatch(chain, requests, options);
-    });
+    refuseWideLogPages(1000, "ink");
     pinNumber = 8105; logRanges = [];
     expect(await observeCcipPending(destArgs(read, first.checkpoint, chainRpcs))).toMatchObject(pendingAmount("10"));
     expect(logRanges).toEqual(Array.from({ length: 8 }, (_, i) => ({ chain: "ink", from: 106 + i * 1000, to: 1105 + i * 1000 })));
@@ -849,19 +842,11 @@ describe("authenticated CCIP pending quantities", () => {
   });
   it("subdivides unavailable wide pages without admitting an unproved prefix", async () => {
     pinNumber = 4105;
-    const original = batchMock.getMockImplementation()!;
-    batchMock.mockImplementation(async (chain, requests, options) => {
-      const request = requests[0];
-      if (request?.method === "eth_getLogs") {
-        const filter = request.params[0] as { fromBlock: string; toBlock: string };
-        if (Number(BigInt(filter.toBlock) - BigInt(filter.fromBlock)) >= 2000) return null;
-      }
-      return original(chain, requests, options);
-    });
+    refuseWideLogPages(2000);
     const args = input();
-    args.chainRpcs.set("ethereum", rpcCfg("ethereum", [{ url: "https://archive.example", operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 20_000 }]));
+    args.chainRpcs.set("ethereum", rpcCfg("ethereum", [archiveEndpoint("https://archive.example", { operator: "alchemy", keyed: true, maxLogBlockSpan: 20_000 })]));
     expect(await observeCcipPending(args)).toMatchObject(pendingAmount("10"));
-    expect(logRanges.filter(range => range.chain === "ethereum")).toEqual([
+    expect(rangesOn("ethereum")).toEqual([
       { chain: "ethereum", from: 100, to: 2099 }, { chain: "ethereum", from: 2100, to: 4099 }, { chain: "ethereum", from: 4100, to: 4105 },
     ]);
   });
@@ -869,9 +854,9 @@ describe("authenticated CCIP pending quantities", () => {
     const first = mustAccept(await observe());
     pinNumber = 2106; states["1"] = 2; logRanges = [];
     const args = input(source(), first.checkpoint);
-    args.chainRpcs.set("base", rpcCfg("base", [{ url: "https://base.example", operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 500 }]));
+    args.chainRpcs.set("base", rpcCfg("base", [archiveEndpoint("https://base.example", { maxLogBlockSpan: 500 })]));
     expect(await observeCcipPending(args)).toMatchObject(pendingAmount("0"));
-    expect(logRanges.filter(range => range.chain === "base")).toEqual([
+    expect(rangesOn("base")).toEqual([
       { chain: "base", from: 106, to: 605 }, { chain: "base", from: 606, to: 1105 },
       { chain: "base", from: 1106, to: 1605 }, { chain: "base", from: 1606, to: 2105 }, { chain: "base", from: 2106, to: 2106 },
     ]);

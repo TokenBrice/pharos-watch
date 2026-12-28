@@ -3,7 +3,7 @@ import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC, V9_SCOPED_QUESTION_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { unlocatedV9SupplyRow, V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX } from "@shared/lib/safety-score-v9/facts";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { compileReviewedMintControlScopes, resolveV1005MintAuthorityProfile, partialControlScopeSemantics, weightedReviewIsCurrent, sortV1005ProcessDiagnostics, v1005ProofIsClosed, v1005ReviewIsCurrent, type V9ReviewedControlProjection } from "@shared/lib/safety-score-v9/control-scope";
+import { compileReviewedMintControlScopes, resolveV1005MintAuthorityProfile, partialControlScopeSemantics, controlPathReachesDeployment, weightedReviewIsCurrent, sortV1005ProcessDiagnostics, v1005ProofIsClosed, v1005ReviewIsCurrent, type V9ReviewedControlProjection } from "@shared/lib/safety-score-v9/control-scope";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { hasReviewedNoLocalIssuanceException, validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
@@ -186,6 +186,7 @@ function resolveMintControlDeploymentScopes(
   supplyReview: ExtensionAsset["supplyReview"],
   reviewComplete: boolean,
   rootIssuance: boolean,
+  distinctReach = false,
 ): MintControlDeploymentScope[] | null {
   const deploymentRefs = [...new Set((control.deploymentRefs ?? []).map(normalizeDeploymentId))].sort(compareText);
   if (!reviewComplete || deploymentRefs.length === 0 || deploymentRefs.some((ref) => ref.length === 0)) return null;
@@ -238,9 +239,9 @@ function resolveMintControlDeploymentScopes(
   });
   if (matched.some((row) => row === undefined)) return null;
   if (rootIssuance && matched.some((row) => row!.reviewedRouteKind !== "controlled")) return null;
-  // Reaching every reconciled deployment is economically asset-wide even when
-  // the review happens to enumerate those deployments one by one.
-  if (deploymentRefs.length === rows.length - (unlocatedV9SupplyRow(rows) ? 1 : 0)) return null;
+  // A uniform power over the complete partition is asset-wide. A power
+  // established on only some deployments must keep its own share.
+  if (!distinctReach && deploymentRefs.length === rows.length - (unlocatedV9SupplyRow(rows) ? 1 : 0)) return null;
 
   return matched.map((row) => ({
     deploymentKey: row!.deploymentRouteKey,
@@ -865,24 +866,14 @@ function compileMintIssuanceProcess(
   };
 }
 
-function adaptMintControl(
-  assetId: string,
+/** Derive capabilities and economic effects together so a lapsed path stays on its deployment. */
+function mintExposure(
   control: MintAuthorityControl,
-  incidents: MintAuthorityProfile["mintIncidents"],
-  reviewComplete: boolean,
-  upgradeCapable: boolean,
+  coarseCapabilities: ControlOverlay["capabilities"],
   hasSeparateCapRaiser: boolean,
   reviewedEconomicCapSemantics: MintAuthorityEconomicCapSemantics | undefined,
-  scopedQuestionFresh: boolean,
-  supplyReview: ExtensionAsset["supplyReview"],
-  clockSec: number,
   projection: V9ReviewedControlProjection,
-  issuanceFactsRef: string | undefined,
-  scopedQuestionIsCustodyOnly: boolean,
-  retainedExpiredCustodyQuestion: { reviewedAtSec: number } | null,
-): ControlOverlay[] {
-  const controlKind = mintControlKind(control);
-  const coarseCapabilities = mintCapabilities(control, upgradeCapable);
+) {
   const capabilities = projection.scope && projection.complete
     ? [...new Set(projection.paths.flatMap((path) => path.capabilities))].sort(compareText)
     : [...new Set([...coarseCapabilities, ...projection.provenPaths.flatMap((path) => path.capabilities)])].sort(compareText);
@@ -920,6 +911,8 @@ function adaptMintControl(
       : { kind: "unknown", bound: null };
   })();
   const claimImpairment: ControlOverlay["claimImpairment"] = (() => {
+    // A mint path from a lapsed review cannot put this upgrade power under a mint cap.
+    if (!projection.reviewed && !coarseCapabilities.includes("mint") && coarseCapabilities.includes("upgrade")) return "unbounded";
     if (hasMint) {
       if (reviewedCap === "unbounded") return "unbounded";
       if (
@@ -935,27 +928,71 @@ function adaptMintControl(
     if (capabilities.includes("parameter-change")) return "bounded";
     return "none";
   })();
-  const economicSemantics = projection.reviewed && !projection.complete
-    ? partialControlScopeSemantics({ capSemantics, claimImpairment }, projection)
-    : { capSemantics, claimImpairment };
-  // Unknown execution reach stays bounded without a redundant question record.
-  // Independently established legacy adverse economics remain binding unless
-  // the scoped review explicitly questions that economic reach.
-  const scopedMintReachUnresolved =
-    ((scopedQuestionFresh && !scopedQuestionIsCustodyOnly) || (capSemantics.kind !== "unbounded" && claimImpairment !== "unbounded")) &&
-    projection.reviewed &&
+  const legacy = { capSemantics, claimImpairment };
+  const semantics = projection.complete ? legacy : partialControlScopeSemantics(legacy, projection);
+  return { capabilities, legacy, semantics };
+}
+
+function adaptMintControl(
+  assetId: string,
+  control: MintAuthorityControl,
+  incidents: MintAuthorityProfile["mintIncidents"],
+  reviewComplete: boolean,
+  coarseCapabilities: ControlOverlay["capabilities"],
+  hasSeparateCapRaiser: boolean,
+  reviewedEconomicCapSemantics: MintAuthorityEconomicCapSemantics | undefined,
+  scopedQuestionFresh: boolean,
+  supplyReview: ExtensionAsset["supplyReview"],
+  clockSec: number,
+  projection: V9ReviewedControlProjection,
+  issuanceFactsRef: string | undefined,
+  scopedQuestionIsCustodyOnly: boolean,
+  retainedExpiredCustodyQuestion: { reviewedAtSec: number } | null,
+): ControlOverlay[] {
+  const controlKind = mintControlKind(control);
+  const exposureWith = (provenPaths: V9ReviewedControlProjection["provenPaths"]) =>
+    mintExposure(control, coarseCapabilities, hasSeparateCapRaiser, reviewedEconomicCapSemantics, { ...projection, provenPaths });
+  const full = exposureWith(projection.provenPaths);
+  const localPaths = projection.provenPaths.filter((path) => path.reach === "deployment");
+  const root = localPaths.length === 0 ? full : exposureWith(projection.provenPaths.filter((path) => path.reach !== "deployment"));
+  const { capSemantics, claimImpairment } = root.legacy;
+  const provenLosses = projection.provenPaths.filter((path) =>
+    path.claimImpairment === "unbounded" ||
+    (path.capabilities.includes("mint") && path.capSemantics.kind === "unbounded"));
+  const globalLoss = provenLosses.some((path) =>
+    path.economicLossScope === "global-claim" || path.economicLossScope === "reserve-claim");
+  const unboundedRoot = root.semantics.claimImpairment === "unbounded" || root.semantics.capSemantics.kind === "unbounded";
+  // Retain uncertainty from a previously valid review. Future, mismatched
+  // or unverified scopes cannot establish that a mint path exists. A stale
+  // question cannot soften an independently established unbounded loss.
+  const unresolvedMintPath =
+    projection.diagnostics.every((code) => code === "execution-inventory-incomplete" ||
+      code === "execution-review-expired" || code === "execution-identity-changed") &&
+    ((projection.reviewed && scopedQuestionFresh && !scopedQuestionIsCustodyOnly) || (capSemantics.kind !== "unbounded" && claimImpairment !== "unbounded")) &&
     !projection.complete &&
     projection.paths.some((path) =>
       path.activation !== "disabled-final" &&
       path.capabilities.includes("mint") &&
       (path.activation === "unknown" || path.reach === "unknown" || path.economicLossScope === "unknown"),
     ) &&
-    !projection.provenPaths.some((path) =>
-      path.capabilities.includes("mint") &&
-      path.economicLossScope === "global-claim" &&
-      (path.capSemantics.kind === "unbounded" || path.claimImpairment === "unbounded"),
-    );
-  const deploymentScopes = resolveMintControlDeploymentScopes(control, supplyReview, reviewComplete && !scopedMintReachUnresolved, hasMint);
+    !globalLoss;
+  // A partial inventory may reveal a wider risk. Its local assertions cannot
+  // narrow a proven root loss, or erase reach outside the declared references.
+  const refs = new Set(control.deploymentRefs?.map(normalizeDeploymentId));
+  const outside = localPaths.some((path) => path.affectedDeployments.some((ref) => !refs.has(ref)));
+  const distinctReach = localPaths.some((path) => [...refs].some((ref) => !path.affectedDeployments.includes(ref)));
+  const deploymentScopes = resolveMintControlDeploymentScopes(
+    control, supplyReview, reviewComplete && !outside && !globalLoss && (!unresolvedMintPath || localPaths.length > 0),
+    full.capabilities.includes("mint"), !unboundedRoot && (distinctReach || unresolvedMintPath),
+  );
+  // Without a reconciled partition, retain the proven adverse fallback.
+  const scopedMintReachUnresolved = unresolvedMintPath && (deploymentScopes !== null || provenLosses.length === 0);
+  // An unresolved mint reaches beyond the local evidence. Retain a separate
+  // global gap rather than spreading a known local hazard across the asset.
+  const separateGap = scopedMintReachUnresolved && deploymentScopes !== null;
+  const { capabilities, semantics: economicSemantics } = separateGap ? root : full;
+  // An unresolved mint is not evidence that an access-only power can damage a claim.
+  const unresolvedBesideAccess = scopedMintReachUnresolved && economicSemantics.claimImpairment === "none";
   const incidentState: ControlOverlay["incidentState"] = incidents?.some((incident) => incident.status === "active")
     ? "active"
     : incidents?.some((incident) => incident.status === "resolved")
@@ -991,8 +1028,9 @@ function adaptMintControl(
     ...(control.controllerAssetId ? { controllerAssetId: control.controllerAssetId } : {}),
     controlKind,
     scope: "global",
-    capabilities,
-    ...economicSemantics,
+    capabilities: unresolvedBesideAccess ? [] : capabilities,
+    capSemantics: economicSemantics.capSemantics,
+    claimImpairment: unresolvedBesideAccess ? "unknown" : economicSemantics.claimImpairment,
     economicLossScope: scopedMintReachUnresolved ? "unknown" : economicSemantics.claimImpairment === "none" ? "access-only" : "global-claim",
     authority: canonicalAuthorityType(assetId, control),
     delaySec: control.timelockDelaySec ?? null,
@@ -1042,21 +1080,35 @@ function adaptMintControl(
       }));
     });
   }
-  if (deploymentScopes === null) return [globalControl];
-  return deploymentScopes.map((deployment, index) => ({
-    ...globalControl,
-    controlKey:
-      index === 0
-        ? controlKey
-        : `${controlKey}:deployment:${domainDigest(
-            "safety-score-v9.mint-control-deployment-key.v1",
-            deployment.deploymentKey,
-          ).slice(0, 12)}`,
-    deploymentKey: deployment.deploymentKey,
-    scope: "deployment",
-    economicLossScope: economicSemantics.claimImpairment === "none" ? "access-only" : "deployment",
-    materialSupplyShare: deployment.materialSupplyShare,
-  }));
+  if (deploymentScopes === null) {
+    if (!unresolvedBesideAccess || capabilities.length === 0) return [globalControl];
+    return [globalControl, {
+      ...globalControl, controlKey: `${controlKey}:access`, capabilities,
+      claimImpairment: "none", economicLossScope: "access-only",
+    }];
+  }
+  const local = deploymentScopes.map((deployment, index): ControlOverlay => {
+    const { capabilities: localCapabilities, semantics } = localPaths.length === 0 ? full : exposureWith(
+      projection.provenPaths.filter((path) => controlPathReachesDeployment(path, deployment.deploymentKey)),
+    );
+    return {
+      ...globalControl,
+      capabilities: localCapabilities,
+      ...semantics,
+      controlKey:
+        index === 0 && !separateGap
+          ? controlKey
+          : `${controlKey}:deployment:${domainDigest(
+              "safety-score-v9.mint-control-deployment-key.v1",
+              deployment.deploymentKey,
+            ).slice(0, 12)}`,
+      deploymentKey: deployment.deploymentKey,
+      scope: "deployment",
+      economicLossScope: semantics.claimImpairment === "none" ? "access-only" : "deployment",
+      materialSupplyShare: deployment.materialSupplyShare,
+    };
+  });
+  return separateGap ? [globalControl, ...local] : local;
 }
 
 export function assertMintBridgeOwnership(meta: V9ExtensionRegistryMeta): void {
@@ -1232,18 +1284,23 @@ export function adaptMintReview(
   // An unresolved aggregate inventory does not erase controls that were
   // individually identified. Retain those controls in a partial review while
   // the unresolved deployment surfaces remain bounded and fail closed.
+  // Expired path evidence can retain a hazard but cannot establish that
+  // mint or upgrade authority has been reviewed.
+  const reviewedCapabilities = new Map<string, ControlOverlay["capabilities"]>();
   const controls = authoredControls.flatMap((control, index, allControls) => {
     const controlHasFreshQuestion = hasFreshScopedQuestion(control);
     // A lapse is documentation only while no fresh question of any subject
     // names this control: a live obligation is never relabelled as custody by
     // an older overdue question, and its dated evidence row is not duplicated.
     const retainedExpiredCustodyQuestion = controlHasFreshQuestion ? null : expiredCustodyQuestionFor(control);
+    const projection = controlProjections[index]!;
+    const coarse = mintCapabilities(control, upgradeability?.canChangeMintLogic === true && upgradeability.controlRef === control.label);
     const rows = adaptMintControl(
       meta.id,
       control,
       profile.mintIncidents,
       reviewComplete,
-      upgradeability?.canChangeMintLogic === true && upgradeability.controlRef === control.label,
+      coarse,
       control.directMintAbility === "cap-limited" &&
         control.canRaiseCap === false &&
         allControls.some(
@@ -1254,13 +1311,14 @@ export function adaptMintReview(
       controlHasFreshQuestion,
       supplyReview,
       clockSec,
-      controlProjections[index]!,
+      projection,
       issuanceFacts?.ref,
       !((control.address != null && semanticQuestionRefs.has(`${control.chain ?? ""}:${control.address.toLowerCase()}`)) ||
         semanticQuestionRefs.has(control.label.toLowerCase())) &&
         controlHasFreshQuestion,
       retainedExpiredCustodyQuestion,
     );
+    for (const row of rows) reviewedCapabilities.set(row.controlKey, projection.reviewed ? row.capabilities : coarse);
     if (retainedExpiredCustodyQuestion !== null) {
       // The question's own review is the evidence: its observation stays the
       // authored date, so the retained factor gap is never re-dated.
@@ -1278,7 +1336,7 @@ export function adaptMintReview(
   }).map((control) => resolvedBook.diagnostics.length === 0 ? control : { ...control, executionScopeComplete: false,
     scopeDiagnostics: [...new Set([...control.scopeDiagnostics ?? [], ...resolvedBook.diagnostics.map((row) => row.code)])].sort() });
   const directMintControl =
-    controls.find((control) => control.controlKind !== "bridge" && control.capabilities.includes("mint")) ?? null;
+    controls.find((control) => control.controlKind !== "bridge" && reviewedCapabilities.get(control.controlKey)?.includes("mint")) ?? null;
   const inheritedFrom = profile.inheritedFrom;
   const hasExactInheritedWrapperDependency =
     profile.mintPath === "wrapped-or-variant-inherited" &&
@@ -1320,17 +1378,15 @@ export function adaptMintReview(
     upgradeability?.controlRef == null
       ? undefined
       : (profile.controls ?? []).find((control) => control.label === upgradeability.controlRef);
+  const hasReviewedUpgrade = (row: ControlOverlay) => reviewedCapabilities.get(row.controlKey)?.includes("upgrade");
   const referencedUpgrade = referencedUpgradeAuthority
     ? (controls.find(
         (control) =>
           control.authority?.authorityKey === canonicalAuthorityType(meta.id, referencedUpgradeAuthority)?.authorityKey &&
-          control.capabilities.includes("upgrade"),
+          hasReviewedUpgrade(control),
       ) ?? null)
     : null;
-  const reviewedUpgradeControl =
-    referencedUpgrade?.capabilities.includes("upgrade") === true
-      ? referencedUpgrade
-      : (controls.find((control) => control.capabilities.includes("upgrade")) ?? null);
+  const reviewedUpgradeControl = referencedUpgrade ?? controls.find(hasReviewedUpgrade) ?? null;
   const upgrade =
     upgradeability?.model === "immutable" && upgradeability.canChangeMintLogic === false
       ? { state: "immutable" as const, controlKey: null }

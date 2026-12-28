@@ -2,15 +2,15 @@
 
 > **Agent navigation** — Start with [Methodology Identity](#methodology-identity), [V10 Model](#v10-model), [API](#api) and [Consumers](#consumers). Maintainer detail is routed through `docs/mint-authority-scoring.md#mint-authority-entry` and the [technical appendix](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/report-cards-appendix.md); use their selected sections, not whole-file reads.
 
-Safety Score V10 is the sole active stablecoin safety model. It publishes evidence-backed grades from A+ through F. NR denotes genuine rating unavailability (or, since v10.55, a tracked tokenized fund published with reason `tokenized-fund-not-graded`), never a low-score or missing-subfactor penalty; technical Pipeline gaps have no score or grade.
+Safety Score V10 is the sole active stablecoin safety model. Grades run from A+ to F. NR marks an unavailable rating or a tracked fund with reason `tokenized-fund-not-graded`. Low scores and missing factors cannot trigger NR. Technical Pipeline gaps have no score or grade.
 
-The public grade-distribution total is labeled **assets**, since its A/B/C/D/F/NR segments include not-rated assets. Rated-only supply and coverage figures keep their narrower denominator, including the hero's supply-weighted grade row and its A/B supply headline.
+The distribution counts **assets** across A/B/C/D/F/NR. Supply and coverage use rated assets only, including the supply-weighted grade row and A/B supply headline.
 
 
 ## Methodology Identity
 
 - Active model: <!-- GENERATED-START: report-cards-active-model -->`v10`<!-- GENERATED-END: report-cards-active-model -->
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.77`<!-- GENERATED-END: methodology-version-safety-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.78`<!-- GENERATED-END: methodology-version-safety-score -->
 - Public breakdown/publication schema v8, API wrapper v9 and score trace v4; retained older publications require explicit historical dispatch or refusal, never fabricated causes or route identity
 - Policy: `shared/data/safety-score-v9/methodology-policy-candidate-v1.json`, parsed and digested by `shared/lib/safety-score-v9/policy.ts`
 - **Evaluation build:** `SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST` in `shared/data/safety-score-v9/evaluation-build-manifest-v1.ts` binds replay and publication to the offline runtime graph (input normalization, extensions, facts, evaluation, projection and admission schemas), reviewed data and full catalog/decoder. `safety-score-v9.evaluation-build.v2` hashes executable bytes and stable parsed JSON, ignoring JSON formatting and key order. Exact-input/fact digests bind outputs of excluded capture observers, producers and generators. Entity inputs cover scoped custody-provider aliases and dispositions plus eligible custodian, subcustodian and bank roles for provider and explicit slice IDs. `npm run generate:safety-score-v9-evaluation-build` refreshes the source list and manifest from runtime imports and authored data paths.
@@ -19,13 +19,15 @@ The public grade-distribution total is labeled **assets**, since its A/B/C/D/F/N
 - Public methodology: `/methodology/#safety-scores-methodology`
 - Scoring history: `/methodology/scoring-changelog/`
 
-Historical V8 methodology is documented in the scoring changelog. It is not a production API, fallback, selector input, or frontend model.
+V8 survives only in the scoring changelog. No API, fallback, selector or frontend uses it.
 
 The [structured scoring history](https://pharos.watch/methodology/scoring-changelog/) owns release changes, activation status, replay evidence and acceptance (including [v10.30](https://pharos.watch/methodology/scoring-changelog/#scoring-v10-30)); replay is not production acceptance. Rated letter-grade changes require two consecutive publications in the same new band (numeric score stays current during a hold); NR and pipeline-gap transitions apply immediately. Carried chain supply keeps its observation time under its source age limit.
 
 V10.01 adds cause-aware scoring; internal `safety-score-v9` names and API routes stay unchanged, while public schemas separate technical availability from NR and digests label grade distributions from captured major version.
 
 ## V10 Model
+
+In v10.78, a partial review cannot turn an unknown loss into a known limit. After a bridge review lapses, matching supply rows prevent repeat charges. Uncertain overlaps stay conservative.
 
 In v10.75 (`DEC-20261225-6 D5`), single-custodian reserve concentration scores in Backing (`scoreReserveCustodianConcentration: true`) without structural double-charging, while shared custodian and oracle-feed groups surface in the Dependency Map; see the [scoring changelog](https://pharos.watch/methodology/scoring-changelog/).
 

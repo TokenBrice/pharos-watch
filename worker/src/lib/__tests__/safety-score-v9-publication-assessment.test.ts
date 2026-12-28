@@ -90,7 +90,7 @@ describe("Safety Score V9 publication assessment", () => {
     } finally { warn.mockRestore(); }
   });
 
-  function measuredHistoryFixture() {
+  function measuredHistoryFixture(withDexGeneration = false) {
     const clockSec = 1_700_000_000, fixedInput = makeV9FixedInput({ assetId: "alpha", clockSec });
     const observation = fixedInput.dexLiqMap.alpha!.exitRouteObservations![0]!;
     Object.assign(observation, {
@@ -104,41 +104,46 @@ describe("Safety Score V9 publication assessment", () => {
     const card = makeWorkerV9Card({ id: "alpha", score: 81, grade: "A-" });
     card.breakdowns!.exit.primaryRoute!.key = canonicalV9RouteKey("dex", fixedInput.dexGenerationId, observation.routeId);
     const publication = candidate([card, ...Array.from({ length: 19 }, (_, i) => makeWorkerV9Card({ id: `other-${i}` }))]);
-    return { fixedInput, observation, card, publication, clockSec };
+    if (withDexGeneration) publication.sourceGenerations.dex = fixedInput.dexGenerationId;
+    const detect = (baseline?: Parameters<typeof expiredMeasuredExitAssetIds>[2]) =>
+      expiredMeasuredExitAssetIds(fixedInput, publication, baseline);
+    const confidence = () => buildSafetyScoreV9RouteReviews(fixedInput, "alpha")[0]!.modelConfidence;
+    return { fixedInput, observation, card, publication, clockSec, detect, confidence };
   }
 
   it("detects an expired mature quote window until refreshed evidence enters the exact input", () => {
-    const { fixedInput, observation, publication, clockSec } = measuredHistoryFixture();
-    const detect = () => expiredMeasuredExitAssetIds(fixedInput, publication);
+    const { confidence, detect, fixedInput, observation, clockSec } = measuredHistoryFixture();
     fixedInput.clockSec = clockSec + 10_800;
-    expect(buildSafetyScoreV9RouteReviews(fixedInput, "alpha")[0]!.modelConfidence).toBe("high");
+    expect(confidence()).toBe("high");
     expect(detect()).toEqual([]);
     fixedInput.clockSec++;
-    expect(buildSafetyScoreV9RouteReviews(fixedInput, "alpha")[0]!.modelConfidence).toBe("medium");
+    expect(confidence()).toBe("medium");
     expect(detect()).toEqual(["alpha"]);
     const recoveredQuote = structuredClone(observation);
     recoveredQuote.observationHistory!.observationWindowEndedAt = fixedInput.clockSec;
     expect(detect()).toEqual(["alpha"]);
     fixedInput.dexLiqMap.alpha!.exitRouteObservations = [recoveredQuote];
-    expect(buildSafetyScoreV9RouteReviews(fixedInput, "alpha")[0]!.modelConfidence).toBe("high");
+    expect(confidence()).toBe("high");
     expect(detect()).toEqual([]);
   });
 
   it("publishes an expired asset as a quarantined stub instead of holding unrelated ratings (10.35)", () => {
-    const { fixedInput, publication } = measuredHistoryFixture();
+    const { detect, fixedInput, publication } = measuredHistoryFixture();
     fixedInput.clockSec += 10_801;
-    const expired = expiredMeasuredExitAssetIds(fixedInput, publication);
+    const expired = detect();
     expect(expired).toEqual(["alpha"]);
     const input = { inputHealth: currentInputHealth(), acceptedPublication: null, coverageFloors: [], expiredMeasuredExitAssetIds: expired };
     expect(() => assessV9Publication({ ...input, candidate: publication })).toThrow("alpha is not quarantined");
     const quarantined = candidate([producerFailedCard(), ...publication.cards.slice(1)]);
-    expect(assessV9Publication({ ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: ["alpha"] })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
-    expect(assessV9Publication({ ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: ["alpha", "other-0", "other-1"] })).toMatchObject({ decision: "hold", reasons: [{ code: "producer-failed-pipeline-gap" }, {}, {}] });
+    const withImpact = (quarantineAffectedAssetIds: string[]) => assessV9Publication({
+      ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds,
+    });
+    expect(withImpact(["alpha"])).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
+    expect(withImpact(["alpha", "other-0", "other-1"])).toMatchObject({ decision: "hold", reasons: [{ code: "producer-failed-pipeline-gap" }, {}, {}] });
   });
 
   it("retains witnesses on stubs until fresh same-route evidence, and never on absent rows (10.35)", () => {
-    const { fixedInput, observation, card, publication, clockSec } = measuredHistoryFixture();
-    publication.sourceGenerations.dex = fixedInput.dexGenerationId;
+    const { fixedInput, observation, card, publication, clockSec } = measuredHistoryFixture(true);
     fixedInput.clockSec = clockSec + 10_801;
     const first = resolveMeasuredExitExpiry(projectExpiredMeasuredExitRoutes(fixedInput), publication, null);
     const witness = { routeId: observation.routeId, dexGenerationId: fixedInput.dexGenerationId, observationWindowEndedAt: clockSec, freshnessMaxSec: 10_800 };
@@ -152,19 +157,20 @@ describe("Safety Score V9 publication assessment", () => {
     card.breakdowns!.exit.primaryRoute!.key = "redemption:next:issuer";
     const next = candidate([card, ...publication.cards.slice(1)]);
     const routes = () => projectExpiredMeasuredExitRoutes(fixedInput);
-    expect(resolveMeasuredExitExpiry(routes(), next, baseline).witnessesByAssetId).toEqual({ alpha: [witness] });
+    const resolveNext = () => resolveMeasuredExitExpiry(routes(), next, baseline);
+    expect(resolveNext().witnessesByAssetId).toEqual({ alpha: [witness] });
     // The rollback detector reads the same witnesses, so a restored global hold still holds.
     expect(expiredMeasuredExitAssetIdsFromRoutes(routes(), next, baseline)).toEqual(["alpha"]);
     // An absent row, or a same-route window that is newer but still expired, does not clear it.
     const rows = fixedInput.dexLiqMap;
     fixedInput.dexLiqMap = {};
-    expect(resolveMeasuredExitExpiry(routes(), next, baseline).assetIds).toEqual(["alpha"]);
+    expect(resolveNext().assetIds).toEqual(["alpha"]);
     fixedInput.dexLiqMap = rows;
     observation.observationHistory!.observationWindowEndedAt = fixedInput.clockSec - 10_801;
-    expect(resolveMeasuredExitExpiry(routes(), next, baseline).assetIds).toEqual(["alpha"]);
+    expect(resolveNext().assetIds).toEqual(["alpha"]);
     // Fresh same-route evidence (success or adverse) resolves the witness.
     observation.observationHistory!.observationWindowEndedAt = fixedInput.clockSec - 10_800;
-    expect(resolveMeasuredExitExpiry(routes(), next, baseline)).toEqual({ assetIds: [], witnessesByAssetId: {} });
+    expect(resolveNext()).toEqual({ assetIds: [], witnessesByAssetId: {} });
   });
 
   it("validates retained witnesses against the baseline cohort and chronology", () => {
@@ -183,29 +189,28 @@ describe("Safety Score V9 publication assessment", () => {
   });
 
   it("protects contributing backup routes, but ignores unused and zero-credit alternatives", () => {
-    const { fixedInput, card, publication } = measuredHistoryFixture();
+    const { detect, fixedInput, card } = measuredHistoryFixture();
     fixedInput.clockSec += 10_801;
     const routeKey = card.breakdowns!.exit.primaryRoute!.key;
     card.breakdowns!.exit.primaryRoute!.key = "redemption:current:issuer";
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication)).toEqual([]);
+    expect(detect()).toEqual([]);
     card.breakdowns!.exit.diversification = { routeKey, routeLabel: "Backup", bonus: 2 };
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication)).toEqual(["alpha"]);
+    expect(detect()).toEqual(["alpha"]);
     card.breakdowns!.exit.diversification.bonus = 0;
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication)).toEqual([]);
+    expect(detect()).toEqual([]);
   });
 
   it("retains expired-route admission after the captured curves have been released", () => {
-    const { fixedInput, publication } = measuredHistoryFixture();
+    const { detect, fixedInput, publication } = measuredHistoryFixture();
     fixedInput.clockSec += 10_801;
     const routes = projectExpiredMeasuredExitRoutes(fixedInput);
     fixedInput.dexLiqMap = {};
     expect(expiredMeasuredExitAssetIdsFromRoutes(routes, publication)).toEqual(["alpha"]);
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication)).toEqual([]);
+    expect(detect()).toEqual([]);
   });
 
   it.each(["primary", "backup"] as const)("keeps an expired former %s in the gate after a generation change and route reselection", (role) => {
-    const { fixedInput, card, publication } = measuredHistoryFixture();
-    publication.sourceGenerations.dex = fixedInput.dexGenerationId;
+    const { detect, fixedInput, card, publication } = measuredHistoryFixture(true);
     if (role === "backup") {
       card.breakdowns!.exit.diversification = { routeKey: card.breakdowns!.exit.primaryRoute!.key, routeLabel: "Backup", bonus: 2 };
       card.breakdowns!.exit.primaryRoute!.key = "redemption:current:issuer";
@@ -215,22 +220,21 @@ describe("Safety Score V9 publication assessment", () => {
     fixedInput.dexGenerationId = "dex-liquidity-next";
     card.breakdowns!.exit.primaryRoute!.key = "redemption:next:issuer";
     card.breakdowns!.exit.diversification = null;
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication, baseline)).toEqual([]);
+    expect(detect(baseline)).toEqual([]);
     card.score = 79;
     card.grade = "B+";
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication, baseline)).toEqual(["alpha"]);
+    expect(detect(baseline)).toEqual(["alpha"]);
     publication.cards[0] = { ...card, score: null, grade: "NR", breakdowns: null };
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication, baseline)).toEqual(["alpha"]);
+    expect(detect(baseline)).toEqual(["alpha"]);
   });
 
   it("detects a rated-to-pipeline-gap transition when its former measured route expires", () => {
-    const { fixedInput, publication, clockSec } = measuredHistoryFixture();
-    publication.sourceGenerations.dex = fixedInput.dexGenerationId;
+    const { detect, fixedInput, publication, clockSec } = measuredHistoryFixture(true);
     const baseline = buildBaseline(publication);
     fixedInput.clockSec = clockSec + 10_801;
     fixedInput.dexGenerationId = "dex-liquidity-next";
     publication.cards[0] = producerFailedCard();
-    const expired = expiredMeasuredExitAssetIds(fixedInput, publication, baseline);
+    const expired = detect(baseline);
     expect(expired).toEqual(["alpha"]);
     expect(assessV9Publication({
       inputHealth: currentInputHealth(), candidate: publication,
@@ -265,18 +269,18 @@ describe("Safety Score V9 publication assessment", () => {
     (observation: ExitRouteObservation) => { observation.evidenceKind = "reserve-based-amm-simulation"; },
     (observation: ExitRouteObservation) => { observation.confidence = "medium"; },
   ])("does not relabel never-mature or non-measured evidence as an expired mature producer window", (change) => {
-    const { fixedInput, observation, publication } = measuredHistoryFixture();
+    const { detect, fixedInput, observation } = measuredHistoryFixture();
     fixedInput.clockSec += 10_801;
     change(observation);
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication)).toEqual([]);
+    expect(detect()).toEqual([]);
   });
 
   it("continues to admit fresh adverse measurements after deterministic failures reset maturity", () => {
-    const { fixedInput, observation, publication, card } = measuredHistoryFixture(), baseline = buildBaseline(publication);
+    const { detect, observation, publication, card } = measuredHistoryFixture(), baseline = buildBaseline(publication);
     Object.assign(observation.observationHistory!, { successfulObservationCount: 0, consecutiveSuccessCount: 0 });
     Object.assign(observation, { executableUsd: 0, completionRatio: 0 });
     Object.assign(card, { score: 70, grade: "B" });
-    expect(assessV9Publication({ inputHealth: currentInputHealth(), candidate: publication, acceptedPublication: baseline, coverageFloors: [], expiredMeasuredExitAssetIds: expiredMeasuredExitAssetIds(fixedInput, publication) }).decision).toBe("publish");
+    expect(assessV9Publication({ inputHealth: currentInputHealth(), candidate: publication, acceptedPublication: baseline, coverageFloors: [], expiredMeasuredExitAssetIds: detect() }).decision).toBe("publish");
   });
 
   it.each([
@@ -452,8 +456,7 @@ describe("Safety Score V9 publication assessment", () => {
   });
 
   it("handles ungraded tokenized funds in exit expiry, cardDeteriorated exemption, and verified-empty Exit carry", () => {
-    const { fixedInput, observation, card, publication, clockSec } = measuredHistoryFixture();
-    publication.sourceGenerations.dex = fixedInput.dexGenerationId;
+    const { detect, fixedInput, observation, card, publication, clockSec } = measuredHistoryFixture(true);
     const baseline = buildBaseline(publication);
     fixedInput.clockSec = clockSec + 10_801;
     fixedInput.dexGenerationId = "dex-liquidity-next";
@@ -461,10 +464,10 @@ describe("Safety Score V9 publication assessment", () => {
     const ungradedFund = { ...card, ratingStatus: "not-rated" as const, score: null, grade: "NR" as const, breakdowns: null, nrReasons: [fundNrReason] };
     // T5: rated -> tokenized-fund-not-graded transition after route reselection is not deterioration.
     publication.cards[0] = ungradedFund;
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication, baseline)).toEqual([]);
+    expect(detect(baseline)).toEqual([]);
     // Ordinary NR still counts as deterioration and catches the expired former route.
     publication.cards[0] = { ...card, ratingStatus: "not-rated", score: null, grade: "NR", breakdowns: null, nrReasons: [] };
-    expect(expiredMeasuredExitAssetIds(fixedInput, publication, baseline)).toEqual(["alpha"]);
+    expect(detect(baseline)).toEqual(["alpha"]);
     // An ungraded tokenized fund whose internal Exit still selects the expired DEX route IS caught.
     publication.cards[0] = ungradedFund;
     const currentRouteKey = canonicalV9RouteKey("dex", fixedInput.dexGenerationId, observation.routeId);
@@ -595,8 +598,9 @@ describe("Safety Score V9 score-trace reconciliation", { timeout: 30_000 }, () =
 
   it("attributes deployment bridge materiality to factor gaps before aggregate review gaps", () => {
     const assetId = "acred-apollo-securitize", pipeline = registryCandidate(assetId), compiled = structuredClone(pipeline.compiledFacts), asset = compiled.assets[0]!;
-    asset.economicControlReview.bridge.status.observationState = "bounded-unknown";
-    asset.economicControlReview.bridge.status.applicability.state = "unresolved";
+    const bridgeStatus = asset.economicControlReview.bridge.status;
+    bridgeStatus.observationState = "bounded-unknown";
+    bridgeStatus.applicability.state = "unresolved";
     const broadGap = createV9FactGapV3({
       gapId: `${assetId}:gap:projection-fixture-bridge-review`, reasonCode: "runtime-bridge-materiality-unavailable",
       ownerDomain: "control", policyRuleId: "v9.control.bridge-review", observationState: "bounded-unknown", responsibility: "unresearched",
@@ -604,9 +608,9 @@ describe("Safety Score V9 score-trace reconciliation", { timeout: 30_000 }, () =
     });
     asset.gaps.push(broadGap);
     asset.gaps.sort((l, r) => l.gapId < r.gapId ? -1 : l.gapId > r.gapId ? 1 : 0);
-    asset.economicControlReview.bridge.status.gapIds = [broadGap.gapId];
-    asset.economicControlReview.bridge.status.applicability.gapId = broadGap.gapId;
-    asset.economicControlReview.bridge.status.applicability.rationale = "The deployment supply share is unresolved.";
+    bridgeStatus.gapIds = [broadGap.gapId];
+    bridgeStatus.applicability.gapId = broadGap.gapId;
+    bridgeStatus.applicability.rationale = "The deployment supply share is unresolved.";
     const digested = { ...compiled, v9FactSetDigest: computeV9FactSetDigest(compiled) };
     const materialityGapIds = asset.controls.filter((c) => c.controlKind === "bridge" && c.scope === "deployment").flatMap((c) => c.factorStatuses?.materialSupplyShare?.gapIds ?? []);
     expect(materialityGapIds.length).toBeGreaterThan(0);

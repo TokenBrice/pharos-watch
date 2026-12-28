@@ -30,7 +30,10 @@ import {
 import { evaluateV9Backing } from "./archetypes";
 import { selectV9CdpLiquidationCapacity } from "./archetypes/cdp";
 import { evaluateV9EconomicControl } from "./control";
-import { deploymentHoldingSlices, provenNullShareDeploymentBound } from "./control-bridge-join";
+import {
+  controlHoldingSlices, deploymentHoldingSlices, hasLapsedV9BridgeReview, holdsDeployment, provenNullShareDeploymentBound,
+  withBoundedHoldingSlices,
+} from "./control-bridge-join";
 import { v9BridgeMintControlKey } from "./control-component-keys";
 import { deriveV9MintPosture, resolveV9StatusCauses, type V9EconomicControlResult } from "./control-primitives";
 import { effectiveAuthoritySignatureRequirement } from "./control-scope";
@@ -68,6 +71,7 @@ import {
   effectiveV9ControllerKeys,
   isV9SharedControllerSignalAlreadyPriced,
   pricedV9ControllerKeys,
+  v9HoldingRowKey,
   type V9ScopedRiskSignal,
 } from "./scoped-risk";
 import {
@@ -515,8 +519,8 @@ function structuralSignalFromControl(
           exposureKey: deploymentExposureKey(deploymentKeys),
           riskEventKey: deploymentRiskEventKey(failure.kind, failureDomainKeys),
           ...(failure.materialSharePct === null ? {} : {
-            holdingSlices: deploymentHoldingSlices(asset, (row) =>
-              deploymentKeys.includes(row.deploymentRouteKey), failure.materialSharePct / 100),
+            holdingSlices: controlHoldingSlices(asset, deploymentKeys, failure.materialSharePct / 100,
+              hasLapsedV9BridgeReview(asset.economicControlReview.bridge)),
           }),
         }
       : {}),
@@ -1484,11 +1488,13 @@ function controlPillar(
         signal.pricedInPillar === undefined &&
         signal.materialSharePct !== undefined &&
         (signal.exposedScore ?? bridgeFloor) < bridgeFloor);
-      const activeKeys = new Set(activeIncidents.flatMap((signal) => signal.holdingSlices?.map((row) => row.key) ?? []));
+      const activeKeys = new Set(activeIncidents.flatMap((signal) => signal.holdingSlices?.map((row) => v9HoldingRowKey(row.key)) ?? []));
       const activeBridgeIncidentShare = activeIncidents.reduce((sum, signal) => sum + signal.materialSharePct! / 100, 0);
       const rawBridgedShare = selectedRows.length === 0 ? 1 : Math.min(1, Math.max(0, 1 - sNative));
       const exposureShare = Math.min(1, Math.max(0, rawBridgedShare - activeBridgeIncidentShare));
       if (exposureShare > 0) {
+        const bridged = (row: (typeof selectedRows)[number]) =>
+          row.reviewedRouteKind !== "native" && !activeKeys.has(row.deploymentRouteKey);
         lapsedBridgeDeploymentCeilings.push({
           signalKey: `lapsed-bridge-review:${asset.assetId}`,
           exposureKey: `lapsed-bridge-review:${asset.assetId}`,
@@ -1497,9 +1503,8 @@ function controlPillar(
           economicLossScope: "deployment",
           uncertainty: true,
           // The share includes supply without a chain row, so its slice is named and no second charge follows.
-          holdingSlices: deploymentHoldingSlices(asset, (row) =>
-            (row === unlocated || row.reviewState !== "unmatched") && row.reviewedRouteKind !== "native" &&
-            !activeKeys.has(row.deploymentRouteKey), exposureShare),
+          holdingSlices: withBoundedHoldingSlices(asset, bridged, deploymentHoldingSlices(asset, (row) =>
+            (row === unlocated || row.reviewState !== "unmatched") && bridged(row), exposureShare), exposureShare),
           exposureShare,
           exposedScore: bridgeFloor,
           reason: "Bridge review lapsed (capped at 45)",
@@ -1525,8 +1530,10 @@ function controlPillar(
           failureDomainKeys,
           economicLossScope: "deployment",
           uncertainty: true,
-          holdingSlices: control.materialSupplyShare === null ? [] :
-            deploymentHoldingSlices(asset, (row) => row.deploymentRouteKey === control.deploymentKey, exposureShare),
+          // Without a share of its own the route is charged on the whole row that bounds it.
+          holdingSlices: control.materialSupplyShare === null
+            ? withBoundedHoldingSlices(asset, holdsDeployment(asset, [control.deploymentKey]), [], exposureShare)
+            : deploymentHoldingSlices(asset, (row) => row.deploymentRouteKey === control.deploymentKey, exposureShare),
           exposureShare,
           exposedScore: bridgeFloor,
           reason: "Bridge review lapsed (capped at 45)",

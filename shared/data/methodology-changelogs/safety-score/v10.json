@@ -1,5 +1,29 @@
 [
   {
+    "version": "10.78",
+    "title": "Control losses and overlapping bridge exposure",
+    "date": "2026-12-28",
+    "effectiveAt": 1798467360,
+    "summary": "When a review confirms that a controller can affect holders but cannot establish a loss limit, Pharos records the limit as unknown. If a bridge review expires, Pharos checks which holdings already carry a deduction before applying another.",
+    "impact": [
+      "An expired review loses its credit. Known risks still count on the deployments they affect. A missing limit cannot override proof that a loss is unbounded.",
+      "The new Curve administrator and its emergency signers have defined powers. Their maximum impact on holders remains unknown. The crvUSD governance assessment changed from concentrated to unknown.",
+      "The tBTC market reached 13.88% of Curve debt, above the existing 10% threshold. Its reliance on one pool lowered Economic Control from 50 to 45. On the December 28 input at 10:18 UTC, crvUSD fell from 62 to 59 and scrvUSD from 59 to 56. Both calculated grades were C. The displayed crvUSD grade stays C+ until a second publication confirms the change.",
+      "Seven USD1 pool reviews identified administrators and roles that can bypass a three-hour delay. USD1 stayed at 59 C. The bridge overlap correction alone changed no scores."
+    ],
+    "movers": [
+      {
+        "assetId": "crvusd-curve",
+        "symbol": "crvUSD",
+        "fromGrade": "C+",
+        "toGrade": "C",
+        "reason": "The tBTC market now exceeds 10% of Curve debt. Its single-pool price source limits Economic Control to 45."
+      }
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.77",
     "title": "A missed redemption check can use a recent reading for 82 more coins",
     "date": "2026-12-27",

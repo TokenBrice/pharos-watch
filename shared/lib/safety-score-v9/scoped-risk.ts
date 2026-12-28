@@ -3,6 +3,21 @@ import type { V9DeploymentControlFactV2 } from "../../types/safety-score-v9-fact
 import type { V9StructuralSignal } from "../../types/safety-score-v9";
 import type { V9ControlComponent } from "./control-primitives";
 
+/**
+ * Holding slices published after a bridge review lapsed can carry a prefix:
+ * - `upper-bound:` places part of an unlocated share inside one supply row. The
+ *   share itself stays unmeasured and keeps its price.
+ * - `lapsed:` marks a measured row that a network lists only because of the lapse.
+ */
+const BOUNDED_HOLDING_PREFIX = "upper-bound:";
+const LAPSED_HOLDING_PREFIX = "lapsed:";
+export const boundedV9HoldingKey = (rowKey: string): string => `${BOUNDED_HOLDING_PREFIX}${rowKey}`;
+export const lapsedV9HoldingKey = (rowKey: string): string => `${LAPSED_HOLDING_PREFIX}${rowKey}`;
+export const isBoundedV9HoldingKey = (key: string): boolean => key.startsWith(BOUNDED_HOLDING_PREFIX);
+export const v9HoldingRowKey = (key: string): string =>
+  [BOUNDED_HOLDING_PREFIX, LAPSED_HOLDING_PREFIX].reduce((row, prefix) =>
+    row.startsWith(prefix) ? row.slice(prefix.length) : row, key);
+
 export type V9EconomicLossScope = "access-only" | "deployment" | "reserve-claim" | "global-claim";
 
 /** Compiled authority/contributor keys identify controllers; deployment and asset labels do not. */
@@ -179,6 +194,50 @@ export function unlocatedV9ExposureShare(nominal: number, located: number): numb
   return residual > Number.EPSILON * 8 * located ? residual : 0;
 }
 
+/** Rows named with a prefix, each at the widest share any event names on it. */
+function lapsedRowWidths(signals: readonly V9ScopedRiskSignal[]): ReadonlyMap<string, number> {
+  const slices = signals.flatMap((signal) => signal.holdingSlices ?? []);
+  const tracked = new Set(slices.flatMap(({ key }) => v9HoldingRowKey(key) === key ? [] : [v9HoldingRowKey(key)]));
+  const widths = new Map<string, number>();
+  if (tracked.size === 0) return widths;
+  for (const { key, share } of slices) {
+    const row = v9HoldingRowKey(key);
+    if (tracked.has(row)) extendCoverage(widths, row, share);
+  }
+  return widths;
+}
+
+interface V9UnlocatedEvent { share: number; within: ReadonlyMap<string, number> }
+
+/**
+ * Lapsed supply that no other event already charges. Events in one pool share
+ * its capacity, so a pool covers a row only as far as the event that fills it
+ * does. For one pool at a time every filling event is tried. Elsewhere only
+ * cover common to the whole pool counts. The result can keep an overlap, but
+ * more events or more lapsed rows never lower the total charge.
+ */
+function uncoveredLapsedShare(
+  lapsed: ReadonlyMap<string, number>,
+  charged: ReadonlyMap<string, number>,
+  widths: ReadonlyMap<string, number>,
+  pools: ReadonlyMap<string, readonly V9UnlocatedEvent[]>,
+): number {
+  const rows = [...lapsed.keys()].sort(compareText);
+  const uncovered = (cover: (row: string) => number) => rows.reduce((sum, row) =>
+    sum + Math.max(0, Math.min(lapsed.get(row)! - (charged.get(row) ?? 0), widths.get(row)! - cover(row))), 0);
+  const within = (event: V9UnlocatedEvent, row: string) => event.within.get(row) ?? 0;
+  const common = [...pools.values()].map((events) =>
+    new Map(rows.map((row) => [row, Math.min(...events.map((event) => within(event, row)))])));
+  const cover = (row: string, except?: number) =>
+    common.reduce((most, shares, index) => index === except ? most : Math.max(most, shares.get(row)!), 0);
+  return [...pools.values()].reduce((least, events, index) => {
+    if (events.length === 1) return least;
+    const capacity = Math.max(...events.map((event) => event.share));
+    return Math.min(least, Math.max(...events.map((event) => event.share - capacity +
+      uncovered((row) => Math.max(cover(row, index), within(event, row))))));
+  }, uncovered(cover));
+}
+
 /**
  * At each loss threshold the known union is the sum of disjoint holding rows.
  * Unlocated exposures can nest completely (at least the largest exposure or
@@ -188,23 +247,49 @@ export function unlocatedV9ExposureShare(nominal: number, located: number): numb
 function allocateInfrastructure(signals: V9CoalescedScopedRiskSignal[]) {
   const holdings = new Map<string, number>();
   const unlocated = new Map<string, number>();
+  // A lapsed row costs what other events at its loss or worse leave uncharged.
+  // Without a named lapsed row every map below stays out of the arithmetic.
+  const widths = lapsedRowWidths(signals);
+  const charged = widths.size === 0 ? holdings : new Map<string, number>();
+  const lapsed = new Map<string, number>();
+  const pools = new Map<string, V9UnlocatedEvent[]>();
+  let potentialUnion = 0;
   let fullOverlapUnion = 0;
   let upperUnion = 0;
   return signals.sort((a, b) => a.exposedScore - b.exposedScore || compareSignal(a, b)).map((signal) => {
     const nominalExposureShare = signal.exposureShare!;
     let located = 0;
     let added = 0;
+    let bounded = 0;
+    const within = new Map<string, number>();
     for (const { key, share } of signal.holdingSlices ?? []) {
+      const row = v9HoldingRowKey(key);
+      if (isBoundedV9HoldingKey(key)) {
+        if (signal.uncertainty) {
+          bounded += share;
+          extendCoverage(lapsed, row, share);
+        } else within.set(row, share);
+        continue;
+      }
       located += share;
-      added += extendCoverage(holdings, key, share);
+      added += extendCoverage(holdings, row, share);
+      if (charged !== holdings) {
+        extendCoverage(widths.has(row) && (signal.uncertainty || row !== key) ? lapsed : charged, row, share);
+      }
     }
     const knownUnion = unionShare(holdings);
     if (knownUnion > 1 + 1e-6) throw new Error("Safety Score v9 holding partition exceeds supply");
-    const unlocatedShare = unlocatedV9ExposureShare(nominalExposureShare, located);
+    const unlocatedShare = unlocatedV9ExposureShare(nominalExposureShare, located + bounded);
     const newResidual = extendCoverage(unlocated, signal.exposureKey, unlocatedShare);
-    const potential = added + newResidual;
+    if (unlocatedShare > 0 && charged !== holdings) {
+      pools.set(signal.exposureKey, [...(pools.get(signal.exposureKey) ?? []), { share: unlocatedShare, within }]);
+    }
+    // One event never adds more than its own share, whatever overlap the bound resolves elsewhere.
+    const potential = charged === holdings ? added + newResidual : Math.min(nominalExposureShare, Math.max(0,
+      unionShare(charged) + unionShare(unlocated) + uncoveredLapsedShare(lapsed, charged, widths, pools) - potentialUnion));
+    potentialUnion = charged === holdings ? knownUnion + unionShare(unlocated) : potentialUnion + potential;
     const exposureShare = Math.min(1 - upperUnion, nominalExposureShare, potential);
-    upperUnion = Math.min(1, knownUnion + unionShare(unlocated));
+    upperUnion = Math.min(1, potentialUnion);
     const lowerUnion = Math.min(upperUnion, Math.max(fullOverlapUnion, knownUnion, nominalExposureShare));
     const fullOverlapShare = lowerUnion - fullOverlapUnion;
     fullOverlapUnion = lowerUnion;

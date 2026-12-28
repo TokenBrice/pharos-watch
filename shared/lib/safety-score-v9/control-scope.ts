@@ -93,10 +93,36 @@ export function compileReviewedControlScope(scope: V9ControlExecutionScope | und
   const complete = diagnostics.length === 0;
   const paths = scope.paths.filter((path) => controlPathIsReachable(path, complete) && (!complete || controlPathAffectsLiability(path, scope, assetId)));
   const reviewedScope = diagnostics.every((code) => code === "execution-inventory-incomplete");
-  const provenPaths = reviewedScope && !complete && scope.confidence !== "unknown"
-    ? paths.filter((path) => path.economicLossScope !== "unknown" && controlPathAffectsLiability(path, scope, assetId, true, complete))
+  const provenPaths = !complete && scope.confidence !== "unknown" && !diagnostics.includes("execution-maximal-domain-unverified")
+    ? retainProvenPaths(paths.filter((path) => path.economicLossScope !== "unknown" && controlPathAffectsLiability(path, scope, assetId, true, complete)), diagnostics)
     : [];
   return { scope, complete, reviewed: reviewedScope, paths, provenPaths, diagnostics, moduleImpact: deriveReviewedModuleImpact(reviewedScope ? scope : undefined, assetId, complete) };
+}
+/**
+ * A lapsed review loses its credit, not the hazards it established. A future or
+ * wrong-controller review establishes no power: it can only withhold the claim
+ * that the loss it questions is limited.
+ */
+function retainProvenPaths(paths: V9ControlExecutionScope["paths"], diagnostics: readonly string[]): V9ControlExecutionScope["paths"] {
+  if (diagnostics.every((code) => code === "execution-inventory-incomplete")) return paths;
+  // Only an otherwise complete review can have certified a path as finally disabled.
+  const live = diagnostics.includes("execution-inventory-incomplete") ? paths : paths.filter((path) => path.activation !== "disabled-final");
+  if (diagnostics.includes("execution-review-future") || diagnostics.includes("execution-controller-mismatch")) {
+    return live.filter((path) => path.claimImpairment === "unknown" || path.claimImpairment === "unbounded")
+      .map((path) => ({ ...path, capabilities: [], capSemantics: { kind: "not-applicable", bound: null }, claimImpairment: "unknown" }));
+  }
+  return live.filter((path) => path.claimImpairment !== "none" || path.capSemantics.kind === "unbounded" ||
+    path.capSemantics.kind === "raiseable" || pathHasUnknownIssuanceCap(path));
+}
+function pathHasUnknownIssuanceCap(path: V9ControlExecutionScope["paths"][number]): boolean {
+  return path.capSemantics.kind === "unknown" && (path.capabilities.includes("mint") || path.capabilities.includes("bridge-mint"));
+}
+export function controlPathReachesDeployment(path: V9ControlExecutionScope["paths"][number], deployment: string | undefined): boolean {
+  return deployment === undefined || path.reach !== "deployment" || path.affectedDeployments.includes(deployment);
+}
+/** Lapsed hazards stay on the deployments their review named. */
+export function provenControlPathsOn(projection: Pick<V9ReviewedControlProjection, "provenPaths" | "reviewed">, deployment?: string): V9ControlExecutionScope["paths"] {
+  return projection.reviewed ? projection.provenPaths : projection.provenPaths.filter((path) => controlPathReachesDeployment(path, deployment));
 }
 function deriveReviewedModuleImpact(scope: V9ControlExecutionScope | undefined, assetId: string, complete: boolean): V9ModuleImpact {
   const inventory = scope?.extensions;
@@ -146,19 +172,27 @@ export function reviewedControlScopeSemantics(paths: readonly V9ControlExecution
   return { capSemantics: { kind: caps.some((cap) => cap.kind === "collateral-gated") ? "collateral-gated" : "not-applicable", bound: null }, claimImpairment };
 }
 
-/** Partial inventories can establish adverse reach, never absence or missing evidence. */
+/**
+ * Partial inventories can establish adverse reach, never absence or missing evidence.
+ * An explicitly unknown loss or issuance cap on proven reach replaces a weaker
+ * legacy default, but never an unbounded one.
+ */
 export function partialControlScopeSemantics(
   legacy: Pick<V9DeploymentControlFactV2, "capSemantics" | "claimImpairment">,
-  projection: Pick<V9ReviewedControlProjection, "provenPaths">,
+  projection: Pick<V9ReviewedControlProjection, "provenPaths" | "reviewed">,
+  deployment?: string,
 ): Pick<V9DeploymentControlFactV2, "capSemantics" | "claimImpairment"> {
   let capSemantics = legacy.capSemantics;
   let claimImpairment = legacy.claimImpairment;
-  for (const path of projection.provenPaths) {
+  for (const path of provenControlPathsOn(projection, deployment)) {
+    const reachesDeployment = controlPathReachesDeployment(path, deployment);
     if (path.claimImpairment === "unbounded" ||
+        (path.claimImpairment === "unknown" && reachesDeployment && claimImpairment !== "unbounded") ||
         (path.claimImpairment === "bounded" && claimImpairment === "none")) {
       claimImpairment = path.claimImpairment;
     }
     if (path.capSemantics.kind === "unbounded" ||
+        (pathHasUnknownIssuanceCap(path) && reachesDeployment && capSemantics.kind !== "unbounded") ||
         (path.capSemantics.kind === "raiseable" &&
           ["not-applicable", "bounded", "collateral-gated"].includes(capSemantics.kind))) {
       capSemantics = path.capSemantics;

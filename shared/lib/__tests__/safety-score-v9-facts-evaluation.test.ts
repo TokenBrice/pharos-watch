@@ -26,6 +26,7 @@ import { CompiledV9FactSetV3Schema, V9AssetFactsV3Schema } from "../../types/saf
 import { V9WrapperFormSchema } from "../../types/safety-score-v9-wrapper";
 import { buildV9EvidenceGapQueue } from "../safety-score-v9/evidence-gap-queue";
 import { unknownQuality } from "../safety-score-v9/policy";
+import { boundedV9HoldingKey, resolveV9ScopedRisk } from "../safety-score-v9/scoped-risk";
 import { projectSafetyScoreV9Card } from "../safety-score-v9/public";
 import { computeV9UnknownPricedWeightShare } from "../../types/safety-score-v9-public-breakdowns";
 import * as backingArchetypes from "../safety-score-v9/archetypes";
@@ -36,6 +37,7 @@ const expectReason = (evaluated: { scoreInput: { pillars: Record<"backing" | "ex
   expect(evaluated.scoreInput.pillars[pillar].reasons).toContainEqual(expect.objectContaining(reason));
 type V3Core = Omit<ReturnType<typeof CompiledV9FactSetV3Schema.parse>, "v9FactSetDigest">;
 type EvalResult = ReturnType<typeof evaluateV9FactSet>;
+type ExitRoute = V9AssetFactsV3["exitRoutes"][number];
 
 const alphaAndBeta = () => {
   const input = coreFixture();
@@ -47,9 +49,8 @@ const alphaAndBeta = () => {
   };
 };
 
-const mutableNativeFactSet = () => CompiledV9FactSetV3Schema.parse(compileNativeV3FactSet(coreFixture()));
-const nativeCore = (assetId = "alpha") => {
-  const { v9FactSetDigest: _digest, ...core } = mutableNativeFactSet();
+const nativeCore = (assetId = "alpha", input = coreFixture()) => {
+  const { v9FactSetDigest: _digest, ...core } = CompiledV9FactSetV3Schema.parse(compileNativeV3FactSet(input));
   return { core, asset: core.assets.find((r) => r.assetId === assetId)! };
 };
 const evalCoreAll = (core: V3Core) => evaluateV9FactSet(compileV9FactSetV3(core), P);
@@ -119,6 +120,14 @@ const localGap = (
   path: { kind: "local-component", componentKey }, message, responsibility: "unresearched", ...extra,
 });
 
+const exitScope = (factorKey: string, routeKey: string) =>
+  ({ pillar: "exit" as const, componentKey: "exit-route", factorKey, routeKey, exposureId: null, requiredDatum: factorKey });
+const controlPath = ({ deploymentKey, controlKey }: Pick<V9AssetFactsV2["controls"][number], "deploymentKey" | "controlKey">) =>
+  ({ kind: "deployment-control" as const, deploymentKey, controlKey });
+const notApplicableTo = (policyRuleId: string, rationale: string) => createV9FactStatus({
+  applicability: { state: "not-applicable", policyRuleId, rationale, gapId: null }, observationState: "known", evidenceRefIds: ["evidence:base"],
+});
+
 const manualSerialDeps = (
   upstreamAssetId: string,
   failureDomains: Array<{ kind: "mint-control"; key: string }>,
@@ -136,7 +145,7 @@ const manualSerialDeps = (
 });
 
 it("rejects a known ordinary reserve with a missing asset class marked not applicable", () => {
-  const asset = mutableNativeFactSet().assets.find((r) => r.assetId === "alpha")!;
+  const { asset } = nativeCore();
   const exposure = asset.reserveExposures.find((r) => r.exposureKey === "exposure:cash")!;
   exposure.assetClass = null;
   exposure.factorStatuses = {
@@ -152,7 +161,7 @@ it("accepts senior-tranche and bond-maturity wrapper forms while preserving lega
   expect(V9WrapperFormSchema.safeParse("senior-tranche").success).toBe(true);
   expect(V9WrapperFormSchema.safeParse("bond-maturity").success).toBe(true);
   const make = (variantKind: "senior-tranche" | "bond-maturity", form?: "senior-tranche" | "bond-maturity" | "risk-absorption" | "strategy-vault" | "pure") => {
-    const asset = mutableNativeFactSet().assets.find((r) => r.assetId === "alpha")!;
+    const { asset } = nativeCore();
     asset.variantKind = variantKind;
     asset.wrapperLocalFacts = form === undefined
       ? { schemaVersion: 1, applicability: "not-wrapper", evidenceRefIds: [] }
@@ -169,12 +178,12 @@ it("accepts senior-tranche and bond-maturity wrapper forms while preserving lega
 
 function exitFactorGap(
   asset: V9AssetFactsV3,
-  route: V9AssetFactsV3["exitRoutes"][number],
+  route: ExitRoute,
   cause: "A" | "B" | "C",
   factorKey: "cost" | "settlement" | "observationConfidence" = "cost",
 ) {
   const gap = localGap(`alpha:gap:${route.routeKey}:${factorKey}`, "missing-same-notional-route", "exit", "v9.exit.route-factors", "missing", "exit-route", `The route ${factorKey} factor is not admitted.`);
-  const scope = { pillar: "exit" as const, componentKey: "exit-route", factorKey, routeKey: route.routeKey, exposureId: null, requiredDatum: factorKey };
+  const scope = exitScope(factorKey, route.routeKey);
   if (cause === "A") {
     certifyGap(asset, gap, cause);
     asset.evidence.find((r) => r.evidenceId === gap.evidenceRefIds[0])!.causeBinding!.scope = scope;
@@ -294,7 +303,7 @@ describe("Safety Score v9 fact evaluation", () => {
     Object.assign(route, { scoreEligible: false, coverageClass: "diagnostic" });
     const capacityGap = localGap("alpha:gap:exit:capacity", "missing-same-notional-route", "exit", "v9.exit.route-factors", "missing", "exit-route", "Executable capacity has not been researched.", {
       path: { kind: "optional-exit", routeKey: route.routeKey },
-      causeScope: { pillar: "exit", componentKey: "exit-route", factorKey: "capacity", routeKey: route.routeKey, exposureId: null, requiredDatum: "capacity" },
+      causeScope: exitScope("capacity", route.routeKey),
     });
     asset.gaps.push(capacityGap);
     return { core, asset, route, capacityGap };
@@ -358,11 +367,12 @@ describe("Safety Score v9 fact evaluation", () => {
   it.each(["protocol-position", "shared-reserve", "ucits-trs-fund"] as const)("admits %s oracle tier gaps without relaxing path binding", (archetype) => {
     const { core, asset } = nativeCore();
     asset.archetype = archetype;
+    const positionFacts = { holderClaim: mechanismFact(), liabilityConservation: mechanismFact(), encumbranceAndAllocation: mechanismFact(), defaultRecovery: mechanismFact() };
     const review = archetype === "ucits-trs-fund"
       ? { archetype, fundClaimAndSegregation: mechanismFact(), navAndReconciliation: mechanismFact(), portfolioHedge: mechanismFact(), counterpartyAndCollateral: mechanismFact(), custodyContinuity: mechanismFact(), defaultRecovery: mechanismFact() }
       : archetype === "shared-reserve"
-        ? { archetype, holderClaim: mechanismFact(), liabilityConservation: mechanismFact(), reserveCustody: mechanismFact(), encumbranceAndAllocation: mechanismFact(), defaultRecovery: mechanismFact() }
-        : { archetype, holderClaim: mechanismFact(), liabilityConservation: mechanismFact(), positionCustody: mechanismFact(), encumbranceAndAllocation: mechanismFact(), defaultRecovery: mechanismFact() };
+        ? { archetype, ...positionFacts, reserveCustody: mechanismFact() }
+        : { archetype, ...positionFacts, positionCustody: mechanismFact() };
     asset.mechanismRiskReview = { status: knownStatus("evidence:base", "backing.mechanism.review"), review };
     const gap = localGap("alpha:gap:economic-control:oracle::tier", "missing-oracle-profile", "control", "v9.control.tier", "bounded-unknown", "economic-control:oracle", `The ${archetype} oracle tier requires review.`, {
       causeScope: { pillar: "control", componentKey: "economic-control:oracle", factorKey: "tier", routeKey: null, exposureId: null, requiredDatum: "tier" },
@@ -451,17 +461,14 @@ describe("Safety Score v9 fact evaluation", () => {
 
   it("keeps limitingCauseGapIds and public reasons consistent with limitedEvidenceCauses when an N/A physical-delivery route has factor gaps", () => {
     const redGen = SOURCE_FINGERPRINTS.redemption.generationId, physKey = `redemption:${redGen}:redemption:alpha:offchain-issuer`, usdKey = `redemption:${redGen}:physical-to-usd:alpha`;
-    const naCap = createV9FactStatus({
-      applicability: { state: "not-applicable", policyRuleId: "v9.exit.physical-delivery-capacity", rationale: "Physical-commodity delivery redeems for metal rather than dollars; same-notional USD exit capacity is not applicable.", gapId: null },
-      observationState: "known", evidenceRefIds: ["evidence:base"],
-    });
+    const naCap = notApplicableTo("v9.exit.physical-delivery-capacity", "Physical-commodity delivery redeems for metal rather than dollars; same-notional USD exit capacity is not applicable.");
     const mkGap = (gapId: string, reasonCode: "missing-runtime-route-evidence" | "missing-same-notional-route", policyRuleId: string, routeKey: string, message: string, factorKey?: string) =>
       localGap(gapId, reasonCode, "exit", policyRuleId, "missing", "exit-route", message, {
         path: { kind: "optional-exit", routeKey },
-        ...(factorKey ? { causeScope: { pillar: "exit", componentKey: "exit-route", factorKey, routeKey, exposureId: null, requiredDatum: factorKey } } : {}),
+        ...(factorKey ? { causeScope: exitScope(factorKey, routeKey) } : {}),
       });
     const certifyRouteC = (asset: V9AssetFactsV3, gap: V9AssetFactsV3["gaps"][number], routeKey: string, factorKey: string) =>
-      resolveCProof(asset, gap, { pillar: "exit", componentKey: "exit-route", factorKey, routeKey, exposureId: null, requiredDatum: factorKey }, {
+      resolveCProof(asset, gap, exitScope(factorKey, routeKey), {
         id: `cls:${gap.gapId}`, reviewer: "r", url: "https://issuer.example/d", location: "s", excerpt: "Not published.", assertion: "Not disclosed", rationale: "Searched.",
       });
     const mkVal = (basis: "commodity-delivery" | "reviewed-par", refKey: string, unit: number, src: string) => ({
@@ -470,9 +477,9 @@ describe("Safety Score v9 fact evaluation", () => {
       confidence: "high" as const, freshness: { state: "current" as const, ageSec: 0, maxAgeSec: 86_400 }, evidenceRefIds: ["evidence:base"],
     });
     const mkRoute = (
-      routeKey: string, routeId: string, status: V9AssetFactsV3["exitRoutes"][number]["status"],
-      factorStatuses: V9AssetFactsV3["exitRoutes"][number]["factorStatuses"], output: V9AssetFactsV3["exitRoutes"][number]["output"],
-    ): V9AssetFactsV3["exitRoutes"][number] => ({
+      routeKey: string, routeId: string, status: ExitRoute["status"],
+      factorStatuses: ExitRoute["factorStatuses"], output: ExitRoute["output"],
+    ): ExitRoute => ({
       routeKey, routeId, lane: "redemption", sourceGenerationId: redGen, routeFamily: "eventual-redemption",
       holderAccess: "institutional-eligible", executionModel: "discretionary", executionCertainty: "conditional",
       modelConfidence: "low", observationConfidence: "low", capacityEvidenceTier: "documented", observationHistory: null,
@@ -482,8 +489,8 @@ describe("Safety Score v9 fact evaluation", () => {
       status, factorStatuses, scoreEligible: false, request: null, capacityCurve: [], output,
       failureDomains: [{ kind: "redemption-rail", key: "alpha" }],
     });
-    const physOut: V9AssetFactsV3["exitRoutes"][number]["output"] = { status: knownStatus(), kind: "physical-commodity-delivery", sameNotionalEligible: false, assetKeys: ["commodity:xau"], basketWeights: [], valuation: mkVal("commodity-delivery", "commodity:xau", 2_500, "commodity-ref") };
-    const usdOut: V9AssetFactsV3["exitRoutes"][number]["output"] = { status: knownStatus(), kind: "fiat", assetKeys: ["fiat:USD"], basketWeights: [], valuation: mkVal("reviewed-par", "fiat:USD", 1, "fiat-ref") };
+    const physOut: ExitRoute["output"] = { status: knownStatus(), kind: "physical-commodity-delivery", sameNotionalEligible: false, assetKeys: ["commodity:xau"], basketWeights: [], valuation: mkVal("commodity-delivery", "commodity:xau", 2_500, "commodity-ref") };
+    const usdOut: ExitRoute["output"] = { status: knownStatus(), kind: "fiat", assetKeys: ["fiat:USD"], basketWeights: [], valuation: mkVal("reviewed-par", "fiat:USD", 1, "fiat-ref") };
     const RULE_SN = "v9.exit.same-notional-route", RULE_RF = "v9.exit.route-factors", ms = (rule: string, id: string) => reqStatus(rule, "missing", [id]);
     const xgz = nativeCore(), physSettleGap = mkGap("alpha:gap:exit-route:phys:settlement", "missing-same-notional-route", RULE_RF, physKey, "Physical settlement undisclosed.");
     certifyRouteC(xgz.asset, physSettleGap, physKey, "settlement");
@@ -492,7 +499,7 @@ describe("Safety Score v9 fact evaluation", () => {
     expect(V9AssetFactsV3Schema.safeParse(xgz.asset).success).toBe(true);
     for (const bad of [
       { ...xgzRoute, output: usdOut }, { ...xgzRoute, scoreEligible: true }, { ...xgzRoute, coverageClass: "exact-lower-bound" as const },
-      { ...xgzRoute, factorStatuses: { ...xgzRoute.factorStatuses, capacity: createV9FactStatus({ applicability: { state: "not-applicable", policyRuleId: "v9.other", rationale: "other", gapId: null }, observationState: "known", evidenceRefIds: ["evidence:base"] }) } },
+      { ...xgzRoute, factorStatuses: { ...xgzRoute.factorStatuses, capacity: notApplicableTo("v9.other", "other") } },
     ]) expect(V9AssetFactsV3Schema.safeParse({ ...xgz.asset, exitRoutes: [bad] }).success).toBe(false);
     const xgzExit = evalCore(xgz.core).scoreInput.pillars.exit;
     expect(xgzExit).toMatchObject({ score: unknownQuality("exit", "U", P.policy.semantic), limitedEvidenceCauses: ["U"], limitingCauseGapIds: [], causeGapIds: [] });
@@ -757,7 +764,7 @@ describe("Safety Score v9 fact evaluation", () => {
 
   it("deduplicates transitive physical-resource overlap in the capacity resolver", () => {
     const alpha = factsAt(coreFixture());
-    const projected = projectV9ExitEvaluationRoute(alpha.exitRoutes.find((r) => r.routeId === "amm-main")!);
+    const projected = projectV9ExitEvaluationRoute(routeById(alpha, "amm-main"));
     const mk = (routeKey: string, executableUsd: number, physicalResourceKeys: string[]) => ({
       ...projected, routeKey, physicalResourceKeys,
       capacityCurve: projected.capacityCurve.map((p) => {
@@ -885,7 +892,7 @@ describe("Safety Score v9 fact evaluation", () => {
         if (isBounded) {
           asset.gaps.push(localGap(boundedGapId, "unknown-upgrade-authority", "control", "control.upgrade.shared", "bounded-unknown", controlKey,
             "The shared upgrade authority was re-verified, but its custody is not established.", {
-              path: { kind: "deployment-control", deploymentKey, controlKey }, evidenceRefIds: ["evidence:base"],
+              path: controlPath({ deploymentKey, controlKey }), evidenceRefIds: ["evidence:base"],
             }));
         }
         asset.controls.push({
@@ -941,14 +948,14 @@ describe("Safety Score v9 fact evaluation", () => {
           ? bridgeControl(asset, "invalid", variant === "same-domain-zero-no-row" ? 0 : variant === "same-domain-null-no-row" ? null : variant === "same-domain-epsilon-no-row" ? Number.EPSILON : targetShare, targetDomain.key)
           : null;
         if (variant === "stale-control") {
-          targetControl.status = staleBridgeStatus(asset, "control", { kind: "deployment-control", deploymentKey: targetControl.deploymentKey, controlKey: targetControl.controlKey }, "control.bridge.current");
+          targetControl.status = staleBridgeStatus(asset, "control", controlPath(targetControl), "control.bridge.current");
         }
         asset.controls.push(targetControl, ...(variant === "separate-domain-unjoined" ? [] : [nativeControl]), ...(invalidSame ? [invalidSame] : []));
         setBridgeReview(asset, [
           { controlKey: targetControl.controlKey, tier: sameDomainMissingRow || variant === "separate-domain-unjoined" ? "external-validated-network" : "opaque-or-unknown" },
           ...(variant === "separate-domain-unjoined" ? [] : [{ controlKey: nativeControl.controlKey, tier: "single-chain-or-native" as const }]),
           ...(invalidSame ? [{ controlKey: invalidSame.controlKey, tier: "canonical-rollup-bridge" as const }] : []),
-        ], variant === "stale-review" ? { status: staleBridgeStatus(asset, "review", { kind: "deployment-control", deploymentKey: targetControl.deploymentKey, controlKey: targetControl.controlKey }, "control.bridge.review.current") } : {});
+        ], variant === "stale-review" ? { status: staleBridgeStatus(asset, "review", controlPath(targetControl), "control.bridge.review.current") } : {});
         setBridgeSupply(asset, [
           bridgeSupplyRow(variant === "unmatched" ? "bridge:unmatched" : targetControl.deploymentKey, targetShare, (variant === "supply-mismatch" ? 9_000_000 : 10_000_000) * targetShare),
           bridgeSupplyRow(nativeControl.deploymentKey, 1 - targetShare),
@@ -1007,7 +1014,7 @@ describe("Safety Score v9 fact evaluation", () => {
       const control: Control = { ...bridgeControl(asset, "elm", share, "bridge:elm"), economicLossScope: "deployment" };
       if (gaps) {
         const gap = localGap("alpha:gap:elm", "unresolved-control-identity", "control", "v9.control.review", "bounded-unknown", control.controlKey, "Incident history is unreviewed.", {
-          evidenceRefIds: ["evidence:base"], path: { kind: "deployment-control", deploymentKey: control.deploymentKey, controlKey: control.controlKey },
+          evidenceRefIds: ["evidence:base"], path: controlPath(control),
         });
         asset.gaps.push(gap);
         asset.controlStatus = reqStatus(gap.policyRuleId, "bounded-unknown", [gap.gapId]);
@@ -1046,6 +1053,91 @@ describe("Safety Score v9 fact evaluation", () => {
     for (const route of [{ lapsedReview: true }, { upperBound: true }] as const) expect(run({}, route).basis).toBe("integration-missing");
   });
 
+  describe("supply behind a lapsed bridge review", () => {
+    // The kind says what is known: a census ceiling, one of several routes behind Monad's unsplit row, an exact share
+    // whose row turns unresolved once retired, or a row nobody reviewed. Without a kind the share is exact.
+    type Copy = [id: string, share: number, kind?: "upper" | "split" | "retired" | "open", network?: string, minter?: true];
+    const traceOf = (copies: readonly Copy[], lapsed = 0, whole = false) => {
+      const input = coreFixture(), asset = factsAt(input), both = [asset, factsAt(input, 1)];
+      const routes = copies.flatMap(([id, share, kind, network = "net", minter], index) => {
+        if (kind === "open") return [];
+        const control = { ...bridgeControl(asset, id, kind === "upper" || kind === "split" ? null : share, network), deploymentKey: id, economicLossScope: "deployment" as const };
+        const mint = { ...control, controlKey: "control:shared-minter", controlKind: "mint" as const, capabilities: ["mint" as const],
+          authority: { ...control.authority!, authorityKey: "celo:minter" }, failureDomains: [{ kind: "mint-control" as const, key: "celo:minter" }] };
+        for (const { controls } of both) controls.push(control, ...(minter ? [mint] : []));
+        return [{ controlKey: control.controlKey, tier: "external-validated-network" as const, ...(index < lapsed && { lapsedReview: true as const }) }];
+      });
+      setBridgeReview(asset, whole ? [] : routes, whole ? { lapsedReview: true } : {});
+      const split = Math.max(0, ...copies.map(([, share, kind]) => kind === "split" ? share : 0));
+      const rows = copies.flatMap(([id, share, kind], index) => kind === "split" ? [] : [{
+        ...bridgeSupplyRow(id, share), ...(kind === "upper" && { evidenceKind: "upper-bound" as const }),
+        ...((kind === "open" || (kind === "retired" && index < lapsed)) && { reviewState: "selected-unresolved" as const }),
+      }]);
+      const total = (included: readonly { supplyShare: number }[]) => included.reduce((sum, row) => sum + row.supplyShare, 0);
+      const open = total(rows.filter((row) => row.reviewState === "selected-unresolved"));
+      setBridgeSupply(asset, [...rows, { ...bridgeSupplyRow("ambiguous-chain:alpha:monad", split), reviewState: "unmatched" },
+        { ...bridgeSupplyRow("ethereum:native", 1 - split - total(rows)), reviewedRouteKind: "native" }], 1 - split - open);
+      Object.assign(asset.supply, { unknownRouteSupplyShare: split, unreviewedRouteSupplyShare: open });
+      const chains = ["celo", "gnosis", "monad"].map((chainId) =>
+        ({ chainId, supplyShare: total(rows.filter((row) => row.deploymentRouteKey.startsWith(chainId))) + (chainId === "monad" ? split : 0) }));
+      asset.supply.chainDistribution!.chains = [...chains, { chainId: "ethereum", supplyShare: 1 - total(chains) }]
+        .map((chain) => ({ ...chain, supplyUsd: 1e7 * chain.supplyShare }));
+      // Monad failed its chain review.
+      for (const { supply } of both) supply.failureDomains.push({ kind: "chain", key: "monad" });
+      return evalInputAsset(input).trace;
+    };
+    const scoreOf = (...args: Parameters<typeof traceOf>) => traceOf(...args).preCapScore!;
+    const c: Copy = ["gnosis:c", 0.2], z: Copy = ["monad:z", 0.2], split: Copy = ["monad:a", 0.08, "split"];
+    const ten = (kind?: "upper") => Array.from({ length: 10 }, (_, index): Copy => [`celo:${index}`, 0.02, kind]);
+
+    it("charges a row that only bounds a route as often as a measured one", () => {
+      for (const [name, bounded, exact, lapsed] of [
+        ["shared network", [["gnosis:a", 0.08, "upper"], ["celo:b", 0.09, "upper"], c], [["gnosis:a", 0.08], ["celo:b", 0.09], c], 2],
+        ["another network's bound", [["gnosis:a", 0.12, "retired", "other"], c], [["gnosis:a", 0.12], c], 1],
+        ["failed chain", [["monad:a", 0.08, "upper", "other"], z], [["monad:a", 0.08, undefined, "other"], z], 1],
+        ["more than eight rows", [...ten("upper"), c], [...ten(), c], 10],
+      ] as [string, Copy[], Copy[], number][]) {
+        expect(scoreOf(bounded, lapsed), name).toBeCloseTo(scoreOf(exact, lapsed), 9);
+        expect(scoreOf(bounded, 0, true), name).toBeCloseTo(scoreOf(exact, 0, true), 9);
+      }
+      // One unsplit row bounds both routes, so the second lapse finds it charged.
+      expect(scoreOf([split, ["monad:b", 0.08, "split"], c], 2)).toBeCloseTo(scoreOf([split, c], 1), 9);
+      // The failed chain and the network overlap without a lapse too. The lapse adds its own loss once.
+      const lapseCost = (copies: Copy[]) => scoreOf(copies) - scoreOf(copies, 1);
+      for (const copies of [[["monad:a", 0.08, "upper"], z], [split, ["monad:z", 0.2, undefined, "other"]]] as Copy[][]) {
+        expect(lapseCost(copies)).toBeCloseTo(lapseCost([["monad:a", 0.08], z]), 9);
+      }
+      const charged = (...args: Parameters<typeof traceOf>) => traceOf(...args).deploymentAdjustments!.map((adjustment) => adjustment.exposureShare);
+      expect(charged([["monad:a", 0.08, "upper"], z], 0, true)).toEqual([expect.closeTo(0.28, 9), 0]);
+      // The minter's bound is all of Celo, which includes the lapsed row.
+      expect(charged([["celo:a", 0.09, "upper", "net", true], ["celo:d", 0.17, undefined, "other"]], 1)).toEqual([0.09, expect.closeTo(0.17, 9), 0.17]);
+      // The retired route's own network finds its row charged inside the other network's bound.
+      expect(charged([["gnosis:a", 0.12, "retired", "other"], c], 1)).toEqual([0.12, expect.closeTo(0.2, 9), 0]);
+      expect(traceOf([["gnosis:a", 0.08, "upper"], c], 1).deploymentAdjustments).toMatchObject([
+        { exposureShare: 0.08, allocation: { basis: "bounded-uncertainty", measuredExposureShare: null } },
+        { allocation: { measuredExposureShare: 0.2 }, reason: "20% measured at bridge-route:net, 28% upper bound including unattributed supply." },
+      ]);
+    });
+
+    it("never gains points from a lapse and keeps distinct unknown supply apart", () => {
+      for (const copies of [
+        // The unreviewed row stays within the network's reach after its first lapse.
+        [["gnosis:a", 0.02], c, ["celo:q", 0.17, "open"]], [["gnosis:a", 0.03, "retired"], ["monad:b", 0.08, "retired"], ["monad:q", 0.17, "open"]],
+        [split, ["monad:b", 0.08, "split"], z, ["celo:a", 0.05, "upper"]], [...ten("upper"), c],
+      ] as Copy[][]) {
+        const scores = copies.filter(([, , kind]) => kind !== "open").reduce((run, _, index) => [...run, scoreOf(copies, index + 1)], [scoreOf(copies)]);
+        scores.forEach((score, index) => expect(score, JSON.stringify([copies, index])).toBeLessThanOrEqual((scores[index - 1] ?? 100) + 1e-9));
+      }
+      const event = (key: string, exposureShare: number, slice: string, uncertainty = false) => ({ signalKey: key, exposureKey: uncertainty ? key : "pool", riskEventKey: key,
+        failureDomainKeys: [key], reason: key, exposedScore: 45, economicLossScope: "deployment" as const, exposureShare, uncertainty, holdingSlices: [{ key: slice, share: 0.08 }] });
+      const lapse = event("lapse", 0.08, boundedV9HoldingKey("row"), true), sameRow = event("a", 0.08, boundedV9HoldingKey("row"));
+      const otherRow = event("b", 0.1, boundedV9HoldingKey("elsewhere"));
+      expect(resolveV9ScopedRisk(95, [lapse, sameRow]).finalScore).toBeCloseTo(91, 9);
+      // The pool holds up to 10% elsewhere, whichever event fills it.
+      expect(resolveV9ScopedRisk(95, [lapse, sameRow, otherRow]).finalScore).toBeCloseTo(86, 9);
+    });
+  });
+
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {
     const pillarInput = coreFixture();
     const pillarAsset = factsAt(pillarInput);
@@ -1067,8 +1159,8 @@ describe("Safety Score v9 fact evaluation", () => {
 
     const diagInput = coreFixture();
     const diagAsset = factsAt(diagInput);
-    const dexRoute = diagAsset.exitRoutes.find((r) => r.routeId === "amm-main")!;
-    diagAsset.exitRoutes.find((r) => r.routeId === "issuer-main")!.failureDomains.push(dexRoute.failureDomains.find((d) => d.kind === "dex-protocol")!);
+    const dexRoute = routeById(diagAsset, "amm-main");
+    routeById(diagAsset, "issuer-main").failureDomains.push(dexRoute.failureDomains.find((d) => d.kind === "dex-protocol")!);
     const diagEvaluated = evalInputAsset(diagInput);
     expect(diagEvaluated.exit.reasons).toContain("correlated-exit-routes");
     expect(diagEvaluated.trace.caps.map((c) => c.kind)).not.toContain("evidence:limited");
@@ -1139,8 +1231,7 @@ describe("Safety Score v9 fact evaluation", () => {
     if (scenario === "issuer-zero" || scenario === "not-applicable") beta.exitRoutes = [issuer];
     const evaluate = () => {
       beta.evidence = [...evidence, ...(beta.exitRoutes.length > 0 || scenario === "empty" ? [routeEvidence] : [])];
-      const { v9FactSetDigest: _digest, ...core } = CompiledV9FactSetV3Schema.parse(compileNativeV3FactSet(input));
-      const target = core.assets.find((a) => a.assetId === "beta")!;
+      const { core, asset: target } = nativeCore("beta", input);
       const measured = target.exitRoutes.find((r) => r.routeKey === dust.routeKey);
       if (scenario === "dust-gap" && measured) exitFactorGap(target, measured, "B");
       const result = evalCore(core, "beta");

@@ -67,8 +67,19 @@ import { loadSafetyPublicationSize } from "../status/safety-publication-size";
 import { handleReportCardsV9Detail as hDetail, handleReportCardsV9Table as hTable } from "../../api/report-cards-v9-projections";
 
 const pubFx = (publicationGenerationId: string, publishedAtSec: number) => mkPub({ publicationGenerationId, publishedAtSec });
+type Publication = ReturnType<typeof mkPub>;
+type PublicationHealth = ReturnType<typeof currentInput>["publicationHealth"];
+const deferredInput = (pub: Publication) => ({ ...currentInput(pub), deferPublicMaterialization: true });
+const replayInput = (pub: Publication, base: string, delta: string) => ({ ...currentInput(pub), publicationReplayBaseValue: base, publicationReplayCaptureValue: delta });
+const detailUrlFor = (coinId: string) => new URL(`https://example.com/api/report-cards/v9-detail?stablecoin=${coinId}`);
 const heldAttempt = (attemptedAtSec: number): V9PublicationAttempt => ({
   schemaVersion: 1, attemptedAtSec, outcome: "held", publicationGenerationId: null, quarantines: [], affectedAssetIds: [],
+});
+const heldHealth = (atSec: number): PublicationHealth => ({
+  schemaVersion: 2, status: "held", acceptedPublicationGenerationId: null, acceptedAtSec: null, attemptedAtSec: atSec, heldSinceSec: atSec, reasons: [{ code: "dex-stale" }],
+});
+const heldInput = (publicationHealth: PublicationHealth) => ({
+  publicationHealth, publicationAttempt: heldAttempt(publicationHealth.attemptedAtSec), publicationClockSec: publicationHealth.attemptedAtSec,
 });
 const cacheRows = (s: DatabaseSync) => s.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
 const getV = (s: DatabaseSync, key: string) => s.prepare("SELECT value FROM cache WHERE key = ?").get(key)?.value as string | undefined;
@@ -194,7 +205,7 @@ describe("Safety Score V9 publication store", () => {
         const { sqlite, db } = database();
         let health = null;
         if (scenario === "held-bootstrap") {
-          health = { schemaVersion: 2, status: "held", acceptedPublicationGenerationId: null, acceptedAtSec: null, attemptedAtSec: 100, heldSinceSec: 100, reasons: [{ code: "dex-stale" }] };
+          health = heldHealth(100);
           insVU(sqlite, K.publicationHealth, sjson(health), 100);
         }
         if (scenario.endsWith("-attempt")) insVU(sqlite, K.publicationAttempt, sjson(scenario === "missing-outcome-attempt" ? {} : { outcome: scenario === "failed-attempt" ? "failed" : "held" }), 100);
@@ -208,7 +219,7 @@ describe("Safety Score V9 publication store", () => {
       ["published-attempt-only", [K.publicationAttempt]], ["published-partial-attempt-only", [K.publicationAttempt]],
     ] as const)("never bootstraps %s orphans", async (scenario, retained) => {
       const { sqlite, db } = database();
-      await persist(db, { ...currentInput(mkPub()), publicationReplayCaptureValue: "delta", publicationReplayBaseValue: "base" });
+      await persist(db, replayInput(mkPub(), "base", "delta"));
       if (scenario === "published-partial-attempt-only") setV(sqlite, K.publicationAttempt, sjson({ outcome: "published-partial" }));
       for (const row of sqlite.prepare("SELECT key FROM cache").all()) {
         if (!retained.some(key => key === row.key)) sqlite.prepare("DELETE FROM cache WHERE key = ?").run(row.key);
@@ -284,10 +295,10 @@ describe("Safety Score V9 publication store", () => {
   it.each(["acceptedBaseline", "lenderCollateral", "cohort", "publicationAttempt"] as const)(
     "rolls back every accepted row and replay transport when %s fails its constraint", async field => {
       const { sqlite, db } = database();
-      await persist(db, { ...currentInput(mkPub({ publishedAtSec: 110 })), publicationReplayBaseValue: "prior-base", publicationReplayCaptureValue: "prior-delta" });
+      await persist(db, replayInput(mkPub({ publishedAtSec: 110 }), "prior-base", "prior-delta"));
       const before = cacheRows(sqlite);
       sqlite.exec(`CREATE TRIGGER reject_projection BEFORE UPDATE ON cache WHEN NEW.key = '${K[field]}' BEGIN SELECT RAISE(ABORT, 'forced constraint failure'); END`);
-      await expect(persist(db, { ...currentInput(pubFx("report-cards:v9:next", 120)), publicationReplayBaseValue: "next-base", publicationReplayCaptureValue: "next-delta" })).rejects.toThrow();
+      await expect(persist(db, replayInput(pubFx("report-cards:v9:next", 120), "next-base", "next-delta"))).rejects.toThrow();
       expect(cacheRows(sqlite)).toEqual(before);
     },
   );
@@ -296,7 +307,7 @@ describe("Safety Score V9 publication store", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       const { sqlite, db } = database();
-      const input = { ...currentInput(mkPub()), publicationReplayBaseValue: "base", publicationReplayCaptureValue: "delta" };
+      const input = replayInput(mkPub(), "base", "delta");
       await persist(db, input);
       const before = cacheRows(sqlite);
       await persist(db, input);
@@ -308,15 +319,15 @@ describe("Safety Score V9 publication store", () => {
 
   it("rejects a superseded prior envelope and rolls back all cohort acceptance rows", async () => {
     const { sqlite, db } = database();
-    await persist(db, { ...currentInput(mkPub({ publishedAtSec: 110 })), deferPublicMaterialization: true });
+    await persist(db, deferredInput(mkPub({ publishedAtSec: 110 })));
     const origBatch = db.batch.bind(db);
     let concurrentRows: unknown;
     vi.spyOn(db, "batch").mockImplementationOnce(async stmts => {
-      await persist(db, { ...currentInput(pubFx("report-cards:v9:concurrent", 115)), deferPublicMaterialization: true });
+      await persist(db, deferredInput(pubFx("report-cards:v9:concurrent", 115)));
       concurrentRows = cacheRows(sqlite);
       return origBatch(stmts);
     });
-    await expect(persist(db, { ...currentInput(pubFx("report-cards:v9:next", 120)), deferPublicMaterialization: true })).rejects.toThrow();
+    await expect(persist(db, deferredInput(pubFx("report-cards:v9:next", 120)))).rejects.toThrow();
     expect(cacheRows(sqlite)).toEqual(concurrentRows);
   });
 
@@ -357,9 +368,9 @@ describe("Safety Score V9 publication store", () => {
     const olderHealth = currentInput(older).publicationHealth;
     await persist(db, currentInput(older));
     const olderRow = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(K.publicationHealth) as { value: string; updated_at: number };
-    await persist(db, { ...currentInput(newer), publicationReplayCaptureValue: "accepted-delta", publicationReplayBaseValue: "accepted-base" });
+    await persist(db, replayInput(newer, "accepted-base", "accepted-delta"));
     setVU(sqlite, K.publicationHealth, olderRow.value, olderRow.updated_at);
-    await expect(persist(db, { ...currentInput(incoming), publicationReplayCaptureValue: "stale-delta", publicationReplayBaseValue: "stale-base" })).rejects.toThrow(/Stale or conflicting Safety Score v9 publication/);
+    await expect(persist(db, replayInput(incoming, "stale-base", "stale-delta"))).rejects.toThrow(/Stale or conflicting Safety Score v9 publication/);
     await expect(loadPub(db)).resolves.toEqual(newer);
     await expect(loadHealth(db)).resolves.toEqual(olderHealth);
     await expect(loadAttempt(db)).resolves.toMatchObject({ attemptedAtSec: 200, publicationGenerationId: newer.publicationGenerationId });
@@ -371,10 +382,7 @@ describe("Safety Score V9 publication store", () => {
     const { db } = database();
     const pub = mkPub({ publishedAtSec: 110 }), curHealth = currentInput(pub).publicationHealth;
     await persist(db, currentInput(pub));
-    await expect(persist(db, {
-      publicationHealth: { schemaVersion: 2, status: "held", acceptedPublicationGenerationId: null, acceptedAtSec: null, attemptedAtSec: 120, heldSinceSec: 120, reasons: [{ code: "assessment-failed", detail: "read failed" }] },
-      publicationAttempt: heldAttempt(120), publicationClockSec: 120,
-    })).rejects.toThrow(/does not match the stored publication/);
+    await expect(persist(db, heldInput({ ...heldHealth(120), reasons: [{ code: "assessment-failed", detail: "read failed" }] }))).rejects.toThrow(/does not match the stored publication/);
     await expect(loadHealth(db)).resolves.toEqual(curHealth);
   });
 
@@ -399,8 +407,8 @@ describe("Safety Score V9 publication store", () => {
 
   it("supports the initial held bootstrap before a publication exists", async () => {
     const { db } = database();
-    const health = { schemaVersion: 2 as const, status: "held" as const, acceptedPublicationGenerationId: null, acceptedAtSec: null, attemptedAtSec: 100, heldSinceSec: 100, reasons: [{ code: "dex-stale" as const }] };
-    await persist(db, { publicationHealth: health, publicationAttempt: heldAttempt(100), publicationClockSec: 100 });
+    const health = heldHealth(100);
+    await persist(db, heldInput(health));
     await expect(loadPub(db)).resolves.toBeNull();
     await expect(loadHealth(db)).resolves.toEqual(health);
   });
@@ -422,12 +430,8 @@ describe("Safety Score V9 publication store", () => {
         ...currentInput(pub).publicationHealth, status: "held" as const, attemptedAtSec: 120, heldSinceSec: 120,
         reasons: code === "coverage-floor-failed" ? [{ code, floorIds: ["active-assets"] }] : code === "assessment-failed" ? [{ code, detail: "Capture assessment failed." }] : [{ code }],
       };
-      const heldInput = { publicationHealth: health, publicationAttempt: heldAttempt(120), publicationClockSec: 120 };
-      await expect(persist(db, {
-        ...heldInput, publicationHealth: { ...health, attemptedAtSec: 100, heldSinceSec: 100 },
-        publicationAttempt: { ...heldInput.publicationAttempt, attemptedAtSec: 100 }, publicationClockSec: 100,
-      })).rejects.toThrow(/health cutover/);
-      await persist(db, heldInput);
+      await expect(persist(db, heldInput({ ...health, attemptedAtSec: 100, heldSinceSec: 100 }))).rejects.toThrow(/health cutover/);
+      await persist(db, heldInput(health));
       await expect(loadHealth(db)).resolves.toEqual(health);
       await expect(loadAttempt(db)).resolves.toMatchObject({ attemptedAtSec: 120, outcome: "held" });
       expect(getV(sqlite, K.publication)).toBe(legacyPub);
@@ -462,10 +466,9 @@ describe("Safety Score V9 publication store", () => {
         return db.batch<T>(stmts);
       },
     } as D1Database;
-    await expect(persist(racingDb, {
-      publicationHealth: { schemaVersion: 2, status: "held", acceptedPublicationGenerationId: older.publicationGenerationId, acceptedAtSec: older.publishedAtSec, attemptedAtSec: 300, heldSinceSec: 300, reasons: [{ code: "dex-stale" }] },
-      publicationAttempt: heldAttempt(300), publicationClockSec: 300,
-    })).rejects.toThrow();
+    await expect(persist(racingDb, heldInput({
+      ...heldHealth(300), acceptedPublicationGenerationId: older.publicationGenerationId, acceptedAtSec: older.publishedAtSec,
+    }))).rejects.toThrow();
     await expect(loadPub(db)).resolves.toEqual(newer);
     await expect(loadHealth(db)).resolves.toMatchObject({ status: "current", acceptedPublicationGenerationId: newer.publicationGenerationId, attemptedAtSec: newer.publishedAtSec });
     await expect(loadAttempt(db)).resolves.toMatchObject({ outcome: "published-clean", publicationGenerationId: newer.publicationGenerationId, attemptedAtSec: newer.publishedAtSec });
@@ -484,10 +487,7 @@ describe("Safety Score V9 publication store", () => {
     expect(sqlite.prepare("SELECT key FROM cache ORDER BY key").all().map(r => String(r.key)).filter(k => !k.startsWith(COHORT_PFX) && !k.startsWith(PUB_PFX)))
       .toEqual([K.publication, K.acceptedBaseline, K.cohort, K.lenderCollateral, K.publicationAttempt, K.publicationHealth, K.scoreIndex, K.scorecardPillars, MAT_KEY].sort());
     const projRows = readProjections(sqlite);
-    await persist(db, {
-      publicationHealth: { ...curHealth, status: "held", attemptedAtSec: 120, heldSinceSec: 120, reasons: [{ code: "dex-stale" }] },
-      publicationAttempt: heldAttempt(120), publicationClockSec: 120,
-    });
+    await persist(db, heldInput({ ...curHealth, status: "held", attemptedAtSec: 120, heldSinceSec: 120, reasons: [{ code: "dex-stale" }] }));
     expect(readProjections(sqlite)).toEqual(projRows);
     await expect(loadPub(db)).resolves.toEqual(pub);
     await expect(loadHealth(db)).resolves.toMatchObject({ status: "held", attemptedAtSec: 120, acceptedPublicationGenerationId: pub.publicationGenerationId });
@@ -540,7 +540,7 @@ describe("Safety Score V9 publication store", () => {
       reasonCodes: ["critical-unresolved", "tokenized-fund-not-graded"],
     });
     const gradeHold = { rawGrade: "B-" as const, heldFromGenerationId: "gen-prev" };
-    await persist(db, { ...currentInput(mkPub({ cards: [fundCard, makeWorkerV9Card({ id: "usdc-circle", score: 65, grade: "B", gradeHold })] })), deferPublicMaterialization: true });
+    await persist(db, deferredInput(mkPub({ cards: [fundCard, makeWorkerV9Card({ id: "usdc-circle", score: 65, grade: "B", gradeHold })] })));
     const scoreIndex = JSON.parse(getV(sqlite, K.scoreIndex)!) as { scores: Record<string, { grade: string | null; notRatedReason?: string }> };
     expect(scoreIndex.scores["buidl-blackrock"]).toMatchObject({ grade: "NR", notRatedReason: "tokenized-fund-not-graded" });
     expect(scoreIndex.scores["usdc-circle"]).toMatchObject({ grade: "B", gradeHold });
@@ -548,7 +548,7 @@ describe("Safety Score V9 publication store", () => {
 
   it("rejects shifted ordinals and mismatched manifests, then replaces abandoned staging", async () => {
     const { db, sqlite } = database();
-    const { acceptedMaterialization: m } = await persist(db, { ...currentInput(mkPub()), deferPublicMaterialization: true });
+    const { acceptedMaterialization: m } = await persist(db, deferredInput(mkPub()));
     const staged = await stageV9PublicMaterialization(db, m!.publication, m!.health, m!.payloadSha256);
     const select = () => db.batch(v9StagedPublicMaterializationStatements(db, staged));
     sqlite.exec("SAVEPOINT bad; UPDATE safety_score_site_manifests SET manifest=json_set(manifest,'$.sha256','bad')");
@@ -586,7 +586,7 @@ describe("Safety Score V9 publication store", () => {
     const { sqlite, db } = database();
     const pub = pubFx("report-cards:v9:v34-compat", 110);
     await persistAndMaterialize(db, currentInput(pub));
-    const coinId = pub.cards[0]!.id, detailUrl = new URL(`https://example.com/api/report-cards/v9-detail?stablecoin=${coinId}`);
+    const coinId = pub.cards[0]!.id, detailUrl = detailUrlFor(coinId);
     expect(JSON.parse(getV(sqlite, MAT_KEY)!).projectionVersion).toBe(4);
     const readAll = async (ver: 3 | 4) => {
       for (const k of [undefined, "table", `coin:${coinId}`]) expect((await loadMat(db, k)).representationIdentity.version).toBe(ver);
@@ -609,7 +609,7 @@ describe("Safety Score V9 publication store", () => {
       const genA = pubFx("report-cards:v9:race-a", 100), genB = pubFx("report-cards:v9:race-b", 120);
       await persistAndMaterialize(db, currentInput(genA));
       cloneGenVersion(sqlite, genA.publicationGenerationId, 4, 3, true);
-      const { acceptedMaterialization: m } = await persist(db, { ...currentInput(genB), deferPublicMaterialization: true });
+      const { acceptedMaterialization: m } = await persist(db, deferredInput(genB));
       let lagHits = 0;
       const racingDb = {
         ...db,
@@ -619,7 +619,7 @@ describe("Safety Score V9 publication store", () => {
           return { ...st, bind: (...a: unknown[]) => { const b = st.bind(...a); return { ...b, first: async <T = unknown>() => { if (lagHits++ === 0) await materializePub(db, m!); return b.first<T>(); } }; } };
         },
       } as D1Database;
-      const coinId = genB.cards[0]!.id, detailUrl = new URL(`https://example.com/api/report-cards/v9-detail?stablecoin=${coinId}`);
+      const coinId = genB.cards[0]!.id, detailUrl = detailUrlFor(coinId);
       const resp = mode === "full" ? await hFull(racingDb) : mode === "table" ? await hTable(racingDb) : await hDetail(racingDb, detailUrl);
       expect(lagHits).toBe(1);
       expect(resp.status).toBe(200);
@@ -631,14 +631,20 @@ describe("Safety Score V9 publication store", () => {
   it("rejects lagging manifest rows whose JSON identity or payloadSha256 mismatches the SQL row", async () => {
     const { sqlite, db } = database();
     const genZ = pubFx("report-cards:v9:lag-z", 100), genA = pubFx("report-cards:v9:lag-a", 110), genB = pubFx("report-cards:v9:lag-b", 120);
-    await persistAndMaterialize(db, currentInput(genZ));
-    const zPub = sqlite.prepare("SELECT manifest FROM safety_score_public_manifests WHERE generation_id = ?").get(genZ.publicationGenerationId)!.manifest as string;
-    const zSite = sqlite.prepare("SELECT representation_key, manifest FROM safety_score_site_manifests WHERE generation_id = ?").all(genZ.publicationGenerationId) as { representation_key: string; manifest: string }[];
-    await persistAndMaterialize(db, currentInput(genA));
-    const aPub = sqlite.prepare("SELECT manifest FROM safety_score_public_manifests WHERE generation_id = ?").get(genA.publicationGenerationId)!.manifest as string;
-    const aSite = sqlite.prepare("SELECT representation_key, manifest FROM safety_score_site_manifests WHERE generation_id = ?").all(genA.publicationGenerationId) as { representation_key: string; manifest: string }[];
-    await persist(db, { ...currentInput(genB), deferPublicMaterialization: true });
-    const coinId = genA.cards[0]!.id, detailUrl = new URL(`https://example.com/api/report-cards/v9-detail?stablecoin=${coinId}`);
+    const materializedManifests = async (pub: Publication) => {
+      await persistAndMaterialize(db, currentInput(pub));
+      return {
+        full: sqlite.prepare("SELECT manifest FROM safety_score_public_manifests WHERE generation_id = ?").get(pub.publicationGenerationId)!.manifest as string,
+        site: sqlite.prepare("SELECT representation_key, manifest FROM safety_score_site_manifests WHERE generation_id = ?").all(pub.publicationGenerationId) as { representation_key: string; manifest: string }[],
+      };
+    };
+    const zManifests = await materializedManifests(genZ), aManifests = await materializedManifests(genA);
+    const overwriteLagging = ({ full, site }: typeof zManifests, edit = (raw: string) => raw) => {
+      sqlite.prepare("UPDATE safety_score_public_manifests SET manifest = ? WHERE generation_id = ?").run(edit(full), genA.publicationGenerationId);
+      for (const r of site) sqlite.prepare("UPDATE safety_score_site_manifests SET manifest = ? WHERE generation_id = ? AND representation_key = ?").run(edit(r.manifest), genA.publicationGenerationId, r.representation_key);
+    };
+    await persist(db, deferredInput(genB));
+    const coinId = genA.cards[0]!.id, detailUrl = detailUrlFor(coinId);
     const assertMismatch = async () => {
       for (const k of [undefined, "table", `coin:${coinId}`]) await expect(loadMat(db, k)).rejects.toThrow(/v9-public-manifest-publication-mismatch/);
       for (const r of [await hFull(db), await hTable(db), await hDetail(db, detailUrl)]) {
@@ -646,12 +652,9 @@ describe("Safety Score V9 publication store", () => {
         expect(await r.json()).toMatchObject({ reason: "v9-public-manifest-publication-mismatch" });
       }
     };
-    sqlite.prepare("UPDATE safety_score_public_manifests SET manifest = ? WHERE generation_id = ?").run(zPub, genA.publicationGenerationId);
-    for (const r of zSite) sqlite.prepare("UPDATE safety_score_site_manifests SET manifest = ? WHERE generation_id = ? AND representation_key = ?").run(r.manifest, genA.publicationGenerationId, r.representation_key);
+    overwriteLagging(zManifests);
     await assertMismatch();
-    const badSha = (raw: string) => sjson({ ...JSON.parse(raw), payloadSha256: "f".repeat(64) });
-    sqlite.prepare("UPDATE safety_score_public_manifests SET manifest = ? WHERE generation_id = ?").run(badSha(aPub), genA.publicationGenerationId);
-    for (const r of aSite) sqlite.prepare("UPDATE safety_score_site_manifests SET manifest = ? WHERE generation_id = ? AND representation_key = ?").run(badSha(r.manifest), genA.publicationGenerationId, r.representation_key);
+    overwriteLagging(aManifests, (raw) => sjson({ ...JSON.parse(raw), payloadSha256: "f".repeat(64) }));
     await assertMismatch();
   });
 });
@@ -730,7 +733,7 @@ describe("Safety Score V9 publication payload chunks", () => {
     const reassembled = await loadPub(db);
     expect(reassembled).toEqual(pub);
     const expectedFull = await (await hFull(db)).text();
-    const detailUrl = new URL("https://example.com/api/report-cards/v9-detail?stablecoin=usdc-circle");
+    const detailUrl = detailUrlFor("usdc-circle");
     const expectedDetail = await (await hDetail(db, detailUrl)).text();
     const { id, pillars } = pub.cards.find(c => c.ratingStatus === "rated")!;
     const expectedIndex = await loadActiveSafetyScoreIndex(db, undefined, id);
@@ -754,7 +757,8 @@ describe("Safety Score V9 publication payload chunks", () => {
     expect(detail.headers.get("Cache-Control")).toBe("no-store");
     expect(await detail.json()).toMatchObject({ reason: "v9-public-materialization-pending" });
     expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_site_manifests").get()!.n).toBe(0);
-    await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    const rematerialize = () => materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    await rematerialize();
     const restoredDetail = await hDetail(db, detailUrl);
     expect(restoredDetail.status).toBe(200);
     expect(await restoredDetail.text()).toBe(expectedDetail);
@@ -764,7 +768,7 @@ describe("Safety Score V9 publication payload chunks", () => {
     sqlite.prepare("UPDATE safety_score_site_fragments SET body = ? WHERE representation_key = 'table' AND ordinal = 0").run(flipped);
     await expect(loadMat(db, "table")).rejects.toThrow(/v9-public-fragment-integrity-invalid/);
     expect((await readV9MaterializationState(db))?.pending).toBe(1);
-    await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    await rematerialize();
     expect((await readV9MaterializationState(db))?.pending).toBe(0);
     expect(getV(sqlite, K.publicMaterializationCorrupt)).toBeUndefined();
     sqlite.exec("UPDATE safety_score_site_fragments SET body = 'bad' WHERE representation_key = 'table' AND ordinal = 0");
@@ -773,12 +777,12 @@ describe("Safety Score V9 publication payload chunks", () => {
     sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 0.5 WHERE representation_key = 'table' AND ordinal = 0");
     expect((await readV9MaterializationState(db))?.pending).toBe(1);
     // Rolled-back replacement against a pre-upgrade marker lacking sha256/siteDigests must reject, not report materialized.
-    await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    await rematerialize();
     const legacyMarker = JSON.parse(getV(sqlite, MAT_KEY)!);
     delete legacyMarker.sha256; delete legacyMarker.siteDigests;
     setV(sqlite, MAT_KEY, JSON.stringify(legacyMarker));
     sqlite.exec(`CREATE TRIGGER abort_mat BEFORE UPDATE ON cache WHEN NEW.key = '${MAT_KEY}' BEGIN SELECT RAISE(ABORT, 'rollback'); END`);
-    await expect(materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 })).rejects.toThrow(/rollback/);
+    await expect(rematerialize()).rejects.toThrow(/rollback/);
     expect((await readV9MaterializationState(db))?.pending).toBe(1);
     sqlite.exec("DROP TRIGGER abort_mat");
     sqlite.prepare("DELETE FROM cache WHERE key = ?").run(historical.chunks[historical.chunks.length - 1]!.key);
