@@ -4,9 +4,9 @@
 
 Canonical reference for Pharos live-price selection, fallback enrichment, and source-specific normalization.
 
-Supply needs a [reviewed observation](supply-snapshot.md#supply-pipeline) without double counting. Price recovery cannot create supply. See [integrity checks](process/pricing-pipeline-appendix.md#data-integrity-guardrails).
+Pharos counts only reviewed supply observations and excludes duplicate claims. Recovering a price cannot fill a missing supply figure.
 
-CoinGecko detail totals may use a banded chain split without changing source, time or history. USTB and gtUSDCp cannot receive or carry it. Preferred native reads replace incomplete caps. Legacy sUSDC requires all five vaults. Movement USDCx requires Ethereum and Arc backing. NAV valuation needs an admitted price. See [supply reviews](process/supply-snapshot-appendix.md#native-supply-reviews).
+Where the measured chain shares reconcile within tolerance, Pharos can split a CoinGecko total across chains while preserving its source, time and history. USTB and gtUSDCp cannot use or retain that split. Reviewed on-chain totals can replace incomplete market caps. Legacy Spark sUSDC requires all five vaults. Movement USDCx requires backing checks on both Ethereum and Arc. NAV valuation requires an accepted price.
 
 
 ---
@@ -30,7 +30,7 @@ The main run reports `singleSourceChecks` separately. The list carries price, so
 
 When an asset still has no usable current price after validation and fallback recovery, Pharos keeps `price = null`, `priceConfidence = null`, and serializes `priceSource = "missing"` so the cache payload stays structurally valid while still making the missing-price state explicit.
 
-XO needs an independent price after its Solana mint authority changed. The historical M conversion no longer supplies a quote. Since its December 16 vault drain, Initia iUSD has no price until its own market quote is admitted. The [supply pipeline](supply-snapshot.md#supply-pipeline) keeps the original time of an eligible native census separate from the price and publication clocks.
+XO needs an independent price after its Solana mint authority changed. The historical M conversion no longer supplies a quote. Since its December 16 vault drain, Initia iUSD has no price until its own market quote is admitted. A retained on-chain supply keeps its original observation time even when the price or publication time changes.
 
 The public methodology's compact overview and current source-admission exceptions share typed content with its Markdown export in `src/lib/methodology-content.ts`. HBD, SOFID, ticker-only evidence, quarantine and original-clock caveats remain in the technical disclosure; source tables, formulas and bounded supply gap-fill rules retain their existing sections. Dated release and acceptance evidence belongs to canonical Pricing history, not a second overview diary.
 
@@ -50,7 +50,7 @@ CoinGecko gap fills share one two-publication carry allowance across omissions a
 
 ### Release obligations
 
-For [ADR-3](architecture.md#adr-3), update the version, structured history, this page, public explanation and parity fixtures. Regenerate version blocks and confirm the activation time at release. The registry supplies changelog metadata and Markdown.
+For a methodology change, update the version, structured history, this page, public explanation and parity fixtures. Regenerate version blocks and confirm the activation time at release. The registry supplies changelog metadata and Markdown.
 
 Before release, compare prices, supply, valuations and coverage at a fixed clock. Verify fresh observations and production resource use separately.
 
@@ -105,7 +105,7 @@ Outcome bookkeeping and shared DEX read-clock handling follow the [implementatio
 | Kraken spot | 2 | `worker/src/lib/cex-tickers.ts` | Explicit-pair venue input with alias-safe symbol mapping. |
 | Bitstamp spot | 1 | `worker/src/lib/cex-tickers.ts` | Lower-weight all-tickers corroboration venue. |
 | Coinbase spot | 2 | `worker/src/lib/cex-tickers.ts` | Per-symbol venue input. |
-| Uniswap V4 on-chain | 3 | `worker/src/lib/usds-uniswap-v4-price.ts` | Hook-free Ethereum USDT/USDS. Only an unvetoed Bitstamp USDT/USD book converts the midpoint. Pool and venue keys exclude same-pool market marks and duplicate votes. |
+| Uniswap V4 on-chain | 3 | Ethereum USDT/USDS pool and Bitstamp USDT/USD | The pool has no hooks. Pharos converts its midpoint only if the Bitstamp book passes all checks. Pool and venue identities prevent a quote from confirming itself or voting twice. |
 | Curve on-chain and crvUSD oracle | 3 | `worker/src/lib/curve-onchain.ts` | Configured pool routes plus the crvUSD PriceAggregator oracle. |
 | Chainlink/Superstate/JPMorgan reserve NAV telemetry | 3 | `reserve_composition` | Matched fresh reserve snapshots, with fresh/static FX conversion for non-USD NAVs. |
 | Promoted DEX protocol lanes | 2–3 | `worker/src/lib/depeg-helpers.ts` | Per-protocol observations from `dex_prices`; each lane must agree with a hard source or an independent promoted DEX lane, and <!-- GENERATED-START: pricing-aggregate-dex-suppression -->the aggregate is withheld once an overlapping protocol candidate passes registry, freshness, price and TVL checks, even when every lane then fails corroboration.<!-- GENERATED-END: pricing-aggregate-dex-suppression --> |
