@@ -123,9 +123,10 @@ describe("stablecoin source-data regressions", () => {
     expect(ejpyMetadata.milestones[0].sourceUrl).toBe("https://www.jbfd.org/news/joc-ejpy");
   });
 
+  const ousdProof = ousdMetadata.proofOfReserves;
   it("pins OUSD's pre-launch EY examination as scoped rather than current whole-token assurance", () => {
-    const report = ousdMetadata.proofOfReserves.latestReport;
-    expect(ousdMetadata.proofOfReserves.cadence).toBe("monthly");
+    const report = ousdProof.latestReport;
+    expect(ousdProof.cadence).toBe("monthly");
     expect(report).toMatchObject({
       periodEnd: "2026-08-31",
       liabilityReconciliation: "partial",
@@ -141,20 +142,21 @@ describe("stablecoin source-data regressions", () => {
   });
 
   it("records the OUSD monthly series without treating it as a new review or regulatory approval", () => {
-    expect(ousdMetadata.proofOfReserves.cadence).toBe("monthly");
-    expect(ousdCompliance.genius.monthlyAttestationPresent).toBe(true);
-    expect(ousdCompliance.genius.authorizationStatus).toBe("issuer-announced-intent");
-    expect(ousdCompliance.genius.references).toContainEqual(expect.objectContaining({
+    const { genius } = ousdCompliance;
+    expect(ousdProof.cadence).toBe("monthly");
+    expect(genius.monthlyAttestationPresent).toBe(true);
+    expect(genius.authorizationStatus).toBe("issuer-announced-intent");
+    expect(genius.references).toContainEqual(expect.objectContaining({
       sourceKind: "issuer-disclosure", url: "https://reserves.bridge.xyz/ousd", accessedAt: "2026-12-28",
     }));
-    expect(ousdMetadata.proofOfReserves.latestReport.reviewer).toContain("September and October");
+    expect(ousdProof.latestReport.reviewer).toContain("September and October");
   });
 
   it("refreshes syrupUSDC's collateral dashboard pin and includes the third pool", () => {
-    const report = syrupUsdcMetadata.proofOfReserves.latestReport;
+    const { provider, latestReport: report } = syrupUsdcMetadata.proofOfReserves;
     expect(report.reviewReference).toMatchObject({ date: "2026-10-30", reviewedAt: "2026-11-01" });
-    expect(syrupUsdcMetadata.proofOfReserves.provider).toContain("syrupUSDG");
-    expect(syrupUsdcMetadata.proofOfReserves.provider).toContain("$1,521.43M");
+    expect(provider).toContain("syrupUSDG");
+    expect(provider).toContain("$1,521.43M");
   });
 
   it("keeps USD1's liability-scope provenance on the same August report as its attestation pin", () => {
