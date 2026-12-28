@@ -10,13 +10,15 @@ on:
 
 concurrency: {group: ops-followups-publication, cancel-in-progress: false}
 
-permissions:
-  issues: write
+permissions: {}
 
 jobs:
   remind:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      issues: write
     steps:
       - name: Remind on due dates and summarize outstanding decisions
         env:
