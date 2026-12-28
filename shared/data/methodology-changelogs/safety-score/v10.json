@@ -3,7 +3,7 @@
     "version": "10.78",
     "title": "Control losses and overlapping bridge exposure",
     "date": "2026-12-28",
-    "effectiveAt": 1798474560,
+    "effectiveAt": 1798467360,
     "summary": "When a review confirms that a controller can affect holders but cannot establish a loss limit, Pharos records the limit as unknown. If a bridge review expires, Pharos checks which holdings already carry a deduction before applying another.",
     "impact": [
       "An expired review loses its credit. Known risks still count on the deployments they affect. A missing limit cannot override proof that a loss is unbounded.",
