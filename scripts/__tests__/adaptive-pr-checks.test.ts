@@ -214,6 +214,14 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["src/app/dependency-map/content.json"])).toContain("check:editorial-content");
     expect(staticNames(["src/lib/mechanism-explainers/fiat-backed.ts"])).toContain("check:editorial-content");
     expect(staticNames(["shared/lib/selector/why-keys.ts"])).toContain("check:editorial-content");
+    expect(staticNames(["shared/types/stablecoin-taxonomy.ts"])).toContain("check:editorial-content");
+    expect(staticNames(["shared/lib/classification/resolve-mechanism-archetype.ts"])).toContain("check:editorial-content");
+    expect(staticNames(["shared/lib/stablecoins/by-mechanism.ts"])).toContain("check:editorial-content");
+    expect(staticNames(["scripts/lib/homepage-copy-policy.mjs"])).toContain("check:architecture-boundaries");
+    expect(staticNames(["scripts/lib/generated-artifacts.ts"])).toContain("check:safety-score-v9-data");
+    expect(staticNames(["scripts/lib/source-files.mts"])).toEqual(
+      expect.arrayContaining(["check:provider-resilience", "check:fetch-body-timeouts", "check:editorial-content", "check:d1-write-fencing"]),
+    );
     expect(staticNames([".codex/skills/worker-cron-change/SKILL.md"])).toContain("check:agent-skills");
     expect(staticNames([".claude/skills/example/SKILL.md", "src/lib/feature-flags.ts"])).toContain("check:agent-skills");
     const cron = staticNames(["worker/src/cron/sync-stablecoins.ts"]);

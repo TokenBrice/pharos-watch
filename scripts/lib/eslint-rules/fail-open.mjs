@@ -23,7 +23,6 @@ export const readRules = {
         placeholderFallback: "ADR-28/29: do not coalesce unavailable value to semantic placeholder {{literal}}; preserve explicit unavailable state instead.",
         workerRedirectError: "Cloudflare Workers throws TypeError on redirect: \"error\" before issuing the request; use redirect: \"manual\" with bounded non-2xx rejection.",
         missingEscapeReason: "pharos-allow-fail-open annotation requires an explicit reason of at least 8 characters.",
-        staleBaseline: "Shrink-only baseline in .ci/static-guard-baselines.json allows {{allowed}} {{rule}} site(s) here, but only {{actual}} remain; lower or remove the entry.",
       },
     },
     create(context) {

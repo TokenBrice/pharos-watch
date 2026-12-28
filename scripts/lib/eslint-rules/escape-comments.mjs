@@ -5,7 +5,6 @@ const SAFETY_RE = /^SAFETY:(.*)$/s;
 const PHAROS_ALLOW_RE = /^(pharos-allow-[a-z0-9-]+)\s*(?::|\s--)\s*(.*)$/s;
 const ESLINT_DISABLE_RE = /^eslint-disable(?:-next-line|-line)?(?=\s|$)/;
 const ESLINT_CONFIG_RE = /^eslint\s/;
-const ESLINT_CONFIG_DISABLE_RE = /(?:\bpharos\/|:\s*\[?\s*["']?(?:off|0)\b)/i;
 const SELF_RULE_RE = /\bpharos\/require-escape-reason\b/;
 const REASON_SEPARATOR_RE = /\s--\s+([\s\S]*)/;
 const INLINE_DIRECTIVE_FAST_RE = /eslint-disable|\/\*\s*eslint\b/;
@@ -15,7 +14,15 @@ const MESSAGES = {
     `${kind} requires a justification of at least 8 characters (use \`-- <reason>\` on eslint-disable comments).`,
   cannotSelfDisable: () =>
     "pharos/require-escape-reason cannot be disabled inline; justify the target rule with `-- <reason>` instead.",
+  parseFailure: () =>
+    "Unable to parse file containing inline ESLint directives for pharos/require-escape-reason verification.",
 };
+
+function decodeDirectiveEscapes(text) {
+  return text
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\\//g, "/");
+}
 
 function findEscapeCommentViolations(comments) {
   const violations = [];
@@ -40,10 +47,9 @@ function findEscapeCommentViolations(comments) {
       }
     }
     const isDisable = ESLINT_DISABLE_RE.test(body);
-    const head = body.split(/\s--\s/, 1)[0];
-    const isConfigDisable = comment.type === "Block" && ESLINT_CONFIG_RE.test(body)
-      && ESLINT_CONFIG_DISABLE_RE.test(head);
-    if (!isDisable && !isConfigDisable) continue;
+    const isConfigDirective = comment.type === "Block" && ESLINT_CONFIG_RE.test(body);
+    if (!isDisable && !isConfigDirective) continue;
+    const head = decodeDirectiveEscapes(body.split(/\s--\s/, 1)[0]);
     if (SELF_RULE_RE.test(head)) {
       violations.push({ loc: comment.loc, messageId: "cannotSelfDisable", data: {} });
       continue;
@@ -85,7 +91,7 @@ const pendingSources = new Map();
 // cannot silently suppress escape-reason enforcement.
 export const escapeCommentProcessors = {
   "escape-comments": {
-    meta: { name: "escape-comments", version: "1" },
+    meta: { name: "escape-comments", version: "2" },
     supportsAutofix: true,
     preprocess(text, filename) {
       if (INLINE_DIRECTIVE_FAST_RE.test(text)) {
@@ -106,10 +112,21 @@ export const escapeCommentProcessors = {
         comments = parse(text, {
           comment: true,
           loc: true,
-          jsx: /[jt]sx$/i.test(filename),
+          filePath: filename,
+          jsx: !/\.[cm]?ts$/i.test(filename),
         }).comments ?? [];
       } catch {
-        return existing;
+        if (existing.some((msg) => msg.fatal)) return existing;
+        return [
+          ...existing,
+          {
+            ruleId: "pharos/require-escape-reason",
+            severity: 2,
+            message: MESSAGES.parseFailure(),
+            line: 1,
+            column: 1,
+          },
+        ];
       }
 
       const isSuppressedEscape = (msg) =>

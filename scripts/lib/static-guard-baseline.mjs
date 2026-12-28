@@ -43,8 +43,8 @@ export function guardSiteFingerprint(site) {
   return siteFingerprint(site.rule, site.snippet ?? site.text);
 }
 
-// ESLint consumes only counts. Anchor each G1 finding to the surrounding code
-// as well, since many otherwise identical "return []" lines are unrelated.
+// Anchor each G1 finding to its surrounding lines so ESLint fingerprint
+// matching distinguishes otherwise identical "return []" lines in the same file.
 export function failOpenSiteFingerprint(rule, lines, index) {
   return siteFingerprint(rule, lines.slice(Math.max(0, index - 2), index + 2).join("\n"));
 }

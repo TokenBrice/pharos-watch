@@ -352,47 +352,49 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   const prod = changedFiles.filter((file) => !isTestLikePath(file));
   const selected: PrStaticCheckCommand[] = [];
   const hasProd = (pattern: RegExp) => prod.some((file) => pattern.test(file));
+  const sharedGuardInfra = hasProd(/^scripts\/lib\/(?:source-files\.mts|report-violations\.mts|cli-args\.mjs)$/);
 
-  if (hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-provider-resilience\.ts|lib\/provider-resilience-registry\.mjs)$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-provider-resilience\.ts|lib\/provider-resilience-registry\.mjs)$/)) {
     selected.push({ name: "check:provider-resilience" });
   }
-  if (hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-fetch-body-timeouts\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-fetch-body-timeouts\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
     selected.push({ name: "check:fetch-body-timeouts" });
   }
-  if (hasProd(/^(?:worker\/src|functions|src|shared)\/|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/runtime-reachability-policies\.mts)$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs))$/)) {
     selected.push({ name: "check:runtime-reachability" });
   }
-  if (hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/ci\/check-architecture-boundaries\.ts$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/(?:ci\/check-architecture-boundaries\.ts|lib\/(?:ts-ast\.mts|package-imports\.mts|homepage-copy-policy\.mjs))$/)) {
     selected.push({ name: "check:architecture-boundaries" });
   }
-  if (hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {
+  if (sharedGuardInfra || hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {
     selected.push({ name: "check:script-entrypoints" });
   }
   if (hasProd(/^shared\/data\/(?:stablecoins|coverage-dispositions)\/|^shared\/lib\/(?:stablecoins|dependency|live-reserve|redemption|reserve-symbol-matchers|chains\/l2beat-audit|methodology-versions\/constants)|^shared\/types\/(?:dependency|reserves|stablecoin-meta)|^worker\/src\/(?:cron\/reserve-adapters|lib\/live-reserves)\/|^scripts\/(?:ci\/check-dependency-review-gaps\.ts|lib\/dependency-coverage-audit\.ts)$/)) {
     selected.push({ name: "check:dependency-review-gaps" });
   }
   if (
-    hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions)|^shared\/types\/editorial-content|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/editorial-content)/)
+    sharedGuardInfra
+    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/editorial-content)/)
     || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
   ) {
     selected.push({ name: "check:editorial-content" });
   }
-  if (hasProd(/^(?:\.agents|\.claude|\.codex)\/|^scripts\/(?:maintenance\/sync-agent-skills\.mjs|ci\/check-verified-doc-links\.ts)$|^package\.json$/)) {
+  if (hasProd(/^(?:\.agents|\.claude|\.codex)\/|^scripts\/(?:maintenance\/sync-agent-skills\.mjs|ci\/check-verified-doc-links\.ts|lib\/cli-args\.mjs)$|^package\.json$/)) {
     selected.push({ name: "check:agent-skills" });
   }
-  if (hasProd(/(?:^|\/)AGENTS\.md$|^(?:CLAUDE|CONTRIBUTING)\.md$|^scripts\/ci\/check-agent-guides\.ts$/)) {
+  if (sharedGuardInfra || hasProd(/(?:^|\/)AGENTS\.md$|^(?:CLAUDE|CONTRIBUTING)\.md$|^scripts\/(?:ci\/check-agent-guides\.ts|lib\/(?:doc-files|doc-markdown)\.mts)$/)) {
     selected.push({ name: "check:agent-guides" });
   }
-  if (hasProd(/^shared\/(?:data\/(?:safety-score-v9|stablecoins)|lib\/(?:safety-score-v9|stablecoin-id)|types\/(?:safety-score-v9|date-primitives))|^scripts\/(?:ci\/check-safety-score-v9-data\.ts|build-data\/build-safety-score-v9-sharded-registries\.ts|lib\/(?:safety-score-v9-[^/]+|cdp-collateralization-drift)\.ts)$/)) {
+  if (sharedGuardInfra || hasProd(/^shared\/(?:data\/(?:safety-score-v9|stablecoins)|lib\/(?:safety-score-v9|stablecoin-id|type-guards)|types\/(?:safety-score-v9|date-primitives))|^scripts\/(?:ci\/check-safety-score-v9-data\.ts|build-data\/build-safety-score-v9-sharded-registries\.ts|lib\/(?:safety-score-v9-[^/]+|cdp-collateralization-drift|generated-artifacts)\.ts)$/)) {
     selected.push({ name: "check:safety-score-v9-data" });
   }
-  if (hasProd(/^shared\/(?:data\/(?:entities|loan-collateral-exposure|stablecoins|safety-score-v9\/lender-collateral-classes-v1\.json)|lib\/(?:entit(?:y|ies)|stablecoins\/status)|types\/(?:entit(?:y|ies)|loan-collateral-exposure|safety-score-v9-lender-book))|^scripts\/(?:ci\/check-entity-registry\.ts|build-data\/build-(?:entity-registry|loan-collateral-exposure)\.ts)$/)) {
+  if (sharedGuardInfra || hasProd(/^shared\/(?:data\/(?:entities|loan-collateral-exposure|stablecoins|safety-score-v9\/lender-collateral-classes-v1\.json)|lib\/(?:entit(?:y|ies)|stablecoins\/status)|types\/(?:entit(?:y|ies)|loan-collateral-exposure|safety-score-v9-lender-book))|^scripts\/(?:ci\/check-entity-registry\.ts|build-data\/build-(?:entity-registry|loan-collateral-exposure)\.ts)$/)) {
     selected.push({ name: "check:entity-registry" });
   }
-  if (hasProd(/^(?:shared|worker\/src)\/|^scripts\/(?:maintenance\/weekly-curation-digest\.mjs|ci\/check-review-registry-wiring\.ts)$/)) {
+  if (hasProd(/^(?:shared|worker\/src)\/|^scripts\/(?:maintenance\/weekly-curation-digest\.mjs|ci\/check-review-registry-wiring\.ts|lib\/cli-args\.mjs)$/)) {
     selected.push({ name: "check:review-registry-wiring" });
   }
-  if (hasProd(/^(?:worker\/src|functions)\/|^scripts\/ci\/check-d1-write-fencing\.ts$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions)\/|^scripts\/(?:ci\/check-d1-write-fencing\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
     selected.push({ name: "check:d1-write-fencing", args: [`--rule=${PR_D1_WRITE_FENCING_RULES}`] });
   }
 

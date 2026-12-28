@@ -1043,10 +1043,13 @@ function normalizeLocalPath(value) {
   if (!raw) return "";
 
   const withoutFilePrefix = raw.startsWith("file://") ? raw.slice("file://".length) : raw;
-  const repoRoot = REPO_ROOT.replaceAll("\\", "/");
-  const normalized = withoutFilePrefix.startsWith(`${repoRoot}/`)
-    ? withoutFilePrefix.slice(repoRoot.length + 1)
-    : withoutFilePrefix;
+  let normalized = withoutFilePrefix;
+  for (const root of new Set([REPO_ROOT.replaceAll("\\", "/"), REAL_REPO_ROOT.replaceAll("\\", "/")])) {
+    if (withoutFilePrefix.startsWith(`${root}/`)) {
+      normalized = withoutFilePrefix.slice(root.length + 1);
+      break;
+    }
+  }
 
   return normalized.replace(/^\.\//, "");
 }
