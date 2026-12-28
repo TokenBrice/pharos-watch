@@ -137,9 +137,26 @@ interface BinanceRuntimeBlockedRow {
   consecutive_blocked: number | null;
 }
 
+/** Optional diagnostics: a stopped run skips or abandons the read rather than spend its settlement window. */
 async function readBinanceRuntimeBlockedState(
   db: D1Database,
+  signal: AbortSignal | undefined,
 ): Promise<BinanceRuntimeBlockedRow | null> {
+  if (signal?.aborted) return null;
+  const read = queryBinanceRuntimeBlockedState(db);
+  if (!signal) return read;
+  let stop = () => {};
+  const stopped = new Promise<null>((resolve) => { stop = () => resolve(null); });
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    return await Promise.race([read, stopped]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+/** Never rejects, so an abandoned read cannot surface as an unhandled rejection. */
+async function queryBinanceRuntimeBlockedState(db: D1Database): Promise<BinanceRuntimeBlockedRow | null> {
   try {
     return await db.prepare(
       `SELECT availability, blocked_status, blocked_at, consecutive_blocked
@@ -185,7 +202,7 @@ async function runStablecoinsSync(
     const providers = readRecord(pricingYield?.providers);
     const binance = readRecord(providers?.binance);
     if (parsed.cacheWriteMode === "published" && binance && binance.blocked === true) {
-      const state = await readBinanceRuntimeBlockedState(db);
+      const state = await readBinanceRuntimeBlockedState(db, signal);
       if (state?.availability === "blocked") {
         const blockedAgeSec =
           typeof state.blocked_at === "number" && Number.isFinite(state.blocked_at)
@@ -246,7 +263,11 @@ async function runStablecoinsSync(
   });
   if (intake.kind === "withheld") return withD1Cost(intake.result);
   if (intake.kind === "fallback") {
-    if (intake.result.itemCount && intake.result.itemCount > 0) {
+    let fallbackCacheWriteMode: unknown = null;
+    try {
+      fallbackCacheWriteMode = readRecord(JSON.parse(intake.result.metadata ?? "{}") as unknown)?.cacheWriteMode;
+    } catch { /* non-JSON fallback metadata stays treated as unaccepted */ }
+    if ((intake.result.itemCount && intake.result.itemCount > 0) || fallbackCacheWriteMode === "skipped-newer") {
       return withD1Cost(intake.result);
     }
     throw new Error(intake.errorMessage);

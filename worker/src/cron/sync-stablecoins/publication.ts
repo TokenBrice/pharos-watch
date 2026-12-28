@@ -308,7 +308,7 @@ export async function runStablecoinsPostIntakePublication(
   }));
   if (isAbortResult(cacheResult)) return cacheResult;
   if (!cacheResult.written) {
-    if (main) await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, true);
+    if (main && !input.signal?.aborted) await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, true);
     if (!cacheResult.skippedBecauseNewer) return cacheResult.blockedResult!;
     return buildSkippedNewerCacheResult({
       rowsRead, rowsDropped, sourceCoverage, fallbackMode,

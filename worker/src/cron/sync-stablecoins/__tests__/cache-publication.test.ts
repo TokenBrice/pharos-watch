@@ -16,7 +16,7 @@ import { fxRatesCacheRows } from "../../../lib/__tests__/fx-rate-state.test-supp
 import { loadFreshFxRates, loadPreviousStablecoinsById, mergeSupplementalLastKnownGood, normalizeStablecoinsPayload } from "../shared";
 import { normalizeChainCirculating } from "../phase-helpers";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { getCache } from "../../../lib/db-cache";
+import { getCache, prepareCacheUpsert } from "../../../lib/db-cache";
 import { CHAIN_DROPOUT_STATE_KEY } from "../chain-dropout-guard";
 import { isValidFxRate } from "../../../lib/fx-config";
 import { loadFxRateState, persistFxRateState } from "../../../lib/fx-rate-state";
@@ -611,6 +611,38 @@ describe("validateAndWriteStablecoinsCache", () => {
     const superseded = vi.fn();
     expect(await publish({ assets: [], db, syncStartSec: syncStartSec - 1, onCommitted: superseded })).toMatchObject({ written: false });
     expect(superseded).not.toHaveBeenCalled();
+  });
+
+  it.each(["main", "fallback"] as const)("keeps an acknowledged %s commit when cancellation lands before the acknowledgement", async (validationContext) => {
+    const interrupted = (settle: (run: () => Promise<unknown>) => Promise<unknown>) => {
+      const { db } = fixtures.open();
+      const controller = new AbortController();
+      const batch = db.batch.bind(db);
+      const attempts = vi.fn(async (statements: D1PreparedStatement[]) => {
+        try { return await settle(() => batch(statements)) as never; } finally { controller.abort(new DOMException("hard stop", "AbortError")); }
+      });
+      db.batch = attempts as typeof db.batch;
+      const onCommitted = vi.fn();
+      return { db, attempts, onCommitted, run: () => publish({ assets: [], db, signal: controller.signal, validationContext, onCommitted }) };
+    };
+
+    const won = interrupted((commit) => commit());
+    expect(await won.run()).toMatchObject({ written: true, responseReadyCacheError: "AbortError" });
+    expect(won.onCommitted).toHaveBeenCalledOnce();
+    expect((await getCache(won.db, "stablecoins"))?.updatedAt).toBe(syncStartSec);
+
+    const lost = interrupted((commit) => commit());
+    await prepareCacheUpsert(lost.db, { key: "stablecoins", value: "newer", updatedAt: syncStartSec + 1 }, "if-newer").run();
+    expect(await lost.run()).toMatchObject({ written: false, skippedBecauseNewer: true });
+    expect(lost.onCommitted).not.toHaveBeenCalled();
+    expect(await getCache(lost.db, "stablecoins")).toEqual({ value: "newer", updatedAt: syncStartSec + 1 });
+
+    // A refused attempt committed nothing, so cancellation still stops the retry.
+    const refused = interrupted(async () => { throw new Error("D1 DB is overloaded"); });
+    await expect(refused.run()).rejects.toMatchObject({ name: "AbortError" });
+    expect(refused.attempts).toHaveBeenCalledOnce();
+    expect(refused.onCommitted).not.toHaveBeenCalled();
+    expect(await getCache(refused.db, "stablecoins")).toBeNull();
   });
 
   it("quarantines a post-enrichment schema-invalid row per asset and publishes the healthy cohort", async () => {

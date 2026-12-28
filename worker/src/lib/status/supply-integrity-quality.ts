@@ -6,7 +6,12 @@ import {
 import type { StatusCause, StatusHealthValue } from "@shared/types/status";
 import { STABLECOIN_PUBLICATION_GAP_ROUTINE_MAX_SHARE } from "../stablecoin-publication-coverage";
 import { STABLECOIN_CHART_CONTINUITY_THRESHOLDS } from "../stablecoin-charts-continuity";
-import type { SupplyIntegrityReport, SupplyValueBaselineKind, SupplyValueDriftFinding } from "../supply-integrity";
+import {
+  isSupplyStreakUnknown,
+  type SupplyIntegrityReport,
+  type SupplyValueBaselineKind,
+  type SupplyValueDriftFinding,
+} from "../supply-integrity";
 import { expiringReviews } from "./evaluation-causes";
 
 export interface SupplyIntegrityAssessment {
@@ -179,7 +184,10 @@ export function assessSupplyIntegrityQuality(
 
   const availability = report.availability;
   if (availability.status === "unknown") {
-    unknownReasons.push(`availability (${availability.reason ?? "unknown"})`);
+    unknownReasons.push(`availability (${availability.reason ?? "unknown"}`
+      + `${availability.servedGeneration == null ? "" : `; served generation ${isoInstant(availability.servedGeneration)}, budget ${Math.round(availability.maxAgeSec / 60)}m`})`);
+  } else if (isSupplyStreakUnknown(availability)) {
+    unknownReasons.push(`availability streak (${availability.previousGenerationReason})`);
   } else if (availability.consecutiveGenerations >= 2 && availability.share != null) {
     const unavailable = availability.unavailableCount ?? 0;
     const breadth = getActiveAssetServiceBreadthThreshold(

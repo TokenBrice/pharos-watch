@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { RESERVE_FEED_REVIEW_MAX_AGE_SEC, STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC } from "@shared/lib/status-thresholds";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
@@ -7,6 +8,7 @@ import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@sha
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
   buildSupplyIntegrityConditions,
+  compactSupplyIntegrityReport,
   confirmSupplyIntegrityConditions,
   loadSupplyIntegrityReport,
   SUPPLY_INTEGRITY_CONFIRM_KEY,
@@ -177,7 +179,8 @@ function integrityReport(count = 100): SupplyIntegrityReport {
     },
     availability: {
       status: "ok", reason: null, observedCount: count, unavailableCount: 0, share: 0,
-      consecutiveGenerations: 0, latestRunStartedAt: NOW - 900,
+      consecutiveGenerations: 0, previousGenerationReason: null, latestRunStartedAt: NOW - 900,
+      servedGeneration: NOW - 900, maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
       charts: { status: "ok", reason: null, runStartedAt: NOW - 600, codes: [], maxAgeSec: CHARTS_MAX_AGE_SEC },
     },
     snapshot: {
@@ -396,10 +399,57 @@ describe("supply integrity", () => {
         sqlite.prepare("INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at) VALUES ('sync-stablecoins', 'owner', ?, ?, ?)")
           .run(NOW + leaseLeftSec, NOW - heartbeatAgeSec, NOW - heartbeatAgeSec);
       }
-      expect((await loadSupplyIntegrityReport(db, NOW)).availability, name).toMatchObject(reason == null
+      const report = await loadSupplyIntegrityReport(db, NOW);
+      expect(report.availability, name).toMatchObject(reason == null
         ? { status: "ok", reason: null, consecutiveGenerations: 2, latestRunStartedAt: clock }
         : { status: "unknown", reason: `sync-stablecoins-${reason}`, share: null, latestRunStartedAt: null });
+      // The observed served clock and its budget survive a verdict that grades nothing.
+      const freshness = { servedGeneration: reason === "publication-unavailable" ? null : servedAt || null, maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC };
+      expect(report.availability, name).toMatchObject(freshness);
+      expect(compactSupplyIntegrityReport(report).availability, name).toMatchObject(freshness);
+      if (reason === "publication-stale") {
+        expect(assessSupplyIntegrityQuality(report).causes[0].message)
+          .toContain(`served generation ${new Date(servedAt! * 1000).toISOString()}, budget 30m`);
+      }
     }
+  });
+
+  it("confirms a streak only from a strictly older clocked generation", async () => {
+    const { db, sqlite } = fixtures.open();
+    const served = NOW - 895;
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(served);
+    const insert = (run: ReturnType<typeof supplyRun>, metadata = JSON.parse(run.metadata)) => sqlite.prepare(
+      "INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 0, 'ok', ?)",
+    ).run(run.started_at, JSON.stringify(metadata));
+    const prior = supplyRun(2, 98, NOW - 1800);
+    for (const [name, patch, reason] of [
+      ["older", {}, null],
+      ["null", { outputPublishedAt: null }, "clock-unavailable"],
+      ["zero", { outputPublishedAt: 0 }, "clock-unavailable"],
+      ["fractional", { outputPublishedAt: served - 900.5 }, "clock-unavailable"],
+      ["equal", { outputPublishedAt: served }, "clock-not-older"],
+      ["newer", { outputPublishedAt: served + 1 }, "clock-not-older"],
+      ["uncovered", { priceSourceHealth: null }, "supply-coverage-unavailable"],
+      ["absent", null, "unavailable"],
+    ] as const) {
+      sqlite.exec("DELETE FROM cron_runs");
+      insert(supplyRun(2, 98));
+      if (patch) insert(prior, { ...JSON.parse(prior.metadata), ...patch });
+      const report = await loadSupplyIntegrityReport(db, NOW);
+      const previousReason = reason && `sync-stablecoins-previous-publication-${reason}`;
+      expect(report.availability, name).toMatchObject({
+        status: "ok", reason: null, observedCount: 98, unavailableCount: 2, share: 0.02,
+        consecutiveGenerations: reason ? 1 : 2, previousGenerationReason: previousReason,
+      });
+      // Missing prior evidence neither raises the alert nor clears one already standing.
+      expect(conditionOf(report, "availability"), name).toMatchObject({ active: !reason, unknown: !!reason });
+      expect(codes(report).includes("supply_availability_degraded"), name).toBe(!reason);
+      if (previousReason) expect(assessSupplyIntegrityQuality(report).causes[0].message, name).toContain(previousReason);
+    }
+    // Coverage back inside the budget needs no prior generation to clear.
+    sqlite.exec("DELETE FROM cron_runs");
+    insert(supplyRun(0, 100));
+    expect(conditionOf(await loadSupplyIntegrityReport(db, NOW), "availability")).toMatchObject({ active: false, unknown: false });
   });
 
   it("flags overdue, partial and lost snapshot rows", async () => {

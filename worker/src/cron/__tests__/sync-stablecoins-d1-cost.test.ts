@@ -146,6 +146,40 @@ describe("syncStablecoins D1 cost metadata", () => {
     expect(mixed.blockedStatus).toBeUndefined();
   });
 
+  it.each([
+    ["main", "late commit"], ["fallback", "late commit"], ["main", "stalled read"], ["fallback", "stalled read"],
+  ] as const)("settles a committed %s publication without optional block history on a %s", async (path, stop) => {
+    vi.useFakeTimers();
+    const db = mockD1();
+    const historyRead = vi.fn(() => new Promise<never>(() => {}));
+    const prepare = db.prepare.bind(db);
+    db.prepare = ((sql: string) => sql.includes("pricing_provider_runtime_state")
+      ? { ...prepare(sql), first: historyRead } : prepare(sql)) as typeof db.prepare;
+    const binance = { status: "blocked", blocked: true, resolved: 0 };
+    const committed = { status: "ok", itemCount: 1, abortResultPolicy: "preserve-committed-publication",
+      metadata: JSON.stringify({ cacheWriteMode: "published", pricingYield: { providers: { binance } } }) };
+    const publish = async ({ reportProgress }: { reportProgress: { publicationCommitted: () => void } }) => {
+      if (stop === "late commit") vi.advanceTimersByTime(POST_PUBLICATION_DEADLINE_MS + 5_000);
+      reportProgress.publicationCommitted();
+      return committed;
+    };
+    if (path === "main") stages.publish.mockImplementationOnce(publish);
+    else stages.intake.mockImplementationOnce(async (input) => ({ kind: "fallback", result: await publish(input) }));
+
+    let result: CronResult | undefined;
+    void syncStablecoins(db).then((settled) => { result = settled; });
+    await vi.advanceTimersByTimeAsync(0);
+    if (stop === "stalled read") {
+      expect(result).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(POST_PUBLICATION_DEADLINE_MS);
+    }
+    expect(historyRead).toHaveBeenCalledTimes(stop === "late commit" ? 0 : 1);
+    expect(result).toMatchObject({ status: "ok", itemCount: 1, abortResultPolicy: "preserve-committed-publication" });
+    expect(JSON.parse(result!.metadata!)).toMatchObject({ cacheWriteMode: "published" });
+    expect(JSON.parse(result!.metadata!).pricingYield.providers.binance).toEqual(binance);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it.each([["no such table: pricing_provider_runtime_state", 0], ["D1 down", 1]])("publishes without block history on %s", async (message, warnings) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const db = mockD1([{ match: "FROM pricing_provider_runtime_state", rows: [], throwError: new Error(message) }]);

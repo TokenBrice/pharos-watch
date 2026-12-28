@@ -369,7 +369,8 @@ export async function validateAndWriteStablecoinsCache(
     db.prepare("DELETE FROM cache WHERE key = ? AND updated_at = ? AND changes() = 1").bind(responseReadyKey, syncStartSec),
     ...(input.chainDropoutState === undefined ? []
       : [prepareStablecoinsGenerationCompanion(db, CHAIN_DROPOUT_STATE_KEY, input.chainDropoutState, syncStartSec, coverageGeneration)]),
-  ], { returnResults: true, signal });
+  // A stop that lands while the batch is pending must not discard its outcome: readers may already be served it.
+  ], { returnResults: true, keepSettledResults: true, signal });
   const previous = prior.results[0] as { updated_at: number } | undefined;
   const written = committed.meta.changes === 1;
   if (bootstrap && !written && (previous?.updated_at ?? 0) <= syncStartSec) {

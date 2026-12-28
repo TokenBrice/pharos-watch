@@ -214,6 +214,31 @@ describe("syncStablecoins", () => {
     expect(detectDepegEvents).not.toHaveBeenCalled();
   });
 
+  it.each([["main", 1], ["fallback", 1], ["main", 0], ["fallback", 0]] as const)("settles the %s publication batch result (changes %s) despite a cancellation before its acknowledgement", async (path, changes) => {
+    if (path === "fallback") vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.DL_STABLECOINS);
+    mockFetchWithRetry(defaultSyncRoutes(makeDlResponse(60), path === "fallback" ? fallbackCoinGeckoData() : {}));
+    const db = makeSyncDb(changes ? [] : [{ match: "INSERT INTO cache", rows: [], runMeta: { changes: 0 } }]);
+    const writes = trackCacheWrites(db); const controller = new AbortController();
+    const batch = db.batch.bind(db);
+    db.batch = (async (statements: D1PreparedStatement[]) => {
+      const results = await batch(statements);
+      if (writes.some((write) => write.key === "stablecoins")) controller.abort("cancelled");
+      return results;
+    }) as typeof db.batch;
+    const result = await syncStablecoins(db, controller.signal);
+    expect(controller.signal.aborted).toBe(true);
+    expect(detectDepegEvents).not.toHaveBeenCalled();
+    const metadata = JSON.parse(result.metadata!);
+    if (changes) {
+      expect(result).toMatchObject({ status: "degraded", productivity: { productive: true }, abortResultPolicy: "preserve-committed-publication" });
+      expect(metadata).toMatchObject({ reason: "aborted-after-publication", stage: "post-publication", cacheWriteMode: "published" });
+    } else {
+      expect(result.abortResultPolicy).toBeUndefined();
+      expect(metadata).toMatchObject({ rowsWritten: 0, cacheWriteMode: "skipped-newer", casSkipped: true });
+      expect(metadata.stageTimingsMs.postPublication).toBeUndefined();
+    }
+  });
+
   it.each([
     ["main", true, true], ["fallback", true, true],
     ["main", false, true], ["fallback", false, true],
