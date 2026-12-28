@@ -147,14 +147,33 @@ const rfx = (id: string, o: Partial<FxOpts> = {}) => fx(id, { score: 91.8, grade
 const fx50 = (id: string) => fx(id, { score: 50, grade: "C-", qualityScore: 50, pillars: { backing: 50, exit: 50, control: 50 } });
 const fx70 = (id: string) => fx(id, { score: 70, grade: "B" });
 const fxNr = (id: string, caps?: readonly V9CapTrace[]) => fx(id, { score: null, grade: "NR", pillars: { backing: null, exit: 90, control: 94 }, nrReasons: NR_BACK, ...(caps ? { caps } : {}) });
+const fxGap = (id: string, control = 94) => fx(id, { score: null, grade: null, pillars: { backing: null, exit: null, control } });
 const pc = (i: ProjIn) => project(i).card;
+const publishedControl = (i: ProjIn) => CardSchema.parse(pc(i)).breakdowns!.control;
+const readableControl = (i: ProjIn) => resolveW(CardSchema.parse(pc(i))).breakdowns!.control;
 const ok = (c: unknown) => CardSchema.safeParse(c).success;
 const cap = (kind: string, limit: number, source: V9CapTrace["source"], reason: string, binding: boolean): V9CapTrace => ({ kind, limit, source, reason, binding });
+const severeDepegCap = () => cap("active-depeg:d", 49, "active-depeg", "A current severe depeg binds.", true);
 const ufact = (code: Trace["unresolvedFacts"][number]["code"], path: string, reason: string, extra: Partial<Trace["unresolvedFacts"][number]> = {}): Trace["unresolvedFacts"][number] => ({ code, path, reason, critical: false, responsibility: "unresearched", cause: "U", scoringDisposition: "bounded-uncertainty", ...extra });
 const openEv = (): V9OpenEvidence => ({ semantics: "open-question-v1", totals: { questions: 0, open: 0, issuer: 0, documentation: 0, obligations: 0 }, owners: [], reasons: [], documentation: { questions: 0, datums: 0, facts: 0, reasons: [] }, issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null }, byCard: [] });
 const meta = (tag = "public-test", extra: Record<string, unknown> = {}) => ({ openEvidence: openEv(), candidateId: `safety-score-v9:v1:${tag}`, policyVersion: "9.0", publicationGenerationId: `report-cards:v9:v1:${tag}`, publishedAtSec: 1001, ...extra });
 const publish = (results: ProjIn[], extra: Partial<Parameters<typeof buildResp>[0]> = {}) => buildResp({ ...meta(), ...extra, results });
 const rt = (r: ReturnType<typeof buildResp>) => RespSchema.parse(jp(js(r)));
+type BackingRow = NonNullable<ProjIn["backing"]>["contributions"][number];
+const patchBacking = (i: ProjIn, patch: () => Partial<BackingRow>) => {
+  i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, ...patch() })) };
+};
+const markControlUnknown = (i: ProjIn, u: ReturnType<typeof unk>) => {
+  i.control = { ...i.control!, components: i.control!.components.map((c) => ({ ...c, ...u, posture: "unknown" })) };
+};
+const splitFactors = (u: ReturnType<typeof unk>, unknownWeight = 0.5, knownWeight = 0.5, unknownKey = "unknown", knownKey = "known", knownScore = 50): BackingRow["factors"] => [
+  { componentKey: unknownKey, score: 50, normalizedWeight: unknownWeight, effectiveScoringWeight: unknownWeight, ...u },
+  { componentKey: knownKey, score: knownScore, normalizedWeight: knownWeight, ...KNOWN, effectiveScoringWeight: knownWeight },
+];
+const ownGap = (gapId: string) => ({ sourceGapId: gapId, causeGapIds: [gapId] });
+const documentationGap = (gapId: string): ProjIn["documentationGapIds"] =>
+  new Map([[gapId, { reason: "no-scoring-path", policyRef: "semantic.evidence.documentation.reasons.no-scoring-path", threshold: null }]]);
+const structuralAdverse = (path: string, message: string): Trace["adverseAttribution"] => [{ source: "structural-signal", path: `structural:${path}`, message, responsibility: "measured-adverse" }];
 const attachMintControl = (input: ProjIn, fact: ReturnType<typeof mkCtrl>) => {
   input.control = {
     ...input.control!,
@@ -227,8 +246,8 @@ describe("Safety Score v9 public projection", () => {
 
   it.each(["C", "U"] as const)("labels majority %s unknown-priced weight without changing scores or archives", (cause) => {
     const i = fx50("provisional"), u = unk(cause, "provisional:gap:unknown");
-    i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, ...u })) };
-    i.control = { ...i.control!, components: i.control!.components.map((c) => ({ ...c, ...u, posture: "unknown" })) };
+    patchBacking(i, () => u);
+    markControlUnknown(i, u);
     const bef = js(i.trace), c = pc(i);
     expect(c).toMatchObject({ provisional: true, score: i.trace.finalScore, grade: i.trace.finalGrade });
     expect(c.unknownPricedWeightShare).toBeCloseTo(0.65); expect(js(i.trace)).toBe(bef);
@@ -248,7 +267,7 @@ describe("Safety Score v9 public projection", () => {
       const tr = scoreAsset(si, POL);
       const i = scoredFixture("dust", tr, { backing: 50, exit: exit.score, control: 50 });
       Object.assign(i, { trace: tr, scoreInput: si, exit });
-      i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, factors: [{ componentKey: "unknown", score: 50, normalizedWeight: 0.5, effectiveScoringWeight: 0.5, ...unk("U", "gap:backing") }, { componentKey: "known", score: 50, normalizedWeight: 0.5, ...KNOWN, effectiveScoringWeight: 0.5 }] })) };
+      patchBacking(i, () => ({ factors: splitFactors(unk("U", "gap:backing")) }));
       const c = pc(i), priced = { score: null, aggregationDisposition: "excluded-a-b", pricedUnknown: { cause: "U", score: 50 } };
       expect(c.unknownPricedWeightShare).toBeCloseTo(0.55); expect(c.provisional).toBe(true);
       expect(c.scoreTrace.aggregation!.pricedUnknownPillars).toMatchObject([{ pillar: "exit", cause: "U", score: 50 }]);
@@ -264,10 +283,10 @@ describe("Safety Score v9 public projection", () => {
 
   it("uses a strict majority and weights only unknown reserve subfactors, not their whole mixed row", () => {
     const i = fx50("mixed"), u = unk("U", "mixed:gap:unknown");
-    i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, ...u, factors: [{ componentKey: "unknown", score: 50, normalizedWeight: 0.625, effectiveScoringWeight: 0.625, ...u }, { componentKey: "known", score: 50, normalizedWeight: 0.375, ...KNOWN, effectiveScoringWeight: 0.375 }] })) };
-    i.control = { ...i.control!, components: i.control!.components.map((c) => ({ ...c, ...u, posture: "unknown" })) };
+    patchBacking(i, () => ({ ...u, factors: splitFactors(u, 0.625, 0.375) }));
+    markControlUnknown(i, u);
     expect(pc(i).provisional).toBeUndefined();
-    i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, factors: c.factors!.map((f, idx) => ({ ...f, normalizedWeight: idx === 0 ? 0.626 : 0.374, effectiveScoringWeight: idx === 0 ? 0.626 : 0.374 })) })) };
+    patchBacking(i, () => ({ factors: splitFactors(u, 0.626, 0.374) }));
     expect(pc(i).unknownPricedWeightShare).toBeCloseTo(0.5004);
   });
 
@@ -450,7 +469,7 @@ describe("Safety Score v9 public projection", () => {
   ] as const)("counts %s / %s as one exact obligation while retaining both witnesses", (code, alias, datum) => {
     const i = rfx("asset"), base = pc(i), g = `asset:gap:${datum}`;
     i.trace.unresolvedFacts = [
-      ufact(code, "control:source", "Source obligation.", { sourceGapId: g, causeGapIds: [g] }),
+      ufact(code, "control:source", "Source obligation.", ownGap(g)),
       ufact(alias, "control:scoring-witness", "Scoring witness.", { ...(alias === "partial-reserve-review" || alias === "material-dependency-unavailable" ? {} : { sourceGapId: g }), causeGapIds: [g] }),
     ];
     const c = rt(publish([i], meta("obligation-test"))).cards[0]!, ev = c.scoreTrace.evidenceResponsibility;
@@ -463,7 +482,7 @@ describe("Safety Score v9 public projection", () => {
   it.each([false, true])("reconciles repeated causal roots with critical=%s canonical emitted facts", (critical) => {
     const i = critical ? fxNr("asset") : rfx("asset"), base = pc(i), g = "asset:gap:reserve-composition";
     i.trace.unresolvedFacts = [
-      ufact("missing-reserve-composition", "backing:source", "One source obligation.", { sourceGapId: g, causeGapIds: [g] }),
+      ufact("missing-reserve-composition", "backing:source", "One source obligation.", ownGap(g)),
       ufact("partial-reserve-review", "backing:scoring-witness", "Repeated causal witnesses.", { critical, causeGapIds: [g, g] }),
     ];
     const c = rt(publish([i], meta("canonical-causes-test"))).cards[0]!, ev = c.scoreTrace.evidenceResponsibility;
@@ -480,10 +499,10 @@ describe("Safety Score v9 public projection", () => {
   it("carries documentation facts on the trace and publishes only resolvable documentation cause gaps", () => {
     const doc = "asset:gap:keyCustody", i = rfx("asset");
     i.trace.unresolvedFacts = [
-      ufact("unresolved-control-identity", "control:custody", "Custody question.", { sourceGapId: doc, causeGapIds: [doc] }),
-      ufact("bounded-mechanism-review", "backing:mechanism", "Mechanism review.", { sourceGapId: "asset:gap:mechanism", causeGapIds: ["asset:gap:mechanism"] }),
+      ufact("unresolved-control-identity", "control:custody", "Custody question.", ownGap(doc)),
+      ufact("bounded-mechanism-review", "backing:mechanism", "Mechanism review.", ownGap("asset:gap:mechanism")),
     ];
-    i.documentationGapIds = new Map([[doc, { reason: "no-scoring-path", policyRef: "semantic.evidence.documentation.reasons.no-scoring-path", threshold: null }]]);
+    i.documentationGapIds = documentationGap(doc);
     const resp = publish([i], { ...meta("documentation-carrier-test"), documentationCauseGaps: [doc, "asset:gap:absent"] });
     const ev = rt(resp).cards[0]!.scoreTrace.evidenceResponsibility;
     expect(ev.documentation).toEqual({ semantics: "documentation-class-v1", totalFactCount: 1, criticalFactCount: 0, summaries: [{ reason: "no-scoring-path", factCount: 1 }] });
@@ -493,8 +512,8 @@ describe("Safety Score v9 public projection", () => {
 
   it("refuses to publish a critical evidence fact as documentation", () => {
     const g = "asset:gap:critical-datum", i = rfx("asset");
-    i.trace.unresolvedFacts = [ufact("unresolved-control-identity", "control:critical", "Critical datum.", { critical: true, sourceGapId: g, causeGapIds: [g], scoringDisposition: "not-applicable" })];
-    i.documentationGapIds = new Map([[g, { reason: "no-scoring-path", policyRef: "semantic.evidence.documentation.reasons.no-scoring-path", threshold: null }]]);
+    i.trace.unresolvedFacts = [ufact("unresolved-control-identity", "control:critical", "Critical datum.", { critical: true, ...ownGap(g), scoringDisposition: "not-applicable" })];
+    i.documentationGapIds = documentationGap(g);
     expect(() => project(i)).toThrow(/critical evidence fact as documentation/u);
   });
 
@@ -524,7 +543,7 @@ describe("Safety Score v9 public projection", () => {
     ["unencoded-colons", "parent:gap:reserve:liquidity", false], ["encoded-round-trip", "parent:gap:reserve:liquidity %", true],
   ] as const)("round-trips %s causal paths without inventing foreign gap identities", (id, g, enc) => {
     const i = rfx(id);
-    i.trace.unresolvedFacts = [ufact("unresolved-control-identity", `control:mint:cause:${enc ? encodeURIComponent(g) : g}`, "Mint authority is unresolved.", { sourceGapId: g, causeGapIds: [g] })];
+    i.trace.unresolvedFacts = [ufact("unresolved-control-identity", `control:mint:cause:${enc ? encodeURIComponent(g) : g}`, "Mint authority is unresolved.", ownGap(g))];
     const dec = rt(publish([i], meta("causal-path-test"))), c = dec.cards[0]!;
     expect(dec.foreignCauseGaps).toEqual([g]); expect(c.localCauseGaps).toEqual([]); expect(c.score).toBe(91.8);
     const facts = [...iterFacts(c.scoreTrace.evidenceResponsibility)];
@@ -535,7 +554,7 @@ describe("Safety Score v9 public projection", () => {
   it("remaps separately admitted foreign gaps to the shared publication authority", () => {
     const res = ([["alpha", "parent-z:gap:mint"], ["beta", "parent-a:gap:mint"]] as const).map(([id, g]) => {
       const i = rfx(id);
-      i.trace.unresolvedFacts = [ufact("unresolved-control-identity", `control:mint:cause:${g}`, "Mint authority is unresolved.", { sourceGapId: g, causeGapIds: [g] })];
+      i.trace.unresolvedFacts = [ufact("unresolved-control-identity", `control:mint:cause:${g}`, "Mint authority is unresolved.", ownGap(g))];
       return i;
     });
     const resp = publish(res, meta("foreign-gap-test"));
@@ -545,7 +564,7 @@ describe("Safety Score v9 public projection", () => {
   });
 
   it("keeps a pipeline gap distinct from NR while retaining the surviving diagnostic pillar", () => {
-    const c = pc(fx("pipeline-gap", { score: null, grade: null, pillars: { backing: null, exit: null, control: 94 } }));
+    const c = pc(fxGap("pipeline-gap"));
     expect(c).toMatchObject({ ratingStatus: "pipeline-gap", score: null, grade: null, qualityScore: null, pegAdjustedScore: null, pegMultiplier: null, weakestPillar: null, nrReasons: [], partialEvidence: { excludedPillars: ["backing", "exit"], causes: ["A"] }, pillars: { control: { score: 94 } }, scoreTrace: { aggregation: null } });
     expect(c.reasonCodes).toContain("single-pillar-pipeline-gap"); expect(c.breakdowns?.control.components[0]?.score).toBe(94);
     expect(ok({ ...c, grade: "NR" })).toBe(false);
@@ -561,7 +580,7 @@ describe("Safety Score v9 public projection", () => {
   });
 
   it.each([false, true])("projects unavailable pillars with optional diagnostic gaps (%s)", (diag) => {
-    const i = fx("unavailable", { score: null, grade: null, pillars: { backing: null, exit: null, control: 94 } });
+    const i = fxGap("unavailable");
     Object.assign(i.trace.partialEvidence!, { causes: [], causeGapIds: [], excludedComponentKeys: [] });
     for (const p of ["backing", "exit"] as const) Object.assign(i.scoreInput.pillars[p], { aggregationDisposition: "unavailable", causeGapIds: diag ? [`unavailable:gap:${p}`] : [] });
     const c = pc(i);
@@ -577,7 +596,7 @@ describe("Safety Score v9 public projection", () => {
     Object.assign(i.scoreInput.pillars.exit, { causeGapIds: [...i.scoreInput.pillars.exit.causeGapIds, pG, lG, dG], excludedCauseGapIds: [lG], excludedComponentKeys: ["redemption:srusd"], excludedCauses: ["A"] });
     const orig = sc(pe);
     i.trace.unresolvedFacts = [
-      ufact("missing-same-notional-route", `exit:route:cause:${dG}`, "Access has not been researched.", { sourceGapId: dG, causeGapIds: [dG] }),
+      ufact("missing-same-notional-route", `exit:route:cause:${dG}`, "Access has not been researched.", ownGap(dG)),
       ufact("missing-same-notional-route", `exit:summary:cause:${dG}`, "Diagnostic access view.", { causeGapIds: [dG] }),
     ];
     const resp = publish([i], { ...meta("wrapper-diagnostic-test"), policyVersion: "10.12" }), c = resp.cards[0]!;
@@ -630,7 +649,7 @@ describe("Safety Score v9 public projection", () => {
     const i = fx70("alpha"), w = weightedQuorum([...Array<number>(8).fill(24), ...Array<number>(18).fill(1)], 25);
     const ctrl = mkCtrl("control:mint", "mint", { authority: { authorityKey: w.deployment, model: "multisig", threshold: null, weightedQuorum: w } });
     attachMintControl(i, ctrl);
-    const det = () => { const b = CardSchema.parse(pc(i)).breakdowns!.control; return resCtrl(b, b.components[0]!)[0]!; };
+    const det = () => { const b = publishedControl(i); return resCtrl(b, b.components[0]!)[0]!; };
     expect(det().minimumCryptographicSignatures).toBe(2);
     ctrl.authority!.weightedQuorum = { ...w, masterKey: "enabled" }; expect(det().minimumCryptographicSignatures).toBe(1);
     ctrl.authority!.weightedQuorum = { ...w, regularKey: { state: "unknown" } }; expect(det().minimumCryptographicSignatures).toBeNull();
@@ -642,7 +661,7 @@ describe("Safety Score v9 public projection", () => {
       const scope = reviewedScope({ paths: Array.from({ length: n }, (_, k) => ({ ...path, id: `path-${String(k).padStart(2, "0")}` })) });
       const ctrls = scope.paths.map((p) => Object.assign(mkCtrl(`control:mint:path:${p.id}`, "mint", { executionScope: scope, executionScopeComplete: true }), { executionPathId: p.id }));
       i.control = { ...i.control!, controlFacts: ctrls, components: ctrls.map((c) => ({ ...i.control!.components[0]!, componentKey: c.controlKey, controlKeys: [c.controlKey] })) };
-      const bd = resolveW(CardSchema.parse(pc(i))).breakdowns!.control;
+      const bd = readableControl(i);
       return bd.components.map((c) => ({ ...c, controlDetails: resCtrl(bd, c) }));
     };
     const sm = pr(2), lg = pr(40);
@@ -654,7 +673,7 @@ describe("Safety Score v9 public projection", () => {
     const i = fx70("alpha"), scope = reviewedScope(), contrib = reviewedScope({ paths: [{ ...scope.paths[0]!, id: "upgrade", capabilities: ["upgrade"] }] });
     const ctrl = mkCtrl("control:mint", "mint", { executionScope: scope, executionScopeContributors: [{ authorityKey: contrib.controllerDeployment, scope: contrib }] });
     attachMintControl(i, ctrl);
-    const bd = CardSchema.parse(pc(i)).breakdowns!.control;
+    const bd = publishedControl(i);
     expect(resCtrl(bd, bd.components[0]!)[0]!.executionPaths.map((p) => [p.id, p.capabilities])).toEqual([["issuance", ["mint"]], ["upgrade", ["upgrade"]]]);
   });
 
@@ -668,7 +687,7 @@ describe("Safety Score v9 public projection", () => {
     ];
     const comp = i.control!.components[0]!;
     i.control = { ...i.control!, controlFacts: facts, components: [comp, ...facts.map((f) => ({ ...comp, componentKey: `mint:deployment:${f.controlKey}`, binding: false, controlKeys: [f.controlKey] }))] };
-    const labels = resolveW(CardSchema.parse(pc(i))).breakdowns!.control.components.flatMap((r) => (r.key.startsWith("mint:deployment:") ? [r.label] : []));
+    const labels = readableControl(i).components.flatMap((r) => (r.key.startsWith("mint:deployment:") ? [r.label] : []));
     expect(labels).toEqual(["Ethereum governance authority · minority veto", "Ethereum governance authority · token burn", "Solana mint authority · FeNxBn…Fi9s", "Solana mint authority · 3WNoR4…wDWc"]);
   });
 
@@ -685,7 +704,7 @@ describe("Safety Score v9 public projection", () => {
       { ...b, componentKey: "mint:bridge:bridge-meta:alpha:group", binding: false, controlKeys: [sent.controlKey] },
       { ...b, componentKey: "mint:upgrade", controlKeys: [] },
     ] };
-    expect(Object.fromEntries(resolveW(CardSchema.parse(pc(i))).breakdowns!.control.components.map((r) => [r.key, r.label]))).toEqual({
+    expect(Object.fromEntries(readableControl(i).components.map((r) => [r.key, r.label]))).toEqual({
       mint: "Native mint authority", "mint:deployment:issuer": "Mint authority", "mint:bridge:bridge-meta:alpha:taiko": "Taiko bridged-token mint",
       "bridge:taiko:0x07d83526730c7438048d55a4fc0b850e2aab6f0b:bridge-meta:alpha:taiko": "Taiko bridge",
       "mint:bridge:bridge-meta:alpha:group": "Bridged-token mint", "mint:upgrade": i.display?.labels?.["mint:upgrade"] ?? "Mint authority",
@@ -722,7 +741,7 @@ describe("Safety Score v9 public projection", () => {
   it("emits dependency-limit adjustments and preserves Provisional share on capped U50 Exit", () => {
     const mk = (on: boolean) => {
       const i = rfx("dep"), dl = (b: number, a: number) => on ? { dependencyLimit: { scoreBefore: b, scoreAfter: a, delta: a - b, controllingParentAssetId: "p" } } : {};
-      i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, factors: [{ componentKey: "u", score: 50, normalizedWeight: 0.5, effectiveScoringWeight: 0.5, ...unk("U", "g:b") }, { componentKey: "k", score: 92, normalizedWeight: 0.5, ...KNOWN, effectiveScoringWeight: 0.5 }] })) };
+      patchBacking(i, () => ({ factors: splitFactors(unk("U", "g:b"), 0.5, 0.5, "u", "k", 92) }));
       i.exit = { ...i.exit!, score: 50, primaryRouteKey: null, diversificationRouteKey: null, diversificationBonus: 0, routes: [] };
       setScored(i, mkScoreIn({ assetId: "dep", pillars: { backing: mkPillar(on ? 70 : 92, dl(92, 70)), exit: mkPillar(on ? 30 : 50, { limitedEvidenceCauses: ["U"], ...dl(50, 30) }), control: mkPillar(on ? 65 : 94, dl(94, 65)) } }));
       return pc(i);
@@ -752,7 +771,7 @@ describe("Safety Score v9 public projection", () => {
   });
 
   it("projects cap-bound, pillar-bound, peg-bound, and withheld top drivers from the card", () => {
-    const capB = pc(fx("cap-bound", { score: 49, grade: "D", caps: [cap("active-depeg:d", 49, "active-depeg", "A current severe depeg binds.", true)] }));
+    const capB = pc(fx("cap-bound", { score: 49, grade: "D", caps: [severeDepegCap()] }));
     expect(topDrv(capB)).toEqual({ kind: "cap-bound", label: "active-depeg:d", value: 49, reason: "A current severe depeg binds.", evidenceFreshness: "current" });
     const pilB = pc(rfx("pillar-bound"));
     expect(topDrv(pilB)).toEqual({ kind: "pillar-bound", label: "exit", value: 90, reason: "Exit is the weakest pillar at 90/100.", evidenceFreshness: "current" });
@@ -819,9 +838,9 @@ describe("Safety Score v9 public projection", () => {
 
   it("publishes rated, NR and pipeline-gap cards with disjoint completeness counts", () => {
     const comp = rfx("complete");
-    const capped = fx("capped", { score: 49, grade: "D", caps: [cap("track-record:under-24-months", 84, "track-record", "Implementation age is under 24 months.", false), cap("active-depeg:d", 49, "active-depeg", "A current severe depeg binds.", true)] });
+    const capped = fx("capped", { score: 49, grade: "D", caps: [cap("track-record:under-24-months", 84, "track-record", "Implementation age is under 24 months.", false), severeDepegCap()] });
     const dep = fx("dependency", { score: 75, grade: "B+", caps: [cap("parent", 75, "parent", "Required parent ceiling.", true)], dependency: { assetId: "dependency", serial: [{ upstreamAssetId: "upstream", score: 75, blocked: false }], basket: [], cycleBlocked: false } });
-    const resp = publish([fxNr("not-rated"), dep, comp, capped, fx("pipeline-gap", { score: null, grade: null, pillars: { backing: null, exit: null, control: 94 } })]);
+    const resp = publish([fxNr("not-rated"), dep, comp, capped, fxGap("pipeline-gap")]);
     expect(resp).toMatchObject({ model: "v9-critical-path", schemaVersion: 8, lifecycle: "active" });
     expect(resp.completeness).toEqual({ expectedCount: 5, ratedCount: 3, notRatedCount: 1, notRatedIds: ["not-rated"], pipelineGapCount: 1, pipelineGapIds: ["pipeline-gap"] });
     expect(resp.cards.map((c) => c.id)).toEqual(["capped", "complete", "dependency", "not-rated", "pipeline-gap"]);
@@ -838,7 +857,7 @@ describe("Safety Score v9 public projection", () => {
 
   it("rejects a backing waterfall that does not reconcile to the evaluated pillar", () => {
     const i = rfx("bad-backing-waterfall");
-    i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, effectiveWeight: 0.5 })) };
+    patchBacking(i, () => ({ effectiveWeight: 0.5 }));
     expect(() => pc(i)).toThrow("backing waterfall does not reconcile to its evaluated pillar");
   });
 
@@ -856,7 +875,7 @@ describe("Safety Score v9 public projection", () => {
     i.evidenceReasons = [{ code: "historical-critical-input", path: "exit", message: "Exit evidence is stale.", responsibility: "producer-failed" }];
     i.trace.unresolvedFacts = [
       ufact("historical-critical-input", "exit", "Exit evidence is stale.", { responsibility: "producer-failed", cause: "A", causeGapIds: ["asset:gap:exit"], scoringDisposition: "excluded-pipeline" }),
-      ufact("unresolved-control-identity", "access:governance", "Governance is unresolved.", { responsibility: "issuer-undisclosed", sourceGapId: "asset:gap:governance", cause: "C", causeGapIds: ["asset:gap:governance"] }),
+      ufact("unresolved-control-identity", "access:governance", "Governance is unresolved.", { responsibility: "issuer-undisclosed", cause: "C", ...ownGap("asset:gap:governance") }),
     ];
     const pr = project(i), { card: c } = pr;
     expect(c).toMatchObject({
@@ -883,7 +902,7 @@ describe("Safety Score v9 public projection", () => {
     const i = fx("incident-materiality", { score: 90, grade: "A+" }), sk = "signal:active-control-incident:critical:legacy-bridge";
     i.trace.deploymentAdjustedScore = i.trace.preCapScore = 91.8 - loss;
     i.trace.deploymentAdjustments = [{ signalKey: sk, sourceSignalKeys: [sk], exposureKey: "deployment:legacy-bridge", riskEventKey: "incident:legacy-bridge", failureDomainKey: "legacy-bridge", nominalExposureShare: 0.02, exposureShare: 0.02, exposedScore: 91.8 - loss / 0.02, scoreBefore: 91.8, scoreAfter: 91.8 - loss, adjustmentPoints: loss, reason: "A legacy bridge deployment is impaired." }];
-    i.trace.adverseAttribution = [{ source: "structural-signal", path: "structural:active-control-incident:critical", message: "An active compromise incident affects a deployment.", responsibility: "measured-adverse" }];
+    i.trace.adverseAttribution = structuralAdverse("active-control-incident:critical", "An active compromise incident affects a deployment.");
     const bef = js(i.trace), c = resolveW(pc(i));
     expect(c.scoreTrace.adverseAttribution.items).toHaveLength(loss >= 0.5 ? 1 : 0);
     if (loss >= 0.5) expect(c.scoreTrace.adverseAttribution.items[0]!.message).toMatch(/^Deployment-scoped incident:/);
@@ -894,7 +913,7 @@ describe("Safety Score v9 public projection", () => {
     const i = fx("compromised-authority", { score: 39, grade: "F", pillars: { backing: 92, exit: 90, control: 25 }, qualityScore: 74.55, pegAdjustedScore: 74.55 });
     i.trace.weakestPillar = { pillar: "control", score: 25 }; Object.assign(i.trace.aggregation!, { weakestPillar: "control", weakestScore: 25 });
     i.control!.components[0]!.posture = "compromised";
-    i.trace.adverseAttribution = [{ source: "structural-signal", path: "structural:active-control-incident:critical", message: "The economic authority is compromised.", responsibility: "measured-adverse" }];
+    i.trace.adverseAttribution = structuralAdverse("active-control-incident:critical", "The economic authority is compromised.");
     expect(pc(i).scoreTrace.adverseAttribution.items).toHaveLength(1);
   });
 
@@ -904,7 +923,7 @@ describe("Safety Score v9 public projection", () => {
       baseAssetScore: 91.8, deploymentAdjustedScore: 88.8, preCapScore: 88.8, finalScore: 80,
       deploymentAdjustments: [{ signalKey: "signal:material-bridge:high:bridge-a", sourceSignalKeys: ["signal:material-bridge:high:bridge-a"], exposureKey: "deployment:bridge-a", riskEventKey: "bridge-failure:a", failureDomainKey: "bridge-a", nominalExposureShare: 0.1, exposureShare: 0.1, exposedScore: 61.8, scoreBefore: 91.8, scoreAfter: 88.8, adjustmentPoints: 3, reason: "Ten percent of supply inherits bridge failure risk." }],
       unresolvedDeploymentSignals: [{ signalKey: "signal:material-bridge:medium:bridge-b", exposureKey: "deployment:bridge-b", riskEventKey: "bridge-failure:b", failureDomainKeys: ["bridge-b"], economicLossScope: "deployment", exposedScore: 74.99999999999829, exposureShare: null, reason: "Bridge supply share is unresolved." }],
-      adverseAttribution: [{ source: "structural-signal", path: "structural:material-bridge:high", message: "The measured bridge exposure lowers holder safety.", responsibility: "measured-adverse" }],
+      adverseAttribution: structuralAdverse("material-bridge:high", "The measured bridge exposure lowers holder safety."),
     });
     const c = pc(i);
     expect(c.scoreTrace.deploymentRisk).toEqual({ method: "holder-slice-exposure-weighted-v2", totalAdjustmentPoints: 3, adjustments: [{ ...i.trace.deploymentAdjustments[0], modeledLossPoints: 3 }], unresolvedExposures: [{ ...i.trace.unresolvedDeploymentSignals[0], exposedScore: 75 }] });
@@ -924,8 +943,8 @@ describe("Safety Score v9 public projection", () => {
     const i = fx(id, { score: 59, grade: "C", qualityScore: 74.55, pillars: { backing: 92, exit: 90, control: 25 } });
     i.trace.weakestPillar = { pillar: "control", score: 25 }; i.trace.aggregation = { ...i.trace.aggregation!, weakestPillar: "control", weakestScore: 25 };
     i.control = { ...i.control!, components: [{ ...i.control!.components[0]!, posture: "unbounded-adverse", score: 25, ...unk(cause, g) }] };
-    i.trace.unresolvedFacts = [ufact("unresolved-control-identity", "control:mint:reconciliation", "Whole-supply reconciliation remains unanswered.", { responsibility: own, sourceGapId: g, cause, causeGapIds: [g] })];
-    i.trace.adverseAttribution = [{ source: "structural-signal", path: "structural:centralized-mint:high", message: "Known economically unbounded issuer mint authority.", responsibility: "measured-adverse" }];
+    i.trace.unresolvedFacts = [ufact("unresolved-control-identity", "control:mint:reconciliation", "Whole-supply reconciliation remains unanswered.", { responsibility: own, cause, ...ownGap(g) })];
+    i.trace.adverseAttribution = structuralAdverse("centralized-mint:high", "Known economically unbounded issuer mint authority.");
     const resp = RespSchema.parse(publish([rfx("independent"), i])), c = resolveW(resp.cards.find((e) => e.id === id)!), mint = c.breakdowns!.control.components[0]!;
     expect(mint).toMatchObject({ posture: "unbounded-adverse", score: 25, cause, scoringDisposition: "bounded-uncertainty" });
     expect(mint.causeGapRefs!.map((r) => resolveGap(resp, c, r))).toEqual([g]);
@@ -1010,7 +1029,7 @@ describe("Safety Score v9 public projection", () => {
 });
 
 describe("Safety Score v9 public NR cap suppression", () => {
-  const matCap = cap("active-depeg:d", 49, "active-depeg", "A current severe depeg binds.", true);
+  const matCap = severeDepegCap();
   const notRated = () => fxNr("not-rated", [matCap]);
 
   it("suppresses binding assertions on NR caps, keeps rated binding caps, and rejects hand-built NR binding caps", () => {
@@ -1065,7 +1084,7 @@ describe("Safety Score v9 public NR cap suppression", () => {
     expect(unsortedFund.nrReasons[0]!.code).toBe("critical-unresolved");
     expect(primaryV9NotRatedReason(unsortedFund.nrReasons)).toBe("tokenized-fund-not-graded");
     // Pipeline-gap funds stay pipeline-gap (grade null), never masked as tokenized-fund-not-graded.
-    const gapFund = pc(fx("buidl-blackrock", { score: null, grade: null, pillars: { backing: null, exit: null, control: 80 } }));
+    const gapFund = pc(fxGap("buidl-blackrock", 80));
     expect(gapFund).toMatchObject({ ratingStatus: "pipeline-gap", grade: null, score: null });
     expect(gapFund.reasonCodes).not.toContain("tokenized-fund-not-graded");
   });
@@ -1086,7 +1105,7 @@ describe("v10.05 published mint process evidence", () => {
     i.control = { ...i.control!, controlFacts: [fact], issuanceFacts: iss, components: [{ ...i.control!.components[0]!, controlKeys: [fact.controlKey] }], processDiagnostics: isGovQual(fact, POL.policy.semantic, iss).diagnostics };
     expect(isGovQual(fact, POL.policy.semantic, { ...iss, governance: { ...iss.governance, decisionRule: "minority-veto" } }).diagnostics)
       .toContainEqual(expect.objectContaining({ code: "operational-decision-rule-inadmissible", gate: "H0" }));
-    const ctrl = resolveW(CardSchema.parse(pc(i))).breakdowns!.control, det = resCtrl(ctrl, ctrl.components[0]!)[0]!;
+    const ctrl = readableControl(i), det = resCtrl(ctrl, ctrl.components[0]!)[0]!;
     expect(det.controlRef).toBe(ref); expect(det.diagnostics).toEqual(["runtime-unmatched:keeper-redo"]);
     expect(ctrl.issuanceSummary?.governance?.votingControl.largestSingleControllerShareBps).toBe(6000);
     expect(ctrl.issuanceSummary?.process).toMatchObject({ minOperationalExerciseDelaySec: 0, minDiscretionaryPublicDelaySec: 172800, minEnvelopeRaisePublicDelaySec: 172800, memberCount: 3 });
