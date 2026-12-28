@@ -90,6 +90,7 @@ function supplyRun(unavailable: number, observed: number, startedAt = NOW - 900)
         active: { supplyCoverage: { complete: unavailable === 0, observedCount: observed, unavailableCount: unavailable } },
       },
       supplyChainGuard: { quarantinedAssetCount: 8, unavailableAssetCount: 0 },
+      cacheWriteMode: "published", outputPublishedAt: startedAt + 5,
     }),
   };
 }
@@ -357,6 +358,30 @@ describe("supply integrity", () => {
     }
   });
 
+  it("grades the served publication behind failed attempts, never an unrecorded or stale one", async () => {
+    const { db, sqlite } = fixtures.open();
+    const failed = (age: number, metadata: unknown = { reason: "abandoned" }) =>
+      ({ started_at: NOW - age, status: "error", metadata: metadata === null ? null : JSON.stringify(metadata) });
+    const published = supplyRun(2, 98, NOW - 1200), older = supplyRun(2, 98, NOW - 2100);
+    const uncovered = { ...published, metadata: JSON.stringify({ cacheWriteMode: "published", outputPublishedAt: NOW - 1195 }) };
+    const clock = NOW - 1195;
+    for (const [runs, served, expected] of [
+      [[failed(300), published, failed(1500, null), older], clock, { status: "ok", consecutiveGenerations: 2, latestRunStartedAt: NOW - 1200 }],
+      [[published], NOW - 295, { status: "ok", latestRunStartedAt: NOW - 1200 }], // the next run committed and is still finishing
+      [[failed(600), published], NOW - 595, { status: "unknown", reason: "sync-stablecoins-served-generation-unrecorded" }],
+      [[uncovered, older], clock, { status: "unknown", reason: "sync-stablecoins-supply-coverage-unavailable" }],
+      [[failed(900), older], NOW - 2095, { status: "unknown", reason: "sync-stablecoins-publication-stale" }],
+      [[failed(900)], clock, { status: "unknown", reason: "sync-stablecoins-publication-unavailable" }],
+    ] as const) {
+      sqlite.exec("DELETE FROM cron_runs; DELETE FROM cache");
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(served);
+      for (const run of runs) sqlite.prepare(
+        "INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 0, ?, ?)",
+      ).run(run.started_at, run.status, run.metadata);
+      expect((await loadSupplyIntegrityReport(db, NOW)).availability).toMatchObject(expected);
+    }
+  });
+
   it("flags overdue, partial and lost snapshot rows", async () => {
     for (const [snapshot, persistedRows, condition, label] of [
       [marker({ snapshotDate: TODAY - 86_400 }), 14, "snapshot-overdue", "snapshot overdue"],
@@ -398,7 +423,7 @@ describe("supply integrity", () => {
   it("grades value/snapshot findings into ops-only data-quality causes", () => {
     const base = integrityReport(12);
     Object.assign(base.value, {
-      driftFindings: [{ stablecoinId: "usdt-tether", currentUsd: 40, previousUsd: 100, ratio: 0.4 }],
+      driftFindings: [{ stablecoinId: "usdt-tether", currentUsd: 40, previousUsd: 100, ratio: 0.4, baselineKind: "previous-row" }],
       aggregateCurrentUsd: 1_100, aggregatePreviousUsd: 1_200, aggregateRatio: 1.1, carryOldestAgeSec: null,
     });
     Object.assign(base.snapshot, { snapshotDate: TODAY - 86_400, due: true, current: false, persistedRows: null });
@@ -464,7 +489,11 @@ describe("supply integrity", () => {
       expect(r.value.heldDriftBaselines).toEqual(active ? { [id]: 100 } : {});
       expect(conditionOf(r, "value-drift")).toMatchObject({ active, unknown: false, held: active ? { [id]: 100 } : {} });
       const assessment = assessSupplyIntegrityQuality(r);
-      if (active) expect(assessment.status).toBe("degraded");
+      if (active) {
+        expect(assessment.status).toBe("degraded");
+        expect(assessment.causes.find((c) => c.code === "supply_value_drift")?.message)
+          .toContain(`1 asset(s) against the baseline held since the drift was first raised (${id} 0.13x)`);
+      }
       expect(codes(r).includes("supply_value_drift")).toBe(active);
     }
   });
@@ -485,6 +514,12 @@ describe("supply integrity", () => {
       const report = await loadReport({ assets });
       expect(report.value.driftFindings.map((finding) => finding.previousUsd)).toEqual(baseline == null ? [] : [baseline]);
       expect(conditionOf(report, "value-drift")?.held).toEqual(baseline == null ? {} : { [id]: baseline });
+      const message = assessSupplyIntegrityQuality(report).causes.find((c) => c.code === "supply_value_drift")?.message ?? "";
+      const usesMedian = baseline != null && baseline !== previous;
+      expect(report.value.driftFindings.map((finding) => finding.baselineKind))
+        .toEqual(baseline == null ? [] : [usesMedian ? "established-median" : "previous-row"]);
+      expect(message.includes(`1 asset(s) against the established median of earlier daily rows (${id} `)).toBe(usesMedian);
+      expect(message.includes(`1 asset(s) against the previous daily row (${id} `)).toBe(baseline != null && !usesMedian);
     }
   });
 

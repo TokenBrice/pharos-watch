@@ -6,12 +6,34 @@ import {
 import type { StatusCause, StatusHealthValue } from "@shared/types/status";
 import { STABLECOIN_PUBLICATION_GAP_ROUTINE_MAX_SHARE } from "../stablecoin-publication-coverage";
 import { STABLECOIN_CHART_CONTINUITY_THRESHOLDS } from "../stablecoin-charts-continuity";
-import type { SupplyIntegrityReport } from "../supply-integrity";
+import type { SupplyIntegrityReport, SupplyValueBaselineKind, SupplyValueDriftFinding } from "../supply-integrity";
 import { expiringReviews } from "./evaluation-causes";
 
 export interface SupplyIntegrityAssessment {
   status: StatusHealthValue;
   causes: StatusCause[];
+}
+
+const DRIFT_BASELINE_LABELS: readonly (readonly [SupplyValueBaselineKind, string])[] = [
+  ["previous-row", "the previous daily row"],
+  ["established-median", "the established median of earlier daily rows"],
+  ["held", "the baseline held since the drift was first raised"],
+];
+const MAX_DRIFT_EXAMPLES = 5;
+
+/** One clause per baseline actually compared, sharing one example budget. */
+function describeDrift(findings: readonly SupplyValueDriftFinding[]): string[] {
+  let budget = MAX_DRIFT_EXAMPLES;
+  return DRIFT_BASELINE_LABELS.flatMap(([kind, label]) => {
+    const matching = findings.filter((finding) => finding.baselineKind === kind);
+    if (matching.length === 0) return [];
+    const examples = matching.slice(0, budget)
+      .map((finding) => `${finding.stablecoinId} ${finding.ratio.toFixed(2)}x`);
+    budget -= examples.length;
+    const omitted = matching.length - examples.length;
+    if (omitted > 0) examples.push(`+${omitted} more`);
+    return [`${matching.length} asset(s) against ${label} (${examples.join(", ")})`];
+  });
 }
 
 function percent(ratio: number): string {
@@ -79,19 +101,18 @@ export function assessSupplyIntegrityQuality(
     && (value.aggregateRatio < STATUS_SUPPLY_VALUE_THRESHOLDS.aggregateRatioFloor
       || value.aggregateRatio > STATUS_SUPPLY_VALUE_THRESHOLDS.aggregateRatioCeiling);
   if (value.driftFindings.length + heldDrift.length > 0 || value.frozen || aggregateBreached) {
-    const examples = [...value.driftFindings, ...heldDrift].slice(0, 5)
-      .map((finding) => `${finding.stablecoinId} ${finding.ratio.toFixed(2)}x`)
-      .join(", ");
+    const breaches = [
+      ...describeDrift([...value.driftFindings, ...heldDrift]),
+      ...(aggregateBreached && value.aggregateRatio != null
+        ? [`comparable total ${value.aggregateRatio.toFixed(2)}x of the previous daily rows`] : []),
+      ...(value.frozen ? ["comparable total is unchanged from the previous daily rows"] : []),
+    ];
     const findingCount = value.driftFindings.length + heldDrift.length;
     const driftBreadth = getActiveAssetServiceBreadthThreshold(expectedActive);
     causes.push(cause(
       "supply_value_drift",
       "warning",
-      `Cached supply moved outside the generation-over-generation invariant against the previous daily row`
-        + `${examples ? ` (${examples}${findingCount > 5 ? `, +${findingCount - 5} more` : ""})` : ""}`
-        + `${heldDrift.length > 0 ? `; ${heldDrift.length} still outside the band against the pre-rollover daily baseline` : ""}`
-        + `${aggregateBreached && value.aggregateRatio != null ? `; comparable total ${value.aggregateRatio.toFixed(2)}x` : ""}`
-        + `${value.frozen ? "; comparable total is unchanged across generations" : ""}. `
+      `Cached supply is outside the generation-over-generation invariant: ${breaches.join("; ")}. `
         + `Producer sync-stablecoins, cache generation ${isoInstant(value.cacheUpdatedAt)}, budget per-asset `
         + `${STATUS_SUPPLY_VALUE_THRESHOLDS.perAssetRatioFloor}-${STATUS_SUPPLY_VALUE_THRESHOLDS.perAssetRatioCeiling}x, total `
         + `${STATUS_SUPPLY_VALUE_THRESHOLDS.aggregateRatioFloor}-${STATUS_SUPPLY_VALUE_THRESHOLDS.aggregateRatioCeiling}x.`,
