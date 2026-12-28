@@ -254,8 +254,9 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
     if (!Number.isFinite(price) || price <= 0 || price0 == null || price1 == null || !Number.isFinite(price0) || !Number.isFinite(price1) || price0 <= 0 || price1 <= 0) continue;
     const exactBalance = (raw: bigint, decimals: number, decimal: number) =>
       decimal > 0 ? decimal : raw > 0n ? Number(raw) / 10 ** decimals : 0;
-    const balances = tokenRows.map((token) => exactBalance(token.rawBalance, token.decimals, token.balance));
-    const tvlUsd = balances[0]! * price0 + balances[1]! * price1;
+    const tvlUsd =
+      exactBalance(tokenRows[0]!.rawBalance, tokenRows[0]!.decimals, tokenRows[0]!.balance) * price0 +
+      exactBalance(tokenRows[1]!.rawBalance, tokenRows[1]!.decimals, tokenRows[1]!.balance) * price1;
     if (!Number.isFinite(tvlUsd) || tvlUsd <= 0) continue;
     pools.push({
       candidate: row.candidate, parameter: row.parameter, price, tvlUsd,
@@ -267,7 +268,7 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
         // that reference values the pool but is never an observation of it.
         priceUsd: input.valuation === "tracked-positive" ? undefined : index === 0 ? price0 : price1,
       })),
-      balances,
+      balances: tokenRows.map((token) => token.balance),
     });
   }
   return { pools, disqualifiedAddresses, blockNumber, stateBlockHash: header.hash, blockTimestamp: header.timestamp };

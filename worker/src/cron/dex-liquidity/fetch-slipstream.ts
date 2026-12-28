@@ -494,15 +494,34 @@ export async function fetchSlipstreamPools(
       warnings.push(recovery.error);
       logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, recovery.error);
     } else {
+      const sugarByAddress = new Map(pools.map((pool) => [pool.poolAddress.toLowerCase(), pool]));
       const supersededAddresses = new Set<string>([
         ...recovery.pools.map((pool) => pool.poolAddress.toLowerCase()),
         ...recovery.confirmedInvalidations.map((invalidation) => invalidation.poolAddress.toLowerCase()),
       ]);
-      // Confirmed pinned recovery supersedes unpinned Sugar evidence in either direction.
+      // Confirmed pinned recovery supersedes unpinned Sugar state in either direction,
+      // while retaining Sugar's live fee tier and ERC-20 symbols when both observe the same pool.
       for (let i = pools.length - 1; i >= 0; i--) {
         if (supersededAddresses.has(pools[i]!.poolAddress.toLowerCase())) pools.splice(i, 1);
       }
-      pools.push(...recovery.pools);
+      for (const pinned of recovery.pools) {
+        const sugar = sugarByAddress.get(pinned.poolAddress.toLowerCase());
+        const sugarTokensByAddress = sugar
+          ? new Map(sugar.tokens.map((token) => [normalizeAddress(token.address), token]))
+          : null;
+        const sameTokens = sugarTokensByAddress != null &&
+          pinned.tokens.length === sugar!.tokens.length &&
+          pinned.tokens.every((token) => sugarTokensByAddress.has(normalizeAddress(token.address)));
+        pools.push(sugar && sameTokens ? {
+          ...pinned,
+          poolType: sugar.poolType,
+          feeRate: sugar.feeRate,
+          tokens: pinned.tokens.map((token) => {
+            const sugarToken = sugarTokensByAddress.get(normalizeAddress(token.address));
+            return sugarToken ? { ...token, symbol: sugarToken.symbol } : token;
+          }),
+        } : pinned);
+      }
       for (let i = confirmedInvalidations.length - 1; i >= 0; i--) {
         if (supersededAddresses.has(confirmedInvalidations[i]!.poolAddress.toLowerCase())) confirmedInvalidations.splice(i, 1);
       }
