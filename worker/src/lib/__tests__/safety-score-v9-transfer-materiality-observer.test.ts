@@ -130,6 +130,10 @@ function packet(assetId: string, generation: SafetyScoreV9TransferMaterialityGen
   });
 }
 
+function chainRow(generation: SafetyScoreV9TransferMaterialityGeneration, assetId: string, chain: string) {
+  return generation.observationsByAssetId[assetId]?.find(row => row.deploymentKey.startsWith(`${chain}:`));
+}
+
 describe("complete independent-liability censuses", () => {
   const input = () => ({
     activeAssetIds: CENSUS_ASSETS, baseInputGenerationId: BASE_ID,
@@ -192,7 +196,7 @@ describe("complete independent-liability censuses", () => {
       },
     });
     expect(worldchainUrls).toContain("https://worldchain-mainnet.g.alchemy.com/public");
-    expect(generation.observationsByAssetId["sdai-sky"]?.find(row => row.deploymentKey.startsWith("worldchain:")))
+    expect(chainRow(generation, "sdai-sky", "worldchain"))
       .toMatchObject({ status: "accepted", rawTokenUnits: "100" });
   });
 
@@ -200,7 +204,7 @@ describe("complete independent-liability censuses", () => {
     const generation = await observeCensus(input());
     expect(packet("sfrxusd-frax", generation)?.observations).toHaveLength(30);
     expect(packet("wsrusd-reservoir", generation)?.observations).toHaveLength(21);
-    expect(generation.observationsByAssetId["sfrxusd-frax"]?.find(row => row.deploymentKey.startsWith("aptos:")))
+    expect(chainRow(generation, "sfrxusd-frax", "aptos"))
       .toMatchObject({ rawTokenUnits: "0", decimals: 6, blockNumber: "123456789", observedAtSec: CLOCK - 10, status: "accepted" });
   });
 
@@ -233,7 +237,7 @@ describe("complete independent-liability censuses", () => {
     }, { observeEconomicSolanaMint, fetchSafetyScoreV9SolanaRpc: fetch });
     expect(methods).toEqual(["getMultipleAccounts", "getBlocks", "getBlock"]);
     for (const assetId of ["usdai-usd-ai", "wsrusd-reservoir"]) {
-      expect(generation.observationsByAssetId[assetId].find(row => row.deploymentKey.startsWith("solana:")))
+      expect(chainRow(generation, assetId, "solana"))
         .toMatchObject({ status: "accepted", blockNumber: "100", observedAtSec: CLOCK - 10, rawTokenUnits: "100" });
     }
   });
@@ -288,7 +292,7 @@ describe("complete independent-liability censuses", () => {
       const generation = await observeCensus({
         ...input(), activeAssetIds: ["wsrusd-reservoir"],
       }, { observeEconomicSolanaMint, fetchSafetyScoreV9SolanaRpc: fetch });
-      expect(generation.observationsByAssetId["wsrusd-reservoir"].find(row => row.deploymentKey.startsWith("solana:"))?.status)
+      expect(chainRow(generation, "wsrusd-reservoir", "solana")?.status)
         .toBe("rejected");
       expect(packet("wsrusd-reservoir", generation)).toBeNull();
     },
@@ -301,7 +305,7 @@ describe("complete independent-liability censuses", () => {
         observedAtSec: CLOCK - 10, responseSha256: "a".repeat(64),
       }),
     });
-    expect(generation.observationsByAssetId["wsrusd-reservoir"].find(row => row.deploymentKey.startsWith("solana:")))
+    expect(chainRow(generation, "wsrusd-reservoir", "solana"))
       .toMatchObject({ status: "rejected", rawTokenUnits: null });
     expect(packet("wsrusd-reservoir", generation)).toBeNull();
   });
@@ -380,7 +384,7 @@ describe("complete independent-liability censuses", () => {
   ])("rejects an incomplete or disagreeing halt proof %j", async options => {
     const generation = await stalledGeneration(options);
     expect(packet("sfrxusd-frax", generation)).toBeNull();
-    expect(generation.observationsByAssetId["sfrxusd-frax"].find(row => row.deploymentKey.startsWith("polygon-zkevm:"))?.status).toBe("rejected");
+    expect(chainRow(generation, "sfrxusd-frax", "polygon-zkevm")?.status).toBe("rejected");
   });
 
   it("uses a live independent endpoint instead of labelling its liability halted", async () => {
@@ -418,7 +422,7 @@ describe("complete independent-liability censuses", () => {
     expect(nibiruPin).toBe(100);
     expect(packet("usbd-bima", generation)?.observations).toHaveLength(6);
     expect(packet("yusd-aegis", generation)?.observations).toHaveLength(4);
-    expect(generation.observationsByAssetId["usbd-bima"]?.find(row => row.deploymentKey.startsWith("nibiru:")))
+    expect(chainRow(generation, "usbd-bima", "nibiru"))
       .toMatchObject({ rawTokenUnits: "0", decimals: 18, blockNumber: "100", observedAtSec: CLOCK - 10, status: "accepted" });
   });
 
@@ -431,7 +435,7 @@ describe("complete independent-liability censuses", () => {
     });
     expect(packet("usbd-bima", generation)).toBeNull();
     expect(packet("yusd-aegis", generation)?.observations).toHaveLength(4);
-    expect(generation.observationsByAssetId["usbd-bima"]?.find(row => row.deploymentKey.startsWith("nibiru:")))
+    expect(chainRow(generation, "usbd-bima", "nibiru"))
       .toMatchObject({ status: "rejected", rawTokenUnits: null });
   });
 });
@@ -804,14 +808,12 @@ describe("transfer census admission and execution budgets", () => {
 });
 
 const CLOCK_SEC = CENSUS_FIXTURE_CLOCK_SEC;
-const BASE_INPUT_GENERATION_ID = `report-cards-input:v1:${"a".repeat(64)}`;
-const REGISTRY_FINGERPRINT = "b".repeat(64);
 const AGGREGATE_SUPPLY_USD = 34_668_686.813536435;
 
 function fixedInput(assetId: string, overrides: Partial<SafetyScoreV9CompilerInput> = {}): SafetyScoreV9CompilerInput {
   return {
-    registryFingerprint: REGISTRY_FINGERPRINT,
-    baseInputGenerationId: BASE_INPUT_GENERATION_ID,
+    registryFingerprint: FINGERPRINT,
+    baseInputGenerationId: BASE_ID,
     clockSec: CLOCK_SEC,
     chainCirculatingById: { [assetId]: {} },
     aggregateCirculatingById: {
@@ -846,6 +848,20 @@ function observationsFor(
       observedAtSec: CLOCK_SEC - 60,
       status: "accepted",
     }, index);
+  });
+}
+
+function rejectedRow(row: SafetyScoreV9TransferMaterialityObservation): SafetyScoreV9TransferMaterialityObservation {
+  return { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" };
+}
+
+function baselineExtension(
+  input: Parameters<typeof buildSafetyScoreV9BaselineExtension>[0],
+  assetId: string,
+  transferMaterialityGeneration?: SafetyScoreV9TransferMaterialityGeneration,
+) {
+  return buildSafetyScoreV9BaselineExtension(input, {
+    metaById: new Map([[assetId, ACTIVE_META_BY_ID.get(assetId)!]]), reviewedTransferFacts: new Map(), transferMaterialityGeneration,
   });
 }
 
@@ -923,7 +939,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   it("keeps omitted-chain shares unknown when the exhaustive packet is missing or one leg rejects", () => {
     const { assetId, meta, fixed } = sonicSubtotal();
     const rows = observationsFor(assetId, (row, index) => index === 1
-      ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
+      ? rejectedRow(row)
       : row);
     for (const packet of [null, generation(assetId, rows)]) {
       expect(supplyReview(fixed, assetId, meta.bridgeRouteRisk, { meta, transferMaterialityGeneration: packet })).toBeNull();
@@ -946,15 +962,13 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
 
   it("keeps USTB book-entry value out of the complete token census", () => {
     const assetId = "ustb-superstate";
-    const fixed = makeV9FixedInput({ assetId, clockSec: CLOCK_SEC, chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD }, omitLiveReserve: true });
+    const fixed = replayFixedInput(assetId);
     const packet = generation(assetId, undefined, CLOCK_SEC - 60, fixed);
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
     expect(exactInputBoundTransferMaterialityPacket({
       ...fixed, assetId, meta, generation: packet,
     })?.observations).toHaveLength(3);
-    const ext = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[assetId, meta]]),
-      transferMaterialityGeneration: packet, reviewedTransferFacts: new Map() });
+    const ext = baselineExtension(fixed, assetId, packet);
     expect(ext.assets[0]!.supplyReview).toBeNull();
     expect(compileSafetyScoreV9FactSet(fixed, ext).assets[0]!.supply).toMatchObject({
       circulatingUsd: AGGREGATE_SUPPLY_USD, status: { observationState: "known" },
@@ -974,7 +988,6 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
 
   it("clears omitted-chain materiality gaps only after the complete USSD census reaches the compiler", () => {
     const assetId = "ussd-sonic-labs";
-    const meta = ACTIVE_META_BY_ID.get(assetId)!;
     const fixed = makeV9FixedInput({
       assetId, clockSec: CLOCK_SEC, chainSupplyByChain: {
         Sonic: { current: AGGREGATE_SUPPLY_USD, circulatingPrevDay: AGGREGATE_SUPPLY_USD, circulatingPrevWeek: AGGREGATE_SUPPLY_USD, circulatingPrevMonth: AGGREGATE_SUPPLY_USD },
@@ -982,12 +995,8 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD }, omitLiveReserve: true,
     });
     const packet = generation(assetId, undefined, CLOCK_SEC - 60, fixed);
-    const metaById = new Map([[assetId, meta]]);
-    const before = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById, reviewedTransferFacts: new Map() })).assets[0]!;
-    const after = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed, {
-      metaById, transferMaterialityGeneration: packet,
-      reviewedTransferFacts: new Map(),
-    })).assets[0]!;
+    const before = compileSafetyScoreV9FactSet(fixed, baselineExtension(fixed, assetId)).assets[0]!;
+    const after = compileSafetyScoreV9FactSet(fixed, baselineExtension(fixed, assetId, packet)).assets[0]!;
     expect(before.gaps.filter(gap => gap.causeScope?.requiredDatum === "materialSupplyShare").length).toBeGreaterThan(0);
     expect(after.gaps.filter(gap => gap.causeScope?.requiredDatum === "materialSupplyShare")).toEqual([]);
     expect(after.supply.selectedBridgeRoutes).toHaveLength(6);
@@ -1018,13 +1027,8 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
     const replayInput = replayFixedInput(assetId);
     const exactGeneration = generation(assetId, observationsFor(assetId), replayInput.clockSec - 60, replayInput);
-    const metaById = new Map([[assetId, meta]]);
-    const beforeExtension = buildSafetyScoreV9BaselineExtension(replayInput, { metaById, reviewedTransferFacts: new Map() });
-    const afterExtension = buildSafetyScoreV9BaselineExtension(replayInput, {
-      metaById,
-      reviewedTransferFacts: new Map(),
-      transferMaterialityGeneration: exactGeneration,
-    });
+    const beforeExtension = baselineExtension(replayInput, assetId);
+    const afterExtension = baselineExtension(replayInput, assetId, exactGeneration);
     const beforeFactSet = compileSafetyScoreV9FactSet(replayInput, beforeExtension);
     const afterFactSet = compileSafetyScoreV9FactSet(replayInput, afterExtension);
     const before = beforeFactSet.assets[0]!;
@@ -1057,47 +1061,37 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     expect(after.supply.selectedBridgeRoutes).toHaveLength(30);
   });
 
-  it.each([
+  it.each<[string, (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => void]>([
     [
       "route USD totals",
-      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
+      (supplyReview) => {
         supplyReview.selectedBridgeRoutes[0]!.supplyUsd += 1;
       },
     ],
     [
       "aggregate shares",
-      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
+      (supplyReview) => {
         supplyReview.selectedRouteSupplyShare = 0.9;
       },
     ],
     [
       "route shares",
-      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
+      (supplyReview) => {
         supplyReview.selectedBridgeRoutes[0]!.supplyShare *= 0.9;
       },
     ],
     [
       "route review categories",
-      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
+      (supplyReview) => {
         supplyReview.selectedBridgeRoutes[0]!.reviewState = "selected-unresolved";
         delete supplyReview.selectedBridgeRoutes[0]!.reviewedRouteKind;
       },
     ],
   ])("quarantines malformed aggregate bridge %s", (_label, corrupt) => {
     const assetId = "sfrxusd-frax";
-    const replayInput = makeV9FixedInput({
-      assetId,
-      clockSec: CLOCK_SEC,
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD },
-      omitLiveReserve: true,
-    });
+    const replayInput = replayFixedInput(assetId);
     const exactGeneration = generation(assetId, observationsFor(assetId), replayInput.clockSec - 60, replayInput);
-    const baseline = buildSafetyScoreV9BaselineExtension(replayInput, {
-      metaById: new Map([[assetId, ACTIVE_META_BY_ID.get(assetId)!]]),
-      reviewedTransferFacts: new Map(),
-      transferMaterialityGeneration: exactGeneration,
-    });
+    const baseline = baselineExtension(replayInput, assetId, exactGeneration);
     const extension = {
       ...baseline,
       assets: [{ ...baseline.assets[0]!, supplyReview: structuredClone(baseline.assets[0]!.supplyReview) }],
@@ -1116,7 +1110,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     [
       "rejected observation",
       observationsFor("sfrxusd-frax", (row, index) => index === 0
-        ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
+        ? rejectedRow(row)
         : row),
       CLOCK_SEC - 60,
     ],
@@ -1172,7 +1166,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   it("keeps wsrUSD aggregate-only when its authoritative Solana row is rejected", () => {
     const rows = observationsFor("wsrusd-reservoir", (row) =>
       row.deploymentKey.startsWith("solana:")
-        ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
+        ? rejectedRow(row)
         : row,
     );
     expect(review("wsrusd-reservoir", generation("wsrusd-reservoir", rows))).toBeNull();
@@ -1188,19 +1182,14 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
 
   it("retains wsrUSD controller materiality witnesses and its bridge gap without a complete supply packet", () => {
     const assetId = "wsrusd-reservoir";
-    const meta = ACTIVE_META_BY_ID.get(assetId)!;
     const replayInput = replayFixedInput(assetId, 55_109_491.490999065);
     const rows = observationsFor(assetId, (row) =>
       row.deploymentKey.startsWith("solana:")
-        ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
+        ? rejectedRow(row)
         : row,
     );
     const exactGeneration = generation(assetId, rows, replayInput.clockSec - 60, replayInput);
-    const extension = buildSafetyScoreV9BaselineExtension(replayInput, {
-      metaById: new Map([[assetId, meta]]),
-      reviewedTransferFacts: new Map(),
-      transferMaterialityGeneration: exactGeneration,
-    });
+    const extension = baselineExtension(replayInput, assetId, exactGeneration);
     const factSet = compileSafetyScoreV9FactSet(replayInput, extension);
     const compiled = factSet.assets[0]!;
     const reasons = evaluateV9FactSet(factSet, V9_CANDIDATE_POLICY_V1)
