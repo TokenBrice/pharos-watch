@@ -220,8 +220,9 @@ async function collectExecutionChecks(
     if (![...marks.values()].some(rows => rows.length)) { reject("usd-conversion"); return { status: "not-needed" }; }
     const inventory = await loadPricingProbeTargets(input.db, nowSec, timeout.signal, new Set(eligible.keys()));
     throwIfAborted(timeout.signal);
-    const { pricingOnly, status, laneFailures, expired, invalid } = inventory.telemetry;
-    if (pricingOnly !== "ok") reject("pricing-catalog-" + pricingOnly, invalid || 1);
+    const { aeroPricing, pricingOnly, status, laneFailures, expired, invalid } = inventory.telemetry;
+    if (aeroPricing !== "ok") reject("pricing-catalog-" + aeroPricing, invalid || 1);
+    if (pricingOnly !== "ok") reject("pricing-catalog-" + pricingOnly);
     if (expired) reject("target-age", expired);
     if (laneFailures.length) summary.rejections = Object.fromEntries(laneFailures.map(reason => [reason, 1]));
     if (status !== "ok" && status !== "partial") {

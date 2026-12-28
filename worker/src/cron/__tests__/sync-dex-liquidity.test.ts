@@ -24,6 +24,7 @@ import * as v4Enrich from "../dex-liquidity/uniswap-v4-identity";
 import * as priceRef from "../dex-liquidity/price-refresh";
 import { CURVE_CHAINS } from "../dex-liquidity/constants";
 import { buildStagedPoolWriteback as buildWb } from "../dex-liquidity/staged-pool-writeback";
+import { aeroTarget } from "../measured-execution/__tests__/measured-execution.test-support";
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -582,8 +583,17 @@ describe("dex liquidity stage same-hour recovery", () => {
       poolId: chain + ":" + pool.poolAddress.slice(0,-1) + i, project: "aero", tvlUsd, poolType,
       source: i === 2 ? "dl" : "direct_api",
     }));
+    const drained = pool.poolAddress.slice(0, -1) + "d", unseen = pool.poolAddress.slice(0, -1) + "e";
+    if (mode === "degraded") {
+      const priorAt = nowS() - 3600, priorGen = "dex-liquidity-" + priorAt;
+      h.sqlite.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at) VALUES(?,?,'published',1,1,1,?,?)").run(priorGen, priorAt, priorAt, priorAt);
+      const t = (addr: string) => aeroTarget({ poolId: chain + ":" + addr, capturedAt: priorAt, retainedTvlUsd: 150000 });
+      h.sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES('dex-measured-aero-pricing-catalog:v1',?,?)")
+        .run(js({ generationId: priorGen, targets: [{ target: t(drained), generationId: priorGen }, { target: t(unseen), generationId: priorGen }] }), priorAt);
+    }
     vm(fetchAero).mockResolvedValueOnce(apiRes(retained.map(r => ({ ...pool, poolAddress: r.poolId.split(":")[1] })),
-      mode === "degraded" ? { degraded: true, degradedChains: [chain], errors: ["eth:warn"] } : {}));
+      mode === "degraded" ? { degraded: true, degradedChains: [chain], errors: ["eth:warn"],
+        confirmedPricingOnlyInvalidations: [{ source: "aero-slipstream", chain, poolAddress: drained as `0x${string}`, tokenAddresses: [pool.tokens[0].address, pool.tokens[1].address] }] } : {}));
     fx.current.poolMetrics.metrics.set(USDC, { stablecoinId: USDC, symbol: "USDC",
       pools: retained.map(r => ({ ...r, chain, symbol: "USDC-USDT", volumeUsd1d: null })) });
     fx.current.scores.retainedPoolsByStablecoin.set(USDC, retained.slice(0,3));
@@ -599,6 +609,12 @@ describe("dex liquidity stage same-hour recovery", () => {
       } else if (mode === "invalid") expect(meta).toMatchObject({ invalidPricingTargetCount: 3,
         quality: { reasons: expect.arrayContaining(["pricing-catalog-invalid-target"]) } });
       else { expect(meta.pricingCatalog).toBe(mode); expect(catalog()).toBeUndefined(); }
+      return;
+    }
+    if (mode === "degraded") {
+      await consume();
+      expect(jp(String(catalog()?.value)).targets.map((x: { target: { poolId: string } }) => x.target.poolId).sort())
+        .toEqual([retained[0].poolId, chain + ":" + unseen].sort());
       return;
     }
     vm(compPrices).mockRejectedValueOnce(Error("cutover"));

@@ -784,10 +784,15 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     pools: directApiPhase.pools, chainAddressToId: lookups.chainAddressToId,
     primaryPriceById, stablecoinPriceById, nowSec: Math.floor(Date.now() / 1000),
   });
+  const observedCandidates = [...new Set([
+    ...builtPricing.observedPoolIds,
+    ...(directApiPhase.confirmedPricingOnlyInvalidations ?? []).flatMap(inv =>
+      inv.source === "aero-slipstream" ? [canonicalExitRouteAssetKey(inv.chain, inv.poolAddress)] : []),
+  ])];
   const aeroPricing = {
     targets: builtPricing.targets,
-    observedPoolIds: aeroWhole ? builtPricing.observedPoolIds
-      : aeroDegradedChains.size ? builtPricing.observedPoolIds.filter(id => aeroDegradedChains.has(id.split(":", 1)[0]!)) : [],
+    observedPoolIds: aeroWhole ? observedCandidates
+      : aeroDegradedChains.size ? observedCandidates.filter(id => aeroDegradedChains.has(id.split(":", 1)[0]!)) : [],
   };
   const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
   const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);

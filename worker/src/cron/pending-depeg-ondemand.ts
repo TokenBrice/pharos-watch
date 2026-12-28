@@ -244,8 +244,9 @@ export async function collectOnDemandConfirmationEvidence(
         evidence.sustainedSingleSourceDexUnreadable || evidence.opposingSources.length || !reserve(0)) return [];
     const quotes = new Set(["usdc-circle", "usdt-tether"]);
     const pricingCatalog = await loadPricingProbeTargets(db, now, window.signal, new Set([id]));
-    const { lanes, laneFailures, pricingOnly } = pricingCatalog.telemetry;
+    const { lanes, laneFailures, aeroPricing, pricingOnly } = pricingCatalog.telemetry;
     for (const reason of laneFailures) addSource(evidence.unavailableSources, "on-demand:" + reason);
+    if (aeroPricing !== "ok") addSource(evidence.unavailableSources, "on-demand:aero-pricing-catalog-" + aeroPricing);
     if (pricingOnly !== "ok") addSource(evidence.unavailableSources, "on-demand:pricing-catalog-" + pricingOnly);
     const usePricingCatalog = pricingCatalog.telemetry.status === "ok" || pricingCatalog.telemetry.status === "partial";
     const candidates = pricingCatalog.targets.map(entry => ({

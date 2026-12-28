@@ -338,6 +338,7 @@ function* iterateScoringStageRecords(
   consumeInput: boolean,
   pricingOnlyTargets: readonly DexMeasuredExecutionTarget[],
   evictedPricingOnlyKeys: readonly string[],
+  maxChunkBytes: number,
 ): Generator<ScoringStageRecord> {
   let stablecoinPriceById: Map<string, number> | null = sourceState.stablecoinPriceById;
   let stablecoinMcapById: Map<string, number> | null = sourceState.stablecoinMcapById;
@@ -422,16 +423,9 @@ function* iterateScoringStageRecords(
     });
   }
 
-  const rawObserved = poolState.aeroPricing?.observedPoolIds;
-  const observedBytes = rawObserved?.length ? textEncoder.encode(JSON.stringify(rawObserved)).byteLength : 0;
-  // Cap observed IDs in the header; on overflow omit them and disable carry rather than truncating.
-  const carryDisabled = poolState.aeroPricing?.carryDisabled === true || observedBytes > 64 * 1024;
-  const pricingObservedPoolIds = !carryDisabled && rawObserved?.length ? rawObserved : undefined;
-  yield {
+  const baseHeader: Extract<ScoringStageRecord, { kind: "header" }> = {
     kind: "header",
     pricingTargetsTransported: true,
-    ...(pricingObservedPoolIds ? { pricingObservedPoolIds } : {}),
-    ...(carryDisabled ? { pricingCarryDisabled: true as const } : {}),
     schemaVersion: DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION,
     source: {
       ...source,
@@ -441,6 +435,20 @@ function* iterateScoringStageRecords(
     pool,
     ...(orphanPricingOnly.length > 0 ? { pricingOnlyTargets: orphanPricingOnly } : {}),
     ...(evictedKeys.length > 0 ? { evictedPricingOnlyKeys: evictedKeys } : {}),
+  };
+  const rawObserved = poolState.aeroPricing?.observedPoolIds;
+  const observedBytes = rawObserved?.length ? textEncoder.encode(JSON.stringify(rawObserved)).byteLength : 0;
+  const baseHeaderBytes = rawObserved?.length
+    ? textEncoder.encode(stringifyScoringStageRecord(baseHeader)).byteLength
+    : 0;
+  // Cap observed IDs against both 64 KiB and remaining header headroom; on overflow omit them and disable carry.
+  const maxObservedBytes = Math.min(64 * 1024, Math.max(0, maxChunkBytes - baseHeaderBytes - 64));
+  const carryDisabled = poolState.aeroPricing?.carryDisabled === true || observedBytes > maxObservedBytes;
+  const pricingObservedPoolIds = !carryDisabled && rawObserved?.length ? rawObserved : undefined;
+  yield {
+    ...baseHeader,
+    ...(pricingObservedPoolIds ? { pricingObservedPoolIds } : {}),
+    ...(carryDisabled ? { pricingCarryDisabled: true as const } : {}),
   };
   if (consumeInput && poolState.aeroPricing?.observedPoolIds) {
     poolState.aeroPricing.observedPoolIds = [];
@@ -556,7 +564,7 @@ export function* encodeDexLiquidityScoringStageChunks(
   const buffer = new Uint8Array(maxChunkBytes);
   let payloadBytes = 0;
   let recordCount = 0;
-  for (const record of iterateScoringStageRecords(sourceState, poolState, consumeInput, pricingOnlyTargets, evictedPricingOnlyKeys)) {
+  for (const record of iterateScoringStageRecords(sourceState, poolState, consumeInput, pricingOnlyTargets, evictedPricingOnlyKeys, maxChunkBytes)) {
     const line = stringifyScoringStageRecord(record);
     const separatorBytes = recordCount === 0 ? 0 : 1;
     const encoded = textEncoder.encodeInto(

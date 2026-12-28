@@ -223,7 +223,12 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
       consumingPool.aeroPricing?.targets.size, consumingPool.aeroPricing?.observedPoolIds?.length,]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     const huge = poolState(1);
     huge.aeroPricing = { targets: new Map(), observedPoolIds: Array.from({ length: 5000 }, (_, i) => "ethereum:0x" + i.toString(16).padStart(40, "0")) };
-    expect(decode(encode(sourceState(), huge)).poolState.aeroPricing).toEqual({ targets: new Map(), carryDisabled: true });});
+    expect(decode(encode(sourceState(), huge)).poolState.aeroPricing).toEqual({ targets: new Map(), carryDisabled: true });
+    const full = poolState(0);
+    full.aeroPricing = { targets: new Map(), observedPoolIds: Array.from({ length: 500 }, (_, i) => "ethereum:0x" + i.toString(16).padStart(40, "0")) };
+    const orphans = Array.from({ length: 64 }, (_, i) => makeV3Target({ stablecoinId: "c" + i, poolId: `bsc:0x${i.toString(16).padStart(40, "0")}`, chain: "bsc" }));
+    const evicts = Array.from({ length: 512 }, (_, i) => `e${i}|ethereum:0x${i.toString(16).padStart(40, "0")}`);
+    expect(decode([...encodeChunks(sourceState(), full, 100_000, false, orphans, evicts)]).poolState.aeroPricing).toEqual({ targets: new Map(), carryDisabled: true });});
   it("persists bounded single-row chunks and loads only the exact preferred slot", async () => {const harness = openDatabase(), source = sourceState(), pool = poolState(40), sourceSlotStartedAt = 10_000;
     const pricingOnlyTargets = [makeV3Target({ stablecoinId: "shadow-only", poolId: "bsc:0x2222222222222222222222222222222222222222", chain: "bsc" }), makeV3Target({ stablecoinId: "major" })];
     const expectedMajorPoolIds = pool.metrics.get("major")?.pools.map((e) => e.poolId);

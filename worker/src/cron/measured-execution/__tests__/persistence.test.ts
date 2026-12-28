@@ -82,12 +82,12 @@ describe("measured execution durable publication", () => {const pubGen = (db: D1
     const read = () => loadPricingProbeTargets(db, 5000, undefined, new Set(["usdt-tether"]));
     const valid = aeroTarget();
     expect(await write([valid, { ...valid, tickSpacing: 32768 }, { ...valid, protocol: "aero" }, aeroTarget({ pricingFactoryAddress: valid.tokenIn.address })])).toBe("invalid-descriptor");
-    expect((await read()).telemetry).toMatchObject({ status: "ok", pricingOnly: "missing-generation" });
+    expect((await read()).telemetry).toMatchObject({ status: "ok", aeroPricing: "missing-generation" });
     expect((await loadAeroPricingCarry(db, ["aero-slipstream-api"], 5000))?.entries).toEqual([]);
     await pubGen(db, "dex-liquidity-2000", 2000);
     expect((await read()).generationByTargetId.get(valid.targetId)).toBe("dex-liquidity-2000");
     await db.prepare("UPDATE cache SET value='!' WHERE key='dex-measured-aero-pricing-catalog:v1'").run();
-    expect((await read()).telemetry).toMatchObject({ status: "partial", pricingOnly: "read-error" });
+    expect((await read()).telemetry).toMatchObject({ status: "partial", aeroPricing: "read-error" });
     await db.prepare("DROP TABLE cache").run();
     expect(await write([])).toBe("write-error");});
   it("carries failed Aero chains and fences withdrawn pools", async () => {const { db, sqlite } = databases.open(), eth = aeroTarget(), source = "aero-slipstream-api";
@@ -106,14 +106,20 @@ describe("measured execution durable publication", () => {const pubGen = (db: D1
       generationByTargetId: new Map([[eth.targetId, id(1000)], [eth2.targetId, id(3000)], [base.targetId, id(3000)]]) });
     expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 0 });
     sqlite.exec("UPDATE cache SET value=json_insert(value,'$.targets[#]',0) WHERE key='dex-measured-aero-pricing-catalog:v1'");
-    expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 1, pricingOnly: "invalid-descriptor" });
+    expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 1, aeroPricing: "invalid-descriptor" });
     sqlite.exec("CREATE TRIGGER fail BEFORE UPDATE ON cache BEGIN SELECT raise(FAIL,'down'); END");
     expect(await publish(4000, [])).toBe("write-error");
-    expect(await read()).toMatchObject({ targets: [], telemetry: { pricingOnly: "stale-generation" } });
+    expect(await read()).toMatchObject({ targets: [], telemetry: { aeroPricing: "stale-generation" } });
     sqlite.exec("DROP TRIGGER fail");
     expect(await publish(5000, [])).toBe("ok");
-    expect(await read()).toMatchObject({ targets: [], telemetry: { pricingOnly: "ok" } });
+    sqlite.prepare("INSERT OR REPLACE INTO cache(key,value,updated_at) VALUES('dex-measured-pricing-only-catalog:v1',?,?)")
+      .run(JSON.stringify([{ target: aeroTarget({ capturedAt: 5000 }), generationId: id(5000) }]), 5000);
+    expect(await read()).toMatchObject({ targets: [], telemetry: { aeroPricing: "ok", pricingOnly: "ok" } });
+    sqlite.prepare("UPDATE cache SET value='!' WHERE key='dex-measured-pricing-only-catalog:v1'").run();
+    expect(await read()).toMatchObject({ targets: [], telemetry: { status: "read-error", aeroPricing: "ok", pricingOnly: "read-error" } });
     await publish(6000, [eth, base]);
+    expect(await read(6000)).toMatchObject({ targets: [{ targetId: eth.targetId }, { targetId: base.targetId }], telemetry: { status: "partial", aeroPricing: "ok", pricingOnly: "read-error" } });
+    sqlite.exec("DELETE FROM cache WHERE key='dex-measured-pricing-only-catalog:v1'");
     expect(await publish(7000, [{ ...base, capturedAt: 7000 }], source + ":ethereum", undefined, true)).toBe("carry-disabled");
     expect((await read(7000)).targets).toEqual([{ ...base, capturedAt: 7000 }]);});
   it("matches a closed-session leg from inventory through published quote history before scoring", async () => {

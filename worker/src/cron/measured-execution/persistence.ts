@@ -469,7 +469,8 @@ const slipstreamCatalog = (lane: EvmMeasuredPersistenceLane): PricingCatalog => 
 const PRICING_ONLY_CATALOG: PricingCatalog = {
   key: PRICING_ONLY_CATALOG_CACHE_KEY,
   label: "Pricing-only",
-  admits: ({ stablecoinId, tokenIn, tokenOut, retainedTvlUsd }, generationId) => generationId.length > 0 &&
+  admits: ({ adapterProfileId, stablecoinId, tokenIn, tokenOut, retainedTvlUsd }, generationId) =>
+    !isMetaquoterProfile(adapterProfileId) && generationId.length > 0 &&
     tokenIn.trackedAssetId === stablecoinId && !tokenIn.marketMark && tokenOut.trackedAssetId !== stablecoinId &&
     PRICING_QUOTE_ASSET_IDS.has(tokenOut.trackedAssetId ?? "") && retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD,
 };
@@ -478,6 +479,9 @@ async function readPricingCatalog(db: D1Database, catalog: PricingCatalog, nowSe
   const entries = new Map<string, CatalogEntry>();
   const row = await getCache(db, catalog.key, signal);
   if (!row || row.updatedAt > nowSec || nowSec - row.updatedAt > PRICING_CATALOG_TTL_SEC) return entries;
+  if (new TextEncoder().encode(row.value).length > PRICING_CATALOG_MAX_BYTES) {
+    throw new MeasuredTargetReadLimitError(`${catalog.label} catalog exceeds its byte budget`);
+  }
   const raw = parsePersistedJson(row.value, `${catalog.label} catalog`);
   if (!Array.isArray(raw)) throw new Error(`Invalid ${catalog.label} catalog`);
   for (const item of raw) {
@@ -676,6 +680,7 @@ export async function loadPricingProbeTargets(
   };
   // Serial reads keep active precedence for duplicate pools and bound D1 pressure.
   const lanes = { active: await loadLane(DEX_PERSISTENCE), shadow: await loadLane(DEX_SHADOW_PERSISTENCE) };
+  let pricingOnly: "ok" | "read-error" | "inventory-limit" = "ok";
   try {
     // Scored descriptors always win; these stay usable when neither lane has one.
     for (const [key, row] of await readPricingCatalog(db, PRICING_ONLY_CATALOG, nowSec, signal)) {
@@ -684,6 +689,7 @@ export async function loadPricingProbeTargets(
     }
   } catch (error) {
     throwIfAborted(signal);
+    pricingOnly = error instanceof MeasuredTargetReadLimitError ? "inventory-limit" : "read-error";
     logWorkerEventArgs("handler", "warn", "[pricing] Pricing-only catalog unavailable", error);
   }
   // Legacy shadow or pricing-only captures without a verified factory cannot establish Aero identity.
@@ -701,7 +707,7 @@ export async function loadPricingProbeTargets(
   }
   const laneFailures = Object.entries(lanes).flatMap(([lane, status]) =>
     status === "read-error" || status === "inventory-limit" ? [`measured-${lane}-${status}`] : []);
-  const outcomes = [...Object.values(lanes), catalog.status];
+  const outcomes = [...Object.values(lanes), catalog.status, pricingOnly];
   const failure = (["read-error", "inventory-limit"] as const).find(value => outcomes.includes(value));
   const status = entries.size ? (laneFailures.length || failure ? "partial" : "ok")
     : failure ?? (Object.values(lanes).includes("ok") ? "ok" : "missing-generation");
@@ -709,7 +715,7 @@ export async function loadPricingProbeTargets(
   return {
     targets: rows.map(row => row.target),
     generationByTargetId: new Map(rows.map(row => [row.target.targetId, row.generationId])),
-    telemetry: { status, lanes, laneFailures, pricingOnly: catalog.status, generations,
+    telemetry: { status, lanes, laneFailures, aeroPricing: catalog.status, pricingOnly, generations,
       invalid: catalog.invalid, expired: expired + catalog.expired } as const,
   };
 }
