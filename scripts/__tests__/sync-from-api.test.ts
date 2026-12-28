@@ -386,6 +386,8 @@ describe("AI summary claims", () => {
       "The card carries a track-record cap.", "The basket is led by Smart Allocator.", "TRX is 40% of it.",
       "The basket holds mostly Smart Allocator alongside TRX.",
       "The reserve holds MOSTLY TRX and USDC.", "The lending sleeve holds mostly USDC.",
+      "Inside the CDP branch, the basket holds mostly USDC alongside TRX.",
+      "One sub-basket holds mostly USDC.", "The liquidity reserve holds mostly TRX.",
       "In 2026 holders redeemed at par.",
       "The Smart Allocator sleeve, more than a third of the book, is opaque.",
       "50% borrow limit on USDC, with the CDP branch a remainder led by USDC.",

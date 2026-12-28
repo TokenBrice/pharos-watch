@@ -514,7 +514,7 @@ function assessReserves(
     if (!slice || shares.length < 2) continue;
     const prefix = sentence.slice(0, name.index);
     const leader = prefix.match(/\b(?:led by|dominated by|largest (?:reserve )?(?:slice|component|holding|position|share)(?: is|,)?) (?:the )?$/i)
-      ?? prefix.match(/\b(?:basket|reserve) holds mostly $/i);
+      ?? prefix.match(/^\s*(?:the|that|this|its) (?:(?:shared|whole|entire|full) )?(?:basket|reserve) holds mostly $/i);
     if (!leader) continue;
     // “Mostly A and B” can describe their combined weight. Only compare a single named holding.
     if (/mostly $/i.test(leader[0]) && !/^(?:\s+alongside\b|[.!?]?\s*$)/i.test(sentence.slice(name.index + name[0].length))) continue;
