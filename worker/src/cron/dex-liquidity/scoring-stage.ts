@@ -8,6 +8,7 @@ import { executeAtomicBatch } from "../../lib/db";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { parseJson } from "../../lib/json-parse";
+import { logWorkerEvent } from "../../lib/structured-log";
 import { createDexGenerationStore } from "./generation-store";
 import {
   DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC,
@@ -52,6 +53,14 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 18;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
+/** The deepest pools suffice for probe planning and keep a metric record far below the chunk cap. */
+const MAX_PRICING_ONLY_TARGETS_PER_COIN = 16;
+/** Caps target-only coins absent from `metrics` (e.g., BSC shadow pools) on the header record. */
+const MAX_HEADER_ORPHAN_PRICING_ONLY_TARGETS = 64;
+/** Caps confirmed pricing-only direction evictions attached to each coin's metric record. */
+const MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN = 64;
+/** Caps orphan confirmed pricing-only direction evictions carried on the header record (round-robin across coins). */
+const MAX_HEADER_EVICTED_PRICING_ONLY_KEYS = 512;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;
 // Bound retained payloads to the same four-chunk envelope as the reader.
 export const DEX_LIQUIDITY_SCORING_STAGE_WRITE_BATCH_SIZE = DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE;
@@ -115,11 +124,21 @@ type ScoringStageRecord =
       schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
+      // Additive v18 fields for pricing-only catalog sync; older decoders ignore them.
+      pricingOnlyTargets?: DexMeasuredExecutionTarget[];
+      evictedPricingOnlyKeys?: string[];
     }
   | { kind: "source-number"; map: "stablecoinMcapById" | "protocolTvlCaps"; key: string; value: number }
   | { kind: "price-observation-set"; stablecoinId: string }
   | { kind: "price-observation"; stablecoinId: string; observation: DexPriceObs }
-  | { kind: "metric"; stablecoinId: string; metric: MetricHeader }
+  // `pricingOnlyTargets` and `evictedPricingOnlyKeys` are additive v18 fields; older decoders ignore them.
+  | {
+      kind: "metric";
+      stablecoinId: string;
+      metric: MetricHeader;
+      pricingOnlyTargets?: DexMeasuredExecutionTarget[];
+      evictedPricingOnlyKeys?: string[];
+    }
   | { kind: "pool"; stablecoinId: string; pool: PoolEntry }
   | {
       kind: "target";
@@ -133,6 +152,10 @@ export interface DexLiquidityScoringStageInput {
   syncStartSec: number;
   sourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
+  /** Kept beside the pool state, never inside it, so no scorer can read them. */
+  pricingOnlyTargets?: readonly DexMeasuredExecutionTarget[];
+  /** Confirmed sub-floor/drained pricing-only directions to evict from the 24h catalog on cutover. */
+  evictedPricingOnlyKeys?: readonly string[];
   onChunkBatchPersisted?: (progress: {
     chunkCount: number;
     recordCount: number;
@@ -187,6 +210,8 @@ export interface LoadedDexLiquidityScoringStage {
   syncStartSec: number;
   sourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
+  pricingOnlyTargets?: DexMeasuredExecutionTarget[];
+  evictedPricingOnlyKeys?: string[];
 }
 
 interface StageManifestRow {
@@ -225,6 +250,8 @@ interface ScoringStageDecoder {
   metrics: Map<string, SourcePoolGraph>;
   pancakeMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
   slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
+  pricingOnlyTargets: DexMeasuredExecutionTarget[];
+  evictedPricingOnlyKeys: string[];
   recordCount: number;
 }
 
@@ -297,6 +324,8 @@ function* iterateScoringStageRecords(
   sourceState: DexLiquidityScoringSourceState,
   poolState: DexLiquidityPoolState,
   consumeInput: boolean,
+  pricingOnlyTargets: readonly DexMeasuredExecutionTarget[],
+  evictedPricingOnlyKeys: readonly string[],
 ): Generator<ScoringStageRecord> {
   let stablecoinPriceById: Map<string, number> | null = sourceState.stablecoinPriceById;
   let stablecoinMcapById: Map<string, number> | null = sourceState.stablecoinMcapById;
@@ -324,6 +353,62 @@ function* iterateScoringStageRecords(
   let slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget> | null =
     poolState.slipstreamMeasuredExecutionTargets;
   const pool = buildPoolHeader(poolState);
+  const orphanPricingOnlyByCoin = new Map<string, DexMeasuredExecutionTarget[]>();
+  for (const target of pricingOnlyTargets) {
+    if (metrics.has(target.stablecoinId)) continue;
+    const list = orphanPricingOnlyByCoin.get(target.stablecoinId) ?? [];
+    list.push(target);
+    orphanPricingOnlyByCoin.set(target.stablecoinId, list);
+  }
+  const orphanPricingOnly = [...orphanPricingOnlyByCoin.values()]
+    .flatMap((list) => list.sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd).slice(0, MAX_PRICING_ONLY_TARGETS_PER_COIN))
+    .sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd)
+    .slice(0, MAX_HEADER_ORPHAN_PRICING_ONLY_TARGETS);
+
+  const uniqueEvicted = [...new Set(evictedPricingOnlyKeys.filter((key) => typeof key === "string" && key.length > 0))].sort();
+  const metricEvictedByCoin = new Map<string, string[]>();
+  const orphanEvictedByCoin = new Map<string, string[]>();
+  for (const key of uniqueEvicted) {
+    const sep = key.indexOf("|");
+    const coinId = sep > 0 ? key.slice(0, sep) : "";
+    const bucketMap = coinId && metrics.has(coinId) ? metricEvictedByCoin : orphanEvictedByCoin;
+    const list = bucketMap.get(coinId) ?? [];
+    list.push(key);
+    bucketMap.set(coinId, list);
+  }
+  let omittedMetricEvictions = 0;
+  for (const [coinId, list] of metricEvictedByCoin) {
+    if (list.length > MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN) {
+      omittedMetricEvictions += list.length - MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN;
+      metricEvictedByCoin.set(coinId, list.slice(0, MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN));
+    }
+  }
+  // Round-robin orphan evictions across coins so a noisy coin cannot starve later coins.
+  const orphanBuckets = [...orphanEvictedByCoin.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, list]) => list);
+  const totalOrphanEvictions = orphanBuckets.reduce((sum, list) => sum + list.length, 0);
+  const evictedKeys: string[] = [];
+  for (let round = 0; evictedKeys.length < MAX_HEADER_EVICTED_PRICING_ONLY_KEYS; round++) {
+    let addedInRound = false;
+    for (const bucket of orphanBuckets) {
+      if (round < bucket.length) {
+        evictedKeys.push(bucket[round]!);
+        addedInRound = true;
+        if (evictedKeys.length >= MAX_HEADER_EVICTED_PRICING_ONLY_KEYS) break;
+      }
+    }
+    if (!addedInRound) break;
+  }
+  const omittedOrphanEvictions = totalOrphanEvictions - evictedKeys.length;
+  if (omittedMetricEvictions > 0 || omittedOrphanEvictions > 0) {
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "dex_liquidity_evicted_pricing_only_keys_truncated",
+      job: "sync-dex-liquidity",
+      message: "Truncated pricing-only catalog eviction keys while encoding scoring stage",
+      metadata: { omittedMetricEvictions, omittedOrphanEvictions, totalEvictions: uniqueEvicted.length },
+    });
+  }
 
   yield {
     kind: "header",
@@ -334,6 +419,8 @@ function* iterateScoringStageRecords(
       primaryPrices: sourceState.primaryPriceById ? [...sourceState.primaryPriceById] : undefined,
     },
     pool,
+    ...(orphanPricingOnly.length > 0 ? { pricingOnlyTargets: orphanPricingOnly } : {}),
+    ...(evictedKeys.length > 0 ? { evictedPricingOnlyKeys: evictedKeys } : {}),
   };
   if (consumeInput) {
     stablecoinPriceById.clear();
@@ -400,10 +487,15 @@ function* iterateScoringStageRecords(
 
   for (const [stablecoinId, metric] of metrics) {
     const { pools }: { pools: (PoolEntry | undefined)[] } = metric;
+    const pricingOnly = pricingOnlyTargets.filter((target) => target.stablecoinId === stablecoinId)
+      .sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd).slice(0, MAX_PRICING_ONLY_TARGETS_PER_COIN);
+    const metricEvictions = metricEvictedByCoin.get(stablecoinId);
     yield {
       kind: "metric",
       stablecoinId,
       metric: { stablecoinId: metric.stablecoinId, symbol: metric.symbol },
+      ...(pricingOnly.length > 0 ? { pricingOnlyTargets: pricingOnly } : {}),
+      ...(metricEvictions?.length ? { evictedPricingOnlyKeys: metricEvictions } : {}),
     };
     for (let index = 0; index < pools.length; index++) {
       const poolEntry = pools[index]!;
@@ -427,6 +519,8 @@ export function* encodeDexLiquidityScoringStageChunks(
   poolState: DexLiquidityPoolState,
   maxChunkBytes = DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES,
   consumeInput = false,
+  pricingOnlyTargets: readonly DexMeasuredExecutionTarget[] = [],
+  evictedPricingOnlyKeys: readonly string[] = [],
 ): Generator<DexLiquidityScoringStageChunk> {
   if (!Number.isInteger(maxChunkBytes) || maxChunkBytes <= 0) {
     throw new RangeError("DEX liquidity scoring stage chunk size must be a positive integer");
@@ -435,7 +529,7 @@ export function* encodeDexLiquidityScoringStageChunks(
   const buffer = new Uint8Array(maxChunkBytes);
   let payloadBytes = 0;
   let recordCount = 0;
-  for (const record of iterateScoringStageRecords(sourceState, poolState, consumeInput)) {
+  for (const record of iterateScoringStageRecords(sourceState, poolState, consumeInput, pricingOnlyTargets, evictedPricingOnlyKeys)) {
     const line = stringifyScoringStageRecord(record);
     const separatorBytes = recordCount === 0 ? 0 : 1;
     const encoded = textEncoder.encodeInto(
@@ -498,6 +592,8 @@ function createScoringStageDecoder(): ScoringStageDecoder {
     metrics: new Map(),
     pancakeMeasuredExecutionTargets: new Map(),
     slipstreamMeasuredExecutionTargets: new Map(),
+    pricingOnlyTargets: [],
+    evictedPricingOnlyKeys: [],
     recordCount: 0,
   };
 }
@@ -539,6 +635,19 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
+      if (Array.isArray(record.pricingOnlyTargets)) {
+        for (const target of record.pricingOnlyTargets) {
+          const parsed = DexMeasuredExecutionTargetSchema.safeParse(target);
+          if (parsed.success) decoder.pricingOnlyTargets.push(parsed.data);
+        }
+      }
+      if (Array.isArray(record.evictedPricingOnlyKeys)) {
+        for (const key of record.evictedPricingOnlyKeys) {
+          if (typeof key === "string" && key.length > 0 && decoder.evictedPricingOnlyKeys.length < MAX_HEADER_EVICTED_PRICING_ONLY_KEYS) {
+            decoder.evictedPricingOnlyKeys.push(key);
+          }
+        }
+      }
       return;
     case "source-number": {
       const target = record.map === "stablecoinMcapById"
@@ -632,6 +741,22 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
         symbol: record.metric.symbol,
         pools: [],
       });
+      // Probe seeds only: drop a malformed descriptor alone rather than reject the stage.
+      if (Array.isArray(record.pricingOnlyTargets)) {
+        for (const target of record.pricingOnlyTargets) {
+          const parsed = DexMeasuredExecutionTargetSchema.safeParse(target);
+          if (parsed.success) decoder.pricingOnlyTargets.push(parsed.data);
+        }
+      }
+      if (Array.isArray(record.evictedPricingOnlyKeys)) {
+        let added = 0;
+        for (const key of record.evictedPricingOnlyKeys) {
+          if (typeof key === "string" && key.length > 0 && added < MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN) {
+            decoder.evictedPricingOnlyKeys.push(key);
+            added++;
+          }
+        }
+      }
       return;
     }
     case "pool": {
@@ -769,6 +894,8 @@ function getBoundedUtf8ByteLength(
 function finishScoringStageDecode(decoder: ScoringStageDecoder): {
   sourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
+  pricingOnlyTargets: DexMeasuredExecutionTarget[];
+  evictedPricingOnlyKeys: string[];
   recordCount: number;
 } {
   if (!decoder.sourceHeader || !decoder.poolHeader) {
@@ -827,6 +954,8 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
       pancakeMeasuredExecutionTargets: decoder.pancakeMeasuredExecutionTargets,
       slipstreamMeasuredExecutionTargets: decoder.slipstreamMeasuredExecutionTargets,
     },
+    pricingOnlyTargets: decoder.pricingOnlyTargets,
+    evictedPricingOnlyKeys: [...new Set(decoder.evictedPricingOnlyKeys)],
     recordCount: decoder.recordCount,
   };
 }
@@ -837,6 +966,8 @@ export function decodeDexLiquidityScoringStageChunks(
 ): {
   sourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
+  pricingOnlyTargets: DexMeasuredExecutionTarget[];
+  evictedPricingOnlyKeys: string[];
   recordCount: number;
 } {
   const decoder = createScoringStageDecoder();
@@ -1006,6 +1137,8 @@ export async function persistDexLiquidityScoringStage(
       input.poolState,
       DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES,
       true,
+      input.pricingOnlyTargets,
+      input.evictedPricingOnlyKeys,
     )) {
       throwIfAborted(signal);
       pendingChunks.push(prepareScoringStageChunkUpsert(db, [
@@ -1232,6 +1365,8 @@ export async function loadDexLiquidityScoringStage(
     syncStartSec: manifest.sync_started_at,
     sourceState: decoded.sourceState,
     poolState: decoded.poolState,
+    pricingOnlyTargets: decoded.pricingOnlyTargets,
+    evictedPricingOnlyKeys: decoded.evictedPricingOnlyKeys,
   };
 }
 

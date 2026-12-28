@@ -214,6 +214,15 @@ export function decodePublishedPegType(assetId: string, pegType: string): string
   return assetId === "xagm-matrixdock" && pegType === XAGM_ENTITLEMENT_PEG_TYPE ? "peggedSILVER" : pegType;
 }
 
+/** The non-DEX market subset of a mixed consensus, kept with its own clock. A malformed receipt is dropped alone. */
+export const IndependentMarketMarkSchema = z.strictObject({
+  priceUsd: z.number().finite().positive(),
+  observedAtSec: UnixSecondsSchema.positive(),
+  observedAtMode: z.enum(["upstream", "local_fetch"]),
+  source: z.string().min(1),
+  upstreamKeys: z.array(z.string()).optional(),
+});
+
 const StablecoinDataRawSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -256,6 +265,7 @@ const StablecoinDataRawSchema = z.object({
   priceQuoteBasis: z.enum(["bid-ask-midpoint", "last-trade"]).optional(),
   upstreamKeys: z.array(z.string()).optional(),
   pricePoolKeys: z.array(z.string()).optional(),
+  independentMarketMark: IndependentMarketMarkSchema.optional().catch(undefined),
   parityQuoteUnit: z.enum(["raw-token", "accrued-token"]).optional(),
   circulating: SupplyBucketsSchema,
   circulatingPrevDay: SupplyBucketsSchema.nullish(),
@@ -338,6 +348,7 @@ export const StablecoinDataSchema = StablecoinDataRawSchema.refine(matchesNative
   ...(asset.priceQuoteBasis !== undefined ? { priceQuoteBasis: asset.priceQuoteBasis } : {}),
   ...(asset.pricePoolKeys !== undefined ? { pricePoolKeys: asset.pricePoolKeys } : {}),
   ...(asset.upstreamKeys !== undefined ? { upstreamKeys: asset.upstreamKeys } : {}),
+  ...(asset.independentMarketMark !== undefined ? { independentMarketMark: asset.independentMarketMark } : {}),
   ...(asset.parityQuoteUnit !== undefined ? { parityQuoteUnit: asset.parityQuoteUnit } : {}),
   ...(asset.circulatingNative !== undefined ? { circulatingNative: asset.circulatingNative } : {}),
   ...(asset.valuationPriceUsd !== undefined ? { valuationPriceUsd: asset.valuationPriceUsd } : {}),
