@@ -17,6 +17,7 @@ import {
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
   CG_POOL_REVIEW_VERSION,
+  AERO_WINDOW_END_MAX_LEAD_SEC,
   DIRECT_POOL_REVIEW_VERSION,
   STAGED_POOL_MAX_TVL_USD,
   type DiscoveryMeta,
@@ -69,6 +70,9 @@ const STAGING_RAW_JSON_TTL_SEC = 4 * 60 * 60;
 const STAGING_CLEANUP_MAX_ROWS_PER_RUN = 1_000;
 const CURVE_PRICE_CLOCK_SQL = `json_type(raw_json, '$.curvePriceObservedAtSec') = 'integer'
   AND json_extract(raw_json, '$.curvePriceObservedAtSec') BETWEEN 1 AND refreshed_at`;
+const AERO_WINDOW_CLOCK_SQL = `pool_type GLOB 'aero-*'
+  AND json_type(raw_json, '$.aeroVolumeWindowEndSec') = 'integer'
+  AND json_extract(raw_json, '$.aeroVolumeWindowEndSec') BETWEEN 1 AND refreshed_at + ${AERO_WINDOW_END_MAX_LEAD_SEC}`;
 const CURVE_OVERLAP_SQL = `json_type(raw_json, '$.curveBasePoolOverlap.basePoolKey') = 'text'
   AND length(json_extract(raw_json, '$.curveBasePoolOverlap.basePoolKey')) <= 64
   AND json_type(raw_json, '$.curveBasePoolOverlap.lpLegTvlUsd') IN ('integer', 'real')
@@ -107,7 +111,10 @@ const STAGING_EVIDENCE_ENVELOPE_SQL = `CASE WHEN json_valid(raw_json) THEN
       THEN json_object('identityReviewVersion', '${TEZOS_POOL_IDENTITY_REVIEW_VERSION}')
     WHEN source = 'direct_api' AND (instr(pool_type, 'slipstream') > 0 OR pool_type GLOB 'raydium-*' OR pool_type GLOB 'aero-*')
       AND json_extract(raw_json, '$.identityReviewVersion') = '${DIRECT_POOL_REVIEW_VERSION}'
-      THEN json_object('identityReviewVersion', '${DIRECT_POOL_REVIEW_VERSION}')
+      THEN CASE WHEN ${AERO_WINDOW_CLOCK_SQL}
+        THEN json_object('identityReviewVersion', '${DIRECT_POOL_REVIEW_VERSION}',
+          'aeroVolumeWindowEndSec', json_extract(raw_json, '$.aeroVolumeWindowEndSec'))
+        ELSE json_object('identityReviewVersion', '${DIRECT_POOL_REVIEW_VERSION}') END
     WHEN source = 'cg_onchain' AND json_extract(raw_json, '$.identityReviewVersion') = '${CG_POOL_REVIEW_VERSION}'
       THEN json_object('identityReviewVersion', '${CG_POOL_REVIEW_VERSION}')
     ELSE NULL END

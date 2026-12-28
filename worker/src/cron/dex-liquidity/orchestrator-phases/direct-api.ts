@@ -21,7 +21,7 @@ import { fetchOrcaPools } from "../fetch-orca";
 import { fetchMeteoraPools } from "../fetch-meteora";
 import { fetchPancakeSwapPools } from "../fetch-pancakeswap";
 import { fetchSlipstreamPools } from "../fetch-slipstream";
-import { AERO_CHAINS, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
+import { AERO_CHAINS, createAeroSugarSweep, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
 import { fetchUniswapV3BscShadowPools } from "../fetch-uniswap-v3-bsc";
 import { mergeGtPools } from "../fetch-crawlers";
 import {
@@ -296,6 +296,11 @@ export function buildDexDirectApiFetchers(params: {
   chainRpcs?: Map<string, ChainRpcConfig>;
   fallbackCounters?: LiquidityFallbackCounters;
 }): DirectApiFetcher[] {
+  const aeroSweep = createAeroSugarSweep({
+    chainAddressToId: params.chainAddressToId,
+    trackedStablecoinPrices: params.stablecoinPriceById,
+    chainRpcs: params.chainRpcs,
+  });
   const adapters: DexPoolSourceAdapter[] = [
     {
       name: "Fluid",
@@ -396,16 +401,10 @@ export function buildDexDirectApiFetchers(params: {
       normalizedProtocol: "aero",
       poolSource: "aero-slipstream",
       supportedChains: [...AERO_CHAINS],
-      // Factory enumeration is complete, but pools without a tracked token, a
-      // positive balance or a derivable USD price are dropped, as for Sugar.
+      // The Sugar census is complete, but pools without a tracked token, a
+      // positive balance or a derivable USD price are dropped, as for Aerodrome.
       censusScope: "bounded-sample",
-      fn: (signal) =>
-        fetchAeroSlipstreamPools({
-          chainAddressToId: params.chainAddressToId,
-          trackedStablecoinPrices: params.stablecoinPriceById,
-          signal,
-          chainRpcs: params.chainRpcs,
-        }),
+      fn: (signal) => fetchAeroSlipstreamPools(aeroSweep, signal),
     },
     {
       name: "Aero Basic",
@@ -416,13 +415,7 @@ export function buildDexDirectApiFetchers(params: {
       // Pools without a tracked token, positive reserves for derivation or a
       // priced side are dropped, so omissions are not absence.
       censusScope: "bounded-sample",
-      fn: (signal) =>
-        fetchAeroBasicPools({
-          chainAddressToId: params.chainAddressToId,
-          trackedStablecoinPrices: params.stablecoinPriceById,
-          signal,
-          chainRpcs: params.chainRpcs,
-        }),
+      fn: (signal) => fetchAeroBasicPools(aeroSweep, signal),
     },
   ];
   return adapters.map((adapter) => ({

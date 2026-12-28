@@ -8,9 +8,11 @@ import { DIRECT_POOL_REVIEW_VERSION, REVIEWED_DIRECT_POOL_TYPE_PATTERN, type Sta
 import { getQualityMultiplier, normalizeProtocol } from "./pool-helpers";
 import { isTrustworthyExactPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
+  checkedAeroWindowEnd,
   checkedCurveOverlap,
   checkedPancakeWindowEnd,
   checkedRegistryClock,
+  isAeroNativeWriteback,
   isCurveWriteback,
   isPancakeV3Writeback,
 } from "./registry-writeback-evidence";
@@ -109,6 +111,10 @@ export function buildStagedPoolWriteback(
       const pancakeV3VolumeWindowEndSec = isPancakeV3
         ? checkedPancakeWindowEnd(entry.volumeReading?.observedAtSec, nowSec)
         : null;
+      const isAeroNative = isAeroNativeWriteback(rowIdentity);
+      const aeroVolumeWindowEndSec = isAeroNative
+        ? checkedAeroWindowEnd(entry.volumeReading?.observedAtSec, nowSec)
+        : null;
       const measuredPrice =
         (!isCurve || curvePriceObservedAtSec != null) &&
         (entry.priceSource ?? entry.source) !== "direct_api" &&
@@ -116,13 +122,14 @@ export function buildStagedPoolWriteback(
       const priceUsd = measuredPrice != null && Number.isFinite(measuredPrice) && measuredPrice > 0 ? measuredPrice : null;
       const volume24h = isPancakeV3
         ? pancakeV3VolumeWindowEndSec != null ? entry.volumeReading?.volume24hUsd ?? null : null
-        : entry.volumeUsd1d;
+        : isAeroNative && aeroVolumeWindowEndSec == null ? null : entry.volumeUsd1d;
       const rawEvidence = {
         ...(priceUsd != null && curvePriceObservedAtSec != null ? { curvePriceObservedAtSec } : {}),
         ...(curveBasePoolOverlap ? { curveBasePoolOverlap } : {}),
         ...(volume24h != null && pancakeV3VolumeWindowEndSec != null ? { pancakeV3VolumeWindowEndSec } : {}),
         ...(entry.source === "direct_api" && REVIEWED_DIRECT_POOL_TYPE_PATTERN.test(entry.poolType)
           ? { identityReviewVersion: DIRECT_POOL_REVIEW_VERSION } : {}),
+        ...(volume24h != null && aeroVolumeWindowEndSec != null ? { aeroVolumeWindowEndSec } : {}),
       };
       pools.push({
         poolId,

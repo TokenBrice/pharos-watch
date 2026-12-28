@@ -65,7 +65,7 @@ export function LiquidityPoolMatchingDetails() {
         <p>
           Direct-source precedence is also measurement-aware. A protocol-native pool normally replaces an overlapping
           DeFiLlama row only when it carries a positive measured 24h volume reading; Aerodrome and Aero
-          pools, whose on-chain pool-state rows publish no trailing volume, and pools whose tokens carry a reviewed
+          pools, whose on-chain rows can lack a trailing volume, and pools whose tokens carry a reviewed
           price dependency are explicit exceptions that take precedence without volume. When several registry lanes
           observed the same pool, the reading that counts is the most trusted lane refreshed within 24 hours, else the
           most trusted inside the 72-hour admission window, else the freshest lane with a usable reading; a registry
@@ -89,9 +89,9 @@ export function LiquidityPoolMatchingDetails() {
           When protocol-native sources expose pool inventory, Raydium, Orca, Meteora, PancakeSwap V3, and the
           Slipstream integrations now contribute measured balances and fee detail instead of neutral placeholders. Fluid
           reads reserves and fee detail from the official DexReservesResolver on Ethereum, Arbitrum, Base, and Polygon,
-          while Aerodrome Slipstream reads pool state from the on-chain Sugar view contract on Base. Aero, which
-          publishes no Sugar view, is enumerated straight from its factories on Base, Ethereum,
-          OP Mainnet, Arbitrum, Robinhood Chain, Ink, Elysium, and Arc; each pool must prove factory membership at one pinned
+          while Aerodrome Slipstream reads pool state from the on-chain Sugar view contract on Base. Aero pools are
+          read from Aero&apos;s own Sugar view contracts on Base, Ethereum, OP Mainnet, Arbitrum, Robinhood Chain, Ink,
+          Elysium, and Arc; the pool list must match every factory&apos;s own count at one pinned
           block, basic volatile pools derive an unpriced side from the reserve ratio, and since v7.64 basic
           stable-curve pools derive an unpriced side from the exact Solidly <code>x&sup3;y + xy&sup3; = k</code>{" "}
           marginal price when both reserves are positive (without emitting new price observations).

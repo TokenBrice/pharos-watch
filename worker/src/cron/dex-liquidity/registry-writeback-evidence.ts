@@ -2,7 +2,7 @@ import { getCurveCompositePolicy } from "@shared/lib/curve-composite-policies";
 import { HOUR_SECONDS } from "@shared/lib/time-constants";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { parseJsonObject } from "../../lib/json-parse";
-import type { StagedPool } from "../dex-discovery/types";
+import { AERO_WINDOW_END_MAX_LEAD_SEC, type StagedPool } from "../dex-discovery/types";
 import type { PoolEntry } from "./types";
 
 export function isCurveWriteback(row: Pick<StagedPool, "source" | "protocol" | "dexId">): boolean {
@@ -11,6 +11,11 @@ export function isCurveWriteback(row: Pick<StagedPool, "source" | "protocol" | "
 
 export function isPancakeV3Writeback(row: Pick<StagedPool, "source" | "poolType">): boolean {
   return row.source === "direct_api" && row.poolType?.startsWith("pancakeswap-v3") === true;
+}
+
+/** Aero rows whose 24h volume comes from an onchain window (`aero-slipstream-*`, `aero-stable`, `aero-volatile`). */
+export function isAeroNativeWriteback(row: Pick<StagedPool, "source" | "poolType">): boolean {
+  return row.source === "direct_api" && row.poolType?.startsWith("aero-") === true;
 }
 
 function isSundaeSwapPool(row: Pick<StagedPool, "source">): boolean {
@@ -27,6 +32,10 @@ function checkedHourlyWindowEnd(clock: unknown, readAt: number): number | null {
 }
 
 export const checkedPancakeWindowEnd = checkedHourlyWindowEnd;
+
+export function checkedAeroWindowEnd(clock: unknown, refreshedAt: number): number | null {
+  return checkedRegistryClock(clock, refreshedAt + AERO_WINDOW_END_MAX_LEAD_SEC);
+}
 
 export function checkedCurveOverlap(
   chain: string, poolId: string, tvlUsd: number | null, evidence: unknown,
@@ -59,6 +68,9 @@ export function getHorizonValuationAt(raw: string | null, readAt: number): numbe
 }
 
 export function getRegistryVolumeObservedAt(row: StagedPool): number | null {
+  if (isAeroNativeWriteback(row)) {
+    return checkedAeroWindowEnd(parseJsonObject(row.rawJson)?.aeroVolumeWindowEndSec, row.refreshedAt);
+  }
   if (isPancakeV3Writeback(row)) {
     return checkedHourlyWindowEnd(parseJsonObject(row.rawJson)?.pancakeV3VolumeWindowEndSec, row.refreshedAt);
   }
