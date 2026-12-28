@@ -1,5 +1,7 @@
 import type { CronResult } from "./sync-stablecoins/shared";
 import type { OnchainPartitionSummary } from "@shared/types/status/cron";
+import { mergeAbortSignals } from "@shared/lib/abort-signals";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { readRecord } from "@shared/lib/type-guards";
 import { isMissingTableError } from "../lib/db";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -16,6 +18,7 @@ import {
 import type { ChainRpcConfig } from "../lib/chain-registry";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import type { CronProgressReporter } from "../lib/cron-logger";
+import { CRON_TIMEOUT_MS } from "../lib/cron-timeouts";
 import { createBinanceFetchSession } from "../lib/cex-tickers";
 import { createNativePegQuoteSession } from "../lib/native-peg-quotes";
 import { createD1CostTracker } from "../lib/d1-cost";
@@ -38,6 +41,83 @@ export interface SyncStablecoinsOptions {
   dwellirNative?: DwellirNativeCapability;
   reportProgress?: CronProgressReporter;
   jupiterApiKey?: string | null;
+}
+
+/**
+ * Settlement window before the hard cron timeout. The hard abort allows about one
+ * second to settle, after which the runner records an abandoned run and discards a
+ * generation readers are already served.
+ */
+const POST_PUBLICATION_SETTLEMENT_MS = 20_000;
+export const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - POST_PUBLICATION_SETTLEMENT_MS;
+
+/** Progress stages that open a timed phase; other stages stay inside the phase that reported them. */
+const STAGE_TIMING_PHASES: Readonly<Record<string, string>> = {
+  "fallback-intake": "fallbackIntake",
+  "price-enrichment": "pricing",
+  "fallback-price-enrichment": "pricing",
+  "price-validation": "publication",
+  "fallback-price-validation": "publication",
+  "cache-write": "postPublication",
+  "fallback-cache-write": "postPublication",
+  "depeg-pipeline": "depegPipeline",
+  "fallback-depeg-pipeline": "depegPipeline",
+};
+
+/**
+ * Times the run by phase and stops post-publication work at the soft deadline.
+ * Both publication paths report `cache-write` only after the cache commit, so that
+ * stage is the commit evidence. An uncommitted run keeps its full hard timeout:
+ * stopping it early could only lose a publication.
+ */
+function superviseRun(parentSignal: AbortSignal | undefined, reportProgress: CronProgressReporter | undefined) {
+  const startedAtMs = Date.now();
+  const stageTimingsMs: Record<string, number> = {};
+  let phase = "intake";
+  let phaseStartedAtMs = startedAtMs;
+  let committed = false;
+  const closePhase = (nowMs: number) => {
+    stageTimingsMs[phase] = (stageTimingsMs[phase] ?? 0) + nowMs - phaseStartedAtMs;
+    phaseStartedAtMs = nowMs;
+  };
+
+  const postPublication = new AbortController();
+  const deadline = createTimeoutSignal({
+    timeoutMs: POST_PUBLICATION_DEADLINE_MS,
+    timeoutReason: new DOMException("sync-stablecoins post-publication deadline", "TimeoutError"),
+  });
+  const stopCommittedRun = () => {
+    if (committed && deadline.signal.aborted) postPublication.abort(deadline.signal.reason);
+  };
+  deadline.signal.addEventListener("abort", stopCommittedRun, { once: true });
+  const merged = mergeAbortSignals([parentSignal, postPublication.signal]);
+
+  const report: CronProgressReporter = async (update) => {
+    const nextPhase = update.stage == null ? undefined : STAGE_TIMING_PHASES[update.stage];
+    if (nextPhase !== undefined && nextPhase !== phase) {
+      closePhase(Date.now());
+      phase = nextPhase;
+      if (phase === "postPublication") {
+        committed = true;
+        stopCommittedRun();
+      }
+    }
+    await reportProgress?.(update);
+  };
+  return {
+    signal: merged.signal,
+    reportProgress: report,
+    /** Phases the run never reached are absent, not zero. */
+    snapshotTimings: (): Record<string, number> => {
+      const nowMs = Date.now();
+      closePhase(nowMs);
+      return { ...stageTimingsMs, total: nowMs - startedAtMs };
+    },
+    dispose: () => {
+      deadline.dispose();
+      merged.dispose();
+    },
+  };
 }
 
 interface BinanceRuntimeBlockedRow {
@@ -69,6 +149,22 @@ export async function syncStablecoins(
   signal?: AbortSignal,
   options: SyncStablecoinsOptions = {},
 ): Promise<CronResult> {
+  const supervision = superviseRun(signal, options.reportProgress);
+  try {
+    return await runStablecoinsSync(
+      db, supervision.signal, { ...options, reportProgress: supervision.reportProgress }, supervision.snapshotTimings,
+    );
+  } finally {
+    supervision.dispose();
+  }
+}
+
+async function runStablecoinsSync(
+  db: D1Database,
+  signal: AbortSignal | undefined,
+  options: SyncStablecoinsOptions,
+  snapshotTimings: () => Record<string, number>,
+): Promise<CronResult> {
   const d1Cost = createD1CostTracker(db, ["outer-cron-lifecycle-excluded"]);
   db = d1Cost.db;
   let onchainPartition: OnchainPartitionSummary | null = null;
@@ -97,6 +193,7 @@ export async function syncStablecoins(
         ...parsed,
         d1Cost: d1Cost.snapshot(),
         onchainPartition,
+        stageTimingsMs: snapshotTimings(),
       }),
     };
   };

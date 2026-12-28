@@ -13,7 +13,8 @@ vi.mock("../sync-stablecoins/publication", () => ({
   runStablecoinsPostIntakePublication: stages.publish,
 }));
 
-import { syncStablecoins } from "../sync-stablecoins";
+import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
+import { POST_PUBLICATION_DEADLINE_MS, syncStablecoins } from "../sync-stablecoins";
 
 const replay = new Map();
 const tradedPairNativeQuotes = new Map([["brz", {}]]);
@@ -25,7 +26,7 @@ beforeEach(() => {
   stages.pricing.mockReset().mockResolvedValue({ metadata: {}, priceCacheEntries: [], providerDiagnostics: [], tradedPairNativeQuotes });
   stages.publish.mockReset();
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("syncStablecoins D1 cost metadata", () => {
   it("snapshots after publication SQL settles without changing its rows or result", async () => {
@@ -63,6 +64,26 @@ describe("syncStablecoins D1 cost metadata", () => {
     expect(JSON.parse(result.metadata!)).toMatchObject({ path });
     expect(assertCost(result)).toMatchObject({ queries: 1, bindingCalls: 1, batchCalls: 0, sqlDurationMs: null, servedByRegion: null });
     expect(stages.publish).not.toHaveBeenCalled();
+  });
+
+  it("spares uncommitted work at the soft deadline, stops it on a late commit and times only reached phases", async () => {
+    vi.useFakeTimers();
+    expect(POST_PUBLICATION_DEADLINE_MS).toBe(CRON_TIMEOUT_MS["sync-stablecoins"] - 20_000);
+    const reportProgress = vi.fn(async () => {});
+    stages.publish.mockImplementationOnce(async ({ signal, reportProgress: report }) => {
+      await report({ stage: "price-validation" });
+      vi.advanceTimersByTime(POST_PUBLICATION_DEADLINE_MS + 5_000);
+      expect(signal.aborted).toBe(false);
+      await report({ stage: "cache-write" });
+      expect(signal.reason).toMatchObject({ name: "TimeoutError" });
+      return { status: "degraded", itemCount: 1, metadata: "{}" };
+    });
+    const result = await syncStablecoins(mockD1(), undefined, { reportProgress });
+    expect(JSON.parse(result.metadata!).stageTimingsMs).toEqual({
+      intake: 0, publication: POST_PUBLICATION_DEADLINE_MS + 5_000, postPublication: 0, total: POST_PUBLICATION_DEADLINE_MS + 5_000,
+    });
+    expect(reportProgress).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("retains the outer insufficient-fallback error decision", async () => {

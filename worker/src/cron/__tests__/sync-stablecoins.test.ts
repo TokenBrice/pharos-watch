@@ -15,7 +15,7 @@ import {
 } from "../sync-stablecoins/__tests__/_fixtures";
 import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
-import { syncStablecoins } from "../sync-stablecoins";
+import { POST_PUBLICATION_DEADLINE_MS, syncStablecoins } from "../sync-stablecoins";
 import { stampPriceMetadata } from "../sync-stablecoins/shared";
 import { enrichMissingPrices, fetchPrimaryPrices } from "../sync-stablecoins/enrich-prices";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
@@ -177,6 +177,25 @@ describe("syncStablecoins", () => {
     expect(published.fxAdmissionCoverageGeneration).toEqual(expect.any(String));
   });
 
+  it.each(["main", "fallback"])("settles a committed %s publication when the depeg pipeline outlives the soft deadline", async (path) => {
+    if (path === "fallback") vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.DL_STABLECOINS);
+    mockFetchWithRetry(defaultSyncRoutes(makeDlResponse(60), path === "fallback" ? fallbackCoinGeckoData() : {}));
+    vi.mocked(detectDepegEvents).mockImplementationOnce(async (_db, _assets, _fx, signal) => {
+      expect(signal?.aborted).toBe(false);
+      vi.advanceTimersByTime(POST_PUBLICATION_DEADLINE_MS);
+      throw signal!.reason;
+    });
+    const hardTimeout = new AbortController();
+    const result = await syncStablecoins(makeSyncDb(), hardTimeout.signal);
+    const metadata = JSON.parse(result.metadata!);
+    expect(hardTimeout.signal.aborted).toBe(false);
+    expect(result).toMatchObject({ status: "degraded", productivity: { productive: true } });
+    expect(metadata).toMatchObject({ reason: "aborted-after-publication", detail: "sync-stablecoins post-publication deadline",
+      cacheWriteMode: "published", capabilities: { stablecoinsCache: true, depegPipeline: false } });
+    expect(metadata.stageTimingsMs.depegPipeline).toBeGreaterThanOrEqual(POST_PUBLICATION_DEADLINE_MS);
+    expect(confirmPendingDepegs).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["main", true, true], ["fallback", true, true],
     ["main", false, true], ["fallback", false, true],
@@ -233,7 +252,7 @@ describe("syncStablecoins", () => {
     expect(trackedDb).not.toBe(db);
     expect(primaryCall?.[8]).toMatchObject({ previousAssetsById: expect.any(Map) });
     expect(enrichMissingPrices).not.toHaveBeenCalled();
-    const args = [trackedDb, expect.any(Array), undefined, undefined, undefined, expect.any(Object)];
+    const args = [trackedDb, expect.any(Array), undefined, expect.any(AbortSignal), undefined, expect.any(Object)];
     expect(detectDepegEvents).toHaveBeenCalledWith(...args, null, new Map(), new Map());
     expect(confirmPendingDepegs).toHaveBeenCalledWith(...args, expect.any(Object), null, {
       primaryPriceResults: new Map(), withheldSevereQuotes: new Map(), vetoedQuoteAssetIds,
