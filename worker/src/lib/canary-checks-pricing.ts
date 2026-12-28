@@ -558,6 +558,8 @@ interface ParsedProviderYield {
   blockedStatuses: number[] | null;
   /** The producer sent a blockedStatuses payload that was empty or not an array of status integers. */
   blockedStatusesMalformed: boolean;
+  /** The producer omitted or corrupted a required counter (configured, attempted, resolved). */
+  countersMalformed: boolean;
   errorClasses: string[];
   acknowledgedCohort: number | null;
   confirmedNoWork: boolean;
@@ -579,30 +581,32 @@ function parseProviderYieldMap(
   if (!providers) return null;
   const parsed: Partial<Record<CorePricingYieldProvider, ParsedProviderYield>> = {};
   for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
-    const entry = asRecord(providers[provider]);
-    if (!entry) continue;
-    const configured = integerOrNull(entry.configured);
-    const attempted = entry.attempted === null ? null : integerOrNull(entry.attempted);
-    const resolved = integerOrNull(entry.resolved);
-    if (configured == null || (entry.attempted !== null && attempted == null) || resolved == null) continue;
-    const blockedStatus = integerOrNull(entry.blockedStatus);
-    const blockedStatuses = parseBlockedStatuses(entry.blockedStatuses);
+    const rawEntry = providers[provider];
+    if (rawEntry === undefined) continue;
+    const entry = asRecord(rawEntry);
+    const configured = entry ? integerOrNull(entry.configured) : null;
+    const attempted = entry ? (entry.attempted === null ? null : integerOrNull(entry.attempted)) : null;
+    const resolved = entry ? integerOrNull(entry.resolved) : null;
+    const countersMalformed = !entry || configured == null || (entry.attempted !== null && attempted == null) || resolved == null;
+    const blockedStatus = entry ? integerOrNull(entry.blockedStatus) : null;
+    const blockedStatuses = entry ? parseBlockedStatuses(entry.blockedStatuses) : null;
     parsed[provider] = {
-      configured,
+      configured: configured ?? 0,
       attempted,
-      resolved,
-      blocked: entry.blocked === true,
+      resolved: resolved ?? 0,
+      blocked: entry?.blocked === true,
       blockedStatus,
-      blockedStatusMalformed: entry.blockedStatus != null && blockedStatus == null,
+      blockedStatusMalformed: entry != null && entry.blockedStatus != null && blockedStatus == null,
       blockedStatuses,
-      blockedStatusesMalformed: entry.blockedStatuses != null && blockedStatuses == null,
-      errorClasses: Array.isArray(entry.errorClasses)
+      blockedStatusesMalformed: entry != null && entry.blockedStatuses != null && blockedStatuses == null,
+      countersMalformed,
+      errorClasses: entry && Array.isArray(entry.errorClasses)
         ? entry.errorClasses.filter((errorClass): errorClass is string => typeof errorClass === "string") : [],
-      acknowledgedCohort: integerOrNull(entry.acknowledgedCohort),
-      confirmedNoWork: entry.confirmedNoWork === true && configured === 0 && attempted === 0 && resolved === 0,
-      consecutiveBlocked: integerOrNull(entry.consecutiveBlocked),
-      blockedAgeSec: integerOrNull(entry.blockedAgeSec),
-      status: typeof entry.status === "string" ? entry.status : "ok",
+      acknowledgedCohort: entry ? integerOrNull(entry.acknowledgedCohort) : null,
+      confirmedNoWork: !countersMalformed && entry?.confirmedNoWork === true && configured === 0 && attempted === 0 && resolved === 0,
+      consecutiveBlocked: entry ? integerOrNull(entry.consecutiveBlocked) : null,
+      blockedAgeSec: entry ? integerOrNull(entry.blockedAgeSec) : null,
+      status: entry && typeof entry.status === "string" ? entry.status : "ok",
     };
   }
   return Object.keys(parsed).length > 0 ? parsed : null;
@@ -611,6 +615,7 @@ function parseProviderYieldMap(
 function isCoherentNotRunProviderYield(cur: ParsedProviderYield): boolean {
   return (
     cur.status === "not-run" &&
+    !cur.countersMalformed &&
     !cur.blocked &&
     cur.blockedStatus == null &&
     !cur.blockedStatusMalformed &&
@@ -697,6 +702,7 @@ async function checkPricingProviderZeroYield(
         resolved: cur.resolved,
         status: cur.status,
         ...(malformedNotRun ? { malformedNotRun: true } : {}),
+        ...(cur.countersMalformed ? { countersMalformed: true } : {}),
         ...(cur.blocked ? { blocked: true, blockedStatus: cur.blockedStatus, blockedStatuses: cur.blockedStatuses } : {}),
         ...(cur.blockedStatusMalformed ? { blockedStatusMalformed: true } : {}),
         ...(cur.blockedStatusesMalformed ? { blockedStatusesMalformed: true } : {}),
@@ -707,8 +713,9 @@ async function checkPricingProviderZeroYield(
         baseline,
       };
 
-      if (malformedNotRun) {
+      if (malformedNotRun || cur.countersMalformed) {
         const contradictions = [
+          ...(cur.countersMalformed ? ["malformed counters"] : []),
           ...(cur.blocked ? [`blocked (statuses=${cur.blockedStatuses?.join("/") ?? cur.blockedStatus ?? "unknown"})`] : []),
           ...(cur.blockedStatusMalformed ? ["malformed blockedStatus"] : []),
           ...(cur.blockedStatusesMalformed ? ["malformed blockedStatuses"] : []),
@@ -717,8 +724,10 @@ async function checkPricingProviderZeroYield(
           ...(cur.errorClasses.length > 0 ? [`errors=${cur.errorClasses.join(",")}`] : []),
           ...(!cur.blocked && (cur.blockedStatus != null || cur.blockedStatuses != null || cur.consecutiveBlocked != null || cur.blockedAgeSec != null) ? ["block-metadata-present"] : []),
         ];
-        issues.push(`${provider} reported contradictory not-run status (${contradictions.join(", ")})`);
-        if (active) nextWatermarks[provider] = { baseline, active: true };
+        issues.push(malformedNotRun
+          ? `${provider} reported contradictory not-run status (${contradictions.join(", ")})`
+          : `${provider} reported malformed pricing yield counters (${contradictions.join(", ")})`);
+        if (!cur.countersMalformed && active) nextWatermarks[provider] = { baseline, active: true };
         continue;
       }
 

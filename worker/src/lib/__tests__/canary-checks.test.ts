@@ -794,6 +794,33 @@ describe("pricing canaries", () => {
       expect(badNotRun, label).toMatchObject({ status: "degraded", metadata: { providers: { binance: { malformedNotRun: true } } } });
       expect(badNotRun.metadata, label).not.toHaveProperty("acknowledgedProviders");
     }
+    // Missing or non-integer counters on not-run rows alongside healthy siblings must still degrade and preserve an active watermark.
+    const binanceOutageCtx = { pricingProviderKnownOutages: [{
+      provider: "binance" as const, blockedStatuses: [403, 451] as [number, ...number[]], owner: "ops", reason: "fixture",
+      sources: ["https://example.org"], reviewedAt: NOW - 60, expiresAt: NOW + 1,
+    }] };
+    for (const [label, entry] of [
+      ["omitted attempted on blocked not-run", { configured: 8, resolved: 0, status: "not-run", blocked: true, blockedStatuses: [403, 451] }],
+      ["string attempted on blocked not-run", { configured: 8, attempted: "8", resolved: 0, status: "not-run", blocked: true, blockedStatuses: [403, 451] }],
+    ] as const) {
+      for (const generations of [1, 2] as const) {
+        const curRow = stablecoinsRunRows({ startedAt: NOW - 60, pricingYield: { providers: { ...YIELD_OK.providers, binance: entry } } })[0]!;
+        const prevRow = stablecoinsRunRows({ startedAt: NOW - 960, pricingYield: { providers: { ...YIELD_OK.providers, ...(generations === 2 ? { binance: entry } : {}) } } })[0]!;
+        const db = pricingDb([curRow, prevRow], undefined,
+          matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers: { binance: { baseline: 8, active: true } } })]));
+        const outcome = await zeroYield.run(db, NOW, binanceOutageCtx);
+        expect(outcome, `${label} (${generations}g)`).toMatchObject({
+          status: "degraded",
+          metadata: { providers: { binance: { malformedNotRun: true, countersMalformed: true } } },
+        });
+        expect(outcome.metadata, `${label} (${generations}g)`).not.toHaveProperty("acknowledgedProviders");
+        const watermarkWrite = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+        const writtenProviders = watermarkWrite
+          ? (JSON.parse(String(watermarkWrite.binds[1])) as { providers: Record<string, { baseline: number; active: boolean }> }).providers
+          : { binance: { baseline: 8, active: true } };
+        expect(writtenProviders.binance, `${label} (${generations}g) watermark preserved`).toEqual({ baseline: 8, active: true });
+      }
+    }
     // Coherent fallback skip (no work attempted, no block metadata) stays healthy without being acknowledged.
     const coherentSkip = await fixture({ configured: 8, attempted: 0, resolved: 0, status: "not-run" });
     expect(coherentSkip.status).toBe("ok");
