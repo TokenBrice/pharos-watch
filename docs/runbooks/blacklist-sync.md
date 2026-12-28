@@ -22,7 +22,7 @@ The thresholds live in `shared/lib/status-thresholds.ts`. Internal classificatio
 
 ### Cron lane unavailable or abandoned
 
-`sync-blacklist` runs at `00:03`, `06:03`, `12:03`, and `18:03` UTC. The Crons workspace labels a latest `error` run **Unavailable**; a reconciled stale-child run is additionally labeled **Abandoned**. One missed run therefore remains visible until the next successful execution six hours later, even if the previous public snapshot is still within its freshness budget. The row's `errors 1` is the consecutive latest error streak, not the number of daily failures. Do not loosen freshness thresholds or reset a cursor based on those labels.
+`sync-blacklist` runs at minute 03 of each even UTC hour. [Three shards](../process/blacklist-sync-architecture.md#schedule-and-runtime) cover a six-hour cycle. A successful slot can clear the latest **Unavailable** or **Abandoned** label while an individual config still trails its safe head. Check that config's cursor and last success. The row's `errors 1` counts consecutive errors. Keep freshness thresholds and cursors intact.
 
 Compare `cron_runs` with `cron_slot_executions` and `worker_producer_history`: run rows retain seven days, slot rows provide a longer retained execution trail, and regular producer history retains 30 days of per-job outcomes, errors, versions, and `metadata_json`. Use the latter for a monthly pattern rather than assuming the short Crons workspace display window is the full incident history. Global `status_transitions` keeps longer history but its aggregate cron causes do not name individual jobs; direct operator freshness alerts retain only their latest state/cooldown in `cache`, not an append-only Telegram delivery history.
 
