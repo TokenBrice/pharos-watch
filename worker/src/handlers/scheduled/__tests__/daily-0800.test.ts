@@ -25,7 +25,7 @@ vi.mock("../../../cron/sync-usds-status", () => ({ syncUsdsStatus: mocks.syncUsd
 vi.mock("../../../cron/daily-digest", () => ({ generateDailyDigest: mocks.generateDailyDigest }));
 
 import { runDaily0800Slot } from "../daily-0800";
-import { runDaily0805Slot } from "../daily-0805";
+import { runDaily0805Slot } from "../daily-digest-slot";
 
 const SLOT_STARTED_AT = 1_777_777_800; // 2026-05-16T08:00:00Z
 

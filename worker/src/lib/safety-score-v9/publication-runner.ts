@@ -102,6 +102,7 @@ interface SafetyScoreV9PublicationOptions {
   fixedInputCacheValue?: string;
   signal?: AbortSignal;
   nowSec?: number;
+  evaluatorCommitSha?: string;
   transferMaterialityGeneration?: SafetyScoreV9TransferMaterialityGeneration | null;
 }
 
@@ -563,6 +564,7 @@ export async function runSafetyScoreV9Publication(
         affectedAssetIds: assessment.affectedAssetIds,
       }),
       publicationClockSec: fixedInput.clockSec,
+      ...(input.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: input.evaluatorCommitSha }),
       signal: publicationSignal,
       timing: subphaseElapsedMs,
       work,

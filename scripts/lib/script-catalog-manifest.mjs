@@ -2,9 +2,7 @@
 // status. Effect and network describe capabilities. Mode describes the default.
 const groups = [
   ["local-write", "none", "check", "routing-index", "agent:scripts"],
-  ["local-write", "none", "write", "one-time-and-operator-tools", "migrate:stablecoin-sidecar"],
-  ["remote-write", "remote", "dry-run", "one-time-and-operator-tools", "ci:upsert-red-issue"],
-  ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews offload:public-snapshots register:telegram"],
+  ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews register:telegram"],
   ["remote-write", "remote", "check", "daily-social-posters", "publish:daily-social"],
   ["local-write", "remote", "dry-run", "verified-worktree-bootstrap", "agent:worktree"],
   ["read-only", "none", "check", "local-workspace-preparation", "agent:doctor"],
@@ -12,8 +10,6 @@ const groups = [
   ["remote-write", "remote", "check", "validation-command-index", "verify:mechanism-refresh-diff"],
   ["read-only", "none", "check", "validation-command-index", "check:safety-score-v9-data check:entity-registry check:design-docs check:review-registry-wiring"],
   ["read-only", "remote", "check", "worker-incident-evidence-and-status-profile", "ops:d1 check:cron-liveness check:remote-d1-schema"],
-  ["local-write", "none", "write", "build-and-generated-artifacts", "generate:design-docs"],
-  ["local-write", "remote", "write", "curation-audits", "measure:protocol-api-mechanism-metrics"],
   ["read-only", "none", "check", "operator-cli-contract", "editorial:prompt editorial:scan validate:sidecar-candidate"],
   ["local-write", "remote", "write", "curation-audits", "pulse:fetch"],
   ["local-write", "none", "write", "curation-audits", "pulse:build safety-score-v9:mint-posture-queue"],
@@ -21,7 +17,6 @@ const groups = [
   ["local-write", "none", "check", "curation-audits", "check:addition"],
   ["local-write", "remote", "dry-run", "curation-audits", "funding:reconcile refresh:bridge-outsider-reach"],
   ["local-write", "none", "dry-run", "curation-audits", "changelog:collect scaffold:pre-launch-stub"],
-  ["local-write", "remote", "dry-run", "curation-audits", "refresh:assurance-reports"],
   ["local-write", "local", "execute", "smoke-and-operations", "dev:next qa:a11y qa:visual"],
   ["local-write", "remote", "execute", "smoke-and-operations", "dev preview:agent"],
   ["read-only", "remote", "execute", "smoke-and-operations", "dev:proxy start serve:static-export"],
@@ -34,26 +29,24 @@ const groups = [
     test:v9-resource test:profile test:critical-contracts coverage:critical check:test-plan-parity`],
   ["read-only", "none", "check", "pr-and-release-gates", "lint:advisory"],
   ["local-write", "none", "write", "pr-and-release-gates", `
-    test-timings:build measure:v9-resource qualify:worker-memory calibrate:v9-resource`],
+    test-timings:build measure:v9-resource calibrate:v9-resource`],
   ["local-write", "none", "write", "local-workspace-preparation", "agent:setup prepare"],
   ["local-write", "none", "write", "build-and-generated-artifacts", `
     bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker
     generated:compile-input postbuild build:world-map
-    generate:safety-score-v9-evaluation-build generate:wrangler-crons logos:compact logos:cemetery-atlas
+    generate:safety-score-v9-evaluation-build generate:wrangler-crons logos:compact
     subset:fonts build:daily-social build:og-cemetery build:og-evergreen`],
   ["local-write", "remote", "write", "build-and-generated-artifacts", `
-    build prebuild generated:post-refresh generated:write generate:public-datasets refresh:html-fixtures sync:digests dependency-scenarios:compute`],
+    build prebuild generated:post-refresh generated:write refresh:html-fixtures`],
   ["local-write", "remote", "write", "safety-score-map-refresh", "build:safety-score-map build:safety-score-map:monthly"],
   ["local-write", "remote", "check", "build-and-generated-artifacts", "check:generated-artifacts"],
   ["local-write", "remote", "write", "worker-incident-evidence-and-status-profile", `
     ops:d1-insights ops:worker-memory ops:night-watch-worker ops:worker-incidents`],
-  ["read-only", "remote", "check", "worker-incident-evidence-and-status-profile", "ops:watch-worker-cron ops:cron-delivery ops:worker-status-profile"],
-  ["read-only", "remote", "check", "http-route-telemetry", "ops:http-telemetry"],
-  ["local-write", "local", "write", "worker-incident-evidence-and-status-profile", "ops:benchmark-worker-compatibility"],
+  ["read-only", "remote", "check", "worker-incident-evidence-and-status-profile", "ops:watch-worker-cron ops:cron-delivery"],
   ["read-only", "none", "check", "worker-incident-evidence-and-status-profile", "ops:worker-evidence-report"],
   ["read-only", "remote", "check", "smoke-and-operations", `
     test:smoke-api test:smoke-transport test:smoke-ops test:smoke-pages-assets test:smoke-ui test:smoke-ui:mobile
-    check:cloudflare-account-state check:safe-browsing seo:live-smoke`],
+    check:cloudflare-account-state check:safe-browsing`],
   ["read-only", "remote", "check", "validation-command-index", `
     audit:deps check:dependency-audit verify:coingecko-ids check:remote-d1-baseline-ledger ci:failures`],
   ["local-write", "remote", "check", "curation-audits", `
@@ -61,17 +54,14 @@ const groups = [
     calibrate:ddrr check:registry-drift verify:detail-snapshot-sources verify:failure-scenarios`],
   ["read-only", "remote", "check", "curation-audits", "ops:dwellir-audit freeze-stablecoin audit:pricing-providers calibrate:yield-venue-risk check:assurance-freshness"],
   ["local-write", "remote", "write", "curation-audits", `
-    candidates:annotations candidates:ai-summaries candidates:l2beat-bridge-routes
-    audit:mint-burn-conservation-admission ci:census`],
-  ["local-write", "none", "check", "curation-audits", "curation:impact audit:mint-authority-review audit:dex-pricing-source-gaps audit:source-independence backtest:stress-signals digest:curation"],
+    candidates:annotations candidates:ai-summaries candidates:l2beat-bridge-routes ci:census`],
+  ["local-write", "none", "check", "curation-audits", "curation:impact audit:mint-authority-review audit:source-independence backtest:stress-signals digest:curation"],
   ["local-write", "none", "write", "curation-audits", "scenarios:approve"],
-  ["read-only", "none", "check", "curation-audits", "audit:live-reserve-config-changes audit:mint-bridge-ownership audit:redemption-registry-parity audit:bridge-route-coverage"],
+  ["read-only", "none", "check", "curation-audits", "audit:mint-bridge-ownership audit:redemption-registry-parity audit:bridge-route-coverage"],
   ["local-write", "remote", "write", "web-vitals-analysis", "fetch:gsc-search-analytics analyze:web-vitals"],
   ["local-write", "remote", "check", "geo-citation-benchmark", "geo:benchmark"],
   ["read-only", "none", "check", "web-vitals-analysis", "analyze:gsc-coverage analyze:gsc-performance"],
-  ["read-only", "remote", "check", "web-vitals-analysis", "audit:seo-render-budget"],
   ["local-write", "remote", "write", "safety-score-capture-time-replay", "safety-score-v9:live-withheld"],
-  ["read-only", "remote", "check", "safety-score-capture-time-replay", "safety-score-v9:attribution-evidence"],
   ["local-write", "none", "write", "safety-score-capture-time-replay", `
     report-cards:capture-fixed-input safety-score-v9:admit-receipt safety-score-v9:replay safety-score-v9:diff safety-score-v9:movers
     safety-score-v9:expiry-queue safety-score-v9:missing-data-registry safety-score-v9:curation-worklist`],
@@ -92,22 +82,19 @@ const groups = [
 
 const credentials = [
   ["register:telegram", "TELEGRAM_BOT_TOKEN TELEGRAM_WEBHOOK_SECRET"],
-  ["ci:census ci:failures ci:upsert-red-issue", "GH_TOKEN"],
+  ["ci:census ci:failures", "GH_TOKEN"],
   ["dev dev:proxy serve:static-export start", "SITE_API_SHARED_SECRET"],
   ["ops:watch-worker-cron ops:night-watch-worker", "CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET"],
   ["ops:worker-memory ops:worker-incidents ops:cron-delivery", "CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN CLOUDFLARE_ACCOUNT_ID"],
-  ["ops:http-telemetry geo:benchmark", "CLOUDFLARE_ZONE_ANALYTICS_READ"],
-  ["ops:worker-status-profile ops:d1 check:remote-d1-schema dependency-scenarios:compute", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID"],
-  ["ops:d1 check:remote-d1-schema ops:d1-insights ops:worker-incidents ops:cron-delivery ops:worker-status-profile dependency-scenarios:compute offload:public-snapshots check:remote-d1-baseline-ledger", "CLOUDFLARE_API_TOKEN"],
-  ["offload:public-snapshots", "CLOUDFLARE_ACCOUNT_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_ACCESS_KEY_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_SECRET_ACCESS_KEY"],
+  ["geo:benchmark", "CLOUDFLARE_ZONE_ANALYTICS_READ"],
+  ["ops:d1 check:remote-d1-schema", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID"],
+  ["ops:d1 check:remote-d1-schema ops:d1-insights ops:worker-incidents ops:cron-delivery check:remote-d1-baseline-ledger", "CLOUDFLARE_API_TOKEN"],
   ["publish:dataset-editions publish:social-previews", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY"],
   ["publish:daily-social", "CLOUDFLARE_ACCOUNT_ID SAFETY_MAP_KV_TOKEN KV_NAMESPACE_ID"],
   ["publish:daily-social build:safety-score-map build:safety-score-map:monthly candidates:annotations candidates:ai-summaries calibrate:ddrr calibrate:yield-venue-risk check:registry-drift freeze-stablecoin", "PHAROS_API_KEY"],
-  ["generate:public-datasets", "PUBLIC_DATASETS_API_KEY"],
-  ["sync:digests", "DIGEST_API_KEY"],
   ["ops:dwellir-audit", "DWELLIR_TOKEN"],
-  ["research:dwellir-rpc safety-score-v9:attribution-evidence refresh:bridge-outsider-reach", "DWELLIR_API_KEY DRPC_API_KEY"],
-  ["research:dwellir-rpc safety-score-v9:attribution-evidence verify:failure-scenarios audit:mint-burn-conservation-admission refresh:bridge-outsider-reach", "ALCHEMY_API_KEY"],
+  ["research:dwellir-rpc refresh:bridge-outsider-reach", "DWELLIR_API_KEY DRPC_API_KEY"],
+  ["research:dwellir-rpc verify:failure-scenarios refresh:bridge-outsider-reach", "ALCHEMY_API_KEY"],
   ["test:smoke-api test:smoke-pages-assets validate:pages-smoke", "SMOKE_API_KEY"],
   ["test:smoke-ops", "OPS_SMOKE_CF_ACCESS_CLIENT_ID OPS_SMOKE_CF_ACCESS_CLIENT_SECRET"],
   ["check:cloudflare-account-state", "CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN"],
@@ -122,23 +109,21 @@ const supports = [
   ["check:generated-artifacts generated:write bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker generated:compile-input generated:post-refresh prebuild generate:safety-score-v9-evaluation-build", "--json --dry-run --only --phase --build-lifecycle --continue-on-error"],
   ["check:generated-artifacts generated:write", "--changed --staged --base --fix"],
   ["check:generated-artifacts", "--integrity-only"],
-  ["postbuild preview:agent qa:a11y qa:visual ci:upsert-red-issue", "--dry-run --json"],
+  ["postbuild preview:agent qa:a11y qa:visual", "--dry-run --json"],
   ["publish:dataset-editions publish:social-previews register:telegram", "--dry-run --execute"],
   ["register:telegram", "--check"],
-  ["migrate:stablecoin-sidecar", "--dry-run"],
-  ["audit:dex-pricing-source-gaps audit:seo-render-budget check:assurance-freshness geo:benchmark", "--json"],
-  ["offload:public-snapshots ci:upsert-red-issue", "--execute"],
+  ["check:assurance-freshness geo:benchmark", "--json"],
   ["publish:daily-social", "plan capture publish --dry-run"],
   ["agent:worktree", "--apply"],
-  ["agent:doctor v9:evidence check:safety-score-v9-data check:entity-registry ops:d1 check:cron-liveness check:remote-d1-schema generate:design-docs check:design-docs check:review-registry-wiring digest:curation safety-score-v9:curation-worklist editorial:prompt editorial:scan gate:runtime check:addition funding:reconcile refresh:bridge-outsider-reach changelog:collect ops:due-sweep scaffold:pre-launch-stub validate:sidecar-candidate verify:coin-live", "--json"],
+  ["agent:doctor v9:evidence check:safety-score-v9-data check:entity-registry ops:d1 check:cron-liveness check:remote-d1-schema check:design-docs check:review-registry-wiring digest:curation safety-score-v9:curation-worklist editorial:prompt editorial:scan gate:runtime check:addition funding:reconcile refresh:bridge-outsider-reach changelog:collect ops:due-sweep scaffold:pre-launch-stub validate:sidecar-candidate verify:coin-live", "--json"],
   ["check:d1-write-fencing", "--rule --json"],
   ["v9:evidence", "--dry-run --apply"],
   ["ops:d1 check:remote-d1-schema digest:curation refresh:bridge-outsider-reach", "--dry-run --execute"],
   ["funding:reconcile", "--execute"],
   ["scaffold:pre-launch-stub", "--write"],
-  ["sync:digests freeze-stablecoin ops:d1-insights ops:night-watch-worker ops:benchmark-worker-compatibility", "--dry-run"],
-  ["digest:curation refresh:assurance-reports check:site-csp-sync", "--write"],
-  ["sync:digests generate:public-datasets generate:wrangler-crons build:world-map logos:compact logos:cemetery-atlas subset:fonts build:og-cemetery build:og-evergreen", "--check"],
+  ["freeze-stablecoin ops:d1-insights ops:night-watch-worker", "--dry-run"],
+  ["digest:curation check:site-csp-sync", "--write"],
+  ["generate:wrangler-crons build:world-map logos:compact subset:fonts build:og-cemetery build:og-evergreen", "--check"],
   [`agent:route check:focused check:pr check:pr:static check:script-entrypoints check:unused-code
     check:architecture-boundaries check:agent-guides check:env-contract
     check:runtime-reachability check:stablecoin-data check:editorial-content ci:failures

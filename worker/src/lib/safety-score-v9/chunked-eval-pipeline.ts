@@ -1185,6 +1185,7 @@ export interface RunChunkedV9StageOptions {
   captureArchiveBucket?: R2Bucket;
   captureArchiveContext?: ExecutionContext;
   workerVersion: string | null;
+  evaluatorCommitSha?: string;
   deadlineMs: number;
   signal?: AbortSignal;
   /** Test-only hook for deterministic evaluation-error quarantine tests. */
@@ -1905,6 +1906,7 @@ async function commitV9Evaluation(
         affectedAssetIds: assessment.affectedAssetIds,
       }),
       publicationClockSec: header.clockSec,
+      ...(options.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: options.evaluatorCommitSha }),
       signal: options.signal,
       deferPublicMaterialization: header.deferPublicMaterialization,
     });

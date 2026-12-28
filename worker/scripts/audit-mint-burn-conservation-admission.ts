@@ -53,7 +53,7 @@ import {
   type ReviewedConservationWindow,
 } from "../src/lib/mint-burn-conservation";
 
-const USAGE = `Usage: npm run audit:mint-burn-conservation-admission -- --ids <csv> --out <dir> [options]
+const USAGE = `Usage: node --import tsx worker/scripts/audit-mint-burn-conservation-admission.ts --ids <csv> --out <dir> [options]
 
 Audits the raw-token conservation equation (mint - burn = totalSupply delta) for
 every MINT_BURN_CONFIGS config (or offline --candidate-specs entries) of the
@@ -839,7 +839,7 @@ export async function runAdmissionAuditCli(
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   void runCliEntrypoint(() => runAdmissionAuditCli(process.argv.slice(2)), {
-    label: "audit:mint-burn-conservation-admission",
+    label: "audit-mint-burn-conservation-admission",
     usage: USAGE,
   });
 }

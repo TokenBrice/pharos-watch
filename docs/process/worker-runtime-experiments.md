@@ -7,7 +7,7 @@ Permanent, manual release qualification for paired Public/Heavy Workers compatib
 The checked-in production date is not changed by the benchmark command.
 
 ```bash
-npm run ops:benchmark-worker-compatibility -- --candidate-date YYYY-MM-DD
+node --import tsx scripts/maintenance/benchmark-worker-compatibility-date.ts --candidate-date YYYY-MM-DD
 ```
 
 The command qualifies **Public/Heavy × baseline/candidate**: four full-config dry-run bundles, four startup profiles, and four fresh migrated local D1 smoke outcomes. It rejects mismatched checked-in role dates. Each report names role/config/date and passed/failed/skipped outcomes, `completeness`, `promotionReady`, `localOnly:true`, and `deployed:false`; skipped or failed required evidence always leaves `promotionReady:false`.

@@ -8,11 +8,15 @@ import { createTempRepoTracker } from "./helpers/test-state";
 import {
   type ActiveWorkerDeployment,
   type ListedWorkerDeployment,
+  type WorkerVersionDetails,
   fetchWorkerDeployments,
+  fetchWorkerVersion,
   runWorkerDeploymentVerification,
   selectWorkerActivationAt,
   verifyActiveWorkerDeployment,
+  verifyWorkerVersionTag,
   workerDeployMessage,
+  workerDeployTag,
 } from "../ci/verify-worker-deployment.ts";
 
 const SHA = "1f2e3d4c5b6a7988990011223344556677889900";
@@ -67,6 +71,27 @@ describe("verifyActiveWorkerDeployment", () => {
   ])("fails the release when %s", (_case, overrides) => {
     expect(() => verifyActiveWorkerDeployment(activeDeployment(overrides), workerDeployMessage(SHA)))
       .toThrow(/Active Worker deployment did not match this release/);
+  });
+});
+
+describe("verifyWorkerVersionTag", () => {
+  it("accepts a matching sha-<commit> version tag", () => {
+    expect(() =>
+      verifyWorkerVersionTag(
+        { id: "version-2", annotations: { "workers/tag": workerDeployTag(SHA) } },
+        workerDeployTag(SHA),
+      ),
+    ).not.toThrow();
+  });
+
+  it.each<[string, WorkerVersionDetails]>([
+    ["missing annotations", { id: "version-2" }],
+    ["missing tag", { id: "version-2", annotations: {} }],
+    ["null tag", { id: "version-2", annotations: { "workers/tag": null } }],
+    ["mismatched commit tag", { id: "version-2", annotations: { "workers/tag": workerDeployTag("0".repeat(40)) } }],
+  ])("rejects %s", (_case, version) => {
+    expect(() => verifyWorkerVersionTag(version, workerDeployTag(SHA)))
+      .toThrow(/Active Worker version tag did not match this release/);
   });
 });
 
@@ -313,6 +338,62 @@ describe("Cloudflare deployment API verification", () => {
       expect(fetchApi).not.toHaveBeenCalled();
     },
   );
+
+  it("verifies active version workers/tag when VERIFY_WORKER_VERSION_TAG=true", async () => {
+    const env = { ...apiEnv(), VERIFY_WORKER_VERSION_TAG: "true" };
+    const fetchApi = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(apiFixture()))
+      .mockResolvedValueOnce(Response.json({
+        success: true,
+        result: {
+          id: "version-2",
+          annotations: {
+            "workers/tag": workerDeployTag(SHA),
+            "workers/message": workerDeployMessage(SHA),
+          },
+        },
+      }));
+    await runWorkerDeploymentVerification(env, fetchApi, "stablecoin-heavy");
+
+    expect(fetchApi).toHaveBeenCalledTimes(2);
+    expect(String(fetchApi.mock.calls[1]![0])).toBe(
+      "https://api.cloudflare.com/client/v4/accounts/test-account/workers/scripts/stablecoin-heavy/versions/version-2",
+    );
+    expect(output(env)).toBe(
+      `worker_version=version-2\nworker_activation_at=${Date.parse(ACTIVATED_AT) / 1000}\n`,
+    );
+  });
+
+  it.each<[string, () => Response, RegExp]>([
+    ["mismatched version tag", () => Response.json({
+      success: true,
+      result: { id: "version-2", annotations: { "workers/tag": workerDeployTag("0".repeat(40)) } },
+    }), /Active Worker version tag did not match this release/],
+    ["missing version tag", () => Response.json({
+      success: true,
+      result: { id: "version-2", annotations: { "workers/tag": null } },
+    }), /Active Worker version tag did not match this release/],
+    ["mismatched version ID", () => Response.json({
+      success: true,
+      result: { id: "version-other", annotations: { "workers/tag": workerDeployTag(SHA) } },
+    }), /mismatched version ID/],
+    ["HTTP error from versions API", () => new Response("forbidden", { status: 403 }), /HTTP 403/],
+    ["malformed versions API envelope", () => Response.json({ success: true, result: { annotations: [] } }), /unsuccessful or malformed/],
+  ])("fails closed without outputs when VERIFY_WORKER_VERSION_TAG=true sees %s", async (_case, versionResponse, error) => {
+    const env = { ...pollingEnv(), VERIFY_WORKER_VERSION_TAG: "true" };
+    const fetchApi = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(apiFixture()))
+      .mockResolvedValueOnce(versionResponse());
+    await expect(runWorkerDeploymentVerification(env, fetchApi, "stablecoin-heavy")).rejects.toThrow(error);
+    expect(fetchApi).toHaveBeenCalledTimes(2);
+    expect(output(env)).toBe("");
+  });
+
+  it("rejects empty version IDs in fetchWorkerVersion before calling Cloudflare", async () => {
+    const fetchApi = vi.fn<typeof fetch>();
+    await expect(fetchWorkerVersion(apiEnv(), fetchApi, "stablecoin-heavy", "  ")).rejects.toThrow(/Worker version ID is required/);
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
 });
 
 describe("verify-worker-deployment CLI", () => {

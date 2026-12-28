@@ -26,16 +26,10 @@ import * as automationRegistry from "../lib/automation-registry.mjs";
 import { createRequire } from "node:module";
 import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
 import { collectModuleSpecifiers, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
-import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS, V9_SCORE_EVALUATOR_SOURCE_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
+import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
 import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
 import { tmpdir } from "node:os";
 import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest as digest } from "../test/ensure-fresh-stablecoin-artifacts";
-import { assertBootstrapTrackedOutputsUnchanged } from "../lib/bootstrap-tracked-outputs.mts";
-import { collectStagedFiles } from "../lib/changed-files.mts";
-import {
-  buildV9EvaluationBuildManifest,
-  renderV9EvaluationBuildManifest,
-} from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 
 describe("PR dataset integrity runner", () => {
@@ -215,7 +209,7 @@ describe("evaluation manifest scheduling", () => {
       });
       expect((await run([only, ...(mode ? [mode] : [])], child)).status).toBe(failure);
       expect(child).toHaveBeenCalledTimes(count);
-      if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts", mode].filter(Boolean).join(" "));
+      if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only", mode].filter(Boolean).join(" "));
       if (failure) expect(child.mock.calls.some(([cmd]) => cmd.includes("evaluation-build-manifest"))).toBe(false);
     },
   );
@@ -336,11 +330,14 @@ describe("check-mode artifact selection", () => {
       "loan-collateral-exposure-index", "stablecoin-worker-full-catalog",
       projection, "depeg-event-search-data",
       "case-study-client-index", "llms-txt", "changelog-registry", "social-preview-images",
+      "safety-score-v9-shock-coverage-runtime", "safety-score-v9-custody-entities",
+      "safety-score-v9-incident-runtime", "safety-score-v9-lane-emitter-descriptors",
+      manifest,
     ];
     expect(registry.filter((a) => a.ciDriftCheck === false).map((a) => a.id).sort())
-      .toEqual([...projections, manifest].sort());
-    expect(selectCheckableArtifactIds([...projections, "runbook-index", manifest]))
-      .toEqual(["runbook-index"]);
+      .toEqual([...projections].sort());
+    expect(selectCheckableArtifactIds([...projections, "runbook-index", "safety-score-v9-evaluation-inputs", "safety-score-v9-shock-coverage-measurements"]))
+      .toEqual(["runbook-index", "safety-score-v9-shock-coverage-measurements", "safety-score-v9-evaluation-inputs"]);
     for (const id of projections) {
       expect(registry.find((a) => a.id === id)).toMatchObject({ bootstrap: true, checkable: true });
       expect(selectedIds({ check: true, only: [id] })).toContain(id);
@@ -542,67 +539,31 @@ describe("stablecoin artifact bootstrap", () => {
     }));
 });
 
-it("rejects bootstrap/cache repairs of a stale committed manifest, including staged repairs", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "bootstrap-tracked-"));
-  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" });
-  const write = (path: string, text: string) => {
-    mkdirSync(dirname(join(cwd, path)), { recursive: true });
-    writeFileSync(join(cwd, path), text);
-  };
-  const output = "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts";
-  const generate = () => renderV9EvaluationBuildManifest(buildV9EvaluationBuildManifest(cwd, V9_SCORE_EVALUATOR_SOURCE_PATHS));
-  try {
-    git("init");
-    git("config", "user.email", "fixture@example.invalid");
-    git("config", "user.name", "Fixture");
-    git("config", "core.hooksPath", "/dev/null");
-    write(".gitignore", "src/generated/\ndata/generated/\n");
-    // JSON data members hash their canonical parse, so fixtures must be valid JSON.
-    for (const source of V9_EVALUATION_BUILD_SOURCE_PATHS) write(source, source.endsWith(".json") ? `${JSON.stringify({ source })}\n` : `${source}\n`);
-    write(output, generate());
-    git("add", ".");
-    git("commit", "-qm", "Fresh outputs");
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).not.toThrow();
-
-    write("shared/lib/math.ts", "changed scoring math\n");
-    git("add", "shared/lib/math.ts");
-    git("commit", "-qm", "Source-only change");
-    const repaired = generate();
-    write(output, repaired); // The bootstrap repairs this before --check runs.
-    write("data/generated/stablecoin-detail-snapshots/fixture.json", "ignored output\n");
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
-    git("checkout", "--", output);
-    write(output, repaired); // A restore-only consumer receives those same cache bytes.
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
-    git("add", output);
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
-    git("commit", "-qm", "Commit regenerated output");
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).not.toThrow();
-
-    const capture = "shared/data/safety-score-v9/mechanism-measurements/nested/fixture.summary.json";
-    write(capture, "{}\n");
-    git("add", capture);
-    expect(selectChangedGeneratedArtifactIds(collectStagedFiles({ cwd }))).toContain("safety-score-v9-evaluation-build");
-    git("commit", "-qm", "Capture selection fixture");
-    for (const source of [capture, "shared/lib/math.ts"]) {
-      git("rm", source);
-      expect(collectStagedFiles({ cwd })).toContain(source);
-      expect(selectChangedGeneratedArtifactIds(collectStagedFiles({ cwd }))).toContain("safety-score-v9-evaluation-build");
-      git("commit", "-qm", "Deleted input selection");
-    }
-    rmSync(join(cwd, output));
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
-    git("add", "-u", output);
-    git("commit", "-qm", "Delete generated manifest");
-    write(output, repaired); // Bootstrap recreates the now-untracked output.
-    expect(git("diff", "HEAD", "--name-only")).toBe("");
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
-    git("add", output);
-    git("commit", "-qm", "Restore manifest enrollment");
-    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).not.toThrow();
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
+it("keeps every bootstrap generated output untracked, gitignored, and non-maintenance", () => {
+  const bootstrapArtifacts = automationRegistry.selectGeneratedArtifacts({ bootstrap: true, check: true }) as Artifact[];
+  expect(bootstrapArtifacts.length).toBeGreaterThan(0);
+  for (const artifact of bootstrapArtifacts) {
+    expect(["compile-input", "post-refresh"]).toContain(artifact.buildLifecycle);
   }
+  const outputs = [...new Set(bootstrapArtifacts.flatMap((artifact) => artifact.outputPaths))].sort();
+  const tracked = execFileSync("git", ["ls-files", "--", ...outputs], { encoding: "utf8" }).trim();
+  expect(tracked).toBe("");
+  for (const output of outputs) {
+    const checkIgnore = spawnSync("git", ["check-ignore", "--quiet", "--", output], { encoding: "utf8" });
+    expect(checkIgnore.status, `${output} must be gitignored`).toBe(0);
+  }
+  // Tracked maintenance artifacts stay outside bootstrap while preserving changed-input selection.
+  expect(selectChangedGeneratedArtifactIds([
+    "shared/data/safety-score-v9/mechanism-measurements/nested/fixture.summary.json",
+  ])).toEqual(expect.arrayContaining([
+    "safety-score-v9-shock-coverage-measurements",
+    "safety-score-v9-shock-coverage-runtime",
+    "safety-score-v9-evaluation-build",
+  ]));
+  expect(selectChangedGeneratedArtifactIds(["shared/lib/math.ts"])).toEqual(expect.arrayContaining([
+    "safety-score-v9-evaluation-inputs",
+    "safety-score-v9-evaluation-build",
+  ]));
 });
 
 function withRoot(run: (root: string) => void) {

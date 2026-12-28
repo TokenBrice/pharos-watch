@@ -46,9 +46,14 @@
 /shared/data/stablecoins/coins.worker-runtime.generated.json
 /shared/data/stablecoins/legacy-llama-redirects.generated.json
 /shared/data/stablecoins/report-card-registry-fingerprint.generated.ts
+/shared/data/safety-score-v9/custody-entities.generated.json
+/shared/data/safety-score-v9/evaluation-build-manifest-v1.ts
 /shared/data/safety-score-v9/incident-reviews-v1.json
+/shared/data/safety-score-v9/incident-runtime-v1.generated.json
+/shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json
 /shared/data/safety-score-v9/evidence-gap-classifications-v1.json
 /shared/data/safety-score-v9/mechanism-review-overlays-v1.json
+/shared/data/safety-score-v9/shock-coverage-runtime.generated.json
 /src/app/learn/case-studies/content/client-index.ts
 
 # production

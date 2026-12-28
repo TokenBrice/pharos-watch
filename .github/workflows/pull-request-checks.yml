@@ -330,7 +330,6 @@ jobs:
           fi
           if [[ "${need_history}" == "true" ]]; then
             npm run bootstrap:generated:history
-            node --input-type=module -e 'import { assertBootstrapTrackedOutputsUnchanged } from "./scripts/lib/bootstrap-tracked-outputs.mts"; assertBootstrapTrackedOutputsUnchanged();'
             echo "included=true" >> "${GITHUB_OUTPUT}"
           else
             echo "Skipping bootstrap:generated:history (Worker/scripts-only PR with no history-dependent inputs)."

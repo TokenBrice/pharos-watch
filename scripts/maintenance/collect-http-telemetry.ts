@@ -35,7 +35,7 @@ export type HttpTelemetryReport = {
   apex?: { host: string; reason: string | null; traffic: StatusSummary | null; crawlers: (StatusSummary & { crawler: string })[] };
   routes: RouteResult[]; caveats: string[];
 };
-const USAGE = `Usage: npm run ops:http-telemetry -- [--from <ISO> --to <ISO>] [--apex]
+const USAGE = `Usage: node --import tsx scripts/maintenance/collect-http-telemetry.ts [--from <ISO> --to <ISO>] [--apex]
 Read-only Cloudflare zone HTTP counts, 4xx/5xx rates and p95 edge TTFB; JSON to stdout, no local or remote writes.
 Requires CLOUDFLARE_ZONE_ANALYTICS_READ (Zone / Analytics / Read). CLOUDFLARE_ZONE_ID optionally overrides hostname lookup for pharos.watch.
 Default: 15 minutes ending 5 minutes ago. Explicit paired UTC/offset timestamps: at most 24 hours, ending at least 5 minutes ago.

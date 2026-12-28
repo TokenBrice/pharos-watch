@@ -272,7 +272,7 @@ No migration/backfill is required for the compact score index: the first accepte
 | --- | --- | --- |
 | Run/subrequests | `worker/src/cron/sync-blacklist.ts`, `worker/src/lib/evm-logs.ts` | Internal stops precede wrapper timeout and include enrichment/recovery. |
 | Windows/splits | `worker/src/cron/blacklist/evm-source.ts`, `worker/src/lib/alchemy-logs.ts` | Serialized splitting is bounded by depth/calls/deadline/shared budget. OR-topics share minimum proven frontier; explorer remains per-topic. Incomplete scans cannot advance beyond proof/safe head. |
-| Pacing/recovery | `worker/src/handlers/scheduled/hourly-blacklist.ts`, `worker/src/lib/blacklist/amount-recovery.ts`, `worker/src/lib/blacklist/amount-repair-queue.ts` | Live concurrency differs from request-start pacing. Bounded recovery pairs durable event/queue state. [Blacklist sync](./runbooks/blacklist-sync.md) owns scan/repair semantics. |
+| Pacing/recovery | `worker/src/handlers/scheduled/blacklist-slot.ts`, `worker/src/lib/blacklist/amount-recovery.ts`, `worker/src/lib/blacklist/amount-repair-queue.ts` | Live concurrency differs from request-start pacing. Bounded recovery pairs durable event/queue state. [Blacklist sync](./runbooks/blacklist-sync.md) owns scan/repair semantics. |
 
 ### Mint-burn and producer metadata budgets
 

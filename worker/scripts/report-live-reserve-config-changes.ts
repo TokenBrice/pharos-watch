@@ -12,7 +12,7 @@ import { selectConfigRecoveryTargets } from "../src/lib/live-reserves/config-rec
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { base: { type: "string" } } });
   if (values.help) {
-    process.stdout.write("Usage: npm run audit:live-reserve-config-changes -- --base <deployed-ref-or-pr-merge-base>\nRead-only/offline: compare semantic fingerprints to the working tree and assert targeted recovery fetcher coverage.\n");
+    process.stdout.write("Usage: node --import tsx worker/scripts/report-live-reserve-config-changes.ts --base <deployed-ref-or-pr-merge-base>\nRead-only/offline: compare semantic fingerprints to the working tree and assert targeted recovery fetcher coverage.\n");
     return;
   }
   if (typeof values.base !== "string") throw new CliUsageError("--base is required; no implicit HEAD/parent baseline");

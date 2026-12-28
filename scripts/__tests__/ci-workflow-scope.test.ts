@@ -320,8 +320,21 @@ describe("deploy safety and credential isolation", () => {
     expect([preflight, upload, migration, heavyDeploy, heavyVerify, publicDeploy, publicVerify, markers])
       .toEqual([preflight, upload, migration, heavyDeploy, heavyVerify, publicDeploy, publicVerify, markers].sort((a, b) => a - b));
     expect(preflight).toBeGreaterThanOrEqual(0);
+    expect(steps[heavyDeploy]?.run).toContain('--tag "sha-${GITHUB_SHA}"');
+    expect(steps[heavyDeploy]?.run).toContain('--define "__PHAROS_EVALUATOR_COMMIT_SHA__:\\"${GITHUB_SHA}\\""');
+    expect(steps[heavyDeploy]?.run).toContain('--message "GitHub Actions deploy ${GITHUB_SHA}"');
+    expect(steps[heavyVerify]?.env?.VERIFY_WORKER_VERSION_TAG).toBe("true");
+    expect(steps[publicDeploy]?.run).toContain('--tag "sha-${GITHUB_SHA}"');
+    expect(steps[publicDeploy]?.run).toContain('--define "__PHAROS_EVALUATOR_COMMIT_SHA__:\\"${GITHUB_SHA}\\""');
+    expect(steps[publicDeploy]?.run).toContain('--message "GitHub Actions deploy ${GITHUB_SHA}"');
+    expect(steps[publicVerify]?.env?.VERIFY_WORKER_VERSION_TAG).toBe("true");
     expect(steps[markers]?.run).toContain("WHERE excluded.updated_at >= cache.updated_at");
     expect(steps[markers]?.run).not.toContain("exit 0");
+    const scenarioSteps = (readWorkflow("dependency-scenarios-refresh.yml") as Workflow).jobs.scenarios.steps ?? [];
+    expect(scenarioSteps.some((s) =>
+      s.run?.includes("SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST") &&
+      s.run?.includes("EXPECTED_EVALUATION_BUILD_DIGEST"),
+    )).toBe(true);
   });
 
   it("scopes deploy and signing secrets to explicit consumer steps and blocks leaks in Pages exports", () => {

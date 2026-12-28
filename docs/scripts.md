@@ -28,13 +28,13 @@ Only the workflow reconciles its bot-owned divergence issue. Update it on diverg
 
 ## Operator CLI Contract
 
-Use `parseStrictCliArgs`, effect-free `--help` and `runDirectCli` from [cli-args.mjs](../scripts/lib/cli-args.mjs). Reject unknown options, missing values, duplicate singletons, unexpected positionals and conflicts before effects. Help exits 0, invalid usage 2 and runtime errors 1. Cancellation returns 130 unless a real command failure takes precedence. Dry runs may read but never mutate. `sync:digests -- --check` is a narrower offline wiring check and conflicts with `--dry-run`.
+Use `parseStrictCliArgs`, effect-free `--help` and `runDirectCli` from [cli-args.mjs](../scripts/lib/cli-args.mjs). Reject unknown options, missing values, duplicate singletons, unexpected positionals and conflicts before effects. Help exits 0, invalid usage 2 and runtime errors 1. Cancellation returns 130 unless a real command failure takes precedence. Dry runs may read but never mutate. `node --import tsx scripts/maintenance/sync-digests.ts --check` is a narrower offline wiring check and conflicts with `--dry-run`.
 
 Every operator CLI uses `parseStrictCliArgs`, effect-free `--help`, and `runDirectCli` from `scripts/lib/cli-args.mjs`. Update the [manifest](../scripts/lib/script-catalog-manifest.mjs) and run `npm run agent:scripts -- --write-doc` when adding or changing commands.
 
 `verify:failure-scenarios` requires matching record and registry IDs. Each RPC provider must confirm the chain and pinned block hash before joining the fallback list.
 
-`offload:public-snapshots` covers bodies older than 30 complete UTC days. Copy requires a permanent lifecycle receipt and create-only R2 writes. Verify object and manifest, compressed and raw lengths, bounded inflate, hashes and inline parity before publishing pointers. Restore runs the Worker day, coin and paginated index readers against isolated inline and archive copies in scratch SQLite. Delete requires a v2 restore receipt, reader-floor and lifecycle receipts, Time Travel bookmark and all three confirmations. Each batch rechecks all pointers and inline metadata atomically. Limit batches to five rows or 8 MiB, at least 15 seconds apart and 50 rows per window. Stop on drift or acknowledgement failure. See [archive bindings](./worker-infrastructure.md#env-interface).
+`scripts/maintenance/offload-public-snapshots.ts` covers bodies older than 30 complete UTC days. Copy requires a permanent lifecycle receipt and create-only R2 writes. Verify object and manifest, compressed and raw lengths, bounded inflate, hashes and inline parity before publishing pointers. Restore runs the Worker day, coin and paginated index readers against isolated inline and archive copies in scratch SQLite. Delete requires a v2 restore receipt, reader-floor and lifecycle receipts, Time Travel bookmark and all three confirmations. Each batch rechecks all pointers and inline metadata atomically. Limit batches to five rows or 8 MiB, at least 15 seconds apart and 50 rows per window. Stop on drift or acknowledgement failure. See [archive bindings](./worker-infrastructure.md#env-interface).
 
 Archive sync validates both incoming data and stored projections before publication. Preserve legacy optional fields and digest provenance. Reject malformed JSON, invalid chronology or incomplete evidence. For `sync-depeg-events.ts` a missing initial manifest permits unverified traversal. Once proof arrives all continuations must match. Retain permanent URL membership and reviewed rows. Retained-data fallback ends when publication begins. Shard, index, capture or cleanup failures are fatal. The release wrapper promotes only complete output. Direct runs may leave partial files.
 
@@ -74,7 +74,7 @@ Baseline runs after daily-0800. Seal only on the UTC capture day through 2026-12
 
 ## Safety Score Capture-Time Replay
 
-The attribution probes (`worker/src/lib/safety-score-v9/supply-attribution-contract.ts`) take a fresh clock and report partial reads, source identities and blockers. An exit code of zero means the report was produced. Only the scheduled producer can submit a scoring packet. A probe never edits a capture, publishes evidence, or changes circulating supply.
+The attribution probes (`worker/scripts/check-safety-score-attribution-evidence.ts`, `worker/src/lib/safety-score-v9/supply-attribution-contract.ts`) take a fresh clock and report partial reads, source identities and blockers. An exit code of zero means the report was produced. Only the scheduled producer can submit a scoring packet. A probe never edits a capture, publishes evidence, or changes circulating supply.
 
 `npm run report-cards:capture-fixed-input -- --exact-cache-export <path> --output <path>`
 exports a registry-bound wrapper with normalized `fixedInput` and a verified `registrySnapshot`.
@@ -90,7 +90,7 @@ Live attribution probes use a new clock and retain source identities and blocker
 
 ## HTTP Route Telemetry
 
-`npm run ops:http-telemetry` prints JSON for edge HTTP requests across the API, site-API and ops-API hosts, including platform responses. Use `CLOUDFLARE_ZONE_ANALYTICS_READ` for Zone Analytics Read and optionally `CLOUDFLARE_ZONE_ID`. The collector uses fixed Cloudflare endpoints with redirects rejected. No local or remote writes. The default 15-minute window ends five minutes behind now. Supply paired, timezone-qualified increasing bounds spanning at most 24 hours with the same ingestion lag.
+`node --import tsx scripts/maintenance/collect-http-telemetry.ts` prints JSON for edge HTTP requests across the API, site-API and ops-API hosts, including platform responses. Use `CLOUDFLARE_ZONE_ANALYTICS_READ` for Zone Analytics Read and optionally `CLOUDFLARE_ZONE_ID`. The collector uses fixed Cloudflare endpoints with redirects rejected. No local or remote writes. The default 15-minute window ends five minutes behind now. Supply paired, timezone-qualified increasing bounds spanning at most 24 hours with the same ingestion lag.
 
 Discovery above 1,000 paths fails closed. Unknown paths share one bucket. Never emit raw paths, identifiers, query strings or credentials. Preserve sampling intervals. Only observed status groups contribute to estimated rates. Missing traffic stays unavailable. Pooled route p95 measures edge TTFB only. Missing entitlement preserves counts with null latency and a partial reason. Capped, failed or partial evidence exits 1.
 
@@ -126,46 +126,40 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
 | [web vitals analysis](#web-vitals-analysis) | read-only | none | check | `analyze:gsc-coverage`, `analyze:gsc-performance` |
 | [web vitals analysis](#web-vitals-analysis) | local-write | remote | write | `analyze:web-vitals`, `fetch:gsc-search-analytics` |
-| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:live-reserve-config-changes`, `audit:mint-bridge-ownership`, `audit:redemption-registry-parity` |
+| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:mint-bridge-ownership`, `audit:redemption-registry-parity` |
 | [curation audits](#curation-audits) | local-write | remote | check | `audit:coverage`, `audit:dependency-reconcile`, `audit:price-source-depth`, `calibrate:ddrr`, `check:registry-drift`, `research:dwellir-rpc`, `verify:detail-snapshot-sources`, `verify:failure-scenarios` |
 | [validation command index](#validation-command-index) | read-only | remote | check | `audit:deps`, `check:dependency-audit`, `check:remote-d1-baseline-ledger`, `ci:failures`, `verify:coingecko-ids` |
-| [curation audits](#curation-audits) | local-write | none | check | `audit:dex-pricing-source-gaps`, `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |
-| [curation audits](#curation-audits) | local-write | remote | write | `audit:mint-burn-conservation-admission`, `candidates:ai-summaries`, `candidates:annotations`, `candidates:l2beat-bridge-routes`, `ci:census`, `measure:protocol-api-mechanism-metrics`, `pulse:fetch` |
+| [curation audits](#curation-audits) | local-write | none | check | `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |
 | [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `check:assurance-freshness`, `freeze-stablecoin`, `gate:runtime`, `ops:due-sweep`, `ops:dwellir-audit`, `verify:coin-live` |
-| [web vitals analysis](#web-vitals-analysis) | read-only | remote | check | `audit:seo-render-budget` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `bootstrap:generated`, `bootstrap:generated:all`, `bootstrap:generated:history`, `bootstrap:generated:worker`, `build:daily-social`, `build:og-cemetery`, `build:og-evergreen`, `build:world-map`, `generate:design-docs` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `logos:cemetery-atlas`, `logos:compact`, `postbuild`, `subset:fonts` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `generated:write`, `prebuild`, `refresh:html-fixtures`, `sync:digests` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `bootstrap:generated`, `bootstrap:generated:all`, `bootstrap:generated:history`, `bootstrap:generated:worker`, `build:daily-social`, `build:og-cemetery`, `build:og-evergreen`, `build:world-map`, `generate:safety-score-v9-evaluation-build` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:wrangler-crons`, `generated:compile-input`, `logos:compact`, `postbuild`, `subset:fonts` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `generated:post-refresh`, `generated:write`, `prebuild`, `refresh:html-fixtures` |
 | [safety score map refresh](#safety-score-map-refresh) | local-write | remote | write | `build:safety-score-map`, `build:safety-score-map:monthly` |
-| [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `measure:v9-resource`, `qualify:worker-memory`, `test-timings:build` |
+| [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `measure:v9-resource`, `test-timings:build` |
+| [curation audits](#curation-audits) | local-write | remote | write | `candidates:ai-summaries`, `candidates:annotations`, `candidates:l2beat-bridge-routes`, `ci:census`, `pulse:fetch` |
 | [curation audits](#curation-audits) | local-write | none | dry-run | `changelog:collect`, `scaffold:pre-launch-stub`, `v9:evidence` |
-| [smoke and operations](#smoke-and-operations) | read-only | remote | check | `check:cloudflare-account-state`, `check:safe-browsing`, `seo:live-smoke`, `test:smoke-api`, `test:smoke-ops`, `test:smoke-pages-assets`, `test:smoke-transport`, `test:smoke-ui`, `test:smoke-ui:mobile` |
-| [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | remote | check | `check:cron-liveness`, `check:remote-d1-schema`, `ops:cron-delivery`, `ops:d1`, `ops:watch-worker-cron`, `ops:worker-status-profile` |
+| [smoke and operations](#smoke-and-operations) | read-only | remote | check | `check:cloudflare-account-state`, `check:safe-browsing`, `test:smoke-api`, `test:smoke-ops`, `test:smoke-pages-assets`, `test:smoke-transport`, `test:smoke-ui`, `test:smoke-ui:mobile` |
+| [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | remote | check | `check:cron-liveness`, `check:remote-d1-schema`, `ops:cron-delivery`, `ops:d1`, `ops:watch-worker-cron` |
 | [pr and release gates](#pr-and-release-gates) | local-write | remote | check | `check:focused`, `check:pages-release`, `check:pr`, `check:pr:static`, `check:release`, `check:worker-package`, `validate:pages-smoke` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | check | `check:generated-artifacts` |
 | [validation command index](#validation-command-index) | local-write | none | check | `check:site-csp-sync` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `check:test-plan-parity`, `coverage:critical`, `lint`, `lint:changed`, `lint:typed:changed`, `test`, `test:critical-contracts`, `test:pr`, `test:profile` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:worker` |
-| [one time and operator tools](#one-time-and-operator-tools) | remote-write | remote | dry-run | `ci:upsert-red-issue` |
 | [smoke and operations](#smoke-and-operations) | local-write | remote | execute | `dev`, `preview:agent` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:a11y`, `qa:visual` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |
 | [operator cli contract](#operator-cli-contract) | read-only | none | check | `editorial:prompt`, `editorial:scan`, `validate:sidecar-candidate` |
-| [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports`, `refresh:bridge-outsider-reach` |
+| [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:bridge-outsider-reach` |
 | [geo citation benchmark](#geo-citation-benchmark) | local-write | remote | check | `geo:benchmark` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
 | [pr and release gates](#pr-and-release-gates) | read-only | none | check | `lint:advisory` |
-| [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
-| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |
-| [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | local | write | `ops:benchmark-worker-compatibility` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | remote | write | `ops:d1-insights`, `ops:night-watch-worker`, `ops:worker-incidents`, `ops:worker-memory` |
-| [http route telemetry](#http-route-telemetry) | read-only | remote | check | `ops:http-telemetry` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | none | check | `ops:worker-evidence-report` |
 | [daily social posters](#daily-social-posters) | remote-write | remote | check | `publish:daily-social` |
+| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |
 | [curation audits](#curation-audits) | local-write | none | write | `pulse:build`, `safety-score-v9:mint-posture-queue`, `scenarios:approve` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `report-cards:capture-fixed-input`, `safety-score-v9:admit-receipt`, `safety-score-v9:curation-worklist`, `safety-score-v9:diff`, `safety-score-v9:expiry-queue`, `safety-score-v9:missing-data-registry`, `safety-score-v9:movers`, `safety-score-v9:replay` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | none | check | `safety-score-v9:anchor-gate`, `safety-score-v9:check-monotonicity` |
-| [safety score capture time replay](#safety-score-capture-time-replay) | read-only | remote | check | `safety-score-v9:attribution-evidence` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | remote | write | `safety-score-v9:live-withheld` |
 | [validation command index](#validation-command-index) | remote-write | remote | check | `verify:mechanism-refresh-diff` |
 
@@ -206,7 +200,7 @@ Before fixing drift, inspect source changes and preview the write plan. Repairs 
 
 ### Web Vitals Analysis
 
-Use `analyze:web-vitals` with a numeric GA4 property and read-only service account or OAuth token. Verify event dimension registration before interpreting rating or p75. Keep CrUX rolling phone evidence separate. Live SEO render audits block analytics collection and require explicit `--api-failure-replay` for failure scenarios. Retain incomplete captures as incomplete.
+Use `analyze:web-vitals` with a numeric GA4 property and read-only service account or OAuth token. Verify event dimension registration before interpreting rating or p75. Keep CrUX rolling phone evidence separate. Live SEO render audits (`scripts/maintenance/audit-seo-render-budget.mjs`) block analytics collection and require explicit `--api-failure-replay` for failure scenarios. Retain incomplete captures as incomplete.
 
 ### Smoke And Operations
 
@@ -216,7 +210,7 @@ Use [runbooks](./README.md#runbook-index) before remediation. Local export smoke
 
 `ops:watch-worker-cron` and `ops:night-watch-worker` preserve literal `ok`, `degraded`, `error`, `skipped_neutral` and `skipped_locked` counts; `synthetic` counts only the orthogonal `stale-slot-reconciled` subset. Unknown stored statuses retain their own bucket. Productive and publication counts use explicit columns, with unknown counts separate; terminal success is never substituted for publication. Synthetic children group by invocation and slot as “1 started + N not-started”, with execution-unknown children separate; grouping never changes their stored error status. Generation-ledger states are a separate table/count, not extra publications inferred from a terminal.
 
-`ops:worker-evidence-report -- --fixture <path>` renders a saved watcher snapshot. `ops:worker-status-profile` runs the source status handler with trusted operator authorization and read-only D1 credentials. Use `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID` and `CLOUDFLARE_API_TOKEN`. Profile results describe current source against live data.
+`ops:worker-evidence-report -- --fixture <path>` renders a saved watcher snapshot. `worker/scripts/worker-status-profile.mjs` runs the source status handler with trusted operator authorization and read-only D1 credentials. Use `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID` and `CLOUDFLARE_API_TOKEN`. Profile results describe current source against live data.
 
 `ops:worker-incidents` captures the previous UTC day and rolls forward at most 21 days. Retain missing days and quarantine reasons. Require matching invocation and deployment identities for every child. `ops:worker-memory` reads Cloudflare telemetry for both Workers. Keep unavailable samples distinct from measured zero and preserve partial receipts.
 
@@ -228,7 +222,7 @@ Night Watch checkpoints bind database, environment, normalized origins, lanes, s
 
 Annotation replays retain the newest input generation and resolve repeated observations by source time, breaking ties by content. Structured evidence takes precedence over rendered queue rows. Weekly queue freshness is bounded by each source’s latest collection window.
 
-Reports, drafts and candidate queues supply evidence for review only. Retain input identity, source clocks, completeness, replay registry and nullable supply. Coverage proposals do not establish independent trust. Separate unrated cards from technical gaps. Count unknown data separately. Admission, approved scenario changes and publication require their respective owners. Use explicit live modes only when current evidence is required. Review mint/burn conservation evidence before any explicit sidecar merge.
+Reports, drafts and candidate queues supply evidence for review only. Retain input identity, source clocks, completeness, replay registry and nullable supply. Coverage proposals do not establish independent trust. Separate unrated cards from technical gaps. Count unknown data separately. Admission, approved scenario changes and publication require their respective owners. Use explicit live modes only when current evidence is required. Review mint/burn conservation evidence (`worker/scripts/audit-mint-burn-conservation-admission.ts`) before any explicit sidecar merge.
 
 `research:dwellir-rpc` ([dwellir-rpc.mjs](../scripts/maintenance/dwellir-rpc.mjs)) supports pinned `debug_traceTransaction` (`callTracer`, optional `onlyTopCall: true`) on debug-enabled Dwellir archives (receipt + closing-header checks) and splits logs only on explicit range/result caps. `ops:dwellir-audit` ([check-dwellir-catalog-drift.ts](../scripts/maintenance/check-dwellir-catalog-drift.ts)) audits public v3 catalog drift (`--catalog-file`, `--fail-on-drift`) and `--mode reconcile-usage` queries the [Platform API](https://www.dwellir.com/docs/cli/platform-api) (`DWELLIR_TOKEN` / `--use-cli-token`) for cycle totals, 7-day usage and error facets without retaining secrets or bodies.
 
@@ -238,7 +232,7 @@ Reports, drafts and candidate queues supply evidence for review only. Retain inp
 
 [Blacklist recovery](./process/blacklist-sync-architecture.md#config-scoped-historical-topic-recovery) previews by default. Pin config and inclusive block range at or below the cursor. Verify chain, writer pause and no active lease. Require `--execute --confirm worker/scripts/replay-blacklist-config-history.ts` and a fresh Time Travel bookmark before atomic import. Preserve evidence and audit. Never move cursors or replace events.
 
-`audit-dex-pricing-source-gaps.ts` joins saved price depth or stablecoin snapshots with DEX prices for research only.
+`scripts/maintenance/audit-dex-pricing-source-gaps.ts` joins saved price depth or stablecoin snapshots with DEX prices for research only. `worker/scripts/report-live-reserve-config-changes.ts --base <ref>` compares semantic live-reserve config fingerprints against the working tree offline.
 
 ## Operational Notes
 
@@ -260,7 +254,7 @@ Destructive Worker CLIs use `parseDestructiveOperationArgs` from `worker/scripts
 
 For live mutation, use the script-specific execute and confirmation guards and follow the relevant runbook. Do not bypass a guard with ad hoc SQL or a raw deploy command. Abort when prerequisites such as a backup/export, writer pause, target identity, or rollback path cannot be proven.
 
-`ci:upsert-red-issue` can change GitHub issues. Use `--dry-run` for inspection. Check workflow ownership and issue identity before any live action.
+`scripts/ci/upsert-red-issue.ts` can change GitHub issues. Use `--dry-run` for inspection. Check workflow ownership and issue identity before any live action.
 
 Use `node --import tsx scripts/maintenance/register-telegram.ts --action all` to preview redacted payloads offline. `--check` and `--dry-run` are aliases. Only `--execute` calls the Bot API. Supply `TELEGRAM_BOT_TOKEN` and, for webhook or all, `TELEGRAM_WEBHOOK_SECRET` via environment. Automatic Worker reconciliation remains primary.
 

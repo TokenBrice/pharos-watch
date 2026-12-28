@@ -30,7 +30,7 @@ const OK = "export const ok = true;\n";
 const REG = "shared/lib/stablecoins/registry.ts";
 const checkPolicy = (id: string, root: string) => checkRuntimeReachabilityPolicy(policy(id), root);
 const writeMintBurn = (extra: Record<string, string>) => writeFiles({
-  "worker/src/handlers/scheduled/twenty-minute-mint-burn-extended.ts": OK,
+  "worker/src/handlers/scheduled/mint-burn-extended-slot.ts": OK,
   "worker/src/handlers/scheduled/five-minute-telegram.ts": OK,
   "worker/src/cron/prune-detail-cache.ts": OK,
   "worker/src/cron/snapshot-supply.ts": OK,
@@ -138,7 +138,7 @@ describe("runtime reachability policies", () => {
   });
 
   it("rejects the full registry from a mint-burn lane", async () => {
-    const entrypoint = "worker/src/handlers/scheduled/twenty-minute-mint-burn-extended.ts";
+    const entrypoint = "worker/src/handlers/scheduled/mint-burn-extended-slot.ts";
     const root = writeMintBurn({ [entrypoint]: 'import { coins } from "@shared/lib/stablecoins/registry";\nexport { coins };\n', [REG]: "export const coins = [];\n" });
     expect((await checkPolicy("mint-burn", root)).violations).toContainEqual({ entrypoint, forbidden: REG, kind: "reachable" });
   });
@@ -225,10 +225,10 @@ describe("runtime reachability policies", () => {
   });
 
   it("rejects the full registry from memory-constrained cron lanes", async () => {
-    const entrypoint = "worker/src/handlers/scheduled/hourly-blacklist.ts";
+    const entrypoint = "worker/src/handlers/scheduled/blacklist-slot.ts";
     const root = writeFiles({
       [entrypoint]: 'import { coins } from "@shared/lib/stablecoins/registry";\nexport { coins };\n',
-      "worker/src/handlers/scheduled/thirty-minute-dex-discovery.ts": OK,
+      "worker/src/handlers/scheduled/dex-discovery-slot.ts": OK,
       "worker/src/handlers/scheduled/daily-0300.ts": OK,
       [REG]: "export const coins = [];\n",
     });
@@ -238,7 +238,7 @@ describe("runtime reachability policies", () => {
   it("keeps the scheduled DEX discovery import graph on the lightweight registry", async () => {
     const result = await checkRuntimeReachabilityPolicy({
       ...policy("memory-constrained-cron"),
-      entrypoints: { kind: "paths", paths: ["worker/src/handlers/scheduled/thirty-minute-dex-discovery.ts"] },
+      entrypoints: { kind: "paths", paths: ["worker/src/handlers/scheduled/dex-discovery-slot.ts"] },
     });
     expect(result.configurationErrors).toEqual([]);
     expect(result.violations).toEqual([]);

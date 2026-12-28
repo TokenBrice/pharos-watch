@@ -85,7 +85,7 @@ export async function profileStatusRoute({ env = process.env, fetchImpl = fetch,
 
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2));
-  if (writeCliHelpIfRequested(values, "Usage: npm run ops:worker-status-profile -- [--help]\nRead-only source status-handler D1 profile; requires CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID and CLOUDFLARE_API_TOKEN.")) return;
+  if (writeCliHelpIfRequested(values, "Usage: node --import tsx worker/scripts/worker-status-profile.mjs [--help]\nRead-only source status-handler D1 profile; requires CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID and CLOUDFLARE_API_TOKEN.")) return;
   const result = await profileStatusRoute();
   console.log(JSON.stringify(result, null, 2));
   process.exitCode = result.coverage === "complete" ? 0 : 1;

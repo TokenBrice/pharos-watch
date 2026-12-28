@@ -30,6 +30,10 @@ import { V9_QUALITY_PILLARS } from "@shared/types/safety-score-v9-quality-pillar
 import type { SafetyScoreCaptureArchiveCacheRows } from "@shared/types/safety-score-capture-archive";
 import { z } from "zod";
 import {
+  SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+  SafetyScoreV9PublicationProvenanceSchema,
+} from "./publication-provenance";
+import {
   stageV9PublicMaterialization,
   v9StagedPublicMaterializationStatements,
   type V9AcceptedPublicMaterializationSource,
@@ -189,6 +193,7 @@ export interface PersistSafetyScoreV9PublicationInput {
   publicationHealth: V9PublicationHealth;
   publicationAttempt: V9PublicationAttempt;
   publicationClockSec: number;
+  evaluatorCommitSha?: string;
   signal?: AbortSignal;
   /** Filled with sub-phase wall time: pre-commit admission/reads versus the atomic write. */
   timing?: SafetyScoreV9PersistTiming;
@@ -349,6 +354,7 @@ export async function persistSafetyScoreV9Publication(
   let publicationValue: string | null = null;
   let scoreIndexValue: string | null = null;
   let scorecardPillarsValue: string | null = null;
+  let provenanceValue: string | null = null;
   let acceptedProjections: { baseline: string; lender: string; cohort: string } | null = null;
   let acceptedMaterialization: V9AcceptedPublicMaterializationSource | null = null;
   let stagedMaterialization: V9StagedPublicMaterialization | null = null;
@@ -426,6 +432,17 @@ export async function persistSafetyScoreV9Publication(
         })),
       ])),
     });
+    if (input.evaluatorCommitSha !== undefined) {
+      provenanceValue = stableJsonStringifyV1(
+        SafetyScoreV9PublicationProvenanceSchema.parse({
+          schemaVersion: 1,
+          publicationGenerationId: publication.publicationGenerationId,
+          evaluationBuildDigest: publication.evaluationBuildDigest,
+          evaluatorCommitSha: input.evaluatorCommitSha,
+          publishedAtSec: publication.publishedAtSec,
+        }),
+      );
+    }
   } else if (input.publication !== undefined) {
     throw new Error(
       "Held Safety Score v9 health must retain the existing publication",
@@ -554,6 +571,19 @@ export async function persistSafetyScoreV9Publication(
         input.publicationReplayBaseValue,
         input.publicationClockSec,
       ));
+    }
+    if (provenanceValue !== null) {
+      statements.push(cacheStatement.bind(
+        SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+        provenanceValue,
+        input.publicationClockSec,
+      ));
+    } else {
+      statements.push(
+        db.prepare("DELETE FROM cache WHERE key = ?").bind(
+          SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+        ),
+      );
     }
   }
   if (health.status === "held" && health.acceptedAtSec !== null) {

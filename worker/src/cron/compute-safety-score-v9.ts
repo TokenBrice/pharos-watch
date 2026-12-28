@@ -53,7 +53,8 @@ import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import {
   captureTupleMatchesSource, hasPendingAttribution, parseSafetyScoreV9CaptureControl,
-  requestRecapture, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, v9WorkerProvenance, type V9WorkerProvenance,
+  requestRecapture, resolveWorkerCommitSha, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY,
+  v9WorkerProvenance, type V9WorkerProvenance,
 } from "../lib/safety-score-v9/capture-control";
 import type { SafetyScoreV9CaptureControl } from "@shared/types/safety-score-v9-capture-control";
 import { waitForInFlightV9InputCapture, type V9ExecutionWindow } from "../lib/v9-slot-window";
@@ -97,6 +98,7 @@ export async function computeSafetyScoreV9(
   } = {},
 ): Promise<CronResult> {
   throwIfAborted(signal);
+  const evaluatorCommitSha = resolveWorkerCommitSha(options.workerMetadata);
   if (options.queueMode === "on" && options.isSecondChance === true) {
     const { resumeActiveChunkedV9Evaluation } = await import("../lib/safety-score-v9/chunked-eval-pipeline");
     const sourceInvocationId =
@@ -109,6 +111,7 @@ export async function computeSafetyScoreV9(
         captureArchiveBucket: options.captureArchiveBucket,
         captureArchiveContext: options.captureArchiveContext,
         workerVersion: v9WorkerProvenance(options.workerMetadata).workerVersion,
+        ...(evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha }),
         deadlineMs: options.executionWindow?.deadlineMs ?? Date.now() + 180_000,
         signal,
         onBeforeEvaluateAsset: options.onBeforeEvaluateAsset,
@@ -653,6 +656,7 @@ export async function computeSafetyScoreV9(
     publicationDeadlineMs: options.executionWindow?.deadlineMs,
     capturedInput: { owner: fixedInputOwner, enrich: enrichCapturedInput },
     fixedInputCacheValue,
+    ...(evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha }),
     transferMaterialityGeneration,
     signal,
   });

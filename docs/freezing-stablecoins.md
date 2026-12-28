@@ -82,7 +82,7 @@ must be generated explicitly. Commit affected tracked outputs; never edit them b
 ```bash
 npm run bootstrap:generated
 npx --no-install tsx scripts/maintenance/generate-cemetery-dataset.ts
-npm run logos:cemetery-atlas
+npm run generated:write -- --only=cemetery-logo-atlas
 npm run build:og-cemetery
 npm run check:generated-artifacts
 npm run check:stablecoin-data

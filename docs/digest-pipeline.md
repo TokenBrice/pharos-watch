@@ -471,7 +471,7 @@ OG source labels carry the actual market/quote, PSI, DEWS and safety generation 
 ## Static Generation Pipeline
 
 **Script:** `scripts/maintenance/sync-digests.ts`
-**Command:** `npm run sync:digests`
+**Command:** `node --import tsx scripts/maintenance/sync-digests.ts`
 
 Fetches all pages of `GET /api/digest-archive?history=all` from an explicit API source (`--api-url`, `DIGEST_API_URL`, `SMOKE_API_BASE`, or `API_BASE_URL`; forwards `DIGEST_API_KEY`; fails if unset), verifies horizon/total/cursor monotonicity, and atomically writes `data/digests.json` (`date`, `digestType`, `editionNumber`, `title`, `text`, `extended`, `generatedAt`, `editorialStyleVersion`, `editorialStyleHash`; weekly slugs use `YYYY-MM-DD-weekly`; `pre-policy` is omitted). Schema validation and published-slug shrink checks run pre-rename; incomplete traversal never writes even with `--allow-archive-shrink`. `--dry-run` validates without writing.
 
