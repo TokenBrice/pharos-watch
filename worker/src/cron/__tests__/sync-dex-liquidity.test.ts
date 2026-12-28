@@ -222,7 +222,7 @@ describe("dex liquidity scoring stage cycle", () => {
   });
 
   it("names the critical stage failure", async () => {
-    fx.reset({ primary: fx.primary({ dlProtocolsAvailable: false }) }); const res = await stageSrc(); expect(res.status).toBe("degraded"); expect(readMeta(res).reason).toBe("defillama-protocols-unavailable"); const h = mkSqlite();
+    fx.reset({ primary: fx.primary({ dlProtocolsAvailable: false, dlProtocolsFailureReason: "http-503" }) }); const res = await stageSrc(); expect(res.status).toBe("degraded"); expect(readMeta(res).dlProtocolsFailureReason).toBe("http-503"); expect(readMeta(res).reason).toBe("defillama-protocols-unavailable"); const h = mkSqlite();
     try {
       await logCronRun(h.db, STG_JOB, async () => res); expect(h.sqlite.prepare("SELECT status, degraded_reason FROM cron_runs WHERE job = ?").get(STG_JOB)).toEqual({ status: "degraded", degraded_reason: "defillama-protocols-unavailable" });
     } finally { h.sqlite.close(); }
