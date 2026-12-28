@@ -406,30 +406,35 @@ describe("critical publication provider collection", () => {
 
   it("admits USDS Uniswap v4 through Bitstamp USDT/USD and withholds it without that book", async () => {
     const db = mockD1([]), now = nowSec(), date = freezeNow(now), v4 = vi.mocked(fetchUsdsUniswapV4Price), outcomes = vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
-    allowSources(CS.CG_PRICES, CS.BITSTAMP_PRICES, CS.COINBASE_PRICES, CS.CURVE_ORACLE, CS.USDS_UNISWAP_V4);
+    const setClock = (sec: number) => date.mockReturnValue((now + sec) * 1000);
+    allowSources(CS.CG_PRICES, CS.BITSTAMP_PRICES, CS.COINBASE_PRICES, CS.CURVE_ORACLE, CS.USDS_UNISWAP_V4, CS.HIVE_MARKET);
     mockCg(["usds", upstreamQuote(0.9999, now - 20)]);
     v4.mockResolvedValue({ kind: "ok", value: { quote: { price: 0.99982, observedAt: now - 10, blockNumber: 1, tvlUsd: 5e7, poolKey: USDS_UNISWAP_V4_POOL_KEY, upstreamKeys: USDS_UNISWAP_V4_UPSTREAM_KEYS } } });
-    const run = (rpcs?: typeof chainRpcs) => fetchPrimaryPrices([{ id: "usds-sky", name: "Sky Dollar", symbol: "USDS", geckoId: "usds", pegType: "peggedUSD" }], db, undefined, undefined, null, rpcs);
+    const run = (rpcs?: typeof chainRpcs) => fetchPrimaryPrices([{ id: "usds-sky", name: "Sky Dollar", symbol: "USDS", geckoId: "usds", pegType: "peggedUSD" }, HBD], db, undefined, undefined, null, rpcs);
     mockCoinbaseOk([]); mockBitstamp([["USDT", 0.9993, now - 10]]);
     expect((await run()).results.get("usds-sky")).toMatchObject({ source: "coingecko+uniswap-v4-onchain", confidence: "high", observedAt: now - 20 });
     expect(v4.mock.calls.map(([usdt]) => usdt)).toEqual([{ price: 0.9993, observedAt: now - 10 }]);
     for (const [kind, reason, category, result] of [["upstream-error", "runtime-code", "upstream-error", "failed"], ["no-data", "insufficient-depth", "missing-liquidity", "rejected"],
-      ["no-data", "tvl-floor", "missing-liquidity", "rejected"], ["no-data", "quote-impact", "price-rejected", "rejected"]] as const) {
-      date.mockReturnValue(now * 1000);
-      v4.mockImplementationOnce(async () => { date.mockReturnValue(now * 1000 + 250); return { kind, reason, value: { quote: null, rejectionReason: reason } }; });
+      ["no-data", "tvl-floor", "missing-liquidity", "rejected"], ["no-data", "quote-impact", "price-rejected", "rejected"], ["no-data", "dependency-age", "stale", "rejected"]] as const) {
+      setClock(0);
+      v4.mockImplementationOnce(async () => { setClock(0.25); return { kind, reason, value: { quote: null, rejectionReason: reason } }; });
       const out = await run(); expect(out.results.get("usds-sky")?.source).toBe("coingecko");
       expect(out.providerDiagnostics).toContainEqual(expect.objectContaining({ source: "uniswap-v4-onchain", ok: kind === "no-data", errorMessage: reason, elapsedMs: 250,
         rejectionReasonCounts: { [category]: 1 }, assetAttempts: [expect.objectContaining({ result, rejectionClass: reason })] }));
+      expect(outcomes).toHaveBeenLastCalledWith(db, CS.USDS_UNISWAP_V4, kind === "no-data");
     }
-    // A book dated two seconds ahead vetoes USDT during the read, then expires, or first counts in the AMM stage.
-    const quoted = await v4(null), probe = checks.runPreConsensusAmmProbes;
-    for (const [readSec, ammSec] of [[3, 400], [0, 3]]) {
-      date.mockReturnValue(now * 1000); outcomes.mockClear();
+    // A book dated two seconds ahead starts to veto USDT at any later await. The veto outlives the book.
+    const quoted = await v4(null), probe = checks.runPreConsensusAmmProbes, native = await hive.fetchHiveNativeHbdPrice(undefined);
+    native.diagnostic.rpcCount = 1;
+    for (const [readSec, savedSec, ammSec, hiveSec, endSec] of [[3, 3, 400, 400, 400], [3, 400, 400, 400, 400], [0, 0, 3, 3, 3], [1, 1, 1, 3, 3], [1, 1, 1, 3, 400], [1, 1, 1, 1, 3]]) {
+      setClock(0); outcomes.mockClear();
+      outcomes.mockImplementation(async (_, s) => { setClock(s === CS.HIVE_MARKET ? endSec : s === CS.USDS_UNISWAP_V4 ? savedSec : 0); return null; });
+      vi.spyOn(hive, "fetchHiveNativeHbdPrice").mockImplementationOnce(async () => { setClock(hiveSec); return native; });
       mockCoinbaseOk([["USDT", 0.98, now + 2, "USD", "book"]]);
-      v4.mockImplementationOnce(async () => { date.mockReturnValue((now + readSec) * 1000); return quoted; });
+      v4.mockImplementationOnce(async () => { setClock(readSec); return quoted; });
       vi.spyOn(checks, "runPreConsensusAmmProbes").mockImplementationOnce((input, assets, wave) => {
-        expect(wave.uniswapV4QuotesByCoinId?.size ?? 0).toBe(readSec ? 0 : 1);
-        date.mockReturnValue((now + ammSec) * 1000); return probe(input, assets, wave);
+        expect(wave.uniswapV4QuotesByCoinId?.size ?? 0).toBe(readSec > 1 ? 0 : 1);
+        setClock(ammSec); return probe(input, assets, wave);
       });
       const out = await run(chainRpcs);
       expect([out.results.get("usds-sky")?.source, out.vetoedQuoteAssetIds?.has("usdt-tether")]).toEqual(["coingecko", true]);
@@ -437,14 +442,14 @@ describe("critical publication provider collection", () => {
         errorMessage: "usdt_anchor_venue_disagreement", assetAttempts: [{ state: "attempted", result: "rejected" }] }]);
       expect(outcomes).toHaveBeenCalledWith(db, CS.USDS_UNISWAP_V4, true);
     }
-    v4.mockClear(); outcomes.mockClear();
+    v4.mockClear(); outcomes.mockReset().mockResolvedValue(null);
     // Three seconds pass before the v4 step: a book dated ahead becomes current, and a veto outlives the book that raised it.
     for (const [usdtAt, coinbase, coinbaseAt, errorMessage, category] of [
       [now - 301, 0.9993, now - 10, "bitstamp_usdt_usd_unavailable", "missing-provider"], [now - 10, 0.98, now - 10, "usdt_anchor_venue_disagreement", "price-rejected"],
       [now + 2, 0.98, now - 10, "usdt_anchor_venue_disagreement", "price-rejected"], [now - 10, 0.98, now - 299, "usdt_anchor_venue_disagreement", "price-rejected"],
     ] as const) {
-      date.mockReturnValue(now * 1000);
-      vi.mocked(fetchCurveOracleEma).mockImplementationOnce(async () => { date.mockReturnValue((now + 3) * 1000); return null; });
+      setClock(0);
+      vi.mocked(fetchCurveOracleEma).mockImplementationOnce(async () => { setClock(3); return null; });
       mockBitstamp([["USDT", 0.9993, usdtAt]]); mockCoinbaseOk([["USDT", coinbase, coinbaseAt, "USD", "book"]]);
       const out = await run();
       expect(out.results.get("usds-sky")?.source).toBe("coingecko");

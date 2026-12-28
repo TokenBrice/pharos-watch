@@ -204,6 +204,9 @@ export async function fetchUsdsUniswapV4Price(
   if (closing?.hash !== head.hash) {
     return rejectUpstream("canonical-check");
   }
+  const finalNowSec = Math.floor(Date.now() / 1000);
+  const isExpired = (at: number) => at > finalNowSec || finalNowSec - at > maxAgeSec;
+  if (isExpired(head.timestamp)) return rejectUpstream("block-age");
 
   try {
     const data = rows as `0x${string}`[];
@@ -269,11 +272,9 @@ export async function fetchUsdsUniswapV4Price(
       return rejectNoData("tvl-floor");
     }
 
+    // The pool read is healthy. Only the USDT/USD mark aged out during it.
+    if (isExpired(usdtUsd.observedAt)) return rejectNoData("dependency-age");
     const observedAt = Math.min(head.timestamp, usdtUsd.observedAt);
-    const observedAgeSec = Math.floor(Date.now() / 1000) - observedAt;
-    if (observedAgeSec < 0 || observedAgeSec > maxAgeSec) {
-      return rejectUpstream("dependency-age");
-    }
 
     return {
       kind: "ok",

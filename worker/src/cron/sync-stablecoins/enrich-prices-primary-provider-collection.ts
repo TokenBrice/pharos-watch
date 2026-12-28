@@ -1041,7 +1041,7 @@ export async function collectPrimaryProviderQuotes(params: {
       candidateAt: nowSec, observedAt: attempt.quote?.observedAt ?? null,
     })],
   });
-  // A successful read stays provisional until the AMM probes finish, because its USDT/USD anchor can still be vetoed.
+  // A successful read stays provisional until every later await finishes, because its USDT/USD anchor can still be vetoed.
   let provisionalUsdsV4: { quote: UsdsUniswapV4Quote; elapsed: { elapsedMs: number } } | undefined;
   const withholdVetoedUsdsUniswapV4 = () => {
     if (!provisionalUsdsV4 || !isUsdtVetoed()) return;
@@ -1082,11 +1082,14 @@ export async function collectPrimaryProviderQuotes(params: {
       if (quote) {
         quoteMaps.uniswapV4QuotesByCoinId = new Map([[USDS_UNISWAP_V4_STABLECOIN_ID, quote]]);
         provisionalUsdsV4 = { quote, elapsed };
+        // Check before the circuit write, which can outlast the disagreement.
+        withholdVetoedUsdsUniswapV4();
       } else {
         const ok = outcome.kind !== "upstream-error";
+        const anchorExpired = ok && reason === "dependency-age";
         diagnoseUsdsUniswapV4({
-          ok, reason, elapsed,
-          category: !ok ? "upstream-error"
+          ok, reason, elapsed, dependencyUnavailable: anchorExpired,
+          category: !ok ? "upstream-error" : anchorExpired ? "stale"
             : reason === "insufficient-depth" || reason === "tvl-floor" ? "missing-liquidity" : "price-rejected",
         });
       }
@@ -1233,7 +1236,6 @@ export async function collectPrimaryProviderQuotes(params: {
   await collectAmm();
   throwIfAborted(signal);
   withholdVetoedUsdsUniswapV4();
-  if (provisionalUsdsV4) diagnoseUsdsUniswapV4({ ok: true, ...provisionalUsdsV4 });
 
   // The native observer starts only after every earlier provider/body drains.
   // Its CG parent is dependency-only and never becomes a stablecoin candidate.
@@ -1241,6 +1243,7 @@ export async function collectPrimaryProviderQuotes(params: {
     if (sourceAllowed.hiveMarket) {
       const parent = sourceAllowed.cg ? quoteMaps.cgQuotes.get("hive") : undefined;
       const result = await fetchHiveNativeHbdPrice(parent ? { id: "hive", ...parent } : undefined, { signal, generation: nowSec });
+      withholdVetoedUsdsUniswapV4();
       quoteMaps.hiveNativeQuote = result.quote;
       quoteMaps.hiveVetoMid = result.vetoMid;
       quoteMaps.hiveVetoUnavailableReason = result.vetoMid
@@ -1281,5 +1284,8 @@ export async function collectPrimaryProviderQuotes(params: {
     }
   }
 
+  // No await may follow, so the veto and the diagnostic match what consensus receives.
+  withholdVetoedUsdsUniswapV4();
+  if (provisionalUsdsV4) diagnoseUsdsUniswapV4({ ok: true, ...provisionalUsdsV4 });
   return { quoteMaps, providerDiagnostics };
 }

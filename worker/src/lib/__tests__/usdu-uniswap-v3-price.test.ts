@@ -233,8 +233,13 @@ describe("USDS primary Uniswap v4", () => {
       rpcBatch.mockResolvedValueOnce(codes).mockResolvedValueOnce(rows); await rejects(reason);
     }
     fixture({ words: [18n, 18n, 0n, 0n] }); await rejects("decimals"); fixture();
-    blockHeader.mockResolvedValueOnce(head).mockImplementationOnce(async () => { vi.setSystemTime((NOW + 1) * 1000); return head; });
-    expect(await fetchUsdsUniswapV4Price({ ...mark, observedAt: NOW - 300 })).toMatchObject({ kind: "upstream-error", reason: "dependency-age" });
+    // Only the pool's own expired block is a read failure, even when the mark expires with it.
+    for (const [blockAge, markAge, kind, rejectionReason] of [[5, 300, "no-data", "dependency-age"], [300, 10, "upstream-error", "block-age"], [300, 300, "upstream-error", "block-age"]] as const) {
+      const aging = { ...head, timestamp: NOW - blockAge };
+      vi.setSystemTime(NOW * 1000);
+      blockHeader.mockResolvedValueOnce(aging).mockImplementationOnce(async () => { vi.setSystemTime((NOW + 1) * 1000); return aging; });
+      expect(await fetchUsdsUniswapV4Price({ ...mark, observedAt: NOW - markAge })).toMatchObject({ kind, value: { quote: null, rejectionReason } });
+    }
   });
   it("rejects extra return words and propagates caller cancellation", async () => {
     const rows = await rpcBatch.getMockImplementation()!("ethereum", [{ method: "eth_call", params: [] }]) as string[];
