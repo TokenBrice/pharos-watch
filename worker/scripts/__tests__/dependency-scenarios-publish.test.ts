@@ -15,6 +15,10 @@ import { projectSafetyScoreV9PublicationToPublicSnapshot } from "../../src/lib/r
 import { buildSafetyScoreV9PublicationReplayCapture, parseSafetyScoreV9PublicationReplayCapture } from "../../src/lib/safety-score-v9/publication-replay-capture";
 import { buildFixedInputCacheEntry } from "../../src/lib/report-cards-fixed-input-cache-codec";
 import { SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, serializeSafetyScoreV9Publication } from "../../src/lib/safety-score-v9/publication-codec";
+import {
+  parseSafetyScoreV9PublicationProvenance,
+  SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+} from "../../src/lib/safety-score-v9/publication-provenance";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../../src/lib/safety-score-v9/publication-health";
 import { makeV9FixedInput, makeXautObservation } from "../../src/test-helpers/v9-fixed-input";
 import { normalizeFixedInput } from "../../src/lib/report-cards-fixed-input";
@@ -26,6 +30,7 @@ import { applySafetyScoreV9GradeHysteresis } from "@shared/lib/safety-score-v9/g
 import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 import { sha256Hex } from "@shared/lib/sha256";
 import { buildSafetyScoreV9AcceptedPublicationBaseline, type SafetyScoreV9AcceptedPublicationBaseline } from "../../src/lib/safety-score-v9/publication-assessment";
+import { DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH } from "../lib/dependency-scenario-source";
 import { verifyAcceptedPublicationCards, main, createCloudflareD1Query, resolveD1DatabaseId, type D1QueryParam, type DependencyScenarioD1Query } from "../compute-dependency-scenarios";
 import { runSafetyScoreV9ReplayCli } from "../replay-safety-score-v9";
 import { runReportCardsFixedInputCaptureCli } from "../capture-report-cards-fixed-input";
@@ -433,6 +438,286 @@ describe("dependency scenario accepted-publication verification stamp", () => {
       expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(key as string)?.value).toBe(publishedBytes);
     } finally { db.close(); }
   }, 30_000);
+
+  it("exports provenance.json in plan, removes stale provenance on pre-cutover plans, and binds evaluatorCommitSha into the verification stamp", async () => {
+    const commitSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+    const otherSha = "9876543210fedcba9876543210fedcba98765432";
+    const fixture = copySupplyAttributionReplayFixture();
+    const provenancePath = resolve(fixture.directory, "provenance.json");
+    const validProvenance = stableJsonStringifyV1({
+      schemaVersion: 1,
+      publicationGenerationId: fixture.candidate.publicationGenerationId,
+      evaluationBuildDigest: fixture.candidate.evaluationBuildDigest,
+      evaluatorCommitSha: commitSha,
+      publishedAtSec: fixture.candidate.publishedAtSec,
+    });
+
+    // 1. Pre-cutover plan (no sidecar row) removes any stale provenance.json and preserves untagged stamp bytes.
+    writeFileSync(provenancePath, "stale-provenance");
+    const preCutoverPlan = await fixture.plan();
+    expect(preCutoverPlan.status, preCutoverPlan.stderr).toBe(0);
+    expect(existsSync(provenancePath)).toBe(false);
+    const preCutoverCompute = await fixture.invoke();
+    expect(preCutoverCompute.status, preCutoverCompute.stderr).toBe(0);
+    const untaggedStamp = readFileSync(resolve(fixture.directory, "artifact.verified.sha256"), "utf8").trim();
+    const untaggedBytes = readFileSync(resolve(fixture.directory, "artifact.json"), "utf8");
+    const preCutoverSource = JSON.parse(readFileSync(resolve(fixture.directory, "publication.json"), "utf8"));
+    expect(untaggedStamp).toBe(createHash("sha256").update(stableJsonStringifyV1({
+      publicationGenerationId: preCutoverSource.safetyScoreIdentity.publicationGenerationId,
+      baseInputGenerationId: preCutoverSource.safetyScoreIdentity.baseInputGenerationId,
+      evaluationBuildDigest: preCutoverSource.safetyScoreIdentity.evaluationBuildDigest,
+      methodology: { version: preCutoverSource.methodology.version },
+      artifactPayloadSha256: createHash("sha256").update(untaggedBytes).digest("hex"),
+    })).digest("hex"));
+
+    // 2. Plan rejects mismatched/wrong-clock/non-canonical provenance sidecars fail-closed.
+    const badDb = new DatabaseSync(fixture.databasePath);
+    try {
+      badDb.prepare("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)").run(
+        SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+        validProvenance,
+        fixture.base.clockSec + 1,
+      );
+    } finally { badDb.close(); }
+    const badClockPlan = await fixture.plan();
+    expect(badClockPlan.status).not.toBe(0);
+    expect(badClockPlan.stderr).toContain("accepted-publication-provenance-mismatch");
+    expect(existsSync(provenancePath)).toBe(false);
+
+    // 3. Valid post-cutover provenance sidecar writes provenance.json, tags compute's stamp, and publishes cleanly.
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      db.prepare("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)").run(
+        SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+        validProvenance,
+        fixture.base.clockSec,
+      );
+    } finally { db.close(); }
+    const taggedPlan = await fixture.plan();
+    expect(taggedPlan.status, taggedPlan.stderr).toBe(0);
+    expect(existsSync(provenancePath)).toBe(true);
+    expect(parseSafetyScoreV9PublicationProvenance(readFileSync(provenancePath, "utf8"), { requireCanonical: true }).evaluatorCommitSha).toBe(commitSha);
+
+    // resolve-source rejects mismatched provenance.json before touching git history.
+    const mismatchDir = makeTempDirectory();
+    writeFileSync(resolve(mismatchDir, "publication.json"), readFileSync(resolve(fixture.directory, "publication.json")));
+    writeFileSync(resolve(mismatchDir, "capture.json"), readFileSync(resolve(fixture.directory, "capture.json")));
+    writeFileSync(resolve(mismatchDir, "provenance.json"), stableJsonStringifyV1({
+      schemaVersion: 1,
+      publicationGenerationId: "report-cards:v9:forged",
+      evaluationBuildDigest: fixture.candidate.evaluationBuildDigest,
+      evaluatorCommitSha: commitSha,
+      publishedAtSec: fixture.candidate.publishedAtSec,
+    }));
+    const badResolve = await fixture.run(["--mode", "resolve-source", "--out-dir", mismatchDir, "--trusted-ref", "HEAD"]);
+    expect(badResolve.status).not.toBe(0);
+    expect(badResolve.stderr).toContain("accepted-publication-provenance-mismatch");
+
+    const historical = resolve(fixture.directory, "historical-tagged");
+    mkdirSync(historical);
+    const taggedCompute = await fixture.run([
+      "--mode", "compute",
+      "--input", resolve(fixture.directory, "capture.json"),
+      "--publication", resolve(fixture.directory, "publication.json"),
+      "--out-dir", historical,
+    ]);
+    expect(taggedCompute.status, taggedCompute.stderr).toBe(0);
+    const taggedStamp = readFileSync(resolve(historical, "artifact.verified.sha256"), "utf8").trim();
+    expect(taggedStamp).not.toBe(untaggedStamp);
+
+    // 4. Changing or deleting provenance.json after tagged compute fails publish BEFORE any D1 write.
+    for (const tamper of ["change-sha", "delete-provenance"] as const) {
+      const pubDir = makeTempDirectory();
+      const pubDbPath = resolve(pubDir, "cache.sqlite");
+      const pubDb = new DatabaseSync(pubDbPath);
+      pubDb.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
+      pubDb.close();
+      writeFileSync(resolve(pubDir, "publication.json"), readFileSync(resolve(fixture.directory, "publication.json")));
+      writeFileSync(resolve(pubDir, "artifact.json"), readFileSync(resolve(historical, "artifact.json")));
+      writeFileSync(resolve(pubDir, "artifact.verified.sha256"), readFileSync(resolve(historical, "artifact.verified.sha256")));
+      if (tamper === "change-sha") {
+        writeFileSync(resolve(pubDir, "provenance.json"), stableJsonStringifyV1({
+          schemaVersion: 1,
+          publicationGenerationId: fixture.candidate.publicationGenerationId,
+          evaluationBuildDigest: fixture.candidate.evaluationBuildDigest,
+          evaluatorCommitSha: otherSha,
+          publishedAtSec: fixture.candidate.publishedAtSec,
+        }));
+      }
+      const tamperedHarness = createInProcessHarness(pubDir, pubDbPath);
+      const rejected = await tamperedHarness.invoke();
+      expect(rejected.status).not.toBe(0);
+      expect(rejected.stderr).toContain("verification stamp mismatch");
+      expect(existsSync(resolve(pubDir, "events.jsonl"))).toBe(false);
+    }
+
+    // Matching provenance.json publishes successfully.
+    for (const name of ["artifact.json", "artifact.verified.sha256"]) {
+      writeFileSync(resolve(fixture.directory, name), readFileSync(resolve(historical, name)));
+    }
+    const publish = await fixture.run(["--mode", "publish", "--out-dir", fixture.directory]);
+    expect(publish.status, publish.stderr).toBe(0);
+  }, 60_000);
+
+  it("recovers from rollback to a pre-cutover Worker leaving HEAD's older provenance sidecar, while failing closed on same-clock, future, malformed, or unprovable cases", async () => {
+    const headCommitSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+    const fixture = copySupplyAttributionReplayFixture();
+    const provenancePath = resolve(fixture.directory, "provenance.json");
+    const olderSec = fixture.candidate.publishedAtSec - 3_600;
+    const olderSidecar = stableJsonStringifyV1({
+      schemaVersion: 1,
+      publicationGenerationId: `report-cards:v9:v1:${"1".repeat(64)}`,
+      evaluationBuildDigest: "2".repeat(64),
+      evaluatorCommitSha: headCommitSha,
+      publishedAtSec: olderSec,
+    });
+
+    // Helper: create a two-commit git repo where commit 1 (pre-cutover) commits
+    // a valid evaluation-build-manifest-v1.ts and commit 2 (HEAD) untracks it.
+    const makeRollbackRepo = (matchActualManifest: boolean) => {
+      const repoDir = makeTempDirectory();
+      const git = (args: readonly string[]) => {
+        const res = spawnSync("git", args, {
+          cwd: repoDir,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: "Test",
+            GIT_AUTHOR_EMAIL: "test@example.com",
+            GIT_COMMITTER_NAME: "Test",
+            GIT_COMMITTER_EMAIL: "test@example.com",
+          },
+        });
+        expect(res.status, res.stderr).toBe(0);
+        return res.stdout.trim();
+      };
+      git(["init", "-b", "main"]);
+      const manifestAbs = resolve(repoDir, DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH);
+      mkdirSync(resolve(manifestAbs, ".."), { recursive: true });
+      if (matchActualManifest) {
+        const actualManifestText = readFileSync(resolve(process.cwd(), DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH), "utf8");
+        writeFileSync(manifestAbs, actualManifestText);
+      } else {
+        const payload = {
+          schemaVersion: 1 as const,
+          domain: "safety-score-v9.evaluation-build.v2" as const,
+          files: [{ path: "shared/lib/safety-score-v9/policy.ts", sha256: "3".repeat(64) }],
+        };
+        const digest = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+        writeFileSync(manifestAbs, `export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = ${JSON.stringify({ ...payload, digest })} as const;\n`);
+      }
+      git(["add", DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]);
+      git(["commit", "-m", "pre-cutover committed manifest"]);
+      const preCutoverSha = git(["rev-parse", "HEAD"]);
+      git(["rm", DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]);
+      writeFileSync(resolve(repoDir, "README.md"), "post-cutover untracked manifest\n");
+      git(["add", "README.md"]);
+      git(["commit", "-m", "post-cutover untrack manifest"]);
+      return { repoDir, preCutoverSha };
+    };
+
+    // 1. HEAD wrote olderSidecar@T-3600; rolled-back b03fb309ab accepted newer publication@T.
+    // Plan ignores the strictly older canonical sidecar (removing stale provenance.json),
+    // and resolve-source resolves the pre-cutover commit via historical manifest fallback.
+    writeFileSync(provenancePath, "stale-provenance");
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      db.prepare("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)").run(
+        SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+        olderSidecar,
+        olderSec,
+      );
+    } finally { db.close(); }
+    const rollbackPlan = await fixture.plan();
+    expect(rollbackPlan.status, rollbackPlan.stderr).toBe(0);
+    expect(existsSync(provenancePath)).toBe(false);
+
+    const { repoDir: provableRepo, preCutoverSha } = makeRollbackRepo(true);
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await main(["--mode", "resolve-source", "--out-dir", fixture.directory, "--trusted-ref", "HEAD"], { cwd: provableRepo });
+    } finally { logSpy.mockRestore(); }
+    const resolved = JSON.parse(readFileSync(resolve(fixture.directory, "source.json"), "utf8"));
+    expect(resolved.commitSha).toBe(preCutoverSha);
+    expect(resolved.evaluationBuildDigest).toBe(fixture.candidate.evaluationBuildDigest);
+
+    // 2. Same rollback state, but newer digest is NOT provable by any historical committed manifest -> fails closed.
+    const { repoDir: unprovableRepo } = makeRollbackRepo(false);
+    await expect(
+      main(["--mode", "resolve-source", "--out-dir", fixture.directory, "--trusted-ref", "HEAD"], { cwd: unprovableRepo }),
+    ).rejects.toThrow("dependency-scenario-source-provenance-missing");
+
+    // 3. Same-clock mismatch, future-clock, older same-generation, clock-inconsistent older, and malformed/non-canonical older all fail closed in plan.
+    const failClosedCases: Array<[string, string, number, RegExp]> = [
+      [
+        "same-clock-mismatch",
+        stableJsonStringifyV1({
+          schemaVersion: 1,
+          publicationGenerationId: `report-cards:v9:v1:${"4".repeat(64)}`,
+          evaluationBuildDigest: fixture.candidate.evaluationBuildDigest,
+          evaluatorCommitSha: headCommitSha,
+          publishedAtSec: fixture.candidate.publishedAtSec,
+        }),
+        fixture.candidate.publishedAtSec,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "future-clock",
+        stableJsonStringifyV1({
+          schemaVersion: 1,
+          publicationGenerationId: `report-cards:v9:v1:${"5".repeat(64)}`,
+          evaluationBuildDigest: "6".repeat(64),
+          evaluatorCommitSha: headCommitSha,
+          publishedAtSec: fixture.candidate.publishedAtSec + 60,
+        }),
+        fixture.candidate.publishedAtSec + 60,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "older-same-generation",
+        stableJsonStringifyV1({
+          schemaVersion: 1,
+          publicationGenerationId: fixture.candidate.publicationGenerationId,
+          evaluationBuildDigest: fixture.candidate.evaluationBuildDigest,
+          evaluatorCommitSha: headCommitSha,
+          publishedAtSec: olderSec,
+        }),
+        olderSec,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "older-inconsistent-row-clock",
+        olderSidecar,
+        olderSec + 1,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "older-non-canonical",
+        `${olderSidecar}\n`,
+        olderSec,
+        /canonical/i,
+      ],
+      [
+        "older-malformed",
+        "{not-json",
+        olderSec,
+        /JSON/i,
+      ],
+    ];
+    for (const [label, value, updatedAt, expectedError] of failClosedCases) {
+      const caseDb = new DatabaseSync(fixture.databasePath);
+      try {
+        caseDb.prepare("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)").run(
+          SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+          value,
+          updatedAt,
+        );
+      } finally { caseDb.close(); }
+      const rejected = await fixture.plan();
+      expect(rejected.status, label).not.toBe(0);
+      expect(rejected.stderr, label).toMatch(expectedError);
+    }
+  }, 60_000);
 
   it("projects tokenized-fund scenario rows as schema-valid ungraded NR both with and without --publication (NS-01)", async () => {
     const fixture = setup();

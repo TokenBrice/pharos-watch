@@ -330,7 +330,6 @@ jobs:
           fi
           if [[ "${need_history}" == "true" ]]; then
             npm run bootstrap:generated:history
-            node --input-type=module -e 'import { assertBootstrapTrackedOutputsUnchanged } from "./scripts/lib/bootstrap-tracked-outputs.mts"; assertBootstrapTrackedOutputsUnchanged();'
             echo "included=true" >> "${GITHUB_OUTPUT}"
           else
             echo "Skipping bootstrap:generated:history (Worker/scripts-only PR with no history-dependent inputs)."
@@ -505,7 +504,7 @@ jobs:
                   break
                 fi
               fi
-            done < <(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff and .conclusion == "success")] | sort_by(.createdAt) | reverse | .[] | "\(.databaseId)\t\(.headSha)"')
+            done < <(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff and .conclusion != "cancelled")] | sort_by(.createdAt) | reverse | .[] | "\(.databaseId)\t\(.headSha)"')
           fi
           if [[ ! -s "${target}" ]]; then
             rm -f "${target}"

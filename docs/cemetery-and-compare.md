@@ -74,7 +74,7 @@ The `cemetery-dataset` artifact owns regeneration: run `npx --no-install tsx scr
 
 ### Logo atlas
 
-`scripts/maintenance/build-cemetery-logo-atlas.ts` owns atlas/manifest and shared logo resolution. Source-byte hash plus resampling identity deduplicates cells; missing logos stay missing. `npm run logos:cemetery-atlas` regenerates within the 150 KB budget. The `cemetery-logo-atlas` artifact checks input signatures, not platform-dependent WebP re-encoding.
+`scripts/maintenance/build-cemetery-logo-atlas.ts` owns atlas/manifest and shared logo resolution. Source-byte hash plus resampling identity deduplicates cells; missing logos stay missing. `npm run generated:write -- --only=cemetery-logo-atlas` regenerates within the 150 KB budget. The `cemetery-logo-atlas` artifact checks input signatures, not platform-dependent WebP re-encoding.
 
 ### OG image
 

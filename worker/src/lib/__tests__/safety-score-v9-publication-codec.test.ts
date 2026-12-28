@@ -22,6 +22,9 @@ import {
   SafetyScoreV9StorageMetadataSchema,
   serializeSafetyScoreV9Publication as serializePublication,
 } from "../safety-score-v9/publication-codec";
+import { buildSafetyScoreV9PublicationIdentity } from "../report-cards-v9-projection";
+import { resolveWorkerCommitSha } from "../safety-score-v9/capture-control";
+import { parseSafetyScoreV9PublicationProvenance } from "../safety-score-v9/publication-provenance";
 import {
   decodePublicationDictionary, encodePublicationDictionary,
   PUBLICATION_DICTIONARY_MAX_ENTRIES, PUBLICATION_DICTIONARY_MAX_ENTRY_BYTES, PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
@@ -475,7 +478,69 @@ describe("Safety Score V9 publication codec", () => {
       baseInputGenerationId: publication.baseInputGenerationId,
       publicationGenerationId: publication.publicationGenerationId,
     });
+    expect("evaluatorCommitSha" in (stored.identity as Record<string, unknown>)).toBe(false);
     expect(publicationIdentityFromStorageEnvelope({ policyId: "only" })).toBeNull();
     expect(publicationIdentityFromStorageEnvelope(null)).toBeNull();
+  });
+
+  it("resolves worker commit SHA from build-time define or tag and rejects invalid/mismatched provenance", async () => {
+    const commitSha = "0123456789abcdef0123456789abcdef01234567";
+    const otherSha = "fedcba9876543210fedcba9876543210fedcba98";
+
+    expect(resolveWorkerCommitSha(undefined)).toBeUndefined();
+    expect(resolveWorkerCommitSha(null)).toBeUndefined();
+    expect(resolveWorkerCommitSha({})).toBeUndefined();
+    expect(resolveWorkerCommitSha({ tag: "" })).toBeUndefined();
+    expect(resolveWorkerCommitSha({ tag: `sha-${commitSha}` })).toBe(commitSha);
+    // Build-time embedded SHA survives settings-only Worker versions where Cloudflare clears tag.
+    expect(resolveWorkerCommitSha({ tag: "" }, commitSha)).toBe(commitSha);
+    expect(resolveWorkerCommitSha(undefined, commitSha)).toBe(commitSha);
+    expect(resolveWorkerCommitSha({ tag: `sha-${commitSha}` }, commitSha)).toBe(commitSha);
+
+    for (const invalidTag of [
+      commitSha,
+      `sha-${commitSha.toUpperCase()}`,
+      `sha-${commitSha.slice(0, 39)}`,
+      ` sha-${commitSha}`,
+      "release-1",
+    ]) {
+      expect(() => resolveWorkerCommitSha({ tag: invalidTag })).toThrow("worker-commit-sha-tag-invalid");
+      expect(() => resolveWorkerCommitSha({ tag: invalidTag }, commitSha)).toThrow("worker-commit-sha-tag-invalid");
+    }
+    for (const invalidEmbedded of ["", "not-a-sha", commitSha.toUpperCase(), commitSha.slice(0, 39)]) {
+      expect(() => resolveWorkerCommitSha({ tag: "" }, invalidEmbedded)).toThrow("worker-commit-sha-invalid");
+    }
+    expect(() => resolveWorkerCommitSha({ tag: `sha-${otherSha}` }, commitSha)).toThrow("worker-commit-sha-mismatch");
+
+    // Stored publication schema remains strictly unchanged: evaluatorCommitSha belongs only in the private sidecar.
+    await expect(
+      serializePublication({ ...makePublication(), evaluatorCommitSha: commitSha } as unknown as SafetyScoreV9CurrentResponse),
+    ).rejects.toThrow(/Unrecognized key/);
+
+    const pub = makePublication();
+    expect("evaluatorCommitSha" in buildSafetyScoreV9PublicationIdentity(pub)).toBe(false);
+    const canonicalProvenance = stableJson({
+      schemaVersion: 1,
+      publicationGenerationId: pub.publicationGenerationId,
+      evaluationBuildDigest: pub.evaluationBuildDigest,
+      evaluatorCommitSha: commitSha,
+      publishedAtSec: pub.publishedAtSec,
+    });
+    expect(parseSafetyScoreV9PublicationProvenance(canonicalProvenance, { requireCanonical: true })).toEqual({
+      schemaVersion: 1,
+      publicationGenerationId: pub.publicationGenerationId,
+      evaluationBuildDigest: pub.evaluationBuildDigest,
+      evaluatorCommitSha: commitSha,
+      publishedAtSec: pub.publishedAtSec,
+    });
+    expect(() => parseSafetyScoreV9PublicationProvenance(`${canonicalProvenance} `, { requireCanonical: true }))
+      .toThrow(/not canonical/);
+    expect(() => parseSafetyScoreV9PublicationProvenance({
+      schemaVersion: 1,
+      publicationGenerationId: pub.publicationGenerationId,
+      evaluationBuildDigest: pub.evaluationBuildDigest,
+      evaluatorCommitSha: "not-a-sha",
+      publishedAtSec: pub.publishedAtSec,
+    })).toThrow();
   });
 });

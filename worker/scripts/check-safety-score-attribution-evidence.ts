@@ -11,7 +11,7 @@ const readers = [
   ["xaut-tether", readTether],
 ] as const;
 
-const usage = `Usage: npm run --silent safety-score-v9:attribution-evidence -- --asset <id>
+const usage = `Usage: node --import tsx worker/scripts/check-safety-score-attribution-evidence.ts --asset <id>
 Assets: ${readers.map(([id]) => id).join(", ")}
 Read current deployment balances and issuer evidence for one asset. Outputs diagnostic JSON only.
 Partial observations cannot authorize a supply partition or change a published score.

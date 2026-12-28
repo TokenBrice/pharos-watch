@@ -66,7 +66,7 @@ CI checks both via `wrangler queues info --config worker/wrangler.heavy.toml`. C
 2. No object-expiry lifecycle; maintain indefinite locks (`evergreen-v2-permanent`, `scorecards-v1-permanent`, `datasets-v1-permanent`).
 3. Ensure D1 has `social_scorecard_daily_quota` before Pages creator activation (`DB`, `SELECTOR_SNAPSHOT_IP_HASH_SECRET`, aligned `SITE_SESSION_ENFORCEMENT`/`SITE_SESSION_SIGNING_KEY`).
 4. Pass `production` secrets `R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID` / `R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY` + `CLOUDFLARE_API_TOKEN` (Pages Read + R2 Read) to `pages-release.yml`.
-5. Pre-activation publisher runs create-only `publish:social-previews --execute` and `publish:dataset-editions --execute` (`If-None-Match: *`). On byte mismatch, stop and backfill via [`backfill-dataset-editions.yml`](../.github/workflows/backfill-dataset-editions.yml); never overwrite permanent objects.
+5. Pre-activation publisher runs create-only `publish:social-previews --execute` and `publish:dataset-editions --execute` (`If-None-Match: *`). On byte mismatch, stop and backfill locally via `npm run publish:dataset-editions -- --backfill-from <YYYY-MM-DD> --release-data-dir <dir> --execute` (dry-run first, with local `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `R2_SOCIAL_PREVIEWS_*` keys); never overwrite permanent objects.
 
 ## Public Snapshot Archive Storage Prerequisites
 

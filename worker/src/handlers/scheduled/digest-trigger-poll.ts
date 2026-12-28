@@ -360,7 +360,7 @@ async function runDailyDigestWithResume(
     signal,
     reportProgress,
     credentialDiagnostics,
-    // Checked-in daily LLM defaults; see daily-0805.ts.
+    // Checked-in daily LLM defaults; see daily-digest-slot.ts.
     undefined,
   );
 }

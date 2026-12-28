@@ -157,14 +157,31 @@ function renderEvaluatorInputs(paths: readonly string[]): string {
 }
 
 export function runV9EvaluationBuildManifestGenerator(args = process.argv.slice(2), root = REPO_ROOT): void {
-  const unknown = args.filter((arg) => arg !== "--check");
+  const allowed = new Set(["--check", "--manifest-only", "--inputs-only"]);
+  const unknown = args.filter((arg) => !allowed.has(arg));
   if (unknown.length > 0) throw new Error(`Unknown arguments: ${unknown.join(", ")}`);
   const check = args.includes("--check");
+  const manifestOnly = args.includes("--manifest-only");
+  const inputsOnly = args.includes("--inputs-only");
+  if (manifestOnly && inputsOnly) {
+    throw new Error("--manifest-only and --inputs-only cannot be combined");
+  }
   const evaluatorPaths = collectV9EvaluatorSourcePaths(root);
+  if (inputsOnly) {
+    syncGeneratedArtifacts({
+      artifacts: [{ path: resolve(root, INPUTS_PATH), contents: renderEvaluatorInputs(evaluatorPaths) }],
+      check,
+      staleMessage:
+        "Safety Score v9 evaluation inputs manifest is stale. Run node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --inputs-only.",
+      currentMessage: `Safety Score v9 evaluation inputs manifest is current (${evaluatorPaths.length} evaluator sources).`,
+      writtenMessage: `Generated Safety Score v9 evaluation inputs manifest (${evaluatorPaths.length} evaluator sources).`,
+    });
+    return;
+  }
   const manifest = buildV9EvaluationBuildManifest(root, evaluatorPaths);
   syncGeneratedArtifacts({
     artifacts: [
-      { path: resolve(root, INPUTS_PATH), contents: renderEvaluatorInputs(evaluatorPaths) },
+      ...(manifestOnly ? [] : [{ path: resolve(root, INPUTS_PATH), contents: renderEvaluatorInputs(evaluatorPaths) }]),
       { path: resolve(root, MANIFEST_PATH), contents: renderV9EvaluationBuildManifest(manifest) },
     ],
     check,

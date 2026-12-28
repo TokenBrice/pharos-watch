@@ -2,7 +2,7 @@
 
 [![Live site](https://img.shields.io/badge/live-pharos.watch-0f766e)](https://pharos.watch)
 [![Pull Request Checks](https://github.com/TokenBrice/pharos-watch/actions/workflows/pull-request-checks.yml/badge.svg)](https://github.com/TokenBrice/pharos-watch/actions/workflows/pull-request-checks.yml)
-[![CodeQL](https://github.com/TokenBrice/pharos-watch/actions/workflows/codeql.yml/badge.svg)](https://github.com/TokenBrice/pharos-watch/actions/workflows/codeql.yml)
+[![Security](https://github.com/TokenBrice/pharos-watch/actions/workflows/security.yml/badge.svg?branch=main&event=schedule)](https://github.com/TokenBrice/pharos-watch/actions/workflows/security.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Pharos is an open-source stablecoin intelligence dashboard covering active, pre-launch, frozen, retired, and methodology-only shadow assets. The dashboard requires no account and offers no trading or custody. Supporters can optionally connect a wallet to check eligibility and sign an API key claim.

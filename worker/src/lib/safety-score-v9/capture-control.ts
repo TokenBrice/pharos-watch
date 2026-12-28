@@ -12,8 +12,54 @@ import { getV9ExecutionDeadlineMs, V9_EXECUTION_WINDOW_POLICY } from "../v9-slot
 import { SOURCE_FIXED_INPUT_MAX_AGE_SEC, type SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 
 export const SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY = "report-cards:v9:capture-control:v1";
-export type V9WorkerProvenance = { id: string; timestamp?: string };
+export type V9WorkerProvenance = { id: string; tag?: string; timestamp?: string };
 type CaptureSource = Pick<SafetyScoreV9SupplyAttributionInput, "baseInputGenerationId" | "sourceGeneration" | "clockSec" | "registryFingerprint">;
+
+declare const __PHAROS_EVALUATOR_COMMIT_SHA__: string | undefined;
+
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/u;
+const WORKER_COMMIT_SHA_TAG_PATTERN = /^sha-([0-9a-f]{40})$/u;
+
+/**
+ * Resolve the evaluator Git commit SHA from the build-time `--define` constant
+ * and/or `CF_VERSION_METADATA.tag` (`sha-<commit>`). Fails closed on invalid or
+ * conflicting provenance while allowing empty tags (e.g., settings-only Worker
+ * versions where Cloudflare resets the tag) to fall back to the embedded SHA.
+ */
+export function resolveWorkerCommitSha(
+  metadata?: { tag?: string } | null,
+  embeddedCommitSha?: string,
+): string | undefined {
+  const rawEmbedded: unknown = embeddedCommitSha !== undefined
+    ? embeddedCommitSha
+    : (typeof __PHAROS_EVALUATOR_COMMIT_SHA__ !== "undefined" ? __PHAROS_EVALUATOR_COMMIT_SHA__ : undefined);
+  let embedded: string | undefined;
+  if (rawEmbedded !== undefined) {
+    if (typeof rawEmbedded !== "string" || !COMMIT_SHA_PATTERN.test(rawEmbedded)) {
+      throw new Error("worker-commit-sha-invalid: embedded evaluator commit SHA must be a 40-character lowercase hex SHA");
+    }
+    embedded = rawEmbedded;
+  }
+
+  const rawTag: unknown = metadata?.tag;
+  let tagSha: string | undefined;
+  if (rawTag !== undefined && rawTag !== "") {
+    if (typeof rawTag !== "string") {
+      throw new Error("worker-commit-sha-tag-invalid: Worker version tag must be a string");
+    }
+    const match = WORKER_COMMIT_SHA_TAG_PATTERN.exec(rawTag);
+    if (!match) {
+      throw new Error(`worker-commit-sha-tag-invalid: unexpected Worker version tag "${rawTag}"`);
+    }
+    tagSha = match[1];
+  }
+
+  if (embedded !== undefined && tagSha !== undefined && tagSha !== embedded) {
+    throw new Error(`worker-commit-sha-mismatch: Worker tag ${tagSha} does not match embedded commit ${embedded}`);
+  }
+
+  return embedded ?? tagSha;
+}
 
 export function v9WorkerProvenance(metadata?: V9WorkerProvenance): Pick<SafetyScoreV9CaptureTuple, "workerVersion" | "workerUploadedAtSec"> {
   const uploadedMs = metadata?.timestamp ? Date.parse(metadata.timestamp) : NaN;

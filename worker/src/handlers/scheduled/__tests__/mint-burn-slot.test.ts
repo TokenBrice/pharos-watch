@@ -27,8 +27,8 @@ vi.mock("../../../lib/circuit-breaker", () => ({
     status === "error" ? "failure" : status == null || status === "ok" ? "success" : "neutral"),
 }));
 
-import { runHalfHourlyMintBurnCriticalSlot as runCriticalSlot } from "../twenty-minute-mint-burn-critical";
-import { runHalfHourlyMintBurnExtendedSlot } from "../twenty-minute-mint-burn-extended";
+import { runHalfHourlyMintBurnCriticalSlot as runCriticalSlot } from "../mint-burn-critical-slot";
+import { runHalfHourlyMintBurnExtendedSlot } from "../mint-burn-extended-slot";
 
 const ALCHEMY_URL = "https://alchemy-r2.example.test";
 const DWELLIR_URL = "https://dwellir-r2.example.test";

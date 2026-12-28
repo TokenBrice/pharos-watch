@@ -29,6 +29,11 @@ export interface VerifiedWorkerDeployment {
   workerVersion: string;
 }
 
+export interface WorkerVersionDetails {
+  annotations?: Record<string, string | null | undefined>;
+  id?: string;
+}
+
 export interface WorkerActivationSelection {
   activationAtSec: number | null;
   createdOn: string | null;
@@ -43,6 +48,28 @@ export function isSuccessorCommit(expected: string | undefined, observed: unknow
 
 export function workerDeployMessage(sha: string | undefined): string {
   return `GitHub Actions deploy ${sha}`;
+}
+
+export function workerDeployTag(sha: string | undefined): string {
+  return `sha-${sha}`;
+}
+
+export function verifyWorkerVersionTag(
+  version: WorkerVersionDetails,
+  expectedTag: string,
+): void {
+  const tag = typeof version?.annotations?.["workers/tag"] === "string"
+    ? version.annotations["workers/tag"]
+    : "";
+  if (tag !== expectedTag) {
+    throw new Error(
+      `Active Worker version tag did not match this release: ${JSON.stringify({
+        versionId: version?.id ?? null,
+        expectedTag,
+        observedTag: tag,
+      })}`,
+    );
+  }
 }
 
 /**
@@ -173,6 +200,60 @@ export async function fetchWorkerDeployments(
   return payload.result.deployments;
 }
 
+/**
+ * GET /accounts/{account_id}/workers/scripts/{script_name}/versions/{version_id}
+ * returns { success, result: { id, annotations, ... } }.
+ * https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/versions/methods/get/
+ */
+export async function fetchWorkerVersion(
+  env: NodeJS.ProcessEnv,
+  fetchApi: typeof fetch = fetch,
+  scriptName: string = readWorkerScriptName(),
+  versionId: string = "",
+  timeoutMs: number = 30_000,
+): Promise<WorkerVersionDetails> {
+  const accountId = requireEnv(env, "CLOUDFLARE_ACCOUNT_ID");
+  const token = requireEnv(env, "CLOUDFLARE_API_TOKEN");
+  if (!versionId.trim()) {
+    throw new Error("Worker version ID is required for version tag verification.");
+  }
+  const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}`
+    + `/workers/scripts/${encodeURIComponent(scriptName)}/versions/${encodeURIComponent(versionId)}`;
+  const response = await fetchApi(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) {
+    throw new Error(`Cloudflare Worker version API returned HTTP ${response.status}.`);
+  }
+  const payload = await response.json() as {
+    success?: boolean;
+    result?: WorkerVersionDetails | null;
+  } | null;
+  const result = payload?.result;
+  if (
+    payload?.success !== true
+    || !result
+    || typeof result !== "object"
+    || Array.isArray(result)
+    || (result.id !== undefined && typeof result.id !== "string")
+    || (result.annotations !== undefined && (
+      result.annotations === null
+      || typeof result.annotations !== "object"
+      || Array.isArray(result.annotations)
+      || Object.values(result.annotations).some((value) => value !== null && typeof value !== "string")
+    ))
+  ) {
+    throw new Error("Cloudflare Worker version API returned an unsuccessful or malformed response.");
+  }
+  if (result.id !== undefined && result.id !== versionId) {
+    throw new Error(
+      `Cloudflare Worker version API returned mismatched version ID: expected ${versionId}, got ${result.id}.`,
+    );
+  }
+  return result;
+}
+
 function appendGithubOutput(env: NodeJS.ProcessEnv, line: string): void {
   // Local read-only smoke runs need no output file.
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, line);
@@ -183,7 +264,9 @@ export async function runWorkerDeploymentVerification(
   fetchApi: typeof fetch = fetch,
   scriptName: string = readWorkerScriptName(),
 ): Promise<void> {
-  const expectedMessage = workerDeployMessage(requireEnv(env, "GITHUB_SHA"));
+  const releaseSha = requireEnv(env, "GITHUB_SHA");
+  const expectedMessage = workerDeployMessage(releaseSha);
+  const expectedTag = workerDeployTag(releaseSha);
   const deadline = Date.now() + 60_000;
   let deployments: (ActiveWorkerDeployment & ListedWorkerDeployment)[];
   let verified: VerifiedWorkerDeployment;
@@ -223,6 +306,19 @@ export async function runWorkerDeploymentVerification(
       throw deadlineError();
     }
     await new Promise((resolveWait) => setTimeout(resolveWait, Math.max(0, Math.min(10_000, deadline - Date.now()))));
+  }
+  if (env.VERIFY_WORKER_VERSION_TAG === "true") {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw deadlineError();
+    const version = await fetchWorkerVersion(
+      env,
+      fetchApi,
+      scriptName,
+      verified.workerVersion,
+      Math.min(30_000, remainingMs),
+    );
+    if (Date.now() >= deadline) throw deadlineError();
+    verifyWorkerVersionTag(version, expectedTag);
   }
   const activation = selectWorkerActivationAt({
     deploymentId: verified.deploymentId,
