@@ -85,6 +85,7 @@ const LOOKBACK_SEC = 36 * 3600;
 const GRACE_SEC = 15 * 60;
 // The five-minute jobs log 432 runs in the lookback, so one page holds every graded window.
 const ROW_LIMIT = 500;
+const PRE_DEPLOY_BASELINE_LIMIT = 3;
 const minimumLookbackSec = Math.max(...scopedJobs.filter(entry => entry.required && !QUEUES.has(entry.job))
   .map(({ job }) => CRON_INTERVALS[job])) + GRACE_SEC;
 
@@ -95,10 +96,11 @@ type ServingWindow = { deployment: Deployment; until: number; active: boolean };
 type Mode = "first" | "recover" | "unconfirmed";
 // superseded: a replaced version's failure or missing evidence, shown for information only.
 // known-outage: every failure carries the reason of a current KNOWN_OUTAGES row. It never confirms or closes anything.
+// pre-existing: every degraded reason on an active version was already present in the pre-deploy baseline (up to 3 prior runs). It never confirms or closes anything.
 // passedAfter: a later execution in the same serving window passed.
 // childJobs: the jobs whose run of the same delivery is graded in place of a degraded queue delivery.
 type ExecutionVerdict = {
-  outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "recovered" | "skip" | "superseded" | "known-outage";
+  outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "recovered" | "skip" | "superseded" | "known-outage" | "pre-existing";
   reason: string; degradedReason?: string; passedAfter?: boolean; childJobs?: Job[];
 };
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
@@ -180,7 +182,11 @@ function readCronRuns(input: unknown, job: Job, since: number) {
   const evidence = isRecord(input) ? input[job] : null;
   // One page must be complete. Split pages hold the first attempts from the oldest
   // graded activation and the latest attempts in the lookback; rows between them may be unread.
+  // Optional preDeploy holds up to PRE_DEPLOY_BASELINE_LIMIT runs strictly before the oldest activation.
   const split = isRecord(evidence) && Array.isArray(evidence.first) && Array.isArray(evidence.latest);
+  const preDeployRaw = split && evidence.preDeploy !== undefined ? evidence.preDeploy : [];
+  if (split && (!Array.isArray(preDeployRaw) || preDeployRaw.length > ROW_LIMIT)) return null;
+  const preDeploy: unknown[] = Array.isArray(preDeployRaw) ? preDeployRaw : [];
   const pages: unknown[][] | null = Array.isArray(evidence) ? (evidence.length < ROW_LIMIT ? [evidence] : null)
     : split && [evidence.first, evidence.latest].every((page) => Array.isArray(page) && page.length <= ROW_LIMIT)
       ? [evidence.first as unknown[], evidence.latest as unknown[]] : null;
@@ -188,7 +194,7 @@ function readCronRuns(input: unknown, job: Job, since: number) {
   // D1 row ids identify a run across pages; synthetic rows without one fall back to their content.
   const key = (row: unknown) => isRecord(row) && Number.isSafeInteger(row.id) ? `id:${row.id}` : JSON.stringify(row);
   const keys = pages.map((page) => new Set(page.map(key)));
-  const rows = [...new Map(pages.flat().map((row) => [key(row), row])).values()];
+  const rows = [...new Map([...preDeploy, ...pages.flat()].map((row) => [key(row), row])).values()];
   const runs = [];
   for (const row of rows) {
     if (!isRecord(row) || row.job !== job || !isTimestamp(row.started_at) ||
@@ -267,16 +273,62 @@ function firstScheduledOpportunity(job: Job, from: number): number {
     : next(schedule.offsetSec);
 }
 
+function degradedReasons(run: CronRun): string[] | null {
+  if (run.status !== "degraded" || !run.degradedReason) return null;
+  if (run.reasons == null) return [run.degradedReason];
+  if (!Array.isArray(run.reasons) || run.reasons.length === 0 ||
+      run.reasons.some((reason) => typeof reason !== "string" || !reason.trim())) {
+    return null;
+  }
+  return [...new Set([run.degradedReason, ...run.reasons.map((reason) => reason.trim())])];
+}
+
+function preDeployBaselineReasons({ runs, gap }: CronEvidence, window: ServingWindow): ReadonlySet<string> {
+  if (!window.active) return new Set();
+  const { activationAtSec, workerVersion } = window.deployment;
+  const prior = runs.filter((run) => run.startedAt < activationAtSec &&
+    run.metadata.workerVersion !== workerVersion && !neutralSkip(run));
+  if (gap && gap.from < activationAtSec) {
+    // An unread gap right before activation prevents proving the pre-deploy baseline.
+    const afterGap = prior.filter((run) => run.startedAt > gap.to);
+    if (gap.to >= activationAtSec || afterGap.length < PRE_DEPLOY_BASELINE_LIMIT) return new Set();
+  }
+  const baselineRuns = prior.slice(-PRE_DEPLOY_BASELINE_LIMIT);
+  if (baselineRuns.length === 0) return new Set();
+  const counts = new Map<string, number>();
+  for (const run of baselineRuns) {
+    const reasons = degradedReasons(run);
+    if (!reasons) continue;
+    for (const reason of reasons) counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
+  const latestReasons = new Set(degradedReasons(baselineRuns.at(-1)!) ?? []);
+  const baseline = new Set<string>();
+  for (const [reason, count] of counts) {
+    // Active on the immediately preceding run or recurring across >=2 of the last 3 runs.
+    if (count >= 2 || latestReasons.has(reason)) baseline.add(reason);
+  }
+  return baseline;
+}
+
 function evaluateJob(
-  input: MonitorInput, job: Job, window: ServingWindow, { runs, gap }: CronEvidence, since: number, mode: Mode,
+  input: MonitorInput, job: Job, window: ServingWindow, evidence: CronEvidence, since: number, mode: Mode,
 ): ExecutionVerdict | null {
+  const { runs, gap } = evidence;
   const { workerVersion, activationAtSec } = window.deployment;
   const recovering = mode === "recover";
+  const baselineReasons = preDeployBaselineReasons(evidence, window);
   const knownOutage = ({ degradedReason }: CronRun): ExecutionVerdict | undefined => {
     const row = (input.knownOutages ?? KNOWN_OUTAGES).find((entry) => entry.job === job && entry.reason === degradedReason &&
       degradedReason !== "" && !isExpired(entry, input.nowSec));
     return row && { outcome: "known-outage", reason: `#${row.issue} until ${row.expiresAt}`, degradedReason };
   };
+  const preExisting = (run: CronRun): ExecutionVerdict | undefined => {
+    if (!window.active || run.metadata.workerVersion !== workerVersion || baselineReasons.size === 0) return undefined;
+    const reasons = degradedReasons(run);
+    if (!reasons || !reasons.every((reason) => baselineReasons.has(reason))) return undefined;
+    return { outcome: "pre-existing", reason: "pre-existing-degradation", degradedReason: run.degradedReason };
+  };
+  const excuse = (run: CronRun): ExecutionVerdict | undefined => knownOutage(run) ?? preExisting(run);
   const from = recovering ? since : activationAtSec;
   const served = runs.filter((run) => run.startedAt >= activationAtSec && run.startedAt < window.until &&
     (run.metadata.workerVersion === workerVersion || !run.metadata.workerVersion) && !neutralSkip(run));
@@ -305,7 +357,7 @@ function evaluateJob(
     if (delivery.status === "degraded" && delivery.childJobs.some((child) => getCronJobMeta(child) && !childRuns(child))) {
       return { outcome: "unavailable", reason: "queue-child-evidence-unavailable", ...degradedReason };
     }
-    if (!delivered(delivery)) return knownOutage(delivery) ??
+    if (!delivered(delivery)) return excuse(delivery) ??
       { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
     if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
     if (delivery.status === "degraded") {
@@ -357,7 +409,7 @@ function evaluateJob(
   if (mode === "unconfirmed" && candidates.some(qualifies)) return null;
   if (mode === "unconfirmed" && unreadFrom(activationAtSec)) return truncated;
   if (recovering && unreadFrom(Math.max(from, candidates.at(-1)?.startedAt ?? from))) return truncated;
-  const excused = candidates.filter((run) => inspect(run).outcome === "failed" && knownOutage(run));
+  const excused = candidates.filter((run) => inspect(run).outcome === "failed" && excuse(run));
   const graded = candidates.filter((run) => !excused.includes(run));
   const failures = graded.filter(run => inspect(run).outcome === "failed");
   if (failures.length) {
@@ -378,7 +430,7 @@ function evaluateJob(
   if (mode === "first" && gap && gap.to >= activationAtSec && gap.from <= (first?.startedAt ?? window.until - 1)) {
     return { outcome: "unavailable", reason: "cron-runs-truncated" };
   }
-  if (!first && excused.length) return knownOutage(excused.at(-1)!)!;
+  if (!first && excused.length) return excuse(excused.at(-1)!)!;
   let verdict = first ? inspect(first) : evaluate(undefined);
   if (first && verdict.outcome === "passed" && job === "sync-stablecoins") {
     const payload = input.publishedStablecoins;
@@ -618,11 +670,18 @@ function readJson(directory: string, file: string): unknown {
   try { return parseJson(readFileSync(join(directory, file), "utf8")); } catch { return undefined; }
 }
 
-export async function collectPostDeployCloudflareEvidence(directory: string, deploySha?: string, changedFiles: string[] = []): Promise<void> {
-  const fetchRead: typeof fetch = (url, init) => fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(30_000) });
+export async function collectPostDeployCloudflareEvidence(
+  directory: string,
+  deploySha?: string,
+  changedFiles: string[] = [],
+  options: { fetchImpl?: typeof fetch; nowSec?: number; env?: NodeJS.ProcessEnv } = {},
+): Promise<void> {
+  const env = options.env ?? process.env;
+  const baseFetch = options.fetchImpl ?? fetch;
+  const fetchRead: typeof fetch = (url, init) => baseFetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(30_000) });
   const histories = await Promise.all(workerNames.map(async (worker) =>
-    [worker, await fetchWorkerDeployments(process.env, fetchRead, worker).catch(() => null)] as const));
-  const nowSec = Math.floor(Date.now() / 1000);
+    [worker, await fetchWorkerDeployments(env, fetchRead, worker).catch(() => null)] as const));
+  const nowSec = options.nowSec ?? Math.floor(Date.now() / 1000);
   const since = nowSec - LOOKBACK_SEC;
   const changesBySha: Record<string, string[]> = {};
   const inspected = new Set<string>();
@@ -659,30 +718,42 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
     const db = bindings.find((section) => /^binding\s*=\s*"DB"\s*$/m.test(section));
     const id = db?.match(/^database_id\s*=\s*"([0-9a-f-]+)"\s*$/m)?.[1];
     if (id) {
-      const account = encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID ?? "");
-      const query = async (job: Job, from: number, order: "ASC" | "DESC"): Promise<unknown[] | null> => {
-        const asc = order === "ASC";
+      const account = encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID ?? "");
+      const query = async (
+        job: Job,
+        bound: number,
+        mode: "since-asc" | "since-desc" | "pre-deploy",
+      ): Promise<unknown[] | null> => {
+        const limit = mode === "pre-deploy" ? PRE_DEPLOY_BASELINE_LIMIT : ROW_LIMIT;
         const sql = job === "pharos-reserve-continuation"
-          ? (asc
+          ? (mode === "since-asc"
             ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
-            : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
+            : mode === "since-desc"
+              ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?"
+              : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at < ? AND state = 'finished' ORDER BY started_at DESC, rowid DESC LIMIT ?")
           : job === "pharos-v9-continuation"
-            ? (asc
+            ? (mode === "since-asc"
               ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
-              : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
+              : mode === "since-desc"
+                ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?"
+                : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at < ? AND state = 'finished' ORDER BY started_at DESC, rowid DESC LIMIT ?")
             : job === "compute-safety-score-v9"
-              ? (asc
+              ? (mode === "since-asc"
                 ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?"
-                : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?")
-              : (asc
+                : mode === "since-desc"
+                  ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?"
+                  : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at < ? AND c.status IN ('ok', 'degraded', 'error', 'failed') ORDER BY c.started_at DESC, c.id DESC LIMIT ?")
+              : (mode === "since-asc"
                 ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?"
-                : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?");
+                : mode === "since-desc"
+                  ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?"
+                  : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at < ? AND c.status IN ('ok', 'degraded', 'error', 'failed') ORDER BY c.started_at DESC, c.id DESC LIMIT ?");
         const response = await fetchRead(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
+          headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             sql,
-            params: [job, String(from), String(ROW_LIMIT)],
+            params: [job, String(bound), String(limit)],
           }),
         });
         const payload = await response.json();
@@ -698,9 +769,10 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
           const oldest = windows[windows.length - 1].deployment.activationAtSec;
           return jobsOf(worker).map(job => async () => {
             try {
-              const first = await query(job, oldest, "ASC");
-              const latest = first && first.length >= ROW_LIMIT ? await query(job, since, "DESC") : [];
-              if (first && latest) cronRuns[job] = { first, latest };
+              const first = await query(job, oldest, "since-asc");
+              const latest = first && first.length >= ROW_LIMIT ? await query(job, since, "since-desc") : [];
+              const preDeploy = first && latest ? await query(job, oldest, "pre-deploy") : null;
+              if (first && latest) cronRuns[job] = preDeploy ? { first, latest, preDeploy } : { first, latest };
             } catch {
               // Missing results are graded without exposing provider errors.
             }

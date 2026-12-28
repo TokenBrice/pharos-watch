@@ -5,10 +5,11 @@ import {
   isPagesAppHostname,
   resolveOrigin,
 } from "./runtime-origins";
+import { SITE_DATA_PROXY_SECRET_HEADER } from "./site-session-constants";
 
 export const SITE_DATA_PATH_PREFIX = "/_site-data";
 export const SITE_DATA_ALLOWED_METHOD = "GET";
-export const SITE_DATA_PROXY_SECRET_HEADER = "X-Pharos-Site-Proxy-Secret";
+export { SITE_DATA_PROXY_SECRET_HEADER };
 /**
  * Client IP forwarded by the Pages proxy. The Worker trusts it only after the
  * site-proxy secret is validated, so a direct caller cannot choose its bucket.

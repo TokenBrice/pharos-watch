@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runPostDeployFirstExecutionCheck, changedCronJobs, evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render } from "../ci/check-post-deploy-first-execution";
+import { collectPostDeployCloudflareEvidence, runPostDeployFirstExecutionCheck, changedCronJobs, evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render } from "../ci/check-post-deploy-first-execution";
 import { evaluateFirstExecutionAcceptance as evaluate, runFirstExecutionAcceptanceCli as runCli } from "../lib/first-execution-acceptance.mts";
 
 const notBefore = 1_800_000_000;
@@ -432,6 +432,126 @@ describe("post-deploy first-execution monitor", () => {
       });
     } finally {
       rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("classifies chronic pre-deploy degradations as pre-existing while failing on any new degradation or hard failure", () => {
+    const blJob = "sync-blacklist";
+    const priorVersion = workerVersion.replace("aaaa", "1111");
+    const chronic = "blacklist-budget-exhausted";
+    const preRun = (offset: number, patch: object = {}) => ({
+      ...coins, job: blJob, worker_version: priorVersion, metadata: null, started_at: notBefore - offset, ...patch,
+    });
+    const postRun = (patch: object = {}) => ({
+      ...coins, job: blJob, worker_version: workerVersion, metadata: null, started_at: startedAt, ...patch,
+    });
+    const degraded = (reason = chronic, patch: object = {}) => ({ status: "degraded", degraded_reason: reason, ...patch });
+    const grade = (preDeploy: object[], post: object[], extra: Partial<Parameters<typeof monitor>[0]> = {}) =>
+      check({ cronRuns: { ...cronRuns, [blJob]: { first: post, latest: [], preDeploy } }, ...extra });
+
+    // 3/3 chronic pre-deploy degradation -> classified pre-existing, does not fail deploy.
+    const allThree = grade(
+      [preRun(7_200, degraded()), preRun(3_600, degraded()), preRun(1_800, degraded())],
+      [postRun(degraded())],
+    );
+    expect(allThree.status).toBe("passed");
+    expect(allThree.jobs).toContainEqual(expect.objectContaining({
+      job: blJob, outcome: "pre-existing", reason: "pre-existing-degradation", degradedReason: chronic,
+    }));
+    expect(render(allThree, nowSec)).toContain("| sync-blacklist | pre-existing | `pre-existing-degradation` (degraded_reason: `blacklist-budget-exhausted`) |");
+
+    // 2/3 intermittent chronic (even when the single run immediately before deploy was ok) -> pre-existing.
+    const twoOfThree = grade(
+      [preRun(7_200, degraded()), preRun(3_600, degraded()), preRun(1_800)],
+      [postRun(degraded())],
+    );
+    expect(twoOfThree.status).toBe("passed");
+    expect(twoOfThree.jobs).toContainEqual(expect.objectContaining({ job: blJob, outcome: "pre-existing", degradedReason: chronic }));
+
+    // Active on the immediately preceding run ([ok, ok, degraded]) -> pre-existing.
+    const latestActive = grade(
+      [preRun(7_200), preRun(3_600), preRun(1_800, degraded())],
+      [postRun(degraded())],
+    );
+    expect(latestActive.status).toBe("passed");
+
+    // Single historical blip that already recovered before deploy ([degraded, ok, ok] / [ok, degraded, ok]) -> fails.
+    for (const seq of [
+      [preRun(7_200, degraded()), preRun(3_600), preRun(1_800)],
+      [preRun(7_200), preRun(3_600, degraded()), preRun(1_800)],
+    ]) {
+      expect(grade(seq, [postRun(degraded())]).status).toBe("failed");
+    }
+
+    // No pre-deploy baseline or all-ok baseline -> fails closed.
+    expect(grade([], [postRun(degraded())]).status).toBe("failed");
+    expect(grade([preRun(7_200), preRun(3_600), preRun(1_800)], [postRun(degraded())]).status).toBe("failed");
+
+    // Any new degraded_reason, extra reason in metadata.reasons, hard failure, or unattributed failure -> fails.
+    const baseline = [preRun(7_200, degraded()), preRun(3_600, degraded()), preRun(1_800, degraded())];
+    expect(grade(baseline, [postRun(degraded("blacklist-rpc-timeout"))]).status).toBe("failed");
+    expect(grade(baseline, [postRun(degraded(chronic, { metadata: { workerVersion, reasons: [chronic, "new-cause"] } }))]).status).toBe("failed");
+    expect(grade(baseline, [postRun({ status: "error", degraded_reason: chronic })]).status).toBe("failed");
+    expect(grade(baseline, [postRun({ status: "failed", degraded_reason: chronic })]).status).toBe("failed");
+    expect(grade(baseline, [postRun(degraded(chronic, { worker_version: null }))]).status).toBe("failed");
+    // Pre-existing followed by a clean ok run passes; followed by a new degradation fails.
+    expect(grade(baseline, [postRun(degraded()), postRun({ started_at: startedAt + 10 })]).jobs)
+      .toContainEqual(expect.objectContaining({ job: blJob, outcome: "passed" }));
+    expect(grade(baseline, [postRun(degraded()), postRun({ started_at: startedAt + 10, ...degraded("other-reason") })]).status).toBe("failed");
+
+    // Pre-existing never closes an open failure issue for that job.
+    const openIssue = { number: 42, body: `<!-- post-deploy-failed-jobs: stablecoin-api:${blJob} -->` };
+    expect(grade(baseline, [postRun(degraded())], { openIssue })).toMatchObject({ status: "pending", canCloseIssue: false });
+
+    // Superseded-version handling is preserved when active version sees the same chronic degradation.
+    const failedDex = { status: "degraded", degraded_reason: "source-stale" };
+    const chronicRollout = rollout(() => [failedDex]);
+    expect(chronicRollout.status).toBe("pending"); // compute-safety-score-v9 has [] in rollout helper
+    expect(dexRows(chronicRollout)).toEqual(["pre-existing", "superseded", "superseded", "superseded"]);
+  });
+
+  it("collects up to 3 pre-deploy baseline runs per job in collectPostDeployCloudflareEvidence", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-collect-predeploy-"));
+    const d1Queries: Array<{ sql: string; params: string[] }> = [];
+    const priorVersion = workerVersion.replace("aaaa", "1111");
+    const preRows = (jobName: string) => [3, 2, 1].map((n) => ({
+      id: n, job: jobName, started_at: notBefore - n * 600, duration_ms: 1000, status: "degraded",
+      degraded_reason: "blacklist-budget-exhausted", metadata: null, worker_version: priorVersion, productive: 0,
+    }));
+    const fetchImpl = vi.fn<typeof fetch>(async (url, init) => {
+      const target = String(url);
+      if (target.includes("/workers/scripts/stablecoin-api/deployments")) {
+        return Response.json({ success: true, result: { deployments: [{ ...deploy(workerVersion), annotations: {} }] } });
+      }
+      if (target.includes("/workers/scripts/stablecoin-heavy/deployments")) {
+        return Response.json({ success: true, result: { deployments: [{ ...deploy(heavy), annotations: {} }] } });
+      }
+      if (target.includes("/d1/database/")) {
+        const body = JSON.parse(String(init?.body)) as { sql: string; params: string[] };
+        d1Queries.push(body);
+        const [jobName] = body.params;
+        const rows = body.sql.includes("started_at < ?")
+          ? (jobName === "sync-blacklist" ? preRows(jobName) : [])
+          : [];
+        return Response.json({ success: true, result: [{ success: true, results: rows }] });
+      }
+      throw new Error(`Unexpected fetch URL: ${target}`);
+    });
+    try {
+      await collectPostDeployCloudflareEvidence(dir, undefined, [], {
+        fetchImpl,
+        nowSec,
+        env: { NODE_ENV: "test", CLOUDFLARE_ACCOUNT_ID: "acct-test", CLOUDFLARE_API_TOKEN: "tok-test" },
+      });
+      const preQueries = d1Queries.filter((q) => q.sql.includes("started_at < ?"));
+      expect(preQueries.length).toBeGreaterThan(0);
+      expect(preQueries.every((q) => q.params[2] === "3" && q.params[1] === String(notBefore))).toBe(true);
+      const saved = JSON.parse(readFileSync(join(dir, "cloudflare.json"), "utf8")) as {
+        cronRuns: Record<string, { first: unknown[]; latest: unknown[]; preDeploy: unknown[] }>;
+      };
+      expect(saved.cronRuns["sync-blacklist"].preDeploy).toHaveLength(3);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
