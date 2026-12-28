@@ -106,6 +106,7 @@ export function buildDexLiquidityCronMetadata(params: {
   persistenceState: {
     persistence: PersistScoresResult;
     challengerPublication: { publishedStablecoins: number; skippedStablecoins: number };
+    pricingCatalog?: string;
     dexPriceDiagnostics: DexPricePersistenceDiagnostics;
     historicalSnapshot: HistoricalSnapshotWriteResult;
   };
@@ -171,6 +172,7 @@ export function buildDexLiquidityCronMetadata(params: {
     poolIdentity: sourceState.poolIdentity,
     ...(sourceState.curveIdentityAttachment ? { curveIdentityAttachment: sourceState.curveIdentityAttachment } : {}),
     dexPriceDiagnostics,
+    pricingCatalog: params.persistenceState.pricingCatalog,
     fallbackMode: [...new Set(sourceState.fallbackSignals)],
     fallbackCounters: scoreState.diagnostics.fallbackCounters,
     retainedDeadPoolExclusions: scoreState.diagnostics.deadPoolExclusions,

@@ -523,16 +523,23 @@ function ammRejectionReason(reason: string): PricingProviderRejectionReason {
     case "ineligible-target": return "unsupported-derivation";
     case "duplicate-route":
     case "request-budget-exhausted": return "blocked";
+    case "aero-invalid-slot0":
+    case "pricing-catalog-invalid-descriptor":
+    case "factory-pool-mismatch":
     case "identity":
     case "unknown-route":
     case "invalid-quote": return "invalid-shape";
     case "liquidity": return "missing-liquidity";
     case "usd-conversion": return "missing-provider";
     case "quote-age":
+    case "pricing-catalog-expired":
     case "target-age":
     case "stale-pinned-block":
     case "future-pinned-block": return "stale";
     case "runtime-deadline-exceeded": return "timeout";
+    case "aero-execution-above-spot":
+    case "aero-small-sell-gap":
+    case "aero-wrong-direction":
     case "sell-depth":
     case "invalid-price-quote": return "price-rejected";
     default: return reason.endsWith("-venue-disagreement") ? "price-rejected" : "upstream-error";

@@ -1,3 +1,4 @@
+import { aeroTarget } from "./measured-execution.test-support";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
@@ -30,7 +31,7 @@ import {
 } from "../cohort-store";
 import {
   publishDexMeasuredQuoteGeneration, publishDexMeasuredTargetInventory, pruneDexMeasuredExecutionGenerations,
-  loadLatestPublishedDexMeasuredTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC,
+  rememberPricingProbeTargets, loadLatestPublishedDexMeasuredTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC,
   loadPositiveEmptyPoolQuarantines, readPositiveEmptyPoolProof, DEX_MEASURED_EMPTY_POOL_REPROBE_SEC,
 } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
@@ -130,8 +131,7 @@ describe("measured execution publication", () => {
 describe("measured execution durable publication", () => {
   it("preserves the original Slipstream generation and expiry across carried inventory", async () => {
     const { db } = databases.open();
-    const target = makeV3Target({ chain: "base", adapterProfileId: "aero-slipstream-metaquoter",
-      protocol: "aero-slipstream", feePips: undefined, tickSpacing: 10 });
+    const target = aeroTarget({ chain: "base", pricingFactoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76" });
     const { generationId } = await publishTargets(db, [target]);
     await publishTargets(db, [{ ...target, carriedFromSnapshot: true }], target.capturedAt + 3600);
     const expiry = target.capturedAt + PRICING_CATALOG_TTL_SEC;
@@ -140,6 +140,16 @@ describe("measured execution durable publication", () => {
     expect(rows.targets).toEqual([target]);
     expect(rows.generationByTargetId.get(target.targetId)).toBe(generationId);
     expect((await loadPricingProbeTargets(db, expiry + 1)).targets).toEqual([]);
+    const write = (targets: MeasuredTarget[]) => rememberPricingProbeTargets(db, "dex-liquidity-2000", targets, 2000);
+    const read = () => loadPricingProbeTargets(db, 5000, undefined, new Set(["usdt-tether"]));
+    const valid = aeroTarget();
+    expect(await write([valid, { ...valid, tickSpacing: 32768 }, { ...valid, protocol: "aero" },
+      aeroTarget({ pricingFactoryAddress: valid.tokenIn.address })])).toBe("invalid-descriptor");
+    expect((await read()).generationByTargetId.get(valid.targetId)).toBe("dex-liquidity-2000");
+    await db.prepare("UPDATE cache SET value='!' WHERE key='dex-measured-pricing-only-catalog:v1'").run();
+    expect((await read()).telemetry).toMatchObject({ status: "ok", pricingOnly: "read-error" });
+    await db.prepare("DROP TABLE cache").run();
+    expect(await write([])).toBe("write-error");
   });
 
   it("matches a closed-session leg from inventory through published quote history before scoring", async () => {

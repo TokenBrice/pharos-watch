@@ -1,3 +1,5 @@
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { AERO_DEPLOYMENTS } from "@shared/lib/dex-aero-deployments";
 import { SLIPSTREAM_COLLECTION_DEPLOYMENTS } from "@shared/lib/dex-slipstream-deployments";
 import { keccak256 } from "viem/utils";
@@ -24,7 +26,7 @@ export interface DexMeasuredExecutionDeployment {
   protocol: "uniswap-v3" | "pancakeswap" | "aerodrome-slipstream" | "hyperswap-v3" | "kodiak-v3" | "aero-slipstream";
   chain:
     | "ethereum" | "arbitrum" | "base" | "polygon" | "bsc" | "celo" | "xlayer" | "hyperevm" | "berachain" | "monad"
-    | "optimism" | "robinhood" | "arc";
+    | "optimism" | "robinhood" | "arc" | "ink";
   endpointAddress: `0x${string}`;
   expectedCodeHash: `0x${string}`;
   factoryAddress: `0x${string}`;
@@ -240,6 +242,44 @@ const DEX_MEASURED_EXECUTION_DEPLOYMENTS: readonly DexMeasuredExecutionDeploymen
 ] as const;
 
 
+// Pricing can address multiple factories per chain. Never add these rows to
+// the chain-only measured registry or infer a missing factory from the chain.
+export const AERO_PRICING_PROFILE = "aero-slipstream-metaquoter";
+const AERO_PRICING_DEPLOYMENTS: readonly DexMeasuredExecutionDeployment[] = [
+  ...DEX_MEASURED_EXECUTION_DEPLOYMENTS.filter(row => row.adapterProfileId === AERO_PRICING_PROFILE),
+  {
+    adapterProfileId: AERO_PRICING_PROFILE, protocol: "aero-slipstream", chain: "ink",
+    endpointAddress: "0x1ddfec5058180c207f55bb77d95acdd0d8227868",
+    expectedCodeHash: "0xc5dbfcdb4f63bd38fcc4b08dcc619c508ba24521cc689e1e409824ae592f8774",
+    factoryAddress: AERO_DEPLOYMENTS.find(row => row.chain === "ink")!.clFactories[0]!,
+    expectedFactoryCodeHash: "0x3e53af145d8106d91fad73c6dbbbfe3229c5aa96aab1e18a4bf49a705c773ef5",
+  },
+  {
+    adapterProfileId: AERO_PRICING_PROFILE, protocol: "aero-slipstream", chain: "arc",
+    endpointAddress: "0x61d0aa4a814a68f3119019f9f17aca517fea6d49",
+    expectedCodeHash: "0x78a04915c3192e5ed4e58f1db9ba3f257c17319eef485aa48eaa38ae29f142de",
+    factoryAddress: AERO_DEPLOYMENTS.find(row => row.chain === "arc")!.clFactories[1]!,
+    expectedFactoryCodeHash: "0xfcb0b3e8be0294ebf546cc52702f2d1ed8981e64071f2d2e67175f01235ea9aa",
+  },
+];
+
+export function getAeroPricingDeployment(adapterProfileId: string, chain: string, factoryAddress?: string) {
+  return AERO_PRICING_DEPLOYMENTS.find(row => row.adapterProfileId === adapterProfileId &&
+    row.chain === chain && row.factoryAddress === factoryAddress) ?? null;
+}
+
+export function validAeroTickSpacing(value?: number): value is number {
+  return value != null && Number.isInteger(value) && value > 0 && value <= 32_767;
+}
+
+export function resolveAeroPricingDeployment(target: DexMeasuredExecutionTarget) {
+  const pool = canonicalEvmAddress(target.poolId.slice(target.chain.length + 1), { allowZero: false });
+  if (!pool || target.poolId !== `${target.chain}:${pool}` || target.protocol !== "aero-slipstream" ||
+      !validAeroTickSpacing(target.tickSpacing) || target.feePips != null || target.hookAddress != null ||
+      target.carriedFromSnapshot) return null;
+  return getAeroPricingDeployment(target.adapterProfileId, target.chain, target.pricingFactoryAddress);
+}
+
 export function isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId: string, chain: string): boolean {
   const registration = getDexExecutionCapabilityRegistration(adapterProfileId);
   return registration != null && isDexExecutionProfileAdmittedForScoring(
@@ -270,7 +310,7 @@ export function isTickSpacingQuoterV2Profile(adapterProfileId: string): boolean 
 
 /** Aero's Metaquoter quotes by pool address; factory membership still keys by tick spacing. */
 export function isMetaquoterProfile(adapterProfileId: string): boolean {
-  return adapterProfileId === "aero-slipstream-metaquoter";
+  return adapterProfileId === AERO_PRICING_PROFILE;
 }
 
 export async function verifyDexMeasuredExecutionDeployment(input: {

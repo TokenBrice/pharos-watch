@@ -1,3 +1,4 @@
+import { EXECUTION_SOURCES } from "../../lib/price-execution-sources";
 import type { RejectedSevereQuote } from "./enrich-prices-shared";
 import type { PriceObservationEffectiveness } from "./price-corroboration-observations";
 import type { PriceValidationResult } from "./post-enrichment";
@@ -78,13 +79,7 @@ const WORKER_ACTIVE_NAV_IDS: ReadonlySet<string> = new Set(
 
 const CURVE_CONFIGURED_ASSET_COUNT = new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size;
 
-const EXECUTION_CHECK_PROTOCOLS = [
-  "aero-dex",
-  "aerodrome-dex",
-  "uniswap-v3-dex",
-  "uniswap-v4-dex",
-  "pancakeswap-dex",
-] as const;
+const EXECUTION_CHECK_PROTOCOLS = [...EXECUTION_SOURCES.values()];
 
 export type CorePricingYieldProvider =
   | "binance"

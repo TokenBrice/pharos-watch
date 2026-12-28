@@ -222,6 +222,7 @@ export const DEX_PRICE_SCENARIOS: readonly PriceScenario[] = [
       retainedPools: [pool(...KRW_POOL, 1349.284, "direct_api")],
       expectedRows: [],
       expectedDiagnostics: {
+        publicationOutcome: "published",
         rejectedObservationCount: 1,
         rejectedByStablecoin: [{
           stablecoinId: "krwq-iq",
@@ -275,6 +276,7 @@ export const DEX_PRICE_SCENARIOS: readonly PriceScenario[] = [
       primaryPrices: [["usdc-circle", 1]],
       expectedRows: [],
       expectedDiagnostics: {
+        publicationOutcome: "published",
         rejectedObservationCount: 0,
         rejectedByStablecoin: [],
         truncatedStablecoins: 0,

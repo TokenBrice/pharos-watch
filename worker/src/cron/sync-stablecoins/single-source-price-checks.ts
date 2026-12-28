@@ -1,6 +1,6 @@
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { matchesCuratedBinanceAsset, matchesCuratedBitstampAsset, matchesCuratedCoinbaseAsset, matchesCuratedKrakenAsset, getReviewedCoingeckoMirrorVenues } from "@shared/lib/pricing-provider-config";
-import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { EXECUTION_SOURCES, matchesExecutionToken } from "../../lib/price-execution-sources";
 import { toTokenUnits } from "@shared/lib/math";
 import { getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
@@ -25,7 +25,6 @@ import { loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC } from "../measured-ex
 import { anchorBooksDisagree, vetoedQuoteAssets, type QuoteAssetId } from "./quote-anchor";
 import type { PrimaryConsensusQuoteMaps } from "./enrich-prices-primary-provider-collection";
 import { PRICE_PROBE_MAX_AGE_SEC, probePriceRoutes, reversePriceProbeTarget, type PriceQuote } from "../measured-execution/price-probes";
-import { UNISWAP_V4_ADAPTER_PROFILE_ID } from "../measured-execution/uniswap-v4";
 import type { PrimaryPriceResult } from "./enrich-prices-shared";
 import { overlapsJupiter, type JupiterPriceCheck } from "./price-corroboration-observations";
 import { getPrimaryCandidatePricesForCurrentAsset, type ValidationContextResolver } from "./pricing";
@@ -58,14 +57,6 @@ const PUBLICATION_RESERVE_MS = 60_000;
 const MAX_ROUTES = 120;
 // Leave room for endpoint failover in addition to the closing reads.
 const MAX_RPC_REQUESTS = 80;
-const EXECUTION_SOURCES = new Map<string, ExecutionCheck["source"]>([
-  ["uniswap-v3-quoter-v2", "uniswap-v3-dex"],
-  [UNISWAP_V4_ADAPTER_PROFILE_ID, "uniswap-v4-dex"],
-  ["pancakeswap-v3-quoter-v2", "pancakeswap-dex"],
-  ["aerodrome-slipstream-quoter-v2", "aerodrome-dex"],
-  ["aero-slipstream-metaquoter", "aero-dex"],
-]);
-
 type Incumbent = PeggedAsset & { price: number; priceSource: string; priceObservedAt: number };
 function primaryBudget(asset: Incumbent) {
   return getDexCoLegBudgetSec(asset.priceSource.split("+").map(source => ({ source })));
@@ -125,14 +116,6 @@ function usdConversions(id: QuoteAssetId, input: Inputs, nowSec: number): Conver
   return marks;
 }
 
-function matchesToken(id: string, chain: string, token: DexMeasuredExecutionTarget["tokenIn"]): boolean {
-  const meta = WORKER_ACTIVE_META_BY_ID.get(id);
-  if (!meta || token.trackedAssetId !== id || !canonicalEvmAddress(token.address, { allowZero: false })) return false;
-  return [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])].some((contract) =>
-    contract.chain === chain && canonicalEvmAddress(contract.address) === token.address &&
-    contract.decimals === token.decimals);
-}
-
 interface ProbeCandidate {
   depth: number;
   claimed: ReadonlySet<string>;
@@ -169,7 +152,7 @@ function planRoutes(
       continue;
     }
     if (target.retainedTvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD) { reject("liquidity"); continue; }
-    if (!matchesToken(target.stablecoinId, target.chain, target.tokenIn) || !matchesToken(id, target.chain, target.tokenOut) ||
+    if (!matchesExecutionToken(target.stablecoinId, target.chain, target.tokenIn) || !matchesExecutionToken(id, target.chain, target.tokenOut) ||
         !target.poolId.startsWith(target.chain + ":") || !isCanonicalPricePoolKey(target.poolId)) {
       reject("identity");
       continue;
@@ -236,12 +219,15 @@ async function collectExecutionChecks(
     if (![...marks.values()].some(rows => rows.length)) { reject("usd-conversion"); return { status: "not-needed" }; }
     const inventory = await loadPricingProbeTargets(input.db, nowSec, timeout.signal, new Set(eligible.keys()));
     throwIfAborted(timeout.signal);
+    if (inventory.telemetry.pricingOnly !== "ok") reject("pricing-catalog-" + inventory.telemetry.pricingOnly);
     if (inventory.telemetry.status !== "ok") {
       return { status: inventory.telemetry.status === "missing-generation" ? "no-fresh-targets" : inventory.telemetry.status };
     }
     if (inventory.telemetry.expired) reject("target-age", inventory.telemetry.expired);
-    summary.generationId = inventory.telemetry.generations.active ?? inventory.telemetry.generations.shadow;
     const plan = planRoutes(inventory, eligible, marks, Math.floor(Date.now() / 1000), reject);
+    if (plan.selected.length && plan.selected.every(route => route.generationId === plan.selected[0].generationId)) {
+      summary.generationId = plan.selected[0].generationId;
+    }
     summary.selected = plan.selected.length;
     summary.deferred = plan.deferred;
     if (!plan.selected.length) return { ...summary, status: "not-needed" };

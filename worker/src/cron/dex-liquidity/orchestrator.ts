@@ -34,6 +34,8 @@ import {
   buildKnownPoolAddresses,
   type PrimaryPoolCompactionResult,
 } from "./fetch-primary";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
+import { rememberPricingProbeTargets } from "../measured-execution/persistence";
 import { publishDexPriceChallengerSnapshots } from "./challenger-publish";
 import {
   assessPoolRejectionCoverage,
@@ -95,6 +97,7 @@ import {
 } from "./orchestrator-metadata";
 import {
   buildFluidMeasuredExecutionTargets,
+  buildAeroPricingProbeTargets,
   buildPancakeMeasuredExecutionTargets,
   buildSlipstreamMeasuredExecutionTargets,
   buildUniV3DirectMeasuredExecutionTargets,
@@ -580,6 +583,7 @@ interface DexLiquiditySourceState {
   directApiPhase: DexLiquidityDirectApiPhase;
   pendingPaginationUpdates: PendingDexSourcePaginationUpdate[];
   directApiPools: DexApiPool[];
+  pricingOnly: DexLiquidityPoolState["pricingOnly"];
   pancakeMeasuredExecutionTargets: ReturnType<typeof buildPancakeMeasuredExecutionTargets>;
   slipstreamMeasuredExecutionTargets: ReturnType<typeof buildSlipstreamMeasuredExecutionTargets>;
   primaryPoolCounts: Pick<PrimaryPoolCompactionResult, "pools" | "rawPoolCount" | "retainedPoolCount">;
@@ -604,6 +608,7 @@ interface DexLiquidityScoreState {
 interface DexLiquidityPersistenceState {
   persistence: DexLiquidityPersistence;
   challengerPublication: Awaited<ReturnType<typeof publishDexPriceChallengerSnapshots>>;
+  pricingCatalog?: string;
   dexPriceDiagnostics: Awaited<ReturnType<typeof computeDexPrices>>;
   historicalSnapshot: DexLiquidityHistoricalSnapshot;
 }
@@ -758,6 +763,10 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     stablecoinPriceById,
     capturedAt: ctx.syncStartSec,
   };
+  const pricingOnly = { targets: buildAeroPricingProbeTargets({
+    pools: directApiPhase.pools, chainAddressToId: lookups.chainAddressToId,
+    primaryPriceById, stablecoinPriceById, nowSec: Math.floor(Date.now() / 1000),
+  }) };
   const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
   const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);
   const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets(directTargetInput);
@@ -953,6 +962,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     directApiPhase,
     pendingPaginationUpdates,
     directApiPools: directApiPhase.pools,
+    pricingOnly,
     pancakeMeasuredExecutionTargets,
     slipstreamMeasuredExecutionTargets,
     primaryPoolCounts,
@@ -1385,6 +1395,7 @@ async function buildDexLiquidityPoolState(
     metrics,
     poolRejections,
     pancakeMeasuredExecutionTargets: sourceState.pancakeMeasuredExecutionTargets,
+    pricingOnly: sourceState.pricingOnly,
     slipstreamMeasuredExecutionTargets: sourceState.slipstreamMeasuredExecutionTargets,
     stagedMergedCount: staged.mergedCount,
     stagedSkippedCount: staged.skippedCount,
@@ -1577,6 +1588,7 @@ async function persistDexLiquidityScoreState(
         skippedStablecoins: scoreState.retainedPoolsByStablecoin.size,
       },
       dexPriceDiagnostics: {
+        publicationOutcome: "skipped",
         rejectedObservationCount: 0,
         rejectedByStablecoin: [],
         truncatedStablecoins: 0,
@@ -1658,6 +1670,17 @@ async function persistDexLiquidityScoreState(
   });
   // The cutover publishes every staged row or nothing, so the candidate count is now live.
   persistence.currentGenerationRows = persistence.candidateRowsWritten;
+  // Only direct CL rows surviving deduplication and final TVL caps can seed pricing.
+  const pricingTargets = [...(poolState.pricingOnly?.targets.values() ?? [])].flatMap(target => {
+    const retained = scoreState.retainedPoolsByStablecoin.get(target.stablecoinId)?.find(pool =>
+      pool.poolId === target.poolId && pool.source === "direct_api" && pool.project === "aero" &&
+      pool.poolType.startsWith("aero-slipstream-"));
+    return retained && Number.isFinite(retained.tvlUsd) && retained.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD
+      ? [{ ...target, retainedTvlUsd: retained.tvlUsd }] : [];
+  });
+  const pricingCatalog = dexPriceDiagnostics.publicationOutcome === "published"
+    ? await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingTargets, ctx.syncStartSec, ctx.signal)
+    : "already-published";
   sourceState.stablecoinPriceById.clear();
   sourceState.primaryPriceById?.clear();
   sourceState.priceObservations.clear();
@@ -1719,6 +1742,7 @@ async function persistDexLiquidityScoreState(
     persistence,
     challengerPublication,
     dexPriceDiagnostics,
+    pricingCatalog,
     historicalSnapshot,
   };
 }

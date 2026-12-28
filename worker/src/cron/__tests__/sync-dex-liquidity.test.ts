@@ -55,7 +55,7 @@ vi.mock("../dex-liquidity/staging-merge", async () => {
   const { captureObservedPoolPrices: cap } = await import("../dex-liquidity/price-refresh");
   return { mergeStagedPools: vi.fn<typeof import("../dex-liquidity/staging-merge").mergeStagedPools>(async (_db, m, _k, now, _t, _r, _c, _cn, _s, obs) => ({ ...fx.current.stagedPools, stagedWriteback: wb(m, now), observedThisRun: cap({ metrics: m, priceObservations: obs }, now) })) };
 });
-vi.mock("../dex-liquidity/scoring", () => ({ loadCurrentDexScoringGenerationId: vi.fn(async () => null), computeStablecoinScores: vi.fn(async () => fx.current.scores), publishStablecoinScoreTargets: vi.fn(async () => {}), computeDexPrices: vi.fn(async () => {}) }));
+vi.mock("../dex-liquidity/scoring", () => ({ loadCurrentDexScoringGenerationId: vi.fn(async () => null), computeStablecoinScores: vi.fn(async () => fx.current.scores), publishStablecoinScoreTargets: vi.fn(async () => {}), computeDexPrices: vi.fn(async () => ({ publicationOutcome: "published" })) }));
 vi.mock("../dex-liquidity/persistence", () => ({ persistScores: vi.fn(async (_db, _m, _s, _g, nowSec: number) => ({ generationId: `dex-liquidity-${nowSec}` })), writeHistoricalSnapshots: vi.fn(async () => {}), buildDexLiquidityPublicationGenerationId: (s: number) => `dex-liquidity-${s}` }));
 
 const stageBuf = vi.hoisted(() => ({ chunks: [] as Array<{ payload: string; payloadBytes: number; recordCount: number }>, sourceSlotStartedAt: 0, syncStartSec: 0 }));
@@ -572,9 +572,36 @@ describe("dex liquidity stage same-hour recovery", () => {
     h = mkSqlite(); openDbs.push(h.sqlite);
   });
 
+  const catalog = () => h.sqlite.prepare("SELECT value FROM cache WHERE key='dex-measured-pricing-only-catalog:v1'").get();
+  it("publishes only retained direct Aero targets after cutover, outside measured inventory", async () => {
+    const poolType = "aero-slipstream-1bp", chain = "ethereum";
+    const pool = apiPool({ chain, poolType, balances: [5e4, 5e4], source: "aero-slipstream", tickSpacing: 1,
+      factoryAddress: "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2", ratioObservedAtSec: nowS() });
+    marks(nowS(), mkCoin(USDC, "USDC"), mkCoin(USDT, "USDT"));
+    const retained = [5e4, 49999, 1e5, 1e5].map((tvlUsd, i) => ({
+      poolId: chain + ":" + pool.poolAddress.slice(0,-1) + i, project: "aero", tvlUsd, poolType,
+      source: i === 2 ? "dl" : "direct_api",
+    }));
+    vm(fetchAero).mockResolvedValueOnce(apiRes(retained.map(r => ({ ...pool, poolAddress: r.poolId.split(":")[1] }))));
+    fx.current.poolMetrics.metrics.set(USDC, { stablecoinId: USDC, symbol: "USDC",
+      pools: retained.map(r => ({ ...r, chain, symbol: "USDC-USDT", volumeUsd1d: null })) });
+    fx.current.scores.retainedPoolsByStablecoin.set(USDC, retained.slice(0,3));
+    await stageHr();
+    vm(compPrices).mockRejectedValueOnce(Error("cutover"));
+    await expect(consume()).rejects.toThrow("cutover");
+    expect(catalog()).toBeUndefined();
+    await consume();
+    expect(jp(String(catalog()?.value)).targets).toMatchObject([{ poolId: retained[0].poolId, retainedTvlUsd: 5e4 }]);
+    expect(vm(compScores).mock.calls[0][7]).toEqual(new Map());
+    expect(vm(pubTargets).mock.calls[0][1]).toMatchObject({ active: [], shadow: [] });
+  });
+
   it("consumes ready output once across both ticks and retries of :16", async () => {
     const ref = vi.spyOn(priceRef, "refreshPoolPrices");
+    vm(compPrices).mockResolvedValueOnce({ publicationOutcome: "already-published",
+      rejectedObservationCount: 0, rejectedByStablecoin: [], truncatedStablecoins: 0 });
     await stageHr(); await consume();
+    expect(catalog()).toBeUndefined();
     vm(loadGenId).mockResolvedValue(`dex-liquidity-${Math.floor(schedMs / 1e3)}`);
     for (const slot of [cSlot, hSlot]) { const r = await consume(undefined, slot); expect(r.status).toBe("skipped_neutral"); expect(readMeta(r).reason).toBe("liquidity-cadence-reuse"); }
     expect(persistScores).toHaveBeenCalledOnce(); expect(markConsumed).toHaveBeenCalledOnce(); expect(ref).toHaveBeenCalledOnce();
@@ -606,6 +633,7 @@ describe("dex liquidity stage same-hour recovery", () => {
   it("leaves a source ready when a candidate is rejected by source guards", async () => {
     vm(fetchSrcs).mockResolvedValueOnce({ ...fx.current.primary, dlProtocolsAvailable: false });
     await stageHr(); await consume();
+    expect(catalog()).toBeUndefined();
     expect(markConsumed).not.toHaveBeenCalled(); expect(stgState()).toEqual({ state: "ready" });
   });
 

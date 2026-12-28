@@ -70,6 +70,8 @@ export interface DexLiquidityScoringSourceState {
 }
 
 export interface DexLiquidityPoolState {
+  /** Optional for pre-pricing stages. Never used as measured scoring input. */
+  pricingOnly?: { targets: Map<string, DexMeasuredExecutionTarget> };
   closureValuationRejectedAssetIds?: string[];
   closureValuationMarketMarks?: Array<[string, import("../../lib/dex-api-token-pricing").DexMarketMark]>;
   /** Clock at which this stage admitted closureValuationMarketMarks (orchestrator valuationTimes[1]). */

@@ -12,7 +12,18 @@ import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import type { FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
 import { getAdmittedDexMarketMark, getClosedReferenceDexValuation, getMeasuredTokenReferenceUsdPrice, type DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { logWorkerEvent } from "../../lib/structured-log";
-import { getDexMeasuredExecutionDeployment, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "./registry";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { matchesExecutionToken } from "../../lib/price-execution-sources";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
+import {
+  AERO_PRICING_PROFILE,
+  getAeroPricingDeployment,
+  validAeroTickSpacing,
+  getDexMeasuredExecutionDeployment,
+  isTickSpacingQuoterV2Profile,
+  type DexMeasuredExecutionDeployment,
+} from "./registry";
 import { FLUID_DEX_ADAPTER_PROFILE_ID, getFluidDexDeployment } from "./fluid-dex";
 import { normalizeEvmAddress } from "../../lib/evm-selectors";
 import { getCurveFiatMarketAssetId, hasIndependentCurveFiatMarkProvenance } from "./valuation-admission";
@@ -159,6 +170,7 @@ export function buildMeasuredExecutionTargetValue(
       ...(input.poolTokenAddresses ? { poolTokenAddresses: input.poolTokenAddresses } : {}),
       ...(input.feePips != null ? { feePips: input.feePips } : {}),
       ...(input.tickSpacing != null ? { tickSpacing: input.tickSpacing } : {}),
+      pricingFactoryAddress: input.pricingFactoryAddress,
       ...(input.hookAddress ? { hookAddress: input.hookAddress } : {}),
     }),
     ...input,
@@ -819,6 +831,57 @@ export function buildSlipstreamMeasuredExecutionTarget(
     source: "aerodrome-slipstream-sugar",
     tickSpacing: input.candidate.tickSpacing,
   });
+}
+
+/** Direct capture identities only. The comparison mark sizes a sell, never
+ * validates a pool rate or establishes an Exit valuation. */
+export function buildAeroPricingProbeTargets(input: {
+  pools: readonly DexApiPool[];
+  chainAddressToId: ReadonlyMap<string, string>;
+  primaryPriceById: ReadonlyMap<string, number>;
+  stablecoinPriceById: ReadonlyMap<string, number>;
+  nowSec: number;
+}) {
+  const targets = new Map<string, DexMeasuredExecutionTarget>();
+  for (const pool of input.pools) {
+    if (pool.source !== "aero-slipstream") continue;
+    const { chain, tickSpacing, ratioObservedAtSec: capturedAt, tvlUsd } = pool;
+    const deployment = getAeroPricingDeployment(AERO_PRICING_PROFILE, chain, pool.factoryAddress);
+    const address = canonicalEvmAddress(pool.poolAddress, { allowZero: false });
+    if (!deployment || !address || address !== pool.poolAddress || !validAeroTickSpacing(tickSpacing) ||
+        !Number.isFinite(tvlUsd) || tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD || capturedAt == null ||
+        !Number.isSafeInteger(capturedAt) || capturedAt <= 0 || capturedAt > input.nowSec ||
+        pool.tokens.length !== 2 || pool.tokens[0].address >= pool.tokens[1].address) continue;
+    const tokens = pool.tokens.map(token => {
+      const trackedAssetId = input.chainAddressToId.get(buildChainAddressKey(chain, token.address));
+      const meta = trackedAssetId && WORKER_ACTIVE_META_BY_ID.get(trackedAssetId);
+      const address = canonicalEvmAddress(token.address, { allowZero: false });
+      if (!trackedAssetId || !meta || !address || address !== token.address) return null;
+      const leg = { trackedAssetId, address, symbol: meta.symbol, decimals: token.decimals };
+      return matchesExecutionToken(trackedAssetId, chain, leg) ? leg : null;
+    });
+    const [first, second] = tokens;
+    if (!first || !second || first.trackedAssetId === second.trackedAssetId) continue;
+    // Prefer token0 as seller when both sides are trusted USD anchors.
+    for (const [sell, quote] of [[first, second], [second, first]]) {
+      const stablecoinId = sell.trackedAssetId;
+      if ((quote.trackedAssetId !== "usdc-circle" && quote.trackedAssetId !== "usdt-tether") ||
+          WORKER_ACTIVE_META_BY_ID.get(stablecoinId)?.flags.navToken) continue;
+      const price = input.primaryPriceById.get(stablecoinId);
+      const usd = input.stablecoinPriceById.get(quote.trackedAssetId);
+      if (!price || !usd || !Number.isFinite(price) || !Number.isFinite(usd) || price <= 0 || usd <= 0) continue;
+      const poolId = buildChainAddressKey(chain, address);
+      targets.set(buildMeasuredPoolDirectionKey(stablecoinId, poolId), buildMeasuredExecutionTargetValue({
+        adapterProfileId: deployment.adapterProfileId, protocol: deployment.protocol,
+        chain, poolId, stablecoinId, pricingFactoryAddress: deployment.factoryAddress, tickSpacing,
+        poolTokenAddresses: [first.address, second.address],
+        tokenIn: { ...sell, referencePriceUsd: price }, tokenOut: { ...quote, referencePriceUsd: usd },
+        retainedTvlUsd: tvlUsd, retainedPoolPriceUsd: price, capturedAt,
+      }));
+      break;
+    }
+  }
+  return targets;
 }
 
 export function buildSlipstreamMeasuredExecutionTargets(input: {

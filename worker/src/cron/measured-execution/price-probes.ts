@@ -12,8 +12,8 @@ import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag, forkChainRpcs } from "..
 import { isDexMeasuredExecutionTargetScoreEligible, resolveTargetDeployment, type TargetDeployment } from "./admission";
 import { EVM_SINGLE_CALL_QUOTE_BATCH_SIZE, type EvmSingleCallQuoteBatchInput, type EvmSingleCallQuoteOutcome } from "./evm-quote-plan";
 import { createDexMeasuredExecutionRpcBudget, type DexMeasuredExecutionRpcBudget, type DexMeasuredRawQuotePoint } from "./profiles";
-import { isMetaquoterPartialFill, quoteQuoterV2Requests, resolveQuoterV2PoolBindings } from "./quoter-v2";
-import { isTickSpacingQuoterV2Profile, verifyDexMeasuredExecutionDeployment } from "./registry";
+import { quoteAeroPricingRoutes, isMetaquoterPartialFill, quoteQuoterV2Requests, resolveQuoterV2PoolBindings } from "./quoter-v2";
+import { isMetaquoterProfile, resolveAeroPricingDeployment, isTickSpacingQuoterV2Profile, verifyDexMeasuredExecutionDeployment } from "./registry";
 import {
   computeUniswapV4SpotBoundAmountOut,
   quoteUniswapV4Requests,
@@ -38,7 +38,10 @@ export interface PriceQuote {
 function probeDeployment(target: DexMeasuredExecutionTarget, allowPricingTargets = false): Deployment | null {
   if (!DexMeasuredExecutionTargetSchema.safeParse(target).success ||
     (!allowPricingTargets && !isDexMeasuredExecutionTargetScoreEligible(target))) return null;
-  const deployment = resolveTargetDeployment(target);
+  const aero = isMetaquoterProfile(target.adapterProfileId);
+  const config = allowPricingTargets === true && aero ? resolveAeroPricingDeployment(target) : null;
+  if (aero ? !config : target.pricingFactoryAddress != null) return null;
+  const deployment = config ? { kind: "quoter-v2" as const, config } : resolveTargetDeployment(target);
   if (deployment?.kind !== "quoter-v2" && deployment?.kind !== "uniswap-v4") return null;
   const { chain, protocol, adapterProfileId, tokenIn, tokenOut, poolTokenAddresses: tokens } = target;
   if (deployment.config.chain !== chain || deployment.config.protocol !== protocol ||
@@ -53,7 +56,7 @@ function probeDeployment(target: DexMeasuredExecutionTarget, allowPricingTargets
   if (deployment.kind === "quoter-v2") {
     if (protocol !== "uniswap-v3" && protocol !== "pancakeswap" &&
       !(protocol === "aerodrome-slipstream" && chain === "base") &&
-      !(allowPricingTargets && protocol === "aero-slipstream" && adapterProfileId === "aero-slipstream-metaquoter")) return null;
+      !aero) return null;
     const validKey = isTickSpacingQuoterV2Profile(adapterProfileId)
       ? target.tickSpacing != null && target.feePips == null
       : target.feePips != null && target.tickSpacing == null;
@@ -117,6 +120,14 @@ interface Group {
 }
 
 async function probeGroup({ deployment, targets }: Group, pin: Pin): Promise<Array<PriceQuote | string>> {
+  if (deployment.kind === "quoter-v2" && isMetaquoterProfile(deployment.config.adapterProfileId)) {
+    const verified = await verifyDexMeasuredExecutionDeployment({ ...pin, deployment: deployment.config });
+    if (!verified.ok) return targets.map(() => pin.rpcBudget.stopReason ?? verified.reason);
+    const rows = await quoteAeroPricingRoutes(targets, deployment.config.endpointAddress, pin);
+    const { blockNumber, blockHash, blockTimestamp } = pin;
+    return rows.map((row, i) => typeof row === "string" ? row :
+      { target: targets[i], blockNumber, blockHash, blockTimestamp, ...row });
+  }
   const bindings = await bindPools(deployment, targets, pin);
   if (typeof bindings === "string") return targets.map(() => pin.rpcBudget.stopReason ?? bindings);
   const results: Array<PriceQuote | string> = [];
@@ -188,9 +199,12 @@ export async function probePriceRoutes(input: {
       continue;
     }
     const groups = chains.get(target.chain) ?? new Map<string, Group>();
-    const group = groups.get(target.adapterProfileId) ?? { deployment, targets: [] };
+    const key = deployment.kind === "quoter-v2"
+      ? [target.adapterProfileId, deployment.config.endpointAddress, deployment.config.factoryAddress].join("|")
+      : target.adapterProfileId;
+    const group = groups.get(key) ?? { deployment, targets: [] };
     group.targets.push(target);
-    groups.set(target.adapterProfileId, group);
+    groups.set(key, group);
     chains.set(target.chain, groups);
   }
   const start = Date.now();

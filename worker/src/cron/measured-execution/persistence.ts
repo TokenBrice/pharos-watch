@@ -1,4 +1,5 @@
 import {
+  buildDexMeasuredExecutionTargetId,
   DexMeasuredExecutionProfileSchema,
   DexMeasuredExecutionTargetSchema,
   type DexMeasuredExecutionProfile,
@@ -8,6 +9,8 @@ import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { readRecord } from "@shared/lib/type-guards";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
+import { isMetaquoterProfile, resolveAeroPricingDeployment } from "./registry";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
@@ -431,6 +434,7 @@ export function loadActivePriceTargets(
 }
 
 export const PRICING_CATALOG_TTL_SEC = 24 * 3600;
+const PRICING_CATALOG_MAX_BYTES = 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES;
 const SLIPSTREAM_CACHE_PREFIX = "price:slipstream-targets:v1:";
 type CatalogEntry = { target: DexMeasuredExecutionTarget; generationId: string };
 
@@ -443,7 +447,7 @@ function freshDescriptor(target: DexMeasuredExecutionTarget, nowSec: number) {
 }
 
 function slipstream(target: DexMeasuredExecutionTarget) {
-  return target.adapterProfileId === "aerodrome-slipstream-quoter-v2" || target.adapterProfileId === "aero-slipstream-metaquoter";
+  return target.adapterProfileId === "aerodrome-slipstream-quoter-v2" || isMetaquoterProfile(target.adapterProfileId);
 }
 
 async function readSlipstreamCatalog(db: D1Database, lane: EvmMeasuredPersistenceLane, nowSec: number, signal?: AbortSignal) {
@@ -479,13 +483,78 @@ async function rememberSlipstreamTargets(
       entries.set(catalogKey(target), { target, generationId });
     }
     const value = JSON.stringify([...entries.values()]);
-    if (new TextEncoder().encode(value).length > 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES) {
+    if (new TextEncoder().encode(value).length > PRICING_CATALOG_MAX_BYTES) {
       throw new MeasuredTargetReadLimitError("Slipstream catalog exceeds its byte budget");
     }
     await setCacheIfNewer(db, SLIPSTREAM_CACHE_PREFIX + lane.activation, value, capturedAt, signal);
   } catch (error) {
     throwIfAborted(signal);
     logWorkerEventArgs("handler", "warn", "[pricing] Slipstream catalog unavailable", error);
+  }
+}
+
+const PRICING_ONLY_CATALOG = "dex-measured-pricing-only-catalog:v1";
+
+function validPricingIdentity(target: DexMeasuredExecutionTarget) {
+  const { tokenIn, tokenOut, poolTokenAddresses: tokens } = target;
+  return resolveAeroPricingDeployment(target) != null && target.retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD &&
+    target.capturedAt > 0 && target.stablecoinId === tokenIn.trackedAssetId && !tokenIn.marketMark &&
+    (tokenOut.trackedAssetId === "usdc-circle" || tokenOut.trackedAssetId === "usdt-tether") &&
+    tokenIn.trackedAssetId !== tokenOut.trackedAssetId && tokenIn.address !== tokenOut.address &&
+    tokens?.length === 2 && tokens[0] < tokens[1] && tokens.includes(tokenIn.address) && tokens.includes(tokenOut.address) &&
+    target.targetId === buildDexMeasuredExecutionTargetId({
+      ...target, tokenInAddress: tokenIn.address, tokenOutAddress: tokenOut.address,
+    });
+}
+
+// Replace the complete accepted snapshot, including an empty one. A skipped
+// or failed cutover must leave the previous catalog on its original clocks.
+export async function rememberPricingProbeTargets(
+  db: D1Database, generationId: string, targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
+) {
+  try {
+    const admitted = targets.filter(validPricingIdentity);
+    const value = JSON.stringify({ generationId, targets: admitted });
+    if (new TextEncoder().encode(value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
+    const result = await setCacheIfNewer(db, PRICING_ONLY_CATALOG, value, capturedAt, signal);
+    if (!result.written) return "superseded";
+    return admitted.length === targets.length ? "ok" : "invalid-descriptor";
+  } catch {
+    throwIfAborted(signal);
+    return "write-error";
+  }
+}
+
+async function readPricingOnlyCatalog(
+  db: D1Database, entries: Map<string, CatalogEntry>, stablecoinIds: ReadonlySet<string>,
+  nowSec: number, signal?: AbortSignal,
+) {
+  try {
+    const row = await getCache(db, PRICING_ONLY_CATALOG, signal);
+    if (!row) return "missing-generation";
+    if (row.updatedAt > nowSec || nowSec - row.updatedAt > PRICING_CATALOG_TTL_SEC) return "expired";
+    if (new TextEncoder().encode(row.value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
+    const data = readRecord(parsePersistedJson(row.value, "pricing catalog"));
+    const generationId = data?.generationId;
+    if (typeof generationId !== "string" || generationId !== `dex-liquidity-${row.updatedAt}` ||
+        !Array.isArray(data?.targets)) return "read-error";
+    let invalid = false;
+    for (const raw of data.targets) {
+      const target = DexMeasuredExecutionTargetSchema.safeParse(raw).data;
+      if (!target || !validPricingIdentity(target) || !freshDescriptor(target, nowSec)) {
+        invalid = true;
+        continue;
+      }
+      if (stablecoinIds.has(target.stablecoinId) ||
+          ((target.stablecoinId === "usdc-circle" || target.stablecoinId === "usdt-tether") &&
+            stablecoinIds.has(target.tokenOut.trackedAssetId!))) {
+        entries.set(catalogKey(target), { generationId, target });
+      }
+    }
+    return invalid ? "invalid-descriptor" : "ok";
+  } catch {
+    throwIfAborted(signal);
+    return "read-error";
   }
 }
 
@@ -535,13 +604,20 @@ export async function loadPricingProbeTargets(
   };
   // Serial reads keep active precedence for duplicate pools and bound D1 pressure.
   const lanes = { active: await loadLane(DEX_PERSISTENCE), shadow: await loadLane(DEX_SHADOW_PERSISTENCE) };
+  // Legacy shadow captures without a verified factory cannot establish Aero identity.
+  for (const [key, { target }] of entries) {
+    if (isMetaquoterProfile(target.adapterProfileId) && !validPricingIdentity(target)) entries.delete(key);
+  }
+  const pricingOnly = await readPricingOnlyCatalog(db, entries, stablecoinIds, nowSec, signal);
   const outcomes = Object.values(lanes);
+  if (entries.size) outcomes.push("ok");
+  else if (pricingOnly === "read-error" || pricingOnly === "inventory-limit") outcomes.push(pricingOnly);
   const status = (["ok", "read-error", "inventory-limit"] as const).find(value => outcomes.includes(value)) ?? "missing-generation";
   const rows = [...entries.values()];
   return {
     targets: rows.map(row => row.target),
     generationByTargetId: new Map(rows.map(row => [row.target.targetId, row.generationId])),
-    telemetry: { status, lanes, generations, expired } as const,
+    telemetry: { status, lanes, pricingOnly, generations, expired } as const,
   };
 }
 

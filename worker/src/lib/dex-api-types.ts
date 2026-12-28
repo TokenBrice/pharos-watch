@@ -36,6 +36,8 @@ export interface DexApiPool {
     | "uniswap-v3-shadow";
   chain: string;
   poolAddress: string;
+  /** Factory verified during the original pool capture. */
+  factoryAddress?: string;
   poolType: string;
   tokens: DexApiPoolToken[];
   /** Raw pool spot price: token[1] received per 1 token[0]. Used for price inversion logic. */

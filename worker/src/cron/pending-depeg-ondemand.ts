@@ -3,7 +3,7 @@ import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
 import { DEPEG_PENDING_SLOT_MIN_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { classifyDirectionalSignal, deriveDepegSignal } from "@shared/lib/depeg-signals";
-import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { EXECUTION_SOURCES, matchesExecutionToken } from "../lib/price-execution-sources";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { toTokenUnits } from "@shared/lib/math";
@@ -56,13 +56,6 @@ function readExecutionReceipt(json: string | null | undefined) {
   } catch {
     return null;
   }
-}
-
-function matchesToken(chain: string, token: PriceQuote["target"]["tokenIn"]) {
-  const meta = token.trackedAssetId && WORKER_ACTIVE_META_BY_ID.get(token.trackedAssetId);
-  return !!meta && !!canonicalEvmAddress(token.address, { allowZero: false }) &&
-    [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])].some((entry) =>
-      entry.chain === chain && canonicalEvmAddress(entry.address) === token.address && entry.decimals === token.decimals);
 }
 
 function executionRate({ target, small, depth }: PriceQuote) {
@@ -262,7 +255,7 @@ export async function collectOnDemandConfirmationEvidence(
       const target = entry.stablecoinId === id ? entry : reversePriceProbeTarget(entry, usePricingCatalog);
       const quoteId = target?.tokenOut.trackedAssetId;
       return target && target.stablecoinId === id && target.tokenIn.trackedAssetId === id && quoteId && quotes.has(quoteId) &&
-        matchesToken(target.chain, target.tokenIn) && matchesToken(target.chain, target.tokenOut) &&
+        matchesExecutionToken(id, target.chain, target.tokenIn) && matchesExecutionToken(quoteId, target.chain, target.tokenOut) &&
         target.poolId.startsWith(target.chain + ":") && isCanonicalPricePoolKey(target.poolId) &&
         quoteId !== id && target.retainedTvlUsd >= POOL_CHALLENGE_MIN_TVL && !target.carriedFromSnapshot &&
         target.capturedAt <= now && now - target.capturedAt < targetMaxAgeSec &&
@@ -276,6 +269,7 @@ export async function collectOnDemandConfirmationEvidence(
       if (vetoed.has(check.quoteAssetId) || check.checkedAt > now || vote(check.priceUsd, check.observedAt) === "insufficient" ||
           !independentOfCg(check.poolKey, venue) || (!fusedSource && !independent([check.poolKey, venue], executionClaims)) ||
           !routes.some(({ target, generation }) => target.poolId === check.poolKey &&
+            EXECUTION_SOURCES.get(target.adapterProfileId) === check.source &&
             target.tokenOut.trackedAssetId === check.quoteAssetId && generation === check.generationId &&
             target.feePips == check.feeTierPips)) continue;
       // Even a non-winning route can contradict the execution move.

@@ -1,3 +1,4 @@
+import { buildMeasuredPoolDirectionKey } from "../measured-execution/inventory";
 import { DexRetiredSolidlyLegacyModelSchema } from "@shared/types/dex-execution-legacy";
 import {
   DexMeasuredExecutionTargetSchema,
@@ -92,6 +93,7 @@ type EncodedSourceHeader = SourceHeader & {
 
 type PoolHeader = Omit<
   DexLiquidityPoolState,
+  | "pricingOnly"
   | "metrics"
   | "pancakeMeasuredExecutionTargets"
   | "slipstreamMeasuredExecutionTargets"
@@ -120,7 +122,9 @@ type ScoringStageRecord =
   | { kind: "price-observation-set"; stablecoinId: string }
   | { kind: "price-observation"; stablecoinId: string; observation: DexPriceObs }
   | { kind: "metric"; stablecoinId: string; metric: MetricHeader }
-  | { kind: "pool"; stablecoinId: string; pool: PoolEntry }
+  // An additive envelope field keeps v18 rollback readers compatible. It
+  // never enters PoolEntry, the measured lanes, or the scoring graph.
+  | { kind: "pool"; stablecoinId: string; pool: PoolEntry; pricingTarget?: DexMeasuredExecutionTarget }
   | {
       kind: "target";
       lane: TargetLane;
@@ -224,6 +228,7 @@ interface ScoringStageDecoder {
   }>;
   metrics: Map<string, SourcePoolGraph>;
   pancakeMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
+  pricingTargets: Map<string, DexMeasuredExecutionTarget>;
   slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
   recordCount: number;
 }
@@ -285,6 +290,7 @@ function requirePoolVolumeReading(value: unknown): void {
 function buildPoolHeader(poolState: DexLiquidityPoolState): PoolHeader {
   assertTimestamp("registryEvaluatedAtSec", poolState.registryEvaluatedAtSec);
   const {
+    pricingOnly: _pricingOnly,
     metrics: _metrics,
     pancakeMeasuredExecutionTargets: _pancakeMeasuredExecutionTargets,
     slipstreamMeasuredExecutionTargets: _slipstreamMeasuredExecutionTargets,
@@ -407,7 +413,10 @@ function* iterateScoringStageRecords(
     };
     for (let index = 0; index < pools.length; index++) {
       const poolEntry = pools[index]!;
-      yield { kind: "pool", stablecoinId, pool: poolEntry };
+      const pricingTarget = poolEntry.project === "aero" && poolEntry.source === "direct_api"
+        ? poolState.pricingOnly?.targets.get(buildMeasuredPoolDirectionKey(stablecoinId, poolEntry.poolId))
+        : undefined;
+      yield { kind: "pool", stablecoinId, pool: poolEntry, pricingTarget };
       if (consumeInput) pools[index] = undefined;
     }
     if (consumeInput) {
@@ -416,6 +425,7 @@ function* iterateScoringStageRecords(
     }
   }
   if (consumeInput) {
+    poolState.pricingOnly?.targets.clear();
     metrics.clear();
     poolState.metrics = new Map();
     metrics = null;
@@ -497,6 +507,7 @@ function createScoringStageDecoder(): ScoringStageDecoder {
     curveNavStageRejections: [],
     metrics: new Map(),
     pancakeMeasuredExecutionTargets: new Map(),
+    pricingTargets: new Map(),
     slipstreamMeasuredExecutionTargets: new Map(),
     recordCount: 0,
   };
@@ -699,6 +710,12 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
         delete record.pool.extra.curveNavSpotQuoteCandidate;
         record.pool.extra.curveNavSpotQuoteRejectedReason = "invalid-policy";
       }
+      if (record.pricingTarget !== undefined) {
+        const target = DexMeasuredExecutionTargetSchema.safeParse(record.pricingTarget).data;
+        if (target && target.stablecoinId === record.stablecoinId && target.poolId === record.pool.poolId) {
+          decoder.pricingTargets.set(buildMeasuredPoolDirectionKey(target.stablecoinId, target.poolId), target);
+        }
+      }
       metric.pools.push(record.pool);
       return;
     }
@@ -821,6 +838,7 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
     },
     poolState: {
       ...decoder.poolHeader,
+      pricingOnly: { targets: decoder.pricingTargets },
       poolRejections,
       ...(legacyRejectionScopes ? { legacyRejectionScopes: true } : {}),
       metrics: decoder.metrics,
