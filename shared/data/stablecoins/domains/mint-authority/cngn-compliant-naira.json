@@ -437,7 +437,7 @@
             "url": "https://arc.etherscan.io/address/0xaa705a26f9a12ba3a81484c16416ca4c1e6e2b3b"
           }
         ],
-        "evidence": "On these six networks, the token proxy's admin slot names a ProxyAdmin contract whose owner() is this wallet. It has no code on any of them, so it is a single key. It can replace the token code at once, including the mint rules, without the two-signature Safe. Read at Ethereum block 26700095, Base block 74616374, BNB Chain block 141212980, Celo block 86212887, Asset Chain block 2240584, Arc block 38093566. Asset Chain was read from one RPC operator, the others from two."
+        "evidence": "On these six networks, the token proxy's admin slot names a ProxyAdmin contract whose owner() is this wallet. It has no code on any of them, so it is a single key. It can replace the token code at once, including the mint rules, without the two-signature Safe. Read at Ethereum block 26700095, Base block 74616374, BNB Chain block 141212980, Celo block 86212887, Asset Chain block 2240584, Arc block 38093566. Asset Chain was read from one RPC operator, the others from two. Pharos checked all eight proxy implementations and upgrade owners again on December 28 at Ethereum block 26727305, Base 76261235, BNB Chain 141943681, Polygon 99824724, Celo 86541861, Asset Chain 2256205, Monad 134670802 and Arc 38698898. Two operators agreed on each chain except Asset Chain, where one answered."
       },
       {
         "label": "cNGN Polygon proxy upgrade Safe",
@@ -693,8 +693,8 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "cNGN proxy upgrade key (six EVM networks)",
-      "observedAt": "2026-12-24",
-      "observedBlock": 26700095,
+      "observedAt": "2026-12-28",
+      "observedBlock": 26727305,
       "sources": [
         {
           "label": "cNGN Ethereum ProxyAdmin",
@@ -715,6 +715,10 @@
         {
           "label": "cNGN Arc ProxyAdmin",
           "url": "https://arc.etherscan.io/address/0xaa705a26f9a12ba3a81484c16416ca4c1e6e2b3b"
+        },
+        {
+          "label": "cNGN Polygon ProxyAdmin owner, block 99824724",
+          "url": "https://polygonscan.com/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
         }
       ]
     },
