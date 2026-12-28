@@ -112,6 +112,8 @@ import { processPoolMetrics as procMetrics } from "../dex-liquidity/process-pool
 import { mergeStagedPools as mergeStaged } from "../dex-liquidity/staging-merge";
 import * as regPersist from "../dex-discovery/persistence";
 import { stagedPool } from "../dex-discovery/__tests__/discovery.test-support";
+import { makeV3Target } from "../measured-execution/__tests__/measured-execution.test-support";
+import { rememberPricingProbeTargets } from "../measured-execution/persistence";
 import { readDexSourcePaginationState as readPag } from "../dex-liquidity/source-pagination-state";
 
 const vm = vi.mocked, js = JSON.stringify, jp = JSON.parse, nowS = () => Math.floor(Date.now() / 1e3);
@@ -147,6 +149,7 @@ const apiPool = (o: Partial<DexApiPool> & Pick<DexApiPool, "balances">): DexApiP
   tokens: [{ address: ETH_USDC, symbol: "USDC", decimals: 6 }, { address: "0xdac17f958d2ee523a2206206994597c13d831ec7", symbol: "USDT", decimals: 6 }],
   price: 1, tvlUsd: 1e5, volume24hUsd: 1e4, feeRate: 0.0001, ...o,
 });
+const bscPool = (poolAddress: string, o: Partial<DexApiPool> = {}) => apiPool({ source: "uniswap-v3-shadow", chain: "bsc", poolAddress, poolType: "uniswap-v3", tokens: [{ address: "0x55d398326f99059ff775485246999027b3197955", symbol: "USDT", decimals: 18 }, { address: "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d", symbol: "USD1", decimals: 18 }], tvlUsd: 2e6, volume24hUsd: 5e4, balances: [1e6, 1e6], ...o });
 const llamaPool = (o: Pick<LlamaPool, "pool" | "chain" | "project" | "symbol" | "tvlUsd" | "underlyingTokens"> & Partial<LlamaPool>): LlamaPool => ({
   volumeUsd1d: null, volumeUsd7d: null, stablecoin: false, apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "multi", count: 20, ...o,
 });
@@ -439,7 +442,7 @@ describe("dex liquidity scoring stage cycle", () => {
 
   it("carries BSC Uniswap V3 direct candidates into the shadow target accumulator", async () => {
     marks(nowS(), mkCoin(USDT, "USDT"), mkCoin("usd1-world-liberty-financial", "USD1"));
-    vm(fetchBscSh).mockResolvedValueOnce(apiRes([apiPool({ source: "uniswap-v3-shadow", chain: "bsc", poolAddress: "0xf150d29d92e7460a1531cbc9d1abeab33d6998e4", poolType: "uniswap-v3", tokens: [{ address: "0x55d398326f99059ff775485246999027b3197955", symbol: "USDT", decimals: 18 }, { address: "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d", symbol: "USD1", decimals: 18 }], tvlUsd: 2e6, volume24hUsd: 5e4, balances: [1e6, 1e6] })]));
+    vm(fetchBscSh).mockResolvedValueOnce(apiRes([bscPool("0xf150d29d92e7460a1531cbc9d1abeab33d6998e4")]));
     await runCycle();
     expect([...vm(compScores).mock.lastCall![7]!.values()]).toContainEqual(expect.objectContaining({ stablecoinId: USDT, adapterProfileId: "uniswap-v3-quoter-v2", chain: "bsc", poolId: "bsc:0xf150d29d92e7460a1531cbc9d1abeab33d6998e4", feePips: 100, retainedTvlUsd: 2e6 }));
   });
@@ -703,6 +706,26 @@ describe("dex liquidity stage same-hour recovery", () => {
     await vi.advanceTimersByTimeAsync(9e4); await rej;
     expect(Date.now()).toBe(schedMs + 9e4); expect(fetchSrcs).not.toHaveBeenCalled(); expect(persistScores).not.toHaveBeenCalled();
     expect(cntTbl("dex_liquidity_scoring_stages")).toEqual({ count: 0 });
+  });
+
+  it("catalogs pricing-only targets after cutover, evicting drained and refusing future ones", async () => {
+    const now = nowS(), usd1 = "usd1-world-liberty-financial", [base, late, future, drained] = [1, 2, 3, 4].map((n) => `0x${String(n).repeat(40)}` as const);
+    const catalog = () => { const r = h.sqlite.prepare("SELECT value, updated_at FROM cache WHERE key LIKE 'dex-measured-pricing-only-%'").get()!; return [r.updated_at, jp(String(r.value)).map((e: { target: PoolEntry }) => e.target.poolId!.slice(4)).sort()]; };
+    const prior = makeV3Target({ stablecoinId: usd1, chain: "bsc", poolId: `bsc:${drained}`, capturedAt: now - 60 }); prior.tokenIn.trackedAssetId = usd1;
+    await rememberPricingProbeTargets(h.db, "prior", [prior], now - 60);
+    marks(now, mkCoin(USDT, "USDT"), { ...mkCoin(usd1, "USD1"), priceSource: "coingecko", agreeSources: ["coingecko"] });
+    const pools = [bscPool(base!, { valueBounded: true }), bscPool(late!), bscPool(future!)], [t0, t1] = pools[0]!.tokens;
+    vm(fetchBscSh).mockResolvedValueOnce(apiRes(pools, { confirmedPricingOnlyInvalidations: [{ source: "uniswap-v3-shadow", chain: "bsc", poolAddress: drained!, tokenAddresses: [t0.address, t1!.address] }] }));
+    await stageHr();
+    vm(loadStageReady).mockImplementation(async (...a) => {
+      const s = await realStg.loadDexLiquidityScoringStageWhenReady(...a);
+      for (const t of s.pricingOnlyTargets!) t.capturedAt += { [late!]: 30, [future!]: 61 }[t.poolId.slice(4)] ?? 0;
+      return s;
+    });
+    vm(compPrices).mockRejectedValueOnce(new Error("cutover failed"));
+    await expect(consume()).rejects.toThrow("cutover failed"); expect(catalog()).toEqual([now - 60, [drained]]);
+    vm(compPrices).mockImplementationOnce(async () => { expect(catalog()[0]).toBe(now - 60); vi.setSystemTime((now + 60) * 1e3); return undefined as never; });
+    await consume(); expect(catalog()).toEqual([now + 30, [base, late]]);
   });
 
   it("keeps producer probe failures as errors instead of neutral waits", async () => {
