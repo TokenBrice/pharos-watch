@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { computeLiveReserveConfigFingerprint, LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
-import { breakerKeyForConfig, CONFIGURED_COINS, type ConfiguredCoin } from "../sync-live-reserves-shared";
+import { CONFIGURED_COINS, type ConfiguredCoin } from "../sync-live-reserves-shared";
 import type { LiveReserveSnapshotMetadata, ReserveSyncStatus } from "@shared/types/live-reserves";
 import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "../reserve-adapters/types";
 import { redemptionRouteFingerprint } from "../../lib/redemption-backstop/reserve-reading";
@@ -43,6 +43,7 @@ const adapterWarning = (code: string, message: string, severity: "warning" | "in
 
 describe("syncLiveReserves", () => {
   const fixtures = createLatestSchemaFixtureTracker();
+  const priorSlices = [{ name: "Prior verified reserves", pct: 100, risk: "low" }];
   afterEach(() => {
     fixtures.closeAll();
     vi.restoreAllMocks();
@@ -78,6 +79,10 @@ describe("syncLiveReserves", () => {
       entry.sql.includes("UPDATE reserve_sync_state")
       && entry.sql.includes("last_success_at = ?")
     ));
+  }
+
+  function bindIncludes(entry: ReturnType<typeof findSuccessWrite>, ...texts: string[]) {
+    return entry?.binds.some((bind) => typeof bind === "string" && texts.every((text) => bind.includes(text)));
   }
 
   function fixtureBreakerKey(coin: ConfiguredCoin) {
@@ -169,18 +174,19 @@ describe("syncLiveReserves", () => {
     return db;
   }
 
+  function dbWithPriorSuccess(coin: ConfiguredCoin, at: number) {
+    return dbWithPreviousLiveReserveRows(buildPreviousLiveReserveRows({
+      coin, lastStatus: "ok", lastAttemptedAt: at, lastSuccessAt: at,
+    }));
+  }
+
   async function expectFailureAttemptDoesNotRewriteLastSuccess(args: {
     coin: ConfiguredCoin;
     error: Error;
     previousLastSuccessAt: number;
     previousLastSuccessAttemptId: string;
   }) {
-    const db = dbWithPreviousLiveReserveRows(buildPreviousLiveReserveRows({
-      coin: args.coin,
-      lastStatus: "ok",
-      lastAttemptedAt: args.previousLastSuccessAt,
-      lastSuccessAt: args.previousLastSuccessAt,
-    }));
+    const db = dbWithPriorSuccess(args.coin, args.previousLastSuccessAt);
     const result = await syncReserveCoin({
       ...syncInputs(db, args.coin),
       runAdapter: async () => {
@@ -226,7 +232,7 @@ describe("syncLiveReserves", () => {
     const resolved = await resolveReserveResult(db, coin.id, now);
 
     expect(resolved?.mode).toBe("live");
-    expect(resolved?.reserves).toEqual([{ name: "Prior verified reserves", pct: 100, risk: "low" }]);
+    expect(resolved?.reserves).toEqual(priorSlices);
     expect(resolved?.sync).toMatchObject({
       enabled: true,
       status: "error",
@@ -241,9 +247,7 @@ describe("syncLiveReserves", () => {
     const now = 1_900_000_000;
     const coin = getIndependentConfiguredCoin();
     const lastSuccessAt = now - 30 * 60;
-    const db = dbWithPreviousLiveReserveRows(buildPreviousLiveReserveRows({
-      coin, lastStatus: "ok", lastAttemptedAt: lastSuccessAt, lastSuccessAt,
-    }));
+    const db = dbWithPriorSuccess(coin, lastSuccessAt);
     const previousLastSuccessAttemptId = `${coin.id}:previous-success`;
     const result = await syncReserveCoin({
       ...syncInputs(db, coin),
@@ -259,13 +263,13 @@ describe("syncLiveReserves", () => {
     const scoringMap = await loadFreshIndependentLiveReserveMap(db, now);
 
     expect(resolved?.mode).toBe("live");
-    expect(resolved?.reserves).toEqual([{ name: "Prior verified reserves", pct: 100, risk: "low" }]);
+    expect(resolved?.reserves).toEqual(priorSlices);
     expect(resolved?.sync?.status).toBe("error");
     // The failed attempt wrote no snapshot. The prior one was validated when it
     // was observed and is still inside the freshness bound, so it keeps scoring;
     // only the bound retires it.
     expect(resolved?.provenance?.scoringEligible).toBe(true);
-    expect(scoringMap.get(coin.id)).toEqual([{ name: "Prior verified reserves", pct: 100, risk: "low" }]);
+    expect(scoringMap.get(coin.id)).toEqual(priorSlices);
   });
 
   it("keeps stale source-age warnings degrading even when the warning code is allowlisted", async () => {
@@ -310,9 +314,7 @@ describe("syncLiveReserves", () => {
     expect(result.status).toBe("synced");
     const finalizeSuccess = findSuccessWrite(db);
     expect(finalizeSuccess?.binds).toContain("degraded");
-    expect(finalizeSuccess?.binds.some((bind) =>
-      typeof bind === "string" && bind.includes("stale-source-data")
-    )).toBe(true);
+    expect(bindIncludes(finalizeSuccess, "stale-source-data")).toBe(true);
   });
 
   it("classifies transport outages across the eligible reserve cohort", async () => {
@@ -438,18 +440,16 @@ describe("syncLiveReserves", () => {
   it("publishes honestly stale reserve-only wARS detail without invented redemption", async () => {
     const coin = CONFIGURED_COINS.find((candidate) => candidate.id === "wars-argentine-peso") as ConfiguredCoin;
     const { sqlite, db } = fixtures.open();
-    const breakerKey = `live-reserves:${coin.liveReservesConfig.breakerScope}`;
     // Past the 150-day lagged-quarterly cap the wFIAT report is honestly stale.
     const timestamp = Math.floor(Date.now() / 1000) - 160 * 86400;
     const result = await syncReserveCoin({
-      db, coin, signal: new AbortController().signal, adapter: adapterForCoin(coin),
+      ...syncInputs(db, coin),
       runAdapter: async () => ({
         slices: [{ name: "Reviewed ARS deposits", pct: 100, risk: "high" }],
         metadata: {
           freshnessMode: "verified", sourceTimestamp: timestamp,
         },
       }),
-      breakerCanFetch: new Map([[breakerKey, true]]), d1FinalizeTimeoutMs: 30_000, previousState: null,
     });
     expect(result).toMatchObject({ status: "synced", breakerOutcome: true });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM reserve_composition").get()).toEqual({ count: 1 });
@@ -513,12 +513,8 @@ describe("syncLiveReserves", () => {
       entry.sql.includes("INSERT INTO reserve_composition (")
     ));
     expect(finalizeSuccess?.binds).toContain("ok");
-    expect(finalizeSuccess?.binds.some((bind) =>
-      typeof bind === "string" && bind.includes("partial-supply-read-failure")
-    )).toBe(true);
-    expect(compositionWrite?.binds.some((bind) =>
-      typeof bind === "string" && bind.includes("partial-supply-read-failure")
-    )).toBe(true);
+    expect(bindIncludes(finalizeSuccess, "partial-supply-read-failure")).toBe(true);
+    expect(bindIncludes(compositionWrite, "partial-supply-read-failure")).toBe(true);
 
     expect(finalizeSuccess).toBeDefined();
     expect(compositionWrite).toBeDefined();
@@ -591,11 +587,7 @@ describe("syncLiveReserves", () => {
     expect(result.status).toBe("synced");
     const finalizeSuccess = findSuccessWrite(db);
     expect(finalizeSuccess?.binds).toContain("degraded");
-    expect(finalizeSuccess?.binds.some((bind) => (
-      typeof bind === "string"
-      && bind.includes("unknown-position")
-      && bind.includes("unreviewed-position")
-    ))).toBe(true);
+    expect(bindIncludes(finalizeSuccess, "unknown-position", "unreviewed-position")).toBe(true);
   });
 
   it("keeps the sync degraded for a scoring-neutral newer-unreviewed-report warning", async () => {
@@ -632,9 +624,7 @@ describe("syncLiveReserves", () => {
       entry.sql.includes("UPDATE reserve_sync_state")
       && entry.binds.includes("error")
     ));
-    expect(finalizeFailure?.binds.some((bind) =>
-      typeof bind === "string" && bind.includes("unknown-position")
-    )).toBe(true);
+    expect(bindIncludes(finalizeFailure, "unknown-position")).toBe(true);
     expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO reserve_composition ("))).toBe(false);
   });
 
@@ -674,14 +664,9 @@ describe("syncLiveReserves", () => {
     const db = mockLiveReserveD1();
 
     await expect(syncReserveCoin({
-      db,
-      coin,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin),
+      ...syncInputs(db, coin),
       runAdapter: vi.fn(),
       breakerCanFetch: new Map(),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: null,
       onAttemptPending: async () => {
         throw abruptFault("after_pending_begin", coin.id);
       },
@@ -715,9 +700,7 @@ describe("syncLiveReserves", () => {
     const now = 1_900_000_000;
     const coin = getIndependentConfiguredCoin();
     const lastSuccessAt = now - 45 * 60;
-    const db = dbWithPreviousLiveReserveRows(buildPreviousLiveReserveRows({
-      coin, lastStatus: "ok", lastAttemptedAt: lastSuccessAt, lastSuccessAt,
-    }));
+    const db = dbWithPriorSuccess(coin, lastSuccessAt);
     const runAdapter = vi.fn(async () => ({
       slices: [{ name: "Should not run", pct: 100, risk: "low" as const }],
       metadata: { freshnessMode: "not-applicable" as const },
@@ -735,7 +718,7 @@ describe("syncLiveReserves", () => {
     const scoringMap = await loadFreshIndependentLiveReserveMap(db, now);
 
     expect(resolved?.mode).toBe("live");
-    expect(resolved?.reserves).toEqual([{ name: "Prior verified reserves", pct: 100, risk: "low" }]);
+    expect(resolved?.reserves).toEqual(priorSlices);
     expect(resolved?.sync).toMatchObject({
       status: "skipped",
       stale: false,
@@ -753,9 +736,7 @@ describe("syncLiveReserves", () => {
       const now = Math.floor(Date.now() / 1000);
       const lastSuccessAt = now - args.storedAgeSec;
       const previousLastSuccessAttemptId = `${coin.id}:previous-success`;
-      const db = dbWithPreviousLiveReserveRows(buildPreviousLiveReserveRows({
-        coin, lastStatus: "ok", lastAttemptedAt: lastSuccessAt, lastSuccessAt,
-      }));
+      const db = dbWithPriorSuccess(coin, lastSuccessAt);
       const result = await syncReserveCoin({
         ...syncInputs(db, coin),
         // Shape of the orchestrator runner's output after the primary threw.
@@ -788,7 +769,6 @@ describe("syncLiveReserves", () => {
       freshnessMode: "unverified",
       details: { freshnessSource: "fallback-api", freshnessReason: "Fallback API publishes no source timestamp" },
     };
-    const priorSlices = [{ name: "Prior verified reserves", pct: 100, risk: "low" }];
     const fallbackSlices = [{ name: "Fallback API reserves", pct: 100, risk: "low" }];
 
     it("withholds a score-ineligible fallback read while the stored snapshot still scores", async () => {
@@ -868,32 +848,16 @@ describe("syncLiveReserves", () => {
         expect((definition.validation as { maxSourceAgeSec?: number } | undefined)?.maxSourceAgeSec)
           .toBe(sourceClockStallBudgetSec);
 
-        const adapter: ReserveAdapterDefinition = {
-          key: config.adapter,
-          fetch: vi.fn(),
-          sourceModel: definition.sourceModel,
-          evidenceClass: definition.evidenceClass,
-          sharedSourceMode: definition.sharedSourceMode,
-          redemptionTelemetry: definition.redemptionTelemetry,
-          validation: definition.validation,
-        };
         const runAdapter = async () => ({
           slices: [{ name: "Staked USD", pct: 100, risk: "low" as const }],
           metadata: verifiedFreshnessMetadata(frozenSourceTimestamp),
         });
-        const breakerKey = breakerKeyForConfig(config);
         const { sqlite, db } = fixtures.open();
 
         vi.setSystemTime(firstRunAtSec * 1_000);
         const first = await syncReserveCoin({
-          db,
-          coin: configuredCoin,
-          signal: new AbortController().signal,
-          adapter,
+          ...syncInputs(db, configuredCoin),
           runAdapter,
-          breakerCanFetch: new Map([[breakerKey, true]]),
-          previousState: null,
-          d1FinalizeTimeoutMs: 30_000,
         });
         expect(first.status).toBe("synced");
         const firstState = (await loadReserveSyncStateMap(db, [coinId])).get(coinId) ?? null;
@@ -901,14 +865,9 @@ describe("syncLiveReserves", () => {
 
         vi.setSystemTime(secondRunAtSec * 1_000);
         const second = await syncReserveCoin({
-          db,
-          coin: configuredCoin,
-          signal: new AbortController().signal,
-          adapter,
+          ...syncInputs(db, configuredCoin),
           runAdapter,
-          breakerCanFetch: new Map([[breakerKey, true]]),
           previousState: firstState,
-          d1FinalizeTimeoutMs: 30_000,
         });
         expect(second.status).toBe("synced");
         expect((await loadReserveSyncStateMap(db, [coinId])).get(coinId)?.lastStatus).toBe("degraded");
