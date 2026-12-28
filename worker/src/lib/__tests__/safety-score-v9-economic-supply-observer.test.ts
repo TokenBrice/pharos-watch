@@ -143,6 +143,18 @@ function addEscrow(
   mockHoldings({ bridge: escrowAmount, [receipt.deploymentKey]: 19000000n });
 }
 
+function setIndependentLiability(plan: ReviewedEconomicSupplyPlan, source = plan.escrows[0]!.inFlightSource) {
+  plan.accountingFamily = "independent-liability";
+  plan.escrows = [];
+  plan.liabilityInFlightSource = source;
+}
+
+async function acceptedAttribution(f: Pick<ReturnType<typeof fixture>, "run">) {
+  const result = await f.run();
+  assert(result.status === "accepted");
+  return result.attribution;
+}
+
 describe("reviewed economic supply observation", () => {
   it("reconciles the pinned Frax proxies, LP claims and numbered Somnia read without publishing them", async () => {
     vi.restoreAllMocks();
@@ -285,11 +297,10 @@ describe("reviewed economic supply observation", () => {
   });
   it("admits a pinned EVM supply with its rechecked block identity and conserved allocation", async () => {
     const f = fixture();
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.observations).toEqual([expect.objectContaining({ deploymentKey: f.plan.deployments[0]!.deploymentKey, amount: "100000000", anchor: "100", anchorHash: HASH, observedAtSec: CLOCK - 60 })]);
-    expect(result.attribution.deployments[0]!.currentSupplyUsd).toBe(100);
-    expect(result.attribution.unattributedSupplyUsd).toBe(0);
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.observations).toEqual([expect.objectContaining({ deploymentKey: f.plan.deployments[0]!.deploymentKey, amount: "100000000", anchor: "100", anchorHash: HASH, observedAtSec: CLOCK - 60 })]);
+    expect(attribution.deployments[0]!.currentSupplyUsd).toBe(100);
+    expect(attribution.unattributedSupplyUsd).toBe(0);
     // Reviewed safety lag is not an authenticated finalized head.
     expect(rpc.multicall.mock.calls[0][3]?.recentStatePin).toBeUndefined();
   });
@@ -367,11 +378,10 @@ describe("reviewed economic supply observation", () => {
     const second = addDeployment(f.plan, "ethereum");
     f.plan.exclusions = [{ id: "treasury", deploymentKey: second.deploymentKey, account: addr(3) }];
     mockHoldings({ [f.plan.deployments[0]!.deploymentKey]: 100000000n, treasury: 100000000n }, 1000000000n);
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([10, 90]);
-    expect(result.attribution.observations.map(row => row.amount)).toEqual(["100000000", "1000000000", "100000000"]);
-    expect(new Set(result.attribution.observations.map(row => row.anchorHash))).toEqual(new Set([HASH]));
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([10, 90]);
+    expect(attribution.observations.map(row => row.amount)).toEqual(["100000000", "1000000000", "100000000"]);
+    expect(new Set(attribution.observations.map(row => row.anchorHash))).toEqual(new Set([HASH]));
     expect(rpc.multicall).toHaveBeenCalledTimes(1);
     expect(rpc.multicall.mock.calls[0][1]).toHaveLength(6);
     expect(rpc.multicall.mock.calls[0][3])
@@ -495,10 +505,9 @@ describe("reviewed economic supply observation", () => {
     f.plan.deployments[0]!.conversionSourceId = "conversion";
     const text = JSON.stringify(apiBody("1.25"));
     vi.mocked(fetch).mockImplementation(async () => new Response(text));
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.referencePrice).toEqual({ sourceId: "reference", value: "1.25", observedAtSec: CLOCK - 60, sourceGeneration: "issuer-snapshot", responseSha256: sha256Hex(text) });
-    expect(result.attribution.conversions[0]).toMatchObject({ sourceId: "conversion", value: "1.25" });
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.referencePrice).toEqual({ sourceId: "reference", value: "1.25", observedAtSec: CLOCK - 60, sourceGeneration: "issuer-snapshot", responseSha256: sha256Hex(text) });
+    expect(attribution.conversions[0]).toMatchObject({ sourceId: "conversion", value: "1.25" });
   });
 
   function erc4626Fixture() {
@@ -516,13 +525,12 @@ describe("reviewed economic supply observation", () => {
   it("values immutable vault shares at their exact holding pin without rounding away the conversion", async () => {
     const f = erc4626Fixture();
     expect(ReviewedEconomicSupplyPlanSchema.safeParse(f.plan).success).toBe(true);
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.conversions).toEqual([expect.objectContaining({
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.conversions).toEqual([expect.objectContaining({
       value: "1.067335739311306659", observedAtSec: CLOCK - 60,
       sourceGeneration: `ethereum:100:${HASH}`, erc4626Proof: { anchor: 100, anchorHash: HASH, assets: "1067335739311306659" },
     })]);
-    expect(result.attribution.deployments[0]!.currentSupplyUsd).toBe(100);
+    expect(attribution.deployments[0]!.currentSupplyUsd).toBe(100);
     const calls = rpc.batch.mock.calls[0][1];
     expect(calls).toHaveLength(5);
     expect(calls.every(call => JSON.stringify(call.params[call.params.length - 1]) === JSON.stringify({ blockHash: HASH, requireCanonical: true }))).toBe(true);
@@ -569,9 +577,8 @@ describe("reviewed economic supply observation", () => {
     const f = apiFixture();
     const body = JSON.stringify(apiBody()), text = body + " ".repeat(ECONOMIC_SUPPLY_BODY_CAPS.conversion - body.length);
     vi.mocked(fetch).mockResolvedValue(new Response(text));
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.referencePrice.responseSha256).toBe(sha256Hex(text));
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.referencePrice.responseSha256).toBe(sha256Hex(text));
   });
 
   it.each(["declared", "streamed"])("rejects %s API overflow with cancellation and typed provenance", async mode => {
@@ -602,11 +609,10 @@ describe("reviewed economic supply observation", () => {
     f.plan.liabilityInFlightSource = apiSource("pending");
     vi.mocked(fetch).mockResolvedValue(jsonResponse(apiBody("1000000")));
     mockHoldings({ treasury: 20000000n });
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 80 / 81);
-    expect(result.attribution.unattributedSupplyUsd).toBeCloseTo(100 / 81);
-    expect(result.attribution.inFlight[0]).toMatchObject({ id: "in-flight:liability", amount: "1000000" });
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 80 / 81);
+    expect(attribution.unattributedSupplyUsd).toBeCloseTo(100 / 81);
+    expect(attribution.inFlight[0]).toMatchObject({ id: "in-flight:liability", amount: "1000000" });
   });
 
   function pendingFixture(pendingAmount = 1000000n, escrowAmount = 20000000n, receiptChainId = "base") {
@@ -624,13 +630,12 @@ describe("reviewed economic supply observation", () => {
   }
 
   it("conserves independently observed finalized pending messages without counting them as free float", async () => {
-    const result = await pendingFixture().run();
-    assert(result.status === "accepted");
+    const attribution = await acceptedAttribution(pendingFixture());
     expect(rpc.blockHeader).toHaveBeenCalledWith("ethereum", "finalized",
       expect.objectContaining({ minBlockNumber: 100 }));
-    expect(result.attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
-    expect(result.attribution.unattributedSupplyUsd).toBe(1);
-    expect(result.attribution.inFlight[0]).toMatchObject({ amount: "1000000", anchor: "100", anchorHash: HASH });
+    expect(attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
+    expect(attribution.unattributedSupplyUsd).toBe(1);
+    expect(attribution.inFlight[0]).toMatchObject({ amount: "1000000", anchor: "100", anchorHash: HASH });
   });
   // Reserve 30s of the entire pin window, including the largest reviewed
   // finality margin. witry-brix's MegaETH head trailed by about 2010s.
@@ -660,8 +665,7 @@ describe("reviewed economic supply observation", () => {
   });
   it("keeps enumerable pending state escrow-only and rejects liability admission before acquisition", async () => {
     const f = pendingFixture(), onDiagnostic = vi.fn();
-    f.plan.liabilityInFlightSource = f.plan.escrows[0]!.inFlightSource;
-    f.plan.escrows = []; f.plan.accountingFamily = "independent-liability";
+    setIndependentLiability(f.plan);
     expect(await f.runWith({ onDiagnostic })).toEqual(inventoryUnavailable);
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ failurePredicate: "route-inventory-unavailable" })]]);
     expect(rpc.blockNumber).not.toHaveBeenCalled();
@@ -698,10 +702,9 @@ describe("reviewed economic supply observation", () => {
     if (!("kind" in source) || source.kind !== "evm-pending-state") throw new Error("Expected enumerable on-chain pending source");
     source.messageIds = [];
     rpc.batch.mockResolvedValue(["0x6000", word(0n)]);
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.unattributedSupplyUsd).toBe(0);
-    expect(result.attribution.inFlight[0]!.amount).toBe("0");
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.unattributedSupplyUsd).toBe(0);
+    expect(attribution.inFlight[0]!.amount).toBe("0");
     rpc.batch.mockResolvedValue(null);
     expect(await f.run()).toMatchObject(unavailable());
   });
@@ -757,9 +760,7 @@ describe("reviewed economic supply observation", () => {
       pathways: [{ sourceIndex: 0, destinationIndex: 1 }],
     };
     if (liability) {
-      f.plan.accountingFamily = "independent-liability";
-      f.plan.escrows = [];
-      f.plan.liabilityInFlightSource = source;
+      setIndependentLiability(f.plan, source);
     } else {
       f.plan.escrows[0]!.account = source.sides[0]!.oappAddress;
       f.plan.escrows[0]!.inFlightSource = source;
@@ -884,7 +885,7 @@ describe("reviewed economic supply observation", () => {
         offRampRuntimeCodeSha256: CODE_SHA, sourceStartBlock: 100 }],
     };
     if (liability) {
-      f.plan.accountingFamily = "independent-liability"; f.plan.escrows = []; f.plan.liabilityInFlightSource = source;
+      setIndependentLiability(f.plan, source);
     } else f.plan.escrows[0]!.inFlightSource = source;
     return f;
   }
@@ -924,8 +925,7 @@ describe("reviewed economic supply observation", () => {
       identityReads: [{ chainId: "ethereum", address: hexAddr(10), method: "eth_call", data: "0x12345678", expected: word(1n) }],
     };
     if (liability) {
-      f.plan.liabilityInFlightSource = f.plan.escrows[0]!.inFlightSource;
-      f.plan.escrows = []; f.plan.accountingFamily = "independent-liability";
+      setIndependentLiability(f.plan);
     } else mockMissingFinalizedHead();
     expect(await f.run()).toEqual({
       status: "rejected", rejectionCode: liability ? "route-inventory-unavailable" : "deployment-state-unavailable", failedRouteId: liability ? null : canonical!.deploymentKey,
@@ -1043,17 +1043,16 @@ describe("validated XRPL issued-currency observations", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
   it("reads liabilities and the pinned ledger close time, normalizing amount and hash", async () => {
-    const result = await xrplFixture().run();
-    assert(result.status === "accepted");
+    const attribution = await acceptedAttribution(xrplFixture());
     const hash = "A".repeat(64);
     const gatewayText = JSON.stringify({ result: { validated: true, ledger_index: 100, ledger_hash: hash, obligations: { USD: "1.00e2" } } });
     const ledgerText = JSON.stringify({ result: { ledger: { ledger_hash: hash, close_time: CLOCK - 60 - 946684800 } } });
-    expect(result.attribution.observations[0]).toEqual({
+    expect(attribution.observations[0]).toEqual({
       id: "xrpl:USD.rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", deploymentKey: "xrpl:USD.rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
       amount: "100", anchor: "100", anchorHash: "a".repeat(64), observedAtSec: CLOCK - 60,
       responseSha256: sha256Hex(gatewayText + ledgerText),
     });
-    expect(result.attribution.deployments[0]!.currentSupplyUsd).toBe(100);
+    expect(attribution.deployments[0]!.currentSupplyUsd).toBe(100);
     expect(vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
       { method: "gateway_balances", params: [{ account: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", ledger_index: "validated", strict: true }] },
       { method: "ledger", params: [{ ledger_hash: hash }] },
@@ -1294,11 +1293,10 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
     const f = fixture(), history = curveFixture();
     history.send(0); history.receive(0);
     addEscrow(f.plan, history.input.source, history.input.source.sides[0].bridgeAddress);
-    const result = await f.run();
-    assert(result.status === "accepted");
-    expect(result.attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
-    expect(result.attribution.unattributedSupplyUsd).toBe(1);
-    expect(result.attribution.inFlight[0]!.curvePendingProof).toBeDefined();
+    const attribution = await acceptedAttribution(f);
+    expect(attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
+    expect(attribution.unattributedSupplyUsd).toBe(1);
+    expect(attribution.inFlight[0]!.curvePendingProof).toBeDefined();
   });
   it("keeps Curve history escrow-only rather than widening independent-liability support", async () => {
     const f = fixture(), history = curveFixture(), onDiagnostic = vi.fn();
