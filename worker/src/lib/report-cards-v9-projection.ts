@@ -30,7 +30,6 @@ export function buildSafetyScoreV9PublicationIdentity(
     policyId: publication.policy.id,
     policyDigest: publication.policy.semanticDigest,
     evaluationBuildDigest: publication.evaluationBuildDigest,
-    ...(publication.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: publication.evaluatorCommitSha }),
     baseInputGenerationId: publication.baseInputGenerationId,
     publicationGenerationId: publication.publicationGenerationId,
   };

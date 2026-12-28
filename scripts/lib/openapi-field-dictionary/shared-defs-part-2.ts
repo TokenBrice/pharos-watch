@@ -4,24 +4,24 @@
  */
 
 export const SHARED_DEFS_PATH_PART_2: Record<string, string> = {
-  // Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4 — nested path disambiguations
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.chainSupplyRotation.change7dUsd":
+  // Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e — nested path disambiguations
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.chainSupplyRotation.change7dUsd":
     "Signed 7-day stablecoin market-cap change in USD on this blockchain network.",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.chainSupplyRotation.topMovers.change7dUsd":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.chainSupplyRotation.topMovers.change7dUsd":
     "Signed 7-day market-cap change in USD for this top-moving stablecoin on the chain.",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.storyClusters.id":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.storyClusters.id":
     "Stable unique identifier of the multi-pipeline digest story cluster.",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.biggestSupplyChange.id":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.biggestSupplyChange.id":
     "Canonical Pharos stablecoin ID of the asset with the largest 7-day supply move.",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.stabilityIndex.score":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.stabilityIndex.score":
     "Pharos Stability Index score (0-100) captured for this digest snapshot.",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.safetyScores.mentionedCoins.score":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.mentionedCoins.score":
     "Published Safety Score numeric value (0-100) for the mentioned coin, or null when unrated in V9.",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.safetyScores.mentionedCoins.pillars.backing":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.mentionedCoins.pillars.backing":
     "V9 Backing pillar snapshot (`score`, `aggregationDisposition`, `pricedUnknown`, evidence level, freshness, reasons).",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.safetyScores.model":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.model":
     "Safety Score model generation (`v9` or legacy `v8`) represented in this digest snapshot.",
-  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4.safetyScores.provenance.model":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.provenance.model":
     "Safety Score model generation (`v9` or legacy `v8`) attested by the publication provenance envelope.",
 
   // Shared_array_h0e1bfe252112 — nested path disambiguations (exit breakdown alternatives)
@@ -32,30 +32,30 @@ export const SHARED_DEFS_PATH_PART_2: Record<string, string> = {
   "SharedComponents.$defs.Shared_array_h0e1bfe252112.testedInput.inputCapacityUsd":
     "Observed gross input capacity in USD available at the tested notional size.",
 
-  // Shared_Union_h1b5cd65580d7 — safetySnapshot vs liveSafetyHydration disambiguations
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.safetySnapshot.kind":
+  // Shared_Union_h91c0d1b9538b — safetySnapshot vs liveSafetyHydration disambiguations
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.kind":
     "Availability state of the publish-time Safety Score snapshot (`ok` or `degraded`).",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.safetySnapshot.coverageRatio":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.coverageRatio":
     "Fraction (0-1) of tracked coins covered by the publish-time Safety Score snapshot, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.safetySnapshot.coveredCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.coveredCount":
     "Number of tracked coins carrying a Safety Score in the publish-time snapshot.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.safetySnapshot.trackedCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.trackedCount":
     "Total tracked coins expected in the publish-time Safety Score snapshot, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.safetySnapshot.reason":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.reason":
     "Machine-readable degradation reason for the publish-time Safety Score snapshot, or null when `ok`.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.safetySnapshot.source":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.source":
     "Upstream authority for the publish-time Safety Score snapshot (`safety-score-v9-publication` or legacy `report-card-cache`).",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.liveSafetyHydration.kind":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.kind":
     "Availability state of request-time live Safety Score hydration (`ok` or `degraded`).",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.liveSafetyHydration.coverageRatio":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.coverageRatio":
     "Fraction (0-1) of tracked coins covered by live Safety Score hydration, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.liveSafetyHydration.coveredCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.coveredCount":
     "Number of tracked coins successfully hydrated with live Safety Scores at request time.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.liveSafetyHydration.trackedCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.trackedCount":
     "Total tracked coins evaluated during live Safety Score hydration, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.liveSafetyHydration.reason":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.reason":
     "Machine-readable reason live Safety Score hydration degraded, or null when `ok`.",
-  "SharedComponents.$defs.Shared_Union_h1b5cd65580d7.liveSafetyHydration.source":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.source":
     "Source backing live Safety Score hydration (`safety-score-v9-publication` or historical cache/snapshot labels).",
 
   // Shared_completeness_confidence_deploymentRefs_h264c3d244e35 — denominator digest disambiguation
@@ -64,7 +64,7 @@ export const SHARED_DEFS_PATH_PART_2: Record<string, string> = {
 };
 
 export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
-  Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_h2771248f10d4: {
+  Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e: {
     supplyCoverage:
       "Supply observation completeness counts for `totalMcapUsd`; totals are known subtotals unless complete.",
     mcap7dDelta:
@@ -385,7 +385,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Optional card-local interned witness-text string table for compact wire transport of repeated strings.",
   },
 
-  Shared_Union_h1b5cd65580d7: {
+  Shared_Union_h91c0d1b9538b: {
     selectionMethod:
       "Algorithm used to pick the primary yield source per coin (`confidence-weighted`).",
     benchmark:
@@ -758,7 +758,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Deduplicated public reason entries explaining penalties, limits, or exclusions on this pillar.",
   },
 
-  Shared_dewsBand_dewsScore_liquidityScore_h9a762b184969: {
+  Shared_dewsBand_dewsScore_liquidityScore_h67fca70d8f8b: {
     dewsBand:
       "Qualitative DEWS stress band (`CALM` to `DANGER`) captured alongside the DDR event, or null when unavailable.",
     dewsScore:

@@ -396,10 +396,7 @@ export async function runSafetyScoreV9Publication(
     preparedInput.owner.reload = releasedPublicationInput;
     // Grade hysteresis (10.26) is applied before assessment and journaling so
     // every consumer sees the grade that will actually be published.
-    const hysteresisPublication = applySafetyScoreV9GradeHysteresis(pipeline.candidate, acceptedPublication);
-    const publication = input.evaluatorCommitSha === undefined
-      ? hysteresisPublication
-      : { ...hysteresisPublication, evaluatorCommitSha: input.evaluatorCommitSha };
+    const publication = applySafetyScoreV9GradeHysteresis(pipeline.candidate, acceptedPublication);
     const coverageFloors = observationCoverageFloors(
       publication.cards.length,
       fixedInput.activeAssetIds.length,
@@ -567,6 +564,7 @@ export async function runSafetyScoreV9Publication(
         affectedAssetIds: assessment.affectedAssetIds,
       }),
       publicationClockSec: fixedInput.clockSec,
+      ...(input.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: input.evaluatorCommitSha }),
       signal: publicationSignal,
       timing: subphaseElapsedMs,
       work,

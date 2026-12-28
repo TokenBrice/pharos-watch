@@ -16,22 +16,22 @@ export const SHARED_DEFS_PATH_PART_4: Record<string, string> = {
   "SharedComponents.$defs.Shared_diagnostics_governance_process_hb095121d0580.process.diagnosticCount":
     "Total count of operational-flow diagnostics attached to the issuance process summary.",
 
-  // Shared_duration_relatedContext_resolution_h5e96e4374d50 — disambiguate frozen top-level vs sourceRow fields
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.resolution":
+  // Shared_duration_relatedContext_resolution_h3134374940e7 — disambiguate frozen top-level vs sourceRow fields
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.resolution":
     "Sealed Stage 1 DDR mechanistic resolution outlook (tier, kill/anchor factors, and missing-input reasons).",
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.duration":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.duration":
     "Sealed Stage 2 DDR duration forecast anchored to wall-clock target timestamps from the lock point.",
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.relatedContext":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.relatedContext":
     "Sealed market, DEWS, liquidity, Safety Score, and supply context captured at prediction lock.",
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.sourceRow.status":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.status":
     "Registry lifecycle status (`active` or `frozen`) of the stablecoin at capture time, or null when unavailable.",
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.sourceRow.resolution":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.resolution":
     "Stage 1 DDR mechanistic resolution verdict recorded on the underlying source row before freezing.",
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.sourceRow.duration":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.duration":
     "Unanchored Stage 2 DDR empirical landmark duration estimate recorded on the underlying source row.",
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.sourceRow.relatedContext":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.relatedContext":
     "Sealed related market, DEWS, liquidity, safety, and supply context embedded on the underlying source row.",
-  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h5e96e4374d50.sourceRow.inputs.structural.status":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.inputs.structural.status":
     "Stablecoin registry lifecycle status captured in the `ddr-inputs-v1` structural snapshot, or null when unavailable.",
 
   // Shared_assumptions_failures_id_hcd7a497dc224 — disambiguate assetId across shock, results, and failures
@@ -179,7 +179,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 2. DdrV2FrozenPayloadSchema (48 unique fields + 8 path overrides = 56)
-  Shared_duration_relatedContext_resolution_h5e96e4374d50: {
+  Shared_duration_relatedContext_resolution_h3134374940e7: {
     sourceRow:
       "Underlying unanchored DDR assessment row captured at the moment the prediction was sealed.",
     symbol:
@@ -1189,7 +1189,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 57. SafetyScoreV8PublicationIdentitySchema (1 property)
-  Shared_Union_hc24b0bcc011e: {
+  Shared_Union_h30df182c5bcd: {
     model:
       "Retired Safety Score model discriminator literal (`v8`) retained on historical publication identities.",
   },

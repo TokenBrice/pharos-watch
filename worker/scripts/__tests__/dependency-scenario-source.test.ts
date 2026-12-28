@@ -169,4 +169,27 @@ describe("dependency scenario evaluator source resolver", () => {
     execFileSync("git", ["clone", "-q", "--depth", "1", `file://${cwd}`, clone]);
     expect(() => resolveIn(clone, digest, "HEAD", root)).toThrow("dependency-scenario-source-ancestry-shallow");
   });
+
+  it("surfaces dependency-scenario-source-provenance-missing on a post-cutover tip without provenance while preserving historical pre-cutover fallback", () => {
+    const { cwd, git, commit } = repo();
+    const historical = manifestText("a".repeat(64));
+    const preCutover = commit("pre-cutover manifest", { [MANIFEST_PATH]: historical.text });
+    git("rm", "-q", MANIFEST_PATH);
+    git("commit", "-q", "-m", "untrack manifest");
+    const tip = commit("post-cutover work", { "README.md": "post-cutover" });
+
+    // Pre-cutover publications without provenance still resolve via the committed manifest walk.
+    expect(resolveIn(cwd, historical.digest)).toEqual({
+      schemaVersion: 1,
+      kind: "dependency-scenario-evaluator-source",
+      trustedRefSha: tip,
+      commitSha: preCutover,
+      evaluationBuildDigest: historical.digest,
+      manifestDomain: "safety-score-v9.evaluation-build.v1",
+      registry: { ref: preCutover, captureFingerprint: FINGERPRINT },
+    });
+
+    // Post-cutover publications missing provenance surface the distinct operational error.
+    expect(() => resolveIn(cwd, "9".repeat(64))).toThrow("dependency-scenario-source-provenance-missing");
+  });
 });

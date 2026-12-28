@@ -588,7 +588,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // ChainsFreshnessMetaSchema (ChainsResponse._meta)
-  Shared_ageSeconds_assessedAt_degradedBudgetSec_h5e8328c6f0c7: {
+  Shared_ageSeconds_assessedAt_degradedBudgetSec_h209f4b04a18c: {
     status: "Freshness verdict (`fresh`, `degraded`, or `stale`) for the chains aggregate payload.",
     warning: "Human-readable freshness or partial-coverage warning message attached to the chains response.",
     dependencies: "Upstream dependency freshness metadata consumed while assembling the chains response.",
@@ -612,7 +612,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // DdrV2NoCallPayloadSchema (DdrOfficialLockOutcome / noCall)
-  Shared_eventAgeAtLockSec_lockedAt_missingReasons_h73431e587c5a: {
+  Shared_eventAgeAtLockSec_lockedAt_missingReasons_h6f6712311708: {
     lockedAt: "Unix-second (UTC) timestamp when the official DDR `no_call` outcome was permanently locked.",
     eventAgeAtLockSec: "Elapsed duration in seconds from depeg onset to `lockedAt` when the `no_call` lock occurred.",
     missingReasons: "Machine-readable list of missing or degraded inputs that prevented issuing a graded DDR forecast.",
@@ -628,7 +628,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // DigestSafetyContextSchema available branch (safetyContext.oneOf[0])
-  Shared_expectedModel_identity_publishedAt_hb93f281fb918: {
+  Shared_expectedModel_identity_publishedAt_h5238b78e5336: {
     status: "Safety Score context availability status (`available` on this branch when a matching publication was loaded).",
     expectedModel: "Safety Score scoring model version expected by this digest edition (`v8` or `v9`).",
     identity: "Exact Safety Score publication identity matching `expectedModel` used to generate this digest edition.",

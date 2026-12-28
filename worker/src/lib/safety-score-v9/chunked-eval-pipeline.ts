@@ -1624,9 +1624,6 @@ async function prepareV9Commit(
   } else {
     publication = applySafetyScoreV9GradeHysteresis(publication, liveBaseline);
   }
-  if (options.evaluatorCommitSha !== undefined) {
-    publication = { ...publication, evaluatorCommitSha: options.evaluatorCommitSha };
-  }
   const expiry = alreadyCommitted ? null : resolveMeasuredExitExpiry(
     expiredRoutes, publication, liveBaseline, assembled.internalExitRoutesByAssetId,
   );
@@ -1909,6 +1906,7 @@ async function commitV9Evaluation(
         affectedAssetIds: assessment.affectedAssetIds,
       }),
       publicationClockSec: header.clockSec,
+      ...(options.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: options.evaluatorCommitSha }),
       signal: options.signal,
       deferPublicMaterialization: header.deferPublicMaterialization,
     });

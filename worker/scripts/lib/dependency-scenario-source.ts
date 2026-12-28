@@ -134,5 +134,11 @@ export function resolveDependencyScenarioEvaluatorSource(options: {
       registry: { ref: commitSha, captureFingerprint: options.captureRegistryFingerprint },
     };
   }
+  const [, trustedTipManifestType] = blobs[0]!.split(" ");
+  if (trustedTipManifestType === "missing") {
+    throw new Error(
+      `dependency-scenario-source-provenance-missing: accepted publication has no evaluatorCommitSha provenance sidecar and no committed manifest ancestor matches evaluation build ${evaluationBuildDigest}`,
+    );
+  }
   throw new Error(`dependency-scenario-source-absent: no first-parent ancestor of ${trustedRefSha} commits evaluation build ${evaluationBuildDigest}`);
 }

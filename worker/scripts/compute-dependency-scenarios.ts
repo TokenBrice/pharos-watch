@@ -1,6 +1,6 @@
 import { bindBackfillSql } from "./lib/backfill-d1";
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
@@ -19,6 +19,11 @@ import { parseSafetyScoreV9PublicationReplayCacheRows, parseSafetyScoreV9Publica
 import { applySafetyScoreV9GradeHysteresis } from "@shared/lib/safety-score-v9/grade-hysteresis";
 import { resolveDependencyScenarioEvaluatorSource } from "./lib/dependency-scenario-source";
 import { parseSafetyScoreV9Publication, SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY } from "../src/lib/safety-score-v9/publication-codec";
+import {
+  parseSafetyScoreV9PublicationProvenance,
+  SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+  type SafetyScoreV9PublicationProvenance,
+} from "../src/lib/safety-score-v9/publication-provenance";
 import { parseSafetyScoreV9PublicationHealthCache, SAFETY_SCORE_V9_CACHE_KEYS } from "../src/lib/safety-score-v9/publication-health";
 import { reassembleSafetyScoreV9PublicationFromCacheRows, SAFETY_SCORE_V9_PUBLICATION_CHUNK_KEY_RANGE } from "../src/lib/safety-score-v9/publication-chunks";
 import { projectSafetyScoreV9PublicationToPublicSnapshot } from "../src/lib/report-cards-v9-cache";
@@ -34,12 +39,45 @@ const D1_REST_MAX_ATTEMPTS = 4;
 const D1_REST_BASE_RETRY_DELAY_MS = 1_000;
 const D1_TRANSIENT_ERROR_RE = /overloaded|currently processing a long-running import|database is locked|sqlite_busy|too many requests|temporarily unavailable|internal error|timed? ?out|reset because its code was updated|try again/i;
 
-function verificationStamp(source: ReportCardsV9CurrentResponse, artifactBytes: string): string {
+const PROVENANCE_FILENAME = "provenance.json";
+
+function verifyProvenanceMatchesSource(
+  provenance: SafetyScoreV9PublicationProvenance,
+  source: Pick<ReportCardsV9CurrentResponse, "safetyScoreIdentity" | "updatedAt">,
+): void {
+  if (
+    provenance.publicationGenerationId !== source.safetyScoreIdentity.publicationGenerationId ||
+    provenance.evaluationBuildDigest !== source.safetyScoreIdentity.evaluationBuildDigest ||
+    provenance.publishedAtSec !== source.updatedAt
+  ) {
+    throw new Error(
+      `accepted-publication-provenance-mismatch: provenance does not match accepted publication ${source.safetyScoreIdentity.publicationGenerationId}`,
+    );
+  }
+}
+
+function readOptionalProvenanceForSource(
+  provenanceDirectory: string,
+  source: Pick<ReportCardsV9CurrentResponse, "safetyScoreIdentity" | "updatedAt">,
+): SafetyScoreV9PublicationProvenance | null {
+  const provenancePath = resolve(provenanceDirectory, PROVENANCE_FILENAME);
+  if (!existsSync(provenancePath)) return null;
+  const provenance = parseSafetyScoreV9PublicationProvenance(readFileSync(provenancePath, "utf8"));
+  verifyProvenanceMatchesSource(provenance, source);
+  return provenance;
+}
+
+function verificationStamp(
+  source: ReportCardsV9CurrentResponse,
+  artifactBytes: string,
+  evaluatorCommitSha?: string,
+): string {
   const identity = source.safetyScoreIdentity;
   return createHash("sha256").update(stableJsonStringifyV1({
     publicationGenerationId: identity.publicationGenerationId,
     baseInputGenerationId: identity.baseInputGenerationId,
     evaluationBuildDigest: identity.evaluationBuildDigest,
+    ...(evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha }),
     methodology: { version: source.methodology.version },
     artifactPayloadSha256: createHash("sha256").update(artifactBytes).digest("hex"),
   })).digest("hex");
@@ -73,7 +111,7 @@ export function verifyAcceptedPublicationCards(
 }
 
 const USAGE = `Usage: node --expose-gc --import tsx worker/scripts/compute-dependency-scenarios.ts --mode <plan|resolve-source|compute|publish> --out-dir <path> [--input <capture.json>] [--publication <publication.json>] [--trusted-ref <ref>]
-Plan exports the production capture and accepted publication. Resolve-source selects the newest trusted first-parent commit whose committed evaluator manifest matches the accepted publication, without executing it. Compute without --publication is a local replay only and cannot be published. Publish verifies immutable payload bytes before advancing the commit marker.`;
+Plan exports the production capture, accepted publication, and optional generation-bound evaluator provenance sidecar. Resolve-source resolves via the generation-bound evaluatorCommitSha provenance sidecar when present, falling back to the newest trusted first-parent commit whose committed evaluator manifest matches the accepted publication for pre-cutover publications, without executing it. Compute without --publication is a local replay only and cannot be published. Publish verifies immutable payload bytes before advancing the commit marker.`;
 export type D1QueryParam = string | number | null;
 export interface D1QueryStatementResult {
   results: Record<string, unknown>[];
@@ -251,12 +289,13 @@ export async function main(
     // Read one snapshot so HTTP caching or a concurrent publication cannot split generations.
     const [chunkStart, chunkEnd] = SAFETY_SCORE_V9_PUBLICATION_CHUNK_KEY_RANGE;
     const raw = await queryD1(
-      "SELECT key, value, updated_at FROM cache WHERE key IN (?, ?, ?, ?) OR (key >= ? AND key < ?)",
+      "SELECT key, value, updated_at FROM cache WHERE key IN (?, ?, ?, ?, ?) OR (key >= ? AND key < ?)",
       [
         SAFETY_SCORE_V9_CACHE_KEYS.publication,
         SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,
         SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
         SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
+        SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
         chunkStart,
         chunkEnd,
       ],
@@ -265,10 +304,23 @@ export async function main(
     const rows = raw[0].results as Array<{ key: string; value: string; updated_at: number }>;
     const publicationRow = rows.find(row => row.key === SAFETY_SCORE_V9_CACHE_KEYS.publication);
     const healthRow = rows.find(row => row.key === SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth);
+    const provenanceRow = rows.find(row => row.key === SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY);
     if (!publicationRow || !healthRow) throw new Error("accepted-publication-snapshot-unavailable");
     const publication = await parseSafetyScoreV9Publication(reassembleSafetyScoreV9PublicationFromCacheRows(publicationRow.value, rows));
     if (publicationRow.updated_at !== publication.publishedAtSec || replayRows.retainedAtSec !== publication.publishedAtSec) {
       throw new Error("accepted-publication-replay-retention-clock-mismatch");
+    }
+    let provenance: SafetyScoreV9PublicationProvenance | null = null;
+    if (provenanceRow !== undefined) {
+      provenance = parseSafetyScoreV9PublicationProvenance(provenanceRow.value, { requireCanonical: true });
+      if (
+        provenanceRow.updated_at !== publication.publishedAtSec ||
+        provenance.publishedAtSec !== publication.publishedAtSec ||
+        provenance.publicationGenerationId !== publication.publicationGenerationId ||
+        provenance.evaluationBuildDigest !== publication.evaluationBuildDigest
+      ) {
+        throw new Error("accepted-publication-provenance-mismatch");
+      }
     }
     const source = projectSafetyScoreV9PublicationToPublicSnapshot(publication,
       parseSafetyScoreV9PublicationHealthCache({ value: healthRow.value, updatedAt: healthRow.updated_at }));
@@ -281,6 +333,12 @@ export async function main(
     // Historical replay needs the retained prior baseline; a v1/v2 capture never infers one.
     if (!("sourceAdmissionBaseline" in capture)) throw new Error("accepted-publication-replay-baseline-unavailable");
     writeFileSync(sourcePath, JSON.stringify(source));
+    const provenancePath = resolve(directory, PROVENANCE_FILENAME);
+    if (provenance !== null) {
+      writeFileSync(provenancePath, stableJsonStringifyV1(provenance));
+    } else {
+      rmSync(provenancePath, { force: true });
+    }
     writeFileSync(resolve(directory, "capture.json"), JSON.stringify(capture));
     // The exact retained rows, for the historical evaluator's own capture readers.
     writeFileSync(resolve(directory, "accepted.raw.json"), JSON.stringify([{ success: true,
@@ -294,14 +352,13 @@ export async function main(
     const capture = JSON.parse(readFileSync(resolve(directory, "capture.json"), "utf8"));
     const captureRegistryFingerprint = capture?.fixedInput?.registryFingerprint;
     if (typeof captureRegistryFingerprint !== "string") throw new Error("dependency-scenario-source-capture-registry-unavailable");
+    const provenance = readOptionalProvenanceForSource(directory, source);
     const resolved = resolveDependencyScenarioEvaluatorSource({
       cwd: process.cwd(),
       trustedRef: values["trusted-ref"] as string,
       evaluationBuildDigest: source.safetyScoreIdentity.evaluationBuildDigest,
       captureRegistryFingerprint,
-      ...(source.safetyScoreIdentity.evaluatorCommitSha === undefined
-        ? {}
-        : { evaluatorCommitSha: source.safetyScoreIdentity.evaluatorCommitSha }),
+      ...(provenance === null ? {} : { evaluatorCommitSha: provenance.evaluatorCommitSha }),
     });
     writeFileSync(resolve(directory, "source.json"), JSON.stringify(resolved));
     console.log(JSON.stringify(resolved));
@@ -311,12 +368,13 @@ export async function main(
     const bytes = readFileSync(artifactPath, "utf8");
     const artifact = DependencyScenarioArtifactSchema.parse(JSON.parse(bytes));
     const source = ReportCardsV9ReaderResponseSchema.parse(JSON.parse(readFileSync(sourcePath, "utf8")));
+    const provenance = readOptionalProvenanceForSource(directory, source);
     if (source.safetyScoreIdentity.publicationGenerationId !== artifact.sourcePublicationGenerationId) throw new Error("Publish source generation mismatch");
     if (source.safetyScoreIdentity.baseInputGenerationId !== artifact.sourceBaseInputGenerationId ||
         source.safetyScoreIdentity.evaluationBuildDigest !== artifact.evaluationBuildDigest ||
         source.methodology.version !== artifact.methodologyVersion) throw new Error("Publish source identity mismatch");
     if (!existsSync(stampPath)) throw new Error("Accepted-publication verification stamp missing");
-    if (readFileSync(stampPath, "utf8").trim() !== verificationStamp(source, bytes)) throw new Error("Accepted-publication verification stamp mismatch");
+    if (readFileSync(stampPath, "utf8").trim() !== verificationStamp(source, bytes, provenance?.evaluatorCommitSha)) throw new Error("Accepted-publication verification stamp mismatch");
     const digest = createHash("sha256").update(bytes).digest("hex");
     const key = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}artifact:${digest}`;
     const startedAtMs = Date.now();
@@ -419,7 +477,9 @@ export async function main(
   const start = performance.now(), cpu = process.cpuUsage();
   const capture = JSON.parse(readFileSync(resolve(values.input as string), "utf8"));
   const fixedInput = await parseSafetyScoreV9ReplayFixedInput(capture.fixedInput ?? capture, capture.registrySnapshot);
-  const source = values.publication ? ReportCardsV9ReaderResponseSchema.parse(JSON.parse(readFileSync(resolve(values.publication as string), "utf8"))) : null;
+  const publicationPath = values.publication ? resolve(values.publication as string) : null;
+  const source = publicationPath ? ReportCardsV9ReaderResponseSchema.parse(JSON.parse(readFileSync(publicationPath, "utf8"))) : null;
+  const provenance = publicationPath && source ? readOptionalProvenanceForSource(dirname(publicationPath), source) : null;
   const admission = "sourceAdmissionBaseline" in capture ? parseSafetyScoreV9SourceAdmissionBaseline(capture.sourceAdmissionBaseline, fixedInput.clockSec) : undefined;
   const transferMaterialityGeneration = capture.transferMaterialityGeneration == null ? null : parseSafetyScoreV9TransferMaterialityGeneration(capture.transferMaterialityGeneration);
   const laneScreening = capture.laneScreening == null ? capture.laneScreening : parseSafetyScoreV9ReplayLaneScreening(capture.laneScreening);
@@ -530,7 +590,7 @@ export async function main(
   const artifact = DependencyScenarioArtifactSchema.parse({ schemaVersion: 2, sourcePublicationGenerationId: candidate.publicationGenerationId, sourceBaseInputGenerationId: candidate.baseInputGenerationId, methodologyVersion: source?.methodology.version ?? candidate.policyVersion, evaluationBuildDigest: candidate.evaluationBuildDigest, computedAtSec: Math.floor(Date.now() / 1000), cohort: { rootIds: hubs.map(hub => hub.hubId), selection: "Top 15 hubs by A1 direct exposure USD using source-publication supply and published dependencies; shared books counted once. Unknown supply or shares excluded, not zero." }, scenarios });
   const bytes = JSON.stringify(artifact);
   writeFileSync(artifactPath, bytes);
-  if (source) writeFileSync(stampPath, `${verificationStamp(source, bytes)}\n`);
+  if (source) writeFileSync(stampPath, `${verificationStamp(source, bytes, provenance?.evaluatorCommitSha)}\n`);
   const used = process.cpuUsage(cpu);
   console.log(JSON.stringify({ wallMs: performance.now() - start, cpuMs: (used.user + used.system) / 1000, bytes: Buffer.byteLength(bytes), roots: hubs.length, scenarios: scenarios.length, rows: scenarios.reduce((sum, row) => sum + row.results.length, 0), failures: scenarios.reduce((sum, row) => sum + row.failures.length, 0), acceptedPublicationVerified: source !== null }));
 }

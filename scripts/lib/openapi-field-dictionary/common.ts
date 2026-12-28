@@ -69,7 +69,6 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   baseInputGenerationId: "Content-addressed generation identifier (`report-cards-input:v1:...`) of the captured Safety Score input packet.",
   sourceBaseInputGenerationId: "Content-addressed generation identifier of the base input packet behind the source publication.",
   evaluationBuildDigest: "Lowercase SHA-256 hex digest pinning the exact evaluator build that produced this artifact.",
-  evaluatorCommitSha: "Optional 40-character lowercase Git commit SHA of the Worker release that produced this Safety Score publication.",
   policyId: "Identifier of the Safety Score policy bundle applied during publication.",
   policyDigest: "Lowercase SHA-256 hex digest of the applied Safety Score policy bundle.",
   safetyScoreIdentity: "Full Safety Score publication identity (`model`, `methodologyVersion`, digests, generation ID).",

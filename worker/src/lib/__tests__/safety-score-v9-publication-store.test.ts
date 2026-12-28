@@ -14,6 +14,11 @@ import {
 import { loadSafetyScoreV9PublicationHealth as loadHealth } from "../safety-score-v9/publication-health";
 import { SAFETY_SCORE_V9_CACHE_KEYS as K } from "../safety-score-v9/publication-cache-keys";
 import {
+  parseSafetyScoreV9PublicationProvenance,
+  SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY as PROVENANCE_KEY,
+} from "../safety-score-v9/publication-provenance";
+import { projectSafetyScoreV9PublicationToPublicSnapshot } from "../report-cards-v9-projection";
+import {
   loadSafetyScoreV9PublicationAttempt as loadAttempt,
   loadSafetyScoreV9FailedPublicationAttempt as loadFailedAttempt,
   type V9PublicationAttempt,
@@ -491,6 +496,62 @@ describe("Safety Score V9 publication store", () => {
     expect(readProjections(sqlite)).toEqual(projRows);
     await expect(loadPub(db)).resolves.toEqual(pub);
     await expect(loadHealth(db)).resolves.toMatchObject({ status: "held", attemptedAtSec: 120, acceptedPublicationGenerationId: pub.publicationGenerationId });
+  });
+
+  it("writes/deletes the private provenance sidecar atomically without adding evaluatorCommitSha to stored or public schemas", async () => {
+    const { sqlite, db } = database();
+    const shaA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+    const pub1 = pubFx("report-cards:v9:prov-1", 110);
+
+    await expect(persist(db, { ...currentInput(pub1), evaluatorCommitSha: "not-a-sha" })).rejects.toThrow();
+    expect(sqlite.prepare("SELECT key FROM cache").all()).toEqual([]);
+
+    await persist(db, { ...currentInput(pub1), evaluatorCommitSha: shaA });
+
+    const provenanceRow = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(PROVENANCE_KEY) as
+      { value: string; updated_at: number } | undefined;
+    expect(provenanceRow).toBeDefined();
+    expect(provenanceRow!.updated_at).toBe(pub1.publishedAtSec);
+    expect(parseSafetyScoreV9PublicationProvenance(provenanceRow!.value, { requireCanonical: true })).toEqual({
+      schemaVersion: 1,
+      publicationGenerationId: pub1.publicationGenerationId,
+      evaluationBuildDigest: pub1.evaluationBuildDigest,
+      evaluatorCommitSha: shaA,
+      publishedAtSec: pub1.publishedAtSec,
+    });
+
+    // Mixed-version / rollback safety: zero evaluatorCommitSha keys in stored D1 envelope, scoreIndex, or public wire snapshot.
+    const storedEnvelopeRaw = getV(sqlite, K.publication)!;
+    const scoreIndexRaw = getV(sqlite, K.scoreIndex)!;
+    const publicSnapshot = projectSafetyScoreV9PublicationToPublicSnapshot(pub1, currentInput(pub1).publicationHealth);
+    const httpResponseText = await (await hFull(db)).text();
+    for (const serialized of [storedEnvelopeRaw, scoreIndexRaw, JSON.stringify(publicSnapshot), httpResponseText]) {
+      expect(serialized).not.toContain("evaluatorCommitSha");
+    }
+    expect("evaluatorCommitSha" in (await loadIdEnv(db))!).toBe(false);
+
+    // Held health leaves the retained accepted provenance sidecar untouched.
+    await persist(db, heldInput({
+      ...currentInput(pub1).publicationHealth,
+      status: "held",
+      attemptedAtSec: 120,
+      heldSinceSec: 120,
+      reasons: [{ code: "dex-stale" }],
+    }));
+    expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(PROVENANCE_KEY)).toEqual(provenanceRow);
+
+    // A newer accepted publication without evaluatorCommitSha atomically deletes the prior sidecar.
+    const pub2 = pubFx("report-cards:v9:prov-2", 130);
+    await persist(db, currentInput(pub2));
+    expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(PROVENANCE_KEY)).toBeUndefined();
+
+    // A failed atomic batch rolls back provenance deletion/writes cleanly.
+    const pub3 = pubFx("report-cards:v9:prov-3", 140);
+    await persist(db, { ...currentInput(pub3), evaluatorCommitSha: shaA });
+    const beforeFail = cacheRows(sqlite);
+    sqlite.exec(`CREATE TRIGGER reject_prov_rollback BEFORE UPDATE ON cache WHEN NEW.key = '${K.publicationAttempt}' BEGIN SELECT RAISE(ABORT, 'forced rollback'); END`);
+    await expect(persist(db, currentInput(pubFx("report-cards:v9:prov-4", 150)))).rejects.toThrow();
+    expect(cacheRows(sqlite)).toEqual(beforeFail);
   });
 
   it("reads the publication identity from the storage envelope without the body", async () => {

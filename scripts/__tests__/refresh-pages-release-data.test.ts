@@ -404,7 +404,15 @@ describe("Worker release packaging", () => {
         expect(args.slice(0, 3)).toEqual(["--no-install", "wrangler", "deploy"]);
         const { values } = parseArgs({
           args: args.slice(3), strict: true,
-          options: { strict: { type: "boolean" }, config: { type: "string" }, "dry-run": { type: "boolean" }, outdir: { type: "string" }, message: { type: "string" } },
+          options: {
+            strict: { type: "boolean" },
+            config: { type: "string" },
+            "dry-run": { type: "boolean" },
+            outdir: { type: "string" },
+            tag: { type: "string" },
+            define: { type: "string", multiple: true },
+            message: { type: "string" },
+          },
         });
         return { strict: values.strict, config: values.config };
       }).sort((a, b) => String(a.config).localeCompare(String(b.config))));

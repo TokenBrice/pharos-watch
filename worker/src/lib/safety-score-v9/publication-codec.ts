@@ -6,7 +6,7 @@ import {
   type SafetyScoreV9CurrentResponse,
 } from "@shared/types/safety-score-v9-publication-response";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
-import { BaseInputGenerationIdSchema, CommitShaSchema, Sha256Schema } from "@shared/types/safety-schema-primitives";
+import { BaseInputGenerationIdSchema, Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { deepFreeze } from "@shared/types/safety-score-v9-immutable";
 import { z } from "zod";
 import { throwIfAborted } from "../abort";
@@ -53,7 +53,6 @@ const CacheIdentitySchema = z
     policyId: z.string().min(1),
     policyDigest: Sha256Schema,
     evaluationBuildDigest: Sha256Schema,
-    evaluatorCommitSha: CommitShaSchema.optional(),
     resultDigest: Sha256Schema,
   })
   .strict();
@@ -96,7 +95,6 @@ function publicationIdentity(
     policyId: publication.policy.id,
     policyDigest: publication.policy.semanticDigest,
     evaluationBuildDigest: publication.evaluationBuildDigest,
-    ...(publication.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: publication.evaluatorCommitSha }),
     resultDigest: publication.resultDigest,
   });
 }
@@ -119,7 +117,6 @@ export function publicationIdentityFromStorageEnvelope(
     policyId: parsed.data.policyId,
     policyDigest: parsed.data.policyDigest,
     evaluationBuildDigest: parsed.data.evaluationBuildDigest,
-    ...(parsed.data.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: parsed.data.evaluatorCommitSha }),
     baseInputGenerationId: parsed.data.baseInputGenerationId,
     publicationGenerationId: parsed.data.publicationGenerationId,
   };

@@ -196,12 +196,14 @@ jobs:
           cd worker
           && npx --no-install wrangler deploy --strict --config wrangler.heavy.toml
           --tag "sha-${GITHUB_SHA}"
+          --define "__PHAROS_EVALUATOR_COMMIT_SHA__:\"${GITHUB_SHA}\""
           --message "GitHub Actions deploy ${GITHUB_SHA}"
       - id: verify-heavy-deployment
         name: Verify active heavy Worker deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERIFY_WORKER_VERSION_TAG: "true"
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/verify-worker-deployment.ts --script-name stablecoin-heavy
       - name: Deploy public Worker
         env:
@@ -211,12 +213,14 @@ jobs:
           cd worker
           && npx --no-install wrangler deploy --strict --config wrangler.toml
           --tag "sha-${GITHUB_SHA}"
+          --define "__PHAROS_EVALUATOR_COMMIT_SHA__:\"${GITHUB_SHA}\""
           --message "GitHub Actions deploy ${GITHUB_SHA}"
       - id: verify-worker-deployment
         name: Verify active public Worker deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERIFY_WORKER_VERSION_TAG: "true"
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/verify-worker-deployment.ts --script-name stablecoin-api
       - name: Record verified Worker activation markers
         env:

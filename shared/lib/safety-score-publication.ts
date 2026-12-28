@@ -18,7 +18,6 @@ export type SafetyScorePublicationIdentityContract =
       policyId: string;
       policyDigest: string;
       evaluationBuildDigest: string;
-      evaluatorCommitSha?: string;
       baseInputGenerationId: string;
       publicationGenerationId: string;
     };
@@ -38,11 +37,7 @@ export function safetyScorePublicationIdentitiesMatch(
     return false;
   }
   if (left.model === "v8" || right.model === "v8") return left.model === right.model;
-  return (
-    left.policyId === right.policyId &&
-    left.policyDigest === right.policyDigest &&
-    left.evaluatorCommitSha === right.evaluatorCommitSha
-  );
+  return left.policyId === right.policyId && left.policyDigest === right.policyDigest;
 }
 
 /**

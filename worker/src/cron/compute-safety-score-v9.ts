@@ -53,7 +53,7 @@ import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import {
   captureTupleMatchesSource, hasPendingAttribution, parseSafetyScoreV9CaptureControl,
-  parseWorkerCommitSha, requestRecapture, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY,
+  requestRecapture, resolveWorkerCommitSha, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY,
   v9WorkerProvenance, type V9WorkerProvenance,
 } from "../lib/safety-score-v9/capture-control";
 import type { SafetyScoreV9CaptureControl } from "@shared/types/safety-score-v9-capture-control";
@@ -98,7 +98,7 @@ export async function computeSafetyScoreV9(
   } = {},
 ): Promise<CronResult> {
   throwIfAborted(signal);
-  const evaluatorCommitSha = parseWorkerCommitSha(options.workerMetadata);
+  const evaluatorCommitSha = resolveWorkerCommitSha(options.workerMetadata);
   if (options.queueMode === "on" && options.isSecondChance === true) {
     const { resumeActiveChunkedV9Evaluation } = await import("../lib/safety-score-v9/chunked-eval-pipeline");
     const sourceInvocationId =
