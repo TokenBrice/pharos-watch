@@ -296,9 +296,11 @@ describe("CI security and action pinning", () => {
     const prepareSteps = prepare.steps ?? [];
     const setupStep = prepareSteps.find((step) => step.id === "setup-workspace");
     expect(setupStep?.with?.["setup-node"]).toBe("false");
-    expect(setupStep?.with?.["bootstrap-generated"]).toBe("${{ steps.classify.outputs.docs_only == 'true' && 'false' || 'true' }}");
-    expect(prepareSteps.findIndex((step) => step.id === "classify"))
+    expect(setupStep?.with?.["bootstrap-generated"]).toBe("${{ steps.precheck.outputs.docs_only == 'true' && 'false' || 'true' }}");
+    expect(prepareSteps.findIndex((step) => step.id === "precheck"))
       .toBeLessThan(prepareSteps.findIndex((step) => step.id === "setup-workspace"));
+    expect(prepareSteps.findIndex((step) => step.id === "classify"))
+      .toBeGreaterThan(prepareSteps.findIndex((step) => step.id === "setup-workspace"));
     const docsBootstrap = namedStep(prepareSteps, "Bootstrap catalog projections for docs validation");
     expect(docsBootstrap?.if).toBe("${{ steps.classify.outputs.docs_only == 'true' }}");
     expect(docsBootstrap?.run).toContain("--only=stablecoin-client-registry");

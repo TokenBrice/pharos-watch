@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
-import { selectCheckableArtifactIds } from "./automation-registry.mjs";
+import { resolveScriptImportClosure, selectCheckableArtifactIds } from "./automation-registry.mjs";
 import { isMalformedRepoPath, normalizeRepoPath } from "./deploy-impact.mts";
 
 const require = createRequire(import.meta.url);
@@ -88,25 +88,34 @@ export const PR_PREPARE_COMMANDS = [
   { id: "safety-score-v9-evaluation-build", program: "npm", args: ["run", "check:generated-artifacts", "--", "--only=safety-score-v9-evaluation-build"] },
 ] as const satisfies readonly PrLaneCommandDefinition[];
 
-const INCIDENT_REVIEW_KEYS_EXACT_PATHS = new Set([
+const INCIDENT_REVIEW_KEYS_EXTRA_EXACT_PATHS = [
   ".github/workflows/pull-request-checks.yml",
   "scripts/build-data/build-safety-score-v9-sharded-registries.ts",
   "scripts/ci/check-incident-review-keys.ts",
   "scripts/lib/pr-lanes.mts",
   "shared/data/safety-score-v9/incident-reviews-v1.json",
-  "shared/types/deployment-id.ts",
-  "shared/types/safety-schema-primitives.ts",
-  "worker/scripts/lib/bridge-control-keys.mjs",
-]);
-
-const INCIDENT_REVIEW_KEYS_PREFIXES = [
-  "shared/data/safety-score-v9/incident-reviews/",
-  "shared/data/stablecoins/coins/",
-  "shared/data/stablecoins/domains/mint-authority/",
-  "shared/data/stablecoins/domains/risk-review/",
-  "shared/lib/safety-score-v9/",
-  "shared/types/safety-score-v9",
 ] as const;
+
+const INCIDENT_REVIEW_KEYS_DATA_PREFIXES = [
+  "shared/data/entities/",
+  "shared/data/safety-score-v9/",
+  "shared/data/stablecoins/",
+] as const;
+
+let cachedIncidentReviewKeysClosure: { files: ReadonlySet<string>; unresolved: readonly string[] } | null = null;
+
+function getIncidentReviewKeysClosure(): { files: ReadonlySet<string>; unresolved: readonly string[] } {
+  if (cachedIncidentReviewKeysClosure) return cachedIncidentReviewKeysClosure;
+  const closure = resolveScriptImportClosure([
+    "scripts/ci/check-incident-review-keys.ts",
+    "worker/scripts/lib/bridge-control-keys.mjs",
+  ]);
+  cachedIncidentReviewKeysClosure = {
+    files: new Set([...INCIDENT_REVIEW_KEYS_EXTRA_EXACT_PATHS, ...closure.files]),
+    unresolved: closure.unresolved,
+  };
+  return cachedIncidentReviewKeysClosure;
+}
 
 const NEW_ASSET_EVIDENCE_PACKET_EXACT_PATHS = new Set([
   ".github/workflows/pull-request-checks.yml",
@@ -123,15 +132,19 @@ const NEW_ASSET_EVIDENCE_PACKET_PREFIXES = [
 
 /**
  * PR path gate for `check:incident-review-keys`. Nightly remains unconditional.
- * Fails closed on empty or malformed diffs.
+ * Derives runtime code dependencies from `resolveScriptImportClosure` and pairs
+ * them with the checker's data prefixes. Fails closed on empty/malformed diffs
+ * or any unresolved import edge.
  */
 export function requiresIncidentReviewKeysCheck(changedFiles: readonly string[]): boolean {
   if (changedFiles.length === 0) return true;
+  const closure = getIncidentReviewKeysClosure();
+  if (closure.unresolved.length > 0) return true;
   return changedFiles.some((rawFile) => {
     const file = normalizeRepoPath(rawFile);
     if (isMalformedRepoPath(file)) return true;
-    return INCIDENT_REVIEW_KEYS_EXACT_PATHS.has(file)
-      || INCIDENT_REVIEW_KEYS_PREFIXES.some((prefix) => file.startsWith(prefix));
+    return closure.files.has(file)
+      || INCIDENT_REVIEW_KEYS_DATA_PREFIXES.some((prefix) => file.startsWith(prefix));
   });
 }
 
@@ -146,19 +159,6 @@ export function requiresNewAssetEvidencePacketCheck(changedFiles: readonly strin
     if (isMalformedRepoPath(file)) return true;
     return NEW_ASSET_EVIDENCE_PACKET_EXACT_PATHS.has(file)
       || NEW_ASSET_EVIDENCE_PACKET_PREFIXES.some((prefix) => file.startsWith(prefix));
-  });
-}
-
-/** Path-gated PR prepare commands (keeps nightly unconditional). */
-export function selectPrPrepareCommands(changedFiles: readonly string[]): readonly PrLaneCommandDefinition[] {
-  const incidentRequired = requiresIncidentReviewKeysCheck(changedFiles);
-  const newAssetRequired = requiresNewAssetEvidencePacketCheck(changedFiles);
-  const manifestSelected = selectChangedGeneratedArtifactIds(changedFiles).includes("safety-score-v9-evaluation-build");
-  return PR_PREPARE_COMMANDS.filter((command) => {
-    if (command.id === "incident-review-keys") return incidentRequired;
-    if (command.id === "new-asset-evidence-packet") return newAssetRequired;
-    if (command.id === "safety-score-v9-evaluation-build") return manifestSelected;
-    return true;
   });
 }
 

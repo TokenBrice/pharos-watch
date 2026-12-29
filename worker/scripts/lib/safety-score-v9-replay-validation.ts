@@ -95,15 +95,40 @@ export const SafetyScoreV9ReplayArtifactEnvelopeSchema = z.object({
   }).loose(),
 }).loose();
 
-const ADMITTED_REPLAY_VIEW_BRAND = Symbol("SafetyScoreV9AdmittedReplayView");
+const ADMITTED_REPLAY_VIEWS = new WeakSet<object>();
+
+function deepFreeze<T>(value: T): T {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
+  if (Array.isArray(value)) {
+    for (const item of value) deepFreeze(item);
+    return Object.freeze(value);
+  }
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    deepFreeze((value as Record<string, unknown>)[key]);
+  }
+  return Object.freeze(value);
+}
+
+function freezeReadonlyMap<K, V>(entries: Iterable<readonly [K, V]>): ReadonlyMap<K, V> {
+  const map = new Map<K, V>(entries);
+  const reject = (): never => {
+    throw new TypeError("Admitted replay view cardsById map is read-only");
+  };
+  Object.defineProperties(map, {
+    set: { value: reject },
+    delete: { value: reject },
+    clear: { value: reject },
+  });
+  return Object.freeze(map);
+}
 
 /**
  * Invocation-local validated replay view. Reader CLIs admit each input JSON
- * once into this frozen view and pass it through diff, mover, categorization,
- * and monotonicity passes without re-running full schema + digest checks.
+ * once into this deeply-frozen clone and pass it through diff, mover,
+ * categorization, and monotonicity passes without re-running full schema +
+ * digest checks. Handle identity is tracked in a private WeakSet.
  */
 export interface AdmittedSafetyScoreV9ReplayView<T = unknown> {
-  readonly [ADMITTED_REPLAY_VIEW_BRAND]: true;
   readonly artifact: T;
   readonly cards: readonly SafetyScoreV9ReplayCardProjection[];
   readonly cardsById: ReadonlyMap<string, SafetyScoreV9ReplayCardProjection>;
@@ -111,12 +136,7 @@ export interface AdmittedSafetyScoreV9ReplayView<T = unknown> {
 }
 
 export function isAdmittedSafetyScoreV9ReplayView(value: unknown): value is AdmittedSafetyScoreV9ReplayView {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    ADMITTED_REPLAY_VIEW_BRAND in value &&
-    (value as Record<PropertyKey, unknown>)[ADMITTED_REPLAY_VIEW_BRAND] === true
-  );
+  return typeof value === "object" && value !== null && ADMITTED_REPLAY_VIEWS.has(value);
 }
 
 /** One rating-status inference for every projection consumer; an omitted status follows the grade. */
@@ -148,30 +168,33 @@ function projectLegacyTrace(trace: V9ProductionScoreTrace) {
   };
 }
 
-/** Admit a replay artifact or lightweight projection once into an invocation-local validated view. */
+/** Admit a replay artifact or lightweight projection once into an invocation-local deeply frozen validated view. */
 export function admitSafetyScoreV9ReplayView<T = unknown>(
   value: T | AdmittedSafetyScoreV9ReplayView<T>,
 ): AdmittedSafetyScoreV9ReplayView<T> {
   if (isAdmittedSafetyScoreV9ReplayView(value)) {
     return value as AdmittedSafetyScoreV9ReplayView<T>;
   }
-  const isFullReplayArtifact = Boolean(value && typeof value === "object" && ("kind" in value || "schemaVersion" in value));
+  const cloned = structuredClone(value);
+  const isFullReplayArtifact = Boolean(cloned && typeof cloned === "object" && ("kind" in cloned || "schemaVersion" in cloned));
   const cards = isFullReplayArtifact
-    ? validateSafetyScoreV9ReplayIntegrityAndExtractCards(value)
+    ? validateSafetyScoreV9ReplayIntegrityAndExtractCards(cloned)
     : (() => {
-        const parsed = SafetyScoreV9ReplayProjectionSchema.parse(value);
+        const parsed = SafetyScoreV9ReplayProjectionSchema.parse(cloned);
         uniqueIds(parsed.pipeline.candidate.cards.map(card => card.id), "candidate cards");
         return parsed.pipeline.candidate.cards;
       })();
-  const cardsById = new Map<string, SafetyScoreV9ReplayCardProjection>();
-  for (const card of cards) cardsById.set(card.id, card);
-  return Object.freeze({
-    [ADMITTED_REPLAY_VIEW_BRAND]: true as const,
-    artifact: value,
-    cards,
+  const frozenArtifact = deepFreeze(cloned);
+  const frozenCards = deepFreeze(structuredClone(cards));
+  const cardsById = freezeReadonlyMap(frozenCards.map((card) => [card.id, card] as const));
+  const view: AdmittedSafetyScoreV9ReplayView<T> = Object.freeze({
+    artifact: frozenArtifact,
+    cards: frozenCards,
     cardsById,
     isFullReplayArtifact,
   });
+  ADMITTED_REPLAY_VIEWS.add(view);
+  return view;
 }
 
 /** Lightweight live projections are structurally checked, never compiled. */

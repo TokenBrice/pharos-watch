@@ -20,7 +20,6 @@ import {
   requiresIncidentReviewKeysCheck,
   requiresNewAssetEvidencePacketCheck,
   selectInlineDocCommands,
-  selectPrPrepareCommands,
 } from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { buildWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
@@ -30,6 +29,7 @@ import {
   formatPrWorkflowOutputs,
   planPrTests,
   runClassify,
+  runPrecheck,
 } from "../maintenance/generate-pr-workflow-matrix.ts";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import { collectModuleSpecifiers, type PrImportGraph } from "../lib/pr-import-graph.mts";
@@ -358,10 +358,27 @@ describe("PR lane manifest", () => {
       expect(requiresIncidentReviewKeysCheck(malformed)).toBe(true);
       expect(requiresNewAssetEvidencePacketCheck(malformed)).toBe(true);
     }
-    expect(selectPrPrepareCommands(["docs/testing.md"]).map((c) => c.id)).toEqual(["test-corpus-budget"]);
-    expect(selectPrPrepareCommands(["shared/data/stablecoins/coins/usdc-circle.json"]).map((c) => c.id)).toEqual([
-      "test-corpus-budget", "incident-review-keys", "new-asset-evidence-packet", "safety-score-v9-evaluation-build",
-    ]);
+    expect(requiresIncidentReviewKeysCheck(["worker/src/lib/safety-score-v9/extension-bridge.ts"])).toBe(true);
+    expect(requiresIncidentReviewKeysCheck(["shared/types/exit-route-identity.ts"])).toBe(true);
+  });
+
+  it("prechecks docs_only before setup-workspace and classifies after setup-workspace in pull-request-checks.yml", () => {
+    const workflow = parseYaml(readFileSync(resolve(REPO_ROOT, ".github/workflows/pull-request-checks.yml"), "utf8"));
+    const steps = workflow.jobs.prepare.steps as Array<{ id?: string; uses?: string; run?: string }>;
+    const precheckIdx = steps.findIndex((s) => s.id === "precheck");
+    const setupIdx = steps.findIndex((s) => s.id === "setup-workspace");
+    const classifyIdx = steps.findIndex((s) => s.id === "classify");
+    expect(precheckIdx).toBeGreaterThan(-1);
+    expect(setupIdx).toBeGreaterThan(precheckIdx);
+    expect(classifyIdx).toBeGreaterThan(setupIdx);
+
+    withTempRepo("pr-precheck-docs", {}, (dir) => {
+      const ghOut = join(dir, "github-output");
+      writeFileSync(ghOut, "");
+      const status = runPrecheck({ ...process.env, DEPLOY_BASE_SHA: undefined, PR_BASE_SHA: undefined, GITHUB_BASE_SHA: undefined, GITHUB_OUTPUT: ghOut }, dir);
+      expect(status).toBe(0);
+      expect(readFileSync(ghOut, "utf8")).toBe("docs_only=false\n");
+    });
   });
 
   it("keeps generate-pr-workflow-matrix.ts top-level imports dependency-free for pre-setup --classify", () => {
@@ -450,6 +467,48 @@ describe("PR lane manifest", () => {
       expect(buildB).toHaveBeenCalledTimes(1);
       expect(planB.requiresHistoryBootstrap).toBe(true);
       expect(JSON.parse(readFileSync(planOutB, "utf8")).requiresHistoryBootstrap).toBe(true);
+
+      // Verify planPrTests forwards baseSha/headSha so scripts-only package.json edits narrow cleanly.
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Test",
+        GIT_AUTHOR_EMAIL: "test@example.com",
+        GIT_COMMITTER_NAME: "Test",
+        GIT_COMMITTER_EMAIL: "test@example.com",
+      };
+      const git = (args: string[]) => execFileSync("git", args, { cwd: dir, env: gitEnv, encoding: "utf8" }).trim();
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", scripts: { a: "echo 1" } }, null, 2) + "\n");
+      git(["init", "-q"]);
+      git(["add", "package.json"]);
+      git(["commit", "-q", "-m", "base"]);
+      const baseSha = git(["rev-parse", "HEAD"]);
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", scripts: { a: "echo 2" } }, null, 2) + "\n");
+      git(["add", "package.json"]);
+      git(["commit", "-q", "-m", "scripts-only"]);
+      const headSha = git(["rev-parse", "HEAD"]);
+      const narrowedPlanOut = join(dir, "plan-narrowed.json");
+      const narrowedGraph: PrImportGraph = {
+        cwd: dir,
+        testFiles: ["scripts/__tests__/script-catalog.test.ts", "worker/src/api/__tests__/health.test.ts"],
+        testFileSet: new Set(["scripts/__tests__/script-catalog.test.ts", "worker/src/api/__tests__/health.test.ts"]),
+        dependencies: new Map([
+          ["scripts/__tests__/script-catalog.test.ts", ["package.json"]],
+          ["worker/src/api/__tests__/health.test.ts", []],
+        ]),
+        importers: new Map([["package.json", ["scripts/__tests__/script-catalog.test.ts"]]]),
+        forceRerunFiles: new Set(),
+        workerSharedInputs: new Set(),
+        unresolved: [],
+      };
+      const narrowed = await planPrTests({
+        base: baseSha,
+        head: headSha,
+        planOut: narrowedPlanOut,
+        cwd: dir,
+        changedFiles: ["package.json"],
+        graph: narrowedGraph,
+      });
+      expect(narrowed.shards.flat()).not.toContain("worker/src/api/__tests__/health.test.ts");
     });
   });
 

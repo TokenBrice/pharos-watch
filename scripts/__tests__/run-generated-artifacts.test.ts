@@ -951,3 +951,43 @@ it("keeps empty automatic plans empty and rejects ambiguous selections", async (
     expect(child).toHaveBeenCalledWith(expect.stringContaining("generate-runbook-index"), expect.anything(), expect.anything());
   });
 });
+
+it("resolves literal require(), flags dynamic require/template imports, and disables uncacheable bootstrap stamps", () => {
+  const virtualFs = (files: Record<string, string>) => ({
+    existsSync: (target: string) => Object.keys(files).some((rel) => target.endsWith(`/${rel}`)),
+    readFileSync: (target: string) => {
+      const hit = Object.entries(files).find(([rel]) => target.endsWith(`/${rel}`));
+      if (!hit) throw new Error(`missing ${target}`);
+      return hit[1];
+    },
+    realpathSync: (target: string) => target,
+    statSync: () => ({ isFile: () => true }) as ReturnType<typeof import("node:fs").statSync>,
+  }) as unknown as NonNullable<Parameters<typeof resolveScriptImportClosure>[1]>["fs"];
+  const literalReq = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({ "a.ts": 'const d = require("./dep.ts"); export { d };', "dep.ts": "export const x = 1;" }),
+  });
+  expect(literalReq.unresolved).toEqual([]);
+  expect(literalReq.files).toEqual(["a.ts", "dep.ts"]);
+
+  const dynamicReq = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({ "a.ts": "export const load = (p: string) => require(p);" }),
+  });
+  expect(dynamicReq.unresolved.length).toBeGreaterThan(0);
+
+  const interpolatedImport = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({
+      "a.ts": 'export const s = `prefix ${await import("./dep.ts")}`;',
+      "dep.ts": "export const x = 1;",
+    }),
+  });
+  expect(interpolatedImport.unresolved).toEqual([]);
+  expect(interpolatedImport.files).toEqual(["a.ts", "dep.ts"]);
+
+  for (const id of ["safety-score-v9-evaluation-build", "editorial-style"]) {
+    const entry = GENERATED_ARTIFACT_REGISTRY.find((artifact) => artifact.id === id) as { stampCacheable?: boolean } | undefined;
+    expect(entry?.stampCacheable, id).toBe(false);
+  }
+});

@@ -209,8 +209,21 @@ describe("static import-graph PR test selection", () => {
     }
     const affected = selectImportGraphTests(graph, ["worker/src/cron/reserve-adapters/m0.ts"]);
     expect(affected.map(file => file.split("/").at(-1))).toEqual([
-      "reserve-adapter-real-registry-smoke.test.ts", "adapter-corpus.test.ts", "m0.test.ts", "registry-lazy-loading.test.ts", "registry.test.ts",
+      "reserve-adapter-real-registry-smoke.test.ts", "sync-live-reserves-independent.test.ts",
+      "adapter-corpus.test.ts", "m0.test.ts", "registry-lazy-loading.test.ts", "registry.test.ts",
     ]);
+    for (const adapterPath of [
+      "worker/src/cron/reserve-adapters/mento.ts",
+      "worker/src/cron/reserve-adapters/escrow-balance.ts",
+      "worker/src/cron/reserve-adapters/m0-wrapper-underlying.ts",
+    ]) {
+      expect(selectImportGraphTests(graph, [adapterPath]), adapterPath).toContain(
+        "worker/src/cron/__tests__/sync-live-reserves-independent.test.ts",
+      );
+    }
+    expect(selectImportGraphTests(graph, ["worker/src/cron/reserve-adapters/m0-wrapper-underlying.ts"])).toContain(
+      "worker/src/lib/__tests__/redemption-backstop-live-output-identity.test.ts",
+    );
     const selection = planPrTestSelection(["shared/lib/editorial-style.ts"], { graph });
     expect(selection.fallback).toBeUndefined();
     expect(selection.files.length).toBeGreaterThan(0);

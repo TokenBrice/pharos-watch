@@ -33,6 +33,8 @@ import { deepJsonEqual, isMalformedRepoPath, normalizeRepoPath, SAFE_GIT_REF_RE,
 import { cachedGlobMatcher } from "./glob-matcher.mts";
 import {
   collectModuleSpecifiers,
+  expandSyntheticGeneratedBarrel,
+  GENERATED_LEAF_OUTPUTS,
   resolveModulePattern,
   resolveModuleSpecifier,
   TEST_FILE_PATTERN,
@@ -94,7 +96,20 @@ function buildForwardImportClosure(
     const file = pending.pop()!;
     if (files.has(file)) continue;
     files.add(file);
-    if (!PARSE_EXTENSIONS.has(extname(file))) continue;
+    const syntheticEntries = !fs.existsSync(resolve(cwd, file))
+      ? expandSyntheticGeneratedBarrel(file, { cwd, fs })
+      : null;
+    if (syntheticEntries) {
+      if (syntheticEntries.length === 0) {
+        unresolved.set(file, `${file} is missing and synthetic barrel matched no entries`);
+      } else {
+        pending.push(...syntheticEntries);
+      }
+      continue;
+    }
+    if (!PARSE_EXTENSIONS.has(extname(file)) || (GENERATED_LEAF_OUTPUTS.has(file) && !fs.existsSync(resolve(cwd, file)))) {
+      continue;
+    }
     let source: string;
     try {
       source = fs.readFileSync(resolve(cwd, file), "utf8");
@@ -244,7 +259,7 @@ const PAGES_ARTIFACT_EXACT_PATHS = [
  * robots, opengraph images). Test-only files under it are excluded below.
  */
 const PAGES_ARTIFACT_PREFIXES = [
-  "data/", "public/", "shared/data/stablecoins/", "src/",
+  "data/", "public/", "shared/data/annotations/", "shared/data/stablecoins/", "src/",
   SOCIAL_CARD_FONT_PREFIX, ...PAGES_RUNTIME_REPLAY_PREFIXES,
 ] as const;
 const PAGES_ARTIFACT_PATTERNS = [

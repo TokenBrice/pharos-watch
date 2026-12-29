@@ -94,6 +94,7 @@ const ADAPTER_INDEX = `${ADAPTER_ROOT}/index.ts`;
 const REGISTRY_SUITES = new Set([
   ...["registry", "registry-lazy-loading", "adapter-corpus"].map(name => `${ADAPTER_ROOT}/__tests__/${name}.test.ts`),
   "worker/src/cron/__tests__/reserve-adapter-real-registry-smoke.test.ts",
+  "worker/src/cron/__tests__/sync-live-reserves-independent.test.ts",
 ]);
 
 /** Directories never scanned while expanding import.meta.glob patterns. */
@@ -166,6 +167,21 @@ export const GENERATED_LEAF_DIRECTORIES: ReadonlySet<string> = new Set(
 const SYNTHETIC_GENERATED_BARRELS: ReadonlyMap<string, { directory: string; entryPattern: RegExp }> = new Map([
   ["src/data/changelogs/index.ts", { directory: "src/data/changelogs", entryPattern: /^\d{4}-\d{2}-\d{2}\.json$/ }],
 ]);
+
+/**
+ * Expand a missing generated barrel whose runtime edges come directly from
+ * tracked source files. Returns `null` when `file` is not a registered barrel.
+ */
+export function expandSyntheticGeneratedBarrel(
+  file: string,
+  { cwd = process.cwd(), fs = defaultFs }: { cwd?: string; fs?: PrImportGraphFs } = {},
+): string[] | null {
+  const syntheticBarrel = SYNTHETIC_GENERATED_BARRELS.get(file);
+  if (!syntheticBarrel) return null;
+  return listFilesUnderPatternDirectory(syntheticBarrel.directory, cwd, fs)
+    .filter((entry) => dirname(entry) === syntheticBarrel.directory && syntheticBarrel.entryPattern.test(basename(entry)))
+    .sort();
+}
 
 export interface PrImportGraphFs {
   existsSync(path: string): boolean;
@@ -516,7 +532,7 @@ function tokenizeSource(source: string): { tokens: string[]; unterminated?: stri
   return { tokens, ...(unterminated ? { unterminated } : {}) };
 }
 
-/** Legacy test harness calls dispatch by key instead of importing a fetcher. */
+/** Legacy test harness calls and unmocked registry callers dispatch adapters by key. */
 function collectAdapterKeys(tokens: string[], isTest: boolean): Set<string> {
   const keys = new Set<string>();
   const constants = new Map<string, string>();
@@ -527,6 +543,26 @@ function collectAdapterKeys(tokens: string[], isTest: boolean): Set<string> {
     if (value) constants.set(tokens[i + 1], value);
   }
   for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] === "getReserveAdapter" && tokens[i + 1] === "(") {
+      const argument = tokens[i + 2];
+      const key = literal(argument) ?? constants.get(argument);
+      if (key && tokens[i + 3] === ")") keys.add(key);
+      else if (isTest) keys.add("*");
+      continue;
+    }
+    if (tokens[i] === "importActual" && isTest) {
+      let angleDepth = 0;
+      for (let cursor = i + 1; cursor < tokens.length && tokens[cursor] !== ";"; cursor++) {
+        if (tokens[cursor] === "<") { angleDepth++; continue; }
+        if (tokens[cursor] === ">") { angleDepth = Math.max(0, angleDepth - 1); continue; }
+        if (angleDepth === 0 && tokens[cursor] === "(") {
+          const specifier = literal(tokens[cursor + 1]);
+          if (specifier && /(?:^|\/)reserve-adapters(?:\/index)?(?:\.ts)?$/.test(specifier)) keys.add("*");
+          break;
+        }
+      }
+      continue;
+    }
     if (tokens[i] !== "runAdapter" && tokens[i] !== "adapterFixture") continue;
     if (tokens[i + 1] !== "(") continue;
     const argument = tokens[i + 2];
@@ -611,7 +647,8 @@ export function collectModuleSpecifiers(source: string, file = ""): TokenSpecifi
       } else if (tokens[index + 1] === "*") declarationSource(index);
     }
   }
-  const adapterKeys = file.startsWith(`${ADAPTER_ROOT}/__tests__/`)
+  const isTestOrSupport = TEST_FILE_PATTERN.test(file) || file.endsWith(".test-support.ts");
+  const adapterKeys = isTestOrSupport
     ? collectAdapterKeys(tokens, TEST_FILE_PATTERN.test(file)) : undefined;
   return {
     specifiers: [...specifiers], patterns,

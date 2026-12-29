@@ -139,7 +139,10 @@ function bootstrapInputDigest(cwd: string, artifact: GeneratedArtifactDefinition
     if (paths.has(file)) continue;
     paths.add(file);
     if (!/\.[cm]?[jt]sx?$/.test(file)) continue;
-    const imports = collectModuleSpecifiers(readFileSync(resolve(cwd, file), "utf8"));
+    const source = readFileSync(resolve(cwd, file), "utf8");
+    // Dynamic/CJS requires or template-interpolated imports bypass static module discovery: fail closed.
+    if (/\brequire\s*\(/.test(source) || /`[^`]*\$\{[^`]*\b(?:import|require)\b/.test(source)) return null;
+    const imports = collectModuleSpecifiers(source);
     if (imports.unterminated) return null;
     for (const specifier of imports.specifiers) {
       const dependency = resolveModuleSpecifier(specifier, file, { cwd });
@@ -179,8 +182,10 @@ function cachedBootstrapCommand(
   }
   return async (command, env, options) => {
     const id = byCommand.get(command);
-    const artifact: GeneratedArtifactDefinition | undefined = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === id);
-    if (!artifact?.outputPaths?.length || artifact.requiresGitHistory) return run(command, env, options);
+    const artifact: (GeneratedArtifactDefinition & { stampCacheable?: boolean }) | undefined = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === id);
+    if (!artifact?.outputPaths?.length || artifact.requiresGitHistory || artifact.stampCacheable === false) {
+      return run(command, env, options);
+    }
     const outputs = artifact.outputPaths;
     const stamp = resolve(cwd, ".cache/generated-artifacts", artifact.id + ".stamp");
     const output = () => hasExistingOutputs(outputs, cwd) ? digestPaths(cwd, outputs) : null;

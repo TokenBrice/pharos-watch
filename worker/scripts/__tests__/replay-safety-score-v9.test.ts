@@ -1025,4 +1025,31 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 60_000);
+
+  it("deep-clones and freezes admitted replay views with unforgeable WeakSet identity", async () => {
+    const { admitSafetyScoreV9ReplayView, isAdmittedSafetyScoreV9ReplayView } = await import("../lib/safety-score-v9-replay-validation");
+    const rawProjection = {
+      pipeline: {
+        candidate: {
+          cards: [{
+            id: "usdc-circle",
+            symbol: "USDC",
+            grade: "A-",
+            score: 82,
+            ratingStatus: "rated" as const,
+            pillars: { backing: { score: 85 }, exit: { score: 80 }, control: { score: 80 } },
+          }],
+        },
+      },
+    };
+    const admitted = admitSafetyScoreV9ReplayView(rawProjection);
+    expect(isAdmittedSafetyScoreV9ReplayView(admitted)).toBe(true);
+    // Forged copies with identical fields are not admitted handles.
+    expect(isAdmittedSafetyScoreV9ReplayView({ ...admitted })).toBe(false);
+    // Mutating the caller's original object after admission must not affect the admitted view.
+    rawProjection.pipeline.candidate.cards[0]!.score = -1;
+    expect(admitted.cards[0]!.score).toBe(82);
+    expect(admitted.cardsById.get("usdc-circle")!.score).toBe(82);
+    expect(() => (admitted.cardsById as Map<string, unknown>).clear()).toThrow(TypeError);
+  });
 });

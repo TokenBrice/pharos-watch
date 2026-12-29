@@ -933,3 +933,11 @@ it("admits only checked-in legacy OG R2 targets", async () => {
   await writeFile(map, `{"og-a.png":{"sha256":"typo-${h}"}}`);
   expect(await og(`/og-a.png /og/v2/image-typo-${h}.png 301`, map)).toEqual(["legacy OG map entry og-a.png is not an /og-*.png to /og/v2/ identity"]);
 });
+
+it("decodes full HTML5 named entities when computing heading duplicate keys", async () => {
+  const { withHeadingKey } = await import("../lib/seo-static/page-records.mjs");
+  const entityHeading = withHeadingKey({ route: "/a/", h1Html: "<h1>Caf&eacute; Protocol</h1>" } as Parameters<typeof withHeadingKey>[0]);
+  const unicodeHeading = withHeadingKey({ route: "/b/", h1Html: "<h1>Café Protocol</h1>" } as Parameters<typeof withHeadingKey>[0]);
+  expect(entityHeading.h1Key).toBe(unicodeHeading.h1Key);
+  expect(entityHeading.h1Key).not.toContain("eacute");
+});

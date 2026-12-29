@@ -72,35 +72,48 @@ export {
   type SafetyScoreV9ReplayProjection,
 };
 
-const VERIFIED_REGISTRY_SNAPSHOT_BRAND = Symbol("SafetyScoreV9VerifiedRegistrySnapshot");
+interface VerifiedRegistrySnapshotRecord {
+  readonly frozen: SafetyScoreV9RegistrySnapshot;
+  readonly sourceRef: SafetyScoreV9RegistrySnapshot;
+}
+
+const VERIFIED_REGISTRY_SNAPSHOTS = new WeakMap<object, VerifiedRegistrySnapshotRecord>();
+
+function deepFreezeSnapshot<T>(value: T): T {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
+  if (Array.isArray(value)) {
+    for (const item of value) deepFreezeSnapshot(item);
+    return Object.freeze(value);
+  }
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    deepFreezeSnapshot((value as Record<string, unknown>)[key]);
+  }
+  return Object.freeze(value);
+}
 
 /** Invocation-local verified snapshot handle so one CLI run hashes the catalog once. */
 export interface VerifiedSafetyScoreV9RegistrySnapshot {
-  readonly [VERIFIED_REGISTRY_SNAPSHOT_BRAND]: true;
   readonly snapshot: SafetyScoreV9RegistrySnapshot;
 }
 
 export function verifyRegistrySnapshotOnce(
   snapshot: SafetyScoreV9RegistrySnapshot,
 ): VerifiedSafetyScoreV9RegistrySnapshot {
-  return Object.freeze({
-    [VERIFIED_REGISTRY_SNAPSHOT_BRAND]: true as const,
-    snapshot: verifyRegistrySnapshot(snapshot),
-  });
+  const verified = deepFreezeSnapshot(structuredClone(verifyRegistrySnapshot(snapshot)));
+  const handle: VerifiedSafetyScoreV9RegistrySnapshot = Object.freeze({ snapshot: verified });
+  VERIFIED_REGISTRY_SNAPSHOTS.set(handle, { frozen: verified, sourceRef: snapshot });
+  return handle;
 }
 
 function resolveVerifiedRegistrySnapshot(
   snapshot: SafetyScoreV9RegistrySnapshot,
   verified?: VerifiedSafetyScoreV9RegistrySnapshot,
 ): SafetyScoreV9RegistrySnapshot {
-  if (
-    verified !== undefined &&
-    typeof verified === "object" &&
-    verified !== null &&
-    verified[VERIFIED_REGISTRY_SNAPSHOT_BRAND] === true &&
-    verified.snapshot === snapshot
-  ) {
-    return verified.snapshot;
+  if (verified !== undefined && typeof verified === "object" && verified !== null) {
+    const record = VERIFIED_REGISTRY_SNAPSHOTS.get(verified);
+    if (record && (record.sourceRef === snapshot || record.frozen === snapshot)) {
+      return record.frozen;
+    }
   }
   return verifyRegistrySnapshot(snapshot);
 }

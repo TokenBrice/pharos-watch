@@ -497,7 +497,7 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
     summaryPath?: string;
   }> => {
     console.log(`[pages-artifact] ${stage} (parallel): ${program} ${args.join(" ")}`);
-    const summaryPath = process.env.GITHUB_STEP_SUMMARY ? join(temporary, `step-summary-${stage}.md`) : undefined;
+    const summaryPath = env.GITHUB_STEP_SUMMARY ? join(temporary, `step-summary-${stage}.md`) : undefined;
     const childEnv = scrubPagesBuildEnvironment({
       ...env,
       ...overrides,
@@ -644,9 +644,9 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
           `[pages-artifact] --- ${stageResult.stage} stderr ---\n${stageResult.stderr}${stageResult.stderr.endsWith("\n") ? "" : "\n"}`,
         );
       }
-      if (stageResult.summaryPath && existsSync(stageResult.summaryPath) && process.env.GITHUB_STEP_SUMMARY) {
+      if (stageResult.summaryPath && existsSync(stageResult.summaryPath) && env.GITHUB_STEP_SUMMARY) {
         const chunk = readFileSync(stageResult.summaryPath, "utf8");
-        if (chunk) appendFileSync(process.env.GITHUB_STEP_SUMMARY, chunk.endsWith("\n") ? chunk : `${chunk}\n`);
+        if (chunk) appendFileSync(env.GITHUB_STEP_SUMMARY, chunk.endsWith("\n") ? chunk : `${chunk}\n`);
       }
       if (stageResult.error || stageResult.status !== 0) {
         parallelFailures.push(

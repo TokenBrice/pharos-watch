@@ -107,13 +107,21 @@ function scanTemplateExpr(source, index) {
   return index;
 }
 
-function scanTemplate(source, index) {
+function scanTemplate(source, index, exprSlices) {
   index++;
   while (index < source.length) {
     const c = source[index];
     if (c === "\\") { index += 2; continue; }
     if (c === "`") return { end: index + 1, closed: true };
-    if (c === "$" && source[index + 1] === "{") { index = scanTemplateExpr(source, index + 2); continue; }
+    if (c === "$" && source[index + 1] === "{") {
+      const exprStart = index + 2;
+      const exprEnd = scanTemplateExpr(source, exprStart);
+      if (exprSlices && exprEnd > exprStart) {
+        exprSlices.push(source.slice(exprStart, Math.max(exprStart, exprEnd - 1)));
+      }
+      index = exprEnd;
+      continue;
+    }
     index++;
   }
   return { end: index, closed: false };
@@ -121,6 +129,7 @@ function scanTemplate(source, index) {
 
 function extractRuntimeImportSpecifiers(source) {
   const tokens = [];
+  const templateExprSlices = [];
   const length = source.length;
   let index = 0;
   let allowRegex = true;
@@ -173,7 +182,7 @@ function extractRuntimeImportSpecifiers(source) {
     }
     if (code === 96) {
       const start = index;
-      const scanned = scanTemplate(source, index);
+      const scanned = scanTemplate(source, index, templateExprSlices);
       index = scanned.end;
       if (!scanned.closed) unterminated ??= "unterminated template literal";
       tokens.push(source.slice(start, index));
@@ -211,14 +220,31 @@ function extractRuntimeImportSpecifiers(source) {
   };
   const declarationSource = (start) => {
     for (let cursor = start + 1; cursor < tokens.length && tokens[cursor] !== ";"; cursor++) {
-      if (tokens[cursor] === "from" && quoted(tokens[cursor + 1])) {
-        specifiers.add(decode(tokens[cursor + 1]));
+      if (tokens[cursor] === "from") {
+        if (quoted(tokens[cursor + 1])) specifiers.add(decode(tokens[cursor + 1]));
+        else if (templated(tokens[cursor + 1])) {
+          const body = decode(tokens[cursor + 1]);
+          if (body.includes("${")) dynamic.push(`from \`${body}\``);
+          else specifiers.add(body);
+        }
         return;
       }
     }
   };
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
+    if (token === "require" && tokens[i - 1] !== "." && tokens[i + 1] === "(") {
+      if (quoted(tokens[i + 2]) && tokens[i + 3] === ")") {
+        specifiers.add(decode(tokens[i + 2]));
+      } else if (templated(tokens[i + 2]) && tokens[i + 3] === ")") {
+        const body = decode(tokens[i + 2]);
+        if (body.includes("${")) dynamic.push(`require(\`${body}\`)`);
+        else specifiers.add(body);
+      } else {
+        dynamic.push("dynamic require()");
+      }
+      continue;
+    }
     if (token === "import") {
       if (tokens[i + 1] === "." && tokens[i + 2] === "meta" && tokens[i + 3] === "."
         && /^glob(?:Eager)?$/.test(tokens[i + 4] ?? "") && tokens[i + 5] === "(") {
@@ -258,6 +284,13 @@ function extractRuntimeImportSpecifiers(source) {
         declarationSource(i);
       }
     }
+  }
+  for (const slice of templateExprSlices) {
+    if (!/\b(?:import|require)\b/.test(slice)) continue;
+    const nested = extractRuntimeImportSpecifiers(slice);
+    for (const specifier of nested.specifiers) specifiers.add(specifier);
+    for (const expr of nested.dynamic) dynamic.push(expr);
+    if (nested.unterminated) unterminated ??= nested.unterminated;
   }
   return { specifiers: [...specifiers], dynamic, unterminated };
 }
@@ -475,6 +508,7 @@ const PAGES_EXTRA_EXACT_PATHS = [
   "scripts/maintenance/refresh-pages-release-data.ts",
   "scripts/ci/check-seo-static.mjs",
   "scripts/maintenance/build-world-map-svg.ts",
+  "scripts/maintenance/generate-curated-annotations.ts",
   "scripts/maintenance/generate-docs-metadata.ts",
   "scripts/maintenance/generate-llms-txt.ts",
   "scripts/maintenance/generate-markdown-exports.ts",
@@ -522,6 +556,7 @@ export const OG_RENDER_EXACT_PATHS = uniqueSorted([
 
 const WORKER_COMMON_EXACT_PATHS = [
   ...SHOCK_MEASUREMENT_HELPER_PATHS,
+  "scripts/maintenance/generate-curated-annotations.ts",
   "scripts/maintenance/generate-editorial-style.ts",
   "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
   "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
@@ -995,6 +1030,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only",
     bootstrap: true,
+    stampCacheable: false,
     importLeaf: true,
     // The packed score-input bytes must exist before their identity is hashed.
     dependsOn: [
@@ -1535,6 +1571,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-editorial-style.ts --check",
     command: "node --import tsx scripts/maintenance/generate-editorial-style.ts",
     bootstrap: true,
+    stampCacheable: false,
     importLeaf: true,
     outputPaths: ["shared/lib/editorial-style.generated.ts"],
     phase: 2,

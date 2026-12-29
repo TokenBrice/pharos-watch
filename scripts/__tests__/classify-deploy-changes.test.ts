@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 
@@ -24,7 +24,7 @@ import {
   hasV9ResourceImpact,
   runCli,
 } from "../ci/classify-deploy-changes.ts";
-import { DEPLOY_IMPACT_REGISTRY } from "../lib/automation-registry.mjs";
+import { DEPLOY_IMPACT_REGISTRY, GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { splitNullDelimited } from "../lib/changed-files.mts";
 import {
   hasLaneInputImpact,
@@ -927,5 +927,40 @@ describe("classifyDeployChanges", () => {
         expect([autoLaggingWorker.workerDeployRequired, autoLaggingWorker.pagesDeployRequired, autoLaggingWorker.workerParityFailed]).toEqual([true, true, false]);
       } finally { errSpy.mockRestore(); logSpy.mockRestore(); }
     });
+  });
+
+  it("tracks curated-annotations sources/generator and resolves docs-only classification without generated files", () => {
+    const coinEdit = classifyChangedFiles(["shared/data/annotations/coins/usdt-tether.json"]);
+    expect(coinEdit.pagesArtifactRequired).toBe(true);
+    expect(coinEdit.workerDeployRequired).toBe(true);
+
+    const generatorEdit = classifyChangedFiles(["scripts/maintenance/generate-curated-annotations.ts"]);
+    expect(generatorEdit.workerDeployRequired).toBe(true);
+    expect(generatorEdit.pagesDeployRequired).toBe(true);
+
+    // Simulate a clean checkout where node_modules exists but gitignored bootstrap outputs do not.
+    const untrackedBootstrapOutputs = (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{
+      bootstrap?: boolean;
+      ciDriftCheck?: boolean;
+      outputPaths?: readonly string[];
+    }>)
+      .filter((artifact) => artifact.bootstrap === true && artifact.ciDriftCheck === false)
+      .flatMap((artifact) => artifact.outputPaths ?? []);
+    const isUntrackedBootstrapOutput = (target: string) => {
+      const normalized = target.replaceAll("\\", "/");
+      return untrackedBootstrapOutputs.some((rel) => normalized.endsWith(`/${rel}`) || normalized.includes(`/${rel}/`));
+    };
+    const unbootstrappedFs = {
+      existsSync: (target: string) => !isUntrackedBootstrapOutput(target) && existsSync(target),
+      readFileSync,
+      readdirSync: ((p: Parameters<typeof readdirSync>[0], o?: Parameters<typeof readdirSync>[1]) =>
+        (readdirSync(p, o as never) as Array<string | { name: string }>).filter((entry) =>
+          !isUntrackedBootstrapOutput(`${String(p)}/${typeof entry === "string" ? entry : entry.name}`),
+        )) as typeof readdirSync,
+      realpathSync,
+      statSync,
+    };
+    expect(hasPagesArtifactImpact(["docs/testing.md"], { fs: unbootstrappedFs })).toBe(false);
+    expect(hasV9ResourceImpact(["docs/testing.md"], undefined, { fs: unbootstrappedFs })).toBe(false);
   });
 });

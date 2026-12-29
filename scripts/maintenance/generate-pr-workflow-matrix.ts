@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectChangedFiles } from "../lib/changed-files.mts";
 import { classifyDeployChanges } from "../ci/classify-deploy-changes.ts";
+import { hasOnlyInternalDocsImpact } from "../lib/deploy-impact.mts";
 import { sanitizeSummaryText } from "../ci/diff-pages-dom-manifest.ts";
 import type { PrImportGraph } from "../lib/pr-import-graph.mts";
 import type { PrTestPlan } from "../lib/pr-test-plan.mts";
@@ -143,6 +144,31 @@ function runLane(laneId: PrLaneId | "docs-inline", env: NodeJS.ProcessEnv): numb
   }
 }
 
+/**
+ * Dependency-free precheck run before `setup-workspace` (when `node_modules`
+ * and generated outputs are absent). Uses pure path rules only so internal
+ * docs-only PRs can skip the 28-generator bootstrap while full `--classify`
+ * runs after `setup-workspace`. Fails closed to `docs_only=false` on empty or
+ * unreadable diffs.
+ */
+export function runPrecheck(env: NodeJS.ProcessEnv, cwd = process.cwd()): number {
+  const outputPath = env.GITHUB_OUTPUT;
+  if (!outputPath) throw new Error("GITHUB_OUTPUT is required for precheck");
+  let docsOnly = false;
+  try {
+    const base = env.DEPLOY_BASE_SHA || env.PR_BASE_SHA || env.GITHUB_BASE_SHA;
+    const head = env.DEPLOY_HEAD_SHA || env.PR_HEAD_SHA || env.GITHUB_HEAD_SHA || "HEAD";
+    if (base) {
+      const changedFiles = collectChangedFiles({ base, head, cwd });
+      docsOnly = hasOnlyInternalDocsImpact(changedFiles);
+    }
+  } catch {
+    docsOnly = false;
+  }
+  appendFileSync(outputPath, `docs_only=${docsOnly ? "true" : "false"}\n`);
+  return 0;
+}
+
 export function runClassify(env: NodeJS.ProcessEnv): number {
   const parsed = classifyDeployChanges({
     baseSha: env.DEPLOY_BASE_SHA,
@@ -242,9 +268,10 @@ export async function planPrTests({
   const graph = suppliedGraph ?? (buildGraph ? buildGraph() : buildPrImportGraph({ cwd }));
   let hadFallback = false;
   const selection = await selectPlanTestFiles(base, changedFiles, env, {
+    head,
     spawn,
-    planSelection: (files) => {
-      const result = planPrTestSelection(files, { cwd, graph });
+    planSelection: (files, options) => {
+      const result = planPrTestSelection(files, { ...options, cwd, graph });
       if (result.fallback) hadFallback = true;
       return result;
     },
@@ -271,9 +298,10 @@ export async function planPrTests({
 
 async function main(argv: readonly string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const { values } = parseStrictCliArgs(argv, {
-    conflicts: [["matrix", "classify", "plan", "run"]],
+    conflicts: [["matrix", "precheck", "classify", "plan", "run"]],
     options: {
       matrix: { type: "boolean" },
+      precheck: { type: "boolean" },
       classify: { type: "boolean" },
       plan: { type: "boolean" },
       run: { type: "boolean" },
@@ -283,14 +311,15 @@ async function main(argv: readonly string[] = process.argv.slice(2), env: NodeJS
       timings: { type: "string" },
     },
   });
-  const selectedModes = [values.matrix, values.classify, values.plan, values.run].filter(Boolean);
-  assertCliUsage(selectedModes.length === 1, "Exactly one of --matrix, --classify, --plan, or --run is required");
+  const selectedModes = [values.matrix, values.precheck, values.classify, values.plan, values.run].filter(Boolean);
+  assertCliUsage(selectedModes.length === 1, "Exactly one of --matrix, --precheck, --classify, --plan, or --run is required");
   if (!values.plan) {
     assertCliUsage(
       values.base === undefined && values.head === undefined && values["plan-out"] === undefined && values.timings === undefined,
       "--base, --head, --plan-out, and --timings are only valid with --plan",
     );
   }
+  if (values.precheck) return runPrecheck(env);
   if (values.matrix) {
     const docsOnly = bool(env.DOCS_ONLY);
     let testShards: number | undefined;

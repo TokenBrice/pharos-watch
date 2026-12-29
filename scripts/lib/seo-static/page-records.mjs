@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { parseFragment } from "parse5";
 import {
   collectStructuredDataNodes,
   countVisibleMainTags,
@@ -136,59 +137,42 @@ function selectRichnessRecords(pageRecords, check) {
     .sort((a, b) => a.route.localeCompare(b.route));
 }
 
-const HEADING_NAMED_ENTITIES = new Map([
-  ["amp", "&"], ["lt", "<"], ["gt", ">"], ["quot", '"'], ["apos", "'"],
-  ["nbsp", "\u00a0"], ["ensp", "\u2002"], ["emsp", "\u2003"], ["thinsp", "\u2009"],
-  ["shy", "\u00ad"], ["zwnj", "\u200c"], ["zwj", "\u200d"],
-  ["ndash", "\u2013"], ["mdash", "\u2014"], ["lsquo", "\u2018"], ["rsquo", "\u2019"],
-  ["ldquo", "\u201c"], ["rdquo", "\u201d"], ["sbquo", "\u201a"], ["bdquo", "\u201e"],
-  ["laquo", "\u00ab"], ["raquo", "\u00bb"], ["lsaquo", "\u2039"], ["rsaquo", "\u203a"],
-  ["middot", "\u00b7"], ["bull", "\u2022"], ["hellip", "\u2026"], ["copy", "\u00a9"],
-  ["reg", "\u00ae"], ["trade", "\u2122"], ["times", "\u00d7"], ["minus", "\u2212"],
-  ["plusmn", "\u00b1"], ["deg", "\u00b0"], ["sect", "\u00a7"], ["euro", "\u20ac"],
-  ["pound", "\u00a3"], ["yen", "\u00a5"], ["cent", "\u00a2"], ["rarr", "\u2192"],
-  ["larr", "\u2190"], ["prime", "\u2032"], ["frasl", "\u2044"],
-]);
+function collectParse5Text(node, parts) {
+  if (!node) return;
+  if (node.nodeName === "#text" && typeof node.value === "string") {
+    parts.push(node.value);
+    return;
+  }
+  if (Array.isArray(node.childNodes)) {
+    for (const child of node.childNodes) collectParse5Text(child, parts);
+  }
+}
 
-function decodeHeadingEntitiesOnce(text) {
-  return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z][a-z0-9]+));/gi, (entity, dec, hex, named) => {
-    if (dec) {
-      const codePoint = Number(dec);
-      return codePoint >= 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
+function findFirstHeadingNode(node) {
+  if (!node) return null;
+  if (node.tagName === "h1") return node;
+  if (Array.isArray(node.childNodes)) {
+    for (const child of node.childNodes) {
+      const found = findFirstHeadingNode(child);
+      if (found) return found;
     }
-    if (hex) {
-      const codePoint = Number.parseInt(hex, 16);
-      return codePoint >= 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
-    }
-    return HEADING_NAMED_ENTITIES.get(named.toLowerCase()) ?? entity;
-  });
+  }
+  return null;
 }
 
 function extractFirstHeadingText(h1Html) {
   if (!h1Html) return "";
-  const withoutComments = h1Html.replace(/<!--[\s\S]*?-->/g, "");
-  const tags = collectElementTags(withoutComments);
-  const openIndex = tags.findIndex((tag) => !tag.closing && tag.name === "h1");
-  if (openIndex === -1) return "";
-
-  const openTag = tags[openIndex];
+  const fragment = parseFragment(h1Html);
+  const heading = findFirstHeadingNode(fragment);
+  if (!heading) return "";
   const parts = [];
-  let cursor = openTag.end;
-  for (let index = openIndex + 1; index < tags.length; index += 1) {
-    const tag = tags[index];
-    if (tag.start > cursor) parts.push(withoutComments.slice(cursor, tag.start));
-    cursor = tag.end;
-    if (tag.closing && tag.name === "h1") {
-      return decodeHeadingEntitiesOnce(parts.join(""));
-    }
-  }
-  if (cursor < withoutComments.length) parts.push(withoutComments.slice(cursor));
-  return decodeHeadingEntitiesOnce(parts.join(""));
+  collectParse5Text(heading, parts);
+  return parts.join("");
 }
 
 /**
- * Pure heading-text extraction (no jsdom) with single-pass character-reference
- * decoding matching DOM `textContent`.
+ * Pure heading-text extraction via `parse5` (no jsdom) with full WHATWG HTML5
+ * character-reference decoding matching browser DOM `textContent`.
  * @param {ReturnType<typeof readSeoPageRecord>} page
  */
 export function withHeadingKey({ h1Html, ...record }) {

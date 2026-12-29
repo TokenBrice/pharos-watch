@@ -150,21 +150,29 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - name: Precheck internal docs-only PR diff
+        # Pure path-based precheck runs before setup-workspace so internal
+        # docs-only PRs skip the 28-generator bootstrap; GH_TOKEN is confined above.
+        id: precheck
+        env:
+          DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --precheck
+      - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
+        id: setup-workspace
+        with:
+          setup-node: "false"
+          bootstrap-generated: ${{ steps.precheck.outputs.docs_only == 'true' && 'false' || 'true' }}
+          node-modules-cache: "true"
       - name: Classify PR changes
-        # Dependency-free classification runs before setup-workspace so docs-only
-        # PRs skip the 28-generator bootstrap; GH_TOKEN is confined above.
+        # Runs after setup-workspace so node_modules and non-docs generated
+        # outputs exist when import closures resolve external and local edges.
         id: classify
         env:
           DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           DEPLOY_EVENT_NAME: push
           DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --classify
-      - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
-        id: setup-workspace
-        with:
-          setup-node: "false"
-          bootstrap-generated: ${{ steps.classify.outputs.docs_only == 'true' && 'false' || 'true' }}
-          node-modules-cache: "true"
       - name: Plan PR tests and run prepare checks
         # Run the planner and prepare checks concurrently. Live PR labels fetched
         # pre-setup let reruns pick up post-open `new-asset-gate-override`.
@@ -318,6 +326,9 @@ jobs:
           overwrite: true
           retention-days: 7
           if-no-files-found: warn
+      - name: Ensure full bootstrap before publishing workspace
+        if: ${{ steps.precheck.outputs.docs_only == 'true' && (steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true') }}
+        run: npm run bootstrap:generated
       - name: Materialize history-derived artifacts when required
         id: bootstrap-history
         if: ${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}
