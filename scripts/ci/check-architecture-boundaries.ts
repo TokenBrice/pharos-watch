@@ -12,7 +12,7 @@ import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "../lib/homepage-copy-policy.mjs";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { findMissingBootstrapArtifacts, formatMissingArtifactsError } from "../lib/missing-artifact-preflight.mts";
-import { DECLARATION_FILE_PATTERN } from "../lib/typed-lint-scope.mjs";
+import { DECLARATION_FILE_PATTERN, pairedRuntimeAssetForDeclaration } from "../lib/typed-lint-scope.mjs";
 
 const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
@@ -34,7 +34,6 @@ const NETWORK_PACKAGES = /^(?:node:)?(?:https?|http2|net|tls|dgram)$|^(?:undici|
 const NETWORK_GLOBALS: Record<string, true> = { fetch: true, XMLHttpRequest: true, WebSocket: true, EventSource: true };
 const GLOBAL_OBJECTS: Record<string, true> = { globalThis: true, window: true, self: true, global: true };
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
-const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^/]+)\.ts$/;
 const TELEGRAM_IMPLEMENTATION = /^worker\/src\/(?:telegram\/|cron\/telegram\/)/;
 /** The materialization reader must stay on the cheap projection path; the full
  * publication parser is reserved for the publication writer. */
@@ -247,12 +246,11 @@ class DependencyGraph {
       const resolved = ts.resolveModuleName(specifier, absolute, this.options, ts.sys, this.cache).resolvedModule;
       if (resolved && !resolved.isExternalLibraryImport && !resolved.resolvedFileName.includes("/node_modules/")) {
         const resolvedRepoPath = repoPath(this.root, realpathSync(resolved.resolvedFileName));
-        const arbitraryMatch = ARBITRARY_DECLARATION_SUFFIX.exec(resolvedRepoPath);
-        if (arbitraryMatch) {
+        const pairedRuntimePath = pairedRuntimeAssetForDeclaration(resolvedRepoPath);
+        if (pairedRuntimePath) {
           // Value imports of arbitrary-extension assets (e.g. `.json`) must
           // resolve to an existing runtime asset unless explicitly exempted as
           // a git-history-derived leaf; a sibling `.d.<ext>.ts` alone is not enough.
-          const pairedRuntimePath = `${resolvedRepoPath.slice(0, arbitraryMatch.index)}.${arbitraryMatch[1]}`;
           if (!existsSync(resolve(this.root, pairedRuntimePath)) && !HISTORY_DERIVED_JSON_OUTPUTS.has(pairedRuntimePath)) {
             result.errors.push(`missing runtime asset ${pairedRuntimePath} for ${specifier}`);
           }

@@ -62,7 +62,9 @@ it("treats multi-dot arbitrary-extension .d.module.css.ts declarations as declar
     "tsconfig.json": JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler", allowArbitraryExtensions: true } }),
     "src/lib/theme.module.css": ".root {}\n",
     "src/lib/theme.d.module.css.ts": "declare const styles: { readonly root: string };\nexport default styles;\n",
-    "src/lib/consumer.ts": 'import styles from "./theme.module.css";\nexport const cls = styles.root;\n',
+    "src/lib/foo.d.bar.json": '{"ok":true}\n',
+    "src/lib/foo.d.bar.d.json.ts": "declare const data: { ok: true };\nexport default data;\n",
+    "src/lib/consumer.ts": 'import styles from "./theme.module.css";\nimport data from "./foo.d.bar.json";\nexport const cls = styles.root + String(data.ok);\n',
   }, (root) => {
     expect(checkArchitectureBoundaries(root, ["frontend-routes"])).toEqual([]);
   });

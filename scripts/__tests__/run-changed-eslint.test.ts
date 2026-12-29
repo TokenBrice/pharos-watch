@@ -111,6 +111,9 @@ describe("run-changed-eslint typed-lint narrowing", () => {
       "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json": '{"lanes":[]}\n',
       "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.d.json.ts": "declare const data: { lanes: unknown[] };\nexport default data;\n",
       "worker/src/lib/lane-consumer.ts": 'import descriptors from "@shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json";\nexport const count = descriptors.lanes.length;\n',
+      "shared/data/foo.d.bar.json": '{"ok":true}\n',
+      "shared/data/foo.d.bar.d.json.ts": "declare const data: { ok: true };\nexport default data;\n",
+      "worker/src/lib/repeated-marker-consumer.ts": 'import data from "@shared/data/foo.d.bar.json";\nexport const ok = data.ok;\n',
       "shared/lib/editorial-style.generated.ts": "export const RULES = [];\n",
       "shared/lib/editorial-style.ts": 'import { RULES } from "./editorial-style.generated";\nexport { RULES };\n',
       "shared/types/status.ts": "export interface Status { ok: boolean }\n",
@@ -122,6 +125,10 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     await expect(
       selectTypedLintWithImporters(["shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.d.json.ts"], cwd),
     ).resolves.toEqual(["worker/src/lib/lane-consumer.ts"]);
+
+    await expect(
+      selectTypedLintWithImporters(["shared/data/foo.d.bar.d.json.ts"], cwd),
+    ).resolves.toEqual(["worker/src/lib/repeated-marker-consumer.ts"]);
 
     await expect(
       selectTypedLintWithImporters(["shared/lib/editorial-style.generated.ts"], cwd),

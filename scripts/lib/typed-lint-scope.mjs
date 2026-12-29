@@ -39,3 +39,20 @@ export const TYPED_LINT_IGNORES = [
  * arbitrary-extension declarations.
  */
 export const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/;
+
+/**
+ * Maps an arbitrary-extension declaration stub (e.g. `foo.d.json.ts`,
+ * `theme.d.module.css.ts`, or `foo.d.bar.d.json.ts`) to its paired runtime
+ * asset (`foo.json`, `theme.module.css`, `foo.d.bar.json`). Standard
+ * `.d.ts`/`.d.mts`/`.d.cts` declarations and non-declaration files return null.
+ */
+export function pairedRuntimeAssetForDeclaration(file) {
+  if (!file.endsWith(".ts") || /\.d\.[cm]?ts$/.test(file)) return null;
+  const slashIndex = file.lastIndexOf("/");
+  const base = file.slice(slashIndex + 1);
+  const markerIndex = base.lastIndexOf(".d.");
+  if (markerIndex <= 0) return null;
+  const ext = base.slice(markerIndex + 3, -3);
+  if (!ext) return null;
+  return `${file.slice(0, slashIndex + 1 + markerIndex)}.${ext}`;
+}

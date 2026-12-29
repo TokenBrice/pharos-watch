@@ -139,9 +139,9 @@ export const GENERATED_LEAF_OUTPUTS: ReadonlySet<string> = new Set(
 /**
  * Generated artifact output directories whose files are leaf projections loaded
  * via dynamic template imports (for example `coins.client.detail/${id}.generated.json`).
- * When empty on a clean unbootstrapped checkout, template expansion falls back
- * to the directory node so `expandGeneratedArtifactOutputs` still connects edits
- * to consumers without forcing a full-suite fallback.
+ * Template expansion always includes the directory node alongside any present
+ * files so bootstrapped and unbootstrapped graphs route identically without
+ * forcing a full-suite fallback.
  */
 export const GENERATED_LEAF_DIRECTORIES: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeafDirectories?: readonly string[] }>)

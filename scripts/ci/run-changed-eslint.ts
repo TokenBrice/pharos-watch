@@ -2,7 +2,13 @@
 
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { matchesGlob, relative, resolve, sep } from "node:path";
-import { TYPED_LINT_IGNORES, TYPED_LINT_PATTERNS, TYPED_LINT_TEST_IGNORES } from "../lib/typed-lint-scope.mjs";
+import {
+  DECLARATION_FILE_PATTERN,
+  pairedRuntimeAssetForDeclaration,
+  TYPED_LINT_IGNORES,
+  TYPED_LINT_PATTERNS,
+  TYPED_LINT_TEST_IGNORES,
+} from "../lib/typed-lint-scope.mjs";
 import { collectChangedFiles, collectGitPaths } from "../lib/changed-files.mts";
 import { createExecutionUnit, createNpmScriptCommand, createSpawnCommand, runExecutionUnit, runSpawnCommand, type CommandImplementation, type SpawnCommand } from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
@@ -14,7 +20,6 @@ const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
 const TYPED_LINT_LEAF_ROOT_GLOBS = [
   "src/app/**",
 ] as const;
-const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^/]+)\.ts$/;
 
 export function isTypedLintIgnored(file: string): boolean {
   return TYPED_LINT_IGNORES.some((glob) => matchesGlob(file, glob));
@@ -25,17 +30,10 @@ export function isLeafNonImportedTypedLintRoot(file: string): boolean {
     || TYPED_LINT_LEAF_ROOT_GLOBS.some((glob) => matchesGlob(file, glob));
 }
 
-function pairedRuntimeAssetForDeclaration(file: string): string | null {
-  const match = ARBITRARY_DECLARATION_SUFFIX.exec(file);
-  if (!match) return null;
-  return `${file.slice(0, match.index)}.${match[1]}`;
-}
-
 function sourceImportToken(file: string): string | null {
   const base = file.slice(file.lastIndexOf("/") + 1);
-  const dtsIndex = base.indexOf(".d.");
-  const stem = dtsIndex >= 0
-    ? base.slice(0, dtsIndex)
+  const stem = DECLARATION_FILE_PATTERN.test(file)
+    ? base.slice(0, base.lastIndexOf(".d."))
     : base.endsWith(".json")
       ? base.slice(0, -".json".length)
       : base.replace(/\.[cm]?[jt]sx?$/, "");
