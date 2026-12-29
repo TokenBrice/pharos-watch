@@ -6,12 +6,12 @@ import type { ChainsResponse } from "@shared/types/chains";
 import { RatioSchema } from "@shared/types/ratio";
 import { makeChain, makeCoin } from "./chain-profile-fixtures";
 
-const { useRegisteredApiQueryMock } = vi.hoisted(() => ({
-  useRegisteredApiQueryMock: vi.fn(),
+const { useChainDetailMock } = vi.hoisted(() => ({
+  useChainDetailMock: vi.fn(),
 }));
 
 vi.mock("../api-hooks", () => ({
-  useRegisteredApiQuery: useRegisteredApiQueryMock,
+  useChainDetail: useChainDetailMock,
 }));
 
 import { useChainProfileData } from "../use-chain-profile-data";
@@ -66,7 +66,7 @@ function makeQuery(data: ChainsResponse | undefined, overrides: Record<string, u
 
 describe("useChainProfileData", () => {
   beforeEach(() => {
-    useRegisteredApiQueryMock.mockReset();
+    useChainDetailMock.mockReset();
   });
 
   it("uses the Worker detail rows and total as the page model authority", () => {
@@ -81,7 +81,7 @@ describe("useChainProfileData", () => {
         ],
       },
     });
-    useRegisteredApiQueryMock.mockReturnValue(makeQuery(payload));
+    useChainDetailMock.mockReturnValue(makeQuery(payload));
 
     const { result } = renderHook(() => useChainProfileData("ethereum"));
 
@@ -91,10 +91,10 @@ describe("useChainProfileData", () => {
   });
 
   it("keeps absent detail unavailable and preserves an observed zero detail total", () => {
-    useRegisteredApiQueryMock.mockReturnValue(makeQuery(makeResponse({ chainDetail: undefined })));
+    useChainDetailMock.mockReturnValue(makeQuery(makeResponse({ chainDetail: undefined })));
     const { result, rerender } = renderHook(() => useChainProfileData("ethereum"));
     expect(result.current.totalUsd).toBeNull();
-    useRegisteredApiQueryMock.mockReturnValue(makeQuery(makeResponse({
+    useChainDetailMock.mockReturnValue(makeQuery(makeResponse({
       chainDetail: { chainId: "ethereum", totalUsd: 0, coins: [] },
     })));
     rerender();
@@ -102,7 +102,7 @@ describe("useChainProfileData", () => {
   });
 
   it("confirms a missing chain only after the Worker response is available", () => {
-    useRegisteredApiQueryMock.mockReturnValue(makeQuery(makeResponse({ chains: [], chainDetail: undefined })));
+    useChainDetailMock.mockReturnValue(makeQuery(makeResponse({ chains: [], chainDetail: undefined })));
 
     const { result } = renderHook(() => useChainProfileData("ethereum"));
 
@@ -118,7 +118,7 @@ describe("useChainProfileData", () => {
       chainUnavailableObservationCount: 2,
       chainIdsWithUnavailableObservations: ["ethereum"],
     };
-    useRegisteredApiQueryMock.mockReturnValue(makeQuery(makeResponse({
+    useChainDetailMock.mockReturnValue(makeQuery(makeResponse({
       chains: [], chainDetail: undefined, supplyCoverage,
     })));
     const { result } = renderHook(() => useChainProfileData("ethereum"));
@@ -129,7 +129,7 @@ describe("useChainProfileData", () => {
   });
 
   it("reports initial loading before the chain response arrives", () => {
-    useRegisteredApiQueryMock.mockReturnValue(makeQuery(undefined, { isLoading: true }));
+    useChainDetailMock.mockReturnValue(makeQuery(undefined, { isLoading: true }));
 
     const { result } = renderHook(() => useChainProfileData("ethereum"));
 
@@ -140,7 +140,7 @@ describe("useChainProfileData", () => {
 
   it("surfaces a chain response error without inventing detail data", () => {
     const responseError = new Error("chains unavailable");
-    useRegisteredApiQueryMock.mockReturnValue(makeQuery(undefined, {
+    useChainDetailMock.mockReturnValue(makeQuery(undefined, {
       isError: true,
       error: responseError,
     }));

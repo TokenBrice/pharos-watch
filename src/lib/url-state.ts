@@ -115,7 +115,7 @@ export function replaceSearch(
       : window.location.hash;
   if (window.location.search === searchString && window.location.hash === nextHash) return false;
   const nextUrl = `${window.location.pathname}${searchString}${nextHash}`;
-  const state = options && "state" in options ? options.state : window.history.state;
+  const state: unknown = options && "state" in options ? options.state : (window.history.state as unknown);
   if (options?.mode === "push") {
     window.history.pushState(state, "", nextUrl);
   } else {
@@ -141,7 +141,7 @@ export function pushHash(hash: string, options?: PushHashOptions): boolean {
   const fragment = hash === "" ? "" : hash.startsWith("#") ? hash : `#${hash}`;
   if (window.location.hash === fragment) return false;
   const nextUrl = `${window.location.pathname}${window.location.search}${fragment}`;
-  const state = options && "state" in options ? options.state : window.history.state;
+  const state: unknown = options && "state" in options ? options.state : (window.history.state as unknown);
   if (options?.mode === "replace") {
     window.history.replaceState(state, "", nextUrl);
   } else {
