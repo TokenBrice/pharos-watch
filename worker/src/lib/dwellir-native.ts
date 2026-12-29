@@ -4,8 +4,9 @@ import {
   type DwellirNativeNetwork,
 } from "@shared/lib/dwellir-native-endpoints";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { isTronJsonRpcRead, tronRpcResponseByteLimit } from "@shared/lib/tron-jsonrpc";
+import { isTronJsonRpcRead, tronRpcQuantity, tronRpcResponseByteLimit } from "@shared/lib/tron-jsonrpc";
 import { isRecord } from "@shared/lib/type-guards";
+import { throwIfAborted } from "./abort";
 import { jsonRequestExecutor, type JsonRequestExecutor } from "./json-request";
 import { recordDwellirCredits } from "./rpc-provider-budget";
 import type { CircuitOutcomeDecision } from "./circuit-breaker";
@@ -13,8 +14,9 @@ import {
   admitDwellirTransportRequest,
   classifyDwellirRpcError,
   isNeutralDwellirHttp4xx,
+  markDwellirPhysicalFetchStarted,
   recordDwellirTransportOutcome,
-} from "./dwellir-circuit";
+} from "./dwellir-circuit-transport";
 import { isResponseBodyTooLargeError } from "./response-body";
 
 /** Opaque transport capability, issued only after scheduled-runtime admission. */
@@ -32,6 +34,7 @@ export interface DwellirNativeCapability {
 
 const NON_NEGATIVE_INT_RE = /^[0-9]+$/;
 const HEX_64_RE = /^[0-9a-f]{64}$/i;
+const HEX_HASH_0X_64_RE = /^0x[0-9a-f]{64}$/i;
 const HEX_EVEN_OR_NONEMPTY_RE = /^[0-9a-f]+$/i;
 const STARKNET_FELT_RE = /^0x[0-9a-fA-F]{1,64}$/;
 const HTTP_STATUS_ERROR_RE = /^HTTP (\d{3})\b/;
@@ -76,16 +79,36 @@ function classifyDwellirNativeEnvelope(
       if (result.jsonrpc !== "2.0" || !isRecord(body) || result.id !== body.id) {
         return "failure";
       }
-      if ("error" in result && result.error !== undefined) {
+      const hasResult = "result" in result;
+      const hasError = "error" in result;
+      if (hasResult === hasError) return "failure";
+      const method = typeof body.method === "string" ? body.method : undefined;
+      if (hasError) {
         if (!isRecord(result.error)) return "failure";
         return classifyDwellirRpcError({
           code: typeof result.error.code === "number" ? result.error.code : undefined,
           message: typeof result.error.message === "string" ? result.error.message : undefined,
-        });
+        }, { method });
       }
-      if (!("result" in result)) return "failure";
-      if (result.result == null) return "neutral";
-      return "success";
+      if (method === "eth_blockNumber") {
+        return tronRpcQuantity(result.result) !== null ? "success" : "failure";
+      }
+      if (method === "eth_getBlockByNumber") {
+        if (result.result === null) return "neutral";
+        if (!isRecord(result.result)) return "failure";
+        return tronRpcQuantity(result.result.number) !== null
+          && tronRpcQuantity(result.result.timestamp) !== null
+          && typeof result.result.hash === "string"
+          && HEX_HASH_0X_64_RE.test(result.result.hash)
+          ? "success"
+          : "failure";
+      }
+      if (method === "eth_getLogs") {
+        return Array.isArray(result.result) && result.result.every(isRecord)
+          ? "success"
+          : "failure";
+      }
+      return "failure";
     }
     if (path === endpoint.solidHeadPath) {
       const rawData = isRecord(result.block_header) && isRecord(result.block_header.raw_data)
@@ -98,7 +121,13 @@ function classifyDwellirNativeEnvelope(
       return valid ? "success" : "failure";
     }
     if (path === endpoint.allowedPath) {
-      if (!isRecord(result.result) || typeof result.result.result !== "boolean") {
+      if (!isRecord(result.result)) {
+        return "failure";
+      }
+      if (typeof result.result.code === "string" && result.result.code.length > 0) {
+        return "neutral";
+      }
+      if (typeof result.result.result !== "boolean") {
         return "failure";
       }
       const retFailed = isRecord(result.transaction)
@@ -109,7 +138,7 @@ function classifyDwellirNativeEnvelope(
         return "neutral";
       }
       if (Array.isArray(result.constant_result)) {
-        if (result.constant_result.length === 0) return "neutral";
+        if (result.constant_result.length === 0 || result.constant_result[0] === "") return "neutral";
         const first = result.constant_result[0];
         return typeof first === "string" && HEX_EVEN_OR_NONEMPTY_RE.test(first) ? "success" : "failure";
       }
@@ -139,7 +168,7 @@ function classifyDwellirNativeEnvelope(
   return "failure";
 }
 
-/** The caller owns admission; this transport never reads budget/circuit state. */
+/** Caller owns initial runtime budget/circuit enablement; this transport revalidates live Dwellir circuit admission and records outcomes per request. */
 export function createDwellirNativeCapability(
   apiKey: string,
   disabledNetworks?: ReadonlySet<string>,
@@ -166,11 +195,14 @@ export function createDwellirNativeCapability(
       if (!isMoveRead && !isTronRead && !isStarknetRead) {
         throw new Error("Dwellir native read is outside the admitted state-read surface");
       }
+      throwIfAborted(signal);
       if (!(await admitDwellirTransportRequest(signal))) {
         throw new Error("Dwellir circuit is open");
       }
+      throwIfAborted(signal);
       const url = `${endpoint.baseUrl}${path}`;
       let responseStatus: number | null = null;
+      let fetchStarted = false;
       const options = {
         headers: { "X-Api-Key": apiKey },
         // Workers has no redirect: "error"; manual keeps the credential on
@@ -184,6 +216,9 @@ export function createDwellirNativeCapability(
         },
       };
       try {
+        throwIfAborted(signal);
+        fetchStarted = true;
+        markDwellirPhysicalFetchStarted();
         const result = body === undefined
           ? await (ctx ?? jsonRequestExecutor).get<T>(url, signal, timeoutMs, options)
           : await (ctx ?? jsonRequestExecutor).post<T>(url, body, signal, timeoutMs, options);
@@ -197,7 +232,9 @@ export function createDwellirNativeCapability(
         return result;
       } catch (error) {
         if (signal.aborted) {
-          recordDwellirTransportOutcome("neutral");
+          if (fetchStarted) {
+            recordDwellirTransportOutcome("neutral");
+          }
           throw signal.reason;
         }
         if (isResponseBodyTooLargeError(error)) {

@@ -360,9 +360,26 @@ function makeContextDb(
         bind: (...nextArgs: unknown[]) => statement(nextArgs),
         run: async () => {
           calls.push({ sql, args });
-          const [key, value] = args;
-          if (sql.includes("INSERT INTO cache") && typeof key === "string" && typeof value === "string") {
-            cacheRows.set(key, value);
+          if (sql.includes("INSERT INTO cache")) {
+            const [key, value] = args;
+            if (typeof key === "string" && typeof value === "string") {
+              if (sql.includes("ON CONFLICT(key) DO NOTHING") && cacheRows.has(key)) {
+                return { success: true, meta: { changes: 0 } } as D1Result<unknown>;
+              }
+              cacheRows.set(key, value);
+            }
+            return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
+          }
+          if (sql.includes("UPDATE cache")) {
+            const [value, _updatedAt, key, expectedValue] = args;
+            if (typeof key === "string" && typeof value === "string") {
+              const existing = cacheRows.get(key);
+              if (existing == null || (typeof expectedValue === "string" && existing !== expectedValue)) {
+                return { success: true, meta: { changes: 0 } } as D1Result<unknown>;
+              }
+              cacheRows.set(key, value);
+              return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
+            }
           }
           return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
         },

@@ -505,7 +505,7 @@ describe("circuit-breaker", () => {
     it("still denies admission when the fail-closed repair cannot be persisted", async () => {
       const { db, sqlite } = fixtures.open(), prepare = db.prepare.bind(db);
       seedCircuitRow(sqlite, "coingecko-prices", "not-json", 100);
-      vi.spyOn(db, "prepare").mockImplementation((sql) => { if (sql.includes("INSERT INTO cache")) throw new Error("D1 unavailable"); return prepare(sql); });
+      vi.spyOn(db, "prepare").mockImplementation((sql) => { if (sql.includes("INSERT INTO cache") || sql.includes("UPDATE cache")) throw new Error("D1 unavailable"); return prepare(sql); });
       expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
     });
 
@@ -628,10 +628,10 @@ describe("circuit-breaker", () => {
     it("leaves a repaired corrupt row open instead of publishing an unmeasured success", async () => {
       const db = mockD1([matchRows("cache", [{ key: "circuit:src", value: "not-json", updated_at: 100 }])]);
       await recoverBreakerOnNoCandidate(db, "src");
-      const writes = db.getHistory().filter((entry) => entry.sql.includes("INSERT INTO cache"));
+      const writes = db.getHistory().filter((entry) => entry.sql.includes("UPDATE cache"));
       expect(writes).toHaveLength(1);
-      expect(writes[0]?.binds[0]).toBe("circuit:src");
-      expect(JSON.parse(String(writes[0]?.binds[1]))).toMatchObject({ state: "open", lastSuccessAt: null });
+      expect(writes[0]?.binds[2]).toBe("circuit:src");
+      expect(JSON.parse(String(writes[0]?.binds[0]))).toMatchObject({ state: "open", lastSuccessAt: null });
     });
   });
 
@@ -697,6 +697,117 @@ describe("circuit-breaker", () => {
         probe: gen2.probe!,
       });
       expect(closed?.after).toMatchObject({ state: "closed", consecutiveFailures: 0, openedAt: null });
+    });
+
+    it("enforces exclusive half-open probe ownership so a second job never adopts an active stateToken", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const { db, sqlite } = fixtures.open();
+      seedCircuitRow(sqlite, "dwellir-evm", {
+        state: "open",
+        consecutiveFailures: CIRCUIT_OPEN_THRESHOLD,
+        openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 10,
+      }, now - CIRCUIT_PROBE_INTERVAL_SEC - 10);
+
+      const winner = await claimCircuitProbe(db, "dwellir-evm");
+      expect(winner.admitted).toBe(true);
+      expect(winner.claimedHalfOpen).toBe(true);
+      expect(winner.probe?.stateToken).toBeTruthy();
+
+      const overlapping = await claimCircuitProbe(db, "dwellir-evm");
+      expect(overlapping).toEqual({
+        admitted: false,
+        state: "half-open",
+        probe: null,
+        claimedHalfOpen: false,
+      });
+    });
+
+    it("never resurrects a circuit row deleted by an operator between CAS read and write", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const { db, sqlite } = fixtures.open();
+      seedCircuitRow(sqlite, "dwellir-evm", {
+        state: "open",
+        consecutiveFailures: CIRCUIT_OPEN_THRESHOLD,
+        openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 10,
+      }, now - CIRCUIT_PROBE_INTERVAL_SEC - 10);
+
+      const claimed = await claimCircuitProbe(db, "dwellir-evm");
+      expect(claimed.admitted).toBe(true);
+      expect(claimed.probe).toBeTruthy();
+
+      // Simulate operator DELETE between CAS read and conditional UPDATE.
+      const prepare = db.prepare.bind(db);
+      let deletedOnce = false;
+      vi.spyOn(db, "prepare").mockImplementation((sql) => {
+        if (!deletedOnce && sql.includes("UPDATE cache")) {
+          deletedOnce = true;
+          sqlite.prepare("DELETE FROM cache WHERE key = 'circuit:dwellir-evm'").run();
+        }
+        return prepare(sql);
+      });
+
+      // Half-open failure settlement must see 0 updated rows, re-read missing row (= closed),
+      // and return null without resurrecting the deleted open row.
+      const settled = await recordFencedOutcomeDecision(db, "dwellir-evm", "failure", {
+        kind: "half-open-probe",
+        probe: claimed.probe!,
+      });
+      expect(settled).toBeNull();
+      expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:dwellir-evm'").get()).toBeUndefined();
+      expect((await getCircuitRecord(db, "dwellir-evm")).state).toBe("closed");
+    });
+
+    it("does not overwrite a concurrent recovery during abandoned-probe preview or CAS repair, and suppresses unresolved log on lost CAS", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const { db, sqlite } = fixtures.open();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const expiredHalfOpen = makeRecord({
+        state: "half-open",
+        consecutiveFailures: CIRCUIT_OPEN_THRESHOLD,
+        openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC * 2 - 5,
+        stateToken: "stale-probe",
+      });
+      seedCircuitRow(sqlite, "dwellir-evm", expiredHalfOpen, now - 10);
+
+      // Populate isolate memo with the expired half-open row.
+      expect((await getCircuitRecord(db, "dwellir-evm")).state).toBe("half-open");
+
+      // Another isolate closes the circuit 1s later in D1 while this isolate still holds the 5s memo.
+      const recovered = makeRecord({ state: "closed", consecutiveFailures: 0, lastSuccessAt: now });
+      sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = 'circuit:dwellir-evm'")
+        .run(JSON.stringify(recovered), now);
+
+      // Preview admission must re-read fresh D1 state, see closed, return true, and NOT overwrite D1.
+      expect(await shouldAttemptFetch(db, "dwellir-evm", { allowHalfOpenProbe: "preview" })).toBe(true);
+      const storedAfterPreview = JSON.parse(
+        (sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:dwellir-evm'").get() as { value: string }).value,
+      );
+      expect(storedAfterPreview).toMatchObject({ state: "closed", consecutiveFailures: 0 });
+      expect(warn.mock.calls.some(([line]) => String(line).includes("circuit_probe_unresolved"))).toBe(false);
+
+      // Now simulate a race where D1 still has expired half-open at fresh read time,
+      // but another isolate closes it right before the conditional UPDATE runs.
+      sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = 'circuit:dwellir-evm'")
+        .run(JSON.stringify(expiredHalfOpen), now - 10);
+      resetCircuitBreakerStateForTests();
+      const prepare = db.prepare.bind(db);
+      let racedOnce = false;
+      vi.spyOn(db, "prepare").mockImplementation((sql) => {
+        if (!racedOnce && sql.includes("UPDATE cache")) {
+          racedOnce = true;
+          sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = 'circuit:dwellir-evm'")
+            .run(JSON.stringify(recovered), now);
+        }
+        return prepare(sql);
+      });
+
+      const racedClaim = await claimCircuitProbe(db, "dwellir-evm");
+      expect(racedClaim.admitted).toBe(false);
+      const storedAfterRace = JSON.parse(
+        (sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:dwellir-evm'").get() as { value: string }).value,
+      );
+      expect(storedAfterRace).toMatchObject({ state: "closed", consecutiveFailures: 0 });
+      expect(warn.mock.calls.some(([line]) => String(line).includes("circuit_probe_unresolved"))).toBe(false);
     });
   });
 });

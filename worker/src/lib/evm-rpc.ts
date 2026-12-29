@@ -8,7 +8,11 @@ import {
   type RpcEndpoint,
 } from "./chain-registry";
 import { recordDwellirCredits } from "./rpc-provider-budget";
-import { admitDwellirTransportRequest, observeDwellirJsonRpcOutcome } from "./dwellir-circuit";
+import {
+  admitDwellirTransportRequest,
+  markDwellirPhysicalFetchStarted,
+  observeDwellirJsonRpcOutcome,
+} from "./dwellir-circuit-transport";
 import { getRpcRequestObserver } from "./rpc-request-observer";
 import { ETHERSCAN_V2_BASE } from "./constants";
 import { decodeUint256Word } from "./evm-abi-codec";
@@ -577,14 +581,14 @@ interface JsonRpcRequest {
 export type JsonRpcTransportOutcome =
   | { status: "response" | "http-error" | "rpc-error" | "invalid-envelope"; response: Response;
       body: unknown; rows: ReadonlyMap<number, JsonRpcEnvelope<unknown>>; invalidRows: number;
-      expectedCount?: number }
+      expectedCount?: number; methodById?: ReadonlyMap<number, string> }
   | { status: "parse-error"; response: Response; error: unknown }
   | { status: "transport-error"; error: unknown | null; responseReceived?: true }
   | { status: "control-error"; error: unknown };
 
 class DwellirCircuitOpenError extends FetchRequestNotStartedError {
-  constructor() {
-    super("admission-denied", 0);
+  constructor(attemptsStarted = 0) {
+    super("admission-denied", attemptsStarted);
     this.name = "DwellirCircuitOpenError";
   }
 }
@@ -611,36 +615,21 @@ export async function requestJsonRpcAtUrl(
 ): Promise<JsonRpcTransportOutcome> {
   const observer = getRpcRequestObserver();
   const dwellirRequest = isDwellirRpcUrl(rpcUrl);
+  const batch = Array.isArray(payload);
+  const methodById = new Map<number, string>(
+    batch ? payload.map((request) => [request.id, request.method]) : [[payload.id, payload.method]],
+  );
   let attempted = false;
+  let attemptsStarted = 0;
   const finish = (outcome: JsonRpcTransportOutcome): JsonRpcTransportOutcome => {
     if (attempted && !options.signal?.aborted) {
       observer?.onOutcome(rpcUrl, outcome);
-      if (dwellirRequest) observeDwellirJsonRpcOutcome(outcome);
+      if (dwellirRequest) observeDwellirJsonRpcOutcome(outcome, { methodById });
     }
     return outcome;
   };
   const received: { response: Response | null } = { response: null };
   try {
-    throwIfAborted(options.signal);
-    if (options.deadlineMs != null && options.deadlineMs - Date.now() <= 0) {
-      throw new FetchRequestNotStartedError("deadline-exceeded", 0);
-    }
-    let firstAttemptPreAdmitted = false;
-    if (dwellirRequest) {
-      // Perform local admission checks before claiming a Dwellir half-open probe
-      // so expired deadlines or caller denials never claim a probe with zero fetches.
-      if (options.beforeRequest?.() === false || observer?.beforeRequest(rpcUrl) === false) {
-        throw new FetchRequestNotStartedError("admission-denied", 0);
-      }
-      if (!(await admitDwellirTransportRequest(options.signal))) {
-        throw new DwellirCircuitOpenError();
-      }
-      throwIfAborted(options.signal);
-      if (options.deadlineMs != null && options.deadlineMs - Date.now() <= 0) {
-        throw new FetchRequestNotStartedError("deadline-exceeded", 0);
-      }
-      firstAttemptPreAdmitted = true;
-    }
     const fetched = await fetchTextWithRetry(
       rpcUrl,
       { method: "POST", headers: buildJsonRpcHeaders(rpcUrl), signal: options.signal, body: JSON.stringify(payload) },
@@ -651,16 +640,32 @@ export async function requestJsonRpcAtUrl(
         onResponse: (response) => {
           received.response = response;
         },
-        beforeRequest: () => {
-          if (firstAttemptPreAdmitted) {
-            firstAttemptPreAdmitted = false;
-          } else if (observer?.beforeRequest(rpcUrl) === false || options.beforeRequest?.() === false) {
-            return false;
+        beforeRequest: dwellirRequest
+          ? async () => {
+            if (observer?.beforeRequest(rpcUrl) === false) return false;
+            if (!(await admitDwellirTransportRequest(options.signal))) {
+              throw new DwellirCircuitOpenError(attemptsStarted);
+            }
+            throwIfAborted(options.signal);
+            if (options.deadlineMs != null && options.deadlineMs - Date.now() <= 0) {
+              throw new FetchRequestNotStartedError("deadline-exceeded", attemptsStarted);
+            }
+            if (options.beforeRequest?.() === false) return false;
+            options.onAttemptStart?.();
+            attempted = true;
+            attemptsStarted += 1;
+            markDwellirPhysicalFetchStarted();
+            return true;
           }
-          options.onAttemptStart?.();
-          attempted = true;
-          return true;
-        },
+          : () => {
+            if (observer?.beforeRequest(rpcUrl) === false || options.beforeRequest?.() === false) {
+              return false;
+            }
+            options.onAttemptStart?.();
+            attempted = true;
+            attemptsStarted += 1;
+            return true;
+          },
         retryMode: "network-only",
         returnFinalResponse: true,
         ...(options.onBodyRead === undefined ? {} : { onBodyRead: options.onBodyRead }),
@@ -674,7 +679,7 @@ export async function requestJsonRpcAtUrl(
       // transport failure, so callers must not demote the provider for it.
       if (received.response != null && !received.response.ok) {
         return finish({
-          status: "http-error", response: received.response, body: null, rows: new Map(), invalidRows: 0,
+          status: "http-error", response: received.response, body: null, rows: new Map(), invalidRows: 0, methodById,
         });
       }
       return finish({
@@ -690,12 +695,11 @@ export async function requestJsonRpcAtUrl(
       // never as an unparseable success. OK bodies retain parse-error.
       if (!fetched.response.ok) {
         return finish({
-          status: "http-error", response: fetched.response, body: fetched.body, rows: new Map(), invalidRows: 0,
+          status: "http-error", response: fetched.response, body: fetched.body, rows: new Map(), invalidRows: 0, methodById,
         });
       }
       return finish({ status: "parse-error", response: fetched.response, error });
     }
-    const batch = Array.isArray(payload);
     const expectedIds = new Set(batch ? payload.map(request => request.id) : [payload.id]);
     const candidates: unknown[] = batch ? Array.isArray(body) ? body : [] : [body];
     const counts = new Map<number, number>();
@@ -724,6 +728,7 @@ export async function requestJsonRpcAtUrl(
       rows,
       invalidRows,
       expectedCount: expectedIds.size,
+      methodById,
     });
   } catch (error) {
     return finish({ status: error instanceof FetchRequestNotStartedError || options.signal?.aborted

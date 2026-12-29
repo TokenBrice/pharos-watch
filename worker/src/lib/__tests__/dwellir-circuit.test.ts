@@ -51,12 +51,34 @@ function makeCacheDb(initial: Record<string, string> = {}) {
         },
         run: async () => {
           if (sql.includes("INSERT INTO cache")) {
-            writes++;
             const [key, value, updatedAt] = args;
-            rows.set(String(key), {
+            const k = String(key);
+            if (sql.includes("ON CONFLICT(key) DO NOTHING") && rows.has(k)) {
+              return { success: true, meta: { changes: 0 } } as D1Result<unknown>;
+            }
+            writes++;
+            rows.set(k, {
               value: String(value),
               updated_at: typeof updatedAt === "number" ? updatedAt : nowSec(),
             });
+            return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
+          }
+          if (sql.includes("UPDATE cache")) {
+            const [value, updatedAt, key, expectedValue, expectedUpdatedAt] = args;
+            const k = String(key);
+            const existing = rows.get(k);
+            if (!existing || existing.value !== String(expectedValue)) {
+              return { success: true, meta: { changes: 0 } } as D1Result<unknown>;
+            }
+            if (expectedUpdatedAt !== undefined && existing.updated_at !== expectedUpdatedAt) {
+              return { success: true, meta: { changes: 0 } } as D1Result<unknown>;
+            }
+            writes++;
+            rows.set(k, {
+              value: String(value),
+              updated_at: typeof updatedAt === "number" ? updatedAt : nowSec(),
+            });
+            return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
           }
           return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
         },
@@ -126,9 +148,48 @@ describe("live Dwellir circuit classification and run summary", () => {
     expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: 3, message: "execution reverted" }))).toBe("neutral");
     expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32601, message: "Method not found" }))).toBe("neutral");
     expect(classifyDwellirRpcError({ code: -32005, message: "Block range limit exceeded" })).toBe("neutral");
-    expect(classifyDwellirRpcError({ code: -32000, message: "query timeout exceeded" })).toBe("neutral");
-    expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32000, message: "query timeout exceeded" }))).toBe("neutral");
-    expect(classifyDwellirRpcError({ code: -32000, message: "upstream gateway timed out" })).toBe("failure");
+    expect(classifyDwellirRpcError({ code: -32000, message: "query timeout exceeded" }, { method: "eth_getLogs" })).toBe("neutral");
+    expect(classifyDwellirRpcError({ code: -32000, message: "query timeout exceeded" }, { method: "eth_call" })).toBe("failure");
+    expect(classifyDwellirRpcError({ code: -32002, message: "query timeout exceeded" }, { method: "eth_call" })).toBe("failure");
+    expect(classifyDwellirRpcError({ code: -32603, message: "query timeout exceeded" }, { method: "eth_blockNumber" })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32000, message: "query timeout exceeded" }), { method: "eth_getLogs" })).toBe("neutral");
+    expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32000, message: "query timeout exceeded" }), { method: "eth_call" })).toBe("failure");
+    expect(classifyDwellirRpcError({ code: -32000, message: "upstream gateway timed out" }, { method: "eth_getLogs" })).toBe("failure");
+
+    // Strict batch envelope validation rejects members with both result & error, neither, or malformed errors.
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "response",
+      response: okResponse,
+      body: [{ id: 1, result: "0x10" }, { id: 2, result: "0x20", error: {} }],
+      rows: new Map<number, { result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { result: "0x10" }],
+        [2, { result: "0x20", error: {} }],
+      ]),
+      invalidRows: 0,
+      expectedCount: 2,
+    })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "response",
+      response: okResponse,
+      body: [{ id: 1, result: "0x10" }, { id: 2 }],
+      rows: new Map<number, { result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { result: "0x10" }],
+        [2, {}],
+      ]),
+      invalidRows: 0,
+      expectedCount: 2,
+    })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "response",
+      response: okResponse,
+      body: [{ id: 1, result: "0x10" }, { id: 2, error: {} }],
+      rows: new Map<number, { result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { result: "0x10" }],
+        [2, { error: {} }],
+      ]),
+      invalidRows: 0,
+      expectedCount: 2,
+    })).toBe("failure");
 
     expect(classifyDwellirJsonRpcOutcome({
       status: "response",
@@ -542,8 +603,9 @@ describe("live Dwellir circuit open -> half-open -> closed/re-open lifecycle", (
     expect(settled?.after.consecutiveFailures).toBe(CIRCUIT_OPEN_THRESHOLD + 1);
   });
 
-  it("does not claim a half-open probe or restart cooldown on expired batch deadline or beforeRequest() === false", async () => {
+  it("does not restart cooldown on expired batch deadline or beforeRequest() === false after probe claim", async () => {
     const initial = openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 30);
+    const initialOpenedAt = (JSON.parse(initial) as { openedAt: number }).openedAt;
     const { db, rows, getWrites } = makeCacheDb({ [CIRCUIT_KEY]: initial });
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
@@ -565,6 +627,8 @@ describe("live Dwellir circuit open -> half-open -> closed/re-open lifecycle", (
     expect(getWrites()).toBe(0);
     expect(rows.get(CIRCUIT_KEY)?.value).toBe(initial);
 
+    // Caller beforeRequest() === false runs after Dwellir admission; physicalFetchStarted stays false
+    // so flush restores preClaimOpenedAt instead of restarting the 30m cooldown.
     const deniedScope = createDwellirCircuitScope(db, admission);
     expect(await runWithDwellirCircuitScope(deniedScope, () =>
       fetchEvmBlockNumber("ethereum", {
@@ -578,10 +642,11 @@ describe("live Dwellir circuit open -> half-open -> closed/re-open lifecycle", (
         beforeRequest: () => false,
         maxRetries: 0,
       }))).toBeNull();
-    expect(await flushDwellirCircuitScope(deniedScope)).toBeNull();
+    expect(deniedScope.probeClaimed).toBe(true);
+    expect(deniedScope.physicalFetchStarted).toBe(false);
+    const restored = await flushDwellirCircuitScope(deniedScope);
+    expect(restored?.after).toMatchObject({ state: "open", openedAt: initialOpenedAt });
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(getWrites()).toBe(0);
-    expect(rows.get(CIRCUIT_KEY)?.value).toBe(initial);
 
     // Next real probe is NOT starved and immediately transitions open -> half-open -> closed.
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ jsonrpc: "2.0", id: 1, result: "0x42" })));
@@ -659,7 +724,7 @@ describe("live Dwellir circuit open -> half-open -> closed/re-open lifecycle", (
           bind: (...args: unknown[]) => wrap(stmt.bind(...args)),
           first: <T>() => stmt.first<T>(),
           run: async () => {
-            if (sql.includes("INSERT INTO cache")) {
+            if (sql.includes("INSERT INTO cache") || sql.includes("UPDATE cache")) {
               await claimWriteGate;
             }
             return stmt.run();
@@ -706,5 +771,216 @@ describe("live Dwellir circuit open -> half-open -> closed/re-open lifecycle", (
     expect(resultB).toBe(0x99);
     expect(calledUrls.some((url) => url.includes("dwellir.com"))).toBe(true);
     expect(calledUrls.some((url) => url.includes("alchemy.com"))).toBe(true);
+  });
+
+  it("preserves caller budget=1 across Dwellir circuit denial so incumbent failover runs", async () => {
+    const { db } = makeCacheDb({ [CIRCUIT_KEY]: openCircuitRow(60) });
+    const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+    const calledUrls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      calledUrls.push(url);
+      return Response.json({ jsonrpc: "2.0", id: 1, result: "0x55" });
+    }));
+
+    let remainingBudget = 1;
+    const beforeRequest = vi.fn(() => {
+      if (remainingBudget <= 0) return false;
+      remainingBudget--;
+      return true;
+    });
+
+    const scope = createDwellirCircuitScope(db, { admitted: true, needsProbeClaim: false });
+    const block = await runWithDwellirCircuitScope(scope, () =>
+      fetchEvmBlockNumber("ethereum", { chainRpcs, maxRetries: 0, beforeRequest }));
+
+    expect(block).toBe(0x55);
+    expect(remainingBudget).toBe(0);
+    expect(beforeRequest).toHaveBeenCalledTimes(1);
+    expect(calledUrls).toHaveLength(1);
+    expect(calledUrls[0]).toContain("alchemy.com");
+  });
+
+  it("revalidates Dwellir admission before retry attempt 2 and fails over immediately when circuit opened during attempt 1", async () => {
+    vi.useFakeTimers();
+    const { db } = fixtures.open();
+    const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+    const calledUrls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      calledUrls.push(url);
+      if (url.includes("dwellir.com")) {
+        // Circuit opens in D1 while attempt 1 is in flight.
+        await recordOutcome(db, CIRCUIT_SOURCE.DWELLIR_EVM, false, { openImmediately: true });
+        throw new TypeError("socket hang up");
+      }
+      return Response.json({ jsonrpc: "2.0", id: 1, result: "0x77" });
+    }));
+
+    const admission = await admitDwellirRuntime(db);
+    const scope = createDwellirCircuitScope(db, admission);
+    const pending = runWithDwellirCircuitScope(scope, () =>
+      fetchEvmBlockNumber("ethereum", { chainRpcs, maxRetries: 1 }));
+    await vi.runAllTimersAsync();
+    const block = await pending;
+    vi.useRealTimers();
+
+    expect(block).toBe(0x77);
+    expect(calledUrls.filter((url) => url.includes("dwellir.com"))).toHaveLength(1);
+    expect(calledUrls.filter((url) => url.includes("alchemy.com"))).toHaveLength(1);
+  });
+
+  it("forbids closed-era scope promotion even if the circuit opens and cools down during the same job", async () => {
+    const { db, sqlite } = fixtures.open();
+    const admission = await admitDwellirRuntime(db);
+    expect(admission).toEqual({ admitted: true, needsProbeClaim: false });
+    const closedEraScope = createDwellirCircuitScope(db, admission);
+
+    // Seed an open-past-cooldown circuit in D1 while the closed-era scope is still running.
+    const pastCooldown = Math.floor(Date.now() / 1000) - CIRCUIT_PROBE_INTERVAL_SEC - 30;
+    sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+      CIRCUIT_KEY,
+      JSON.stringify({
+        state: "open",
+        consecutiveFailures: CIRCUIT_OPEN_THRESHOLD,
+        lastFailureAt: pastCooldown,
+        lastSuccessAt: null,
+        openedAt: pastCooldown,
+        firstOpenedAt: pastCooldown,
+      }),
+      pastCooldown,
+    );
+    resetCircuitBreakerStateForTests();
+
+    const calledUrls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      calledUrls.push(url);
+      return Response.json({ jsonrpc: "2.0", id: 1, result: "0x88" });
+    }));
+
+    const block = await runWithDwellirCircuitScope(closedEraScope, () =>
+      fetchEvmBlockNumber("ethereum", {
+        chainRpcs: buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY }),
+        maxRetries: 0,
+      }));
+
+    expect(block).toBe(0x88);
+    expect(closedEraScope.probeClaimed).toBe(false);
+    expect(calledUrls).toHaveLength(1);
+    expect(calledUrls[0]).toContain("alchemy.com");
+    expect((await getCircuitRecord(db, CIRCUIT_SOURCE.DWELLIR_EVM)).state).toBe("open");
+  });
+
+  it("drains pending claimPromise in flushDwellirCircuitScope and restores preClaimOpenedAt when no fetch started", async () => {
+    let releaseClaimWrite!: () => void;
+    const claimWriteGate = new Promise<void>((resolve) => { releaseClaimWrite = resolve; });
+    const initial = openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 45);
+    const initialOpenedAt = (JSON.parse(initial) as { openedAt: number }).openedAt;
+    const inner = makeCacheDb({ [CIRCUIT_KEY]: initial });
+    const gatedDb = makeNoopD1({
+      prepare: (sql: string) => {
+        const innerStmt = inner.db.prepare(sql);
+        const wrap = (stmt: D1PreparedStatement): D1PreparedStatement => ({
+          ...stmt,
+          bind: (...args: unknown[]) => wrap(stmt.bind(...args)),
+          first: <T>() => stmt.first<T>(),
+          run: async () => {
+            if (sql.includes("UPDATE cache") && !inner.getWrites()) {
+              await claimWriteGate;
+            }
+            return stmt.run();
+          },
+          all: <T>() => stmt.all<T>(),
+        } as unknown as D1PreparedStatement);
+        return wrap(innerStmt);
+      },
+    });
+
+    const admission = await admitDwellirRuntime(gatedDb);
+    const scope = createDwellirCircuitScope(gatedDb, admission);
+    const controller = new AbortController();
+
+    const pendingAdmit = runWithDwellirCircuitScope(scope, () => admitDwellirTransportRequest(controller.signal))
+      .catch((error: unknown) => error);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    controller.abort(new Error("aborted-before-fetch"));
+    expect(await pendingAdmit).toBeInstanceOf(Error);
+
+    // Flush starts while claimPromise is STILL pending; releasing the gate lets flush drain it and restore preClaimOpenedAt.
+    const flushPromise = flushDwellirCircuitScope(scope);
+    releaseClaimWrite();
+    const settled = await flushPromise;
+
+    expect(scope.probeClaimed).toBe(true);
+    expect(scope.physicalFetchStarted).toBe(false);
+    expect(settled?.after).toMatchObject({ state: "open", openedAt: initialOpenedAt });
+  });
+
+  it("distinguishes aborted in-flight fetch (normal neutral, restarts cooldown) from pre-fetch abort (restores preClaimOpenedAt)", async () => {
+    // 1. Aborted in-flight native fetch: physicalFetchStarted === true -> restarts cooldown (openedAt >= now).
+    const initial = openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 60);
+    const initialOpenedAt = (JSON.parse(initial) as { openedAt: number }).openedAt;
+    const { db } = makeCacheDb({ [CIRCUIT_KEY]: initial });
+    const native = createDwellirNativeCapability(DWELLIR_KEY);
+    const inFlightController = new AbortController();
+
+    vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+      inFlightController.abort(new Error("aborted-in-flight"));
+    })));
+
+    const admission = await admitDwellirRuntime(db);
+    const inFlightScope = createDwellirCircuitScope(db, admission);
+    await expect(runWithDwellirCircuitScope(inFlightScope, () =>
+      native.readJson("aptos", "", inFlightController.signal))).rejects.toThrow("aborted-in-flight");
+    expect(inFlightScope.probeClaimed).toBe(true);
+    expect(inFlightScope.physicalFetchStarted).toBe(true);
+    const inFlightSettled = await flushDwellirCircuitScope(inFlightScope);
+    expect(inFlightSettled?.after.state).toBe("open");
+    expect(inFlightSettled?.after.openedAt).toBeGreaterThan(initialOpenedAt);
+
+    // 2. Native abort before fetch starts after probe claim: physicalFetchStarted === false -> restores preClaimOpenedAt.
+    const preFetchDb = makeCacheDb({ [CIRCUIT_KEY]: initial });
+    const preFetchScope = createDwellirCircuitScope(preFetchDb.db, await admitDwellirRuntime(preFetchDb.db));
+    const preFetchController = new AbortController();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    await runWithDwellirCircuitScope(preFetchScope, async () => {
+      // Claim probe first, then abort before native readJson starts fetch.
+      expect(await admitDwellirTransportRequest()).toBe(true);
+      preFetchController.abort(new Error("aborted-before-native-fetch"));
+      await expect(native.readJson("aptos", "", preFetchController.signal)).rejects.toThrow("aborted-before-native-fetch");
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(preFetchScope.physicalFetchStarted).toBe(false);
+    expect(preFetchScope.neutral).toBe(0);
+    const preFetchSettled = await flushDwellirCircuitScope(preFetchScope);
+    expect(preFetchSettled?.after).toMatchObject({ state: "open", openedAt: initialOpenedAt });
+  });
+
+  it("validates TRON /jsonrpc method shapes and treats TRON constant-call code/empty returns as neutral", async () => {
+    const { db } = makeCacheDb({ [CIRCUIT_KEY]: openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 10) });
+    const native = createDwellirNativeCapability(DWELLIR_KEY);
+
+    // TRON eth_blockNumber returning {} instead of hex string is a failure, not success.
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ jsonrpc: "2.0", id: 1, result: {} })));
+    const badBlockScope = createDwellirCircuitScope(db, await admitDwellirRuntime(db));
+    await runWithDwellirCircuitScope(badBlockScope, () =>
+      native.readJson("tron", "/jsonrpc", new AbortController().signal, undefined, {
+        jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [],
+      }));
+    expect(badBlockScope.successes).toBe(0);
+    expect(badBlockScope.failures).toBe(1);
+
+    // TRON triggerconstantcontract with string result.code (no result.result boolean) or constant_result: [""] is neutral.
+    const neutralDb = makeCacheDb();
+    const neutralScope = createDwellirCircuitScope(neutralDb.db, await admitDwellirRuntime(neutralDb.db));
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(Response.json({ result: { code: "CONTRACT_VALIDATE_ERROR", message: "revert" } }))
+      .mockResolvedValueOnce(Response.json({ result: { result: true }, constant_result: [""] })));
+    await runWithDwellirCircuitScope(neutralScope, async () => {
+      await native.readJson("tron", "/wallet/triggerconstantcontract", new AbortController().signal, undefined, { contract_address: "T1" });
+      await native.readJson("tron", "/wallet/triggerconstantcontract", new AbortController().signal, undefined, { contract_address: "T1" });
+    });
+    expect(neutralScope.failures).toBe(0);
+    expect(neutralScope.neutral).toBe(2);
   });
 });

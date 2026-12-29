@@ -199,11 +199,10 @@ function rpcDiagnostic(url: string, detail: string): { message: string; provider
   return { message: `${name} ${detail}`, provider };
 }
 
-/** Dwellir credits are charged only once the request observer admits the physical request. */
-function meterAdmittedDwellirRequest(url: string, credits: number): () => boolean {
+/** Dwellir credits are charged only once an admitted attempt actually starts. */
+function meterAdmittedDwellirRequest(url: string, credits: number): () => void {
   return () => {
     if (rpcProvider(url).provider === "dwellir") recordDwellirCredits(credits);
-    return true;
   };
 }
 
@@ -216,7 +215,7 @@ async function jsonRpcCall<T>(
   deadlineMs?: number,
 ): Promise<JsonRpcCallResult<T>> {
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, { jsonrpc: "2.0", id: 1, method, params }, {
-    signal, deadlineMs, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, 1),
+    signal, deadlineMs, responseMode: "text", onAttemptStart: meterAdmittedDwellirRequest(alchemyUrl, 1),
     timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
@@ -373,7 +372,7 @@ export async function getAlchemyTransactionContextBatchMany(
   ]);
 
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-    signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
+    signal, responseMode: "text", onAttemptStart: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
     timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs, deadlineMs != null ? deadlineMs - Date.now() : Infinity)),
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
@@ -1137,7 +1136,7 @@ async function fetchBlockTimestampBatch(
 
   try {
     const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-      signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
+      signal, responseMode: "text", onAttemptStart: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
       timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
       maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
     });
