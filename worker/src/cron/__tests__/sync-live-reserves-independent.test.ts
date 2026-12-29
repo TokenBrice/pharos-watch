@@ -1,3 +1,4 @@
+import { evaluateReserveAttempt } from "../sync-live-reserves-evaluate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { computeLiveReserveConfigFingerprint, LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
@@ -59,6 +60,20 @@ describe("syncLiveReserves", () => {
     if (!coin) throw new Error("Missing independent configured live-reserve feed");
     return coin;
   }
+
+  it("rejects an invalid composition before consulting retained redemption evidence", async () => {
+    const coin = getIndependentConfiguredCoin();
+    const readRetained = vi.fn();
+    const decision = await evaluateReserveAttempt({
+      coin, adapter: adapterForCoin(coin), previousState: null, readRetained,
+      breakerKey: "test", signal: new AbortController().signal, attemptStartedAt: 100, attemptId: "test", durationMs: 9,
+      result: { slices: [{ name: "Cash", pct: -1, risk: "low" }] },
+    });
+    expect(decision).toMatchObject({
+      kind: "reject", attemptStatus: "error", reason: "validation-failed", metadata: { durationMs: 9 },
+    });
+    expect(readRetained).not.toHaveBeenCalled();
+  });
 
   function adapterForCoin(coin: ConfiguredCoin): ReserveAdapterDefinition {
     const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[coin.liveReservesConfig.adapter];

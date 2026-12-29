@@ -1,16 +1,11 @@
-import { decimalNumberFromBigInt } from "./helpers";
-import { parseBoundedDecimals, ratioFromRaw } from "./slice-math";
-import { observeFraxtalHopCapacity } from "./erc4626-capacity-fraxtal";
-import type { ExecutableRedemptionObservation } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
-import { fetchYearnV3WithdrawableCapacity } from "./erc4626-capacity-yearn";
-import { fetchSboldSpWithdrawableCapacity } from "./erc4626-capacity-sbold";
-import { fetchStusdsUnusedFundsCapacity } from "./erc4626-capacity-stusds";
-import { fetchMorphoVaultV1Liquidity, fetchMorphoVaultV2Liquidity } from "./erc4626-capacity-morpho";
+import { decimalNumberFromBigInt } from "../helpers";
+import { parseBoundedDecimals, ratioFromRaw } from "../slice-math";
+import type { ExecutableRedemptionObservation } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
 import {
   SOURCE_TELEMETRY_KEYS, makeObservation, makeUnavailableObservation, routeForSource,
   type CapacityProbeResult, type Erc4626CapacityObservation, type Erc4626CapacityPauseProbe,
   type Erc4626CapacitySource, type ObserveConfiguredErc4626CapacityInput, type RedemptionCapacityTelemetry,
-} from "./erc4626-capacity-observation";
+} from "./capacity-observation";
 
 type Erc4626CapacityDiagnostics = { capacityUnavailable?: true; collateralHealthGate?: "open" | "restricted" | "unreadable" };
 
@@ -42,28 +37,40 @@ export async function observeConfiguredErc4626Capacity(
         undefined,
         underlyingDecimals == null ? { capacityUnavailable: true } : {},
       );
-    case "fraxtal-hop-withdrawable":
+    case "fraxtal-hop-withdrawable": {
+      const { observeFraxtalHopCapacity } = await import("./capacity-fraxtal");
       return observeFraxtalHopCapacity(input, configured);
-    case "morpho-vault-v2":
+    }
+    case "morpho-vault-v2": {
+      const { fetchMorphoVaultV2Liquidity } = await import("./morpho");
       source = "morpho-vault-v2-liquidity";
       probe = await fetchMorphoVaultV2Liquidity({ ...input, config: configured });
       break;
-    case "morpho-vault-v1":
+    }
+    case "morpho-vault-v1": {
+      const { fetchMorphoVaultV1Liquidity } = await import("./morpho");
       source = "morpho-vault-v1-liquidity";
       probe = await fetchMorphoVaultV1Liquidity({ ...input, config: configured });
       break;
-    case "yearn-v3-withdrawable":
+    }
+    case "yearn-v3-withdrawable": {
+      const { fetchYearnV3WithdrawableCapacity } = await import("./capacity-yearn");
       source = configured.source;
       probe = await fetchYearnV3WithdrawableCapacity({ ...input, settlementDelaySec: configured.settlementDelaySec });
       break;
-    case "stusds-unused-funds":
+    }
+    case "stusds-unused-funds": {
+      const { fetchStusdsUnusedFundsCapacity } = await import("./capacity-stusds");
       source = configured.source;
       probe = await fetchStusdsUnusedFundsCapacity({ ...input, config: configured });
       break;
-    case "sbold-sp-withdrawable":
+    }
+    case "sbold-sp-withdrawable": {
+      const { fetchSboldSpWithdrawableCapacity } = await import("./capacity-sbold");
       source = configured.source;
       probe = await fetchSboldSpWithdrawableCapacity(input);
       break;
+    }
     default: {
       const unhandled: never = configured;
       throw new Error(`Unsupported ERC-4626 capacity profile: ${String(unhandled)}`);
@@ -77,15 +84,16 @@ export async function observeConfiguredErc4626Capacity(
   return makeUnavailableObservation(source, input.idleCapacityRaw, underlyingDecimals, probe.warnings, probe.route, undefined, probe.diagnostics);
 }
 
+const MORPHO_LIQUIDITY_OPEN_REASON =
+  "Morpho listed-vault in-kind liquidity positive via protocol API this run";
+
 const ROUTE_OPEN_REASON_BY_CAPACITY_SOURCE: Partial<Record<Erc4626CapacitySource, string>> = {
   "erc4626-atomic-full-backing":
     "Reviewer-asserted unconstrained external-savings redemption; full convertible backing readable on-chain this run",
   "erc4626-idle-underlying":
     "Idle underlying redemption liquidity readable on-chain this run; no on-chain pause surface reported paused",
-  "morpho-vault-v1-liquidity":
-    "Morpho listed-vault in-kind liquidity positive via protocol API this run",
-  "morpho-vault-v2-liquidity":
-    "Morpho listed-vault in-kind liquidity positive via protocol API this run",
+  "morpho-vault-v1-liquidity": MORPHO_LIQUIDITY_OPEN_REASON,
+  "morpho-vault-v2-liquidity": MORPHO_LIQUIDITY_OPEN_REASON,
   "yearn-v3-withdrawable":
     "Yearn V3 withdrawable liquidity positive and isShutdown() false this run",
   "sbold-sp-withdrawable":

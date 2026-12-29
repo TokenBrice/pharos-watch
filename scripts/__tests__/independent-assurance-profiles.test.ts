@@ -1,3 +1,4 @@
+import { verifyAssuranceProfile, verifyAssuranceRegistry } from "../lib/independent-assurance-profiles/verify";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -244,4 +245,26 @@ it("extracts AUDD November amounts above chain labels", () => {
   for (const p of ["qualified\nopinion", "adverse  opinion", "disclaimer\nof\nopinion", "except\nfor"]) expect(MODIFIED_OPINION_PATTERN.test(p)).toBe(true);
   expect(straitsxProfile("XSGD", "SGD", "1", "1").liabilityRows).toHaveLength(12);
   expect(straitsxProfile("XUSD", "USD", "1", "1").liabilityRows.map((r) => r.code)).toEqual(["erc20", "bep20", "pos", "sol", "monad"]);
+});
+
+describe("offline assurance review", () => {
+  it("reports all differing pins with row paths and leaves extraction independent", () => {
+    const manifest = getIndependentAssuranceManifest("GUSD");
+    const changed = {
+      ...gusd, reportDate: "2000-01-01", reportedAssetTotal: "1",
+      assetRows: gusd.assetRows.map((row) => ({ ...row, label: "changed" })),
+    };
+    expect(verifyAssuranceProfile("GUSD", changed, manifest)).toEqual([
+      expect.stringContaining("GUSD.reportDate"),
+      expect.stringContaining("GUSD.reportedAssetTotal"),
+      expect.stringContaining("GUSD.assets[0].label"),
+    ]);
+    expect(verifyAssuranceProfile("GUSD", gusd, manifest)).toEqual([]);
+  });
+
+  it("rejects missing products in either registry", () => {
+    expect(verifyAssuranceRegistry({ GUSD: gusd }, { AUDD: audd })).toEqual([
+      "No reviewed manifest for GUSD", "No offline compiler profile for AUDD",
+    ]);
+  });
 });

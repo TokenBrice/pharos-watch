@@ -1,9 +1,9 @@
-import { reserveDegradedWarning } from "./helpers";
+import { reserveDegradedWarning } from "../helpers";
 import { observeSfrxusdCrosschainRedemptionRoute } from "./sfrxusd-crosschain-redemption";
 import {
   makeObservation, makeUnavailableObservation, routeForSource,
   type Erc4626CapacityObservation, type Erc4626RedemptionLiquidityConfig, type ObserveConfiguredErc4626CapacityInput,
-} from "./erc4626-capacity-observation";
+} from "./capacity-observation";
 
 export async function observeFraxtalHopCapacity(
   input: ObserveConfiguredErc4626CapacityInput,

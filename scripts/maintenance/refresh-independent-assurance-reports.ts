@@ -7,16 +7,17 @@ import {
   IndependentAssuranceManifestSchema,
   reconcileIndependentAssuranceManifest,
   type IndependentAssuranceManifest,
-  type IndependentAssuranceProduct,
 } from "@shared/lib/independent-assurance";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
 import { MANIFEST_SOURCES } from "../../shared/data/live-reserves/independent-assurance";
 import { COMPILER_PROFILES } from "../lib/independent-assurance-profiles/registry";
-import { parseStrictCliArgs, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { verifyAssuranceProfile, verifyAssuranceRegistry } from "../lib/independent-assurance-profiles/verify";
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { amountFromMatch, assertProfileText, prepareAssuranceExtractionText, type CompilerProfile } from "../lib/independent-assurance-profiles/shared";
 
 const MANIFEST_DIR = resolve("shared/data/live-reserves/independent-assurance");
-const PRODUCTS = Object.keys(COMPILER_PROFILES) as IndependentAssuranceProduct[];
+type CompilerProduct = keyof typeof COMPILER_PROFILES;
+const PRODUCTS = Object.keys(COMPILER_PROFILES) as CompilerProduct[];
 
 function extractText(pdfPath: string): { text: string; parserVersion: string; pageCount: number } {
   const text = execFileSync("pdftotext", ["-layout", pdfPath, "-"], { encoding: "utf8" });
@@ -91,73 +92,50 @@ function compile(pdfPath: string, config: CompilerProfile): IndependentAssurance
   return manifest;
 }
 
-const { values: parsed } = parseStrictCliArgs(process.argv.slice(2), {
-  options: {
-    check: { type: "boolean", default: false },
-    write: { type: "boolean", default: false },
-    product: { type: "string" },
-    pdf: { type: "string" },
-    out: { type: "string" },
-  },
-});
-if (writeCliHelpIfRequested(parsed, `Usage: node --import tsx scripts/maintenance/refresh-independent-assurance-reports.ts --check
-       node --import tsx scripts/maintenance/refresh-independent-assurance-reports.ts --product <${PRODUCTS.join("|")}> --pdf <report.pdf> [--check | --write] [--out <manifest.json>]`)) {
-  process.exit(0);
-}
-const values = parsed as { check: boolean; write: boolean; product?: string; pdf?: string; out?: string };
+runDirectCli(import.meta.url, () => {
+  const { values: parsed } = parseStrictCliArgs(process.argv.slice(2), {
+    conflicts: [["check", "write"]],
+    options: {
+      check: { type: "boolean", default: false },
+      write: { type: "boolean", default: false },
+      product: { type: "string" },
+      pdf: { type: "string" },
+      out: { type: "string" },
+    },
+  });
+  if (writeCliHelpIfRequested(parsed, `Usage: node --import tsx scripts/maintenance/refresh-independent-assurance-reports.ts [--product <product>] --check
+         node --import tsx scripts/maintenance/refresh-independent-assurance-reports.ts --product <${PRODUCTS.join("|")}> --pdf <report.pdf> [--check | --write] [--out <manifest.json>]`)) {
+    return;
+  }
+  const values = parsed as { check: boolean; write: boolean; product?: string; pdf?: string; out?: string };
 
-function requireProduct(): IndependentAssuranceProduct {
-  const value = values.product;
-  if (!value || !(PRODUCTS as readonly string[]).includes(value)) {
-    throw new Error(`Use --product ${PRODUCTS.join("|")}`);
+  function requireProduct(): CompilerProduct {
+    const value = values.product;
+    if (!value || !(PRODUCTS as readonly string[]).includes(value)) {
+      throw new CliUsageError(`Use --product ${PRODUCTS.join("|")}`);
+    }
+    return value as CompilerProduct;
   }
-  return value as IndependentAssuranceProduct;
-}
 
-const checkOnly = values.check;
-const pdfPath = values.pdf;
-if (checkOnly && !values.product && !pdfPath) {
-  for (const product of Object.keys(MANIFEST_SOURCES) as IndependentAssuranceProduct[]) {
-    if (!COMPILER_PROFILES[product]) throw new Error(`No offline compiler profile for ${product}`);
+  const checkOnly = values.check;
+  const pdfPath = values.pdf;
+  if (checkOnly && !pdfPath) {
+    if (values.out) throw new CliUsageError("--out requires --pdf");
+    const products = values.product ? [requireProduct()] : PRODUCTS;
+    const differences = verifyAssuranceRegistry(COMPILER_PROFILES, MANIFEST_SOURCES);
+    if (differences.length) throw new Error(differences.join("\n"));
+    for (const product of products) {
+      const manifest = getIndependentAssuranceManifest(product);
+      const diffs = verifyAssuranceProfile(product, COMPILER_PROFILES[product], manifest);
+      if (diffs.length) throw new Error(diffs.join("\n"));
+      reconcileIndependentAssuranceManifest(manifest, ASSURANCE_RECONCILIATION_TOLERANCES[product]);
+      console.log(`Validated ${product}: registered manifest, compiler profile, and reconciliation (no PDF re-extraction)`);
+    }
+    return;
   }
-  for (const product of PRODUCTS) {
-    const config = COMPILER_PROFILES[product]!;
-    const manifest = getIndependentAssuranceManifest(product);
-    for (const field of ["product", "profile", "officialIndexUrl", "reportUrl", "reportDate", "reportAsOf",
-      "reportTimeZone", "reportIssuedAt", "attestor", "engagement", "conclusion", "unit",
-      "reportedAssetTotal", "computedAssetTotal", "reportedLiabilityTotal"] as const) {
-      if (config[field] !== manifest[field]) throw new Error(`Offline profile ${product}.${field} differs from reviewed manifest`);
-    }
-    if (JSON.stringify(config.attestorIdentification ?? null) !== JSON.stringify(manifest.attestorIdentification ?? null)) {
-      throw new Error(`Offline profile ${product}.attestorIdentification differs from reviewed manifest`);
-    }
-    if (JSON.stringify(config.nativeQuantityBasis ?? null) !== JSON.stringify(manifest.nativeQuantityBasis ?? null)) {
-      throw new Error(`Offline profile ${product}.nativeQuantityBasis differs from reviewed manifest`);
-    }
-    for (const [rows, amounts] of [[config.assetRows, manifest.assets], [config.liabilityRows, manifest.liabilities]] as const) {
-      if (rows.length !== amounts.length || rows.some((row, index) => row.code !== amounts[index].code || row.label !== amounts[index].label)) {
-        throw new Error(`Offline profile ${product} row definitions differ from reviewed manifest`);
-      }
-    }
-    const profileAdjustments = config.adjustments ?? [];
-    const manifestAdjustments = manifest.adjustments ?? [];
-    if (profileAdjustments.length !== manifestAdjustments.length ||
-      profileAdjustments.some((row, index) => row.code !== manifestAdjustments[index]?.code ||
-        row.label !== manifestAdjustments[index]?.label ||
-        row.treatment !== manifestAdjustments[index]?.treatment ||
-        JSON.stringify("kind" in row ? { kind: row.kind } : { alreadyNettedIntoAssets: row.alreadyNettedIntoAssets }) !==
-          JSON.stringify(manifestAdjustments[index] && ("kind" in manifestAdjustments[index]
-            ? { kind: manifestAdjustments[index].kind }
-            : { alreadyNettedIntoAssets: manifestAdjustments[index].alreadyNettedIntoAssets })))) {
-      throw new Error(`Offline profile ${product} adjustment definitions differ from reviewed manifest`);
-    }
-    reconcileIndependentAssuranceManifest(manifest, ASSURANCE_RECONCILIATION_TOLERANCES[product]);
-    console.log(`Validated ${product}: registered manifest, compiler profile, and reconciliation (no PDF re-extraction)`);
-  }
-} else {
   const product = requireProduct();
-  if (!pdfPath) throw new Error("Use --pdf /path/to/official-report.pdf");
-  const compiled = compile(resolve(pdfPath), COMPILER_PROFILES[product]!);
+  if (!pdfPath) throw new CliUsageError("Use --pdf /path/to/official-report.pdf");
+  const compiled = compile(resolve(pdfPath), COMPILER_PROFILES[product]);
   const outputPath = values.out ?? resolve(MANIFEST_DIR, `${product.toLowerCase()}.json`);
   if (checkOnly) {
     const reviewed = getIndependentAssuranceManifest(product);
@@ -172,4 +150,4 @@ if (checkOnly && !values.product && !pdfPath) {
     console.log(JSON.stringify(compiled, null, 2));
     console.error("Candidate only. Pass --write explicitly after review.");
   }
-}
+});

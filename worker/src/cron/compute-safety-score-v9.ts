@@ -62,6 +62,32 @@ import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { assessSafetyScoreV9ResourceBudget } from "../lib/safety-score-v9/resource-budget";
 import { admitV9Capture, assessCapturedDexGeneration } from "../lib/safety-score-v9/input-admission";
 
+function publishedProductivity(result: {
+  publicationGenerationId: string;
+  publishedAtSec: number;
+  activeAssets: number;
+  outcome: "partial" | "clean";
+  quarantineCount: number;
+  affectedAssetCount: number;
+}) {
+  return {
+    productive: true,
+    reason: result.outcome === "partial" ? "v9-publication-published-partial" : "v9-publication-published",
+    publications: [{
+      surface: "safety-score-v9" as const,
+      generationId: result.publicationGenerationId,
+      publishedAt: result.publishedAtSec,
+      candidateRows: result.activeAssets,
+      publishedRows: result.activeAssets,
+      expectedRows: result.activeAssets,
+      artifactCacheKey: SAFETY_SCORE_V9_CACHE_KEYS.publication,
+      validationSummary: {
+        outcome: result.outcome, quarantinedAssetCount: result.quarantineCount, affectedAssetCount: result.affectedAssetCount,
+      },
+    }],
+  };
+}
+
 function unavailable(
   reason: string,
   metadata: CronMetadataRecord = {},
@@ -141,37 +167,9 @@ export async function computeSafetyScoreV9(
           ...(isPublished ? { publicationGenerationId: res.publicationGenerationId } : {}),
           ...(isHeld ? { attemptedPublicationGenerationId: res.attemptedPublicationGenerationId, holdReasonCodes: summarizeHoldReasons(res.reasons) } : {}),
         }),
-        productivity: {
-          productive: isPublished || res.status === "completed",
-          reason: isPublished
-            ? res.outcome === "partial"
-              ? "v9-publication-published-partial"
-              : "v9-publication-published"
-            : isHeld
-              ? "v9-publication-held"
-              : isAborted
-                ? res.reason
-                : `v9-chunked-resume-${res.stage}`,
-          ...(isPublished
-            ? {
-                publications: [
-                  {
-                    surface: "safety-score-v9" as const,
-                    generationId: res.publicationGenerationId,
-                    publishedAt: res.publishedAtSec,
-                    candidateRows: res.activeAssets,
-                    publishedRows: res.activeAssets,
-                    expectedRows: res.activeAssets,
-                    artifactCacheKey: SAFETY_SCORE_V9_CACHE_KEYS.publication,
-                    validationSummary: {
-                      outcome: res.outcome,
-                      quarantinedAssetCount: res.quarantineCount,
-                      affectedAssetCount: res.affectedAssetCount,
-                    },
-                  },
-                ],
-              }
-            : {}),
+        productivity: isPublished ? publishedProductivity(res) : {
+          productive: res.status === "completed",
+          reason: isHeld ? "v9-publication-held" : isAborted ? res.reason : `v9-chunked-resume-${res.stage}`,
         },
       };
     }
@@ -757,39 +755,16 @@ export async function computeSafetyScoreV9(
       journal: publication.journal,
       captureArchive: publication.captureArchive,
     }),
-    productivity: {
-      productive: publication.status === "published",
-      reason:
-        publication.status === "published"
-          ? publication.outcome === "partial"
-            ? "v9-publication-published-partial"
-            : "v9-publication-published"
-          : publication.status === "held"
-            ? "v9-publication-held"
-            : "v9-publication-failed",
-      ...(publication.status === "published"
-        ? {
-            publications: [
-              {
-                surface: "safety-score-v9" as const,
-                generationId:
-                  publication.publicationGenerationId,
-                publishedAt: inputSummary.clockSec,
-                candidateRows: inputSummary.activeAssets,
-                publishedRows: inputSummary.activeAssets,
-                expectedRows: inputSummary.activeAssets,
-                artifactCacheKey: SAFETY_SCORE_V9_CACHE_KEYS.publication,
-                validationSummary: {
-                  outcome: publication.outcome,
-                  quarantinedAssetCount:
-                    publication.quarantines.length,
-                  affectedAssetCount:
-                    publication.affectedAssetIds.length,
-                },
-              },
-            ],
-          }
-        : {}),
+    productivity: publication.status === "published" ? publishedProductivity({
+      publicationGenerationId: publication.publicationGenerationId,
+      publishedAtSec: inputSummary.clockSec,
+      activeAssets: inputSummary.activeAssets,
+      outcome: publication.outcome,
+      quarantineCount: publication.quarantines.length,
+      affectedAssetCount: publication.affectedAssetIds.length,
+    }) : {
+      productive: false,
+      reason: publication.status === "held" ? "v9-publication-held" : "v9-publication-failed",
     },
   };
 }

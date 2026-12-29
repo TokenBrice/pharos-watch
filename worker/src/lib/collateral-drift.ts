@@ -4,7 +4,7 @@ import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtim
 import { computeCollateralQualityFromReserves } from "@shared/lib/report-card-policy";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { loadFreshIndependentLiveReserveMap } from "./live-reserves/store";
+import { loadFreshIndependentLiveReserveMap, type ReserveSyncStateRecord } from "./live-reserves/store";
 
 const MIN_COMPARABLE_COLLATERAL_DRIFT_SLICES = 2;
 
@@ -68,7 +68,10 @@ export function summarizeCollateralDriftFromLiveReserveMap(
  * Load fresh live reserves and compare comparable multi-slice live mixes with curated reserve metadata.
  * Returns coins with score drift above the shared reserve-drift threshold and coins that fell back to curated.
  */
-export async function checkCollateralDrift(db: D1Database): Promise<CollateralDriftCheckResult> {
-  const liveReserveMap = await loadFreshIndependentLiveReserveMap(db);
+export async function checkCollateralDrift(
+  db: D1Database,
+  syncById?: Map<string, ReserveSyncStateRecord>,
+): Promise<CollateralDriftCheckResult> {
+  const liveReserveMap = await loadFreshIndependentLiveReserveMap(db, undefined, undefined, undefined, syncById);
   return { ...summarizeCollateralDriftFromLiveReserveMap(liveReserveMap), liveReserveMap };
 }

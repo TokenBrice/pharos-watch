@@ -43,6 +43,7 @@ const HIGH_STAKES_COVERAGE_CANDIDATE_FILES = new Set([
   "worker/src/cron/compute-depeg-resolver-review.ts",
   "worker/src/cron/reserve-adapters/cap-vault.ts",
   "worker/src/cron/sync-live-reserves.ts",
+  "worker/src/cron/adapter-latency.ts",
   "worker/src/lib/stress-signals-current-rows.ts",
 ]);
 const HIGH_STAKES_COVERAGE_CANDIDATE_PATTERNS = [

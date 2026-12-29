@@ -15,7 +15,7 @@ import {
   LIVE_RESERVE_CONTINUATION_BUDGETS,
   LIVE_RESERVE_PRODUCER_BUDGETS,
   resolveLiveReserveSyncBudgetConfig,
-} from "../sync-live-reserves-config";
+} from "../../lib/live-reserves/sync-budget-config";
 import {
   LIVE_RESERVE_PRODUCER_WORK_BUDGET_RATIO,
   LIVE_RESERVE_SLICE_COST,
@@ -263,8 +263,11 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
         status: "ok", itemCount: COHORT_SIZE, productivity: result.productivity,
       }), undefined, { signal, deadlineMs: JSON.parse(result.metadata!).finalizationDeadlineMs });
     const sealedResult = vi.mocked(sealAcceptedReserveGeneration).mock.calls[0]![4];
-    expect(JSON.parse(result.metadata!)).toEqual({
-      ...JSON.parse(sealedResult.metadata!),
+    expect(sealedResult.metadata).toBeUndefined();
+    expect(JSON.parse(result.metadata!)).toMatchObject({
+      synced: COHORT_SIZE,
+      attemptedCoins: COHORT_SIZE,
+      finalizationDeadlineMs: expect.any(Number),
       d1Cost: expect.objectContaining({ bindingCalls: expect.any(Number), batchCalls: expect.any(Number) }),
       resourcePressure: expect.objectContaining({ phase: "terminal" }),
     });

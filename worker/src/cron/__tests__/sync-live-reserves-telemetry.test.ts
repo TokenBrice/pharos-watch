@@ -18,7 +18,7 @@ import {
   ADAPTER_LATENCY_MAX_GROUPS,
   createAdapterLatencyCollector,
   type AdapterLatencySummary,
-} from "../sync-live-reserves-core";
+} from "../adapter-latency";
 import {
   getReserveAdapterMock,
   mockLiveReserveD1,

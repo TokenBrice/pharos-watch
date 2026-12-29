@@ -9,10 +9,11 @@ import {
 } from "../lib/reserve-producer-priority";
 import { recordOutcomeSafe } from "../lib/circuit-breaker";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
-import { loadReserveSyncStateMap, type ReserveSyncStateRecord } from "../lib/live-reserves/store";
+import { selectConfigRecoveryTargets } from "../lib/live-reserves/sync-queue-roster";
+import { loadReserveSyncStateMap } from "../lib/live-reserves/store";
 import { logWorkerEvent } from "../lib/structured-log";
 import type { AdapterContext } from "./reserve-adapters/types";
-import { resolveLiveReserveSyncBudgetConfig } from "./sync-live-reserves-config";
+import { resolveLiveReserveSyncBudgetConfig } from "../lib/live-reserves/sync-budget-config";
 import { CONFIGURED_COINS, mergeBreakerOutcome, type ConfiguredCoin } from "./sync-live-reserves-shared";
 
 const RESERVE_CONFIG_RECOVERY_MAX_COINS = 6;
@@ -23,34 +24,6 @@ type FingerprintRow = {
   config_fingerprint: string;
   binding_source: "snapshot" | "attempt";
 };
-
-/** Partition each proven mismatch once so operator counts name its actual hold. */
-function partitionReserveConfigRecoveries(
-  coins: readonly ConfiguredCoin[],
-  attemptedFingerprints: ReadonlyMap<string, string>,
-  currentFingerprints: ReadonlyMap<string, string>,
-  states: ReadonlyMap<string, ReserveSyncStateRecord>,
-  missingFetcherIds: ReadonlySet<string>,
-) {
-  const suspended: string[] = [];
-  const missingFetchers: string[] = [];
-  const skippedSameFingerprint: string[] = [];
-  const due: ConfiguredCoin[] = [];
-  for (const coin of coins) {
-    const config = coin.liveReservesConfig!;
-    if (attemptedFingerprints.get(coin.id) === currentFingerprints.get(coin.id)) {
-      skippedSameFingerprint.push(coin.id);
-    } else if (config.suspended) {
-      suspended.push(coin.id);
-    } else if (missingFetcherIds.has(coin.id)) {
-      missingFetchers.push(coin.id);
-    } else {
-      due.push(coin);
-    }
-  }
-  due.sort((a, b) => (states.get(a.id)?.lastAttemptedAt ?? 0) - (states.get(b.id)?.lastAttemptedAt ?? 0));
-  return { suspended, missingFetchers, skippedSameFingerprint, due };
-}
 
 export async function recoverLiveReserveConfigChanges(
   db: D1Database,
@@ -81,32 +54,34 @@ export async function recoverLiveReserveConfigChanges(
       (row.binding_source === "snapshot" ? snapshotFingerprints : attemptedFingerprints)
         .set(row.stablecoin_id, row.config_fingerprint);
     }
-    const currentFingerprints = new Map(CONFIGURED_COINS.map((coin) => [coin.id, computeLiveReserveConfigFingerprint(coin.liveReservesConfig!)]));
+    const prior = new Map([...attemptedFingerprints, ...snapshotFingerprints]);
     const priorBindingSources = { snapshot: 0, attempt: 0 };
-    const mismatched = CONFIGURED_COINS.filter((coin) => {
-      const snapshot = snapshotFingerprints.get(coin.id);
-      const prior = snapshot ?? attemptedFingerprints.get(coin.id);
-      if (prior == null || prior === currentFingerprints.get(coin.id)) return false;
-      priorBindingSources[snapshot != null ? "snapshot" : "attempt"]++;
-      return true;
-    });
-    const states = await loadReserveSyncStateMap(db, mismatched.map((coin) => coin.id));
-    const initial = partitionReserveConfigRecoveries(
-      mismatched, attemptedFingerprints, currentFingerprints, states, new Set(),
-    );
+    const candidates = new Map<string, ConfiguredCoin>();
+    const current = new Map<string, string>();
+    const skippedSameFingerprint: string[] = [];
+    let suspendedCount = 0;
+    const mismatched: string[] = [];
+    for (const coin of CONFIGURED_COINS) {
+      const config = coin.liveReservesConfig!;
+      const fingerprint = computeLiveReserveConfigFingerprint(config);
+      if (!prior.has(coin.id) || prior.get(coin.id) === fingerprint) continue;
+      mismatched.push(coin.id);
+      priorBindingSources[snapshotFingerprints.has(coin.id) ? "snapshot" : "attempt"]++;
+      if (attemptedFingerprints.get(coin.id) === fingerprint) skippedSameFingerprint.push(coin.id);
+      else if (config.suspended) suspendedCount++;
+      else {
+        candidates.set(coin.id, coin);
+        current.set(coin.id, fingerprint);
+      }
+    }
+    const states = await loadReserveSyncStateMap(db, mismatched);
     // Consumed and suspended opportunities never initialize adapter machinery.
-    // Runtime adapter-registry plugin loading stays lazy: static loading would
-    // initialize the complete fetcher corpus even for consumed/no-target polls.
-    const adapterRegistry = initial.due.length > 0
-      ? await import("./reserve-adapters/index") : null;
-    const missingFetcherIds = new Set(initial.due.filter((coin) =>
-      adapterRegistry!.getReserveAdapter(coin.liveReservesConfig!.adapter) == null,
-    ).map((coin) => coin.id));
-    const partition = partitionReserveConfigRecoveries(
-      mismatched, attemptedFingerprints, currentFingerprints, states, missingFetcherIds,
-    );
-    const due = partition.due;
-    const warnings = partition.missingFetchers.map((stablecoinId) => ({
+    const adapterRegistry = candidates.size > 0 ? await import("./reserve-adapters/index") : null;
+    const { targets, missingFetcherIds } = selectConfigRecoveryTargets(prior, current, (id) =>
+      adapterRegistry!.getReserveAdapter(candidates.get(id)!.liveReservesConfig!.adapter) != null);
+    const due = targets.map((id) => candidates.get(id)!);
+    due.sort((a, b) => (states.get(a.id)?.lastAttemptedAt ?? 0) - (states.get(b.id)?.lastAttemptedAt ?? 0));
+    const warnings = missingFetcherIds.map((stablecoinId) => ({
       stablecoinId, code: "config-recovery-missing-fetcher", severity: "warning" as const,
     }));
     for (const warning of warnings) {
@@ -165,10 +140,10 @@ export async function recoverLiveReserveConfigChanges(
       disposition: warnings.length > 0 ? "config-recovery-partial" : "config-recovery-checked",
       mismatchCount: mismatched.length,
       priorBindingSources,
-      suspendedCount: partition.suspended.length,
-      missingFetcherCount: partition.missingFetchers.length,
-      skippedSameFingerprint: partition.skippedSameFingerprint,
-      skippedSameFingerprintCount: partition.skippedSameFingerprint.length,
+      suspendedCount,
+      missingFetcherCount: missingFetcherIds.length,
+      skippedSameFingerprint,
+      skippedSameFingerprintCount: skippedSameFingerprint.length,
       dueCount: due.length,
       attemptedCount: attempted.length,
       deferredCount: due.length - attempted.length,

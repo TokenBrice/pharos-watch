@@ -30,8 +30,8 @@ import {
   type LiveReserveCohortGrading,
   type ReserveAttemptFailureSummary,
 } from "./sync-live-reserves-shared";
-import type { LiveReserveSyncBudgetConfig } from "./sync-live-reserves-config";
-import type { AdapterLatencySummary, AdapterTelemetryProgress } from "./sync-live-reserves-core";
+import type { LiveReserveSyncBudgetConfig } from "../lib/live-reserves/sync-budget-config";
+import type { AdapterLatencySummary, AdapterTelemetryProgress } from "./adapter-latency";
 import { setLiveReserveCheckpointCohortGrading } from "../lib/reserve-checkpoint";
 import type { ScheduledCheckpointIdentity } from "../lib/scheduled-checkpoint-primitives";
 
@@ -264,7 +264,7 @@ export function resolveReserveSyncRunStatus(
   return hasRequiredFailure || args.counts.circuitSkipped > 0 ? "degraded" : "ok";
 }
 
-export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs): Promise<CronResult> {
+export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs) {
   const finalizationStartedMs = Date.now();
   const finalizationBudget = resolveFinalizationBudget(args);
 
@@ -424,7 +424,7 @@ export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs): 
     itemCount: args.counts.synced,
     status: runStatus,
     productivity: { productive: args.counts.latestPublishedAt != null },
-    metadata: JSON.stringify({
+    metadata: {
       maintenanceDeferredToCohortEnd: !maintenanceDue,
       ...(args.counts.latestPublishedAt != null ? { outputPublishedAt: args.counts.latestPublishedAt } : {}),
       ...(runStatus !== "ok"
@@ -518,6 +518,6 @@ export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs): 
       ...(args.warningMessages.length > 0 ? { warnings: args.warningMessages } : {}),
       ...(historyPrune ? { historyPrune } : {}),
       breakerKeys: Array.from(args.breaker.breakerKeys),
-    }),
+    },
   };
 }

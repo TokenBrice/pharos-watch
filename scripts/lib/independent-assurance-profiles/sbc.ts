@@ -11,18 +11,30 @@ import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./s
 // examination standards, so the manifest conclusion remains an independent
 // examination ("unmodified").
 
-export const PROFILE: CompilerProfile = {
-  product: "SBC",
-  profile: "sbc-v1",
-  officialIndexUrl: "https://brale.xyz/stablecoins/SBC",
+const period = {
   reportUrl: "https://brale.xyz/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-09-2026.pdf",
   reportDate: "2026-09-30",
   reportAsOf: "2026-09-30T23:50:00-04:00",
   reportTimeZone: "Eastern Daylight Time (UTC-4)",
   reportIssuedAt: "2026-10-13T23:59:00-05:00",
+  conclusion: "unmodified",
+  reportedAssetTotal: "21593854",
+  computedAssetTotal: "21593855",
+  reportedLiabilityTotal: "21593854",
+} as const;
+
+const periodChecks = {
+  reportDate: /September\s+30,\s+2026,?\s+at\s+11:50pm\s+Eastern\s+Time/,
+  signatureBlock: /Lincolnshire, IL\s+October 13, 2026/,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "SBC",
+  profile: "sbc-v1",
+  officialIndexUrl: "https://brale.xyz/stablecoins/SBC",
   attestor: "Michael Coglianese, CPA, P.C. (MCCPA)",
   engagement: "AICPA attestation standards direct examination of management's assertion; MCCPA relied on data and records provided by Brale Inc. and was not retained to, and has not attempted to, independently confirm the authenticity and accuracy of those data and records",
-  conclusion: "unmodified",
   unit: "USD",
   assetRows: [
     {
@@ -47,8 +59,8 @@ export const PROFILE: CompilerProfile = {
     { label: "MCCPA examiner", pattern: /Michael Coglianese|MCCPA/ },
     { label: "AICPA direct examination", pattern: /attestation standards for a direct examination/i },
     { label: "favorable MCCPA opinion", pattern: /fairly stated, in all material respects/i },
-    { label: "report date", pattern: /September\s+30,\s+2026,?\s+at\s+11:50pm\s+Eastern\s+Time/ },
-    { label: "signature block", pattern: /Lincolnshire, IL\s+October 13, 2026/ },
+    { label: "report date", pattern: periodChecks.reportDate },
+    { label: "signature block", pattern: periodChecks.signatureBlock },
     { label: "examiner source limitation", pattern: /independently confirm the authenticity/i },
     { label: "supported blockchains", pattern: /Supported Blockchains/i },
   ],
@@ -58,16 +70,13 @@ export const PROFILE: CompilerProfile = {
   reportedTotals: [
     {
       label: "Fair Value of Reserve Assets",
-      expected: "21593854",
+      expected: period.reportedAssetTotal,
       pattern: linePattern("Fair Value of Reserve Assets"),
     },
     {
       label: "SBC Issued",
-      expected: "21593854",
+      expected: period.reportedLiabilityTotal,
       pattern: linePattern("SBC Issued"),
     },
   ],
-  reportedAssetTotal: "21593854",
-  computedAssetTotal: "21593855",
-  reportedLiabilityTotal: "21593854",
 };

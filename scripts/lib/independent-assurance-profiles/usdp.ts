@@ -1,17 +1,33 @@
 import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
-export const PROFILE: CompilerProfile = {
-  product: "USDP",
-  profile: "usdp-v1",
-  officialIndexUrl: "https://www.paxos.com/transparency/usdp",
+const period = {
   reportUrl: "https://framerusercontent.com/assets/VxDuqOd6jBMsdZGIdRv1rP3Hqss.pdf",
   reportDate: "2026-11-30",
   reportAsOf: "2026-11-30T17:00:00-05:00",
   reportTimeZone: "Eastern Standard Time (UTC-5)",
   reportIssuedAt: "2026-12-21T23:59:00-05:00",
+  conclusion: "unmodified",
+  reportedAssetTotal: "22322847",
+  computedAssetTotal: "22322847",
+  reportedLiabilityTotal: "22282837",
+} as const;
+
+const totals = {
+  exhibitCRedeemableTokens: "22268503",
+  exhibitCAccessRestrictedTemporary: "14334",
+};
+
+const periodChecks = {
+  examinedInstant: /November 30,\s+2026\s+at\s+5:00 PM Eastern Time/,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "USDP",
+  profile: "usdp-v1",
+  officialIndexUrl: "https://www.paxos.com/transparency/usdp",
   attestor: "KPMG LLP",
   engagement: "Independent accountants examination under AICPA attestation standards",
-  conclusion: "unmodified",
   unit: "USD",
   // Latest (November 30) column only; earlier November 12 amounts are not additive.
   assetRows: [
@@ -27,19 +43,16 @@ export const PROFILE: CompilerProfile = {
   ],
   requiredText: [
     { label: "KPMG LLP", pattern: /KPMG LLP/ },
-    { label: "examined instant", pattern: /November 30,\s+2026\s+at\s+5:00 PM Eastern Time/ },
+    { label: "examined instant", pattern: periodChecks.examinedInstant },
     { label: "assurance standard", pattern: /attestation standards established by the American Institute/ },
     { label: "unmodified conclusion", pattern: /In our opinion, Management.s Assertion is fairly stated, in all material respects/ },
     { label: "frozen tokens backed by reserves", pattern: /These tokens remain outstanding and are fully backed by reserves at all times\./ },
   ],
   rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
-    { label: "Exhibit C redemption assets", expected: "22322847", pattern: /^\s*Redemption assets\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
-    { label: "Exhibit A natively minted tokens", expected: "22282837", pattern: /^\s*Total USDP natively minted tokens\s+[0-9][0-9,]*\s+([0-9][0-9,]*)\s*$/m },
-    { label: "Exhibit C redeemable tokens", expected: "22268503", pattern: /^\s*Less: Amount of USDP redeemable tokens outstandingi\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
-    { label: "Exhibit C access-restricted temporary difference", expected: "14334", pattern: /^\s*USDP access-restricted tokens\s+\([0-9][0-9,]*\)\s+\(([0-9][0-9,]*)\)\s*$/m },
+    { label: "Exhibit C redemption assets", expected: period.reportedAssetTotal, pattern: /^\s*Redemption assets\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
+    { label: "Exhibit A natively minted tokens", expected: period.reportedLiabilityTotal, pattern: /^\s*Total USDP natively minted tokens\s+[0-9][0-9,]*\s+([0-9][0-9,]*)\s*$/m },
+    { label: "Exhibit C redeemable tokens", expected: totals.exhibitCRedeemableTokens, pattern: /^\s*Less: Amount of USDP redeemable tokens outstandingi\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
+    { label: "Exhibit C access-restricted temporary difference", expected: totals.exhibitCAccessRestrictedTemporary, pattern: /^\s*USDP access-restricted tokens\s+\([0-9][0-9,]*\)\s+\(([0-9][0-9,]*)\)\s*$/m },
   ],
-  reportedAssetTotal: "22322847",
-  computedAssetTotal: "22322847",
-  reportedLiabilityTotal: "22282837",
 };

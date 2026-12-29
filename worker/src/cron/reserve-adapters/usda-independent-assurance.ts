@@ -1,9 +1,7 @@
 import { decodeUrlish } from "./html";
-import { usdaAssuranceParamsSchema } from "@shared/types/live-reserve-adapter-declarations";
-import { fetchIndependentAssuranceReserves } from "./independent-assurance";
+import { bindAssuranceProfile } from "./independent-assurance";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth } from "./report-date";
-import type { AdapterFn } from "./types";
 
 export const USDA_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
   adapterName: "usda-independent-assurance",
@@ -42,10 +40,6 @@ export const USDA_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
   },
 };
 
-export const fetchUsdaIndependentAssuranceReserves: AdapterFn = async (coin, config, signal, ctx) => {
-  if (coin.id !== "usda-anzens" || config.adapter !== USDA_INDEPENDENT_ASSURANCE_PROFILE.adapterName) {
-    throw new Error("usda-independent-assurance: unexpected adapter or coin identity");
-  }
-  const params = usdaAssuranceParamsSchema.parse(config.params);
-  return fetchIndependentAssuranceReserves(coin, config, signal, USDA_INDEPENDENT_ASSURANCE_PROFILE, params, ctx);
-};
+export const fetchUsdaIndependentAssuranceReserves = bindAssuranceProfile(
+  "usda-independent-assurance", USDA_INDEPENDENT_ASSURANCE_PROFILE, "usda-anzens",
+);

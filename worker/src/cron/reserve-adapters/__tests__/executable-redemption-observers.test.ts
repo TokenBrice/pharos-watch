@@ -23,7 +23,7 @@ import {
 } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
 import {
   buildExecutableRedemptionCapacityTelemetry, projectErc4626RedemptionMetadata, projectErc4626RedemptionTelemetry,
-} from "../erc4626-redemption-capacity";
+} from "../erc4626/redemption-capacity";
 import { EIP1967_IMPLEMENTATION_SLOT } from "../../../lib/reserve-observation/onchain-identity";
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC as MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";

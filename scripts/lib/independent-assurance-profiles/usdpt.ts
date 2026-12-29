@@ -1,16 +1,28 @@
 import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
-export const PROFILE: CompilerProfile = {
-  product: "USDPT",
-  profile: "usdpt-v1",
-  officialIndexUrl: "https://www.anchorage.com/platform/usdpt-reserve-attestations-anchorage-digital",
+const period = {
   reportUrl: "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf",
   reportDate: "2026-10-31",
   reportAsOf: "2026-10-31T23:59:59Z",
   reportTimeZone: "Coordinated Universal Time (as printed: October 31, 2026 at 11:59:59 PM UTC)",
+  conclusion: "unmodified",
+  reportedAssetTotal: "19330930",
+  computedAssetTotal: "19330930",
+  reportedLiabilityTotal: "19219793",
+} as const;
+
+const periodChecks = {
+  reportDateTime: /October 31, 2026, at 11:59:59 PM Coordinated Universal Time/,
+  reportSignatureDate: /November 20, 2026/,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "USDPT",
+  profile: "usdpt-v1",
+  officialIndexUrl: "https://www.anchorage.com/platform/usdpt-reserve-attestations-anchorage-digital",
   attestor: "Deloitte & Touche LLP",
   engagement: "Independent accountant's examination under AICPA attestation standards (reasonable assurance)",
-  conclusion: "unmodified",
   unit: "USD",
   assetRows: [
     {
@@ -42,10 +54,10 @@ export const PROFILE: CompilerProfile = {
   ],
   requiredText: [
     { label: "AICPA attestation standards", pattern: /American Institute of Certified Public Accountants \(AICPA\)/ },
-    { label: "report date and time", pattern: /October 31, 2026, at 11:59:59 PM Coordinated Universal Time/ },
+    { label: "report date and time", pattern: periodChecks.reportDateTime },
     { label: "reasonable assurance", pattern: /reasonable assurance/ },
     { label: "favorable opinion", pattern: /In our opinion[\s\S]*?fairly stated, in all material respects/ },
-    { label: "report signature date", pattern: /November 20, 2026/ },
+    { label: "report signature date", pattern: periodChecks.reportSignatureDate },
     { label: "no nonredeemable tokens", pattern: /There are no temporary or permanent USDPT nonredeemable tokens\./ },
   ],
   rejectedText: [
@@ -53,11 +65,8 @@ export const PROFILE: CompilerProfile = {
   ],
   reportedTotals: [
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump; bounded digit runs, no nested quantifier ambiguity.
-    { label: "USDPT reserve assets total", expected: "19330930", pattern: /^\s*Total reserve assets in United States Dollar\s+([\d,]+(?:\.\d{2})?)\s*$/m },
+    { label: "USDPT reserve assets total", expected: period.reportedAssetTotal, pattern: /^\s*Total reserve assets in United States Dollar\s+([\d,]+(?:\.\d{2})?)\s*$/m },
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump; bounded digit runs, no nested quantifier ambiguity.
-    { label: "USDPT redeemable tokens total", expected: "19219793", pattern: /^\s*Total USDPT redeemable tokens outstanding\s+([\d,]+(?:\.\d{2})?)\s*$/m },
+    { label: "USDPT redeemable tokens total", expected: period.reportedLiabilityTotal, pattern: /^\s*Total USDPT redeemable tokens outstanding\s+([\d,]+(?:\.\d{2})?)\s*$/m },
   ],
-  reportedAssetTotal: "19330930",
-  computedAssetTotal: "19330930",
-  reportedLiabilityTotal: "19219793",
 };

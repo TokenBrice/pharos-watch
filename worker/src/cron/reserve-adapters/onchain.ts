@@ -1,3 +1,4 @@
+import { ReserveAdapterError } from "./errors";
 import { decodeUint256Word, decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
 import { z } from "zod";
 import { createAdapterJsonRequestExecutor } from "./request";
@@ -95,7 +96,7 @@ function resolveOnchainBlock(options: {
 }): EvmBlockNumberOrTag {
   const observedBlock = options.ctx?.observedBlock;
   if (observedBlock && observedBlock.chain !== options.chain) {
-    throw new Error(`Pinned block chain ${observedBlock.chain} does not match ${options.chain}`);
+    throw new ReserveAdapterError("corroboration-mismatch", `Pinned block chain ${observedBlock.chain} does not match ${options.chain}`);
   }
   return options.blockNumberOrTag ?? observedBlock?.number ?? "latest";
 }
@@ -248,7 +249,7 @@ export function executeMulticallObservationPlan<
     ...(onDecodeError ? { onDecodeError } : {}),
     read: async (calls) => {
       const results = await (read ? read(calls) : fetchOnchainMulticall3({ ...multicallOptions, calls }));
-      if (!results && multicallErrorMessage) throw new Error(multicallErrorMessage);
+      if (!results && multicallErrorMessage) throw new ReserveAdapterError("network", multicallErrorMessage);
       return results;
     },
   });
@@ -652,6 +653,6 @@ export function uint256FromMulticallResult(result: EvmMulticall3Result | undefin
 
 export function requireNonZeroAddressWord(raw: string | null, context: string) {
   const address = decodeNonZeroAddressWord(raw);
-  if (!address) throw new Error(`${context} returned an invalid address`);
+  if (!address) throw new ReserveAdapterError("schema-shape", `${context} returned an invalid address`);
   return address;
 }

@@ -125,15 +125,16 @@ export async function getMaxSyncAge(
   db: D1Database,
   now: number,
   stablecoinIds: readonly string[],
+  snapshot?: ReadonlyMap<string, ReserveSyncStateRecord>,
 ): Promise<number> {
   if (stablecoinIds.length === 0) return Infinity;
   const uniqueIds = [...new Set(stablecoinIds)];
-  const stateById = await loadReserveSyncStateMap(db, uniqueIds);
-  if (stateById.size !== uniqueIds.length) return Infinity;
+  const stateById = snapshot ?? await loadReserveSyncStateMap(db, uniqueIds);
 
   let oldestAttemptedAt = Infinity;
-  for (const state of stateById.values()) {
-    if (state.lastAttemptedAt == null) return Infinity;
+  for (const id of uniqueIds) {
+    const state = stateById.get(id);
+    if (state?.lastAttemptedAt == null) return Infinity;
     oldestAttemptedAt = Math.min(oldestAttemptedAt, state.lastAttemptedAt);
   }
   return now - oldestAttemptedAt;

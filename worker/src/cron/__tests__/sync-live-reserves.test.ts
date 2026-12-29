@@ -421,7 +421,7 @@ describe("syncLiveReserves", () => {
         counts: { synced: 0, failed: 0, persistenceFailed: 0, skipped: 0, circuitSkipped: 0, deferredSkipped: 0, deferredCoins: 0, attemptedCoins: 0 },
       });
       const deleted = elapsedSec === 4 * 3600 ? retired.length : 0;
-      expect(JSON.parse(result.metadata!)).toMatchObject({
+      expect(result.metadata).toMatchObject({
         artifactCleanupSkipped: false, artifactCleanupWarningCount: 0, historyPruneSkipped: false,
         artifactCleanup: { syncStateDeleted: deleted, compositionDeleted: deleted },
       });
@@ -625,10 +625,10 @@ describe("syncLiveReserves", () => {
     const db = mockD1([{ match: "status != 'skipped'", rows: [], first: { stablecoin_id: rev.stablecoinId, attempted_at: now - 1, adapter_key: rev.adapterKey, breaker_key: failure.breakerKey, status: "error", warnings: "[]", last_error: rev.errorPrefix, metadata: JSON.stringify({ failureCategory: rev.failureCategory }) }, ...(s.unreadable ? { throwError: new Error("history unreadable") } : {}) }]);
     const res = await finalizeRun({ db, total: synced + failed + circuitSkipped, runStartedAt: now, runStartedMs: (s.budget ? now - 3600 : now) * 1000, counts: { synced, failed, persistenceFailed: s.uncertain || s.unconfirmed ? 1 : 0, skipped: circuitSkipped, circuitSkipped, deferredCoins: 0, deferredSkipped: 0, attemptedCoins: synced + failed + circuitSkipped, ...(synced ? { latestPublishedAt: now - 2 } : {}) }, persistedFailures: s.unconfirmed ? [] : [failure], coinsWithErrors: failed ? [rev.stablecoinId] : [] });
     expect(res.status).toBe(s.expected); expect(failure).toEqual(orig);
-    const meta = JSON.parse(res.metadata!), ack = s.expected === "ok" || (s.remaining ?? 0) > 0;
+    const meta = res.metadata, ack = s.expected === "ok" || (s.remaining ?? 0) > 0;
     expect(meta).toMatchObject({ failed, skipped: circuitSkipped, synced, unacknowledgedFailed: failed - (ack && !s.circuit ? 1 : 0), unacknowledgedCircuitSkipped: circuitSkipped - (ack && s.circuit ? 1 : 0) });
     expect(meta.adapterFailureBudget.attemptedFeeds).toBe(synced + failed - Number(ack && !s.circuit));
-    if (ack) { expect(meta.quality).toMatchObject({ reason: "reserve-feed-failure-reviewed", acknowledgedFeedIds: [rev.stablecoinId] }); expect(meta.quality.acknowledgedFeeds).toEqual([rev]); }
+    if (ack) { expect(meta.quality).toMatchObject({ reason: "reserve-feed-failure-reviewed", acknowledgedFeedIds: [rev.stablecoinId] }); expect(meta.quality?.acknowledgedFeeds).toEqual([rev]); }
     else expect(meta.quality).toBeUndefined();
     expect(meta.reason).toBe(s.expected === "ok" ? undefined : s.circuit ? "reserve-circuit-open" : "reserve-adapter-or-persistence-failed");
     expect(res.productivity).toEqual({ productive: synced > 0 }); expect(meta.outputPublishedAt).toBe(synced ? now - 2 : undefined);
@@ -652,13 +652,13 @@ describe("syncLiveReserves", () => {
     { name: "deferred skip without a recorded deferred-coin count", counts: cRow(99, 0, 1, 0, 1, 0), status: "ok", reason: undefined, reasons: ["reserve-run-budget-deferred"] },
   ])("retains all applicable reasons with budget-aware terminal priority: $name", async ({ counts, status, reason, reasons, persistenceFailed = 0 }) => {
     const nowMs = Date.now(), res = await finalizeRun({ db: mockD1(), total: 100, runStartedAt: Math.floor(nowMs / 1000), runStartedMs: nowMs, counts: { ...counts, persistenceFailed, attemptedCoins: counts.synced + counts.failed + counts.circuitSkipped, ...(counts.synced > 0 ? { latestPublishedAt: 1_000 } : {}) } });
-    const meta = JSON.parse(res.metadata ?? "{}");
+    const meta = res.metadata;
     expect(res).toMatchObject({ status, itemCount: counts.synced, productivity: { productive: counts.synced > 0 } });
     expect(meta).toMatchObject({ reasons, failed: counts.failed, unacknowledgedFailed: counts.failed, persistenceFailed, runBudgetTruncated: false });
     expect(meta.adapterFailureBudget).toEqual({ maxFailureRatio: 0.25, attemptedFeeds: counts.synced + counts.failed, failedFeeds: counts.failed - persistenceFailed });
     expect(meta.reason).toBe(reason);
     expect(meta.outputPublishedAt).toBe(counts.synced > 0 ? 1_000 : undefined);
-    if (counts.failed > 0 && persistenceFailed === 0 && counts.failed <= (counts.synced + counts.failed) * 0.25) expect(meta.quality.reasons).toEqual(["reserve-adapter-or-persistence-failed"]);
+    if (counts.failed > 0 && persistenceFailed === 0 && counts.failed <= (counts.synced + counts.failed) * 0.25) expect(meta.quality?.reasons).toEqual(["reserve-adapter-or-persistence-failed"]);
     expect(meta.reasons.length).toBeLessThanOrEqual(3); expect(new Set(meta.reasons).size).toBe(meta.reasons.length);
   });
 
@@ -674,7 +674,7 @@ describe("syncLiveReserves", () => {
     const nowMs = Date.now(), prefix = s.priorSynced + s.priorFailed, complete = !s.missing && !s.mismatch;
     const res = await finalizeRun({ db: mockD1(), total: s.synced + s.failed, runStartedAt: Math.floor(nowMs / 1000), runStartedMs: nowMs, counts: { synced: s.synced, failed: s.failed, persistenceFailed: 0, skipped: 0, circuitSkipped: 0, deferredCoins: 0, deferredSkipped: 0, attemptedCoins: s.synced + s.failed }, cohortItemsDoneBeforeRun: prefix, cohortGradingBeforeRun: s.missing ? undefined : { itemsDone: prefix - Number(s.mismatch === true), complete: true, synced: s.priorSynced, failed: s.priorFailed, persistenceFailed: s.priorPersistence ?? 0, circuitSkipped: 0, attemptedCoins: prefix }, checkpointOwned: true });
     expect(res.status).toBe(s.status);
-    const meta = JSON.parse(res.metadata!);
+    const meta = res.metadata;
     expect(meta).toMatchObject({ failed: s.failed, synced: s.synced, unacknowledgedFailed: s.failed });
     expect(meta.adapterFailureBudget).toEqual({ maxFailureRatio: 0.25, attemptedFeeds: complete ? prefix + s.synced + s.failed : null, failedFeeds: complete ? s.priorFailed + s.failed - (s.priorPersistence ?? 0) : null });
     if (complete) expect(meta.cohortGrading).toMatchObject({ failed: s.priorFailed + s.failed, itemsDone: prefix + s.synced + s.failed });
@@ -713,7 +713,7 @@ describe("syncLiveReserves", () => {
     const { coin, primaryUrl } = findHttpFallbackCoin();
     mockReg(async (_c, cfg) => { const inp = cfg?.inputs.primary; if (!inp || (inp.kind !== "http-json" && inp.kind !== "http-html")) throw new Error("unexpected input kind"); throw new Error(inp.url === primaryUrl ? "primary reserve source failed" : "fallback reserve source failed"); });
     const db = mockD1(), res = await runSync(db);
-    const attempts = [{ source: "primary", label: "primary:http-json", message: "primary reserve source failed" }, { source: "fallback", label: "fallback#1:http-json", message: "fallback reserve source failed" }];
+    const attempts = [{ source: "primary", label: "primary:http-json", category: "unknown", message: "primary reserve source failed" }, { source: "fallback", label: "fallback#1:http-json", category: "unknown", message: "fallback reserve source failed" }];
     const att = db.getHistory().find((e) => e.sql.includes("reserve_sync_attempt_history") && e.binds.includes(coin.id) && e.binds.some((b) => typeof b === "string" && b.includes('"attemptSummaries"')));
     expect(JSON.parse(att!.binds.find((b): b is string => typeof b === "string" && b.includes('"attemptSummaries"'))!)).toMatchObject({ reason: "adapter-exception", attemptSummaries: attempts });
     expect(JSON.parse(res?.metadata ?? "{}").attemptFailureSummaries).toContainEqual({ stablecoinId: coin.id, adapter: coin.liveReservesConfig!.adapter, attempts });

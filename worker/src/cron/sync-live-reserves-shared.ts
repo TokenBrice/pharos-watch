@@ -1,5 +1,6 @@
+import { adapterFailureCategory, isTransportFailure, type ReserveFailureCategory } from "./reserve-adapters/errors";
+export { classifyFailure, type ReserveFailureCategory } from "./reserve-adapters/errors";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
-import type { LiveReserveAdapterKey } from "@shared/types/live-reserve-core";
 import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "./reserve-adapters/types";
 import { mergeRedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
 import type { ReserveSyncStateRecord } from "../lib/live-reserves/store";
@@ -20,22 +21,15 @@ export const LIVE_RESERVE_ARTIFACT_KEEP_COIN_IDS = CONFIGURED_COINS.map((coin) =
 export const CONFIGURED_LIVE_RESERVE_BREAKER_KEYS = new Set(
   CONFIGURED_COINS.map((coin) => breakerKeyForConfig(coin.liveReservesConfig!)),
 );
-// These adapters can publish an otherwise healthy composition, silently or with
-// only an informational warning, when the separate redemption read fails.
-// evm-branch-balances also owns the evm-branch-redemptions probes.
-export const REDEMPTION_INFO_ADAPTERS = new Set<LiveReserveAdapterKey>([
-  "cap-vault", "monolith-lender", "dola-inverse", "reservoir", "infinifi", "erc4626-single-asset", "yamato", "river-protocol-info", "makina-strategy",
-  "re-metrics", "krwq-custodian", "usdxl-facilitators", "curated-validated", "evm-branch-balances",
-  "sky-makercore", "fx", "ethena", "reserve-protocol-dtf",
-]);
-
 export interface ReserveAttemptFailureSummary {
   source: "primary" | "fallback";
   label: string;
+  category: ReserveFailureCategory;
   message: string;
 }
 
 export interface ReserveAdapterAttemptChainError extends Error {
+  category: ReserveFailureCategory;
   attemptSummaries: ReserveAttemptFailureSummary[];
 }
 
@@ -85,21 +79,6 @@ export interface LiveReservePhaseTimings {
   d1CoinPersistence: number;
   stages?: Record<"checkpoint" | "breakerRead" | "beginWrite" | "failureWrite" | "authoritativeWrite" | "progress", number>;
 }
-
-export type ReserveFailureCategory =
-  | "adapter-config"
-  | "circuit-open"
-  | "network"
-  | "upstream-http"
-  | "parser-drift"
-  | "parse-failure"
-  | "geo-restricted-egress"
-  | "validation"
-  | "storage-write"
-  | "corroboration-mismatch"
-  | "schema-shape"
-  | "run-budget-exhausted"
-  | "unknown";
 
 export function breakerKeyForConfig(config: LiveReserveConfig): string {
   return `live-reserves:${config.breakerScope ?? config.adapter}`;
@@ -164,49 +143,6 @@ export function buildReserveSyncStateRecord(args: {
   };
 }
 
-const GEO_RESTRICTED_FINAL_URL_PATTERN = /final url https?:\/\/[^\s/)]+\/restricted(?=[\s)?#;:]|$)/;
-
-export function classifyFailure(reason: string, lastError: string | null): ReserveFailureCategory {
-  if (reason === "unknown-adapter") return "adapter-config";
-  if (reason === "circuit-open") return "circuit-open";
-  if (reason === "storage-write-timeout" || reason === "success-finalize-rejected") return "storage-write";
-  if (reason === "storage-exception") return "storage-write";
-  if (reason === "run-budget-exhausted") return "run-budget-exhausted";
-  if (reason === "validation-failed" || reason === "fatal-warning") return "validation";
-
-  const message = (lastError ?? "").toLowerCase();
-  // Upstream IP geo-gates (e.g. MegaUSD) answer HTTP 200 by redirecting to a
-  // `/restricted` page; that is a Worker egress block, not upstream payload drift.
-  if (GEO_RESTRICTED_FINAL_URL_PATTERN.test(message)) return "geo-restricted-egress";
-  if (message.includes("d1_error")) return "storage-write";
-  if (message.includes("run-budget-exhausted")) return "run-budget-exhausted";
-  if (message.includes("disagree") || message.includes("corroboration") || message.includes("does not match")) return "corroboration-mismatch";
-  if (message.includes("adapter params invalid") || message.includes("adapter requires")) {
-    return "adapter-config";
-  }
-  if (message.includes("invalid") || message.includes("malformed") || message.includes("must be an array")) return "schema-shape";
-  if (message.includes("layout-changed")) return "parser-drift";
-  if (message.includes("parse-failed") || message.includes("json parse failed")) return "parse-failure";
-  // A dated source outside the reviewed age/future bound is an evidence
-  // validation failure, not unknown parser drift.
-  if (message.includes("source-date-out-of-bounds")) return "validation";
-  if (message.includes("d1 write timeout") || message.includes("sqlite") || message.includes("database")) return "storage-write";
-  // Adapters render transport statuses as "http-502"; accept the hyphen/slash
-  // forms as well as "HTTP 502" so transport outages are not "unknown".
-  if (/\bhttp[\s_/-]+[45]\d{2}\b/.test(message)) return "upstream-http";
-  if (
-    message.includes("fetch failed")
-    || message.includes("no-response")
-    || message.includes("adapter-timeout")
-    || message.includes("timed out")
-    || message.includes("aborted")
-    || message.includes("network")
-  ) {
-    return "network";
-  }
-  return "unknown";
-}
-
 function describeReserveInput(
   input: LiveReserveConfig["inputs"]["primary"],
   source: ReserveAttemptFailureSummary["source"],
@@ -231,11 +167,13 @@ export function buildReserveAdapterAttemptChainError(
     {
       source: "primary",
       label: describeReserveInput(config.inputs.primary, "primary"),
+      category: adapterFailureCategory(primaryError),
       message: toErrorMessage(primaryError),
     },
     ...fallbackAttempts.map((attempt) => ({
       source: "fallback" as const,
       label: describeReserveInput(attempt.input, "fallback", attempt.index),
+      category: adapterFailureCategory(attempt.error),
       message: toErrorMessage(attempt.error),
     })),
   ];
@@ -245,6 +183,8 @@ export function buildReserveAdapterAttemptChainError(
   ) as ReserveAdapterAttemptChainError;
   error.name = "ReserveAdapterAttemptChainError";
   error.attemptSummaries = attemptSummaries;
+  // Penalize a shared breaker only if every path failed in transport.
+  error.category = (attemptSummaries.find(({ category }) => !isTransportFailure(category)) ?? attemptSummaries[0]!).category;
   const causes = [primaryError, ...fallbackAttempts.map((attempt) => attempt.error)];
   const blocked = causes.find((cause) => cause instanceof RedemptionHoldBlockedError);
   if (blocked) {

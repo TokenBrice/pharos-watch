@@ -1,3 +1,4 @@
+import { ReserveAdapterError } from "./reserve-adapters/errors";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { mergeAbortSignals } from "@shared/lib/abort-signals";
@@ -12,7 +13,7 @@ import {
   type ReserveAdapterDefinition,
 } from "./reserve-adapters/types";
 import { mergeRedemptionHoldLimits, type RedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
-import type { AdapterLatencyCollector, AdapterLatencyStage } from "./sync-live-reserves-core";
+import type { AdapterLatencyCollector, AdapterLatencyStage } from "./adapter-latency";
 import {
   buildSharedSourceCacheKey,
   buildReserveAdapterAttemptChainError,
@@ -35,7 +36,7 @@ function createAbortableAttemptSignal(
   const parent = mergeAbortSignals([parentSignal, controller.signal]);
   const timeout = createTimeoutSignal({
     timeoutMs,
-    timeoutReason: new Error(reason),
+    timeoutReason: new ReserveAdapterError(reason === "run-budget-exhausted" ? reason : "network", reason),
     parentSignal: parent.signal,
   });
   const cleanup = async (failed: boolean, pendingIo: Set<Promise<unknown>>) => {
@@ -129,7 +130,7 @@ async function runAdapterAttempt(
 ): Promise<AdapterResult> {
   const startedMs = Date.now();
   const remainingMs = (deadlineMs ?? Infinity) - startedMs;
-  if (remainingMs <= 0) throw new Error("run-budget-exhausted");
+  if (remainingMs <= 0) throw new ReserveAdapterError("run-budget-exhausted", "run-budget-exhausted");
   const attemptDeadlineMs = Math.min(startedMs + adapterTimeoutMs, deadlineMs ?? Infinity);
   const { signal: attemptSignal, cleanup } = createAbortableAttemptSignal(
     signal, attemptDeadlineMs - startedMs,
@@ -317,7 +318,7 @@ export function createReserveAdapterRunner(args: {
     deadlineMs?: number,
   ): Promise<AdapterResult> => {
     try {
-      if (Date.now() >= (deadlineMs ?? Infinity)) throw new Error("run-budget-exhausted");
+      if (Date.now() >= (deadlineMs ?? Infinity)) throw new ReserveAdapterError("run-budget-exhausted", "run-budget-exhausted");
       return await tryPrimary(coin, config, adapter, deadlineMs);
     } catch (primaryError) {
       const fallbackAttempts: Array<{
@@ -330,7 +331,7 @@ export function createReserveAdapterRunner(args: {
       const fallbackInputs = adapter.fallbackInputRole === "corroboration" ? [] : config.inputs.fallbacks ?? [];
       for (const fb of fallbackInputs) {
         throwIfAborted(args.signal);
-        if (Date.now() >= (deadlineMs ?? Infinity)) throw new Error("run-budget-exhausted");
+        if (Date.now() >= (deadlineMs ?? Infinity)) throw new ReserveAdapterError("run-budget-exhausted", "run-budget-exhausted");
         try {
           const fbConfig = { ...config, inputs: { ...config.inputs, primary: fb } };
           const fallbackResult = await runAdapterAttempt(

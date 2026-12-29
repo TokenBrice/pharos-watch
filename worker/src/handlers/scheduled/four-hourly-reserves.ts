@@ -35,7 +35,7 @@ import type { ScheduledCheckpointIdentity } from "../../lib/scheduled-checkpoint
 import { createLeaseOwner } from "../../lib/cron-lease-primitives";
 import { boundedWindowWait } from "../../lib/d1-overload-retry";
 import { getReserveProducerPriority } from "../../lib/reserve-producer-priority";
-import { LIVE_RESERVE_CONTINUATION_BUDGETS, LIVE_RESERVE_PRODUCER_BUDGETS, resolveLiveReserveSyncBudgetConfig } from "../../cron/sync-live-reserves-config";
+import { LIVE_RESERVE_CONTINUATION_BUDGETS, LIVE_RESERVE_PRODUCER_BUDGETS, resolveLiveReserveSyncBudgetConfig } from "../../lib/live-reserves/sync-budget-config";
 
 const SLOT_LABEL = "four-hourly reserve sync slot";
 

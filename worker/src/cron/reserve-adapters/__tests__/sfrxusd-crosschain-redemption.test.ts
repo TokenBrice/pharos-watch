@@ -22,7 +22,7 @@ import { MULTICALL3_ADDRESS } from "../../../lib/evm-rpc";
 import {
   observeSfrxusdCrosschainRedemptionRoute,
   type SfrxusdCrosschainRouteReadClient,
-} from "../sfrxusd-crosschain-redemption";
+} from "../erc4626/sfrxusd-crosschain-redemption";
 import {
   buildSfrxusdCrosschainV9ExitRouteObservation,
   parseAcceptedSfrxusdCrosschainV9RouteState,
@@ -33,7 +33,7 @@ import {
 } from "../../../lib/sfrxusd-crosschain-redemption-route";
 import { readRedemptionBackstopLiveMetadata } from "../../../lib/redemption-backstop/live-metadata";
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
-import * as crosschainObserver from "../sfrxusd-crosschain-redemption";
+import * as crosschainObserver from "../erc4626/sfrxusd-crosschain-redemption";
 import type { SfrxusdCrosschainV9RouteAttempt } from "../../../lib/sfrxusd-crosschain-redemption-route";
 import { installErc4626Network, runTrackedVault } from "./erc4626-single-asset.test-support";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";

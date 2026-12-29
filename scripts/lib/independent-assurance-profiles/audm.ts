@@ -2,18 +2,29 @@ import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 const AUD_AMOUNT = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
 
-export const PROFILE: CompilerProfile = {
-  product: "AUDM",
-  profile: "audm-v1",
-  officialIndexUrl: "https://www.macropod.com/transparency",
+const period = {
   reportUrl: "https://docs.macropod.com/legal/reserve-verification-report-30th-november-2026.pdf",
   reportDate: "2026-11-30",
   reportAsOf: "2026-11-30T23:59:59+10:00",
   reportTimeZone: "AEST (UTC+10) end-of-day convention for a date-only report",
+  conclusion: "issuer-attested",
+  reportedAssetTotal: "3486912.78",
+  computedAssetTotal: "3486912.78",
+  reportedLiabilityTotal: "3485797.79",
+} as const;
+
+const periodChecks = {
+  reportDate: /30th November 2026/,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "AUDM",
+  profile: "audm-v1",
+  officialIndexUrl: "https://www.macropod.com/transparency",
   attestor: "Catena Digital Pty Ltd (trading as Macropod Global) — issuer CEO",
   engagement:
     "Issuer self-attestation under paragraph 12 of ASIC Corporations (Stablecoin and Wrapped Token Relief) Instrument 2025/867; not an independent examination",
-  conclusion: "issuer-attested",
   unit: "AUD",
   assetRows: [
     {
@@ -35,7 +46,7 @@ export const PROFILE: CompilerProfile = {
     { label: "Westpac", pattern: /Westpac Banking Corporation/ },
     { label: "ASIC 2025/867", pattern: /Stablecoin and\s+Wrapped Token Relief\) Instrument 2025\/867/ },
     { label: "1:1 ratio", pattern: /1:1 ratio/ },
-    { label: "AUDM report date", pattern: /30th November 2026/ },
+    { label: "AUDM report date", pattern: periodChecks.reportDate },
     { label: "reserve and supply columns", pattern: /Asset Class\s+Balance\s+Blockchain\s+Token supply/ },
     { label: "CEO signature", pattern: /Drew Bradford\s+CEO/ },
   ],
@@ -43,10 +54,7 @@ export const PROFILE: CompilerProfile = {
     { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
-    { label: "AUDM reserve total", expected: "3486912.78", pattern: new RegExp(`Total Reserve Accounts AUD\\s+\\$${AUD_AMOUNT}`) },
-    { label: "AUDM on-chain total", expected: "3485797.79", pattern: new RegExp(`Total AUDM\\s+\\$${AUD_AMOUNT}`) },
+    { label: "AUDM reserve total", expected: period.reportedAssetTotal, pattern: new RegExp(`Total Reserve Accounts AUD\\s+\\$${AUD_AMOUNT}`) },
+    { label: "AUDM on-chain total", expected: period.reportedLiabilityTotal, pattern: new RegExp(`Total AUDM\\s+\\$${AUD_AMOUNT}`) },
   ],
-  reportedAssetTotal: "3486912.78",
-  computedAssetTotal: "3486912.78",
-  reportedLiabilityTotal: "3485797.79",
 };
