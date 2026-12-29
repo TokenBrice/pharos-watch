@@ -401,5 +401,43 @@ describe("enqueueDigestForceRun", () => {
       requestedAt: baseSec + 20,
       requestedAtMs: (baseSec + 20) * 1000 + 123,
     });
+
+    // Empty object {} and rows with only a future requestedAtMs (missing requestedAt) must be directly replaceable.
+    for (const malformedJson of [
+      "{}",
+      JSON.stringify({ requestedAtMs: (baseSec + 86_400) * 1000 }),
+    ]) {
+      sqlite
+        .prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+        .run(DIGEST_FORCE_RUN_CACHE_KEY, malformedJson, baseSec);
+      const replaced = await enqueueDigestForceRun(db, "daily", baseSec + 25, {
+        requestedAtMs: (baseSec + 25) * 1000 + 50,
+      });
+      expect(replaced.status).toBe("confirmed");
+      expect(readStored(sqlite)).toMatchObject({
+        requestId: replaced.requestId,
+        requestedAt: baseSec + 25,
+        requestedAtMs: (baseSec + 25) * 1000 + 50,
+      });
+    }
+
+    // A newer valid legacy seconds-only row (without requestedAtMs) must still fence older enqueues.
+    const newerLegacyRow = {
+      kind: "weekly",
+      requestedAt: baseSec + 40,
+      requestId: "legacy-newer-seconds-only",
+      attempts: 0,
+      nextAttemptAt: baseSec + 40,
+      state: "pending",
+      lastError: null,
+    };
+    sqlite
+      .prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run(DIGEST_FORCE_RUN_CACHE_KEY, JSON.stringify(newerLegacyRow), baseSec + 40);
+    const fenced = await enqueueDigestForceRun(db, "daily", baseSec + 30, {
+      requestedAtMs: (baseSec + 30) * 1000 + 999,
+    });
+    expect(fenced.status).toBe("superseded");
+    expect(readStored(sqlite)).toEqual(newerLegacyRow);
   });
 });

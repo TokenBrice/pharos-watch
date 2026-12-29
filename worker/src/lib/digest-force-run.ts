@@ -113,6 +113,7 @@ export async function enqueueDigestForceRun(
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
          WHERE NOT json_valid(cache.value)
             OR json_type(cache.value) != 'object'
+            OR json_type(cache.value, '$.requestedAt') IS NULL
             OR json_type(cache.value, '$.requestedAt') NOT IN ('integer', 'real')
             OR json_extract(cache.value, '$.requestedAt') < 0
             OR json_extract(cache.value, '$.requestedAt') > ?
