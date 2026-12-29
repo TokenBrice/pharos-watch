@@ -746,4 +746,120 @@ describe("Twitter digest delivery ledger", () => {
       expect(post).not.toHaveBeenCalled();
     }
   });
+
+  it("bounds stalled rollback and readback calls with independent deadlines and fails closed when evidence stalls", async () => {
+    vi.useFakeTimers();
+    try {
+      // 1. Committed rollback whose acknowledgement never settles times out,
+      //    then reserved readback confirms the queued row -> retryable pre-send.
+      {
+        const { sqlite, db } = fixtures.open();
+        const post = vi.fn(async () => ({ tweetId: "1900000000000000014", mediaAttached: false }));
+        await queueTwitterDigestDelivery(db, KEY, 17, NOW_SEC);
+
+        let failedClaim = false;
+        const stalledRollbackDb: D1Database = {
+          ...db,
+          prepare(sql: string) {
+            const stmt = db.prepare(sql);
+            if (!sql.includes("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")) return stmt;
+            const bind = stmt.bind.bind(stmt);
+            return {
+              ...stmt,
+              bind(...args: unknown[]) {
+                const bound = bind(...args);
+                const run = bound.run.bind(bound);
+                return {
+                  ...bound,
+                  async run() {
+                    const res = await run();
+                    if (!failedClaim && String(args[0]).includes('"state":"sending"')) {
+                      failedClaim = true;
+                      throw new Error("claim ack lost");
+                    }
+                    if (String(args[0]).includes('"state":"queued"')) {
+                      // Rollback committed above; withhold acknowledgement forever.
+                      return new Promise<D1Result>(() => undefined);
+                    }
+                    return res;
+                  },
+                };
+              },
+            } as D1PreparedStatement;
+          },
+        } as D1Database;
+
+        const pending = deliverTwitterDigestWithLedger(stalledRollbackDb, KEY, 17, NOW_SEC, post).catch((e: unknown) => e);
+        await vi.advanceTimersByTimeAsync(3_100);
+        const err = await pending;
+        expect(err).toBeInstanceOf(TwitterDigestLedgerPersistenceError);
+        expect((err as TwitterDigestLedgerPersistenceError).phase).toBe("pre-send");
+        expect(loadRecord(sqlite)).toMatchObject({ state: "queued", attempts: 0 });
+        await expect(deliverTwitterDigestWithLedger(db, KEY, 17, NOW_SEC + 30, post)).resolves.toMatchObject({
+          status: "sent",
+          post: { tweetId: "1900000000000000014" },
+        });
+        expect(post).toHaveBeenCalledTimes(1);
+      }
+
+      // 2. Stalled rollback AND stalled readback both time out within budget and fail closed (post-send).
+      {
+        const { db } = fixtures.open();
+        const post = vi.fn();
+        await queueTwitterDigestDelivery(db, KEY, 17, NOW_SEC);
+
+        let claimFailed = false;
+        const stalledBothDb: D1Database = {
+          ...db,
+          prepare(sql: string) {
+            const stmt = db.prepare(sql);
+            if (sql.includes("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")) {
+              const bind = stmt.bind.bind(stmt);
+              return {
+                ...stmt,
+                bind(...args: unknown[]) {
+                  const bound = bind(...args);
+                  const run = bound.run.bind(bound);
+                  return {
+                    ...bound,
+                    async run() {
+                      if (!claimFailed && String(args[0]).includes('"state":"sending"')) {
+                        await run();
+                        claimFailed = true;
+                        throw new Error("claim ack lost");
+                      }
+                      return new Promise<D1Result>(() => undefined);
+                    },
+                  };
+                },
+              } as D1PreparedStatement;
+            }
+            if (claimFailed && sql.includes("SELECT value FROM cache WHERE key = ?")) {
+              const bind = stmt.bind.bind(stmt);
+              return {
+                ...stmt,
+                bind(...args: unknown[]) {
+                  const bound = bind(...args);
+                  return {
+                    ...bound,
+                    first: () => new Promise(() => undefined),
+                  };
+                },
+              } as D1PreparedStatement;
+            }
+            return stmt;
+          },
+        } as D1Database;
+
+        const pending = deliverTwitterDigestWithLedger(stalledBothDb, KEY, 17, NOW_SEC, post).catch((e: unknown) => e);
+        await vi.advanceTimersByTimeAsync(5_500);
+        const err = await pending;
+        expect(err).toBeInstanceOf(TwitterDigestLedgerPersistenceError);
+        expect((err as TwitterDigestLedgerPersistenceError).phase).toBe("post-send");
+        expect(post).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

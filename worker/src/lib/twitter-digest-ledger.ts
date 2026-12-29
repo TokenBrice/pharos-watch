@@ -9,7 +9,8 @@ import { logWorkerEvent } from "./structured-log";
 
 const TWITTER_DIGEST_MAX_ATTEMPTS = 3;
 const TWITTER_DIGEST_SENDING_TTL_SEC = 120;
-const TWITTER_LEDGER_CLEANUP_TIMEOUT_MS = 5_000;
+const TWITTER_LEDGER_CLEANUP_WRITE_TIMEOUT_MS = 3_000;
+const TWITTER_LEDGER_CLEANUP_READ_TIMEOUT_MS = 2_000;
 
 export type TwitterDigestLedgerPersistencePhase = "pre-send" | "post-send";
 
@@ -241,14 +242,38 @@ export async function reconcileAbandonedTwitterClaims(db: D1Database, nowSec: nu
   }
 }
 
-async function withCleanupTimeout<T>(fn: (cleanupSignal: AbortSignal) => Promise<T>): Promise<T> {
+async function withCleanupTimeout<T>(
+  timeoutMs: number,
+  fn: (cleanupSignal: AbortSignal) => Promise<T>,
+): Promise<T> {
   const timeout = createTimeoutSignal({
-    timeoutMs: TWITTER_LEDGER_CLEANUP_TIMEOUT_MS,
+    timeoutMs,
     timeoutReason: "twitter-ledger-cleanup-timeout",
   });
+  let operation: Promise<T>;
   try {
-    return await fn(timeout.signal);
+    operation = fn(timeout.signal);
+  } catch (error) {
+    timeout.dispose();
+    throw error;
+  }
+  // Absorb late rejections if a stalled D1 promise settles after timeout wins.
+  operation.catch(() => undefined);
+  let onAbort: (() => void) | null = null;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<T>((_resolve, reject) => {
+        if (timeout.signal.aborted) {
+          reject(timeout.signal.reason ?? new Error("twitter-ledger-cleanup-timeout"));
+          return;
+        }
+        onAbort = () => reject(timeout.signal.reason ?? new Error("twitter-ledger-cleanup-timeout"));
+        timeout.signal.addEventListener("abort", onAbort, { once: true });
+      }),
+    ]);
   } finally {
+    if (onAbort) timeout.signal.removeEventListener("abort", onAbort);
     timeout.dispose();
   }
 }
@@ -264,7 +289,10 @@ async function confirmRetryablePreSendRow(
   key: string,
 ): Promise<boolean> {
   try {
-    const row = await withCleanupTimeout((cleanupSignal) => readLedgerRow(db, key, cleanupSignal));
+    const row = await withCleanupTimeout(
+      TWITTER_LEDGER_CLEANUP_READ_TIMEOUT_MS,
+      (cleanupSignal) => readLedgerRow(db, key, cleanupSignal),
+    );
     return row != null && isRetryablePreSendRecord(parseRecord(row.value));
   } catch {
     return false;
@@ -278,8 +306,9 @@ async function confirmOrQueuePreSendRetry(
   nowSec: number,
 ): Promise<boolean> {
   try {
-    const queued = await withCleanupTimeout((cleanupSignal) =>
-      queueTwitterDigestDelivery(db, key, editionNumber, nowSec, cleanupSignal),
+    const queued = await withCleanupTimeout(
+      TWITTER_LEDGER_CLEANUP_WRITE_TIMEOUT_MS,
+      (cleanupSignal) => queueTwitterDigestDelivery(db, key, editionNumber, nowSec, cleanupSignal),
     );
     if (queued.inserted) return true;
   } catch {
@@ -291,11 +320,11 @@ async function confirmOrQueuePreSendRetry(
 
 /**
  * Recover a failed pre-send claim transition (`candidateValue` -> `sendingValue`)
- * before `post()` is ever called. Uses an independent bounded cleanup timeout
- * so caller cancellation cannot strand an unsent claim. Only reverts when the
- * row still matches OUR exact unsent `sendingValue` (including our unique
- * `claimToken`), never a foreign claim; otherwise confirms a retryable
- * queued/failed row exists (including after a lost rollback acknowledgement).
+ * before `post()` is ever called. Uses separate bounded write and readback
+ * deadlines raced against in-flight D1 calls so neither caller cancellation nor
+ * an unresolved D1 response can hang cleanup. Only reverts when the row still
+ * matches OUR exact unsent `sendingValue` (including our unique `claimToken`),
+ * never a foreign claim; otherwise confirms a retryable queued/failed row exists.
  */
 async function recoverUnsentClaim(
   db: D1Database,
@@ -305,15 +334,17 @@ async function recoverUnsentClaim(
   nowSec: number,
 ): Promise<boolean> {
   try {
-    const reverted = await withCleanupTimeout((cleanupSignal) =>
-      runWithOverloadRetry(
-        () => db
-          .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")
-          .bind(candidateValue, nowSec, key, sendingValue)
-          .run(),
-        3,
-        cleanupSignal,
-      ),
+    const reverted = await withCleanupTimeout(
+      TWITTER_LEDGER_CLEANUP_WRITE_TIMEOUT_MS,
+      (cleanupSignal) =>
+        runWithOverloadRetry(
+          () => db
+            .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")
+            .bind(candidateValue, nowSec, key, sendingValue)
+            .run(),
+          3,
+          cleanupSignal,
+        ),
     );
     if (Number(reverted.meta?.changes ?? 0) === 1) return true;
   } catch {
