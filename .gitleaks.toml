@@ -214,7 +214,7 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^nik1v5slekrzx5fbi0zan5sk3$''']
 paths = [
-  '''(?:^|/)shared/data/safety-score-v9/reserve-bound-facts-v1\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/reserve-bound-facts(?:-v1|/usdy-ondo-finance)\.json$''',
   '''(?:^|/)\.github/(?:(?:workflows/)?artifacts/safety-score-missing-data-reviewed-ledger\.json|artifacts/safety-score-missing-data-reviewed-ledger/[0-9]{4}\.json)$''',
 ]
 
@@ -274,12 +274,12 @@ paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v
 # issuer page matrixdock.gitbook.io/.../stbt-terms-and-conditions) from STBT's reserve
 # review as well. Same exact value, pinned to that one citing file.
 [[allowlists]]
-description = "Matrixdock publicly linked STBT terms download token in STBT's reserve review"
+description = "Matrixdock publicly linked STBT terms download token in STBT reserve and transfer reviews"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^79d5fd49-deae-41b4-a809-9e1afaa02f32$''']
-paths = ['''(?:^|/)shared/data/stablecoins/domains/reserves/stbt-matrixdock\.json$''']
+paths = ['''(?:^|/)shared/data/(?:stablecoins/domains/reserves|safety-score-v9/transfer-review-overlays)/stbt-matrixdock\.json$''']
 
 # A research excerpt quotes Unitas's published program table verbatim
 # ("USDu Token Mint: <pubkey>"); the word "Token" makes the public Solana mint read
@@ -421,35 +421,228 @@ regexes = [
 ]
 paths = ['''(?:^|/)shared/data/stablecoins/domains/risk-review/usdcx-movement\.json$''']
 
-# Exact Cardano policy-id + asset-name identifiers, pinned to the published
-# Cardano Foundation token registry in each transfer review's sources.
+# Published chain identifiers from the historical transfer reviews, each pinned
+# exclusively to its single owning per-asset shard. Unrelated values or
+# cross-shard reuse stay detectable.
 [[allowlists]]
-description = "Reviewed USDA and USDM Cardano asset identifiers are public, not credentials"
+description = "Public transfer deployment identifier in brsrv-blackrock shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^9rX4yuAirQkm5JC26v3oSfGencsxwjB8kkmgf2dwWe9N$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/brsrv-blackrock\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in chfsafo-spiko shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^6Gst8o3L5uNtkUvhEg23HpDLpYRdNQTgdn1Bc7jnCM5c$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/chfsafo-spiko\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in djed-coti shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^8db269c3ec630e06ae29f74bc39edd1f87c819f1056206e879a1cd61446a65644d6963726f555344$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/djed-coti\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in fusd-freedom-dollar shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^86143388bd056a8f0bab669f78f14873fac8e2dd8d57898cdb725a2d5e2e4f8f$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/fusd-freedom-dollar\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in gldon-ondo shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^hWfiw4mcxT8rnNFkk6fsCQSxoxgZ9yVhB6tyeVcondo$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/gldon-ondo\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in hyusd-hylo shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/hyusd-hylo\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in iusd-indigo-protocol shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b6988069555344$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/iusd-indigo-protocol\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in iusd-initia shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/iusd-initia\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in jupusd-jupiter shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/jupusd-jupiter\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in silk-shade-protocol shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^secret1fl449muk5yq8dlad7a22nje4p5d2pnsgymhjfd$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/silk-shade-protocol\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in uscc-superstate shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^BTRR3sj1Bn2ZjuemgbeQ6SCtf84iXS81CS7UDTSxUCaK$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/uscc-superstate\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in usdcx-movement shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdcx-movement\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in usdd-tron-dao-reserve shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdd-tron-dao-reserve\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in usde-ethena shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usde-ethena\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in usdh-hubble shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^USDH1SM1ojwWUga67PGrgFWUHibbjqMvuMaDkRJTgkX$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdh-hubble\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in usdu-unitas shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdu-unitas\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in usdv-solomon shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^Ex5DaKYMCN6QWFA4n67TmMwsH8MJV68RX6YXTmVM532C$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdv-solomon\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in usdxl-last shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^0xf448c3cad413cdf0feb1746d7b057967$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdxl-last\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifiers in weusd-picwe shard"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = [
-  '''^fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae45655534441$''',
-  '''^c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d$''',
+  '''^0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0$''',
+  '''^0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6$''',
 ]
-paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/weusd-picwe\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in zarsc-supercoin shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^5ekaHEqpRUXH4RoZVRMErdJE74bibWAzihMtPcjKyceQ$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/zarsc-supercoin\.json$''']
+
+[[allowlists]]
+description = "Public transfer deployment identifier in zaru-blocktower shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/zaru-blocktower\.json$''']
+
+# Exact Cardano policy-id + asset-name identifiers, pinned to the published
+# Cardano Foundation token registry in each transfer review's sources.
+[[allowlists]]
+description = "Reviewed USDA Cardano asset identifier is public, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae45655534441$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/usda-anzens)\.json$''']
+
+[[allowlists]]
+description = "Reviewed USDM Cardano asset identifier is public, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/usdm-moneta)\.json$''']
 
 # Reviewed 2026-10-04: Spiko's CHF share-class API publishes its native Starknet
 # and Stellar/Soroban registers; TronScan publishes the KGST TRON proxy identity.
 # Reviewed 2026-10-05: wsrUSD's Solana SPL mint (finalized getAccountInfo, wave-3 W3R16).
 # Pin values to the transfer review rather than exempting hex/base32/base58 shapes.
 [[allowlists]]
-description = "Reviewed Spiko CHF Starknet and Stellar registers, KGST TRON proxy and wsrUSD Solana mint are public identifiers"
+description = "Reviewed Spiko CHF Starknet and Stellar registers are public identifiers"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = [
   '''^0x06723dcb428eddb160c5adfc2d0a5e5adc184bf6a7298780c3cbf3fa764f709b$''',
   '''^CAJD2IBSP7VO2VYJQUYJSOGPJINTUYV7MQITINXVPTIH3CCLCUENNMW4$''',
-  '''^TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg$''',
-  '''^7bxM8cRFZpzonzZtzmrcWHNX1dijrEVU4VkjjtVyBmqE$''',
 ]
-paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/chfsafo-spiko)\.json$''']
+
+[[allowlists]]
+description = "Reviewed KGST TRON proxy is a public identifier"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/kgst-kyrgyz-som)\.json$''']
+
+[[allowlists]]
+description = "Reviewed wsrUSD Solana mint is a public identifier"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^7bxM8cRFZpzonzZtzmrcWHNX1dijrEVU4VkjjtVyBmqE$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/wsrusd-reservoir)\.json$''']
 
 # API-key tests use one deliberately synthetic token/secret pair across parser,
 # authentication, and request-gate fixtures. Pin both representations to those
@@ -757,17 +950,22 @@ paths = ['''(?:^|/)worker/src/api/og-legacy-redirects\.json$''']
 
 # Transfer-review overlays cite the public Stellar AUDD issuer account and the
 # Solana StandX DUSD Token-2022 mint; `contractOrTokenId` trips generic-api-key.
-# Exact public on-chain values only, only in the overlay registry.
+# Exact public on-chain values only, only in each asset's overlay registry.
 [[allowlists]]
-description = "Reviewed Stellar AUDD issuer and Solana StandX DUSD mint in transfer-review overlays"
+description = "Reviewed Stellar AUDD issuer in transfer-review overlay"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
-regexes = [
-  '''^AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU$''',
-  '''^DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM$''',
-]
-paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
+regexes = ['''^AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/audd-novatti)\.json$''']
+
+[[allowlists]]
+description = "Reviewed Solana StandX DUSD mint in transfer-review overlay"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/dusd-standx)\.json$''']
 
 # Frax's public balance-sheet wire capture cites the Solana USDB token mint;
 # `tokenAddress` trips generic-api-key when the gzipped fixture is decoded.

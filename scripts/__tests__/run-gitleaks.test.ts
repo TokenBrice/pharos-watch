@@ -23,7 +23,12 @@ function selfTestScanStatus(args: string[], transform = (findings: SelfTestFindi
       for (const [key, rule] of [["api_key", "generic-api-key"], ["aws_access_key_id", "aws-access-token"], ["pharos_api_key", "pharos-api-key"]]) {
         if (key in value) findings.push({ File: relative(root, file), StartLine: index + 1, RuleID: rule });
       }
-      if (count === findings.length && /workflows\/artifacts\/[^/]+\/\d{4}\.json$/.test(file)) {
+      if (count === findings.length && (
+        /workflows\/artifacts\/[^/]+\/\d{4}\.json$/.test(file)
+        || (file.endsWith("transfer-review-overlays/brsrv-blackrock.json") && String(value.contractOrTokenId ?? "").startsWith("8db269c3"))
+        || (file.endsWith("transfer-review-overlays/usdm-moneta.json") && String(value.contractOrTokenId ?? "").startsWith("fe7c786a"))
+        || file.endsWith("transfer-review-overlays/usdt-tether.json")
+      )) {
         findings.push({ File: relative(root, file), StartLine: index + 1, RuleID: "generic-api-key" });
       }
     }
@@ -269,10 +274,40 @@ describe("run-gitleaks", () => {
     expect(fixtures[0].length).toBeGreaterThan(0);
     expect([fixtures[2], fixtures[3]]).toEqual([fixtures[0], fixtures[0]]);
     expect(fixtures[0]).toEqual(expect.arrayContaining(fixtures[1]));
-    expect(reports[0]).toEqual([{ File: ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger/0001.json", StartLine: 1, RuleID: "generic-api-key" }]);
+    expect(reports[0]).toEqual(expect.arrayContaining([
+      { File: ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger/0001.json", StartLine: 1, RuleID: "generic-api-key" },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/brsrv-blackrock.json", StartLine: 2, RuleID: "generic-api-key" },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/usdm-moneta.json", StartLine: 2, RuleID: "generic-api-key" },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/usdt-tether.json", StartLine: 1, RuleID: "generic-api-key" },
+    ]));
+    expect(reports[0]).toHaveLength(4);
     for (const [i, RuleID] of [[1, "aws-access-token"], [2, "generic-api-key"], [3, "pharos-api-key"]] as const) {
       expect(reports[i]).toHaveLength(fixtures[i].length);
       expect(reports[i]).toEqual(expect.arrayContaining(fixtures[i].map((f) => ({ ...f, RuleID }))));
+    }
+    const dualPathControls = [
+      { File: "shared/data/safety-score-v9/reserve-bound-facts-v1.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/reserve-bound-facts/usdy-ondo-finance.json", lines: 1 },
+      { File: "shared/data/stablecoins/domains/reserves/stbt-matrixdock.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/stbt-matrixdock.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays-v1.json", lines: 8 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/usda-anzens.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/usdm-moneta.json", lines: 2 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/chfsafo-spiko.json", lines: 3 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/kgst-kyrgyz-som.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/wsrusd-reservoir.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/audd-novatti.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/dusd-standx.json", lines: 1 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/brsrv-blackrock.json", lines: 2 },
+      { File: "shared/data/safety-score-v9/transfer-review-overlays/usdt-tether.json", lines: 1 },
+    ];
+    for (const { File, lines } of dualPathControls) {
+      for (let StartLine = 1; StartLine <= lines; StartLine += 1) {
+        expect(fixtures[0]).toContainEqual({ File, StartLine });
+        expect(reports[1]).toContainEqual({ File, StartLine, RuleID: "aws-access-token" });
+        expect(reports[2]).toContainEqual({ File, StartLine, RuleID: "generic-api-key" });
+        expect(reports[3]).toContainEqual({ File, StartLine, RuleID: "pharos-api-key" });
+      }
     }
     for (const File of [
       "scripts/maintenance/run-worker-smoke.mjs", "worker/src/lib/__tests__/v9-slot-window.test.ts",

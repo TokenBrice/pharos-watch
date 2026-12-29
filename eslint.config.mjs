@@ -73,7 +73,7 @@ const eslintConfig = defineConfig([
       // detect-non-literal-fs-filename flags every dynamic fs path; repo
       // scripts and tests intentionally walk dynamic paths under the
       // workspace, so after owner review the rule is off globally
-      // (docs/testing.md#eslint-configuration).
+      // (docs/testing-guards-and-lint.md#eslint-configuration).
       "security/detect-non-literal-fs-filename": "off",
     },
   },

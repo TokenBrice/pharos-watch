@@ -31,16 +31,19 @@ import { readPrTestPlan } from "../lib/pr-test-plan.mts";
 import { GIT_IGNORED_TRACKED_COMMAND, remainingDocCommands, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
 import { SENSITIVE_COPY_ROOTS } from "../ci/check-sensitive-page-copy.ts";
 import { isHomepageCopyPath } from "../ci/check-homepage-health-copy.ts";
+import { resolveScriptImportClosure } from "../lib/automation-registry.mjs";
+import {
+  STATIC_GUARD_MANIFEST, STRUCTURAL_GUARDS,
+  type PrStaticCheckGroup, type StaticGuard,
+} from "../lib/static-guard-manifest.mts";
 
-const ROOT_DEPENDENCY_PATHS = new Set(["package.json", "package-lock.json"]);
-const REVIEWED_DEPENDENCY_AUDIT_PATHS: Record<string, true> = {
-  "package.json": true,
-  "package-lock.json": true,
-  ".npmrc": true,
-  "scripts/ci/verify-dependency-audit.ts": true,
-  "scripts/ci/dependency-audit-exceptions.json": true,
-};
-const RESERVE_FIXTURE_PREFIX = "worker/src/cron/reserve-adapters/__tests__/fixtures/";
+export { PR_D1_WRITE_FENCING_RULES, type PrStaticCheckGroup } from "../lib/static-guard-manifest.mts";
+
+const BY_NAME = new Map(STATIC_GUARD_MANIFEST.map((guard) => [guard.scriptName, guard]));
+const PR_GUARDS = STATIC_GUARD_MANIFEST.filter((guard) => guard.tiers.includes("pr"));
+const NIGHTLY_STRUCTURAL = STRUCTURAL_GUARDS.filter((guard) => guard.tiers.includes("nightly"));
+export const STRUCTURAL_CHECKS = NIGHTLY_STRUCTURAL.map((guard) => guard.scriptName);
+
 const STRUCTURAL_TEST_PATH_PATTERNS = [
   /(^|\/)__tests__(?:\/|$)/,
   /\.test\.tsx?$/,
@@ -50,57 +53,6 @@ const STRUCTURAL_TEST_PATH_PATTERNS = [
   /(^|\/)fixtures(?:\/|$)/,
 ];
 const DEFAULT_STRUCTURAL_CONCURRENCY = 3;
-// Full ESLint runs when a file that defines the flat config's rules changes;
-// `lint:changed` would only re-lint the config module itself.
-const FULL_LINT_TRIGGER_PATHS = new Set([
-  "eslint.config.mjs",
-  "scripts/lib/static-guard-baseline.mjs",
-  ".ci/static-guard-baselines.json",
-]);
-// `check:worker-config` also pins the workflow origin literals it cannot import
-// to `runtime-origins.json`, so those inputs select it outside Worker changes.
-const WORKER_CONFIG_TRIGGER_PATHS = new Set([
-  ".github/workflows/deploy-cloudflare.yml",
-  ".github/workflows/production-canaries.yml",
-  "shared/lib/runtime-origins.json",
-  "shared/lib/runtime-origins.ts",
-  "scripts/ci/check-worker-wrangler-config.ts",
-  "scripts/lib/wrangler-toml.mjs",
-]);
-// Registries the frozen-invariant guard cross-checks; lifecycle state lives in
-// the catalog data and its registry owner.
-const FROZEN_INVARIANT_TRIGGER_PATHS = new Set([
-  "scripts/ci/check-frozen-invariants.ts",
-  "shared/data/dead-stablecoins.json",
-  "shared/lib/dead-stablecoins.ts",
-  "shared/lib/blacklist-contract-specs.ts",
-  "worker/src/lib/mint-burn-contracts-data.ts",
-  "worker/src/lib/blacklist-contracts.ts",
-  "src/lib/compare-pages.ts",
-  "src/lib/compare-pairs.ts",
-]);
-const STABLECOIN_CATALOG_PREFIXES = ["shared/lib/stablecoins/", "shared/data/stablecoins/"];
-const FAILURE_SCENARIO_TRIGGER_PATHS = new Set([
-  "scripts/ci/check-failure-scenarios.ts",
-  "data/failure-scenarios.json",
-  "shared/lib/failure-scenarios.ts",
-  "shared/types/failure-scenarios.ts",
-]);
-// The typed config, its parser projects' tsconfig chain, the manifest and
-// lockfile that define `lint:typed` and pin its parser and rules, and the
-// contracts manifest whose exports in-scope consumers resolve can move the
-// verdict of any in-scope file, so a change to one runs the full `lint:typed`.
-const TYPED_LINT_CONFIG_INPUTS = new Set([
-  "eslint.typed.config.mjs",
-  "scripts/lib/typed-lint-scope.mjs",
-  "package.json",
-  "package-lock.json",
-  "shared/contracts/package.json",
-  "tsconfig.base.json",
-  "tsconfig.json",
-  "tsconfig.typecheck.json",
-  "worker/tsconfig.json",
-]);
 // Config, dependency and generated inputs can change what `tsconfig.typecheck.json`
 // resolves even when no changed source file is part of its current program.
 const ROOT_TYPECHECK_WIDENED_TRIGGERS = [
@@ -130,104 +82,6 @@ export interface PrStaticCheckCommand {
   args?: string[];
   manifestCommand?: PrLaneCommandDefinition;
 }
-
-export type PrStaticCheckGroup = "compile" | "guards" | "typed-lint";
-
-const COMPILE_STATIC_CHECKS: Record<string, true> = {
-  lint: true,
-  "lint:changed": true,
-  typecheck: true,
-  "typecheck:worker": true,
-  "typecheck:tests:root": true,
-  "typecheck:tests:worker": true,
-  "typecheck:guards": true,
-  "typecheck:contracts": true,
-};
-
-const TYPED_LINT_STATIC_CHECKS: Record<string, true> = {
-  "lint:typed": true,
-  "lint:typed:changed": true,
-};
-
-// The cached ESLint lanes stay on the dedicated sequential track so `compile`
-// runs them alongside the compiler pool (`typecheck`, `typecheck:worker` and the
-// uncached typed lint, which builds TypeScript programs). Every `guards` check runs
-// in the worker pool and is read-only over repository state, writing only its own
-// isolated temp or `.cache/release-check/worker-bundle-*` directory, except
-// `doc-ownership-invariants`: its pharos-change-contract suite briefly creates and
-// removes a uniquely named `.pharos-policy-*` directory in the repo root.
-const SEQUENTIAL_STATIC_CHECKS = new Set([
-  "lint",
-  "lint:changed",
-]);
-
-// Estimated hosted CI wall-time weights (seconds on 4-vCPU runners) for
-// Longest-Processing-Time-First (LPT) scheduling of the parallel worker pool.
-// Heavy poles launch at t=0 so short checks backfill idle slots without
-// stranding guards in a single sequential chain; unknown checks default to 1
-// and ties preserve declaration order.
-const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
-  // Hosted nightly `lint:typed` took 99 s on 2026-11-26 (0.65x local); a
-  // changed-file run builds one or both parser programs (local 26-53 s).
-  ["lint:typed", 99],
-  ["check:structural", 75],
-  ["check:dependency-audit", 63],
-  ["doc-ownership-invariants", 40],
-  ["check:generated-artifacts", 38],
-  ["check:env-contract", 25],
-  ["lint:typed:changed", 35],
-  ["typecheck", 20],
-  ["typecheck:tests:root", 18],
-  ["typecheck:tests:worker", 16],
-  ["check:critical-coverage-completeness", 15],
-  ["check:worker-package", 13],
-  ["check:verified-doc-links", 12],
-  ["check:provider-resilience", 10],
-  ["check:fetch-body-timeouts", 10],
-  ["check:runtime-reachability", 8],
-  ["check:architecture-boundaries", 8],
-  ["check:dependency-review-gaps", 8],
-  ["check:d1-write-fencing", 6],
-  ["check:editorial-content", 6],
-  ["typecheck:worker", 8],
-  ["check:stablecoin-data", 5],
-  ["check:script-entrypoints", 4],
-  ["check:migrations", 3],
-  ["audit:deps", 3],
-  ["check:sql-safety", 2],
-  ["check:doc-sync", 2],
-  ["check:agent-guides", 1],
-  ["check:agent-skills", 2],
-  ["check:safety-score-v9-data", 2],
-  ["check:entity-registry", 2],
-  ["check:review-registry-wiring", 1],
-  ["check:html-fixture-metadata", 1],
-  ["check:sensitive-page-copy", 1],
-  ["check:homepage-health-copy", 1],
-  ["check:frozen-invariants", 3],
-  ["check:worker-config", 1],
-  ["check:failure-scenarios", 1],
-  ["check:cron-connections", 1],
-  ["check:site-csp-sync", 1],
-]);
-
-export const STRUCTURAL_CHECKS = [
-  "check:provider-resilience",
-  "check:fetch-body-timeouts",
-  "check:runtime-reachability",
-  "check:architecture-boundaries",
-  "check:script-entrypoints",
-  "check:dependency-review-gaps",
-  "check:editorial-content",
-  "check:agent-skills",
-  "check:agent-guides",
-  "check:safety-score-v9-data",
-  "check:entity-registry",
-  "check:review-registry-wiring",
-  "check:d1-write-fencing",
-] as const;
-
-export const PR_D1_WRITE_FENCING_RULES = "discarded-cas,unproven-disposition,raw-multi-write-batch";
 
 function resolveStructuralConcurrency(env: NodeJS.ProcessEnv = process.env): number {
   const configured = Number.parseInt(env.PHAROS_STRUCTURAL_CONCURRENCY ?? "", 10);
@@ -324,10 +178,7 @@ export function selectsRootTypecheck(changedFiles: readonly string[], cwd = proc
 export function selectsTestTypecheck(changedFiles: readonly string[], cwd = process.cwd()): boolean {
   if (changedFiles.length === 0) return false;
   if (changedFiles.some((file) =>
-    ROOT_DEPENDENCY_PATHS.has(file)
-    || file === "tsconfig.base.json"
-    || /(?:^|\/)tsconfig[^/]*\.json$/.test(file)
-    || ROOT_TYPECHECK_WIDENED_TRIGGERS.some((pattern) => pattern.test(file)))) {
+    ROOT_TYPECHECK_WIDENED_TRIGGERS.some((pattern) => pattern.test(file)))) {
     return true;
   }
   const codeCandidates = changedFiles.filter((file) =>
@@ -369,8 +220,8 @@ async function runStructuralChecks({
 }: Pick<PrStaticCheckOptions, "env" | "runCommandImpl" | "stdout"> = {}): Promise<number> {
   const log = (message: string) => stdout.write(`[check:structural] ${message}\n`);
   const result = await runParallelExecutionUnits(
-    STRUCTURAL_CHECKS.map((name) => createExecutionUnit([{
-      ...createNpmScriptCommand(name, name === "check:d1-write-fencing" ? [`--rule=${PR_D1_WRITE_FENCING_RULES}`] : []),
+    NIGHTLY_STRUCTURAL.map((guard) => createExecutionUnit([{
+      ...createNpmScriptCommand(guard.scriptName, [...(guard.args ?? [])]),
       captureOutput: Boolean(env.GITHUB_STEP_SUMMARY),
     }])),
     {
@@ -392,61 +243,68 @@ async function runStructuralChecks({
 
 const isTestLikePath = (file: string) => STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file));
 
-/**
- * Path-scoped PR structural guard selection. Nightly runs the complete
- * `STRUCTURAL_CHECKS` suite via `npm run check:structural` unconditionally.
- */
-export function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticCheckCommand[] {
+function matchesInputs(guard: StaticGuard, changedFiles: readonly string[]): boolean {
+  return changedFiles.some((file) => {
+    if (guard.productionOnly && isTestLikePath(file)) return guard.fixtures?.includes(file) ?? false;
+    return (guard.watchEntry && file === guard.entry)
+      || guard.roots.some((prefix) => file.startsWith(prefix))
+      || guard.extraInputs.some((input) => typeof input === "string" ? file === input : input.test(file));
+  });
+}
+
+// Import edges supplement pinned triggers (including deleted inputs, fixtures
+// and non-imported data). They must never replace a declared input. Any
+// unexpected unresolved local import or unreadable root fails closed.
+interface StructuralImportClosure {
+  readonly files: ReadonlySet<string>;
+  readonly failClosed: boolean;
+}
+const structuralImports = new Map<string, StructuralImportClosure>();
+type ImportClosureOptions = Parameters<typeof resolveScriptImportClosure>[1];
+function importsFor(guard: StaticGuard, options?: ImportClosureOptions): StructuralImportClosure {
+  if (!options) {
+    const cached = structuralImports.get(guard.id);
+    if (cached) return cached;
+  }
+  let closure: StructuralImportClosure;
+  const dynamicTargets = guard.dynamicImportTargets ?? [];
+  const roots = [guard.entry, ...dynamicTargets.map(({ target }) => target)];
+  const allowed = new Set(dynamicTargets.map(({ diagnostic }) => diagnostic));
+  try {
+    const resolved = resolveScriptImportClosure(roots, options);
+    const unexpectedUnresolved = resolved.unresolved.some((entry) => !allowed.has(entry));
+    closure = { files: new Set(resolved.files), failClosed: unexpectedUnresolved };
+  } catch {
+    closure = { files: new Set(), failClosed: true };
+  }
+  if (!options) structuralImports.set(guard.id, closure);
+  return closure;
+}
+
+function commandFor(guard: StaticGuard, args = guard.args): PrStaticCheckCommand {
+  return args ? { name: guard.scriptName, args: [...args] } : { name: guard.scriptName };
+}
+
+function requireGuard(name: string): StaticGuard {
+  const guard = BY_NAME.get(name);
+  if (!guard) {
+    throw new Error(`Unregistered PR static check "${name}" is missing from STATIC_GUARD_MANIFEST.`);
+  }
+  return guard;
+}
+
+export function selectPrStructuralChecks(
+  changedFiles: readonly string[],
+  options?: ImportClosureOptions,
+): PrStaticCheckCommand[] {
   const prod = changedFiles.filter((file) => !isTestLikePath(file));
-  const selected: PrStaticCheckCommand[] = [];
-  const hasProd = (pattern: RegExp) => prod.some((file) => pattern.test(file));
-  const sharedGuardInfra = hasProd(/^scripts\/lib\/(?:source-files\.mts|report-violations\.mts|cli-args\.mjs)$/);
-
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-provider-resilience\.ts|lib\/(?:provider-resilience-registry\.mjs|ts-ast\.mts))$/)) {
-    selected.push({ name: "check:provider-resilience" });
-  }
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-fetch-body-timeouts\.ts|lib\/ts-ast\.mts)$/)) {
-    selected.push({ name: "check:fetch-body-timeouts" });
-  }
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs|missing-artifact-preflight\.mts))$/)) {
-    selected.push({ name: "check:runtime-reachability" });
-  }
-  if (sharedGuardInfra || hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/(?:ci\/check-architecture-boundaries\.ts|lib\/(?:ts-ast\.mts|package-imports\.mts|homepage-copy-policy\.mjs|automation-registry\.mjs|typed-lint-scope\.mjs|missing-artifact-preflight\.mts))$/)) {
-    selected.push({ name: "check:architecture-boundaries" });
-  }
-  if (sharedGuardInfra || hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {
-    selected.push({ name: "check:script-entrypoints" });
-  }
-  if (hasProd(/^shared\/data\/(?:stablecoins|coverage-dispositions)\/|^shared\/lib\/(?:stablecoins|dependency|live-reserve|redemption|reserve-symbol-matchers|chains\/l2beat-audit|methodology-versions\/(?:safety-score\.ts|current-version\.json))|^shared\/types\/(?:dependency|reserves|stablecoin-meta)|^worker\/src\/(?:cron\/reserve-adapters|lib\/live-reserves)\/|^scripts\/(?:ci\/check-dependency-review-gaps\.ts|lib\/dependency-coverage-audit\.ts)$/)) {
-    selected.push({ name: "check:dependency-review-gaps" });
-  }
-  if (
-    sharedGuardInfra
-    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|methodology-content|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/|methodology\/sections\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts|missing-artifact-preflight\.mts))/)
-    || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
-  ) {
-    selected.push({ name: "check:editorial-content" });
-  }
-  if (hasProd(/^(?:\.agents|\.claude|\.codex)\/|^scripts\/(?:maintenance\/sync-agent-skills\.mjs|ci\/check-verified-doc-links\.ts|lib\/cli-args\.mjs)$|^package\.json$/)) {
-    selected.push({ name: "check:agent-skills" });
-  }
-  if (sharedGuardInfra || hasProd(/(?:^|\/)AGENTS\.md$|^(?:CLAUDE|CONTRIBUTING)\.md$|^scripts\/(?:ci\/check-agent-guides\.ts|lib\/(?:doc-files|doc-markdown)\.mts)$/)) {
-    selected.push({ name: "check:agent-guides" });
-  }
-  if (sharedGuardInfra || hasProd(/^shared\/(?:data\/(?:safety-score-v9|stablecoins)|lib\/(?:safety-score-v9|stablecoin-id|type-guards)|types\/(?:safety-score-v9|date-primitives))|^scripts\/(?:ci\/check-safety-score-v9-data\.ts|build-data\/build-safety-score-v9-sharded-registries\.ts|lib\/(?:safety-score-v9-[^/]+|cdp-collateralization-drift|generated-artifacts)\.ts)$/)) {
-    selected.push({ name: "check:safety-score-v9-data" });
-  }
-  if (sharedGuardInfra || hasProd(/^shared\/(?:data\/(?:entities|loan-collateral-exposure|stablecoins|safety-score-v9\/lender-collateral-classes-v1\.json)|lib\/(?:entit(?:y|ies)|stablecoins\/status)|types\/(?:entit(?:y|ies)|loan-collateral-exposure|safety-score-v9-lender-book))|^scripts\/(?:ci\/check-entity-registry\.ts|build-data\/build-(?:entity-registry|loan-collateral-exposure)\.ts)$/)) {
-    selected.push({ name: "check:entity-registry" });
-  }
-  if (hasProd(/^(?:shared|worker\/src)\/|^scripts\/(?:maintenance\/weekly-curation-digest\.mjs|ci\/check-review-registry-wiring\.ts|lib\/cli-args\.mjs)$/)) {
-    selected.push({ name: "check:review-registry-wiring" });
-  }
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-d1-write-fencing\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
-    selected.push({ name: "check:d1-write-fencing", args: [`--rule=${PR_D1_WRITE_FENCING_RULES}`] });
-  }
-
-  return selected;
+  return STRUCTURAL_GUARDS.filter((guard) => {
+    if (!guard.tiers.includes("pr")) return false;
+    if (matchesInputs(guard, changedFiles)) return true;
+    if (prod.length === 0) return false;
+    const closure = importsFor(guard, options);
+    return closure.failClosed || prod.some((file) => closure.files.has(file));
+  }).map((guard) => commandFor(guard));
 }
 
 function formatNpmFailure(result: ExecutionResult): string {
@@ -484,13 +342,14 @@ export function partitionPrStaticCheckPlan(commands: readonly PrStaticCheckComma
   const sequential: PrStaticCheckCommand[] = [];
   const parallel: Array<{ command: PrStaticCheckCommand; index: number; weight: number }> = [];
   for (const [index, command] of commands.entries()) {
-    if (SEQUENTIAL_STATIC_CHECKS.has(command.name)) {
+    const guard = requireGuard(command.name);
+    if (guard.sequential) {
       sequential.push(command);
     } else {
       parallel.push({
         command,
         index,
-        weight: PARALLEL_STATIC_CHECK_WEIGHTS.get(command.name) ?? 1,
+        weight: guard.weight,
       });
     }
   }
@@ -501,156 +360,85 @@ export function partitionPrStaticCheckPlan(commands: readonly PrStaticCheckComma
   };
 }
 
+function coverageArgs(guard: StaticGuard, changedFiles: readonly string[]): string[] {
+  const coverageInputs = changedFiles.filter((file) =>
+    /^(?:shared|worker|scripts)\//.test(file) && !isTestLikePath(file));
+  const catalogChanged = matchesInputs(guard, coverageInputs);
+  const domains = [
+    ["oracle-risk", /oracle-risk/],
+    ["mechanism-archetype", /mechanism-archetype/],
+    ["redemption-backstops", /redemption-backstop|^shared\/(?:types\/redemption|lib\/live-reserve-adapters)/],
+  ] as const;
+  return domains.filter(([, pattern]) => catalogChanged || coverageInputs.some((file) => pattern.test(file)))
+    .map(([domain]) => `--domain=${domain}`);
+}
+
+const additionalWorkerGuards = PR_GUARDS
+  .filter((guard) => guard.prOnlyInputs)
+  .sort((a, b) => a.prOnlyInputs!.order - b.prOnlyInputs!.order);
+
+function selectAdditionalWorkerGuards(changedFiles: readonly string[], cwd: string): PrStaticCheckCommand[] {
+  return additionalWorkerGuards.filter((guard) => {
+    const { sourceRoots, includeBaselines } = guard.prOnlyInputs!;
+    return matchesInputs(guard, changedFiles) || changedFiles.some((file) =>
+      (includeBaselines && hasStaticGuardBaselineEntry(file, cwd))
+      || (sourceRoots?.some((root) => file.startsWith(root)) && ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file) && !isTestLikePath(file)));
+  }).map((guard) => commandFor(guard));
+}
 
 export function buildPrStaticCheckPlan(
   changedFiles: readonly string[],
   { cwd = process.cwd(), group, plannedTests }: { cwd?: string; group?: PrStaticCheckGroup; plannedTests?: ReadonlySet<string> } = {},
 ) {
   const { classification, commands: baselineChecks } = selectPrBaselineChecks(changedFiles, plannedTests);
-  const commands: PrStaticCheckCommand[] = [
-    {
-      name: changedFiles.some((file) => FULL_LINT_TRIGGER_PATHS.has(file) || file.startsWith("scripts/lib/eslint-rules/"))
-        ? "lint"
-        : "lint:changed",
-    },
-  ];
-  if (!group || group === "typed-lint") {
-    // Changed files inside the `lint:typed` globs get the typed config on the PR
-    // tier (#2423); the full run stays nightly unless a typed-config input
-    // changes. Out-of-scope modules may still have in-scope direct importers.
-    // Validate the typed scope before either lane is chosen: a glob-less script fails closed.
-    const typedLintPatterns = readTypedLintPatterns();
-    if (changedFiles.some((file) => TYPED_LINT_CONFIG_INPUTS.has(file))) {
-      commands.push({ name: "lint:typed" });
-    } else if (selectTypedLintFiles(changedFiles, { exists: (file) => existsSync(resolve(cwd, file)), patterns: typedLintPatterns }).length > 0
-      || changedFiles.some((file) => ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
-        && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))
-        && existsSync(resolve(cwd, file)))) {
-      commands.push({ name: "lint:typed:changed" });
+  const commands: PrStaticCheckCommand[] = [];
+  const typedPatterns = !group || group === "typed-lint" ? readTypedLintPatterns() : [];
+  const exists = (file: string) => existsSync(resolve(cwd, file));
+  function selectDirect(guard: StaticGuard): boolean {
+    switch (guard.when) {
+      case "always": return true;
+      case "git": return changedFiles.length > 0 && exists(".git");
+      case "changed-lint": return !commands.some(({ name }) => name === "lint");
+      case "changed-typed-lint":
+        if (commands.some(({ name }) => name === "lint:typed")) return false;
+        // Out-of-scope sources may still have in-scope direct importers.
+        return selectTypedLintFiles(changedFiles, { exists, patterns: typedPatterns }).length > 0
+          || changedFiles.some((file) => ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file) && !isTestLikePath(file) && exists(file));
+      case "root-program": return selectsRootTypecheck(changedFiles, cwd);
+      case "test-program": return selectsTestTypecheck(changedFiles, cwd);
+      case "worker": return classification.workerChanged || matchesInputs(guard, changedFiles);
+      case "sensitive-copy": return matchesInputs(guard, changedFiles) || changedFiles.some((file) =>
+        SENSITIVE_COPY_ROOTS.some((root) => file === root || file.startsWith(`${root}/`)));
+      case "homepage": return changedFiles.some(isHomepageCopyPath);
+      case undefined: return matchesInputs(guard, changedFiles);
+      default:
+        throw new Error(`Unsupported direct guard selector "${String(guard.when)}" for "${guard.scriptName}".`);
     }
   }
-  const compile = !group || group === "compile";
-  if (compile && selectsRootTypecheck(changedFiles, cwd)) commands.push({ name: "typecheck" });
-  const compilerChanged = changedFiles.some((file) => ROOT_DEPENDENCY_PATHS.has(file) || file === "tsconfig.base.json");
-  if (compile && selectsTestTypecheck(changedFiles, cwd)) {
-    commands.push({ name: "typecheck:tests:root" });
-  }
-  if (
-    classification.workerChanged
-    || compilerChanged
-    || changedFiles.some((file) =>
-      file === "worker/tsconfig.json"
-      || file === "worker/tsconfig.tests.json"
-      || file.startsWith("shared/test-utils/"))
-  ) {
-    commands.push({ name: "typecheck:tests:worker" });
-  }
-  if (compilerChanged || changedFiles.some((file) => file === "tsconfig.guards.json" || /^scripts\/.*\.mjs$/.test(file))) {
-    commands.push({ name: "typecheck:guards" });
-  }
-  if (compilerChanged || changedFiles.some((file) => file.startsWith("shared/contracts/"))) {
-    commands.push({ name: "typecheck:contracts" });
-  }
-  if (changedFiles.length && existsSync(resolve(cwd, ".git"))) {
-    commands.push({ name: "git:diff-check" }, { name: "git:ignored-tracked" });
-  }
 
-  // This lane has no head-bound LCOV artifact. For 1–5 directly edited critical
-  // sources run CRITICAL_COVERAGE_COMPARE_REF=<frozen base> npm run coverage:critical
-  // on the PR head in the test workspace. It generates fresh LCOV then invokes
-  // check-critical-coverage.ts with the same range. Test/plumbing edits may
-  // expand to the full corpus, so never run that producer or trust stale local
-  // coverage/lcov.info here. Completeness is mandatory on every PR.
-  commands.push(
-    { name: "check:env-contract" },
-    { name: "check:critical-coverage-completeness" },
-  );
-
-  // Both audits stay: `audit:deps` reports any pre-existing production
-  // high/critical finding, while the reviewed delta only rejects new
-  // production+dev pairs since the frozen base. Neither covers the other.
-  if (changedFiles.some((file) => ROOT_DEPENDENCY_PATHS.has(file))) {
-    commands.push({ name: "audit:deps" });
+  for (const guard of PR_GUARDS) {
+    if (guard.phase === "direct" && (!group || guard.group === group) && selectDirect(guard)) {
+      commands.push(commandFor(guard));
+    }
   }
-
-  if (changedFiles.some((file) => Object.hasOwn(REVIEWED_DEPENDENCY_AUDIT_PATHS, file))) {
-    commands.push({ name: "check:dependency-audit" });
+  if (!group || group === "guards") {
+    if (!classification.workerChanged) commands.push(...selectAdditionalWorkerGuards(changedFiles, cwd));
+    for (const guard of PR_GUARDS.filter(({ phase }) => phase === "coverage")) {
+      const args = coverageArgs(guard, changedFiles);
+      if (args.length) commands.push(commandFor(guard, args));
+    }
   }
-  if (changedFiles.some((file) =>
-    (file.startsWith(RESERVE_FIXTURE_PREFIX) && /\.(html|json|txt)(\.gz)?$/.test(file)) ||
-    file === "scripts/ci/check-html-fixture-age.ts" ||
-    file === "scripts/maintenance/refresh-reserve-html-fixtures.ts"
-  )) {
-    commands.push({ name: "check:html-fixture-metadata" });
+  for (const command of baselineChecks) {
+    const guard = requireGuard(command.name);
+    if (!group || guard.group === group) commands.push(command);
   }
-  if (changedFiles.some((file) =>
-    SENSITIVE_COPY_ROOTS.some((root) => file === root || file.startsWith(`${root}/`)) ||
-    file === "scripts/ci/check-sensitive-page-copy.ts"
-  )) {
-    commands.push({ name: "check:sensitive-page-copy" });
+  if (!group || group === "guards") {
+    const seen = new Set(commands.map(({ name }) => name));
+    for (const command of selectPrStructuralChecks(changedFiles)) {
+      if (!seen.has(command.name)) commands.push(command);
+    }
   }
-  if (changedFiles.some(isHomepageCopyPath)) {
-    commands.push({ name: "check:homepage-health-copy" });
-  }
-  const hasSqlSafetyScriptTrigger = changedFiles.some((file) =>
-    file === "scripts/ci/check-sql-interpolation-safety.ts"
-    || file === "scripts/lib/static-guard-baseline.mjs"
-    || file === "scripts/lib/static-guard-baseline.d.mts"
-    || file === ".ci/static-guard-baselines.json"
-    || hasStaticGuardBaselineEntry(file, cwd)
-    || (/^(?:scripts|worker\/scripts|functions)\//.test(file)
-      && ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
-      && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))),
-  );
-  if (hasSqlSafetyScriptTrigger && !baselineChecks.some((command) => command.name === "check:sql-safety")) {
-    commands.push({ name: "check:sql-safety" });
-  }
-  const hasCronGuardScriptTrigger = changedFiles.some((file) =>
-    file === "scripts/ci/check-cron-schedule-sync.ts"
-    || file === "scripts/ci/check-cron-connection-budget.ts"
-    || file === "scripts/lib/ts-ast.mts",
-  );
-  if (hasCronGuardScriptTrigger && !baselineChecks.some((command) => command.name === "check:cron-connections")) {
-    commands.push({ name: "check:cron-connections" });
-  }
-  const coverageInputs = changedFiles.filter((file) =>
-    /^(?:shared|worker|scripts)\//.test(file) && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file)));
-  const catalogChanged = coverageInputs.some((file) =>
-    STABLECOIN_CATALOG_PREFIXES.some((prefix) => file.startsWith(prefix))
-    || file === "shared/lib/stablecoins.ts"
-    || file.startsWith("shared/types/stablecoin-meta")
-    || file === "scripts/lib/stablecoin-catalog-sources.ts"
-    || file === "scripts/maintenance/run-coverage-audit.ts");
-  const domains = [
-    ["oracle-risk", /oracle-risk/],
-    ["mechanism-archetype", /mechanism-archetype/],
-    ["redemption-backstops", /redemption-backstop|^shared\/(?:types\/redemption|lib\/live-reserve-adapters)/],
-  ] as const;
-  const args = domains.filter(([, pattern]) => catalogChanged || coverageInputs.some((file) => pattern.test(file)))
-    .map(([domain]) => `--domain=${domain}`);
-  if (args.length) commands.push({ name: "audit:coverage", args });
-  commands.push(...baselineChecks);
-
-
-  const seenNames = new Set(commands.map((command) => command.name));
-  for (const structuralCommand of selectPrStructuralChecks(changedFiles)) {
-    if (seenNames.has(structuralCommand.name)) continue;
-    seenNames.add(structuralCommand.name);
-    commands.push(structuralCommand);
-  }
-
-
-  // Baseline commands include worker typing, so filter the shared inventory too.
-  return {
-    classification,
-    commands: group
-      ? commands.filter((command) => {
-        if (group === "typed-lint") return Boolean(TYPED_LINT_STATIC_CHECKS[command.name]);
-        if (group === "compile") return Boolean(COMPILE_STATIC_CHECKS[command.name]);
-        return !COMPILE_STATIC_CHECKS[command.name] && !TYPED_LINT_STATIC_CHECKS[command.name];
-      })
-      : commands,
-  };
+  return { classification, commands };
 }
 
 /** Shared selector inventory for PR and focused authoring checks; never includes structural guards. */
@@ -663,42 +451,35 @@ export function selectPrBaselineChecks(changedFiles: readonly string[], plannedT
       manifestCommand: command,
     })));
   } else if (hasOwnedDocsImpact(changedFiles)) {
-    commands.push({ name: "check:doc-sync" });
+    for (const guard of PR_GUARDS) {
+      if (guard.when === "owned-docs") commands.push(commandFor(guard));
+    }
   }
 
-  if (classification.pagesChanged) {
-    commands.push({ name: "check:site-csp-sync" });
-  }
-  // The catalog guard also consumes Worker matcher definitions and canonical-chain pins (#2855).
-  if (classification.pagesChanged || changedFiles.some(file =>
-    file === "worker/scripts/lib/mint-burn-bridge-coverage.ts" ||
-    file === "scripts/lib/ts-ast.mts" ||
-    /^worker\/src\/lib\/mint-burn-(?:contracts|canonical-chain|bridge-classifier)[\w-]*\.ts$/.test(file))) {
-    commands.push({ name: "check:stablecoin-data" });
-  }
-  const artifactArgs = prArtifactCheckArgs(changedFiles);
-  if (artifactArgs.length) commands.push({ name: "check:generated-artifacts", args: artifactArgs });
-  if (classification.workerChanged) {
-    commands.push(
-      { name: "typecheck:worker" },
-      { name: "check:cron-connections" },
-      { name: "check:migrations" },
-      { name: "check:sql-safety" },
-      { name: "check:worker-config" },
-      { name: "check:worker-package" },
-    );
-  } else if (changedFiles.some((file) => WORKER_CONFIG_TRIGGER_PATHS.has(file))) {
-    commands.push({ name: "check:worker-config" });
-  }
-  const isProductionInput = (file: string) => !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file));
-  if (changedFiles.some((file) => isProductionInput(file) && (
-    FROZEN_INVARIANT_TRIGGER_PATHS.has(file) ||
-    STABLECOIN_CATALOG_PREFIXES.some((prefix) => file.startsWith(prefix))
-  ))) {
-    commands.push({ name: "check:frozen-invariants" });
-  }
-  if (changedFiles.some((file) => FAILURE_SCENARIO_TRIGGER_PATHS.has(file))) {
-    commands.push({ name: "check:failure-scenarios" });
+  for (const guard of PR_GUARDS) {
+    if (guard.phase !== "baseline") continue;
+    switch (guard.when) {
+      case "artifacts": {
+        const args = prArtifactCheckArgs(changedFiles);
+        if (args.length) commands.push(commandFor(guard, args));
+        break;
+      }
+      case "pages":
+        if (classification.pagesChanged || (!guard.prOnlyInputs && matchesInputs(guard, changedFiles))) {
+          commands.push(commandFor(guard));
+        }
+        break;
+      case "worker":
+        if (classification.workerChanged || (!guard.prOnlyInputs && matchesInputs(guard, changedFiles))) {
+          commands.push(commandFor(guard));
+        }
+        break;
+      case undefined:
+        if (!guard.prOnlyInputs && matchesInputs(guard, changedFiles)) commands.push(commandFor(guard));
+        break;
+      default:
+        throw new Error(`Unsupported baseline guard selector "${String(guard.when)}" for "${guard.scriptName}".`);
+    }
   }
   return { classification, commands };
 }

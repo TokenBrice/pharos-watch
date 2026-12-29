@@ -18,7 +18,6 @@ vi.mock(import("../../lib/yield-rankings-coin-cache"), async (original) => ({
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockD1Preset, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
-import { makeYieldHistoryRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleYieldHistory } from "../yield-history";
 import { YIELD_HISTORY_OWNERSHIP_HANDOFFS } from "../../lib/yield-history-ownership-handoffs";
@@ -36,6 +35,45 @@ import { YIELD_HISTORY_MAX_DAYS } from "@shared/lib/yield-history-policy";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { publishedYieldCache } from "./yield-history.test-support";
 import { getCache } from "../../lib/db-cache";
+
+type YieldHistoryRow = {
+  stablecoin_id: string;
+  source_key: string;
+  recorded_at: number;
+  is_best: number;
+  apy: number;
+  apy_base: number | null;
+  apy_reward: number | null;
+  exchange_rate: number | null;
+  source_tvl_usd: number | null;
+  data_source: string;
+  warning_signals?: string | null;
+  yield_source?: string | null;
+  yield_type?: string | null;
+  pys_at_publish?: number | null;
+  safety_at_publish?: number | null;
+  variance_at_publish?: number | null;
+  pys_inputs_at_publish?: string | null;
+};
+
+function makeYieldHistoryRow(overrides: Partial<YieldHistoryRow> = {}): YieldHistoryRow {
+  return {
+    stablecoin_id: "usdt-tether",
+    source_key: "aave-v3:usdt",
+    recorded_at: Math.floor(Date.now() / 1000) - 3600,
+    is_best: 1,
+    apy: 5.2,
+    apy_base: 4,
+    apy_reward: 1.2,
+    exchange_rate: 1.05,
+    source_tvl_usd: 50_000_000,
+    data_source: "defillama",
+    warning_signals: "[]",
+    yield_source: "Aave v3",
+    yield_type: "lending-opportunity",
+    ...overrides,
+  };
+}
 
 const rankingsCacheRows = (rows: Record<string, unknown>[]) => ({ match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows });
 const autoLendingPoolsById: Readonly<Partial<Record<string, string>>> = AUTO_LENDING_POOL_MAP;

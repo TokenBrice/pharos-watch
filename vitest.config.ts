@@ -19,6 +19,7 @@ const isWorktreeCheckout = normalizedRoot.includes("/.worktrees/") || normalized
 const worktreeExcludes = isWorktreeCheckout ? [] : [".worktrees/**", "worktrees/**"];
 const nodeMajor = Number.parseInt(process.versions.node.split(".")[0] ?? "0", 10);
 const nodeExecArgv = nodeMajor >= 25 ? ["--no-experimental-webstorage"] : [];
+const enableFsModuleCache = !process.env.CI && process.env.PHAROS_VITEST_FS_CACHE === "1";
 
 // Stub .wasm imports so vitest doesn't try to load WebAssembly modules
 function wasmStubPlugin(): Plugin {
@@ -116,6 +117,7 @@ export default defineConfig({
   ...sharedVite,
   test: {
     ...sharedTest,
+    ...(enableFsModuleCache ? { experimental: { fsModuleCache: true } } : {}),
     // The gitignored stablecoin catalog artifacts are static imports in many
     // suites; a stale local copy fails them with misleading validation errors.
     // Root setup checks cached metadata once per invocation and regenerates

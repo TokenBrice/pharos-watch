@@ -15,6 +15,7 @@ it("scans both skill roots and Worker tools without counting catalog manifests o
     [restrictionOnly]: "",
     [backfillOrphan]: "export function unusedBackfill() {}\n",
     "scripts/lib/script-catalog-manifest.mjs": JSON.stringify([path]),
+    "scripts/lib/static-guard-manifest.mts": JSON.stringify([path]),
     "scripts/lib/unused-code-allowlist.mts": JSON.stringify([allowlistOnly]),
     "scripts/lib/eslint-rules/restrictions.mjs": JSON.stringify([restrictionOnly]),
     "package.json": JSON.stringify({ scripts: { run: "tsx " + missing } }),

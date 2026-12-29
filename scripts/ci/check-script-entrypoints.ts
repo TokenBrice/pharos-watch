@@ -49,6 +49,7 @@ const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [
   ".github/artifacts/",
   "scripts/lib/script-catalog-manifest.mjs",
+  "scripts/lib/static-guard-manifest.mts",
   "scripts/lib/eslint-rules/restrictions.mjs",
   "scripts/lib/unused-code-allowlist.mts",
 ];
@@ -78,7 +79,7 @@ export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScri
   },
   "scripts/maintenance/qualify-worker-memory.mjs": {
     reviewBy: "2027-06-30",
-    reason: "Offline heavy-worker memory qualification diagnostic (docs/testing.md).",
+    reason: "Offline heavy-worker memory qualification diagnostic (docs/testing-harnesses.md).",
   },
   "scripts/maintenance/refresh-independent-assurance-reports.ts": {
     permanentReason: "Recurring operator CLI to refresh independent assurance report captures.",

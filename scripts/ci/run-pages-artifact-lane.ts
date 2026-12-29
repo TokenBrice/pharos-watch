@@ -730,7 +730,7 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
       report("- Lighthouse: skipped; this lane did not opt in (nightly sets PHAROS_LIGHTHOUSE_ENFORCE).");
     } else {
       // Ratcheted routes carry their own blocking threshold (measured nightly
-      // p50 minus 10%, docs/testing.md#performance-guardrails); the others stay
+      // p50 minus 10%, docs/testing-ci-pipeline.md#performance-guardrails); the others stay
       // advisory at the lane threshold until their variance allows a ratchet.
       const ratcheted: Record<string, string> = { "/depeg/": "65", "/safety-scores/": "67", "/stablecoins/": "81" };
       const lighthouseFailures: string[] = [];

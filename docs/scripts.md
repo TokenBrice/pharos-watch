@@ -20,7 +20,7 @@ npm run --silent agent:scripts -- --all --json
 
 Expand the 2 KB preview with `--all`. JSON reports truncation on stderr. Search includes coverage domains and backfills. `--manual` selects standalone tools. Effect and network cover all modes. Check help for phase and credential requirements.
 
-Update [catalog metadata](../scripts/lib/script-catalog-manifest.mjs) with new commands. Standalone tools also need a documented path and dated or permanent rationale in [the entrypoint guard](../scripts/ci/check-script-entrypoints.ts). Declare [backfill retention](../scripts/lib/one-shot-backfill-retention.mts) separately.
+Update [catalog metadata](../scripts/lib/script-catalog-manifest.mjs) with new commands and [static guard manifest](../scripts/lib/static-guard-manifest.mts) for PR or nightly guard triggers, lanes, weights, and structural order. Standalone tools also need a documented path and dated or permanent rationale in [the entrypoint guard](../scripts/ci/check-script-entrypoints.ts). Declare [backfill retention](../scripts/lib/one-shot-backfill-retention.mts) separately.
 
 ## Operator CLI Contract
 
@@ -28,7 +28,7 @@ Use `parseStrictCliArgs`, effect-free `--help` and `runDirectCli` from [cli-args
 
 ### Offline validation CLIs
 
-Preserve source clocks in `audit:source-independence` and `backtest:stress-signals`. See [offline measurement](./testing.md#v9-resource-lane). For `verify:failure-scenarios` match record IDs, chain and pinned block hashes before fallback.
+Preserve source clocks in `audit:source-independence` and `backtest:stress-signals`. See [offline measurement](./testing-harnesses.md#v9-resource-lane). For `verify:failure-scenarios` match record IDs, chain and pinned block hashes before fallback.
 
 ### Safety Score movement ledger
 
@@ -96,7 +96,7 @@ Prebuild defaults to offline snapshots. Production fetches once after the Worker
 
 ### PR And Release Gates
 
-[CI](./testing.md#ci-pipeline) owns readiness. Run owning tests, type checks and changed lint. See [drift recovery](./testing.md#generated-artifact-failure-playbook) and [deployment](./deployment-process.md#ci-deploy-sequence). Docs, tests and policy cannot establish reachability for `check:script-entrypoints`.
+[CI](./testing-ci-pipeline.md#ci-pipeline) owns readiness. Run owning tests, type checks and changed lint. See [drift recovery](./testing.md#generated-artifact-failure-playbook) and [deployment](./deployment-process.md#ci-deploy-sequence). Docs, tests and policy cannot establish reachability for `check:script-entrypoints`.
 
 ### Web Vitals Analysis
 
