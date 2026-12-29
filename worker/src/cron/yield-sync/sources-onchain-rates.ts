@@ -2,6 +2,7 @@ import { z } from "zod";
 import { chunkArray } from "@shared/lib/collections";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CHAIN_META } from "@shared/types/chain-identity";
+import { getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
 import { getChainRpc, type ChainRpcConfig } from "../../lib/chain-registry";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { ETHERSCAN_V2_BASE } from "../../lib/constants";
@@ -157,10 +158,23 @@ const ExplorerHead = z.object({
 });
 
 /** Read the head and the pinned calls in the same order. Base's public sequencer can lead Alchemy. */
-function orderedRateEndpoints(rpc: ChainRpcConfig | undefined) {
-  return resolveYieldRpcEndpoints(rpc, {
+export function orderedRateEndpoints(rpc: ChainRpcConfig | undefined) {
+  const endpoints = resolveYieldRpcEndpoints(rpc, {
     order: rpc?.chainId === "base" || rpc?.chainId === "stable" ? "primary-first" : "fallback-first",
   });
+  if (rpc?.chainId === "base") {
+    const url = getSecondaryFallbackRpcUrl("base");
+    const firstPublic = endpoints.findIndex((endpoint) => endpoint.operator === "public");
+    if (url && firstPublic >= 0) {
+      const index = endpoints.findIndex((endpoint) => endpoint.url === url);
+      const fallback = index >= 0 ? endpoints.splice(index, 1)[0]! : {
+        url, operator: "public" as const, keyed: false, position: "registry" as const,
+        stateHistory: "unknown" as const, logsHistory: "none" as const,
+      };
+      endpoints.splice(firstPublic, 0, fallback);
+    }
+  }
+  return endpoints;
 }
 
 async function fetchRateHead(chain: string, rpc: ChainRpcConfig | undefined, apiKey: string | null | undefined, budget: RateBudget) {

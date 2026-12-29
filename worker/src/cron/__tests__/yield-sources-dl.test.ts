@@ -6,6 +6,7 @@ vi.mock("../../lib/db-cache", () => ({
 
 vi.mock("../../lib/circuit-breaker", () => ({
   recordOutcome: vi.fn(),
+  recordFencedOutcomeDecision: vi.fn(),
   shouldAttemptFetch: vi.fn(),
 }));
 
@@ -14,12 +15,12 @@ vi.mock("../../lib/fetch-retry", () => ({
 }));
 
 import { getCache } from "../../lib/db-cache";
-import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { recordFencedOutcomeDecision, recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
 import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate, parseDlStablecoinPoolsCache } from "../../lib/dl-yield-pools-cache";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
+import { completeDlYieldFeed, makeDlYieldPool } from "./yield-resolve.test-support";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { identifyDeadCuratedPins } from "../yield-coverage-audit/detectors";
 
@@ -39,6 +40,40 @@ describe("loadDlStablecoinPools", () => {
     vi.useRealTimers();
   });
 
+  it("rejects a truncated compact cache even if one relevant row survived", async () => {
+    const value = JSON.stringify({ updatedAt: nowSec, data: [makeDlYieldPool()], poolCount: 2 });
+    vi.mocked(getCache).mockResolvedValue({ value, updatedAt: nowSec });
+    vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
+    expect(await loadDlStablecoinPools({} as D1Database)).toMatchObject({
+      pools: [], meta: { mode: "unavailable", fallbackMode: "circuit-open" },
+    });
+  });
+
+  it("rejects a truncated census before a relevant row can close the breaker", async () => {
+    const data = completeDlYieldFeed([makeDlYieldPool({ pool: "valid" })]).slice(0, 999);
+    vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data } });
+    expect(await loadDlStablecoinPools({} as D1Database)).toMatchObject({
+      pools: [], meta: { mode: "unavailable", fallbackMode: "direct-fetch-short" },
+    });
+    expect(recordOutcome).toHaveBeenCalledExactlyOnceWith(expect.anything(), "defillama-yields", false, { fence: { kind: "closed-era" } });
+  });
+
+  it("passes cancellation through admission and neutrally releases an acquired probe", async () => {
+    const controller = new AbortController();
+    const probe = { stateToken: "mine", openedAt: nowSec };
+    vi.mocked(shouldAttemptFetch).mockImplementationOnce(async (_db, _source, options) => {
+      expect(options?.signal).toBe(controller.signal);
+      options?.onProbeClaim?.(probe);
+      controller.abort(new Error("cancel admission"));
+      return true;
+    });
+    await expect(loadDlStablecoinPools({} as D1Database, controller.signal)).rejects.toThrow("cancel admission");
+    expect(fetchJsonWithRetry).not.toHaveBeenCalled();
+    expect(recordOutcome).not.toHaveBeenCalled();
+    expect(recordFencedOutcomeDecision).toHaveBeenCalledWith(expect.anything(), "defillama-yields", "neutral",
+      { kind: "half-open-probe", probe });
+  });
+
   it.each([402, 410])("opens the breaker immediately when /pools returns HTTP %i and the body is drained", async (status) => {
     vi.mocked(fetchJsonWithRetry).mockImplementationOnce(async (_input, _init, _count, options) => {
       options?.onResponse?.(new Response(null, { status }));
@@ -48,7 +83,7 @@ describe("loadDlStablecoinPools", () => {
       pools: [], meta: { mode: "unavailable", fallbackMode: `http-${status}` },
     });
     expect(recordOutcome).toHaveBeenCalledExactlyOnceWith(expect.anything(), "defillama-yields", false,
-      { openImmediately: true, cooldownSec: 86_400 });
+      { openImmediately: true, cooldownSec: 86_400, fence: { kind: "closed-era" } });
   });
 
   it("honors the switch even with a fresh cache and never charges a circuit failure", async () => {
@@ -88,13 +123,13 @@ describe("loadDlStablecoinPools", () => {
         value: buildDlStablecoinPoolsCache([makeDlYieldPool({ pool: "cached" })], nowSec - age),
       });
       vi.mocked(fetchJsonWithRetry).mockResolvedValue({
-        response: new Response(), body: { data: [makeDlYieldPool({ pool: "direct" })] },
+        response: new Response(), body: { data: completeDlYieldFeed([makeDlYieldPool({ pool: "direct" })]) },
       });
       const result = await loadDlStablecoinPools({} as D1Database);
       expect(result.pools.map((pool) => pool.pool)).toEqual([age === maxAgeSec ? "cached" : "direct"]);
       expect(fetchJsonWithRetry).toHaveBeenCalledTimes(age === maxAgeSec ? 0 : 1);
     }
-    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), expect.anything(), true);
+    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), expect.anything(), true, { fence: { kind: "closed-era" } });
   });
 
   it("rejects and counts pools above the APY envelope", async () => {
@@ -127,7 +162,7 @@ describe("loadDlStablecoinPools", () => {
         const data = rows.filter(createDlStablecoinPoolsCacheRowPredicate());
         vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data }), updatedAt: nowSec });
       } else {
-        vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data: rows } });
+        vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data: completeDlYieldFeed(rows) } });
       }
 
       const result = await loadDlStablecoinPools({} as D1Database);
@@ -146,7 +181,7 @@ describe("loadDlStablecoinPools", () => {
     ]) {
       vi.mocked(getCache).mockResolvedValue({ value, updatedAt: nowSec });
       vi.mocked(fetchJsonWithRetry).mockResolvedValue({
-        response: new Response(), body: { data: [makeDlYieldPool({ pool: "recovered" })] },
+        response: new Response(), body: { data: completeDlYieldFeed([makeDlYieldPool({ pool: "recovered" })]) },
       });
       const result = await loadDlStablecoinPools({} as D1Database);
       expect(result.pools.map((pool) => pool.pool)).toEqual(["recovered"]);

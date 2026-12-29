@@ -192,6 +192,17 @@ describe("dex liquidity cron metadata", () => {
     });
   }
 
+  it("uses the persistence veto for both reasons when a baseline and Yields are missing", () => {
+    const params = metadataParams();
+    Object.assign(params.persistenceState.persistence, { skipped: true, skippedReason: "required-baseline-read-failed" });
+    const analysis = analysisState({ requiredBaselineUnavailable: true });
+    analysis.sourceCoverage.dlYieldsAvailable = false;
+    const degradedReason = degradedReasonFor(params, analysis);
+    expect(buildDexLiquidityCronMetadata({ ...params, degradedReason })).toMatchObject({
+      reason: "required-baseline-read-failed", degradedReason: "required-baseline-read-failed",
+    });
+  });
+
   it("names the bounded cause of every degraded run (R4)", async () => {
     const cases: Array<{
       expected: string;

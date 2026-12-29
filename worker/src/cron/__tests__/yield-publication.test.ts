@@ -8,6 +8,7 @@ import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin
 import { YIELD_HISTORY_RAW_DAYS } from "@shared/lib/yield-history-policy";
 import { computePYS } from "@shared/lib/yield-scoring";
 import {
+  YieldRankingsResponseSchema,
   YIELD_BENCHMARK_KEY_CURRENCY,
   YIELD_PYS_INPUTS_AT_PUBLISH_SCHEMA_VERSION,
   type YieldPysInputsAtPublish,
@@ -864,10 +865,14 @@ describe("publishYieldCoordinatorResults", () => {
     expect(preview.publishedRowsUseDlPools).toBe(true);
   });
 
-  it("keeps disabled pool input advisory through publication, aging and cleanup", async () => {
+  it.each(["disabled", "http-410"])("preserves Pages compatibility and gates cleanup after losing a prior pool alternate (%s)", async (fallbackMode) => {
     const db = makePublicationDb();
     const source = makeEvaluatedSource({ dataSource: "onchain", sourceKey: "onchain:test-coin", sourceObservedAt: startSec });
-    const dlPoolsMeta = { ...makeYieldSourceMeta(), mode: "unavailable" as const, fallbackMode: "disabled", poolCount: 0 };
+    const dlPoolsMeta = { ...makeYieldSourceMeta(), mode: "unavailable" as const, fallbackMode, poolCount: 0 };
+    const previousYieldPublicationSnapshot = {
+      status: "ok" as const, malformed: false,
+      rankings: [{ id: source.id, dataSource: "onchain", altSources: [{ dataSource: "defillama-auto" }] }],
+    };
     const benchmark = makeBenchmarkMeta({ fetchedAt: startSec });
     const { previewRankingsPayload, publicationViews, acceptedSources, publishedRowsUseDlPools } = buildPreviewYieldRankingsArtifacts({
       evaluatedSources: [source], bestSourceKeyByCoin: byKey([source]), riskFreeRate: benchmark.rate,
@@ -875,23 +880,31 @@ describe("publishYieldCoordinatorResults", () => {
       dlPoolsMeta, safetySnapshot: makeSafetySnapshotMeta(),
     });
     expect(publishedRowsUseDlPools).toBe(false);
-    expect(previewRankingsPayload.provenance).not.toHaveProperty("dlPools");
-    expect(ageYieldRankings(previewRankingsPayload, startSec, startSec + 60).provenance).not.toHaveProperty("dlPools");
+    const legacyPagesSchema = YieldRankingsResponseSchema.extend({
+      provenance: YieldRankingsResponseSchema.shape.provenance.unwrap().unwrap().required({ dlPools: true }),
+    });
+    for (const payload of [previewRankingsPayload, ageYieldRankings(previewRankingsPayload, startSec, startSec + 60)]) {
+      expect(legacyPagesSchema.parse(JSON.parse(JSON.stringify(payload))).provenance.dlPools)
+        .toMatchObject({ mode: "unavailable", fallbackMode });
+    }
     const advisoryReasons: string[] = [];
     const degradationReasons = buildYieldDegradationReasons({
       safetyCoverageRatio: 1, defaultBenchmarkMeta: benchmark, selectedSources: [source],
-      publishedRowsUseDlPools, dlPoolsMeta, advisoryReasons,
+      publishedRowsUseDlPools, dlPoolsMeta, advisoryReasons, previousYieldPublicationSnapshot,
       supplementalMeta: { mode: "cache", updatedAt: startSec, ageSeconds: 0, sourceCount: 1,
         fallbackMode: null, degradedFamilies: [] },
       stablecoinSupplyMapState: "ok", allDeterministicFailed: false, maskedAllDeterministicFailure: false,
       onChainSkippedDueToCooldown: false, onChainAlternativeCoverageMissingIds: [], previousTvlRowsTruncated: false,
     });
-    expect(advisoryReasons).toEqual(["dl-pools:disabled"]);
+    const disabled = fallbackMode === "disabled";
+    expect(advisoryReasons).toEqual(disabled ? ["dl-pools:disabled"] : []);
     const result = await publishYieldCoordinatorResults({
-      ...makePublishParams({ db, degradationReasons }), previewRankingsPayload, publicationViews, evaluatedSources: acceptedSources,
+      ...makePublishParams({ db, degradationReasons, previousYieldPublicationSnapshot }),
+      previewRankingsPayload, publicationViews, evaluatedSources: acceptedSources,
     });
-    expect(result).toMatchObject({ ok: true, cacheWriteSkipped: false, degradationReasons: [] });
-    expect(db.getHistory().some(isHandoffDelete)).toBe(true);
+    expect(result).toMatchObject({ ok: true, cacheWriteSkipped: false,
+      degradationReasons: disabled ? [] : ["dl-pools:http-410"] });
+    expect(db.getHistory().some(isHandoffDelete)).toBe(disabled);
   });
 
   it("keeps held publication cleanup suppressed without a quality degradation", async () => {

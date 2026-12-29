@@ -197,6 +197,8 @@ export interface DexPoolVolumeReading {
 }
 
 export interface PoolEntry extends Omit<DexLiquidityPool, "source" | "extra" | "price"> {
+  /** Private stage evidence. Set before registry backfill can introduce remembered direct rows. */
+  liveDirectApi?: true;
   price?: number;
   curveBasePoolOverlap?: { basePoolKey: string; lpLegTvlUsd: number };
   poolId: string;

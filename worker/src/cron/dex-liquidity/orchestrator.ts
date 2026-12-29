@@ -1225,6 +1225,13 @@ async function buildDexLiquidityPoolState(
 
   const fluidIndex = sourceState.directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result.fluidSwapStatuses;
   attachFluidSwapStatuses(metrics, fluidIndex);
+  // Remembered direct rows have full confidence for their first 24 hours.
+  // Mark live evidence on the actual row before any registry rows enter the graph.
+  if (!sourceState.dataSources.dlYieldsAvailable) {
+    for (const metric of metrics.values()) {
+      for (const pool of metric.pools) if (pool.source === "direct_api") pool.liveDirectApi = true;
+    }
+  }
   const staged = await mergeStagedPools(
     ctx.db,
     metrics,

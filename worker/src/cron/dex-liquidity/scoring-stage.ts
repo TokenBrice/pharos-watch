@@ -656,6 +656,19 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       if (!isRecord(record.source) || !isRecord(record.pool)) {
         throw new Error("DEX liquidity scoring stage contains an invalid header");
       }
+      if (!Array.isArray(record.source.criticalSourceFailures) ||
+          record.source.criticalSourceFailures.some((id) => typeof id !== "string" || !id.trim()) ||
+          typeof record.source.dlYieldsAvailable !== "boolean" || typeof record.source.dlProtocolsAvailable !== "boolean" ||
+          (record.source.dlProtocolsAvailable !== true && !record.source.criticalSourceFailures.includes("defillama-protocols"))) {
+        throw new Error("DEX liquidity scoring stage contains invalid source evidence");
+      }
+      const accepted = record.pool.directApiIntegration?.acceptedByProtocolChain;
+      if (!isRecord(accepted) || Object.values(accepted).some((count) => !Number.isSafeInteger(count) || count < 0) ||
+          !Number.isSafeInteger(record.pool.stagedMergedCount) || record.pool.stagedMergedCount < 0 ||
+          (record.pool.registryRowsRead !== undefined &&
+            (!Number.isSafeInteger(record.pool.registryRowsRead) || record.pool.registryRowsRead < 0))) {
+        throw new Error("DEX liquidity scoring stage contains invalid source counts");
+      }
       if (record.schemaVersion === 19) {
         record.source.sourceMode = record.source.dlYieldsAvailable ? "full" : "yields-absent";
         record.source.criticalSourceFailures = record.source.criticalSourceFailures.filter((id) => id !== "defillama-yields");

@@ -85,6 +85,12 @@ describe("ReferenceRatesStrip", () => {
     expect(screen.getByRole("tooltip").textContent).toBe("DEX-sync cached DeFiLlama pools.");
   });
 
+  it.each(["dex-cache", "direct-fetch"] as const)("hides unused stale %s inputs", (mode) => {
+    render(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows={false}
+      poolInputMeta={{ ...poolInputMeta, mode, updatedAt: FAKE_NOW / 1000 - 50_000 }} />);
+    expect(screen.queryByText(/Pool input/)).toBeNull();
+  });
+
   it("hides unused unavailable inputs and keeps stale provider evidence visible for dependent rows", () => {
     const input = { ...poolInputMeta, mode: "unavailable" as const, updatedAt: FAKE_NOW / 1000 - 50_000 };
     const { rerender } = render(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows={false} poolInputMeta={input} />);

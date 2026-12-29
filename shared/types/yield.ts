@@ -195,6 +195,8 @@ const YieldRankingsProvenanceSchema = z.object({
   benchmark: YieldBenchmarkMetaSchema,
   benchmarks: YieldBenchmarkRegistrySchema.optional(),
   dlPools: YieldSourceInputMetaSchema.optional(),
+  /** Computed before the summary caps alternate rows. Older Pages ignore nested provenance additions. */
+  hasDlPoolRows: z.boolean().optional(),
   safetySnapshot: YieldSafetySnapshotMetaSchema,
   liveSafetyHydration: YieldLiveSafetyHydrationMetaSchema.optional(),
 });

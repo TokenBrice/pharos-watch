@@ -250,7 +250,11 @@ Continuity gaps do not prove lost observations: source inactivity may explain th
 
 A 402 or 410 on the free Yields pool feed immediately opens the shared DEX and Yield breaker for 24 hours. The original cache clock still bounds cached rows. Set `DL_YIELDS_DISABLED=true` or `1` on both Worker roles to bypass the cache and network reads, including manual audits. Remove it to resume ordinary cache and breaker handling. The separate Protocols index stays enabled.
 
-With Yields disabled or no published DeFiLlama rows (including alternates), pool input loss appears in `quality.advisoryReasons` and leaves other publication and cleanup checks in force. The rankings envelope may omit `provenance.dlPools`. An audit with `dlPoolChecksSkipped` still evaluates the manifest, published venues, lifecycle and coverage gaps. Empty pin findings in that report cannot verify that a pool is active or dead.
+The shared breaker admits one probe at expiry. Late outcomes cannot shorten a cutoff. A direct fetch requires at least 1,000 raw pools and a validated relevant Yield row. A short or unusable feed cannot establish that a pin disappeared.
+
+Pool loss is advisory when explicitly disabled or when both the current and previous readable rankings are independent of DeFiLlama, including alternates. Otherwise the quality alarm suppresses destructive cleanup. Publishers still send `provenance.dlPools` for older Pages bundles, including `mode: "unavailable"` and `fallbackMode: "disabled"` when disabled. The summary computes `provenance.hasDlPoolRows` before capping alternates.
+
+An audit with `dlPoolChecksSkipped` still evaluates the manifest, published venues, lifecycle and ranking gaps. Unmeasured pool counts are null. Unexpected loss publishes those independent results with degraded status and a `dl-pools:` reason. Explicit disablement stays advisory.
 
 Base rate reads pin the head and call contracts in the same provider order, starting with keyed Alchemy when available, then PublicNode and the Base public endpoint. Failed batches retry through other providers before serial calls. Stable uses the two public supply RPCs for near-head yield reads only. Hermetica staking reads the Stacks contract independently of any pool variant.
 

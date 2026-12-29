@@ -257,6 +257,8 @@ export function parseDlStablecoinPoolsCache(
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (isRecord(parsed) && Array.isArray(parsed.data)) {
+      // Legacy compact caches omitted the count. A declared count must describe the whole batch.
+      if (parsed.poolCount !== undefined && parsed.poolCount !== parsed.data.length) return null;
       const updatedAt = readDefiLlamaBatchTimestamp(parsed.updatedAt, nowSec);
       if (updatedAt == null) {
         logWorkerEventArgs("handler", "warn", "[yield-sync] Rejected DL pools cache with missing or invalid batch timestamp");

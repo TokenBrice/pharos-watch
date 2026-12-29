@@ -798,7 +798,8 @@ export function YieldClient({ preview }: { preview?: ReactNode } = {}) {
                 benchmarks={data.benchmarks ?? data.provenance?.benchmarks ?? null}
                 fallbackBenchmark={data.provenance?.benchmark ?? null}
                 poolInputMeta={data.provenance?.dlPools ?? null}
-                hasPoolRows={usesDefiLlamaPools(data.rankings)}
+                hasPoolRows={data.provenance?.hasDlPoolRows ?? (usesDefiLlamaPools(data.rankings) ||
+                  data.rankings.some((row) => row.alternateSourceCount > (row.altSources?.length ?? 0)))}
                 safetySnapshot={data.provenance?.safetySnapshot ?? null}
                 currencyCounts={currencyCounts}
               />

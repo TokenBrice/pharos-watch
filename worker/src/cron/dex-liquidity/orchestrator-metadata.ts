@@ -60,6 +60,8 @@ export function dexLiquidityDegradedReason(params: {
   challengerPublication?: { skippedStablecoins: number };
   historicalSnapshot: HistoricalSnapshotWriteResult;
 }): string | null {
+  if (params.persistence.skippedReason === "required-baseline-read-failed") return params.persistence.skippedReason;
+  if (params.analysis.requiredBaselineUnavailable) return "required-baseline-unavailable";
   if (params.criticalSourceFailures.length > 0) return "critical-source-failures";
   if (params.analysis.sourceCoverage?.dlYieldsAvailable === false) {
     return params.persistence.skipped ? "dl-yields-unavailable" : "yields-absent-emergency-publish";
@@ -67,7 +69,6 @@ export function dexLiquidityDegradedReason(params: {
   const rejectionReason = params.analysis.sourceCoverage?.poolRejectionCoverage?.reason;
   if (rejectionReason) return rejectionReason;
   if (!params.analysis.previousCoverageBaselineAvailable) return "previous-coverage-baseline-unavailable";
-  if (params.analysis.requiredBaselineUnavailable) return "required-baseline-unavailable";
   if (params.analysis.nearCoverageGuard) return "near-coverage-guard";
   if (params.analysis.nearValueGuard) return "near-value-guard";
   if (params.analysis.nearMajorCoverageGuard) return "near-major-coverage-guard";
@@ -131,15 +132,12 @@ export function buildDexLiquidityCronMetadata(params: {
     ...(poolState.aeroPricing?.carryDisabled ? ["pricing-catalog-carry-disabled"] : []),
   ])];
   return {
-    ...(persistence.skippedReason === "required-baseline-read-failed"
-      ? { reason: "required-baseline-read-failed" }
-      : params.degradedReason != null ? { reason: params.degradedReason } : {}),
+    ...(params.degradedReason ? { reason: params.degradedReason, degradedReason: params.degradedReason } : {}),
     ...(qualityReasons.length > 0
       ? { quality: { ...(sourceFamilyDriftFlags.length > 0 ? { degraded: true } : {}), reasons: qualityReasons } }
       : {}),
     sourceMode: sourceState.sourceMode,
     sourceModeReason: sourceState.sourceModeReason,
-    ...(params.degradedReason ? { degradedReason: params.degradedReason } : {}),
     methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION,
     rowsRead: sourceState.primaryRawPoolCount,
     rowsWritten: persistence.skipped || persistence.skippedReason === "liquidity-cadence-reuse"

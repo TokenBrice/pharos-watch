@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { throwIfAborted } from "../../lib/abort";
-import { dlYieldsCutoff } from "../../lib/dl-yields-policy";
+import { admitDlYieldsFetch, dlYieldsCutoff, MIN_DL_YIELDS_RAW_POOLS } from "../../lib/dl-yields-policy";
 import type {
   YieldSourceInputMeta,
 } from "@shared/types/yield";
 import {
-  CIRCUIT_SOURCE,
   USER_AGENT,
 } from "../../lib/constants";
 import {
@@ -14,10 +13,6 @@ import {
 import {
   fetchJsonWithRetry,
 } from "../../lib/fetch-retry";
-import {
-  recordOutcome,
-  shouldAttemptFetch,
-} from "../../lib/circuit-breaker";
 import {
   logWorkerEvent,
 } from "../../lib/structured-log";
@@ -154,7 +149,8 @@ export async function loadDlStablecoinPools(
     }
   }
 
-  if (dlPools.length === 0 && (await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_YIELDS))) {
+  const admission = await admitDlYieldsFetch(db, signal);
+  if (admission) {
     try {
       let status: number | undefined;
       const result = await fetchJsonWithRetry<unknown>(DL_YIELDS_URL, {
@@ -165,7 +161,7 @@ export async function loadDlStablecoinPools(
       status ??= result?.response.status;
       const cutoff = dlYieldsCutoff(status);
       if (cutoff) {
-        await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false, cutoff);
+        await admission.settle(false, status);
         fallbackMode = `http-${status}`;
         return unavailableResult();
       }
@@ -181,8 +177,13 @@ export async function loadDlStablecoinPools(
             message: "DL yields direct fetch returned an invalid payload shape",
             metadata: { issue: issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "unknown" },
           });
-          await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+          await admission.settle(false);
           fallbackMode = "direct-fetch-invalid-payload";
+          return unavailableResult();
+        }
+        if (payload.data.data.length < MIN_DL_YIELDS_RAW_POOLS) {
+          await admission.settle(false);
+          fallbackMode = payload.data.data.length === 0 ? "direct-fetch-empty" : "direct-fetch-short";
           return unavailableResult();
         }
         const validated = filterValidDlPools(payload.data.data, "direct DeFiLlama yields fetch");
@@ -198,11 +199,11 @@ export async function loadDlStablecoinPools(
             event: "dl-yields-no-relevant-pools",
             message: "DL yields direct fetch returned no relevant stablecoin pools",
           });
-          await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+          await admission.settle(false);
           fallbackMode = "direct-fetch-empty";
           return unavailableResult();
         }
-        await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, true);
+        await admission.settle(true);
         return {
           pools: dlPools,
           envelopeRejectedCount,
@@ -217,9 +218,10 @@ export async function loadDlStablecoinPools(
           },
         };
       }
-      await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+      await admission.settle(false);
       fallbackMode = "direct-fetch-failed";
     } catch (error) {
+      if (signal?.aborted) await admission.cancel();
       throwIfAborted(signal);
       logWorkerEvent({
         scope: "lib",
@@ -229,10 +231,10 @@ export async function loadDlStablecoinPools(
         message: "DL yields direct fetch failed",
         error,
       });
-      await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+      await admission.settle(false);
       fallbackMode = "direct-fetch-exception";
     }
-  } else if (dlPools.length === 0) {
+  } else {
     fallbackMode = "circuit-open";
   }
 

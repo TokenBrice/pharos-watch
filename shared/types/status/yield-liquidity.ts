@@ -263,6 +263,7 @@ export const YieldHealthSummarySchema = z.object({
   }),
   benchmarkRegistry: YieldBenchmarkRegistryHealthSummarySchema,
   coverageAudit: z.object({
+    dlPoolChecksSkipped: z.boolean().optional(),
     updatedAt: z.number().nullable(),
     ageSec: z.number().nullable(),
     timestampReason: z.string().nullable().optional(),

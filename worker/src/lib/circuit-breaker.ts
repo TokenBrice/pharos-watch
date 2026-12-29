@@ -473,8 +473,19 @@ export async function getCircuitRecordsForSources(
 export async function shouldAttemptFetch(
   db: D1Database,
   source: string,
-  options: { allowHalfOpenProbe?: boolean | "preview"; retry?: OverloadRetryOptions; signal?: AbortSignal } = {},
+  options: {
+    allowHalfOpenProbe?: boolean | "preview";
+    retry?: OverloadRetryOptions;
+    signal?: AbortSignal;
+    onProbeClaim?: (probe: CircuitProbeGeneration) => void;
+  } = {},
 ): Promise<boolean> {
+  // DEX, Yield and the audit share one long provider cutoff across D1 handles.
+  if (source === CIRCUIT_SOURCE.DL_YIELDS && (options.allowHalfOpenProbe ?? true) === true) {
+    const claim = await claimCircuitProbe(db, source, options);
+    if (claim.probe) options.onProbeClaim?.(claim.probe);
+    return claim.admitted;
+  }
   // Corrupt state must not admit a read (R2), but an admission predicate must
   // not fail its caller's request either: a public endpoint degrades to its
   // retained cache instead of a 500. The admission read persists a fail-closed
@@ -606,7 +617,17 @@ export async function claimCircuitProbe(
     record.state = "half-open";
     record.openedAt = now;
     record.stateToken = nextCircuitStateToken(now);
-    const swapped = await compareAndSwapCircuitRecord(db, source, rawValue, record, options.signal);
+    let swapped: boolean;
+    try {
+      swapped = await compareAndSwapCircuitRecord(db, source, rawValue, record, options.signal);
+    } catch (error) {
+      // D1 may have committed the claim just as its caller was cancelled.
+      if (options.signal?.aborted) {
+        await recordFencedOutcomeDecision(db, source, "neutral",
+          { kind: "half-open-probe", probe: circuitProbeGenerationOf(record) }, { restoreOpenedAt: preClaimOpenedAt });
+      }
+      throw error;
+    }
     if (!swapped) {
       return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
     }
@@ -655,10 +676,23 @@ export async function claimCircuitProbe(
   };
 }
 
+interface CircuitFailureOptions {
+  openImmediately?: boolean;
+  cooldownSec?: number;
+}
+
+function applyCooldown(record: CircuitRecord, now: number, options?: CircuitFailureOptions): void {
+  const seconds = Math.floor(options?.cooldownSec ?? 0);
+  if (options?.openImmediately && seconds > 0 && Number.isSafeInteger(now + seconds)) {
+    record.probeAfter = Math.max(record.probeAfter ?? 0, now + seconds);
+  }
+}
+
 /**
  * Records the outcome of a fetch attempt and handles state transitions.
  *
- * NOTE: There is a known TOCTOU window between shouldAttemptFetch() and
+ * DL Yields uses exclusive claims and fenced outcomes. For other legacy
+ * callers there is a known TOCTOU window between shouldAttemptFetch() and
  * recordOutcome() — concurrent cron jobs can both read "half-open" and both
  * probe. That is accepted best-effort protection: the breaker reduces outage
  * load probabilistically and does not promise strict mutual exclusion. D1 is
@@ -671,8 +705,23 @@ export async function recordOutcome(
   db: D1Database,
   source: string,
   success: boolean,
-  options?: { openImmediately?: boolean; cooldownSec?: number },
+  options?: CircuitFailureOptions & { fence?: CircuitSettlementFence },
 ): Promise<CircuitOutcomeRecord> {
+  if (options?.fence || source === CIRCUIT_SOURCE.DL_YIELDS) {
+    // Producers pass their admission fence. The legacy boolean API must also
+    // use CAS, and can recover only a currently admitted half-open probe.
+    let fence = options?.fence;
+    if (!fence) {
+      const { record } = await readRawCircuitRecordForCas(db, source);
+      fence = record.state === "half-open"
+        ? { kind: "half-open-probe", probe: circuitProbeGenerationOf(record) }
+        : { kind: "closed-era" };
+    }
+    const result = await recordFencedOutcomeDecision(db, source, success ? "success" : "failure", fence, options);
+    if (result) return result;
+    const { record } = await readRawCircuitRecordForCas(db, source);
+    return { before: record, after: cloneCircuitRecord(record) };
+  }
   // A corrupt row is repaired to a fail-closed open record before the measured
   // outcome is applied; it never falls back to a closed/default record.
   const { record } = await getCircuitRecordForAdmission(db, source);
@@ -697,9 +746,7 @@ export async function recordOutcome(
 
   record.consecutiveFailures++;
   record.lastFailureAt = now;
-  if (options?.openImmediately && options.cooldownSec) {
-    record.probeAfter = Math.max(record.probeAfter ?? 0, now + options.cooldownSec);
-  }
+  applyCooldown(record, now, options);
 
   if (record.state === "half-open") {
     record.firstOpenedAt ??= record.openedAt ?? now;
@@ -744,6 +791,9 @@ export async function settleHalfOpenNeutral(
 ): Promise<CircuitOutcomeRecord | null> {
   const { record, invalid } = await getCircuitRecordForAdmission(db, source);
   if (invalid || record.state !== "half-open") return null;
+  if (source === CIRCUIT_SOURCE.DL_YIELDS) {
+    return recordFencedOutcomeDecision(db, source, "neutral", { kind: "half-open-probe", probe: circuitProbeGenerationOf(record) });
+  }
   const before = { ...record };
   const now = Math.floor(Date.now() / 1000);
   record.firstOpenedAt ??= record.openedAt ?? now;
@@ -775,7 +825,7 @@ export async function recordFencedOutcomeDecision(
   source: string,
   decision: CircuitOutcomeDecision,
   fence: CircuitSettlementFence,
-  options?: { restoreOpenedAt?: number | null },
+  options?: CircuitFailureOptions & { restoreOpenedAt?: number | null },
 ): Promise<CircuitOutcomeRecord | null> {
   let sawExistingRow = false;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -814,13 +864,14 @@ export async function recordFencedOutcomeDecision(
     } else if (decision === "failure") {
       record.consecutiveFailures++;
       record.lastFailureAt = now;
+      applyCooldown(record, now, options);
       if (record.state === "half-open") {
         record.firstOpenedAt ??= record.openedAt ?? now;
         record.state = "open";
         record.openedAt = now;
         record.stateToken = nextCircuitStateToken(now);
         eventName = "circuit_probe_failed";
-      } else if (record.consecutiveFailures >= CIRCUIT_OPEN_THRESHOLD && record.state === "closed") {
+      } else if ((options?.openImmediately || record.consecutiveFailures >= CIRCUIT_OPEN_THRESHOLD) && record.state === "closed") {
         record.state = "open";
         record.openedAt = now;
         record.firstOpenedAt = now;

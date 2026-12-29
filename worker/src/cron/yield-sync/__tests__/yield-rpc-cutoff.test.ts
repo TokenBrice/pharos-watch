@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { buildChainRpcs, logScanRpcEndpoints } from "../../../lib/chain-registry";
+import { buildChainRpcs, logScanRpcEndpoints, resolveArchiveRpcTargets } from "../../../lib/chain-registry";
 import { resolveRpcUrls } from "../optional-source-runtime";
 import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-rate-sources";
-import { fetchOnChainRates } from "../sources-onchain-rates";
+import { fetchOnChainRates, orderedRateEndpoints } from "../sources-onchain-rates";
 import { fetchHermeticaStakingSource } from "../sources-optional-native-p3";
 
 vi.mock("../../../lib/yield-config/yield-config-variants", () => ({ YIELD_VARIANT_MAP: {} }));
@@ -37,9 +37,21 @@ describe("independent yield readers", () => {
     expect(JSON.parse(String(fetch.mock.calls[1]![1]?.body)).params[1]).toBe("0x2a");
   });
 
+  it.each([undefined, "key"])("limits Base PublicNode preference to Yield rate reads (key %s)", (key) => {
+    const config = buildChainRpcs(key).get("base");
+    const ordinary = "https://mainnet.base.org";
+    const publicNode = "https://base-rpc.publicnode.com";
+    const alchemy = expect.stringContaining("alchemy");
+    const inventory = key ? [alchemy, ordinary] : [ordinary, publicNode];
+    expect(orderedRateEndpoints(config).map(({ url }) => url)).toEqual(key ? [alchemy, publicNode, ordinary] : [publicNode, ordinary]);
+    expect(logScanRpcEndpoints(config).map(({ url }) => url)).toEqual(inventory);
+    expect(resolveArchiveRpcTargets("base", config).map(({ url }) => url)).toEqual(inventory);
+    expect(resolveArchiveRpcTargets("base", config, null, "logs").filter((row) => row.canBatch).map(({ url }) => url)).toEqual(inventory);
+  });
+
   it.each([false, true])("pins Base at Alchemy and retries all-error batches (singles=%s)", async (requireSingles) => {
     const chains = buildChainRpcs("test-key");
-    const urls = resolveRpcUrls(chains.get("base"), { order: "primary-first" });
+    const urls = orderedRateEndpoints(chains.get("base")).map(({ url }) => url);
     expect(urls).toEqual([expect.stringContaining("alchemy"), "https://base-rpc.publicnode.com", "https://mainnet.base.org"]);
     const observedAt = Math.floor(Date.now() / 1000) - 2;
     const calls: string[] = [];

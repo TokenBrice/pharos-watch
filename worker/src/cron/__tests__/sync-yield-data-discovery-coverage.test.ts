@@ -41,7 +41,7 @@ import {
   supplementalFamilyCacheRow as familyRow,
   healthyRiskFreeRateCacheRow,
 } from "./yield-cache.test-support";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
+import { completeDlYieldFeed, makeDlYieldPool } from "./yield-resolve.test-support";
 import { getYieldSupplementalFamilyCacheKey as familyKey } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../lib/yield-config/family-registry";
@@ -82,7 +82,7 @@ const mockSdaiYieldPool = () => mockFetch([
   {
     match: "yields.llama.fi",
     body: {
-      data: [makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 })],
+      data: completeDlYieldFeed([makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 })]),
     },
   },
 ]);
@@ -519,7 +519,7 @@ describe("syncYieldData", () => {
       {
         match: "yields.llama.fi",
         body: {
-          data: [
+          data: completeDlYieldFeed([
             makeDlYieldPool({
               pool: "pool-lusd-aave",
               project: "aave-v3",
@@ -530,7 +530,7 @@ describe("syncYieldData", () => {
               apyMean30d: 0.74,
               underlyingTokens: ["0x5f98805a4e8be255a32880fdec7f6728c6568ba0"],
             }),
-          ],
+          ]),
         },
       },
       { match: "/simple/price?ids=liquity&vs_currencies=usd", body: { liquity: { usd: 0.280527 } } },
@@ -591,7 +591,7 @@ describe("syncYieldData", () => {
     // Should still return a result — just with no yield data resolved for DL-sourced coins
     // The function might resolve 0 if sDAI couldn't be matched (no DL pools available)
     expect(result.itemCount).toBeDefined();
-    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
+    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false, { fence: { kind: "closed-era" } });
   });
 
   it("marks the run degraded when the direct DL yields fetch returns an invalid payload", async () => {
@@ -603,7 +603,7 @@ describe("syncYieldData", () => {
     const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
     expect(metadata.inputDiagnostics?.dlPoolFallbackMode).toBe("direct-fetch-invalid-payload");
     expect(getYieldRankingsCachePayload(db)).toBeUndefined();
-    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
+    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false, { fence: { kind: "closed-era" } });
   });
 
   it("skips DL yields fetch when circuit breaker is open", async () => {

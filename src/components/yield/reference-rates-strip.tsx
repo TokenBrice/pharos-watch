@@ -108,7 +108,7 @@ export function ReferenceRatesStrip({
   safetySnapshot,
   currencyCounts,
 }: ReferenceRatesStripProps) {
-  const poolInputMeta = input?.mode === "unavailable" && !hasPoolRows ? null : input;
+  const poolInputMeta = hasPoolRows ? input : null;
   const entries = getBenchmarkEntries(benchmarks, fallbackBenchmark);
   // Pool input ages from its original clock against the producer cadence; a null clock stays unavailable (ADR-42).
   const poolHealthInput = poolInputMeta?.updatedAt != null && poolInputMeta.updatedAt > 0 ? {

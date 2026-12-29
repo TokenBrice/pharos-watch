@@ -663,6 +663,7 @@ export async function runYieldCoordinatorHealthTelemetryStage(
 
   const advisoryReasons: string[] = [];
   const degradationReasons = buildYieldDegradationReasons({
+    previousYieldPublicationSnapshot,
     publishedRowsUseDlPools,
     advisoryReasons,
     safetyCoverageRatio: fetched.safetyCoverageRatio,

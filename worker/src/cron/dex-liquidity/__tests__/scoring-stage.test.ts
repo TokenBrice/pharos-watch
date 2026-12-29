@@ -183,6 +183,29 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
         WHERE generation_id = ? AND chunk_index = 0`,
     ).run(`"schemaVersion":${current}`, `"schemaVersion":${legacy}`, bytesRemoved, stored.generationId).changes).toBe(1);
     harness.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET payload_bytes = payload_bytes - ? WHERE generation_id = ?").run(bytesRemoved, stored.generationId); await expect(loadAt(harness.db, sourceSlotStartedAt, 20_360)).rejects.toThrow(`Unsupported DEX liquidity scoring stage payload version ${legacy}`);});
+  it.each([19, 20])("rejects missing or malformed source evidence in v%i headers", (schemaVersion) => {
+    const [line, ...rest] = encode(sourceState(), poolState(0))[0]!.payload.split("\n");
+    for (const invalid of [
+      { criticalSourceFailures: {} }, { criticalSourceFailures: [null] }, { criticalSourceFailures: undefined },
+      { dlProtocolsAvailable: undefined }, { dlProtocolsAvailable: "yes" }, { dlProtocolsAvailable: false },
+      { dlYieldsAvailable: 1 },
+    ]) {
+      const header = JSON.parse(line!);
+      header.schemaVersion = schemaVersion;
+      Object.assign(header.source, invalid);
+      expect(() => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source");
+    }
+    for (const invalid of [
+      { registryRowsRead: "3" }, { stagedMergedCount: undefined }, { stagedMergedCount: -2 },
+      { directApiIntegration: { acceptedByProtocolChain: { a: -1, b: 2 } } },
+    ]) {
+      const header = JSON.parse(line!);
+      header.schemaVersion = schemaVersion;
+      Object.assign(header.pool, invalid);
+      expect(() => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source counts");
+    }
+  });
+
   it.each(["full", "yields-absent", "direct-only"] as const)("round trips v20 %s and derives legacy v19 mode", (sourceMode) => {
     const source = { ...sourceState(), sourceMode, dlYieldsAvailable: sourceMode === "full" };
     const chunks = encode(source, poolState(0));

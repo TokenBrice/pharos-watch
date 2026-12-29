@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../../lib/circuit-breaker", () => ({ shouldAttemptFetch: vi.fn(async () => true), recordOutcome: vi.fn(async () => {}) }));
 vi.mock("../../../lib/fetch-retry", () => ({ fetchJsonWithRetry: vi.fn(async () => ({ response: new Response("{}", { status: 200 }), body: {} })) }));
 vi.mock("../../../lib/db-cache", () => ({ setCache: vi.fn(async () => {}), getCache: vi.fn(async () => null) }));
-vi.mock("../../../lib/structured-log", () => ({ logWorkerEvent: vi.fn() }));
+vi.mock("../../../lib/structured-log", () => ({ logWorkerEvent: vi.fn(), logWorkerEventArgs: vi.fn() }));
 vi.mock("../../../lib/dl-yield-pools-cache", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../lib/dl-yield-pools-cache")>()), buildDlStablecoinPoolsCache: vi.fn(() => ({})) }));
 
 import { shouldAttemptFetch, recordOutcome } from "../../../lib/circuit-breaker";
@@ -43,6 +43,7 @@ const runCurveLookups = (payloads: Array<CurveApiPayload | null>, sym = new Map(
 const FAKE_DL_POOLS = Array.from({ length: 1001 }, (_, i) => ({
   pool: `pool-${i}`, chain: "ethereum", project: "aave-v3", symbol: `USDC-${i}`,
   tvlUsd: 100000, apy: 5, apyBase: 5, apyReward: 0, stablecoin: true, exposure: "single", underlyingTokens: null,
+  ...(i === 1000 ? { exposure: "multi", project: "uniswap-v3" } : {}),
 }));
 
 const PRIMARY_POOL_LOOKUPS = {
@@ -159,7 +160,7 @@ describe("fetchDataSources", () => {
   it("keeps independent sources eligible when both DL and Curve fail", async () => {
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(null);
     expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
+    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false, { fence: { kind: "closed-era" } });
   });
 
   it.each<[string, () => unknown]>([
@@ -212,7 +213,7 @@ describe("fetchDataSources", () => {
     const result = await fetchPrimary({ chainAddressToId: new Map([[`monad:${t0}`, "eurw-newrails"], [`monad:${t1}`, "usdc-circle"]]), symbolToChainScopedIds: new Map() });
     expect(result?.pools).toEqual([expect.objectContaining({ pool: eurwPool, tvlUsd: 100_000, poolMeta: "0.01%" })]);
     expect(result?.dlYieldsAvailable).toBe(true);
-    expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false);
+    expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, { fence: { kind: "closed-era" } });
     if (protocols === null || !Array.isArray(protocols)) expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-protocols", false);
     expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: "pool-0", tvlUsd: 100_000 })]));
     expect(vi.mocked(buildDlStablecoinPoolsCache)).not.toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: eurwPool })]));
@@ -295,7 +296,7 @@ describe("fetchDataSources", () => {
 
   it("enforces injectivity, cache binding, malformed/empty retention, rotation, caps, 429 and deadline", async () => {
     const { ray } = DEFILLAMA_DEX_CAPTURES, t = [hex("1"), hex("2")], a = hex("a");
-    const rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`, prots = ["raydium-amm", "pancakeswap-amm", "uniswap-v3"].map((slug) => ({ slug, category: "Dexs" }));
+    const rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`, prots = ["raydium-amm", "pancakeswap-amm", "uniswap-v3", "curve-dex"].map((slug) => ({ slug, category: "Dexs" }));
     const lk = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([[`ethereum:${t[0]}`, "usdc-circle"], [`solana:${ray.underlyingTokens[1]}`, "usdc-circle"], [`bsc:${t[0]}`, "usdc-circle"]]) };
     const mkN = (pool: string, o: Partial<LlamaPool> = {}) => ({ ...FAKE_DL_POOLS[0], ...ray, pool, exposure: "multi", ...o });
     const mkC = (pool: string, tvlUsd = 1e5) => ({ ...FAKE_DL_POOLS[0], pool, chain: "Ethereum", project: "curve-dex", symbol: "A-B", exposure: "multi", underlyingTokens: t, tvlUsd });
@@ -438,7 +439,7 @@ describe("fetchDataSources", () => {
     if (typeof failure === "number") {
       expect(result.dlYieldsFailureReason).toBe(`http-${failure}`);
       expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false,
-        { openImmediately: true, cooldownSec: 86_400 });
+        { openImmediately: true, cooldownSec: 86_400, fence: { kind: "closed-era" } });
     }
   });
 
@@ -456,6 +457,29 @@ describe("fetchDataSources", () => {
     expect(setCache).not.toHaveBeenCalled();
   });
 
+  it.each(["null TVL", "untracked", "single exposure", "invalid volume", "below floor"])(
+    "withholds full mode and the cache on 1,000 identity-valid rows with %s", async (failure) => {
+      const data = FAKE_DL_POOLS.slice(0, 1_000).map((row) => ({
+        ...row, exposure: failure === "single exposure" ? "single" : "multi",
+        symbol: failure === "untracked" ? "ETH-BTC" : "USDC-USDT",
+        tvlUsd: failure === "null TVL" ? null : failure === "below floor" ? 10 : 100_000,
+        volumeUsd1d: failure === "invalid volume" ? -1 : 1,
+      }));
+      mockPrimaryFeeds({ yieldsBody: { data } });
+      expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
+      expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, { fence: { kind: "closed-era" } });
+      expect(setCache).not.toHaveBeenCalledWith(expect.anything(), "dl-stablecoin-pools", expect.anything(), expect.anything());
+    },
+  );
+
+  it("retains the Yield cache when tracked DEX pools survive but every relevant Yield row fails", async () => {
+    const data = FAKE_DL_POOLS.map((row, i) => i ? { ...row, tvlUsd: null }
+      : { ...row, project: "uniswap-v3", exposure: "multi" });
+    mockPrimaryFeeds({ yieldsBody: { data } });
+    expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: true });
+    expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+  });
+
   it("isolates an entirely invalid pool census and transport errors on Curve", async () => {
     mockPrimaryFeeds({ yieldsBody: { data: Array(1000).fill(null) }, curve: async () => { throw new Error("offline"); } });
     expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: false, curveFailedChains: [...CURVE_CHAINS] });
@@ -466,7 +490,7 @@ describe("fetchDataSources", () => {
     mockPrimaryFeeds({ yieldsBody: body, curve: () => null });
     expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
     expect(vi.mocked(setCache).mock.calls.some(([, key]) => key === "dl-stablecoin-pools")).toBe(false);
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false);
+    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, { fence: { kind: "closed-era" } });
   });
 
   it.each(["symbol", "underlyingTokens", "null-row"] as const)("quarantines malformed %s while retaining healthy tracked pools and attributed quality deficits", async (field) => {
@@ -477,7 +501,7 @@ describe("fetchDataSources", () => {
       pools: FAKE_DL_POOLS.slice(1), rawPoolCount: FAKE_DL_POOLS.length, dlYieldsAvailable: true,
       poolRejections: [{ reason: "invalid-pool-identity", count: 1, poolIds: [field === "null-row" ? "unknown" : "pool-0"], tvlUsd: field === "null-row" ? 0 : FAKE_DL_POOLS[0].tvlUsd }],
     });
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true);
+    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true, { fence: { kind: "closed-era" } });
     expect(vi.mocked(logWorkerEvent)).toHaveBeenCalledWith(expect.objectContaining({
       event: "defillama-pools-quarantined",
       metadata: { reason: "invalid-pool-identity", rejectedPoolCount: 1, poolIds: [field === "null-row" ? "unknown" : "pool-0"] },

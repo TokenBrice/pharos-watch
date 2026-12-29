@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { usesDefiLlamaPools } from "@shared/lib/yield-pool-dependencies";
 import type { YieldBenchmarkMeta, YieldSourceInputMeta } from "@shared/types/yield";
 import { classifyYieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
@@ -17,6 +18,20 @@ import type { CronResult } from "../../lib/cron-logger";
 import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 
+// The prior cache is intentionally only shallowly parsed for count/attribution.
+// Before permitting cleanup, also prove every primary and alternate source is readable.
+const priorSource = z.object({ dataSource: z.string().trim().min(1) });
+const priorPoolDependencies = z.array(priorSource.extend({
+  id: z.string().trim().min(1),
+  altSources: z.array(priorSource),
+}));
+
+function priorPublicationIndependent(snapshot: PreviousYieldPublicationSnapshot | undefined): boolean {
+  if (!snapshot || snapshot.malformed || snapshot.status !== "ok") return false;
+  const rows = priorPoolDependencies.safeParse(snapshot.rankings);
+  return rows.success && !usesDefiLlamaPools(rows.data);
+}
+
 export function buildYieldDegradationReasons(params: {
   safetyCoverageRatio: number | null;
   defaultBenchmarkMeta: YieldBenchmarkMeta;
@@ -24,6 +39,7 @@ export function buildYieldDegradationReasons(params: {
   selectedSources: readonly EvaluatedYieldSource[];
   dlPoolsMeta: YieldSourceInputMeta;
   publishedRowsUseDlPools?: boolean;
+  previousYieldPublicationSnapshot?: PreviousYieldPublicationSnapshot;
   advisoryReasons?: string[];
   supplementalMeta: YieldSupplementalCacheMeta;
   stablecoinSupplyMapState: StablecoinSupplyMapState;
@@ -68,7 +84,8 @@ export function buildYieldDegradationReasons(params: {
   if (params.dlPoolsMeta.mode === "unavailable" || params.dlPoolsMeta.fallbackMode === "cache-parse-failed") {
     const reason = `dl-pools:${params.dlPoolsMeta.fallbackMode ?? params.dlPoolsMeta.mode}`;
     const dependsOnDlPools = params.publishedRowsUseDlPools ?? usesDefiLlamaPools(selectedSources);
-    if (params.dlPoolsMeta.fallbackMode === "disabled" || !dependsOnDlPools) {
+    if (params.dlPoolsMeta.fallbackMode === "disabled" ||
+        (!dependsOnDlPools && priorPublicationIndependent(params.previousYieldPublicationSnapshot))) {
       params.advisoryReasons?.push(reason);
     } else {
       degradationReasons.push(reason);

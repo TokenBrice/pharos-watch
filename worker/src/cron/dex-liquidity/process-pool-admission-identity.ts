@@ -37,7 +37,7 @@ export function requirePoolIdentity(pool: unknown): asserts pool is LlamaPool {
   }
 }
 
-function requirePoolValues(pool: LlamaPool): void {
+export function requirePoolValues(pool: LlamaPool): void {
   if (
     typeof pool.tvlUsd !== "number" ||
     !Number.isFinite(pool.tvlUsd) ||
@@ -60,6 +60,11 @@ function requirePoolValues(pool: LlamaPool): void {
   }
 }
 
+export function isDexPoolCandidate(pool: LlamaPool, dexProjects?: ReadonlySet<string>): boolean {
+  return pool.tvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD && !isBlockedDexId(pool.project) &&
+    pool.exposure !== "single" && (!dexProjects || dexProjects.has(pool.project));
+}
+
 export function admitAndResolvePoolIdentity(
   context: PoolProcessingContext,
   pool: LlamaPool,
@@ -67,9 +72,7 @@ export function admitAndResolvePoolIdentity(
 ): ResolvedPoolIdentity | null {
   requirePoolIdentity(pool);
   requirePoolValues(pool);
-  if (pool.tvlUsd < DEX_LIQUIDITY_POOL_MIN_TVL_USD) return null;
-  if (enforceDexProjectFilter && !context.dexProjects.has(pool.project)) return null;
-  if (isBlockedDexId(pool.project) || pool.exposure === "single") return null;
+  if (!isDexPoolCandidate(pool, enforceDexProjectFilter ? context.dexProjects : undefined)) return null;
 
   const { matchedIds, poolSymbols } = resolveLlamaPoolStablecoinMatches(pool, {
     chainAddressToId: context.chainAddressToId,

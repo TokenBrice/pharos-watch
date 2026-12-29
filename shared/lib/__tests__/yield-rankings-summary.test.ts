@@ -167,6 +167,21 @@ function makeDetailedResponse(count: number): YieldRankingsResponse {
 }
 
 describe("projectYieldRankingsSummary", () => {
+  it.each(["defillama", "onchain"])("accounts for a ninth %s alternate before projection", (dataSource) => {
+    const payload = makeDetailedResponse(1);
+    payload.provenance = {
+      selectionMethod: "confidence-weighted", benchmark: payload.benchmarks!.USD,
+      safetySnapshot: { kind: "ok", coveredCount: 1, trackedCount: 1, coverageRatio: 1, reason: null },
+    };
+    const row = payload.rankings[0]!;
+    row.altSources = Array.from({ length: 9 }, (_, i) => ({
+      ...row.altSources[0]!, sourceKey: String(i), dataSource: i === 8 ? dataSource : "onchain",
+    }));
+    const summary = YieldRankingsSummaryResponseSchema.parse(projectYieldRankingsSummary(payload));
+    expect(summary.rankings[0]!.altSources).toHaveLength(8);
+    expect(summary.provenance?.hasDlPoolRows).toBe(dataSource === "defillama");
+  });
+
   it.each([null, 0, 0.91])("preserves unavailable versus measured Safety coverage through both wire schemas: %s", (coverageRatio) => {
     const detailed = makeDetailedResponse(1);
     const snapshot = {
