@@ -1,4 +1,4 @@
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { DAY_MS } from "@shared/lib/time-constants";
 import { canonicalizeYieldSourceSwitchIdentity } from "@shared/lib/yield-history-identity-transitions";
 /**
@@ -248,7 +248,7 @@ export function classifyApyChange(input: YieldChangeAttributionInput): YieldChan
       ? canonicalizeYieldSourceSwitchIdentity(
           input.stablecoinId,
           key,
-          (ownerId) => TRACKED_META_BY_ID.get(ownerId)?.variantOf,
+          (ownerId) => CLIENT_TRACKED_META_BY_ID.get(ownerId)?.variantOf,
         )
       : key;
   const priorCanonicalKey = dailyDelta ? canonicalKey(dailyDelta.prior.sourceKey) : null;
