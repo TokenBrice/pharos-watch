@@ -81,39 +81,33 @@ describe("static guard manifest", () => {
 
   it("adds imported helpers, fails closed on deleted helpers/unreadable roots, and keeps SQL modules in guards", () => {
     expect(selectPrStructuralChecks(["scripts/lib/coverage-audit-cli.ts"])).toContainEqual({ name: "check:dependency-review-gaps" });
+    expect(selectPrStructuralChecks(["scripts/lib/curation-expiry-dispositions.ts"])).toContainEqual({ name: "check:review-registry-wiring" });
     expect(selectPrStructuralChecks(["scripts/lib/unrelated-helper.ts"]).map(({ name }) => name))
       .not.toContain("check:review-registry-wiring");
 
-    const deletedHelper = resolve(process.cwd(), "scripts/lib/coverage-audit-cli.ts");
-    const unreadableRoot = resolve(process.cwd(), "scripts/ci/check-provider-resilience.ts");
-    const missingHelperFs = {
-      existsSync: (filePath: string) => filePath !== deletedHelper && fs.existsSync(filePath),
+    const hidePathFs = (hidden: string) => ({
+      existsSync: (filePath: string) => filePath !== hidden && fs.existsSync(filePath),
       readFileSync: (filePath: string, encoding: BufferEncoding) => {
-        if (filePath === deletedHelper) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        if (filePath === hidden) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
         return fs.readFileSync(filePath, encoding);
       },
       statSync: (filePath: string) => {
-        if (filePath === deletedHelper) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        if (filePath === hidden) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
         return fs.statSync(filePath);
       },
-    };
-    expect(selectPrStructuralChecks(["scripts/lib/coverage-audit-cli.ts"], { fs: missingHelperFs as unknown as typeof fs }))
-      .toContainEqual({ name: "check:dependency-review-gaps" });
+    }) as unknown as typeof fs;
 
-    const unreadableRootFs = {
-      existsSync: (filePath: string) => filePath !== unreadableRoot && fs.existsSync(filePath),
-      readFileSync: (filePath: string, encoding: BufferEncoding) => {
-        if (filePath === unreadableRoot) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
-        return fs.readFileSync(filePath, encoding);
-      },
-      statSync: (filePath: string) => {
-        if (filePath === unreadableRoot) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
-        return fs.statSync(filePath);
-      },
-    };
-    expect(selectPrStructuralChecks(["scripts/lib/unrelated-helper.ts"], { fs: unreadableRootFs as unknown as typeof fs }))
+    expect(selectPrStructuralChecks(["scripts/lib/coverage-audit-cli.ts"], {
+      fs: hidePathFs(resolve(process.cwd(), "scripts/lib/coverage-audit-cli.ts")),
+    })).toContainEqual({ name: "check:dependency-review-gaps" });
+    expect(selectPrStructuralChecks(["scripts/lib/curation-expiry-dispositions.ts"], {
+      fs: hidePathFs(resolve(process.cwd(), "scripts/lib/curation-expiry-dispositions.ts")),
+    })).toContainEqual({ name: "check:review-registry-wiring" });
+
+    const unreadableRootFs = hidePathFs(resolve(process.cwd(), "scripts/ci/check-provider-resilience.ts"));
+    expect(selectPrStructuralChecks(["scripts/lib/unrelated-helper.ts"], { fs: unreadableRootFs }))
       .toContainEqual({ name: "check:provider-resilience" });
-    expect(selectPrStructuralChecks(["scripts/__tests__/unrelated.test.ts"], { fs: unreadableRootFs as unknown as typeof fs }))
+    expect(selectPrStructuralChecks(["scripts/__tests__/unrelated.test.ts"], { fs: unreadableRootFs }))
       .not.toContainEqual({ name: "check:provider-resilience" });
 
     for (const file of ["scripts/lib/sql-safety/scan.ts", "scripts/lib/sql-safety/d1-query-cost.ts"]) {

@@ -267,9 +267,11 @@ function importsFor(guard: StaticGuard, options?: ImportClosureOptions): Structu
     if (cached) return cached;
   }
   let closure: StructuralImportClosure;
+  const dynamicTargets = guard.dynamicImportTargets ?? [];
+  const roots = [guard.entry, ...dynamicTargets.map(({ target }) => target)];
+  const allowed = new Set(dynamicTargets.map(({ diagnostic }) => diagnostic));
   try {
-    const resolved = resolveScriptImportClosure([guard.entry], options);
-    const allowed = new Set(guard.allowedUnresolved ?? []);
+    const resolved = resolveScriptImportClosure(roots, options);
     const unexpectedUnresolved = resolved.unresolved.some((entry) => !allowed.has(entry));
     closure = { files: new Set(resolved.files), failClosed: unexpectedUnresolved };
   } catch {
