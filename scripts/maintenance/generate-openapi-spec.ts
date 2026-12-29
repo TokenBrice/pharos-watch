@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -19,6 +18,7 @@ import {
 import {
   applyOpenApiFieldDictionary,
   applyOpenApiFieldDictionaryWithAudit,
+  OPENAPI_DESCRIPTION_MIN_LENGTH,
   type OpenApiFieldDictionaryAudit,
 } from "../lib/openapi-field-dictionary";
 import {
@@ -317,72 +317,62 @@ function assertArrayItemsAreDocumented(name: string, value: unknown, path = name
   }
 }
 
-const SHARED_COMPONENT_NAME = "SharedComponents";
-const SHARED_REF_PREFIX = `${OPENAPI_SCHEMA_PREFIX}__shared#/$defs/`;
+const AUTO_HASHED_COMPONENT_PATTERN = /(?:^Shared_.*_h[0-9a-f]{12}$|_h[0-9a-f]{12}$)/;
+const RESERVED_OPENAPI_SCHEMA_NAMES = new Set(["JsonValue", "__shared", "SharedComponents"]);
 
-// Canonicalize object keys and required sets for hashing only. Preserve tuple and
-// union order, and leave the published schema in its author's field order.
-function schemaSignature(schema: Record<string, unknown>): string {
-  return JSON.stringify(schema, (key, value: unknown) => {
-    if (key === "required" && Array.isArray(value)) return [...value].sort();
-    if (!isRecord(value)) return value;
-    return Object.fromEntries(Object.keys(value).sort().map((field) => [field, value[field]]));
-  });
+function isCompleteOpenApiDescription(description: string): boolean {
+  const trimmed = description.trim();
+  return trimmed.length >= OPENAPI_DESCRIPTION_MIN_LENGTH && trimmed.endsWith(".");
 }
 
-// Zod numbers shared definitions in traversal order. Resolve their references bottom-up
-// so neither a definition nor its parents inherit those temporary IDs.
-function buildSharedComponents(definitions: Record<string, unknown>) {
-  const names = new Map<string, string>();
-  const resolving = new Set<string>();
-  const components = new Map<string, Record<string, unknown>>();
-
-  function normalize(value: unknown): unknown {
-    if (Array.isArray(value)) return value.map(normalize);
-    if (!isRecord(value)) return value;
-    return Object.fromEntries(Object.entries(value).map(([key, child]) => {
-      if (key === "$ref" && typeof child === "string" && child.startsWith(SHARED_REF_PREFIX)) {
-        const name = resolveName(child.slice(SHARED_REF_PREFIX.length));
-        return [key, `${OPENAPI_SCHEMA_PREFIX}${SHARED_COMPONENT_NAME}/$defs/${name}`];
-      }
-      return [key, normalize(child)];
-    }));
+function assertReadableComponentName(name: string): void {
+  if (AUTO_HASHED_COMPONENT_PATTERN.test(name) || name.startsWith("Shared_")) {
+    throw new Error(`OpenAPI component name "${name}" must be a stable human-readable identifier without auto-hash suffixes`);
   }
+}
 
-  function resolveName(id: string): string {
-    const existing = names.get(id);
-    if (existing) return existing;
-    if (resolving.has(id)) throw new Error(`Recursive OpenAPI definition ${id} needs an explicit component ID`);
-    resolving.add(id);
-    const schema = normalize(definitions[id]);
-    if (!isRecord(schema)) throw new Error(`Invalid shared OpenAPI definition: ${id}`);
-    resolving.delete(id);
-
-    const fields = isRecord(schema.properties) ? Object.keys(schema.properties).sort().slice(0, 3) : [];
-    const shape = fields.join("_") || (typeof schema.type === "string" ? schema.type : "Union");
-    const signature = schemaSignature(schema);
-    const hash = createHash("sha256").update(signature).digest("hex").slice(0, 12);
-    const name = `Shared_${shape.replace(/[^a-zA-Z0-9]+/g, "_")}_h${hash}`;
-    const previous = components.get(name);
-    if (previous && schemaSignature(previous) !== signature) {
-      throw new Error(`OpenAPI component hash collision: ${name}`);
+function assertNoAutoHashedRefs(name: string, value: unknown, path = name): void {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach((child, index) => assertNoAutoHashedRefs(name, child, `${path}[${index}]`));
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "$ref" && typeof child === "string" && /Shared_.*_h[0-9a-f]{12}|_h[0-9a-f]{12}\b/.test(child)) {
+      throw new Error(`OpenAPI schema "${name}" emitted auto-hashed $ref "${child}" at ${path}.$ref`);
     }
-    names.set(id, name);
-    components.set(name, schema);
-    return name;
+    if (key === "$defs" && isRecord(child)) {
+      for (const defName of Object.keys(child)) {
+        assertReadableComponentName(defName);
+      }
+    }
+    assertNoAutoHashedRefs(name, child, `${path}.${key}`);
   }
-
-  for (const id of Object.keys(definitions)) resolveName(id);
-  return { normalize, $defs: Object.fromEntries([...components].sort(([a], [b]) => compareCodeUnits(a, b))) };
 }
 
 function registerResponseSchemas(
   responseSchemas: Record<string, z.ZodType>,
 ) {
   const registry = z.registry<{ id?: string }>();
+  const componentNames = new Set(Object.keys(PUBLIC_API_RESPONSE_COMPONENT_SCHEMAS));
+  for (const name of Object.keys(responseSchemas)) {
+    if (componentNames.has(name)) {
+      throw new Error(`OpenAPI schema name collision between response and component registries: "${name}"`);
+    }
+  }
   const allSchemas = { ...PUBLIC_API_RESPONSE_COMPONENT_SCHEMAS, ...responseSchemas };
   const sortedEntries = Object.entries(allSchemas).sort(([left], [right]) => compareCodeUnits(left, right));
+  const seenSchemas = new Map<z.ZodType, string>();
   for (const [name, schema] of sortedEntries) {
+    if (RESERVED_OPENAPI_SCHEMA_NAMES.has(name)) {
+      throw new Error(`OpenAPI schema name "${name}" is reserved for a hand-authored or internal component schema`);
+    }
+    assertReadableComponentName(name);
+    const existingName = seenSchemas.get(schema);
+    if (existingName !== undefined) {
+      throw new Error(`Duplicate OpenAPI component registration for the same Zod schema: "${existingName}" and "${name}"`);
+    }
+    seenSchemas.set(schema, name);
     registry.add(schema, { id: name });
   }
   return registry;
@@ -405,24 +395,28 @@ function buildRawOpenApiResponseSchemas(
     target: "draft-2020-12",
     io: "output",
     unrepresentable: "any",
-    reused: "ref",
+    reused: "inline",
     metadata: registry,
     uri: (id) => `${OPENAPI_SCHEMA_PREFIX}${id}`,
     override: ({ zodSchema, jsonSchema }) => {
       const outputSchema = outputJsonSchemas.get(zodSchema);
       if (outputSchema) Object.assign(jsonSchema, outputSchema);
       const description = z.globalRegistry.get(zodSchema)?.description;
-      if (description !== undefined) jsonSchema.description = description;
+      if (description !== undefined && isCompleteOpenApiDescription(description)) {
+        jsonSchema.description = description;
+      }
     },
   });
 
-  const sharedDefinitions = (schemas.__shared as { $defs?: Record<string, unknown> } | undefined)?.$defs ?? {};
-  const shared = buildSharedComponents(sharedDefinitions);
+  if ("__shared" in schemas) {
+    throw new Error("Unregistered recursive or shared OpenAPI definition (__shared). Register an explicit readable component name in PUBLIC_API_RESPONSE_COMPONENT_SCHEMAS.");
+  }
 
   return Object.fromEntries(
     Object.entries(schemas)
       .sort(([left], [right]) => compareCodeUnits(left, right))
       .map(([name, schema]) => {
+        assertReadableComponentName(name);
         if (name === "HealthResponse") {
           const mintBurn = schema.properties?.mintBurn;
           const properties = typeof mintBurn === "object" ? mintBurn.properties : undefined;
@@ -433,13 +427,11 @@ function buildRawOpenApiResponseSchemas(
             property.description = "Deprecated (30-day notice started 2026-12-22; scheduled for removal 2027-01-22). Always empty/default; use mintBurn.sync and mintBurn.totalEvents instead.";
           }
         }
-        const { $schema: _dialect, $id: _id, ...schemaWithoutDialect } = schema;
-        const openApiSchema = name === "__shared"
-          ? { $defs: shared.$defs }
-          : shared.normalize(schemaWithoutDialect) as Record<string, unknown>;
-        if (name !== "__shared") assertResponseSchemaIsDocumented(name, openApiSchema);
+        const { $schema: _dialect, $id: _id, ...openApiSchema } = schema;
+        assertResponseSchemaIsDocumented(name, openApiSchema);
         assertArrayItemsAreDocumented(name, openApiSchema);
-        return [name === "__shared" ? SHARED_COMPONENT_NAME : name, openApiSchema];
+        assertNoAutoHashedRefs(name, openApiSchema);
+        return [name, openApiSchema];
       }),
   ) as Record<string, Record<string, unknown>>;
 }

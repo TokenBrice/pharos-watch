@@ -3,7 +3,7 @@ import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { hasObservedDisplayPrice, hasPublishedDeviation, resolveCurrentDeviation, resolveCurrentDeviationBps, resolveDisplayPegReference } from "@/lib/current-peg";
 import { createTableComparator } from "@/lib/table-comparator";
 import { getReportCardGradeRank } from "@shared/lib/report-card-core";
-import { resolveMintAuthorityScoreDisplay, resolveMintAuthorityStatus } from "@/lib/mint-authority-display";
+import { resolveMintAuthorityScoreDisplay, resolveMintAuthorityStatusFromMeta } from "@/lib/mint-authority-display";
 import { getQuoteMatchedNavPriceReference } from "@/lib/nav-price-reference";
 import type { ColumnId } from "@/hooks/use-preferences";
 import { GRADE_FILTER_TAGS, getFilterTags, gradeMatchesFilter } from "@shared/lib/filter-tags";
@@ -354,10 +354,7 @@ export function exportStablecoinsCsv(
       },
       {
         header: "Mint Authority Status",
-        accessor: (row) => {
-          const meta = TRACKED_META_BY_ID.get(row.id);
-          return resolveMintAuthorityStatus(meta?.mintAuthoritySummary).spokenLabel;
-        },
+        accessor: (row) => resolveMintAuthorityStatusFromMeta(TRACKED_META_BY_ID.get(row.id)).spokenLabel,
       },
       {
         header: "Mint Control Score",

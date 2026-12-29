@@ -600,7 +600,8 @@
     {
       "id": "worker-cron", "label": "Worker cron and scheduled pipelines", "risk": "high",
       "sources": [
-        "shared/lib/cron-jobs.ts","shared/lib/scheduled-runner-registry.ts","shared/lib/public-dataset-snapshot-budget.ts",
+        "shared/lib/cron-jobs.ts","shared/lib/scheduled-runner-registry.ts","shared/lib/scheduled-runner-registry/slot-plans.ts",
+        "shared/lib/public-dataset-snapshot-budget.ts",
         "worker/wrangler.toml","worker/wrangler.heavy.toml","worker/src/index.heavy.ts","worker/src/handlers/scheduled.ts",
         "worker/src/handlers/scheduled/**"
       ],

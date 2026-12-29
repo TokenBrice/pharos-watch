@@ -75,7 +75,7 @@ function buildUpstreamHeaders(request: Request, env: SiteDataProxyEnv): Headers 
 }
 
 function buildProxyResponse(upstreamResponse: Response): Response {
-  // The browser sees the website host, so the API's shorter HSTS must not replace its policy.
+  // Enforce the website policy even if an upstream response carries an older header.
   const response = buildProxyResponseShared(upstreamResponse, FORWARDED_RESPONSE_HEADERS);
   response.headers.set("Strict-Transport-Security", SITE_HSTS);
   return response;

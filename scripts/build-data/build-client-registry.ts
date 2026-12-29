@@ -191,15 +191,6 @@ export function projectListCoin(
   if (blacklistStatus !== undefined) projected[BLACKLIST_STATUS_FIELD] = blacklistStatus;
   const custodyModel = coin?.custodyModel;
   if (typeof custodyModel === "string") projected.custodyModel = custodyModel;
-  const mintAuthoritySummary = projectMintAuthoritySummary(coin);
-  if (mintAuthoritySummary) {
-    projected[MINT_AUTHORITY_SUMMARY_FIELD] = {
-      mintPath: mintAuthoritySummary.mintPath,
-      authorityPosture: mintAuthoritySummary.authorityPosture,
-      confidence: mintAuthoritySummary.confidence,
-      ...(mintAuthoritySummary.inheritedFrom ? { inheritedFrom: mintAuthoritySummary.inheritedFrom } : {}),
-    };
-  }
   const liveReserveAdapter = projectLiveReserveAdapter(coin);
   if (liveReserveAdapter !== undefined) projected[LIVE_RESERVE_ADAPTER_FIELD] = liveReserveAdapter;
   if ((coin?.reserves?.length ?? 0) > 0) projected[HAS_CURATED_RESERVES_FIELD] = true;
@@ -469,9 +460,8 @@ export function projectMintAuthoritySummary(coin: StablecoinMeta) {
           if (typeof authorityType !== "string" || typeof directMintAbility !== "string") {
             return null;
           }
-          // Cross-coin surfaces only score and classify: control labels stay on the
-          // detail-page projection, while cap mutability must remain available for
-          // the Mint Authority bounds component.
+          // Keep the control facts needed to classify detail-only metadata.
+          // Labels and evidence stay on the stablecoin detail page.
           const controlSummary: MintAuthorityCoverageControlSummary = { authorityType, directMintAbility };
           if (typeof threshold === "number" && Number.isFinite(threshold)) controlSummary.threshold = threshold;
           if (typeof signerCount === "number" && Number.isFinite(signerCount)) controlSummary.signerCount = signerCount;

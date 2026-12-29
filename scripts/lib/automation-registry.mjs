@@ -765,6 +765,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       fallbackPaths: [
         "scripts/lib/public-api-artifact-catalog-builders.ts",
         "scripts/lib/public-api-artifact-catalog.ts",
+        "scripts/lib/public-api-component-schemas.ts",
         "scripts/lib/public-api-response-examples.ts",
         "scripts/lib/public-api-response-schemas.ts",
         "shared/contracts/**",
@@ -1305,6 +1306,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     script: "scripts/maintenance/generate-wrangler-cron-triggers.ts",
     sourcePaths: [
       "shared/lib/cron-jobs.ts",
+      "shared/lib/scheduled-runner-registry/slot-plans.ts",
       "shared/lib/cron-cadences.ts",
       "shared/lib/scheduled-runner-registry.ts",
       "shared/lib/public-dataset-snapshot-budget.ts",
@@ -1323,6 +1325,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     script: "scripts/maintenance/generate-cron-doc-view.ts",
     sourcePaths: [
       "shared/lib/cron-jobs.ts",
+      "shared/lib/scheduled-runner-registry/slot-plans.ts",
       "shared/lib/cron-cadences.ts",
       "shared/lib/scheduled-runner-registry.ts",
       "shared/lib/public-dataset-snapshot-budget.ts",
@@ -1380,6 +1383,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/classification/risk.ts",
       "shared/lib/cron-cadences.ts",
       "shared/lib/cron-jobs.ts",
+      "shared/lib/scheduled-runner-registry/slot-plans.ts",
       "shared/lib/data-surface-descriptors.ts",
       "shared/lib/depeg-config.ts",
       "shared/lib/depeg-operational-config.ts",
@@ -1407,6 +1411,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     script: "scripts/maintenance/generate-lane-freshness-matrix.ts",
     sourcePaths: [
       "shared/lib/cron-jobs.ts",
+      "shared/lib/scheduled-runner-registry/slot-plans.ts",
       "shared/lib/cron-cadences.ts",
       "shared/lib/time-constants.ts",
       "scripts/lib/lane-freshness-review.ts",

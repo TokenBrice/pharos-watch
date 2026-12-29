@@ -14,7 +14,7 @@ import {
   getCronSlotStartedAtForTrigger,
   isProvenSatisfiedNeutralSkipReason,
 } from "../cron-jobs";
-import { SCHEDULED_SLOT_DISPATCH_OFFSET_SEC } from "../scheduled-runner-registry";
+import { SCHEDULED_SLOT_DISPATCH_OFFSET_SEC, SCHEDULED_SLOT_PLANS } from "../scheduled-runner-registry";
 import { isReserveConfigRecoverySlot, V9_EVIDENCE_PRODUCER_INTERVAL_SEC } from "../cron-cadences";
 
 function isHourlyCpuTrigger(schedule: string): boolean {
@@ -24,6 +24,42 @@ function isHourlyCpuTrigger(schedule: string): boolean {
 const findJob = (job: string) => CRON_JOB_DEFINITIONS.find((definition) => definition.job === job);
 
 describe("cron job schedule metadata", () => {
+  it("projects each job once with all its slots and a primary schedule", () => {
+    const plans = Object.values(SCHEDULED_SLOT_PLANS);
+    const jobs = CRON_JOB_DEFINITIONS.map(({ job }) => job);
+    expect(new Set(jobs).size).toBe(jobs.length);
+    for (const { job, slots, scheduleKey, schedule, triggerMode, connectionGroup } of CRON_JOB_DEFINITIONS) {
+      const scheduled = plans.filter((plan) => plan.jobChains.flat().includes(job));
+      expect([...slots].sort(), job).toEqual(scheduled.map((plan) => plan.scheduleKey).sort());
+      expect(scheduleKey, job).toBe(slots[0]);
+      expect(schedule, job).toBe(CRON_SCHEDULES[slots[0]]);
+      const shared = scheduled.some((plan) => plan.jobChains.flat().some((other) => other !== job));
+      expect(triggerMode, job).toBe(shared ? "shared" : "isolated");
+      const entries = CRON_CONNECTION_BUDGET_ENTRIES.filter((entry) => entry.job === job);
+      expect(entries.map((entry) => entry.scheduleKey), job).toEqual(slots);
+      expect(entries[0]?.connectionGroup, job).toBe(connectionGroup);
+    }
+  });
+
+  it.each([
+    ["daily-digest", "daily0805Utc"],
+    ["sync-yield-supplemental", "fourHourlyYieldSupplemental"],
+    ["sync-cl-exit-depth", "halfHourlyMeasuredExecution"],
+  ])("counts secondary shared slots for %s without moving its primary cadence", (job, scheduleKey) => {
+    expect(findJob(job)).toMatchObject({ scheduleKey, triggerMode: "shared" });
+  });
+
+  it("assigns one schedule-specific group to each serial chain and a separate group to side work", () => {
+    for (const plan of Object.values(SCHEDULED_SLOT_PLANS)) {
+      const entries = CRON_CONNECTION_BUDGET_ENTRIES.filter((entry) => entry.scheduleKey === plan.scheduleKey);
+      const expected = plan.jobChains.flatMap((chain, index) =>
+        chain.map((job) => [job, `${plan.scheduleKey}:chain-${index + 1}`]));
+      for (const job of plan.budgetOnlyJobs ?? []) expected.push([job, `${plan.scheduleKey}:budget-only`]);
+      expect(entries.map(({ job, connectionGroup }) => [job, connectionGroup]).sort(), plan.scheduleKey)
+        .toEqual(expected.sort());
+    }
+  });
+
   it("resolves only the artifact-proven supplemental catch-up identity", () => {
     expect(isProvenSatisfiedNeutralSkipReason("supplemental-catch-up-not-due")).toBe(true);
     expect(isProvenSatisfiedNeutralSkipReason("supplemental-catch-up-marker-not-due")).toBe(false);
@@ -65,7 +101,7 @@ describe("cron job schedule metadata", () => {
   });
   it("reserves one project-tape service-binding connection without adding a trigger", () => {
     expect(CRON_CONNECTION_BUDGET_ENTRIES.find((definition) => definition.job === "project-tape")).toMatchObject({
-      scheduleKey: "dewsPsiOffset", maxConnections: 1, connectionGroup: "dews-psi-chain",
+      scheduleKey: "dewsPsiOffset", maxConnections: 1, connectionGroup: "dewsPsiOffset:chain-1",
     });
     expect(CRON_GROWTH_HEADROOM_POLICY.maxFetchCapableEntriesBeforeRebalance).toBe(35);
     expect(CRON_GROWTH_HEADROOM_POLICY.maxPhysicalTriggersBeforeRebalance).toBe(43);
@@ -203,19 +239,19 @@ describe("cron job schedule metadata", () => {
       scheduleKey: "v9SupplyAttributionOffset",
       intervalSec: SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_REFRESH_INTERVAL_SEC,
       triggerMode: "isolated",
-      connectionGroup: "v9-supply-attribution-chain",
+      connectionGroup: "v9SupplyAttributionOffset:chain-1",
     });
     expect(findJob("compute-depeg-resolver")).toMatchObject({
       scheduleKey: "depegResolverOffset",
       intervalSec: 15 * 60,
       triggerMode: "isolated",
-      connectionGroup: "depeg-resolver-chain",
+      connectionGroup: "depegResolverOffset:chain-1",
     });
     expect(findJob("compute-safety-score-v9")).toMatchObject({
       scheduleKey: "v9PublicationOffset",
       intervalSec: SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC,
       triggerMode: "isolated",
-      connectionGroup: "v9-publication-chain",
+      connectionGroup: "v9PublicationOffset:chain-1",
     });
     expect(CRON_JOB_DEFINITIONS.filter((definition) => definition.scheduleKey === "quarterHourly")
       .map((definition) => definition.job)).not.toContain("sync-v9-supply-attribution");

@@ -365,6 +365,45 @@ export const StablecoinDataSchema = StablecoinDataRawSchema.refine(matchesNative
 }));
 export type StablecoinData = z.infer<typeof StablecoinDataSchema>;
 
+export const StablecoinSummaryResponseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  symbol: z.string(),
+  pegType: z.string(),
+  pegMechanism: z.string(),
+  listingClass: ListingClassSchema.nullable(),
+  priceUsd: z.number().nullable(),
+  priceSource: z.string().nullable(),
+  priceConfidence: PriceConfidenceSchema.nullable(),
+  pricePublicationReason: PricePublicationReasonSchema.optional(),
+  /** Source observation clock; null when no observed quote was published. */
+  priceObservedAt: z.number().nullable(),
+  priceSyncedAt: z.number().nullable(),
+  priceUpdatedAt: z.number().nullable(),
+  priceObservedAtMode: PriceObservedAtModeSchema.nullable().optional(),
+  nominalPriceReference: NominalPriceReferenceSchema.optional(),
+  priceDerivation: PriceDerivationSchema.optional(),
+  supplySource: z.string().nullable(),
+  supplyObservedAt: z.number().nullable(),
+  supplyRestored: z.boolean(),
+  supplyByPegUsd: PegBucketsSchema,
+  supplyUsd: z.object({
+    /** `null` when the coin is present but its current peg buckets are absent, empty or wholly invalid. */
+    current: z.number().nullable(),
+    /** Machine-readable reason when `current` is null; `null` when current supply was observed (including an explicit zero). */
+    currentUnavailableReason: z.enum(["supply-buckets-missing"]).nullable(),
+    prevDay: z.number().nullable(),
+    prevWeek: z.number().nullable(),
+    prevMonth: z.number().nullable(),
+    /** Each change is null unless both current and the previous value were observed. */
+    change1d: z.number().nullable(),
+    change7d: z.number().nullable(),
+    change30d: z.number().nullable(),
+  }),
+  chainCount: z.number(),
+  updatedAt: z.number(),
+});
+
 export const StablecoinListResponseSchema = z.object({
   peggedAssets: z.array(StablecoinDataSchema),
   fxFallbackRates: z.record(z.string(), z.number()).optional(),

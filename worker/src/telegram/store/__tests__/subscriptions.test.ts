@@ -36,7 +36,7 @@ const settingCases: SettingCase[] = [
     return family === "reserve" || family === "freeze"
       ? [off, {
         name: `${family} on`, callback: [code, "1"],
-        command: { ticker: "USDC", setting: family, enabled: true }, patch: { [family]: true },
+        command: { ticker: "USDC", setting: family, enabled: true }, patch: { alertTypes: { [family]: true } },
         expected: { [`alert_${family}`]: 1, [`alert_${family}_override`]: 1 },
       }] : [off];
   }),
@@ -189,7 +189,7 @@ describe("per-coin subscription persistence", () => {
     {
       name: "mixed enable/disable/tuning",
       priorFollow: false,
-      patch: { alertTypes: { dews: false, depeg: true }, dewsMinBand: "DANGER" as const, depegStepBps: 250 as const, safetyMode: "downgrade-only" as const, reserve: true, freeze: true },
+      patch: { alertTypes: { dews: false, depeg: true, reserve: true, freeze: true }, dewsMinBand: "DANGER" as const, depegStepBps: 250 as const, safetyMode: "downgrade-only" as const },
       sub: { alert_dews: 0, alert_dews_override: 1, dews_min_band: null, alert_depeg: 1, alert_depeg_override: 1, depeg_worsening_bps_step: 250, alert_safety: 1, alert_safety_override: 1, safety_mode: "downgrade-only", alert_reserve: 1, alert_reserve_override: 1, alert_freeze: 1, alert_freeze_override: 1 },
       subscriber: { alert_dews: 0, alert_depeg: 1, alert_safety: 1, alert_reserve: 1, alert_freeze: 1, preference_generation: 8 },
       claimsFirstFollow: true,
@@ -197,7 +197,7 @@ describe("per-coin subscription persistence", () => {
     {
       name: "existing follow preserves null first_follow_at",
       priorFollow: true,
-      patch: { alertTypes: { depeg: true }, depegStepBps: null, reserve: true },
+      patch: { alertTypes: { depeg: true, reserve: true }, depegStepBps: null },
       sub: { alert_depeg: 1, alert_depeg_override: 1, depeg_worsening_bps_step: null, alert_reserve: 1, alert_reserve_override: 1 },
       subscriber: { alert_depeg: 1, alert_reserve: 1, preference_generation: 8 },
       claimsFirstFollow: false,
@@ -205,7 +205,7 @@ describe("per-coin subscription persistence", () => {
     {
       name: "off-only compound edit retains overrides without claiming first_follow_at",
       priorFollow: false,
-      patch: { alertTypes: { dews: false, depeg: false, safety: false, reserve: true }, reserve: false },
+      patch: { alertTypes: { dews: false, depeg: false, safety: false, reserve: false } },
       sub: { alert_dews: 0, alert_dews_override: 1, alert_depeg: 0, alert_depeg_override: 1, depeg_worsening_bps_step: null, alert_safety: 0, alert_safety_override: 1, alert_reserve: 0, alert_reserve_override: 1 },
       subscriber: { alert_dews: 0, alert_depeg: 0, alert_safety: 0, alert_reserve: 0, preference_generation: 8 },
       claimsFirstFollow: false,
@@ -221,6 +221,6 @@ describe("per-coin subscription persistence", () => {
     expect(row).toMatchObject(subscriber);
     expect(row.first_follow_at != null).toBe(claimsFirstFollow);
     expect(prepareCompoundCoinEditStatements(db, "42", "alice", COIN.id, { alertTypes: { dews: false }, dewsMinBand: "BOGUS" as never })).toBeNull();
-    expect(prepareCompoundCoinEditStatements(db, "42", "alice", COIN.id, { launch: true })).toBeNull();
+    expect(prepareCompoundCoinEditStatements(db, "42", "alice", COIN.id, { alertTypes: { launch: true } })).toBeNull();
   });
 });

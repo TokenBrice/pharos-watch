@@ -15,6 +15,7 @@ import type { StablecoinData } from "@shared/types/supply";
 import type { DexLiquidityMap } from "@shared/types/dex-liquidity";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import { makeChainGapGuard, makeStablecoin } from "@shared/test-utils/stablecoin";
+import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { FX_REOPEN_QUOTE_AT, makeFxCurrentPeg } from "@shared/test-utils/boundary-contract-vectors.test-support";
 import { getQuoteMatchedNavPriceReference as navRef } from "@/lib/nav-price-reference";
 import { formatComparisonPrice } from "@/lib/current-peg";
@@ -91,6 +92,13 @@ describe("nominal price consumers", () => {
 
 describe("stablecoin export provenance", () => {
   const t = Date.parse(iso("12:00:00")) / 1000;
+
+  it("uses the same compact mint status for the directory row and CSV", () => {
+    const row = coin(CLIENT_ACTIVE_STABLECOINS.find((meta) => meta.mintAuthorityStatus === "multisig-mint")!.id);
+    const model = buildStablecoinTableRowModel({ coin: row, density: "compact", variant: "default" });
+    expect(model.mintAuthorityStatus.kind).toBe("multisig-mint");
+    expect(col(csvOf([row])[1], "Mint Authority Status").accessor(row, 0)).toBe(model.mintAuthorityStatus.spokenLabel);
+  });
 
   it("dates the export by the oldest known upstream generation and preserves unknown clocks and cells", () => {
     const rows = [coin("zero", "Zero", { circulating: usd(0) }), coin("unknown", "Unknown", { circulating: {} })];

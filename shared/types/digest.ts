@@ -763,7 +763,7 @@ export const DigestForwardLookOutcomeSchema = z.object({
 });
 export type DigestForwardLookOutcome = z.infer<typeof DigestForwardLookOutcomeSchema>;
 
-const DigestRiskSignalSchema = z.object({
+export const DigestRiskSignalSchema = z.object({
   kind: z.literal("depeg"),
   stablecoinId: z.string().optional(),
   symbol: z.string(),
@@ -776,6 +776,21 @@ const DigestRiskSignalSchema = z.object({
   date: z.string().nullable().optional(),
 });
 export type DigestRiskSignal = z.infer<typeof DigestRiskSignalSchema>;
+
+/** Normalized wire output shape of `/api/daily-digest`, without its runtime defaulting transform. */
+export const DailyDigestResponseOutputSchema = z.object({
+  digest: z.string().nullable(),
+  digestTitle: z.string().nullable(),
+  digestExtended: z.string().nullable(),
+  generatedAt: z.number().nullable(),
+  editionNumber: z.number().nullable(),
+  riskSignal: DigestRiskSignalSchema.nullable(),
+  changeSummary: DigestChangeSummarySchema.nullable(),
+  nextTriggers: z.array(DigestNextTriggerSchema).nullable(),
+  forwardLookOutcomes: z.array(DigestForwardLookOutcomeSchema).nullable(),
+  riskTape: z.array(DigestRiskTapeItemSchema).nullable(),
+  standingConditions: z.array(DigestStandingConditionSchema).nullable(),
+});
 
 export const DailyDigestResponseSchema = z
   .object({

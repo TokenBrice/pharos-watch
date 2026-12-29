@@ -39,11 +39,6 @@ const chainlinkCheck = {
  * StablecoinSummaryResponse, StablecoinChartResponse, ResolveResponse.
  */
 export const SCHEMA_DICTIONARY_01_STABLECOINS: SchemaDictionaryFragment = {
-  sharedDefs: {
-    Shared_agrees_blockHash_blockNumber_h7060f3aaf253: dexCheck,
-    Shared_agrees_blockId_checkedAt_h978bbc063f02: jupiterCheck,
-    Shared_agrees_chain_checkedAt_h25f7ffb474a2: chainlinkCheck,
-  },
   paths: {
     // The normalized list embeds all three variants inline.
     ...Object.fromEntries(Object.entries({ ...dexCheck, ...jupiterCheck, ...chainlinkCheck, agrees: comparison.agrees }).map(([field, text]) =>
@@ -252,13 +247,16 @@ export const SCHEMA_DICTIONARY_01_STABLECOINS: SchemaDictionaryFragment = {
     "StablecoinListResponse.fxReferenceObservations.usdPerUnit": "Observed USD exchange rate per one unit of the peg currency or commodity.",
     "StablecoinListResponse.fxReferenceObservations.source": "Upstream FX or commodity price provider name.",
     "StablecoinListResponse.fxReferenceObservations.cadence": "Expected refresh cadence class of the FX provider.",
-    "StablecoinListResponse.fxReferenceObservations.publishedAtSec": "Unix-second (UTC) publication clock of the FX rate, or null.",
+    "StablecoinListResponse.fxReferenceObservations.publishedAtSec": "Unix-second (UTC) publication clock of the FX rate.",
     "StablecoinListResponse.fxReferenceObservations.repricing": "Repricing metadata when a commodity or FX benchmark underwent a reference adjustment.",
     "StablecoinListResponse.fxReferenceObservations.contributors": "Contributing feeds or peer assets averaged into this FX reference.",
     "StablecoinListResponse.selectedPegReferences": "Map of peg keys to the winning authoritative peg reference selected for this publication.",
     "StablecoinListResponse.fxAdmissionCoverageGeneration": "UUID identifying the FX reference admission coverage generation.",
   },
   schemas: {
+    DexExecutionPriceCheck: dexCheck,
+    JupiterPriceCheck: jupiterCheck,
+    ChainlinkHeartbeatPriceCheck: chainlinkCheck,
     StablecoinSummaryResponse: {
       id: "Canonical Pharos stablecoin ID (lowercase kebab-case).",
       name: "Human-readable name of the stablecoin.",
