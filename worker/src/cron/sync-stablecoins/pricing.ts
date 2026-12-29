@@ -717,6 +717,10 @@ export function applyProtocolPriceOverrides(input: {
     if (isFrozenAsset(asset)) continue;
     const override = overrides.get(asset.id);
     if (preserveExistingNominalReferences && !override) continue;
+    const prevApplied = previousAppliedOverrides?.get(asset.id);
+    const matchedPrevAppliedBeforeClear = Boolean(
+      prevApplied && matchesAppliedAuthoritativeOverride(asset, prevApplied),
+    );
     delete asset.nominalPriceReference;
     if (hasCurrentAssetPrice(asset) && !isObservedPrice(asset)) clearPriceMetadata(asset);
     // The first-match live registry selects Broker for reviewed Mento routes;
@@ -788,10 +792,9 @@ export function applyProtocolPriceOverrides(input: {
         deferredNominalOverrides?.set(asset.id, identity);
         continue;
       }
-      const prevApplied = previousAppliedOverrides?.get(asset.id);
       const unchangedReapplication = Boolean(
         prevApplied
-        && matchesAppliedAuthoritativeOverride(asset, prevApplied)
+        && matchedPrevAppliedBeforeClear
         && sameAppliedOverrideIdentity(prevApplied, identity),
       );
       publishNominalPriceReference(asset, asset.nominalPriceReference, syncStartSec);
@@ -855,10 +858,9 @@ export function applyProtocolPriceOverrides(input: {
       observedAt: overrideObservedAt,
       observedAtMode: overrideObservedAtMode,
     };
-    const prevApplied = previousAppliedOverrides?.get(asset.id);
     const unchangedReapplication = Boolean(
       prevApplied
-      && matchesAppliedAuthoritativeOverride(asset, prevApplied)
+      && matchedPrevAppliedBeforeClear
       && sameAppliedOverrideIdentity(prevApplied, identity),
     );
 

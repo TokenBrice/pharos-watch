@@ -365,7 +365,8 @@ export async function runPostEnrichmentPricePipeline(
       }
       return cached;
     };
-    const replayableQuote = (assetId: string, replayNow: number): PriceCacheEntry | undefined => {
+    const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
+      const replayNow = Math.floor(Date.now() / 1000);
       const cached = cachedQuoteForFillDefaults(assetId, replayNow);
       if (!cached) return undefined;
       const chainlinkNavFresh = cached.source === "chainlink-nav"
@@ -417,8 +418,9 @@ export async function runPostEnrichmentPricePipeline(
         });
       }
     }
+    const fillDefaultNow = Math.floor(Date.now() / 1000);
     for (const asset of stillMissing) {
-      const cached = cachedQuoteForFillDefaults(asset.id, now);
+      const cached = cachedQuoteForFillDefaults(asset.id, fillDefaultNow);
       if (cached?.source && isContractRefreshSource(cached.source) && typeof cached.price === "number" && cached.price > 0) {
         (cached.source === "defillama-contract" ? contractQuoteRows : mirrorQuoteRows).push({
           id: asset.id,
@@ -522,7 +524,7 @@ export async function runPostEnrichmentPricePipeline(
         break;
       }
       if (!hasMissingPrice(asset)) continue;
-      const cached = replayableQuote(asset.id, now);
+      const cached = replayableQuote(asset.id);
       if (!cached) continue;
       // A cached blend has no per-leg prices. Its median cannot clear a veto on a contributing quote.
       const contributors = new Set([

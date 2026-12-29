@@ -217,6 +217,115 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     });
   });
 
+  it("does not count an unchanged pass-2 nominal protocol-par override as a repair", async () => {
+    const now = 1_800_000_000;
+    const asset: PeggedAsset = { id: "usbd-bima", name: "USBD", symbol: "USBD", pegType: "peggedUSD", price: null };
+    const parOverride = {
+      price: 1,
+      source: "protocol-par",
+      confidence: null,
+      observedAt: null,
+      observedAtMode: "nominal_reference" as const,
+    };
+    const initialOverrides = new Map([[asset.id, parOverride]]);
+    const contexts = createValidationContextResolver();
+    const stats = createStats();
+    const appliedOverrides = new Map<string, AppliedAuthoritativeOverride>();
+    const admitted = applyProtocolPriceOverrides({
+      assets: [asset],
+      overrides: initialOverrides,
+      validationContexts: contexts,
+      syncStartSec: now,
+      assessmentAtSec: now,
+      authoritativeOverrideStats: stats,
+      appliedOverrides,
+    });
+    expect(admitted).toBe(1);
+    expect(asset).toMatchObject({ price: 1, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference" });
+
+    authoritativeMocks.fetch.mockResolvedValueOnce(new Map([[asset.id, { ...parOverride }]]));
+    const result = await runSharedPriceCompletion({
+      assets: [asset],
+      db: mockD1([]),
+      syncStartSec: now,
+      validationContexts: contexts,
+      authoritativeOverrides: initialOverrides,
+      authoritativeOverrideStats: stats,
+      priceCache: new Map(),
+      initialAuthoritativeOverrideFetchedCount: 1,
+      initialAuthoritativeOverrideAdmittedCount: admitted,
+      appliedAuthoritativeOverrides: appliedOverrides,
+    }, "");
+    expect(result).toMatchObject({
+      authoritativeOverrideCount: 1,
+      authoritativeOverrideCounts: { fetched: 1, admitted: 1, repaired: 0, finalWinning: 1 },
+    });
+  });
+
+  it("withholds a Lorenzo NAV replay that crosses its 900s expiry during the corroboration D1 read", async () => {
+    vi.useFakeTimers();
+    const baseSec = 1_800_000_000;
+    vi.setSystemTime(baseSec * 1_000);
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      const asset: PeggedAsset = {
+        id: "susd1plus-lorenzo",
+        name: "sUSD1+",
+        symbol: "sUSD1+",
+        pegType: "peggedUSD",
+        price: null,
+      };
+      const origPrepare = db.prepare.bind(db);
+      let advancedDuringRead = false;
+      vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+        const stmt = origPrepare(sql);
+        if (!advancedDuringRead && sql.includes("FROM cache")) {
+          const origBind = stmt.bind.bind(stmt);
+          stmt.bind = (...args: unknown[]) => {
+            const bound = origBind(...args);
+            const origFirst = bound.first.bind(bound);
+            bound.first = async <T = Record<string, unknown>>(colName?: string) => {
+              advancedDuringRead = true;
+              vi.setSystemTime((baseSec + 2) * 1_000);
+              return colName !== undefined ? origFirst<T>(colName) : origFirst<T>();
+            };
+            return bound;
+          };
+        }
+        return stmt;
+      });
+
+      const result = await runSharedPriceCompletion({
+        assets: [asset],
+        db,
+        syncStartSec: baseSec,
+        validationContexts: createValidationContextResolver(),
+        authoritativeOverrides: new Map(),
+        authoritativeOverrideStats: createStats(),
+        // Age is 899s before the D1 corroboration read, aging to 901s (> 900s NAV limit) during the read.
+        priceCache: new Map([[asset.id, {
+          price: 1.035,
+          source: "protocol-redeem",
+          confidence: "high",
+          updatedAt: baseSec - 899,
+          observedAt: baseSec - 899,
+          observedAtMode: "upstream",
+          syncedAt: baseSec - 899,
+          hasExplicitClocks: true,
+          agreeSources: ["protocol-redeem"],
+          consensusSources: ["protocol-redeem"],
+        }]]),
+      }, "");
+
+      expect(advancedDuringRead).toBe(true);
+      expect(asset.price).toBeNull();
+      expect(result).toMatchObject({ cachedFallbackCount: 0 });
+    } finally {
+      sqlite.close();
+      vi.useRealTimers();
+    }
+  });
+
   it("reuses the loaded replay snapshot without another D1 price-cache read", async () => {
     const now = Math.floor(Date.now() / 1000);
     const asset: PeggedAsset = { id: "fixture-usd", name: "Fixture", symbol: "FIX", pegType: "peggedUSD", price: null };
