@@ -211,6 +211,24 @@ function checkPublicCatalogIsolation(directory: string): boolean {
   );
 }
 
+/**
+ * Raw methodology changelog histories (1.79 MB prose JSON) stay out of both
+ * Public and Heavy Worker bundles; Worker code reads lightweight generated
+ * version leaves, `windows.generated.ts`, or compressed `tape.generated.json`.
+ */
+function checkWorkerMethodologyIsolation(directory: string, role: string): boolean {
+  const label = role === "heavy" ? "Heavy" : "Public";
+  return checkBundleSources(
+    directory,
+    label,
+    "methodology-changelog-prose",
+    (name) => /(?:^|\/)shared\/data\/methodology-changelogs\//.test(name),
+    (normalized) =>
+      /(?:^|\/)shared\/lib\/methodology-versions\/registry\.generated\.[cm]?[jt]s$/.test(normalized) ||
+      /(?:^|\/)shared\/data\/methodology-changelogs\//.test(normalized),
+  );
+}
+
 export function checkWorkerPackage({ run = spawnSync }: WorkerPackageOptions = {}): WorkerPackageRunResult {
   const repoRoot = process.cwd();
   if (!checkPrivateSourceMaps(repoRoot)) return { status: 1 };
@@ -228,6 +246,7 @@ export function checkWorkerPackage({ run = spawnSync }: WorkerPackageOptions = {
     if (!checkLatin1Scripts(outputDirectory)) return { status: 1 };
     if (role === "heavy" && !checkHeavyReachability(outputDirectory)) return { status: 1 };
     if (role === "public" && !checkPublicCatalogIsolation(outputDirectory)) return { status: 1 };
+    if (!checkWorkerMethodologyIsolation(outputDirectory, role)) return { status: 1 };
   }
   return { status: 0 };
 }

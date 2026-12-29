@@ -306,4 +306,14 @@ describe("fixed Markdown examples, llms.txt, and partitioned history", () => {
     }
     expect(() => buildMethodologyChangelogMarkdown("scoring", "v999")).toThrow("Unknown methodology archive");
   });
+
+  it("keeps standalone methodology Markdown rendering decoupled from catalog bootstrap outputs", () => {
+    const helperSource = readFileSync(new URL("../lib/markdown-format-helpers.ts", import.meta.url), "utf8");
+    const rendererSource = readFileSync(new URL("../lib/methodology-to-markdown.ts", import.meta.url), "utf8");
+    expect(helperSource).not.toContain("stablecoin-detail-json-ld");
+    expect(helperSource).not.toContain("coins.generated");
+    expect(rendererSource).not.toContain("stablecoin-detail-json-ld");
+    expect(rendererSource).not.toContain("coins.generated");
+    expect(buildMethodologyIndexMarkdown()).toContain('urn: "urn:pharos:page:methodology"');
+  });
 });

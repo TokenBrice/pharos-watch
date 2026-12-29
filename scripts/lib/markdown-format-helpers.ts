@@ -1,8 +1,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildStablecoinUrl } from "@shared/lib/urls";
+import { buildStablecoinUrl, PHAROS_EDITORIAL_LICENSE_URL } from "@shared/lib/urls";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { PHAROS_EDITORIAL_LICENSE_URL } from "../../src/lib/stablecoin-detail-json-ld";
 
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const SITE = "https://pharos.watch";

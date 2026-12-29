@@ -153,10 +153,12 @@ export async function scanSelectorEditorialSource(file: string, source: string):
 const METHODOLOGY_R1_REQUIRED_TARGETS = [
   "src/lib/methodology-content",
   "src/app/methodology/sections",
+  "src/lib/dependency-exposure-content.json",
 ] as const;
 const METHODOLOGY_R1_CORPUS_GLOBS = [
   "src/lib/methodology-content/**/*.{ts,tsx}",
   "src/app/methodology/sections/**/*.{ts,tsx}",
+  "src/lib/dependency-exposure-content.json",
 ] as const;
 const METHODOLOGY_R1_PATTERN = /\b(?:since )?v\d+\.\d+\b/gi;
 const METHODOLOGY_R1_NON_PROSE_ATTRS = new Set(["href", "id", "data-table-id", "data-testid"]);
@@ -227,18 +229,24 @@ const LEGACY_METHODOLOGY_DIARY_MENTIONS: Readonly<Record<string, readonly string
 };
 
 export function scanMethodologyDiaryTokens(file: string, source: string): string[] {
+  const isJson = file.endsWith(".json");
   const sourceFile = ts.createSourceFile(
     file,
     source,
     ts.ScriptTarget.Latest,
     true,
-    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    isJson ? ts.ScriptKind.JSON : file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const tokens: string[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
-    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && (node.name.text === "href" || node.name.text === "id")) {
-      return;
+    if (ts.isPropertyAssignment(node)) {
+      const key = propertyKeyName(node.name);
+      if (key === "href" || key === "id") return;
+      if (isJson) {
+        visit(node.initializer);
+        return;
+      }
     }
     if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) && METHODOLOGY_R1_NON_PROSE_ATTRS.has(node.name.text)) {
       return;
@@ -875,11 +883,13 @@ function proseGuard(issues: string[], scanEditorialText: EditorialStyleModule["s
       }
       const priorDiary = parseLegacyMethodologyDiaryMap(prior);
       if (priorDiary) {
+        // Compare as one multiset across all files so pure moves/splits of
+        // grandfathered sections can re-key existing entries without adding debt.
+        const priorMultiset = Object.values(priorDiary).flat();
         for (const [file, tokens] of Object.entries(LEGACY_METHODOLOGY_DIARY_MENTIONS)) {
-          const priorTokens = [...(priorDiary[file] ?? [])];
           for (const token of tokens) {
-            const idx = priorTokens.indexOf(token);
-            if (idx >= 0) priorTokens.splice(idx, 1);
+            const idx = priorMultiset.indexOf(token);
+            if (idx >= 0) priorMultiset.splice(idx, 1);
             else issues.push(`${file}: [new-methodology-r1-allowance] Remove added diary baseline entry "${token}"`);
           }
         }
@@ -980,6 +990,10 @@ export async function checkEditorialContent(repoRoot = process.cwd()): Promise<s
   return issues;
 }
 
+export function extractEditorialViolationRule(issue: string): string {
+  return issue.match(/\[([a-z0-9-]+)\]/)?.[1] ?? "editorial-content";
+}
+
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
@@ -1000,7 +1014,7 @@ runDirectCli(import.meta.url, async () => {
   const issues = await checkEditorialContent();
   process.exitCode = reportViolations({
     guard: "editorial-content", json: values.json === true,
-    violations: issues.map((issue) => sourceViolation(issue.match(/\[([a-z-]+)\]/)?.[1] ?? "editorial-content", issue, "scripts/ci/check-editorial-content.ts")),
+    violations: issues.map((issue) => sourceViolation(extractEditorialViolationRule(issue), issue, "scripts/ci/check-editorial-content.ts")),
     summary: issues.length ? undefined : "Editorial JSON metadata, registry membership, ADR-3, internal references, and prose in active notices, AI summaries, annotations and changelogs validated.",
   });
 }, { label: "check:editorial-content", usage: USAGE });

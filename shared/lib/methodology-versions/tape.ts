@@ -14,11 +14,12 @@ export interface MethodologyDomain {
   changelog: readonly MethodologyTapeEntry[];
 }
 
-let decoded: readonly MethodologyDomain[] | undefined;
-
-/** Only the tape projector needs release prose. Inflate once on first use, outside Worker startup. */
+/**
+ * Only the tape projector needs release prose. Inflate on demand without
+ * retaining a ~1.6 MB module-level cache across Worker isolate lifetimes.
+ */
 export function getMethodologyTapeDomains(): readonly MethodologyDomain[] {
-  return decoded ??= domains.map(({ changelogGzip, ...lane }) => ({
+  return domains.map(({ changelogGzip, ...lane }) => ({
     ...lane,
     changelog: JSON.parse(strFromU8(gunzipSync(base64ToBytes(changelogGzip)))) as MethodologyTapeEntry[],
   }));

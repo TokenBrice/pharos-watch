@@ -237,6 +237,8 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["shared/lib/request-attribution.ts"], { group: "guards" })).toContain("check:d1-write-fencing");
     expect(staticNames(["shared/data/stablecoins/coins/usdc-circle.json"])).toContain("check:dependency-review-gaps");
     expect(staticNames(["shared/lib/reserve-symbol-matchers.ts"])).toContain("check:dependency-review-gaps");
+    expect(staticNames(["shared/lib/methodology-versions/safety-score.ts"])).toContain("check:dependency-review-gaps");
+    expect(staticNames(["shared/lib/methodology-versions/current-version.json"])).toContain("check:dependency-review-gaps");
     expect(staticNames(["src/app/page.tsx"])).not.toContain("check:dependency-review-gaps");
     expect(staticNames(["scripts/lib/safety-score-v9-mint-assurance-guard.ts"])).toContain("check:safety-score-v9-data");
     expect(staticNames(["scripts/build-data/build-safety-score-v9-sharded-registries.ts"])).toContain("check:safety-score-v9-data");

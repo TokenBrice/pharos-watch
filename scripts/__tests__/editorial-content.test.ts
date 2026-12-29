@@ -15,6 +15,8 @@ import {
   checkEditorialContent,
   collectMethodologyDiaryViolations,
   editorialPolicyMonotonicityIssues,
+  extractEditorialViolationRule,
+  scanMethodologyDiaryTokens,
 } from "../ci/check-editorial-content";
 import * as geo from "../maintenance/run-geo-citation-benchmark";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
@@ -326,14 +328,32 @@ describe("authored editorial JSON", () => {
         `}`,
       ].join("\n"),
       "src/app/methodology/sections/sample-section.test.tsx": `export const ignored = "Since v9.9 test fixture";\n`,
+      "src/lib/dependency-exposure-content.json": JSON.stringify({
+        title: "Dependency Exposure",
+        markdownParagraphs: ["Current rules without version history."],
+      }),
     };
     const baseline = {
       "src/lib/methodology-content/sample.ts": ["v4.2"],
       "src/app/methodology/sections/sample-section.tsx": ["since v5.1"],
     };
 
+    // Quoted id/href keys stay exempt just like unquoted identifier keys.
+    expect(scanMethodologyDiaryTokens("sample.ts", 'export const Q = { "id": "version-v4.1", "href": "/methodology/v4.1" };')).toEqual([]);
+    expect(extractEditorialViolationRule('src/lib/methodology-content/sample.ts: [methodology-r1-diary] New version diary mention "v4.2"')).toBe("methodology-r1-diary");
+
     withTempRepo("pharos-methodology-r1", baseFiles, (dir) => {
       expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([]);
+
+      // Adding a diary mention inside Dependency Exposure JSON fails.
+      writeFileSync(
+        join(dir, "src/lib/dependency-exposure-content.json"),
+        JSON.stringify({ title: "Dependency Exposure", markdownParagraphs: ["Since v7.99, exposure weights changed."] }),
+      );
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/dependency-exposure-content.json: [methodology-r1-diary] New version diary mention "since v7.99"'),
+      ]);
+      writeFileSync(join(dir, "src/lib/dependency-exposure-content.json"), baseFiles["src/lib/dependency-exposure-content.json"]);
 
       // Adding a new diary mention in either directory fails.
       writeFileSync(
