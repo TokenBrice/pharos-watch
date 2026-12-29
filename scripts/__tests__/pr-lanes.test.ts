@@ -607,7 +607,7 @@ describe("PR lane manifest", () => {
       chmodSync(join(source, "node_modules/tool"), 0o755);
       symlinkSync("tool", join(source, "node_modules/link"));
       const plan = '{"version":1,"base":"base","fileCount":0,"shardCount":4,"shards":[[],[],[],[]]}';
-      mkdirSync(join(source, ".tmp"));
+      mkdirSync(join(source, ".tmp"), { recursive: true });
       writeFileSync(join(source, ".tmp/pr-test-plan.json"), plan);
       const githubOutput = join(root, "github-output");
       const env = {
