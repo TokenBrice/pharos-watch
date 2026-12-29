@@ -4,11 +4,9 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
 import { logosById } from "@/lib/logos";
-import { useUrlFilters } from "@/hooks/use-url-filters";
-import { useUrlSearchSync } from "@/hooks/use-url-state";
 import { trackEvent } from "@/lib/analytics";
 import { type UrlStateSchema } from "@/lib/url-state";
-import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlSearchSync, useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
 import { PEG_FILTER_OPTIONS, PEG_METADATA } from "@shared/lib/classification";
 import type {
@@ -277,8 +275,14 @@ function ComplianceRegimePanel({
 export function ComplianceClient({ dataset: providedDataset }: { dataset?: ComplianceWorkbenchDataset } = {}) {
   const dataset = useMemo(() => providedDataset ?? buildComplianceWorkbenchDataset(), [providedDataset]);
   const logos = logosById;
-  const { getParam, setParam, isReady: isUrlReady } = useUrlFilters();
-  const { state: urlState, patchState: writeUrlState, searchParams } = useUrlState(COMPLIANCE_URL_SCHEMA);
+  const {
+    state: urlState,
+    patchState: writeUrlState,
+    searchParams,
+    getParam,
+    setParam,
+    isReady: isUrlReady,
+  } = useUrlState(COMPLIANCE_URL_SCHEMA);
 
   const rawRegime = searchParams.get("regime") ?? "";
   const rawStatus = urlState.status;

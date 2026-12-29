@@ -3,8 +3,9 @@
  * pure row filtering/grouping helpers.
  *
  * Intentionally free of `coins.compliance.generated.json` and
- * `CLIENT_TRACKED_STABLECOINS` imports so `/compliance/` client chunks never
- * bundle the 510 KB raw compliance JSON asset.
+ * `CLIENT_TRACKED_STABLECOINS` imports so eager `/compliance/` entry chunks
+ * and leaf presentation components stay free of the raw compliance JSON while
+ * the lazy (`ssr: false`) workbench builds the dataset once on mount.
  */
 
 import { GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES } from "@shared/lib/genius";
@@ -79,7 +80,7 @@ export interface GeniusComplianceRow extends BaseComplianceRow {
 
 export type ComplianceRow = MicaComplianceRow | GeniusComplianceRow;
 
-/** Server-projected slim dataset passed from `/compliance/page.tsx` into the client workbench. */
+/** Prebuilt workbench dataset memoized once inside the lazy `/compliance/` client workbench. */
 export interface ComplianceWorkbenchDataset {
   rows: ComplianceRow[];
   watchRows: ComplianceRow[];

@@ -569,6 +569,37 @@ describe("selector-snapshot Pages Function", () => {
     expect(db.__getQuotaRows().get("2026-06-24:global")).toBe(2_000);
   });
 
+  it.each([
+    ["throwing refund", () => Promise.reject(new Error("refund batch down"))],
+    ["unsuccessful refund", () => Promise.resolve([{ success: false, meta: { changes: 0 } }])],
+    ["zero-change refund", () => Promise.resolve([{ success: true, meta: { changes: 0 } }])],
+  ])("still returns 429 with Retry-After 86400 on confirmed partial refusal when %s", async (_label, refundOutcome) => {
+    vi.useFakeTimers({ now: Date.parse("2026-06-26T12:00:00Z") });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const db = makeD1();
+      const env = makeEnv({ DB: db });
+      const ip = "203.0.113.105";
+      const hash = ipHash(ip, env.SELECTOR_SNAPSHOT_IP_HASH_SECRET!);
+      // Per-IP bucket is full while global still succeeds -> partial reservation triggers refund().
+      db.__seedQuota("2026-06-26", hash, 100);
+      const originalBatch = db.batch.bind(db);
+      let callCount = 0;
+      db.batch = ((statements: Parameters<typeof db.batch>[0]) => {
+        callCount += 1;
+        if (callCount === 1) return originalBatch(statements);
+        return refundOutcome() as ReturnType<typeof db.batch>;
+      }) as typeof db.batch;
+      const response = await sendPost(undefined, env, postHeadersWithIp(ip));
+      expect(response.status).toBe(429);
+      expect(response.headers.get("Retry-After")).toBe("86400");
+      expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
   it("uses deterministic, IP-separated and configured-pepper HMAC quota identities", async () => {
     vi.useFakeTimers({ now: Date.parse("2026-06-21T00:00:00Z") });
     const db = makeD1();

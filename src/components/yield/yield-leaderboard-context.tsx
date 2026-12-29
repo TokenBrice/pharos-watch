@@ -12,7 +12,7 @@ import { getYieldWorkbenchLink } from "@/lib/yield-workbench-link";
 
 export interface YieldLeaderboardPayloadFrame {
   logos: Record<string, string>;
-  riskFreeRate: number;
+  riskFreeRate: number | null;
   medianApy: number | null;
   scalingFactor: number;
   benchmarks: YieldBenchmarkRegistry | null;
@@ -49,7 +49,7 @@ export function createYieldLeaderboardPayloadFrame({
   sourceClock = null,
 }: {
   logos: Record<string, string>;
-  riskFreeRate: number;
+  riskFreeRate: number | null;
   medianApy: number | null;
   scalingFactor: number;
   benchmarks?: YieldBenchmarkRegistry | null;

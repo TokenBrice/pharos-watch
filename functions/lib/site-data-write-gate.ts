@@ -60,7 +60,7 @@ export async function reserveDailyWriteQuota(
   if (!db) {
     // Only unidentified snapshots historically allow a missing quota store.
     if (kind === "snapshot" && !networkHash) return { refund: async () => {} };
-    return jsonError(503, "Snapshot quota store is not configured");
+    return jsonError(503, kind === "snapshot" ? "Snapshot quota store is not configured" : "Scorecard quota store is not configured");
   }
   const quota = kind === "snapshot" ? SNAPSHOT_QUOTA : SOCIAL_SCORECARD_DAILY_QUOTA;
   const now = Date.now();
@@ -95,8 +95,15 @@ export async function reserveDailyWriteQuota(
     if (reserved.length === buckets.length) return { refund };
 
     // A refused request only releases the counters it actually incremented.
+    if (kind === "snapshot") {
+      try {
+        await refund();
+      } catch (refundError) {
+        console.warn("[snapshot] quota refund failure after refusal", refundError);
+      }
+      return jsonError(429, "Daily snapshot write quota exceeded", { "Retry-After": "86400" });
+    }
     await refund();
-    if (kind === "snapshot") return jsonError(429, "Daily snapshot write quota exceeded", { "Retry-After": "86400" });
     const retryAfter = Math.ceil((DAY_MS - now % DAY_MS) / 1000);
     return jsonError(429, "Daily scorecard creation quota exceeded", { "Retry-After": String(retryAfter) });
   } catch (error) {

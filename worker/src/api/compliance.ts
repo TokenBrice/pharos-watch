@@ -5,7 +5,6 @@ import {
   MICA_CLIFF_EVENT_DATE,
   isGeniusRegimeEffective,
 } from "@shared/lib/compliance-regime-state";
-import type { GeniusComplianceProfile } from "@shared/types/stablecoin-client-meta";
 import type { ComplianceRecord } from "@shared/lib/stablecoins/compliance-registry";
 import {
   WORKER_ACTIVE_STABLECOINS,
@@ -273,7 +272,7 @@ function normalizeMica(mica: ComplianceRecord["mica"]): z.output<typeof Complian
   };
 }
 
-function normalizeGenius(genius: GeniusComplianceProfile | undefined): z.output<typeof ComplianceApiGeniusSchema> | null {
+function normalizeGenius(genius: ComplianceRecord["genius"]): z.output<typeof ComplianceApiGeniusSchema> | null {
   if (!genius) return null;
   return {
     applicability: genius.applicability,
@@ -291,14 +290,9 @@ function normalizeGenius(genius: GeniusComplianceProfile | undefined): z.output<
     reserveDisclosureUrl: genius.reserveDisclosureUrl ?? null,
     redemptionPolicyPresent: typeof genius.redemptionPolicyPresent === "boolean" ? genius.redemptionPolicyPresent : null,
     monthlyAttestationPresent: typeof genius.monthlyAttestationPresent === "boolean" ? genius.monthlyAttestationPresent : null,
-    notes: genius.notes ?? null,
-    references: (genius.references ?? []).map((ref) => ({
-      label: ref.label,
-      url: ref.url,
-      sourceKind: ref.sourceKind,
-      ...(ref.sourceDate ? { sourceDate: ref.sourceDate } : {}),
-      ...(ref.accessedAt ? { accessedAt: ref.accessedAt } : {}),
-    })),
+    // Wire-contract placeholders: the summary compliance projection omits prose notes and reference lists.
+    notes: null,
+    references: [],
     reviewer: genius.reviewer,
     reviewedAt: genius.reviewedAt,
   };

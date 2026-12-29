@@ -107,7 +107,12 @@ export function replaceSearch(
   } else {
     searchString = nextSearch === "" || nextSearch.startsWith("?") ? nextSearch : `?${nextSearch}`;
   }
-  const nextHash = options?.hash !== undefined ? options.hash : window.location.hash;
+  const nextHash =
+    options?.hash !== undefined
+      ? options.hash === "" || options.hash.startsWith("#")
+        ? options.hash
+        : `#${options.hash}`
+      : window.location.hash;
   if (window.location.search === searchString && window.location.hash === nextHash) return false;
   const nextUrl = `${window.location.pathname}${searchString}${nextHash}`;
   const state = options && "state" in options ? options.state : window.history.state;

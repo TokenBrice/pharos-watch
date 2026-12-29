@@ -40,18 +40,39 @@ export function useDependencyExposureWorkspace(publication: DependencyGraphRespo
     if (shareTimer.current) clearTimeout(shareTimer.current);
   }, []);
 
+  const stateRef = useRef<DependencyExposureUrlState>(state);
+
   useEffect(() => {
-    const readUrl = () => { const next = readDependencyExposureUrl(window.location.search); setState(next); setTab(next.roots.length ? "results" : "setup"); setInspectedId(null); };
+    const applyUrl = (next: DependencyExposureUrlState) => {
+      stateRef.current = next;
+      setState(next);
+      setTab(next.roots.length ? "results" : "setup");
+      setInspectedId(null);
+    };
+    const readUrl = () => applyUrl(readDependencyExposureUrl(window.location.search));
+    const onFilterHistoryChange = () => {
+      const next = readDependencyExposureUrl(window.location.search);
+      const current = stateRef.current;
+      if (
+        next.mode === current.mode &&
+        next.roots.length === current.roots.length &&
+        next.roots.every((root, index) => root === current.roots[index])
+      ) {
+        return;
+      }
+      applyUrl(next);
+    };
     readUrl();
     window.addEventListener("popstate", readUrl);
-    window.addEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, readUrl);
+    window.addEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, onFilterHistoryChange);
     return () => {
       window.removeEventListener("popstate", readUrl);
-      window.removeEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, readUrl);
+      window.removeEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, onFilterHistoryChange);
     };
   }, []);
 
   const update = (next: DependencyExposureUrlState) => {
+    stateRef.current = next;
     setState(next);
     setInspectedId(null);
     replaceSearch(writeDependencyExposureUrl(window.location.search, next));

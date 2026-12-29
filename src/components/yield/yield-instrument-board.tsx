@@ -390,7 +390,7 @@ interface YieldInstrumentBoardProps {
   emptyMessage?: string;
   /** Optional standalone overrides when rendered outside `YieldLeaderboardProvider` (e.g. unit tests). */
   logos?: Record<string, string>;
-  riskFreeRate?: number;
+  riskFreeRate?: number | null;
   medianApy?: number | null;
   scalingFactor?: number;
   benchmarks?: YieldBenchmarkRegistry | null;
@@ -436,7 +436,7 @@ export function YieldInstrumentBoard({
     return {
       ...createYieldLeaderboardPayloadFrame({
         logos: logos ?? EMPTY_LOGOS,
-        riskFreeRate: riskFreeRate ?? 0,
+        riskFreeRate: riskFreeRate ?? null,
         medianApy: medianApy ?? null,
         scalingFactor: scalingFactor ?? 1,
         benchmarks: benchmarks ?? null,

@@ -13,7 +13,7 @@ export function buildYieldPresentationContext({
   sourceClock = null,
 }: {
   methodologyVersion?: string | null;
-  riskFreeRate: number;
+  riskFreeRate: number | null;
   benchmarks?: YieldBenchmarkRegistry | null;
   scalingFactor: number;
   sourceClock?: YieldSourceDisplayClock | null;

@@ -147,6 +147,38 @@ describe("replaceSearch, pushHash, useUrlState, and disabled useUrlSort", () => 
     pushSpy.mockRestore();
   });
 
+  it("merges two same-tick patchState calls against live URL params in push and interruptible modes while preserving unrelated params and hash", () => {
+    window.history.replaceState(null, "", "/?utm=keep#section");
+    const schema: UrlStateSchema<{ tags: string[]; sort: "mcap" | "name" }> = {
+      tags: { kind: "enumList", defaultValue: [], multiParam: true },
+      sort: { kind: "enum", defaultValue: "mcap", allowedValues: ["mcap", "name"] },
+    };
+    const { result } = renderHook(() => useUrlState(schema, { pushState: true, interruptible: true }));
+    act(() => {
+      result.current.patchState({ tags: ["a", "b"] });
+      result.current.patchState({ sort: "name" });
+    });
+    expect(window.location.search).toBe("?utm=keep&sort=name&tags=a&tags=b");
+    expect(window.location.hash).toBe("#section");
+    expect(result.current.state).toEqual({ tags: ["a", "b"], sort: "name" });
+
+    // Back/Forward via popstate reconciles while keeping hash/unrelated params.
+    act(() => {
+      window.history.replaceState(null, "", "/?utm=keep&tags=a#section");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(result.current.state).toEqual({ tags: ["a"], sort: "mcap" });
+    expect(window.location.hash).toBe("#section");
+  });
+
+  it("normalizes non-empty hash without leading # in replaceSearch", async () => {
+    const { replaceSearch } = await import("@/lib/url-state");
+    window.history.replaceState(null, "", "/?a=1");
+    expect(replaceSearch("a=2", { hash: "target" })).toBe(true);
+    expect(window.location.search).toBe("?a=2");
+    expect(window.location.hash).toBe("#target");
+  });
+
   it("does not subscribe to URL history when useUrlSort is disabled", async () => {
     const addSpy = vi.spyOn(window, "addEventListener");
     const { result } = renderHook(() => useUrlSort("mcap", "desc", ["mcap", "price"] as const, { enabled: false }));

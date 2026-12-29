@@ -40,18 +40,23 @@ export function useUrlState<T>(schema: UrlStateSchema<T>, options?: UseUrlStateO
     [enabled, fallback, schema, searchParams],
   );
 
+  const applyStateToParams = useCallback(
+    (params: URLSearchParams, next: T) => {
+      const encoded = new URLSearchParams(encodeState(next, schema));
+      const keysToDelete = new Set<string>(typeof clear === "object" ? [clear.key] : Object.keys(schema));
+      for (const key of encoded.keys()) keysToDelete.add(key);
+      for (const key of keysToDelete) params.delete(key);
+      for (const [key, value] of encoded) params.append(key, value);
+    },
+    [clear, schema],
+  );
+
   const writeState = useCallback(
     (next: T, mode: "replace" | "push") => {
       const writer = mode === "push" ? pushSearchParams : replaceParams;
-      writer((params) => {
-        const encoded = new URLSearchParams(encodeState(next, schema));
-        const keysToDelete = new Set<string>(typeof clear === "object" ? [clear.key] : Object.keys(schema));
-        for (const key of encoded.keys()) keysToDelete.add(key);
-        for (const key of keysToDelete) params.delete(key);
-        for (const [key, value] of encoded) params.append(key, value);
-      });
+      writer((params) => applyStateToParams(params, next));
     },
-    [clear, pushSearchParams, replaceParams, schema],
+    [applyStateToParams, pushSearchParams, replaceParams],
   );
 
   const replaceState = useCallback(
@@ -60,8 +65,14 @@ export function useUrlState<T>(schema: UrlStateSchema<T>, options?: UseUrlStateO
   );
 
   const patchState = useCallback(
-    (patch: Partial<T>) => replaceState({ ...state, ...patch }),
-    [replaceState, state],
+    (patch: Partial<T>) => {
+      const writer = pushState ? pushSearchParams : replaceParams;
+      writer((params) => {
+        const current = decodeState(params, schema);
+        applyStateToParams(params, { ...current, ...patch });
+      });
+    },
+    [applyStateToParams, pushSearchParams, pushState, replaceParams, schema],
   );
 
   useEffect(() => {
