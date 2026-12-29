@@ -2,7 +2,7 @@
 name: scenario-verification
 description: Verify pinned failure scenarios. Use monthly or after governance or contract changes. Not for edits or approval.
 metadata:
-  paths: "data/failure-scenarios.json, shared/lib/failure-scenario-checks/*.ts"
+  paths: "data/failure-scenarios.json, scripts/lib/failure-scenario-checks/*.ts"
 ---
 
 # Scenario Verification

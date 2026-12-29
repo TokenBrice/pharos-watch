@@ -1,7 +1,7 @@
 // Explicit membership keeps a new npm script from silently inheriting read-only
 // status. Effect and network describe capabilities. Mode describes the default.
 const groups = [
-  ["read-only", "none", "check", "routing-index", "agent:scripts"],
+  ["read-only", "none", "check", "routing-index", "agent:scripts agent:query"],
   ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews register:telegram"],
   ["remote-write", "remote", "check", "daily-social-posters", "publish:daily-social"],
   ["local-write", "remote", "dry-run", "verified-worktree-bootstrap", "agent:worktree"],
@@ -130,6 +130,7 @@ const credentials = [
 
 const supports = [
   ["agent:scripts", "--json --filter --effect --domain --credential --manual --all"],
+  ["agent:query", "coin doc methodology depeg adapter --section --expand-proofs --diff --toc --version --coin --event --from --to --limit --json"],
   ["check:generated-artifacts generated:write bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker generated:compile-input generated:post-refresh prebuild generate:safety-score-v9-evaluation-build", "--json --dry-run --only --phase --build-lifecycle --continue-on-error"],
   ["check:generated-artifacts generated:write", "--changed --staged --base --fix"],
   ["check:generated-artifacts", "--integrity-only --require-fresh"],
@@ -167,6 +168,7 @@ const aliases = [
   ["validate:sidecar-candidate", "reserves compliance mint-authority risk-review"],
   ["digest:curation", "weekly expiry renewal"],
   ["agent:scripts", "discovery find command credential"],
+  ["agent:query", "coin context evidence doc toc methodology depeg adapter show"],
   ["ops:d1", "database sql query"],
   ["gate:runtime", "price supply market-cap"],
   ["agent:route", "ownership checks tests"],
