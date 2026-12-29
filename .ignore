@@ -5,3 +5,4 @@ data/generated/
 *.generated.*
 shared/data/stablecoins/coins.client.detail/
 shared/data/safety-score-v9/mechanism-measurements/
+scripts/maintenance/lighthouse-replay/

@@ -125,7 +125,7 @@ interface PrStaticCheckOptions {
   stdout?: OutputWriter;
 }
 
-interface PrStaticCheckCommand {
+export interface PrStaticCheckCommand {
   name: string;
   args?: string[];
   manifestCommand?: PrLaneCommandDefinition;
@@ -396,7 +396,7 @@ const isTestLikePath = (file: string) => STRUCTURAL_TEST_PATH_PATTERNS.some((pat
  * Path-scoped PR structural guard selection. Nightly runs the complete
  * `STRUCTURAL_CHECKS` suite via `npm run check:structural` unconditionally.
  */
-function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticCheckCommand[] {
+export function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticCheckCommand[] {
   const prod = changedFiles.filter((file) => !isTestLikePath(file));
   const selected: PrStaticCheckCommand[] = [];
   const hasProd = (pattern: RegExp) => prod.some((file) => pattern.test(file));

@@ -43,15 +43,28 @@ function commit(ref: string): string {
   return result.stdout.trim();
 }
 
+const GLOBAL_SHARD_FILE = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays)\/global\.json$/;
+
 // Read historical JSON as data. Batch the base coins and reserve sidecars so
 // reverse dependency lookup includes unchanged coins without a Git process per file.
+// When a V9 global.json shard changes, also include its sibling per-coin shards
+// so shared observation edits reverse-index to every referencing coin.
 function snapshot(ref: string | null, changed: Set<string>) {
   const files = ref ? paths("ls-tree", "-r", "--name-only", ref)
     : paths("ls-files", "--cached", "--others", "--exclude-standard");
   const changedIds = new Set([...changed].flatMap((path) => COIN_FILE.exec(path)?.slice(1) ?? []));
-  const selected = [...new Set(files)].filter((path) => path.endsWith(".json") &&
-    (changed.has(path) || changedIds.has(COIN_FILE.exec(path)?.[1] ?? "") ||
-      path.startsWith(`${PER_COIN_SOURCE_DIR}/`) || path.startsWith(`${STABLECOIN_DOMAIN_SOURCE_DIR}/reserves/`)));
+  const changedGlobalFamilies = new Set(
+    [...changed].flatMap((path) => GLOBAL_SHARD_FILE.exec(path)?.slice(1) ?? []),
+  );
+  const selected = [...new Set(files)].filter((path) => {
+    if (!path.endsWith(".json")) return false;
+    if (changed.has(path) || changedIds.has(COIN_FILE.exec(path)?.[1] ?? "")) return true;
+    if (path.startsWith(`${PER_COIN_SOURCE_DIR}/`) || path.startsWith(`${STABLECOIN_DOMAIN_SOURCE_DIR}/reserves/`)) return true;
+    for (const family of changedGlobalFamilies) {
+      if (path.startsWith(`${SAFETY}/${family}/`)) return true;
+    }
+    return false;
+  });
   const data = new Map<string, unknown>();
   if (!ref) {
     for (const path of selected) {
@@ -315,6 +328,118 @@ function registryGroups(value: unknown, ids: Set<string>, fallback: string) {
   return groups;
 }
 
+function collectCoveredAssetIds(record: unknown, out: Set<string>): void {
+  if (!isRecord(record)) return;
+  if (typeof record.assetId === "string") out.add(record.assetId);
+  const scopes = [record, isRecord(record.scope) ? record.scope : null];
+  for (const scope of scopes) {
+    if (!scope) continue;
+    if (typeof scope.assetId === "string") out.add(scope.assetId);
+    if (Array.isArray(scope.assetIds)) {
+      for (const assetId of scope.assetIds) {
+        if (typeof assetId === "string") out.add(assetId);
+      }
+    }
+    if (Array.isArray(scope.coveredRoutes)) {
+      for (const route of scope.coveredRoutes) {
+        if (isRecord(route) && typeof route.assetId === "string") out.add(route.assetId);
+      }
+    }
+  }
+}
+
+function shardReferencesAnyObservationId(shardValue: unknown, targetIds: ReadonlySet<string>): boolean {
+  if (targetIds.size === 0) return false;
+  let found = false;
+  const visit = (node: unknown) => {
+    if (found) return;
+    if (typeof node === "string") {
+      if (targetIds.has(node)) found = true;
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+    if (isRecord(node)) {
+      for (const [key, child] of Object.entries(node)) {
+        if (key === "sourceObservations" || key === "searchedSurfaceObservations") continue;
+        visit(child);
+      }
+    }
+  };
+  visit(shardValue);
+  return found;
+}
+
+function indexByKey(list: unknown): Map<string, unknown> {
+  const map = new Map<string, unknown>();
+  if (!Array.isArray(list)) return map;
+  for (const [idx, item] of list.entries()) {
+    if (isRecord(item)) {
+      const key = item.reviewId ?? item.id ?? item.incidentId ?? item.overlayId;
+      map.set(typeof key === "string" ? key : `idx:${idx}`, item);
+    } else {
+      map.set(`val:${JSON.stringify(item)}`, item);
+    }
+  }
+  return map;
+}
+
+function reverseIndexGlobalShard(
+  family: string,
+  before: Snapshot,
+  after: Snapshot,
+  beforeVal: unknown,
+  afterVal: unknown,
+): { providerAffected: Set<string>; observationAffected: Set<string> } {
+  const providerAffected = new Set<string>();
+  const changedObsIds = new Set<string>();
+  const left = isRecord(beforeVal) ? beforeVal : {};
+  const right = isRecord(afterVal) ? afterVal : {};
+
+  for (const key of ["entries", "incidents", "negativeReviews", "overlays"]) {
+    const leftMap = indexByKey(left[key]);
+    const rightMap = indexByKey(right[key]);
+    for (const id of union(leftMap.keys(), rightMap.keys())) {
+      const prev = leftMap.get(id);
+      const next = rightMap.get(id);
+      if (isDeepStrictEqual(prev, next)) continue;
+      collectCoveredAssetIds(prev, providerAffected);
+      collectCoveredAssetIds(next, providerAffected);
+    }
+  }
+
+  for (const obsKey of ["sourceObservations", "searchedSurfaceObservations"]) {
+    const leftMap = indexByKey(left[obsKey]);
+    const rightMap = indexByKey(right[obsKey]);
+    for (const id of union(leftMap.keys(), rightMap.keys())) {
+      const prev = leftMap.get(id);
+      const next = rightMap.get(id);
+      if (isDeepStrictEqual(prev, next)) continue;
+      if (isRecord(prev) && typeof prev.id === "string") changedObsIds.add(prev.id);
+      if (isRecord(next) && typeof next.id === "string") changedObsIds.add(next.id);
+    }
+  }
+
+  const observationAffected = new Set<string>();
+  if (changedObsIds.size > 0) {
+    const prefix = `${SAFETY}/${family}/`;
+    for (const snap of [before, after]) {
+      for (const [shardPath, shardVal] of snap.entries()) {
+        if (!shardPath.startsWith(prefix) || shardPath.endsWith("/global.json") || !shardPath.endsWith(".json")) continue;
+        const coinId = shardPath.slice(prefix.length, -".json".length);
+        if (observationAffected.has(coinId)) continue;
+        if (shardReferencesAnyObservationId(shardVal, changedObsIds)) {
+          observationAffected.add(coinId);
+        }
+      }
+    }
+  }
+
+  return { providerAffected, observationAffected };
+}
+
 export function buildImpact(
   before: Snapshot, after: Snapshot, changed: Set<string>, replay: Reconciliation | null,
   previewBase = "http://127.0.0.1:4173",
@@ -337,16 +462,34 @@ export function buildImpact(
     const shard = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays)\/([^/]+)\.json$/.exec(path);
     const title = label(shard?.[1] ?? path.split("/").at(-1)!.split(".")[0].replace(/-v\d+$/, ""));
     const owner = path.match(/\/mechanism-measurements\/([^/]+)\//)?.[1] ?? "";
+    const a = before.get(path), b = after.get(path);
+    if (shard && shard[2] === "global") {
+      const { providerAffected, observationAffected } = reverseIndexGlobalShard(shard[1], before, after, a, b);
+      const affected = union(providerAffected, observationAffected);
+      for (const assetId of affected) {
+        const rows = changes.get(assetId) ?? [];
+        const hasProv = providerAffected.has(assetId);
+        const hasObs = observationAffected.has(assetId);
+        const qualifier = hasProv && hasObs
+          ? "shared provider review & observations"
+          : hasProv
+            ? "shared provider review"
+            : "shared observations";
+        rows.push({ domain: "Safety Score evidence", field: title, summary: `${title} (${qualifier}) updated` });
+        changes.set(assetId, rows);
+      }
+      registries.push({ path, title, affected, sharedObservations: true });
+      continue;
+    }
     const groups = (snapshot: Snapshot) => {
       if (!shard) return registryGroups(snapshot.get(path), ids, owner);
-      return shard[2] === "global" || !snapshot.has(path) ? new Map<string, unknown[]>() :
+      return !snapshot.has(path) ? new Map<string, unknown[]>() :
         new Map([[shard[2], [snapshot.get(path)]]]);
     };
     const left = groups(before), right = groups(after);
-    const a = before.get(path), b = after.get(path);
     const observationOnly = shard && ["entries", "incidents", "negativeReviews", "overlays", "note"].every((key) =>
       isDeepStrictEqual(isRecord(a) ? a[key] ?? [] : [], isRecord(b) ? b[key] ?? [] : []));
-    const shared = shard?.[2] === "global" || observationOnly;
+    const shared = Boolean(observationOnly);
     const subject = shared ? `${title} (shared observations)` : title;
     const affected = union(left.keys(), right.keys()).filter((key) => key && !isDeepStrictEqual(left.get(key), right.get(key)));
     for (const assetId of affected) {
@@ -355,7 +498,7 @@ export function buildImpact(
       rows.push({ domain: "Safety Score evidence", field: title, summary: `${subject} ${status}` });
       changes.set(assetId, rows);
     }
-    registries.push({ path, title, affected, sharedObservations: Boolean(shared) });
+    registries.push({ path, title, affected, sharedObservations: shared });
   }
   const movements = new Map(replay?.movers.map((mover) => [mover.id, describeMovement(mover)]));
   const census = new Map(replay?.censusChanges.map((row) => [row.id, row]));
