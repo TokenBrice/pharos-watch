@@ -394,20 +394,56 @@ class DependencyGraph {
       if (ts.isTypeReferenceNode(parent) || ts.isTypeQueryNode(parent) || ts.isQualifiedName(parent)) return true;
       return false;
     };
+    const SAFE_MODULE_PROPERTIES = new Set([
+      "builtinModules", "isBuiltin", "syncBuiltinESMExports", "findSourceMap", "SourceMap",
+      "register", "enableCompileCache", "flushCompileCache", "getCompileCacheDir",
+      "stripTypeScriptTypes", "findPackageJSON", "constants",
+    ]);
+    const unwrapParensUp = (node: ts.Node): { outer: ts.Node; parent: ts.Node | undefined } => {
+      let outer = node;
+      while (outer.parent && ts.isParenthesizedExpression(outer.parent)) outer = outer.parent;
+      return { outer, parent: outer.parent };
+    };
     const isExportedVarDecl = (decl: ts.VariableDeclaration): boolean => {
       const stmt = decl.parent?.parent;
       return ts.isVariableStatement(stmt)
         && Boolean(stmt.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword));
     };
     const isTrackedModuleDestructure = (decl: ts.VariableDeclaration): boolean => {
-      if (!ts.isObjectBindingPattern(decl.name) || isExportedVarDecl(decl)) return false;
+      if (!ts.isObjectBindingPattern(decl.name)) return false;
+      const exported = isExportedVarDecl(decl);
       return decl.name.elements.every((element) => {
         if (element.dotDotDotToken) return false;
         const prop = element.propertyName && ts.isIdentifier(element.propertyName)
           ? element.propertyName.text
           : ts.isIdentifier(element.name) ? element.name.text : undefined;
-        return (prop === "createRequire" || prop === "Module") && ts.isIdentifier(element.name);
+        if (!prop || !ts.isIdentifier(element.name)) return false;
+        if (SAFE_MODULE_PROPERTIES.has(prop)) return true;
+        return !exported && (prop === "createRequire" || prop === "Module");
       });
+    };
+    const isSafeCreateRequireParent = (node: ts.Node): boolean => {
+      const { outer, parent } = unwrapParensUp(node);
+      if (!parent) return false;
+      if (ts.isCallExpression(parent) && parent.expression === outer) return true;
+      return ts.isVariableDeclaration(parent) && parent.initializer === outer
+        && ts.isIdentifier(parent.name) && !isExportedVarDecl(parent);
+    };
+    const accessedPropertyName = (node: ts.Node): string | null => {
+      const { outer, parent } = unwrapParensUp(node);
+      if (!parent) return null;
+      if (ts.isPropertyAccessExpression(parent) && parent.expression === outer) return parent.name.text;
+      if (ts.isElementAccessExpression(parent) && parent.expression === outer
+        && ts.isStringLiteralLike(parent.argumentExpression)) return parent.argumentExpression.text;
+      return null;
+    };
+    const isSafeModuleNamespaceParent = (node: ts.Node): boolean => {
+      const prop = accessedPropertyName(node);
+      if (prop === "createRequire" || (prop !== null && SAFE_MODULE_PROPERTIES.has(prop))) return true;
+      const { outer, parent } = unwrapParensUp(node);
+      if (!parent || !ts.isVariableDeclaration(parent) || parent.initializer !== outer) return false;
+      if (ts.isIdentifier(parent.name)) return !isExportedVarDecl(parent);
+      return isTrackedModuleDestructure(parent);
     };
     const collectRequireLoaders = (node: ts.Node) => {
       if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)
@@ -478,36 +514,36 @@ class DependencyGraph {
       if (authored && ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)
         && ts.isStringLiteralLike(node.argument.literal)) add(node.argument.literal.text);
       if (ts.isIdentifier(node) && !isNonValueName(node)) {
-        const isCallCallee = ts.isCallExpression(node.parent) && node.parent.expression === node;
+        const { outer, parent } = unwrapParensUp(node);
+        const isCallCallee = Boolean(parent && ts.isCallExpression(parent) && parent.expression === outer);
         const isDeclName = (ts.isVariableDeclaration(node.parent) || ts.isBindingElement(node.parent)) && node.parent.name === node;
         if (node.text === "require" && !isCallCallee && !isDeclName) {
           result.errors.push("non-literal executable dependency (escaped require)");
         } else if (requireLoaderNames.has(node.text) && !isCallCallee && !isDeclName) {
           result.errors.push("non-literal executable dependency (escaped require)");
-        } else if (createRequireNames.has(node.text) && !isCallCallee && !isDeclName
-          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node
-            && ts.isIdentifier(node.parent.name) && !isExportedVarDecl(node.parent))) {
+        } else if (createRequireNames.has(node.text) && !isDeclName && !isSafeCreateRequireParent(node)) {
           result.errors.push("non-literal executable dependency (escaped createRequire)");
-        } else if (moduleNamespaceNames.has(node.text) && !isDeclName) {
-          const parent = node.parent;
-          const isCreateRequireAccess = (ts.isPropertyAccessExpression(parent) && parent.expression === node && parent.name.text === "createRequire")
-            || (ts.isElementAccessExpression(parent) && parent.expression === node && ts.isStringLiteralLike(parent.argumentExpression) && parent.argumentExpression.text === "createRequire");
-          const isTrackedInit = ts.isVariableDeclaration(parent) && parent.initializer === node && !isExportedVarDecl(parent)
-            && (ts.isIdentifier(parent.name) || isTrackedModuleDestructure(parent));
-          if (!isCreateRequireAccess && !isTrackedInit) {
-            result.errors.push("non-literal executable dependency (escaped createRequire)");
-          }
+        } else if (moduleNamespaceNames.has(node.text) && !isDeclName && !isSafeModuleNamespaceParent(node)) {
+          result.errors.push("non-literal executable dependency (escaped createRequire)");
         }
+      }
+      if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+        && isCreateRequireExpression(node) && !isSafeCreateRequireParent(node)) {
+        result.errors.push("non-literal executable dependency (escaped createRequire)");
       }
       if (ts.isCallExpression(node)) {
         if (node.expression.kind === ts.SyntaxKind.ImportKeyword
           || (ts.isIdentifier(node.expression) && (node.expression.text === "require" || requireLoaderNames.has(node.expression.text)))
           || isCreateRequireCall(node.expression)) {
           recordDynamicArgument(node.arguments[0]);
+          if (isModuleRequireCall(node) && !isSafeModuleNamespaceParent(node)) {
+            result.errors.push("non-literal executable dependency (escaped createRequire)");
+          }
         } else if (isCreateRequireExpression(node.expression)
-          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node
-            && ts.isIdentifier(node.parent.name) && !isExportedVarDecl(node.parent))
-          && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) {
+          && !(ts.isVariableDeclaration(unwrapParensUp(node).parent!) && (unwrapParensUp(node).parent as ts.VariableDeclaration).initializer === unwrapParensUp(node).outer
+            && ts.isIdentifier((unwrapParensUp(node).parent as ts.VariableDeclaration).name)
+            && !isExportedVarDecl(unwrapParensUp(node).parent as ts.VariableDeclaration))
+          && !(ts.isCallExpression(unwrapParensUp(node).parent!) && (unwrapParensUp(node).parent as ts.CallExpression).expression === unwrapParensUp(node).outer)) {
           result.errors.push("non-literal executable dependency (escaped createRequire)");
         }
       }
@@ -707,10 +743,11 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       }
 
       // 4. Carry origin layer through every unclassified helper (keyed per
-      //    originLayer) so indirect upward imports and helper bypasses cannot
-      //    hide behind previously visited layers.
+      //    originLayer) starting from every reachable classified node (including
+      //    excluded helpers/tests reached from production) so indirect upward
+      //    imports and helper bypasses cannot hide behind previously visited layers.
       const helperVisited = new Set<string>();
-      for (const entry of entries) {
+      for (const entry of adj.keys()) {
         const originLayer = layerOf(entry);
         if (!originLayer || !Object.hasOwn(layers, originLayer)) continue;
         const walkQueue: Array<{ node: string; path: string[] }> = [{ node: entry, path: [entry] }];

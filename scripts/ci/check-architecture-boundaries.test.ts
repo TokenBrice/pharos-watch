@@ -624,5 +624,26 @@ describe("Worker dependency layers", () => {
     writeText(pub, "worker/src/lib/ambient.d.ts", 'import type { Secret } from "../telegram/webhook/private"; export type S = Secret;');
     expectViolation(pub, "telegram-public-surface",
       "telegram-public-surface: worker/src/lib/ambient.d.ts -> worker/src/telegram/webhook/private.ts: forbidden dependency");
+
+    // 6. Reachable excluded test helpers inside a layer still have outgoing edges checked.
+    const testBridge = fixture();
+    writeText(testBridge, "worker/src/telegram/common/a.ts", 'export { helper } from "./__tests__/helper.test";');
+    writeText(testBridge, "worker/src/telegram/common/__tests__/helper.test.ts", 'export { hook } from "../../webhook/b";');
+    writeText(testBridge, "worker/src/telegram/webhook/b.ts", "export const hook = 1;");
+    expectViolation(testBridge, "telegram-layers",
+      "telegram-layers: worker/src/telegram/common/__tests__/helper.test.ts -> worker/src/telegram/webhook/b.ts: forbidden dependency");
+
+    // 7. Escaped Module.createRequire / require("node:module") fail closed while non-loader Module.builtinModules passes.
+    const esc = fixture();
+    writeText(esc, "worker/scripts/ok-builtins.ts", 'import { Module } from "node:module"; export const list = Module.builtinModules;');
+    expectNoViolations(esc, "worker-scripts-no-cron");
+    writeText(esc, "worker/scripts/export-factory.ts", 'import { Module } from "node:module"; export const make = Module.createRequire;');
+    writeText(esc, "worker/scripts/call-factory.ts", 'import { Module } from "node:module"; Module.createRequire.call(null, import.meta.url)("../src/cron/task");');
+    writeText(esc, "worker/scripts/export-mod-req.ts", 'export const mod = require("node:module");');
+    expect(checkArchitectureBoundaries(esc, ["worker-scripts-no-cron"])).toEqual(expect.arrayContaining([
+      "worker-scripts-no-cron: worker/scripts/export-factory.ts: non-literal executable dependency (escaped createRequire)",
+      "worker-scripts-no-cron: worker/scripts/call-factory.ts: non-literal executable dependency (escaped createRequire)",
+      "worker-scripts-no-cron: worker/scripts/export-mod-req.ts: non-literal executable dependency (escaped createRequire)",
+    ]));
   });
 });
