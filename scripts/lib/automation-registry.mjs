@@ -583,6 +583,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/build-data/build-client-registry.mjs",
     bootstrap: true,
     importLeaf: true,
+    importLeafDirectories: ["shared/data/stablecoins/coins.client.detail"],
     dependsOn: ["stablecoin-catalog"],
     outputPaths: [
       "shared/data/stablecoins/coins.client.list.generated.json",
@@ -1325,7 +1326,7 @@ export function selectGeneratedArtifacts({
   return GENERATED_ARTIFACT_REGISTRY.filter((artifact) => selectedIds.has(artifact.id));
 }
 
-/** @param {{ bootstrap?: boolean, buildLifecycles?: string[], check?: boolean, includeHistory?: boolean, integrityOnly?: boolean, only?: string[], phases?: number[] }} [options] */
+/** @param {{ bootstrap?: boolean, buildLifecycles?: string[], check?: boolean, includeHistory?: boolean, integrityOnly?: boolean, only?: string[], phases?: number[], requireFresh?: boolean }} [options] */
 export function buildGeneratedArtifactPhases({
   bootstrap = false,
   buildLifecycles = [],
@@ -1334,12 +1335,17 @@ export function buildGeneratedArtifactPhases({
   integrityOnly = false,
   only = [],
   phases: phaseFilters = [],
+  requireFresh = false,
 } = {}) {
   const phaseGroups = new Map();
 
   for (const artifact of selectGeneratedArtifacts({ bootstrap, buildLifecycles, check, includeHistory, only, phases: phaseFilters })) {
     const command = check && artifact.checkCommand
-      ? (integrityOnly ? artifact.integrityCheckCommand ?? artifact.checkCommand : artifact.checkCommand)
+      ? (requireFresh
+          ? artifact.freshCheckCommand ?? artifact.checkCommand
+          : integrityOnly
+            ? artifact.integrityCheckCommand ?? artifact.checkCommand
+            : artifact.checkCommand)
       : (bootstrap ? artifact.bootstrapCommand ?? artifact.command : artifact.command);
     const phaseArtifacts = phaseGroups.get(artifact.phase) ?? [];
     phaseArtifacts.push({ ...artifact, command });

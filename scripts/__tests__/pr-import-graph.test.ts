@@ -513,6 +513,25 @@ describe("static import-graph PR test selection", () => {
     expect(selection.fallback).toContain("unresolved local specifier");
     expect(selection.fallback).toContain("@/components/missing");
   });
+
+  it("synthesizes missing generated changelog barrel and leaf detail directory on clean unbootstrapped checkouts", () => {
+    const files = {
+      ...BASE_FILES,
+      "src/data/changelogs/2026-08-23.json": '{"dateRange":{"from":"2026-08-17","to":"2026-08-23"}}\n',
+      "src/lib/changelog-reader.ts": 'import { changelogs } from "@/data/changelogs";\nexport const count = changelogs.length;\n',
+      "shared/lib/stablecoins/client-detail.ts": 'export async function load(id: string) { return import(`../../data/stablecoins/coins.client.detail/${id}.generated.json`); }\n',
+      "src/lib/__tests__/changelog.test.ts": testModule('import { count } from "@/lib/changelog-reader";', "count"),
+      "shared/lib/__tests__/detail.test.ts": testModule('import { load } from "../stablecoins/client-detail";', "load"),
+    };
+    const graph = buildFixtureGraph(files);
+    expect(graph.unresolved).toEqual([]);
+    const changelogPlan = planPrTestSelection(["src/data/changelogs/2026-08-23.json"], { graph });
+    expect(changelogPlan.fallback).toBeUndefined();
+    expect(changelogPlan.files).toContain("src/lib/__tests__/changelog.test.ts");
+    const detailPlan = planPrTestSelection(["scripts/build-data/build-client-registry.mjs"], { graph });
+    expect(detailPlan.fallback).toBeUndefined();
+    expect(detailPlan.files).toContain("shared/lib/__tests__/detail.test.ts");
+  });
 });
 
 const temporary: string[] = [];

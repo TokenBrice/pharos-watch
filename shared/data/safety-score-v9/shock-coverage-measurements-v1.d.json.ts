@@ -42,6 +42,8 @@ interface ShockCoverageMeasurementEntry {
     debtReconciliationTolerancePpm: number;
   };
   measuredFacts: {
+    applicability?: "measured" | "not-measured";
+    failureReason?: string | null;
     stressShockFraction: number | null;
     stressLiquidatableDebt: string | null;
     stressPoolOffsetDebt: string | null;

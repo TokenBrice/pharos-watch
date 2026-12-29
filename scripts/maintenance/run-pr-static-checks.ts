@@ -107,8 +107,7 @@ const ROOT_TYPECHECK_WIDENED_TRIGGERS = [
   /(^|\/)package\.json$/,
   /(^|\/)tsconfig[^/]*\.json$/,
   /^next\.config\.[^/]+$/,
-  // eslint-disable-next-line security/detect-unsafe-regex -- the optional extension cannot consume the dot separating the final suffix
-  /\.d(?:\.[^./]+)?\.[cm]?ts$/,
+  /\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/,
   /^src\/generated\//,
 ];
 const ROOT_TYPECHECK_SOURCE_EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;

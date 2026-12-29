@@ -23,6 +23,7 @@ jobs:
         id: workspace
         with:
           bootstrap-only: "stablecoin-client-registry"
+          cache-npm: "true"
           node-modules-cache: "true"
       # Full-lockfile scope includes dev/build dependencies. The verifier is
       # fail-closed and accepts only an unexpired, exact registry entry.
@@ -88,6 +89,7 @@ jobs:
         with:
           bootstrap-history: "true"
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - run: npm run coverage:critical
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -119,6 +121,7 @@ jobs:
         with:
           bootstrap-history: "true"
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -146,6 +149,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - name: Run the classified worker-shared files isolated
         env:
@@ -167,6 +171,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         id: workspace
         with:
+          cache-npm: "true"
           node-modules-cache: "true"
           install-playwright-firefox: "true"
       - name: Run the Safety Map full-render suite

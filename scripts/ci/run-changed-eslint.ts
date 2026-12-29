@@ -2,7 +2,7 @@
 
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { matchesGlob, relative, resolve, sep } from "node:path";
-import { TYPED_LINT_IGNORES, TYPED_LINT_PATTERNS } from "../../eslint.typed.config.mjs";
+import { TYPED_LINT_IGNORES, TYPED_LINT_PATTERNS, TYPED_LINT_TEST_IGNORES } from "../lib/typed-lint-scope.mjs";
 import { collectChangedFiles, collectGitPaths } from "../lib/changed-files.mts";
 import { createExecutionUnit, createNpmScriptCommand, createSpawnCommand, runExecutionUnit, runSpawnCommand, type CommandImplementation, type SpawnCommand } from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
@@ -14,19 +14,31 @@ const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
 const TYPED_LINT_LEAF_ROOT_GLOBS = [
   "src/app/**",
 ] as const;
+const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^./]+)\.ts$/;
 
 export function isTypedLintIgnored(file: string): boolean {
   return TYPED_LINT_IGNORES.some((glob) => matchesGlob(file, glob));
 }
 
 export function isLeafNonImportedTypedLintRoot(file: string): boolean {
-  return isTypedLintIgnored(file) || TYPED_LINT_LEAF_ROOT_GLOBS.some((glob) => matchesGlob(file, glob));
+  return TYPED_LINT_TEST_IGNORES.some((glob) => matchesGlob(file, glob))
+    || TYPED_LINT_LEAF_ROOT_GLOBS.some((glob) => matchesGlob(file, glob));
+}
+
+function pairedRuntimeAssetForDeclaration(file: string): string | null {
+  const match = ARBITRARY_DECLARATION_SUFFIX.exec(file);
+  if (!match) return null;
+  return `${file.slice(0, match.index)}.${match[1]}`;
 }
 
 function sourceImportToken(file: string): string | null {
   const base = file.slice(file.lastIndexOf("/") + 1);
   const dtsIndex = base.indexOf(".d.");
-  const stem = dtsIndex >= 0 ? base.slice(0, dtsIndex) : base.replace(/\.[cm]?[jt]sx?$/, "");
+  const stem = dtsIndex >= 0
+    ? base.slice(0, dtsIndex)
+    : base.endsWith(".json")
+      ? base.slice(0, -".json".length)
+      : base.replace(/\.[cm]?[jt]sx?$/, "");
   return !stem || stem === "index" ? null : stem;
 }
 
@@ -88,9 +100,16 @@ export async function selectTypedLintWithImporters(
   const patterns = TYPED_LINT_PATTERNS;
   const exists = (file: string) => existsSync(resolve(cwd, file));
   const selected = new Set(selectTypedLintFiles(changedFiles, { exists, patterns }));
-  const sources = new Set(
-    selectLintableFiles(changedFiles, { exists }).filter((file) => !isLeafNonImportedTypedLintRoot(file)),
-  );
+  const sources = new Set<string>();
+  for (const file of selectLintableFiles(changedFiles, { exists })) {
+    if (isLeafNonImportedTypedLintRoot(file)) continue;
+    sources.add(file);
+    // Arbitrary-extension stubs (e.g. foo.d.json.ts) supply inferred types for
+    // importers of the paired runtime asset (foo.json); include that target so
+    // editing a stub re-lints its typed-lint consumers.
+    const pairedAsset = pairedRuntimeAssetForDeclaration(file);
+    if (pairedAsset) sources.add(pairedAsset);
+  }
   if (!sources.size) return [...selected];
   const tokens = [...sources].map(sourceImportToken);
   const canPrefilter = tokens.every((token): token is string => token !== null);
@@ -99,7 +118,11 @@ export async function selectTypedLintWithImporters(
     const file = path.split(sep).join("/");
     if (selected.has(file)) continue;
     const text = readFileSync(resolve(cwd, file), "utf8");
-    if (canPrefilter && !tokens.some((token) => text.includes(token))) continue;
+    // Escaped specifiers (e.g. `st\u0061tus`) resolve in TypeScript without the
+    // literal stem, so always include files containing unicode/hex escapes.
+    if (canPrefilter && !text.includes("\\u") && !text.includes("\\x") && !tokens.some((token) => text.includes(token))) {
+      continue;
+    }
     candidateFiles.push({ file, text });
   }
   if (!candidateFiles.length) return [...selected];

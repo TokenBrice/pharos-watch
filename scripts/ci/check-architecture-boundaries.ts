@@ -11,7 +11,8 @@ import { createSourceChecker, getScriptKind, parseSourceFile } from "../lib/ts-a
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "../lib/homepage-copy-policy.mjs";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
-import { assertBootstrapArtifactsPresent } from "../lib/missing-artifact-preflight.mts";
+import { findMissingBootstrapArtifacts, formatMissingArtifactsError } from "../lib/missing-artifact-preflight.mts";
+import { DECLARATION_FILE_PATTERN } from "../lib/typed-lint-scope.mjs";
 
 const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
@@ -33,7 +34,7 @@ const NETWORK_PACKAGES = /^(?:node:)?(?:https?|http2|net|tls|dgram)$|^(?:undici|
 const NETWORK_GLOBALS: Record<string, true> = { fetch: true, XMLHttpRequest: true, WebSocket: true, EventSource: true };
 const GLOBAL_OBJECTS: Record<string, true> = { globalThis: true, window: true, self: true, global: true };
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
-const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/;
+const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^./]+)\.ts$/;
 const TELEGRAM_IMPLEMENTATION = /^worker\/src\/(?:telegram\/|cron\/telegram\/)/;
 /** The materialization reader must stay on the cheap projection path; the full
  * publication parser is reserved for the publication writer. */
@@ -245,7 +246,20 @@ class DependencyGraph {
       }
       const resolved = ts.resolveModuleName(specifier, absolute, this.options, ts.sys, this.cache).resolvedModule;
       if (resolved && !resolved.isExternalLibraryImport && !resolved.resolvedFileName.includes("/node_modules/")) {
-        result.dependencies.push(repoPath(this.root, realpathSync(resolved.resolvedFileName)));
+        const resolvedRepoPath = repoPath(this.root, realpathSync(resolved.resolvedFileName));
+        const arbitraryMatch = ARBITRARY_DECLARATION_SUFFIX.exec(resolvedRepoPath);
+        if (arbitraryMatch) {
+          // Value imports of arbitrary-extension assets (e.g. `.json`) must
+          // resolve to an existing runtime asset unless explicitly exempted as
+          // a git-history-derived leaf; a sibling `.d.<ext>.ts` alone is not enough.
+          const pairedRuntimePath = `${resolvedRepoPath.slice(0, arbitraryMatch.index)}.${arbitraryMatch[1]}`;
+          if (!existsSync(resolve(this.root, pairedRuntimePath)) && !HISTORY_DERIVED_JSON_OUTPUTS.has(pairedRuntimePath)) {
+            result.errors.push(`missing runtime asset ${pairedRuntimePath} for ${specifier}`);
+          }
+          result.dependencies.push(pairedRuntimePath);
+          return;
+        }
+        result.dependencies.push(resolvedRepoPath);
         return;
       }
       // Package imports are resolved, not silently dropped. Their public module
@@ -540,7 +554,20 @@ const USAGE = "Usage: npm run check:architecture-boundaries -- [--json]";
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  assertBootstrapArtifactsPresent("check:architecture-boundaries");
+  const preflight = findMissingBootstrapArtifacts();
+  if (!preflight.ok) {
+    process.exitCode = reportViolations({
+      guard: "architecture-boundaries",
+      json: values.json === true,
+      violations: [{
+        rule: "missing-bootstrap-artifacts",
+        file: "scripts/ci/check-architecture-boundaries.ts",
+        message: formatMissingArtifactsError("check:architecture-boundaries", preflight),
+        fix: `Run \`${preflight.remediation}\``,
+      }],
+    });
+    return;
+  }
   const violations = checkArchitectureBoundaries().map((issue) => {
     const [rule, ...parts] = issue.split(": ");
     return sourceViolation(rule, parts.join(": "), "scripts/ci/check-architecture-boundaries.ts");

@@ -11,9 +11,9 @@ inputs:
     required: false
     default: ""
   cache-npm:
-    description: Whether to enable setup-node npm cache.
+    description: Whether to enable setup-node npm cache. Keep disabled in secret-reading and deploy-credential jobs.
     required: false
-    default: "true"
+    default: "false"
   static-cache:
     description: Whether to restore ESLint and TypeScript incremental state.
     required: false

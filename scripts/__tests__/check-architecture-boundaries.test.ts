@@ -28,3 +28,31 @@ it("reports syntax errors on authored edges without emitting JavaScript", () => 
     ]);
   });
 });
+
+it("checks executable .d.foo.mts and .d.foo.cts modules instead of skipping them as declarations", () => {
+  withTempRepo("architecture-decl-ext", {
+    "tsconfig.json": JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler", allowArbitraryExtensions: true } }),
+    "src/lib/fake.d.foo.mts": 'import x from "../app/page";\nexport const leak = x;\n',
+    "src/lib/fake.d.foo.cts": 'import y from "../app/page";\nexport const leak = y;\n',
+    "src/app/page.ts": "export default 1;\n",
+  }, (root) => {
+    const violations = checkArchitectureBoundaries(root, ["frontend-routes"]);
+    expect(violations).toEqual(expect.arrayContaining([
+      expect.stringContaining("src/lib/fake.d.foo.mts -> src/app/page.ts: forbidden dependency"),
+      expect.stringContaining("src/lib/fake.d.foo.cts -> src/app/page.ts: forbidden dependency"),
+    ]));
+  });
+});
+
+it("requires the runtime JSON asset when a value import resolves through a .d.json.ts stub", () => {
+  withTempRepo("architecture-missing-json", {
+    "tsconfig.json": JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler", allowArbitraryExtensions: true } }),
+    "src/lib/missing.d.json.ts": "declare const v: { ok: true };\nexport default v;\n",
+    "src/lib/consumer.ts": 'import data from "./missing.json";\nexport const ok = data.ok;\n',
+  }, (root) => {
+    const violations = checkArchitectureBoundaries(root, ["frontend-routes"]);
+    expect(violations).toEqual(expect.arrayContaining([
+      expect.stringContaining("src/lib/consumer.ts: missing runtime asset src/lib/missing.json for ./missing.json"),
+    ]));
+  });
+});

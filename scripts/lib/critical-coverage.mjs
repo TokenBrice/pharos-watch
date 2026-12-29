@@ -453,7 +453,7 @@ function collectCriticalCoverageSourceFiles(cwd) {
 
 function shouldSkipCriticalCoverageScanFile(relPath) {
   return (
-    /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(relPath) ||
+    /\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/.test(relPath) ||
     relPath.includes("/__tests__/") ||
     /\.(test|spec)\.[cm]?[jt]sx?$/.test(relPath) ||
     relPath.endsWith("/types.ts") ||

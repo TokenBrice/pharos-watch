@@ -49,6 +49,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          cache-npm: "true"
           node-modules-cache: "true"
           bootstrap-generated: "false"
       - name: Remind on due dates and check aging decisions

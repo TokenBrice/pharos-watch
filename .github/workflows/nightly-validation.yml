@@ -27,6 +27,7 @@ jobs:
         with:
           bootstrap-history: "true"
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
           static-cache: "true"
       - name: Run Python maintenance tests
@@ -161,6 +162,7 @@ jobs:
         with:
           bootstrap-history: "true"
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - name: Run the full suite shard with JSON timings
         env:
@@ -242,6 +244,7 @@ jobs:
         with:
           bootstrap-history: "true"
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - run: npm run check:test-plan-parity -- --commits=5
 
@@ -330,6 +333,7 @@ jobs:
         with:
           bootstrap-history: "true"
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - name: Acquire trusted retained release data
         # The token is confined to this acquisition step; the build step below

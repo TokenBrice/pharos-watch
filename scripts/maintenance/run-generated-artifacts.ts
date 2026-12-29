@@ -32,6 +32,7 @@ interface GeneratedArtifactOptions {
   integrityOnly?: boolean;
   only?: readonly string[];
   phases?: readonly number[];
+  requireFresh?: boolean;
   skipExistingDeps?: boolean;
 }
 
@@ -157,9 +158,12 @@ function planGeneratedArtifactExecutionPhases({
   integrityOnly = false,
   only = [],
   phases = [],
+  requireFresh = false,
   skipExistingDeps = false,
 }: GeneratedArtifactOptions = {}): { executionPhases: ArtifactExecutionPhase[]; skippedIds: string[] } {
   if (integrityOnly && !check) throw new CliUsageError("--integrity-only requires --check");
+  if (requireFresh && !check) throw new CliUsageError("--require-fresh requires --check");
+  if (integrityOnly && requireFresh) throw new CliUsageError("--integrity-only cannot be combined with --require-fresh");
   if (includeHistory && (check || !bootstrap)) {
     throw new CliUsageError("--include-history requires --bootstrap (and cannot be combined with --check)");
   }
@@ -171,6 +175,7 @@ function planGeneratedArtifactExecutionPhases({
     integrityOnly,
     only: [...only],
     phases: [...phases],
+    requireFresh,
   });
   if (!automatic && only.length > 0 && registryPhases.length === 0) {
     const filters = [
@@ -309,18 +314,25 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
   const list = { type: "string", multiple: true } as const;
   const { values } = parseStrictCliArgs(argv, {
     options: {
-      bootstrap: flag, "include-history": flag, check: flag, "integrity-only": flag,
+      bootstrap: flag, "include-history": flag, check: flag, "integrity-only": flag, "require-fresh": flag,
       "continue-on-error": flag, "dry-run": flag, "skip-existing-deps": flag,
       "build-lifecycle": list, phase: list, only: list, changed: flag, staged: flag,
       base: { type: "string" }, fix: flag, json: flag,
     },
-    conflicts: [["changed", "base", "staged", "only"], ["fix", "bootstrap"], ["fix", "integrity-only"]],
+    conflicts: [
+      ["changed", "base", "staged", "only"],
+      ["fix", "bootstrap"],
+      ["fix", "integrity-only"],
+      ["integrity-only", "require-fresh"],
+    ],
   });
   const check = values.check === true || values.fix === true;
   const bootstrap = !check && values.bootstrap === true;
   const includeHistory = values["include-history"] === true;
   const integrityOnly = values["integrity-only"] === true;
+  const requireFresh = values["require-fresh"] === true;
   if (integrityOnly && !check) throw new CliUsageError("--integrity-only requires --check");
+  if (requireFresh && !check) throw new CliUsageError("--require-fresh requires --check");
   if (includeHistory && !bootstrap) {
     throw new CliUsageError("--include-history requires --bootstrap (and cannot be combined with --check)");
   }
@@ -328,7 +340,7 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
   if (base?.startsWith("-")) throw new CliUsageError("Invalid --base ref");
   const strings = (name: string) => (values[name] ?? []) as string[];
   return {
-    check, bootstrap, includeHistory, integrityOnly, base,
+    check, bootstrap, includeHistory, integrityOnly, requireFresh, base,
     changed: values.changed === true, staged: values.staged === true,
     fix: values.fix === true, json: values.json === true,
     help: values.help === true, dryRun: values["dry-run"] === true,
@@ -342,14 +354,15 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
 
 export function printGeneratedArtifactsHelp(log = console.log) {
   log(
-    "Usage: node --import tsx scripts/maintenance/run-generated-artifacts.ts [--bootstrap [--include-history]|--check [--integrity-only]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]|--changed|--staged|--base ref] [--phase n[,n]] [--fix] [--json] [--dry-run|--help]",
+    "Usage: node --import tsx scripts/maintenance/run-generated-artifacts.ts [--bootstrap [--include-history]|--check [--integrity-only|--require-fresh]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]|--changed|--staged|--base ref] [--phase n[,n]] [--fix] [--json] [--dry-run|--help]",
   );
   log("");
   log("Options:");
   log("  --bootstrap          Run only bootstrap-safe generators (ignored in --check mode).");
   log("  --include-history    With --bootstrap, also run git-history-derived projections in the same DAG.");
   log("  --check              Verify generated artifacts instead of writing them.");
-  log("  --integrity-only     With --check, waive only public dataset maximum age (PR integrity checks).");
+  log("  --integrity-only     With --check, explicitly waive public dataset maximum age (default for --check).");
+  log("  --require-fresh      With --check, enforce public dataset maximum age (release freshness checks).");
   log("  --build-lifecycle <names>  Run artifacts in one or more declared build lifecycle groups.");
   log("  --continue-on-error  Diagnostic mode: retain all failures and continue through dependency graph.");
   log("  --skip-existing-deps Skip transitive dependencies whose declared outputs already exist on disk");

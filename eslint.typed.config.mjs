@@ -11,6 +11,15 @@ import { matchesGlob, relative, resolve } from "node:path";
 import ts from "typescript";
 import tseslint from "typescript-eslint";
 import security from "eslint-plugin-security";
+import {
+  DECLARATION_FILE_PATTERN,
+  TYPED_LINT_IGNORES,
+  TYPED_LINT_PATTERNS,
+  TYPED_LINT_ROOT_FILES,
+  TYPED_LINT_WORKER_FILES,
+} from "./scripts/lib/typed-lint-scope.mjs";
+
+export { TYPED_LINT_IGNORES, TYPED_LINT_PATTERNS, TYPED_LINT_ROOT_FILES, TYPED_LINT_WORKER_FILES };
 
 const TYPED_RULES = {
   "@typescript-eslint/no-floating-promises": ["error", { ignoreVoid: true, ignoreIIFE: true }],
@@ -24,32 +33,6 @@ const UNSAFE_BOUNDARY_RULES = {
   "@typescript-eslint/no-unsafe-argument": "error",
   "@typescript-eslint/no-unsafe-return": "error",
 };
-
-export const TYPED_LINT_WORKER_FILES = ["worker/src/**/*.{ts,tsx}"];
-
-export const TYPED_LINT_ROOT_FILES = [
-  "shared/lib/**/*.ts",
-  "shared/contracts/**/*.ts",
-  "functions/**/*.{ts,tsx}",
-  "src/lib/**/*.{ts,tsx}",
-  "src/hooks/**/*.{ts,tsx}",
-];
-
-export const TYPED_LINT_PATTERNS = [
-  ...TYPED_LINT_WORKER_FILES,
-  ...TYPED_LINT_ROOT_FILES,
-];
-
-export const TYPED_LINT_IGNORES = [
-  "**/__tests__/**",
-  "**/__mocks__/**",
-  "**/test-helpers/**",
-  "**/*.test.ts",
-  "**/*.test.tsx",
-  "**/*.spec.ts",
-  "**/*.generated.ts",
-  "**/*.d.*.ts",
-];
 
 // Build a single production program per target on first use. Start from lint
 // roots and ambient declarations; TypeScript still follows their entire import
@@ -77,7 +60,7 @@ function typedProject(project, files, rules) {
         }
         const roots = config.fileNames.filter((name) => {
           const path = relative(import.meta.dirname, name).replaceAll("\\", "/");
-          return /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(name) || (files.some((glob) => matchesGlob(path, glob))
+          return DECLARATION_FILE_PATTERN.test(name) || (files.some((glob) => matchesGlob(path, glob))
             && !TYPED_LINT_IGNORES.some((glob) => matchesGlob(path, glob)));
         });
         const host = ts.createCompilerHost(config.options, true);

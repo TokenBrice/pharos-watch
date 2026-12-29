@@ -5,7 +5,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectSourceFilesUnderRoot } from "../lib/source-files.mts";
-import { parseSourceFile, walkAst as visit } from "../lib/ts-ast.mts";
+import { createSourceChecker, getScriptKind, walkAst as visit } from "../lib/ts-ast.mts";
+import { DECLARATION_FILE_PATTERN } from "../lib/typed-lint-scope.mjs";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { collectScriptEntrypoints } from "./check-script-entrypoints";
@@ -588,7 +589,7 @@ function collectSourceFiles(): string[] {
   const excludedDirs = new Set(["node_modules", ".next", "out"]);
   const results = SOURCE_DIRS.flatMap((dir) =>
     collectSourceFilesUnderRoot(dir, ROOT, { extensions: SOURCE_EXTENSIONS, excludedDirs }).filter(
-      (f) => !/\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(f),
+      (f) => !DECLARATION_FILE_PATTERN.test(f),
     ),
   );
   return [...results, ...CONFIG_ROOTS.map((file) => resolve(ROOT, file)).filter(existsSync)].sort();
@@ -597,7 +598,10 @@ function collectSourceFiles(): string[] {
 function getParsedSourceFile(file: string): ts.SourceFile {
   let cached = sourceFileByPath.get(file);
   if (!cached) {
-    cached = (parseSourceFile(file) as { sourceFile: ts.SourceFile }).sourceFile;
+    // Parse fresh ASTs owned by this invocation so local type-checker binding
+    // never mutates `ts-ast.mts`'s shared read-only `parseSourceFile` cache.
+    const source = readFileSync(file, "utf8");
+    cached = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, getScriptKind(file));
     sourceFileByPath.set(file, cached);
   }
   return cached;
@@ -623,7 +627,7 @@ function analyzeModule(
   let namespaceChecker: ts.TypeChecker | undefined;
   const getNamespaceChecker = () => {
     if (!namespaceChecker) {
-      namespaceChecker = createSingleFileTypeChecker(file, sourceFile);
+      namespaceChecker = createSingleFileTypeChecker(sourceFile);
     }
     return namespaceChecker;
   };
@@ -811,18 +815,13 @@ function isSafeForBatchedLocalCheck(sourceFile: ts.SourceFile): boolean {
   );
 }
 
-function createSingleFileTypeChecker(file: string, sourceFile: ts.SourceFile): ts.TypeChecker {
-  // Bind only this file: local symbols distinguish shadowed identifiers without
-  // loading dependencies or type-checking the workspace.
-  const options: ts.CompilerOptions = { noResolve: true, noLib: true, allowJs: true };
-  const host = ts.createCompilerHost(options);
-  host.getSourceFile = (name) => name === file ? sourceFile : undefined;
-  return ts.createProgram([file], options, host).getTypeChecker();
+function createSingleFileTypeChecker(sourceFile: ts.SourceFile): ts.TypeChecker {
+  return createSourceChecker([sourceFile], { allowJs: true });
 }
 
 /**
- * Batch isolated external-module files into one `noResolve`/`noLib` program so
- * local symbol binding avoids creating hundreds of separate TypeScript programs.
+ * Batch isolated external-module files into one `noResolve`/`noLib`/`types: []`
+ * program so local symbol binding avoids creating hundreds of separate programs.
  * Non-module scripts and files with `declare global` fall back to single-file
  * checkers so top-level declarations can never merge across files.
  */
@@ -832,19 +831,15 @@ function createBatchedLocalTypeChecker(targetFiles: readonly string[]): (file: s
     const sourceFile = getParsedSourceFile(file);
     if (isSafeForBatchedLocalCheck(sourceFile)) batched.set(file, sourceFile);
   }
-  let sharedChecker: ts.TypeChecker | undefined;
-  if (batched.size > 0) {
-    const options: ts.CompilerOptions = { noResolve: true, noLib: true, allowJs: true };
-    const host = ts.createCompilerHost(options);
-    host.getSourceFile = (name) => batched.get(name);
-    sharedChecker = ts.createProgram([...batched.keys()], options, host).getTypeChecker();
-  }
+  const sharedChecker = batched.size > 0
+    ? createSourceChecker([...batched.values()], { allowJs: true })
+    : undefined;
   const isolatedCheckers = new Map<string, ts.TypeChecker>();
   return (file: string) => {
     if (sharedChecker && batched.has(file)) return sharedChecker;
     let checker = isolatedCheckers.get(file);
     if (!checker) {
-      checker = createSingleFileTypeChecker(file, getParsedSourceFile(file));
+      checker = createSingleFileTypeChecker(getParsedSourceFile(file));
       isolatedCheckers.set(file, checker);
     }
     return checker;
@@ -884,7 +879,7 @@ function isInsideTypeOnlyNode(node: ts.Node): boolean {
  */
 function collectLocalValueUsage(file: string, providedChecker?: ts.TypeChecker): Set<string> {
   const sourceFile = getParsedSourceFile(file);
-  const checker = providedChecker ?? createSingleFileTypeChecker(file, sourceFile);
+  const checker = providedChecker ?? createSingleFileTypeChecker(sourceFile);
   const symbolToExportNames = new Map<ts.Symbol, Set<string>>();
 
   const recordExportSymbol = (symbol: ts.Symbol | undefined, exportedName: string): void => {
@@ -1257,7 +1252,7 @@ function resolveAliasSpecifier(specifier: string): string | null {
  */
 function loadVitestAliases(): Map<string, string> {
   const configPath = resolve(ROOT, VITEST_CONFIG);
-  const { sourceFile } = parseSourceFile(configPath) as { sourceFile: ts.SourceFile };
+  const sourceFile = getParsedSourceFile(configPath);
   const aliases = new Map<string, string>();
 
   visit(sourceFile, (node) => {

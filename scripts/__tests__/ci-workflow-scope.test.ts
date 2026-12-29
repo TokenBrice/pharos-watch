@@ -217,6 +217,14 @@ describe("CI security and action pinning", () => {
   it("disables writable workspace caches in credential-holding deploy and secret-reading jobs", () => {
     const setupRefs = new Set([workspaceAction, localWorkspaceAction]);
     const setupOf = (job: WorkflowJob) => job.steps?.find((step) => setupRefs.has(step.uses ?? ""));
+    const setupAction = parseYaml(readRepoFile(".github/actions/setup-workspace/action.yml")) as {
+      inputs: Record<string, { default?: string }>;
+    };
+    const effectiveInput = (step: WorkflowStep, key: string): string => {
+      const explicit = step.with?.[key];
+      if (explicit !== undefined) return String(explicit);
+      return String(setupAction.inputs[key]?.default ?? "");
+    };
     expect(setupOf(deployWorkflow().jobs["pages-prepare"])?.with?.["node-modules-cache"]).toBe("false");
     expect(setupOf(deployWorkflow().jobs["deploy-worker"])?.with?.["node-modules-cache"]).toBe("false");
     expect(deployWorkflow().jobs["pages-release"].steps?.some((s) => s.uses?.startsWith("actions/cache"))).toBe(false);
@@ -226,10 +234,13 @@ describe("CI security and action pinning", () => {
         if (!/\bsecrets\s*(?:\.|\[)/i.test(JSON.stringify([workflow.env, job]))) continue;
         for (const step of job.steps ?? []) {
           expect(step.uses ?? "", `${name}:${id}`).not.toMatch(/^actions\/cache(?:\/save)?@/);
+          if (step.uses?.startsWith("actions/setup-node@")) {
+            expect(step.with?.cache, `${name}:${id} must not enable setup-node cache`).toBeUndefined();
+          }
           if (!setupRefs.has(step.uses ?? "")) continue;
-          for (const input of ["node-modules-cache", "browser-cache", "static-cache"]) {
-            expect([undefined, "false", false], `${name}:${id} reads secrets and must not enable ${input}`)
-              .toContain(step.with?.[input]);
+          for (const input of ["cache-npm", "node-modules-cache", "browser-cache", "static-cache"]) {
+            expect(effectiveInput(step, input), `${name}:${id} reads secrets and must not enable ${input} (explicit or via default)`)
+              .toBe("false");
           }
         }
       }

@@ -17,7 +17,7 @@
  */
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isBuiltin } from "node:module";
-import { dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
 
 import { GENERATED_ARTIFACT_REGISTRY } from "./automation-registry.mjs";
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
@@ -132,9 +132,32 @@ export const GENERATED_LEAF_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeaf?: boolean; outputPaths: readonly string[] }>)
     .filter((artifact) => artifact.importLeaf === true)
     .flatMap((artifact) => artifact.outputPaths)
-    .filter((path) => !/[*?[{]/.test(path) && !/\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(path) && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
+    .filter((path) => !/[*?[{]/.test(path) && !/\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/.test(path) && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
     .map(normalizeOwnershipPath),
 );
+
+/**
+ * Generated artifact output directories whose files are leaf projections loaded
+ * via dynamic template imports (for example `coins.client.detail/${id}.generated.json`).
+ * When empty on a clean unbootstrapped checkout, template expansion falls back
+ * to the directory node so `expandGeneratedArtifactOutputs` still connects edits
+ * to consumers without forcing a full-suite fallback.
+ */
+export const GENERATED_LEAF_DIRECTORIES: ReadonlySet<string> = new Set(
+  (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeafDirectories?: readonly string[] }>)
+    .flatMap((artifact) => artifact.importLeafDirectories ?? [])
+    .map(normalizeOwnershipPath),
+);
+
+/**
+ * Generated barrel modules whose runtime import edges are deterministic from
+ * tracked source files. When absent on an unbootstrapped checkout, the planner
+ * synthesizes the exact tracked edges rather than losing dependencies or
+ * falling back to the full test universe.
+ */
+const SYNTHETIC_GENERATED_BARRELS: ReadonlyMap<string, { directory: string; entryPattern: RegExp }> = new Map([
+  ["src/data/changelogs/index.ts", { directory: "src/data/changelogs", entryPattern: /^\d{4}-\d{2}-\d{2}\.json$/ }],
+]);
 
 export interface PrImportGraphFs {
   existsSync(path: string): boolean;
@@ -659,7 +682,7 @@ export function resolveModuleSpecifier(
     ...MODULE_EXTENSIONS.map((extension) => normalizeOwnershipPath(join(base, `index${extension}`))),
   ];
   for (const candidate of new Set(leafCandidates)) {
-    if (GENERATED_LEAF_OUTPUTS.has(candidate)) {
+    if (GENERATED_LEAF_OUTPUTS.has(candidate) || SYNTHETIC_GENERATED_BARRELS.has(candidate)) {
       return { kind: "file", file: candidate };
     }
   }
@@ -753,6 +776,9 @@ export function resolveModulePattern(
       .filter((file) => file.startsWith(repositoryPrefix) && file.endsWith(suffix))
       .sort();
     if (files.length === 0) {
+      if (GENERATED_LEAF_DIRECTORIES.has(directory) && GENERATED_LEAF_EXTENSIONS.has(extname(suffix))) {
+        return { files: [directory] };
+      }
       return { files, unresolved: `${importer} imports template ${pattern.value} that matches no repository file` };
     }
     return { files };
@@ -803,6 +829,20 @@ export function buildPrImportGraph({
   while (stack.length > 0) {
     const file = stack.pop()!;
     if (dependencies.has(file)) continue;
+    const syntheticBarrel = SYNTHETIC_GENERATED_BARRELS.get(file);
+    if (syntheticBarrel && !fs.existsSync(resolve(cwd, file))) {
+      const entries = listFilesUnderPatternDirectory(syntheticBarrel.directory, cwd, fs)
+        .filter((entry) => dirname(entry) === syntheticBarrel.directory && syntheticBarrel.entryPattern.test(basename(entry)))
+        .sort();
+      if (entries.length === 0) {
+        unresolved.set(file, `${file} is missing and synthetic barrel directory ${syntheticBarrel.directory} matched no entries`);
+        dependencies.set(file, []);
+      } else {
+        dependencies.set(file, entries);
+        for (const entry of entries) stack.push(entry);
+      }
+      continue;
+    }
     if (!PARSE_EXTENSIONS.has(extname(file)) || (GENERATED_LEAF_OUTPUTS.has(file) && !fs.existsSync(resolve(cwd, file)))) {
       dependencies.set(file, []);
       continue;

@@ -29,6 +29,7 @@ import { collectModuleSpecifiers, GENERATED_LEAF_OUTPUTS, resolveModuleSpecifier
 import { resolveDetailSnapshotCliMode } from "../build-data/build-stablecoin-detail-snapshots";
 import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
 import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import type { LaneEmitterDescriptorsArtifact } from "../build-data/generate-safety-score-v9-lane-emitter-descriptors";
 import { tmpdir } from "node:os";
 import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest as digest } from "../test/ensure-fresh-stablecoin-artifacts";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
@@ -49,6 +50,56 @@ describe("PR dataset integrity runner", () => {
     expect(runCommandImpl.mock.calls.map(([command]) => command)).toEqual(units.flatMap(({ commands }) => commands));
     expect(units.find(({ id }) => id === "public-datasets")?.commands)
       .toEqual([`node --import tsx scripts/maintenance/generate-public-datasets.ts --check${integrityOnly ? " --integrity-only" : ""}`]);
+  });
+
+  it("threads --require-fresh through freshCheckCommand and rejects conflicts with --integrity-only", async () => {
+    const units = buildGeneratedArtifactExecutionUnits({ check: true, requireFresh: true, only: ["public-datasets"] });
+    expect(units.find(({ id }) => id === "public-datasets")?.commands)
+      .toEqual(["node --import tsx scripts/maintenance/generate-public-datasets.ts --check --require-fresh"]);
+    const runCommandImpl = vi.fn(async (_command: string) => 0);
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets"], log: () => {}, runCommandImpl });
+    expect(runCommandImpl.mock.calls.map(([command]) => command))
+      .toEqual(units.flatMap(({ commands }) => commands));
+    await expect(runGeneratedArtifacts({ argv: ["--require-fresh"], runCommandImpl }))
+      .rejects.toThrow("--require-fresh requires --check");
+    await expect(runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--integrity-only"], runCommandImpl }))
+      .rejects.toThrow("cannot be used together");
+  });
+});
+
+describe("ambient .d.json.ts declaration stub parity", () => {
+  it("matches the live lane-emitter-descriptors and shock-coverage JSON artifacts", () => {
+    const laneDescriptors: typeof import("../../shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json").default =
+      JSON.parse(readFileSync("shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json", "utf8"));
+    const _generatorAssignableToStub: (artifact: LaneEmitterDescriptorsArtifact) => typeof laneDescriptors = (artifact) => artifact;
+    expect(typeof _generatorAssignableToStub).toBe("function");
+    expect(laneDescriptors.schemaVersion).toBe(1);
+    expect(laneDescriptors.descriptors.length).toBeGreaterThan(0);
+    for (const lane of laneDescriptors.descriptors) {
+      expect(typeof lane.provenance.assetIds.length).toBe("number");
+      expect(lane.emitters.length).toBeGreaterThan(0);
+    }
+    expect(laneDescriptors.pilot.length).toBeGreaterThan(0);
+    for (const pilotRow of laneDescriptors.pilot) {
+      expect(Array.isArray(pilotRow.assetIds)).toBe(true);
+      expect(Array.isArray(pilotRow.emitters)).toBe(true);
+      expect("provenance" in pilotRow).toBe(false);
+      for (const emitter of pilotRow.emitters) {
+        expect(typeof emitter.address).toBe("string");
+        expect(typeof emitter.runtimeIdentity).toBe("string");
+        expect("expectedRuntimeCodeSha256" in emitter).toBe(false);
+      }
+    }
+
+    const shockMeasurements: typeof import("../../shared/data/safety-score-v9/shock-coverage-measurements-v1.json").default =
+      JSON.parse(readFileSync("shared/data/safety-score-v9/shock-coverage-measurements-v1.json", "utf8"));
+    expect(shockMeasurements.schemaVersion).toBe(1);
+    expect(shockMeasurements.measurements.length).toBeGreaterThan(0);
+    for (const row of shockMeasurements.measurements) {
+      expect(typeof row.assetId).toBe("string");
+      expect(typeof row.measuredFacts.applicability).toBe("string");
+      expect(row.measuredFacts.failureReason === null || typeof row.measuredFacts.failureReason === "string").toBe(true);
+    }
   });
 });
 
@@ -303,7 +354,7 @@ describe("generated artifact lifecycle", () => {
     expect(leafArtifacts.map((artifact) => artifact.id)).not.toContain("changelog-registry");
     for (const artifact of leafArtifacts) {
       for (const outputPath of artifact.outputPaths) {
-        if (/[*?[{]/.test(outputPath) || /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(outputPath)) continue;
+        if (/[*?[{]/.test(outputPath) || /\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/.test(outputPath)) continue;
         if (!/\.(?:[cm]?[jt]sx?|json)$/.test(outputPath)) continue;
         expect(GENERATED_LEAF_OUTPUTS.has(outputPath), `${artifact.id}: ${outputPath}`).toBe(true);
         if (outputPath.endsWith(".json")) continue;

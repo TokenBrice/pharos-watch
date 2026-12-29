@@ -149,7 +149,7 @@ describe("setup-workspace caches", () => {
     expect(setupNodeSteps).toHaveLength(1);
     expect(setupNodeSteps[0]?.with["node-version"]).toBe("${{ steps.node-version.outputs.version }}");
 
-    for (const input of ["node-modules-cache", "browser-cache", "static-cache"]) {
+    for (const input of ["cache-npm", "node-modules-cache", "browser-cache", "static-cache"]) {
       expect(inputs[input].default).toBe("false");
     }
     const restore = steps.find((step) => step.id === "node-modules-cache")!;

@@ -153,7 +153,7 @@ function parseTimestampSec(value: unknown, optionName: string): number {
   return millis / 1_000;
 }
 
-function collectCuratedTimestampsSec(value: unknown, out: number[]): void {
+export function collectCuratedTimestampsSec(value: unknown, out: number[]): void {
   if (value === null || value === undefined || typeof value !== "object") return;
   if (Array.isArray(value)) {
     for (const item of value) collectCuratedTimestampsSec(item, out);
@@ -255,6 +255,29 @@ function readIncidentReviewCohortShard(
   return parsed as IncidentReviewShard;
 }
 
+export function collectIncidentReviewTimestampsSecForCohort(
+  cohortIds: readonly string[],
+  incidentReviewsDir: string = INCIDENT_REVIEWS_SHARD_DIR,
+): number[] {
+  const cohortSet = new Set(cohortIds);
+  const timestamps: number[] = [];
+  for (const id of cohortSet) {
+    const shard = readIncidentReviewCohortShard(id, incidentReviewsDir);
+    if (!shard) continue;
+    for (const incident of shard.incidents ?? []) {
+      if (incident.assetId !== undefined && cohortSet.has(incident.assetId)) {
+        collectCuratedTimestampsSec(incident, timestamps);
+      }
+    }
+    for (const review of shard.negativeReviews ?? []) {
+      if (review.assetId !== undefined && cohortSet.has(review.assetId)) {
+        collectCuratedTimestampsSec(review, timestamps);
+      }
+    }
+  }
+  return timestamps;
+}
+
 /**
  * Latest curated review timestamp (whole Unix seconds) across coin metadata and
  * all V9 overlay files for every asset in `cohortIds`. Returns `0` when no
@@ -293,20 +316,7 @@ export function maxCuratedReviewSecForCohort(
   for (const review of exitExecutionModelReviewsAsset.reviews) {
     if (cohortSet.has(review.identity.assetId)) collectCuratedTimestampsSec(review, timestamps);
   }
-  for (const id of cohortSet) {
-    const shard = readIncidentReviewCohortShard(id, incidentReviewsDir);
-    if (!shard) continue;
-    for (const incident of shard.incidents ?? []) {
-      if (incident.assetId !== undefined && cohortSet.has(incident.assetId)) {
-        collectCuratedTimestampsSec(incident, timestamps);
-      }
-    }
-    for (const review of shard.negativeReviews ?? []) {
-      if (review.assetId !== undefined && cohortSet.has(review.assetId)) {
-        collectCuratedTimestampsSec(review, timestamps);
-      }
-    }
-  }
+  timestamps.push(...collectIncidentReviewTimestampsSecForCohort(cohortIds, incidentReviewsDir));
   const reserveBoundByAsset = reserveBoundFactsAsset.assets as Record<string, unknown>;
   for (const id of cohortIds) {
     if (Object.prototype.hasOwnProperty.call(reserveBoundByAsset, id)) {

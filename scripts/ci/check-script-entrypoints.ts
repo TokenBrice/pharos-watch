@@ -285,7 +285,7 @@ export function collectScriptEntrypointErrors({
   }
 
   for (const relPath of reverseCandidates) {
-    if (isTestPath(relPath) || /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(relPath)) continue;
+    if (isTestPath(relPath) || /\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/.test(relPath)) continue;
     if (manualScriptSet.has(relPath)) continue;
     if (relPath.startsWith("worker/scripts/") && relPath.includes("/lib/")) continue;
     const bare = relPath.replace(/\.(mjs|js|ts|mts)$/, "");

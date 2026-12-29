@@ -138,6 +138,7 @@ jobs:
         id: setup-workspace
         with:
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - name: Classify PR changes
         id: classify

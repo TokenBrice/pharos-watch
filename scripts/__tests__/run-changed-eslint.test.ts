@@ -1,8 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TYPED_LINT_PATTERNS } from "../../eslint.typed.config.mjs";
+import { TYPED_LINT_PATTERNS } from "../lib/typed-lint-scope.mjs";
 import {
   isLeafNonImportedTypedLintRoot,
   readTypedLintPatterns,
@@ -34,17 +35,19 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     expect([...TYPED_LINT_PATTERNS]).toEqual(readTypedLintPatterns());
   });
 
-  it("identifies architecture-enforced leaf roots and ignores test/declaration files", () => {
+  it("identifies architecture-enforced leaf roots while keeping declarations and generated modules in importer scope", () => {
     for (const leaf of [
       "src/app/page.tsx",
       "worker/src/lib/__tests__/auth.test.ts",
       "src/lib/utils.test.ts",
       "shared/lib/supply.spec.ts",
-      "shared/data/stablecoins/coins.generated.d.json.ts",
+      "worker/src/__mocks__/d1.ts",
     ]) {
       expect(isLeafNonImportedTypedLintRoot(leaf), leaf).toBe(true);
     }
     for (const nonLeaf of [
+      "shared/data/stablecoins/coins.generated.d.json.ts",
+      "shared/lib/editorial-style.generated.ts",
       "src/components/header.tsx",
       "scripts/ci/check-unused-code.ts",
       "shared/types/status.ts",
@@ -101,6 +104,52 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     });
     const selected = await selectTypedLintWithImporters(["src/app/page.tsx", "shared/types/status.ts"], cwd);
     expect(selected).toEqual(["src/lib/status.ts"]);
+  });
+
+  it("maps .d.json.ts and .generated.ts edits to their typed-lint importers and catches escaped specifiers", async () => {
+    const cwd = createTempWorkspace({
+      "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json": '{"lanes":[]}\n',
+      "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.d.json.ts": "declare const data: { lanes: unknown[] };\nexport default data;\n",
+      "worker/src/lib/lane-consumer.ts": 'import descriptors from "@shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json";\nexport const count = descriptors.lanes.length;\n',
+      "shared/lib/editorial-style.generated.ts": "export const RULES = [];\n",
+      "shared/lib/editorial-style.ts": 'import { RULES } from "./editorial-style.generated";\nexport { RULES };\n',
+      "shared/types/status.ts": "export interface Status { ok: boolean }\n",
+      "src/lib/escaped-status.ts": 'import type { Status } from "@shared/types/st\\u0061tus";\nexport type S = Status;\n',
+    });
+
+    await expect(
+      selectTypedLintWithImporters(["shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.d.json.ts"], cwd),
+    ).resolves.toEqual(["worker/src/lib/lane-consumer.ts"]);
+
+    await expect(
+      selectTypedLintWithImporters(["shared/lib/editorial-style.generated.ts"], cwd),
+    ).resolves.toEqual(["shared/lib/editorial-style.ts"]);
+
+    await expect(
+      selectTypedLintWithImporters(["shared/types/status.ts"], cwd),
+    ).resolves.toEqual(["src/lib/escaped-status.ts"]);
+  });
+
+  it("keeps run-pr-static-checks.ts free of eager typescript and typescript-eslint imports", () => {
+    const probe = execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "--import",
+        "tsx",
+        "-e",
+        [
+          'await import("./scripts/maintenance/run-pr-static-checks.ts");',
+          'const { createRequire } = await import("node:module");',
+          'const req = createRequire(import.meta.url);',
+          'const keys = Object.keys(req.cache ?? {});',
+          'const heavy = keys.filter((k) => /[\\\\/]node_modules[\\\\/](?:typescript|typescript-eslint)[\\\\/]/.test(k));',
+          'console.log(JSON.stringify(heavy));',
+        ].join(" "),
+      ],
+      { cwd: process.cwd(), encoding: "utf8" },
+    ).trim();
+    expect(JSON.parse(probe)).toEqual([]);
   });
 });
 

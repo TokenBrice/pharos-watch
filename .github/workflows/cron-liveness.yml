@@ -42,6 +42,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          cache-npm: "true"
           node-modules-cache: "true"
           bootstrap-generated: "false"
       - name: Read live scheduler evidence

@@ -471,7 +471,7 @@ export function collectRuntimeEnvReads(root = repoRoot): RuntimeEnvReadInventory
   return {
     worker: collectRuntimeEnvReadKeys(sourceFiles("worker/src"), binding, collectRuntimeEnvObjectKeys),
     pages: collectRuntimeEnvReadKeys(sourceFiles("functions"), binding, collectRuntimeEnvObjectKeys),
-    frontend: collectRuntimeEnvReadKeys(sourceFiles("src"), /NEXT_PUBLIC_|\\u|\\x/, collectFrontendPublicEnvKeys),
+    frontend: collectRuntimeEnvReadKeys(sourceFiles("src"), /NEXT_PUBLIC_|\\u|\\x|\\[\r\n]/, collectFrontendPublicEnvKeys),
   };
 }
 

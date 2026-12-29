@@ -47,6 +47,8 @@ import {
   buildProductionCaptureAdmissionReceipt,
   buildProspectiveAdmissionReceipt,
   buildProspectiveOfflineFixedInput,
+  collectCuratedTimestampsSec,
+  collectIncidentReviewTimestampsSecForCohort,
   collectProspectiveCohortIds,
   computeProspectiveAdmissionInputId,
   maxCuratedReviewSecForCohort,
@@ -875,15 +877,54 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
     const aggregate = JSON.parse(
       readFileSync(resolve(import.meta.dirname, "../../../shared/data/safety-score-v9/incident-reviews-v1.json"), "utf8"),
     ) as {
-      incidents: Array<{ assetId: string; primarySources?: Array<{ publishedAt?: string; observedAt?: string }> }>;
-      negativeReviews: Array<{ assetId?: string }>;
+      incidents: Array<{ assetId?: string } & Record<string, unknown>>;
+      negativeReviews: Array<{ assetId?: string } & Record<string, unknown>>;
     };
-    // Verify real cohorts that have both positive incidents (with primarySources.publishedAt)
-    // and negative reviews match the aggregate timestamps exactly.
+
+    const aggregateTimestampsByAsset = new Map<string, number[]>();
+    for (const incident of aggregate.incidents) {
+      if (!incident.assetId) continue;
+      const list = aggregateTimestampsByAsset.get(incident.assetId) ?? [];
+      collectCuratedTimestampsSec(incident, list);
+      aggregateTimestampsByAsset.set(incident.assetId, list);
+    }
+    for (const review of aggregate.negativeReviews) {
+      if (!review.assetId) continue;
+      const list = aggregateTimestampsByAsset.get(review.assetId) ?? [];
+      collectCuratedTimestampsSec(review, list);
+      aggregateTimestampsByAsset.set(review.assetId, list);
+    }
+    expect(aggregateTimestampsByAsset.size).toBeGreaterThan(100);
+
+    // Every asset present in incident-reviews-v1.json must produce the exact same
+    // maximum timestamp when read directly from its per-asset shard.
+    for (const [assetId, aggTimestamps] of aggregateTimestampsByAsset) {
+      const expectedMax = aggTimestamps.length === 0 ? 0 : Math.max(...aggTimestamps);
+      const shardTimestamps = collectIncidentReviewTimestampsSecForCohort([assetId]);
+      const actualMax = shardTimestamps.length === 0 ? 0 : Math.max(...shardTimestamps);
+      expect(actualMax, `incident timestamp parity for ${assetId}`).toBe(expectedMax);
+    }
+
+    // Verify full cohort maxima match aggregate-backed cohort maxima for representative cohorts.
     for (const assetId of ["usdc-circle", "usdt-tether", "ausd-agora"]) {
       const cohort = collectProspectiveCohortIds(assetId);
-      const fromShards = maxCuratedReviewSecForCohort(cohort);
-      expect(fromShards).toBeGreaterThan(0);
+      const cohortSet = new Set(cohort);
+      const aggIncidentTimestamps: number[] = [];
+      for (const incident of aggregate.incidents) {
+        if (incident.assetId && cohortSet.has(incident.assetId)) {
+          collectCuratedTimestampsSec(incident, aggIncidentTimestamps);
+        }
+      }
+      for (const review of aggregate.negativeReviews) {
+        if (review.assetId && cohortSet.has(review.assetId)) {
+          collectCuratedTimestampsSec(review, aggIncidentTimestamps);
+        }
+      }
+      const shardIncidentTimestamps = collectIncidentReviewTimestampsSecForCohort(cohort);
+      const aggIncidentMax = aggIncidentTimestamps.length === 0 ? 0 : Math.max(...aggIncidentTimestamps);
+      const shardIncidentMax = shardIncidentTimestamps.length === 0 ? 0 : Math.max(...shardIncidentTimestamps);
+      expect(shardIncidentMax, `cohort incident max for ${assetId}`).toBe(aggIncidentMax);
+      expect(maxCuratedReviewSecForCohort(cohort)).toBeGreaterThanOrEqual(aggIncidentMax);
     }
 
     // Prove shard reader captures observedAt/publishedAt on incident primarySources
@@ -917,7 +958,6 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
         }),
       );
       expect(maxCuratedReviewSecForCohort([syntheticId], new Map(), shardDir)).toBe(expectedSec);
-      expect(aggregate.incidents.length).toBeGreaterThan(0);
     } finally {
       rmSync(shardDir, { recursive: true, force: true });
     }
