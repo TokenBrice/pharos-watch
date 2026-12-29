@@ -8,6 +8,7 @@ import {
   buildComplianceLifecyclePartition,
   buildComplianceStatusDistribution,
   buildComplianceSummary,
+  buildComplianceWorkbenchDataset,
   countGeniusSignals,
   isGeniusSignalStatus,
   type ComplianceRow,
@@ -20,6 +21,7 @@ import { HubCoinLinkList } from "@/components/compliance/regime-hub-sections";
 
 const COMPLIANCE_SUMMARY = buildComplianceSummary();
 const COMPLIANCE_STATUS_DISTRIBUTION = buildComplianceStatusDistribution();
+const COMPLIANCE_WORKBENCH_DATASET = buildComplianceWorkbenchDataset();
 
 const MICA_OUT_OF_SCOPE =
   COMPLIANCE_STATUS_DISTRIBUTION.mica.find((item) => item.status === "out-of-scope")?.count ?? 0;
@@ -271,6 +273,7 @@ const route = createClientFeaturePage({
     description: complianceDescription,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.ComplianceClient })),
+  clientProps: { dataset: COMPLIANCE_WORKBENCH_DATASET },
   loading: <ComplianceContentLoadingState />,
   shell: {
     header: "instrument",

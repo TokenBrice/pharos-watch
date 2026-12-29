@@ -281,7 +281,6 @@ export function ScreenerClient({
 
   const { searchParams, replaceParams, getParam, setParam } = useUrlFilters();
   const { searchInput, setSearchInput, deferredSearch } = useUrlSearchSync("screener", { getParam, setParam });
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const resetFilters = useCallback(() => {
     setSearchInput("");
@@ -289,26 +288,6 @@ export function ScreenerClient({
       for (const key of [...Object.keys(SCREENER_URL_SCHEMA), "q", "sort", "dir"]) params.delete(key);
     });
   }, [replaceParams, setSearchInput]);
-
-  const handleToggleSelect = useCallback((coinId: string) => {
-    setSelectedIds((prev) => (prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId]));
-  }, []);
-
-  const handleToggleSelectPage = useCallback((pageIds: readonly string[], checked: boolean) => {
-    setSelectedIds((prev) => {
-      if (checked) {
-        const merged = new Set(prev);
-        for (const id of pageIds) merged.add(id);
-        return Array.from(merged);
-      }
-      const pageSet = new Set(pageIds);
-      return prev.filter((id) => !pageSet.has(id));
-    });
-  }, []);
-
-  const handleClearSelection = useCallback(() => {
-    setSelectedIds([]);
-  }, []);
 
   // Source-local projections must not be rebuilt (or readmitted) whenever a
   // sibling query arrives.
@@ -609,10 +588,6 @@ export function ScreenerClient({
           hiddenFundMatchCount={hiddenFundMatchCount}
           onIncludeFunds={hiddenFundMatchCount > 0 ? () => setFilters({ ...filters, includeFunds: true }) : undefined}
           sort={{ sortKey, sortDirection, toggleSort, getAriaSortValue }}
-          selectedIds={selectedIds}
-          onToggleSelect={handleToggleSelect}
-          onToggleSelectPage={handleToggleSelectPage}
-          onClearSelection={handleClearSelection}
         />
       </section>
     </div>

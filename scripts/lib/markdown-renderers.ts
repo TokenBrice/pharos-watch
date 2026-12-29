@@ -111,7 +111,7 @@ import { stripTermMarkup } from "../../src/lib/term-markup";
 import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "../../src/lib/pre-launch";
 import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "../../src/lib/datasets/public-dataset-current";
 import { PHAROS_EDITORIAL_LICENSE_URL } from "../../src/lib/stablecoin-detail-json-ld";
-import { buildStablecoinDetailDescription } from "../../src/lib/page-metadata";
+import { buildStablecoinDetailDescription } from "../../src/lib/stablecoin-profile-metadata";
 import { resolveRedemptionFacts } from "../../src/lib/redemption-facts";
 import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
 import {

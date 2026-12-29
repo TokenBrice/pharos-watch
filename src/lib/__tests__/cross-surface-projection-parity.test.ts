@@ -10,7 +10,7 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { KeyLinksCard } from "@/components/stablecoin-detail/key-links-card";
 import { STATIC_COMPARISON_PAGE_BY_SLUG, buildComparisonAtAGlanceRows } from "@/lib/compare-pages";
-import { buildStablecoinDetailDescription } from "@/lib/page-metadata";
+import { buildStablecoinDetailDescription } from "@/lib/stablecoin-profile-metadata";
 import { buildPegAtAGlanceRows } from "@/lib/peg-hub-content";
 import { admitSafetyScoresPreviewRows, formatSafetyScoreCell, toSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { buildV9SafetyTableRows } from "@/lib/safety-score-v9-consumers";

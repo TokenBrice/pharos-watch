@@ -3,6 +3,11 @@ import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { failureScenarioDossierPath, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
 import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/windows.generated";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
+import {
+  API_ACCESS_PAGE_PATH,
+  getPublicHubSitemapTuples,
+  type PublicHubCrawlFrequency,
+} from "@shared/lib/public-hub-routes";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
@@ -19,57 +24,22 @@ import { ALL_STABLECOIN_TAXONOMY_PAGES } from "@/lib/stablecoin-taxonomy";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 
-/** The website's Access document, not an HTTP API endpoint. */
-export const API_ACCESS_PAGE_PATH = "/api/";
+export { API_ACCESS_PAGE_PATH };
 
-export const PUBLIC_PRIMARY_ROUTES = [
-  ["/", "hourly", 1.0],
-  ["/coverage/", "weekly", 0.6],
-  ["/alt-pegs/", "daily", 0.7],
-  ["/freezewatch/", "daily", 0.85],
-  ...FREEZEWATCH_SUBHUB_ROUTES.map(({ href }) => [href, "daily", 0.7] as const),
-  ["/depeg/", "daily", 0.8],
-  ["/cemetery/", "monthly", 0.7],
-  ["/compare/", "weekly", 0.7],
-  ["/liquidity/", "daily", 0.8],
-  ["/upcoming/", "daily", 0.6],
-  ["/digest/", "daily", 0.6],
-  ["/safety-scores/", "daily", 0.8],
-  ["/safety-scores/map/", "daily", 0.6],
-  ["/stability-index/", "daily", 0.8],
-  ["/dependency-map/", "daily", 0.7],
-  ["/yield/", "daily", 0.7],
-  ["/screener/", "daily", 0.7],
-  ["/funding/", "weekly", 0.5],
-  ["/status/", "daily", 0.4],
-  ["/flows/", "daily", 0.7],
-  ["/compliance/", "weekly", 0.6],
-  ["/compliance/mica/", "weekly", 0.6],
-  ["/compliance/genius-act/", "weekly", 0.6],
-  ["/entities/", "weekly", 0.7],
-  ["/pharoswatchbot/", "weekly", 0.7],
-  ["/methodology/", "monthly", 0.6],
-] as const;
+type PublicStaticRouteTuple = readonly [string, PublicHubCrawlFrequency, number];
 
-export const PUBLIC_REFERENCE_ROUTES = [
-  ["/changelog/", "weekly", 0.5],
-  ["/blog/", "weekly", 0.6],
-  ["/about/", "monthly", 0.5],
-  ["/depeg/archive/", "monthly", 0.5],
-  [API_ACCESS_PAGE_PATH, "monthly", 0.5],
-  ["/api/reference/", "monthly", 0.5],
-  ["/api/terms/", "yearly", 0.3],
-  ["/datasets/", "daily", 0.7],
-  ["/stablecoins/", "weekly", 0.7],
-  ["/stablecoins/backing/", "weekly", 0.6],
-  ["/stablecoins/governance/", "weekly", 0.6],
-  ["/stablecoins/infrastructure/", "weekly", 0.6],
-  ["/stablecoins/freeze-free/", "weekly", 0.65],
-  ["/privacy/", "yearly", 0.3],
-  ["/docs/", "monthly", 0.6],
-  ["/learn/", "weekly", 0.7],
-  ["/learn/scenarios/", "monthly", 0.6],
-] as const;
+const PRIMARY_HUB_TUPLES = getPublicHubSitemapTuples("primary");
+const FREEZEWATCH_INDEX = PRIMARY_HUB_TUPLES.findIndex(([href]) => href === "/freezewatch/");
+
+// Preserve the exact sitemap order by inserting FreezeWatch subhubs immediately after `/freezewatch/`.
+export const PUBLIC_PRIMARY_ROUTES: readonly PublicStaticRouteTuple[] = [
+  ...PRIMARY_HUB_TUPLES.slice(0, FREEZEWATCH_INDEX + 1),
+  ...FREEZEWATCH_SUBHUB_ROUTES.map(({ href }): PublicStaticRouteTuple => [href, "daily", 0.7]),
+  ...PRIMARY_HUB_TUPLES.slice(FREEZEWATCH_INDEX + 1),
+];
+
+export const PUBLIC_REFERENCE_ROUTES: readonly PublicStaticRouteTuple[] =
+  getPublicHubSitemapTuples("reference");
 
 export const PUBLIC_ROUTE_FAMILY_PATHS = {
   chains: getIndexableChainIds().map((chainId) => `/chains/${chainId}/`),

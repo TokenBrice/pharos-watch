@@ -2,11 +2,7 @@
 
 import { useMemo } from "react";
 import { useStablecoins } from "@/hooks/use-stablecoins";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import {
-  buildSupplyObservationProvenance,
-  classifySupplyAmountCoverage,
-} from "@shared/lib/supply-provenance";
+import { buildEntitySupplyObservationMap } from "@/lib/entities/directory-helpers";
 import { formatCurrency } from "@shared/lib/format";
 import { formatRetainedTimestamp } from "./format-retained-timestamp";
 
@@ -27,21 +23,13 @@ export function EntityHubKpis({ coinIds, variant = "card" }: EntityHubKpisProps)
     if (totalCount === 0 || !data?.peggedAssets) {
       return { totalUsd: null as number | null, knownCount: 0, totalCount };
     }
-    const supplyById = new Map<string, number | null>();
-    for (const asset of data.peggedAssets) {
-      if (asset.frozen === true) continue;
-      const coverage = classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset));
-      supplyById.set(
-        asset.id,
-        coverage === "complete" ? getCirculatingRawOrNull(asset) : null,
-      );
-    }
+    const observations = buildEntitySupplyObservationMap(data.peggedAssets);
     let sum = 0;
     let knownCount = 0;
     for (const coinId of coinIds) {
-      const value = supplyById.get(coinId) ?? null;
-      if (value !== null && Number.isFinite(value)) {
-        sum += value;
+      const obs = observations.get(coinId);
+      if (obs && !obs.isFrozenSnapshot && obs.complete && obs.amount !== null) {
+        sum += obs.amount;
         knownCount += 1;
       }
     }

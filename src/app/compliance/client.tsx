@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { ComplianceWorkbenchDataset } from "@/lib/compliance-view-model";
 import { ComplianceContentLoadingState } from "./loading-state";
 
 // Client-only: the static export carries the server-owned hero and regime
@@ -12,6 +13,6 @@ const ComplianceWorkbench = dynamic(
 );
 
 /** Client-to-client boundary: Next can split the filter and table workbench from the route entry chunk. */
-export function ComplianceClient() {
-  return <ComplianceWorkbench />;
+export function ComplianceClient({ dataset }: { dataset: ComplianceWorkbenchDataset }) {
+  return <ComplianceWorkbench dataset={dataset} />;
 }

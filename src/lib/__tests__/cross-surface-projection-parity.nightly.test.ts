@@ -7,7 +7,7 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { STATIC_COMPARISON_PAGES, buildComparisonAtAGlanceRows, buildComparisonEvidenceRows } from "@/lib/compare-pages";
 import { buildStablecoinFaqItems } from "@/lib/stablecoin-profile-copy";
-import { buildStablecoinDetailDescription } from "@/lib/page-metadata";
+import { buildStablecoinDetailDescription } from "@/lib/stablecoin-profile-metadata";
 import { buildPegAtAGlanceRows } from "@/lib/peg-hub-content";
 import { projectBlacklistable } from "@/lib/screener-filters";
 import { buildStablecoinDatasetJsonLd } from "@/lib/stablecoin-detail-json-ld";

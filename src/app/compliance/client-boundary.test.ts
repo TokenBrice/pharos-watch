@@ -5,8 +5,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createElement, lazy, type ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAllTrackingTimers } from "@/lib/analytics";
+import { buildComplianceWorkbenchDataset } from "@/lib/compliance-model";
 import { ComplianceClient } from "./client";
 import { ComplianceStatusDistributionBars } from "@/app/compliance/status-distribution-bar";
+
+const DATASET = buildComplianceWorkbenchDataset();
 
 // Resolve next/dynamic through the real loader so this smoke proves the lazy
 // workbench chunk actually loads and mounts instead of pinning source text.
@@ -29,7 +32,7 @@ function panel(id: string): HTMLElement {
 }
 
 async function renderWorkbench() {
-  render(createElement(ComplianceClient));
+  render(createElement(ComplianceClient, { dataset: DATASET }));
   await screen.findByRole("region", { name: "Compliance data" }, { timeout: 15_000 });
 }
 

@@ -6,7 +6,7 @@ import {
   MICA_TOKEN_TYPE_BADGE_STYLES,
   MICA_TOKEN_TYPE_LABELS,
 } from "@shared/lib/mica";
-import type { ComplianceRow } from "@/lib/compliance-model";
+import type { ComplianceRow } from "@/lib/compliance-view-model";
 import { ComplianceStatusBadge, EmptyCell } from "./compliance-row-primitives";
 
 export function MicaStatusCell({ row }: { row: Extract<ComplianceRow, { regime: "mica" }> }) {

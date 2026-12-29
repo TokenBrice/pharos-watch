@@ -2,8 +2,7 @@ import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { API_REFERENCE_URL } from "@shared/lib/public-api-contract";
 import type { PublicDatasetTopic } from "@shared/lib/api-endpoints/datasets";
 import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
-import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
-import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
+import { buildDatasetJsonLd, PHAROS_DATA_LICENSE_URL } from "@/lib/json-ld";
 
 type PublicDatasetExport = {
   _meta: {
@@ -152,8 +151,7 @@ const COVERAGE_VARIABLES = [
   },
 ] as const;
 
-/** MIT data license as its canonical SPDX URI; editorial prose uses CC BY 4.0 (`PHAROS_EDITORIAL_LICENSE_URL`). */
-export const PHAROS_DATA_LICENSE_URL = "https://spdx.org/licenses/MIT.html";
+export { PHAROS_DATA_LICENSE_URL };
 export const PUBLIC_DATASET_AS_OF_UNAVAILABLE = "Snapshot time unavailable";
 export const PUBLIC_DATASET_METHODOLOGY_UNAVAILABLE = "Methodology version unavailable";
 export const PHAROS_PUBLIC_DATA_CATALOG_NAME = "Pharos Public API Data Catalog";
@@ -236,55 +234,37 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
     throw new Error(`Unknown public dataset topic for JSON-LD: ${topic}`);
   }
 
-  const organization = buildPharosOrganizationSummaryNode();
   const rowFields = Object.keys(descriptor.export.rows[0] ?? {});
   const temporalCoverage = resolveDatasetTemporalCoverage(descriptor);
+  const canonicalUrl = `${API_REFERENCE_URL}#dataset-${descriptor.slug}`;
 
-  return {
-    "@context": "https://schema.org",
-    "@type": "Dataset",
-    "@id": `${SITE_URL}/datasets/${descriptor.slug}/#dataset`,
+  return buildDatasetJsonLd({
+    urnSlug: descriptor.slug,
+    id: `${SITE_URL}/datasets/${descriptor.slug}/#dataset`,
     name: descriptor.name,
     description: descriptor.description,
-    url: `${API_REFERENCE_URL}#dataset-${descriptor.slug}`,
-    creator: organization,
-    publisher: organization,
-    isAccessibleForFree: true,
-    license: PHAROS_DATA_LICENSE_URL,
+    url: canonicalUrl,
     includedInDataCatalog: buildPharosDataCatalogReference(),
-    identifier: [buildPharosUrnJsonLdIdentifier("dataset", descriptor.slug)],
-    sameAs: `${API_REFERENCE_URL}#dataset-${descriptor.slug}`,
     dateModified: PUBLIC_DATASET_CURRENT_DATE,
-    ...(temporalCoverage ? { temporalCoverage } : {}),
+    temporalCoverage,
     keywords: descriptor.keywords,
     variableMeasured: rowFields.map((name) => ({
       "@type": "PropertyValue",
       name,
     })),
     distribution: buildDatasetDistributions(descriptor),
-  };
+  });
 }
 
 export function buildCoverageDatasetJsonLd() {
-  const organization = buildPharosOrganizationSummaryNode();
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Dataset",
-    "@id": `${SITE_URL}/coverage/#dataset`,
+  return buildDatasetJsonLd({
+    urnSlug: "coverage",
     name: "Pharos Stablecoin Feature Coverage Dataset",
     description:
       "Methodological dataset descriptor for the Pharos coverage matrix, which maps active stablecoins to user-facing feature availability across peg tracking, safety scores, DEX price coverage, reserve views, redemption backstops, yield intelligence, mint and burn flows, blacklist tracking, MiCA and GENIUS compliance assessments, dependency-map visibility, and mint-authority reviews.",
     url: `${SITE_URL}/coverage/`,
     inLanguage: "en",
-    creator: organization,
-    publisher: organization,
-    isAccessibleForFree: true,
-    license: PHAROS_DATA_LICENSE_URL,
     includedInDataCatalog: buildPharosDataCatalogReference(),
-    identifier: [buildPharosUrnJsonLdIdentifier("dataset", "coverage")],
-    sameAs: `${SITE_URL}/coverage/`,
-    mainEntityOfPage: { "@id": `${SITE_URL}/coverage/` },
     keywords: [
       "stablecoin coverage",
       "stablecoin feature matrix",
@@ -292,24 +272,27 @@ export function buildCoverageDatasetJsonLd() {
       "depeg tracking",
       "stablecoin risk data",
     ],
-    about: [
-      { "@type": "Thing", name: "Stablecoins" },
-      { "@type": "Thing", name: "Feature coverage" },
-      { "@type": "Thing", name: "Stablecoin risk analytics" },
-    ],
-    measurementTechnique:
-      "Feature coverage is derived from Pharos' documented page-level source mappings and summarized without embedding live metric values in the structured data.",
     variableMeasured: COVERAGE_VARIABLES.map((variable) => ({
       "@type": "PropertyValue",
       name: variable.name,
       description: variable.description,
     })),
-    isBasedOn: [
-      {
-        "@type": "CreativeWork",
-        name: "Pharos API Documentation",
-        url: API_REFERENCE_URL,
-      },
-    ],
-  };
+    extra: {
+      mainEntityOfPage: { "@id": `${SITE_URL}/coverage/` },
+      about: [
+        { "@type": "Thing", name: "Stablecoins" },
+        { "@type": "Thing", name: "Feature coverage" },
+        { "@type": "Thing", name: "Stablecoin risk analytics" },
+      ],
+      measurementTechnique:
+        "Feature coverage is derived from Pharos' documented page-level source mappings and summarized without embedding live metric values in the structured data.",
+      isBasedOn: [
+        {
+          "@type": "CreativeWork",
+          name: "Pharos API Documentation",
+          url: API_REFERENCE_URL,
+        },
+      ],
+    },
+  });
 }

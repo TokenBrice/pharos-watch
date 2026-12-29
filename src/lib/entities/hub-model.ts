@@ -48,7 +48,6 @@ import {
   ENTITY_ROLE_LABELS,
   REGULATORY_PERIMETER_LABELS,
   SURFACE_DISPLAY_ORDER,
-  SURFACE_TO_GROUP_LABEL,
   formatJurisdictionName,
 } from "./labels";
 
@@ -347,12 +346,6 @@ export interface EntityUnifiedCoinRow {
   geniusStatus: GeniusAuthorizationStatus | null;
 }
 
-export interface EntityRoleExposureGroup {
-  surface: AliasSurface;
-  label: string;
-  rows: EntityExposedCoinRow[];
-}
-
 export interface EntityRelatedLink {
   id: string;
   displayName: string;
@@ -396,7 +389,6 @@ export interface EntityHubData {
   /** Separate custody-only Screener URL (`?custodians=`) when a legal entity has custody links that are a strict subset of its direct coins. */
   screenerCustodyHref: string | null;
   primarySection: EntityHubPrimarySection;
-  roleGroups: EntityRoleExposureGroup[];
   unifiedDirectRows: EntityUnifiedCoinRow[];
   indirectRows: EntityExposedCoinRow[];
   sharedOracleFeeds: CanonicalOracleFeedEntry[];
@@ -460,7 +452,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
 
   const directCoinIds = getClientCoinIdsForEntity(entity.id);
   const indirectCoinIds = getIndirectCoinIdsForEntity(entity.id);
-  const bySurface = new Map<AliasSurface, EntityExposedCoinRow[]>();
   const unifiedDirectRows: EntityUnifiedCoinRow[] = [];
 
   for (const coinId of directCoinIds) {
@@ -494,26 +485,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
 
       for (const surface of link.surfaces) {
         mergedSurfaces.add(surface);
-        const row: EntityExposedCoinRow = {
-          coinId,
-          symbol: meta.symbol,
-          name: meta.name,
-          href: buildStablecoinUrl(coinId),
-          status,
-          isTokenizedFund,
-          surfaces: link.surfaces,
-          roles: link.roles,
-          exposureLayer: link.exposureLayer,
-          confidence: link.confidence,
-          sharePct: surface === "custody-provider" ? link.sharePct : null,
-          shareBasis: surface === "custody-provider" ? link.shareBasis : "unmeasured",
-          wholeBookSingleProvider: surface === "custody-provider" ? link.wholeBookSingleProvider : false,
-          micaStatus: compliance?.mica?.status ?? null,
-          geniusStatus: compliance?.genius?.authorizationStatus ?? null,
-        };
-        const list = bySurface.get(surface);
-        if (list) list.push(row);
-        else bySurface.set(surface, [row]);
       }
     }
 
@@ -545,26 +516,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     if (left.custodySharePct !== null && right.custodySharePct === null) return -1;
     if (left.custodySharePct === null && right.custodySharePct !== null) return 1;
     return left.symbol.localeCompare(right.symbol);
-  });
-
-  const roleGroups: EntityRoleExposureGroup[] = SURFACE_DISPLAY_ORDER.flatMap((surface) => {
-    const rows = bySurface.get(surface);
-    if (!rows || rows.length === 0) return [];
-    const deduped = new Map<string, EntityExposedCoinRow>();
-    for (const row of rows) {
-      if (!deduped.has(row.coinId)) deduped.set(row.coinId, row);
-    }
-    const sorted = [...deduped.values()].sort((left, right) => {
-      if (left.status === "active" && right.status !== "active") return -1;
-      if (left.status !== "active" && right.status === "active") return 1;
-      if (left.sharePct !== null && right.sharePct !== null && left.sharePct !== right.sharePct) {
-        return right.sharePct - left.sharePct;
-      }
-      if (left.sharePct !== null && right.sharePct === null) return -1;
-      if (left.sharePct === null && right.sharePct !== null) return 1;
-      return left.symbol.localeCompare(right.symbol);
-    });
-    return [{ surface, label: SURFACE_TO_GROUP_LABEL[surface], rows: sorted }];
   });
 
   const indirectRows: EntityExposedCoinRow[] = [];
@@ -681,7 +632,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     screenerHref,
     screenerCustodyHref,
     primarySection,
-    roleGroups,
     unifiedDirectRows,
     indirectRows,
     sharedOracleFeeds,

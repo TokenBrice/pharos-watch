@@ -15,7 +15,7 @@ import {
 import { buildCemeteryDatasetJsonLd } from "@/lib/cemetery-json-ld";
 import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { buildArchetypeArticleJsonLd, buildDefinedTermSetJsonLd } from "@/lib/page-metadata";
+import { buildArchetypeArticleJsonLd, buildDefinedTermSetJsonLd } from "@/lib/mechanism-json-ld";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";

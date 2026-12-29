@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { IntentLink } from "@/components/intent-link";
 import { TRACKED_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
@@ -14,7 +14,9 @@ import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/l
 import { DEPEG_EVENT_ENTRIES, buildExploreDepegEventLinks } from "@/lib/depeg-event-page-data";
 import { buildStablecoinDetailHistorySnapshot } from "@/lib/stablecoin-detail-history-snapshot";
 import { DepegHistoryPreview } from "@/components/stablecoin-detail/depeg-history-preview";
-import { buildStablecoinDetailMetadata, hasRedundantName } from "@/lib/page-metadata";
+import { hasRedundantName } from "@/lib/page-metadata";
+import { buildStablecoinDetailMetadata } from "@/lib/stablecoin-profile-metadata";
+import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { safeJsonLd } from "@/lib/json-ld";
 import { getRelatedStablecoins } from "@/lib/related-stablecoins";
 import StablecoinDetailClient from "./client";
@@ -155,39 +157,33 @@ function StablecoinResearchContext({
   );
 }
 
-export function generateStaticParams() {
-  return TRACKED_STABLECOINS.map((coin) => ({ id: coin.id }));
-}
+const stablecoinRoute = createStaticSlugRoute({
+  paramKey: "id",
+  pages: TRACKED_STABLECOINS,
+  pageBySlug: TRACKED_META_BY_ID,
+  getSlug: (coin) => coin.id,
+  metadata: (coin) => buildStablecoinDetailMetadata(coin),
+  missingTitle: "Stablecoin Not Found",
+  renderMissing: (id) => (
+    <div className="space-y-4 py-12 text-center">
+      <h1 className="text-3xl font-extrabold tracking-tighter">Stablecoin Not Found</h1>
+      <p className="text-muted-foreground">No stablecoin found with ID &ldquo;{id}&rdquo;.</p>
+      <Link
+        href="/"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+      >
+        &larr; Back to Dashboard
+      </Link>
+    </div>
+  ),
+  render: renderStablecoinDetailPage,
+});
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  const coin = TRACKED_META_BY_ID.get(id);
+export const generateStaticParams = stablecoinRoute.generateStaticParams;
+export const generateMetadata = stablecoinRoute.generateMetadata;
+export default stablecoinRoute.Page;
 
-  if (!coin) {
-    return { title: "Stablecoin Not Found" };
-  }
-
-  return buildStablecoinDetailMetadata(coin);
-}
-
-export default async function StablecoinDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const coin = TRACKED_META_BY_ID.get(id);
-
-  if (!coin) {
-    return (
-      <div className="space-y-4 py-12 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tighter">Stablecoin Not Found</h1>
-        <p className="text-muted-foreground">No stablecoin found with ID &ldquo;{id}&rdquo;.</p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          &larr; Back to Dashboard
-        </Link>
-      </div>
-    );
-  }
+function renderStablecoinDetailPage(coin: StablecoinMeta, id: string) {
 
   const summary = typedSummaries[id] ?? null;
   const heading = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;

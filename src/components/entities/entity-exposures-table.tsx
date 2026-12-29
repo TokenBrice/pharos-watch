@@ -8,12 +8,8 @@ import { useCoinStates } from "@/hooks/use-coin-states";
 import { useSortedPaginatedTable } from "@/hooks/use-sorted-paginated-table";
 import type { TableSortState } from "@/hooks/use-sorted-table-rows";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import {
-  buildSupplyObservationProvenance,
-  classifySupplyAmountCoverage,
-  type SupplyCoverage,
-} from "@shared/lib/supply-provenance";
+import { buildEntitySupplyObservationMap } from "@/lib/entities/directory-helpers";
+import type { SupplyCoverage } from "@shared/lib/supply-provenance";
 import { getReportCardGradeRank } from "@shared/lib/report-card-core";
 import { formatCurrency } from "@shared/lib/format";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
@@ -145,12 +141,12 @@ export function EntityExposuresTable({
 
   const supplyById = useMemo(() => {
     const map = new Map<string, SupplyRowObservation>();
-    for (const asset of stablecoinsData?.peggedAssets ?? []) {
-      map.set(asset.id, {
-        value: getCirculatingRawOrNull(asset),
-        coverage: classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset)),
-        isFrozenSnapshot: asset.frozen === true,
-        frozenAt: typeof asset.frozenAt === "string" ? asset.frozenAt : null,
+    for (const [id, obs] of buildEntitySupplyObservationMap(stablecoinsData?.peggedAssets)) {
+      map.set(id, {
+        value: obs.amount,
+        coverage: obs.coverage,
+        isFrozenSnapshot: obs.isFrozenSnapshot,
+        frozenAt: obs.frozenAt,
       });
     }
     return map;

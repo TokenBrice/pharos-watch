@@ -5,7 +5,7 @@ import {
   GENIUS_FOREIGN_EXCEPTION_STATUS_LABELS,
   GENIUS_ISSUER_PATHWAY_LABELS,
 } from "@shared/lib/genius";
-import type { ComplianceRow } from "@/lib/compliance-model";
+import type { ComplianceRow } from "@/lib/compliance-view-model";
 import type { GeniusComplianceEvidence } from "@/lib/compliance-evidence";
 import { DISCLOSURE_STATE_LABELS, reviewedState } from "@/lib/regulatory-standing";
 import { ComplianceStatusBadge, EmptyCell } from "./compliance-row-primitives";

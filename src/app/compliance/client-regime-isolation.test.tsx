@@ -69,6 +69,7 @@ vi.mock("@shared/lib/compliance-regime-state", () => ({
 }));
 
 import { ComplianceClient } from "@/components/compliance/compliance-client";
+import { buildComplianceWorkbenchDataset } from "@/lib/compliance-model";
 
 function panel(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -88,7 +89,7 @@ describe("Compliance client regime isolation", () => {
 
   it("applies status only to the selected regime and clears it when another regime mounts", async () => {
     window.history.replaceState(null, "", "/compliance/?regime=genius&status=issuer-announced-intent&type=ART");
-    render(<ComplianceClient />);
+    render(<ComplianceClient dataset={buildComplianceWorkbenchDataset()} />);
     await screen.findByRole("region", { name: "Compliance data" });
 
     const geniusText = panel("compliance-genius-panel").textContent ?? "";
@@ -105,14 +106,14 @@ describe("Compliance client regime isolation", () => {
 
   it("uses the selected regime's unfiltered row total as the workbench denominator", async () => {
     window.history.replaceState(null, "", "/compliance/?regime=mica");
-    render(<ComplianceClient />);
+    render(<ComplianceClient dataset={buildComplianceWorkbenchDataset()} />);
     await screen.findByRole("region", { name: "Compliance data" });
     await waitFor(() => expect(document.querySelector(".pharos-table-toolbar")?.textContent).toContain("2 assessed regime rows"));
     expect(document.querySelector(".pharos-table-toolbar")?.textContent).not.toContain("2/4 matching");
 
     cleanup();
     window.history.replaceState(null, "", "/compliance/?regime=mica&status=authorized");
-    render(<ComplianceClient />);
+    render(<ComplianceClient dataset={buildComplianceWorkbenchDataset()} />);
     await screen.findByRole("region", { name: "Compliance data" });
     await waitFor(() => expect(document.querySelector(".pharos-table-toolbar")?.textContent).toContain("1/2 matching"));
     expect(document.querySelector(".pharos-table-toolbar")?.textContent).not.toContain("1/4 matching");

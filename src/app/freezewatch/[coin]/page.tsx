@@ -1,40 +1,18 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { FaqSection } from "@/components/faq-section";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { FREEZEWATCH_SUBHUB_CONTENT as CONTENT, FREEZEWATCH_SUBHUBS } from "@/lib/freezewatch-subhubs";
 import { buildPageMetadata } from "@/lib/page-metadata";
+import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { getResolvedBlacklistStatusLabel } from "@shared/lib/blacklist-status";
 import { CUSTODY_MODEL_LABELS, EVENT_LABELS, lacksVerifiedReserveReport } from "@shared/lib/classification";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import FreezeWatchClient from "../client";
 import { FreezeWatchRelatedLinks } from "../registry-block";
 
-type PageProps = { params: Promise<{ coin: string }> };
-
 export const dynamicParams = false;
 
-export function generateStaticParams() {
-  return FREEZEWATCH_SUBHUBS.map(({ slug }) => ({ coin: slug }));
-}
-
-async function requireSubhub(params: PageProps["params"]) {
-  const { coin } = await params;
-  return FREEZEWATCH_SUBHUBS.find(({ slug }) => slug === coin) ?? notFound();
-}
-
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug, symbol, href } = await requireSubhub(params);
-  return buildPageMetadata({
-    title: `${symbol} Freeze History & Address Checker`,
-    description: CONTENT[slug].description,
-    canonical: href,
-  });
-}
-
-export default async function FreezeWatchCoinPage({ params }: PageProps) {
-  const subhub = await requireSubhub(params);
+function renderFreezeWatchCoinPage(subhub: (typeof FREEZEWATCH_SUBHUBS)[number]) {
   const { coin, contracts, href, id, slug, symbol } = subhub;
   const content = CONTENT[slug];
   const name = `${symbol} FreezeWatch`;
@@ -106,3 +84,19 @@ export default async function FreezeWatchCoinPage({ params }: PageProps) {
     </FeaturePageShell>
   );
 }
+
+const route = createStaticSlugRoute({
+  paramKey: "coin",
+  pages: FREEZEWATCH_SUBHUBS,
+  metadata: ({ slug, symbol, href }) => buildPageMetadata({
+    title: `${symbol} Freeze History & Address Checker`,
+    description: CONTENT[slug].description,
+    canonical: href,
+  }),
+  missingTitle: "FreezeWatch Coin Not Found",
+  render: renderFreezeWatchCoinPage,
+});
+
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

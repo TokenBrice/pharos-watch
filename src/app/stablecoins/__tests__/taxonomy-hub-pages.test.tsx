@@ -11,7 +11,6 @@ import * as infrastructureRoute from "../infrastructure/[infrastructure]/page";
 import StablecoinsHubPage from "../page";
 import {
   BACKING_TAXONOMY_PAGES,
-  GOVERNANCE_TAXONOMY_PAGE_BY_SLUG,
   GOVERNANCE_TAXONOMY_PAGES,
   INFRASTRUCTURE_TAXONOMY_PAGES,
 } from "@/lib/stablecoin-taxonomy";
@@ -39,6 +38,7 @@ describe("stablecoin taxonomy hub pages", () => {
     });
     await expect(metadata("missing")).resolves.toEqual({
       title: missingTitle,
+      robots: { index: false },
     });
     expect(renderToStaticMarkup(await Page(page.slug))).toContain(page.title);
   });
@@ -91,7 +91,7 @@ describe("stablecoin taxonomy hub pages", () => {
   });
 
   it("scopes the decentralized governance cohort to Pharos's DeFi classification", async () => {
-    const decentralized = GOVERNANCE_TAXONOMY_PAGE_BY_SLUG.get("defi")!;
+    const decentralized = GOVERNANCE_TAXONOMY_PAGES.find((page) => page.slug === "defi")!;
 
     expect(decentralized.value).toBe("decentralized");
     expect(decentralized.title).toBe(`Decentralized Stablecoins: ${decentralized.coins.length} Coins Ranked by Risk`);
@@ -142,7 +142,7 @@ describe("stablecoin taxonomy hub pages", () => {
       await governanceRoute.default({ params: Promise.resolve({ governance: "cefi-dependent" }) }),
     );
     expect(compareIds(cefiDependentHtml)).toEqual(
-      leadersOf(GOVERNANCE_TAXONOMY_PAGE_BY_SLUG.get("cefi-dependent")!),
+      leadersOf(GOVERNANCE_TAXONOMY_PAGES.find((page) => page.slug === "cefi-dependent")!),
     );
 
     const defiIds = compareIds(

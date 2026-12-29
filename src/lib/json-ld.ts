@@ -1,6 +1,7 @@
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { MEDIA_APPEARANCES } from "@/lib/media-appearances";
+import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { SITE_ALTERNATE_NAMES, SITE_NAME } from "@/lib/site-identity";
 
 /**
@@ -350,5 +351,106 @@ export function buildArticleJsonLd({
     ...(keywords ? { keywords } : {}),
     ...(identifier ? { identifier } : {}),
     ...extra,
+  };
+}
+
+/** MIT data license as its canonical SPDX URI; editorial prose uses CC BY 4.0 (`PHAROS_EDITORIAL_LICENSE_URL`). */
+export const PHAROS_DATA_LICENSE_URL = "https://spdx.org/licenses/MIT.html";
+
+export interface DatasetJsonLdOptions<
+  TCatalog extends JsonLdNode | undefined = JsonLdNode | undefined,
+  TDistribution extends readonly JsonLdNode[] | undefined = readonly JsonLdNode[] | undefined,
+> {
+  /** Dataset slug used for the canonical Pharos URN (`urn:pharos:dataset:<urnSlug>`). */
+  urnSlug: string;
+  /** Node `@id`. Defaults to `${url}#dataset`. */
+  id?: string;
+  name: string;
+  description: string;
+  /** Canonical dataset URL (also used as `sameAs` unless overridden). */
+  url: string;
+  sameAs?: string;
+  inLanguage?: string;
+  includedInDataCatalog?: TCatalog;
+  extraIdentifiers?: readonly JsonLdNode[];
+  dateModified?: string;
+  temporalCoverage?: string;
+  keywords?: readonly string[];
+  variableMeasured?: readonly JsonLdNode[];
+  distribution?: TDistribution;
+  /** Long-tail fields owned by specific dataset surfaces (`about`, `isBasedOn`, `additionalProperty`, …). */
+  extra?: JsonLdNode;
+}
+
+/**
+ * Build a `Dataset` JSON-LD node with the canonical Pharos organization
+ * identity, MIT data license, URN identifier, and canonical URL/sameAs wiring.
+ */
+export function buildDatasetJsonLd<
+  TCatalog extends JsonLdNode | undefined = undefined,
+  TDistribution extends readonly JsonLdNode[] | undefined = undefined,
+>({
+  urnSlug,
+  id,
+  name,
+  description,
+  url,
+  sameAs = url,
+  inLanguage,
+  includedInDataCatalog,
+  extraIdentifiers,
+  dateModified,
+  temporalCoverage,
+  keywords,
+  variableMeasured,
+  distribution,
+  extra,
+}: DatasetJsonLdOptions<TCatalog, TDistribution>) {
+  const organization = buildPharosOrganizationSummaryNode();
+  return {
+    "@context": SCHEMA_CONTEXT,
+    "@type": "Dataset" as const,
+    "@id": id ?? `${url}#dataset`,
+    name,
+    description,
+    url,
+    ...(inLanguage ? { inLanguage } : {}),
+    creator: organization,
+    publisher: organization,
+    isAccessibleForFree: true as const,
+    license: PHAROS_DATA_LICENSE_URL,
+    ...(includedInDataCatalog !== undefined ? { includedInDataCatalog } : {}),
+    identifier: [
+      buildPharosUrnJsonLdIdentifier("dataset", urnSlug),
+      ...(extraIdentifiers ?? []),
+    ],
+    sameAs,
+    ...(dateModified ? { dateModified } : {}),
+    ...(temporalCoverage ? { temporalCoverage } : {}),
+    ...(keywords ? { keywords } : {}),
+    ...(variableMeasured ? { variableMeasured } : {}),
+    ...(distribution !== undefined ? { distribution } : {}),
+    ...extra,
+  } as {
+    "@context": string;
+    "@type": "Dataset";
+    "@id": string;
+    name: string;
+    description: string;
+    url: string;
+    inLanguage?: string;
+    creator: ReturnType<typeof buildPharosOrganizationSummaryNode>;
+    publisher: ReturnType<typeof buildPharosOrganizationSummaryNode>;
+    isAccessibleForFree: true;
+    license: string;
+    includedInDataCatalog: TCatalog;
+    identifier: JsonLdNode[];
+    sameAs: string;
+    dateModified?: string;
+    temporalCoverage?: string;
+    keywords?: readonly string[];
+    variableMeasured?: readonly JsonLdNode[];
+    distribution: TDistribution;
+    [key: string]: unknown;
   };
 }

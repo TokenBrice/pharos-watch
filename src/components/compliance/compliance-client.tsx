@@ -25,8 +25,8 @@ import {
   GENIUS_STATUS_FILTER_OPTIONS,
   MICA_STATUS_FILTER_OPTIONS,
   MICA_TOKEN_TYPE_FILTER_OPTIONS,
-  buildComplianceOverviewModel,
-  buildComplianceViewModel,
+  filterComplianceOverviewModel,
+  filterComplianceViewModel,
   isGeniusAuthorizationStatus,
   isMicaStatus,
   normalizeComplianceRegimeFilter,
@@ -35,7 +35,8 @@ import {
   type ComplianceRegimeFilter,
   type ComplianceStatusFilter,
   type ComplianceViewModel,
-} from "@/lib/compliance-model";
+  type ComplianceWorkbenchDataset,
+} from "@/lib/compliance-view-model";
 import { ComplianceTable } from "./compliance-table";
 import { OverviewDirectory } from "./overview-directory";
 
@@ -272,7 +273,7 @@ function ComplianceRegimePanel({
   );
 }
 
-export function ComplianceClient() {
+export function ComplianceClient({ dataset }: { dataset: ComplianceWorkbenchDataset }) {
   const logos = logosById;
   const { getParam, setParam, isReady: isUrlReady } = useUrlFilters();
   const { state: urlState, patchState: writeUrlState, searchParams } = useUrlState(COMPLIANCE_URL_SCHEMA);
@@ -323,29 +324,29 @@ export function ComplianceClient() {
   // regime and GENIUS never takes a token type.
   const mica = useMemo(
     () =>
-      buildComplianceViewModel({
+      filterComplianceViewModel(dataset, {
         regime: "mica",
         status: regimeFilter === "mica" ? statusFilter : "all",
         tokenType: regimeFilter === "mica" ? tokenTypeFilter : "all",
         peg: pegFilter,
         search: deferredSearch,
       }),
-    [regimeFilter, statusFilter, tokenTypeFilter, pegFilter, deferredSearch],
+    [dataset, regimeFilter, statusFilter, tokenTypeFilter, pegFilter, deferredSearch],
   );
   const genius = useMemo(
     () =>
-      buildComplianceViewModel({
+      filterComplianceViewModel(dataset, {
         regime: "genius",
         status: regimeFilter === "genius" ? statusFilter : "all",
         tokenType: "all",
         peg: pegFilter,
         search: deferredSearch,
       }),
-    [regimeFilter, statusFilter, pegFilter, deferredSearch],
+    [dataset, regimeFilter, statusFilter, pegFilter, deferredSearch],
   );
   const overview = useMemo(
-    () => buildComplianceOverviewModel({ peg: pegFilter, search: deferredSearch }),
-    [pegFilter, deferredSearch],
+    () => filterComplianceOverviewModel(dataset, { peg: pegFilter, search: deferredSearch }),
+    [dataset, pegFilter, deferredSearch],
   );
 
   const activeModel = regimeFilter === "mica" ? mica : regimeFilter === "genius" ? genius : null;

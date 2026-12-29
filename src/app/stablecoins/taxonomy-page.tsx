@@ -37,7 +37,6 @@ type TaxonomyPage = StablecoinTaxonomyHubRouteConfig["pages"][number];
 export function createStablecoinTaxonomyRoute<TParamKey extends string>(config: {
   paramKey: TParamKey;
   pages: ReadonlyArray<TaxonomyPage>;
-  pageBySlug: ReadonlyMap<string, TaxonomyPage>;
   missingTitle: string;
 }) {
   return createStaticSlugRoute({

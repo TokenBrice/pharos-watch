@@ -178,9 +178,10 @@ describe("ScreenerTable desktop table and batch selection tray", () => {
       mechanism: index === 0 ? ("fiat-cash" as const) : null,
     }));
 
-    render(tableView(tenRows, { selectedIds: tenRows.map((entry) => entry.id) }));
+    render(tableView(tenRows));
 
     const table = desktopTable();
+    fireEvent.click(table.getByLabelText("Select all visible stablecoins on this page"));
     const mechanismCell = table.getByText("Custodial Cash").closest("td");
     expect(mechanismCell?.getAttribute("title")).toBe("Custodial Cash and Cash-Equivalents");
 

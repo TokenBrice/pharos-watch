@@ -91,7 +91,7 @@ describe("ScreenerClient freshness notices", () => {
     const t = tableProps();
     expect(t.rows.map((e) => e.id)).toEqual(["usdc-circle"]);
     act(() => t.sort.toggleSort("supply"));
-    expect([location.search, t.selectedIds, typeof t.onToggleSelect]).toEqual(["?q=usdc-circle&sort=supply", [], "function"]);
+    expect(location.search).toBe("?q=usdc-circle&sort=supply");
   });
 
   it("carries coin states and DEWS band into rows, exports all sorted rows, filters archetypes, and projects blacklistable labels", () => {

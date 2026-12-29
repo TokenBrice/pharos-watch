@@ -254,11 +254,3 @@ export function getStablecoinTaxonomyHubBreadcrumbItems(config: StablecoinTaxono
 }
 
 export const ALL_STABLECOIN_TAXONOMY_PAGES = [...STABLECOIN_TAXONOMY_PAGES, ...INFRASTRUCTURE_TAXONOMY_PAGES];
-
-export const GOVERNANCE_TAXONOMY_PAGE_BY_SLUG = new Map(GOVERNANCE_TAXONOMY_PAGES.map((page) => [page.slug, page]));
-
-export const BACKING_TAXONOMY_PAGE_BY_SLUG = new Map(BACKING_TAXONOMY_PAGES.map((page) => [page.slug, page]));
-
-export const INFRASTRUCTURE_TAXONOMY_PAGE_BY_SLUG = new Map(
-  INFRASTRUCTURE_TAXONOMY_PAGES.map((page) => [page.slug, page]),
-);

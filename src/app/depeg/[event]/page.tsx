@@ -1,13 +1,12 @@
 import { hasUnverifiedDepegPeak } from "@/lib/depeg-event-config";
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { BackToSource } from "@/components/back-to-source";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { PreferredSourcePrompt } from "@/components/preferred-source-prompt";
 import { RelatedIncidentsRail } from "@/components/related-incidents-rail";
 import { buildPageMetadata, getPageSocialPreview } from "@/lib/page-metadata";
+import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { buildArticleJsonLd, safeJsonLd } from "@/lib/json-ld";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -58,10 +57,6 @@ import {
   formatDepegPendingReason,
 } from "@/components/depeg/depeg-provenance-badges";
 
-export function generateStaticParams() {
-  return STATIC_DEPEG_EVENT_ENTRIES.map((event) => ({ event: event.slug }));
-}
-
 const CURATED_MATCH_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
 interface CuratedMatch {
@@ -91,28 +86,6 @@ function findCuratedAnnotation(event: DepegEventEntry): CuratedMatch | null {
   });
   const top = ranked[0];
   return { label: top.label, href: top.href, ts: top.ts };
-}
-
-export async function generateMetadata(
-  { params }: { params: Promise<{ event: string }> },
-): Promise<Metadata> {
-  const { event: slug } = await params;
-  const event = eventBySlug.get(slug);
-  if (!event) {
-    return { title: "Depeg Event Not Found", robots: { index: false } };
-  }
-  const coin = TRACKED_META_BY_ID.get(event.stablecoinId);
-  const isCollision = COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug);
-  const title = buildDepegEventMetaTitle(event, isCollision);
-  const description = buildDepegEventDescription(event, isCollision, coin?.name ?? null);
-  return buildPageMetadata({
-    title,
-    description,
-    canonical: `/depeg/${event.slug}/`,
-    ogType: "article",
-    ...(hasUnverifiedDepegPeak(event) ? { socialPreview: { ...getPageSocialPreview("/depeg/"), title, description } } : {}),
-    robots: NOINDEX_DEPEG_EVENT_SLUGS.has(event.slug) ? { index: false, follow: true } : undefined,
-  });
 }
 
 const PROVENANCE_BADGE_CLASS = "inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-3xs font-medium leading-none";
@@ -346,13 +319,7 @@ function buildDepegRecordContext({
   return `${pricePath} Pharos captured the incident through ${sourceLabel} and evaluates it under ${versionLabel}.${confirmation}${confidenceFlag}${closeReason} The record reports the observed price path and resolution state without inferring a cause from those measurements.`;
 }
 
-export default async function DepegEventPage(
-  { params }: { params: Promise<{ event: string }> },
-) {
-  const { event: slug } = await params;
-  const event = eventBySlug.get(slug);
-  if (!event) notFound();
-
+function renderDepegEventPage(event: DepegEventEntry) {
   const coin = TRACKED_META_BY_ID.get(event.stablecoinId);
   const curated = findCuratedAnnotation(event);
   const isCollision = COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug);
@@ -600,3 +567,29 @@ export default async function DepegEventPage(
     </div>
   );
 }
+
+const route = createStaticSlugRoute({
+  paramKey: "event",
+  pages: STATIC_DEPEG_EVENT_ENTRIES,
+  pageBySlug: eventBySlug,
+  metadata: (event) => {
+    const coin = TRACKED_META_BY_ID.get(event.stablecoinId);
+    const isCollision = COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug);
+    const title = buildDepegEventMetaTitle(event, isCollision);
+    const description = buildDepegEventDescription(event, isCollision, coin?.name ?? null);
+    return buildPageMetadata({
+      title,
+      description,
+      canonical: `/depeg/${event.slug}/`,
+      ogType: "article",
+      ...(hasUnverifiedDepegPeak(event) ? { socialPreview: { ...getPageSocialPreview("/depeg/"), title, description } } : {}),
+      robots: NOINDEX_DEPEG_EVENT_SLUGS.has(event.slug) ? { index: false, follow: true } : undefined,
+    });
+  },
+  missingTitle: "Depeg Event Not Found",
+  render: renderDepegEventPage,
+});
+
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

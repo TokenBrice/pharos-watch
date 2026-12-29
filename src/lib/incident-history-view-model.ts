@@ -350,3 +350,173 @@ export function findFirstDegradationAfter(
       .sort((left, right) => left.at - right.at || left.id - right.id)[0] ?? null
   );
 }
+
+export type HistoryCompleteness = "complete" | "truncated" | "unknown";
+
+/**
+ * Discriminated union of incident-history evidence states shared by
+ * `HistoryClient` (builder) and `HistorySection` (presentation).
+ */
+export type HistoryEvidence =
+  | {
+      source: "history";
+      state: "error";
+      completeness: "unknown";
+      message: string;
+    }
+  | {
+      source: "history";
+      state: "stale";
+      completeness: HistoryCompleteness;
+      message: string;
+    }
+  | {
+      source: "history";
+      state: "ready";
+      completeness: HistoryCompleteness;
+      message: string;
+    }
+  | {
+      source: "status-fallback";
+      state: "error";
+      completeness: "unknown";
+      message: string;
+    }
+  | {
+      source: "status-fallback";
+      state: "loading";
+      completeness: "unknown";
+      message: string;
+    };
+
+export interface BuildHistoryEvidenceInput {
+  historyData: { transitions: readonly unknown[]; hasMore?: boolean | null } | null | undefined;
+  historyError: Error | null;
+}
+
+/**
+ * Derive incident-history evidence state from the history query result.
+ * Preserves R2: the Worker answers 200 with `transitions: []` and
+ * `hasMore: null` when its transition read fails, so an empty list without a
+ * completeness marker is treated as a failed read, never an empty history.
+ */
+export function buildHistoryEvidence({
+  historyData,
+  historyError,
+}: BuildHistoryEvidenceInput): HistoryEvidence {
+  if (historyData == null) {
+    if (historyError) {
+      return {
+        source: "status-fallback",
+        state: "error",
+        completeness: "unknown",
+        message: `History query failed; showing only transitions included in the current status response. ${historyError.message}`,
+      };
+    }
+    return {
+      source: "status-fallback",
+      state: "loading",
+      completeness: "unknown",
+      message: "History is loading; showing only transitions included in the current status response.",
+    };
+  }
+
+  if (historyData.hasMore == null && historyData.transitions.length === 0) {
+    return {
+      source: "history",
+      state: "error",
+      completeness: "unknown",
+      message:
+        "The history API returned no transitions and no completeness marker, so the transition read is treated as failed.",
+    };
+  }
+
+  if (historyError) {
+    return {
+      source: "history",
+      state: "stale",
+      completeness: "unknown",
+      message: `History refresh failed; showing retained history data. ${historyError.message}`,
+    };
+  }
+
+  const completeness: HistoryCompleteness =
+    historyData.hasMore === false
+      ? "complete"
+      : historyData.hasMore === true
+        ? "truncated"
+        : "unknown";
+
+  return {
+    source: "history",
+    state: "ready",
+    completeness,
+    message:
+      completeness === "complete"
+        ? "Showing the complete persisted transition window."
+        : completeness === "truncated"
+          ? "The history result reached its row limit; older transitions in the selected window are omitted."
+          : "History loaded, but the API could not determine whether the selected window is complete.",
+  };
+}
+
+export interface HistoryEvidencePresentation {
+  isReadFailed: boolean;
+  isComplete: boolean;
+  coverage: HistoryCompleteness | "status-fallback";
+  evidenceScope: "loaded-window" | "recent-status-fallback";
+  badgeLabel: string;
+  isCautionTone: boolean;
+  banner: {
+    role: "alert" | "status";
+    title: string;
+    message: string;
+  } | null;
+}
+
+export function presentHistoryEvidence(evidence: HistoryEvidence): HistoryEvidencePresentation {
+  const isReadFailed = evidence.state === "error";
+  const isComplete = evidence.source === "history" && evidence.completeness === "complete";
+  const coverage = evidence.source === "status-fallback" ? "status-fallback" : evidence.completeness;
+  const evidenceScope = evidence.source === "history" ? "loaded-window" : "recent-status-fallback";
+  const badgeLabel =
+    evidence.source === "status-fallback"
+      ? "Recent fallback"
+      : evidence.completeness === "truncated"
+        ? "Bounded history"
+        : evidence.completeness === "unknown"
+          ? "Coverage unknown"
+          : evidence.state === "stale"
+            ? "Retained history"
+            : "Full history";
+  const isCautionTone =
+    evidence.state === "error" || evidence.state === "stale" || evidence.completeness !== "complete";
+
+  const showBanner = evidence.state !== "ready" || evidence.completeness !== "complete";
+  const banner = showBanner
+    ? {
+        role: (evidence.state === "error" ? "alert" : "status") as "alert" | "status",
+        title:
+          evidence.source === "status-fallback"
+            ? "Partial history evidence"
+            : isReadFailed
+              ? "History read failed"
+              : evidence.completeness === "truncated"
+                ? "Bounded history evidence"
+                : evidence.state === "stale"
+                  ? "Retained history evidence"
+                  : "History completeness unknown",
+        message: evidence.message,
+      }
+    : null;
+
+  return {
+    isReadFailed,
+    isComplete,
+    coverage,
+    evidenceScope,
+    badgeLabel,
+    isCautionTone,
+    banner,
+  };
+}

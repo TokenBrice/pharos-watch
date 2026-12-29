@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_META, type ChainMeta } from "@shared/types/chain-identity";
 import { formatProseList } from "@shared/lib/format";
 import { buildPageMetadata } from "@/lib/page-metadata";
+import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { isChainProfileIndexable } from "@/lib/chain-indexing";
 import { buildChainProfileJsonLd } from "@/lib/chain-json-ld";
 import { deploymentCountLabel, stablecoinCountLabel } from "@/lib/chain-labels";
@@ -49,28 +48,6 @@ function partitionChainDeployments(deployments: readonly ChainTrackedDeployment[
     stablecoins: deployments.filter((deployment) => !isTokenizedFundId(deployment.id)),
     funds: deployments.filter((deployment) => isTokenizedFundId(deployment.id)),
   };
-}
-
-export function generateStaticParams() {
-  return getActiveChainIds().map((chain) => ({ chain }));
-}
-
-export async function generateMetadata({ params }: { params: Promise<{ chain: string }> }): Promise<Metadata> {
-  const { chain } = await params;
-  const meta = CHAIN_META[chain];
-  if (!meta) {
-    return {
-      title: "Chain Not Found",
-      robots: { index: false },
-    };
-  }
-  const { stablecoins } = partitionChainDeployments(getTrackedDeploymentsForChain(chain));
-  return buildPageMetadata({
-    title: chainPageTitle(meta.name, stablecoins),
-    description: buildChainMetaDescription(meta.name, stablecoins),
-    canonical: `/chains/${chain}/`,
-    robots: isChainProfileIndexable(chain) ? undefined : { index: false, follow: true },
-  });
 }
 
 /** Base coins lead; NAV tokens and variants (sUSDe, spUSDT) only fill remaining slots. */
@@ -364,10 +341,7 @@ function ChainRelatedHubs({ chainId, taxonomyLinks }: { chainId: string; taxonom
   );
 }
 
-export default async function ChainProfilePage({ params }: { params: Promise<{ chain: string }> }) {
-  const { chain } = await params;
-  const meta = CHAIN_META[chain];
-  if (!meta) notFound();
+function renderChainProfilePage(meta: ChainMeta, chain: string) {
   const deployments = getTrackedDeploymentsForChain(chain);
   const { stablecoins, funds } = partitionChainDeployments(deployments);
   const taxonomyLinks = getRelatedChainTaxonomyLinks(stablecoins);
@@ -416,3 +390,25 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
     </>
   );
 }
+
+const route = createStaticSlugRoute({
+  paramKey: "chain",
+  pages: getActiveChainIds(),
+  getSlug: (chain) => chain,
+  getPage: (chain) => CHAIN_META[chain],
+  metadata: (meta, chain) => {
+    const { stablecoins } = partitionChainDeployments(getTrackedDeploymentsForChain(chain));
+    return buildPageMetadata({
+      title: chainPageTitle(meta.name, stablecoins),
+      description: buildChainMetaDescription(meta.name, stablecoins),
+      canonical: `/chains/${chain}/`,
+      robots: isChainProfileIndexable(chain) ? undefined : { index: false, follow: true },
+    });
+  },
+  missingTitle: "Chain Not Found",
+  render: renderChainProfilePage,
+});
+
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

@@ -128,10 +128,6 @@ interface ScreenerTableProps {
   hiddenFundMatchCount?: number;
   onIncludeFunds?: () => void;
   sort: DataTableSortControls<ScreenerSortKey>;
-  selectedIds?: readonly string[];
-  onToggleSelect?: (coinId: string) => void;
-  onToggleSelectPage?: (pageIds: readonly string[], checked: boolean) => void;
-  onClearSelection?: () => void;
 }
 
 export function ScreenerTable({
@@ -143,59 +139,36 @@ export function ScreenerTable({
   hiddenFundMatchCount = 0,
   onIncludeFunds,
   sort,
-  selectedIds: controlledSelectedIds,
-  onToggleSelect: controlledToggleSelect,
-  onToggleSelectPage: controlledToggleSelectPage,
-  onClearSelection: controlledClearSelection,
 }: ScreenerTableProps) {
   const isLoading = dataState === "loading";
   const watchlist = useWatchlist();
   const tableRef = useRef<HTMLDivElement>(null);
   const compareLinkRef = useRef<HTMLAnchorElement>(null);
-  const [uncontrolledSelectedIds, setUncontrolledSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  const selectedIds = controlledSelectedIds ?? uncontrolledSelectedIds;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
-  const handleToggleSelect = useCallback(
-    (coinId: string) => {
-      if (controlledToggleSelect) {
-        controlledToggleSelect(coinId);
-        return;
-      }
-      setUncontrolledSelectedIds((prev) =>
-        prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId],
-      );
-    },
-    [controlledToggleSelect],
-  );
+  const handleToggleSelect = useCallback((coinId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId],
+    );
+  }, []);
 
-  const handleToggleSelectPage = useCallback(
-    (pageIds: readonly string[], checked: boolean) => {
-      if (controlledToggleSelectPage) {
-        controlledToggleSelectPage(pageIds, checked);
-        return;
+  const handleToggleSelectPage = useCallback((pageIds: readonly string[], checked: boolean) => {
+    setSelectedIds((prev) => {
+      if (checked) {
+        const merged = new Set(prev);
+        for (const id of pageIds) merged.add(id);
+        return Array.from(merged);
       }
-      setUncontrolledSelectedIds((prev) => {
-        if (checked) {
-          const merged = new Set(prev);
-          for (const id of pageIds) merged.add(id);
-          return Array.from(merged);
-        }
-        const pageSet = new Set(pageIds);
-        return prev.filter((id) => !pageSet.has(id));
-      });
-    },
-    [controlledToggleSelectPage],
-  );
+      const pageSet = new Set(pageIds);
+      return prev.filter((id) => !pageSet.has(id));
+    });
+  }, []);
 
   const handleClearSelection = useCallback(() => {
-    if (controlledClearSelection) {
-      controlledClearSelection();
-      return;
-    }
-    setUncontrolledSelectedIds([]);
-  }, [controlledClearSelection]);
+    setSelectedIds([]);
+  }, []);
 
   const pagination = useTablePagination(rows, { pageSize: 50, resetPageOnTotalChange: true });
   const pageRows = pagination.paginatedRows;

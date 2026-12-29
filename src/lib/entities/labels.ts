@@ -74,18 +74,6 @@ export const SURFACE_DISPLAY_ORDER: readonly AliasSurface[] = [
   "infrastructure-tag",
 ];
 
-export const SURFACE_TO_GROUP_LABEL: Record<AliasSurface, string> = {
-  "custody-provider": "Custodian & sub-custodian",
-  "reserve-obligor": "Reserve obligor",
-  "reserve-intermediary": "Reserve intermediary",
-  "genius-issuer": "Issuer (US GENIUS scope)",
-  "mica-issuer": "EU MiCA authorized issuer",
-  attestor: "Reserve attestor",
-  "oracle-provider": "Oracle provider",
-  "bridge-protocol": "Bridge & messaging rail",
-  "infrastructure-tag": "Protocol infrastructure",
-};
-
 export const SURFACE_SHORT_LABELS: Record<AliasSurface, string> = {
   "custody-provider": "Custodian",
   "reserve-obligor": "Reserve obligor",

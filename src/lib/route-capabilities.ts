@@ -1,41 +1,19 @@
+import {
+  PUBLIC_HUB_ROUTES,
+  type PublicHubCapabilities,
+  type PublicHubRouteDescriptor,
+} from "@shared/lib/public-hub-routes";
 import { isOpsPath } from "@/lib/admin-workspaces";
 
-type RoutePresentationDescriptor = {
-  home?: true;
-  dataAnchor?: true;
-  mobileBottomNav?: true;
-  feedback?: false;
-  descendants?: true;
-  chromeless?: true;
-  routeFooter?: true;
-  editorial?: true;
-};
+function toCapabilityKey(path: string): string {
+  return path === "/" ? "/" : path.replace(/\/$/, "");
+}
 
-const ROUTE_PRESENTATION: Readonly<Record<string, RoutePresentationDescriptor>> = {
-  "/": { home: true, dataAnchor: true, mobileBottomNav: true },
-  "/liquidity": { dataAnchor: true },
-  "/screener": { dataAnchor: true },
-  "/flows": { dataAnchor: true },
-  "/timeline": { dataAnchor: true },
-  "/safety-scores": { dataAnchor: true, mobileBottomNav: true },
-  "/freezewatch": { dataAnchor: true },
-  "/depeg": { dataAnchor: true, mobileBottomNav: true },
-  "/compliance": { dataAnchor: true },
-  "/entities": { dataAnchor: true },
-  "/yield": { dataAnchor: true, mobileBottomNav: true },
-  "/api": { feedback: false },
-  "/api/reference": { feedback: false },
-  "/api/key-pickup": { feedback: false },
-  "/pharoswatchbot/app": { descendants: true, chromeless: true },
-  "/digest": { descendants: true, routeFooter: true },
-  "/privacy": { descendants: true, editorial: true },
-  "/about": { descendants: true, editorial: true },
-  "/docs": { descendants: true, editorial: true },
-  "/blog": { descendants: true, editorial: true },
-  "/methodology": { descendants: true, editorial: true },
-  "/learn": { descendants: true, editorial: true },
-  "/changelog": { descendants: true, editorial: true },
-};
+const ROUTE_PRESENTATION: Readonly<Record<string, PublicHubCapabilities>> = Object.fromEntries(
+  (Object.entries(PUBLIC_HUB_ROUTES) as Array<[string, PublicHubRouteDescriptor]>)
+    .filter(([, descriptor]) => descriptor.capabilities !== undefined)
+    .map(([path, descriptor]) => [toCapabilityKey(path), descriptor.capabilities!]),
+);
 
 const ROUTE_PRESENTATION_FAMILIES = Object.entries(ROUTE_PRESENTATION)
   .filter(([, descriptor]) => descriptor.descendants);
