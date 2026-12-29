@@ -153,10 +153,12 @@ describe("ordered evidence writes", () => {
     expect(() => recoverInterruptedEvidenceBatch("negativeReviews", root)).toThrow(/Refusing rollback/);
     expect(readFileSync(globalPath, "utf8")).toBe('{"handEdited":true}\n');
 
-    // Indeterminate lock metadata fails closed
+    // Indeterminate lock metadata and out-of-range PIDs fail closed
     writeFileSync(globalPath, proposedBytes);
     writeFileSync(join(root, ".incident-reviews.lock"), "{truncated");
     expect(() => recoverInterruptedEvidenceBatch("negativeReviews", root)).toThrow(/unreadable ownership/);
+    writeFileSync(join(root, ".incident-reviews.lock"), JSON.stringify({ pid: 2147483648, startedAt: "2026-01-01T00:00:00.000Z" }));
+    expect(() => recoverInterruptedEvidenceBatch("negativeReviews", root)).toThrow(/indeterminate PID/);
     expect(readFileSync(globalPath, "utf8")).toBe(proposedBytes);
 
     // With a dead-PID lock and matching proposed bytes, recovery restores original cleanly

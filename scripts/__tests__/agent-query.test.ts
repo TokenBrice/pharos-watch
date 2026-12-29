@@ -168,6 +168,7 @@ describe("agent:query coin", () => {
       expect(repeatedSep.readErrors.length).toBeGreaterThan(0);
       const unknownCoin = diffCoinSemantic("usdc-circl", "HEAD~1..HEAD", dir);
       expect(unknownCoin.readErrors.some((e) => e.includes("no record for usdc-circl"))).toBe(true);
+      expect(() => diffCoinSemantic("global", "HEAD..HEAD", dir)).toThrow(/Invalid stablecoin ID/);
 
       // Detects same-address controls across chains, global.json provider coverage changes, and generic unindexed updates
       writeFileSync(
@@ -284,6 +285,9 @@ describe("agent:query doc, methodology, depeg, adapter", () => {
     expect(result.lane.key).toBe("safety-score");
     expect(result.lane.methodologyAnchor).toBe("safety-scores-methodology");
     expect(result.currentVersion).toMatch(/^\d+\.\d+$/);
+    // v10.json must sort after v9-activation.json (currentVersion >= 10)
+    expect(Number.parseFloat(result.currentVersion!)).toBeGreaterThanOrEqual(10);
+    expect(result.selectedShard).toMatch(/v10\.json$/);
     expect(result.entries.length).toBeGreaterThan(0);
 
     const yieldLane = queryMethodologyLane("yield");
@@ -296,7 +300,7 @@ describe("agent:query doc, methodology, depeg, adapter", () => {
     expect(miss.versionNotFound).toBe(true);
     expect(miss.entries).toEqual([]);
 
-    // Corrupt requested shard reports readError without falsely claiming versionNotFound
+    // Corrupt requested or latest shard reports readError without falsely claiming versionNotFound
     const badDir = mkdtempSync(join(tmpdir(), "pharos-meth-bad-"));
     try {
       mkdirSync(join(badDir, yieldLane.lane.changelogDirectory), { recursive: true });
@@ -304,6 +308,9 @@ describe("agent:query doc, methodology, depeg, adapter", () => {
       const corrupt = queryMethodologyLane("yield", { rootDir: badDir, version: "8.2" });
       expect(corrupt.readError).toContain("read failed");
       expect(corrupt.versionNotFound).toBeUndefined();
+      const corruptMiss = queryMethodologyLane("yield", { rootDir: badDir, version: "99.99" });
+      expect(corruptMiss.readError).toContain("read failed");
+      expect(corruptMiss.versionNotFound).toBeUndefined();
     } finally {
       rmSync(badDir, { recursive: true, force: true });
     }

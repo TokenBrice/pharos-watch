@@ -1148,7 +1148,7 @@ export function diffCoinSemantic(
   rangeSpec: string,
   rootDir = process.cwd(),
 ): CoinSemanticDiff {
-  if (!VALID_COIN_ID_RE.test(id)) {
+  if (!VALID_COIN_ID_RE.test(id) || id === "global") {
     throw new Error(`Invalid stablecoin ID: ${id}`);
   }
   const findings: SemanticDiffFinding[] = [];
@@ -1520,6 +1520,20 @@ function matchesMethodologyVersion(entryVersion: string, requestedVersion: strin
   return entryNum !== null && reqNum !== null && entryNum === reqNum;
 }
 
+function compareMethodologyShardNames(a: string, b: string): number {
+  const numPrefix = (name: string): number | null => {
+    const stem = name.replace(/\.json$/i, "").replace(/^v/i, "");
+    const match = /^\d+/.exec(stem);
+    if (!match) return null;
+    const major = Number.parseInt(match[0], 10);
+    return Number.isFinite(major) ? major : null;
+  };
+  const na = numPrefix(a);
+  const nb = numPrefix(b);
+  if (na !== null && nb !== null && na !== nb) return na - nb;
+  return a.localeCompare(b);
+}
+
 function parseMethodologyShardEntries(data: unknown): MethodologyQueryResult["entries"] {
   if (!Array.isArray(data)) return [];
   return data
@@ -1557,7 +1571,7 @@ export function queryMethodologyLane(
   const shards = existsSync(changelogDirAbs)
     ? readdirSync(changelogDirAbs)
         .filter((name) => name.endsWith(".json"))
-        .sort((a, b) => compareDecimalVersions(a.replace(/\.json$/, ""), b.replace(/\.json$/, "")))
+        .sort(compareMethodologyShardNames)
     : [];
 
   let currentVersion: string | null = null;
@@ -1586,7 +1600,7 @@ export function queryMethodologyLane(
       ?? shards.find((s) => s === `v${major}.json` || s.startsWith(`v${major}-`))
       ?? null;
     if (!selectedShard) {
-      versionNotFound = true;
+      if (!readError) versionNotFound = true;
     } else {
       let shardReadFailed = false;
       const parsed = selectedShard === latestShard
@@ -1600,7 +1614,7 @@ export function queryMethodologyLane(
             }
             return parseMethodologyShardEntries(res.data);
           })();
-      if (!shardReadFailed) {
+      if (!shardReadFailed && !readError) {
         const exact = parsed.filter((entry) => matchesMethodologyVersion(entry.version, requestedVersion));
         if (exact.length > 0) {
           entries = exact;

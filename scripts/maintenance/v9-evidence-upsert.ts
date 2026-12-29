@@ -192,21 +192,22 @@ function sha256Text(text: string): string {
 }
 
 function isPidAlive(pid: number): boolean {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
+  if (!Number.isInteger(pid) || pid <= 0) return true;
   try {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
+    // Only ESRCH establishes process death; any other error (EPERM, ERR_INVALID_ARG_TYPE, etc.) fails closed.
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
   }
 }
 
 function withEvidenceRegistryLock<T>(name: Registry, root: string, fn: () => T): T {
   const lockPath = join(root, "." + name + ".lock");
-  const reclaimDir = join(root, "." + name + ".lock-reclaim");
+  const guardDir = join(root, "." + name + ".lock-guard");
   const payload = JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() });
 
-  const tryPublishLock = (): boolean => {
+  const publishLockAtomically = (): boolean => {
     const tmpPath = join(root, `.${name}.lock.tmp.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}`);
     writeFileSync(tmpPath, payload, { flag: "wx" });
     try {
@@ -220,18 +221,19 @@ function withEvidenceRegistryLock<T>(name: Registry, root: string, fn: () => T):
     }
   };
 
-  let acquired = tryPublishLock();
-  if (!acquired) {
-    // Serialize stale-lock reclamation so two recoverers cannot race or delete a live lock.
-    try {
-      mkdirSync(reclaimDir);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-        throw new Error(`Evidence batch lock for ${name} is actively contended`);
-      }
-      throw error;
+  // Serialize ALL lock acquisitions and stale-lock reclamations through one atomic guard directory
+  // so no writer can link a fresh lock while a reclaimer inspects and removes an expired lock (no ABA race).
+  try {
+    mkdirSync(guardDir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new Error(`Evidence batch lock for ${name} is actively contended`);
     }
-    try {
+    throw error;
+  }
+
+  try {
+    if (!publishLockAtomically()) {
       if (!existsSync(lockPath)) {
         throw new Error(`Evidence batch lock for ${name} is indeterminate; retry`);
       }
@@ -242,20 +244,19 @@ function withEvidenceRegistryLock<T>(name: Registry, root: string, fn: () => T):
       } catch {
         throw new Error(`Evidence batch lock for ${name} has unreadable ownership metadata; refusing unsafe takeover`);
       }
-      if (typeof ownerPid !== "number" || !Number.isInteger(ownerPid) || ownerPid <= 0) {
+      if (typeof ownerPid !== "number" || !Number.isInteger(ownerPid) || ownerPid <= 0 || ownerPid > 0x7fffffff) {
         throw new Error(`Evidence batch lock for ${name} has indeterminate PID ownership; refusing unsafe takeover`);
       }
       if (ownerPid === process.pid || isPidAlive(ownerPid)) {
         throw new Error(`Evidence batch lock for ${name} is actively held by PID ${ownerPid}`);
       }
       unlinkSync(lockPath);
-      acquired = tryPublishLock();
-      if (!acquired) {
+      if (!publishLockAtomically()) {
         throw new Error(`Evidence batch lock for ${name} was acquired by another writer during takeover`);
       }
-    } finally {
-      rmSync(reclaimDir, { recursive: true, force: true });
     }
+  } finally {
+    rmSync(guardDir, { recursive: true, force: true });
   }
 
   try {
