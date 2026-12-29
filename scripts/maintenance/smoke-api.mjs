@@ -504,6 +504,21 @@ export function assertPathCoverage(strictPaths, endpointAssertions, { allowExtra
   );
 }
 
+export function validateSmokeApiTarget(baseUrl, smokeApiKey = process.env.SMOKE_API_KEY) {
+  const target = new URL(baseUrl);
+  // run-worker-smoke supplies a dedicated local key for its loopback Worker.
+  const localWorker = target.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(target.hostname);
+  if (smokeApiKey?.trim()) {
+    if (target.username || target.password) {
+      throw new CliUsageError("SMOKE_API_KEY forbids embedded URL credentials");
+    }
+    if (target.origin !== API_ORIGIN && !localWorker) {
+      throw new CliUsageError("SMOKE_API_KEY requires the production API or a loopback Worker");
+    }
+  }
+  return target;
+}
+
 async function run() {
   const options = parseArgs(process.argv.slice(2));
   if (!options) return;
@@ -516,12 +531,7 @@ async function run() {
     scope: rawScope,
   } = options;
   const baseUrl = ensureBaseUrl(rawBaseUrl);
-  const target = new URL(baseUrl);
-  // run-worker-smoke supplies a dedicated local key for its loopback Worker.
-  const localWorker = target.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(target.hostname);
-  if (process.env.SMOKE_API_KEY?.trim() && target.origin !== API_ORIGIN && !localWorker) {
-    throw new CliUsageError("SMOKE_API_KEY requires the production API or a loopback Worker");
-  }
+  validateSmokeApiTarget(baseUrl);
   const scope = ensureScope(rawScope);
   const strictPaths = resolveContractSmokePaths(scope);
   if (scope === "full") {

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createPrTestPlan, readPrTestPlan } from "../lib/pr-test-plan.mts";
 import * as prTestSelection from "../lib/pr-test-selection.mts";
 import { runPrStaticChecks } from "../maintenance/run-pr-static-checks";
-import { runPrTests } from "../maintenance/run-pr-tests";
+import { runPrTests, selectPlanTestFiles } from "../maintenance/run-pr-tests";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import {
   buildPrCheckPlan,
@@ -57,7 +57,7 @@ describe("PR test runner prepared plans", () => {
 
   it("retains critical-owner files despite a retired coverage-deferral environment flag", async () => {
     const spawn = selectingSpawn("worker/src/telegram/webhook/telegram-webhook-auth.ts\0");
-    await runPrTests({ env: { ...env, PR_TESTS_DEFER_CRITICAL_OWNERS: "1" }, spawn: spawn as never, planSelection: selection([]) });
+    await runPrTests({ env: { ...env, PR_TESTS_DEFER_CRITICAL_OWNERS: "1" }, spawn: spawn as never });
     expect(vitestArgs(spawn)).toContain("worker/src/telegram/webhook/__tests__/telegram-webhook-auth.test.ts");
   });
 
@@ -572,5 +572,19 @@ describe("focused checks", () => {
       .toThrow(MissingBootstrapArtifactsError);
     expect(() => findMissingBootstrapArtifacts({ cwd: emptyRoot, artifactIds: ["nonexistent-artifact"] }))
       .toThrow(/Unknown generated artifact/);
+  });
+
+  it("retains direct test importers of generated outputs in data-only mode for coin and mint-authority edits", async () => {
+    const coinPlan = await selectPlanTestFiles("HEAD", ["shared/data/stablecoins/coins/usdc-circle.json"], process.env);
+    expect(coinPlan.mode).toBe("data-only");
+    expect(coinPlan.files).toContain("shared/types/__tests__/safety-score-v9-overlays.test.ts");
+
+    const mintPlan = await selectPlanTestFiles("HEAD", ["shared/data/stablecoins/domains/mint-authority/dai-makerdao.json"], process.env);
+    expect(mintPlan.mode).toBe("data-only");
+    expect(mintPlan.files).toEqual(expect.arrayContaining([
+      "shared/types/__tests__/safety-score-v9-overlays.test.ts",
+      "shared/lib/__tests__/safety-score-v9-lane-emitter-catalog.test.ts",
+      "scripts/__tests__/run-generated-artifacts.test.ts",
+    ]));
   });
 });

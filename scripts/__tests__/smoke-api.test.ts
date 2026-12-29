@@ -8,6 +8,7 @@ import {
   ENDPOINT_ASSERTIONS,
   resolveContractSmokePaths,
   STRICT_CONTRACT_SMOKE_PATHS,
+  validateSmokeApiTarget,
 } from "../maintenance/smoke-api.mjs";
 import { ACCESS_HEADERS, jsonResponse, textResponse } from "./smoke-ops.test-support";
 import {
@@ -189,6 +190,14 @@ describe("smoke-api path scopes", () => {
     expect(() => assertPathCoverage(full, ENDPOINT_ASSERTIONS)).not.toThrow();
     expect(() => assertPathCoverage(canary, ENDPOINT_ASSERTIONS)).toThrow("Smoke assertion drift detected");
     expect(() => assertPathCoverage(canary, ENDPOINT_ASSERTIONS, { allowExtraAssertions: true })).not.toThrow();
+  });
+
+  it("rejects embedded URL credentials or untrusted hosts whenever SMOKE_API_KEY is present", () => {
+    expect(() => validateSmokeApiTarget("https://api.pharos.watch", "secret-key")).not.toThrow();
+    expect(() => validateSmokeApiTarget("http://127.0.0.1:8787", "secret-key")).not.toThrow();
+    expect(() => validateSmokeApiTarget("https://user:pass@api.pharos.watch", "secret-key")).toThrow(/embedded URL credentials/);
+    expect(() => validateSmokeApiTarget("http://user@127.0.0.1:8787", "secret-key")).toThrow(/embedded URL credentials/);
+    expect(() => validateSmokeApiTarget("https://evil.example", "secret-key")).toThrow(/production API or a loopback/);
   });
 });
 

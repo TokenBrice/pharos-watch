@@ -8,6 +8,7 @@ import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-ad
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   buildCompactReviewQueues,
+  DEFAULT_COMMAND_RUNNER,
   generateInProcessExpiryViews,
   GENERATOR_TIMEOUTS_MS,
   renderSweepIssueBody,
@@ -666,5 +667,57 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(clean.body).toContain("Digest unavailable.");
     expect(clean.body).toContain("Queue unavailable.");
     expect(clean.body).not.toContain("## Generation failures");
+  });
+
+  it("terminates timed-out subprocess groups including descendants holding stdout and aborts Stage B registry child on sibling error", async () => {
+    const started = Date.now();
+    const timed = await DEFAULT_COMMAND_RUNNER({
+      command: "sh",
+      args: ["-c", "sleep 30 & wait"],
+      cwd: process.cwd(),
+      env: process.env,
+      timeoutMs: 80,
+      killGraceMs: 150,
+    });
+    const elapsedMs = Date.now() - started;
+    expect(timed.timedOut).toBe(true);
+    expect(timed.status).toBe(124);
+    expect(elapsedMs).toBeLessThan(3_000);
+
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    const queuesDir = join(dir, "agents/curation-queues");
+    mkdirSync(sweepDir, { recursive: true });
+    writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_793_059_200 }));
+    let registryAborted = false;
+    let registrySettledBeforeThrow = false;
+    await expect(
+      runCurationExpirySweepGenerate({
+        sweepDir,
+        queuesDir,
+        repoRoot: dir,
+        renewalHorizon: "45",
+        env: process.env,
+        runner: (inv) => {
+          if (inv.args.includes("safety-score-v9:missing-data-registry")) {
+            return new Promise((resolve) => {
+              inv.signal?.addEventListener("abort", () => {
+                registryAborted = true;
+                setTimeout(() => {
+                  registrySettledBeforeThrow = true;
+                  resolve({ status: 1, stdout: "", stderr: "aborted" });
+                }, 20);
+              }, { once: true });
+            });
+          }
+          return { status: 0, stdout: "ok\n", stderr: "" };
+        },
+        runExpiryViews: () => {
+          throw new Error("expiry view failed");
+        },
+      }),
+    ).rejects.toThrow("expiry view failed");
+    expect(registryAborted).toBe(true);
+    expect(registrySettledBeforeThrow).toBe(true);
   });
 });

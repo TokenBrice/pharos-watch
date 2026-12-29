@@ -426,25 +426,75 @@ export function collectDocumentationGapsFromRegistry(registry) {
   return documentationGaps;
 }
 
+function isPresentBindingValue(value) {
+  if (typeof value === "string") return value.trim().length > 0;
+  if (typeof value === "number") return Number.isFinite(value);
+  return false;
+}
+
 /**
  * Verify a pre-generated `--registry` artifact belongs to the supplied replay
- * before skipping registry regeneration (fail-closed on any binding mismatch).
+ * before skipping registry regeneration (fail-closed on any missing or
+ * mismatched binding field or asset universe difference).
  */
 export function assertRegistryMatchesReplay(replay, registry) {
   const candidate = replay?.pipeline?.candidate;
   const snapshot = registry?.snapshot;
-  if (!candidate || !snapshot) {
+  if (!candidate || typeof candidate !== "object" || !snapshot || typeof snapshot !== "object") {
     throw new Error("Pre-generated missing-data registry cannot be verified against replay: missing snapshot or candidate");
   }
   for (const field of ["candidateId", "asOfSec", "publicationGenerationId", "factSetDigest", "resultDigest"]) {
-    if (candidate[field] !== undefined && snapshot[field] !== undefined && candidate[field] !== snapshot[field]) {
+    if (!isPresentBindingValue(candidate[field]) || !isPresentBindingValue(snapshot[field])) {
+      throw new Error(
+        `Pre-generated missing-data registry cannot be verified against replay: missing required binding field ${field}`,
+      );
+    }
+    if (candidate[field] !== snapshot[field]) {
       throw new Error(
         `Pre-generated missing-data registry does not match replay: snapshot.${field}=${String(snapshot[field])} != candidate.${field}=${String(candidate[field])}`,
       );
     }
   }
-  if (registry.summary?.stablecoinCount !== candidate.cards?.length) {
+  const candidatePolicyDigest = candidate.policy?.semanticDigest;
+  const snapshotPolicyDigest = snapshot.policyDigest;
+  if (candidatePolicyDigest !== undefined || snapshotPolicyDigest !== undefined) {
+    if (!isPresentBindingValue(candidatePolicyDigest) || !isPresentBindingValue(snapshotPolicyDigest) || candidatePolicyDigest !== snapshotPolicyDigest) {
+      throw new Error(
+        `Pre-generated missing-data registry does not match replay: snapshot.policyDigest=${String(snapshotPolicyDigest)} != candidate.policy.semanticDigest=${String(candidatePolicyDigest)}`,
+      );
+    }
+  }
+  const candidateBuildDigest = candidate.evaluationBuildDigest;
+  const snapshotBuildDigest = snapshot.evaluationBuildDigest;
+  if (candidateBuildDigest !== undefined || snapshotBuildDigest !== undefined) {
+    if (!isPresentBindingValue(candidateBuildDigest) || !isPresentBindingValue(snapshotBuildDigest) || candidateBuildDigest !== snapshotBuildDigest) {
+      throw new Error(
+        `Pre-generated missing-data registry does not match replay: snapshot.evaluationBuildDigest=${String(snapshotBuildDigest)} != candidate.evaluationBuildDigest=${String(candidateBuildDigest)}`,
+      );
+    }
+  }
+  if (!Array.isArray(candidate.cards) || !Array.isArray(registry.stablecoins)) {
+    throw new Error("Pre-generated missing-data registry cannot be verified against replay: missing cards or stablecoins list");
+  }
+  if (registry.summary?.stablecoinCount !== candidate.cards.length || registry.stablecoins.length !== candidate.cards.length) {
     throw new Error("Typed missing-data registry and replay card counts differ");
+  }
+  const cardIds = new Set();
+  for (const card of candidate.cards) {
+    if (typeof card?.id !== "string" || card.id.length === 0 || cardIds.has(card.id)) {
+      throw new Error("Pre-generated missing-data registry cannot be verified against replay: invalid or duplicate replay card id");
+    }
+    cardIds.add(card.id);
+  }
+  const registryIds = new Set();
+  for (const asset of registry.stablecoins) {
+    if (typeof asset?.assetId !== "string" || asset.assetId.length === 0 || registryIds.has(asset.assetId)) {
+      throw new Error("Pre-generated missing-data registry cannot be verified against replay: invalid or duplicate registry assetId");
+    }
+    registryIds.add(asset.assetId);
+  }
+  if (cardIds.size !== registryIds.size || [...cardIds].some((id) => !registryIds.has(id))) {
+    throw new Error("Typed missing-data registry and replay asset sets differ");
   }
 }
 

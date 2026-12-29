@@ -555,18 +555,54 @@ describe("worker HTTP probes", () => {
 });
 
 describe("deploy-cloudflare parallel acceptance and dependency-free canaries", () => {
-  it("checks all four queues with a single bounded read and refuses incomplete evidence", async () => {
+  it("checks all four queues with a single bounded read and refuses incomplete, contradictory, or truncated evidence", async () => {
     const names = ["pharos-reserve-continuation", "pharos-v9-continuation"].flatMap(name => [name, name + "-dlq"]);
-    const env = { NODE_ENV: "test" as const, CLOUDFLARE_ACCOUNT_ID: "account", CLOUDFLARE_API_TOKEN: "token" };
-    const request = vi.fn(async () => Response.json({ success: true, result: names.map(queue_name => ({ queue_name })) }));
+    const accountId = "a".repeat(32);
+    const env = { NODE_ENV: "test" as const, CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: "secret-token" };
+    const request = vi.fn(async () => Response.json({ success: true, errors: [], result: names.map(queue_name => ({ queue_name })) }));
     await verifyDeployQueues(env, request);
-    expect(request).toHaveBeenCalledExactlyOnceWith("https://api.cloudflare.com/client/v4/accounts/account/queues?per_page=500",
+    expect(request).toHaveBeenCalledExactlyOnceWith(`https://api.cloudflare.com/client/v4/accounts/${accountId}/queues?per_page=500`,
       expect.objectContaining({ redirect: "error", signal: expect.any(AbortSignal) }));
+    // Rejects invalid/traversal account IDs, contradictory errors, truncated pages, and redacts raw transport errors.
+    await expect(verifyDeployQueues({ ...env, CLOUDFLARE_ACCOUNT_ID: "../bad" }, request)).rejects.toThrow(/Invalid Cloudflare account/);
+    await expect(verifyDeployQueues(env, async () => Response.json({
+      success: true, errors: [{ code: 1000, message: "partial failure" }], result: names.map(queue_name => ({ queue_name })),
+    }))).rejects.toThrow("Cloudflare queue list unavailable");
+    await expect(verifyDeployQueues(env, async () => Response.json({
+      success: true, errors: [], result: names.map(queue_name => ({ queue_name })), result_info: { total_pages: 2, count: 4, total_count: 5 },
+    }))).rejects.toThrow(/truncated/);
+    await expect(verifyDeployQueues(env, async () => { throw new Error("Authorization: Bearer secret-token"); }))
+      .rejects.toThrow(/^Cloudflare queue list request failed$/);
     names.pop();
     await expect(verifyDeployQueues(env, request)).rejects.toThrow("pharos-v9-continuation-dlq");
     const error = new Response("bad gateway", { status: 502 });
     await expect(verifyDeployQueues(env, async () => error)).rejects.toThrow("502");
     expect(error.bodyUsed).toBe(true);
+  });
+
+  it("collects parallel probe failure reasons deterministically in registry order regardless of completion timing", async () => {
+    const result = await runPostDeployAcceptance({
+      pagesDeployed: true,
+      workerDeployed: true,
+      expectedPagesCommit: "abc",
+      requirePagesRefreshComplete: true,
+      expectedWorkerVersion: "v1",
+      observedWorkerVersion: "v1",
+      apiKey: "test-key",
+      fetchJson: async (opts, path) => {
+        if (path === "/__pharos_release.json") {
+          await new Promise((r) => setTimeout(r, 30));
+          return { ok: true, status: 200, latencyMs: 30, url: `${opts.apiUrl}${path}`, payload: { commit: "abc", refreshComplete: false } };
+        }
+        return { ok: false, status: 503, latencyMs: 1, url: `${opts.apiUrl}${path}`, payload: null, error: "HTTP 503" };
+      },
+      collectWorkerProbes: async () => ({
+        health: { ok: false, status: 503, latencyMs: 1, url: `${WORKER_API_URL}/api/health`, payload: null },
+      }),
+      sleep: async () => {},
+    });
+    expect(result.acceptance.outcome).toBe("failed");
+    expect(result.acceptance.reason).toMatch(/pages-shell refresh incomplete; worker-health:.*worker-route-sweep:/);
   });
 
   it("requires a nonempty authenticated site response when both secrets exist", async () => {

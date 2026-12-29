@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs, { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { hostname } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
@@ -688,13 +689,58 @@ function envelopeFingerprint(ledger: CurationLedger): string {
 
 const DURABLE_URL_CANDIDATE_RE = /\bhttps?:\/\/[^\s`"'<>)\]]+/gi;
 const TRACKED_REPO_PATH_RE =
-  /(?:^|[\s`"'(,;:[{])(?:\.github|\.agents|shared|worker|src|scripts|docs|functions|data|public)\/[^\s`"'),;:\]}]+/;
-const R2_KEY_RE = /(?:^|[\s`"'(,;:[{])(?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+/;
+  /(?:^|[\s`"'(,;:[{])((?:\.github|\.agents|shared|worker|src|scripts|docs|functions|data|public)\/[^\s`"'),;:\]}]+)/g;
+const R2_KEY_RE = /(?:^|[\s`"'(,;:[{])((?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+)/g;
 const SHA256_TOKEN_RE = /\b[0-9a-f]{64}\b/i;
 const AGENTS_PATH_RE = /(?:^|[\s`"'(,;:[{])(agents\/[^\s`"'),;:\]}]+)/g;
+const DEFAULT_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+
+let cachedTrackedRepoFiles: { root: string; files: ReadonlySet<string> } | null = null;
+
+/** Cached git-tracked repository file paths (never gitignored or nonexistent paths). */
+export function getTrackedRepoFiles(repoRoot = DEFAULT_REPO_ROOT): ReadonlySet<string> {
+  const normalizedRoot = resolve(repoRoot);
+  if (cachedTrackedRepoFiles?.root === normalizedRoot) return cachedTrackedRepoFiles.files;
+  const output = execFileSync("git", ["ls-files", "-z"], {
+    cwd: normalizedRoot,
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  const files = new Set(output.split("\0").filter(Boolean));
+  cachedTrackedRepoFiles = { root: normalizedRoot, files };
+  return files;
+}
 
 function evidenceEntryText(entry: unknown): string {
   return typeof entry === "string" ? entry : JSON.stringify(entry);
+}
+
+function isLoopbackOrPrivateHost(rawHostname: string): boolean {
+  const host = rawHostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+    return true;
+  }
+  if (host.includes(":")) {
+    // Reject all loopback/unspecified/link-local/ULA/IPv4-mapped IPv6 literals and raw IPv6 hosts without a domain.
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      a >= 224
+    ) {
+      return true;
+    }
+  }
+  return !host.includes(".");
 }
 
 function hasDurableUrl(text: string): boolean {
@@ -704,7 +750,7 @@ function hasDurableUrl(text: string): boolean {
     const cleaned = match[0].replace(/[.,;:]+$/, "");
     try {
       const parsed = new URL(cleaned);
-      if ((parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.hostname.includes(".")) {
+      if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !isLoopbackOrPrivateHost(parsed.hostname)) {
         return true;
       }
     } catch {
@@ -714,22 +760,66 @@ function hasDurableUrl(text: string): boolean {
   return false;
 }
 
+function stripTrailingLineRange(path: string): string {
+  const colon = path.lastIndexOf(":");
+  if (colon < 0) return path;
+  const suffix = path.slice(colon + 1);
+  if (/^\d+$/.test(suffix)) return path.slice(0, colon);
+  const dash = suffix.indexOf("-");
+  if (dash > 0 && /^\d+$/.test(suffix.slice(0, dash)) && /^\d+$/.test(suffix.slice(dash + 1))) {
+    return path.slice(0, colon);
+  }
+  return path;
+}
+
+function hasTrackedRepoPath(text: string, trackedFiles: ReadonlySet<string>): boolean {
+  TRACKED_REPO_PATH_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = TRACKED_REPO_PATH_RE.exec(text)) !== null) {
+    const raw = match[1]!.replace(/[.,;:]+$/, "");
+    if (raw.includes("\\")) continue;
+    const withoutFragment = stripTrailingLineRange(raw.split("#", 1)[0]!);
+    if (!withoutFragment || withoutFragment.split("/").includes("..")) continue;
+    const normalized = posix.normalize(withoutFragment);
+    if (normalized !== withoutFragment || normalized.startsWith("../") || normalized === "..") continue;
+    if (trackedFiles.has(normalized)) return true;
+  }
+  return false;
+}
+
+function hasDurableR2Key(text: string): boolean {
+  if (!SHA256_TOKEN_RE.test(text)) return false;
+  R2_KEY_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = R2_KEY_RE.exec(text)) !== null) {
+    const raw = match[1]!.replace(/[.,;:]+$/, "");
+    if (raw.includes("\\") || raw.split("/").includes("..")) continue;
+    return true;
+  }
+  return false;
+}
+
+export interface DurableEvidenceOptions {
+  trackedFiles?: ReadonlySet<string>;
+}
+
 /**
  * Whether one evidence entry names a durable source: an HTTP(S) URL with a
- * domain host, a tracked repository path (never gitignored `agents/`), or an
- * R2 object key paired with a 64-hex SHA-256 digest.
+ * non-loopback/non-private domain host, an existing git-tracked repository
+ * path (never gitignored `agents/`, generated files, nonexistent paths, or
+ * path traversal), or an R2 object key paired with a 64-hex SHA-256 digest.
  */
-export function hasDurableEvidenceEntry(text: string): boolean {
-  return (
-    hasDurableUrl(text) ||
-    TRACKED_REPO_PATH_RE.test(text) ||
-    (R2_KEY_RE.test(text) && SHA256_TOKEN_RE.test(text))
-  );
+export function hasDurableEvidenceEntry(text: string, options: DurableEvidenceOptions = {}): boolean {
+  if (hasDurableUrl(text) || hasDurableR2Key(text)) return true;
+  return hasTrackedRepoPath(text, options.trackedFiles ?? getTrackedRepoFiles());
 }
 
 /** Whether a decision's evidence array includes at least one durable source. */
-export function hasDurableLedgerEvidence(evidence: readonly unknown[]): boolean {
-  return evidence.some((entry) => hasDurableEvidenceEntry(evidenceEntryText(entry)));
+export function hasDurableLedgerEvidence(
+  evidence: readonly unknown[],
+  options: DurableEvidenceOptions = {},
+): boolean {
+  return evidence.some((entry) => hasDurableEvidenceEntry(evidenceEntryText(entry), options));
 }
 
 /** Unique gitignored `agents/` paths cited in an evidence array, sorted deterministically. */

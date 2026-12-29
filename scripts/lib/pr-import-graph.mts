@@ -418,9 +418,9 @@ export function planPrTestSelection(
   const catalog = changed.filter(isStablecoinCatalogDataFile);
   // Only a proven scripts-only root manifest reaches this point. Its commands
   // cannot change the V9 input graph derived from package resolution.
-  const generatedOutputs = dataOnly ? [] : [
+  const generatedOutputs = [
     ...expandGeneratedArtifactOutputs(changed.filter(file => file !== "package.json")),
-    ...setupOutputsForChanges(built, changed),
+    ...(dataOnly ? [] : setupOutputsForChanges(built, changed)),
   ];
   const owners = [...new Set([
     ...declarationOwners,
@@ -430,7 +430,9 @@ export function planPrTestSelection(
       ...selectImportersWithinHops(built, catalog, 2),
       ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
     ] : []),
-    ...(generatedOutputs.length ? selectImportGraphTests(built, generatedOutputs) : []),
+    ...(generatedOutputs.length
+      ? (dataOnly ? selectDirectImporters(built, generatedOutputs) : selectImportGraphTests(built, generatedOutputs))
+      : []),
   ])].sort();
   if (built.unresolved.length > 0) {
     return {

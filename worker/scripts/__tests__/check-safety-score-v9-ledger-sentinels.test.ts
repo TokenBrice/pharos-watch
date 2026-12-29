@@ -695,7 +695,7 @@ describe("slim replay candidate header extractor", () => {
     });
     expect(verified.inputs.closureEvidence).toBe("replay-verified");
 
-    // Reads from disk via readReplayCandidateHeader and handles missing candidate fail-closed.
+    // Reads from disk via readReplayCandidateHeader and handles malformed/truncated/duplicate-key replays fail-closed.
     const dir = mkdtempSync(join(tmpdir(), "pharos-slim-replay-"));
     try {
       const path = join(dir, "replay.json");
@@ -705,6 +705,21 @@ describe("slim replay candidate header extractor", () => {
       expect(() => readReplayCandidateHeader(path)).toThrow(/missing pipeline\.candidate/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+
+    const headerObj = JSON.stringify(replayArtifact().pipeline.candidate);
+    for (const [label, broken] of [
+      ["truncated after candidate", `{"pipeline":{"candidate":${headerObj},"evaluatedSet":[1,2`],
+      ["malformed skipped trailing comma", `{"pipeline":{"candidate":${headerObj},"evaluatedSet":[1,]}}`],
+      ["malformed empty skipped value", `{"pipeline":{"candidate":${headerObj},"foo":}}`],
+      ["duplicate candidate null", `{"pipeline":{"candidate":${headerObj},"candidate":null}}`],
+      ["duplicate pipeline key", `{"pipeline":{"candidate":${headerObj}},"pipeline":null}`],
+      ["duplicate scalar binding key", `{"pipeline":{"candidate":{"candidateId":"a","candidateId":"b"}}}`],
+      ["trailing garbage after root", `{"pipeline":{"candidate":${headerObj}}} garbage`],
+      ["malformed skipped literal", `{"pipeline":{"candidate":${headerObj},"x":tru}}`],
+      ["malformed skipped number", `{"pipeline":{"candidate":${headerObj},"x":01}}`],
+    ] as const) {
+      expect(() => extractReplayCandidateHeader([broken], label)).toThrow(/not a Safety Score v9 replay artifact/);
     }
   });
 });

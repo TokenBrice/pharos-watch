@@ -62,12 +62,12 @@ interface Access {
   timeoutMs?: number;
 }
 
-function successfulReceipt(value: unknown): value is Record<string, unknown> {
+export function successfulReceipt(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== "object" || !("success" in value) || value.success !== true) return false;
   return !("errors" in value) || value.errors == null || (Array.isArray(value.errors) && value.errors.length === 0);
 }
 
-function validateId(id: string) {
+export function validateId(id: string) {
   if (!/^[a-f0-9]{32}$/i.test(id)) throw new Error("Invalid Cloudflare account or namespace ID");
   return id;
 }
@@ -127,10 +127,18 @@ export async function executeD1Statement(access: Database, sql: string, params: 
     response.status === 429 || response.status >= 500 || D1_TRANSIENT_ERROR_RE.test(text));
 }
 
+const SQL_STRING_OR_COMMENT_RE = /'(?:''|[^'])*'|--[^\n]*|\/\*[\s\S]*?\*\//g;
+const SQL_WRITE_KEYWORD_RE =
+  /\b(?:INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|PRAGMA|ATTACH|DETACH|VACUUM|REINDEX|ANALYZE|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b|\bREPLACE\s+INTO\b/i;
+
 export async function selectD1Statement(access: Database, sql: string, params?: readonly unknown[]) {
-  const tokens = sql.replace(/'(?:''|[^'])*'/g, "''").replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ");
-  if (!/^\s*(SELECT|WITH)\b/i.test(tokens) || /\b(INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER|PRAGMA|ATTACH|DETACH)\b/i.test(tokens)
-    || /;\s*\S/.test(tokens)) throw new Error("Expected one SELECT");
+  // Single left-to-right alternation so apostrophes inside SQL comments cannot
+  // swallow subsequent statements, while scalar REPLACE(...) calls remain valid.
+  const tokens = sql.replace(SQL_STRING_OR_COMMENT_RE, (match) => (match.startsWith("'") ? " 0 " : " "));
+  if (tokens.includes("'") || tokens.includes("/*") || !/^\s*(SELECT|WITH)\b/i.test(tokens)
+    || SQL_WRITE_KEYWORD_RE.test(tokens) || /;\s*\S/.test(tokens)) {
+    throw new Error("Expected one SELECT");
+  }
   return executeD1Statement(access, sql, params);
 }
 

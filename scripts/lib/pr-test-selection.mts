@@ -154,9 +154,11 @@ export function selectPrTestFiles(
     throw new Error(`Nightly-tier test cannot be an always-run PR contract: ${nightlyCritical.join(", ")}`);
   }
   const selected = new Set([...criticalFiles, ...changedTestFiles.filter((file) => exists(file))]);
-  // The graph already supplies importers, including generated consumers.
-  // Only consult an explicitly supplied ownership map here. Building the
-  // mock-aware coverage projection would scan the whole test tree again.
+  // The graph supplies importers for both modes (full transitive closure in
+  // closure mode, and direct importers of generated outputs plus two-hop
+  // catalog importers in data-only mode). Only consult an explicitly supplied
+  // ownership map here; building the mock-aware coverage projection would scan
+  // the whole test tree again.
   if (ownership?.size) {
     const sources = [...changedSourceFiles, ...expandGeneratedArtifactOutputs(changedSourceFiles)];
     for (const test of collectOwningTests(sources, ownership)) {

@@ -257,6 +257,8 @@ describe("Safety Score v9 curation worklist routing", () => {
         publicationGenerationId: "pub-1",
         factSetDigest: "f".repeat(64),
         resultDigest: "r".repeat(64),
+        policyDigest: "p".repeat(64),
+        evaluationBuildDigest: "e".repeat(64),
       },
       summary: { stablecoinCount: 1 },
       stablecoins: [
@@ -281,11 +283,15 @@ describe("Safety Score v9 curation worklist routing", () => {
           publicationGenerationId: "pub-1",
           factSetDigest: "f".repeat(64),
           resultDigest: "r".repeat(64),
+          evaluationBuildDigest: "e".repeat(64),
+          policy: { id: "safety-score-v9-policy", semanticDigest: "p".repeat(64) },
           cards: [{ id: "alpha" }],
         },
       },
     };
     expect(() => assertRegistryMatchesReplay(matchingReplay, registry)).not.toThrow();
+    // Fails closed on missing binding fields (empty snapshot), policy/build digest drift, and mismatched asset sets.
+    expect(() => assertRegistryMatchesReplay(matchingReplay, { ...registry, snapshot: {} })).toThrow(/missing required binding field/);
     expect(() =>
       assertRegistryMatchesReplay(
         { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, resultDigest: "0".repeat(64) } } },
@@ -294,9 +300,27 @@ describe("Safety Score v9 curation worklist routing", () => {
     ).toThrow(/snapshot\.resultDigest/);
     expect(() =>
       assertRegistryMatchesReplay(
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, policy: { id: "p", semanticDigest: "9".repeat(64) } } } },
+        registry,
+      ),
+    ).toThrow(/snapshot\.policyDigest/);
+    expect(() =>
+      assertRegistryMatchesReplay(
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, evaluationBuildDigest: "8".repeat(64) } } },
+        registry,
+      ),
+    ).toThrow(/snapshot\.evaluationBuildDigest/);
+    expect(() =>
+      assertRegistryMatchesReplay(
         { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, cards: [] } } },
         registry,
       ),
     ).toThrow(/card counts differ/);
+    expect(() =>
+      assertRegistryMatchesReplay(
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, cards: [{ id: "beta" }] } } },
+        registry,
+      ),
+    ).toThrow(/asset sets differ/);
   });
 });

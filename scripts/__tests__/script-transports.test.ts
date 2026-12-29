@@ -15,10 +15,29 @@ describe("Cloudflare transport", () => {
   it("validates targets and rejects D1 mutations before making a request", async () => {
     const fetchImpl = vi.fn<typeof fetch>();
     expect(() => cloudflareKv({ ...access, accountId: "../", fetchImpl })).toThrow();
-    for (const sql of ["DELETE FROM cache", "SELECT 1; DROP TABLE cache", "WITH x AS (SELECT 1) UPDATE cache SET value = 1"]) {
+    for (const sql of [
+      "DELETE FROM cache",
+      "SELECT 1; DROP TABLE cache",
+      "WITH x AS (SELECT 1) UPDATE cache SET value = 1",
+      "SELECT 1 -- don't\n; DELETE FROM cache WHERE x = '1'",
+      "SELECT 1 /* don't */; DELETE FROM cache WHERE x = '1'",
+      "SELECT 'unterminated; DELETE FROM cache",
+      "SELECT 1 /* unterminated",
+      "WITH x AS (SELECT 1) REPLACE INTO cache VALUES ('a', 'b')",
+      "SELECT 1; VACUUM",
+      "SELECT 1; BEGIN",
+    ]) {
       await expect(selectD1Statement({ ...access, databaseId, fetchImpl }, sql)).rejects.toThrow("SELECT");
     }
     expect(fetchImpl).not.toHaveBeenCalled();
+
+    // Read-only scalar SQLite REPLACE(...) calls and strings containing keywords remain allowed.
+    fetchImpl.mockResolvedValueOnce(Response.json({ success: true, result: [{ success: true, results: [{ v: "b" }] }] }));
+    const result = await selectD1Statement(
+      { ...access, databaseId, fetchImpl },
+      "SELECT REPLACE(key, 'a', 'b') AS v FROM cache WHERE key = 'DELETE -- ok'",
+    );
+    expect(result.results).toEqual([{ v: "b" }]);
   });
 
   it("preserves binary KV bytes, requires write receipts and distinguishes a missing required key", async () => {

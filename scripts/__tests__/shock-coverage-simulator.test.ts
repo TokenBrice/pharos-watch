@@ -496,6 +496,20 @@ describe("shock coverage summary-backed replay", () => {
     expect(projected.previous?.date).toBe("2026-09-30-shock-coverage");
     expect(formatShockSummaryDiffTable([{ previous: projected.previous, next: projected.summary }])).toBe(uploaded.diffMarkdown);
 
+    // Existing summary with same raw SHA-256 but wrong r2Key or stale facts must fail closed before upload or body deletion.
+    writeFileSync(f.bodyPath, f.body);
+    const corruptedSummary = structuredClone(f.summary);
+    corruptedSummary.r2Key = "captures/wrong-asset/2026-10-01.json.gz";
+    writeFileSync(newSummaryPath, `${JSON.stringify(corruptedSummary, null, 2)}\n`);
+    await expect(uploadMechanismMeasurements(f.root, true, c)).rejects.toThrow(/disagrees with capture metadata or projected facts/);
+    expect(readFileSync(f.bodyPath)).toEqual(f.body);
+
+    // Equivalent historical pretty-printed summary passes comparison without rewriting formatting on disk.
+    const prettyExisting = `${JSON.stringify(f.summary, null, 2)}\n`;
+    writeFileSync(newSummaryPath, prettyExisting);
+    await expect(uploadMechanismMeasurements(f.root, false, c)).resolves.toMatchObject({ uploaded: 1 });
+    expect(readFileSync(newSummaryPath, "utf8")).toBe(prettyExisting);
+
     // Re-uploading when the existing summary already matches leaves its bytes untouched, and fails closed on R2 mismatch.
     writeFileSync(f.bodyPath, f.body); s.set(f.summary.r2Key, gzipSync(Buffer.from("x")));
     await expect(uploadMechanismMeasurements(f.root, true, c)).rejects.toThrow(/integrity mismatch/);

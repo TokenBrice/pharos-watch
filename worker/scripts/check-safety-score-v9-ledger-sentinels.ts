@@ -1098,11 +1098,12 @@ const REPLAY_CANDIDATE_SCALAR_KEYS: ReadonlySet<string> = new Set([
 const REPLAY_POLICY_SCALAR_KEYS: ReadonlySet<string> = new Set(["id", "semanticDigest"]);
 const REPLAY_STREAM_CHUNK_BYTES = 256 * 1024;
 
-type HeaderFrameKind = "root" | "pipeline" | "candidate" | "policy";
+type HeaderFrameKind = "root" | "pipeline" | "candidate" | "policy" | "skip-object" | "skip-array";
 interface HeaderFrame {
   kind: HeaderFrameKind;
-  expect: "key-or-end" | "key" | "colon" | "value" | "comma-or-end";
+  expect: "key-or-end" | "key" | "colon" | "value" | "value-or-end" | "comma-or-end";
   currentKey: string | null;
+  seenKeys?: Set<string>;
 }
 
 function isJsonWhitespace(ch: string): boolean {
@@ -1113,11 +1114,23 @@ function isJsonDelimiter(ch: string): boolean {
   return isJsonWhitespace(ch) || ch === "," || ch === "}" || ch === "]";
 }
 
+function isHexDigit(code: number): boolean {
+  return (code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x46) || (code >= 0x61 && code <= 0x66);
+}
+
+function isDigit(code: number): boolean {
+  return code >= 0x30 && code <= 0x39;
+}
+
+type SkipNumberState = "sign" | "zero" | "int" | "dot" | "frac" | "exp" | "exp-sign" | "exp-digits";
+
 /**
  * Stream-extract only the tiny `pipeline.candidate` binding metadata from a
- * V9 replay JSON stream without buffering `fixedInput`, `extension`,
- * `compiledFacts`, `evaluatedSet`, or `candidate.cards`. Cuts peak heap on
- * production replays by skipping multi-hundred-MB payloads in O(1) memory.
+ * V9 replay JSON stream while validating the entire RFC-8259 JSON document
+ * through EOF in O(depth) memory (no buffering of `fixedInput`, `extension`,
+ * `compiledFacts`, `evaluatedSet`, or `candidate.cards`). Rejects truncated
+ * streams, malformed skipped containers/primitives, trailing garbage, and
+ * duplicate keys in active header objects (`root`, `pipeline`, `candidate`, `policy`).
  */
 export function extractReplayCandidateHeader(
   chunks: Iterable<string>,
@@ -1127,20 +1140,21 @@ export function extractReplayCandidateHeader(
   const candidate: Record<string, unknown> = {};
   let policy: Record<string, unknown> | null = null;
   let started = false;
+  let rootClosed = false;
   let foundCandidate = false;
-  let done = false;
 
-  // Skip-value state (O(1) memory while traversing ignored subtrees)
-  let skipDepth = 0;
-  let skipInString = false;
-  let skipEscaped = false;
-  let skipPrimitive = false;
-  // String / primitive capture state for active header frames
-  let strMode: "none" | "key" | "value" | "skip-string" = "none";
+  // String state (zero allocation for skipped strings)
+  let strMode: "none" | "key" | "value" | "skip-key" | "skip-value" = "none";
   let strEscaped = false;
+  let strUnicodeRemaining = 0;
   let strBuf = "";
-  let primMode: "none" | "value" = "none";
+
+  // Primitive state (zero allocation FSM for skipped literals/numbers)
+  let primMode: "none" | "value" | "skip-lit" | "skip-num" = "none";
   let primBuf = "";
+  let skipLitExpected = "";
+  let skipLitIndex = 0;
+  let skipNumState: SkipNumberState = "int";
 
   const fail = (detail: string): never => {
     throw new Error(`${replayPath} is not a Safety Score v9 replay artifact: ${detail}`);
@@ -1167,59 +1181,69 @@ export function extractReplayCandidateHeader(
 
   const finishPrimitive = (): void => {
     const frame = stack[stack.length - 1];
-    const token = primBuf;
-    primBuf = "";
-    primMode = "none";
-    if (!frame) fail("unexpected primitive outside object");
-    assignScalar(frame, token);
+    if (!frame) fail("unexpected primitive outside container");
+    if (primMode === "value") {
+      const token = primBuf;
+      primBuf = "";
+      primMode = "none";
+      assignScalar(frame, token);
+      return;
+    }
+    if (primMode === "skip-lit") {
+      if (skipLitIndex !== skipLitExpected.length) fail("malformed JSON literal");
+      primMode = "none";
+      frame.expect = "comma-or-end";
+      return;
+    }
+    if (primMode === "skip-num") {
+      if (skipNumState !== "zero" && skipNumState !== "int" && skipNumState !== "frac" && skipNumState !== "exp-digits") {
+        fail("malformed JSON number");
+      }
+      primMode = "none";
+      frame.expect = "comma-or-end";
+    }
+  };
+
+  const closeContainer = (expectedClosing: "}" | "]"): void => {
+    const popped = stack.pop()!;
+    const isArray = popped.kind === "skip-array";
+    if ((isArray && expectedClosing !== "]") || (!isArray && expectedClosing !== "}")) {
+      fail(`mismatched closing delimiter '${expectedClosing}' for ${popped.kind}`);
+    }
+    if (popped.kind === "policy") {
+      candidate.policy = policy;
+      policy = null;
+    } else if (popped.kind === "candidate") {
+      foundCandidate = true;
+    }
+    if (stack.length === 0) {
+      rootClosed = true;
+    } else {
+      stack[stack.length - 1]!.expect = "comma-or-end";
+    }
   };
 
   const processChar = (ch: string): void => {
-    // 1. Inside a skipped nested container ({...} or [...])
-    if (skipDepth > 0) {
-      if (skipInString) {
-        if (skipEscaped) skipEscaped = false;
-        else if (ch === "\\") skipEscaped = true;
-        else if (ch === '"') skipInString = false;
+    const code = ch.charCodeAt(0);
+
+    // 1. Inside any string (captured or skipped) — full RFC-8259 escape & control validation
+    if (strMode !== "none") {
+      if (code < 0x20) fail("unescaped control character in JSON string");
+      if (strMode === "key" || strMode === "value") strBuf += ch;
+      if (strUnicodeRemaining > 0) {
+        if (!isHexDigit(code)) fail("invalid \\u escape in JSON string");
+        strUnicodeRemaining -= 1;
         return;
       }
-      if (ch === '"') {
-        skipInString = true;
-      } else if (ch === "{" || ch === "[") {
-        skipDepth += 1;
-      } else if (ch === "}" || ch === "]") {
-        skipDepth -= 1;
-        if (skipDepth === 0) {
-          const parent = stack[stack.length - 1];
-          if (parent) parent.expect = "comma-or-end";
-        }
-      }
-      return;
-    }
-
-    // 2. Inside a skipped top-level string or primitive value
-    if (strMode === "skip-string") {
-      if (strEscaped) strEscaped = false;
-      else if (ch === "\\") strEscaped = true;
-      else if (ch === '"') {
-        strMode = "none";
-        const parent = stack[stack.length - 1];
-        if (parent) parent.expect = "comma-or-end";
-      }
-      return;
-    }
-    if (skipPrimitive) {
-      if (!isJsonDelimiter(ch)) return;
-      skipPrimitive = false;
-      const parent = stack[stack.length - 1];
-      if (parent) parent.expect = "comma-or-end";
-      // Fall through so delimiter (`,` or `}`) is processed by the parent frame.
-    }
-
-    // 3. Capturing a key or scalar value string
-    if (strMode === "key" || strMode === "value") {
-      strBuf += ch;
       if (strEscaped) {
+        if (ch === "u") {
+          strUnicodeRemaining = 4;
+        } else if (
+          ch !== '"' && ch !== "\\" && ch !== "/" && ch !== "b" &&
+          ch !== "f" && ch !== "n" && ch !== "r" && ch !== "t"
+        ) {
+          fail(`invalid escape '\\${ch}' in JSON string`);
+        }
         strEscaped = false;
         return;
       }
@@ -1234,6 +1258,14 @@ export function extractReplayCandidateHeader(
         strBuf = "";
         const frame = stack[stack.length - 1];
         if (!frame) fail("unexpected string");
+        if (mode === "skip-key") {
+          frame.expect = "colon";
+          return;
+        }
+        if (mode === "skip-value") {
+          frame.expect = "comma-or-end";
+          return;
+        }
         if (mode === "key") {
           let key: unknown;
           try {
@@ -1241,7 +1273,12 @@ export function extractReplayCandidateHeader(
           } catch {
             fail("malformed object key");
           }
-          frame.currentKey = String(key);
+          const keyStr = String(key);
+          if (frame.seenKeys) {
+            if (frame.seenKeys.has(keyStr)) fail(`duplicate key "${keyStr}" in ${frame.kind}`);
+            frame.seenKeys.add(keyStr);
+          }
+          frame.currentKey = keyStr;
           frame.expect = "colon";
         } else {
           assignScalar(frame, raw);
@@ -1250,11 +1287,60 @@ export function extractReplayCandidateHeader(
       return;
     }
 
-    // 4. Capturing a scalar primitive (number/boolean/null)
-    if (primMode === "value") {
+    // 2. Inside a primitive (captured or skipped)
+    if (primMode !== "none") {
       if (!isJsonDelimiter(ch)) {
-        primBuf += ch;
-        return;
+        if (primMode === "value") {
+          primBuf += ch;
+          return;
+        }
+        if (primMode === "skip-lit") {
+          if (skipLitIndex >= skipLitExpected.length || ch !== skipLitExpected[skipLitIndex]) {
+            fail("malformed JSON literal");
+          }
+          skipLitIndex += 1;
+          return;
+        }
+        // primMode === "skip-num"
+        switch (skipNumState) {
+          case "sign":
+            if (ch === "0") skipNumState = "zero";
+            else if (code >= 0x31 && code <= 0x39) skipNumState = "int";
+            else fail("malformed JSON number");
+            return;
+          case "zero":
+            if (ch === ".") skipNumState = "dot";
+            else if (ch === "e" || ch === "E") skipNumState = "exp";
+            else fail("malformed JSON number");
+            return;
+          case "int":
+            if (isDigit(code)) return;
+            if (ch === ".") skipNumState = "dot";
+            else if (ch === "e" || ch === "E") skipNumState = "exp";
+            else fail("malformed JSON number");
+            return;
+          case "dot":
+            if (isDigit(code)) skipNumState = "frac";
+            else fail("malformed JSON number");
+            return;
+          case "frac":
+            if (isDigit(code)) return;
+            if (ch === "e" || ch === "E") skipNumState = "exp";
+            else fail("malformed JSON number");
+            return;
+          case "exp":
+            if (ch === "+" || ch === "-") skipNumState = "exp-sign";
+            else if (isDigit(code)) skipNumState = "exp-digits";
+            else fail("malformed JSON number");
+            return;
+          case "exp-sign":
+            if (isDigit(code)) skipNumState = "exp-digits";
+            else fail("malformed JSON number");
+            return;
+          case "exp-digits":
+            if (isDigit(code)) return;
+            fail("malformed JSON number");
+        }
       }
       finishPrimitive();
       // Fall through to process delimiter.
@@ -1262,36 +1348,34 @@ export function extractReplayCandidateHeader(
 
     if (isJsonWhitespace(ch)) return;
 
+    if (rootClosed) {
+      fail("unexpected trailing content after JSON root");
+    }
+
     if (!started) {
       if (ch !== "{") fail("expected top-level JSON object");
       started = true;
-      stack.push({ kind: "root", expect: "key-or-end", currentKey: null });
+      stack.push({ kind: "root", expect: "key-or-end", currentKey: null, seenKeys: new Set() });
       return;
     }
 
     const frame = stack[stack.length - 1];
-    if (!frame) return;
+    if (!frame) fail("unexpected token outside JSON root");
 
     if (frame.expect === "key-or-end" || frame.expect === "key") {
       if (ch === "}" && frame.expect === "key-or-end") {
-        const popped = stack.pop()!;
-        if (popped.kind === "policy") {
-          candidate.policy = policy;
-          policy = null;
-          const parent = stack[stack.length - 1];
-          if (parent) parent.expect = "comma-or-end";
-        } else if (popped.kind === "candidate") {
-          foundCandidate = true;
-          done = true;
-        } else if (stack.length > 0) {
-          stack[stack.length - 1]!.expect = "comma-or-end";
-        }
+        closeContainer("}");
         return;
       }
       if (ch !== '"') fail(`expected property key in ${frame.kind}`);
-      strMode = "key";
-      strBuf = '"';
+      if (frame.kind === "skip-object") {
+        strMode = "skip-key";
+      } else {
+        strMode = "key";
+        strBuf = '"';
+      }
       strEscaped = false;
+      strUnicodeRemaining = 0;
       return;
     }
 
@@ -1303,41 +1387,35 @@ export function extractReplayCandidateHeader(
 
     if (frame.expect === "comma-or-end") {
       if (ch === ",") {
-        frame.expect = "key";
+        frame.expect = frame.kind === "skip-array" ? "value" : "key";
         frame.currentKey = null;
         return;
       }
-      if (ch === "}") {
-        const popped = stack.pop()!;
-        if (popped.kind === "policy") {
-          candidate.policy = policy;
-          policy = null;
-          const parent = stack[stack.length - 1];
-          if (parent) parent.expect = "comma-or-end";
-        } else if (popped.kind === "candidate") {
-          foundCandidate = true;
-          done = true;
-        } else if (stack.length > 0) {
-          stack[stack.length - 1]!.expect = "comma-or-end";
-        }
+      if (ch === "}" || ch === "]") {
+        closeContainer(ch);
         return;
       }
-      fail(`expected ',' or '}' in ${frame.kind}`);
+      fail(`expected ',' or closing delimiter in ${frame.kind}`);
     }
 
-    // frame.expect === "value"
+    // frame.expect === "value" || frame.expect === "value-or-end"
+    if (ch === "]" && frame.expect === "value-or-end" && frame.kind === "skip-array") {
+      closeContainer("]");
+      return;
+    }
+
     const key = frame.currentKey ?? "";
     if (frame.kind === "root" && key === "pipeline" && ch === "{") {
-      stack.push({ kind: "pipeline", expect: "key-or-end", currentKey: null });
+      stack.push({ kind: "pipeline", expect: "key-or-end", currentKey: null, seenKeys: new Set() });
       return;
     }
     if (frame.kind === "pipeline" && key === "candidate" && ch === "{") {
-      stack.push({ kind: "candidate", expect: "key-or-end", currentKey: null });
+      stack.push({ kind: "candidate", expect: "key-or-end", currentKey: null, seenKeys: new Set() });
       return;
     }
     if (frame.kind === "candidate" && key === "policy" && ch === "{") {
       policy = {};
-      stack.push({ kind: "policy", expect: "key-or-end", currentKey: null });
+      stack.push({ kind: "policy", expect: "key-or-end", currentKey: null, seenKeys: new Set() });
       return;
     }
 
@@ -1345,45 +1423,68 @@ export function extractReplayCandidateHeader(
       (frame.kind === "candidate" && (REPLAY_CANDIDATE_SCALAR_KEYS.has(key) || key === "policy")) ||
       (frame.kind === "policy" && REPLAY_POLICY_SCALAR_KEYS.has(key));
 
-    if (ch === "{" || ch === "[") {
+    if (ch === "{") {
       if (wantScalar) {
-        // Record wrong-type container so ReplaySchema rejects it just like JSON.parse.
-        const wrongValue = ch === "{" ? {} : [];
-        if (frame.kind === "candidate") candidate[key] = wrongValue;
-        else if (frame.kind === "policy" && policy !== null) policy[key] = wrongValue;
+        if (frame.kind === "candidate") candidate[key] = {};
+        else if (frame.kind === "policy" && policy !== null) policy[key] = {};
       }
-      skipDepth = 1;
-      skipInString = false;
-      skipEscaped = false;
+      stack.push({ kind: "skip-object", expect: "key-or-end", currentKey: null });
+      return;
+    }
+    if (ch === "[") {
+      if (wantScalar) {
+        if (frame.kind === "candidate") candidate[key] = [];
+        else if (frame.kind === "policy" && policy !== null) policy[key] = [];
+      }
+      stack.push({ kind: "skip-array", expect: "value-or-end", currentKey: null });
       return;
     }
     if (ch === '"') {
       if (wantScalar) {
         strMode = "value";
         strBuf = '"';
-        strEscaped = false;
       } else {
-        strMode = "skip-string";
-        strEscaped = false;
+        strMode = "skip-value";
+      }
+      strEscaped = false;
+      strUnicodeRemaining = 0;
+      return;
+    }
+    // Reject structural delimiters and any char that cannot start a JSON primitive.
+    if (ch === "t" || ch === "f" || ch === "n" || ch === "-" || isDigit(code)) {
+      if (wantScalar) {
+        primMode = "value";
+        primBuf = ch;
+      } else if (ch === "t") {
+        primMode = "skip-lit";
+        skipLitExpected = "true";
+        skipLitIndex = 1;
+      } else if (ch === "f") {
+        primMode = "skip-lit";
+        skipLitExpected = "false";
+        skipLitIndex = 1;
+      } else if (ch === "n") {
+        primMode = "skip-lit";
+        skipLitExpected = "null";
+        skipLitIndex = 1;
+      } else {
+        primMode = "skip-num";
+        skipNumState = ch === "-" ? "sign" : ch === "0" ? "zero" : "int";
       }
       return;
     }
-    if (wantScalar) {
-      primMode = "value";
-      primBuf = ch;
-    } else {
-      skipPrimitive = true;
-    }
+    fail(`unexpected token '${ch}' while expecting value in ${frame.kind}`);
   };
 
   for (const chunk of chunks) {
     for (let i = 0; i < chunk.length; i += 1) {
       processChar(chunk[i]!);
-      if (done) break;
     }
-    if (done) break;
   }
 
+  if (!started || !rootClosed || stack.length !== 0 || strMode !== "none" || primMode !== "none") {
+    fail("unexpected end of JSON input");
+  }
   if (!foundCandidate) {
     fail("missing pipeline.candidate object");
   }

@@ -82,6 +82,8 @@ export interface CommandInvocation {
   cwd: string;
   env: NodeJS.ProcessEnv;
   timeoutMs: number;
+  killGraceMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface CommandResult {
@@ -94,12 +96,42 @@ export interface CommandResult {
 export type CommandRunner = (invocation: CommandInvocation) => CommandResult | Promise<CommandResult>;
 
 const MAX_CAPTURED_OUTPUT_BYTES = 128 * 1024 * 1024;
+const DEFAULT_KILL_GRACE_MS = 5_000;
+const POST_KILL_PIPE_SETTLE_MS = 250;
 
-const DEFAULT_COMMAND_RUNNER: CommandRunner = ({ command, args, cwd, env, timeoutMs }) =>
+function terminateProcessTree(child: ReturnType<typeof spawn>, signal: NodeJS.Signals): void {
+  if (process.platform !== "win32" && typeof child.pid === "number" && child.pid > 0) {
+    try {
+      process.kill(-child.pid, signal);
+    } catch {
+      // Group may already have exited; fall through to direct child signal.
+    }
+  }
+  try {
+    child.kill(signal);
+  } catch {
+    // Already exited.
+  }
+}
+
+export const DEFAULT_COMMAND_RUNNER: CommandRunner = ({
+  command,
+  args,
+  cwd,
+  env,
+  timeoutMs,
+  killGraceMs = DEFAULT_KILL_GRACE_MS,
+  signal,
+}) =>
   new Promise<CommandResult>((resolveResult) => {
+    if (signal?.aborted) {
+      resolveResult({ status: 1, stdout: "", stderr: "aborted before spawn", timedOut: false });
+      return;
+    }
     const child = spawn(command, args, {
       cwd,
       env,
+      detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
     });
     const stdoutChunks: Buffer[] = [];
@@ -107,14 +139,18 @@ const DEFAULT_COMMAND_RUNNER: CommandRunner = ({ command, args, cwd, env, timeou
     let stdoutBytes = 0;
     let stderrBytes = 0;
     let timedOut = false;
+    let aborted = false;
     let settled = false;
     let killTimer: ReturnType<typeof setTimeout> | undefined;
+    let pipeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const finish = (status: number, extraStderr?: string) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeoutTimer);
       if (killTimer) clearTimeout(killTimer);
+      if (pipeTimer) clearTimeout(pipeTimer);
+      if (signal) signal.removeEventListener("abort", onAbort);
       const stdout = Buffer.concat(stdoutChunks).toString("utf8");
       const stderrParts = [Buffer.concat(stderrChunks).toString("utf8")];
       if (extraStderr) stderrParts.push(extraStderr);
@@ -126,12 +162,28 @@ const DEFAULT_COMMAND_RUNNER: CommandRunner = ({ command, args, cwd, env, timeou
       });
     };
 
-    const timeoutTimer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGTERM");
-      killTimer = setTimeout(() => child.kill("SIGKILL"), 5_000);
-      killTimer.unref();
-    }, timeoutMs);
+    const stopChildGroup = (isTimeout: boolean) => {
+      if (isTimeout) timedOut = true;
+      else aborted = true;
+      terminateProcessTree(child, "SIGTERM");
+      if (!killTimer) {
+        killTimer = setTimeout(() => {
+          terminateProcessTree(child, "SIGKILL");
+          pipeTimer = setTimeout(() => {
+            child.stdout?.destroy();
+            child.stderr?.destroy();
+            finish(timedOut ? 124 : 1);
+          }, POST_KILL_PIPE_SETTLE_MS);
+          pipeTimer.unref();
+        }, killGraceMs);
+        killTimer.unref();
+      }
+    };
+
+    const onAbort = () => stopChildGroup(false);
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+
+    const timeoutTimer = setTimeout(() => stopChildGroup(true), timeoutMs);
     timeoutTimer.unref();
 
     child.stdout?.on("data", (chunk: Buffer) => {
@@ -150,7 +202,7 @@ const DEFAULT_COMMAND_RUNNER: CommandRunner = ({ command, args, cwd, env, timeou
       finish(timedOut ? 124 : 1, String(error));
     });
     child.on("close", (code) => {
-      finish(timedOut ? 124 : code ?? 1);
+      finish(timedOut ? 124 : aborted ? 1 : code ?? 1);
     });
   });
 
@@ -712,7 +764,9 @@ export async function runCurationExpirySweepGenerate({
 
   // Stage B (overlapped): build missing-data-registry.json once per sweep while
   // deriving the 10d/14d/horizon expiry views in-process from the same replay.
-  // Both settle before the 12 GB sentinels stage starts.
+  // Both settle before Stage C starts; if expiry views fail, abort and await
+  // the spawned registry subprocess so no child outlives Stage B.
+  const stageBAbort = new AbortController();
   const registryPromise = runAndLog(
     runner,
     {
@@ -731,14 +785,21 @@ export async function runCurationExpirySweepGenerate({
       cwd: repoRoot,
       env: cleanEnv,
       timeoutMs: GENERATOR_TIMEOUTS_MS.registry,
+      signal: stageBAbort.signal,
     },
     join(sweepDir, "missing-data-registry-command.log"),
   );
-  const [registry, expiryViews] = await Promise.all([
-    registryPromise,
-    Promise.resolve().then(() => runExpiryViews(sweepDir, renewalHorizon, nowMs)),
-  ]);
-  const { queue, renewals, calendar } = expiryViews;
+  const viewsPromise = Promise.resolve()
+    .then(() => runExpiryViews(sweepDir, renewalHorizon, nowMs))
+    .catch((error) => {
+      stageBAbort.abort();
+      throw error;
+    });
+  const [registrySettled, viewsSettled] = await Promise.allSettled([registryPromise, viewsPromise]);
+  if (viewsSettled.status === "rejected") throw viewsSettled.reason;
+  if (registrySettled.status === "rejected") throw registrySettled.reason;
+  const registry = registrySettled.value;
+  const { queue, renewals, calendar } = viewsSettled.value;
 
   // Stage C (strictly serialized): sentinels holds a 12 GB Node heap cap and
   // runs alone so no other subprocess or in-process view competes for RAM.

@@ -94,7 +94,7 @@ describe("curation ledger append", () => {
     const promote = fixtureDecision({
       decision: "promote",
       reviewedAt: "2026-10-02",
-      evidence: ["shared/data/stablecoins/coins/fixture.json replay 2026-10-02"],
+      evidence: ["shared/data/stablecoins/coins/usdc-circle.json replay 2026-10-02"],
       factsClosed: 2,
     });
 
@@ -704,21 +704,35 @@ describe("curation ledger append", () => {
       ["free-form note without URL or tracked file"],
       ["captures/lusd-liquity/2026-10-01.json.gz without-sha256"],
       ["http://localhost:3000/local-only"],
+      ["http://127.0.0.1:8787/local-loopback"],
+      ["http://[::1]:8787/local-ipv6"],
+      ["http://0.0.0.0/zero"],
+      ["https://10.0.0.5/private-lan"],
+      ["docs/no-such-file.md"],
+      ["docs/../agents/local-note.md"],
+      ["shared/data/stablecoins/coins.client.list.generated.json"],
     ]) {
       expectAppendReason(
         () => appendCurationLedgerDecisions({ ledger, decisions: [fixtureDecision({ evidence: badEvidence })] }),
         "evidence-not-durable",
       );
     }
-    // Unpark evidence must also be durable.
+    // Unpark evidence must also reject nonexistent, gitignored, traversal, and loopback paths.
     const parked = makeLedger([1, 2, 3].map((day) => datedDecision(day)));
-    expectAppendReason(
-      () => appendCurationLedgerDecisions({
-        ledger: parked,
-        decisions: [datedDecision(4, { unpark: { rationale: "Local file", evidence: ["agents/local-note.md"] } })],
-      }),
-      "evidence-not-durable",
-    );
+    for (const badUnpark of [
+      ["agents/local-note.md"],
+      ["docs/no-such-file.md"],
+      ["shared/data/stablecoins/coins.client.list.generated.json"],
+      ["http://127.0.0.1/unpark"],
+    ]) {
+      expectAppendReason(
+        () => appendCurationLedgerDecisions({
+          ledger: parked,
+          decisions: [datedDecision(4, { unpark: { rationale: "Local file", evidence: badUnpark } })],
+        }),
+        "evidence-not-durable",
+      );
+    }
 
     // Accepts durable URL, tracked repo path, R2 key + SHA-256, and mixed agents/ + durable evidence.
     for (const [day, goodEvidence] of [
@@ -767,17 +781,17 @@ describe("curation ledger append", () => {
       ["RESERVE_SLICE:object-only", ["agents/v9-captures/redemption-routes.json"]],
     ]);
 
-    // Passive queue against the committed immutable 0000.json ledger finds the 502 historical agents/-only rows.
+    // Passive queue against the committed immutable 0000.json ledger finds the 503 historical rows without durable tracked/URL/R2 evidence.
     const committed = readCurationLedger();
-    expect(listAgentsOnlyEvidenceQueue(committed.ledger.decisions)).toHaveLength(502);
+    expect(listAgentsOnlyEvidenceQueue(committed.ledger.decisions)).toHaveLength(503);
     const out: string[] = [];
     const count = runLedgerAppendCli(["--ephemeral-evidence-queue", "--json"], {
       stdout: { write: (text) => out.push(text) },
     });
-    expect(count).toBe(502);
+    expect(count).toBe(503);
     const parsed = JSON.parse(out.join("")) as { count: number; entries: unknown[] };
-    expect(parsed.count).toBe(502);
-    expect(parsed.entries).toHaveLength(502);
+    expect(parsed.count).toBe(503);
+    expect(parsed.entries).toHaveLength(503);
   });
 
   it("computes curationLedgerParkState in one O(N) pass matching naive semantics across the committed ledger", () => {

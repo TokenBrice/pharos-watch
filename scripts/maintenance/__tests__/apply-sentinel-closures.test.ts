@@ -153,17 +153,21 @@ function markArtifactClosed(artifact: Record<string, unknown>, markMatchesAbsent
   };
 }
 
+const FIXTURE_EVIDENCE_REF = "captures/sweeps/2026-10-28/missing-data-registry.json.gz";
+
 function apply(
   ledger: CurationLedger,
   registry: Record<string, unknown>,
   artifact: unknown,
   registryFingerprint?: string,
+  evidenceRef: string | undefined = FIXTURE_EVIDENCE_REF,
 ) {
   return applySentinelClosures({
     ledger,
     registry,
     resolutions: artifact,
     registryFingerprint: registryFingerprint ?? sha256Hex(registryBytes(registry)),
+    ...(evidenceRef === undefined ? {} : { evidenceRef }),
   });
 }
 
@@ -239,7 +243,8 @@ describe("sentinel closure applier", () => {
     expect(record.evidence[0]).toContain(`registry ${registrySha256} @ ${CLOCK}`);
     expect(record.evidence[0]).toContain(`missing-data identity ${parsed.identityFingerprint}`);
     expect(record.evidence[0]).toContain("closed verdict; factsClosed 2 re-derived");
-    expect(record.evidence[0]).toContain("worker/scripts/check-safety-score-v9-ledger-sentinels.ts");
+    expect(record.evidence[0]).toContain(FIXTURE_EVIDENCE_REF);
+    expect(record.evidence[0]).not.toContain("worker/scripts/check-safety-score-v9-ledger-sentinels.ts");
     expect(result.ledger.decisions).toHaveLength(2);
     expect(result.ledger.decisions[0]).toEqual(ledger.decisions[0]);
   });
@@ -557,7 +562,10 @@ describe("sentinel closure applier", () => {
           readJson: (path) => ({ value: JSON.parse(read(path)), sha256: sha256Hex(read(path)) }),
           writeText: writeFileSync, stdout: output, stderr: output, ledgerReadOptions,
         });
-        return runApplySentinelClosuresCli(["--resolutions", at("out.json"), ...reg, ledger, ...flags], { stdout: output, ledgerReadOptions });
+        return runApplySentinelClosuresCli(
+          ["--resolutions", at("out.json"), ...reg, ledger, "--evidence-ref", FIXTURE_EVIDENCE_REF, ...flags],
+          { stdout: output, ledgerReadOptions },
+        );
       };
       expect(runBoth(at("f.json"))).toMatchObject({ booked: 1, dryRun: true });
       expect(output.lines.join("")).toContain("pass --write to append");
@@ -593,12 +601,45 @@ describe("sentinel closure applier", () => {
         readJson: (path) => ({ value: JSON.parse(read(path)), sha256: sha256Hex(read(path)) }),
         writeText: writeFileSync, stdout: output, stderr: output, ledgerReadOptions: compactedOpts,
       });
-      expect(runApplySentinelClosuresCli(["--resolutions", at("out-c.json"), ...reg, at("c"), "--write"], {
+      expect(runApplySentinelClosuresCli([
+        "--resolutions", at("out-c.json"), ...reg, at("c"), "--evidence-ref", FIXTURE_EVIDENCE_REF, "--write",
+      ], {
         stdout: output, ledgerReadOptions: compactedOpts,
       })).toMatchObject({ booked: 1, ledgerDecisions: 2, dryRun: false });
       expect(readdirSync(at("c"))).toEqual(["0000.json", "0001.json"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("requires a durable registry/replay evidenceRef tied to the digest and refuses tool self-citations", () => {
+    const ledger = fixtureLedger();
+    const registry = fixtureRegistry();
+    const artifact = check(ledger, registry);
+    expectApplyReason(
+      () =>
+        applySentinelClosures({
+          ledger,
+          registry,
+          resolutions: artifact,
+          registryFingerprint: sha256Hex(registryBytes(registry)),
+        }),
+      "closure-evidence-not-durable",
+    );
+    for (const badRef of [
+      "",
+      "agents/sweep/missing-data-registry.json",
+      "docs/no-such-file.md",
+      "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
+      "scripts/maintenance/apply-sentinel-closures.ts",
+    ]) {
+      expectApplyReason(() => apply(ledger, registry, artifact, undefined, badRef), "closure-evidence-not-durable");
+    }
+    const booked = apply(ledger, registry, artifact, undefined, "https://github.com/TokenBrice/pharos-watch/actions/runs/42");
+    expect(booked.booked).toHaveLength(1);
+    const primaryEvidence = String(booked.booked[0]!.decisionRecord.evidence[0]);
+    expect(primaryEvidence).toContain("https://github.com/TokenBrice/pharos-watch/actions/runs/42");
+    expect(primaryEvidence).toContain(`registry sha256:${sha256Hex(registryBytes(registry))}`);
+    expect(primaryEvidence).not.toContain("check-safety-score-v9-ledger-sentinels.ts");
   });
 });

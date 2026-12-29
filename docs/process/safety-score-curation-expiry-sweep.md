@@ -493,7 +493,8 @@ default and appends only with `--write`:
 ```bash
 npx tsx scripts/maintenance/apply-sentinel-closures.ts \
   --resolutions agents/sweep/sentinel-resolutions.json \
-  --registry agents/sweep/missing-data-registry.json --write
+  --registry agents/sweep/missing-data-registry.json \
+  --evidence-ref https://github.com/TokenBrice/pharos-watch/actions/runs/<run-id> --write
 ```
 
 | Checker row | Applier action |

@@ -23,6 +23,7 @@ import {
   LedgerAppendError,
   appendCurationLedgerDecisions,
   canonicalLedgerJson,
+  hasDurableEvidenceEntry,
   indexLatestCurationDecisions,
   ledgerSentinelList,
   normalizeWritableLedgerSentinel,
@@ -85,6 +86,7 @@ export type SentinelApplyFailureReason =
   | "resolutions-schema-invalid"
   | "checker-version-mismatch"
   | "closure-evidence-insufficient"
+  | "closure-evidence-not-durable"
   | "registry-schema-invalid"
   | "registry-fingerprint-mismatch"
   | "capture-clock-mismatch"
@@ -533,8 +535,51 @@ export interface ApplySentinelClosuresInput {
   resolutions: unknown;
   /** SHA-256 of the exact registry bytes read by the caller. */
   registryFingerprint: string;
+  /**
+   * Durable reference for the sweep registry/replay evidence (e.g. R2 object key
+   * paired with `registryFingerprint`, durable HTTPS archive/run URL, or tracked
+   * evidence artifact). Required when booking closures; self-citing the checker
+   * or applier source scripts is rejected.
+   */
+  evidenceRef?: string;
   /** Suffix appended to `sentinel-sweep/`; defaults to the artifact's capture clock. */
   runId?: string;
+}
+
+const DISALLOWED_SELF_CITATION_PATHS = [
+  "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
+  "scripts/maintenance/apply-sentinel-closures.ts",
+] as const;
+const R2_OBJECT_PREFIX_RE = /^(?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+$/;
+
+function validateClosureEvidenceRef(evidenceRef: string | undefined, registryFingerprint: string): string {
+  const trimmed = evidenceRef?.trim() ?? "";
+  if (!trimmed) {
+    throw new SentinelApplyError(
+      "closure-evidence-not-durable",
+      "booking sentinel closures requires a durable --evidence-ref (R2 registry/replay key, durable HTTPS archive/run URL, or tracked sweep evidence path)",
+    );
+  }
+  for (const selfPath of DISALLOWED_SELF_CITATION_PATHS) {
+    if (trimmed.includes(selfPath)) {
+      throw new SentinelApplyError(
+        "closure-evidence-not-durable",
+        `evidenceRef cannot satisfy durability by citing tool source ${selfPath}; supply a durable registry/replay archive or run reference`,
+      );
+    }
+  }
+  // R2 keys are bound to the verified registry SHA-256 when no explicit digest is attached.
+  const candidate =
+    R2_OBJECT_PREFIX_RE.test(trimmed) && !/\b[0-9a-f]{64}\b/i.test(trimmed)
+      ? `${trimmed} sha256:${registryFingerprint}`
+      : trimmed;
+  if (!hasDurableEvidenceEntry(candidate)) {
+    throw new SentinelApplyError(
+      "closure-evidence-not-durable",
+      `evidenceRef ${JSON.stringify(trimmed)} is not a durable URL, git-tracked repo path, or R2 object key`,
+    );
+  }
+  return candidate;
 }
 
 export interface ApplySentinelClosuresResult {
@@ -750,6 +795,7 @@ function buildDecisionForResolution(input: {
   registryFingerprint: string;
   identityFingerprint: string;
   captureClockSec: number;
+  durableEvidenceRef: string;
 }): BuiltDecision {
   const { latest, split, group, evaluations } = input;
   const currentTaskIds = input.assetTaskIds;
@@ -863,7 +909,7 @@ function buildDecisionForResolution(input: {
       evidence: [
         `${provenance}: ${split ? "still-open split" : "closed"} verdict; factsClosed ${factsClosed} ` +
           `re-derived from verified-absent sentinels over ${latest.taskIds.length} recorded task rows (${closedSummary}) ` +
-          "(verified by worker/scripts/check-safety-score-v9-ledger-sentinels.ts)",
+          `[evidence: ${input.durableEvidenceRef}; registry sha256:${input.registryFingerprint}]`,
         ...absentEvidence,
         ...carriedEvidence,
       ],
@@ -924,6 +970,8 @@ export function applySentinelClosures(input: ApplySentinelClosuresInput): ApplyS
   if (runId.trim().length === 0) {
     throw new SentinelApplyError("run-id-invalid", "run id must not be blank");
   }
+  const validatedEvidenceRef =
+    input.evidenceRef !== undefined ? validateClosureEvidenceRef(input.evidenceRef, registry.fingerprint) : null;
   const reviewer = `sentinel-sweep/${runId}`;
   const reviewedAt = new Date(registry.captureClockSec * 1000).toISOString().slice(0, 10);
   const marker = `registry ${registry.fingerprint} @ ${registry.captureClockSec}`;
@@ -1117,6 +1165,7 @@ export function applySentinelClosures(input: ApplySentinelClosuresInput): ApplyS
       for (const cause of match.causes ?? []) causes.add(cause);
       successorCausesByGapId.set(match.identity, causes);
     }
+    const durableEvidenceRef = validatedEvidenceRef ?? validateClosureEvidenceRef(input.evidenceRef, registry.fingerprint);
     const built = buildDecisionForResolution({
       latest,
       split,
@@ -1129,6 +1178,7 @@ export function applySentinelClosures(input: ApplySentinelClosuresInput): ApplyS
       registryFingerprint: registry.fingerprint,
       identityFingerprint: resolutions.identityFingerprint,
       captureClockSec: registry.captureClockSec,
+      durableEvidenceRef,
     });
     if (!built.ok) {
       skipped.push(skip(row, built.reason, built.detail));
@@ -1163,10 +1213,11 @@ const USAGE = `Usage: npx tsx scripts/maintenance/apply-sentinel-closures.ts \\
 Apply sentinel-sweep verdicts as append-only curation-ledger decisions.
 
 Options:
-  --resolutions <path>  sentinel-resolutions.json from the sweep checker (required)
-  --registry <path>     The same missing-data registry JSON the checker read (required)
-  --ledger <path>       Ledger file or segment directory (default ${CURATION_LEDGER_PATH})
-  --run-id <id>         Reviewer suffix (default: the registry capture clock -> sentinel-sweep/<id>)
+  --resolutions <path>   sentinel-resolutions.json from the sweep checker (required)
+  --registry <path>      The same missing-data registry JSON the checker read (required)
+  --evidence-ref <ref>   Durable archive/run reference tied to the registry digest (R2 key, HTTPS run/archive URL, or tracked sweep artifact; required when booking)
+  --ledger <path>        Ledger file or segment directory (default ${CURATION_LEDGER_PATH})
+  --run-id <id>          Reviewer suffix (default: the registry capture clock -> sentinel-sweep/<id>)
   --write               Append to the ledger; without it the run is a preview
   --dry-run             Explicit preview; conflicts with --write
   -h, --help            Show this help
@@ -1207,6 +1258,7 @@ export function runApplySentinelClosuresCli(
     options: {
       resolutions: { type: "string" },
       registry: { type: "string" },
+      "evidence-ref": { type: "string" },
       ledger: { type: "string" },
       "run-id": { type: "string" },
       write: { type: "boolean" },
@@ -1219,6 +1271,7 @@ export function runApplySentinelClosuresCli(
   const ledgerPath = typeof values.ledger === "string" ? values.ledger : CURATION_LEDGER_PATH;
   const resolutionsPath = requireCliString(values.resolutions, "--resolutions");
   const registryPath = requireCliString(values.registry, "--registry");
+  const evidenceRef = typeof values["evidence-ref"] === "string" ? values["evidence-ref"] : undefined;
   const runId = typeof values["run-id"] === "string" ? values["run-id"] : undefined;
   const write = values.write === true;
 
@@ -1252,6 +1305,7 @@ export function runApplySentinelClosuresCli(
       registry: registryJson,
       resolutions: resolutionsJson,
       registryFingerprint,
+      ...(evidenceRef === undefined ? {} : { evidenceRef }),
       ...(runId === undefined ? {} : { runId }),
     });
   } catch (error) {

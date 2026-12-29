@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { dirname, relative, resolve } from "node:path";
 import { SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
+import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../cli-args.mjs";
 import { createR2MeasurementsClient } from "../r2-measurements-client";
 import { R2ObjectExistsError, type R2ObjectClient } from "../r2-object-client";
@@ -169,6 +170,11 @@ export async function uploadMechanismMeasurements(
       if (existingSummary.sha256 !== capture.summary.sha256) {
         throw new Error(
           `Existing capture summary ${summaryAbsPath} pins ${existingSummary.sha256}; refusing to overwrite with ${capture.summary.sha256}`,
+        );
+      }
+      if (stableJsonStringifyV1(existingSummary) !== stableJsonStringifyV1(capture.summary)) {
+        throw new Error(
+          `Existing capture summary ${summaryAbsPath} disagrees with capture metadata or projected facts; refusing to retain mismatched summary`,
         );
       }
     }
