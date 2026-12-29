@@ -1,5 +1,10 @@
 import type { EtherscanLogEntry } from "./evm-logs";
 
+export interface AlchemyTopicFilter {
+  index: number;
+  value: string | readonly string[];
+}
+
 export type EvmLogLike = Pick<
   EtherscanLogEntry,
   "address" | "topics" | "data" | "blockNumber" | "transactionHash" | "logIndex"

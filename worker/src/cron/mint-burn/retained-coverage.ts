@@ -1,7 +1,9 @@
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
-import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
+import { mintBurnRetainedHourlyFloor } from "../../lib/mint-burn-retention-config";
+
+export { mintBurnRetainedHourlyFloor };
 
 export interface MintBurnRetainedCoverageRow {
   config_key: string;
@@ -11,10 +13,6 @@ export interface MintBurnRetainedCoverageRow {
   from_timestamp: number;
   to_timestamp: number;
   retained_from_block: number | null;
-}
-
-export function mintBurnRetainedHourlyFloor(now: number): number {
-  return Math.ceil((now - MINT_BURN_EVENT_RETENTION_SEC) / 3600) * 3600;
 }
 
 /**

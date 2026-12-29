@@ -1,5 +1,6 @@
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
+import { executeAtomicBatch } from "../db";
 import type { MintBurnContractConfig } from "../mint-burn-contracts";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
 import { needsCurrentMintBurnReceiptClassification } from "../mint-burn-published-gauge";
@@ -194,7 +195,7 @@ export async function commitMintBurnMaterializedCoverage(
 ): Promise<void> {
   const scan = mintBurnScanCoverageStatements(db, proof);
   const coinId = proof.materializedStablecoinId;
-  if (coinId == null) { await db.batch([...before, ...scan, ...after]); return; }
+  if (coinId == null) { await executeAtomicBatch(db, [...before, ...scan, ...after]); return; }
   const match = `config_key = ? AND config_fingerprint = ? AND chain_id = ? AND writer_epoch = ?
     AND from_block <= ? AND to_block >= ?`;
   const identity = [proof.configKey, proof.configFingerprint, proof.chainId, MINT_BURN_WRITER_EPOCH,
@@ -233,7 +234,7 @@ export async function commitMintBurnMaterializedCoverage(
       AND hour_ts IN (SELECT value FROM json_each(?)) AND NOT (${unsettled})`)
     .bind(MINT_BURN_WRITER_EPOCH, coinId, proof.chainId, materialization.revision,
       JSON.stringify(materialization.hours), ...guardBinds)] : [];
-  await db.batch([...before, ...scan, epoch, compact, ...certifyHours, ...after]);
+  await executeAtomicBatch(db, [...before, ...scan, epoch, compact, ...certifyHours, ...after]);
 }
 
 // Adjacent blocks can share a timestamp. A later scan beginning at midnight does

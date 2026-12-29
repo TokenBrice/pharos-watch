@@ -73,14 +73,14 @@ vi.mock("../dex-liquidity/scoring-stage", async () => {
 });
 vi.mock("../dex-liquidity/challenger-publish", async () => ({ ...(await vi.importActual<typeof import("../dex-liquidity/challenger-publish")>("../dex-liquidity/challenger-publish")), publishDexPriceChallengerSnapshots: vi.fn(async () => fx.current.challenger) }));
 vi.mock("../dex-liquidity/fetch-fallbacks", () => ({ getFallbackTargets: vi.fn(() => []) }));
-vi.mock("../dex-liquidity/fetch-fluid", () => ({ fetchFluidPools: vi.fn(async () => directRes()) }));
+vi.mock("../dex-liquidity/fetch-fluid", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-fluid")>()), fetchFluidPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-raydium", () => ({ fetchRaydiumPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-orca", () => ({ fetchOrcaPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-meteora", () => ({ fetchMeteoraPools: vi.fn(async () => directRes()) }));
-vi.mock("../dex-liquidity/fetch-pancakeswap", () => ({ fetchPancakeSwapPools: vi.fn(async () => directRes()) }));
-vi.mock("../dex-liquidity/fetch-slipstream", () => ({ fetchSlipstreamPools: vi.fn(async () => directRes()) }));
+vi.mock("../dex-liquidity/fetch-pancakeswap", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-pancakeswap")>()), fetchPancakeSwapPools: vi.fn(async () => directRes()) }));
+vi.mock("../dex-liquidity/fetch-slipstream", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-slipstream")>()), fetchSlipstreamPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-aero", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-aero")>()), fetchAeroSlipstreamPools: vi.fn(async () => directRes()), fetchAeroBasicPools: vi.fn(async () => directRes()) }));
-vi.mock("../dex-liquidity/fetch-uniswap-v3-bsc", () => ({ fetchUniswapV3BscShadowPools: vi.fn(async () => directRes()) }));
+vi.mock("../dex-liquidity/fetch-uniswap-v3-bsc", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-uniswap-v3-bsc")>()), fetchUniswapV3BscShadowPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/independent-pool-value", () => ({ capDirectApiPoolValues: vi.fn(async () => {}), createIndependentTokenPriceMemo: () => ({ dirty: false }), flushIndependentTokenPriceMemo: vi.fn(async () => {}) }));
 vi.mock("../../lib/stablecoins-cache", async () => ({ ...(await vi.importActual<typeof import("../../lib/stablecoins-cache")>("../../lib/stablecoins-cache")), loadStablecoinsCache: vi.fn(async () => fx.current.stablecoinsCache) }));
 vi.mock("../../lib/dex-api-pool-shaping", async () => ({ ...(await vi.importActual<typeof import("../../lib/dex-api-pool-shaping")>("../../lib/dex-api-pool-shaping")), convertToGtNewPools: vi.fn(() => new Map()), extractPriceObservations: vi.fn(() => new Map()) }));

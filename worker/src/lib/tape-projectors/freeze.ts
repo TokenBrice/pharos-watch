@@ -52,7 +52,7 @@ const BLACKLIST_VARIANTS = [
 
 type BlacklistVariant = (typeof BLACKLIST_VARIANTS)[number];
 
-export function prepareFreezeInsert(
+function prepareFreezeInsert(
   db: D1Database,
   event: TapeEventInsert,
   nowSec: number,

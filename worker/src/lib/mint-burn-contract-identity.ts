@@ -1,4 +1,4 @@
-import type { AlchemyTopicFilter } from "./alchemy-logs";
+import type { AlchemyTopicFilter } from "./evm-log-identity";
 import type { MintBurnContractConfig, MintBurnEventDef } from "./mint-burn-contracts-types";
 
 export function mintBurnConfigKey(config: MintBurnContractConfig): string {

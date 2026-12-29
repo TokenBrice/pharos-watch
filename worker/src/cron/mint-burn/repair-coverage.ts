@@ -14,8 +14,6 @@ import { loadMintBurnRetainedCoverageByKey, mintBurnRetainedHourlyFloor, type Mi
 import { MINT_BURN_RETRY_BOUNDARY_REQUESTS, mintBurnScanRequestFloor } from "./scan-with-retry";
 import { createMintBurnConfigSummary, syncMintBurnConfig, type MintBurnConfigSummary } from "./sync-config";
 
-export { mintBurnRetainedHourlyFloor } from "./retained-coverage";
-
 // At 20 transactions/POST, leave room for roughly 100 context batches plus evidence reads.
 const COVERAGE_REPAIR_MAX_REQUESTS = 120;
 const COVERAGE_REPAIR_MAX_CONFIGS = 4;

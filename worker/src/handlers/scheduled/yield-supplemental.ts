@@ -1,5 +1,5 @@
 import { syncYieldSupplemental } from "../../cron/sync-yield-supplemental";
-import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../cron/yield-sync/family-registry";
+import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../lib/yield-config/family-registry";
 import type { ScheduledRuntimeContext } from "./context";
 import { runSingleScheduledJob } from "./slot-groups";
 

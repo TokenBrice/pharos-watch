@@ -174,7 +174,7 @@ export function tapeEventInsertBindings(event: TapeEventInsert, nowSec: number):
   ];
 }
 
-export function prepareDefaultTapeEventInsert(
+function prepareDefaultTapeEventInsert(
   db: D1Database,
   event: TapeEventInsert,
   nowSec: number,

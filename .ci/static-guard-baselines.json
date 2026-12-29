@@ -968,17 +968,6 @@
           ]
         }
       },
-      "worker/src/lib/mint-burn-pipeline/scan-coverage.ts": {
-        "raw-multi-write-batch": {
-          "count": 3,
-          "reason": "Scan proofs compose epoch, certification and legacy fallback writes dynamically.",
-          "fingerprints": [
-            "41d10ba7ef151501eaec4e11",
-            "2c830b59d4f2923db7727e64",
-            "41d10ba7ef151501eaec4e11"
-          ]
-        }
-      },
       "worker/src/lib/mint-burn-supply-reconciliation.ts": {
         "raw-multi-write-batch": {
           "count": 2,

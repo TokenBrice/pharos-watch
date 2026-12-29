@@ -1,5 +1,5 @@
 import { isDewsAlertBand } from "@shared/lib/classification/risk";
-import { isDepegStepValue, isTelegramSafetyMode } from "@shared/types/status/telegram";
+import { isDepegStepValue, isTelegramSafetyMode } from "@shared/lib/telegram-alert-vocabulary";
 import type { WatchlistDirectState } from "../mini-app/watchlist-state";
 import type { SubscriptionRow } from "../webhook/telegram-webhook-shared";
 

@@ -405,7 +405,7 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "Issuer endpoints are authoritative; cached bodies are per-run fetch dedup only, bounded to a 16 MiB budget.",
   },
   {
-    sourcePath: "worker/src/cron/dex-liquidity/execution-targets/quoter-v2.ts",
+    sourcePath: "worker/src/cron/dex-liquidity/execution-target-factories.ts",
     stateNames: ["candidateIndexes"],
     owner: "QuoterV2 execution-target candidate index",
     kind: "cache",

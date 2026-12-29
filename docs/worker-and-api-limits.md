@@ -28,7 +28,7 @@ It intentionally does **not** treat vendor pricing-plan quotas as source of trut
 - `worker/src/lib/circuit-breaker.ts`
 - `worker/src/handlers/http/gates.ts`
 - `worker/src/cron/sync-blacklist.ts`
-- `worker/src/cron/sync-mint-burn.ts`
+- `worker/src/cron/mint-burn/run.ts`
 - `worker/src/cron/sync-live-reserves.ts`
 - `worker/src/lib/live-reserves/sync-budget-config.ts`
 - `worker/src/lib/address-price-providers/index.ts`
@@ -278,7 +278,7 @@ No migration/backfill is required for the compact score index: the first accepte
 
 | Budget family | Source authority | Limit relationship |
 | --- | --- | --- |
-| Mint/burn admission | `worker/src/cron/sync-mint-burn.ts` | **200 requests/run; 60/config critical (150 bridge-aware); 25/config extended; 50,000 blocks/scan.** Per-config budgets compete for, never multiply, the global ceiling. |
+| Mint/burn admission | `worker/src/cron/mint-burn/run.ts` | **200 requests/run; 60/config critical (150 bridge-aware); 25/config extended; 50,000 blocks/scan.** Per-config budgets compete for, never multiply, the global ceiling. |
 | Runtime/conservation | `worker/src/cron/mint-burn/run-configs.ts`, `worker/src/lib/mint-burn-conservation.ts` | **9-minute** self-budget/**60-second** minimum next-config window below wrapper. Serialized conservation costs the global budget: **100 calls/POST, 15 s/POST, 45 s/run**, deadline-clipped; independent config fences remain. |
 | Persistence/context | `worker/src/lib/mint-burn-pipeline/classification.ts`, `worker/src/lib/mint-burn-pipeline/persistence.ts`, `worker/src/cron/mint-burn/sync-config.ts` | Bounded tx-context/SQL/insert chunks; timestamp only non-dust candidates so irrelevant logs cannot block frontier. |
 | Retention/extended SLO | `worker/src/cron/mint-burn/retention.ts`, `worker/src/cron/mint-burn/run-state.ts`, `worker/src/cron/mint-burn/run-configs.ts` | Critical-only oldest-first deletion needs settled valuation, aggregate and Tape cursor; protected debt outlives nominal cutoff. Cleanup failure degrades ingestion. Extended rotation resumes deferred capacity, reserves minimum log cost before hot configs and honors expiring provider deferrals. [Mint/Burn Flows](./mint-burn-flows.md) owns collection. |

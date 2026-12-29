@@ -58,8 +58,7 @@ import {
 import { MINT_BURN_COVERED_COIN_IDS } from "./mint-burn-coverage";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { readMintBurnWindowContext } from "../../lib/mint-burn-flows-service";
-import { decodeMintBurnScanCoverage, isMintBurnWriterEpochSchemaMissing, mintBurnScanCoverageAdmits, prepareMintBurnScanCoverage, type MintBurnScanSegment } from "../../lib/mint-burn-pipeline/scan-coverage";
-import { needsCurrentMintBurnReceiptClassification } from "../../lib/mint-burn-published-gauge";
+import { decodeMintBurnScanCoverage, mintBurnScanCoverageAdmits, prepareMintBurnScanCoverage, type MintBurnScanSegment } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { readDdrOpenTrainingHistory, readDdrTrainingHistory, type DdrTrainingHistoryRow } from "./training-history";
 import { readPendingObservationReceipt, readAdmittedPeerObservation, type DepegObservationReceipt } from "../../lib/depeg-pending";
 import { isPairedDepegPeak } from "../../lib/depeg-helpers";
@@ -558,12 +557,7 @@ export async function loadDdrContext(
   const mintBurnResult = await queryRows<MintBurnStoredRow>("mint_burn_hourly", async () => {
     if (mintBurnCoinIds.length === 0) return { results: [] };
     const configs = MINT_BURN_CONFIGS.filter((config) => WORKER_ACTIVE_IDS.has(config.stablecoinId));
-    const scope = await readMintBurnWindowContext(db, nowSec, configs).catch((error: unknown) => {
-      if (!isMintBurnWriterEpochSchemaMissing(error)) throw error;
-      // Before 0312, ordinary scan proof is still valid for coins whose receipt rules did not change.
-      return readMintBurnWindowContext(db, nowSec, configs.filter((config) =>
-        !needsCurrentMintBurnReceiptClassification(config.stablecoinId)));
-    });
+    const scope = await readMintBurnWindowContext(db, nowSec, configs);
     partialMintBurnCoinIds = scope.partialCoinIds;
     scanConfigs = scope.configs.filter((config) => mintBurnCoinIds.includes(config.stablecoinId));
     if (scanConfigs.length === 0) return { results: [] };

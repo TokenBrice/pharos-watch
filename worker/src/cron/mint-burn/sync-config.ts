@@ -3,8 +3,8 @@ import { applyMintBurnRangeSupplyProof, completeMintBurnComplementaryFalseZeroPr
 import { acceptMintBurnSupplyProof, invalidateConflictingMintBurnSupplyProofs, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange, isComplementaryFalseZeroProof, isPersistableMintBurnSupplyProof, persistMintBurnSupplyProof } from "../../lib/mint-burn-supply-proofs";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { withRpcRequestOperation } from "../../lib/rpc-request-observer";
-import type { AlchemyLogEntry, AlchemyLogsFetchResult, AlchemyTopicFilter } from "../../lib/alchemy-logs";
-import { blockHashesForLogs } from "../../lib/alchemy-logs";
+import { isLocalScanStop, blockHashesForLogs, type AlchemyLogEntry, type AlchemyLogsFetchResult } from "../../lib/alchemy-logs";
+import { eventDefTopicFilters } from "../../lib/mint-burn-contract-identity";
 import type { RpcEndpoint } from "../../lib/chain-registry";
 import { fetchMintBurnLogs, resolveMintBurnBlockTimestamps, validateMintBurnLogRange } from "../../lib/mint-burn-pipeline/rpc";
 import { budgetExhausted, createBudget, decodeUint256AtSlotOrNull } from "../../lib/evm-logs";
@@ -209,18 +209,8 @@ export function hasTerminalMintBurnRpcFailure(outcome: Pick<SyncMintBurnConfigRe
     && outcome.summary.advanceReason !== "full-success-empty";
 }
 
-const NON_RPC_LOG_STOP_REASONS: ReadonlySet<string> = new Set([
-  "subrequest-budget-exhausted",
-  "split-call-cap",
-  "rpc-request-not-started",
-  "log-history-unavailable",
-  "invalid-log-span",
-  "provider-head-lag",
-  "runtime-budget",
-]);
-
 export function logRpcEvidenceIncomplete(result: Awaited<ReturnType<typeof fetchMintBurnLogs>>): boolean {
-  return result == null || (!result.complete && !NON_RPC_LOG_STOP_REASONS.has(result.failureReason ?? ""));
+  return result == null || (!result.complete && !isLocalScanStop(result.failureReason));
 }
 
 export function createMintBurnConfigSummary(
@@ -293,18 +283,6 @@ function timestampRequiredBlockForLog(
   const logIndex = parseInt(log.logIndex, 16);
   if (!Number.isFinite(blockNum) || !Number.isFinite(logIndex)) return null;
   return blockNum;
-}
-
-/**
- * Topic filters for one event def's eth_getLogs call. Shared by the config scan and the
- * conservation admission CLI so both build identical production filters.
- */
-export function eventDefTopicFilters(eventDef: { topicHash: string; filterTopic?: { index: number; value: string } }): AlchemyTopicFilter[] {
-  const topics: AlchemyTopicFilter[] = [{ index: 0, value: eventDef.topicHash }];
-  if (eventDef.filterTopic) {
-    topics.push({ index: eventDef.filterTopic.index, value: eventDef.filterTopic.value });
-  }
-  return topics;
 }
 
 export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promise<SyncMintBurnConfigResult> {

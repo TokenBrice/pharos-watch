@@ -1,3 +1,5 @@
+import type { AlchemyTopicFilter } from "./evm-log-identity";
+export type { AlchemyTopicFilter };
 import { z } from "zod";
 import { ALCHEMY_CHAINS, buildAlchemyRpcUrl, getRpcAuth, type RpcEndpoint } from "./chain-registry";
 import { recordDwellirCredits } from "./rpc-provider-budget";
@@ -120,11 +122,6 @@ export interface FetchAlchemyLogsOptions {
   maxLogResults?: number;
   /** Honor endpoint.maxLogBlockSpan even for non-Dwellir endpoints (e.g. CCIP_ARCHIVE_ALCHEMY_CHAINS failover). */
   respectEndpointLogSpan?: boolean;
-}
-
-export interface AlchemyTopicFilter {
-  index: number;
-  value: string | readonly string[];
 }
 
 export interface PersistentBlockTimestampCache {

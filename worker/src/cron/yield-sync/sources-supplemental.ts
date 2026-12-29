@@ -48,7 +48,7 @@ import {
   type SupplementalFamilyFetchResult,
 } from "./optional-source-runtime";
 import type { AaveV3RateTarget } from "./sources-aave-v3";
-import { fetchAaveV3SupplyRates } from "./sources-rpc";
+import { fetchAaveV3SupplyRates } from "./sources-aave-v3";
 import { fetchCompoundV3SupplyRates } from "./sources-compound-v3";
 import { fetchMorphoVaultSources } from "./sources-morpho-vaults";
 import { fetchPendleMarketSources } from "./sources-pendle";

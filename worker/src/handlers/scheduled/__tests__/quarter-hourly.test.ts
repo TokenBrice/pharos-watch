@@ -29,7 +29,8 @@ import { createDwellirNativeCapability } from "../../../lib/dwellir-native";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { buildYieldSupplementalFamilyCache, getYieldSupplementalFamilyCacheKey, getYieldSupplementalRunOutcomeCacheKey } from "../../../cron/yield-sync/cache";
 import { createSlotDeadline } from "../../../lib/cron-timeouts";
-import * as rpc from "../../../cron/yield-sync/sources-rpc";
+import * as rpc from "../../../cron/yield-sync/optional-source-runtime";
+import * as aaveV3 from "../../../cron/yield-sync/sources-aave-v3";
 import type * as SupplementalModule from "../../../cron/sync-yield-supplemental";
 import type { ScheduledSlotSummary } from "../slot-summary";
 
@@ -141,7 +142,7 @@ describe("runQuarterHourlySlot", () => {
     const actual = await vi.importActual<typeof SupplementalModule>(
       "../../../cron/sync-yield-supplemental",
     );
-    const fetchAave = vi.spyOn(rpc, "fetchAaveV3SupplyRates").mockResolvedValue({
+    const fetchAave = vi.spyOn(aaveV3, "fetchAaveV3SupplyRates").mockResolvedValue({
       results: [], telemetry: rpc.createOptionalRpcFamilyTelemetry(0),
     });
     vi.useFakeTimers();
