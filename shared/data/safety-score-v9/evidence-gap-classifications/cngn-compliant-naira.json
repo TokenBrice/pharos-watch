@@ -1,61 +1,6 @@
 {
   "entries": [
     {
-      "_order": 618,
-      "id": "uw-cngn-compliant-naira-b60ac9ca151ca5d1",
-      "assetId": "cngn-compliant-naira",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-composition",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "reserve-composition"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-29T18:45:57Z",
-      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
-      "sourcesRefs": [
-        "source:e8efbd394714f5057ec0095b",
-        "source:b4e364bea28f40738aa0d8fd"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:7d2c325ec6d1d2feeee7779f",
-        "surface:65030695bae36f6b5a96e342",
-        "surface:c5501d27eade6584ac0311fd"
-      ],
-      "rationale": "The September 30, 2026 ISAE 3000 examination publishes the measured whole-book composition (48% MMFs, 28% Treasury/OMO bills, 13% bank deposits, 11% fixed-term placements) and per-chain circulating liabilities, but its practitioner and management signature blocks are undated and the issuer's monthly archive exposes only bare month labels. No signed, executed, or published date exists for the financial report, so named-report chronology admission is not established. The composition remains authored as measured report context in reserves[]; this classification records the unresolved publication-chronology datum, not absence of reporting or a refreshed composition. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
-    },
-    {
-      "_order": 835,
-      "id": "uw-cngn-compliant-naira-b06c845d2394a17c",
-      "assetId": "cngn-compliant-naira",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "mechanism-review:assuranceAndReconciliation",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-29T18:45:57Z",
-      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
-      "sourcesRefs": [
-        "source:e8efbd394714f5057ec0095b",
-        "source:b4e364bea28f40738aa0d8fd"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:7d2c325ec6d1d2feeee7779f",
-        "surface:65030695bae36f6b5a96e342",
-        "surface:c5501d27eade6584ac0311fd"
-      ],
-      "rationale": "The September 30, 2026 ISAE 3000 examination compares NGN4,209,411,443.67 of reserve assets with NGN3,953,275,819.97 of circulating cNGN and reports an unqualified conclusion, but neither the engagement-partner block (p.5) nor the management assertion block (p.7) carries a date or execution stamp, and the issuer archive publishes no report-release date. Publication/signing chronology is therefore required-but-undisclosed for the assurance-and-reconciliation component; the measured report itself is not a missing disclosure and no absence or adverse grade is inferred. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
-    },
-    {
-      "_order": 1465,
       "id": "rs-002-cngn-custody-continuity-20261029",
       "assetId": "cngn-compliant-naira",
       "scope": {
@@ -82,7 +27,6 @@
       "rationale": "The September 30 report states reserves are held in segregated accounts with regulated financial institutions on behalf of cNGN holders and that MMF units are redeemable through the fund manager, but it does not name the banks or fund administrators, disclose account allocation, establish enforceable insolvency priority or bankruptcy remoteness, state non-rehypothecation covenants, or document provider failure/replacement/succession mechanics. Generic regulated institutions and a segregation assertion are not continuity proof. Reviewed 2026-10-29 against the September report and issuer terms; the earlier August-report review reached the same conclusion."
     },
     {
-      "_order": 1466,
       "id": "rs-002-cngn-exit-capacity-20261029",
       "assetId": "cngn-compliant-naira",
       "scope": {
@@ -109,7 +53,6 @@
       "rationale": "The official redemption API and issuer terms publish no maximum amount, daily limit, queue depth, or committed same-notional capacity; only a 1 cNGN minimum is stated. Executable redemption capacity is therefore not disclosed."
     },
     {
-      "_order": 1467,
       "id": "rs-002-cngn-exit-cost-20261029",
       "assetId": "cngn-compliant-naira",
       "scope": {
@@ -136,7 +79,6 @@
       "rationale": "The issuer terms make redemption subject to 'network and processing fees, if any' while publishing no fee amount, formula, tier, or waiver rule, and the redemption API has no fee field. Same-notional redemption cost is not disclosed."
     },
     {
-      "_order": 1468,
       "id": "rs-002-cngn-exit-settlement-20261029",
       "assetId": "cngn-compliant-naira",
       "scope": {
@@ -161,35 +103,62 @@
         "surface:65030695bae36f6b5a96e342"
       ],
       "rationale": "Neither the issuer terms nor the redemption API states a settlement deadline, processing window, banking cut-off, or completion SLA; the only timing statement disclaims control over network fees. Same-notional settlement timing is not disclosed."
+    },
+    {
+      "id": "uw-cngn-compliant-naira-b06c845d2394a17c",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:e8efbd394714f5057ec0095b",
+        "source:b4e364bea28f40738aa0d8fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d2c325ec6d1d2feeee7779f",
+        "surface:65030695bae36f6b5a96e342",
+        "surface:c5501d27eade6584ac0311fd"
+      ],
+      "rationale": "The September 30, 2026 ISAE 3000 examination compares NGN4,209,411,443.67 of reserve assets with NGN3,953,275,819.97 of circulating cNGN and reports an unqualified conclusion, but neither the engagement-partner block (p.5) nor the management assertion block (p.7) carries a date or execution stamp, and the issuer archive publishes no report-release date. Publication/signing chronology is therefore required-but-undisclosed for the assurance-and-reconciliation component; the measured report itself is not a missing disclosure and no absence or adverse grade is inferred. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
+    },
+    {
+      "id": "uw-cngn-compliant-naira-b60ac9ca151ca5d1",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:e8efbd394714f5057ec0095b",
+        "source:b4e364bea28f40738aa0d8fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d2c325ec6d1d2feeee7779f",
+        "surface:65030695bae36f6b5a96e342",
+        "surface:c5501d27eade6584ac0311fd"
+      ],
+      "rationale": "The September 30, 2026 ISAE 3000 examination publishes the measured whole-book composition (48% MMFs, 28% Treasury/OMO bills, 13% bank deposits, 11% fixed-term placements) and per-chain circulating liabilities, but its practitioner and management signature blocks are undated and the issuer's monthly archive exposes only bare month labels. No signed, executed, or published date exists for the financial report, so named-report chronology admission is not established. The composition remains authored as measured report context in reserves[]; this classification records the unresolved publication-chronology datum, not absence of reporting or a refreshed composition. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 1744,
-      "id": "source:e8efbd394714f5057ec0095b",
-      "value": {
-        "url": "https://drive.google.com/file/d/1Qj8ZQco2BaT-6a0dOqx7FZOuyuPms_U9/view?usp=drive_link",
-        "observedAt": "2026-10-29T18:28:00Z",
-        "datumAsOf": "2026-09-30",
-        "location": "Cover p.1; Independent Auditor's Report pp.3-5; Management Assertions p.6; cNGN Tokens in Circulation p.7; Notes pp.8-9",
-        "excerpt": "The reporting date is limited to a point in time as of 30th September 2026. We did not perform any procedure or provide assurance at any other date or time in this report.",
-        "assertion": "Full text and both signature blocks were inspected: p.5 names engagement partner Suleiman Garba without any date, p.7 names Managing Director Charles Okaformbah without any date, and p.1 carries only the measurement date. The document is labelled 'Final Report' but establishes no signed or published date; PDF file metadata is not a signed publication event and is not used as one."
-      }
-    },
-    {
-      "_order": 1745,
-      "id": "source:b4e364bea28f40738aa0d8fd",
-      "value": {
-        "url": "https://www.cngn.co/transparency",
-        "observedAt": "2026-10-29T18:35:00Z",
-        "datumAsOf": null,
-        "location": "Attestation Report section, 2026 tab expanded in the rendered page",
-        "excerpt": "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT",
-        "assertion": "The 2026 archive exposes Google Drive links for January through September only; each is a bare month label with no report date, publication date, or signing event, and the OCT slot has no link. The page separately lists only dated smart-contract audits. No dated financial-report publication event is disclosed."
-      }
-    },
-    {
-      "_order": 1754,
       "id": "source:0976bbfac741fe006351ad3c",
       "value": {
         "url": "https://cngn.co/terms-and-condition",
@@ -201,7 +170,17 @@
       }
     },
     {
-      "_order": 1755,
+      "id": "source:b4e364bea28f40738aa0d8fd",
+      "value": {
+        "url": "https://www.cngn.co/transparency",
+        "observedAt": "2026-10-29T18:35:00Z",
+        "datumAsOf": null,
+        "location": "Attestation Report section, 2026 tab expanded in the rendered page",
+        "excerpt": "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT",
+        "assertion": "The 2026 archive exposes Google Drive links for January through September only; each is a bare month label with no report date, publication date, or signing event, and the OCT slot has no link. The page separately lists only dated smart-contract audits. No dated financial-report publication event is disclosed."
+      }
+    },
+    {
       "id": "source:d0b78335066de64ff0100698",
       "value": {
         "url": "https://docs.cngn.co/api-reference/redeem-asset.md",
@@ -211,28 +190,35 @@
         "excerpt": "Amount of cNGN to redeem. Minimum 1.",
         "assertion": "The official redemption API publishes a minimum of 1 cNGN and Naira payout to a Nigerian bank account, with no maximum amount, daily limit, queue, settlement SLA, or fee field."
       }
+    },
+    {
+      "id": "source:e8efbd394714f5057ec0095b",
+      "value": {
+        "url": "https://drive.google.com/file/d/1Qj8ZQco2BaT-6a0dOqx7FZOuyuPms_U9/view?usp=drive_link",
+        "observedAt": "2026-10-29T18:28:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Cover p.1; Independent Auditor's Report pp.3-5; Management Assertions p.6; cNGN Tokens in Circulation p.7; Notes pp.8-9",
+        "excerpt": "The reporting date is limited to a point in time as of 30th September 2026. We did not perform any procedure or provide assurance at any other date or time in this report.",
+        "assertion": "Full text and both signature blocks were inspected: p.5 names engagement partner Suleiman Garba without any date, p.7 names Managing Director Charles Okaformbah without any date, and p.1 carries only the measurement date. The document is labelled 'Final Report' but establishes no signed or published date; PDF file metadata is not a signed publication event and is not used as one."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1769,
+      "id": "surface:0d27acfb52e1233b416b6bd4",
+      "value": "https://docs.cngn.co/api-reference/redeem-asset.md"
+    },
+    {
       "id": "surface:65030695bae36f6b5a96e342",
       "value": "https://www.cngn.co/transparency"
     },
     {
-      "_order": 2936,
       "id": "surface:7d2c325ec6d1d2feeee7779f",
       "value": "https://drive.google.com/file/d/1Qj8ZQco2BaT-6a0dOqx7FZOuyuPms_U9/view?usp=drive_link"
     },
     {
-      "_order": 2937,
       "id": "surface:c5501d27eade6584ac0311fd",
       "value": "https://cngn.co/terms-and-condition"
-    },
-    {
-      "_order": 2942,
-      "id": "surface:0d27acfb52e1233b416b6bd4",
-      "value": "https://docs.cngn.co/api-reference/redeem-asset.md"
     }
   ]
 }

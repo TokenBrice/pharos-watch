@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 270,
       "assetId": "dusd-alto",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

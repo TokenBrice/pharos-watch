@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 112,
       "assetId": "cgusd-cygnus-finance",
       "archetype": "tbill",
       "reviewedAt": "2026-08-08",

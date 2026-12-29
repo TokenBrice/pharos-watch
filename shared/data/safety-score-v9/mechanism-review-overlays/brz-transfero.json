@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 201,
       "assetId": "brz-transfero",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-12-24T11:23:16Z",

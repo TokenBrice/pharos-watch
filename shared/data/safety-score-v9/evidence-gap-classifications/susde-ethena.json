@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1827,
       "id": "rs2-018-susde-ethena-deployment-controls-20261030",
       "assetId": "susde-ethena",
       "scope": {
@@ -29,7 +28,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 2496,
       "id": "source:16fe0daa448a5a609e4631a9",
       "value": {
         "url": "https://docs.ethena.fi/technical-design/key-addresses",
@@ -43,7 +41,6 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3376,
       "id": "surface:060e0cf6cea84633143342ff",
       "value": "https://docs.ethena.fi/technical-design/key-addresses"
     }

@@ -1,7 +1,86 @@
 {
   "entries": [
     {
-      "_order": 831,
+      "id": "night-20261123-xmd-unmeasured-liquidity",
+      "assetId": "xmd-metal-dollar",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:9661e958d96a1cd5f1766b99",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:32:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+      "sourcesRefs": [
+        "source:22699781e2394eb2228447ee",
+        "source:f5ee202ea772d377b55f480b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:945e4c575178074ff11e9455",
+        "surface:cfd70d3fe84a11928d70a073",
+        "surface:f335ead16656a5f3e4f4a599"
+      ],
+      "rationale": "The required datum is the liquidity horizon of the MPD holding of xmd.treasury (100,000.000000 MPD observed at XPR block 415568101), which was the unmeasured residual bucket until the reserve reader named it on 2026-12-24. Metallicus public surfaces describe only the supported USDC/PYUSD/USDP basket and publish no redemption mechanism or maximum realization horizon for MPD. liquidityHorizon therefore stays issuer-undisclosed."
+    },
+    {
+      "id": "night-20261123-xmd-unmeasured-maturity",
+      "assetId": "xmd-metal-dollar",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:9661e958d96a1cd5f1766b99",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:32:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+      "sourcesRefs": [
+        "source:22699781e2394eb2228447ee",
+        "source:f5ee202ea772d377b55f480b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:945e4c575178074ff11e9455",
+        "surface:cfd70d3fe84a11928d70a073",
+        "surface:f335ead16656a5f3e4f4a599"
+      ],
+      "rationale": "The required datum is the maximum contractual maturity of the MPD holding of xmd.treasury, which was the unmeasured residual bucket until the reserve reader named it on 2026-12-24. Metallicus public disclosures cover only the supported USDC/PYUSD/USDP basket and publish no instrument terms, backing schedule, or contractual maturity bound for MPD. Because the live slice carries assetClass other (for which maturity is required), maturityDaysMax stays issuer-undisclosed."
+    },
+    {
+      "id": "sw3-3a1-20261225-xmd-metal-dollar-exit-output",
+      "assetId": "xmd-metal-dollar",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "output",
+        "pillar": "exit",
+        "requiredDatum": "output",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:xmd-metal-dollar:basket-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Sole remaining Exit gap (8 of 9 V9 factors are already known). Direct XPR treasury redemption pays holder-selected XPR-local wrappers: currently 95.50% xtokens:XUSDC (Metallicus/Metal X custodial bridge wrapper) and 4.50% mpd.token:MPD (unpriced Metallicus internal token, 99.992% held by xmd.treasury itself). Neither metallicus.com/metal-dollar, metaldollar.com, nor Metal_Dollar_Whitepaper_v1.1.pdf discloses an independently verifiable canonical-USDC escrow address, reserve attestation, or guaranteed bridge-out SLA/fee for xtokens:XUSDC. Ethereum XMD represents only 328.05 XMD (0.015%).",
+      "sourcesRefs": [
+        "source:4ba50e0261768a8ff1f302e3",
+        "source:7163282d348afe12fbcac6bc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:945e4c575178074ff11e9455",
+        "surface:875728fb33105b45596f7adf",
+        "surface:1fcbb60fe8f82d58957e8b87",
+        "surface:3719b091a8fa26095e5781d9",
+        "surface:e142e49aca6c5440a9d7dad9"
+      ]
+    },
+    {
       "id": "uw-xmd-metal-dollar-e8bfb078c6540414",
       "assetId": "xmd-metal-dollar",
       "scope": {
@@ -33,130 +112,10 @@
         "surface:01540bdc5fc3e060129cc55d"
       ],
       "rationale": "Freshly reached treasury and bridge interfaces disclose XPYUSD as the Paxos/PayPal reserve representation, and updated official reserve, operating and legal pages describe conditional availability and discretionary withdrawal suspension. They do not publish a maximum whole-position realization bound through Metal bridge withdrawal and final USD settlement. This C concerns that offchain operating/contractual liquidity bound, not unread onchain balances or controller roles; no parent PYUSD redemption deadline is exported to XPYUSD."
-    },
-    {
-      "_order": 2186,
-      "id": "night-20261123-xmd-unmeasured-liquidity",
-      "assetId": "xmd-metal-dollar",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:9661e958d96a1cd5f1766b99",
-        "requiredDatum": "liquidityHorizon"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-23T23:32:00Z",
-      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
-      "sourcesRefs": [
-        "source:22699781e2394eb2228447ee",
-        "source:f5ee202ea772d377b55f480b"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:945e4c575178074ff11e9455",
-        "surface:cfd70d3fe84a11928d70a073",
-        "surface:f335ead16656a5f3e4f4a599"
-      ],
-      "rationale": "The required datum is the liquidity horizon of the MPD holding of xmd.treasury (100,000.000000 MPD observed at XPR block 415568101), which was the unmeasured residual bucket until the reserve reader named it on 2026-12-24. Metallicus public surfaces describe only the supported USDC/PYUSD/USDP basket and publish no redemption mechanism or maximum realization horizon for MPD. liquidityHorizon therefore stays issuer-undisclosed."
-    },
-    {
-      "_order": 2187,
-      "id": "night-20261123-xmd-unmeasured-maturity",
-      "assetId": "xmd-metal-dollar",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "maturity",
-        "routeKey": null,
-        "exposureId": "reserve:9661e958d96a1cd5f1766b99",
-        "requiredDatum": "maturityDaysMax"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-23T23:32:00Z",
-      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
-      "sourcesRefs": [
-        "source:22699781e2394eb2228447ee",
-        "source:f5ee202ea772d377b55f480b"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:945e4c575178074ff11e9455",
-        "surface:cfd70d3fe84a11928d70a073",
-        "surface:f335ead16656a5f3e4f4a599"
-      ],
-      "rationale": "The required datum is the maximum contractual maturity of the MPD holding of xmd.treasury, which was the unmeasured residual bucket until the reserve reader named it on 2026-12-24. Metallicus public disclosures cover only the supported USDC/PYUSD/USDP basket and publish no instrument terms, backing schedule, or contractual maturity bound for MPD. Because the live slice carries assetClass other (for which maturity is required), maturityDaysMax stays issuer-undisclosed."
-    },
-    {
-      "_order": 2427,
-      "id": "sw3-3a1-20261225-xmd-metal-dollar-exit-output",
-      "assetId": "xmd-metal-dollar",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "output",
-        "pillar": "exit",
-        "requiredDatum": "output",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:xmd-metal-dollar:basket-redeem"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "Sole remaining Exit gap (8 of 9 V9 factors are already known). Direct XPR treasury redemption pays holder-selected XPR-local wrappers: currently 95.50% xtokens:XUSDC (Metallicus/Metal X custodial bridge wrapper) and 4.50% mpd.token:MPD (unpriced Metallicus internal token, 99.992% held by xmd.treasury itself). Neither metallicus.com/metal-dollar, metaldollar.com, nor Metal_Dollar_Whitepaper_v1.1.pdf discloses an independently verifiable canonical-USDC escrow address, reserve attestation, or guaranteed bridge-out SLA/fee for xtokens:XUSDC. Ethereum XMD represents only 328.05 XMD (0.015%).",
-      "sourcesRefs": [
-        "source:4ba50e0261768a8ff1f302e3",
-        "source:7163282d348afe12fbcac6bc"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:945e4c575178074ff11e9455",
-        "surface:875728fb33105b45596f7adf",
-        "surface:1fcbb60fe8f82d58957e8b87",
-        "surface:3719b091a8fa26095e5781d9",
-        "surface:e142e49aca6c5440a9d7dad9"
-      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 932,
-      "id": "source:b0f3cfbec7f525d462d14608",
-      "value": {
-        "url": "https://metaldollar.com/reserves",
-        "observedAt": "2026-10-05T00:15:56Z",
-        "datumAsOf": "2026-09-25",
-        "location": "Reserve asset terms",
-        "excerpt": "Each reserve asset has its own issuer, reserve structure, availability, and direct-redemption terms. Inclusion in XMD does not make those underlying terms interchangeable.",
-        "assertion": "XPYUSD is a treasury representation, not an unconditional direct Paxos fiat redemption right."
-      }
-    },
-    {
-      "_order": 933,
-      "id": "source:5be645cf3471aa56ee106bfa",
-      "value": {
-        "url": "https://metalx.com/terms",
-        "observedAt": "2026-10-05T00:15:57Z",
-        "datumAsOf": "2026-09-23",
-        "location": "Account Use and Restrictions — Suspension and Cancellation",
-        "excerpt": "We reserve the right to suspend Metal X services to you for any reason at any time without any notice.",
-        "assertion": "Metal X withdrawals may be blocked until resolution; no contractual whole-XPYUSD realization maximum is disclosed."
-      }
-    },
-    {
-      "_order": 934,
-      "id": "source:977ddfd89fe24719bd777a5b",
-      "value": {
-        "url": "https://metaldollar.com/how-it-works",
-        "observedAt": "2026-10-05T00:15:56Z",
-        "datumAsOf": "2026-09-25",
-        "location": "Can I choose the asset I receive when redeeming?",
-        "excerpt": "Treasury balances, account requirements, and other operational conditions may affect availability.",
-        "assertion": "XMD reserve redemption availability is conditional; this does not bound bridge-plus-fiat settlement."
-      }
-    },
-    {
-      "_order": 3110,
       "id": "source:22699781e2394eb2228447ee",
       "value": {
         "url": "https://proton.greymass.com/v1/chain/get_currency_balance",
@@ -168,19 +127,6 @@
       }
     },
     {
-      "_order": 3111,
-      "id": "source:f5ee202ea772d377b55f480b",
-      "value": {
-        "url": "https://www.metallicus.com/metal-dollar",
-        "observedAt": "2026-11-23T23:20:20Z",
-        "datumAsOf": null,
-        "location": "Metallicus Metal Dollar product page",
-        "excerpt": "The smart contract basket for Metal Dollar operates by dynamically adjusting the reserve mix of stablecoins, like USDC, PYUSD, and USDP, to maintain XMD stability.",
-        "assertion": "Metallicus product disclosure names only USDC, PYUSD, and USDP and publishes neither a liquidity realization maximum nor a contractual maturity maximum for non-xtokens / MPD holdings."
-      }
-    },
-    {
-      "_order": 3408,
       "id": "source:4ba50e0261768a8ff1f302e3",
       "value": {
         "url": "https://cdn.metallicus.com/Metal_Dollar_Whitepaper_v1.1.pdf",
@@ -192,7 +138,17 @@
       }
     },
     {
-      "_order": 3409,
+      "id": "source:5be645cf3471aa56ee106bfa",
+      "value": {
+        "url": "https://metalx.com/terms",
+        "observedAt": "2026-10-05T00:15:57Z",
+        "datumAsOf": "2026-09-23",
+        "location": "Account Use and Restrictions — Suspension and Cancellation",
+        "excerpt": "We reserve the right to suspend Metal X services to you for any reason at any time without any notice.",
+        "assertion": "Metal X withdrawals may be blocked until resolution; no contractual whole-XPYUSD realization maximum is disclosed."
+      }
+    },
+    {
       "id": "source:7163282d348afe12fbcac6bc",
       "value": {
         "url": "https://metaldollar.com/",
@@ -202,88 +158,105 @@
         "excerpt": "Metal Dollar (XMD) is a reserve-backed stablecoin index that can be minted and redeemed 1:1 against supported basket assets across Ethereum, XPR Network, and Metal Blockchain.",
         "assertion": "Reviewed primary issuer documentation discloses no binding output bound for xmd-metal-dollar."
       }
+    },
+    {
+      "id": "source:977ddfd89fe24719bd777a5b",
+      "value": {
+        "url": "https://metaldollar.com/how-it-works",
+        "observedAt": "2026-10-05T00:15:56Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Can I choose the asset I receive when redeeming?",
+        "excerpt": "Treasury balances, account requirements, and other operational conditions may affect availability.",
+        "assertion": "XMD reserve redemption availability is conditional; this does not bound bridge-plus-fiat settlement."
+      }
+    },
+    {
+      "id": "source:b0f3cfbec7f525d462d14608",
+      "value": {
+        "url": "https://metaldollar.com/reserves",
+        "observedAt": "2026-10-05T00:15:56Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Reserve asset terms",
+        "excerpt": "Each reserve asset has its own issuer, reserve structure, availability, and direct-redemption terms. Inclusion in XMD does not make those underlying terms interchangeable.",
+        "assertion": "XPYUSD is a treasury representation, not an unconditional direct Paxos fiat redemption right."
+      }
+    },
+    {
+      "id": "source:f5ee202ea772d377b55f480b",
+      "value": {
+        "url": "https://www.metallicus.com/metal-dollar",
+        "observedAt": "2026-11-23T23:20:20Z",
+        "datumAsOf": null,
+        "location": "Metallicus Metal Dollar product page",
+        "excerpt": "The smart contract basket for Metal Dollar operates by dynamically adjusting the reserve mix of stablecoins, like USDC, PYUSD, and USDP, to maintain XMD stability.",
+        "assertion": "Metallicus product disclosure names only USDC, PYUSD, and USDP and publishes neither a liquidity realization maximum nor a contractual maturity maximum for non-xtokens / MPD holdings."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2338,
-      "id": "surface:761657fa3802cddb7fddaac6",
-      "value": "https://metaldollar.com/reserves"
-    },
-    {
-      "_order": 2339,
-      "id": "surface:e3187eb640753052af998022",
-      "value": "https://metaldollar.com/how-it-works"
-    },
-    {
-      "_order": 2340,
-      "id": "surface:53f06b078dedd339d7638afa",
-      "value": "https://metaldollar.com/developers"
-    },
-    {
-      "_order": 2341,
-      "id": "surface:ad1f3557c8075730cd090b22",
-      "value": "https://metaldollar.com/governance"
-    },
-    {
-      "_order": 2342,
-      "id": "surface:801c66403f06e09e836b3c10",
-      "value": "https://r.jina.ai/https://dollar.metalx.com/treasury-cryptos"
-    },
-    {
-      "_order": 2343,
-      "id": "surface:b796192fb101615fde132e36",
-      "value": "https://r.jina.ai/https://app.metalx.com/bridge"
-    },
-    {
-      "_order": 2344,
-      "id": "surface:532011d35c62e041b6a460c7",
-      "value": "https://metalx.com/terms"
-    },
-    {
-      "_order": 2345,
-      "id": "surface:c4d77e4411a5ca4a25b42a7f",
-      "value": "https://xprnetwork.org/webauth-terms"
-    },
-    {
-      "_order": 2346,
       "id": "surface:01540bdc5fc3e060129cc55d",
       "value": "https://proton.eosusa.io/v2/state/get_tokens?account=xmd.treasury"
     },
     {
-      "_order": 3432,
-      "id": "surface:cfd70d3fe84a11928d70a073",
-      "value": "https://help.xprnetwork.org/hc/en-us/articles/26897441891735-What-is-Metal-Dollar-XMD"
-    },
-    {
-      "_order": 3745,
-      "id": "surface:945e4c575178074ff11e9455",
-      "value": "https://www.metallicus.com/metal-dollar"
-    },
-    {
-      "_order": 3746,
-      "id": "surface:f335ead16656a5f3e4f4a599",
-      "value": "https://explorer.xprnetwork.org/account/xmd.treasury"
-    },
-    {
-      "_order": 3990,
-      "id": "surface:875728fb33105b45596f7adf",
-      "value": "https://metaldollar.com/"
-    },
-    {
-      "_order": 3991,
       "id": "surface:1fcbb60fe8f82d58957e8b87",
       "value": "https://cdn.metallicus.com/Metal_Dollar_Whitepaper_v1.1.pdf"
     },
     {
-      "_order": 3992,
       "id": "surface:3719b091a8fa26095e5781d9",
       "value": "https://help.xprnetwork.org/hc/en-us/articles/11560190160151-How-do-I-redeem-Metal-Dollar-XMD"
     },
     {
-      "_order": 3993,
+      "id": "surface:532011d35c62e041b6a460c7",
+      "value": "https://metalx.com/terms"
+    },
+    {
+      "id": "surface:53f06b078dedd339d7638afa",
+      "value": "https://metaldollar.com/developers"
+    },
+    {
+      "id": "surface:761657fa3802cddb7fddaac6",
+      "value": "https://metaldollar.com/reserves"
+    },
+    {
+      "id": "surface:801c66403f06e09e836b3c10",
+      "value": "https://r.jina.ai/https://dollar.metalx.com/treasury-cryptos"
+    },
+    {
+      "id": "surface:875728fb33105b45596f7adf",
+      "value": "https://metaldollar.com/"
+    },
+    {
+      "id": "surface:945e4c575178074ff11e9455",
+      "value": "https://www.metallicus.com/metal-dollar"
+    },
+    {
+      "id": "surface:ad1f3557c8075730cd090b22",
+      "value": "https://metaldollar.com/governance"
+    },
+    {
+      "id": "surface:b796192fb101615fde132e36",
+      "value": "https://r.jina.ai/https://app.metalx.com/bridge"
+    },
+    {
+      "id": "surface:c4d77e4411a5ca4a25b42a7f",
+      "value": "https://xprnetwork.org/webauth-terms"
+    },
+    {
+      "id": "surface:cfd70d3fe84a11928d70a073",
+      "value": "https://help.xprnetwork.org/hc/en-us/articles/26897441891735-What-is-Metal-Dollar-XMD"
+    },
+    {
       "id": "surface:e142e49aca6c5440a9d7dad9",
       "value": "https://proton.greymass.com/v1/chain/"
+    },
+    {
+      "id": "surface:e3187eb640753052af998022",
+      "value": "https://metaldollar.com/how-it-works"
+    },
+    {
+      "id": "surface:f335ead16656a5f3e4f4a599",
+      "value": "https://explorer.xprnetwork.org/account/xmd.treasury"
     }
   ]
 }

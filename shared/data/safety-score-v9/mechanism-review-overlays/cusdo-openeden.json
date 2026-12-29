@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 131,
       "assetId": "cusdo-openeden",
       "archetype": "tbill",
       "reviewedAt": "2026-07-29",

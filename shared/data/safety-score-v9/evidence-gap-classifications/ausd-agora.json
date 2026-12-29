@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 107,
       "id": "uw-ausd-agora-265117b4ae7ae71c",
       "assetId": "ausd-agora",
       "scope": {
@@ -29,7 +28,6 @@
       "rationale": "Maximum maturity of company cash and reserve-fund bank deposits is undisclosed. The examination identifies balances at regulated institutions but provides no account contract, maturity schedule or maximum tenor for either cash slice; general reserve/redemption terms supply no deposit-specific limit. Do not assume sight deposits or zero days."
     },
     {
-      "_order": 108,
       "id": "uw-ausd-agora-28180024833cb305",
       "assetId": "ausd-agora",
       "scope": {
@@ -57,7 +55,6 @@
       "rationale": "Maximum maturity of company cash and reserve-fund bank deposits is undisclosed. The examination identifies balances at regulated institutions but provides no account contract, maturity schedule or maximum tenor for either cash slice; general reserve/redemption terms supply no deposit-specific limit. Do not assume sight deposits or zero days."
     },
     {
-      "_order": 109,
       "id": "uw-ausd-agora-8b39295316ef5c6b",
       "assetId": "ausd-agora",
       "scope": {
@@ -85,7 +82,6 @@
       "rationale": "The combined USDC/PYUSD reserve slice has no published whole-position liquidity horizon. The examined report names tokens and controlled wallets but no individual split, applicable withdrawal entitlement, gates or full-slice final realization bound. Transfer speed and Agora holder redemption targets do not establish liquidity of this exact reserve basket."
     },
     {
-      "_order": 1994,
       "id": "xnd-20261106-ausd-agora-capacity",
       "assetId": "ausd-agora",
       "scope": {
@@ -113,19 +109,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 147,
-      "id": "source:7d7fd35ae1f61fb1351a58bb",
-      "value": {
-        "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
-        "observedAt": "2026-10-03T22:50:57Z",
-        "datumAsOf": "2026-08-31",
-        "location": "August 31 holdings, pages 6 and 9",
-        "excerpt": "Cash held in the Agora Reserve Fund at regulated financial institutions",
-        "assertion": "Separate fund/company cash amounts are disclosed, but no deposit tenor, maturity dates or maximum deposit terms."
-      }
-    },
-    {
-      "_order": 148,
       "id": "source:231bde08213b16e4f9efc440",
       "value": {
         "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
@@ -137,7 +120,6 @@
       }
     },
     {
-      "_order": 2710,
       "id": "source:3bac59a38f732b5621a41882",
       "value": {
         "url": "https://static.agora.finance/termsofuse.pdf",
@@ -149,7 +131,17 @@
       }
     },
     {
-      "_order": 2711,
+      "id": "source:7d7fd35ae1f61fb1351a58bb",
+      "value": {
+        "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
+        "observedAt": "2026-10-03T22:50:57Z",
+        "datumAsOf": "2026-08-31",
+        "location": "August 31 holdings, pages 6 and 9",
+        "excerpt": "Cash held in the Agora Reserve Fund at regulated financial institutions",
+        "assertion": "Separate fund/company cash amounts are disclosed, but no deposit tenor, maturity dates or maximum deposit terms."
+      }
+    },
+    {
       "id": "source:c4853125802c572ebf1fdb24",
       "value": {
         "url": "https://www.agora.finance/product/ausd",
@@ -163,7 +155,6 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 331,
       "id": "surface:d497fc764529098662a7b48c",
       "value": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
     }

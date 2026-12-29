@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 19,
       "incidentId": "hyusd-hylo-2026-12-11-emergency-pause",
       "assetId": "hyusd-hylo",
       "domain": "operational",
@@ -55,7 +54,6 @@
       }
     },
     {
-      "_order": 20,
       "incidentId": "hyusd-hylo-2026-12-11-hylosol-pricing",
       "assetId": "hyusd-hylo",
       "domain": "control",

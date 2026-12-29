@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1251,
       "id": "campaign-lane40-lvusd-leverup-usdc-liquidity",
       "assetId": "lvusd-leverup",
       "scope": {
@@ -27,7 +26,6 @@
       "rationale": "The official design describes conditional daily-limited redemption, reserve-dependent exchange rates and potential yield deployment, without a quantified daily quota or binding whole-slice realization maximum. Preserve the sourced USDC reserve identity and unknown liquidityHorizon; do not infer immediate liquidity from the token class or an illustrative auction duration."
     },
     {
-      "_order": 1727,
       "id": "rs2-011-lvusd-oracle-tier-20261030",
       "assetId": "lvusd-leverup",
       "scope": {
@@ -57,7 +55,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1374,
       "id": "source:3d7b16ba8449f6bc2d513a7e",
       "value": {
         "url": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin",
@@ -69,7 +66,17 @@
       }
     },
     {
-      "_order": 1375,
+      "id": "source:583c875dd6dbac1d9c01d288",
+      "value": {
+        "url": "https://leverup.gitbook.io/docs/llms.txt",
+        "observedAt": "2026-10-30T10:57:00Z",
+        "datumAsOf": null,
+        "location": "Complete documentation index",
+        "excerpt": "- [Liquidation](https://leverup.gitbook.io/docs/trading/liquidation.md) ... - [AnyCollateral](https://leverup.gitbook.io/docs/liquidity-layer/anycollateral.md) ... - [Audits](https://leverup.gitbook.io/docs/misc/audits.md)",
+        "assertion": "The documentation index lists every published page across trading, liquidity layer and misc and contains no oracle, price-feed, risk-parameter or market-configuration page."
+      }
+    },
+    {
       "id": "source:715234cd8d4acece881953c5",
       "value": {
         "url": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin",
@@ -81,19 +88,6 @@
       }
     },
     {
-      "_order": 2412,
-      "id": "source:f25c947ecd877d402f452ac7",
-      "value": {
-        "url": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin.md",
-        "observedAt": "2026-10-30T10:57:00Z",
-        "datumAsOf": null,
-        "location": "LVUSD Stablecoin: Price Stability and TWAP Anchoring, Scenarios 1 and 2",
-        "excerpt": "If LVUSD trades below peg (TWAP < 0.99) and circulating LVUSD is greater than vault USDC, the protocol runs an LV auction. ... Protocol actions are explicitly tied to TWAP(Time-Weighted Average Price) levels",
-        "assertion": "The lvUSD page ties peg actions to a TWAP level but publishes no TWAP venue, window, feed provider, aggregator address, staleness bound, deviation threshold or fallback sequence."
-      }
-    },
-    {
-      "_order": 2413,
       "id": "source:c1057fae5a2d5e1d77ec4170",
       "value": {
         "url": "https://leverup.gitbook.io/docs/trading/liquidation.md",
@@ -105,43 +99,37 @@
       }
     },
     {
-      "_order": 2414,
-      "id": "source:583c875dd6dbac1d9c01d288",
+      "id": "source:f25c947ecd877d402f452ac7",
       "value": {
-        "url": "https://leverup.gitbook.io/docs/llms.txt",
+        "url": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin.md",
         "observedAt": "2026-10-30T10:57:00Z",
         "datumAsOf": null,
-        "location": "Complete documentation index",
-        "excerpt": "- [Liquidation](https://leverup.gitbook.io/docs/trading/liquidation.md) ... - [AnyCollateral](https://leverup.gitbook.io/docs/liquidity-layer/anycollateral.md) ... - [Audits](https://leverup.gitbook.io/docs/misc/audits.md)",
-        "assertion": "The documentation index lists every published page across trading, liquidity layer and misc and contains no oracle, price-feed, risk-parameter or market-configuration page."
+        "location": "LVUSD Stablecoin: Price Stability and TWAP Anchoring, Scenarios 1 and 2",
+        "excerpt": "If LVUSD trades below peg (TWAP < 0.99) and circulating LVUSD is greater than vault USDC, the protocol runs an LV auction. ... Protocol actions are explicitly tied to TWAP(Time-Weighted Average Price) levels",
+        "assertion": "The lvUSD page ties peg actions to a TWAP level but publishes no TWAP venue, window, feed provider, aggregator address, staleness bound, deviation threshold or fallback sequence."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2731,
-      "id": "surface:665c8aff2b645a8a4cb657e0",
-      "value": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"
+      "id": "surface:15272a2d1affaf442fa855bc",
+      "value": "https://leverup.gitbook.io/docs/trading/liquidation.md"
     },
     {
-      "_order": 2732,
-      "id": "surface:665c8aff2b645a8a4cb657e0:2",
-      "value": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"
-    },
-    {
-      "_order": 3331,
-      "id": "surface:9bc564004a94583c229f7e43",
-      "value": "https://leverup.gitbook.io/docs/llms.txt"
-    },
-    {
-      "_order": 3332,
       "id": "surface:63f5a72fd7d222b0371df2fb",
       "value": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin.md"
     },
     {
-      "_order": 3333,
-      "id": "surface:15272a2d1affaf442fa855bc",
-      "value": "https://leverup.gitbook.io/docs/trading/liquidation.md"
+      "id": "surface:665c8aff2b645a8a4cb657e0",
+      "value": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"
+    },
+    {
+      "id": "surface:665c8aff2b645a8a4cb657e0:2",
+      "value": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"
+    },
+    {
+      "id": "surface:9bc564004a94583c229f7e43",
+      "value": "https://leverup.gitbook.io/docs/llms.txt"
     }
   ]
 }

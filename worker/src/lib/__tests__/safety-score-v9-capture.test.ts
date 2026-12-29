@@ -347,11 +347,13 @@ describe("G5 Safety Score V9 runtime guard (#2305)", () => {
     // Scope the injected foreign provider review strictly to G5 so earlier tests read the real runtime asset.
     vi.resetModules();
     vi.doMock("@shared/data/safety-score-v9/incident-runtime-v1.generated.json", async (original) => {
-      const mod = await original<{ default: { negativeReviews?: unknown[] } }>();
+      const mod = await original<{ default: { schemaVersion: 1; digest: string; brotli: string } }>();
+      const { decodeIncidentRuntime } = await import("../../../../scripts/lib/safety-score-v9-incident-runtime");
+      const decoded = decodeIncidentRuntime(mod.default);
       return {
         default: {
-          ...mod.default,
-          negativeReviews: [...(mod.default.negativeReviews ?? []), {
+          ...decoded,
+          negativeReviews: [...decoded.negativeReviews, {
             reviewId: "g5-foreign-unreadable-ccip", assetId: "zz-foreign-ccip",
             scope: { kind: "provider", providerKey: "chainlink-ccip", surface: "dvn-set", coveredRoutes: [{ assetId: "zz-foreign-ccip", routeId: "ethereum:0x0" }] },
             reviewedAt: "2026-10-01", windowStartSec: 1_700_000_000, windowEndSec: 1_790_000_000, sources: [["a".repeat(64), "https://example.com/foreign"]],

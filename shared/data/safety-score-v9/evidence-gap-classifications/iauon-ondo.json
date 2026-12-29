@@ -1,7 +1,148 @@
 {
   "entries": [
     {
-      "_order": 417,
+      "id": "iauon-ondo-offchain-issuer-exit-cost-20261124",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:iauon-ondo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:5bc1288841229f1789b1a4e3",
+        "source:7330f0a15205c5a9a0ddba41"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef70e8b44085618d5f52ccf0",
+        "surface:f220dd179f3ad381025c02bc",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:2f01c67a38eb1f4afd535168",
+        "surface:451b9a1cdf9ea63d612c91d7",
+        "surface:971a32e464039e58aaab5fe2",
+        "surface:6faa52ec5c7d317d39e18652"
+      ],
+      "rationale": "No complete all-in same-notional redemption cost ceiling is published for Ondo Global Markets IAUon. While docs.ondo.finance/ondo-stocks/fees-and-taxes.md states a 0.05% (5 bps) explicit redemption fee, it also states Ondo Stocks retains the difference between the investor quote price and underlying execution price plus holder-borne gas, and token-and-quote-pricing.md explicitly states the quote spread is determined by quote size, target profit, and proprietary considerations (and may widen during Off-Hours) with no published formula or upper bound."
+    },
+    {
+      "id": "iauon-ondo-offchain-issuer-exit-settlement-20261124",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:iauon-ondo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:9a0c234201c82b64b9ccedfa",
+        "source:4c0f4925f4280fc1e9e696d7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef70e8b44085618d5f52ccf0",
+        "surface:f220dd179f3ad381025c02bc",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:2f01c67a38eb1f4afd535168",
+        "surface:451b9a1cdf9ea63d612c91d7",
+        "surface:971a32e464039e58aaab5fe2",
+        "surface:6faa52ec5c7d317d39e18652"
+      ],
+      "rationale": "No unconditional same-notional completion deadline or maximum settlement SLA is published for Ondo Global Markets IAUon. Although investing-and-redeeming.md describes instant redemption to USDon (and swapper-liquidity-conditioned conversion to USDC), get-trading-limits.md and quickstart.md show execution requires an authenticated signed attestation gated by real-time MARKET_CLOSED, MARKET_PAUSED, ASSET_PAUSED, ASSET_CLOSED_FOR_SESSION, ASSET_LIMITED, MAX_LIMIT_REACHED, MAX_ATTESTATIONS, and OFFHOURS_EXPOSURE_LIMIT_REACHED controls, with no published maximum elapsed-time completion SLA across closures, pauses, or attestation limits."
+    },
+    {
+      "id": "rs2-010-v9g-2b082ccce280a0f2",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:iauon-ondo:79ea75d30e0a8d5b0a6a",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "solana:M77ZvkZ8zW5udRbuJCbuwSwavRa7bGAZYMTwru8ondo",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:a4ebc85d6663ca7314f36273",
+        "source:46971322df011de206d796f4",
+        "source:5dc4efeaf63ab873ed7da3fa",
+        "source:6bf3049666d44345d7c955b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:410b6149eba6c82753544fbd",
+        "surface:9299a60f0a4d9e228557be25",
+        "surface:dfd9726a6696238d6f01bfa3",
+        "surface:30a4a5a25958af96988e2eaf"
+      ],
+      "rationale": "The control is the Ondo GM Solana program that issues and redeems IAUon (program id XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm). Ondo publishes the program id and links its source repository, but publishes no statement of who holds the program's upgrade authority, how that authority is custodied (single key, multisig or program-derived), whether an upgrade delay applies, or what the upgrade authority may execute against holder balances. Solana loader upgrades replace program code without an on-chain delay unless an external wrapper imposes one, so the execution scope of the authority is exactly the fact that must be published and is not. Ondo's trust page, security post and documentation index carry no upgrade-authority disclosure, and this workspace's pinned on-chain helper exposes no Solana program-account read for this review. The datum stays undisclosed."
+    },
+    {
+      "id": "rs2-010-v9g-51eac2dcce8207d8",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:5dc4efeaf63ab873ed7da3fa",
+        "source:2017c4c7d3b561b8647f33e1",
+        "source:46971322df011de206d796f4",
+        "source:6bf3049666d44345d7c955b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dfd9726a6696238d6f01bfa3",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:9299a60f0a4d9e228557be25",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:410b6149eba6c82753544fbd",
+        "surface:179c5ff821d2103999430f9c"
+      ],
+      "rationale": "The component asks for the reconciliation, incident, cap, economic-loss and materiality semantics of the reviewed IAUon controls. Ondo publishes policy-level statements only: a three-DVN bridge quorum across differing codebases, an in-house Ondo DVN, per-asset per-direction daily bridge rate limits, oracle-bounded mint and redeem with rate limits at multiple granularities, timelocks on non-emergency admin actions, and dedicated signing infrastructure. It publishes no per-control register: no administrator roster or key thresholds, no timelock durations per action, no per-route caps or pause authority, no mint ceilings, no incident register and no materiality data at control scope. The published policy cannot be bound to individual controls, so the component's semantics remain undisclosed rather than public."
+    },
+    {
+      "id": "rs2-010-v9g-cd23912cc5c73231",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:iauon-ondo:a63827c3e04bcf2190a6",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:iauon-ondo:a63827c3e04bcf2190a6"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:2017c4c7d3b561b8647f33e1",
+        "source:5dc4efeaf63ab873ed7da3fa",
+        "source:a4ebc85d6663ca7314f36273",
+        "source:4e7e042caf2da78674ee201f"
+      ]
+    },
+    {
       "id": "uw-iauon-ondo-6e95413f4628b16c",
       "assetId": "iauon-ondo",
       "scope": {
@@ -36,92 +177,6 @@
       "rationale": "Exact current whole-book reserve composition per GLDon, IAUon, SLVon and USDon is not disclosed. Retrieved September 29 Ankura report aggregates stocks, USDY and cash and lists chain USDon liabilities, not token-specific backing allocation. Final Terms name underlying securities and allow additional collateral; ETF underlying holdings are not the issuer token book. No measured transit-cash or additional-collateral percentage supports a 100% ETF/brokerage-cash admission."
     },
     {
-      "_order": 1721,
-      "id": "rs2-010-v9g-2b082ccce280a0f2",
-      "assetId": "iauon-ondo",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:iauon-ondo:79ea75d30e0a8d5b0a6a",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": "solana:M77ZvkZ8zW5udRbuJCbuwSwavRa7bGAZYMTwru8ondo",
-        "requiredDatum": "executionScope"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:02:00Z",
-      "reviewer": "RS2-010 research shard 2026-10-30",
-      "sourcesRefs": [
-        "source:a4ebc85d6663ca7314f36273",
-        "source:46971322df011de206d796f4",
-        "source:5dc4efeaf63ab873ed7da3fa",
-        "source:6bf3049666d44345d7c955b8"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:410b6149eba6c82753544fbd",
-        "surface:9299a60f0a4d9e228557be25",
-        "surface:dfd9726a6696238d6f01bfa3",
-        "surface:30a4a5a25958af96988e2eaf"
-      ],
-      "rationale": "The control is the Ondo GM Solana program that issues and redeems IAUon (program id XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm). Ondo publishes the program id and links its source repository, but publishes no statement of who holds the program's upgrade authority, how that authority is custodied (single key, multisig or program-derived), whether an upgrade delay applies, or what the upgrade authority may execute against holder balances. Solana loader upgrades replace program code without an on-chain delay unless an external wrapper imposes one, so the execution scope of the authority is exactly the fact that must be published and is not. Ondo's trust page, security post and documentation index carry no upgrade-authority disclosure, and this workspace's pinned on-chain helper exposes no Solana program-account read for this review. The datum stays undisclosed."
-    },
-    {
-      "_order": 1722,
-      "id": "rs2-010-v9g-51eac2dcce8207d8",
-      "assetId": "iauon-ondo",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "deployment-controls",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "deployment-controls"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:02:00Z",
-      "reviewer": "RS2-010 research shard 2026-10-30",
-      "sourcesRefs": [
-        "source:5dc4efeaf63ab873ed7da3fa",
-        "source:2017c4c7d3b561b8647f33e1",
-        "source:46971322df011de206d796f4",
-        "source:6bf3049666d44345d7c955b8"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:dfd9726a6696238d6f01bfa3",
-        "surface:c1d8610175c46c00f53f8cf1",
-        "surface:9299a60f0a4d9e228557be25",
-        "surface:30a4a5a25958af96988e2eaf",
-        "surface:410b6149eba6c82753544fbd",
-        "surface:179c5ff821d2103999430f9c"
-      ],
-      "rationale": "The component asks for the reconciliation, incident, cap, economic-loss and materiality semantics of the reviewed IAUon controls. Ondo publishes policy-level statements only: a three-DVN bridge quorum across differing codebases, an in-house Ondo DVN, per-asset per-direction daily bridge rate limits, oracle-bounded mint and redeem with rate limits at multiple granularities, timelocks on non-emergency admin actions, and dedicated signing infrastructure. It publishes no per-control register: no administrator roster or key thresholds, no timelock durations per action, no per-route caps or pause authority, no mint ceilings, no incident register and no materiality data at control scope. The published policy cannot be bound to individual controls, so the component's semantics remain undisclosed rather than public."
-    },
-    {
-      "_order": 1983,
-      "id": "rs2-010-v9g-cd23912cc5c73231",
-      "assetId": "iauon-ondo",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:iauon-ondo:a63827c3e04bcf2190a6",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "control:bridge-meta:iauon-ondo:a63827c3e04bcf2190a6"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:00Z",
-      "reviewer": "RS2-010 research shard 2026-10-30",
-      "sourcesRefs": [
-        "source:2017c4c7d3b561b8647f33e1",
-        "source:5dc4efeaf63ab873ed7da3fa",
-        "source:a4ebc85d6663ca7314f36273",
-        "source:4e7e042caf2da78674ee201f"
-      ]
-    },
-    {
-      "_order": 2029,
       "id": "xnd-20261106-iauon-ondo-capacity",
       "assetId": "iauon-ondo",
       "scope": {
@@ -151,73 +206,10 @@
         "surface:bba074c619c7f6be80bef336"
       ],
       "rationale": "Ondo publishes IAUon regular-session \"maxActiveNotionalValue\":\"5000000\" and defines session limits as \"per-user, not global\", alongside a documented redemption right and liquidity-conditioned USDC conversion. The theoretical user/session ceiling is not issuer-wide funded executable payout capacity; no authenticated remaining global/sell-side headroom or funded token-specific buffer was observed."
-    },
-    {
-      "_order": 2202,
-      "id": "iauon-ondo-offchain-issuer-exit-cost-20261124",
-      "assetId": "iauon-ondo",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "cost",
-        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:iauon-ondo:offchain-issuer",
-        "exposureId": null,
-        "requiredDatum": "cost"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-24T01:56:00Z",
-      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
-      "sourcesRefs": [
-        "source:5bc1288841229f1789b1a4e3",
-        "source:7330f0a15205c5a9a0ddba41"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:ef70e8b44085618d5f52ccf0",
-        "surface:f220dd179f3ad381025c02bc",
-        "surface:95d008ed72fcf7cb3101fedb",
-        "surface:2f01c67a38eb1f4afd535168",
-        "surface:451b9a1cdf9ea63d612c91d7",
-        "surface:971a32e464039e58aaab5fe2",
-        "surface:6faa52ec5c7d317d39e18652"
-      ],
-      "rationale": "No complete all-in same-notional redemption cost ceiling is published for Ondo Global Markets IAUon. While docs.ondo.finance/ondo-stocks/fees-and-taxes.md states a 0.05% (5 bps) explicit redemption fee, it also states Ondo Stocks retains the difference between the investor quote price and underlying execution price plus holder-borne gas, and token-and-quote-pricing.md explicitly states the quote spread is determined by quote size, target profit, and proprietary considerations (and may widen during Off-Hours) with no published formula or upper bound."
-    },
-    {
-      "_order": 2203,
-      "id": "iauon-ondo-offchain-issuer-exit-settlement-20261124",
-      "assetId": "iauon-ondo",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "settlement",
-        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:iauon-ondo:offchain-issuer",
-        "exposureId": null,
-        "requiredDatum": "settlement"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-24T01:56:00Z",
-      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
-      "sourcesRefs": [
-        "source:9a0c234201c82b64b9ccedfa",
-        "source:4c0f4925f4280fc1e9e696d7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:ef70e8b44085618d5f52ccf0",
-        "surface:f220dd179f3ad381025c02bc",
-        "surface:95d008ed72fcf7cb3101fedb",
-        "surface:2f01c67a38eb1f4afd535168",
-        "surface:451b9a1cdf9ea63d612c91d7",
-        "surface:971a32e464039e58aaab5fe2",
-        "surface:6faa52ec5c7d317d39e18652"
-      ],
-      "rationale": "No unconditional same-notional completion deadline or maximum settlement SLA is published for Ondo Global Markets IAUon. Although investing-and-redeeming.md describes instant redemption to USDon (and swapper-liquidity-conditioned conversion to USDC), get-trading-limits.md and quickstart.md show execution requires an authenticated signed attestation gated by real-time MARKET_CLOSED, MARKET_PAUSED, ASSET_PAUSED, ASSET_CLOSED_FOR_SESSION, ASSET_LIMITED, MAX_LIMIT_REACHED, MAX_ATTESTATIONS, and OFFHOURS_EXPOSURE_LIMIT_REACHED controls, with no published maximum elapsed-time completion SLA across closures, pauses, or attestation limits."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 2900,
       "id": "source:e696ea305cb0cfea261d19dd",
       "value": {
         "url": "https://status.ondo.finance/api/limits/session",

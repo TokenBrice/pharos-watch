@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 425,
       "assetId": "fliteusd-fluid",
       "archetype": "protocol-position",
       "reviewedAt": "2026-12-07",

@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 660,
       "reviewId": "usdso-somnia-issuer-surface-negative-2026-10-29",
       "assetId": "usdso-somnia",
       "scope": {
@@ -57,7 +56,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3751,
       "id": "source:4e00199880399a5d2b1b2ab5",
       "value": {
         "label": "Somnia status page",
@@ -68,7 +66,6 @@
       }
     },
     {
-      "_order": 3752,
       "id": "source:58dff5e7ebbcfee2ef588489",
       "value": {
         "label": "Frax BrandedCustodian contract documentation",
@@ -79,7 +76,6 @@
       }
     },
     {
-      "_order": 3753,
       "id": "source:731d327df9bcb29427656c3a",
       "value": {
         "label": "Absent Frax status page (DNS lookup)",
@@ -90,7 +86,6 @@
       }
     },
     {
-      "_order": 3754,
       "id": "source:7c3b0194fac0faa8c906de07",
       "value": {
         "label": "Somnia Explorer token API, exact Somnia deployment",
@@ -101,7 +96,6 @@
       }
     },
     {
-      "_order": 3755,
       "id": "source:a7161e10ca6e20a70cb07c9f",
       "value": {
         "label": "Somnia USDso product page disclaimer",
@@ -112,7 +106,6 @@
       }
     },
     {
-      "_order": 3756,
       "id": "source:ef2a0672312294169f018ec4",
       "value": {
         "label": "GitHub Advisory Database query 'somnia'",
@@ -125,7 +118,6 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1833,
       "id": "surface:02d7e48a4ad2e9838fc1e06d",
       "value": {
         "kind": "incident-tracker",
@@ -134,7 +126,6 @@
       }
     },
     {
-      "_order": 1834,
       "id": "surface:1fae281f4c12b603a7e9e3b4",
       "value": {
         "kind": "explorer-events",
@@ -143,7 +134,6 @@
       }
     },
     {
-      "_order": 1835,
       "id": "surface:441ff674c74f964412bbdd09",
       "value": {
         "kind": "issuer-announcements",
@@ -152,7 +142,6 @@
       }
     },
     {
-      "_order": 1836,
       "id": "surface:a4033615bf2df6b32a6c17e5",
       "value": {
         "kind": "issuer-status",
@@ -161,7 +150,6 @@
       }
     },
     {
-      "_order": 1837,
       "id": "surface:a7ab6b3113ae1c07c4b622ad",
       "value": {
         "kind": "governance",
@@ -170,7 +158,6 @@
       }
     },
     {
-      "_order": 1838,
       "id": "surface:d64a9bcdc0b696cad4f39a47",
       "value": {
         "kind": "issuer-announcements",

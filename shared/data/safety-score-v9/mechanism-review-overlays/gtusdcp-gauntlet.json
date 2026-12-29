@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 147,
       "assetId": "gtusdcp-gauntlet",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-21",

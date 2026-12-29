@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 295,
       "assetId": "usdh-hubble",
       "archetype": "cdp",
       "reviewedAt": "2026-08-11",

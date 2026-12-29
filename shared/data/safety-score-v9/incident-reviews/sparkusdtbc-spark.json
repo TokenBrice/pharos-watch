@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 51,
       "reviewId": "incident-g-sparkusdtbc-spark-44763b77986d5ef35ea5-20261007",
       "assetId": "sparkusdtbc-spark",
       "scope": {
@@ -32,7 +31,6 @@
       ]
     },
     {
-      "_order": 52,
       "reviewId": "incident-g-sparkusdtbc-spark-58b1d2677783096dda96-20261007",
       "assetId": "sparkusdtbc-spark",
       "scope": {
@@ -62,7 +60,6 @@
       ]
     },
     {
-      "_order": 53,
       "reviewId": "incident-g-sparkusdtbc-spark-c1b6ffe83625f92cee82-20261007",
       "assetId": "sparkusdtbc-spark",
       "scope": {
@@ -94,7 +91,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 132,
       "id": "source:a3e20ee9f71bba527b27b22b",
       "value": {
         "label": "Complete pinned exact-deployment event census and stable header",
@@ -105,7 +101,6 @@
       }
     },
     {
-      "_order": 133,
       "id": "source:f04678863d08a64518b9a6d4",
       "value": {
         "label": "Exact vault verified normal authorization/accounting source",
@@ -118,7 +113,6 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 77,
       "id": "surface:acd28266c42efcfee2569a66",
       "value": {
         "kind": "explorer-events",
@@ -127,7 +121,6 @@
       }
     },
     {
-      "_order": 78,
       "id": "surface:def2f6294474fa2c52287f6b",
       "value": {
         "kind": "explorer-events",
@@ -136,7 +129,6 @@
       }
     },
     {
-      "_order": 79,
       "id": "surface:e94099a6b9b53ed1ed46c86e",
       "value": {
         "kind": "explorer-events",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 259,
       "assetId": "syrupusdc-maple",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-12-24T19:15:10Z",

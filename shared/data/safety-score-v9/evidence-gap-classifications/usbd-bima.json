@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 272,
       "id": "uw-usbd-bima-e52a30244c53ca4a",
       "assetId": "usbd-bima",
       "scope": {
@@ -35,7 +34,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 319,
       "id": "source:cb22e3a4bb5642ccc9fd1f91",
       "value": {
         "url": "https://web.archive.org/web/20251009101656id_/https://docs.bima.money/redeeming-usbd",
@@ -47,7 +45,6 @@
       }
     },
     {
-      "_order": 320,
       "id": "source:f99979e0c474055540c48b51",
       "value": {
         "url": "https://raw.githubusercontent.com/Bima-Labs/bima-v1-core/mainnet-v2/contracts/core/TroveManager.sol",
@@ -61,44 +58,36 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 787,
       "id": "surface:1523406110bd53a9de80f480",
       "value": "https://web.archive.org/web/20251009101656id_/https://docs.bima.money/redeeming-usbd"
     },
     {
-      "_order": 788,
-      "id": "surface:78adc99798bb40a5131ba7cd",
-      "value": "https://raw.githubusercontent.com/Bima-Labs/bima-v1-core/mainnet-v2/contracts/core/TroveManager.sol"
-    },
-    {
-      "_order": 789,
-      "id": "surface:2d49f47289f6e8396b539357",
-      "value": "https://web.archive.org/web/20250423084125id_/https://docs.bima.money/risk-management-+-liquidations"
-    },
-    {
-      "_order": 790,
-      "id": "surface:9e0f559b856e3ec3dcb014a0",
-      "value": "https://web.archive.org/web/20241015122422id_/https://docs.bima.money/terms-of-use"
-    },
-    {
-      "_order": 791,
       "id": "surface:1539a481c131a961181fe769",
       "value": "https://docs.bima.money/llms-full.txt"
     },
     {
-      "_order": 792,
+      "id": "surface:2d49f47289f6e8396b539357",
+      "value": "https://web.archive.org/web/20250423084125id_/https://docs.bima.money/risk-management-+-liquidations"
+    },
+    {
+      "id": "surface:35e7189746afb488c72f81ba",
+      "value": "https://etherscan.io/address/0x59063FBE70d3B0F9312e5c89acDc476f5d2018e1"
+    },
+    {
       "id": "surface:4fe0958c3fceeed31996c61c",
       "value": "https://cdn.cantina.xyz/reports/cantina_competition_bima_december2024.pdf"
     },
     {
-      "_order": 793,
       "id": "surface:606d1b9bc7694e1b62c1d07d",
       "value": "https://etherscan.io/address/0xa20c3DC27C8c1A1aDC92E3b443607914Ed800FF2"
     },
     {
-      "_order": 794,
-      "id": "surface:35e7189746afb488c72f81ba",
-      "value": "https://etherscan.io/address/0x59063FBE70d3B0F9312e5c89acDc476f5d2018e1"
+      "id": "surface:78adc99798bb40a5131ba7cd",
+      "value": "https://raw.githubusercontent.com/Bima-Labs/bima-v1-core/mainnet-v2/contracts/core/TroveManager.sol"
+    },
+    {
+      "id": "surface:9e0f559b856e3ec3dcb014a0",
+      "value": "https://web.archive.org/web/20241015122422id_/https://docs.bima.money/terms-of-use"
     }
   ]
 }

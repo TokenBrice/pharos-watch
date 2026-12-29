@@ -48,7 +48,7 @@ const timestampOverlay = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@shared/data/safety-score-v9/mechanism-review-overlays-v1.json", () => ({
+vi.mock("@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json", () => ({
   default: {
     schemaVersion: 1,
     note: "Synthetic native-family admission fixture; no catalog evidence is authored.",

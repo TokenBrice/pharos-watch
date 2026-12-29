@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 390,
       "assetId": "susdc-spark-v1",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

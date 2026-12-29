@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 116,
       "reviewId": "i17trusdb-trusd-tori-77abe13f7112b9025816-20261011",
       "assetId": "trusd-tori",
       "scope": {
@@ -41,7 +40,6 @@
       }
     },
     {
-      "_order": 486,
       "reviewId": "j16usdf-trusd-tori-01032eefd52ba626bd9a-20261011",
       "assetId": "trusd-tori",
       "scope": {
@@ -82,7 +80,6 @@
       }
     },
     {
-      "_order": 895,
       "reviewId": "trusd-tori-ethereum-bridge-controls-20261224",
       "assetId": "trusd-tori",
       "scope": {
@@ -118,7 +115,6 @@
       ]
     },
     {
-      "_order": 896,
       "reviewId": "trusd-tori-monad-bridge-controls-20261224",
       "assetId": "trusd-tori",
       "scope": {
@@ -157,117 +153,16 @@
   ],
   "sourceObservations": [
     {
-      "_order": 415,
-      "id": "source:60705f49c98fc9f8a600442f",
+      "id": "source:031ef957dd87fdb1b8fea9cf",
       "value": {
-        "label": "Pinned exact pool and RMN emergency states",
-        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
-        "observedAt": "2026-10-11T05:31:07.969Z",
-        "location": "I17TrUSDb-ethereum-ccip-chains-rmn.json; I17TrUSDb-ethereum-ccip-emergency-flags.json; strUSD blacklist artifact where applicable; block26167093",
-        "excerpt": "Exact Ethereum token 0xd0580192e98ea6ceb9c7b6191ed2e27560911697 first50 displayed logs decoded as Approval and Transfer; exact pool 0x558d77ff4b6c760c1034536e379feb69db5a96e2 first50 decoded as ChainAdded, Locked, Released, RemotePoolAdded and TokensConsumed. Pagination present; no decoded pause/emergency label in these bounded pages, not a lifetime census. Exact current TrUSD implementation ABI has no pause, freeze, blacklist or rate-limit getter. No nonexistent paused() result inferred. At Ethereum26167093/hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963/time2026-10-11T05:23:35Z, exact pool inbound/outbound enabled=true, capacity1500000000000000000000000/refill69444444444444444444 for selectors8481857512324358265 and7801139999541420232; applicable RMN global and subject isCursed=false. Bounded emergency observations, not permanent authority/caps or bridge-wide uptime."
+        "label": "Monad trUSD bridge state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-12-24T12:33:50Z",
+        "location": "Block 133582179 (0x976264e404d4e07861e6e966f5c4af1dd9ae30b22a8b063c13779776437e8ec3, 2026-12-24T12:04:29Z), two RPC operators",
+        "excerpt": "TokenPool 2.0.0 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 is owned by Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316, with rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Every lane limit is enabled. isCursed() is false."
       }
     },
     {
-      "_order": 418,
-      "id": "source:7bb960f6e42b7e94a1afc1e1",
-      "value": {
-        "label": "Exact pool displayed logs",
-        "url": "https://eth.blockscout.com/api/v2/addresses/0x558d77ff4b6c760c1034536e379feb69db5a96e2/logs",
-        "observedAt": "2026-10-11T05:56:05Z",
-        "location": "items[].decoded.method_call; next_page_params",
-        "excerpt": "50 displayed records; ChainAdded, Locked, Released, RemotePoolAdded and TokensConsumed; pagination present."
-      }
-    },
-    {
-      "_order": 419,
-      "id": "source:f5033ea9e6588a99b5ba96bb",
-      "value": {
-        "label": "Exact token displayed logs",
-        "url": "https://eth.blockscout.com/api/v2/addresses/0xd0580192e98ea6ceb9c7b6191ed2e27560911697/logs",
-        "observedAt": "2026-10-11T05:56:05Z",
-        "location": "items[].decoded.method_call; next_page_params",
-        "excerpt": "50 displayed records; Approval and Transfer; pagination present."
-      }
-    },
-    {
-      "_order": 420,
-      "id": "source:4450fddc4fab12ee56051fd8",
-      "value": {
-        "label": "Exact current implementation surface",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631",
-        "observedAt": "2026-10-11T05:56:05Z",
-        "location": "verified implementation source and ABI",
-        "excerpt": "Exact current TrUSD implementation ABI has no pause, freeze, blacklist or rate-limit getter. No nonexistent paused() result inferred."
-      }
-    },
-    {
-      "_order": 421,
-      "id": "source:bc044256e055465b237911ce",
-      "value": {
-        "label": "Exact token creation receipt",
-        "url": "https://eth.blockscout.com/api/v2/transactions/0x80e2db11e43b547e1e77ab10ca8fb79849bb1694005bf5b9a3c2c47df93f92c7",
-        "observedAt": "2026-10-11T05:56:05Z",
-        "location": "timestamp, block_number, result; creation_transaction_hash identity join",
-        "excerpt": "Successful creation transaction joined from exact address metadata; block25275271, 2026-06-08T21:04:47Z. Earlier canonical token/vault genesis, not later pool genesis."
-      }
-    },
-    {
-      "_order": 2589,
-      "id": "source:c661d211a6f782d95828534f",
-      "value": {
-        "label": "Exact configured pool and RMN emergency witness",
-        "url": "https://api-monad-mainnet-full.n.dwellir.com",
-        "observedAt": "2026-10-11T07:24:26.398Z",
-        "location": "monad block112391970 hash0x85c677f5558fae99e52349f83df949a6647042853622bff987878a4395c992bf timestamp2026-10-11T06:02:43.000Z; research/J16USDf-monad-pool-bindings.json and emergency.json; state observed07:15 retained unchanged, final complementary event scan observed07:24:26.398Z",
-        "excerpt": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
-      }
-    },
-    {
-      "_order": 2590,
-      "id": "source:e30f1ffba4f44eaff62294f2",
-      "value": {
-        "label": "Retained full incident-tracker text search",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-10-11T07:23:17Z",
-        "location": "This-pass review of retained I17TrUSDb full-text tracker findings; not a fresh dataset retrieval",
-        "excerpt": "Reused full1299-row DefiLlama hacks text search from I17TrUSDb for Tori/trUSD/Chainlink/CCIP/Pharos/Monad; exact issuer/asset/provider no matches, generic-chain leads unrelated. New targeted Rekt search found only Tori audit/blacklist findings, not a realized CCIP control incident. Non-match not proof of absence."
-      }
-    },
-    {
-      "_order": 2591,
-      "id": "source:3d7ad223611fd683eb657d14",
-      "value": {
-        "label": "Issuer announcement and incident-surface search",
-        "url": "https://docs.tori.finance/security/overview.md",
-        "observedAt": "2026-10-11T07:23:17Z",
-        "location": "Retrieved issuer surface and targeted issuer incident/pause search",
-        "excerpt": "Issuer security/incident-response documentation and retained exact Tori announcements plus new targeted official incident/pause/CCIP search identified no unresolved realized incident tied to this exact Monad control. Hypothetical Resolv comparison and audit findings are not Tori control failure. Bounded issuer search, not complete archive."
-      }
-    },
-    {
-      "_order": 2592,
-      "id": "source:9ce61c79d92f8e808a0f6948",
-      "value": {
-        "label": "Exact token or bridge explorer surface",
-        "url": "https://monadscan.com/address/0x770a579ea200784723b31b8668b0773ba80393c9#code",
-        "observedAt": "2026-10-11T07:23:17Z",
-        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
-        "excerpt": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
-      }
-    },
-    {
-      "_order": 2593,
-      "id": "source:357da708c9a6a415ec56707b",
-      "value": {
-        "label": "Exact token or bridge explorer surface",
-        "url": "https://monadscan.com/address/0xc7692e0501f534b9709406f50c660619967bbf0a#code",
-        "observedAt": "2026-10-11T07:23:17Z",
-        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
-        "excerpt": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
-      }
-    },
-    {
-      "_order": 2594,
       "id": "source:1d01e7863ce3c6e7d8adafca",
       "value": {
         "label": "Exact token creation receipt",
@@ -278,7 +173,6 @@
       }
     },
     {
-      "_order": 4966,
       "id": "source:24183c44ef337bcc7c49272c",
       "value": {
         "label": "Ethereum trUSD event search",
@@ -289,7 +183,66 @@
       }
     },
     {
-      "_order": 4967,
+      "id": "source:357da708c9a6a415ec56707b",
+      "value": {
+        "label": "Exact token or bridge explorer surface",
+        "url": "https://monadscan.com/address/0xc7692e0501f534b9709406f50c660619967bbf0a#code",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
+        "excerpt": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
+      }
+    },
+    {
+      "id": "source:3d7ad223611fd683eb657d14",
+      "value": {
+        "label": "Issuer announcement and incident-surface search",
+        "url": "https://docs.tori.finance/security/overview.md",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved issuer surface and targeted issuer incident/pause search",
+        "excerpt": "Issuer security/incident-response documentation and retained exact Tori announcements plus new targeted official incident/pause/CCIP search identified no unresolved realized incident tied to this exact Monad control. Hypothetical Resolv comparison and audit findings are not Tori control failure. Bounded issuer search, not complete archive."
+      }
+    },
+    {
+      "id": "source:4450fddc4fab12ee56051fd8",
+      "value": {
+        "label": "Exact current implementation surface",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "verified implementation source and ABI",
+        "excerpt": "Exact current TrUSD implementation ABI has no pause, freeze, blacklist or rate-limit getter. No nonexistent paused() result inferred."
+      }
+    },
+    {
+      "id": "source:60705f49c98fc9f8a600442f",
+      "value": {
+        "label": "Pinned exact pool and RMN emergency states",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:31:07.969Z",
+        "location": "I17TrUSDb-ethereum-ccip-chains-rmn.json; I17TrUSDb-ethereum-ccip-emergency-flags.json; strUSD blacklist artifact where applicable; block26167093",
+        "excerpt": "Exact Ethereum token 0xd0580192e98ea6ceb9c7b6191ed2e27560911697 first50 displayed logs decoded as Approval and Transfer; exact pool 0x558d77ff4b6c760c1034536e379feb69db5a96e2 first50 decoded as ChainAdded, Locked, Released, RemotePoolAdded and TokensConsumed. Pagination present; no decoded pause/emergency label in these bounded pages, not a lifetime census. Exact current TrUSD implementation ABI has no pause, freeze, blacklist or rate-limit getter. No nonexistent paused() result inferred. At Ethereum26167093/hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963/time2026-10-11T05:23:35Z, exact pool inbound/outbound enabled=true, capacity1500000000000000000000000/refill69444444444444444444 for selectors8481857512324358265 and7801139999541420232; applicable RMN global and subject isCursed=false. Bounded emergency observations, not permanent authority/caps or bridge-wide uptime."
+      }
+    },
+    {
+      "id": "source:7bb960f6e42b7e94a1afc1e1",
+      "value": {
+        "label": "Exact pool displayed logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x558d77ff4b6c760c1034536e379feb69db5a96e2/logs",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "items[].decoded.method_call; next_page_params",
+        "excerpt": "50 displayed records; ChainAdded, Locked, Released, RemotePoolAdded and TokensConsumed; pagination present."
+      }
+    },
+    {
+      "id": "source:9ce61c79d92f8e808a0f6948",
+      "value": {
+        "label": "Exact token or bridge explorer surface",
+        "url": "https://monadscan.com/address/0x770a579ea200784723b31b8668b0773ba80393c9#code",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
+        "excerpt": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
+      }
+    },
+    {
       "id": "source:a72a163d460f877f2d40b2cc",
       "value": {
         "label": "Ethereum trUSD bridge state",
@@ -300,7 +253,6 @@
       }
     },
     {
-      "_order": 4970,
       "id": "source:b050350cb776cfb8d36e752c",
       "value": {
         "label": "Monad trUSD event search",
@@ -311,29 +263,56 @@
       }
     },
     {
-      "_order": 4971,
-      "id": "source:031ef957dd87fdb1b8fea9cf",
+      "id": "source:bc044256e055465b237911ce",
       "value": {
-        "label": "Monad trUSD bridge state",
-        "url": "https://rpc.monad.xyz",
-        "observedAt": "2026-12-24T12:33:50Z",
-        "location": "Block 133582179 (0x976264e404d4e07861e6e966f5c4af1dd9ae30b22a8b063c13779776437e8ec3, 2026-12-24T12:04:29Z), two RPC operators",
-        "excerpt": "TokenPool 2.0.0 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 is owned by Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316, with rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Every lane limit is enabled. isCursed() is false."
+        "label": "Exact token creation receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x80e2db11e43b547e1e77ab10ca8fb79849bb1694005bf5b9a3c2c47df93f92c7",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "timestamp, block_number, result; creation_transaction_hash identity join",
+        "excerpt": "Successful creation transaction joined from exact address metadata; block25275271, 2026-06-08T21:04:47Z. Earlier canonical token/vault genesis, not later pool genesis."
+      }
+    },
+    {
+      "id": "source:c661d211a6f782d95828534f",
+      "value": {
+        "label": "Exact configured pool and RMN emergency witness",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:24:26.398Z",
+        "location": "monad block112391970 hash0x85c677f5558fae99e52349f83df949a6647042853622bff987878a4395c992bf timestamp2026-10-11T06:02:43.000Z; research/J16USDf-monad-pool-bindings.json and emergency.json; state observed07:15 retained unchanged, final complementary event scan observed07:24:26.398Z",
+        "excerpt": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
+      }
+    },
+    {
+      "id": "source:e30f1ffba4f44eaff62294f2",
+      "value": {
+        "label": "Retained full incident-tracker text search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "This-pass review of retained I17TrUSDb full-text tracker findings; not a fresh dataset retrieval",
+        "excerpt": "Reused full1299-row DefiLlama hacks text search from I17TrUSDb for Tori/trUSD/Chainlink/CCIP/Pharos/Monad; exact issuer/asset/provider no matches, generic-chain leads unrelated. New targeted Rekt search found only Tori audit/blacklist findings, not a realized CCIP control incident. Non-match not proof of absence."
+      }
+    },
+    {
+      "id": "source:f5033ea9e6588a99b5ba96bb",
+      "value": {
+        "label": "Exact token displayed logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd0580192e98ea6ceb9c7b6191ed2e27560911697/logs",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "items[].decoded.method_call; next_page_params",
+        "excerpt": "50 displayed records; Approval and Transfer; pagination present."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 225,
-      "id": "surface:e35950c8d5f3f06834e553c7",
+      "id": "surface:43c0864cfeddda65875ec71c",
       "value": {
         "kind": "explorer-events",
-        "url": "https://eth.blockscout.com/api/v2/addresses/0xd0580192e98ea6ceb9c7b6191ed2e27560911697/logs",
-        "finding": "Exact Ethereum token 0xd0580192e98ea6ceb9c7b6191ed2e27560911697 first50 displayed logs decoded as Approval and Transfer; exact pool 0x558d77ff4b6c760c1034536e379feb69db5a96e2 first50 decoded as ChainAdded, Locked, Released, RemotePoolAdded and TokensConsumed. Pagination present; no decoded pause/emergency label in these bounded pages, not a lifetime census. Exact current TrUSD implementation ABI has no pause, freeze, blacklist or rate-limit getter. No nonexistent paused() result inferred. At Ethereum26167093/hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963/time2026-10-11T05:23:35Z, exact pool inbound/outbound enabled=true, capacity1500000000000000000000000/refill69444444444444444444 for selectors8481857512324358265 and7801139999541420232; applicable RMN global and subject isCursed=false. Bounded emergency observations, not permanent authority/caps or bridge-wide uptime."
+        "url": "https://monadscan.com/address/0xc7692e0501f534b9709406f50c660619967bbf0a#code",
+        "finding": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
       }
     },
     {
-      "_order": 1277,
       "id": "surface:c31863f012cd7262db94c223",
       "value": {
         "kind": "issuer-announcements",
@@ -342,16 +321,6 @@
       }
     },
     {
-      "_order": 1278,
-      "id": "surface:e825e12bf90b898445b5f0b0",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "Reused full1299-row DefiLlama hacks text search from I17TrUSDb for Tori/trUSD/Chainlink/CCIP/Pharos/Monad; exact issuer/asset/provider no matches, generic-chain leads unrelated. New targeted Rekt search found only Tori audit/blacklist findings, not a realized CCIP control incident. Non-match not proof of absence."
-      }
-    },
-    {
-      "_order": 1279,
       "id": "surface:ce4ccf4eb4d0b9f19195e029",
       "value": {
         "kind": "explorer-events",
@@ -360,12 +329,19 @@
       }
     },
     {
-      "_order": 1280,
-      "id": "surface:43c0864cfeddda65875ec71c",
+      "id": "surface:e35950c8d5f3f06834e553c7",
       "value": {
         "kind": "explorer-events",
-        "url": "https://monadscan.com/address/0xc7692e0501f534b9709406f50c660619967bbf0a#code",
-        "finding": "Exact verified FactoryBurnMintERC20 1.6.2 token has no global pause/freeze/blacklist getter. Success receipt created exact token and pool. ABI-derived control topics scanned112341971-112391970 in two100-chunk batches, zero matches, not standalone absence. Current exact token binding; configured Ethereum/Pharos both-direction buckets enabled, tokens/capacity1500000000000000000000000 and refill69444444444444444444; global and each-subject RMN uncursed."
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd0580192e98ea6ceb9c7b6191ed2e27560911697/logs",
+        "finding": "Exact Ethereum token 0xd0580192e98ea6ceb9c7b6191ed2e27560911697 first50 displayed logs decoded as Approval and Transfer; exact pool 0x558d77ff4b6c760c1034536e379feb69db5a96e2 first50 decoded as ChainAdded, Locked, Released, RemotePoolAdded and TokensConsumed. Pagination present; no decoded pause/emergency label in these bounded pages, not a lifetime census. Exact current TrUSD implementation ABI has no pause, freeze, blacklist or rate-limit getter. No nonexistent paused() result inferred. At Ethereum26167093/hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963/time2026-10-11T05:23:35Z, exact pool inbound/outbound enabled=true, capacity1500000000000000000000000/refill69444444444444444444 for selectors8481857512324358265 and7801139999541420232; applicable RMN global and subject isCursed=false. Bounded emergency observations, not permanent authority/caps or bridge-wide uptime."
+      }
+    },
+    {
+      "id": "surface:e825e12bf90b898445b5f0b0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reused full1299-row DefiLlama hacks text search from I17TrUSDb for Tori/trUSD/Chainlink/CCIP/Pharos/Monad; exact issuer/asset/provider no matches, generic-chain leads unrelated. New targeted Rekt search found only Tori audit/blacklist findings, not a realized CCIP control incident. Non-match not proof of absence."
       }
     }
   ]

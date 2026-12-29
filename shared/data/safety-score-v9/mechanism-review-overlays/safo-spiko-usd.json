@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 156,
       "assetId": "safo-spiko-usd",
       "archetype": "ucits-trs-fund",
       "reviewedAt": "2026-10-21",

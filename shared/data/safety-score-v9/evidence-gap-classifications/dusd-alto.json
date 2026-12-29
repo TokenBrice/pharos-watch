@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1307,
       "id": "lane54-dusd-alto-reserve-composition-20261009",
       "assetId": "dusd-alto",
       "scope": {
@@ -34,7 +33,17 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1461,
+      "id": "source:46c2eed778b8ab6bf33ac150",
+      "value": {
+        "url": "https://docs.alto.money/alto-protocol/dusd",
+        "observedAt": "2026-10-09T10:30:34Z",
+        "datumAsOf": null,
+        "location": "Where DUSD comes from",
+        "excerpt": "Borrowing reallocates existing DUSD; minting expands supply in a controlled manner.",
+        "assertion": "Borrow-market collateral cannot fill missing backing in the mint/USM/credit-line whole-reserve denominator."
+      }
+    },
+    {
       "id": "source:ab5de7f37e354f699422c08c",
       "value": {
         "url": "https://www.altofoundation.org/api/protocol-snapshot",
@@ -46,7 +55,6 @@
       }
     },
     {
-      "_order": 1462,
       "id": "source:bc7add20db310d3cdacff888",
       "value": {
         "url": "https://www.altofoundation.org/transparency/alto-foundation-transparency-report-2025-26.pdf",
@@ -56,50 +64,32 @@
         "excerpt": "This is not an exhaustive list of assets held in the treasury and only assets worth more than USD 1,000 are showcased below.",
         "assertion": "Historical treasury and PSM/mint metrics are not a complete current DUSD collateral inventory; the treasury includes self-issued DUSD and variable LP venues."
       }
-    },
-    {
-      "_order": 1463,
-      "id": "source:46c2eed778b8ab6bf33ac150",
-      "value": {
-        "url": "https://docs.alto.money/alto-protocol/dusd",
-        "observedAt": "2026-10-09T10:30:34Z",
-        "datumAsOf": null,
-        "location": "Where DUSD comes from",
-        "excerpt": "Borrowing reallocates existing DUSD; minting expands supply in a controlled manner.",
-        "assertion": "Borrow-market collateral cannot fill missing backing in the mint/USM/credit-line whole-reserve denominator."
-      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2771,
-      "id": "surface:6ca97b26f0005fdb06bea540",
-      "value": "https://www.altofoundation.org/"
-    },
-    {
-      "_order": 2772,
       "id": "surface:0a6a05994e7c7cda05e6229b",
       "value": "https://www.altofoundation.org/api/protocol-snapshot"
     },
     {
-      "_order": 2773,
       "id": "surface:28a465edcb9329052b647e1c",
       "value": "https://www.altofoundation.org/transparency"
     },
     {
-      "_order": 2774,
-      "id": "surface:b6556c528f761d570f4c0f48",
-      "value": "https://www.altofoundation.org/transparency/alto-foundation-transparency-report-2025-26"
-    },
-    {
-      "_order": 2775,
       "id": "surface:3e161fa7a6143bbf5530c8e4",
       "value": "https://www.altofoundation.org/transparency/alto-foundation-transparency-report-2025-26.pdf"
     },
     {
-      "_order": 2776,
+      "id": "surface:6ca97b26f0005fdb06bea540",
+      "value": "https://www.altofoundation.org/"
+    },
+    {
       "id": "surface:9688cab4c96a98ae9a5b74d6",
       "value": "https://docs.alto.money/alto-protocol/dusd"
+    },
+    {
+      "id": "surface:b6556c528f761d570f4c0f48",
+      "value": "https://www.altofoundation.org/transparency/alto-foundation-transparency-report-2025-26"
     }
   ]
 }

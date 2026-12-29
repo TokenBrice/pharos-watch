@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 22,
       "assetId": "usdn-smardex",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-15",

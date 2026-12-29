@@ -38,14 +38,10 @@ import type {
   StablecoinClientListMeta, StablecoinClientMeta,
 } from "@shared/types/stablecoin-client-meta";
 import type { ListingClass } from "@shared/types/stablecoin-taxonomy";
-import type { WorkerRuntimeStablecoinMeta } from "@shared/lib/stablecoins/worker-runtime-registry";
-import {
-  WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS,
-  WORKER_RUNTIME_LINK_LABELS,
-  WORKER_RUNTIME_ROUTE_ASSET_IDS,
-  WORKER_RUNTIME_ROUTE_FIELDS,
-} from "@shared/lib/stablecoins/worker-runtime-projection";
+import { projectWorkerRuntimeCoin } from "@shared/lib/stablecoins/worker-runtime-projection";
 import { isRecord as isPlainObject } from "@shared/lib/type-guards";
+
+export { projectWorkerRuntimeCoin };
 import { createEntityResolver } from "@shared/lib/entities/resolve";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -729,142 +725,6 @@ export function buildTelegramMiniAppCatalogOutput({
     output: `${JSON.stringify(searchableCoins, null, 2)}\n`,
     searchableCoins,
   };
-}
-
-export function projectWorkerRuntimeCoin(coin: StablecoinMeta, index: number) {
-  if (typeof coin?.id !== "string" || coin.id.length === 0) {
-    throw new Error(`[client-registry] Worker runtime entry ${index}: invalid or missing id`);
-  }
-  if (typeof coin.symbol !== "string" || coin.symbol.length === 0) {
-    throw new Error(`[client-registry] Worker runtime entry ${index} (${coin.id}): invalid or missing symbol`);
-  }
-  if (typeof coin.name !== "string" || coin.name.length === 0) {
-    throw new Error(`[client-registry] Worker runtime entry ${index} (${coin.id}): invalid or missing name`);
-  }
-  if (typeof coin.flags?.pegCurrency !== "string" || coin.flags.pegCurrency.length === 0) {
-    throw new Error(`[client-registry] Worker runtime entry ${index} (${coin.id}): invalid or missing flags.pegCurrency`);
-  }
-
-  // Telegram alert/preset/recap modules read name and peg currency; keeping
-  // them here lets the five-minute Telegram lane run without the full registry.
-  const projected: WorkerRuntimeStablecoinMeta = {
-    id: coin.id,
-    symbol: coin.symbol,
-    name: coin.name,
-    pegCurrency: coin.flags.pegCurrency,
-    governance: coin.flags.governance,
-    flags: coin.flags,
-  };
-  // Provider identities seed the Worker's cross-provider id indexes and fetches.
-  for (const key of ["llamaId", "geckoId", "cmcSlug"] as const) {
-    if (typeof coin[key] === "string" && coin[key].length > 0) projected[key] = coin[key];
-  }
-  if (typeof coin.detailProvider === "string" && coin.detailProvider.length > 0) {
-    projected.detailProvider = coin.detailProvider;
-  }
-  if (coin.flags.navToken === true) {
-    projected.navToken = true;
-  }
-  if (typeof coin.commodityOunces === "number") {
-    projected.commodityOunces = coin.commodityOunces;
-  }
-  if (Object.prototype.hasOwnProperty.call(coin, "status")) {
-    projected.status = coin.status;
-  }
-  if (Array.isArray(coin.contracts)) {
-    projected.contracts = coin.contracts.map(({ kind, chain, address, decimals, amountEncoding }) => ({
-      ...(kind != null ? { kind } : {}),
-      chain,
-      address,
-      decimals,
-      ...(amountEncoding != null ? { amountEncoding } : {}),
-    }));
-  }
-  if (Array.isArray(coin.tradedContracts)) {
-    projected.tradedContracts = coin.tradedContracts.map(({ kind, chain, address, decimals, amountEncoding }) => ({
-      ...(kind != null ? { kind } : {}),
-      chain,
-      address,
-      decimals,
-      ...(amountEncoding != null ? { amountEncoding } : {}),
-    }));
-  }
-  // Retain only the fields DDR's structural and terminal-evidence readers use.
-  // Evidence prose, URLs, controls, and other catalog trees stay out of the heap.
-  for (const key of ["mechanismArchetype", "windDownAnnouncedAt", "collateralQuality", "custodyModel", "frozenAt"] as const) {
-    if (Object.hasOwn(coin, key)) Object.assign(projected, { [key]: coin[key] });
-  }
-  // Cemetery, digest, and tape readers publish the complete authored obituary.
-  if (coin.obituary) projected.obituary = coin.obituary;
-  if (coin.listingStatusReview) projected.listingStatusReview = { changedAt: coin.listingStatusReview.changedAt };
-  if (coin.mintAuthority) {
-    projected.mintAuthority = {
-      mintPath: coin.mintAuthority.mintPath,
-      authorityPosture: coin.mintAuthority.authorityPosture,
-      ...(coin.mintAuthority.mintIncidents == null ? {} : {
-        mintIncidents: coin.mintAuthority.mintIncidents.map(({ date, status, resolvedAt }) => ({
-          date, status, ...(resolvedAt == null ? {} : { resolvedAt }),
-        })),
-      }),
-    };
-  }
-  // Curated reserve fallbacks publish complete slices, not only DDR's risk mix.
-  if (coin.reserves) projected.reserves = coin.reserves;
-  if (coin.blacklistabilityReview) {
-    projected.blacklistabilityReview = { reviewedStatus: coin.blacklistabilityReview.reviewedStatus };
-  }
-  if (coin.dependencies) projected.dependencies = coin.dependencies.map(({ id, weight }) => ({ id, weight }));
-  if (WORKER_RUNTIME_ROUTE_ASSET_IDS.has(coin.id) && coin.bridgeRouteRisk?.routes) {
-    projected.bridgeRouteRisk = {
-      routes: coin.bridgeRouteRisk.routes.map((route) => Object.fromEntries(
-        WORKER_RUNTIME_ROUTE_FIELDS.filter((field) => route[field] !== undefined).map((field) => [field, route[field]]),
-      )) as NonNullable<WorkerRuntimeStablecoinMeta["bridgeRouteRisk"]>["routes"],
-    };
-  }
-  // Recovery's redemption/peg sidecars need identity and documentation, not
-  // the full issuer/research trees or unrelated link categories.
-  for (const key of ["variantOf", "variantKind", "yieldConfig", "pegReferenceId", "protocolSlug", "launchDate"] as const) {
-    if (Object.hasOwn(coin, key)) Object.assign(projected, { [key]: coin[key] });
-  }
-  if (coin.pegScoreCoverage) projected.pegScoreCoverage = { startDate: coin.pegScoreCoverage.startDate };
-  if (coin.proofOfReserves) projected.proofOfReserves = {
-    url: coin.proofOfReserves.url,
-    ...(coin.proofOfReserves.provider == null ? {} : { provider: coin.proofOfReserves.provider }),
-    // Only the tiers that name no verified report, so redemption docs never cite one as a reserve feed.
-    ...(["none", "undisclosed"].includes(coin.proofOfReserves.attestorTier ?? "")
-      ? { attestorTier: coin.proofOfReserves.attestorTier } : {}),
-  };
-  if (coin.links) projected.links = coin.links
-    .filter(({ label }, index) => index === 0 || WORKER_RUNTIME_LINK_LABELS.has(label))
-    .map(({ label, url }) => ({ label, url }));
-  // Configured, non-suspended feeds need complete adapter inputs; suspended
-  // feeds keep their full review so curated fallbacks stay complete. Readable
-  // curated-only coins project the compact reserveReview slice needed for
-  // curated reserve fallbacks and composition freshness checks.
-  if (isPlainObject(coin.liveReservesConfig)) {
-    if (!coin.liveReservesConfig.suspended) projected.liveReservesConfig = coin.liveReservesConfig;
-    if (coin.reserveReview) projected.reserveReview = coin.reserveReview;
-  } else if (
-    coin.status !== "pre-launch"
-    && Array.isArray(coin.reserves)
-    && coin.reserves.length > 0
-    && isPlainObject(coin.reserveReview)
-  ) {
-    projected.reserveReview = projectRawCoin(coin.reserveReview, WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS) as WorkerRuntimeStablecoinMeta["reserveReview"];
-  }
-  if (
-    (coin.status == null || coin.status === "active")
-    && isPlainObject(coin.liveReservesConfig)
-    && !coin.liveReservesConfig.suspended
-  ) {
-    const { adapter, breakerScope } = coin.liveReservesConfig;
-    if (typeof adapter === "string" && adapter.length > 0) {
-      projected.liveReserveCircuitSource = `live-reserves:${
-        typeof breakerScope === "string" && breakerScope.length > 0 ? breakerScope : adapter
-      }`;
-    }
-  }
-  return projected;
 }
 
 export function buildWorkerRuntimeRegistryOutput({

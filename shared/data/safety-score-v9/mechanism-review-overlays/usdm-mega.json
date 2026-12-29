@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 167,
       "assetId": "usdm-mega",
       "archetype": "tbill",
       "reviewedAt": "2026-10-01",

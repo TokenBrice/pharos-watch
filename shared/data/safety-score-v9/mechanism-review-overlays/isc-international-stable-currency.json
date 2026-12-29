@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 334,
       "assetId": "isc-international-stable-currency",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-08-08",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 387,
       "assetId": "steakeurcv-steakhouse",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

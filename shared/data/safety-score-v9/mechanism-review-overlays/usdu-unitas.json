@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 272,
       "assetId": "usdu-unitas",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-20",

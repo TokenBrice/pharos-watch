@@ -1,100 +1,62 @@
 {
   "entries": [
     {
-      "_order": 127,
-      "id": "uw-usdh-hermetica-851032530e21fc36",
+      "id": "night-20261123-usdh-clear-street-strc-liquidity",
       "assetId": "usdh-hermetica",
       "scope": {
+        "pillar": "backing",
         "componentKey": "reserve-exposure",
-        "exposureId": "reserve:8f4df462b8245ee19d12626d",
         "factorKey": "liquidity",
-        "pillar": "backing",
-        "requiredDatum": "liquidityHorizon",
-        "routeKey": null
+        "routeKey": null,
+        "exposureId": "reserve:f1c28c3de6ee7001d4e34d8a",
+        "requiredDatum": "liquidityHorizon"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:54:53Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
+      "reviewedAt": "2026-12-06T20:10:00Z",
+      "reviewer": "PR-2B-RESV renewal 2026-12-06",
       "sourcesRefs": [
-        "source:05c33dc0a7d60a6c5db173b9",
-        "source:da2fa52ea6fc698d3ea015dc"
+        "source:a518cbf4074996d13468759a",
+        "source:d183bc6c5d167c4a4726ef6e",
+        "source:7cefa094436a5f184a82c350"
       ],
       "searchedSurfacesRefs": [
-        "surface:2a59efb904fb3eabd5a37661",
-        "surface:e56ea7085d2ab337cb5aee5c",
-        "surface:1174b72f9dd7768dd4f9174d",
-        "surface:ef7f40f57c82185274c86334",
+        "surface:28a7296548dcad948ee9917b",
+        "surface:fcbce9a163fa485e3992377e",
         "surface:7c7ba4fadf58a37890483da4",
-        "surface:40fff5001ddda2cc0d03deea",
-        "surface:ea68c3ef3325a52c6f0b6a4d"
+        "surface:94cf363d0a338761b3b9f587"
       ],
-      "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
+      "rationale": "The required datum is a maximum whole-position cash-realization interval for Hermetica's net Clear Street brokerage position ($1,082,965.43 as of November 30, 2026: 8,900 STRC shares worth $871,666.00, 3,600 SATA shares worth $324,936.00, net of a -$113,636.57 USD margin debit). The November 2026 attestation report, Clear Street integration announcement, and Hermetica liquidity-risk docs disclose that Clear Street executes, settles, and custodies the preferred shares, but publish no contractual unwind timeframe, secondary-market liquidation bound, margin-release terms, or brokerage cash-settlement SLA covering full-position exit."
     },
     {
-      "_order": 128,
-      "id": "uw-usdh-hermetica-c7087430f918d783",
+      "id": "night-20261123-usdh-clear-street-usd-liquidity",
       "assetId": "usdh-hermetica",
       "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:8f4df462b8245ee19d12626d",
-        "factorKey": "maturity",
         "pillar": "backing",
-        "requiredDatum": "maturityDaysMax",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:54:53Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
-      "sourcesRefs": [
-        "source:05c33dc0a7d60a6c5db173b9",
-        "source:da2fa52ea6fc698d3ea015dc"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:2a59efb904fb3eabd5a37661",
-        "surface:e56ea7085d2ab337cb5aee5c",
-        "surface:1174b72f9dd7768dd4f9174d",
-        "surface:ef7f40f57c82185274c86334",
-        "surface:7c7ba4fadf58a37890483da4",
-        "surface:40fff5001ddda2cc0d03deea",
-        "surface:ea68c3ef3325a52c6f0b6a4d"
-      ],
-      "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
-    },
-    {
-      "_order": 129,
-      "id": "uw-usdh-hermetica-3f357368dd8b15c4",
-      "assetId": "usdh-hermetica",
-      "scope": {
         "componentKey": "reserve-exposure",
-        "exposureId": "reserve:d72b0bc8bcdfd369c0c261da",
         "factorKey": "liquidity",
-        "pillar": "backing",
-        "requiredDatum": "liquidityHorizon",
-        "routeKey": null
+        "routeKey": null,
+        "exposureId": "reserve:0430eaf1a9834e67e820cf6a",
+        "requiredDatum": "liquidityHorizon"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:54:53Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
       "sourcesRefs": [
-        "source:05c33dc0a7d60a6c5db173b9",
-        "source:da2fa52ea6fc698d3ea015dc"
+        "source:8973836dbfb6eff4d8aa7238",
+        "source:d183bc6c5d167c4a4726ef6e",
+        "source:7cefa094436a5f184a82c350"
       ],
       "searchedSurfacesRefs": [
-        "surface:2a59efb904fb3eabd5a37661",
-        "surface:e56ea7085d2ab337cb5aee5c",
-        "surface:1174b72f9dd7768dd4f9174d",
-        "surface:ef7f40f57c82185274c86334",
+        "surface:28a7296548dcad948ee9917b",
+        "surface:fcbce9a163fa485e3992377e",
         "surface:7c7ba4fadf58a37890483da4",
-        "surface:40fff5001ddda2cc0d03deea",
-        "surface:ea68c3ef3325a52c6f0b6a4d"
+        "surface:94cf363d0a338761b3b9f587"
       ],
-      "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
+      "rationale": "The required datum is a maximum cash-realization interval for Hermetica's Clear Street custodied USD balance ($6,591.24 as of October 31, 2026). The October 2026 attestation report, the October 5, 2026 Clear Street integration post, and Hermetica's liquidity-risk documentation disclose the brokerage USD balance and general execution/custody integration, but publish no wire/withdrawal SLA, settlement cutoff, margin/encumbrance terms, or bounded maximum realization horizon for deploying or redeeming that brokerage cash balance."
     },
     {
-      "_order": 130,
       "id": "uw-usdh-hermetica-15cb6c7e1204e57f",
       "assetId": "usdh-hermetica",
       "scope": {
@@ -125,7 +87,6 @@
       "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
     },
     {
-      "_order": 131,
       "id": "uw-usdh-hermetica-33ef26ba1f8ffcf4",
       "assetId": "usdh-hermetica",
       "scope": {
@@ -156,15 +117,14 @@
       "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
     },
     {
-      "_order": 132,
-      "id": "uw-usdh-hermetica-8d3efcedfd47407e",
+      "id": "uw-usdh-hermetica-3f357368dd8b15c4",
       "assetId": "usdh-hermetica",
       "scope": {
         "componentKey": "reserve-exposure",
-        "exposureId": "reserve:d81c2d1959e0c643d5d1e8fc",
-        "factorKey": "maturity",
+        "exposureId": "reserve:d72b0bc8bcdfd369c0c261da",
+        "factorKey": "liquidity",
         "pillar": "backing",
-        "requiredDatum": "maturityDaysMax",
+        "requiredDatum": "liquidityHorizon",
         "routeKey": null
       },
       "cause": "C",
@@ -187,7 +147,6 @@
       "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
     },
     {
-      "_order": 134,
       "id": "uw-usdh-hermetica-803829bb86374dd2",
       "assetId": "usdh-hermetica",
       "scope": {
@@ -219,67 +178,98 @@
       "rationale": "The authored top-level-only review scopes USDh's issuer valuation/rebalancing and redemption-pause authority. Its docs disclose 100ms checks and price-feed failure pauses, not actual engine sources, redundancy or delay. The March DIA reserve-backed public-good USDh/USD feed is for integrating lending/trading/liquidation markets; neither party establishes that it supplies Hermetica's internal hedge/redemption engine. Thus that scoped tier remains undisclosed, not an assertion that no public USDh oracle exists."
     },
     {
-      "_order": 2173,
-      "id": "night-20261123-usdh-clear-street-usd-liquidity",
+      "id": "uw-usdh-hermetica-851032530e21fc36",
       "assetId": "usdh-hermetica",
       "scope": {
-        "pillar": "backing",
         "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8f4df462b8245ee19d12626d",
         "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:0430eaf1a9834e67e820cf6a",
-        "requiredDatum": "liquidityHorizon"
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-24T00:05:00Z",
-      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
       "sourcesRefs": [
-        "source:8973836dbfb6eff4d8aa7238",
-        "source:d183bc6c5d167c4a4726ef6e",
-        "source:7cefa094436a5f184a82c350"
+        "source:05c33dc0a7d60a6c5db173b9",
+        "source:da2fa52ea6fc698d3ea015dc"
       ],
       "searchedSurfacesRefs": [
-        "surface:28a7296548dcad948ee9917b",
-        "surface:fcbce9a163fa485e3992377e",
+        "surface:2a59efb904fb3eabd5a37661",
+        "surface:e56ea7085d2ab337cb5aee5c",
+        "surface:1174b72f9dd7768dd4f9174d",
+        "surface:ef7f40f57c82185274c86334",
         "surface:7c7ba4fadf58a37890483da4",
-        "surface:94cf363d0a338761b3b9f587"
+        "surface:40fff5001ddda2cc0d03deea",
+        "surface:ea68c3ef3325a52c6f0b6a4d"
       ],
-      "rationale": "The required datum is a maximum cash-realization interval for Hermetica's Clear Street custodied USD balance ($6,591.24 as of October 31, 2026). The October 2026 attestation report, the October 5, 2026 Clear Street integration post, and Hermetica's liquidity-risk documentation disclose the brokerage USD balance and general execution/custody integration, but publish no wire/withdrawal SLA, settlement cutoff, margin/encumbrance terms, or bounded maximum realization horizon for deploying or redeeming that brokerage cash balance."
+      "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
     },
     {
-      "_order": 2174,
-      "id": "night-20261123-usdh-clear-street-strc-liquidity",
+      "id": "uw-usdh-hermetica-8d3efcedfd47407e",
       "assetId": "usdh-hermetica",
       "scope": {
-        "pillar": "backing",
         "componentKey": "reserve-exposure",
-        "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:f1c28c3de6ee7001d4e34d8a",
-        "requiredDatum": "liquidityHorizon"
+        "exposureId": "reserve:d81c2d1959e0c643d5d1e8fc",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-06T20:10:00Z",
-      "reviewer": "PR-2B-RESV renewal 2026-12-06",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
       "sourcesRefs": [
-        "source:a518cbf4074996d13468759a",
-        "source:d183bc6c5d167c4a4726ef6e",
-        "source:7cefa094436a5f184a82c350"
+        "source:05c33dc0a7d60a6c5db173b9",
+        "source:da2fa52ea6fc698d3ea015dc"
       ],
       "searchedSurfacesRefs": [
-        "surface:28a7296548dcad948ee9917b",
-        "surface:fcbce9a163fa485e3992377e",
+        "surface:2a59efb904fb3eabd5a37661",
+        "surface:e56ea7085d2ab337cb5aee5c",
+        "surface:1174b72f9dd7768dd4f9174d",
+        "surface:ef7f40f57c82185274c86334",
         "surface:7c7ba4fadf58a37890483da4",
-        "surface:94cf363d0a338761b3b9f587"
+        "surface:40fff5001ddda2cc0d03deea",
+        "surface:ea68c3ef3325a52c6f0b6a4d"
       ],
-      "rationale": "The required datum is a maximum whole-position cash-realization interval for Hermetica's net Clear Street brokerage position ($1,082,965.43 as of November 30, 2026: 8,900 STRC shares worth $871,666.00, 3,600 SATA shares worth $324,936.00, net of a -$113,636.57 USD margin debit). The November 2026 attestation report, Clear Street integration announcement, and Hermetica liquidity-risk docs disclose that Clear Street executes, settles, and custodies the preferred shares, but publish no contractual unwind timeframe, secondary-market liquidation bound, margin-release terms, or brokerage cash-settlement SLA covering full-position exit."
+      "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
+    },
+    {
+      "id": "uw-usdh-hermetica-c7087430f918d783",
+      "assetId": "usdh-hermetica",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8f4df462b8245ee19d12626d",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
+      "sourcesRefs": [
+        "source:05c33dc0a7d60a6c5db173b9",
+        "source:da2fa52ea6fc698d3ea015dc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a59efb904fb3eabd5a37661",
+        "surface:e56ea7085d2ab337cb5aee5c",
+        "surface:1174b72f9dd7768dd4f9174d",
+        "surface:ef7f40f57c82185274c86334",
+        "surface:7c7ba4fadf58a37890483da4",
+        "surface:40fff5001ddda2cc0d03deea",
+        "surface:ea68c3ef3325a52c6f0b6a4d"
+      ],
+      "rationale": "The September report and signed Copper image disclose account totals (Copper aggregate BTC/USDT/USDC including P&L), not the residual instruments, lock terms or per-slice maximum maturity and realization horizon. Backing archive, live dashboard, custody design, liquidity risks, legal terms and reserve transfer code provide no such bounds for these three scoped residuals. Generic OES recovery and manager-authorized transfers do not prove the entire positions immediately realizable."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 168,
       "id": "source:05c33dc0a7d60a6c5db173b9",
       "value": {
         "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026",
@@ -291,67 +281,6 @@
       }
     },
     {
-      "_order": 169,
-      "id": "source:da2fa52ea6fc698d3ea015dc",
-      "value": {
-        "url": "https://docs.hermetica.fi/usdh/risk-disclosures/liquidity-risk.md",
-        "observedAt": "2026-10-03T22:54:53Z",
-        "datumAsOf": null,
-        "location": "Liquidity Risk",
-        "excerpt": "If for any reason Hermetica is not able to source enough liquidity to either increase or unwind a derivative position, it will not be able to either mint or redeem USDh tokens.",
-        "assertion": "Describes unwind restrictions, not an enforceable per-location liquidity horizon or maturity maximum."
-      }
-    },
-    {
-      "_order": 171,
-      "id": "source:eb76f578d6f821406a1bfc6a",
-      "value": {
-        "url": "https://docs.hermetica.fi/usdh/how-it-works/stability",
-        "observedAt": "2026-10-03T22:54:53Z",
-        "datumAsOf": null,
-        "location": "Risk Management System",
-        "excerpt": "To minimize this possibility, our risk engine runs checks every 100 milliseconds and reconciles our liabilities with assets and perpetual futures positions.",
-        "assertion": "Discloses the issuer's valuation-sensitive engine but not its actual price-source topology, stale-feed thresholds or failover."
-      }
-    },
-    {
-      "_order": 172,
-      "id": "source:bf951765470bc7fd601a4379",
-      "value": {
-        "url": "https://www.diadata.org/blog/post/hermetica-usdh-reserve-backed-fair-value-oracle/",
-        "observedAt": "2026-10-03T22:54:53Z",
-        "datumAsOf": "2026-03-11",
-        "location": "How the Oracle Works",
-        "excerpt": "The feed is live on the Stacks public good oracle, where any protocol or user can query the USDh/USD value in real time.",
-        "assertion": "A public DIA consumer feed is disclosed; this does not establish the price topology used by Hermetica's own redemption/hedge risk engine."
-      }
-    },
-    {
-      "_order": 3099,
-      "id": "source:8973836dbfb6eff4d8aa7238",
-      "value": {
-        "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-october-2026",
-        "observedAt": "2026-11-23T23:59:35Z",
-        "datumAsOf": "2026-10-31",
-        "location": "Hermetica October 2026 custodian attestation report (published November 5, 2026)",
-        "excerpt": "$502,241.24 has been verified to be held within solutions offered by Clear Street as of 23:59 UTC October 31, 2026, consisting of 5,000 STRC shares worth $495,650.00 at $99.13 per share and $6,591.24 in USD.",
-        "assertion": "The October 2026 attestation discloses Clear Street balances for 5,000 STRC shares and $6,591.24 USD, but publishes no brokerage liquidation window, cash wire/settlement SLA, or maximum whole-position realization horizon."
-      }
-    },
-    {
-      "_order": 3100,
-      "id": "source:d183bc6c5d167c4a4726ef6e",
-      "value": {
-        "url": "https://blog.hermetica.fi/p/hermetica-integrates-clear-street",
-        "observedAt": "2026-11-23T23:59:35Z",
-        "datumAsOf": "2026-10-05",
-        "location": "Hermetica Integrates Clear Street (October 5, 2026), Execution, Custody and Transparency",
-        "excerpt": "Clear Street executes and settles each trade, then holds the securities in Hermetica's custodial account. Positions can subsequently be increased or reduced through the same brokerage account.",
-        "assertion": "The Clear Street integration announcement describes general broker-dealer execution and custody but states no contractual cash-withdrawal SLA or maximum realization bound for STRC or USD balances."
-      }
-    },
-    {
-      "_order": 3101,
       "id": "source:7cefa094436a5f184a82c350",
       "value": {
         "url": "https://docs.hermetica.fi/usdh/risk-disclosures/liquidity-risk.md",
@@ -363,7 +292,17 @@
       }
     },
     {
-      "_order": 3271,
+      "id": "source:8973836dbfb6eff4d8aa7238",
+      "value": {
+        "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-october-2026",
+        "observedAt": "2026-11-23T23:59:35Z",
+        "datumAsOf": "2026-10-31",
+        "location": "Hermetica October 2026 custodian attestation report (published November 5, 2026)",
+        "excerpt": "$502,241.24 has been verified to be held within solutions offered by Clear Street as of 23:59 UTC October 31, 2026, consisting of 5,000 STRC shares worth $495,650.00 at $99.13 per share and $6,591.24 in USD.",
+        "assertion": "The October 2026 attestation discloses Clear Street balances for 5,000 STRC shares and $6,591.24 USD, but publishes no brokerage liquidation window, cash wire/settlement SLA, or maximum whole-position realization horizon."
+      }
+    },
+    {
       "id": "source:a518cbf4074996d13468759a",
       "value": {
         "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026",
@@ -373,93 +312,120 @@
         "excerpt": "Clear Street custodies a net $1,082,965.43 as of 23:59 UTC November 30, 2026, itemized as 8,900 STRC shares ($871,666.00 at $97.94), 3,600 SATA shares ($324,936.00 at $90.26), and a -$113,636.57 USD margin debit.",
         "assertion": "The November 2026 attestation discloses net Clear Street STRC/SATA and margin-debit balances, but publishes no brokerage liquidation window, cash wire/settlement SLA, margin liquidation triggers, or maximum whole-position realization horizon."
       }
+    },
+    {
+      "id": "source:bf951765470bc7fd601a4379",
+      "value": {
+        "url": "https://www.diadata.org/blog/post/hermetica-usdh-reserve-backed-fair-value-oracle/",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": "2026-03-11",
+        "location": "How the Oracle Works",
+        "excerpt": "The feed is live on the Stacks public good oracle, where any protocol or user can query the USDh/USD value in real time.",
+        "assertion": "A public DIA consumer feed is disclosed; this does not establish the price topology used by Hermetica's own redemption/hedge risk engine."
+      }
+    },
+    {
+      "id": "source:d183bc6c5d167c4a4726ef6e",
+      "value": {
+        "url": "https://blog.hermetica.fi/p/hermetica-integrates-clear-street",
+        "observedAt": "2026-11-23T23:59:35Z",
+        "datumAsOf": "2026-10-05",
+        "location": "Hermetica Integrates Clear Street (October 5, 2026), Execution, Custody and Transparency",
+        "excerpt": "Clear Street executes and settles each trade, then holds the securities in Hermetica's custodial account. Positions can subsequently be increased or reduced through the same brokerage account.",
+        "assertion": "The Clear Street integration announcement describes general broker-dealer execution and custody but states no contractual cash-withdrawal SLA or maximum realization bound for STRC or USD balances."
+      }
+    },
+    {
+      "id": "source:da2fa52ea6fc698d3ea015dc",
+      "value": {
+        "url": "https://docs.hermetica.fi/usdh/risk-disclosures/liquidity-risk.md",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "Liquidity Risk",
+        "excerpt": "If for any reason Hermetica is not able to source enough liquidity to either increase or unwind a derivative position, it will not be able to either mint or redeem USDh tokens.",
+        "assertion": "Describes unwind restrictions, not an enforceable per-location liquidity horizon or maturity maximum."
+      }
+    },
+    {
+      "id": "source:eb76f578d6f821406a1bfc6a",
+      "value": {
+        "url": "https://docs.hermetica.fi/usdh/how-it-works/stability",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "Risk Management System",
+        "excerpt": "To minimize this possibility, our risk engine runs checks every 100 milliseconds and reconciles our liabilities with assets and perpetual futures positions.",
+        "assertion": "Discloses the issuer's valuation-sensitive engine but not its actual price-source topology, stale-feed thresholds or failover."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 377,
-      "id": "surface:2a59efb904fb3eabd5a37661",
-      "value": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
-    },
-    {
-      "_order": 378,
-      "id": "surface:e56ea7085d2ab337cb5aee5c",
-      "value": "https://docs.hermetica.fi/usdh/how-it-works/backing.md"
-    },
-    {
-      "_order": 379,
-      "id": "surface:1174b72f9dd7768dd4f9174d",
-      "value": "https://app.hermetica.fi/transparency/usdh/reserves"
-    },
-    {
-      "_order": 380,
-      "id": "surface:ef7f40f57c82185274c86334",
-      "value": "https://docs.hermetica.fi/usdh/how-it-works/security.md"
-    },
-    {
-      "_order": 381,
-      "id": "surface:7c7ba4fadf58a37890483da4",
-      "value": "https://docs.hermetica.fi/usdh/risk-disclosures/liquidity-risk.md"
-    },
-    {
-      "_order": 382,
-      "id": "surface:40fff5001ddda2cc0d03deea",
-      "value": "https://docs.hermetica.fi/resources/legal/terms-of-service.md"
-    },
-    {
-      "_order": 383,
-      "id": "surface:ea68c3ef3325a52c6f0b6a4d",
-      "value": "https://github.com/hermetica-fi/hermetica-contracts/blob/master/mainnet/contracts/usdh/protocol/redeeming-reserve-v1-2.clar"
-    },
-    {
-      "_order": 384,
-      "id": "surface:c5e5208f0958ccd7b645b9cb",
-      "value": "https://docs.hermetica.fi/usdh/how-it-works/mint"
-    },
-    {
-      "_order": 385,
-      "id": "surface:835425e68f0275bbef790cf8",
-      "value": "https://docs.hermetica.fi/resources/faqs.md"
-    },
-    {
-      "_order": 386,
-      "id": "surface:ab6b7b9f89c1ccc6caf3f1df",
-      "value": "https://docs.hermetica.fi/usdh/how-it-works/stability"
-    },
-    {
-      "_order": 387,
-      "id": "surface:72d2e906ac37f9c2a507204d",
-      "value": "https://docs.hermetica.fi/usdh/how-it-works/technical-primitives.md"
-    },
-    {
-      "_order": 388,
-      "id": "surface:3d198b9aeeda44e06204e0ee",
-      "value": "https://blog.hermetica.fi/p/weekly-update-march-13-2026"
-    },
-    {
-      "_order": 389,
       "id": "surface:0180cd271df6a1a45c1fdee3",
       "value": "https://www.diadata.org/blog/post/hermetica-usdh-reserve-backed-fair-value-oracle/"
     },
     {
-      "_order": 390,
-      "id": "surface:9447a5f94fce07755b88c29f",
-      "value": "https://github.com/hermetica-fi/hermetica-contracts"
+      "id": "surface:1174b72f9dd7768dd4f9174d",
+      "value": "https://app.hermetica.fi/transparency/usdh/reserves"
     },
     {
-      "_order": 3740,
       "id": "surface:28a7296548dcad948ee9917b",
       "value": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-october-2026"
     },
     {
-      "_order": 3741,
-      "id": "surface:fcbce9a163fa485e3992377e",
-      "value": "https://blog.hermetica.fi/p/hermetica-integrates-clear-street"
+      "id": "surface:2a59efb904fb3eabd5a37661",
+      "value": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
     },
     {
-      "_order": 3742,
+      "id": "surface:3d198b9aeeda44e06204e0ee",
+      "value": "https://blog.hermetica.fi/p/weekly-update-march-13-2026"
+    },
+    {
+      "id": "surface:40fff5001ddda2cc0d03deea",
+      "value": "https://docs.hermetica.fi/resources/legal/terms-of-service.md"
+    },
+    {
+      "id": "surface:72d2e906ac37f9c2a507204d",
+      "value": "https://docs.hermetica.fi/usdh/how-it-works/technical-primitives.md"
+    },
+    {
+      "id": "surface:7c7ba4fadf58a37890483da4",
+      "value": "https://docs.hermetica.fi/usdh/risk-disclosures/liquidity-risk.md"
+    },
+    {
+      "id": "surface:835425e68f0275bbef790cf8",
+      "value": "https://docs.hermetica.fi/resources/faqs.md"
+    },
+    {
+      "id": "surface:9447a5f94fce07755b88c29f",
+      "value": "https://github.com/hermetica-fi/hermetica-contracts"
+    },
+    {
       "id": "surface:94cf363d0a338761b3b9f587",
       "value": "https://docs.hermetica.fi/usdh/how-it-works/backing"
+    },
+    {
+      "id": "surface:ab6b7b9f89c1ccc6caf3f1df",
+      "value": "https://docs.hermetica.fi/usdh/how-it-works/stability"
+    },
+    {
+      "id": "surface:c5e5208f0958ccd7b645b9cb",
+      "value": "https://docs.hermetica.fi/usdh/how-it-works/mint"
+    },
+    {
+      "id": "surface:e56ea7085d2ab337cb5aee5c",
+      "value": "https://docs.hermetica.fi/usdh/how-it-works/backing.md"
+    },
+    {
+      "id": "surface:ea68c3ef3325a52c6f0b6a4d",
+      "value": "https://github.com/hermetica-fi/hermetica-contracts/blob/master/mainnet/contracts/usdh/protocol/redeeming-reserve-v1-2.clar"
+    },
+    {
+      "id": "surface:ef7f40f57c82185274c86334",
+      "value": "https://docs.hermetica.fi/usdh/how-it-works/security.md"
+    },
+    {
+      "id": "surface:fcbce9a163fa485e3992377e",
+      "value": "https://blog.hermetica.fi/p/hermetica-integrates-clear-street"
     }
   ]
 }

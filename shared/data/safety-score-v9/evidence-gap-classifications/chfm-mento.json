@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 741,
       "id": "uw-chfm-mento-e34812d6b85f1204",
       "assetId": "chfm-mento",
       "scope": {
@@ -41,7 +40,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 797,
       "id": "source:4bffe738560b5c7ad09218a6",
       "value": {
         "url": "https://docs.mento.org/mento-v3/build/smart-contracts/cdps.md",

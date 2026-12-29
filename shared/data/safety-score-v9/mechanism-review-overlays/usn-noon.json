@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 307,
       "assetId": "usn-noon",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-10-27",

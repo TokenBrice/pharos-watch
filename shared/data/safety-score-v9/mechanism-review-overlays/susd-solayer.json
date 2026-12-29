@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 237,
       "assetId": "susd-solayer",
       "archetype": "tbill",
       "reviewedAt": "2026-12-23T08:19:46Z",

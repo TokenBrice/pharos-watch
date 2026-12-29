@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 102,
       "assetId": "xaum-matrixdock",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-08-11",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 139,
       "assetId": "dai-makerdao",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

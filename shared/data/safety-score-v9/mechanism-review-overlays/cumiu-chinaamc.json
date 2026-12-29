@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 351,
       "assetId": "cumiu-chinaamc",
       "archetype": "tbill",
       "reviewedAt": "2026-10-03",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 100,
       "assetId": "vnxau-vnx",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-08-13",

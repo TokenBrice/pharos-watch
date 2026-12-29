@@ -7,8 +7,7 @@ import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
-import usdcSource from "@shared/data/stablecoins/coins/usdc-circle.json";
-import usdcRiskReview from "@shared/data/stablecoins/domains/risk-review/usdc-circle.json";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { requireReserveRead } from "./redemption";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { addValueToBucket } from "./classification";
@@ -53,14 +52,16 @@ const tokenSchema = z.object({
   symbol: optionalTextSchema,
 }).nullish().catch(null).transform((value) => value ?? null);
 type MakinaToken = z.output<typeof tokenSchema>;
-// Reuse authored deployments and reviewed issuance identities, not a symbol
-// alias or another hand-maintained USDC address roster. Representations stay out.
+// Reuse authored deployments and reviewed issuance identities from the Worker
+// runtime projection, not raw catalog shards or a hand-maintained address roster.
+const usdcMeta = WORKER_TRACKED_META_BY_ID.get("usdc-circle");
+const usdcContracts = usdcMeta?.contracts ?? [];
 const canonicalUsdcDeployments: Record<string, true> = Object.fromEntries(
-  usdcRiskReview.bridgeRouteRisk.routes.flatMap((route) => {
+  (usdcMeta?.bridgeRouteRisk?.routes ?? []).flatMap((route) => {
     const chain = CHAIN_META[route.destinationChain];
     if (route.reviewDisposition !== "reviewed" || route.issuanceModel !== "native-issuance"
       || route.routeClass !== "native" || route.semantics !== "native-mint" || chain?.evmChainId == null
-      || !usdcSource.contracts.some((deployment) =>
+      || !usdcContracts.some((deployment) =>
         deployment.chain === route.destinationChain && deployment.address.toLowerCase() === route.contractAddress.toLowerCase()
       )) return [];
     return [[`${chain.evmChainId}:${route.contractAddress.toLowerCase()}`, true]];

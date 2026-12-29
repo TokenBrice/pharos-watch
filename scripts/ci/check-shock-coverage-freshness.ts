@@ -15,13 +15,14 @@ import { V9CdpStressCoverageFactSchema } from "../../shared/types/safety-score-v
 import { parseCliInteger, parseStrictCliArgs, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { SHOCK_COVERAGE_TARGET_IDS } from "../lib/mechanism-measurement/shock-targets";
+import { decodeShockRuntime, SHOCK_RUNTIME_PATH } from "../maintenance/generate-safety-score-v9-shock-coverage-registry";
 
 const USAGE = `Usage: node --import tsx scripts/ci/check-shock-coverage-freshness.ts [--max-age-hours <hours>]
 Checks that every canonical CDP shock-coverage target has a fresh, complete, replay-attested measurement.
   --max-age-hours <hours>  Override the default 36h refresh budget (must be a positive integer).`;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const REGISTRY_PATH = "shared/data/safety-score-v9/shock-coverage-measurements-v1.json";
+const REGISTRY_PATH = SHOCK_RUNTIME_PATH;
 const POLICY_PATH = "shared/data/safety-score-v9/methodology-policy-candidate-v1.json";
 const TARGETS_PATH = "shared/data/safety-score-v9/shock-coverage-targets.json";
 
@@ -223,7 +224,7 @@ function main(argv: readonly string[] = process.argv.slice(2)) {
       : parseCliInteger(String(values["max-age-hours"]), { name: "--max-age-hours", min: 1 }) * 3600;
   const requiredAssetIds = readRequiredAssetIds(readJson(TARGETS_PATH) as ShockCoverageTargetCatalog);
   const result = evaluateShockCoverageFreshness({
-    registry: readJson(REGISTRY_PATH),
+    registry: decodeShockRuntime(readJson(REGISTRY_PATH)),
     maxAgeSec,
     budgetSec,
     nowSec: Math.floor(Date.now() / 1000),

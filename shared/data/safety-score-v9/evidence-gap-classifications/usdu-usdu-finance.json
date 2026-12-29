@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 424,
       "id": "uw-usdu-usdu-finance-e11f36999845f7f6",
       "assetId": "usdu-usdu-finance",
       "scope": {
@@ -35,7 +34,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 477,
       "id": "source:0d656031cfe7ece28f6f15db",
       "value": {
         "url": "https://usdu.gitbook.io/docs/risk-management/redemption-liquidity.md",
@@ -47,7 +45,6 @@
       }
     },
     {
-      "_order": 478,
       "id": "source:2e74cf946213b53899eec51d",
       "value": {
         "url": "https://usdu.gitbook.io/docs/how-usdusdu-works/minting-and-redemption.md",
@@ -61,37 +58,30 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1226,
-      "id": "surface:d60947cee5f48a34a92a4ac8",
-      "value": "https://usdu.finance/transparency/"
-    },
-    {
-      "_order": 1227,
-      "id": "surface:569530d61927a9b726e91b70",
-      "value": "https://usdu.gitbook.io/docs/llms.txt"
-    },
-    {
-      "_order": 1228,
-      "id": "surface:aaa6091697005313f161bea1",
-      "value": "https://usdu.gitbook.io/docs/risk-management/redemption-liquidity.md"
-    },
-    {
-      "_order": 1229,
-      "id": "surface:5f7c021568ca19e0de732bb4",
-      "value": "https://usdu.gitbook.io/docs/how-usdusdu-works/minting-and-redemption.md"
-    },
-    {
-      "_order": 1230,
-      "id": "surface:b58bbc71144808d3403e916f",
-      "value": "https://usdu.gitbook.io/docs/verified-code-and-audits.md"
-    },
-    {
-      "_order": 1231,
       "id": "surface:419aca3402590250a32be0dd",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xce22b5fb17ccbc0c5d87dc2e0df47dd71e3adc0a"
     },
     {
-      "_order": 1232,
+      "id": "surface:569530d61927a9b726e91b70",
+      "value": "https://usdu.gitbook.io/docs/llms.txt"
+    },
+    {
+      "id": "surface:5f7c021568ca19e0de732bb4",
+      "value": "https://usdu.gitbook.io/docs/how-usdusdu-works/minting-and-redemption.md"
+    },
+    {
+      "id": "surface:aaa6091697005313f161bea1",
+      "value": "https://usdu.gitbook.io/docs/risk-management/redemption-liquidity.md"
+    },
+    {
+      "id": "surface:b58bbc71144808d3403e916f",
+      "value": "https://usdu.gitbook.io/docs/verified-code-and-audits.md"
+    },
+    {
+      "id": "surface:d60947cee5f48a34a92a4ac8",
+      "value": "https://usdu.finance/transparency/"
+    },
+    {
       "id": "surface:fe49aede3f3005c10c9fc830",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xfb46481a9819e068af0eb64a2c2824fcecaaaa45"
     }

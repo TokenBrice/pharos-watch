@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1305,
       "id": "campaign-lane53-v9g-85473817b0dda3a7",
       "assetId": "eutbl-spiko",
       "scope": {
@@ -30,7 +29,6 @@
       "rationale": "Reviewed the exact fund prospectus section EUTBL pages 33–35, current withdrawal recipe and standard/instant documentation. Normal order execution and NAV settlement remain business-calendar-, gate- and suspension-dependent. No unconditional elapsed-second maximum to completed same-notional final bank receipt is published. No conversion of D/D+1 business-day operation into seconds is admitted. EUTBL instant service remains investor/bank/day and eligibility scoped; a €500,000 daily customer limit is not an asset-wide standard-route settlement guarantee."
     },
     {
-      "_order": 2018,
       "id": "xnd-20261106-eutbl-spiko-capacity",
       "assetId": "eutbl-spiko",
       "scope": {
@@ -62,7 +60,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1459,
       "id": "source:6ce737fab115fb4793505c39",
       "value": {
         "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",

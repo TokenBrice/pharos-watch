@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 355,
       "assetId": "filqa-fidelity-international",
       "archetype": "tbill",
       "reviewedAt": "2026-10-15",

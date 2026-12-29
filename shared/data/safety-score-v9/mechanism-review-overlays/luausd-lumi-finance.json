@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 247,
       "assetId": "luausd-lumi-finance",
       "archetype": "algorithmic",
       "reviewedAt": "2026-07-20",

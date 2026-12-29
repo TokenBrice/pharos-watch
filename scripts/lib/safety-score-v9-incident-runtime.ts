@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { brotliCompressSync, brotliDecompressSync } from "node:zlib";
 import { z } from "zod";
 import {
   V9AuthoredIncidentRegistryEnvelopeSchema,
@@ -215,8 +216,28 @@ export function buildIncidentRuntime(value: unknown) {
     "negativeReviews.*.scope.controlIds": reviewedRegistryTextKey,
     "negativeReviews.*.scope.coveredRoutes": (row: unknown) => typeof row === "string" ? row : providerLaneKey(row),
   });
-  return { schemaVersion: 1, digest: reviewedRegistryEnvelopeDigest("safety-score-v9.incident-reviews.v1", "payload", canonical),
+  return { schemaVersion: 1 as const, digest: reviewedRegistryEnvelopeDigest("safety-score-v9.incident-reviews.v1", "payload", canonical),
     incidents: envelope.incidents.map((row) => V9ReviewedIncidentSchema.parse(row)),
     negativeReviews: reviews.map((row) =>
       isProviderReview(row) ? projectProviderIncidentRow(row) : projectNegativeIncidentReview(row)) };
+}
+
+export function renderIncidentRuntime(runtime: ReturnType<typeof buildIncidentRuntime>): string {
+  const { schemaVersion, digest, incidents, negativeReviews } = runtime;
+  const brotli = brotliCompressSync(JSON.stringify({ schemaVersion, incidents, negativeReviews })).toString("base64");
+  return `${JSON.stringify({ schemaVersion, digest, brotli })}\n`;
+}
+
+export function decodeIncidentRuntime(raw: unknown): ReturnType<typeof buildIncidentRuntime> {
+  const envelope = z.object({
+    schemaVersion: z.literal(1),
+    digest: z.string().min(1),
+    brotli: z.string().min(1),
+  }).strict().parse(raw);
+  const body = JSON.parse(brotliDecompressSync(Buffer.from(envelope.brotli, "base64")).toString("utf8")) as {
+    schemaVersion: 1;
+    incidents: ReturnType<typeof buildIncidentRuntime>["incidents"];
+    negativeReviews: ReturnType<typeof buildIncidentRuntime>["negativeReviews"];
+  };
+  return { schemaVersion: envelope.schemaVersion, digest: envelope.digest, incidents: body.incidents, negativeReviews: body.negativeReviews };
 }

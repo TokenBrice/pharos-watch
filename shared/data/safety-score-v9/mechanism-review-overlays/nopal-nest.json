@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 312,
       "assetId": "nopal-nest",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-08-11",

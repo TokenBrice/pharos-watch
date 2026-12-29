@@ -38,7 +38,7 @@ import type { ReserveCompositionRecord, ReserveSyncStateRecord } from "../live-r
 import { LiveReserveSnapshotMetadataSchema as MetaSchema } from "@shared/types/live-reserves";
 import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
-vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-v1.json", () => {
+vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json", () => {
   const t = "1970-01-01T01:00:00Z";
   const compScope = { pillar: "backing", componentKey: "reserve-composition", factorKey: null, routeKey: null, exposureId: null, requiredDatum: "reserve-composition" };
   const cEntry = (id: string, assetId: string, reviewedAt: string) => ({
@@ -68,13 +68,14 @@ vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-v1.json", () 
   };
 });
 
-vi.mock("@shared/data/safety-score-v9/mechanism-review-overlays-v1.json", async (orig) => {
-  const o = await orig<{ default: typeof mechanismReviewOverlaysAsset }>(), source = { label: "Pinned recovery terms", url: "https://example.com/recovery-terms" };
+vi.mock("@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json", async () => {
+  const { default: o } = await vi.importActual<{ default: typeof mechanismReviewOverlaysAsset }>("@shared/data/safety-score-v9/mechanism-review-overlays-v1.json");
+  const source = { label: "Pinned recovery terms", url: "https://example.com/recovery-terms" };
   return {
     default: {
-      ...o.default,
+      ...o,
       overlays: [
-        ...o.default.overlays,
+        ...o.overlays,
         ...[["fixture-instant-recovery", "2026-10-20T22:23:27Z"], ["fixture-date-recovery", "2026-10-20"], ["fixture-expired-recovery", "2026-10-18T00:00:00Z"]].map(([assetId, reviewedAt]) => ({
           assetId, archetype: "tbill", reviewedAt: "2026-10-19", sources: [source],
           notes: "A separately timed recovery review does not refresh historical financial assurance.", metrics: {},

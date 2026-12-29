@@ -1,7 +1,32 @@
 {
   "entries": [
     {
-      "_order": 637,
+      "id": "uw-xusd-straitsx-219e7c7c2fc227be",
+      "assetId": "xusd-straitsx",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:xusd-straitsx:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R40)",
+      "sourcesRefs": [
+        "source:e6306e206f57e487368358d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eddcfb78fb862d3f801d3bbb",
+        "surface:d2ceccc8af88ce67c86b5783",
+        "surface:85c390e7fa18210b62503135",
+        "surface:d8aad643e1eb2170d82ed0f8"
+      ],
+      "rationale": "No end-to-end maximum settlement interval from submitted eligible direct-issuer XUSD redemption request to fiat receipt is published. Five business days begins only once the request is processed; verification and risk review may delay processing without a maximum. Retain the known post-processing transfer term, but it cannot supply the required full-route bound."
+    },
+    {
       "id": "uw-xusd-straitsx-be0cb0e14c118624",
       "assetId": "xusd-straitsx",
       "scope": {
@@ -30,34 +55,6 @@
       "rationale": "The exact all-in same-notional cost or maximum for each direct-issuer fiat redemption route is undisclosed. Published rail fees (XSGD FAST/MEPS/SWIFT, XUSD USD40 withdrawal) and S$1 administration do not establish the contractual direct-issuer fee or cap network and third-party bank charges. Preserve these published components; do not substitute zero or one rail's fee for the aggregate route cost."
     },
     {
-      "_order": 638,
-      "id": "uw-xusd-straitsx-219e7c7c2fc227be",
-      "assetId": "xusd-straitsx",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:xusd-straitsx:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:54:35Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R40)",
-      "sourcesRefs": [
-        "source:e6306e206f57e487368358d3"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:eddcfb78fb862d3f801d3bbb",
-        "surface:d2ceccc8af88ce67c86b5783",
-        "surface:85c390e7fa18210b62503135",
-        "surface:d8aad643e1eb2170d82ed0f8"
-      ],
-      "rationale": "No end-to-end maximum settlement interval from submitted eligible direct-issuer XUSD redemption request to fiat receipt is published. Five business days begins only once the request is processed; verification and risk review may delay processing without a maximum. Retain the known post-processing transfer term, but it cannot supply the required full-route bound."
-    },
-    {
-      "_order": 2085,
       "id": "xnd-20261106-xusd-straitsx-capacity",
       "assetId": "xusd-straitsx",
       "scope": {
@@ -85,19 +82,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 675,
-      "id": "source:e6306e206f57e487368358d3",
-      "value": {
-        "url": "https://www.straitsx.com/legal/purchasing-and-redemption",
-        "observedAt": "2026-10-03T22:50:49Z",
-        "datumAsOf": "2026-07-18",
-        "location": "Direct issuer redemption, clause 4.1.3",
-        "excerpt": "Once your redemption request is processed",
-        "assertion": "The five-business-day bank-transfer clock starts after processing, whose duration is not bounded."
-      }
-    },
-    {
-      "_order": 2919,
       "id": "source:5a77d43fb5d13d510427b239",
       "value": {
         "url": "https://support.straitsx.com/support/solutions/articles/157000366404-comprehensive-list-of-straitsx-transaction-limits-for-personal-accounts",
@@ -109,7 +93,6 @@
       }
     },
     {
-      "_order": 2920,
       "id": "source:abfaf4a79078cc4a14bfc2f6",
       "value": {
         "url": "https://support.straitsx.com/support/solutions/articles/157000366324-what-is-xusd-",
@@ -119,16 +102,25 @@
         "excerpt": "You can redeem XUSD at a 1:1 ratio with USD directly on the StraitsX platform.",
         "assertion": "The FAQ dated 21 August 2025 identifies XUSD-to-USD platform bank withdrawal, without quantifying issuer-wide funded capacity."
       }
+    },
+    {
+      "id": "source:e6306e206f57e487368358d3",
+      "value": {
+        "url": "https://www.straitsx.com/legal/purchasing-and-redemption",
+        "observedAt": "2026-10-03T22:50:49Z",
+        "datumAsOf": "2026-07-18",
+        "location": "Direct issuer redemption, clause 4.1.3",
+        "excerpt": "Once your redemption request is processed",
+        "assertion": "The five-business-day bank-transfer clock starts after processing, whose duration is not bounded."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3608,
       "id": "surface:a647b9c2f763bc92e2baade1",
       "value": "https://support.straitsx.com/support/solutions/articles/157000366404-comprehensive-list-of-straitsx-transaction-limits-for-personal-accounts"
     },
     {
-      "_order": 3609,
       "id": "surface:c0c7ca822bbad6c2bf5e7c5c",
       "value": "https://support.straitsx.com/support/solutions/articles/157000366324-what-is-xusd-"
     }

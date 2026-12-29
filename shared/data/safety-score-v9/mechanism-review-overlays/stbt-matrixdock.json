@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 385,
       "assetId": "stbt-matrixdock",
       "archetype": "tbill",
       "reviewedAt": "2026-10-07",

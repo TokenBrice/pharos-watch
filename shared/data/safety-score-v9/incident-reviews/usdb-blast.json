@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 607,
       "reviewId": "h30nusd-usdb-blast-5a6917f547b06c0670ea-20261011",
       "assetId": "usdb-blast",
       "scope": {
@@ -43,73 +42,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3408,
-      "id": "source:ad8f035f31d40f498f9cc14a",
-      "value": {
-        "label": "Exact current portal numbered emergency and implementation reads",
-        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
-        "observedAt": "2026-10-11T10:36:24.861Z",
-        "location": "Pinned eth_call and eth_getStorageAt; H30NUSD-usdb-portal-paused.json and -implementation.json",
-        "excerpt": "Ethereum 26167524 / 0xcb9fe5ca749beef12cb99d58d98ce1422570ece379e338c726bce80a43b922f6 / 2026-10-11T06:49:59Z: exact 0x0ec68c5b10f21effb74f2a5c61dfe6b08c0db6cb paused()=false; EIP1967 implementation 0xa280aebf81c917dbd2aa1b39f979dfecec9e4391."
-      }
-    },
-    {
-      "_order": 3409,
-      "id": "source:397c9526f3b812be53c4de8c",
-      "value": {
-        "label": "Blast full hacks tracker search",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-10-11T10:34:00Z",
-        "location": "Retrieved primary page / bounded surface",
-        "excerpt": "1299 rows; Blast-chain dapp matches only; no USDB/USDYieldManager/L1BlastBridge/L2BlastBridge/OptimismPortal text hit."
-      }
-    },
-    {
-      "_order": 3410,
-      "id": "source:e6e2b656d3a056f944ae6681",
-      "value": {
-        "label": "Blast exact USDB explorer JSON logs",
-        "url": "https://api.routescan.io/v2/network/mainnet/evm/81457/etherscan/api?module=logs&action=getLogs&address=0x4300000000000000000000000000000000000003&fromBlock=41394386&toBlock=41444385",
-        "observedAt": "2026-10-11T10:34:53Z",
-        "location": "Retrieved primary page / bounded surface",
-        "excerpt": "First 100 returned logs in 41394386–41444385 request: 98 Transfer, 2 Approval; capped page, not complete window/lifetime census."
-      }
-    },
-    {
-      "_order": 3411,
-      "id": "source:f7364724fd54f296cc56c1b5",
-      "value": {
-        "label": "Issuer operational wind-down",
-        "url": "https://blast.io/en/bridge",
-        "observedAt": "2026-10-11T10:34:38Z",
-        "location": "Retrieved primary page / bounded surface",
-        "excerpt": "Blast is winding down. Bridge to Ethereum; withdrawals take about 1 day."
-      }
-    },
-    {
-      "_order": 3412,
-      "id": "source:bf9b92d986bd1b07da164272",
-      "value": {
-        "label": "USDB exact genesis predeploy",
-        "url": "https://blastscan.io/address/0x4300000000000000000000000000000000000003#code",
-        "observedAt": "2026-10-11T10:34:38Z",
-        "location": "Retrieved primary page / bounded surface",
-        "excerpt": "ContractCreator N/A (Genesis Contract); exact USDB proxy and implementation displayed."
-      }
-    },
-    {
-      "_order": 3413,
-      "id": "source:7c6a4756b8654eded015cd03",
-      "value": {
-        "label": "Blast exact genesis timestamp",
-        "url": "https://blastscan.io/block/0",
-        "observedAt": "2026-10-11T10:34:38Z",
-        "location": "Retrieved primary page / bounded surface",
-        "excerpt": "Block 0 timestamp Feb-24-2024 09:23:35 PM UTC; hash 0xb689b35ef29d0bec5816938e0e52683c7257d2e325420ea69b739a2be4754b89."
-      }
-    },
-    {
-      "_order": 3414,
       "id": "source:05ba0577ebede51f2bae7158",
       "value": {
         "label": "Blast official route identity",
@@ -120,18 +52,36 @@
       }
     },
     {
-      "_order": 3415,
-      "id": "source:a5f3851acf0f347ffde04a3c",
+      "id": "source:15022dc282d26e52666fd8c9",
       "value": {
-        "label": "Verified exact portal implementation emergency logic",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa280aebf81c917dbd2aa1b39f979dfecec9e4391",
-        "observedAt": "2026-10-11T10:36:24Z",
+        "label": "Blast provider resolved networking interruption",
+        "url": "https://status.blast.io/incidents/h7k6f19s7j8j",
+        "observedAt": "2026-10-11T10:34:38Z",
         "location": "Retrieved primary page / bounded surface",
-        "excerpt": "OptimismPortal exposes bool public paused, guardian pause/unpause and whenNotPaused withdrawal gates."
+        "excerpt": "Aug 1 2024 networking briefly interrupted production 1–2 minutes and gossiped RPC blocks; resolved about 01:08 UTC."
       }
     },
     {
-      "_order": 3416,
+      "id": "source:397c9526f3b812be53c4de8c",
+      "value": {
+        "label": "Blast full hacks tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:34:00Z",
+        "location": "Retrieved primary page / bounded surface",
+        "excerpt": "1299 rows; Blast-chain dapp matches only; no USDB/USDYieldManager/L1BlastBridge/L2BlastBridge/OptimismPortal text hit."
+      }
+    },
+    {
+      "id": "source:7c6a4756b8654eded015cd03",
+      "value": {
+        "label": "Blast exact genesis timestamp",
+        "url": "https://blastscan.io/block/0",
+        "observedAt": "2026-10-11T10:34:38Z",
+        "location": "Retrieved primary page / bounded surface",
+        "excerpt": "Block 0 timestamp Feb-24-2024 09:23:35 PM UTC; hash 0xb689b35ef29d0bec5816938e0e52683c7257d2e325420ea69b739a2be4754b89."
+      }
+    },
+    {
       "id": "source:9c8ddfe3cf60bb3d6ff8e894",
       "value": {
         "label": "Rekt bounded Blast-related incident lead",
@@ -142,7 +92,16 @@
       }
     },
     {
-      "_order": 3417,
+      "id": "source:a5f3851acf0f347ffde04a3c",
+      "value": {
+        "label": "Verified exact portal implementation emergency logic",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa280aebf81c917dbd2aa1b39f979dfecec9e4391",
+        "observedAt": "2026-10-11T10:36:24Z",
+        "location": "Retrieved primary page / bounded surface",
+        "excerpt": "OptimismPortal exposes bool public paused, guardian pause/unpause and whenNotPaused withdrawal gates."
+      }
+    },
+    {
       "id": "source:a86128f48ea141eadf11d652",
       "value": {
         "label": "Blast issuer current status",
@@ -153,29 +112,48 @@
       }
     },
     {
-      "_order": 3418,
-      "id": "source:15022dc282d26e52666fd8c9",
+      "id": "source:ad8f035f31d40f498f9cc14a",
       "value": {
-        "label": "Blast provider resolved networking interruption",
-        "url": "https://status.blast.io/incidents/h7k6f19s7j8j",
+        "label": "Exact current portal numbered emergency and implementation reads",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T10:36:24.861Z",
+        "location": "Pinned eth_call and eth_getStorageAt; H30NUSD-usdb-portal-paused.json and -implementation.json",
+        "excerpt": "Ethereum 26167524 / 0xcb9fe5ca749beef12cb99d58d98ce1422570ece379e338c726bce80a43b922f6 / 2026-10-11T06:49:59Z: exact 0x0ec68c5b10f21effb74f2a5c61dfe6b08c0db6cb paused()=false; EIP1967 implementation 0xa280aebf81c917dbd2aa1b39f979dfecec9e4391."
+      }
+    },
+    {
+      "id": "source:bf9b92d986bd1b07da164272",
+      "value": {
+        "label": "USDB exact genesis predeploy",
+        "url": "https://blastscan.io/address/0x4300000000000000000000000000000000000003#code",
         "observedAt": "2026-10-11T10:34:38Z",
         "location": "Retrieved primary page / bounded surface",
-        "excerpt": "Aug 1 2024 networking briefly interrupted production 1–2 minutes and gossiped RPC blocks; resolved about 01:08 UTC."
+        "excerpt": "ContractCreator N/A (Genesis Contract); exact USDB proxy and implementation displayed."
+      }
+    },
+    {
+      "id": "source:e6e2b656d3a056f944ae6681",
+      "value": {
+        "label": "Blast exact USDB explorer JSON logs",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/81457/etherscan/api?module=logs&action=getLogs&address=0x4300000000000000000000000000000000000003&fromBlock=41394386&toBlock=41444385",
+        "observedAt": "2026-10-11T10:34:53Z",
+        "location": "Retrieved primary page / bounded surface",
+        "excerpt": "First 100 returned logs in 41394386–41444385 request: 98 Transfer, 2 Approval; capped page, not complete window/lifetime census."
+      }
+    },
+    {
+      "id": "source:f7364724fd54f296cc56c1b5",
+      "value": {
+        "label": "Issuer operational wind-down",
+        "url": "https://blast.io/en/bridge",
+        "observedAt": "2026-10-11T10:34:38Z",
+        "location": "Retrieved primary page / bounded surface",
+        "excerpt": "Blast is winding down. Bridge to Ethereum; withdrawals take about 1 day."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1635,
-      "id": "surface:8cdbd10a5ac0833cf248c789",
-      "value": {
-        "kind": "issuer-status",
-        "url": "https://status.blast.io/api/v2/summary.json",
-        "finding": "Current issuer status reports All Systems Operational and no active incidents. Reviewed Aug 1 2024 networking interruption was resolved, affected public RPC/block production, and is not an exact USDB mint/supply-integrity finding."
-      }
-    },
-    {
-      "_order": 1636,
       "id": "surface:05bc74fdb7714c462bcdc6aa",
       "value": {
         "kind": "issuer-announcements",
@@ -184,7 +162,14 @@
       }
     },
     {
-      "_order": 1637,
+      "id": "surface:06a067c05589fd8ce2da7826",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/81457/etherscan/api?module=logs&action=getLogs&address=0x4300000000000000000000000000000000000003&fromBlock=41394386&toBlock=41444385",
+        "finding": "Wave F(2) exact-address explorer JSON substitute: inspected first 100 returned USDB logs within requested Blast blocks 41394386–41444385; 98 Transfer and 2 Approval. This is a capped bounded page, not all events in that window or lifetime absence. Genesis-contract explorer label and block 0 bind inception. Applicable exact Ethereum OptimismPortal paused()=false at block 26167524, hash 0xcb9fe5ca749beef12cb99d58d98ce1422570ece379e338c726bce80a43b922f6, timestamp 2026-10-11T06:49:59Z. Same-pin EIP1967 implementation binds verified OptimismPortal source; token/bridge/yield-manager source review exposes no additional global pause getter."
+      }
+    },
+    {
       "id": "surface:08d148eea9bc7e1bb876780e",
       "value": {
         "kind": "incident-tracker",
@@ -193,21 +178,19 @@
       }
     },
     {
-      "_order": 1638,
+      "id": "surface:8cdbd10a5ac0833cf248c789",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.blast.io/api/v2/summary.json",
+        "finding": "Current issuer status reports All Systems Operational and no active incidents. Reviewed Aug 1 2024 networking interruption was resolved, affected public RPC/block production, and is not an exact USDB mint/supply-integrity finding."
+      }
+    },
+    {
       "id": "surface:caaa95f540b93deaf8a7201c",
       "value": {
         "kind": "incident-tracker",
         "url": "https://rekt.news/wasabi-protocol-rekt",
         "finding": "Bounded Rekt search for Blast/USDB bridge exploit found Wasabi vault key compromise; retrieved report describes Wasabi admin and vaults, not the canonical Blast USDB route. No exact-control adverse lead recovered."
-      }
-    },
-    {
-      "_order": 1639,
-      "id": "surface:06a067c05589fd8ce2da7826",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://api.routescan.io/v2/network/mainnet/evm/81457/etherscan/api?module=logs&action=getLogs&address=0x4300000000000000000000000000000000000003&fromBlock=41394386&toBlock=41444385",
-        "finding": "Wave F(2) exact-address explorer JSON substitute: inspected first 100 returned USDB logs within requested Blast blocks 41394386–41444385; 98 Transfer and 2 Approval. This is a capped bounded page, not all events in that window or lifetime absence. Genesis-contract explorer label and block 0 bind inception. Applicable exact Ethereum OptimismPortal paused()=false at block 26167524, hash 0xcb9fe5ca749beef12cb99d58d98ce1422570ece379e338c726bce80a43b922f6, timestamp 2026-10-11T06:49:59Z. Same-pin EIP1967 implementation binds verified OptimismPortal source; token/bridge/yield-manager source review exposes no additional global pause getter."
       }
     }
   ]

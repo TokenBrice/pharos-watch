@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 259,
       "id": "uw-eur0-usual-9ae13ddbe2d6f818",
       "assetId": "eur0-usual",
       "scope": {
@@ -29,7 +28,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 310,
       "id": "source:ac1d7a72a3f1827edaee8921",
       "value": {
         "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
@@ -43,12 +41,10 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 761,
       "id": "surface:58e67bd8cf614213af89008a",
       "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/eur0.md"
     },
     {
-      "_order": 762,
       "id": "surface:7b5e0883f7257ffb4a2ec6ef",
       "value": "https://docs.usual.money/usual-products/usd0-stablecoin/eur0-stablecoin"
     }

@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1338,
       "id": "w4c04-jpym-mento-usdm-whole-position-liquidity",
       "assetId": "jpym-mento",
       "scope": {
@@ -30,7 +29,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1506,
       "id": "source:ab4bbaa70ca12cca45e36668",
       "value": {
         "url": "https://docs.mento.org/mento-v3/dive-deeper/cdp.md",
@@ -44,17 +42,14 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2798,
-      "id": "surface:bbe6193127d383785caba376",
-      "value": "https://docs.mento.org/mento-v3/dive-deeper/cdp.md"
-    },
-    {
-      "_order": 2800,
       "id": "surface:0b1be4b3311f8eb68e12bcd6",
       "value": "https://docs.mento.org/mento-v3/dive-deeper/fpmm.md"
     },
     {
-      "_order": 2801,
+      "id": "surface:bbe6193127d383785caba376",
+      "value": "https://docs.mento.org/mento-v3/dive-deeper/cdp.md"
+    },
+    {
       "id": "surface:fc37c3e3211bfe21a68f3506",
       "value": "https://docs.mento.org/mento-v3/other/getting-mento-stables/on-celo.md"
     }

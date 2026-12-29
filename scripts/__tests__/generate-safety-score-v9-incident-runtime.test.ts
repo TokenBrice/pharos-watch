@@ -1,12 +1,22 @@
 import { describe, expect, it } from "vitest";
-import source from "../../shared/data/safety-score-v9/incident-reviews-v1.json";
+import { compileRegistry, loadShards } from "../build-data/build-safety-score-v9-sharded-registries";
 import {
   buildIncidentRuntime,
+  decodeIncidentRuntime,
   fanOutProviderIncidentReview,
   isProviderReview,
   projectNegativeIncidentReview,
+  renderIncidentRuntime,
   V9AttributedNegativeIncidentReviewSchema,
 } from "../lib/safety-score-v9-incident-runtime";
+
+const source = compileRegistry("incident-reviews", loadShards("incident-reviews")) as {
+  schemaVersion: 1;
+  incidents: unknown[];
+  negativeReviews: unknown[];
+  sourceObservations: unknown[];
+  searchedSurfaceObservations: unknown[];
+};
 import { readFileSync } from "node:fs";
 import { expandReviewedRegistryReferences } from "../../shared/lib/safety-score-v9/reviewed-registry";
 import {
@@ -143,7 +153,9 @@ describe("incident runtime projection", () => {
 
   it("reproduces the generated runtime bytes from the admitted authored registry", () => {
     const runtime = readFileSync(new URL("../../shared/data/safety-score-v9/incident-runtime-v1.generated.json", import.meta.url), "utf8");
-    expect(`${JSON.stringify(buildIncidentRuntime(source))}\n`).toBe(runtime);
+    const built = buildIncidentRuntime(source);
+    expect(renderIncidentRuntime(built)).toBe(runtime);
+    expect(decodeIncidentRuntime(JSON.parse(runtime))).toEqual(built);
   });
 
   it("preserves original positive-event clocks, scope and remediation", () => {

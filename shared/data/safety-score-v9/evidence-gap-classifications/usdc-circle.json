@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 274,
       "id": "uw-usdc-circle-eb842dec09f88eee",
       "assetId": "usdc-circle",
       "scope": {
@@ -30,7 +29,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 323,
       "id": "source:a2a1332bf5fcd117a53ef129",
       "value": {
         "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20August%2026.pdf",
@@ -44,7 +42,6 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 800,
       "id": "surface:7aa99ec5cf847895f11da29b",
       "value": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20August%2026.pdf"
     }

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 410,
       "assetId": "pendleusdc-pendle",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

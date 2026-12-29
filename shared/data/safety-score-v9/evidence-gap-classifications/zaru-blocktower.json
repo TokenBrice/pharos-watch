@@ -1,44 +1,101 @@
 {
   "entries": [
     {
-      "_order": 225,
-      "id": "uw-zaru-blocktower-f471bd4522c198a7",
+      "id": "campaign-l22-zaru-supervision",
       "assetId": "zaru-blocktower",
       "scope": {
-        "componentKey": "access:transfer",
-        "exposureId": null,
-        "factorKey": null,
         "pillar": "control",
-        "requiredDatum": "access:transfer",
-        "routeKey": null
+        "componentKey": "economic-control:mint",
+        "factorKey": "supervision",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "supervision"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T23:55:37Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R44)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:09Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane22Stoneyield)",
       "sourcesRefs": [
-        "source:f7b97a109e8a0045dbca89bc",
-        "source:64a6a5c0fd6c9c2972d89b23"
+        "source:d6a3ac1e0c7f811659332423",
+        "source:9fd06d0459225fbac10dd332"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2e84ea349cb0c98d2aefccb0",
+        "surface:15d03d97591765cddecdfec2",
+        "surface:51f6fd346e7fd759c63541e1"
+      ],
+      "rationale": "Searched the issuer FAIS disclosure, binding holder terms and newly located October 1 Moore report. The issuer identifies FAIS Category I intermediary/CASP authority and a compliance officer, while Moore expressly provides no assurance and performs no internal-control effectiveness testing. These materials disclose neither product-specific prudential supervision nor a qualifying recurring attestation-only mint-supervision process covering all native issuance. Supervision therefore remains researched non-disclosure, not an affirmative none, prudential or attestation-only finding; existing unbounded authority facts are preserved."
+    },
+    {
+      "id": "sw3-3a1-20261225-zaru-blocktower-exit-cost",
+      "assetId": "zaru-blocktower",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:zaru-blocktower:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "BlockTower's binding Platform User Agreement (Last updated Oct 27, 2026; Last-Modified Dec 14, 2026) Schedule 1 Part B establishes only a floor ('A minimum fee of R20 per transaction' on redemptions >= R10,000) with no maximum fee ceiling, and Clause 30 reserves unilateral fee amendments on prior written notice. ZARU Terms of Use (updated Sep 16, 2026) §12 permits advance-disclosed issuer charges and holder-paid bank fees, while Platform User Agreement §17 makes network fees holder-paid. Matches discovery.ts v9RouteReviewTerms (reviewed 2026-12-23): no complete numeric all-in deduction ceiling is published.",
+      "sourcesRefs": [
+        "source:fd2e9d4aace88de7872599ed",
+        "source:693eaa98ecaa3a7fc7fb2287"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f86d939e037d3271c7f27c83",
+        "surface:15d03d97591765cddecdfec2",
+        "surface:fba0ea0d3272357940d6376a",
+        "surface:2ed9a33004c0f94c215522c1"
       ]
     },
     {
-      "_order": 394,
-      "id": "uw-zaru-blocktower-ba1560f82a3602ec",
+      "id": "sw3-3a1-20261225-zaru-blocktower-exit-settlement",
       "assetId": "zaru-blocktower",
       "scope": {
-        "componentKey": "reserve-composition",
+        "componentKey": "exit-route",
         "exposureId": null,
-        "factorKey": null,
-        "pillar": "backing",
-        "requiredDatum": "reserve-composition",
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:zaru-blocktower:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "BlockTower's binding Platform User Agreement (Last updated Oct 27, 2026) Section 11 explicitly disclaims any settlement SLA or processing-period guarantee ('BlockTower provides no guarantee in relation to the Redemption processing period'), superseding any non-binding 'commercially reasonable' whitepaper phrasing. Section 17 further disclaims responsibility once redemption funds reach the holder's payment service provider.",
+      "sourcesRefs": [
+        "source:1a3a8971fbacb485d81bdce6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f86d939e037d3271c7f27c83",
+        "surface:15d03d97591765cddecdfec2",
+        "surface:fba0ea0d3272357940d6376a",
+        "surface:2ed9a33004c0f94c215522c1"
+      ]
+    },
+    {
+      "id": "uw-zaru-blocktower-34a39e842aa9e84b",
+      "assetId": "zaru-blocktower",
+      "scope": {
+        "componentKey": "control:mint-meta:zaru-blocktower:9271bbd8a2c2d4204d5b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
         "routeKey": null
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T11:00:47Z",
-      "reviewer": "Rev_ZaruBlocktower primary-source review",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
       "sourcesRefs": [
-        "source:4ff0adf82d68feac3d7a9b0e"
+        "source:b23425514d865a41abca06c4"
       ],
       "searchedSurfacesRefs": [
         "surface:82b629fd34c43a9f0f0350db",
@@ -49,13 +106,42 @@
         "surface:c8333f5424063f999624ba94",
         "surface:4341e75e1aa995b596830c09",
         "surface:426345446fce6c99d62ab0ac",
-        "surface:c2b6d329e25805bf3d89fe65",
-        "surface:51f6fd346e7fd759c63541e1"
+        "surface:c2b6d329e25805bf3d89fe65"
       ],
-      "rationale": "The latest issuer-linked Moore report now measures August 31, 2026, not July 31. It gives ZAR 26,763,587.22 bank deposits and ZAR 35,911,611.64 money-market funds against 61,576,130.774140 Solana ZARU. Current four-deployment allocations and Sanlam fund look-through remain undisclosed. The historical selected slices are retained without being treated as current whole-composition or assurance; the superseded 38-day methodology statement is removed."
+      "rationale": "Rebind the prior custody-only proof to this exact native signer keyCustody factor. Whitepaper HSM/multisig claims do not bind independent operator identities, HSM attestations or signing/recovery policy to the Solana signer or shared EVM EOA. Existing issuer/legal/contract research establishes offchain nondisclosure, not unknown onchain authority. No execution, incident or favorable independence claim is made."
     },
     {
-      "_order": 395,
+      "id": "uw-zaru-blocktower-34c8b11deaa4c028",
+      "assetId": "zaru-blocktower",
+      "scope": {
+        "componentKey": "control:mint-meta:zaru-blocktower:1660b417cce0e7f5b4d4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:b23425514d865a41abca06c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:82b629fd34c43a9f0f0350db",
+        "surface:eaf45616b49163a6cce24978",
+        "surface:15d03d97591765cddecdfec2",
+        "surface:f86d939e037d3271c7f27c83",
+        "surface:2e84ea349cb0c98d2aefccb0",
+        "surface:c8333f5424063f999624ba94",
+        "surface:4341e75e1aa995b596830c09",
+        "surface:426345446fce6c99d62ab0ac",
+        "surface:c2b6d329e25805bf3d89fe65"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact native signer keyCustody factor. Whitepaper HSM/multisig claims do not bind independent operator identities, HSM attestations or signing/recovery policy to the Solana signer or shared EVM EOA. Existing issuer/legal/contract research establishes offchain nondisclosure, not unknown onchain authority. No execution, incident or favorable independence claim is made."
+    },
+    {
       "id": "uw-zaru-blocktower-5182d03363bd0872",
       "assetId": "zaru-blocktower",
       "scope": {
@@ -89,23 +175,22 @@
       "rationale": "Two retrieved Moore AUP snapshots (July 31 and August 31), together with whitepaper 3.04 and 4.14, establish periodic historical Solana supply-to-reserve reconciliation, as already recorded in the mint-authority sidecar. The remaining gap is current all-native coverage across Solana, Ethereum, Base and Arc: the August report does not individually reconcile the EVM deployments or establish current four-deployment financial controls. Do not describe the public evidence as a sole July snapshot or infer continuous whole-book supervision."
     },
     {
-      "_order": 886,
-      "id": "uw-zaru-blocktower-34c8b11deaa4c028",
+      "id": "uw-zaru-blocktower-ba1560f82a3602ec",
       "assetId": "zaru-blocktower",
       "scope": {
-        "componentKey": "control:mint-meta:zaru-blocktower:1660b417cce0e7f5b4d4",
+        "componentKey": "reserve-composition",
         "exposureId": null,
-        "factorKey": "keyCustody",
-        "pillar": "control",
-        "requiredDatum": "keyCustody",
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
         "routeKey": null
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-05T10:10:29Z",
-      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "reviewedAt": "2026-10-15T11:00:47Z",
+      "reviewer": "Rev_ZaruBlocktower primary-source review",
       "sourcesRefs": [
-        "source:b23425514d865a41abca06c4"
+        "source:4ff0adf82d68feac3d7a9b0e"
       ],
       "searchedSurfacesRefs": [
         "surface:82b629fd34c43a9f0f0350db",
@@ -116,44 +201,12 @@
         "surface:c8333f5424063f999624ba94",
         "surface:4341e75e1aa995b596830c09",
         "surface:426345446fce6c99d62ab0ac",
-        "surface:c2b6d329e25805bf3d89fe65"
+        "surface:c2b6d329e25805bf3d89fe65",
+        "surface:51f6fd346e7fd759c63541e1"
       ],
-      "rationale": "Rebind the prior custody-only proof to this exact native signer keyCustody factor. Whitepaper HSM/multisig claims do not bind independent operator identities, HSM attestations or signing/recovery policy to the Solana signer or shared EVM EOA. Existing issuer/legal/contract research establishes offchain nondisclosure, not unknown onchain authority. No execution, incident or favorable independence claim is made."
+      "rationale": "The latest issuer-linked Moore report now measures August 31, 2026, not July 31. It gives ZAR 26,763,587.22 bank deposits and ZAR 35,911,611.64 money-market funds against 61,576,130.774140 Solana ZARU. Current four-deployment allocations and Sanlam fund look-through remain undisclosed. The historical selected slices are retained without being treated as current whole-composition or assurance; the superseded 38-day methodology statement is removed."
     },
     {
-      "_order": 887,
-      "id": "uw-zaru-blocktower-34a39e842aa9e84b",
-      "assetId": "zaru-blocktower",
-      "scope": {
-        "componentKey": "control:mint-meta:zaru-blocktower:9271bbd8a2c2d4204d5b",
-        "exposureId": null,
-        "factorKey": "keyCustody",
-        "pillar": "control",
-        "requiredDatum": "keyCustody",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-05T10:10:29Z",
-      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
-      "sourcesRefs": [
-        "source:b23425514d865a41abca06c4"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:82b629fd34c43a9f0f0350db",
-        "surface:eaf45616b49163a6cce24978",
-        "surface:15d03d97591765cddecdfec2",
-        "surface:f86d939e037d3271c7f27c83",
-        "surface:2e84ea349cb0c98d2aefccb0",
-        "surface:c8333f5424063f999624ba94",
-        "surface:4341e75e1aa995b596830c09",
-        "surface:426345446fce6c99d62ab0ac",
-        "surface:c2b6d329e25805bf3d89fe65"
-      ],
-      "rationale": "Rebind the prior custody-only proof to this exact native signer keyCustody factor. Whitepaper HSM/multisig claims do not bind independent operator identities, HSM attestations or signing/recovery policy to the Solana signer or shared EVM EOA. Existing issuer/legal/contract research establishes offchain nondisclosure, not unknown onchain authority. No execution, incident or favorable independence claim is made."
-    },
-    {
-      "_order": 888,
       "id": "uw-zaru-blocktower-bc30df39c587a97f",
       "assetId": "zaru-blocktower",
       "scope": {
@@ -185,7 +238,6 @@
       "rationale": "Rebind the prior custody-only proof to this exact native signer keyCustody factor. Whitepaper HSM/multisig claims do not bind independent operator identities, HSM attestations or signing/recovery policy to the Solana signer or shared EVM EOA. Existing issuer/legal/contract research establishes offchain nondisclosure, not unknown onchain authority. No execution, incident or favorable independence claim is made."
     },
     {
-      "_order": 889,
       "id": "uw-zaru-blocktower-c6901dbcc4224685",
       "assetId": "zaru-blocktower",
       "scope": {
@@ -217,34 +269,26 @@
       "rationale": "Rebind the prior custody-only proof to this exact native signer keyCustody factor. Whitepaper HSM/multisig claims do not bind independent operator identities, HSM attestations or signing/recovery policy to the Solana signer or shared EVM EOA. Existing issuer/legal/contract research establishes offchain nondisclosure, not unknown onchain authority. No execution, incident or favorable independence claim is made."
     },
     {
-      "_order": 1179,
-      "id": "campaign-l22-zaru-supervision",
+      "id": "uw-zaru-blocktower-f471bd4522c198a7",
       "assetId": "zaru-blocktower",
       "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:mint",
-        "factorKey": "supervision",
-        "routeKey": null,
+        "componentKey": "access:transfer",
         "exposureId": null,
-        "requiredDatum": "supervision"
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
       },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-09T10:42:09Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane22Stoneyield)",
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:55:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R44)",
       "sourcesRefs": [
-        "source:d6a3ac1e0c7f811659332423",
-        "source:9fd06d0459225fbac10dd332"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:2e84ea349cb0c98d2aefccb0",
-        "surface:15d03d97591765cddecdfec2",
-        "surface:51f6fd346e7fd759c63541e1"
-      ],
-      "rationale": "Searched the issuer FAIS disclosure, binding holder terms and newly located October 1 Moore report. The issuer identifies FAIS Category I intermediary/CASP authority and a compliance officer, while Moore expressly provides no assurance and performs no internal-control effectiveness testing. These materials disclose neither product-specific prudential supervision nor a qualifying recurring attestation-only mint-supervision process covering all native issuance. Supervision therefore remains researched non-disclosure, not an affirmative none, prudential or attestation-only finding; existing unbounded authority facts are preserved."
+        "source:f7b97a109e8a0045dbca89bc",
+        "source:64a6a5c0fd6c9c2972d89b23"
+      ]
     },
     {
-      "_order": 2089,
       "id": "xnd-20261106-zaru-blocktower-capacity",
       "assetId": "zaru-blocktower",
       "scope": {
@@ -268,174 +312,10 @@
         "surface:f86d939e037d3271c7f27c83"
       ],
       "rationale": "The exact BlockTower South Africa issuer rail permits eligible-account ZARU redemption for fiat rand. Its current platform agreement explicitly supplies no processing-period guarantee. Minimum instruction and fee thresholds establish transaction requirements, not capacity. No executable amount/limit, funded facility size or committed completion SLA is published; reserves, par entitlement and banking scale are not capacity."
-    },
-    {
-      "_order": 2434,
-      "id": "sw3-3a1-20261225-zaru-blocktower-exit-settlement",
-      "assetId": "zaru-blocktower",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:zaru-blocktower:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "BlockTower's binding Platform User Agreement (Last updated Oct 27, 2026) Section 11 explicitly disclaims any settlement SLA or processing-period guarantee ('BlockTower provides no guarantee in relation to the Redemption processing period'), superseding any non-binding 'commercially reasonable' whitepaper phrasing. Section 17 further disclaims responsibility once redemption funds reach the holder's payment service provider.",
-      "sourcesRefs": [
-        "source:1a3a8971fbacb485d81bdce6"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:f86d939e037d3271c7f27c83",
-        "surface:15d03d97591765cddecdfec2",
-        "surface:fba0ea0d3272357940d6376a",
-        "surface:2ed9a33004c0f94c215522c1"
-      ]
-    },
-    {
-      "_order": 2435,
-      "id": "sw3-3a1-20261225-zaru-blocktower-exit-cost",
-      "assetId": "zaru-blocktower",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:zaru-blocktower:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "BlockTower's binding Platform User Agreement (Last updated Oct 27, 2026; Last-Modified Dec 14, 2026) Schedule 1 Part B establishes only a floor ('A minimum fee of R20 per transaction' on redemptions >= R10,000) with no maximum fee ceiling, and Clause 30 reserves unilateral fee amendments on prior written notice. ZARU Terms of Use (updated Sep 16, 2026) §12 permits advance-disclosed issuer charges and holder-paid bank fees, while Platform User Agreement §17 makes network fees holder-paid. Matches discovery.ts v9RouteReviewTerms (reviewed 2026-12-23): no complete numeric all-in deduction ceiling is published.",
-      "sourcesRefs": [
-        "source:fd2e9d4aace88de7872599ed",
-        "source:693eaa98ecaa3a7fc7fb2287"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:f86d939e037d3271c7f27c83",
-        "surface:15d03d97591765cddecdfec2",
-        "surface:fba0ea0d3272357940d6376a",
-        "surface:2ed9a33004c0f94c215522c1"
-      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 261,
-      "id": "source:f7b97a109e8a0045dbca89bc",
-      "value": {
-        "url": "https://blocktower.tech/legal/zaru-terms-of-use",
-        "observedAt": "2026-10-03T23:52:20Z",
-        "datumAsOf": "2026-09-16",
-        "location": "11 Risks and Disclosures, Blocked Addresses & Forfeited Funds",
-        "excerpt": "BlockTower may also be required to freeze ZARU and/or surrender associated ZAR held in segregated accounts in the event it receives a legal order from a valid government authority requiring it to do so.",
-        "assertion": "Holder transfer restriction is public for issuer ZARU. All four exact native deployment rows are already curated by W1R67, but transfer coverage admission requires producer-owned authoritative deployment/supply attribution, not another research overlay."
-      }
-    },
-    {
-      "_order": 262,
-      "id": "source:64a6a5c0fd6c9c2972d89b23",
-      "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f25045d15c163478bb67c56c5d9d602628f4f62",
-        "observedAt": "2026-10-03T23:55:37Z",
-        "datumAsOf": null,
-        "location": "ERC20F.sol _beforeTokenTransfer",
-        "excerpt": "function _beforeTokenTransfer(address from, address to, uint256 amount) internal virtual override whenNotPaused {",
-        "assertion": "The exact shared EVM implementation explicitly gates holder transfer when paused. Its transfer overlay is already curated, but current authoritative material-deployment/supply scope machinery does not admit the complete four-deployment review."
-      }
-    },
-    {
-      "_order": 455,
-      "id": "source:4ff0adf82d68feac3d7a9b0e",
-      "value": {
-        "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf",
-        "observedAt": "2026-10-15T11:00:47Z",
-        "datumAsOf": "2026-08-31",
-        "location": "Pages 1-3 and Procedures 6-12",
-        "excerpt": "Snapshot Date: 31 August 2026 14:00 UTC; Total Issued ZARU Supply: ZARU 61,576,130.77; Fair Value of Eligible Reserve Assets: ZAR 62,675,198.86.",
-        "assertion": "The newest issuer-linked report is signed October 1 and measures August 31 Solana liabilities; it is explicitly not an assurance engagement."
-      }
-    },
-    {
-      "_order": 456,
-      "id": "source:d22079fe47d140b8275c68b2",
-      "value": {
-        "url": "https://framerusercontent.com/assets/KsEvbTwWi32ctr1xYbVodL5yA8.pdf",
-        "observedAt": "2026-10-15T11:00:47Z",
-        "datumAsOf": "2026-07-31",
-        "location": "Procedures 8-12",
-        "excerpt": "Total Issued ZARU Supply was 52,946,200.1241 ZARU as at the Snapshot Date.",
-        "assertion": "A prior actual supply-to-reserve snapshot exists; current all-native scope remains unestablished."
-      }
-    },
-    {
-      "_order": 966,
-      "id": "source:b23425514d865a41abca06c4",
-      "value": {
-        "url": "https://zaru.network/blog/zar-universal-white-paper",
-        "observedAt": "2026-10-03T23:16:00Z",
-        "datumAsOf": "2026-07-21",
-        "location": "4.09 Architecture & Access Control",
-        "excerpt": "secured under multi-signature controls and hardware security modules (HSMs) to prevent unauthorised issuance.",
-        "assertion": "Generic security claim supplies no exact ordinary-signer quorum, HSM attestation, independent operator roster or recovery/signing policy."
-      }
-    },
-    {
-      "_order": 1247,
-      "id": "source:d6a3ac1e0c7f811659332423",
-      "value": {
-        "url": "https://blocktower.tech/legal/fais-disclosure-notice",
-        "observedAt": "2026-10-09T10:38:10Z",
-        "datumAsOf": "2026-08-26",
-        "location": "Financial Services Provider",
-        "excerpt": "BlockTower is a Category I Financial Services Provider, rendering intermediary services in the issuance of a ZAR-denominated stablecoin, ZAR Universal (“ZARU”).",
-        "assertion": "Category I intermediary/CASP licensing does not disclose a qualifying prudential mint-supervision regime."
-      }
-    },
-    {
-      "_order": 1248,
-      "id": "source:9fd06d0459225fbac10dd332",
-      "value": {
-        "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf",
-        "observedAt": "2026-10-09T10:38:10Z",
-        "datumAsOf": "2026-10-01",
-        "location": "Page 1, engagement scope",
-        "excerpt": "not an assurance engagement",
-        "assertion": "A historical Solana reserve snapshot and ISRS 4400 findings do not establish recurring independent mint supervision."
-      }
-    },
-    {
-      "_order": 2874,
-      "id": "source:66ee6514c786d5dad129fa99",
-      "value": {
-        "url": "https://blocktower.tech/legal/zaru-terms-of-use",
-        "observedAt": "2026-11-06T19:15:46Z",
-        "datumAsOf": "2026-09-16",
-        "location": "Section 11 — Claim on funds",
-        "excerpt": "Only customers with a BlockTower Account can sell (i. e. redeem) ZARU directly with BlockTower.",
-        "assertion": "BlockTower South Africa grants conditional direct redemption at one ZAR per ZARU to eligible account holders, without a capacity amount."
-      }
-    },
-    {
-      "_order": 2875,
-      "id": "source:f994bb9c3480a9c10e3bf11e",
-      "value": {
-        "url": "https://blocktower.tech/legal/platform-user-agreement",
-        "observedAt": "2026-11-06T19:15:46Z",
-        "datumAsOf": "2026-10-27",
-        "location": "Section 11 — Redemptions",
-        "excerpt": "BlockTower provides no guarantee in relation to the Redemption processing period.",
-        "assertion": "The agreement declines a processing-period guarantee; Schedule 1 gives a R10,000 minimum instruction and R20 minimum fee, not maximum capacity."
-      }
-    },
-    {
-      "_order": 3371,
       "id": "source:1a3a8971fbacb485d81bdce6",
       "value": {
         "url": "https://blocktower.tech/legal/platform-user-agreement",
@@ -447,19 +327,39 @@
       }
     },
     {
-      "_order": 3372,
-      "id": "source:fd2e9d4aace88de7872599ed",
+      "id": "source:4ff0adf82d68feac3d7a9b0e",
       "value": {
-        "url": "https://blocktower.tech/legal/platform-user-agreement",
-        "observedAt": "2026-12-25T19:22:35Z",
-        "datumAsOf": null,
-        "location": "Clause 30 & Schedule 1 Part B: Redemption Fees",
-        "excerpt": "Part B: Redemption Fees ... Standard redemption | A minimum fee of R20 per transaction. This fee is applied per redemption instruction. Minimum redemption amount | The minimum redemption per instruction is R10,000. Redemption instructions below this threshold will not be processed. ... Fee Changes: BlockTower reserves the right to amend the fees set out in Schedule 1 (Fees) on prior written notice to customers from time to time.",
-        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for zaru-blocktower."
+        "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf",
+        "observedAt": "2026-10-15T11:00:47Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Pages 1-3 and Procedures 6-12",
+        "excerpt": "Snapshot Date: 31 August 2026 14:00 UTC; Total Issued ZARU Supply: ZARU 61,576,130.77; Fair Value of Eligible Reserve Assets: ZAR 62,675,198.86.",
+        "assertion": "The newest issuer-linked report is signed October 1 and measures August 31 Solana liabilities; it is explicitly not an assurance engagement."
       }
     },
     {
-      "_order": 3373,
+      "id": "source:64a6a5c0fd6c9c2972d89b23",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f25045d15c163478bb67c56c5d9d602628f4f62",
+        "observedAt": "2026-10-03T23:55:37Z",
+        "datumAsOf": null,
+        "location": "ERC20F.sol _beforeTokenTransfer",
+        "excerpt": "function _beforeTokenTransfer(address from, address to, uint256 amount) internal virtual override whenNotPaused {",
+        "assertion": "The exact shared EVM implementation explicitly gates holder transfer when paused. Its transfer overlay is already curated, but current authoritative material-deployment/supply scope machinery does not admit the complete four-deployment review."
+      }
+    },
+    {
+      "id": "source:66ee6514c786d5dad129fa99",
+      "value": {
+        "url": "https://blocktower.tech/legal/zaru-terms-of-use",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": "2026-09-16",
+        "location": "Section 11 — Claim on funds",
+        "excerpt": "Only customers with a BlockTower Account can sell (i. e. redeem) ZARU directly with BlockTower.",
+        "assertion": "BlockTower South Africa grants conditional direct redemption at one ZAR per ZARU to eligible account holders, without a capacity amount."
+      }
+    },
+    {
       "id": "source:693eaa98ecaa3a7fc7fb2287",
       "value": {
         "url": "https://blocktower.tech/legal/zaru-terms-of-use",
@@ -469,63 +369,129 @@
         "excerpt": "In order to mint or redeem ZARU with BlockTower, you are required to open a BlockTower Account. ... Your use of ZARU and ZARU Services (as applicable), is subject to these Terms and the Platform User Agreement.",
         "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for zaru-blocktower."
       }
+    },
+    {
+      "id": "source:9fd06d0459225fbac10dd332",
+      "value": {
+        "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf",
+        "observedAt": "2026-10-09T10:38:10Z",
+        "datumAsOf": "2026-10-01",
+        "location": "Page 1, engagement scope",
+        "excerpt": "not an assurance engagement",
+        "assertion": "A historical Solana reserve snapshot and ISRS 4400 findings do not establish recurring independent mint supervision."
+      }
+    },
+    {
+      "id": "source:b23425514d865a41abca06c4",
+      "value": {
+        "url": "https://zaru.network/blog/zar-universal-white-paper",
+        "observedAt": "2026-10-03T23:16:00Z",
+        "datumAsOf": "2026-07-21",
+        "location": "4.09 Architecture & Access Control",
+        "excerpt": "secured under multi-signature controls and hardware security modules (HSMs) to prevent unauthorised issuance.",
+        "assertion": "Generic security claim supplies no exact ordinary-signer quorum, HSM attestation, independent operator roster or recovery/signing policy."
+      }
+    },
+    {
+      "id": "source:d22079fe47d140b8275c68b2",
+      "value": {
+        "url": "https://framerusercontent.com/assets/KsEvbTwWi32ctr1xYbVodL5yA8.pdf",
+        "observedAt": "2026-10-15T11:00:47Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Procedures 8-12",
+        "excerpt": "Total Issued ZARU Supply was 52,946,200.1241 ZARU as at the Snapshot Date.",
+        "assertion": "A prior actual supply-to-reserve snapshot exists; current all-native scope remains unestablished."
+      }
+    },
+    {
+      "id": "source:d6a3ac1e0c7f811659332423",
+      "value": {
+        "url": "https://blocktower.tech/legal/fais-disclosure-notice",
+        "observedAt": "2026-10-09T10:38:10Z",
+        "datumAsOf": "2026-08-26",
+        "location": "Financial Services Provider",
+        "excerpt": "BlockTower is a Category I Financial Services Provider, rendering intermediary services in the issuance of a ZAR-denominated stablecoin, ZAR Universal (“ZARU”).",
+        "assertion": "Category I intermediary/CASP licensing does not disclose a qualifying prudential mint-supervision regime."
+      }
+    },
+    {
+      "id": "source:f7b97a109e8a0045dbca89bc",
+      "value": {
+        "url": "https://blocktower.tech/legal/zaru-terms-of-use",
+        "observedAt": "2026-10-03T23:52:20Z",
+        "datumAsOf": "2026-09-16",
+        "location": "11 Risks and Disclosures, Blocked Addresses & Forfeited Funds",
+        "excerpt": "BlockTower may also be required to freeze ZARU and/or surrender associated ZAR held in segregated accounts in the event it receives a legal order from a valid government authority requiring it to do so.",
+        "assertion": "Holder transfer restriction is public for issuer ZARU. All four exact native deployment rows are already curated by W1R67, but transfer coverage admission requires producer-owned authoritative deployment/supply attribution, not another research overlay."
+      }
+    },
+    {
+      "id": "source:f994bb9c3480a9c10e3bf11e",
+      "value": {
+        "url": "https://blocktower.tech/legal/platform-user-agreement",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": "2026-10-27",
+        "location": "Section 11 — Redemptions",
+        "excerpt": "BlockTower provides no guarantee in relation to the Redemption processing period.",
+        "assertion": "The agreement declines a processing-period guarantee; Schedule 1 gives a R10,000 minimum instruction and R20 minimum fee, not maximum capacity."
+      }
+    },
+    {
+      "id": "source:fd2e9d4aace88de7872599ed",
+      "value": {
+        "url": "https://blocktower.tech/legal/platform-user-agreement",
+        "observedAt": "2026-12-25T19:22:35Z",
+        "datumAsOf": null,
+        "location": "Clause 30 & Schedule 1 Part B: Redemption Fees",
+        "excerpt": "Part B: Redemption Fees ... Standard redemption | A minimum fee of R20 per transaction. This fee is applied per redemption instruction. Minimum redemption amount | The minimum redemption per instruction is R10,000. Redemption instructions below this threshold will not be processed. ... Fee Changes: BlockTower reserves the right to amend the fees set out in Schedule 1 (Fees) on prior written notice to customers from time to time.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for zaru-blocktower."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1137,
-      "id": "surface:82b629fd34c43a9f0f0350db",
-      "value": "https://zaru.network/"
-    },
-    {
-      "_order": 1138,
-      "id": "surface:eaf45616b49163a6cce24978",
-      "value": "https://zaru.network/blog/zar-universal-white-paper"
-    },
-    {
-      "_order": 1139,
       "id": "surface:15d03d97591765cddecdfec2",
       "value": "https://blocktower.tech/legal/zaru-terms-of-use"
     },
     {
-      "_order": 1140,
-      "id": "surface:f86d939e037d3271c7f27c83",
-      "value": "https://blocktower.tech/legal/platform-user-agreement"
-    },
-    {
-      "_order": 1141,
       "id": "surface:2e84ea349cb0c98d2aefccb0",
       "value": "https://blocktower.tech/legal/fais-disclosure-notice"
     },
     {
-      "_order": 1142,
-      "id": "surface:c8333f5424063f999624ba94",
-      "value": "https://blocktower.tech/legal"
+      "id": "surface:2ed9a33004c0f94c215522c1",
+      "value": "https://framerusercontent.com/assets/pbLBuQ5dcf9LCfFb3DHZ9qgc.pdf"
     },
     {
-      "_order": 1143,
       "id": "surface:4341e75e1aa995b596830c09",
       "value": "https://framerusercontent.com/assets/KsEvbTwWi32ctr1xYbVodL5yA8.pdf"
     },
     {
-      "_order": 1144,
-      "id": "surface:c2b6d329e25805bf3d89fe65",
-      "value": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"
-    },
-    {
-      "_order": 1145,
       "id": "surface:51f6fd346e7fd759c63541e1",
       "value": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf"
     },
     {
-      "_order": 3959,
-      "id": "surface:fba0ea0d3272357940d6376a",
-      "value": "https://blocktower.tech/issuance"
+      "id": "surface:82b629fd34c43a9f0f0350db",
+      "value": "https://zaru.network/"
     },
     {
-      "_order": 3960,
-      "id": "surface:2ed9a33004c0f94c215522c1",
-      "value": "https://framerusercontent.com/assets/pbLBuQ5dcf9LCfFb3DHZ9qgc.pdf"
+      "id": "surface:c2b6d329e25805bf3d89fe65",
+      "value": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"
+    },
+    {
+      "id": "surface:c8333f5424063f999624ba94",
+      "value": "https://blocktower.tech/legal"
+    },
+    {
+      "id": "surface:eaf45616b49163a6cce24978",
+      "value": "https://zaru.network/blog/zar-universal-white-paper"
+    },
+    {
+      "id": "surface:f86d939e037d3271c7f27c83",
+      "value": "https://blocktower.tech/legal/platform-user-agreement"
+    },
+    {
+      "id": "surface:fba0ea0d3272357940d6376a",
+      "value": "https://blocktower.tech/issuance"
     }
   ]
 }

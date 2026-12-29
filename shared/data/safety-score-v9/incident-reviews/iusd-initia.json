@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 33,
       "incidentId": "initia-iusd-2026-10-23-script-cache-unbacked-mint",
       "assetId": "iusd-initia",
       "domain": "control",
@@ -48,7 +47,6 @@
       }
     },
     {
-      "_order": 60,
       "incidentId": "initia-iusd-2026-12-16-vault-drain",
       "assetId": "iusd-initia",
       "domain": "operational",

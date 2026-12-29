@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 350,
       "assetId": "cscbusdc-clearstar",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

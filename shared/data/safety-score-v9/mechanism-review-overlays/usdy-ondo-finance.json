@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 31,
       "assetId": "usdy-ondo-finance",
       "archetype": "tbill",
       "reviewedAt": "2026-07-20",

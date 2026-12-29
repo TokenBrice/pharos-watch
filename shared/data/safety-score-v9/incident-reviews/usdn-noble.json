@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 640,
       "reviewId": "fd39-usdn-noble-bridge-negative-2026-10-20",
       "assetId": "usdn-noble",
       "scope": {
@@ -31,7 +30,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3649,
       "id": "source:7d09e52df5efc54e519079be",
       "value": {
         "label": "Noble current USDN redemption application",
@@ -42,7 +40,6 @@
       }
     },
     {
-      "_order": 3650,
       "id": "source:a194e6ee0e0bb2f015074186",
       "value": {
         "label": "Exact Noble portal emergency state",
@@ -53,7 +50,6 @@
       }
     },
     {
-      "_order": 3651,
       "id": "source:e9821d48bfb2051ad5356e94",
       "value": {
         "label": "DefiLlama complete independent hack corpus",
@@ -66,7 +62,6 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1757,
       "id": "surface:84f81f3124494176861bad83",
       "value": {
         "kind": "issuer-status",
@@ -75,7 +70,6 @@
       }
     },
     {
-      "_order": 1758,
       "id": "surface:a7d8ce8dd56a5ddcf38436e2",
       "value": {
         "kind": "explorer-events",
@@ -84,7 +78,6 @@
       }
     },
     {
-      "_order": 1759,
       "id": "surface:e89dbdf9f77832a2abe72513",
       "value": {
         "kind": "incident-tracker",

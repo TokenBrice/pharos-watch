@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 14,
       "incidentId": "eurs-stasis-gnosis-bridge-validator-compromise-2026-04",
       "assetId": "eurs-stasis",
       "domain": "control",
@@ -59,7 +58,6 @@
       }
     },
     {
-      "_order": 15,
       "incidentId": "eurs-stasis-multichain-2023-07-arbitrum",
       "assetId": "eurs-stasis",
       "domain": "control",
@@ -114,7 +112,6 @@
   ],
   "negativeReviews": [
     {
-      "_order": 291,
       "reviewId": "i40weusdb-eurs-stasis-a5889ead43c044523d42-20261011",
       "assetId": "eurs-stasis",
       "scope": {
@@ -152,29 +149,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1398,
-      "id": "source:97fa1a143a95d32b2521884b",
-      "value": {
-        "label": "DefiLlama complete-record bounded search",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-10-11T05:28:10Z",
-        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
-        "excerpt": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
-      }
-    },
-    {
-      "_order": 1399,
-      "id": "source:b4fd0524f7e1c6eccbab1caf",
-      "value": {
-        "label": "Polygon scoped responsible disclosure",
-        "url": "https://immunefi.com/blog/bug-fix-reviews/polygon-lack-of-balance-check-bugfix-review-2-2m-bounty/",
-        "observedAt": "2026-10-11T05:33:52Z",
-        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
-        "excerpt": "Vulnerability is native MATIC/genesis MRC20 transferWithSig, not EURS; fix investigated/validated."
-      }
-    },
-    {
-      "_order": 1400,
       "id": "source:0f9e9c7492be43e9f5da0f68",
       "value": {
         "label": "Polygon exact EURS events",
@@ -185,18 +159,6 @@
       }
     },
     {
-      "_order": 1401,
-      "id": "source:67bce1f01956a3c21dfa1e88",
-      "value": {
-        "label": "Verified EURS implementation",
-        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xE5c9CFa10eBbFED68bA556ffBba5A89ae9E28483",
-        "observedAt": "2026-10-11T05:33:52Z",
-        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
-        "excerpt": "UChildERC20 has no emergency paused/frozen/rate-limit getter."
-      }
-    },
-    {
-      "_order": 1402,
       "id": "source:40d43fe5e2c14e3cfa04bdd4",
       "value": {
         "label": "Verified authorized ChildChainManager",
@@ -207,7 +169,46 @@
       }
     },
     {
-      "_order": 1403,
+      "id": "source:67bce1f01956a3c21dfa1e88",
+      "value": {
+        "label": "Verified EURS implementation",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xE5c9CFa10eBbFED68bA556ffBba5A89ae9E28483",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "UChildERC20 has no emergency paused/frozen/rate-limit getter."
+      }
+    },
+    {
+      "id": "source:6902e898cdce0c699cdd197c",
+      "value": {
+        "label": "STASIS issuer announcements",
+        "url": "https://stasis.net/blog",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Displayed announcement index searched for EURS/Polygon/bridge incident terms."
+      }
+    },
+    {
+      "id": "source:97fa1a143a95d32b2521884b",
+      "value": {
+        "label": "DefiLlama complete-record bounded search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:10Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
+      }
+    },
+    {
+      "id": "source:b4fd0524f7e1c6eccbab1caf",
+      "value": {
+        "label": "Polygon scoped responsible disclosure",
+        "url": "https://immunefi.com/blog/bug-fix-reviews/polygon-lack-of-balance-check-bugfix-review-2-2m-bounty/",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Vulnerability is native MATIC/genesis MRC20 transferWithSig, not EURS; fix investigated/validated."
+      }
+    },
+    {
       "id": "source:e1f2c4df206d4615f71db555",
       "value": {
         "label": "Exact EURS creation timestamp",
@@ -218,7 +219,6 @@
       }
     },
     {
-      "_order": 1404,
       "id": "source:e5d6fada857622804189240e",
       "value": {
         "label": "Rekt displayed incident index",
@@ -227,40 +227,10 @@
         "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
         "excerpt": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
       }
-    },
-    {
-      "_order": 1405,
-      "id": "source:6902e898cdce0c699cdd197c",
-      "value": {
-        "label": "STASIS issuer announcements",
-        "url": "https://stasis.net/blog",
-        "observedAt": "2026-10-11T05:33:52Z",
-        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
-        "excerpt": "Displayed announcement index searched for EURS/Polygon/bridge incident terms."
-      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 729,
-      "id": "surface:be563766caf405f55b922f06",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://stasis.net/blog",
-        "finding": "Displayed issuer blog index searched for STASIS/EURS, Polygon, bridge and incident terms; no exact bridge incident identified. A separate bridge introduction loading shell is not evidence."
-      }
-    },
-    {
-      "_order": 730,
-      "id": "surface:774ca7fbf4736ef36af1a55e",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
-      }
-    },
-    {
-      "_order": 731,
       "id": "surface:0c7232aeb6971ea189465e98",
       "value": {
         "kind": "incident-tracker",
@@ -269,7 +239,6 @@
       }
     },
     {
-      "_order": 732,
       "id": "surface:3efd677436ac80da2c494ba6",
       "value": {
         "kind": "incident-tracker",
@@ -278,7 +247,22 @@
       }
     },
     {
-      "_order": 733,
+      "id": "surface:774ca7fbf4736ef36af1a55e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
+      }
+    },
+    {
+      "id": "surface:be563766caf405f55b922f06",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://stasis.net/blog",
+        "finding": "Displayed issuer blog index searched for STASIS/EURS, Polygon, bridge and incident terms; no exact bridge incident identified. A separate bridge introduction loading shell is not evidence."
+      }
+    },
+    {
       "id": "surface:edf69abdc223e4f5b34eaee8",
       "value": {
         "kind": "explorer-events",

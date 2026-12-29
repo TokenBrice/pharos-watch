@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 328,
       "id": "uw-fidd-fidelity-2d05fb8170d647d4",
       "assetId": "fidd-fidelity",
       "scope": {
@@ -30,7 +29,6 @@
       "rationale": "The September 30 report, examined October 26, records USD 20,789,144.46 cash deposits separately from the Treasury CUSIP maturity roster and names BNY Mellon as the sole segregated-account provider. It still gives no contractual maximum maturity or demand-deposit characterization for the bank cash. The re-read FIDD terms permit deposit accounts without specifying their tenor. Cash liquidity and the Treasury mandate cannot supply a deposit maturity maximum."
     },
     {
-      "_order": 2020,
       "id": "xnd-20261106-fidd-fidelity-capacity",
       "assetId": "fidd-fidelity",
       "scope": {
@@ -58,7 +56,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 387,
       "id": "source:7930a285dffaef8bc5fe618d",
       "value": {
         "url": "https://www.fidelitydigitalassets.com/fidd-terms",
@@ -70,7 +67,6 @@
       }
     },
     {
-      "_order": 2694,
       "id": "source:a969760e3b85fad189300e39",
       "value": {
         "url": "https://fwc.widen.net/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&download=true",
@@ -82,7 +78,6 @@
       }
     },
     {
-      "_order": 2893,
       "id": "source:b365694ac79ee110b1e5dfbf",
       "value": {
         "url": "https://www.fidelity.com/crypto/help/trading/trading-basics",
@@ -94,7 +89,6 @@
       }
     },
     {
-      "_order": 2894,
       "id": "source:d445247925847efa334d772e",
       "value": {
         "url": "https://www.fidelitydigitalassets.com/fidd-terms",
@@ -108,32 +102,26 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 948,
-      "id": "surface:5590316971a6f3bead3c99bc",
-      "value": "https://www.fidelitydigitalassets.com/fidd-terms"
-    },
-    {
-      "_order": 949,
       "id": "surface:1b91e10b93df1c043b612677",
       "value": "https://www.fidelitydigitalassets.com/stablecoin"
     },
     {
-      "_order": 950,
       "id": "surface:4ea813212e616c38fcf1a646",
       "value": "https://www.fidelitydigitalassets.com/stablecoin-developer-resources"
     },
     {
-      "_order": 951,
-      "id": "surface:6e1836d355ccadd392bccd34",
-      "value": "https://fwc.widen.net/s/jgdsvvsknq/fidelity-digital-assets---fidd-reserve-attestation-report---august-2026"
+      "id": "surface:5590316971a6f3bead3c99bc",
+      "value": "https://www.fidelitydigitalassets.com/fidd-terms"
     },
     {
-      "_order": 3473,
       "id": "surface:661c757c5112aac6b6d03d85",
       "value": "https://fwc.widen.net/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&download=true"
     },
     {
-      "_order": 3593,
+      "id": "surface:6e1836d355ccadd392bccd34",
+      "value": "https://fwc.widen.net/s/jgdsvvsknq/fidelity-digital-assets---fidd-reserve-attestation-report---august-2026"
+    },
+    {
       "id": "surface:af87affc68c9bade4cf93c8c",
       "value": "https://www.fidelity.com/crypto/help/trading/trading-basics"
     }

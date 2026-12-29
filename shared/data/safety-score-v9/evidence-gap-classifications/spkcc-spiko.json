@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1306,
       "id": "rs087-spkcc-exit-settlement-20261029",
       "assetId": "spkcc-spiko",
       "scope": {
@@ -31,7 +30,6 @@
       "rationale": "The SPKCC offchain-issuer redemption route publishes no unconditional maximum to a completed same-notional bank receipt. The current KID for USD share class FR0014010OM9, produced 2026-10-19, sets only order centralisation ('Orders received after 11:00 a.m. (Paris time) are centralized on the next business day') with execution 'on the basis of the next net asset value', and states that 'A redemption capping mechanism (known as \"Gates\") and a net asset value adjustment mechanism (known as \"Swing Pricing\") may be applied by the management company'. The issuer's tech docs label Cash & Carry 'Liquidity on withdrawals' D+2 but scope those timings to standard withdrawals and restrict instant withdrawal to EUR share classes; the withdrawal page defers settlement timelines to the product sections. The 11 August 2026 product article states normal operation only ('you receive your cash two business days later') and its comparison table lists T+2. Because gates and swing pricing may be applied, neither the D+2 label nor T+2 is a binding elapsed-time guarantee, and no T+2-to-seconds conversion is admitted. This record replaces campaign-lane53-v9g-f20ddd107cb9691f, whose cited KID edition was dated 2026-02-01 and which predates the 2026-10-19 KID's gates and swing-pricing disclosure."
     },
     {
-      "_order": 2053,
       "id": "xnd-20261106-spkcc-spiko-capacity",
       "assetId": "spkcc-spiko",
       "scope": {
@@ -59,7 +57,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 2204,
       "id": "source:1b133c56ee58bc285f19158a",
       "value": {
         "url": "https://cdn.spiko.finance/legal_docs/EN/KID_SPKCC_EN.pdf",
@@ -71,31 +68,6 @@
       }
     },
     {
-      "_order": 2205,
-      "id": "source:514f94b3b328e4be8e855a0e",
-      "value": {
-        "url": "https://docs.spiko.io/documentation/product_overview/overview",
-        "observedAt": "2026-10-29T19:19:00Z",
-        "datumAsOf": null,
-        "location": "Product comparison table - 'Liquidity on withdrawals' row and the 'Instant withdrawal (EUR)' note",
-        "excerpt": "Liquidity on withdrawals | D | D+1 | D+2 ... The Liquidity on withdrawals timings above apply to standard withdrawals. For EUR-denominated share classes (Spiko Euro and Spiko T-Bills Euro), we support instant withdrawals via SEPA instant credit transfer. Liquidity is thus instant for these products for amounts up to €500,000 per day.",
-        "assertion": "The product table labels Cash & Carry withdrawal liquidity D+2 but scopes those timings to standard withdrawals and limits instant withdrawal to EUR share classes; no bound is published for delayed or gated redemptions."
-      }
-    },
-    {
-      "_order": 2206,
-      "id": "source:7319d9032645d948170fae61",
-      "value": {
-        "url": "https://docs.spiko.io/documentation/account_management/deposits_withdrawals",
-        "observedAt": "2026-10-29T19:15:00Z",
-        "datumAsOf": null,
-        "location": "Withdrawals - Standard Withdrawals and Instant Withdrawals (EUR only)",
-        "excerpt": "Standard withdrawal is the default option. It can be used by all clients. Cutoff times and settlement timelines depend on the product and currency - refer to the relevant product section for details. ... Instant transfers are supported for amounts up to €500,000 per day. Any amount above €500,000 per day is processed as a standard withdrawal, with timing depending on the product.",
-        "assertion": "The withdrawal documentation defers settlement timelines to product sections and publishes no completion bound for USD cash-and-carry redemptions."
-      }
-    },
-    {
-      "_order": 2207,
       "id": "source:4ee2e98a4d60ca82f6fc7a31",
       "value": {
         "url": "https://www.spiko.io/blog/explanation-spiko-cash-and-carry",
@@ -107,7 +79,17 @@
       }
     },
     {
-      "_order": 2945,
+      "id": "source:514f94b3b328e4be8e855a0e",
+      "value": {
+        "url": "https://docs.spiko.io/documentation/product_overview/overview",
+        "observedAt": "2026-10-29T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Product comparison table - 'Liquidity on withdrawals' row and the 'Instant withdrawal (EUR)' note",
+        "excerpt": "Liquidity on withdrawals | D | D+1 | D+2 ... The Liquidity on withdrawals timings above apply to standard withdrawals. For EUR-denominated share classes (Spiko Euro and Spiko T-Bills Euro), we support instant withdrawals via SEPA instant credit transfer. Liquidity is thus instant for these products for amounts up to €500,000 per day.",
+        "assertion": "The product table labels Cash & Carry withdrawal liquidity D+2 but scopes those timings to standard withdrawals and limits instant withdrawal to EUR share classes; no bound is published for delayed or gated redemptions."
+      }
+    },
+    {
       "id": "source:6af72a2492fce51d12153849",
       "value": {
         "url": "https://cdn.spiko.finance/legal_docs/EN/KID_SPKCC_EN.pdf",
@@ -117,18 +99,27 @@
         "excerpt": "USD SHARE ISIN: FR0014010OM9",
         "assertion": "Identifies the exact tracked share class and documents holder redemption requests with cutoff, calendar and gating qualifications; publishes no executable amount or funded redemption facility."
       }
+    },
+    {
+      "id": "source:7319d9032645d948170fae61",
+      "value": {
+        "url": "https://docs.spiko.io/documentation/account_management/deposits_withdrawals",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Withdrawals - Standard Withdrawals and Instant Withdrawals (EUR only)",
+        "excerpt": "Standard withdrawal is the default option. It can be used by all clients. Cutoff times and settlement timelines depend on the product and currency - refer to the relevant product section for details. ... Instant transfers are supported for amounts up to €500,000 per day. Any amount above €500,000 per day is processed as a standard withdrawal, with timing depending on the product.",
+        "assertion": "The withdrawal documentation defers settlement timelines to product sections and publishes no completion bound for USD cash-and-carry redemptions."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2770,
-      "id": "surface:9310d5babf3b7864fcf74fbf",
-      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_SPKCC_EN.pdf"
-    },
-    {
-      "_order": 3215,
       "id": "surface:402264df8b6c3b34d0cca049",
       "value": "https://www.spiko.io/blog/explanation-spiko-cash-and-carry"
+    },
+    {
+      "id": "surface:9310d5babf3b7864fcf74fbf",
+      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_SPKCC_EN.pdf"
     }
   ]
 }

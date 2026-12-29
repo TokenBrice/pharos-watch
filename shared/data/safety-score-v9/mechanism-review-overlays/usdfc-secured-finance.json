@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 397,
       "assetId": "usdfc-secured-finance",
       "archetype": "cdp",
       "reviewedAt": "2026-10-15",

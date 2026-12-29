@@ -28,7 +28,7 @@ import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
-export const INCIDENT_REVIEWS_PATH = "shared/data/safety-score-v9/incident-reviews-v1.json";
+export const INCIDENT_REVIEWS_DIR = "shared/data/safety-score-v9/incident-reviews";
 
 /**
  * Authored shapes that were removed in v10.39. `laneScreeningRefs` bound a
@@ -317,11 +317,25 @@ export function checkIncidentReviewKeys(root: string): IncidentReviewKeyReport {
     findings.push({ code, reviewId, detail });
   };
 
-  const envelope = readJson(root, INCIDENT_REVIEWS_PATH) as { negativeReviews?: unknown; incidents?: unknown };
-  if (!Array.isArray(envelope.negativeReviews)) {
-    throw new Error(`${INCIDENT_REVIEWS_PATH} has no negativeReviews array`);
+  const shardFiles = sortedJsonFiles(root, INCIDENT_REVIEWS_DIR);
+  if (shardFiles.length === 0) {
+    throw new Error(`${INCIDENT_REVIEWS_DIR} has no incident-review shards`);
   }
-  const incidents = z.array(V9ReviewedIncidentSchema).parse(envelope.incidents);
+  const rawIncidents: unknown[] = [];
+  const rawNegativeReviews: unknown[] = [];
+  for (const file of shardFiles) {
+    const shardPath = `${INCIDENT_REVIEWS_DIR}/${file}`;
+    const shard = readJson(root, shardPath) as { negativeReviews?: unknown; incidents?: unknown };
+    if (!Array.isArray(shard.negativeReviews)) {
+      throw new Error(`${shardPath} has no negativeReviews array`);
+    }
+    if (!Array.isArray(shard.incidents)) {
+      throw new Error(`${shardPath} has no incidents array`);
+    }
+    rawIncidents.push(...shard.incidents);
+    rawNegativeReviews.push(...shard.negativeReviews);
+  }
+  const incidents = z.array(V9ReviewedIncidentSchema).parse(rawIncidents);
   const clock = Math.floor(Date.now() / 1_000);
   for (const [assetId, rows] of Map.groupBy(incidents.filter(row => row.scope.kind === "control"), row => row.assetId)) {
     const path = `${RISK_REVIEW_DIR}/${assetId}.json`;
@@ -337,7 +351,7 @@ export function checkIncidentReviewKeys(root: string): IncidentReviewKeyReport {
     }
   }
   const reviews: ReviewIdentityRow[] = [];
-  for (const [index, raw] of envelope.negativeReviews.entries()) {
+  for (const [index, raw] of rawNegativeReviews.entries()) {
     if (raw !== null && typeof raw === "object") {
       const row = raw as Record<string, unknown>;
       const reviewId = typeof row.reviewId === "string" ? row.reviewId : null;

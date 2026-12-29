@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 221,
       "assetId": "dola-inverse-finance",
       "archetype": "cdp",
       "reviewedAt": "2026-10-17",

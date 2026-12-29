@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 380,
       "assetId": "skymoneyusdsflagship-sky",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

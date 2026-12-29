@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 170,
       "assetId": "usdxl-last",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

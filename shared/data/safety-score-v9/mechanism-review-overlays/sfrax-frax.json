@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 378,
       "assetId": "sfrax-frax",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

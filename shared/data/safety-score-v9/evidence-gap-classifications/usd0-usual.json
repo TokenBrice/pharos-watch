@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1227,
       "id": "campaign-lane34-usd0-usual-reserve-composition",
       "assetId": "usd0-usual",
       "scope": {
@@ -29,7 +28,6 @@
       "rationale": "The required current economic reserve composition is not disclosed in these primary surfaces. July 14 100% USYC and June 2025 issuer weights are historical, not refreshed. Existing October token-census evidence identifies circular USD0 loan claims; gross treasury balances and eligibility alone cannot net those claims into independent backing. Producer coverage remains a separate prerequisite; this C records the unestablished economic netting/denominator, not a pipeline failure."
     },
     {
-      "_order": 2172,
       "id": "night-20261123-usd0-usyc-maturity",
       "assetId": "usd0-usual",
       "scope": {
@@ -62,43 +60,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1320,
-      "id": "source:e4b0b678ceb9fd2f05f32191",
-      "value": {
-        "url": "https://docs.usual.money/resources-and-ecosystem/risk-policy",
-        "observedAt": "2026-10-09T10:32:25Z",
-        "datumAsOf": null,
-        "location": "Liquidity Risk / Current collateral composition",
-        "excerpt": "Current collateral composition (as of June 2025)",
-        "assertion": "The published allocation is explicitly historical; the page is marked draft and cannot establish October 2026 independent-backing weights."
-      }
-    },
-    {
-      "_order": 1321,
-      "id": "source:e174b9ca050d8977f9bc5902",
-      "value": {
-        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0/uzr.md",
-        "observedAt": "2026-10-09T10:32:25Z",
-        "datumAsOf": "2026-02-16",
-        "location": "Key Facts / Loan asset and collateral",
-        "excerpt": "Loan asset | USD0; Collateral | bUSD0 (Bonded USD0); Lending side | Usual DAO is sole lender",
-        "assertion": "Identifies U0R as a USD0-denominated credit claim against bUSD0; it supplies no current circular-claim netting or independent economic-backing denominator."
-      }
-    },
-    {
-      "_order": 1322,
-      "id": "source:a0926b1a9e32d88bbc17f109",
-      "value": {
-        "url": "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/flow-and-architecture",
-        "observedAt": "2026-10-09T10:32:25Z",
-        "datumAsOf": null,
-        "location": "How It Works: The RWA Aggregator",
-        "excerpt": "aggregates multiple tokenized RWA sources",
-        "assertion": "Eligible collateral and general real-time verification claims do not specify the current net economic reserve composition."
-      }
-    },
-    {
-      "_order": 3096,
       "id": "source:1b188e04e47712de8cd6312f",
       "value": {
         "url": "https://www.circle.com/usyc",
@@ -110,7 +71,17 @@
       }
     },
     {
-      "_order": 3097,
+      "id": "source:5d143c6dd65f4ecfe0376b20",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/collateral-assets/usyc-hashnote",
+        "observedAt": "2026-11-23T23:23:33Z",
+        "datumAsOf": "2026-02-16",
+        "location": "Usual USYC collateral factsheet",
+        "excerpt": "USYC is the tokenized share of the Hashnote Short Duration Yield Fund, a Cayman Islands Mutual Fund investing exclusively in reverse repurchase agreements and US Government securities.",
+        "assertion": "Usual collateral factsheet publishes no governing-instrument maximum maturity for the USYC fund-share claim."
+      }
+    },
+    {
       "id": "source:8c986559cd07c3e2fe94b538",
       "value": {
         "url": "https://s206.q4cdn.com/265218871/files/doc_financials/2025/ar/CRCL_AR_2026_WO13_WKV_PR-1.pdf",
@@ -122,43 +93,59 @@
       }
     },
     {
-      "_order": 3098,
-      "id": "source:5d143c6dd65f4ecfe0376b20",
+      "id": "source:a0926b1a9e32d88bbc17f109",
       "value": {
-        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/collateral-assets/usyc-hashnote",
-        "observedAt": "2026-11-23T23:23:33Z",
+        "url": "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/flow-and-architecture",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": null,
+        "location": "How It Works: The RWA Aggregator",
+        "excerpt": "aggregates multiple tokenized RWA sources",
+        "assertion": "Eligible collateral and general real-time verification claims do not specify the current net economic reserve composition."
+      }
+    },
+    {
+      "id": "source:e174b9ca050d8977f9bc5902",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0/uzr.md",
+        "observedAt": "2026-10-09T10:32:25Z",
         "datumAsOf": "2026-02-16",
-        "location": "Usual USYC collateral factsheet",
-        "excerpt": "USYC is the tokenized share of the Hashnote Short Duration Yield Fund, a Cayman Islands Mutual Fund investing exclusively in reverse repurchase agreements and US Government securities.",
-        "assertion": "Usual collateral factsheet publishes no governing-instrument maximum maturity for the USYC fund-share claim."
+        "location": "Key Facts / Loan asset and collateral",
+        "excerpt": "Loan asset | USD0; Collateral | bUSD0 (Bonded USD0); Lending side | Usual DAO is sole lender",
+        "assertion": "Identifies U0R as a USD0-denominated credit claim against bUSD0; it supplies no current circular-claim netting or independent economic-backing denominator."
+      }
+    },
+    {
+      "id": "source:e4b0b678ceb9fd2f05f32191",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/risk-policy",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": null,
+        "location": "Liquidity Risk / Current collateral composition",
+        "excerpt": "Current collateral composition (as of June 2025)",
+        "assertion": "The published allocation is explicitly historical; the page is marked draft and cannot establish October 2026 independent-backing weights."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2707,
-      "id": "surface:276f7d18d4c3259bea275d1c",
-      "value": "https://docs.usual.money/resources-and-ecosystem/risk-policy"
-    },
-    {
-      "_order": 2708,
-      "id": "surface:f9c0079a8608eadf9443a66d",
-      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0/uzr.md"
-    },
-    {
-      "_order": 2709,
       "id": "surface:0397e2b2d279b6bdb6daf1d3",
       "value": "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/flow-and-architecture"
     },
     {
-      "_order": 3738,
+      "id": "surface:276f7d18d4c3259bea275d1c",
+      "value": "https://docs.usual.money/resources-and-ecosystem/risk-policy"
+    },
+    {
+      "id": "surface:65a11772ffbbfb285051050c",
+      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/collateral-assets/usyc-hashnote"
+    },
+    {
       "id": "surface:b10d0d1f0fc489dc14483647",
       "value": "https://usyc.docs.hashnote.com/"
     },
     {
-      "_order": 3739,
-      "id": "surface:65a11772ffbbfb285051050c",
-      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/collateral-assets/usyc-hashnote"
+      "id": "surface:f9c0079a8608eadf9443a66d",
+      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0/uzr.md"
     }
   ]
 }

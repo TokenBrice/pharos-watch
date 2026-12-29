@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 97,
       "reviewId": "i22ustbb-ustb-superstate-cb947b1b1736afc59418-20261011",
       "assetId": "ustb-superstate",
       "scope": {
@@ -33,7 +32,16 @@
   ],
   "sourceObservations": [
     {
-      "_order": 300,
+      "id": "source:28f19898454f636563ad405f",
+      "value": {
+        "label": "Superstate issuer upgrade announcement",
+        "url": "https://superstate.com/newsroom/smart-contract-upgrade-multichain-bridging-features",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Retrieved title/date/description; body incomplete",
+        "excerpt": "Searched Superstate newsroom/indexed issuer announcements for USTB/USCC bridge, Plume and Ethereum incident/hack/pause. Retrieved February 27 2025 multichain/bridging upgrade title and metadata and July 6 2026 modular-upgrade metadata; article bodies were incomplete. Full current issuer smart-contract documentation binds exact Ethereum/Plume issuer-native burn/reissue contracts and describes routine September 2026 allowlist migration, not an adverse event. No exact-control incident found in these bounded issuer surfaces; this is not an exhaustive announcement archive."
+      }
+    },
+    {
       "id": "source:2ddf39b1bccd1f530a163d8b",
       "value": {
         "label": "Superstate issuer contract inventory",
@@ -44,18 +52,6 @@
       }
     },
     {
-      "_order": 301,
-      "id": "source:d980bbc9711e74610be04659",
-      "value": {
-        "label": "Exact deployment displayed explorer events",
-        "url": "https://explorer.plume.org/api/v2/addresses/0xe4fa682f94610ccd170680cc3b045d77d9e528a8/logs",
-        "observedAt": "2026-10-11T05:37:27Z",
-        "location": "First returned events page; bounded",
-        "excerpt": "Exact plume:0xe4fa682f94610ccd170680cc3b045d77d9e528a8 displayed explorer events retrieved; visible records include routine Transfer/Bridge activity. Bounded page, not a lifetime log census. paused()=false and accountingPaused()=false at block 98424558, hash 0xe37196a8dbfd4d47510baf49c834282255bfdb338e22afc5e7dca8e498edebb8, UTC 2026-10-09T20:53:42Z; successful authenticated pinned reads, selectors 0x5c975abb and 0x0b9a59ea. No known incident found after the named searches."
-      }
-    },
-    {
-      "_order": 302,
       "id": "source:896e7ba057f90e98a26cd248",
       "value": {
         "label": "Exact deployment creation",
@@ -66,7 +62,6 @@
       }
     },
     {
-      "_order": 304,
       "id": "source:a8f3cf6569ec196fe95ad765",
       "value": {
         "label": "Pinned token emergency state",
@@ -77,20 +72,18 @@
       }
     },
     {
-      "_order": 305,
-      "id": "source:28f19898454f636563ad405f",
+      "id": "source:d980bbc9711e74610be04659",
       "value": {
-        "label": "Superstate issuer upgrade announcement",
-        "url": "https://superstate.com/newsroom/smart-contract-upgrade-multichain-bridging-features",
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0xe4fa682f94610ccd170680cc3b045d77d9e528a8/logs",
         "observedAt": "2026-10-11T05:37:27Z",
-        "location": "Retrieved title/date/description; body incomplete",
-        "excerpt": "Searched Superstate newsroom/indexed issuer announcements for USTB/USCC bridge, Plume and Ethereum incident/hack/pause. Retrieved February 27 2025 multichain/bridging upgrade title and metadata and July 6 2026 modular-upgrade metadata; article bodies were incomplete. Full current issuer smart-contract documentation binds exact Ethereum/Plume issuer-native burn/reissue contracts and describes routine September 2026 allowlist migration, not an adverse event. No exact-control incident found in these bounded issuer surfaces; this is not an exhaustive announcement archive."
+        "location": "First returned events page; bounded",
+        "excerpt": "Exact plume:0xe4fa682f94610ccd170680cc3b045d77d9e528a8 displayed explorer events retrieved; visible records include routine Transfer/Bridge activity. Bounded page, not a lifetime log census. paused()=false and accountingPaused()=false at block 98424558, hash 0xe37196a8dbfd4d47510baf49c834282255bfdb338e22afc5e7dca8e498edebb8, UTC 2026-10-09T20:53:42Z; successful authenticated pinned reads, selectors 0x5c975abb and 0x0b9a59ea. No known incident found after the named searches."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 165,
       "id": "surface:2790a5a916e5efada4ebbd21",
       "value": {
         "kind": "issuer-announcements",
@@ -99,7 +92,6 @@
       }
     },
     {
-      "_order": 167,
       "id": "surface:80caa917ccc81b36db54d685",
       "value": {
         "kind": "explorer-events",

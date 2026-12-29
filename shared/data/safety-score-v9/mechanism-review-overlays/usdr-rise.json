@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 399,
       "assetId": "usdr-rise",
       "archetype": "tbill",
       "reviewedAt": "2026-10-15",

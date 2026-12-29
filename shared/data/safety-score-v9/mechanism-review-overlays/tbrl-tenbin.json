@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 420,
       "assetId": "tbrl-tenbin",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-12-01T23:13:23Z",

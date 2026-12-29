@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 140,
       "assetId": "deuro-deuro",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

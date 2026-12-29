@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 36,
       "assetId": "usdtb-ethena",
       "archetype": "tbill",
       "reviewedAt": "2026-07-20",

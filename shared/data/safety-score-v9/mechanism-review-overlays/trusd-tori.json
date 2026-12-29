@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 339,
       "assetId": "trusd-tori",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-08",

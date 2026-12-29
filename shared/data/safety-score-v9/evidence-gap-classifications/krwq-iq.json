@@ -1,38 +1,6 @@
 {
   "entries": [
     {
-      "_order": 688,
-      "id": "uw-krwq-iq-d4d7dfc23c949165",
-      "assetId": "krwq-iq",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:krwq-iq:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:08:53Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R83)",
-      "sourcesRefs": [
-        "source:7c2fcfdbf1288d8b490ee1e7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:947930a878fcad30778d9577",
-        "surface:c76331e0c1dae5b81abf84d1",
-        "surface:ab7eaf48d4ecfdab3d0886c9",
-        "surface:ea7dd5a04f742b729458a8b3",
-        "surface:d0228c6c36871ccf8522250f",
-        "surface:fae7f0c7fdf9c72dd35a1877",
-        "surface:d5d116de84ed84c3dc440504",
-        "surface:afc30646dd7143a0e1a79909"
-      ],
-      "rationale": "The exact offchain-issuer cost datum is undisclosed: no numeric institutional fiat-redemption fee, applicable formula/minimum or all-in partner/bank/FX charge schedule is published across site, mint UI, whitepaper, terms and transparency. Whitepaper network-transfer costs are not fees for institutional fiat redemption. No zero-fee inference."
-    },
-    {
-      "_order": 824,
       "id": "uw-krwq-iq-25902a1580b97f37",
       "assetId": "krwq-iq",
       "scope": {
@@ -72,7 +40,36 @@
       "rationale": "Recovered the exact blocked Chainlink page: reserve AUM/NAV and v9 report schema do not disclose whole-issued-KRWQ supply-to-backing reconciliation. Live custodian API publishes minted counters, a reserve ratio and timestamp, but no liability denominator/exclusion, escrow/in-flight coverage, common observation clock or performed reconciliation scope/cadence. Whitepaper plans reports; IQ wiki claims monthly attestations began but links no performed report. Issuer transparency/legal/repository surfaces publish no qualifying procedure/report. This is non-disclosure of exact reconciliation, not unavailable feed access."
     },
     {
-      "_order": 2034,
+      "id": "uw-krwq-iq-d4d7dfc23c949165",
+      "assetId": "krwq-iq",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:krwq-iq:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R83)",
+      "sourcesRefs": [
+        "source:7c2fcfdbf1288d8b490ee1e7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:947930a878fcad30778d9577",
+        "surface:c76331e0c1dae5b81abf84d1",
+        "surface:ab7eaf48d4ecfdab3d0886c9",
+        "surface:ea7dd5a04f742b729458a8b3",
+        "surface:d0228c6c36871ccf8522250f",
+        "surface:fae7f0c7fdf9c72dd35a1877",
+        "surface:d5d116de84ed84c3dc440504",
+        "surface:afc30646dd7143a0e1a79909"
+      ],
+      "rationale": "The exact offchain-issuer cost datum is undisclosed: no numeric institutional fiat-redemption fee, applicable formula/minimum or all-in partner/bank/FX charge schedule is published across site, mint UI, whitepaper, terms and transparency. Whitepaper network-transfer costs are not fees for institutional fiat redemption. No zero-fee inference."
+    },
+    {
       "id": "xnd-20261106-krwq-iq-capacity",
       "assetId": "krwq-iq",
       "scope": {
@@ -100,67 +97,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 735,
-      "id": "source:7c2fcfdbf1288d8b490ee1e7",
-      "value": {
-        "url": "https://www.krwq.cash/terms",
-        "observedAt": "2026-10-03T23:08:53Z",
-        "datumAsOf": "2026-06-03",
-        "location": "Issuer published terms / guide",
-        "excerpt": "Access to certain features, including minting and redemption, may be restricted to whitelisted or verified participants",
-        "assertion": "Terms disclose redemption eligibility but no applicable institution/fiat-redemption fee schedule."
-      }
-    },
-    {
-      "_order": 916,
-      "id": "source:a2371eed0cf270aefa2b7c2e",
-      "value": {
-        "url": "https://data.chain.link/streams/krwq-krw-smartdata-datalink",
-        "observedAt": "2026-10-05T00:11:48Z",
-        "datumAsOf": "2026-10-05",
-        "location": "Recovered through r.jina.ai; Product information / Feed IDs",
-        "excerpt": "KRWQ/POR-SmartData-PoR-NetAssetValue-DS-Premium-Global-009",
-        "assertion": "The previously inaccessible exact feed is now readable: it publishes reserve AUM/NAV, not a documented whole-issued-liability reconciliation procedure."
-      }
-    },
-    {
-      "_order": 917,
-      "id": "source:f558c29adb0e2291f3698d68",
-      "value": {
-        "url": "https://docs.chain.link/data-streams/reference/report-schema-v9",
-        "observedAt": "2026-10-05T00:11:48Z",
-        "datumAsOf": null,
-        "location": "SmartData v9 schema, aum field",
-        "excerpt": "DON consensus total USD value of Assets Under Management",
-        "assertion": "The located SmartData schema reports NAV/AUM; it has no issued-supply, escrow, in-flight-liability or reserve-to-liability reconciliation field."
-      }
-    },
-    {
-      "_order": 918,
-      "id": "source:6d49f84b6eea8e5631b7ad94",
-      "value": {
-        "url": "https://www.krwq.cash/transparency",
-        "observedAt": "2026-10-05T00:11:48Z",
-        "datumAsOf": null,
-        "location": "Reserve dashboard footer",
-        "excerpt": "Data updates every 30 seconds",
-        "assertion": "Dashboard refresh cadence is public, but a display-refresh interval is not a disclosed whole-supply supply/backing reconciliation cadence or liability-coverage definition."
-      }
-    },
-    {
-      "_order": 919,
-      "id": "source:2f487e66d6d231ce0f32f0ff",
-      "value": {
-        "url": "https://www.krwq.cash/",
-        "observedAt": "2026-10-05T00:15:05Z",
-        "datumAsOf": null,
-        "location": "Compliance disclaimer / report-publication surface",
-        "excerpt": "Formal legal documents, licensing certificates, and attestation reports will be accessible in the Transparency section once published.",
-        "assertion": "Issuer identifies its report publication surface; no performed whole-supply report or scope/cadence procedure is linked there."
-      }
-    },
-    {
-      "_order": 920,
       "id": "source:0f0ed66cb68854ca0ef5c537",
       "value": {
         "url": "https://www.krwq.cash/api/custodian-assets",
@@ -172,7 +108,50 @@
       }
     },
     {
-      "_order": 2770,
+      "id": "source:2f487e66d6d231ce0f32f0ff",
+      "value": {
+        "url": "https://www.krwq.cash/",
+        "observedAt": "2026-10-05T00:15:05Z",
+        "datumAsOf": null,
+        "location": "Compliance disclaimer / report-publication surface",
+        "excerpt": "Formal legal documents, licensing certificates, and attestation reports will be accessible in the Transparency section once published.",
+        "assertion": "Issuer identifies its report publication surface; no performed whole-supply report or scope/cadence procedure is linked there."
+      }
+    },
+    {
+      "id": "source:6d49f84b6eea8e5631b7ad94",
+      "value": {
+        "url": "https://www.krwq.cash/transparency",
+        "observedAt": "2026-10-05T00:11:48Z",
+        "datumAsOf": null,
+        "location": "Reserve dashboard footer",
+        "excerpt": "Data updates every 30 seconds",
+        "assertion": "Dashboard refresh cadence is public, but a display-refresh interval is not a disclosed whole-supply supply/backing reconciliation cadence or liability-coverage definition."
+      }
+    },
+    {
+      "id": "source:7c2fcfdbf1288d8b490ee1e7",
+      "value": {
+        "url": "https://www.krwq.cash/terms",
+        "observedAt": "2026-10-03T23:08:53Z",
+        "datumAsOf": "2026-06-03",
+        "location": "Issuer published terms / guide",
+        "excerpt": "Access to certain features, including minting and redemption, may be restricted to whitelisted or verified participants",
+        "assertion": "Terms disclose redemption eligibility but no applicable institution/fiat-redemption fee schedule."
+      }
+    },
+    {
+      "id": "source:7fe2b885e3dad9ada2b89b74",
+      "value": {
+        "url": "https://www.krwq.cash/#faq",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Put your won to work with KRWQ / Redeem",
+        "excerpt": "Redemption is handled by whitelisted institutional partners; users exit through their platform.",
+        "assertion": "The product site documents institutional-partner redemption; the reviewed page publishes no executable amount or committed payout SLA."
+      }
+    },
+    {
       "id": "source:85d544824197b3332fbcc4dd",
       "value": {
         "url": "https://www.krwq.cash/terms",
@@ -184,88 +163,84 @@
       }
     },
     {
-      "_order": 2771,
-      "id": "source:7fe2b885e3dad9ada2b89b74",
+      "id": "source:a2371eed0cf270aefa2b7c2e",
       "value": {
-        "url": "https://www.krwq.cash/#faq",
-        "observedAt": "2026-11-06T19:12:25Z",
+        "url": "https://data.chain.link/streams/krwq-krw-smartdata-datalink",
+        "observedAt": "2026-10-05T00:11:48Z",
+        "datumAsOf": "2026-10-05",
+        "location": "Recovered through r.jina.ai; Product information / Feed IDs",
+        "excerpt": "KRWQ/POR-SmartData-PoR-NetAssetValue-DS-Premium-Global-009",
+        "assertion": "The previously inaccessible exact feed is now readable: it publishes reserve AUM/NAV, not a documented whole-issued-liability reconciliation procedure."
+      }
+    },
+    {
+      "id": "source:f558c29adb0e2291f3698d68",
+      "value": {
+        "url": "https://docs.chain.link/data-streams/reference/report-schema-v9",
+        "observedAt": "2026-10-05T00:11:48Z",
         "datumAsOf": null,
-        "location": "Put your won to work with KRWQ / Redeem",
-        "excerpt": "Redemption is handled by whitelisted institutional partners; users exit through their platform.",
-        "assertion": "The product site documents institutional-partner redemption; the reviewed page publishes no executable amount or committed payout SLA."
+        "location": "SmartData v9 schema, aum field",
+        "excerpt": "DON consensus total USD value of Assets Under Management",
+        "assertion": "The located SmartData schema reports NAV/AUM; it has no issued-supply, escrow, in-flight-liability or reserve-to-liability reconciliation field."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1935,
-      "id": "surface:947930a878fcad30778d9577",
-      "value": "https://www.krwq.cash/"
-    },
-    {
-      "_order": 1936,
-      "id": "surface:c76331e0c1dae5b81abf84d1",
-      "value": "https://www.krwq.cash/mint"
-    },
-    {
-      "_order": 1937,
-      "id": "surface:ab7eaf48d4ecfdab3d0886c9",
-      "value": "https://www.krwq.cash/whitepaper.pdf"
-    },
-    {
-      "_order": 1938,
-      "id": "surface:ea7dd5a04f742b729458a8b3",
-      "value": "https://www.krwq.cash/transparency"
-    },
-    {
-      "_order": 1939,
-      "id": "surface:d0228c6c36871ccf8522250f",
-      "value": "https://www.krwq.cash/terms"
-    },
-    {
-      "_order": 1940,
-      "id": "surface:fae7f0c7fdf9c72dd35a1877",
-      "value": "https://www.krwq.cash/disclaimer"
-    },
-    {
-      "_order": 1941,
-      "id": "surface:d5d116de84ed84c3dc440504",
-      "value": "https://www.krwq.cash/api/custodian-assets"
-    },
-    {
-      "_order": 1942,
-      "id": "surface:afc30646dd7143a0e1a79909",
-      "value": "https://github.com/KRWQcash/.github/blob/7bf83efba994a555ca1f63b352ed28e91ff3fd44/profile/README.md"
-    },
-    {
-      "_order": 2315,
       "id": "surface:06a65b8c2f254a1d0f261fb3",
       "value": "https://www.iq.wiki/wiki/krwq"
     },
     {
-      "_order": 2316,
-      "id": "surface:f42505d391c378d33864a22f",
-      "value": "https://api.github.com/orgs/KRWQcash/repos?per_page=100"
-    },
-    {
-      "_order": 2317,
-      "id": "surface:71650aa2de3e53fa95421fb1",
-      "value": "https://data.chain.link/streams/krwq-krw-smartdata-datalink"
-    },
-    {
-      "_order": 2318,
-      "id": "surface:aee7e79c3fa201f483cd70c2",
-      "value": "https://docs.chain.link/data-streams/reference/report-schema-v9"
-    },
-    {
-      "_order": 2319,
       "id": "surface:4821cc6f90aca69ee326f1ea",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x350b6b5cf2bda130a9bee0a3cda86ec88e71dcca"
     },
     {
-      "_order": 3523,
       "id": "surface:712f5fbdbc8ed1dade59f293",
       "value": "https://www.krwq.cash/#faq"
+    },
+    {
+      "id": "surface:71650aa2de3e53fa95421fb1",
+      "value": "https://data.chain.link/streams/krwq-krw-smartdata-datalink"
+    },
+    {
+      "id": "surface:947930a878fcad30778d9577",
+      "value": "https://www.krwq.cash/"
+    },
+    {
+      "id": "surface:ab7eaf48d4ecfdab3d0886c9",
+      "value": "https://www.krwq.cash/whitepaper.pdf"
+    },
+    {
+      "id": "surface:aee7e79c3fa201f483cd70c2",
+      "value": "https://docs.chain.link/data-streams/reference/report-schema-v9"
+    },
+    {
+      "id": "surface:afc30646dd7143a0e1a79909",
+      "value": "https://github.com/KRWQcash/.github/blob/7bf83efba994a555ca1f63b352ed28e91ff3fd44/profile/README.md"
+    },
+    {
+      "id": "surface:c76331e0c1dae5b81abf84d1",
+      "value": "https://www.krwq.cash/mint"
+    },
+    {
+      "id": "surface:d0228c6c36871ccf8522250f",
+      "value": "https://www.krwq.cash/terms"
+    },
+    {
+      "id": "surface:d5d116de84ed84c3dc440504",
+      "value": "https://www.krwq.cash/api/custodian-assets"
+    },
+    {
+      "id": "surface:ea7dd5a04f742b729458a8b3",
+      "value": "https://www.krwq.cash/transparency"
+    },
+    {
+      "id": "surface:f42505d391c378d33864a22f",
+      "value": "https://api.github.com/orgs/KRWQcash/repos?per_page=100"
+    },
+    {
+      "id": "surface:fae7f0c7fdf9c72dd35a1877",
+      "value": "https://www.krwq.cash/disclaimer"
     }
   ]
 }

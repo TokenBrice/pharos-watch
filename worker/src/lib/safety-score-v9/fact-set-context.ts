@@ -33,7 +33,8 @@ import type {
   AssetExtension,
   SafetyScoreV9FactSetExtensionV2,
 } from "./fact-set-schema";
-import classificationsAsset from "@shared/data/safety-score-v9/evidence-gap-classifications-v1.json";
+import { brotliDecompressSync } from "node:zlib";
+import classificationsAsset from "@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json";
 import {
   V9EvidenceGapClassificationSchema, V9TypedReviewGapClassificationSchema, v9EvidenceCauseScopeKey,
   type V9EvidenceCauseScope, type V9EvidenceGapClassification, type V9RuntimeProducerVerdict,
@@ -47,20 +48,36 @@ import { allocationReviewClockSec as reviewAdmissionClockSec } from "@shared/typ
 export { PHYSICAL_DELIVERY_CAPACITY_POLICY_RULE_ID };
 
 // Immutable imported evaluation input; validation failures stay asset-local.
-const classifications = createReviewedAssetRegistry({
-  rows: classificationsAsset.entries,
-  schema: V9EvidenceGapClassificationSchema,
-  path: "evidenceGapClassifications.entries",
-  keyOf: (row) => typeof row.id === "string" ? row.id : undefined,
-  keyPath: "id",
-  expandRow: createReviewedRegistryReferenceExpander({
-    sources: classificationsAsset.sourceObservations,
-    searchedSurfaces: classificationsAsset.searchedSurfaceObservations,
-  }, "evidenceGapClassifications.entries"),
-});
+function loadClassifications() {
+  const envelope = "brotli" in classificationsAsset && typeof classificationsAsset.brotli === "string"
+    ? JSON.parse(brotliDecompressSync(Buffer.from(classificationsAsset.brotli, "base64")).toString("utf8")) as {
+        entries: readonly { assetId: string; [key: string]: unknown }[];
+        sourceObservations: readonly { id: string; value: unknown }[];
+        searchedSurfaceObservations: readonly { id: string; value: unknown }[];
+      }
+    : (classificationsAsset as unknown as {
+        entries: readonly { assetId: string; [key: string]: unknown }[];
+        sourceObservations: readonly { id: string; value: unknown }[];
+        searchedSurfaceObservations: readonly { id: string; value: unknown }[];
+      });
+  return createReviewedAssetRegistry({
+    rows: envelope.entries,
+    schema: V9EvidenceGapClassificationSchema,
+    path: "evidenceGapClassifications.entries",
+    keyOf: (row) => typeof row.id === "string" ? row.id : undefined,
+    keyPath: "id",
+    expandRow: createReviewedRegistryReferenceExpander({
+      sources: envelope.sourceObservations,
+      searchedSurfaces: envelope.searchedSurfaceObservations,
+    }, "evidenceGapClassifications.entries"),
+  });
+}
+
+let classifications: ReturnType<typeof loadClassifications> | undefined;
 
 /** Reviewed authored classifications for one asset; callers re-filter by datum scope. */
 export function evidenceGapClassificationsFor(assetId: string): readonly V9EvidenceGapClassification[] {
+  classifications ??= loadClassifications();
   return classifications.getAll(assetId);
 }
 
@@ -334,7 +351,7 @@ export function v9TypedMechanismReview(
 export function addGap(context: AssetBuildContext, gap: V9FactGapV3): string {
   const scope = gap.causeScope ?? scopeForGap(gap);
   const scopeKey = v9EvidenceCauseScopeKey(context.asset.assetId, scope, "research");
-  const entries = classifications.getAll(context.asset.assetId);
+  const entries = evidenceGapClassificationsFor(context.asset.assetId);
   const scoped = entries.filter((entry) => v9EvidenceCauseScopeKey(entry.assetId, entry.scope, "research") === scopeKey);
   if (scoped.length > 1) throw new Error(`Conflicting evidence classifications for ${scopeKey}`);
   const exactScopeKey = v9EvidenceCauseScopeKey(context.asset.assetId, scope);

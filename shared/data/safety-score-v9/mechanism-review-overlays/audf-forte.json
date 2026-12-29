@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 108,
       "assetId": "audf-forte",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-08",

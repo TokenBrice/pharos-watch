@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 241,
       "assetId": "lvusd-leverup",
       "archetype": "algorithmic",
       "reviewedAt": "2026-07-20",

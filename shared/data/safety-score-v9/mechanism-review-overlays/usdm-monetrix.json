@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 168,
       "assetId": "usdm-monetrix",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-20",

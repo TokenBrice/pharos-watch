@@ -1,7 +1,394 @@
 {
   "entries": [
     {
-      "_order": 169,
+      "id": "sw3-w4-kpkusdcyield-kc-5b0495b0ed3a2ce24944",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:5b0495b0ed3a2ce24944",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified at Ethereum block 26709455 (2026-12-25T19:27:59Z): owner Safe 0x8b884f80... (5-of-8, shared with kpkusdcprime-kpk) and curator Safe 0x7e43df1c... (2-of-5) have unchanged thresholds/owners, and KPK publishes no address-bound signer-independence or key-custody attestation. Mirrors existing C classifications on sibling controls; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:be6221257b2798b66cd316fc",
+        "source:054c0155022994c319a5b763"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "id": "sw3-w4-kpkusdcyield-kc-6b138d6b75baff9c8d46",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:6b138d6b75baff9c8d46",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified at Ethereum block 26709455 (2026-12-25T19:27:59Z): owner Safe 0x8b884f80... (5-of-8, shared with kpkusdcprime-kpk) and curator Safe 0x7e43df1c... (2-of-5) have unchanged thresholds/owners, and KPK publishes no address-bound signer-independence or key-custody attestation. Mirrors existing C classifications on sibling controls; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:be6221257b2798b66cd316fc",
+        "source:054c0155022994c319a5b763"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "id": "sw3-w4-kpkusdcyield-scq-ab9436f772f48d044a85",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "id": "sw3-w4-kpkusdcyield-scq-ca444c004750a00c8ada",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "id": "sw3-w4-kpkusdcyield-scq-dc791be201302045b75b",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "id": "sw3-w4-kpkusdcyield-scq-deployment-controls",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-326c1dab8e757f97",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:3e4772fd540c0c40fb60",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:014c5e4c7f2eb894fcbdb264",
+        "source:122e4b4a30b2e4407a96f911",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:014f997196752720d8b84e1f",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:99eda84992ed1b128d51a1ed",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:33cdfc2fde81645c49de0e9e"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-41c8a220cbc7df2a",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:3d6a705ce9dc7a773a983d7f",
+        "source:16b1196c6aca6617e29ce65f",
+        "source:d6f6784122aa24bf7a736224"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:46092c517dcb38ae7ce72418"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief."
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-4c49b50f365885ef",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:fef9f14ca3c50040ac4b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:014c5e4c7f2eb894fcbdb264",
+        "source:122e4b4a30b2e4407a96f911",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:014f997196752720d8b84e1f",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:99eda84992ed1b128d51a1ed",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:33cdfc2fde81645c49de0e9e"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-51012a2b46bbe247",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:81e50e5cda448b4805a0",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:014c5e4c7f2eb894fcbdb264",
+        "source:122e4b4a30b2e4407a96f911",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:014f997196752720d8b84e1f",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:99eda84992ed1b128d51a1ed",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:33cdfc2fde81645c49de0e9e"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-52b280ebe10f44af",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:3d6a705ce9dc7a773a983d7f",
+        "source:16b1196c6aca6617e29ce65f",
+        "source:d6f6784122aa24bf7a736224"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:46092c517dcb38ae7ce72418"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief."
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-5fea68cebb429fac",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:3d6a705ce9dc7a773a983d7f",
+        "source:16b1196c6aca6617e29ce65f",
+        "source:d6f6784122aa24bf7a736224"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:46092c517dcb38ae7ce72418"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief."
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-9135c4cbe984c870",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:5a6eb228af3931fcda67",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:014c5e4c7f2eb894fcbdb264",
+        "source:122e4b4a30b2e4407a96f911",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:014f997196752720d8b84e1f",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:99eda84992ed1b128d51a1ed",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:33cdfc2fde81645c49de0e9e"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "id": "uw-kpkusdcyield-kpk-b30faad585f9c929",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:8988c980e126f76b56cd",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:014c5e4c7f2eb894fcbdb264",
+        "source:122e4b4a30b2e4407a96f911",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:014f997196752720d8b84e1f",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:99eda84992ed1b128d51a1ed",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:33cdfc2fde81645c49de0e9e"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
       "id": "uw-kpkusdcyield-kpk-b4c97333e1fd7812",
       "assetId": "kpkusdcyield-kpk",
       "scope": {
@@ -37,449 +424,10 @@
         "surface:26bb6c3b7a370ccad4b73c7a"
       ],
       "rationale": "The exact whole USDC Morpho lending-position liquidityHorizon is undisclosed. Beyond wave 1 liquidity targets, the issuer documents an actual partial deallocation where remaining withdrawals followed borrower repayment; normal withdrawal uses one liquidity-adapter market and forceDeallocate still requires available market liquidity. The reviewed contracts, legal disclaimer, exact product pages, risk/governance docs and reports disclose no maximum time for the entire slice to become realizable. No immediate horizon is inferred from targets."
-    },
-    {
-      "_order": 976,
-      "id": "uw-kpkusdcyield-kpk-52b280ebe10f44af",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85",
-        "factorKey": "keyCustody",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "keyCustody"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:3d6a705ce9dc7a773a983d7f",
-        "source:16b1196c6aca6617e29ce65f",
-        "source:d6f6784122aa24bf7a736224"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:46092c517dcb38ae7ce72418"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief."
-    },
-    {
-      "_order": 977,
-      "id": "uw-kpkusdcyield-kpk-41c8a220cbc7df2a",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada",
-        "factorKey": "keyCustody",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "keyCustody"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:3d6a705ce9dc7a773a983d7f",
-        "source:16b1196c6aca6617e29ce65f",
-        "source:d6f6784122aa24bf7a736224"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:46092c517dcb38ae7ce72418"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief."
-    },
-    {
-      "_order": 978,
-      "id": "uw-kpkusdcyield-kpk-5fea68cebb429fac",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b",
-        "factorKey": "keyCustody",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "keyCustody"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:3d6a705ce9dc7a773a983d7f",
-        "source:16b1196c6aca6617e29ce65f",
-        "source:d6f6784122aa24bf7a736224"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:46092c517dcb38ae7ce72418"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief."
-    },
-    {
-      "_order": 979,
-      "id": "uw-kpkusdcyield-kpk-326c1dab8e757f97",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:3e4772fd540c0c40fb60",
-        "exposureId": null,
-        "factorKey": "keyCustody",
-        "pillar": "control",
-        "requiredDatum": "keyCustody",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:014c5e4c7f2eb894fcbdb264",
-        "source:122e4b4a30b2e4407a96f911",
-        "source:8db01e37887365a5cd719293"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:014f997196752720d8b84e1f",
-        "surface:883ab65efa2d7418d50470b4",
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:9bc8b27a8f280b281a7d1323",
-        "surface:99eda84992ed1b128d51a1ed",
-        "surface:46092c517dcb38ae7ce72418",
-        "surface:99e1c2301bf1cfaf7a5a2076",
-        "surface:33cdfc2fde81645c49de0e9e"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
-    },
-    {
-      "_order": 980,
-      "id": "uw-kpkusdcyield-kpk-9135c4cbe984c870",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:5a6eb228af3931fcda67",
-        "exposureId": null,
-        "factorKey": "keyCustody",
-        "pillar": "control",
-        "requiredDatum": "keyCustody",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:014c5e4c7f2eb894fcbdb264",
-        "source:122e4b4a30b2e4407a96f911",
-        "source:8db01e37887365a5cd719293"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:014f997196752720d8b84e1f",
-        "surface:883ab65efa2d7418d50470b4",
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:9bc8b27a8f280b281a7d1323",
-        "surface:99eda84992ed1b128d51a1ed",
-        "surface:46092c517dcb38ae7ce72418",
-        "surface:99e1c2301bf1cfaf7a5a2076",
-        "surface:33cdfc2fde81645c49de0e9e"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
-    },
-    {
-      "_order": 981,
-      "id": "uw-kpkusdcyield-kpk-51012a2b46bbe247",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:81e50e5cda448b4805a0",
-        "exposureId": null,
-        "factorKey": "keyCustody",
-        "pillar": "control",
-        "requiredDatum": "keyCustody",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:014c5e4c7f2eb894fcbdb264",
-        "source:122e4b4a30b2e4407a96f911",
-        "source:8db01e37887365a5cd719293"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:014f997196752720d8b84e1f",
-        "surface:883ab65efa2d7418d50470b4",
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:9bc8b27a8f280b281a7d1323",
-        "surface:99eda84992ed1b128d51a1ed",
-        "surface:46092c517dcb38ae7ce72418",
-        "surface:99e1c2301bf1cfaf7a5a2076",
-        "surface:33cdfc2fde81645c49de0e9e"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
-    },
-    {
-      "_order": 982,
-      "id": "uw-kpkusdcyield-kpk-b30faad585f9c929",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:8988c980e126f76b56cd",
-        "exposureId": null,
-        "factorKey": "keyCustody",
-        "pillar": "control",
-        "requiredDatum": "keyCustody",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:014c5e4c7f2eb894fcbdb264",
-        "source:122e4b4a30b2e4407a96f911",
-        "source:8db01e37887365a5cd719293"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:014f997196752720d8b84e1f",
-        "surface:883ab65efa2d7418d50470b4",
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:9bc8b27a8f280b281a7d1323",
-        "surface:99eda84992ed1b128d51a1ed",
-        "surface:46092c517dcb38ae7ce72418",
-        "surface:99e1c2301bf1cfaf7a5a2076",
-        "surface:33cdfc2fde81645c49de0e9e"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
-    },
-    {
-      "_order": 983,
-      "id": "uw-kpkusdcyield-kpk-4c49b50f365885ef",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:fef9f14ca3c50040ac4b",
-        "exposureId": null,
-        "factorKey": "keyCustody",
-        "pillar": "control",
-        "requiredDatum": "keyCustody",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-15T19:07:28Z",
-      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
-      "sourcesRefs": [
-        "source:014c5e4c7f2eb894fcbdb264",
-        "source:122e4b4a30b2e4407a96f911",
-        "source:8db01e37887365a5cd719293"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:014f997196752720d8b84e1f",
-        "surface:883ab65efa2d7418d50470b4",
-        "surface:481ae1bbc30e5080aa677467",
-        "surface:9bc8b27a8f280b281a7d1323",
-        "surface:99eda84992ed1b128d51a1ed",
-        "surface:46092c517dcb38ae7ce72418",
-        "surface:99e1c2301bf1cfaf7a5a2076",
-        "surface:33cdfc2fde81645c49de0e9e"
-      ],
-      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
-    },
-    {
-      "_order": 2324,
-      "id": "sw3-w4-kpkusdcyield-kc-5b0495b0ed3a2ce24944",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:5b0495b0ed3a2ce24944",
-        "factorKey": "keyCustody",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "keyCustody"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:30:00Z",
-      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
-      "rationale": "Re-verified at Ethereum block 26709455 (2026-12-25T19:27:59Z): owner Safe 0x8b884f80... (5-of-8, shared with kpkusdcprime-kpk) and curator Safe 0x7e43df1c... (2-of-5) have unchanged thresholds/owners, and KPK publishes no address-bound signer-independence or key-custody attestation. Mirrors existing C classifications on sibling controls; no-scoring-path documentation factor only.",
-      "sourcesRefs": [
-        "source:be6221257b2798b66cd316fc",
-        "source:054c0155022994c319a5b763"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:514db1be1253aa531f12ed31",
-        "surface:fb0b5b756cea055517704720"
-      ]
-    },
-    {
-      "_order": 2325,
-      "id": "sw3-w4-kpkusdcyield-kc-6b138d6b75baff9c8d46",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:6b138d6b75baff9c8d46",
-        "factorKey": "keyCustody",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "keyCustody"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:30:00Z",
-      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
-      "rationale": "Re-verified at Ethereum block 26709455 (2026-12-25T19:27:59Z): owner Safe 0x8b884f80... (5-of-8, shared with kpkusdcprime-kpk) and curator Safe 0x7e43df1c... (2-of-5) have unchanged thresholds/owners, and KPK publishes no address-bound signer-independence or key-custody attestation. Mirrors existing C classifications on sibling controls; no-scoring-path documentation factor only.",
-      "sourcesRefs": [
-        "source:be6221257b2798b66cd316fc",
-        "source:054c0155022994c319a5b763"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:514db1be1253aa531f12ed31",
-        "surface:fb0b5b756cea055517704720"
-      ]
-    },
-    {
-      "_order": 2326,
-      "id": "sw3-w4-kpkusdcyield-scq-ab9436f772f48d044a85",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:30:00Z",
-      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
-      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
-      "sourcesRefs": [
-        "source:fc850b3369fc04e6df883ff9",
-        "source:848e05e774c3996550a7dce7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:514db1be1253aa531f12ed31",
-        "surface:fb0b5b756cea055517704720"
-      ]
-    },
-    {
-      "_order": 2376,
-      "id": "sw3-w4-kpkusdcyield-scq-ca444c004750a00c8ada",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:30:00Z",
-      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
-      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
-      "sourcesRefs": [
-        "source:fc850b3369fc04e6df883ff9",
-        "source:848e05e774c3996550a7dce7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:514db1be1253aa531f12ed31",
-        "surface:fb0b5b756cea055517704720"
-      ]
-    },
-    {
-      "_order": 2377,
-      "id": "sw3-w4-kpkusdcyield-scq-dc791be201302045b75b",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:30:00Z",
-      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
-      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
-      "sourcesRefs": [
-        "source:fc850b3369fc04e6df883ff9",
-        "source:848e05e774c3996550a7dce7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:514db1be1253aa531f12ed31",
-        "surface:fb0b5b756cea055517704720"
-      ]
-    },
-    {
-      "_order": 2378,
-      "id": "sw3-w4-kpkusdcyield-scq-deployment-controls",
-      "assetId": "kpkusdcyield-kpk",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "deployment-controls",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "deployment-controls"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:30:00Z",
-      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
-      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
-      "sourcesRefs": [
-        "source:fc850b3369fc04e6df883ff9",
-        "source:848e05e774c3996550a7dce7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:514db1be1253aa531f12ed31",
-        "surface:fb0b5b756cea055517704720"
-      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 1034,
-      "id": "source:3d6a705ce9dc7a773a983d7f",
-      "value": {
-        "url": "https://docs.kpk.io/vaults/infrastructure/signer-architecture.md",
-        "observedAt": "2026-10-09T10:37:38Z",
-        "datumAsOf": null,
-        "location": "Automation addresses are vault-specific",
-        "excerpt": "Private keys are generated and held in a dedicated ETH signer vault. No team member can sign manually from these addresses.",
-        "assertion": "Dedicated signer-service custody is disclosed, but neither MPC nor HSM implementation/attestation is disclosed for this exact automation control."
-      }
-    },
-    {
-      "_order": 1035,
-      "id": "source:16b1196c6aca6617e29ce65f",
-      "value": {
-        "url": "https://docs.kpk.io/vaults/vaults/morpho/ethereum/usdc-yield.md",
-        "observedAt": "2026-10-09T10:37:38Z",
-        "datumAsOf": null,
-        "location": "Key information and Strategy",
-        "excerpt": "0xD5cCe260E7a755DDf0Fb9cdF06443d593AaeaA13",
-        "assertion": "Exact Yield VaultV2 identity and its three KPK-operated automation agents bind the signer architecture to this asset."
-      }
-    },
-    {
-      "_order": 1036,
-      "id": "source:d6f6784122aa24bf7a736224",
-      "value": {
-        "url": "https://docs.kpk.io/vaults/infrastructure/signer-architecture.md",
-        "observedAt": "2026-10-15T19:07:28Z",
-        "datumAsOf": null,
-        "location": "Automation addresses are vault-specific; Manual signers; questionnaire Q1/§A retained separately in review packet",
-        "excerpt": "Private keys are generated and held in a dedicated ETH signer vault. No team member can sign manually from these addresses.",
-        "assertion": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief. Questionnaire-only details above are attributed to the retained issuer response, not quoted from this linked public page."
-      }
-    },
-    {
-      "_order": 1037,
       "id": "source:014c5e4c7f2eb894fcbdb264",
       "value": {
         "url": "https://docs.kpk.io/vaults/infrastructure/signer-architecture.md",
@@ -491,31 +439,6 @@
       }
     },
     {
-      "_order": 1038,
-      "id": "source:122e4b4a30b2e4407a96f911",
-      "value": {
-        "url": "https://docs.kpk.io/vaults/vaults/morpho.md",
-        "observedAt": "2026-10-05T12:32:50Z",
-        "datumAsOf": null,
-        "location": "Roles and addresses",
-        "excerpt": "0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537",
-        "assertion": "Nearby documentation names the Security Council Safe, not its exact private-key custodial arrangement."
-      }
-    },
-    {
-      "_order": 3347,
-      "id": "source:be6221257b2798b66cd316fc",
-      "value": {
-        "url": "https://etherscan.io/block/26709455",
-        "observedAt": "2026-12-25T19:27:59Z",
-        "datumAsOf": "2026-12-25T19:27:59Z",
-        "location": "Ethereum block 26709455 (hash 0xe9b21cdafa90aa967c7b2a4b6fbd2d3be766918819d1ba96a88ac68b867e0798)",
-        "excerpt": "Vault 0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13 owner=0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537 (5-of-8 Safe), curator=0x7e43df1c1c5a2245858b60d4655fda83704e4171 (2-of-5 Safe).",
-        "assertion": "On-chain Safe threshold and owner addresses are confirmed, while off-chain human signer independence and custody policy remain undisclosed."
-      }
-    },
-    {
-      "_order": 3348,
       "id": "source:054c0155022994c319a5b763",
       "value": {
         "url": "https://kpk.io",
@@ -527,19 +450,39 @@
       }
     },
     {
-      "_order": 3349,
-      "id": "source:fc850b3369fc04e6df883ff9",
+      "id": "source:122e4b4a30b2e4407a96f911",
       "value": {
-        "url": "https://etherscan.io/block/26709455",
-        "observedAt": "2026-12-25T19:27:59Z",
-        "datumAsOf": "2026-12-25T19:27:59Z",
-        "location": "Ethereum block 26709455 (hash 0xe9b21cdafa90aa967c7b2a4b6fbd2d3be766918819d1ba96a88ac68b867e0798)",
-        "excerpt": "Zodiac agents 0x7a35f5dc... (REBALANCER), 0x76960500... (SHUTDOWN), and 0x393d8d9c... (MONITORING) remain codeless EOAs (codeLen=0); owner Safe 0x8b884f80... (5-of-8) and curator Safe 0x7e43df1c... (2-of-5) unchanged.",
-        "assertion": "On-chain reads confirm EOA agent posture and Safe thresholds only; per-vault Zodiac Roles allow-list parameters and address-bound custody attestations remain unpublished."
+        "url": "https://docs.kpk.io/vaults/vaults/morpho.md",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": null,
+        "location": "Roles and addresses",
+        "excerpt": "0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537",
+        "assertion": "Nearby documentation names the Security Council Safe, not its exact private-key custodial arrangement."
       }
     },
     {
-      "_order": 3350,
+      "id": "source:16b1196c6aca6617e29ce65f",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/vaults/morpho/ethereum/usdc-yield.md",
+        "observedAt": "2026-10-09T10:37:38Z",
+        "datumAsOf": null,
+        "location": "Key information and Strategy",
+        "excerpt": "0xD5cCe260E7a755DDf0Fb9cdF06443d593AaeaA13",
+        "assertion": "Exact Yield VaultV2 identity and its three KPK-operated automation agents bind the signer architecture to this asset."
+      }
+    },
+    {
+      "id": "source:3d6a705ce9dc7a773a983d7f",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/infrastructure/signer-architecture.md",
+        "observedAt": "2026-10-09T10:37:38Z",
+        "datumAsOf": null,
+        "location": "Automation addresses are vault-specific",
+        "excerpt": "Private keys are generated and held in a dedicated ETH signer vault. No team member can sign manually from these addresses.",
+        "assertion": "Dedicated signer-service custody is disclosed, but neither MPC nor HSM implementation/attestation is disclosed for this exact automation control."
+      }
+    },
+    {
       "id": "source:848e05e774c3996550a7dce7",
       "value": {
         "url": "https://kpk.io",
@@ -549,26 +492,55 @@
         "excerpt": "KPK publishes high-level agent role intent but publishes no per-vault Zodiac Roles Modifier allow-list specification, Safe guard/fallback reconfiguration terms, or address-bound custody attestations.",
         "assertion": "Documentary omission mirrors kpkusdcprime-kpk; scoped control question remains bounded without score change."
       }
+    },
+    {
+      "id": "source:be6221257b2798b66cd316fc",
+      "value": {
+        "url": "https://etherscan.io/block/26709455",
+        "observedAt": "2026-12-25T19:27:59Z",
+        "datumAsOf": "2026-12-25T19:27:59Z",
+        "location": "Ethereum block 26709455 (hash 0xe9b21cdafa90aa967c7b2a4b6fbd2d3be766918819d1ba96a88ac68b867e0798)",
+        "excerpt": "Vault 0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13 owner=0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537 (5-of-8 Safe), curator=0x7e43df1c1c5a2245858b60d4655fda83704e4171 (2-of-5 Safe).",
+        "assertion": "On-chain Safe threshold and owner addresses are confirmed, while off-chain human signer independence and custody policy remain undisclosed."
+      }
+    },
+    {
+      "id": "source:d6f6784122aa24bf7a736224",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/infrastructure/signer-architecture.md",
+        "observedAt": "2026-10-15T19:07:28Z",
+        "datumAsOf": null,
+        "location": "Automation addresses are vault-specific; Manual signers; questionnaire Q1/§A retained separately in review packet",
+        "excerpt": "Private keys are generated and held in a dedicated ETH signer vault. No team member can sign manually from these addresses.",
+        "assertion": "KPK has responded: questionnaire Q1.3 (2026-10-14/15, issuer statement) identifies self-hosted HashiCorp Vault with ethsigner and software keys, explicitly not HSM/MPC. The public signing-only service/no-manual-access disclosure corroborates the operating arrangement, not stronger custody. §A offers a threshold Safe attestation covering agent policy and recovery, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound attestation and exact service-control/recovery evidence, not a claim that KPK refused to describe its custody model. Software-key custody has no admissible keyCustodyAttestation kind; do not relabel it HSM/MPC, remove the gap, or award custody relief. Questionnaire-only details above are attributed to the retained issuer response, not quoted from this linked public page."
+      }
+    },
+    {
+      "id": "source:fc850b3369fc04e6df883ff9",
+      "value": {
+        "url": "https://etherscan.io/block/26709455",
+        "observedAt": "2026-12-25T19:27:59Z",
+        "datumAsOf": "2026-12-25T19:27:59Z",
+        "location": "Ethereum block 26709455 (hash 0xe9b21cdafa90aa967c7b2a4b6fbd2d3be766918819d1ba96a88ac68b867e0798)",
+        "excerpt": "Zodiac agents 0x7a35f5dc... (REBALANCER), 0x76960500... (SHUTDOWN), and 0x393d8d9c... (MONITORING) remain codeless EOAs (codeLen=0); owner Safe 0x8b884f80... (5-of-8) and curator Safe 0x7e43df1c... (2-of-5) unchanged.",
+        "assertion": "On-chain reads confirm EOA agent posture and Safe thresholds only; per-vault Zodiac Roles allow-list parameters and address-bound custody attestations remain unpublished."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2553,
       "id": "surface:014f997196752720d8b84e1f",
       "value": "https://kpk.io/blog/non-custodial-asset-management-infrastructure"
     },
     {
-      "_order": 2554,
-      "id": "surface:99eda84992ed1b128d51a1ed",
-      "value": "https://docs.kpk.io/vaults/infrastructure/risk-framework.md"
-    },
-    {
-      "_order": 3936,
       "id": "surface:514db1be1253aa531f12ed31",
       "value": "https://kpk.io"
     },
     {
-      "_order": 3937,
+      "id": "surface:99eda84992ed1b128d51a1ed",
+      "value": "https://docs.kpk.io/vaults/infrastructure/risk-framework.md"
+    },
+    {
       "id": "surface:fb0b5b756cea055517704720",
       "value": "https://etherscan.io/block/26709455"
     }

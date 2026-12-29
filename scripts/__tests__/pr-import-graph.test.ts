@@ -179,7 +179,7 @@ describe("static import-graph PR test selection", () => {
   it("resolves cleanly with 0 unresolved specifiers when the 5 untracked Stage-2 artifacts are absent", () => {
     const stage2Missing = new Set([
       "public/datasets/stablecoin-cemetery.json",
-      "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
+      "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
       "shared/lib/editorial-style.generated.ts",
       "src/lib/logo-variants.generated.json",
       "worker/src/lib/mint-burn-conservation-runtime.generated.json",

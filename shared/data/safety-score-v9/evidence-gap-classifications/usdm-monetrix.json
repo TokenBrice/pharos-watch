@@ -1,36 +1,6 @@
 {
   "entries": [
     {
-      "_order": 687,
-      "id": "uw-usdm-monetrix-4666f87fa6422b40",
-      "assetId": "usdm-monetrix",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdm-monetrix:queue-redeem"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:08:53Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R83)",
-      "sourcesRefs": [
-        "source:22c2ad4966de5da008d8eeb7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:2efa9c1e7805aa6daf460299",
-        "surface:c08eda3ae24ea38e8f2b3477",
-        "surface:b4989a49cb0c38492a60a419",
-        "surface:566fd53fa9230d0c58000860",
-        "surface:7186ef411cc954295e6e1623",
-        "surface:027134a0df8f6a75757ab2a4"
-      ],
-      "rationale": "No end-to-end maximum for final delivered USDC is published for queue-redeem. The guide documents governance-adjustable three-day cooldown and claim call; FAQ says liquidity must be realized from positions, and current legal notice expressly denies fixed timing. This does not assert no redemption or zero capacity."
-    },
-    {
-      "_order": 1444,
       "id": "campaign-l12usdm-usdm-capacity-20261010",
       "assetId": "usdm-monetrix",
       "scope": {
@@ -58,23 +28,38 @@
         "surface:7186ef411cc954295e6e1623"
       ],
       "rationale": "Researched non-disclosure of new-holder executable capacity: public verified code and issuer docs describe conditional payouts funded by an operator, not a binding guaranteed amount. The diagnostic observer exposes balances and existing obligations, but those samples cannot become a throughput guarantee. This C is not a claim that on-chain balances are unavailable, and it does not exclude or close the capacity gap."
+    },
+    {
+      "id": "uw-usdm-monetrix-4666f87fa6422b40",
+      "assetId": "usdm-monetrix",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdm-monetrix:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R83)",
+      "sourcesRefs": [
+        "source:22c2ad4966de5da008d8eeb7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2efa9c1e7805aa6daf460299",
+        "surface:c08eda3ae24ea38e8f2b3477",
+        "surface:b4989a49cb0c38492a60a419",
+        "surface:566fd53fa9230d0c58000860",
+        "surface:7186ef411cc954295e6e1623",
+        "surface:027134a0df8f6a75757ab2a4"
+      ],
+      "rationale": "No end-to-end maximum for final delivered USDC is published for queue-redeem. The guide documents governance-adjustable three-day cooldown and claim call; FAQ says liquidity must be realized from positions, and current legal notice expressly denies fixed timing. This does not assert no redemption or zero capacity."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 734,
-      "id": "source:22c2ad4966de5da008d8eeb7",
-      "value": {
-        "url": "https://doc.monetrix.xyz/resources/terms-and-disclaimer.md",
-        "observedAt": "2026-10-03T23:08:53Z",
-        "datumAsOf": null,
-        "location": "Issuer published terms / guide",
-        "excerpt": "Monetrix does not guarantee a fixed yield, fixed return, or fixed redemption timing.",
-        "assertion": "Three-day cooldown is a configurable earliest claim time, not a guaranteed final funded settlement maximum."
-      }
-    },
-    {
-      "_order": 1695,
       "id": "source:0d3ff02d7a3290dd9a95be69",
       "value": {
         "url": "https://sourcify.dev/server/v2/contract/999/0x08F69C88C47ef1C5274fc11bfE350561252c77F2?fields=sources,abi,compilation",
@@ -86,19 +71,17 @@
       }
     },
     {
-      "_order": 1696,
-      "id": "source:a123dfe74049e0875d0711c6",
+      "id": "source:22c2ad4966de5da008d8eeb7",
       "value": {
-        "url": "https://hyperevmscan.io/address/0x17100f8cafd727550bb32e6f1496d463da6d978f#code",
-        "observedAt": "2026-10-10T23:37:24Z",
-        "datumAsOf": "2026-10-07",
-        "location": "RedeemEscrow payOut",
-        "excerpt": "require(usdc.balanceOf(address(this)) >= amount); totalOwed -= amount; usdc.safeTransfer(recipient, amount);",
-        "assertion": "Completion depends on funded escrow, not merely the recorded obligation; no independently callable guaranteed funding amount is established."
+        "url": "https://doc.monetrix.xyz/resources/terms-and-disclaimer.md",
+        "observedAt": "2026-10-03T23:08:53Z",
+        "datumAsOf": null,
+        "location": "Issuer published terms / guide",
+        "excerpt": "Monetrix does not guarantee a fixed yield, fixed return, or fixed redemption timing.",
+        "assertion": "Three-day cooldown is a configurable earliest claim time, not a guaranteed final funded settlement maximum."
       }
     },
     {
-      "_order": 1697,
       "id": "source:9d939fdad8e2763775e34405",
       "value": {
         "url": "https://doc.monetrix.xyz/guide/getting-started/redeem.md",
@@ -108,48 +91,51 @@
         "excerpt": "Redeem USDM for USDC at a 1:1 ratio; request redemption and claim after the cooldown period.",
         "assertion": "The retrieved issuer guide does not disclose a new-holder funded-throughput guarantee or binding executable capacity. The cooldown is not a capacity bound."
       }
+    },
+    {
+      "id": "source:a123dfe74049e0875d0711c6",
+      "value": {
+        "url": "https://hyperevmscan.io/address/0x17100f8cafd727550bb32e6f1496d463da6d978f#code",
+        "observedAt": "2026-10-10T23:37:24Z",
+        "datumAsOf": "2026-10-07",
+        "location": "RedeemEscrow payOut",
+        "excerpt": "require(usdc.balanceOf(address(this)) >= amount); totalOwed -= amount; usdc.safeTransfer(recipient, amount);",
+        "assertion": "Completion depends on funded escrow, not merely the recorded obligation; no independently callable guaranteed funding amount is established."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1929,
-      "id": "surface:2efa9c1e7805aa6daf460299",
-      "value": "https://www.monetrix.xyz/app/transparency"
-    },
-    {
-      "_order": 1930,
-      "id": "surface:c08eda3ae24ea38e8f2b3477",
-      "value": "https://api.monetrix.xyz/data/api/collateral"
-    },
-    {
-      "_order": 1931,
-      "id": "surface:b4989a49cb0c38492a60a419",
-      "value": "https://doc.monetrix.xyz/guide/getting-started/redeem.md"
-    },
-    {
-      "_order": 1932,
-      "id": "surface:566fd53fa9230d0c58000860",
-      "value": "https://doc.monetrix.xyz/guide/getting-started/faq.md"
-    },
-    {
-      "_order": 1933,
-      "id": "surface:7186ef411cc954295e6e1623",
-      "value": "https://doc.monetrix.xyz/risk-and-security/audits-and-contracts.md"
-    },
-    {
-      "_order": 1934,
       "id": "surface:027134a0df8f6a75757ab2a4",
       "value": "https://doc.monetrix.xyz/resources/terms-and-disclaimer.md"
     },
     {
-      "_order": 2891,
       "id": "surface:03e7d4a65f57b3a408efea28",
       "value": "https://sourcify.dev/server/v2/contract/999/0x08F69C88C47ef1C5274fc11bfE350561252c77F2?fields=sources,abi,compilation"
     },
     {
-      "_order": 2892,
+      "id": "surface:2efa9c1e7805aa6daf460299",
+      "value": "https://www.monetrix.xyz/app/transparency"
+    },
+    {
       "id": "surface:4f0f8d11c8f235e9f2fca442",
       "value": "https://hyperevmscan.io/address/0x17100f8cafd727550bb32e6f1496d463da6d978f#code"
+    },
+    {
+      "id": "surface:566fd53fa9230d0c58000860",
+      "value": "https://doc.monetrix.xyz/guide/getting-started/faq.md"
+    },
+    {
+      "id": "surface:7186ef411cc954295e6e1623",
+      "value": "https://doc.monetrix.xyz/risk-and-security/audits-and-contracts.md"
+    },
+    {
+      "id": "surface:b4989a49cb0c38492a60a419",
+      "value": "https://doc.monetrix.xyz/guide/getting-started/redeem.md"
+    },
+    {
+      "id": "surface:c08eda3ae24ea38e8f2b3477",
+      "value": "https://api.monetrix.xyz/data/api/collateral"
     }
   ]
 }

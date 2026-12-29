@@ -12,7 +12,7 @@ import {
   uncoveredCollateralizationRatios,
   type SafetyScoreV9MechanismReviewOverlay,
 } from "@shared/types/safety-score-v9-mechanism-overlays";
-import { buildRegistries, V9_ROOT } from "../build-data/build-safety-score-v9-sharded-registries";
+import { buildRegistries, compileRegistry, loadShards, V9_ROOT } from "../build-data/build-safety-score-v9-sharded-registries";
 import {
   DEFAULT_CDP_DRIFT_RELATIVE_THRESHOLD,
   DEFAULT_CDP_STALE_AGE_DAYS,
@@ -98,6 +98,8 @@ export function mintAssuranceViolationMessages(
 
 export function checkSafetyScoreData(root = V9_ROOT) {
   const artifacts = buildRegistries(root);
+  const incidentShards = loadShards("incident-reviews", root);
+  compileRegistry("incident-reviews", incidentShards);
   const stale = driftedArtifactPaths(artifacts);
   if (stale.length) throw new Error(`Rebuild stale Safety Score registries: ${stale.join(", ")}`);
 
@@ -128,7 +130,7 @@ export function checkSafetyScoreData(root = V9_ROOT) {
   const compiled = artifacts.find((artifact) => artifact.path === join(root, "mechanism-review-overlays-v1.json"));
   if (!compiled) throw new Error("Missing compiled mechanism review overlays");
   const overlays: SafetyScoreV9MechanismReviewOverlay[] = JSON.parse(compiled.contents).overlays;
-  return { overlays, shards: artifacts.reduce((sum, item) => sum + item.shards, 0) };
+  return { overlays, shards: incidentShards.size + artifacts.reduce((sum, item) => sum + item.shards, 0) };
 }
 
 runDirectCli(import.meta.url, () => {

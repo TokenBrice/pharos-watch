@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 25,
       "assetId": "usd1-world-liberty-financial",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-07-20",

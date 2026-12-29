@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 262,
       "assetId": "a7a5-old-vector",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-08",

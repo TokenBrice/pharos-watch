@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 45,
       "incidentId": "usd3-2026-batch-auction-vulnerability-disclosure",
       "assetId": "usd3-reserve-protocol",
       "domain": "security-history",

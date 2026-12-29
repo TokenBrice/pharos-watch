@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 105,
       "assetId": "eusd-telcoin",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-08",

@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 171,
       "reviewId": "i23acredb-witry-brix-0d57eecf1f7f87fe78cd-20261011",
       "assetId": "witry-brix",
       "scope": {
@@ -34,7 +33,6 @@
       ]
     },
     {
-      "_order": 172,
       "reviewId": "i23acredb-witry-brix-c7b41408ebc251ca39f5-20261011",
       "assetId": "witry-brix",
       "scope": {
@@ -68,40 +66,16 @@
   ],
   "sourceObservations": [
     {
-      "_order": 734,
-      "id": "source:74b2d1cc3eff4b050428b3f2",
+      "id": "source:00dfac7551378221d2743f75",
       "value": {
-        "label": "Issuer announcement search surface",
-        "url": "https://brix.money/blog",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
-        "excerpt": "Brix wiTRY/iTRY announcements searched with LayerZero/bridge/megaeth and incident/exploit/pause/security. No exact-control adverse disclosure located. Brix blog mentions MegaETH; Robinhood absence in issuer contract inventory is disclosed, not silently filled by issuer attribution."
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "observedAt": "2026-10-11T06:01:41.935Z",
+        "location": "I23ACREDb-witry-robinhood-state.json; block85609781; hash0x0e6f3a49152d96dd9fe376bb1ad818037fa486f12cdb0910d02a1edcf384d8a0; timestamp2026-10-11T06:00:35.000Z; I23ACREDb-witry-robinhood-blacklist-state.json; block85609781; hash0x0e6f3a49152d96dd9fe376bb1ad818037fa486f12cdb0910d02a1edcf384d8a0; timestamp2026-10-11T06:00:35.000Z",
+        "excerpt": "RateLimitedOFT getAmountCanBeSent(30101) returns amountInFlight=0 and amountCanBeSent=50000000000000000000000000 raw units; rateLimits(30101) has nonzero limit and window3600. blackList(zero), blackList(LayerZero endpoint0x6f475642a6e85809b1c36fa62763669b1b48dd5b) and blackList(this OFT) all=false; no arbitrary-user blacklist census claimed. Successful bounded state reads only."
       }
     },
     {
-      "_order": 735,
-      "id": "source:f8a2193cab704805ea41f5e9",
-      "value": {
-        "label": "Issuer wiTRY bridge inventory",
-        "url": "https://docs.brix.money/resources/contracts",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "Ethereum and MegaETH entries",
-        "excerpt": "MegaETH wiTRY OFT0x15b271d9012b5820fc42b1c495b4c1e206547de5; Ethereum wiTRY adapter0x698b7518711bde4832fdc19f5262df705c713006. Robinhood not listed."
-      }
-    },
-    {
-      "_order": 736,
-      "id": "source:d5f8e03a09ff2cc2228e08f0",
-      "value": {
-        "label": "Provider security disclosure",
-        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "Primary provider security documentation or KelpDAO incident report",
-        "excerpt": "LayerZero primary KelpDAO report says No other OApps, channels or transactions were compromised. Rekt/chain search leads concerning Long Bridge/WETH and2023 BSC Robinhood are distinct subjects, not this exact wiTRY OFT."
-      }
-    },
-    {
-      "_order": 737,
       "id": "source:2de77dbe437a7d13308c08f9",
       "value": {
         "label": "Pinned exact emergency-state reads",
@@ -112,29 +86,6 @@
       }
     },
     {
-      "_order": 738,
-      "id": "source:e32acb2e94f2f77dedbd12a6",
-      "value": {
-        "label": "Exact deployment displayed explorer surface",
-        "url": "https://megaeth.blockscout.com/api/v2/addresses/0x15b271d9012b5820fc42b1c495b4c1e206547de5/logs",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
-        "excerpt": "Displayed50-row exact wiTRY page shows Transfer and Approval; verified source exposes per-address blacklist and rate limits, not a global paused() getter."
-      }
-    },
-    {
-      "_order": 739,
-      "id": "source:773665c5109c14078275fcf7",
-      "value": {
-        "label": "Deployment first-activity window source",
-        "url": "https://megaeth.blockscout.com/api/v2/transactions/0x480caf095ea726c501bc050dedaba7b45102171379fa36d2bf1191564cda8bd7",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
-        "excerpt": "Exact creator transaction block13999380 at2026-04-21T18:33:11Z."
-      }
-    },
-    {
-      "_order": 740,
       "id": "source:58a5cac76afa44b25bc47a96",
       "value": {
         "label": "Issuer announcement search surface",
@@ -145,7 +96,26 @@
       }
     },
     {
-      "_order": 741,
+      "id": "source:74b2d1cc3eff4b050428b3f2",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://brix.money/blog",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Brix wiTRY/iTRY announcements searched with LayerZero/bridge/megaeth and incident/exploit/pause/security. No exact-control adverse disclosure located. Brix blog mentions MegaETH; Robinhood absence in issuer contract inventory is disclosed, not silently filled by issuer attribution."
+      }
+    },
+    {
+      "id": "source:773665c5109c14078275fcf7",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://megaeth.blockscout.com/api/v2/transactions/0x480caf095ea726c501bc050dedaba7b45102171379fa36d2bf1191564cda8bd7",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact creator transaction block13999380 at2026-04-21T18:33:11Z."
+      }
+    },
+    {
       "id": "source:b66525a69f63e7aa7c6eb172",
       "value": {
         "label": "Exact deployment displayed explorer surface",
@@ -156,7 +126,26 @@
       }
     },
     {
-      "_order": 742,
+      "id": "source:d5f8e03a09ff2cc2228e08f0",
+      "value": {
+        "label": "Provider security disclosure",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Primary provider security documentation or KelpDAO incident report",
+        "excerpt": "LayerZero primary KelpDAO report says No other OApps, channels or transactions were compromised. Rekt/chain search leads concerning Long Bridge/WETH and2023 BSC Robinhood are distinct subjects, not this exact wiTRY OFT."
+      }
+    },
+    {
+      "id": "source:e32acb2e94f2f77dedbd12a6",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://megaeth.blockscout.com/api/v2/addresses/0x15b271d9012b5820fc42b1c495b4c1e206547de5/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed50-row exact wiTRY page shows Transfer and Approval; verified source exposes per-address blacklist and rate limits, not a global paused() getter."
+      }
+    },
+    {
       "id": "source:e9cc4daaa52036353568fc6b",
       "value": {
         "label": "Deployment first-activity window source",
@@ -167,20 +156,18 @@
       }
     },
     {
-      "_order": 743,
-      "id": "source:00dfac7551378221d2743f75",
+      "id": "source:f8a2193cab704805ea41f5e9",
       "value": {
-        "label": "Pinned exact emergency-state reads",
-        "url": "https://rpc.mainnet.chain.robinhood.com",
-        "observedAt": "2026-10-11T06:01:41.935Z",
-        "location": "I23ACREDb-witry-robinhood-state.json; block85609781; hash0x0e6f3a49152d96dd9fe376bb1ad818037fa486f12cdb0910d02a1edcf384d8a0; timestamp2026-10-11T06:00:35.000Z; I23ACREDb-witry-robinhood-blacklist-state.json; block85609781; hash0x0e6f3a49152d96dd9fe376bb1ad818037fa486f12cdb0910d02a1edcf384d8a0; timestamp2026-10-11T06:00:35.000Z",
-        "excerpt": "RateLimitedOFT getAmountCanBeSent(30101) returns amountInFlight=0 and amountCanBeSent=50000000000000000000000000 raw units; rateLimits(30101) has nonzero limit and window3600. blackList(zero), blackList(LayerZero endpoint0x6f475642a6e85809b1c36fa62763669b1b48dd5b) and blackList(this OFT) all=false; no arbitrary-user blacklist census claimed. Successful bounded state reads only."
+        "label": "Issuer wiTRY bridge inventory",
+        "url": "https://docs.brix.money/resources/contracts",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Ethereum and MegaETH entries",
+        "excerpt": "MegaETH wiTRY OFT0x15b271d9012b5820fc42b1c495b4c1e206547de5; Ethereum wiTRY adapter0x698b7518711bde4832fdc19f5262df705c713006. Robinhood not listed."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 382,
       "id": "surface:6cb7af4a3caae577911c3459",
       "value": {
         "kind": "issuer-announcements",
@@ -189,7 +176,14 @@
       }
     },
     {
-      "_order": 383,
+      "id": "surface:7b029c4136aaf2506ab9b138",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/addresses/0x15b271d9012b5820fc42b1c495b4c1e206547de5/logs",
+        "finding": "Displayed exact Robinhood page includes OFTSent and Transfer; token-source wiTRYOFT, address and creator transaction independently bind deployment although issuer contract list omits Robinhood. No global paused() getter exists in this verified source. RateLimitedOFT getAmountCanBeSent(30101) returns amountInFlight=0 and amountCanBeSent=50000000000000000000000000 raw units; rateLimits(30101) has nonzero limit and window3600. blackList(zero), blackList(LayerZero endpoint0x6f475642a6e85809b1c36fa62763669b1b48dd5b) and blackList(this OFT) all=false; no arbitrary-user blacklist census claimed. Block85609781 at2026-10-11T06:00:35.000Z viahttps://rpc.mainnet.chain.robinhood.com (I23ACREDb-witry-robinhood-state.json). Block85609781 at2026-10-11T06:00:35.000Z viahttps://rpc.mainnet.chain.robinhood.com (I23ACREDb-witry-robinhood-blacklist-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
       "id": "surface:974743b49e69482bb0acf8a3",
       "value": {
         "kind": "incident-tracker",
@@ -198,7 +192,6 @@
       }
     },
     {
-      "_order": 384,
       "id": "surface:a65d80fefe8f7b22fb0e05cb",
       "value": {
         "kind": "explorer-events",
@@ -207,21 +200,11 @@
       }
     },
     {
-      "_order": 385,
       "id": "surface:c47de1c2279f1e81c6ce9bf6",
       "value": {
         "kind": "issuer-announcements",
         "url": "https://brix.money/blog",
         "finding": "Brix wiTRY/iTRY announcements searched with LayerZero/bridge/robinhood and incident/exploit/pause/security. No exact-control adverse disclosure located. Brix blog mentions MegaETH; Robinhood absence in issuer contract inventory is disclosed, not silently filled by issuer attribution."
-      }
-    },
-    {
-      "_order": 386,
-      "id": "surface:7b029c4136aaf2506ab9b138",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://robinhoodchain.blockscout.com/api/v2/addresses/0x15b271d9012b5820fc42b1c495b4c1e206547de5/logs",
-        "finding": "Displayed exact Robinhood page includes OFTSent and Transfer; token-source wiTRYOFT, address and creator transaction independently bind deployment although issuer contract list omits Robinhood. No global paused() getter exists in this verified source. RateLimitedOFT getAmountCanBeSent(30101) returns amountInFlight=0 and amountCanBeSent=50000000000000000000000000 raw units; rateLimits(30101) has nonzero limit and window3600. blackList(zero), blackList(LayerZero endpoint0x6f475642a6e85809b1c36fa62763669b1b48dd5b) and blackList(this OFT) all=false; no arbitrary-user blacklist census claimed. Block85609781 at2026-10-11T06:00:35.000Z viahttps://rpc.mainnet.chain.robinhood.com (I23ACREDb-witry-robinhood-state.json). Block85609781 at2026-10-11T06:00:35.000Z viahttps://rpc.mainnet.chain.robinhood.com (I23ACREDb-witry-robinhood-blacklist-state.json). No lifetime event census or blanket continuously-operational assertion."
       }
     }
   ]

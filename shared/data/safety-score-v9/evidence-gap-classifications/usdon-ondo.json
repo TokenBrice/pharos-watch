@@ -1,7 +1,37 @@
 {
   "entries": [
     {
-      "_order": 419,
+      "id": "rs-057-usdon-ondo-psm-exit-cost-20261029",
+      "assetId": "usdon-ondo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usdon-ondo:psm-swap",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:58Z",
+      "reviewer": "SprintRS057 research sprint 2026-10-29 (RS-057)",
+      "sourcesRefs": [
+        "source:2aa58f445c0a23b1a6bef969",
+        "source:5ae198f25736c0784a646c8e",
+        "source:762e6c45f9f40077089af64f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:612fd59a62ba7cafbf11feb0",
+        "surface:204f77d49d79ddf8465d5bfc",
+        "surface:3fa2ced77563a9cfc3d9f7f0",
+        "surface:d7d7c5a1030e5639262b4327",
+        "surface:bee70f78fe12f64faf2de6c2",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ede66e5163b6fa55f0ca6a4b"
+      ],
+      "rationale": "The exact USDon/USDC swapper cost is not published on any inspected issuer surface; the documentation index lists no separate USDon fee schedule. The issuer states only gross 1:1 conversion subject to swapper inventory, says any price difference and fees are retained by Ondo Stocks, and calls its quote-spread methodology proprietary; the fee page and Terms of Service publish no transaction fee schedule, formula, cap, waiver, or same-notional net-output bound. No numeric cost datum exists to admit, so the required cost datum is a researched issuer non-disclosure rather than an uncurated published value."
+    },
+    {
       "id": "uw-usdon-ondo-11c10b622fb6a282",
       "assetId": "usdon-ondo",
       "scope": {
@@ -36,7 +66,6 @@
       "rationale": "Exact current whole-book reserve composition per GLDon, IAUon, SLVon and USDon is not disclosed. Retrieved September 29 Ankura report aggregates stocks, USDY and cash and lists chain USDon liabilities, not token-specific backing allocation. Final Terms name underlying securities and allow additional collateral; ETF underlying holdings are not the issuer token book. No measured transit-cash or additional-collateral percentage supports a 100% ETF/brokerage-cash admission."
     },
     {
-      "_order": 420,
       "id": "uw-usdon-ondo-38f0f253d545671c",
       "assetId": "usdon-ondo",
       "scope": {
@@ -64,55 +93,10 @@
         "surface:77cfeaf53ea7562f825f1219"
       ],
       "rationale": "Exact USDon platform conversion/redemption fee schedule and same-notional all-in cost bound remain unpublished. Current docs disclose liquidity-conditioned USDC swaps and user-paid gas, but no standalone USDon fee/minimum/maximum. ETF-token Final Terms' 0.1% underlying-market-price fee limit does not establish a USDon settlement-cash fee."
-    },
-    {
-      "_order": 1525,
-      "id": "rs-057-usdon-ondo-psm-exit-cost-20261029",
-      "assetId": "usdon-ondo",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "cost",
-        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usdon-ondo:psm-swap",
-        "exposureId": null,
-        "requiredDatum": "cost"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-29T19:13:58Z",
-      "reviewer": "SprintRS057 research sprint 2026-10-29 (RS-057)",
-      "sourcesRefs": [
-        "source:2aa58f445c0a23b1a6bef969",
-        "source:5ae198f25736c0784a646c8e",
-        "source:762e6c45f9f40077089af64f"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:612fd59a62ba7cafbf11feb0",
-        "surface:204f77d49d79ddf8465d5bfc",
-        "surface:3fa2ced77563a9cfc3d9f7f0",
-        "surface:d7d7c5a1030e5639262b4327",
-        "surface:bee70f78fe12f64faf2de6c2",
-        "surface:30a4a5a25958af96988e2eaf",
-        "surface:ede66e5163b6fa55f0ca6a4b"
-      ],
-      "rationale": "The exact USDon/USDC swapper cost is not published on any inspected issuer surface; the documentation index lists no separate USDon fee schedule. The issuer states only gross 1:1 conversion subject to swapper inventory, says any price difference and fees are retained by Ondo Stocks, and calls its quote-spread methodology proprietary; the fee page and Terms of Service publish no transaction fee schedule, formula, cap, waiver, or same-notional net-output bound. No numeric cost datum exists to admit, so the required cost datum is a researched issuer non-disclosure rather than an uncurated published value."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 473,
-      "id": "source:3a79777623a9e282a215054f",
-      "value": {
-        "url": "https://docs.ondo.finance/ondo-stocks/fees-and-taxes.md",
-        "observedAt": "2026-10-03T22:59:08Z",
-        "datumAsOf": null,
-        "location": "What fees does Ondo Stocks charge?",
-        "excerpt": "Investors are responsible for their own gas costs.",
-        "assertion": "Issuer discusses quote-retained differences and user gas but no USDon-to-USDC standalone cost schedule or same-notional all-in upper bound."
-      }
-    },
-    {
-      "_order": 1988,
       "id": "source:2aa58f445c0a23b1a6bef969",
       "value": {
         "url": "https://docs.ondo.finance/ondo-stocks/investing-and-redeeming",
@@ -124,7 +108,17 @@
       }
     },
     {
-      "_order": 1989,
+      "id": "source:3a79777623a9e282a215054f",
+      "value": {
+        "url": "https://docs.ondo.finance/ondo-stocks/fees-and-taxes.md",
+        "observedAt": "2026-10-03T22:59:08Z",
+        "datumAsOf": null,
+        "location": "What fees does Ondo Stocks charge?",
+        "excerpt": "Investors are responsible for their own gas costs.",
+        "assertion": "Issuer discusses quote-retained differences and user gas but no USDon-to-USDC standalone cost schedule or same-notional all-in upper bound."
+      }
+    },
+    {
       "id": "source:5ae198f25736c0784a646c8e",
       "value": {
         "url": "https://docs.ondo.finance/ondo-stocks/fees-and-taxes",
@@ -136,7 +130,6 @@
       }
     },
     {
-      "_order": 1990,
       "id": "source:762e6c45f9f40077089af64f",
       "value": {
         "url": "https://docs.ondo.finance/ondo-stocks/token-and-quote-pricing",
@@ -150,32 +143,26 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3092,
-      "id": "surface:612fd59a62ba7cafbf11feb0",
-      "value": "https://docs.ondo.finance/ondo-stocks/investing-and-redeeming"
-    },
-    {
-      "_order": 3093,
       "id": "surface:204f77d49d79ddf8465d5bfc",
       "value": "https://docs.ondo.finance/ondo-stocks/fees-and-taxes"
     },
     {
-      "_order": 3094,
       "id": "surface:3fa2ced77563a9cfc3d9f7f0",
       "value": "https://docs.ondo.finance/ondo-stocks/token-and-quote-pricing"
     },
     {
-      "_order": 3095,
-      "id": "surface:d7d7c5a1030e5639262b4327",
-      "value": "https://docs.ondo.finance/ondo-stocks/available-assets"
+      "id": "surface:612fd59a62ba7cafbf11feb0",
+      "value": "https://docs.ondo.finance/ondo-stocks/investing-and-redeeming"
     },
     {
-      "_order": 3096,
       "id": "surface:bee70f78fe12f64faf2de6c2",
       "value": "https://docs.ondo.finance/ondo-stocks/trust-and-transparency"
     },
     {
-      "_order": 3097,
+      "id": "surface:d7d7c5a1030e5639262b4327",
+      "value": "https://docs.ondo.finance/ondo-stocks/available-assets"
+    },
+    {
       "id": "surface:ede66e5163b6fa55f0ca6a4b",
       "value": "https://docs.ondo.finance/legal/terms-of-service"
     }

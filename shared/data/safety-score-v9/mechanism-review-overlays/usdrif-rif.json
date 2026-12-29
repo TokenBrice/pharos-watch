@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 299,
       "assetId": "usdrif-rif",
       "archetype": "cdp",
       "reviewedAt": "2026-07-27",

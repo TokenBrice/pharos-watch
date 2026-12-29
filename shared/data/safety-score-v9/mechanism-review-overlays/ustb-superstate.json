@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 97,
       "assetId": "ustb-superstate",
       "archetype": "tbill",
       "reviewedAt": "2026-07-20",

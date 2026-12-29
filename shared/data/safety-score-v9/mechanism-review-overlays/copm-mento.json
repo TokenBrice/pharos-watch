@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 10,
       "assetId": "copm-mento",
       "archetype": "shared-reserve",
       "reviewedAt": "2026-10-01",

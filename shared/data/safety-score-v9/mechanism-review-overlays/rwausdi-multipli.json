@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 302,
       "assetId": "rwausdi-multipli",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-08-08",

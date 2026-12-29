@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 627,
       "reviewId": "xgz-goldzip-ethereum-mint-negative-review-20261015",
       "assetId": "xgz-goldzip",
       "scope": {
@@ -31,7 +30,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3597,
       "id": "source:4544b5d03af69a5b1b731a2b",
       "value": {
         "label": "Exact-controller pinned emergency state and bounded event census",
@@ -42,18 +40,6 @@
       }
     },
     {
-      "_order": 3598,
-      "id": "source:f3c1eee7901e4795fdb00add",
-      "value": {
-        "label": "GoldZip issuer announcements",
-        "url": "https://goldzip.info/news/",
-        "observedAt": "2026-10-15T11:09:53Z",
-        "location": "News archive reopened during 2026-10-15 review",
-        "excerpt": "Current archive lists launch and partnership announcements; no identified exact-controller compromise."
-      }
-    },
-    {
-      "_order": 3599,
       "id": "source:8aa26fcf7f7d86d8bf1b6eaa",
       "value": {
         "label": "DefiLlama hacks corpus",
@@ -64,7 +50,6 @@
       }
     },
     {
-      "_order": 3600,
       "id": "source:e6497b7cf058434297bd3d40",
       "value": {
         "label": "Rekt incident archive search",
@@ -73,20 +58,20 @@
         "location": "site:rekt.news GoldZip OR XGZ search",
         "excerpt": "No exact GoldZip/XGZ incident located; unrelated gold-token events excluded."
       }
+    },
+    {
+      "id": "source:f3c1eee7901e4795fdb00add",
+      "value": {
+        "label": "GoldZip issuer announcements",
+        "url": "https://goldzip.info/news/",
+        "observedAt": "2026-10-15T11:09:53Z",
+        "location": "News archive reopened during 2026-10-15 review",
+        "excerpt": "Current archive lists launch and partnership announcements; no identified exact-controller compromise."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1722,
-      "id": "surface:c0a3bc0690bbaed0d24d0573",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://goldzip.info/news/",
-        "finding": "Issuer announcement archive and current contract/audit documentation contain no identified mint-controller compromise or exact-token exploit; a no-known finding is bounded to this search."
-      }
-    },
-    {
-      "_order": 1723,
       "id": "surface:5dd6331fab089fb23aee8599",
       "value": {
         "kind": "issuer-announcements",
@@ -95,16 +80,14 @@
       }
     },
     {
-      "_order": 1724,
-      "id": "surface:e5c684ece09a84a638585177",
+      "id": "surface:c0a3bc0690bbaed0d24d0573",
       "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "Searched 1,302 corpus entries for GoldZip, HKGX and exact XGZ aliases: no matching event. Absence from this corpus is not a guarantee."
+        "kind": "issuer-announcements",
+        "url": "https://goldzip.info/news/",
+        "finding": "Issuer announcement archive and current contract/audit documentation contain no identified mint-controller compromise or exact-token exploit; a no-known finding is bounded to this search."
       }
     },
     {
-      "_order": 1725,
       "id": "surface:cddc957f38fbb9217dae15d8",
       "value": {
         "kind": "incident-tracker",
@@ -113,7 +96,14 @@
       }
     },
     {
-      "_order": 1726,
+      "id": "surface:e5c684ece09a84a638585177",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Searched 1,302 corpus entries for GoldZip, HKGX and exact XGZ aliases: no matching event. Absence from this corpus is not a guarantee."
+      }
+    },
+    {
       "id": "surface:eed5543e095572ef86741839",
       "value": {
         "kind": "explorer-events",

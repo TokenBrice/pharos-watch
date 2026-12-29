@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 271,
       "reviewId": "i43apxusdb-apyusd-apyx-2b70ded260a028f94040-20261011",
       "assetId": "apyusd-apyx",
       "scope": {
@@ -41,18 +40,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1309,
-      "id": "source:d0a077949e7e88180b127f4e",
-      "value": {
-        "label": "Exact displayed pool events",
-        "url": "https://base.blockscout.com/api/v2/addresses/0xed23fc184a3fe5d12ca92ca4f5cefa640decf21d/logs",
-        "observedAt": "2026-10-11T06:16:20Z",
-        "location": "First50 returned explorer event labels plus pagination",
-        "excerpt": "At numbered base block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
-      }
-    },
-    {
-      "_order": 1310,
       "id": "source:1e88504ccd5a30229a44d6a9",
       "value": {
         "label": "Exact token first deployment",
@@ -61,11 +48,20 @@
         "location": "Successful created_contract receipt",
         "excerpt": "Exact token creation2026-03-31T01:43:37Z; conservative window begins at token first deployment, before the associated pool deployment."
       }
+    },
+    {
+      "id": "source:d0a077949e7e88180b127f4e",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xed23fc184a3fe5d12ca92ca4f5cefa640decf21d/logs",
+        "observedAt": "2026-10-11T06:16:20Z",
+        "location": "First50 returned explorer event labels plus pagination",
+        "excerpt": "At numbered base block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 695,
       "id": "surface:5d0e43f8f2596f578f659777",
       "value": {
         "kind": "explorer-events",

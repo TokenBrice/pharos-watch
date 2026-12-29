@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 33,
       "assetId": "aid-gaib",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-08",

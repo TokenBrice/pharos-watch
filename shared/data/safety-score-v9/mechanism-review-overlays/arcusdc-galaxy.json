@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 346,
       "assetId": "arcusdc-galaxy",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

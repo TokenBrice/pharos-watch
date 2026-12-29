@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 315,
       "assetId": "said-gaib",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-10-01",

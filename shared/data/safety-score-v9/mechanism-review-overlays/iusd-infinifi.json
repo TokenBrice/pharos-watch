@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 209,
       "assetId": "iusd-infinifi",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-08-08",

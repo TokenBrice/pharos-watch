@@ -38,7 +38,7 @@ import {
 } from "./safety-score-v9-fact-set.test-support";
 import { immutableMintReview, reviewSource, reviewedUnboundedMint } from "./safety-score-v9-fact-builders.test-support";
 
-vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-v1.json", () => ({
+vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json", () => ({
   default: { schemaVersion: 1, entries: [{
     id: "fixture-mint-reconciliation-nondisclosure", assetId: "reviewed-issuer",
     cause: "C", assertion: "researched-nondisclosure",

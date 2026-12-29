@@ -1,4 +1,5 @@
-import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
+import { brotliDecompressSync } from "node:zlib";
+import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json";
 import {
   projectV9MechanismProfile,
   type V9MechanismProfileComponentProjection,
@@ -343,25 +344,41 @@ export function expandOverlayReview(
   return V9MechanismRiskReviewSchema.parse(review);
 }
 
-const mechanismEnvelope = SafetyScoreV9MechanismReviewOverlayEnvelopeSchema.parse(mechanismReviewOverlaysAsset);
-// Canonicalization is digest-only: do not retain its duplicate registry graph.
-export const SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST = reviewedRegistryEnvelopeDigest(
-  "safety-score-v9.mechanism-review-overlays.v1", "overlays",
-  canonicalizeReviewedRegistryDigest(mechanismEnvelope, {}, {
-    "overlays.*.venueShares.*.failureDomains": [],
-  }, [
-    "overlays.*.collateralizationMeasurement.measurementId",
-    "overlays.*.collateralizationMeasurement.rationale",
-  ]),
-);
+function decodeMechanismAsset() {
+  const raw = "brotli" in mechanismReviewOverlaysAsset && typeof mechanismReviewOverlaysAsset.brotli === "string"
+    ? JSON.parse(brotliDecompressSync(Buffer.from(mechanismReviewOverlaysAsset.brotli, "base64")).toString("utf8"))
+    : mechanismReviewOverlaysAsset;
+  return SafetyScoreV9MechanismReviewOverlayEnvelopeSchema.parse(raw);
+}
+
+export const SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST =
+  "digest" in mechanismReviewOverlaysAsset && typeof mechanismReviewOverlaysAsset.digest === "string"
+    ? mechanismReviewOverlaysAsset.digest
+    : reviewedRegistryEnvelopeDigest(
+        "safety-score-v9.mechanism-review-overlays.v1", "overlays",
+        canonicalizeReviewedRegistryDigest(decodeMechanismAsset(), {}, {
+          "overlays.*.venueShares.*.failureDomains": [],
+        }, [
+          "overlays.*.collateralizationMeasurement.measurementId",
+          "overlays.*.collateralizationMeasurement.rationale",
+        ]),
+      );
 
 /** Reviewed overlays by coin. Production always reads the reviewed registry; replays and guards may inject another reader. */
 export interface V9MechanismOverlayReader {
   get(assetId: string): MechanismReviewOverlay | undefined;
 }
-export const MECHANISM_REVIEW_OVERLAYS: V9MechanismOverlayReader = createReviewedAssetRegistry({
-  rows: mechanismEnvelope.overlays, schema: SafetyScoreV9MechanismReviewOverlaySchema, path: "mechanismReviews.overlays",
-});
+let mechanismOverlayRegistry: ReturnType<typeof createReviewedAssetRegistry<MechanismReviewOverlay>> | undefined;
+export const MECHANISM_REVIEW_OVERLAYS: V9MechanismOverlayReader = {
+  get(assetId: string): MechanismReviewOverlay | undefined {
+    mechanismOverlayRegistry ??= createReviewedAssetRegistry({
+      rows: decodeMechanismAsset().overlays,
+      schema: SafetyScoreV9MechanismReviewOverlaySchema,
+      path: "mechanismReviews.overlays",
+    });
+    return mechanismOverlayRegistry.get(assetId);
+  },
+};
 
 const DAY_SEC = 86_400;
 

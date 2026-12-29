@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 138,
       "assetId": "cusd-celo",
       "archetype": "shared-reserve",
       "reviewedAt": "2026-10-01",

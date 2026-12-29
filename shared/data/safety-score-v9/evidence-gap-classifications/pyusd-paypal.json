@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 717,
       "id": "uw-pyusd-paypal-81f4dc01be7bf26e",
       "assetId": "pyusd-paypal",
       "scope": {
@@ -34,19 +33,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 767,
-      "id": "source:662a17e6e69851fe9a40507b",
-      "value": {
-        "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions",
-        "observedAt": "2026-10-03T23:46:41Z",
-        "datumAsOf": "2026-06-30",
-        "location": "Section 3.2.1.1, Cash Management",
-        "excerpt": "fiat currency held in FDIC-insured bank accounts",
-        "assertion": "The permitted cash category and segregation terms do not impose an all-account numerical deposit maturity maximum."
-      }
-    },
-    {
-      "_order": 768,
       "id": "source:064691a71c6ab1e8e16002c5",
       "value": {
         "url": "https://www.paxos.com/terms-and-conditions/fdic-pass-through-insurance-disclosures",
@@ -58,7 +44,17 @@
       }
     },
     {
-      "_order": 2695,
+      "id": "source:662a17e6e69851fe9a40507b",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions",
+        "observedAt": "2026-10-03T23:46:41Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Section 3.2.1.1, Cash Management",
+        "excerpt": "fiat currency held in FDIC-insured bank accounts",
+        "assertion": "The permitted cash category and segregation terms do not impose an all-account numerical deposit maturity maximum."
+      }
+    },
+    {
       "id": "source:fe29d59ee36818add46622b5",
       "value": {
         "url": "https://framerusercontent.com/assets/UZ8Eke3FvB5npXyceLEmiLRV6k.pdf",
@@ -72,14 +68,12 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2039,
-      "id": "surface:e3706288f6e7bd890aa4b79e",
-      "value": "https://framerusercontent.com/assets/VdMoM8qevL5j7tgTTmLhkemRdY.pdf"
-    },
-    {
-      "_order": 3474,
       "id": "surface:96441a8c07660c68af13f08d",
       "value": "https://framerusercontent.com/assets/UZ8Eke3FvB5npXyceLEmiLRV6k.pdf"
+    },
+    {
+      "id": "surface:e3706288f6e7bd890aa4b79e",
+      "value": "https://framerusercontent.com/assets/VdMoM8qevL5j7tgTTmLhkemRdY.pdf"
     }
   ]
 }

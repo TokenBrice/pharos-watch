@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 434,
       "assetId": "bnbusd-sigma-money",
       "archetype": "cdp",
       "reviewedAt": "2026-12-24T10:37:35Z",

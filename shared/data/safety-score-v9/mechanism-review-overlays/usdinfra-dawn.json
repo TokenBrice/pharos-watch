@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 435,
       "assetId": "usdinfra-dawn",
       "archetype": "tbill",
       "reviewedAt": "2026-12-24T10:52:47Z",

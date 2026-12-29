@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 62,
       "assetId": "usdx-hex-trust",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-08",

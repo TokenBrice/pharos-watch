@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 103,
       "assetId": "xaut-tether",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-09-05",

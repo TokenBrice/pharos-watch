@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 8,
       "assetId": "gbpm-mento",
       "archetype": "cdp",
       "reviewedAt": "2026-07-15",

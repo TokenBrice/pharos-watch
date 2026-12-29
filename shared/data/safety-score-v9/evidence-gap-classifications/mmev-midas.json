@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1135,
       "id": "campaign-Lane08Midas-c3c563e6b8ea1ddf",
       "assetId": "mmev-midas",
       "scope": {
@@ -29,7 +28,6 @@
       "rationale": "The successfully retrieved literal mMEV and separate mROX endpoints and current disclosure methodology contain no current complete economically valued standalone mMEV reserve allocation or reconciled token-specific share of the joint strategy. Staleness is recorded separately, and no newer sibling book is substituted for the exact product. Composition and financial-assurance evidence remain unknown."
     },
     {
-      "_order": 1448,
       "id": "campaign-P7MidasFusdSettlement-mmev-midas-settlement-c",
       "assetId": "mmev-midas",
       "scope": {
@@ -57,31 +55,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1155,
-      "id": "source:e61c57ae4cbb28c7e2476f6b",
-      "value": {
-        "url": "https://api-prod.midas.app/api/transparency?token=mMEV",
-        "observedAt": "2026-10-09T10:36:52Z",
-        "datumAsOf": "2026-06-18T07:06:48Z",
-        "location": "updatedAt and reports",
-        "excerpt": "2026-06-18T07:06:48.270Z",
-        "assertion": "The literal exact-product endpoint still publishes a June 18 book, not a current complete standalone mMEV allocation."
-      }
-    },
-    {
-      "_order": 1156,
-      "id": "source:4b0730a322b189e2045ba896",
-      "value": {
-        "url": "https://api-prod.midas.app/api/transparency?token=mROX",
-        "observedAt": "2026-10-09T10:36:52Z",
-        "datumAsOf": "2026-09-18T11:06:17Z",
-        "location": "updatedAt and reports",
-        "excerpt": "2026-09-18T11:06:17.713Z",
-        "assertion": "Separately retrieved mROX strategy disclosure does not provide a current token-specific mMEV allocation denominator."
-      }
-    },
-    {
-      "_order": 1157,
       "id": "source:31c56741eb740e53ccc87f14",
       "value": {
         "url": "https://docs.midas.app/llms-full.txt",
@@ -93,7 +66,17 @@
       }
     },
     {
-      "_order": 1708,
+      "id": "source:4b0730a322b189e2045ba896",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mROX",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": "2026-09-18T11:06:17Z",
+        "location": "updatedAt and reports",
+        "excerpt": "2026-09-18T11:06:17.713Z",
+        "assertion": "Separately retrieved mROX strategy disclosure does not provide a current token-specific mMEV allocation denominator."
+      }
+    },
+    {
       "id": "source:a6c110952d6917838102536f",
       "value": {
         "url": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf",
@@ -103,23 +86,31 @@
         "excerpt": "Product-Specific additional prerequisites for Redemption: none",
         "assertion": "The exact-product Final Terms incorporate the July 17, 2025 Base Prospectus and do not replace its conditional notice-dependent ten-Business-Day payment rule with an unconditional completion maximum."
       }
+    },
+    {
+      "id": "source:e61c57ae4cbb28c7e2476f6b",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mMEV",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": "2026-06-18T07:06:48Z",
+        "location": "updatedAt and reports",
+        "excerpt": "2026-06-18T07:06:48.270Z",
+        "assertion": "The literal exact-product endpoint still publishes a June 18 book, not a current complete standalone mMEV allocation."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2659,
       "id": "surface:506676fd1fc732244841698a",
       "value": "https://api-prod.midas.app/api/transparency?token=mMEV"
     },
     {
-      "_order": 2660,
-      "id": "surface:d87b5c06b83edb5dbc8a3b32",
-      "value": "https://api-prod.midas.app/api/transparency?token=mROX"
-    },
-    {
-      "_order": 2899,
       "id": "surface:7197a776349aa9246d6258c2",
       "value": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf"
+    },
+    {
+      "id": "surface:d87b5c06b83edb5dbc8a3b32",
+      "value": "https://api-prod.midas.app/api/transparency?token=mROX"
     }
   ]
 }

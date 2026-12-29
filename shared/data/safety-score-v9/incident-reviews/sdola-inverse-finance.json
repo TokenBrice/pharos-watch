@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 42,
       "incidentId": "sdola-2026-llamalend-donation-oracle",
       "assetId": "sdola-inverse-finance",
       "domain": "wrapper-local",
@@ -43,37 +42,6 @@
   ],
   "negativeReviews": [
     {
-      "_order": 646,
-      "reviewId": "ccip-sdola-inverse-finance-60737d141c39b86ed4cc-negative-2026-10-29",
-      "assetId": "sdola-inverse-finance",
-      "scope": {
-        "kind": "control",
-        "routeId": "base:0xca78ee4544ec5a33af86f1e786efc7d3652bf005",
-        "controlIds": [
-          "base-sdola-former-ccip-pool",
-          "base-sdola-governance-proxy"
-        ]
-      },
-      "reviewedAt": "2026-10-29T09:03:45.674Z",
-      "reviewer": "DOLA Inverse follow-up 2026-10-29 (A2 sDOLA CCIP lane incident review)",
-      "windowStartSec": 1707350400,
-      "windowEndSec": 1793264625,
-      "conclusion": "no-known-incident",
-      "searchedSurfacesRefs": [
-        "surface:04902a0871b8be4a768350a1",
-        "surface:6979c5c8e889ec74d6f93a00",
-        "surface:50eb3821ac48c67ff355e8b2"
-      ],
-      "sourcesRefs": [
-        "source:9fd6d8734f32b3902a590e99",
-        "source:f0449c7d691cc3bdec9d74bc",
-        "source:e54d4aeb8c9e7f48c3f848cf",
-        "source:0fa24d99085a668d93cc17e3",
-        "source:ec69ccec44ba5c89eccf09f1"
-      ]
-    },
-    {
-      "_order": 647,
       "reviewId": "ccip-sdola-inverse-finance-5e5ff61200ec94740d40-negative-2026-10-29",
       "assetId": "sdola-inverse-finance",
       "scope": {
@@ -103,7 +71,35 @@
       ]
     },
     {
-      "_order": 648,
+      "reviewId": "ccip-sdola-inverse-finance-60737d141c39b86ed4cc-negative-2026-10-29",
+      "assetId": "sdola-inverse-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xca78ee4544ec5a33af86f1e786efc7d3652bf005",
+        "controlIds": [
+          "base-sdola-former-ccip-pool",
+          "base-sdola-governance-proxy"
+        ]
+      },
+      "reviewedAt": "2026-10-29T09:03:45.674Z",
+      "reviewer": "DOLA Inverse follow-up 2026-10-29 (A2 sDOLA CCIP lane incident review)",
+      "windowStartSec": 1707350400,
+      "windowEndSec": 1793264625,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:04902a0871b8be4a768350a1",
+        "surface:6979c5c8e889ec74d6f93a00",
+        "surface:50eb3821ac48c67ff355e8b2"
+      ],
+      "sourcesRefs": [
+        "source:9fd6d8734f32b3902a590e99",
+        "source:f0449c7d691cc3bdec9d74bc",
+        "source:e54d4aeb8c9e7f48c3f848cf",
+        "source:0fa24d99085a668d93cc17e3",
+        "source:ec69ccec44ba5c89eccf09f1"
+      ]
+    },
+    {
       "reviewId": "ccip-sdola-inverse-finance-7a4043acab5a55aab38e-negative-2026-10-29",
       "assetId": "sdola-inverse-finance",
       "scope": {
@@ -133,7 +129,6 @@
       ]
     },
     {
-      "_order": 649,
       "reviewId": "ccip-sdola-inverse-finance-e5e2f5983ea49d50ccd0-negative-2026-10-29",
       "assetId": "sdola-inverse-finance",
       "scope": {
@@ -165,40 +160,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3678,
-      "id": "source:9fd6d8734f32b3902a590e99",
-      "value": {
-        "label": "Complete 1328-row DefiLlama hacks search for sDOLA CCIP lanes",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-10-29T09:03:45.674Z",
-        "location": "Full dataset retained at agents/dola-followup-2026-10-29/raw/a2-sdola-tracker-search-2026-10-29.json; case-insensitive scan for sDOLA, Inverse, CCIP, Chainlink and Berachain across names, chains and serialized rows",
-        "excerpt": "Inverse Finance Frontier"
-      }
-    },
-    {
-      "_order": 3679,
-      "id": "source:f0449c7d691cc3bdec9d74bc",
-      "value": {
-        "label": "Inverse DOLA cross-chain guide capture naming the mill 396 sDOLA lane shutdown",
-        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/dola-cross-chain-guide.md",
-        "observedAt": "2026-10-29T07:42:02Z",
-        "location": "Raw capture agents/dola-followup-2026-10-29/raw/v7-cross-chain-guide.md; CCIP lanes and Bridge Security Considerations sections",
-        "excerpt": "mill 396, executed 2026-08-11, removed every sDOLA CCIP lane in both directions across the mainnet pool and the L2 pools on Base, Optimism, Arbitrum, and Berachain, and revoked L2 minter permissions"
-      }
-    },
-    {
-      "_order": 3680,
-      "id": "source:e54d4aeb8c9e7f48c3f848cf",
-      "value": {
-        "label": "Issuer sDOLA Cross-Chain Availability listing all five lanes closed",
-        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola.md",
-        "observedAt": "2026-10-09T10:35:59Z",
-        "location": "Cross-Chain Availability section observed by the sDOLA risk-review lane review; all five closed lanes named with a transfers-will-not-complete warning",
-        "excerpt": "Transfers initiated against the shut-down lanes will not complete"
-      }
-    },
-    {
-      "_order": 3681,
       "id": "source:0fa24d99085a668d93cc17e3",
       "value": {
         "label": "Pinned Base lane state from the sDOLA risk-review control review",
@@ -209,7 +170,6 @@
       }
     },
     {
-      "_order": 3682,
       "id": "source:43b22f2de132a54d50bd608b",
       "value": {
         "label": "Pinned Optimism lane state from the sDOLA risk-review control review",
@@ -220,7 +180,6 @@
       }
     },
     {
-      "_order": 3683,
       "id": "source:5f2e705e2ef004ef37365c62",
       "value": {
         "label": "Pinned Arbitrum lane state from the sDOLA risk-review control review",
@@ -231,7 +190,6 @@
       }
     },
     {
-      "_order": 3684,
       "id": "source:70051f833990b079134785f7",
       "value": {
         "label": "Pinned Berachain lane state from the sDOLA risk-review control review",
@@ -240,11 +198,40 @@
         "location": "Governance proxy 0x1992af61fbf8ee38741bcc57d636caa22a1a7702 pinned at Berachain block 27265667 (2026-10-09T11:40:50.000Z, header 0xf708f973bf29b443db75478eaa2b4b1161d13bddc1515b3924cd124d3c480959); former CCIP pool 0x8bbd036d018657e454f679e7c4726f7a8ece2773 pinned at block 26936295 (2026-10-01) with empty supported-chain list and rejected former-pool mint; owner reactivation path recorded; receipt totalSupply remains nonzero",
         "excerpt": "0xf708f973bf29b443db75478eaa2b4b1161d13bddc1515b3924cd124d3c480959"
       }
+    },
+    {
+      "id": "source:9fd6d8734f32b3902a590e99",
+      "value": {
+        "label": "Complete 1328-row DefiLlama hacks search for sDOLA CCIP lanes",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-29T09:03:45.674Z",
+        "location": "Full dataset retained at agents/dola-followup-2026-10-29/raw/a2-sdola-tracker-search-2026-10-29.json; case-insensitive scan for sDOLA, Inverse, CCIP, Chainlink and Berachain across names, chains and serialized rows",
+        "excerpt": "Inverse Finance Frontier"
+      }
+    },
+    {
+      "id": "source:e54d4aeb8c9e7f48c3f848cf",
+      "value": {
+        "label": "Issuer sDOLA Cross-Chain Availability listing all five lanes closed",
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola.md",
+        "observedAt": "2026-10-09T10:35:59Z",
+        "location": "Cross-Chain Availability section observed by the sDOLA risk-review lane review; all five closed lanes named with a transfers-will-not-complete warning",
+        "excerpt": "Transfers initiated against the shut-down lanes will not complete"
+      }
+    },
+    {
+      "id": "source:f0449c7d691cc3bdec9d74bc",
+      "value": {
+        "label": "Inverse DOLA cross-chain guide capture naming the mill 396 sDOLA lane shutdown",
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/dola-cross-chain-guide.md",
+        "observedAt": "2026-10-29T07:42:02Z",
+        "location": "Raw capture agents/dola-followup-2026-10-29/raw/v7-cross-chain-guide.md; CCIP lanes and Bridge Security Considerations sections",
+        "excerpt": "mill 396, executed 2026-08-11, removed every sDOLA CCIP lane in both directions across the mainnet pool and the L2 pools on Base, Optimism, Arbitrum, and Berachain, and revoked L2 minter permissions"
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1777,
       "id": "surface:04902a0871b8be4a768350a1",
       "value": {
         "kind": "issuer-announcements",
@@ -253,16 +240,6 @@
       }
     },
     {
-      "_order": 1778,
-      "id": "surface:6979c5c8e889ec74d6f93a00",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "Full 1328-row dataset fetched 2026-10-29T09:03:45Z and searched case-insensitively for sDOLA, Inverse, CCIP, Chainlink and Berachain. Zero sDOLA, CCIP, Chainlink or Berachain matches. The only Inverse rows are the 2022 Frontier oracle manipulations on Ethereum, already recorded in the DOLA annotation timeline and unrelated to the sDOLA CCIP lane controls. Tracker silence is not lifetime absence."
-      }
-    },
-    {
-      "_order": 1779,
       "id": "surface:50eb3821ac48c67ff355e8b2",
       "value": {
         "kind": "explorer-events",
@@ -271,7 +248,22 @@
       }
     },
     {
-      "_order": 1780,
+      "id": "surface:6979c5c8e889ec74d6f93a00",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1328-row dataset fetched 2026-10-29T09:03:45Z and searched case-insensitively for sDOLA, Inverse, CCIP, Chainlink and Berachain. Zero sDOLA, CCIP, Chainlink or Berachain matches. The only Inverse rows are the 2022 Frontier oracle manipulations on Ethereum, already recorded in the DOLA annotation timeline and unrelated to the sDOLA CCIP lane controls. Tracker silence is not lifetime absence."
+      }
+    },
+    {
+      "id": "surface:9f03d75fbd30568a89680d78",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "finding": "Pinned Berachain lane reads recorded in the sDOLA risk-review bridgeRouteRisk controls: former CCIP pool 0x8bbd036d018657e454f679e7c4726f7a8ece2773 at block 26936295 (2026-10-01) returned an empty supported-chain list and rejected a former-pool mint; governance proxy 0x1992af61fbf8ee38741bcc57d636caa22a1a7702 at block 27265667 (2026-10-09) re-confirmed the dormant posture with the owner reactivation path recorded and nonzero receipt totalSupply. Dormant reactivatable governance permission, not an active failure; no incident, pause or emergency evidence on the lane."
+      }
+    },
+    {
       "id": "surface:c42795a8800722111e8b630d",
       "value": {
         "kind": "explorer-events",
@@ -280,21 +272,11 @@
       }
     },
     {
-      "_order": 1781,
       "id": "surface:df8ce8f8b5ac907c45061031",
       "value": {
         "kind": "explorer-events",
         "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
         "finding": "Pinned Arbitrum lane reads recorded in the sDOLA risk-review bridgeRouteRisk controls: former CCIP pool 0xbbc28db61df26b76d5f7d5eed17ed4d6c278460e at block 510773779 (2026-10-01) returned an empty supported-chain list and rejected a former-pool mint; governance proxy 0x607bcd974bb69c78ecdbf0b68748b791bba24d94 at block 513185222 (2026-10-09) re-confirmed the empty list with a successful owner setMinter reactivation simulation and nonzero receipt totalSupply. Dormant reactivatable governance permission, not an active failure; no incident, pause or emergency evidence on the lane."
-      }
-    },
-    {
-      "_order": 1782,
-      "id": "surface:9f03d75fbd30568a89680d78",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://api-berachain-mainnet.n.dwellir.com",
-        "finding": "Pinned Berachain lane reads recorded in the sDOLA risk-review bridgeRouteRisk controls: former CCIP pool 0x8bbd036d018657e454f679e7c4726f7a8ece2773 at block 26936295 (2026-10-01) returned an empty supported-chain list and rejected a former-pool mint; governance proxy 0x1992af61fbf8ee38741bcc57d636caa22a1a7702 at block 27265667 (2026-10-09) re-confirmed the dormant posture with the owner reactivation path recorded and nonzero receipt totalSupply. Dormant reactivatable governance permission, not an active failure; no incident, pause or emergency evidence on the lane."
       }
     }
   ]

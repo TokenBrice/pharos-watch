@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 418,
       "reviewId": "j23syrupusdg-xaum-matrixdock-1ce953d7272a27bc7f3c-20261011",
       "assetId": "xaum-matrixdock",
       "scope": {
@@ -45,18 +44,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 2149,
-      "id": "source:e17cc992df733b416f1495fc",
-      "value": {
-        "label": "Pinned exact HyperEVM emergency-event window",
-        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
-        "observedAt": "2026-10-11T07:16:45.197Z",
-        "location": "J23SyrupUSDG-xaum-hyperevm-dwellir-events.json; 48159363-48209363; pin hash 0xccff637b44b88fd1da1b0ab2795b1047eb58340480ef96cf4ba91662efdb6f58",
-        "excerpt": "Successful empty filtered logs for both exact token and bound messenger over 50,001 blocks, 100 chunks; no extrapolation beyond this window."
-      }
-    },
-    {
-      "_order": 2151,
       "id": "source:3a10f870d0656925fc6afecd",
       "value": {
         "label": "Exact verified HyperEVM emergency ABI",
@@ -67,18 +54,6 @@
       }
     },
     {
-      "_order": 2152,
-      "id": "source:755a50f8ab91f24d6ac3c6a5",
-      "value": {
-        "label": "Exact verified HyperEVM emergency ABI",
-        "url": "https://hyperevmscan.io/address/0xb54E386bc886Dd687255576FD395b4B3A88ACa85#code",
-        "observedAt": "2026-10-11T07:15:20.033237Z",
-        "location": "Verified ABI events and emergency methods",
-        "excerpt": "Token and messenger event topics derived from these exact-address verified ABIs, not transplanted from a sibling chain."
-      }
-    },
-    {
-      "_order": 2153,
       "id": "source:42a28c236f5bccf3ab83e80b",
       "value": {
         "label": "Exact verified HyperEVM emergency ABI",
@@ -89,7 +64,6 @@
       }
     },
     {
-      "_order": 2154,
       "id": "source:5bdabf57cd16cbefcc3d99a4",
       "value": {
         "label": "Exact XAUm HyperEVM creation receipt",
@@ -100,18 +74,16 @@
       }
     },
     {
-      "_order": 2155,
-      "id": "source:b3bc1aae89742f00ab165516",
+      "id": "source:5c02d11bb8878ec13163367e",
       "value": {
-        "label": "LayerZero primary incident scope",
-        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "label": "Matrixdock primary Volo incident scope",
+        "url": "https://x.com/matrixdock/status/2046815803547541699",
         "observedAt": "2026-10-11T07:34:26Z",
-        "location": "Executive summary, May 20 2026",
-        "excerpt": "No other OApps, channels or transactions were compromised."
+        "location": "Issuer update, April 22 2026",
+        "excerpt": "Exploit isolated to Volo, a third-party protocol. No over-issuance or excess minting. XAUm smart contracts secure and unaffected. Remaining XAUm in exploiter address frozen."
       }
     },
     {
-      "_order": 2157,
       "id": "source:736325f0f7f7d7c0190f792d",
       "value": {
         "label": "Reused pinned exact HyperEVM emergency state",
@@ -122,7 +94,16 @@
       }
     },
     {
-      "_order": 2158,
+      "id": "source:755a50f8ab91f24d6ac3c6a5",
+      "value": {
+        "label": "Exact verified HyperEVM emergency ABI",
+        "url": "https://hyperevmscan.io/address/0xb54E386bc886Dd687255576FD395b4B3A88ACa85#code",
+        "observedAt": "2026-10-11T07:15:20.033237Z",
+        "location": "Verified ABI events and emergency methods",
+        "excerpt": "Token and messenger event topics derived from these exact-address verified ABIs, not transplanted from a sibling chain."
+      }
+    },
+    {
       "id": "source:879328366f542db6f3559545",
       "value": {
         "label": "Matrixdock announcements search",
@@ -133,29 +114,36 @@
       }
     },
     {
-      "_order": 2159,
-      "id": "source:5c02d11bb8878ec13163367e",
+      "id": "source:b3bc1aae89742f00ab165516",
       "value": {
-        "label": "Matrixdock primary Volo incident scope",
-        "url": "https://x.com/matrixdock/status/2046815803547541699",
+        "label": "LayerZero primary incident scope",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
         "observedAt": "2026-10-11T07:34:26Z",
-        "location": "Issuer update, April 22 2026",
-        "excerpt": "Exploit isolated to Volo, a third-party protocol. No over-issuance or excess minting. XAUm smart contracts secure and unaffected. Remaining XAUm in exploiter address frozen."
+        "location": "Executive summary, May 20 2026",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "id": "source:e17cc992df733b416f1495fc",
+      "value": {
+        "label": "Pinned exact HyperEVM emergency-event window",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:16:45.197Z",
+        "location": "J23SyrupUSDG-xaum-hyperevm-dwellir-events.json; 48159363-48209363; pin hash 0xccff637b44b88fd1da1b0ab2795b1047eb58340480ef96cf4ba91662efdb6f58",
+        "excerpt": "Successful empty filtered logs for both exact token and bound messenger over 50,001 blocks, 100 chunks; no extrapolation beyond this window."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1087,
-      "id": "surface:e38d1d82372d19857317a740",
+      "id": "surface:1122f04a336c5e4fae9eb0af",
       "value": {
-        "kind": "issuer-announcements",
-        "url": "https://www.matrixdock.com/blog",
-        "finding": "Searched Matrixdock issuer announcements for XAUm/HyperEVM and incident/pause/exploit/hack terms; no exact HyperEVM-control adverse announcement surfaced. Product and reserve announcements do not prove incident absence."
+        "kind": "explorer-events",
+        "url": "https://rpc.hyperliquid.xyz/evm",
+        "finding": "Reused pinned exact emergency reads at block 48209363 / 2026-10-10T23:41:59Z: bound messenger disableCcsSend=false and exact token disableCcsSend=false. Preserved prior observation time 2026-10-11T05:33:09.094Z."
       }
     },
     {
-      "_order": 1088,
       "id": "surface:211c07adbc33ce1a07fbed86",
       "value": {
         "kind": "issuer-announcements",
@@ -164,25 +152,6 @@
       }
     },
     {
-      "_order": 1089,
-      "id": "surface:5e15eee09c1fd3c2d7631c0b",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
-        "finding": "KelpDAO report explicitly states no other OApps, channels or transactions were compromised. HyperEVM XAUm was created after the April attack. No exact deployment incident identified."
-      }
-    },
-    {
-      "_order": 1092,
-      "id": "surface:e83c1a6638b7cb4b545f38d5",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
-        "finding": "Wave F substitute: pinned eth_getLogs on exact token 0x14f0dfc32e8af769961b31ba3e89389bd6797652 and its bound messenger 0xdb132ebae3fcce50d6c55088f079386dcca8ff24 for blocks 48159363-48209363 inclusive (50,001 blocks), filtered from the exact verified token/messenger ABIs for blocklist, budget, send/pause, role/configuration and upgrade events. Dwellir returned empty successfully in 100 chunks; this is only a bounded window, not lifetime absence. The public endpoint partial result was rate-limited and is not used."
-      }
-    },
-    {
-      "_order": 1093,
       "id": "surface:5ae4019ecc8563112a3d2dd8",
       "value": {
         "kind": "explorer-events",
@@ -191,12 +160,27 @@
       }
     },
     {
-      "_order": 1094,
-      "id": "surface:1122f04a336c5e4fae9eb0af",
+      "id": "surface:5e15eee09c1fd3c2d7631c0b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "KelpDAO report explicitly states no other OApps, channels or transactions were compromised. HyperEVM XAUm was created after the April attack. No exact deployment incident identified."
+      }
+    },
+    {
+      "id": "surface:e38d1d82372d19857317a740",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.matrixdock.com/blog",
+        "finding": "Searched Matrixdock issuer announcements for XAUm/HyperEVM and incident/pause/exploit/hack terms; no exact HyperEVM-control adverse announcement surfaced. Product and reserve announcements do not prove incident absence."
+      }
+    },
+    {
+      "id": "surface:e83c1a6638b7cb4b545f38d5",
       "value": {
         "kind": "explorer-events",
-        "url": "https://rpc.hyperliquid.xyz/evm",
-        "finding": "Reused pinned exact emergency reads at block 48209363 / 2026-10-10T23:41:59Z: bound messenger disableCcsSend=false and exact token disableCcsSend=false. Preserved prior observation time 2026-10-11T05:33:09.094Z."
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Wave F substitute: pinned eth_getLogs on exact token 0x14f0dfc32e8af769961b31ba3e89389bd6797652 and its bound messenger 0xdb132ebae3fcce50d6c55088f079386dcca8ff24 for blocks 48159363-48209363 inclusive (50,001 blocks), filtered from the exact verified token/messenger ABIs for blocklist, budget, send/pause, role/configuration and upgrade events. Dwellir returned empty successfully in 100 chunks; this is only a bounded window, not lifetime absence. The public endpoint partial result was rate-limited and is not used."
       }
     }
   ]

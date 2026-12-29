@@ -1,38 +1,59 @@
 {
   "entries": [
     {
-      "_order": 194,
-      "id": "uw-usdq-quantoz-3f5a30189318e11a",
+      "id": "campaign-lane17-v9g-d53b6b9a044d6ed6",
       "assetId": "usdq-quantoz",
       "scope": {
-        "componentKey": "reserve-residual",
-        "exposureId": "reserve:559324c1286fa6298c111e60",
-        "factorKey": null,
         "pillar": "backing",
-        "requiredDatum": "reserveClassification",
-        "routeKey": null
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:18:28Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "reviewedAt": "2026-10-09T10:32:15Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
       "sourcesRefs": [
-        "source:7f13c09683300a47bcc009b9",
-        "source:4c218160ff1a592134a25532"
+        "source:cbee0c383de0b00e2faf5122",
+        "source:cb6658127e7e5bd5769005e5"
       ],
       "searchedSurfacesRefs": [
-        "surface:96d9a452525b6a7fe19b13e2",
         "surface:7f8ee44b9cb1248e81ae4108",
-        "surface:efe5497eccaefb57b0545a2d",
-        "surface:0542cebcfc88d3426c1bbbb9",
-        "surface:3d3c031ea5267c5d0c26a51b",
-        "surface:f515cb3448efbfddd197fc58",
-        "surface:bed0a2cc6b150b09e582b356"
+        "surface:efe5497eccaefb57b0545a2d"
       ],
-      "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
+      "rationale": "The reviewed issuer surfaces disclose an August 30 snapshot, cash 33% and bonds 66%, but no newer complete reconciled allocation or classification of the missing percentage point. The existing dated sidecar is retained without normalization or date refresh; reserve-policy minimums/maximums are not actual holdings. The currently required complete composition remains researched non-disclosure, not an unresearched gap."
     },
     {
-      "_order": 195,
+      "id": "sw3-3a1-20261225-usdq-quantoz-exit-settlement",
+      "assetId": "usdq-quantoz",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdq-quantoz:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Quantoz Payments publishes amount-based processing tiers in its April 30, 2026 Terms of Service §27.2 ('<€1M: 1 business day; €1M-€10M: 3 business days; €10M-€100M: 5 business days; >€100M: 20 business days', with §27.3 adding 2- or 5-business-day advance notice for >=€1M/€10M), but sets no unconditional request-to-bank-credit deadline. Quantoz's direct-redemption guide notes that 'On-chain compliance checks may take up to one week after receipt is confirmed' and 'The right to redeem at any time does not mean an instant bank credit', while Terms §24.4 allows up to six months for compliance/error resolution and §29.2 permits non-execution for justified reasons.",
+      "sourcesRefs": [
+        "source:89fa4e69c2516c114d62f8cf",
+        "source:acc80f766f3552ecb7c2cf77",
+        "source:b8afeebfa1657d828b026645"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84fc68ae361f71789f39ac",
+        "surface:52480b5b5c8c0a2e8910ab70",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:0542cebcfc88d3426c1bbbb9"
+      ]
+    },
+    {
       "id": "uw-usdq-quantoz-03dea4cda30075d2",
       "assetId": "usdq-quantoz",
       "scope": {
@@ -63,69 +84,6 @@
       "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
     },
     {
-      "_order": 196,
-      "id": "uw-usdq-quantoz-59f9b692efc347b8",
-      "assetId": "usdq-quantoz",
-      "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:1b87855f33d756089ea2716b",
-        "factorKey": "maturity",
-        "pillar": "backing",
-        "requiredDatum": "maturityDaysMax",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:18:28Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
-      "sourcesRefs": [
-        "source:7f13c09683300a47bcc009b9",
-        "source:4c218160ff1a592134a25532"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:96d9a452525b6a7fe19b13e2",
-        "surface:7f8ee44b9cb1248e81ae4108",
-        "surface:efe5497eccaefb57b0545a2d",
-        "surface:0542cebcfc88d3426c1bbbb9",
-        "surface:3d3c031ea5267c5d0c26a51b",
-        "surface:f515cb3448efbfddd197fc58",
-        "surface:bed0a2cc6b150b09e582b356"
-      ],
-      "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
-    },
-    {
-      "_order": 197,
-      "id": "uw-usdq-quantoz-452f3e42d920fbfb",
-      "assetId": "usdq-quantoz",
-      "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:bd6126afe7e55ea0140ee759",
-        "factorKey": "maturity",
-        "pillar": "backing",
-        "requiredDatum": "maturityDaysMax",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:18:28Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
-      "sourcesRefs": [
-        "source:7f13c09683300a47bcc009b9",
-        "source:4c218160ff1a592134a25532"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:96d9a452525b6a7fe19b13e2",
-        "surface:7f8ee44b9cb1248e81ae4108",
-        "surface:efe5497eccaefb57b0545a2d",
-        "surface:0542cebcfc88d3426c1bbbb9",
-        "surface:3d3c031ea5267c5d0c26a51b",
-        "surface:f515cb3448efbfddd197fc58",
-        "surface:bed0a2cc6b150b09e582b356"
-      ],
-      "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
-    },
-    {
-      "_order": 198,
       "id": "uw-usdq-quantoz-1e0aae0bc3ba407e",
       "assetId": "usdq-quantoz",
       "scope": {
@@ -156,33 +114,96 @@
       "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
     },
     {
-      "_order": 1157,
-      "id": "campaign-lane17-v9g-d53b6b9a044d6ed6",
+      "id": "uw-usdq-quantoz-3f5a30189318e11a",
       "assetId": "usdq-quantoz",
       "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-composition",
+        "componentKey": "reserve-residual",
+        "exposureId": "reserve:559324c1286fa6298c111e60",
         "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "reserve-composition"
+        "pillar": "backing",
+        "requiredDatum": "reserveClassification",
+        "routeKey": null
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-09T10:32:15Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
+      "reviewedAt": "2026-10-03T23:18:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
       "sourcesRefs": [
-        "source:cbee0c383de0b00e2faf5122",
-        "source:cb6658127e7e5bd5769005e5"
+        "source:7f13c09683300a47bcc009b9",
+        "source:4c218160ff1a592134a25532"
       ],
       "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
         "surface:7f8ee44b9cb1248e81ae4108",
-        "surface:efe5497eccaefb57b0545a2d"
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:0542cebcfc88d3426c1bbbb9",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:f515cb3448efbfddd197fc58",
+        "surface:bed0a2cc6b150b09e582b356"
       ],
-      "rationale": "The reviewed issuer surfaces disclose an August 30 snapshot, cash 33% and bonds 66%, but no newer complete reconciled allocation or classification of the missing percentage point. The existing dated sidecar is retained without normalization or date refresh; reserve-policy minimums/maximums are not actual holdings. The currently required complete composition remains researched non-disclosure, not an unresearched gap."
+      "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
     },
     {
-      "_order": 2073,
+      "id": "uw-usdq-quantoz-452f3e42d920fbfb",
+      "assetId": "usdq-quantoz",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bd6126afe7e55ea0140ee759",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:7f13c09683300a47bcc009b9",
+        "source:4c218160ff1a592134a25532"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:0542cebcfc88d3426c1bbbb9",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:f515cb3448efbfddd197fc58",
+        "surface:bed0a2cc6b150b09e582b356"
+      ],
+      "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
+    },
+    {
+      "id": "uw-usdq-quantoz-59f9b692efc347b8",
+      "assetId": "usdq-quantoz",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1b87855f33d756089ea2716b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:7f13c09683300a47bcc009b9",
+        "source:4c218160ff1a592134a25532"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:0542cebcfc88d3426c1bbbb9",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:f515cb3448efbfddd197fc58",
+        "surface:bed0a2cc6b150b09e582b356"
+      ],
+      "rationale": "The admitted August 30 composition exposes five previously masked reserve gaps. Current issuer snapshot, complete USDQ whitepaper, archive, terms, deployments and regulator register do not disclose the unexplained 1% composition, cash-bank identities, deposit/bond maximum maturity days or exact bond-slice realization bound. Do not attribute the 1% to rounding, identify a Tier 1 bank by inference, convert short-term to a numeric cap, or reuse issuer processing/wind-down schedules as a reserve-asset liquidation guarantee."
+    },
+    {
       "id": "xnd-20261106-usdq-quantoz-capacity",
       "assetId": "usdq-quantoz",
       "scope": {
@@ -208,76 +229,10 @@
         "surface:0542cebcfc88d3426c1bbbb9"
       ],
       "rationale": "Quantoz documents direct USDQ redemption and states \"For amounts less than €1M: Requests will be processed within 1 business day\", with 3/5/20-business-day higher bands and separate notice requirements. These processing bands and the disclosed post-suspension \"2% per wallet and 5% of total reserves\" ceilings do not quantify an issuer-wide funded executable payout floor or guarantee final bank receipt."
-    },
-    {
-      "_order": 2406,
-      "id": "sw3-3a1-20261225-usdq-quantoz-exit-settlement",
-      "assetId": "usdq-quantoz",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdq-quantoz:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "Quantoz Payments publishes amount-based processing tiers in its April 30, 2026 Terms of Service §27.2 ('<€1M: 1 business day; €1M-€10M: 3 business days; €10M-€100M: 5 business days; >€100M: 20 business days', with §27.3 adding 2- or 5-business-day advance notice for >=€1M/€10M), but sets no unconditional request-to-bank-credit deadline. Quantoz's direct-redemption guide notes that 'On-chain compliance checks may take up to one week after receipt is confirmed' and 'The right to redeem at any time does not mean an instant bank credit', while Terms §24.4 allows up to six months for compliance/error resolution and §29.2 permits non-execution for justified reasons.",
-      "sourcesRefs": [
-        "source:89fa4e69c2516c114d62f8cf",
-        "source:acc80f766f3552ecb7c2cf77",
-        "source:b8afeebfa1657d828b026645"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:2a84fc68ae361f71789f39ac",
-        "surface:52480b5b5c8c0a2e8910ab70",
-        "surface:3d3c031ea5267c5d0c26a51b",
-        "surface:0542cebcfc88d3426c1bbbb9"
-      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 228,
-      "id": "source:7f13c09683300a47bcc009b9",
-      "value": {
-        "url": "https://www.quantoz.com/transparency",
-        "observedAt": "2026-10-03T23:02:57Z",
-        "datumAsOf": "2026-08-30",
-        "location": "USDQ reserve snapshot and Reserve policy",
-        "excerpt": "Relationships with Tier 1 European banks.",
-        "assertion": "USDQ reports 33% cash and 66% bonds; policy identifies US Treasuries. It does not identify cash banks or the residual one percentage point, or quantify deposit/bond maximum maturity or bond realization horizon."
-      }
-    },
-    {
-      "_order": 229,
-      "id": "source:4c218160ff1a592134a25532",
-      "value": {
-        "url": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf",
-        "observedAt": "2026-10-03T23:18:28Z",
-        "datumAsOf": "2026-04-30",
-        "location": "pp.10-12, Counterparty Risk, Market Risk and Liquidity Risk; p.40 Redemption Plan",
-        "excerpt": "USDQ reserves may consist of assets that are not guaranteed to be readily realizable, including certain short-term financial assets.",
-        "assertion": "Full whitepaper names no reserve banks or maximum maturity schedule, and qualitative highly-liquid bonds do not establish a quantified realization guarantee."
-      }
-    },
-    {
-      "_order": 1211,
-      "id": "source:cbee0c383de0b00e2faf5122",
-      "value": {
-        "url": "https://www.quantoz.com/transparency",
-        "observedAt": "2026-10-09T10:32:15Z",
-        "datumAsOf": "2026-08-30",
-        "location": "usdq-quantoz reserve snapshot",
-        "excerpt": "Cash 33%; Government bonds 66%",
-        "assertion": "Reported percentages total 99%, leave an unexplained 1%, and are dated August 30 rather than current holdings."
-      }
-    },
-    {
-      "_order": 2916,
       "id": "source:150a72c2c78b3663286f13d6",
       "value": {
         "url": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf",
@@ -289,7 +244,28 @@
       }
     },
     {
-      "_order": 3470,
+      "id": "source:4c218160ff1a592134a25532",
+      "value": {
+        "url": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf",
+        "observedAt": "2026-10-03T23:18:28Z",
+        "datumAsOf": "2026-04-30",
+        "location": "pp.10-12, Counterparty Risk, Market Risk and Liquidity Risk; p.40 Redemption Plan",
+        "excerpt": "USDQ reserves may consist of assets that are not guaranteed to be readily realizable, including certain short-term financial assets.",
+        "assertion": "Full whitepaper names no reserve banks or maximum maturity schedule, and qualitative highly-liquid bonds do not establish a quantified realization guarantee."
+      }
+    },
+    {
+      "id": "source:7f13c09683300a47bcc009b9",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-03T23:02:57Z",
+        "datumAsOf": "2026-08-30",
+        "location": "USDQ reserve snapshot and Reserve policy",
+        "excerpt": "Relationships with Tier 1 European banks.",
+        "assertion": "USDQ reports 33% cash and 66% bonds; policy identifies US Treasuries. It does not identify cash banks or the residual one percentage point, or quantify deposit/bond maximum maturity or bond realization horizon."
+      }
+    },
+    {
       "id": "source:89fa4e69c2516c114d62f8cf",
       "value": {
         "url": "https://www.quantoz.com/token-redemption/",
@@ -301,7 +277,6 @@
       }
     },
     {
-      "_order": 3471,
       "id": "source:acc80f766f3552ecb7c2cf77",
       "value": {
         "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf",
@@ -313,7 +288,6 @@
       }
     },
     {
-      "_order": 3472,
       "id": "source:b8afeebfa1657d828b026645",
       "value": {
         "url": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf",
@@ -323,16 +297,25 @@
         "excerpt": "Quantoz Payments will acknowledge receipt of the redemption request within two (2) business days, contingent on the completion of compliance checks... Quantoz Payments will send the corresponding amount in US dollars to the USDQ Account Holder's bank account, within two business days after receipt of USDQ on the public address.",
         "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdq-quantoz."
       }
+    },
+    {
+      "id": "source:cbee0c383de0b00e2faf5122",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": "2026-08-30",
+        "location": "usdq-quantoz reserve snapshot",
+        "excerpt": "Cash 33%; Government bonds 66%",
+        "assertion": "Reported percentages total 99%, leave an unexplained 1%, and are dated August 30 rather than current holdings."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 566,
       "id": "surface:0542cebcfc88d3426c1bbbb9",
       "value": "https://www.quantoz.com/documents/usdq-wp-1.4-30-04-2026.pdf"
     },
     {
-      "_order": 4031,
       "id": "surface:52480b5b5c8c0a2e8910ab70",
       "value": "https://www.quantoz.com/resources"
     }

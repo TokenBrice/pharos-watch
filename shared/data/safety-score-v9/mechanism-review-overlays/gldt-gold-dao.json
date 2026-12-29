@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 107,
       "assetId": "gldt-gold-dao",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-07-20",

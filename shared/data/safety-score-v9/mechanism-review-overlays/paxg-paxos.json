@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 93,
       "assetId": "paxg-paxos",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-08-11",

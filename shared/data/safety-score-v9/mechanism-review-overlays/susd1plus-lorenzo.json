@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 326,
       "assetId": "susd1plus-lorenzo",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-08",

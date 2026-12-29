@@ -1,28 +1,6 @@
 {
   "entries": [
     {
-      "_order": 772,
-      "id": "uw-strusd-tori-c3604456ee81b6f3",
-      "assetId": "strusd-tori",
-      "scope": {
-        "componentKey": "access:transfer",
-        "exposureId": null,
-        "factorKey": null,
-        "pillar": "control",
-        "requiredDatum": "access:transfer",
-        "routeKey": null
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-04T00:04:01Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R33)",
-      "sourcesRefs": [
-        "source:522183207b529676f459c775",
-        "source:989337a38e0cc4c45bdbc943"
-      ]
-    },
-    {
-      "_order": 1886,
       "id": "rs027-strusd-economic-bridge-20261030",
       "assetId": "strusd-tori",
       "scope": {
@@ -46,11 +24,41 @@
         "surface:343eeee147560ade40a12895"
       ],
       "rationale": "The strUSD bridge route inventory is largely disclosed: the issuer publishes the Chainlink CCIP hub-and-spoke model, the Lock & Release pool and lockbox addresses on Ethereum, the Burn & Mint pools on Monad and Pharos, the per-lane rate limit of 1,500,000 tokens refilled over six hours, and the Ethereum token and minting roles behind a 24-hour timelock. What is not published is the pool-level administration (pool owner/admin and rate-limit updater), the per-lane CCIP DVN/executor set and threshold that decide cross-chain security, and any incident register or deployment-scoped incident disposition for the Monad and Pharos representations. Those residual control data are not disclosed by the issuer and no negative incident review establishes them."
+    },
+    {
+      "id": "uw-strusd-tori-c3604456ee81b6f3",
+      "assetId": "strusd-tori",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-04T00:04:01Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R33)",
+      "sourcesRefs": [
+        "source:522183207b529676f459c775",
+        "source:989337a38e0cc4c45bdbc943"
+      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 834,
+      "id": "source:1abe6267273a00b961dbe9ba",
+      "value": {
+        "url": "https://docs.tori.finance/security/roles.md",
+        "observedAt": "2026-10-30T11:00:35Z",
+        "datumAsOf": null,
+        "location": "Role matrix",
+        "excerpt": "Owner / Admin | trUSD, strUSD, Minting, Distributor, YT-Lock | 3-of-5 Safe | Grant and revoke the operational roles on those contracts; pause / unpause; setMaxMintPerBlock, setMaxRedeemPerBlock ... Timelock Admin | trUSD, strUSD, Minting, YT-Lock | The timelock contract | _authorizeUpgrade ... setStablesDeltaLimit; setMinter",
+        "assertion": "The published role matrix covers the Ethereum token, minting and distribution contracts only; the CCIP token pools, their owner/admin or rate-limit-updater role, the cross-chain messaging configuration and any incident disposition are absent."
+      }
+    },
+    {
       "id": "source:522183207b529676f459c775",
       "value": {
         "url": "https://monadscan.com/address/0x683fb58ee77172626D5B49087DdAc71eF7825d20#code",
@@ -62,7 +70,6 @@
       }
     },
     {
-      "_order": 835,
       "id": "source:989337a38e0cc4c45bdbc943",
       "value": {
         "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/profile",
@@ -74,7 +81,6 @@
       }
     },
     {
-      "_order": 2567,
       "id": "source:b98a2558fb0823a68f0da69e",
       "value": {
         "url": "https://docs.tori.finance/resources/contracts.md",
@@ -84,23 +90,10 @@
         "excerpt": "trUSD and strUSD support native cross-chain transfers via Chainlink CCIP using the Cross-Chain Token (CCT) standard. Ethereum Mainnet is the hub and holds the canonical token behind a Lock & Release CCIP token pool; each additional chain uses a Burn & Mint token pool. Monad, Pharos and Arbitrum are live. ... Lanes run between every pair of these four chains, both ways, with a rate limit of 1,500,000 tokens per lane refilled over six hours.",
         "assertion": "Tori publishes the CCIP route table, per-chain pool addresses and types, the per-lane rate limit and the lockbox backing, but publishes no pool administrator or rate-limit-updater holder, no per-lane DVN/executor set or threshold, and no incident register."
       }
-    },
-    {
-      "_order": 2568,
-      "id": "source:1abe6267273a00b961dbe9ba",
-      "value": {
-        "url": "https://docs.tori.finance/security/roles.md",
-        "observedAt": "2026-10-30T11:00:35Z",
-        "datumAsOf": null,
-        "location": "Role matrix",
-        "excerpt": "Owner / Admin | trUSD, strUSD, Minting, Distributor, YT-Lock | 3-of-5 Safe | Grant and revoke the operational roles on those contracts; pause / unpause; setMaxMintPerBlock, setMaxRedeemPerBlock ... Timelock Admin | trUSD, strUSD, Minting, YT-Lock | The timelock contract | _authorizeUpgrade ... setStablesDeltaLimit; setMinter",
-        "assertion": "The published role matrix covers the Ethereum token, minting and distribution contracts only; the CCIP token pools, their owner/admin or rate-limit-updater role, the cross-chain messaging configuration and any incident disposition are absent."
-      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3417,
       "id": "surface:343eeee147560ade40a12895",
       "value": "https://docs.tori.finance/security/roles.md"
     }

@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 2281,
       "id": "w4a-ctrl-all-usdai-solana-squads-execscope-20261207",
       "assetId": "usdai-usd-ai",
       "scope": {
@@ -30,19 +29,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3275,
-      "id": "source:3b75ec5d5e09627b096f7109",
-      "value": {
-        "url": "https://solana-mainnet.g.alchemy.com/v2/",
-        "observedAt": "2026-12-07T01:43:22Z",
-        "datumAsOf": "2026-12-07T01:43:22Z",
-        "location": "Finalized Solana Account Archive slot 478405175 (blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662)",
-        "excerpt": "USDai mint USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A mintAuthority=Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V (supply 100591.504335); Console OFT ProgramData BSmpVMLvu8r7nA1Dz4Sb3c8PEEqZagi9qtmYsrmXtbC7 (space=1037205) upgradeAuthority=GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi (vault 0 of Squads v4 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj, owner SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf).",
-        "assertion": "Pinned Solana state confirms the arbitrary-CPI Squads v4 vault retains both 1-of-2 direct SPL mint authority and OFT program upgrade authority, while Solana RPC provides no global reverse-authority index of all target programs/accounts trusting that vault."
-      }
-    },
-    {
-      "_order": 3276,
       "id": "source:257e6d2ec25625cef2cdb535",
       "value": {
         "url": "https://docs.usd.ai/technical-overview/contract-addresses.md",
@@ -51,6 +37,17 @@
         "location": "USD.AI official contract-addresses documentation (Solana section)",
         "excerpt": "Publishes Solana mint USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A and OFT program BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm, but does not disclose Squads multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj, its member key custody, its complete cross-program Solana reach, or verified source-to-bytecode build provenance.",
         "assertion": "Issuer documentation does not publish the Squads multisig authority inventory, signer custody, or exhaustive Solana target/liability reach needed for complete executionScope closure."
+      }
+    },
+    {
+      "id": "source:3b75ec5d5e09627b096f7109",
+      "value": {
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-07T01:43:22Z",
+        "datumAsOf": "2026-12-07T01:43:22Z",
+        "location": "Finalized Solana Account Archive slot 478405175 (blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662)",
+        "excerpt": "USDai mint USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A mintAuthority=Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V (supply 100591.504335); Console OFT ProgramData BSmpVMLvu8r7nA1Dz4Sb3c8PEEqZagi9qtmYsrmXtbC7 (space=1037205) upgradeAuthority=GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi (vault 0 of Squads v4 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj, owner SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf).",
+        "assertion": "Pinned Solana state confirms the arbitrary-CPI Squads v4 vault retains both 1-of-2 direct SPL mint authority and OFT program upgrade authority, while Solana RPC provides no global reverse-authority index of all target programs/accounts trusting that vault."
       }
     }
   ],

@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 340,
       "id": "rs-061-syrupusdc-exit-settlement-20261029",
       "assetId": "syrupusdc-maple",
       "scope": {
@@ -31,38 +30,6 @@
       "rationale": "The exact queue-redeem maximum settlement interval is not published. The queue contract specification defines discretionary processRedemptions calls that run at any time, revert on insufficient liquidity (WM:PR:LOW_LIQUIDITY) and leave unreached requests queued, with no maximum holding period or processing deadline; the consolidated product risk disclosure states there is no guaranteed maximum withdrawal period and that withdrawal parameters are governance-mutable. The shared FAQ's 30-day figure is not a binding term because the exact-product disclosure disclaims any guaranteed maximum, and the sub-24h average is not an SLA. Cause C is retained rather than treating marketing copy as a published settlement term."
     },
     {
-      "_order": 342,
-      "id": "uw-syrupusdc-maple-c8eb3bd0273c42e9",
-      "assetId": "syrupusdc-maple",
-      "scope": {
-        "componentKey": "wrapper-local",
-        "exposureId": null,
-        "factorKey": "custodyEscrow",
-        "pillar": "backing",
-        "requiredDatum": "custodyEscrow",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:56:46Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
-      "sourcesRefs": [
-        "source:3e3c886848b67556afa1ebab"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:f9c7acb564b1f0ddd23c1319",
-        "surface:50d2bf12b53087b1ff03edad",
-        "surface:fe35ed6334dca3b4d1fd6f67",
-        "surface:d37be52a14ad9f33310ae4cd",
-        "surface:b0ef4326afe99375552a29d6",
-        "surface:588561d33c758c5c6aea1447",
-        "surface:2717a47f3b158c27ac7d61df",
-        "surface:6c912bd317cf585c0e92c2b1"
-      ],
-      "rationale": "Whole-wrapper custodyEscrow coverage remains undisclosed: legal SP separation does not certify the complete current custodian/escrow census or withdrawal/sweep rights. USDT CME memo names Ripple Prime and segregated CME margin for one sleeve, not all loan collateral and supporting strategies. The details dashboard and collateral assurance do not establish that missing coverage."
-    },
-    {
-      "_order": 345,
       "id": "uw-syrupusdc-maple-60cd6cfe99cfd94f",
       "assetId": "syrupusdc-maple",
       "scope": {
@@ -92,11 +59,40 @@
         "surface:b50b01ff8bdc0496479a9c48"
       ],
       "rationale": "Exact whole-wrapper leverage/encumbrance coverage remains undisclosed. USDT CME memo discloses a leveraged futures sleeve (roughly 2.8x-4.5x) and prime-broker financing, so no unlevered inference is made; sleeve terms do not establish current complete lending/DeFi coverage for any of the three pools. Native share accounting and generic strategy code cannot close that denominator."
+    },
+    {
+      "id": "uw-syrupusdc-maple-c8eb3bd0273c42e9",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:3e3c886848b67556afa1ebab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:2717a47f3b158c27ac7d61df",
+        "surface:6c912bd317cf585c0e92c2b1"
+      ],
+      "rationale": "Whole-wrapper custodyEscrow coverage remains undisclosed: legal SP separation does not certify the complete current custodian/escrow census or withdrawal/sweep rights. USDT CME memo names Ripple Prime and segregated CME margin for one sleeve, not all loan collateral and supporting strategies. The details dashboard and collateral assurance do not establish that missing coverage."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 2011,
       "id": "source:3c6d4555b52b45c10899fd3d",
       "value": {
         "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md",
@@ -108,19 +104,6 @@
       }
     },
     {
-      "_order": 2012,
-      "id": "source:e2751c0f77f7e91b18e9af2e",
-      "value": {
-        "url": "https://docs.maple.finance/technical-resources/pools/withdrawal-manager.md",
-        "observedAt": "2026-10-29T19:11:00Z",
-        "datumAsOf": null,
-        "location": "Withdrawal Manager — Withdrawal Queue (FIFO) and Request Processing",
-        "excerpt": "The Pool Delegate, the Operational Admin or a registered redeemer can at any time process any amount of shares that are pending redemption. […] If the Pool does not hold enough liquidity to redeem every share the call is asked to process, the call reverts with WM:PR:LOW_LIQUIDITY and processes nothing. Requests the call does not reach stay in the queue to be processed later.",
-        "assertion": "The queue specification defines discretionary, liquidity-conditional processing with no maximum holding period, processing deadline or completion guarantee for a request."
-      }
-    },
-    {
-      "_order": 2013,
       "id": "source:7ef272ac15d3859b849734fa",
       "value": {
         "url": "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/faq.md",
@@ -130,11 +113,21 @@
         "excerpt": "syrupUSDC, syrupUSDT, and syrupUSDG normally have instant liquidity, but in rare cases withdrawals can take around 24h with the maximum possible time being 30 days.",
         "assertion": "The shared product FAQ states a 30-day expectation; it is contradicted by the exact-product consolidated risk disclosure that disclaims any guaranteed maximum, so the figure is not a binding settlement term for this route."
       }
+    },
+    {
+      "id": "source:e2751c0f77f7e91b18e9af2e",
+      "value": {
+        "url": "https://docs.maple.finance/technical-resources/pools/withdrawal-manager.md",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": null,
+        "location": "Withdrawal Manager — Withdrawal Queue (FIFO) and Request Processing",
+        "excerpt": "The Pool Delegate, the Operational Admin or a registered redeemer can at any time process any amount of shares that are pending redemption. […] If the Pool does not hold enough liquidity to redeem every share the call is asked to process, the call reverts with WM:PR:LOW_LIQUIDITY and processes nothing. Requests the call does not reach stay in the queue to be processed later.",
+        "assertion": "The queue specification defines discretionary, liquidity-conditional processing with no maximum holding period, processing deadline or completion guarantee for a request."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3114,
       "id": "surface:edaf041ed34e052db1c3d267",
       "value": "https://docs.maple.finance/technical-resources/pools/withdrawal-manager.md"
     }

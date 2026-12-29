@@ -27,7 +27,8 @@ export interface RuntimeReachabilityPolicy {
     | "pages-functions"
     | "client-registry"
     | "public-safety-projections"
-    | "loan-collateral-firewall";
+    | "loan-collateral-firewall"
+    | "raw-stablecoin-shards";
   entrypoints: EntrypointSelector;
   forbidden: ForbiddenSelector;
   directImports?: DirectImportPolicy;
@@ -136,9 +137,16 @@ export const RUNTIME_REACHABILITY_POLICIES = [
     id: "pages-functions",
     runtime: "pages",
     entrypoints: { kind: "source-files", root: "functions" },
-    forbidden: { kind: "prefixes", prefixes: ["worker/src/"] },
+    forbidden: {
+      kind: "prefixes",
+      prefixes: [
+        "worker/src/",
+        "shared/data/stablecoins/coins/",
+        "shared/data/stablecoins/domains/",
+      ],
+    },
     failureHeading: "Pages Functions runtime reachability failed",
-    remediation: "Keep Pages Functions independent from the Worker implementation boundary.",
+    remediation: "Keep Pages Functions independent from the Worker implementation and raw stablecoin source shards.",
     successLabel: "Pages Functions runtime reachability",
   },
   {
@@ -153,7 +161,11 @@ export const RUNTIME_REACHABILITY_POLICIES = [
         "shared/data/stablecoins/coins.generated.json",
         "shared/data/stablecoins/coins.client.generated.json",
       ],
-      prefixes: ["shared/data/stablecoins/coins.client.detail/"],
+      prefixes: [
+        "shared/data/stablecoins/coins.client.detail/",
+        "shared/data/stablecoins/coins/",
+        "shared/data/stablecoins/domains/",
+      ],
       allowedImporters: [
         {
           prefix: "shared/data/stablecoins/coins.client.detail/",
@@ -164,6 +176,28 @@ export const RUNTIME_REACHABILITY_POLICIES = [
     failureHeading: "Client stablecoin registry reachability failed",
     remediation: "Use the compact client registry and load detail projections through loadClientStablecoinDetail(id).",
     successLabel: "Client stablecoin registry reachability",
+  },
+  {
+    id: "raw-stablecoin-shards",
+    runtime: "worker",
+    entrypoints: {
+      kind: "paths",
+      paths: [
+        "worker/src/index.ts",
+        "worker/src/index.heavy.ts",
+      ],
+    },
+    forbidden: {
+      kind: "prefixes",
+      prefixes: [
+        "shared/data/stablecoins/coins/",
+        "shared/data/stablecoins/domains/",
+      ],
+    },
+    failureHeading: "Worker raw stablecoin shard import boundary failed",
+    remediation:
+      "Read coin metadata from WORKER_TRACKED_META_BY_ID (or full-catalog in heavy lanes) instead of importing raw shared/data/stablecoins/coins/ or shared/data/stablecoins/domains/ JSON shards at runtime.",
+    successLabel: "Worker raw stablecoin shard import boundary",
   },
   {
     id: "loan-collateral-firewall",

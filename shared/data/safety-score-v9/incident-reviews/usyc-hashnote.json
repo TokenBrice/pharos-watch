@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 580,
       "reviewId": "h14jtrsy-usyc-hashnote-8835cca405b40a529d67-20261011",
       "assetId": "usyc-hashnote",
       "scope": {
@@ -40,7 +39,16 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3190,
+      "id": "source:415a6defd29d4044ba88b79d",
+      "value": {
+        "label": "Circle issuer pressroom",
+        "url": "https://www.circle.com/pressroom",
+        "observedAt": "2026-10-11T10:36:27.771775+00:00",
+        "location": "Current issuer pressroom",
+        "excerpt": "USYC/Hashnote/BNB announcements and incident context searched; bounded no exact control incident discovered."
+      }
+    },
+    {
       "id": "source:5d28b833c8d85fdf64ce0fe6",
       "value": {
         "label": "Pinned exact USYC BSC halt, support, logs and creation receipt",
@@ -51,18 +59,6 @@
       }
     },
     {
-      "_order": 3191,
-      "id": "source:7e36edf92f6e7891c231b117",
-      "value": {
-        "label": "Verified current USYC Entitlements implementation",
-        "url": "https://sourcify.dev/server/v2/contract/56/0x8cadc832040bc66a0aeef9bf6b6d1bd7bcc5acdb?fields=sources,abi",
-        "observedAt": "2026-10-11T10:36:27.865175+00:00",
-        "location": "RolesAuthority owner and private _paused storage declarations",
-        "excerpt": "Verified implementation0x8cadc832040bc66a0aeef9bf6b6d1bd7bcc5acdb declares address public owner followed by bool private _paused. Source layout supports reading byte20 in slot0; Initializable uses namespace and UUPS __self is immutable."
-      }
-    },
-    {
-      "_order": 3192,
       "id": "source:67e5d4a35b865053f974725f",
       "value": {
         "label": "USYC entitlement system halt semantics",
@@ -73,29 +69,18 @@
       }
     },
     {
-      "_order": 3193,
-      "id": "source:415a6defd29d4044ba88b79d",
+      "id": "source:7e36edf92f6e7891c231b117",
       "value": {
-        "label": "Circle issuer pressroom",
-        "url": "https://www.circle.com/pressroom",
-        "observedAt": "2026-10-11T10:36:27.771775+00:00",
-        "location": "Current issuer pressroom",
-        "excerpt": "USYC/Hashnote/BNB announcements and incident context searched; bounded no exact control incident discovered."
+        "label": "Verified current USYC Entitlements implementation",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x8cadc832040bc66a0aeef9bf6b6d1bd7bcc5acdb?fields=sources,abi",
+        "observedAt": "2026-10-11T10:36:27.865175+00:00",
+        "location": "RolesAuthority owner and private _paused storage declarations",
+        "excerpt": "Verified implementation0x8cadc832040bc66a0aeef9bf6b6d1bd7bcc5acdb declares address public owner followed by bool private _paused. Source layout supports reading byte20 in slot0; Initializable uses namespace and UUPS __self is immutable."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1553,
-      "id": "surface:7aa790b27a279a9ab741be91",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://www.circle.com/pressroom",
-        "finding": "Circle issuer pressroom searched for USYC/Hashnote/BNB/incident; no exact USYC BSC control incident disclosed on the retrieved listing."
-      }
-    },
-    {
-      "_order": 1554,
       "id": "surface:26fed8741c28487c46102609",
       "value": {
         "kind": "incident-tracker",
@@ -104,7 +89,14 @@
       }
     },
     {
-      "_order": 1555,
+      "id": "surface:7aa790b27a279a9ab741be91",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.circle.com/pressroom",
+        "finding": "Circle issuer pressroom searched for USYC/Hashnote/BNB/incident; no exact USYC BSC control incident disclosed on the retrieved listing."
+      }
+    },
+    {
       "id": "surface:ce207f0153d2b44be655495e",
       "value": {
         "kind": "explorer-events",

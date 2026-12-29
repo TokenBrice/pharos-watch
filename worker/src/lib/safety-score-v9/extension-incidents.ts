@@ -1,3 +1,4 @@
+import { brotliDecompressSync } from "node:zlib";
 import incidentRuntimeAsset from "@shared/data/safety-score-v9/incident-runtime-v1.generated.json";
 import { z } from "zod";
 import { Sha256Schema } from "@shared/types/safety-schema-primitives";
@@ -111,40 +112,51 @@ export interface NegativeIncidentReviewRead {
   /** Failed foreign asset admission blocks closure only for these provider keys. */
   unreadableProviders: ReadonlyMap<string, readonly string[]>;
 }
-const { digest, ...runtimeEnvelope } = incidentRuntimeAsset;
-const incidentEnvelope = V9ReviewedIncidentRegistryEnvelopeSchema.parse(runtimeEnvelope);
-export const SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST = Sha256Schema.parse(digest);
+export const SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST = Sha256Schema.parse(incidentRuntimeAsset.digest);
 
-const INCIDENTS_BY_ASSET_ID = createReviewedAssetRegistry({
-  rows: incidentEnvelope.incidents,
-  schema: V9ReviewedIncidentSchema,
-  path: "incidentReviews.incidents",
-  keyOf: (row) => typeof row.incidentId === "string" ? row.incidentId : undefined,
-  keyPath: "incidentId",
-});
+function loadIncidentRegistries() {
+  const asset = incidentRuntimeAsset as unknown as Record<string, unknown>;
+  const decoded = typeof asset.brotli === "string"
+    ? JSON.parse(brotliDecompressSync(Buffer.from(asset.brotli, "base64")).toString("utf8")) as Record<string, unknown>
+    : {};
+  const { digest: _digest, brotli: _brotli, ...overrides } = asset;
+  const incidentEnvelope = V9ReviewedIncidentRegistryEnvelopeSchema.parse({ ...decoded, ...overrides });
+  const incidentsByAssetId = createReviewedAssetRegistry({
+    rows: incidentEnvelope.incidents,
+    schema: V9ReviewedIncidentSchema,
+    path: "incidentReviews.incidents",
+    keyOf: (row) => typeof row.incidentId === "string" ? row.incidentId : undefined,
+    keyPath: "incidentId",
+  });
+  const negativeReviewsByAssetId = createReviewedAssetRegistry({
+    rows: incidentEnvelope.negativeReviews ?? [],
+    schema: NegativeIncidentRuntimeSchema,
+    path: "incidentReviews.negativeReviews",
+    // A provider-wide review fans out to one row per covered asset with the same
+    // authored reviewId, so identity is (assetId, reviewId), never reviewId alone.
+    keyOf: (row) => typeof row.reviewId === "string" && typeof row.assetId === "string"
+      ? `${row.assetId}\u0000${row.reviewId}`
+      : undefined,
+    keyPath: "reviewId",
+  });
+  // Provider disclosures are provider-wide even when their review covers only
+  // another asset. Keep a raw attribution index; strict admission remains lazy.
+  const providerReviewAssetsByKey = new Map<string, Set<string>>();
+  for (const row of incidentEnvelope.negativeReviews ?? []) {
+    const scope = row.scope;
+    if (scope === null || typeof scope !== "object" || !("kind" in scope) || scope.kind !== "provider" ||
+        !("providerKey" in scope) || typeof scope.providerKey !== "string") continue;
+    const assets = providerReviewAssetsByKey.get(scope.providerKey) ?? new Set<string>();
+    assets.add(row.assetId);
+    providerReviewAssetsByKey.set(scope.providerKey, assets);
+  }
+  return { incidentsByAssetId, negativeReviewsByAssetId, providerReviewAssetsByKey };
+}
 
-const NEGATIVE_INCIDENT_REVIEWS_BY_ASSET_ID = createReviewedAssetRegistry({
-  rows: incidentEnvelope.negativeReviews ?? [],
-  schema: NegativeIncidentRuntimeSchema,
-  path: "incidentReviews.negativeReviews",
-  // A provider-wide review fans out to one row per covered asset with the same
-  // authored reviewId, so identity is (assetId, reviewId), never reviewId alone.
-  keyOf: (row) => typeof row.reviewId === "string" && typeof row.assetId === "string"
-    ? `${row.assetId}\u0000${row.reviewId}`
-    : undefined,
-  keyPath: "reviewId",
-});
-
-// Provider disclosures are provider-wide even when their review covers only
-// another asset. Keep a raw attribution index; strict admission remains lazy.
-const PROVIDER_REVIEW_ASSETS_BY_KEY = new Map<string, Set<string>>();
-for (const row of incidentEnvelope.negativeReviews ?? []) {
-  const scope = row.scope;
-  if (scope === null || typeof scope !== "object" || !("kind" in scope) || scope.kind !== "provider" ||
-      !("providerKey" in scope) || typeof scope.providerKey !== "string") continue;
-  const assets = PROVIDER_REVIEW_ASSETS_BY_KEY.get(scope.providerKey) ?? new Set<string>();
-  assets.add(row.assetId);
-  PROVIDER_REVIEW_ASSETS_BY_KEY.set(scope.providerKey, assets);
+let incidentRegistries: ReturnType<typeof loadIncidentRegistries> | undefined;
+function getIncidentRegistries() {
+  incidentRegistries ??= loadIncidentRegistries();
+  return incidentRegistries;
 }
 
 function negativeIncidentReviewIsCurrent(review: NegativeIncidentScope, clockSec: number): boolean {
@@ -528,18 +540,19 @@ export function getSafetyScoreV9NegativeIncidentReviews(
   if (!Number.isFinite(clockSec) || clockSec < 0) {
     throw new Error("Safety Score v9 negative incident-review clock must be finite and non-negative");
   }
-  const local = NEGATIVE_INCIDENT_REVIEWS_BY_ASSET_ID.getAll(assetId).filter((review) =>
+  const { negativeReviewsByAssetId, providerReviewAssetsByKey } = getIncidentRegistries();
+  const local = negativeReviewsByAssetId.getAll(assetId).filter((review) =>
     review.retired === undefined && negativeIncidentReviewIsCurrent(review, clockSec));
   const reviews = new Map(local.map((review) => [review.reviewId, review]));
   const unreadableProviders = new Map<string, string[]>();
   const providerKeys = new Set([...referencedProviderKeys,
     ...local.flatMap((review) => review.scope.kind === "provider" ? [review.scope.providerKey] : [])]);
   for (const providerKey of providerKeys) {
-    for (const providerAssetId of PROVIDER_REVIEW_ASSETS_BY_KEY.get(providerKey) ?? []) {
+    for (const providerAssetId of providerReviewAssetsByKey.get(providerKey) ?? []) {
       if (providerAssetId === assetId) continue;
       let foreignReviews: readonly NegativeIncidentRuntime[];
       try {
-        foreignReviews = NEGATIVE_INCIDENT_REVIEWS_BY_ASSET_ID.getAll(providerAssetId);
+        foreignReviews = negativeReviewsByAssetId.getAll(providerAssetId);
       } catch {
         const unreadableAssets = unreadableProviders.get(providerKey) ?? [];
         unreadableAssets.push(providerAssetId);
@@ -674,7 +687,7 @@ export function getSafetyScoreV9ReviewedIncidents(
   if (!Number.isFinite(clockSec) || clockSec < 0) {
     throw new Error("Safety Score v9 incident-review clock must be finite and non-negative");
   }
-  return [...INCIDENTS_BY_ASSET_ID.getAll(assetId)].sort((a, b) => compareText(a.incidentId, b.incidentId)).filter(
+  return [...getIncidentRegistries().incidentsByAssetId.getAll(assetId)].sort((a, b) => compareText(a.incidentId, b.incidentId)).filter(
     (incident) =>
       isoDateSec(incident.occurredAt) <= clockSec &&
       isoDateSec(incident.reviewedAt) <= clockSec,

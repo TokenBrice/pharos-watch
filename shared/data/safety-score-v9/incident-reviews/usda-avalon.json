@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 1,
       "incidentId": "avalon-usda-2026-10-issuer-exploitation",
       "assetId": "usda-avalon",
       "domain": "control",

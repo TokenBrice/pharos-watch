@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 14,
       "assetId": "jpym-mento",
       "archetype": "cdp",
       "reviewedAt": "2026-07-30",

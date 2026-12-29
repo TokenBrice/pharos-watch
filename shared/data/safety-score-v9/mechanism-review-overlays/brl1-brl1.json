@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 251,
       "assetId": "brl1-brl1",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-10-01",

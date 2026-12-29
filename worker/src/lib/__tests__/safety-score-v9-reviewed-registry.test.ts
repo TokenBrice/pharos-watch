@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import access from "@shared/data/safety-score-v9/access-lookthrough-reviews-v1.json";
-import incidents from "@shared/data/safety-score-v9/incident-reviews-v1.json";
+import { compileRegistry, loadShards } from "../../../../scripts/build-data/build-safety-score-v9-sharded-registries";
 import mechanism from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
 import transfer from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import gaps from "@shared/data/safety-score-v9/evidence-gap-classifications-v1.json";
@@ -48,6 +48,7 @@ describe("reviewed registry provenance identity", () => {
     expect(computeSafetyScoreV9AccessClaimGraphReviewsDigest()).toBe(domainDigest("safety-score-v9.access-lookthrough-reviews.v1", V9AccessLookthroughOverlaySchema.parse(access)));
     // Authored providers have no assetId. The current runtime pipeline admits
     // their fan-outs with the strict provider schema as well as every local row.
+    const incidents = compileRegistry("incident-reviews", loadShards("incident-reviews"));
     const eagerIncidents = buildIncidentRuntime(V9AuthoredIncidentRegistryEnvelopeSchema.parse(incidents));
     expect(SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST).toBe(eagerIncidents.digest);
     expect(SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST).toBe(sha256Hex(stableJsonStringifyV1({ domain: "safety-score-v9.mechanism-review-overlays.v1", overlays: SafetyScoreV9MechanismReviewOverlayFileSchema.parse(mechanism) })));
@@ -202,7 +203,7 @@ describe("reviewed registry admitted graph retention", () => {
 // Keep ten of eleven assets healthy so quarantining alpha clears the 90% publication floor.
 const extraIds = Array.from({ length: 9 }, (_, index) => `gamma-${String(index + 1).padStart(2, "0")}`);
 const fixedInput = makeV9CohortFixedInput(extraIds);
-const mechanismPath = "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
+const mechanismPath = "@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json";
 const transferPath = "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 const supplyPath = "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 const deploymentKey = `ethereum:0x${"1".repeat(40)}`;

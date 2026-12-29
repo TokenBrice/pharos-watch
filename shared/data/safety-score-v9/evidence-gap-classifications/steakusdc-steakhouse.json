@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 33,
       "assetId": "steakusdc-steakhouse",
       "cause": "C",
       "assertion": "researched-nondisclosure",
@@ -40,7 +39,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 2223,
       "id": "source:1a75cd0892a494c9df02830e",
       "value": {
         "url": "https://www.steakhouse.financial/docs/products/vault-products/current/prime-instant",
@@ -52,19 +50,17 @@
       }
     },
     {
-      "_order": 2224,
-      "id": "source:e3d910b7fe0124351b9a6b5d",
+      "id": "source:833fd71aa5241c753faed3ff",
       "value": {
-        "url": "https://www.steakhouse.financial/docs/products/stablecoin-products/blocks/repo",
+        "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow.md",
         "observedAt": "2026-10-29T19:10:00Z",
         "datumAsOf": null,
-        "location": "Repo, utilization",
-        "excerpt": "As a reminder, Morpho markets target 90% utilization, meaning that generally 10% of deposited assets are available to meet immediate withdrawals requests.",
-        "assertion": "The issuer's own explanation states that only about a tenth of deposited market liquidity is generally available for immediate withdrawal, so immediacy cannot extend to the entire deployed slice."
+        "location": "Step 3 withdrawal; limits",
+        "excerpt": "If borrowed liquidity prevents a normal exit, follow [Exit an illiquid vault in kind](/developers/earn/tutorials/in-kind-redemption/) to preview and transfer the vault's positions.",
+        "assertion": "The protocol redemption fallback transfers positions in kind rather than underlying cash, so market liquidity conditions gate cash realisation and no horizon is promised."
       }
     },
     {
-      "_order": 2225,
       "id": "source:a0248ee7b13bc2e1faea4b35",
       "value": {
         "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
@@ -76,28 +72,25 @@
       }
     },
     {
-      "_order": 2226,
-      "id": "source:833fd71aa5241c753faed3ff",
+      "id": "source:e3d910b7fe0124351b9a6b5d",
       "value": {
-        "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow.md",
+        "url": "https://www.steakhouse.financial/docs/products/stablecoin-products/blocks/repo",
         "observedAt": "2026-10-29T19:10:00Z",
         "datumAsOf": null,
-        "location": "Step 3 withdrawal; limits",
-        "excerpt": "If borrowed liquidity prevents a normal exit, follow [Exit an illiquid vault in kind](/developers/earn/tutorials/in-kind-redemption/) to preview and transfer the vault's positions.",
-        "assertion": "The protocol redemption fallback transfers positions in kind rather than underlying cash, so market liquidity conditions gate cash realisation and no horizon is promised."
+        "location": "Repo, utilization",
+        "excerpt": "As a reminder, Morpho markets target 90% utilization, meaning that generally 10% of deposited assets are available to meet immediate withdrawals requests.",
+        "assertion": "The issuer's own explanation states that only about a tenth of deposited market liquidity is generally available for immediate withdrawal, so immediacy cannot extend to the entire deployed slice."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 69,
-      "id": "surface:db51fc9cd4d01510c8a05420",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef088055857739c12cd3765f20b7679def0f51"
-    },
-    {
-      "_order": 70,
       "id": "surface:563e8de819a318a2b47dc52b",
       "value": "https://app.morpho.org/ethereum/vault/0xbeef088055857739c12cd3765f20b7679def0f51/steakhouse-prime-instant"
+    },
+    {
+      "id": "surface:db51fc9cd4d01510c8a05420",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef088055857739c12cd3765f20b7679def0f51"
     }
   ]
 }

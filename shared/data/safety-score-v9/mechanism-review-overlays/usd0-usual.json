@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 37,
       "assetId": "usd0-usual",
       "archetype": "tbill",
       "reviewedAt": "2026-07-29",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 116,
       "assetId": "musd-metamask",
       "archetype": "tbill",
       "reviewedAt": "2026-07-20",

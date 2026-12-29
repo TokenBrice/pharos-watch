@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 347,
       "assetId": "bbqusdc-steakhouse-v2",
       "archetype": "protocol-position",
       "reviewedAt": "2026-12-24T19:03:09Z",

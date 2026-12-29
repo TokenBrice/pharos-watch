@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 145,
       "assetId": "fusd-freedom-dollar",
       "archetype": "algorithmic",
       "reviewedAt": "2026-08-08",

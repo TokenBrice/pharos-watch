@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 164,
       "assetId": "usdaf-asymmetry",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 144,
       "assetId": "fusd-finchain",
       "archetype": "tbill",
       "reviewedAt": "2026-10-01",

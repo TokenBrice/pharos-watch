@@ -1,7 +1,56 @@
 {
   "entries": [
     {
-      "_order": 228,
+      "id": "campaign-lane23-steakusdg-control-inventory",
+      "assetId": "steakusdg-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:b6e144c6bed8d04f65612983",
+        "source:7590d0c9faac3357217c1f51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:e58d1834c6c66812827e398f"
+      ],
+      "rationale": "Aggregate inventory remains bounded only because the identified Robinhood vault-owner supervisor has an unresolved implementation/authorization scope. Published issuer inventories omit the exact binding. Retain all known immutable-core, asset-backed issuance, Safe and EOA findings; no new native mint/upgrade path or human custody conclusion is inferred."
+    },
+    {
+      "id": "campaign-lane23-steakusdg-supervisor-closure",
+      "assetId": "steakusdg-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:steakusdg-steakhouse:3498c60c6128e2b064d9",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:steakusdg-steakhouse:3498c60c6128e2b064d9"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:b6e144c6bed8d04f65612983",
+        "source:7590d0c9faac3357217c1f51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:e58d1834c6c66812827e398f"
+      ],
+      "rationale": "Current issuer deployment documentation and repository inventory do not disclose an exact Robinhood supervisor implementation binding or complete internal authorization census. Existing pin 78953544 already records runtime inequality to the Ethereum comparator. Generic multisig/default-Guardian claims cannot resolve the exact controller. Failed Sourcify lookup is not used as nondisclosure proof; independently reviewed published deployment inventories establish this scoped omission."
+    },
+    {
       "id": "uw-steakusdg-steakhouse-2d712f34ddbd8312",
       "assetId": "steakusdg-steakhouse",
       "scope": {
@@ -37,7 +86,6 @@
       "rationale": "The exact whole-position liquidityHorizon for this denominated Morpho lending claim is not disclosed as a guaranteed maximum. Product liquidity targets and instant/Repo marketing do not promise realization of every lender claim; verified exit and adapter code depend on available idle/market liquidity and borrower repayments. Legal terms disclaim operator custody and performance obligations. No timed full-position realization covenant or attestation is published on the searched issuer/docs/legal/contract surfaces."
     },
     {
-      "_order": 1027,
       "id": "uw-steakusdg-steakhouse-8a3d17445a6c69e5",
       "assetId": "steakusdg-steakhouse",
       "scope": {
@@ -70,75 +118,10 @@
         "surface:6bff1587810dbd2010c76967"
       ],
       "rationale": "The datum is custody/signing/approval policy of Robinhood supervisor-owner EOA 0x337fefe49514fb901eb455a501b8be76cdef7660, not user wallets or the distinct 3-of-6 curator Safe. No public official page, legal term, audit or exact-address disclosure binds this EOA to MPC/HSM custody, independent operators or an approval/recovery policy. Canonical five-key owner governance cannot be applied to this expressly exceptional integration. On-chain address and software trust assumptions do not disclose off-chain key custody."
-    },
-    {
-      "_order": 1181,
-      "id": "campaign-lane23-steakusdg-supervisor-closure",
-      "assetId": "steakusdg-steakhouse",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:steakusdg-steakhouse:3498c60c6128e2b064d9",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "control:mint-meta:steakusdg-steakhouse:3498c60c6128e2b064d9"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-09T10:42:52Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
-      "sourcesRefs": [
-        "source:b6e144c6bed8d04f65612983",
-        "source:7590d0c9faac3357217c1f51"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:8a124298bcc31b071e1ebbc1",
-        "surface:e58d1834c6c66812827e398f"
-      ],
-      "rationale": "Current issuer deployment documentation and repository inventory do not disclose an exact Robinhood supervisor implementation binding or complete internal authorization census. Existing pin 78953544 already records runtime inequality to the Ethereum comparator. Generic multisig/default-Guardian claims cannot resolve the exact controller. Failed Sourcify lookup is not used as nondisclosure proof; independently reviewed published deployment inventories establish this scoped omission."
-    },
-    {
-      "_order": 1182,
-      "id": "campaign-lane23-steakusdg-control-inventory",
-      "assetId": "steakusdg-steakhouse",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "deployment-controls",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "deployment-controls"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-09T10:42:52Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
-      "sourcesRefs": [
-        "source:b6e144c6bed8d04f65612983",
-        "source:7590d0c9faac3357217c1f51"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:8a124298bcc31b071e1ebbc1",
-        "surface:e58d1834c6c66812827e398f"
-      ],
-      "rationale": "Aggregate inventory remains bounded only because the identified Robinhood vault-owner supervisor has an unresolved implementation/authorization scope. Published issuer inventories omit the exact binding. Retain all known immutable-core, asset-backed issuance, Safe and EOA findings; no new native mint/upgrade path or human custody conclusion is inferred."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 267,
-      "id": "source:a4e7caa7ae494042a994c9a7",
-      "value": {
-        "url": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all",
-        "observedAt": "2026-10-03T22:45:48Z",
-        "datumAsOf": null,
-        "location": "VaultV2.sol exit()",
-        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
-        "assertion": "Exact deployed withdrawal code requires deallocation when idle funds are insufficient; it does not promise a full-position availability horizon."
-      }
-    },
-    {
-      "_order": 1074,
       "id": "source:5431ab80b7bfe0e42398abcf",
       "value": {
         "url": "https://www.steakhouse.financial/docs/risk-management/monitoring/vault-setup-and-controls.md",
@@ -150,7 +133,17 @@
       }
     },
     {
-      "_order": 1075,
+      "id": "source:7590d0c9faac3357217c1f51",
+      "value": {
+        "url": "https://raw.githubusercontent.com/Steakhouse-Financial/vault-v2-supervisor/main/README.md",
+        "observedAt": "2026-10-09T10:35:28Z",
+        "datumAsOf": null,
+        "location": "Deployments and Public API",
+        "excerpt": "Pass-through functions for immediate vault operations (curator, name, symbol, sentinels).",
+        "assertion": "Repository README repeats only Ethereum, Base and Arbitrum deployments, without exact Robinhood supervisor source/runtime or authorization closure."
+      }
+    },
+    {
       "id": "source:a492d15eaa2b50fc4018a1a1",
       "value": {
         "url": "https://raw.githubusercontent.com/Steakhouse-Financial/vault-v2-supervisor/main/audits/2026-02-23-cantina.pdf",
@@ -162,7 +155,17 @@
       }
     },
     {
-      "_order": 1253,
+      "id": "source:a4e7caa7ae494042a994c9a7",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all",
+        "observedAt": "2026-10-03T22:45:48Z",
+        "datumAsOf": null,
+        "location": "VaultV2.sol exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "Exact deployed withdrawal code requires deallocation when idle funds are insufficient; it does not promise a full-position availability horizon."
+      }
+    },
+    {
       "id": "source:b6e144c6bed8d04f65612983",
       "value": {
         "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md",
@@ -172,60 +175,40 @@
         "excerpt": "Ethereum 0x4D7bd498Bb24098Ca281C05519629c605407f71d; Base 0x639bfA26472906Ccd40513408284a8aD292bC5D6; Arbitrum One 0xca9f621aAFD28d0F2decFb69Db0d9e6393A9f5ee.",
         "assertion": "Issuer deployment table omits a Robinhood deployment/source binding. Immediate setCurator is described generically, not a complete exact 0xca50d23f1c18c1dfaff5d3cae3aa4b9dc5c8db73 authorization census."
       }
-    },
-    {
-      "_order": 1254,
-      "id": "source:7590d0c9faac3357217c1f51",
-      "value": {
-        "url": "https://raw.githubusercontent.com/Steakhouse-Financial/vault-v2-supervisor/main/README.md",
-        "observedAt": "2026-10-09T10:35:28Z",
-        "datumAsOf": null,
-        "location": "Deployments and Public API",
-        "excerpt": "Pass-through functions for immediate vault operations (curator, name, symbol, sentinels).",
-        "assertion": "Repository README repeats only Ethereum, Base and Arbitrum deployments, without exact Robinhood supervisor source/runtime or authorization closure."
-      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 671,
-      "id": "surface:d823e91714ac2e71267a9d5c",
-      "value": "https://app.morpho.org/robinhood-chain/vault/0xBeEff033F34C046626B8D0A041844C5d1A5409dd/steakhouse-usdg"
-    },
-    {
-      "_order": 672,
-      "id": "surface:525a7f49a3b28cbccae8b48a",
-      "value": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all"
-    },
-    {
-      "_order": 673,
-      "id": "surface:1c2bb21921617c9f44c3b2df",
-      "value": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
-    },
-    {
-      "_order": 2590,
-      "id": "surface:eff39541bd68e046813f6f3d",
-      "value": "https://www.steakhouse.financial/docs/products/robinhood/steakhouse-usdg.md"
-    },
-    {
-      "_order": 2591,
-      "id": "surface:6078d194d22cdd75f30b3752",
-      "value": "https://github.com/Steakhouse-Financial/vault-v2-supervisor"
-    },
-    {
-      "_order": 2592,
       "id": "surface:0b8845cff696585c4f0dfdc1",
       "value": "https://superbancos.gob.pa/"
     },
     {
-      "_order": 2593,
+      "id": "surface:1c2bb21921617c9f44c3b2df",
+      "value": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
+    },
+    {
+      "id": "surface:525a7f49a3b28cbccae8b48a",
+      "value": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all"
+    },
+    {
+      "id": "surface:6078d194d22cdd75f30b3752",
+      "value": "https://github.com/Steakhouse-Financial/vault-v2-supervisor"
+    },
+    {
       "id": "surface:6bff1587810dbd2010c76967",
       "value": "https://mas.gov.sg/"
     },
     {
-      "_order": 2690,
+      "id": "surface:d823e91714ac2e71267a9d5c",
+      "value": "https://app.morpho.org/robinhood-chain/vault/0xBeEff033F34C046626B8D0A041844C5d1A5409dd/steakhouse-usdg"
+    },
+    {
       "id": "surface:e58d1834c6c66812827e398f",
       "value": "https://raw.githubusercontent.com/Steakhouse-Financial/vault-v2-supervisor/main/README.md"
+    },
+    {
+      "id": "surface:eff39541bd68e046813f6f3d",
+      "value": "https://www.steakhouse.financial/docs/products/robinhood/steakhouse-usdg.md"
     }
   ]
 }

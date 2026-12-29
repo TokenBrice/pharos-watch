@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 204,
       "assetId": "susd-hedgecore",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-13",

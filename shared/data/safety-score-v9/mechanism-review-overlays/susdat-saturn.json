@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 408,
       "assetId": "susdat-saturn",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-10-03",

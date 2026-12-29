@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 248,
       "assetId": "sdola-inverse-finance",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

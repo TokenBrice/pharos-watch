@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 222,
       "assetId": "spusd-soulpeg",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-07-20",

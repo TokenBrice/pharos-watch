@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 20,
       "assetId": "usdd-tron-dao-reserve",
       "archetype": "cdp",
       "reviewedAt": "2026-07-16",

@@ -27,6 +27,7 @@ import {
   type SafetyScoreV9ReplayArtifact,
 } from "../replay-safety-score-v9";
 import { CliUsageError } from "../../../scripts/lib/cli-args.mjs";
+import { compileRegistry, loadShards } from "../../../scripts/build-data/build-safety-score-v9-sharded-registries";
 import { createR2MeasurementsClient } from "../../../scripts/lib/r2-measurements-client";
 import { generateV9MissingDataRegistry } from "../../../scripts/maintenance/generate-safety-score-v9-missing-data-registry";
 import { v9TestClockSec } from "../../src/test-helpers/v9-fixed-input";
@@ -893,10 +894,8 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
     expect(quarantineRefusal).toMatchObject({ ok: false, kind: "prospective-asset-quarantined" });
   }, 60_000);
 
-  it("reads incident-review cohort shards directly with exact parity against incident-reviews-v1.json", () => {
-    const aggregate = JSON.parse(
-      readFileSync(resolve(import.meta.dirname, "../../../shared/data/safety-score-v9/incident-reviews-v1.json"), "utf8"),
-    ) as {
+  it("reads incident-review cohort shards directly with exact parity against compiled incident-reviews shards", () => {
+    const aggregate = compileRegistry("incident-reviews", loadShards("incident-reviews")) as {
       incidents: Array<{ assetId?: string } & Record<string, unknown>>;
       negativeReviews: Array<{ assetId?: string } & Record<string, unknown>>;
     };

@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 24,
       "cause": "B",
       "assertion": "required-data-public",
       "reviewedAt": "2026-10-03T00:23:38Z",
@@ -22,7 +21,6 @@
       }
     },
     {
-      "_order": 25,
       "cause": "B",
       "assertion": "required-data-public",
       "reviewedAt": "2026-10-03T00:23:38Z",
@@ -43,7 +41,6 @@
       }
     },
     {
-      "_order": 26,
       "cause": "B",
       "assertion": "required-data-public",
       "reviewedAt": "2026-10-03T00:23:38Z",
@@ -64,7 +61,6 @@
       }
     },
     {
-      "_order": 485,
       "id": "uw-sbold-k3-capital-b918fd8fbbfb3509",
       "assetId": "sbold-k3-capital",
       "scope": {
@@ -100,19 +96,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 32,
-      "id": "source:5ea3693af73e5d09df98c62a",
-      "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
-        "observedAt": "2026-10-03T00:23:38Z",
-        "datumAsOf": null,
-        "location": "contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol",
-        "excerpt": "sps public; _calcFragments uses getBoldAssets; _getBoldAssetsSP= getCompoundedBoldDeposit(address(this)) + getDepositorYieldGainWithPending(address(this)); rebalanceSPs onlyOwner; SpLogic.provideToSP / withdrawFromSP",
-        "assertion": "Fully verified nonproxy deployed source matches pinned runtime. All recorded assets are BOLD idle plus three SP deposit/yield balances; pools retain liquidation-loss absorption. No local borrowing entrypoint or external borrowing-authorization path in reviewed vault code. Required datum custodyEscrow for sbold-k3-capital/backing/wrapper-local/custodyEscrow is public at https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11 (contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
-      }
-    },
-    {
-      "_order": 33,
       "id": "source:1faaad72a395ef89df2369a9",
       "value": {
         "url": "https://ethereum-rpc.publicnode.com",
@@ -124,55 +107,6 @@
       }
     },
     {
-      "_order": 34,
-      "id": "source:8dc6985f21ceff17748a2e62",
-      "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
-        "observedAt": "2026-10-03T00:23:38Z",
-        "datumAsOf": null,
-        "location": "contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol",
-        "excerpt": "sps public; _calcFragments uses getBoldAssets; _getBoldAssetsSP= getCompoundedBoldDeposit(address(this)) + getDepositorYieldGainWithPending(address(this)); rebalanceSPs onlyOwner; SpLogic.provideToSP / withdrawFromSP",
-        "assertion": "Fully verified nonproxy deployed source matches pinned runtime. All recorded assets are BOLD idle plus three SP deposit/yield balances; pools retain liquidation-loss absorption. No local borrowing entrypoint or external borrowing-authorization path in reviewed vault code. Required datum leverage for sbold-k3-capital/backing/wrapper-local/leverage is public at https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11 (contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
-      }
-    },
-    {
-      "_order": 35,
-      "id": "source:ec41df8581deed19f52b8171",
-      "value": {
-        "url": "https://ethereum-rpc.publicnode.com",
-        "observedAt": "2026-10-03T00:23:38Z",
-        "datumAsOf": "2026-10-03T00:09:23Z",
-        "location": "Ethereum block 26108128, all sps indices and deposits",
-        "excerpt": "hash=0xb18ff025e5978a23078bab1769421d34cac45af726245c2c11c4067f6b591eb8; sps[0..2]=0x5721cbbd64fc7ae3ef44a0a3f9a790a9264cf9bf,0x9502b7c397e9aa22fe9db7ef7daf21cd2aebe56b,0xd442e41019b7f5c4dd78f50dc03726c446148695; sps(3) reverts; totalAssets=4206246503345213655748795; idle+BOLD-deposits+pending-yields=4206246503345213655748795; all three accrued/stashed/idle collateral balances=0",
-        "assertion": "Current complete sBOLD allocation is public, reconciled exactly and not admitted by the captured expired whole-allocation review. Required datum leverage for sbold-k3-capital/backing/wrapper-local/leverage is public at https://ethereum-rpc.publicnode.com (Ethereum block 26108128, all sps indices and deposits); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
-      }
-    },
-    {
-      "_order": 36,
-      "id": "source:9607f09d28f7799ad43d9984",
-      "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
-        "observedAt": "2026-10-03T00:23:38Z",
-        "datumAsOf": null,
-        "location": "contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol",
-        "excerpt": "sps public; _calcFragments uses getBoldAssets; _getBoldAssetsSP= getCompoundedBoldDeposit(address(this)) + getDepositorYieldGainWithPending(address(this)); rebalanceSPs onlyOwner; SpLogic.provideToSP / withdrawFromSP",
-        "assertion": "Fully verified nonproxy deployed source matches pinned runtime. All recorded assets are BOLD idle plus three SP deposit/yield balances; pools retain liquidation-loss absorption. No local borrowing entrypoint or external borrowing-authorization path in reviewed vault code. Required datum rehypothecationCorrelation for sbold-k3-capital/backing/wrapper-local/rehypothecationCorrelation is public at https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11 (contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
-      }
-    },
-    {
-      "_order": 37,
-      "id": "source:9d382353bd9067d1ea593127",
-      "value": {
-        "url": "https://ethereum-rpc.publicnode.com",
-        "observedAt": "2026-10-03T00:23:38Z",
-        "datumAsOf": "2026-10-03T00:09:23Z",
-        "location": "Ethereum block 26108128, all sps indices and deposits",
-        "excerpt": "hash=0xb18ff025e5978a23078bab1769421d34cac45af726245c2c11c4067f6b591eb8; sps[0..2]=0x5721cbbd64fc7ae3ef44a0a3f9a790a9264cf9bf,0x9502b7c397e9aa22fe9db7ef7daf21cd2aebe56b,0xd442e41019b7f5c4dd78f50dc03726c446148695; sps(3) reverts; totalAssets=4206246503345213655748795; idle+BOLD-deposits+pending-yields=4206246503345213655748795; all three accrued/stashed/idle collateral balances=0",
-        "assertion": "Current complete sBOLD allocation is public, reconciled exactly and not admitted by the captured expired whole-allocation review. Required datum rehypothecationCorrelation for sbold-k3-capital/backing/wrapper-local/rehypothecationCorrelation is public at https://ethereum-rpc.publicnode.com (Ethereum block 26108128, all sps indices and deposits); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
-      }
-    },
-    {
-      "_order": 540,
       "id": "source:461842813a2b8db4a4f67214",
       "value": {
         "url": "https://k3-capital.gitbook.io/sbold/technical-details/interactions",
@@ -184,7 +118,61 @@
       }
     },
     {
-      "_order": 541,
+      "id": "source:5ea3693af73e5d09df98c62a",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
+        "observedAt": "2026-10-03T00:23:38Z",
+        "datumAsOf": null,
+        "location": "contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol",
+        "excerpt": "sps public; _calcFragments uses getBoldAssets; _getBoldAssetsSP= getCompoundedBoldDeposit(address(this)) + getDepositorYieldGainWithPending(address(this)); rebalanceSPs onlyOwner; SpLogic.provideToSP / withdrawFromSP",
+        "assertion": "Fully verified nonproxy deployed source matches pinned runtime. All recorded assets are BOLD idle plus three SP deposit/yield balances; pools retain liquidation-loss absorption. No local borrowing entrypoint or external borrowing-authorization path in reviewed vault code. Required datum custodyEscrow for sbold-k3-capital/backing/wrapper-local/custodyEscrow is public at https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11 (contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
+      }
+    },
+    {
+      "id": "source:7a77865de14290674ee34d4d",
+      "value": {
+        "url": "https://dedaub.com/audits/k3-capital/sbold-may-19-2025/",
+        "observedAt": "2026-10-03T22:51:20Z",
+        "datumAsOf": "2025-05-19",
+        "location": "P1: operability relies on BOLD liquidity",
+        "excerpt": "some users attempting to redeem their sBOLD may be unable to do so until BOLD liquidity returns to adequate levels on-chain.",
+        "assertion": "Independent audit corroborates market-dependent withdrawal restoration rather than a specified maximum realization time."
+      }
+    },
+    {
+      "id": "source:8dc6985f21ceff17748a2e62",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
+        "observedAt": "2026-10-03T00:23:38Z",
+        "datumAsOf": null,
+        "location": "contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol",
+        "excerpt": "sps public; _calcFragments uses getBoldAssets; _getBoldAssetsSP= getCompoundedBoldDeposit(address(this)) + getDepositorYieldGainWithPending(address(this)); rebalanceSPs onlyOwner; SpLogic.provideToSP / withdrawFromSP",
+        "assertion": "Fully verified nonproxy deployed source matches pinned runtime. All recorded assets are BOLD idle plus three SP deposit/yield balances; pools retain liquidation-loss absorption. No local borrowing entrypoint or external borrowing-authorization path in reviewed vault code. Required datum leverage for sbold-k3-capital/backing/wrapper-local/leverage is public at https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11 (contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
+      }
+    },
+    {
+      "id": "source:9607f09d28f7799ad43d9984",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
+        "observedAt": "2026-10-03T00:23:38Z",
+        "datumAsOf": null,
+        "location": "contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol",
+        "excerpt": "sps public; _calcFragments uses getBoldAssets; _getBoldAssetsSP= getCompoundedBoldDeposit(address(this)) + getDepositorYieldGainWithPending(address(this)); rebalanceSPs onlyOwner; SpLogic.provideToSP / withdrawFromSP",
+        "assertion": "Fully verified nonproxy deployed source matches pinned runtime. All recorded assets are BOLD idle plus three SP deposit/yield balances; pools retain liquidation-loss absorption. No local borrowing entrypoint or external borrowing-authorization path in reviewed vault code. Required datum rehypothecationCorrelation for sbold-k3-capital/backing/wrapper-local/rehypothecationCorrelation is public at https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11 (contracts/sBold.sol; contracts/base/BaseSBold.sol; SpLogic.sol); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
+      }
+    },
+    {
+      "id": "source:9d382353bd9067d1ea593127",
+      "value": {
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-10-03T00:23:38Z",
+        "datumAsOf": "2026-10-03T00:09:23Z",
+        "location": "Ethereum block 26108128, all sps indices and deposits",
+        "excerpt": "hash=0xb18ff025e5978a23078bab1769421d34cac45af726245c2c11c4067f6b591eb8; sps[0..2]=0x5721cbbd64fc7ae3ef44a0a3f9a790a9264cf9bf,0x9502b7c397e9aa22fe9db7ef7daf21cd2aebe56b,0xd442e41019b7f5c4dd78f50dc03726c446148695; sps(3) reverts; totalAssets=4206246503345213655748795; idle+BOLD-deposits+pending-yields=4206246503345213655748795; all three accrued/stashed/idle collateral balances=0",
+        "assertion": "Current complete sBOLD allocation is public, reconciled exactly and not admitted by the captured expired whole-allocation review. Required datum rehypothecationCorrelation for sbold-k3-capital/backing/wrapper-local/rehypothecationCorrelation is public at https://ethereum-rpc.publicnode.com (Ethereum block 26108128, all sps indices and deposits); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
+      }
+    },
+    {
       "id": "source:c22811171fdb7ac04e99cf08",
       "value": {
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
@@ -196,63 +184,53 @@
       }
     },
     {
-      "_order": 542,
-      "id": "source:7a77865de14290674ee34d4d",
+      "id": "source:ec41df8581deed19f52b8171",
       "value": {
-        "url": "https://dedaub.com/audits/k3-capital/sbold-may-19-2025/",
-        "observedAt": "2026-10-03T22:51:20Z",
-        "datumAsOf": "2025-05-19",
-        "location": "P1: operability relies on BOLD liquidity",
-        "excerpt": "some users attempting to redeem their sBOLD may be unable to do so until BOLD liquidity returns to adequate levels on-chain.",
-        "assertion": "Independent audit corroborates market-dependent withdrawal restoration rather than a specified maximum realization time."
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-10-03T00:23:38Z",
+        "datumAsOf": "2026-10-03T00:09:23Z",
+        "location": "Ethereum block 26108128, all sps indices and deposits",
+        "excerpt": "hash=0xb18ff025e5978a23078bab1769421d34cac45af726245c2c11c4067f6b591eb8; sps[0..2]=0x5721cbbd64fc7ae3ef44a0a3f9a790a9264cf9bf,0x9502b7c397e9aa22fe9db7ef7daf21cd2aebe56b,0xd442e41019b7f5c4dd78f50dc03726c446148695; sps(3) reverts; totalAssets=4206246503345213655748795; idle+BOLD-deposits+pending-yields=4206246503345213655748795; all three accrued/stashed/idle collateral balances=0",
+        "assertion": "Current complete sBOLD allocation is public, reconciled exactly and not admitted by the captured expired whole-allocation review. Required datum leverage for sbold-k3-capital/backing/wrapper-local/leverage is public at https://ethereum-rpc.publicnode.com (Ethereum block 26108128, all sps indices and deposits); it is not yet represented/evaluated by Pharos at this exact atomic scope. Known Stability Pool liquidation-loss absorption, parent/depeg risk and owner controls are retained; this is not a risk-free or measured-unwind claim."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1403,
       "id": "surface:44ec0277e9449d95cc7291ec",
       "value": "https://k3-capital.gitbook.io/sbold/llms.txt"
     },
     {
-      "_order": 1404,
-      "id": "surface:eaf4e15a6bc002b93e027fa5",
-      "value": "https://k3-capital.gitbook.io/sbold/introducing-sbold"
-    },
-    {
-      "_order": 1405,
       "id": "surface:5fe20b710c92ee0f3fde1cbd",
       "value": "https://k3-capital.gitbook.io/sbold/liquity-v2-design"
     },
     {
-      "_order": 1406,
-      "id": "surface:9bad81daa78fedc618f6f170",
-      "value": "https://k3-capital.gitbook.io/sbold/technical-details"
-    },
-    {
-      "_order": 1407,
-      "id": "surface:d7a7df72b11ee494bdc2601f",
-      "value": "https://k3-capital.gitbook.io/sbold/technical-details/interactions"
-    },
-    {
-      "_order": 1408,
       "id": "surface:9349b585c7bcdfd4055bb764",
       "value": "https://k3-capital.gitbook.io/sbold/audit-reports"
     },
     {
-      "_order": 1409,
-      "id": "surface:d5b0ce64f0050fa8d0f184be",
-      "value": "https://www.chainsecurity.com/security-audit/k3-sbold"
+      "id": "surface:9bad81daa78fedc618f6f170",
+      "value": "https://k3-capital.gitbook.io/sbold/technical-details"
     },
     {
-      "_order": 1410,
       "id": "surface:cdcc3d81d04bcf305f207b57",
       "value": "https://dedaub.com/audits/k3-capital/sbold-may-19-2025/"
     },
     {
-      "_order": 1411,
+      "id": "surface:d5b0ce64f0050fa8d0f184be",
+      "value": "https://www.chainsecurity.com/security-audit/k3-sbold"
+    },
+    {
+      "id": "surface:d7a7df72b11ee494bdc2601f",
+      "value": "https://k3-capital.gitbook.io/sbold/technical-details/interactions"
+    },
+    {
       "id": "surface:e399b065dca68408ad47462f",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11"
+    },
+    {
+      "id": "surface:eaf4e15a6bc002b93e027fa5",
+      "value": "https://k3-capital.gitbook.io/sbold/introducing-sbold"
     }
   ]
 }

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 396,
       "assetId": "uscc-superstate",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-10-15",

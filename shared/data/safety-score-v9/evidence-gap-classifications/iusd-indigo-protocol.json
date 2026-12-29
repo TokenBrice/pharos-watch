@@ -1,59 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1336,
-      "id": "w4-iusd-indigo-protocol-liquidity-20261009",
-      "assetId": "iusd-indigo-protocol",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:40cfe04ef29b682491220d4d",
-        "requiredDatum": "liquidityHorizon"
-      },
-      "reviewedAt": "2026-10-09T14:19:24Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C03First)",
-      "sourcesRefs": [
-        "source:3cfe8f1b0e590f5437b2bae4",
-        "source:5107ddd7551852d98f4856d8"
-      ],
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "searchedSurfacesRefs": [
-        "surface:37847582b5a7f6bc78ddf637",
-        "surface:4ddab2f8ebcb655bf40b7920"
-      ],
-      "rationale": "The exact residual exposure includes USDCx/USDM candidates and other indexer-uncovered issuance. The official V3 guide identifies CDP/PSM paths and current analytics still exposes only ADA/NIGHT iUSD CDPs; neither retrieved source reconciles all residual instruments and weights. No whole-exposure realization horizon is disclosed. Constituent PSM availability cannot resolve the aggregate liquidityHorizon."
-    },
-    {
-      "_order": 1337,
-      "id": "w4-iusd-indigo-protocol-maturity-20261009",
-      "assetId": "iusd-indigo-protocol",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "maturity",
-        "routeKey": null,
-        "exposureId": "reserve:40cfe04ef29b682491220d4d",
-        "requiredDatum": "maturityDaysMax"
-      },
-      "reviewedAt": "2026-10-09T14:19:24Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C03First)",
-      "sourcesRefs": [
-        "source:3cfe8f1b0e590f5437b2bae4",
-        "source:5107ddd7551852d98f4856d8"
-      ],
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "searchedSurfacesRefs": [
-        "surface:37847582b5a7f6bc78ddf637",
-        "surface:4ddab2f8ebcb655bf40b7920"
-      ],
-      "rationale": "The official V3 guide and current CDP endpoint do not identify/reconcile the complete instrument set of the exact residual exposure, or establish its contractual maximum maturity/applicability. Do not apply cryptoasset N/A or stablecoin N/A to an assetClass other basket containing unspecified issuance, or invent maturityDaysMax=0."
-    },
-    {
-      "_order": 2155,
       "id": "resv0-20261123-iusd-indigo-residual-liquidity",
       "assetId": "iusd-indigo-protocol",
       "scope": {
@@ -83,7 +30,6 @@
       "rationale": "Re-verified 2026-11-23 for current exposure reserve:8b7fda44ca9ee2c25daa26e6 (USDrf/USDCx PSM collateral and other indexer-uncovered issuance, superseding 2026-10-09 exposureId reserve:40cfe04ef29b682491220d4d). Indigo analytics still exposes only ADA and NIGHT iUSD CDPs (995,152 iUSD vs 1,175,588 Koios supply), /api/psm and /api/stableswap return 404, and V3 docs condition PSM redemptions on available liquidity and DAO toggles without publishing a whole-residual instrument roster or liquidityHorizon."
     },
     {
-      "_order": 2156,
       "id": "resv0-20261123-iusd-indigo-residual-maturity",
       "assetId": "iusd-indigo-protocol",
       "scope": {
@@ -111,11 +57,60 @@
         "surface:bf61ec2530172b4807523064"
       ],
       "rationale": "Re-verified 2026-11-23 for current exposure reserve:8b7fda44ca9ee2c25daa26e6 (superseding reserve:40cfe04ef29b682491220d4d). Neither Indigo V3 documentation nor public analytics endpoints reconcile all instruments inside the indexer-uncovered PSM/residual basket or establish a contractual maximum maturityDaysMax; assetClass remains other and stablecoin/cryptoasset N/A cannot be assumed."
+    },
+    {
+      "id": "w4-iusd-indigo-protocol-liquidity-20261009",
+      "assetId": "iusd-indigo-protocol",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:40cfe04ef29b682491220d4d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "reviewedAt": "2026-10-09T14:19:24Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C03First)",
+      "sourcesRefs": [
+        "source:3cfe8f1b0e590f5437b2bae4",
+        "source:5107ddd7551852d98f4856d8"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:37847582b5a7f6bc78ddf637",
+        "surface:4ddab2f8ebcb655bf40b7920"
+      ],
+      "rationale": "The exact residual exposure includes USDCx/USDM candidates and other indexer-uncovered issuance. The official V3 guide identifies CDP/PSM paths and current analytics still exposes only ADA/NIGHT iUSD CDPs; neither retrieved source reconciles all residual instruments and weights. No whole-exposure realization horizon is disclosed. Constituent PSM availability cannot resolve the aggregate liquidityHorizon."
+    },
+    {
+      "id": "w4-iusd-indigo-protocol-maturity-20261009",
+      "assetId": "iusd-indigo-protocol",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:40cfe04ef29b682491220d4d",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "reviewedAt": "2026-10-09T14:19:24Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C03First)",
+      "sourcesRefs": [
+        "source:3cfe8f1b0e590f5437b2bae4",
+        "source:5107ddd7551852d98f4856d8"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:37847582b5a7f6bc78ddf637",
+        "surface:4ddab2f8ebcb655bf40b7920"
+      ],
+      "rationale": "The official V3 guide and current CDP endpoint do not identify/reconcile the complete instrument set of the exact residual exposure, or establish its contractual maximum maturity/applicability. Do not apply cryptoasset N/A or stablecoin N/A to an assetClass other basket containing unspecified issuance, or invent maturityDaysMax=0."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 1504,
       "id": "source:3cfe8f1b0e590f5437b2bae4",
       "value": {
         "url": "https://docs.indigoprotocol.io/readme/indigo-protocol-v3.md",
@@ -127,7 +122,6 @@
       }
     },
     {
-      "_order": 1505,
       "id": "source:5107ddd7551852d98f4856d8",
       "value": {
         "url": "https://analytics.indigoprotocol.io/api/cdps",
@@ -139,7 +133,6 @@
       }
     },
     {
-      "_order": 3078,
       "id": "source:c04264391a763201b1c5f5cc",
       "value": {
         "url": "https://docs.indigoprotocol.io/readme/indigo-protocol-v3.md",
@@ -151,7 +144,6 @@
       }
     },
     {
-      "_order": 3079,
       "id": "source:dae66cb01d62d3a470b15faf",
       "value": {
         "url": "https://analytics.indigoprotocol.io/api/cdps",
@@ -165,32 +157,26 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2796,
       "id": "surface:37847582b5a7f6bc78ddf637",
       "value": "https://docs.indigoprotocol.io/readme/indigo-protocol-v3.md"
     },
     {
-      "_order": 2797,
-      "id": "surface:4ddab2f8ebcb655bf40b7920",
-      "value": "https://analytics.indigoprotocol.io/api/cdps"
-    },
-    {
-      "_order": 3726,
-      "id": "surface:bf1800f9068bedfd124e25f2",
-      "value": "https://analytics.indigoprotocol.io/api/assets"
-    },
-    {
-      "_order": 3727,
-      "id": "surface:8b2f547df5b066e7de932cd5",
-      "value": "https://analytics.indigoprotocol.io/api/stability-pools"
-    },
-    {
-      "_order": 3728,
       "id": "surface:48313c9b068e2a865ce01690",
       "value": "https://config.indigoprotocol.io/mainnet/mainnet-system-params-v3.json"
     },
     {
-      "_order": 3729,
+      "id": "surface:4ddab2f8ebcb655bf40b7920",
+      "value": "https://analytics.indigoprotocol.io/api/cdps"
+    },
+    {
+      "id": "surface:8b2f547df5b066e7de932cd5",
+      "value": "https://analytics.indigoprotocol.io/api/stability-pools"
+    },
+    {
+      "id": "surface:bf1800f9068bedfd124e25f2",
+      "value": "https://analytics.indigoprotocol.io/api/assets"
+    },
+    {
       "id": "surface:bf61ec2530172b4807523064",
       "value": "https://api.koios.rest/api/v1/asset_info?_asset_policy=f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b69880&_asset_name=69555344"
     }

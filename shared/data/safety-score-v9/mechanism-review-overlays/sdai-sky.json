@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 263,
       "assetId": "sdai-sky",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

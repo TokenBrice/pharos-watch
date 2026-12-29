@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 37,
       "incidentId": "parallel-2026-failed-exploit-attempt",
       "assetId": "usdp-parallel",
       "domain": "control",

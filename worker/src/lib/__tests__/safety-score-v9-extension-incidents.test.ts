@@ -1,10 +1,20 @@
-import { fanOutProviderIncidentReview, isProviderReview, projectNegativeIncidentReview, V9AttributedNegativeIncidentReviewSchema } from "../../../../scripts/lib/safety-score-v9-incident-runtime";
+import { compileRegistry, loadShards } from "../../../../scripts/build-data/build-safety-score-v9-sharded-registries";
+import { decodeIncidentRuntime, fanOutProviderIncidentReview, isProviderReview, projectNegativeIncidentReview, V9AttributedNegativeIncidentReviewSchema } from "../../../../scripts/lib/safety-score-v9-incident-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CompiledV9FactSetV3Schema, type V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { V9LaneIncidentCertificateSchema, V9NegativeIncidentReviewSchema, V9ProviderIncidentReviewSchema, V9ReviewedIncidentSchema, v9NegativeIncidentReviewTimeSec } from "@shared/types/safety-score-v9-incidents";
-import incidentRegistry from "@shared/data/safety-score-v9/incident-reviews-v1.json";
-import incidentRuntime from "@shared/data/safety-score-v9/incident-runtime-v1.generated.json";
+import incidentRuntimeAsset from "@shared/data/safety-score-v9/incident-runtime-v1.generated.json";
+
+const incidentRuntime = decodeIncidentRuntime(incidentRuntimeAsset);
+
+const incidentRegistry = compileRegistry("incident-reviews", loadShards("incident-reviews")) as {
+  schemaVersion: 1;
+  incidents: unknown[];
+  negativeReviews: unknown[];
+  sourceObservations: unknown[];
+  searchedSurfaceObservations: unknown[];
+};
 import {
   getSafetyScoreV9ReviewedIncidents,
   projectSafetyScoreV9RealizedHolderLossEvents,

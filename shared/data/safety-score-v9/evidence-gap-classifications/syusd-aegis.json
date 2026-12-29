@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 271,
       "id": "uw-syusd-aegis-bd72864ed057c50c",
       "assetId": "syusd-aegis",
       "scope": {
@@ -42,7 +41,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 318,
       "id": "source:98d42301add4effedbcdc726",
       "value": {
         "url": "https://web.archive.org/web/20251018134844id_/https://docs.aegis.im/tokens/syusd-yield-bearing-token",
@@ -56,17 +54,14 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 783,
-      "id": "surface:625c67a07cbd38e901d11b37",
-      "value": "https://web.archive.org/web/20251018134844id_/https://docs.aegis.im/tokens/syusd-yield-bearing-token"
-    },
-    {
-      "_order": 785,
       "id": "surface:020887e73995581d75020e5a",
       "value": "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources,abi"
     },
     {
-      "_order": 786,
+      "id": "surface:625c67a07cbd38e901d11b37",
+      "value": "https://web.archive.org/web/20251018134844id_/https://docs.aegis.im/tokens/syusd-yield-bearing-token"
+    },
+    {
       "id": "surface:d4079a41e439a2340cdf70a9",
       "value": "https://sourcify.dev/server/v2/contract/56/0x42940c329e2a4d0bd0e828b7815c90111065415e?fields=sources,abi"
     }

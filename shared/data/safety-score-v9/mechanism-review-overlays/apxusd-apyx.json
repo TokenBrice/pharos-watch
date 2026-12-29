@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 303,
       "assetId": "apxusd-apyx",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-07-27",

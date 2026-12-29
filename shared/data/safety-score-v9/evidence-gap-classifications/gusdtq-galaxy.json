@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 352,
       "id": "rs-040-gusdtq-galaxy-reserve-liquidity-20261029",
       "assetId": "gusdtq-galaxy",
       "scope": {
@@ -27,11 +26,10 @@
       "rationale": "The required liquidityHorizon is a maximum calendar interval in which the whole USDT deposited into Galaxy-curated Morpho lending markets can be realised. The exact vault page now publishes dated target allocation weights (2026-10-16) but no realisation timeline, liquidation horizon or whole-position exit maximum, and Galaxy's Curation terms section 3.2 disclaim withdrawal timing and realised amount. Galaxy's public disclosure corpus for this vault is the Curation terms plus the per-vault page, neither of which publishes the scalar bound, so the datum remains researched nondisclosure of a bound rather than measured zero liquidity. This entry replaces uw-gusdtq-galaxy-546c20416a03d72c, whose supporting excerpt ('No allocation has been published for this vault yet.') no longer appears on the vault page; the scope is unchanged."
     },
     {
-      "_order": 984,
-      "id": "uw-gusdtq-galaxy-f28db7ca39cb78cb",
+      "id": "uw-gusdtq-galaxy-031a4750bc133a0e",
       "assetId": "gusdtq-galaxy",
       "scope": {
-        "componentKey": "control:mint-meta:gusdtq-galaxy:3015cf7b8d3b6deff8bc",
+        "componentKey": "control:mint-meta:gusdtq-galaxy:8d7cbf3a6f4e0c715d3f",
         "exposureId": null,
         "factorKey": "keyCustody",
         "pillar": "control",
@@ -57,7 +55,6 @@
       "rationale": "Custody arrangement, human independence and signing policy for owner 0x42d510…, curator 0xa13094…, sentinel 0xb4b1c5… and allocator 0xd1fcd9… are not disclosed. Galaxy custody products and Fireblocks client distribution do not bind those exact controller keys. No issuer/auditor/provider statement identifies their custody; on-chain EOA identities do not answer the off-chain datum."
     },
     {
-      "_order": 985,
       "id": "uw-gusdtq-galaxy-924b9f64973e400c",
       "assetId": "gusdtq-galaxy",
       "scope": {
@@ -87,7 +84,6 @@
       "rationale": "Custody arrangement, human independence and signing policy for owner 0x42d510…, curator 0xa13094…, sentinel 0xb4b1c5… and allocator 0xd1fcd9… are not disclosed. Galaxy custody products and Fireblocks client distribution do not bind those exact controller keys. No issuer/auditor/provider statement identifies their custody; on-chain EOA identities do not answer the off-chain datum."
     },
     {
-      "_order": 986,
       "id": "uw-gusdtq-galaxy-a27f8259ad6b53c6",
       "assetId": "gusdtq-galaxy",
       "scope": {
@@ -117,11 +113,10 @@
       "rationale": "Custody arrangement, human independence and signing policy for owner 0x42d510…, curator 0xa13094…, sentinel 0xb4b1c5… and allocator 0xd1fcd9… are not disclosed. Galaxy custody products and Fireblocks client distribution do not bind those exact controller keys. No issuer/auditor/provider statement identifies their custody; on-chain EOA identities do not answer the off-chain datum."
     },
     {
-      "_order": 987,
-      "id": "uw-gusdtq-galaxy-031a4750bc133a0e",
+      "id": "uw-gusdtq-galaxy-f28db7ca39cb78cb",
       "assetId": "gusdtq-galaxy",
       "scope": {
-        "componentKey": "control:mint-meta:gusdtq-galaxy:8d7cbf3a6f4e0c715d3f",
+        "componentKey": "control:mint-meta:gusdtq-galaxy:3015cf7b8d3b6deff8bc",
         "exposureId": null,
         "factorKey": "keyCustody",
         "pillar": "control",
@@ -149,31 +144,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1039,
-      "id": "source:e17f7ee722524cc58ef62576",
-      "value": {
-        "url": "https://www.galaxy.com/newsroom/galaxy-launches-institutional-vault-curator",
-        "observedAt": "2026-10-05T12:32:50Z",
-        "datumAsOf": "2026-07-16",
-        "location": "Fireblocks Earn distribution",
-        "excerpt": "Through Fireblocks Earn, access runs through the same approval workflows, transaction signing, and policy controls institutions already use.",
-        "assertion": "This describes depositor/client workflows, not the four Galaxy controller EOAs."
-      }
-    },
-    {
-      "_order": 1040,
-      "id": "source:65b94b5b87daa5f2da4160f0",
-      "value": {
-        "url": "https://curation.galaxy.com/vaults/0x71ffb6a81786ec285d429d531cf655107b9d878d",
-        "observedAt": "2026-10-05T12:32:50Z",
-        "datumAsOf": null,
-        "location": "Exact USDT Quality vault transparency",
-        "excerpt": "No allocation has been published for this vault yet.",
-        "assertion": "Exact-vault transparency identifies the deployment but provides no controller-key custody schedule."
-      }
-    },
-    {
-      "_order": 2292,
       "id": "source:49f4fea953d1cee289a172c7",
       "value": {
         "url": "https://curation.galaxy.com/vaults/0x71ffb6a81786ec285d429d531cf655107b9d878d",
@@ -185,7 +155,28 @@
       }
     },
     {
-      "_order": 2293,
+      "id": "source:65b94b5b87daa5f2da4160f0",
+      "value": {
+        "url": "https://curation.galaxy.com/vaults/0x71ffb6a81786ec285d429d531cf655107b9d878d",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": null,
+        "location": "Exact USDT Quality vault transparency",
+        "excerpt": "No allocation has been published for this vault yet.",
+        "assertion": "Exact-vault transparency identifies the deployment but provides no controller-key custody schedule."
+      }
+    },
+    {
+      "id": "source:e17f7ee722524cc58ef62576",
+      "value": {
+        "url": "https://www.galaxy.com/newsroom/galaxy-launches-institutional-vault-curator",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": "2026-07-16",
+        "location": "Fireblocks Earn distribution",
+        "excerpt": "Through Fireblocks Earn, access runs through the same approval workflows, transaction signing, and policy controls institutions already use.",
+        "assertion": "This describes depositor/client workflows, not the four Galaxy controller EOAs."
+      }
+    },
+    {
       "id": "source:ee22509ff803f00db0262609",
       "value": {
         "url": "https://docs.curation.galaxy.com/legal/terms-of-use",
@@ -199,19 +190,16 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1007,
+      "id": "surface:51d6a95efefc3f2d0ec70ee9",
+      "value": "https://www.sec.gov/Archives/edgar/data/1859392/000185939226000084/exhibit992-q22026overvie.htm"
+    },
+    {
       "id": "surface:6f89286f6c8eac7a9bd8df0f",
       "value": "https://curation.galaxy.com/vaults/0x71ffb6a81786ec285d429d531cf655107b9d878d"
     },
     {
-      "_order": 2555,
       "id": "surface:e188c37431375078777e2f02",
       "value": "https://app.morpho.org/ethereum/vault/0x71ffB6a81786eC285D429d531Cf655107B9D878d/galaxy-usdt-quality"
-    },
-    {
-      "_order": 2556,
-      "id": "surface:51d6a95efefc3f2d0ec70ee9",
-      "value": "https://www.sec.gov/Archives/edgar/data/1859392/000185939226000084/exhibit992-q22026overvie.htm"
     }
   ]
 }

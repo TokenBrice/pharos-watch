@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 18,
       "assetId": "sgho-aave",
       "archetype": "cdp",
       "reviewedAt": "2026-07-15",

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { DependencyTypeSchema } from "@shared/types/dependency-types";
-import onedReserves from "@shared/data/stablecoins/domains/reserves/oned-gennius.json";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { fetchJsonWithRetry, requireJsonInput, verifiedFreshnessMetadata } from "./helpers";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
@@ -14,9 +14,10 @@ const ONED_CONTRACT = "0x10ed0050b7a5d5e1e9cc164f77a71d0bf69f64bd";
 const USDC_CONTRACT = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 // Coinbase's CCS terms give holders transferable reserve ownership and all
 // reserve value/risk: a serial claim despite custodian-managed conversion.
-// The reviewed sidecar owns the live/fallback role; absent linkage fails closed.
+// The reviewed reserve slice in the Worker runtime projection owns the
+// live/fallback role; absent linkage fails closed.
 const USDC_DEPENDENCY_TYPE = DependencyTypeSchema.parse(
-  onedReserves.reserves.find((slice) => slice.coinId === "usdc-circle")?.depType,
+  WORKER_TRACKED_META_BY_ID.get("oned-gennius")?.reserves?.find((slice) => slice.coinId === "usdc-circle")?.depType,
 );
 const queryUrl = new URL("https://www.coinbase.com/graphql/query");
 queryUrl.searchParams.set("operationName", OPERATION);

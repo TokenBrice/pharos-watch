@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 81,
       "assetId": "dgld-gold-token-sa",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-07-20",

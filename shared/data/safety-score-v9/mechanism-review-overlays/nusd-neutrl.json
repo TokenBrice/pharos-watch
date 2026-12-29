@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 152,
       "assetId": "nusd-neutrl",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-27",

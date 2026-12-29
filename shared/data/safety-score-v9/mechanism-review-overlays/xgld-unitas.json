@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 404,
       "assetId": "xgld-unitas",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-03",

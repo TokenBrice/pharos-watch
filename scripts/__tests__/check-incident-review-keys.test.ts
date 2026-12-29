@@ -2,7 +2,7 @@ import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkIncidentReviewKeys,
-  INCIDENT_REVIEWS_PATH,
+  INCIDENT_REVIEWS_DIR,
   runIncidentReviewKeyCheck,
 } from "../ci/check-incident-review-keys";
 
@@ -51,7 +51,7 @@ function fixtureRoot(options: FixtureOptions = {}): string {
   writeJson(dir, "shared/data/stablecoins/coins/alpha-fixture.json", options.coin ?? { id: ASSET, contracts: [{ chain: "ethereum", address: "0x1111111111111111111111111111111111111111" }] });
   writeJson(dir, "shared/data/stablecoins/domains/risk-review/alpha-fixture.json", options.risk ?? { id: ASSET, bridgeRouteRisk: { routes: [{ id: ROUTE }], controls: [{ id: "alpha-guard", routeRefs: [ROUTE] }, { id: "alpha-owner", routeRefs: [ROUTE] }] } });
   writeJson(dir, "shared/data/stablecoins/domains/mint-authority/alpha-fixture.json", options.mint ?? { id: ASSET, mintAuthority: { controls: [{ label: "Alpha mint owner" }, { label: "Alpha route owner", deploymentRefs: [ROUTE] }] } });
-  writeJson(dir, INCIDENT_REVIEWS_PATH, { schemaVersion: 1, incidents: [], negativeReviews: reviews, sourceObservations: [], searchedSurfaceObservations: [] });
+  writeJson(dir, `${INCIDENT_REVIEWS_DIR}/global.json`, { incidents: [], negativeReviews: reviews, sourceObservations: [], searchedSurfaceObservations: [] });
   return dir;
 }
 
@@ -90,8 +90,8 @@ describe("incident review keys pass on authored rows", () => {
 describe("incident review keys reject invalid identities, retirements, and stable ids", () => {
   it("rejects unmatched incident digests", () => {
     const root = fixtureRoot();
-    const { incidents } = JSON.parse(readFileSync(INCIDENT_REVIEWS_PATH, "utf8"));
-    writeJson(root, INCIDENT_REVIEWS_PATH, { incidents, negativeReviews: [] });
+    const { incidents } = compileRegistry("incident-reviews", loadShards("incident-reviews"));
+    writeJson(root, `${INCIDENT_REVIEWS_DIR}/global.json`, { incidents, negativeReviews: [], sourceObservations: [], searchedSurfaceObservations: [] });
     expect(codes(root)).toContain("orphan-key");
   });
   const BAD_ROUTE = "base:0x2222222222222222222222222222222222222222";
@@ -179,7 +179,7 @@ describe("incident review key CLI", () => {
 
   it("reports a broken registry as a check failure instead of a traceback", () => {
     const dir = fixtureRoot();
-    writeJson(dir, INCIDENT_REVIEWS_PATH, { schemaVersion: 1 });
+    writeJson(dir, `${INCIDENT_REVIEWS_DIR}/global.json`, { schemaVersion: 1 });
     const stdout = { write: vi.fn(() => true) };
     const stderr = { write: vi.fn(() => true) };
     expect(runIncidentReviewKeyCheck([], dir, stdout, stderr)).toBe(1);
@@ -212,9 +212,15 @@ it("plans an idempotent scoped replacement and rejects duplicate keys or stale e
   expect(shard.sourceObservations[0].id).not.toEqual(JSON.parse(file!.contents).sourceObservations[0].id);
   const shards = loadShards(name, root);
   shards.set(ASSET, shard);
-  shard.entries.push({ ...shard.entries[0], _order: 2 });
-  expect(() => compileRegistry(name, shards)).toThrow(/Duplicate classification/);
+  shard.entries.push({ ...shard.entries[0], id: "gap:duplicate-scope" });
+  expect(() => compileRegistry(name, shards)).toThrow(/Duplicate or contradictory classification scope/);
   shard.entries.pop();
-  shard.sourceObservations[0].value = { ...source, location: "Different" };
+  shard.entries.push({ ...shard.entries[0] });
+  expect(() => compileRegistry(name, shards)).toThrow(/Duplicate evidence-gap-classifications\.entries id/);
+  shard.entries.pop();
+  shard.entries[0] = { ...shard.entries[0], _order: 0 };
+  expect(() => compileRegistry(name, shards)).toThrow(/Synthetic _order is retired/);
+  delete shard.entries[0]._order;
+  shard.sourceObservations[0] = { ...shard.sourceObservations[0], value: { ...source, location: "Different" } };
   expect(() => compileRegistry(name, shards)).toThrow(/Stale observation/);
 });
