@@ -1,189 +1,564 @@
 {
   "version": 2,
-  "purpose": "Declared non-import-graph test ownership, focused check families, and curated runbook index labels.",
+  "purpose": "Declared non-import-graph test ownership, focused check families, contract docs and scoped runbooks.",
   "runbooks": [
-    {"path":"docs/incident-response/safe-browsing-flag.md","label":"Safe Browsing flag response","kind":"procedure"},
-    {"path":"docs/runbooks/blacklist-sync.md","anchor":"first-checks","label":"Blacklist gap checks","kind":"symptom"},
-    {"path":"docs/runbooks/blocked-digest-edition.md","label":"Blocked digest edition","kind":"symptom"},
-    {"path":"docs/runbooks/cron-delivery-stall.md","label":"Scheduled delivery stall","kind":"symptom"},
-    {"path":"docs/runbooks/cron-slot-abandonment.md","anchor":"first-checks","label":"Cron slot abandonment","kind":"symptom"},
-    {"path":"docs/runbooks/dated-source-age-caps.md","anchor":"scheduled-boundaries","label":"Dated-source scheduled renewal boundaries","kind":"procedure"},
-    {"path":"docs/runbooks/db-connectivity.md","label":"D1 connectivity, capacity and telemetry pressure","kind":"symptom"},
-    {"path":"docs/runbooks/depeg-artifact-removal.md","label":"Reviewed depeg artifact removal","kind":"procedure"},
-    {"path":"docs/runbooks/depeg-lifecycle-review.md","label":"Depeg lifecycle review","kind":"procedure"},
-    {"path":"docs/runbooks/dependency-network.md","anchor":"scope-and-commands","label":"Dependency coverage audit commands","kind":"procedure"},
-    {"path":"docs/runbooks/lease-and-breaker-recovery.md","label":"Lease and circuit-breaker recovery","kind":"procedure"},
-    {"path":"docs/runbooks/mint-burn-integrity.md","label":"Mint/burn integrity diagnosis","kind":"symptom"},
-    {"path":"docs/runbooks/one-shot-backfills.md","anchor":"operator-contract","label":"One-shot historical backfill contract","kind":"procedure"},
-    {"path":"docs/runbooks/partner-key-issuance.md","label":"Partner API key issuance","kind":"procedure"},
-    {"path":"docs/runbooks/review-renewal.md","label":"Scoped review renewal","kind":"procedure"},
-    {"path":"docs/runbooks/stablecoins-cache.md","label":"Stablecoin cache or publication failure","kind":"symptom"},
-    {"path":"docs/runbooks/telegram-delivery.md","label":"Telegram delivery, backlog, presets and broadcasts","kind":"symptom"},
-    {"path":"docs/runbooks/telegram-digest-outbox.md","label":"Telegram digest outbox recovery","kind":"symptom"},
-    {"path":"docs/runbooks/telegram-mini-app-operations.md","label":"Telegram Mini App auth and BotFather operations","kind":"symptom"},
-    {"path":"docs/runbooks/telegram-webhook.md","label":"Telegram webhook ingress, retries, secrets and admin gate","kind":"symptom"},
-    {"path":"docs/runbooks/workflow-incidents.md","label":"Workflow failure triage","kind":"symptom"},
-    {"path":"docs/runbooks/yield-benchmark-fallback-stale.md","label":"Yield benchmark fallback or stale state","kind":"symptom"},
-    {"path":"docs/runbooks/yield-health.md","label":"Yield health and deterministic all-fail cooldown diagnostics","kind":"reference"},
-    {"path":"docs/runbooks/yield-history-cleanup-writer-pause.md","label":"Yield history cleanup and writer pause","kind":"procedure"},
-    {"path":"docs/runbooks/yield-rankings-stale-or-missing.md","label":"Yield rankings stale or missing","kind":"symptom"},
-    {"path":"docs/runbooks/yield-supplemental-snapshot.md","label":"Yield supplemental snapshot failure","kind":"symptom"}
+    {
+      "path": "docs/incident-response/safe-browsing-flag.md", "label": "Safe Browsing flag response", "kind": "procedure",
+      "sources": ["scripts/ci/check-safe-browsing.ts","scripts/ci/check-phishing-signatures.ts"]
+    },
+    {
+      "path": "docs/runbooks/blacklist-sync.md", "anchor": "first-checks", "label": "Blacklist gap checks", "kind": "symptom",
+      "sources": [
+        "worker/src/cron/blacklist/**","worker/src/cron/sync-blacklist.ts","worker/src/handlers/scheduled/blacklist-slot.ts",
+        "worker/src/lib/blacklist-gaps.ts","worker/src/lib/blacklist-reconciliation-status.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/blocked-digest-edition.md", "label": "Blocked digest edition", "kind": "symptom",
+      "sources": [
+        "worker/src/cron/daily-digest.ts","worker/src/cron/daily-digest/**","worker/src/cron/digest/**","worker/src/cron/digest-*.ts",
+        "worker/src/handlers/scheduled/digest-trigger-poll.ts","worker/src/lib/digest-style-gate.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/cron-delivery-stall.md", "label": "Scheduled delivery stall", "kind": "symptom",
+      "sources": [
+        "worker/src/handlers/scheduled.ts","worker/src/handlers/scheduled/{heavy,public}-runners.ts",
+        "worker/src/cron/cron-liveness-kick.ts","scripts/maintenance/cron-delivery.mjs","scripts/ci/check-cron-liveness.ts",
+        ".github/workflows/cron-liveness.yml"
+      ]
+    },
+    {
+      "path": "docs/runbooks/cron-slot-abandonment.md", "anchor": "first-checks", "label": "Cron slot abandonment", "kind": "symptom",
+      "sources": [
+        "worker/src/lib/scheduled-slot-*.ts","worker/src/lib/scheduled-checkpoint-primitives.ts","worker/src/handlers/scheduled/slot-*.ts",
+        "worker/src/handlers/slot-catch-up.ts","worker/src/lib/cron-lease-primitives.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/dated-source-age-caps.md", "anchor": "scheduled-boundaries", "label": "Dated-source scheduled renewal boundaries", "kind": "procedure",
+      "sources": [
+        "shared/lib/live-reserve-freshness.ts","worker/src/lib/live-reserves/source-clocks.ts",
+        "worker/src/cron/reserve-adapters/quantoz-transparency.ts","worker/src/cron/reserve-adapters/*independent-assurance*.ts",
+        "shared/data/live-reserves/independent-assurance/**","scripts/maintenance/check-assurance-report-freshness.ts",
+        "worker/src/api/digest-archive.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/db-connectivity.md", "label": "D1 connectivity, capacity and telemetry pressure", "kind": "symptom",
+      "sources": ["worker/migrations/**","worker/src/lib/d1-*.ts","worker/src/lib/db*.ts","worker/src/lib/minimal-d1.ts","scripts/maintenance/ops-d1.ts"]
+    },
+    {
+      "path": "docs/runbooks/depeg-artifact-removal.md", "label": "Reviewed depeg artifact removal", "kind": "procedure",
+      "sources": [
+        "worker/scripts/record-depeg-input-corruption.ts","worker/scripts/backfills/audit-depeg-history*",
+        "worker/scripts/backfills/audit-depeg-history/**","shared/data/depegs/backfill-replay-suppressions.ts",
+        "scripts/maintenance/sync-depeg-events.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/depeg-lifecycle-review.md", "label": "Depeg lifecycle review", "kind": "procedure",
+      "sources": [
+        "worker/src/cron/depeg-detection/**","worker/src/cron/detect-depegs.ts","worker/src/cron/confirm-pending-depegs.ts",
+        "worker/src/cron/pending-depeg-*.ts","worker/src/lib/depeg-lifecycle.ts","worker/src/lib/depeg-pending.ts",
+        "worker/src/lib/depeg-ledger-clock.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/dependency-network.md", "anchor": "scope-and-commands", "label": "Dependency coverage audit commands", "kind": "procedure",
+      "sources": [
+        "scripts/maintenance/generate-dependency-coverage-audit.ts","scripts/maintenance/reconcile-dependency-graph.ts",
+        "scripts/ci/check-dependency-review-gaps.ts","shared/lib/dependency-{graph,derivation,exposure}.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/lease-and-breaker-recovery.md", "label": "Lease and circuit-breaker recovery", "kind": "procedure",
+      "sources": ["worker/src/lib/cron-lease-primitives.ts","worker/src/lib/circuit-breaker.ts","worker/src/lib/provider-circuit-health.ts","worker/src/lib/dwellir-circuit*.ts"]
+    },
+    {
+      "path": "docs/runbooks/mint-burn-integrity.md", "label": "Mint/burn integrity diagnosis", "kind": "symptom",
+      "sources": [
+        "worker/src/cron/sync-mint-burn.ts","worker/src/cron/mint-burn/**","worker/src/cron/mint-burn-*.ts",
+        "worker/src/lib/mint-burn-*.ts","worker/src/lib/mint-burn-pipeline/**","worker/src/handlers/scheduled/mint-burn-*.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/one-shot-backfills.md", "anchor": "operator-contract", "label": "One-shot historical backfill contract", "kind": "procedure",
+      "sources": ["worker/scripts/one-shot-backfill.ts","worker/scripts/backfills/**","scripts/lib/one-shot-backfill-retention.mts"]
+    },
+    {
+      "path": "docs/runbooks/partner-key-issuance.md", "label": "Partner API key issuance", "kind": "procedure",
+      "sources": [
+        "worker/src/lib/api-key-admin.ts","worker/src/lib/api-key-core.ts","worker/src/api/api-keys.ts","worker/src/api/api-key-pickup.ts",
+        "src/components/status/api-keys-panel*.tsx"
+      ]
+    },
+    {
+      "path": "docs/runbooks/review-renewal.md", "label": "Scoped review renewal", "kind": "procedure",
+      "sources": [
+        "worker/src/lib/stablecoin-publication-reviews.ts","worker/src/lib/reserve-feed-reviews.ts","worker/src/lib/supply-integrity.ts",
+        "worker/src/lib/stablecoin-charts-reconciliation.ts","worker/src/lib/canary-checks-{pricing,depeg}.ts",
+        "scripts/maintenance/run-curation-expiry-sweep.ts","worker/scripts/list-curation-expiry-queue.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/stablecoins-cache.md", "label": "Stablecoin cache or publication failure", "kind": "symptom",
+      "sources": [
+        "worker/src/cron/sync-stablecoins.ts","worker/src/cron/sync-stablecoins/**","worker/src/lib/stablecoins-cache.ts",
+        "worker/src/lib/stablecoin-publication-{health,coverage}.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/telegram-delivery.md", "label": "Telegram delivery, backlog, presets and broadcasts", "kind": "symptom",
+      "sources": [
+        "worker/src/telegram/delivery/**","worker/src/telegram/store/**","worker/src/telegram/commands/**",
+        "worker/src/telegram/callbacks/**","worker/src/telegram/admin/**","worker/src/cron/telegram/**",
+        "worker/src/handlers/scheduled/five-minute-telegram.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/telegram-digest-outbox.md", "label": "Telegram digest outbox recovery", "kind": "symptom",
+      "sources": ["worker/src/telegram/outbox/digest-outbox.ts","worker/src/telegram/digest/**","worker/src/handlers/scheduled/daily-digest-slot.ts"]
+    },
+    {
+      "path": "docs/runbooks/telegram-mini-app-operations.md", "label": "Telegram Mini App auth and BotFather operations", "kind": "symptom",
+      "sources": ["worker/src/telegram/mini-app/**","src/app/pharoswatchbot/app/**","src/app/pharoswatchbot/mini-app-*.tsx","shared/lib/telegram-mini-app-*.ts"]
+    },
+    {
+      "path": "docs/runbooks/telegram-webhook.md", "label": "Telegram webhook ingress, retries, secrets and admin gate", "kind": "symptom",
+      "sources": ["worker/src/telegram/webhook/**","worker/src/routes/messaging-routes.ts","shared/lib/telegram-bot-registration.ts"]
+    },
+    {
+      "path": "docs/runbooks/workflow-incidents.md", "label": "Workflow failure triage", "kind": "symptom",
+      "sources": [".github/workflows/*.yml",".github/actions/**"]
+    },
+    {
+      "path": "docs/runbooks/yield-benchmark-fallback-stale.md", "label": "Yield benchmark fallback or stale state", "kind": "symptom",
+      "sources": [
+        "worker/src/cron/yield-sync/benchmark*.ts","worker/src/lib/yield-benchmark-monitor-read.ts",
+        "shared/lib/yield-benchmark-freshness.ts","worker/src/cron/fetch-tbill-rate.ts","worker/src/cron/tbill-sources/**"
+      ]
+    },
+    {
+      "path": "docs/runbooks/yield-health.md", "label": "Yield health and deterministic all-fail cooldown diagnostics", "kind": "reference",
+      "sources": [
+        "worker/src/cron/yield-sync/health-policy.ts","worker/src/lib/status/yield-health.ts","src/components/status/yield-health.tsx",
+        "worker/src/cron/yield-coverage-audit.ts","worker/src/cron/yield-coverage-audit/**"
+      ]
+    },
+    {
+      "path": "docs/runbooks/yield-history-cleanup-writer-pause.md", "label": "Yield history cleanup and writer pause", "kind": "procedure",
+      "sources": ["worker/scripts/yield-history-cleanup.ts","worker/src/lib/yield-history-cleanup.ts","worker/src/cron/yield-sync/history*.ts","shared/lib/yield-history-policy.ts"]
+    },
+    {
+      "path": "docs/runbooks/yield-rankings-stale-or-missing.md", "label": "Yield rankings stale or missing", "kind": "symptom",
+      "sources": [
+        "worker/src/api/yield-rankings*.ts","worker/src/cron/sync-yield-data.ts","worker/src/cron/yield-sync/publication*.ts",
+        "worker/src/cron/yield-sync/cache.ts","worker/src/lib/yield-rankings-coin-cache.ts","worker/src/lib/yield-cache-readers.ts",
+        "worker/src/handlers/scheduled/hourly-yield.ts"
+      ]
+    },
+    {
+      "path": "docs/runbooks/yield-supplemental-snapshot.md", "label": "Yield supplemental snapshot failure", "kind": "symptom",
+      "sources": ["worker/src/cron/sync-yield-supplemental.ts","worker/src/cron/yield-sync/sources-supplemental.ts","worker/src/handlers/scheduled/yield-supplemental.ts"]
+    }
   ],
   "testOwnership": [
-    { "sources": ["data/ai-summaries.json"], "tests": ["shared/lib/__tests__/ai-summary-claims.test.ts"] },
     {
-      "sources": ["scripts/ci/check-new-asset-evidence-packet.ts","worker/scripts/build-safety-score-v9-admission-receipt.ts"],
-      "tests": ["scripts/__tests__/check-new-asset-evidence-packet.test.ts","worker/scripts/__tests__/replay-safety-score-v9.test.ts"]
+      "sources": [
+        "data/ai-summaries.json","shared/data/failure-scenario-documents.json","shared/data/stablecoins/coins/**",
+        "shared/data/stablecoins/coins/.gitkeep","shared/data/stablecoins/domains/**","shared/lib/stablecoins/**",
+        "shared/lib/classification.ts","data/failure-scenarios.json","src/lib/failure-scenario-index.ts",
+        "src/app/learn/scenarios/page.tsx","scripts/lib/failure-scenario-checks/**","shared/data/failure-scenarios/**",
+        "scripts/ci/check-new-asset-evidence-packet.ts",".github/artifacts/new-asset-evidence-packet/{.gitkeep,*.json}",
+        ".agents/skills/scenario-verification/**","shared/data/editorial-policy.json"
+      ],
+      "tests": [
+        "scripts/maintenance/__tests__/verify-failure-scenarios.test.ts","shared/lib/__tests__/ai-summary-claims.test.ts",
+        "shared/lib/__tests__/failure-scenarios.test.ts","shared/lib/__tests__/stablecoin-id-registry.test.ts"
+      ]
     },
     {
-      "sources": ["worker/src/lib/dexscreener.ts"],
-      "tests": ["worker/src/lib/__tests__/dexscreener.test.ts","worker/src/cron/dex-discovery/__tests__/dexscreener-census.test.ts"]
+      "sources": ["worker/scripts/build-safety-score-v9-admission-receipt.ts"],
+      "tests": [
+        "scripts/__tests__/check-new-asset-evidence-packet.test.ts","scripts/maintenance/__tests__/verify-failure-scenarios.test.ts",
+        "shared/lib/__tests__/ai-summary-claims.test.ts","shared/lib/__tests__/failure-scenarios.test.ts",
+        "shared/lib/__tests__/stablecoin-id-registry.test.ts"
+      ]
     },
     {
-      "sources": ["scripts/maintenance/curation-impact.ts","worker/scripts/diff-safety-score-v9-movers.ts"],
-      "tests": ["worker/scripts/__tests__/diff-safety-score-v9-movers.test.ts"]
-    },
-    {
-      "sources": ["shared/**","worker/src/lib/**","worker/wrangler*.toml","package.json","scripts/lib/safety-score-v9-evaluation-*.mts","scripts/build-data/generate-safety-score-v9-custody-entities.ts","scripts/lib/package-imports.mts","scripts/lib/automation-registry.mjs","scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts"],
+      "sources": ["shared/**","worker/src/lib/**","worker/wrangler*.toml","scripts/lib/safety-score-v9-evaluation-*.mts"],
       "tests": ["scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts"]
     },
     {
-      "sources": ["shared/lib/safety-score-v9/**","shared/lib/safety-score-v9-capacity-limits.ts","worker/src/lib/safety-score-v9/**","worker/src/cron/compute-safety-score-v9.ts"],
+      "sources": ["package.json"],
+      "tests": [
+        "scripts/__tests__/check-remote-d1-baseline-ledger.test.ts","scripts/__tests__/classify-deploy-changes.test.ts",
+        "scripts/__tests__/dependency-audit-exceptions.test.ts","scripts/__tests__/dev-api-proxy.test.ts",
+        "scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/editorial-content.test.ts",
+        "scripts/__tests__/eslint-config-ratchet.test.ts","scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts",
+        "scripts/__tests__/prepare-workspace.test.ts","scripts/__tests__/run-changed-eslint.test.ts",
+        "scripts/__tests__/script-entrypoints.test.ts"
+      ]
+    },
+    {
+      "sources": ["shared/lib/safety-score-v9/**","worker/src/lib/safety-score-v9/**","worker/src/cron/compute-safety-score-v9.ts"],
       "tests": ["worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts"]
     },
     {
-      "sources": ["shared/types/safety-score-v9*.ts","worker/src/lib/safety-score-v9/native-input.ts","worker/src/lib/safety-score-v9/capture.ts","worker/src/cron/prepare-safety-score-v9-input.ts"],
-      "tests": ["worker/src/lib/__tests__/safety-score-v9-native-input.test.ts","worker/src/lib/__tests__/safety-score-v9-capture.test.ts","worker/src/cron/__tests__/prepare-safety-score-v9-input.test.ts"]
+      "sources": ["shared/types/safety-score-v9*.ts"],
+      "tests": [
+        "worker/src/cron/__tests__/prepare-safety-score-v9-input.test.ts","worker/src/lib/__tests__/safety-score-v9-capture.test.ts",
+        "worker/src/lib/__tests__/safety-score-v9-native-input.test.ts"
+      ]
     },
     {
-      "sources": ["shared/types/safety-score-capture-archive.ts","shared/types/safety-score-v9-capture-control.ts","worker/src/lib/safety-score-v9/publication-replay-capture.ts","worker/src/lib/safety-score-v9/capture-archive.ts","worker/src/lib/safety-score-v9/capture-control.ts"],
-      "tests": ["worker/src/lib/__tests__/safety-score-v9-publication-replay-capture.test.ts","worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]
+      "sources": ["worker/src/cron/prepare-safety-score-v9-input.ts"],
+      "tests": ["worker/src/lib/__tests__/safety-score-v9-capture.test.ts","worker/src/lib/__tests__/safety-score-v9-native-input.test.ts"]
     },
     {
-      "sources": ["scripts/lib/mechanism-measurement/capture-summary.ts","scripts/lib/mechanism-measurement/shock-schema.ts","shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json"],
-      "tests": ["scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts"]
+      "sources": [
+        "shared/types/safety-score-capture-archive.ts","shared/types/safety-score-v9-capture-control.ts",
+        "worker/src/lib/safety-score-v9/capture-archive.ts","worker/src/lib/safety-score-v9/capture-control.ts"
+      ],
+      "tests": ["worker/src/lib/__tests__/safety-score-v9-publication-replay-capture.test.ts"]
     },
     {
-      "sources": ["worker/scripts/diff-safety-score-v9-*.ts","worker/scripts/check-safety-score-v9-monotonicity.ts"],
-      "tests": ["worker/scripts/__tests__/diff-safety-score-v9-replays.test.ts"]
+      "sources": ["worker/src/lib/safety-score-v9/publication-replay-capture.ts"],
+      "tests": ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]
+    },
+    { "sources": ["worker/scripts/diff-safety-score-v9-*.ts"], "tests": ["worker/scripts/__tests__/diff-safety-score-v9-replays.test.ts"] },
+    {
+      "sources": ["scripts/maintenance/worker-*.mjs","worker/scripts/worker-status-profile.d.mts"],
+      "tests": [
+        "scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts",
+        "scripts/maintenance/__tests__/worker-evidence-report.test.ts","worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
     },
     {
-      "sources": ["scripts/maintenance/worker-*.mjs","worker/scripts/worker-status-profile.mjs","worker/scripts/worker-status-profile.d.mts","scripts/maintenance/watch-worker-cron.mjs","scripts/maintenance/night-watch-worker.mjs"],
-      "tests": ["scripts/maintenance/__tests__/worker-evidence-report.test.ts","worker/scripts/__tests__/worker-status-profile.test.ts","scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts"]
+      "sources": [
+        "worker/scripts/worker-status-profile.mjs","worker/src/lib/mint-burn-supply-reconciliation.ts",
+        "shared/lib/mint-burn-reconciliation-policy.ts","worker/src/lib/status-evaluation.ts",
+        "worker/src/lib/status-reliability-shared.ts","worker/src/lib/public-health-assessment.ts"
+      ],
+      "tests": [
+        "scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts",
+        "scripts/maintenance/__tests__/cron-delivery.test.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts",
+        "scripts/maintenance/__tests__/worker-evidence-report.test.ts"
+      ]
     },
-    { "sources": ["docs/process/lane-freshness-matrix.md"], "tests": ["scripts/__tests__/doc-sync.test.ts"] },
     {
-      "sources": ["scripts/maintenance/monitor-worker-memory.ts","scripts/maintenance/__tests__/fixtures/worker-memory/**",".github/workflows/worker-memory-monitor.yml"],
-      "tests": ["scripts/maintenance/__tests__/monitor-worker-memory.test.ts"]
+      "sources": ["scripts/maintenance/watch-worker-cron.mjs"],
+      "tests": [
+        "scripts/maintenance/__tests__/cron-delivery.test.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts",
+        "scripts/maintenance/__tests__/worker-evidence-report.test.ts","worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
+    },
+    {
+      "sources": ["scripts/maintenance/night-watch-worker.mjs"],
+      "tests": [
+        "scripts/__tests__/watch-worker-cron.test.ts","scripts/maintenance/__tests__/cron-delivery.test.ts",
+        "scripts/maintenance/__tests__/monitor-worker-memory.test.ts","scripts/maintenance/__tests__/worker-evidence-report.test.ts",
+        "worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
+    },
+    { "sources": ["docs/process/lane-freshness-matrix.md",".ci/adr3-methodology-ledger.json"], "tests": ["scripts/__tests__/doc-sync.test.ts"] },
+    {
+      "sources": [
+        "scripts/maintenance/__tests__/fixtures/worker-memory/**",".github/workflows/worker-memory-monitor.yml","worker/src/lib/status/**",
+        "worker/src/cron/mint-burn-reconciliation-watchdog.ts","src/lib/status/**","src/lib/status-dashboard-model.ts"
+      ],
+      "tests": [
+        "scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts",
+        "scripts/maintenance/__tests__/cron-delivery.test.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts",
+        "scripts/maintenance/__tests__/worker-evidence-report.test.ts","worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
     },
     { "sources": ["scripts/maintenance/generate-public-datasets.ts"], "tests": ["scripts/__tests__/public-dataset-cli.test.ts"] },
-    { "sources": ["scripts/ci/diff-pages-dom-manifest.ts"], "tests": ["scripts/__tests__/diff-pages-dom-manifest.test.ts"] },
+    { "sources": ["scripts/lib/app-route-catalog.d.mts"], "tests": ["scripts/__tests__/smoke-ui-runners.test.ts"] },
+    { "sources": ["scripts/maintenance/dev-api-proxy.ts"], "tests": ["scripts/__tests__/dev-api-proxy.test.ts"] },
     {
-      "sources": ["scripts/lib/app-route-catalog.mjs","scripts/lib/app-route-catalog.d.mts","scripts/maintenance/preview-agent.ts","scripts/maintenance/qa-a11y.ts","scripts/maintenance/qa-visual.ts"],
-      "tests": ["scripts/__tests__/smoke-ui-runners.test.ts"]
-    },
-    { "sources": ["scripts/maintenance/dev.ts","scripts/maintenance/dev-api-proxy.ts"], "tests": ["scripts/__tests__/dev-api-proxy.test.ts"] },
-    {
-      "sources": ["scripts/maintenance/weekly-curation-digest.mjs","shared/data/safety-score-v9/chain-maturity-reviews-v1.ts","shared/lib/redemption-backstop-configs/**","shared/lib/exit-route-scoring.ts","shared/lib/redemption-backstop-scoring.ts","worker/src/lib/stablecoin-publication-reviews.ts"],
+      "sources": [
+        "scripts/maintenance/weekly-curation-digest.mjs","shared/lib/redemption-backstop-configs/**","shared/lib/exit-route-scoring.ts",
+        "shared/lib/redemption-backstop-scoring.ts","worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
       "tests": ["scripts/__tests__/weekly-curation-digest.test.ts"]
     },
     {
-      "sources": ["worker/scripts/list-curation-expiry-queue.ts","scripts/maintenance/run-curation-expiry-sweep.ts",".github/workflows/curation-weekly.yml"],
-      "tests": ["worker/scripts/__tests__/curation-expiry-sweep-cli.test.ts"]
+      "sources": [".github/workflows/curation-weekly.yml"],
+      "tests": [
+        "scripts/maintenance/__tests__/verify-failure-scenarios.test.ts","shared/lib/__tests__/ai-summary-claims.test.ts",
+        "shared/lib/__tests__/failure-scenarios.test.ts","shared/lib/__tests__/stablecoin-id-registry.test.ts",
+        "worker/scripts/__tests__/curation-expiry-sweep-cli.test.ts"
+      ]
     },
-    {
-      "sources": ["scripts/ci/run-ops-followups.ts"],
-      "tests": ["scripts/__tests__/run-ops-followups.test.ts"]
-    },
-    { "sources": ["scripts/ci/check-agent-guides.ts","AGENTS.md"], "tests": ["scripts/__tests__/check-agent-guides.test.ts"] },
+    { "sources": ["AGENTS.md"], "tests": ["scripts/__tests__/check-agent-guides.test.ts","scripts/__tests__/pharos-change-contract.test.ts"] },
     {
       "sources": [".github/workflows/deploy-cloudflare.yml"],
-      "tests": ["scripts/__tests__/ci-workflow-scope.test.ts","scripts/__tests__/check-remote-d1-baseline-ledger.test.ts","scripts/__tests__/refresh-pages-release-data.test.ts"]
+      "tests": ["scripts/__tests__/check-remote-d1-baseline-ledger.test.ts","scripts/__tests__/refresh-pages-release-data.test.ts"]
     },
-    { "sources": [".github/workflows/pull-request-checks.yml"], "tests": ["scripts/__tests__/ci-workflow-scope.test.ts","scripts/__tests__/pr-lanes.test.ts"] },
+    { "sources": [".github/workflows/pull-request-checks.yml"], "tests": ["scripts/__tests__/pr-lanes.test.ts"] },
+    { "sources": [".github/workflows/nightly-validation.yml"], "tests": ["scripts/__tests__/setup-workspace-cache.test.ts"] },
+    { "sources": [".github/workflows/cron-liveness.yml"], "tests": ["scripts/__tests__/first-execution-acceptance.test.ts"] },
     {
-      "sources": [".github/workflows/nightly-validation.yml"],
-      "tests": ["scripts/__tests__/ci-workflow-scope.test.ts","scripts/__tests__/setup-workspace-cache.test.ts"]
-    },
-    { "sources": [".github/workflows/weekly-validation.yml"], "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"] },
-    {
-      "sources": [".github/workflows/cron-liveness.yml","scripts/ci/check-post-deploy-first-execution.ts"],
-      "tests": ["scripts/__tests__/first-execution-acceptance.test.ts","scripts/__tests__/ci-workflow-scope.test.ts"]
-    },
-    {
-      "sources": ["public/critical-css-loader.js","scripts/maintenance/inline-homepage-critical-css.ts"],
-      "tests": ["scripts/__tests__/inline-homepage-critical-css.test.ts"]
-    },
-    { "sources": ["scripts/maintenance/probe-page-performance.mjs"], "tests": ["scripts/maintenance/__tests__/probe-page-performance.test.ts"] },
-    { "sources": ["scripts/maintenance/report-build-size.mjs"], "tests": ["scripts/maintenance/__tests__/report-build-size.test.ts"] },
-    {
-      "sources": [".github/workflows/production-canaries.yml"],
-      "tests": ["scripts/__tests__/check-live-api-cache-policy.test.ts","scripts/__tests__/ci-workflow-scope.test.ts","scripts/__tests__/check-dex-drift-owner.test.ts","scripts/__tests__/hypercore-usdc-cross-check.test.ts","scripts/maintenance/__tests__/probe-page-performance.test.ts"]
-    },
-    {
-      "sources": ["scripts/maintenance/check-assurance-report-freshness.ts","scripts/lib/reserve-index-probe.*"],
-      "tests": ["scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts"]
-    },
-    { "sources": ["scripts/maintenance/freeze-validation-archive.ts"], "tests": ["scripts/maintenance/__tests__/freeze-validation-archive.test.ts"] },
-    {
-      "sources": ["scripts/maintenance/probe-runtime-gate.ts","scripts/maintenance/check-addition.ts","scripts/maintenance/reconcile-funding.ts","scripts/maintenance/collect-changelog-week.ts","scripts/maintenance/ops-due-sweep.ts","scripts/maintenance/scaffold-pre-launch-stub.ts","scripts/maintenance/validate-sidecar-candidate.ts","scripts/maintenance/verify-coin-live.ts"],
-      "tests": ["scripts/maintenance/__tests__/skill-loop-clis.test.ts"]
-    },
-    { "sources": ["scripts/maintenance/pulse-report/**"], "tests": ["scripts/__tests__/pulse-report.test.ts"] },
-    { "sources": ["scripts/ci/check-review-registry-wiring.ts"], "tests": ["scripts/maintenance/__tests__/continuity-tools.test.ts"] },
-    {
-      "sources": ["scripts/maintenance/generate-design-docs.ts","DESIGN.md","src/styles/tokens/**"],
-      "tests": ["scripts/__tests__/generate-design-docs.test.ts"]
-    },
-    {
-      "sources": ["scripts/maintenance/ops-d1.ts","scripts/ci/check-cron-liveness.ts","scripts/ci/check-remote-d1-schema.ts"],
-      "tests": ["scripts/__tests__/watch-worker-cron.test.ts"]
-    },
-    { "sources": ["scripts/maintenance/refresh-bridge-outsider-reach.ts"], "tests": ["scripts/__tests__/bridge-route-coverage-audit.test.ts"] },
-    {
-      "sources": [".github/workflows/curation-weekly.yml",".github/workflows/ops-daily.yml",".github/workflows/data-refresh.yml",".github/workflows/safety-map-refresh.yml",".github/workflows/shock-coverage-refresh.yml",".github/workflows/security.yml",".github/workflows/validation-archive-roll.yml"],
+      "sources": ["scripts/ci/check-post-deploy-first-execution.ts",".github/workflows/*.yml",".github/actions/**"],
       "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
     },
+    { "sources": ["public/critical-css-loader.js"], "tests": ["scripts/__tests__/inline-homepage-critical-css.test.ts"] },
     {
-      "sources": ["docs/**","AGENTS.md","**/AGENTS.md",".github/workflows/AGENTS.md","CLAUDE.md"],
-      "tests": ["scripts/__tests__/pharos-change-contract.test.ts"]
+      "sources": [".github/workflows/production-canaries.yml"],
+      "tests": [
+        "scripts/__tests__/check-dex-drift-owner.test.ts","scripts/__tests__/check-live-api-cache-policy.test.ts",
+        "scripts/__tests__/hypercore-usdc-cross-check.test.ts","scripts/__tests__/night-watch-worker.test.ts",
+        "scripts/__tests__/watch-worker-cron.test.ts","scripts/maintenance/__tests__/cron-delivery.test.ts",
+        "scripts/maintenance/__tests__/monitor-worker-memory.test.ts","scripts/maintenance/__tests__/probe-page-performance.test.ts",
+        "scripts/maintenance/__tests__/worker-evidence-report.test.ts","worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
     },
+    { "sources": ["scripts/lib/reserve-index-probe.*"], "tests": ["scripts/maintenance/__tests__/check-assurance-report-freshness.test.ts"] },
+    { "sources": ["scripts/maintenance/pulse-report/**"], "tests": ["scripts/__tests__/pulse-report.test.ts"] },
+    { "sources": ["DESIGN.md"], "tests": ["scripts/__tests__/generate-design-docs.test.ts"] },
+    {
+      "sources": ["src/styles/tokens/**"],
+      "tests": ["scripts/__tests__/generate-design-docs.test.ts","src/lib/__tests__/design-invariants.test.ts"]
+    },
+    { "sources": ["scripts/ci/check-cron-liveness.ts"], "tests": ["scripts/__tests__/watch-worker-cron.test.ts"] },
+    {
+      "sources": ["docs/**","scripts/maintenance/sync-agent-skills.mjs","scripts/__tests__/sync-agent-skills.test.ts"],
+      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/pharos-change-contract.test.ts"]
+    },
+    { "sources": ["**/AGENTS.md",".github/workflows/AGENTS.md","CLAUDE.md"], "tests": ["scripts/__tests__/pharos-change-contract.test.ts"] },
     { "sources": ["public/portfolio-bootstrap.js"], "tests": ["src/app/portfolio/client.test.tsx"] },
     { "sources": ["public/data-bootstrap.js","src/components/data-bootstrap-script.tsx"], "tests": ["src/lib/__tests__/data-bootstrap.test.ts"] },
     { "sources": ["worker/scripts/lib/public-snapshot-parity.ts"], "tests": ["scripts/__tests__/r2-measurements-client.test.ts"] },
     {
-      "sources": ["worker/src/**/*.{ts,tsx}","shared/lib/**/*.{ts,tsx}","functions/**/*.{ts,tsx}","scripts/__tests__/isolate-local-state-registry.test-support.ts"],
+      "sources": ["worker/src/**/*.{ts,tsx}","shared/lib/**/*.{ts,tsx}","functions/**/*.{ts,tsx}"],
       "tests": ["scripts/__tests__/isolate-local-state-registry.test.ts"]
     },
+    { "sources": ["README.md"], "tests": ["scripts/__tests__/doc-ownership-registry.test.ts"] },
+    { "sources": [".gitignore"], "tests": ["scripts/__tests__/run-generated-artifacts.test.ts"] },
     {
-      "sources": ["docs/**","README.md","scripts/lib/doc-ownership-registry.mts","scripts/lib/doc-markdown.mts","package.json"],
-      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts"]
+      "sources": [
+        "worker/src/cron/reserve-adapters/falcon.ts","shared/data/entities/**","shared/lib/entities/**",
+        "shared/data/loan-collateral-exposure/**","src/app/entities/**","src/lib/entities/**","src/components/entities/**",
+        "src/lib/portfolio-workbench/**","src/components/portfolio/workbench/**","src/lib/screener-cross-domain.ts",
+        "src/lib/screener-cross-domain-server.ts","src/components/screener/screener-cross-domain-facets.tsx"
+      ],
+      "tests": ["scripts/__tests__/check-stablecoin-data.test.ts"]
     },
     {
-      "sources": [".ci/adr3-methodology-ledger.json"],
-      "tests": ["scripts/__tests__/doc-sync.test.ts"]
+      "sources": ["worker/src/lib/mint-burn-conservation-reviewed.json"],
+      "tests": [
+        "worker/scripts/__tests__/audit-mint-burn-conservation-admission.test.ts",
+        "worker/src/cron/__tests__/mint-burn-coverage-repair.test.ts","worker/src/lib/__tests__/mint-burn-conservation.test.ts",
+        "worker/src/lib/__tests__/mint-burn-parse.test.ts","worker/src/lib/__tests__/mint-burn-scoring.test.ts"
+      ]
+    },
+    {
+      "sources": ["worker/src/cron/reserve-adapters/__tests__/fixtures/jpmorgan-nav.html"],
+      "tests": [
+        "worker/src/cron/__tests__/yield-optional-rpc-pacing.test.ts","worker/src/cron/reserve-adapters/__tests__/adapter-corpus.test.ts",
+        "worker/src/cron/reserve-adapters/__tests__/makina-strategy.test.ts"
+      ]
+    },
+    {
+      "sources": ["worker/src/cron/reserve-adapters/__tests__/fixtures/makina-strategy.json"],
+      "tests": [
+        "worker/src/cron/__tests__/sync-live-reserves.test.ts","worker/src/cron/reserve-adapters/__tests__/adapter-corpus.test.ts",
+        "worker/src/cron/reserve-adapters/__tests__/makina-strategy.test.ts"
+      ]
+    },
+    {
+      "sources": ["worker/src/cron/reserve-adapters/__tests__/fixtures/icp-gldt-get-swap-configs.json"],
+      "tests": ["worker/src/cron/reserve-adapters/__tests__/icp-gldt.test.ts"]
+    },
+    {
+      "sources": ["shared/lib/daily-social*.ts","functions/social-posts/**"],
+      "tests": [
+        "functions/__tests__/social-posts.test.ts","scripts/__tests__/daily-social-capture.test.ts",
+        "scripts/__tests__/publish-daily-social.test.ts","scripts/maintenance/__tests__/build-daily-social.test.ts",
+        "shared/lib/__tests__/daily-social.test.ts"
+      ]
+    },
+    {
+      "sources": ["scripts/lib/daily-social-capture.ts"],
+      "tests": ["functions/__tests__/social-posts.test.ts","scripts/maintenance/__tests__/build-daily-social.test.ts","shared/lib/__tests__/daily-social.test.ts"]
+    },
+    {
+      "sources": ["scripts/maintenance/build-daily-social.ts"],
+      "tests": [
+        "functions/__tests__/social-posts.test.ts","scripts/__tests__/daily-social-capture.test.ts",
+        "scripts/__tests__/publish-daily-social.test.ts","shared/lib/__tests__/daily-social.test.ts"
+      ]
+    },
+    {
+      "sources": ["scripts/maintenance/publish-daily-social.ts"],
+      "tests": [
+        "functions/__tests__/social-posts.test.ts","scripts/__tests__/daily-social-capture.test.ts",
+        "scripts/maintenance/__tests__/build-daily-social.test.ts","shared/lib/__tests__/daily-social.test.ts"
+      ]
+    },
+    {
+      "sources": ["shared/lib/scene/**","src/components/scene/**","scripts/lib/scene-*.ts"],
+      "tests": ["src/components/__tests__/scene-motion-coverage.test.ts","src/components/__tests__/ui-primitives.test.tsx"]
+    },
+    {
+      "sources": [
+        "shared/data/stablecoins/canonical-order.json","shared/data/stablecoins/listing-decisions.json",
+        "shared/lib/stablecoin-id-registry.ts","shared/lib/psi-historical-assets.ts"
+      ],
+      "tests": ["scripts/maintenance/__tests__/verify-failure-scenarios.test.ts","shared/lib/__tests__/ai-summary-claims.test.ts","shared/lib/__tests__/failure-scenarios.test.ts"]
+    },
+    {
+      "sources": ["shared/types/failure-scenarios.ts","shared/lib/failure-scenarios.ts"],
+      "tests": ["shared/lib/__tests__/ai-summary-claims.test.ts","shared/lib/__tests__/stablecoin-id-registry.test.ts"]
+    },
+    {
+      "sources": ["shared/lib/__tests__/failure-scenarios.test.ts","scripts/ci/check-failure-scenarios.ts"],
+      "tests": ["scripts/maintenance/__tests__/verify-failure-scenarios.test.ts","shared/lib/__tests__/ai-summary-claims.test.ts","shared/lib/__tests__/stablecoin-id-registry.test.ts"]
+    },
+    {
+      "sources": ["scripts/maintenance/approve-failure-scenario.ts","scripts/maintenance/verify-failure-scenarios.ts"],
+      "tests": ["shared/lib/__tests__/ai-summary-claims.test.ts","shared/lib/__tests__/failure-scenarios.test.ts","shared/lib/__tests__/stablecoin-id-registry.test.ts"]
+    },
+    {
+      "sources": [
+        "worker/wrangler.toml","worker/wrangler.heavy.toml","worker/src/index.heavy.ts","worker/src/handlers/scheduled.ts",
+        "worker/src/handlers/scheduled/**","worker/src/lib/scheduled-slot-*.ts","worker/src/lib/reserve-checkpoint.ts",
+        "worker/src/cron/**","worker/src/lib/cadence-bucket.ts","worker/src/lib/cron-*.ts","worker/src/lib/scheduled-*.ts",
+        "worker/src/lib/queue-continuation-consumer.ts","worker/src/lib/cursor-rotation.ts","worker/src/lib/repair-tasks.ts"
+      ],
+      "tests": [
+        "worker/src/lib/__tests__/cron-leases-scheduled-slot.test.ts","worker/src/lib/__tests__/cron-leases.test.ts",
+        "worker/src/lib/__tests__/cron-timeouts.test.ts","worker/src/lib/__tests__/scheduled-slot-reconciliation-sqlite.test.ts",
+        "worker/src/lib/__tests__/v9-slot-window.test.ts"
+      ]
+    },
+    {
+      "sources": ["worker/src/lib/cron-lease-primitives.ts","worker/src/lib/freshness-sentinels.ts"],
+      "tests": ["worker/src/lib/__tests__/cron-timeouts.test.ts"]
+    },
+    {
+      "sources": ["worker/src/lib/v9-slot-window.ts"],
+      "tests": [
+        "worker/src/lib/__tests__/cron-leases-scheduled-slot.test.ts","worker/src/lib/__tests__/cron-leases.test.ts",
+        "worker/src/lib/__tests__/cron-timeouts.test.ts","worker/src/lib/__tests__/scheduled-slot-reconciliation-sqlite.test.ts"
+      ]
+    },
+    {
+      "sources": ["worker/src/lib/rpc-provider-budget.ts","worker/src/lib/dwellir-circuit.ts","worker/src/lib/dwellir-circuit-transport.ts"],
+      "tests": [
+        "worker/src/lib/__tests__/cron-leases-scheduled-slot.test.ts","worker/src/lib/__tests__/cron-timeouts.test.ts",
+        "worker/src/lib/__tests__/scheduled-slot-reconciliation-sqlite.test.ts","worker/src/lib/__tests__/v9-slot-window.test.ts"
+      ]
+    },
+    {
+      "sources": ["scripts/maintenance/monitor-worker-memory.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts"],
+      "tests": [
+        "scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts",
+        "scripts/maintenance/__tests__/cron-delivery.test.ts","scripts/maintenance/__tests__/worker-evidence-report.test.ts",
+        "worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
+    },
+    {
+      "sources": ["scripts/maintenance/cron-delivery.mjs"],
+      "tests": [
+        "scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts",
+        "scripts/maintenance/__tests__/monitor-worker-memory.test.ts","worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
+    },
+    {
+      "sources": ["scripts/maintenance/worker-evidence-report.mjs"],
+      "tests": [
+        "scripts/maintenance/__tests__/cron-delivery.test.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts",
+        "worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
+    },
+    {
+      "sources": ["scripts/maintenance/worker-incident-bundle.mjs"],
+      "tests": [
+        "scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts",
+        "scripts/maintenance/__tests__/cron-delivery.test.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts",
+        "worker/scripts/__tests__/worker-status-profile.test.ts"
+      ]
+    },
+    {
+      "sources": [
+        ".agents/**",".claude/**",".codex/**","scripts/ci/check-review-registry-wiring.ts","scripts/lib/agent-harness-dirs.mjs",
+        "scripts/lib/change-contract-*.ts","scripts/maintenance/agent-doctor.ts","scripts/maintenance/run-focused-checks.ts"
+      ],
+      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/pharos-change-contract.test.ts","scripts/__tests__/sync-agent-skills.test.ts"]
+    },
+    {
+      "sources": [
+        "scripts/ci/pharos-change-contract.ts","scripts/ci/pharos-hook-fast.mjs","scripts/lib/hook-manifest.mjs",
+        "scripts/maintenance/setup-agent-hooks.ts","scripts/__tests__/pharos-change-contract.test.ts"
+      ],
+      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/sync-agent-skills.test.ts"]
+    },
+    {
+      "sources": ["scripts/lib/doc-markdown.mts","scripts/lib/doc-ownership-registry.mts","scripts/__tests__/doc-ownership-registry.test.ts"],
+      "tests": ["scripts/__tests__/pharos-change-contract.test.ts","scripts/__tests__/sync-agent-skills.test.ts"]
+    },
+    { "sources": ["docs/doc-ownership.json"], "tests": ["scripts/__tests__/sync-agent-skills.test.ts"] },
+    {
+      "sources": ["src/lib/exports/**"],
+      "tests": ["src/app/screener/client.test.tsx","src/components/__tests__/table-export-menu.test.tsx","src/components/__tests__/yield-leaderboard-export.test.tsx"]
+    },
+    {
+      "sources": ["src/app/screener/client.tsx"],
+      "tests": ["src/components/__tests__/table-export-menu.test.tsx","src/components/__tests__/yield-leaderboard-export.test.tsx"]
+    },
+    {
+      "sources": ["src/components/yield/yield-leaderboard.tsx"],
+      "tests": ["src/app/screener/client.test.tsx","src/components/__tests__/table-export-menu.test.tsx"]
+    },
+    { "sources": ["functions/**"], "tests": ["functions/__tests__/pages-routes.test.ts"] },
+    { "sources": ["src/app/globals.css"], "tests": ["src/lib/__tests__/design-invariants.test.ts"] },
+    {
+      "sources": ["worker/migrations/MANIFEST.md","worker/migrations/HISTORY.md"],
+      "tests": ["scripts/__tests__/check-remote-d1-baseline-ledger.test.ts","scripts/__tests__/check-worker-migrations.test.ts"]
     }
   ],
   "mappings": [
     {
       "id": "daily-social-posts", "label": "Daily data graphics for manual social publication", "risk": "high",
-      "sources": ["shared/lib/daily-social*.ts","scripts/lib/daily-social-capture.ts","scripts/maintenance/build-daily-social.ts","scripts/maintenance/publish-daily-social.ts","functions/social-posts/**"],
-      "checks": ["npx vitest run shared/lib/__tests__/daily-social.test.ts scripts/__tests__/daily-social-capture.test.ts scripts/__tests__/publish-daily-social.test.ts scripts/maintenance/__tests__/build-daily-social.test.ts functions/__tests__/social-posts.test.ts"]
+      "sources": [
+        "shared/lib/daily-social*.ts","scripts/lib/daily-social-capture.ts","scripts/maintenance/build-daily-social.ts",
+        "scripts/maintenance/publish-daily-social.ts","functions/social-posts/**"
+      ]
     },
     {
       "id": "scene-kit", "label": "Isometric scene kit (Cemetery, Harbor, PSI beacon)", "risk": "medium",
-      "sources": ["shared/lib/scene/**","src/components/scene/**","scripts/lib/scene-*.ts"],
-      "checks": ["npx vitest run src/components/__tests__/ui-primitives.test.tsx src/components/__tests__/scene-motion-coverage.test.ts"]
+      "sources": ["shared/lib/scene/**","src/components/scene/**","scripts/lib/scene-*.ts"]
     },
     {
       "id": "stablecoin-registry", "label": "Stablecoin data and research sidecars", "risk": "high",
-      "sources": ["shared/data/stablecoins/coins/**","shared/data/stablecoins/coins/.gitkeep","shared/data/stablecoins/canonical-order.json","shared/data/stablecoins/listing-decisions.json","shared/data/stablecoins/domains/**","shared/lib/stablecoins/**","shared/lib/stablecoin-id-registry.ts","shared/lib/classification.ts","shared/lib/psi-historical-assets.ts","data/ai-summaries.json","data/failure-scenarios.json","shared/types/failure-scenarios.ts","shared/lib/failure-scenarios.ts","src/lib/failure-scenario-index.ts","src/app/learn/scenarios/page.tsx","shared/lib/__tests__/failure-scenarios.test.ts","scripts/lib/failure-scenario-checks/**","shared/data/failure-scenario-documents.json","shared/data/failure-scenarios/**","scripts/ci/check-failure-scenarios.ts","scripts/ci/check-new-asset-evidence-packet.ts","worker/scripts/build-safety-score-v9-admission-receipt.ts",".github/artifacts/new-asset-evidence-packet/{.gitkeep,*.json}","scripts/maintenance/approve-failure-scenario.ts","scripts/maintenance/verify-failure-scenarios.ts",".github/workflows/curation-weekly.yml",".agents/skills/scenario-verification/**","shared/data/editorial-policy.json"],
-      "checks": ["npx vitest run shared/lib/__tests__/stablecoin-id-registry.test.ts shared/lib/__tests__/ai-summary-claims.test.ts","npm run check:failure-scenarios","npx vitest run shared/lib/__tests__/failure-scenarios.test.ts scripts/maintenance/__tests__/verify-failure-scenarios.test.ts"]
+      "sources": [
+        "shared/data/stablecoins/coins/**","shared/data/stablecoins/coins/.gitkeep","shared/data/stablecoins/canonical-order.json",
+        "shared/data/stablecoins/listing-decisions.json","shared/data/stablecoins/domains/**","shared/lib/stablecoins/**",
+        "shared/lib/stablecoin-id-registry.ts","shared/lib/classification.ts","shared/lib/psi-historical-assets.ts",
+        "data/ai-summaries.json","data/failure-scenarios.json","shared/types/failure-scenarios.ts","shared/lib/failure-scenarios.ts",
+        "src/lib/failure-scenario-index.ts","src/app/learn/scenarios/page.tsx","shared/lib/__tests__/failure-scenarios.test.ts",
+        "scripts/lib/failure-scenario-checks/**","shared/data/failure-scenario-documents.json","shared/data/failure-scenarios/**",
+        "scripts/ci/check-failure-scenarios.ts","scripts/ci/check-new-asset-evidence-packet.ts",
+        "worker/scripts/build-safety-score-v9-admission-receipt.ts",".github/artifacts/new-asset-evidence-packet/{.gitkeep,*.json}",
+        "scripts/maintenance/approve-failure-scenario.ts","scripts/maintenance/verify-failure-scenarios.ts",
+        ".github/workflows/curation-weekly.yml",".agents/skills/scenario-verification/**","shared/data/editorial-policy.json"
+      ],
+      "checks": ["npm run check:failure-scenarios"]
     },
     {
       "id": "entity-registry", "label": "Canonical entity registry and non-scoring loan-collateral exposure", "risk": "high",
-      "sources": ["shared/types/entities.ts","shared/data/entities/**","shared/lib/entities/**","shared/types/loan-collateral-exposure.ts","shared/data/loan-collateral-exposure/**","scripts/build-data/build-entity-registry.ts","scripts/build-data/build-loan-collateral-exposure.ts","scripts/ci/check-entity-registry.ts","src/app/entities/**","src/lib/entities/**","src/components/entities/**","src/lib/portfolio-workbench/**","src/components/portfolio/workbench/**","src/lib/screener-cross-domain.ts","src/lib/screener-cross-domain-server.ts","src/components/screener/screener-cross-domain-facets.tsx"],
-      "checks": ["npm run check:entity-registry","npx vitest run scripts/__tests__/check-stablecoin-data.test.ts"]
+      "sources": [
+        "shared/types/entities.ts","shared/data/entities/**","shared/lib/entities/**","shared/types/loan-collateral-exposure.ts",
+        "shared/data/loan-collateral-exposure/**","scripts/build-data/build-entity-registry.ts",
+        "scripts/build-data/build-loan-collateral-exposure.ts","scripts/ci/check-entity-registry.ts","src/app/entities/**",
+        "src/lib/entities/**","src/components/entities/**","src/lib/portfolio-workbench/**","src/components/portfolio/workbench/**",
+        "src/lib/screener-cross-domain.ts","src/lib/screener-cross-domain-server.ts",
+        "src/components/screener/screener-cross-domain-facets.tsx"
+      ],
+      "checks": ["npm run check:entity-registry"]
     },
     {
       "id": "shared-supply", "label": "Shared supply and peg reference helpers", "risk": "high",
@@ -192,73 +567,390 @@
     },
     {
       "id": "pricing-pipeline", "label": "Pricing and supply pipelines", "risk": "high",
-      "sources": ["worker/src/cron/sync-stablecoins.ts","worker/src/cron/sync-stablecoins/**","worker/src/cron/snapshot-supply.ts","worker/src/cron/snapshot-chain-supply.ts","worker/src/cron/sync-v9-supply-attribution.ts","worker/src/lib/price*.ts","worker/src/lib/dex-api-token-pricing.ts","worker/src/lib/hive-market-price.ts","worker/src/lib/stablecoin-publication-coverage.ts","worker/src/lib/address-price-providers/**","worker/src/lib/authoritative-price-sources/**","shared/lib/pricing-*.ts","shared/lib/pricing-provider-config.ts","shared/lib/supply-perimeter-changes.ts"],
+      "sources": [
+        "worker/src/cron/sync-stablecoins.ts","worker/src/cron/sync-stablecoins/**","worker/src/cron/snapshot-supply.ts",
+        "worker/src/cron/snapshot-chain-supply.ts","worker/src/cron/sync-v9-supply-attribution.ts","worker/src/lib/price*.ts",
+        "worker/src/lib/dex-api-token-pricing.ts","worker/src/lib/hive-market-price.ts",
+        "worker/src/lib/stablecoin-publication-coverage.ts","worker/src/lib/address-price-providers/**",
+        "worker/src/lib/authoritative-price-sources/**","shared/lib/pricing-*.ts","shared/lib/pricing-provider-config.ts",
+        "shared/lib/supply-perimeter-changes.ts","worker/src/lib/pricing-*.ts","worker/src/lib/primary-price-collector.ts",
+        "worker/src/lib/authoritative-price-sources.ts","worker/src/lib/cex-tickers.ts","worker/src/lib/global-cex-tickers.ts",
+        "worker/src/lib/chainlink-*.ts","worker/src/lib/coingecko*.ts","worker/src/lib/defillama-*.ts",
+        "worker/src/lib/event-time-price.ts","worker/src/lib/historical-market-prices.ts","worker/src/lib/native-*.ts",
+        "worker/src/lib/usds-uniswap-v4-price.ts","worker/src/lib/geckoterminal-*.ts","worker/src/lib/current-peg-observations.ts",
+        "worker/src/lib/peg-analytics*.ts","worker/src/lib/pegged-asset.ts","worker/src/lib/stablecoin-*.ts",
+        "worker/src/lib/stablecoins-cache.ts","worker/src/lib/supply-*.ts","worker/src/lib/non-usd-share-history.ts",
+        "worker/src/lib/resolve-market-cap.ts","worker/src/lib/onchain-supply-exclusions.ts","worker/src/lib/curve-onchain*.ts"
+      ],
       "checks": ["npm run audit:pricing-providers"]
     },
     {
       "id": "worker-api-auth", "label": "Worker API and authentication", "risk": "high",
-      "sources": ["shared/lib/api-endpoints/**","worker/src/routes/**","worker/src/router.ts","worker/src/api/**","worker/src/lib/blacklist-summary-service.ts","worker/src/handlers/scheduled/yield-coverage-audit-manual.ts","worker/src/lib/mint-burn-pipeline/flow-aggregate.ts","worker/src/telegram/webhook/**","worker/src/telegram/commands/**","worker/src/telegram/callbacks/**","worker/src/telegram/mini-app/**","worker/src/telegram/admin/**","worker/src/handlers/http/**","worker/src/lib/auth.ts","worker/src/lib/idempotency.ts","functions/admin/**","functions/admin-api/**","functions/_middleware.ts","functions/_site-data/**","shared/lib/runtime-origins.ts","shared/lib/site-csp.ts","public/_headers","public/_redirects","public/_routes.json","public/.well-known/**","server.json","SECURITY.md"],
-      "checks": ["npm run test:critical-contracts","npm run check:frozen-invariants"]
+      "sources": [
+        "shared/lib/api-endpoints/**","worker/src/routes/**","worker/src/router.ts","worker/src/handlers/http/**","functions/admin/**",
+        "functions/admin-api/**","functions/_middleware.ts","functions/_site-data/**","shared/lib/runtime-origins.ts",
+        "shared/lib/site-csp.ts","public/_headers","public/_redirects","public/_routes.json","public/.well-known/**","server.json",
+        "SECURITY.md","worker/src/index.ts","worker/src/api/health.ts","worker/src/lib/auth.ts","worker/src/lib/idempotency.ts",
+        "worker/src/lib/route-wrappers.ts"
+      ],
+      "checks": ["npm run test:critical-contracts","npm run check:frozen-invariants"],
+      "doc": "docs/api-endpoint-authoring.md#auth-and-lanes"
     },
     {
       "id": "worker-cron", "label": "Worker cron and scheduled pipelines", "risk": "high",
-      "sources": ["shared/lib/cron-jobs.ts","shared/lib/scheduled-runner-registry.ts","shared/lib/public-dataset-snapshot-budget.ts","worker/wrangler.toml","worker/wrangler.heavy.toml","worker/src/index.heavy.ts","worker/src/handlers/scheduled.ts","worker/src/handlers/scheduled/**","worker/src/lib/scheduled-slot-*.ts","worker/src/lib/cron-lease-primitives.ts","worker/src/lib/cron-timeouts.ts","worker/src/lib/reserve-checkpoint.ts","worker/src/lib/v9-slot-window.ts","worker/src/lib/rpc-provider-budget.ts","worker/src/lib/dwellir-circuit.ts","worker/src/lib/dwellir-circuit-transport.ts","worker/src/cron/**"],
-      "checks": ["npx vitest run worker/src/lib/__tests__/cron-leases.test.ts worker/src/lib/__tests__/cron-leases-scheduled-slot.test.ts worker/src/lib/__tests__/scheduled-slot-reconciliation-sqlite.test.ts worker/src/lib/__tests__/cron-timeouts.test.ts worker/src/lib/__tests__/v9-slot-window.test.ts"]
+      "sources": [
+        "shared/lib/cron-jobs.ts","shared/lib/scheduled-runner-registry.ts","shared/lib/public-dataset-snapshot-budget.ts",
+        "worker/wrangler.toml","worker/wrangler.heavy.toml","worker/src/index.heavy.ts","worker/src/handlers/scheduled.ts",
+        "worker/src/handlers/scheduled/**"
+      ],
+      "doc": "docs/worker-infrastructure.md#cron-scheduling"
     },
     {
       "id": "safety-score-v9", "label": "Safety Score V9 and publication surfaces", "risk": "high",
-      "sources": ["shared/lib/safety-score-v9/**","shared/lib/safety-score-v9-capacity-limits.ts","shared/types/safety-score-v9*.ts","data/digests.json","shared/types/digest*.ts","shared/data/safety-score-v9/**","scripts/maintenance/curation-impact.ts","worker/scripts/diff-safety-score-v9-movers.ts","worker/src/lib/safety-score-v9/**","shared/lib/__tests__/safety-score-v9-control-bridge*.test.ts","worker/src/lib/__tests__/safety-score-v9-extension-bridge*.test.ts","worker/src/lib/__tests__/safety-score-v9-*supply*.test.ts","worker/src/cron/sync-v9-supply-attribution.ts","worker/src/lib/digest-safety-map.ts","worker/src/cron/daily-digest.ts","worker/src/cron/daily-digest/**","worker/src/cron/digest/**","worker/src/cron/digest-publication-watchdog.ts","worker/src/cron/safety-map-producer-kick.ts","worker/src/handlers/scheduled/digest-trigger-poll.ts","worker/src/cron/prepare-safety-score-v9-input.ts","worker/src/cron/compute-safety-score-v9.ts","worker/src/cron/snapshot-safety-grade-history.ts","src/lib/mint-authority-display.ts","src/components/stablecoin-detail/mint-authority-section.tsx","shared/data/stablecoins/domains/mint-authority/**","src/app/safety-scores/map/**","functions/safety-scores/**","scripts/maintenance/build-safety-score-map.ts","scripts/maintenance/publish-safety-score-map.ts",".github/workflows/safety-map-refresh.yml","functions/__tests__/safety-map-png.test.ts","scripts/ci/check-incident-review-keys.ts"],
-      "checks": ["npm run audit:mint-authority-review"]
+      "sources": [
+        "shared/lib/safety-score-v9/**","shared/lib/safety-score-v9-capacity-limits.ts","shared/types/safety-score-v9*.ts",
+        "shared/data/safety-score-v9/**","scripts/maintenance/curation-impact.ts","worker/scripts/diff-safety-score-v9-movers.ts",
+        "worker/src/lib/safety-score-v9/**","shared/lib/__tests__/safety-score-v9-control-bridge*.test.ts",
+        "worker/src/lib/__tests__/safety-score-v9-extension-bridge*.test.ts","worker/src/lib/__tests__/safety-score-v9-*supply*.test.ts",
+        "worker/src/cron/sync-v9-supply-attribution.ts","worker/src/cron/prepare-safety-score-v9-input.ts",
+        "worker/src/cron/compute-safety-score-v9.ts","worker/src/cron/snapshot-safety-grade-history.ts",
+        "scripts/ci/check-incident-review-keys.ts","worker/src/lib/report-card*.ts","worker/src/lib/safety-score*.ts",
+        "worker/src/lib/v9-*.ts","worker/src/lib/alert-safety-source-cache.ts","worker/src/api/report-cards*.ts",
+        "worker/src/api/safety-*.ts"
+      ]
     },
     {
       "id": "worker-env-contract", "label": "Worker environment contract", "risk": "high",
-      "sources": ["shared/lib/env-contract.ts","shared/lib/env-contract/**","worker/src/lib/env.ts","worker/wrangler.toml","worker/wrangler.heavy.toml","scripts/ci/check-env-contract.ts","README.md"],
+      "sources": [
+        "shared/lib/env-contract.ts","shared/lib/env-contract/**","worker/src/lib/env.ts","worker/wrangler.toml",
+        "worker/wrangler.heavy.toml","scripts/ci/check-env-contract.ts","README.md"
+      ],
       "checks": ["npm run check:env-contract"]
     },
     {
       "id": "status-and-runbooks", "label": "Status model and operational runbooks", "risk": "high",
-      "sources": ["worker/src/lib/status/**","worker/src/lib/mint-burn-supply-reconciliation.ts","worker/src/cron/mint-burn-reconciliation-watchdog.ts","shared/lib/mint-burn-reconciliation-policy.ts","worker/src/lib/status-evaluation.ts","worker/src/lib/status-reliability-shared.ts","worker/src/lib/public-health-assessment.ts","src/lib/status/**","src/lib/status-dashboard-model.ts","scripts/maintenance/monitor-worker-memory.ts","scripts/maintenance/__tests__/monitor-worker-memory.test.ts","scripts/maintenance/__tests__/fixtures/worker-memory/**","scripts/maintenance/cron-delivery.mjs",".github/workflows/worker-memory-monitor.yml",".github/workflows/production-canaries.yml","scripts/maintenance/night-watch-worker.mjs","scripts/maintenance/watch-worker-cron.mjs","scripts/maintenance/worker-evidence-report.mjs","scripts/maintenance/worker-incident-bundle.mjs","worker/scripts/worker-status-profile.mjs"],
-      "checks": ["npx vitest run scripts/maintenance/__tests__/monitor-worker-memory.test.ts scripts/maintenance/__tests__/cron-delivery.test.ts scripts/maintenance/__tests__/worker-evidence-report.test.ts scripts/__tests__/night-watch-worker.test.ts scripts/__tests__/watch-worker-cron.test.ts worker/scripts/__tests__/worker-status-profile.test.ts"]
+      "sources": [
+        "worker/src/lib/status/**","worker/src/lib/mint-burn-supply-reconciliation.ts",
+        "worker/src/cron/mint-burn-reconciliation-watchdog.ts","shared/lib/mint-burn-reconciliation-policy.ts",
+        "worker/src/lib/status-evaluation.ts","worker/src/lib/status-reliability-shared.ts","worker/src/lib/public-health-assessment.ts",
+        "src/lib/status/**","src/lib/status-dashboard-model.ts","scripts/maintenance/monitor-worker-memory.ts",
+        "scripts/maintenance/__tests__/monitor-worker-memory.test.ts","scripts/maintenance/__tests__/fixtures/worker-memory/**",
+        "scripts/maintenance/cron-delivery.mjs",".github/workflows/worker-memory-monitor.yml",".github/workflows/production-canaries.yml",
+        "scripts/maintenance/night-watch-worker.mjs","scripts/maintenance/watch-worker-cron.mjs",
+        "scripts/maintenance/worker-evidence-report.mjs","scripts/maintenance/worker-incident-bundle.mjs",
+        "worker/scripts/worker-status-profile.mjs"
+      ]
     },
-    {
-      "id": "scripts-tooling", "label": "Script implementation and local tooling", "risk": "medium",
-      "sources": ["scripts/**"],
-      "checks": ["npx vitest run scripts/maintenance/__tests__/probe-page-performance.test.ts scripts/maintenance/__tests__/report-build-size.test.ts scripts/maintenance/__tests__/analyze-web-vitals.test.ts"]
-    },
+    { "id": "scripts-tooling", "label": "Script implementation and local tooling", "risk": "medium", "sources": ["scripts/**"] },
     {
       "id": "agent-guides", "label": "Repository and scoped agent guides", "risk": "low",
       "sources": ["AGENTS.md","**/AGENTS.md",".github/workflows/AGENTS.md","CLAUDE.md"],
-      "checks": ["npm run check:verified-doc-links","npm run check:agent-skills","npx vitest run scripts/__tests__/pharos-change-contract.test.ts"]
+      "checks": ["npm run check:verified-doc-links","npm run check:agent-skills"]
     },
     {
       "id": "agent-hooks-process", "label": "Agent guidance and local hook process", "risk": "high",
-      "sources": [".agents/**",".claude/**",".codex/**","scripts/ci/pharos-change-contract.ts","scripts/ci/pharos-hook-fast.mjs","scripts/ci/check-review-registry-wiring.ts","scripts/lib/agent-harness-dirs.mjs","scripts/lib/change-contract-*.ts","scripts/lib/hook-manifest.mjs","scripts/lib/doc-markdown.mts","scripts/lib/doc-ownership-registry.mts","scripts/maintenance/agent-doctor.ts","scripts/maintenance/run-focused-checks.ts","scripts/maintenance/setup-agent-hooks.ts","scripts/maintenance/sync-agent-skills.mjs","scripts/__tests__/pharos-change-contract.test.ts","scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/sync-agent-skills.test.ts","docs/doc-ownership.json"],
-      "checks": ["npm run check:agent-skills","npx vitest run scripts/__tests__/pharos-change-contract.test.ts scripts/__tests__/doc-ownership-registry.test.ts scripts/__tests__/sync-agent-skills.test.ts"]
+      "sources": [
+        ".agents/**",".claude/**",".codex/**","scripts/ci/pharos-change-contract.ts","scripts/ci/pharos-hook-fast.mjs",
+        "scripts/ci/check-review-registry-wiring.ts","scripts/lib/agent-harness-dirs.mjs","scripts/lib/change-contract-*.ts",
+        "scripts/lib/hook-manifest.mjs","scripts/lib/doc-markdown.mts","scripts/lib/doc-ownership-registry.mts",
+        "scripts/maintenance/agent-doctor.ts","scripts/maintenance/run-focused-checks.ts","scripts/maintenance/setup-agent-hooks.ts",
+        "scripts/maintenance/sync-agent-skills.mjs","scripts/__tests__/pharos-change-contract.test.ts",
+        "scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/sync-agent-skills.test.ts","docs/doc-ownership.json"
+      ],
+      "checks": ["npm run check:agent-skills"]
     },
     {
       "id": "table-exports", "label": "Interactive table export contracts", "risk": "medium",
-      "sources": ["src/lib/exports/**","src/components/table-export-menu.tsx","src/app/screener/client.tsx","src/components/yield/yield-leaderboard.tsx"],
-      "checks": ["npx vitest run src/components/__tests__/table-export-menu.test.tsx src/components/__tests__/yield-leaderboard-export.test.tsx src/app/screener/client.test.tsx"]
+      "sources": ["src/lib/exports/**","src/components/table-export-menu.tsx","src/app/screener/client.tsx","src/components/yield/yield-leaderboard.tsx"]
     },
     {
-      "id": "frontend-routes", "label": "Frontend page or route behavior", "risk": "medium", "tier": "fallback",
-      "sources": ["src/**","public/**"],
-      "checks": []
+      "id": "mint-authority-review", "label": "Mint authority evidence and presentation", "risk": "high",
+      "doc": "docs/stablecoin-data.md",
+      "sources": ["src/lib/mint-authority-display.ts","src/components/stablecoin-detail/mint-authority-section.tsx","shared/data/stablecoins/domains/mint-authority/**"],
+      "checks": ["npm run audit:mint-authority-review"]
     },
     {
-      "id": "worker-runtime", "label": "Worker runtime implementation", "risk": "medium", "tier": "fallback",
-      "sources": ["worker/src/**","worker/scripts/**","worker/migrations/**","worker/wrangler*.toml"],
-      "checks": []
+      "id": "safety-map", "label": "Safety Score map publication", "risk": "medium",
+      "doc": "docs/safety-score-map.md",
+      "sources": [
+        "worker/src/cron/safety-map-producer-kick.ts","src/app/safety-scores/map/**","functions/safety-scores/**",
+        "scripts/maintenance/build-safety-score-map.ts","scripts/maintenance/publish-safety-score-map.ts",
+        ".github/workflows/safety-map-refresh.yml","functions/__tests__/safety-map-png.test.ts"
+      ]
     },
     {
-      "id": "shared-runtime", "label": "Shared runtime contracts", "risk": "medium", "tier": "fallback",
-      "sources": ["shared/**","data/**"],
-      "checks": []
+      "id": "worker-d1-cache", "label": "D1 storage, cache codecs and publication", "risk": "high",
+      "doc": "docs/worker-infrastructure.md#cache-table",
+      "sources": [
+        "worker/migrations/**","scripts/ci/check-worker-migrations.ts","worker/src/lib/d1-*.ts","worker/src/lib/db*.ts",
+        "worker/src/lib/minimal-d1.ts","worker/src/lib/cache-*.ts","worker/src/lib/bounded-*.ts","worker/src/lib/capped-delete.ts",
+        "worker/src/lib/canonical-*.ts","worker/src/lib/fenced-atomic-publish.ts","worker/src/lib/versioned-snapshot-cache.ts",
+        "worker/src/lib/public-snapshot-archive.ts","worker/src/lib/producer-history.ts","worker/src/lib/publication-contract.ts",
+        "worker/src/lib/response-ready-cache-contracts.ts","worker/src/lib/detail-cache-generation.ts","worker/src/lib/api-cache-read.ts",
+        "worker/src/cron/prune-detail-cache.ts"
+      ]
     },
     {
-      "id": "validation-ci-policy", "label": "Pages Functions and CI workflows", "risk": "medium", "tier": "fallback",
-      "sources": ["functions/**",".github/**",".ci/adr3-methodology-ledger.json"],
-      "checks": ["npx vitest run scripts/__tests__"]
+      "id": "worker-auth-keys", "label": "API keys, request attribution and credentials", "risk": "high",
+      "doc": "docs/api-endpoint-authoring.md#auth-and-lanes",
+      "sources": [
+        "worker/src/lib/api-key-*.ts","worker/src/lib/auth.ts","worker/src/lib/idempotency.ts","worker/src/lib/rate-limit.ts",
+        "worker/src/lib/runtime-credentials.ts","worker/src/lib/request-source-attribution.ts","worker/src/lib/email-sender.ts",
+        "worker/src/lib/sensitive-metadata.ts","worker/src/api/api-key*.ts","worker/src/api/donor-key-claims.ts",
+        "worker/src/handlers/http/gates.ts"
+      ]
+    },
+    {
+      "id": "worker-cron-watchdogs", "label": "Scheduling, leases and watchdogs", "risk": "high",
+      "doc": "docs/worker-infrastructure.md#cron-scheduling",
+      "sources": [
+        "worker/src/lib/cadence-bucket.ts","worker/src/lib/cron-*.ts","worker/src/lib/scheduled-*.ts",
+        "worker/src/lib/freshness-sentinels.ts","worker/src/lib/queue-continuation-consumer.ts","worker/src/lib/v9-slot-window.ts",
+        "worker/src/lib/cursor-rotation.ts","worker/src/lib/repair-tasks.ts","worker/src/cron/cron-*.ts","worker/src/cron/*-watchdog.ts",
+        "worker/src/cron/prune-cron-history.ts","worker/src/handlers/slot-catch-up.ts","worker/src/handlers/scheduled/slot-*.ts"
+      ]
+    },
+    {
+      "id": "worker-status-canary", "label": "Worker health, status probes and canaries", "risk": "high",
+      "doc": "docs/status-dashboard.md#overall-status",
+      "sources": [
+        "worker/src/lib/status-*.ts","worker/src/lib/status/**","worker/src/lib/canary-*.ts","worker/src/lib/worker-canary-mode.ts",
+        "worker/src/lib/worker-version-first-seen.ts","worker/src/lib/public-health-assessment.ts","worker/src/lib/dependency-health.ts",
+        "worker/src/lib/budget-surface-telemetry.ts","worker/src/lib/runtime-fallback-telemetry.ts","worker/src/cron/status-*.ts",
+        "worker/src/cron/data-invariant-canary.ts","worker/src/cron/operator-*.ts","worker/src/cron/prune-status-probe-runs.ts",
+        "worker/src/api/health.ts","worker/src/api/status*.ts"
+      ]
+    },
+    {
+      "id": "depeg-detection-resolver", "label": "Depeg detection, confirmation and duration resolver", "risk": "high",
+      "doc": "docs/data-flow-map.md#market-and-supply-flows",
+      "sources": [
+        "worker/src/lib/depeg-*.ts","worker/src/lib/historical-depeg-extraction.ts","worker/src/lib/open-confirmed-depegs.ts",
+        "worker/src/cron/depeg-*/**","worker/src/cron/*depeg*.ts","worker/src/cron/authoritative-peg-signal.ts",
+        "worker/src/handlers/scheduled/depeg-resolver.ts","worker/src/api/depeg*.ts","worker/src/api/public-depeg-coverage.ts",
+        "shared/lib/depeg-*.ts","shared/lib/depeg-resolver*/**","shared/types/depeg*.ts","worker/scripts/backfills/*depeg*.ts"
+      ]
+    },
+    {
+      "id": "dews-pipeline", "label": "DEWS signals and publication", "risk": "high",
+      "doc": "docs/data-flow-map.md#dews-internal-publication-contract",
+      "sources": [
+        "worker/src/lib/dews*.ts","worker/src/lib/dews/**","worker/src/lib/stress-signals-*.ts","worker/src/api/stress-signals.ts",
+        "worker/src/api/backfill-dews.ts","worker/src/handlers/scheduled/dews-psi.ts","shared/lib/dews-config.ts",
+        "shared/lib/stress-signals-envelope.ts"
+      ]
+    },
+    {
+      "id": "stability-index", "label": "Stability index snapshots and replay", "risk": "high",
+      "doc": "docs/data-flow-map.md#risk-and-reserve-flows",
+      "sources": [
+        "worker/src/lib/psi-*.ts","worker/src/lib/stability-index.ts","worker/src/lib/flight-to-quality-classification.ts",
+        "worker/src/cron/stability-index.ts","worker/src/cron/snapshot-psi.ts","worker/src/handlers/scheduled/dews-psi.ts",
+        "worker/src/api/stability-index.ts","shared/lib/psi-*.ts","worker/scripts/backfills/backfill-stability-index.ts"
+      ]
+    },
+    {
+      "id": "fx-rates", "label": "FX and metals rate observations", "risk": "high",
+      "doc": "docs/worker-infrastructure.md#fx-and-metals-references",
+      "sources": ["worker/src/lib/fx-*.ts","worker/src/lib/backfill-fx.ts","worker/src/cron/sync-fx-rates*.ts","shared/lib/peg-rates.ts"]
+    },
+    {
+      "id": "live-reserve-adapters", "label": "Live reserve adapters, sync and observations", "risk": "high",
+      "doc": "docs/live-reserves.md#adding-a-new-adapter",
+      "sources": [
+        "worker/src/cron/reserve-adapters/**","worker/src/cron/reserve-*.ts","worker/src/cron/sync-live-reserves*.ts",
+        "worker/src/lib/live-reserves/**","worker/src/lib/live-reserve-*.ts","worker/src/lib/reserve-observation/**",
+        "worker/src/lib/reserve-*.ts","worker/src/lib/accepted-reserve-generation.ts","worker/src/lib/alert-reserve-source-cache.ts",
+        "worker/src/lib/collateral-drift.ts","worker/src/lib/solomon-usdv-identity.ts","worker/src/handlers/scheduled/*reserve*.ts",
+        "worker/src/handlers/reserve-continuation.ts","worker/src/api/reserve-attempt-history.ts","worker/src/api/stablecoin-reserves.ts",
+        "shared/lib/live-reserve-*.ts","shared/data/live-reserves/**"
+      ]
+    },
+    {
+      "id": "redemption-backstops", "label": "Redemption configuration and capacity observers", "risk": "high",
+      "doc": "docs/data-flow-map.md#risk-and-reserve-flows",
+      "sources": [
+        "worker/src/lib/redemption-*.ts","worker/src/lib/redemption-*/**","worker/src/lib/sfrxusd-crosschain-redemption-route.ts",
+        "worker/src/cron/sync-redemption-backstops.ts","worker/src/api/redemption-backstops.ts","shared/lib/redemption-backstop*.ts",
+        "shared/lib/redemption-backstop-configs/**"
+      ]
+    },
+    {
+      "id": "dex-liquidity", "label": "DEX discovery, liquidity and history", "risk": "high",
+      "doc": "docs/dex-liquidity.md#discovery-cron",
+      "sources": [
+        "worker/src/cron/dex-discovery/**","worker/src/cron/dex-liquidity/**","worker/src/cron/dex-exit-route-turnover-watchdog.ts",
+        "worker/src/lib/dex*.ts","worker/src/lib/dex-liquidity-*/**","worker/src/lib/paged-token-pools.ts",
+        "worker/src/lib/solana-whirlpool/**","worker/src/handlers/scheduled/dex-*.ts","worker/src/handlers/scheduled/hourly-dex-source.ts",
+        "worker/src/api/dex-liquidity*.ts","worker/src/data/dex-liquidity/**","shared/lib/dex-*.ts","shared/types/dex-liquidity*.ts"
+      ]
+    },
+    {
+      "id": "measured-execution", "label": "Measured DEX execution and quote cohorts", "risk": "high",
+      "doc": "docs/data-flow-map.md#measured-dex-execution-flow",
+      "sources": [
+        "worker/src/cron/measured-execution/**","worker/src/cron/dex-liquidity/execution-target*/**",
+        "worker/src/cron/dex-liquidity/execution-target-registry.ts","worker/src/lib/exit-execution/**",
+        "worker/src/handlers/scheduled/half-hourly-measured-execution.ts","shared/types/measured-execution.ts",
+        "shared/types/dex-execution*.ts"
+      ]
+    },
+    {
+      "id": "yield-pipeline", "label": "Yield sources, history and rankings", "risk": "high",
+      "doc": "docs/yield-intelligence-operations.md",
+      "sources": [
+        "worker/src/cron/yield-*.ts","worker/src/cron/yield-*/**","worker/src/cron/sync-yield*.ts","worker/src/cron/fetch-tbill-rate.ts",
+        "worker/src/cron/tbill-sources/**","worker/src/lib/yield-*.ts","worker/src/lib/yield-*/**","worker/src/lib/morpho-rate-limit.ts",
+        "worker/src/handlers/scheduled/*yield*.ts","worker/src/api/yield-*.ts","shared/lib/yield-*.ts","shared/types/yield*.ts",
+        "shared/data/yield/**","worker/scripts/yield-history-cleanup.ts"
+      ]
+    },
+    {
+      "id": "blacklist-pipeline", "label": "Blacklist ingestion and reconciliation", "risk": "high",
+      "doc": "docs/blacklist-tracker.md",
+      "sources": [
+        "worker/src/cron/blacklist/**","worker/src/cron/sync-blacklist.ts","worker/src/lib/blacklist*.ts","worker/src/lib/blacklist/**",
+        "worker/src/lib/exclude-frozen.ts","worker/src/handlers/scheduled/blacklist-slot.ts","worker/src/api/blacklist.ts",
+        "worker/src/api/remediate-blacklist-*.ts","shared/lib/blacklist*.ts","shared/types/blacklist.ts",
+        "worker/scripts/backfills/backfill-blacklist*.ts"
+      ]
+    },
+    {
+      "id": "mint-burn-pipeline", "label": "Mint and burn ingestion, accounting and publication", "risk": "high",
+      "doc": "docs/data-flow-map.md#market-and-supply-flows",
+      "sources": [
+        "worker/src/cron/mint-burn/**","worker/src/cron/mint-burn*.ts","worker/src/cron/sync-mint-burn.ts","worker/src/lib/mint-burn-*.ts",
+        "worker/src/lib/mint-burn-pipeline/**","worker/src/lib/mint-burn-conservation-reviewed.json",
+        "worker/src/handlers/scheduled/mint-burn-*.ts","worker/src/api/mint-burn*.ts","shared/lib/mint-burn*.ts",
+        "shared/types/mint-burn*.ts","worker/scripts/backfills/backfill-mint-burn*.ts"
+      ]
+    },
+    {
+      "id": "tape-projection", "label": "Tape event store and projection", "risk": "high",
+      "doc": "docs/tape-page.md",
+      "sources": [
+        "worker/src/cron/project-tape.ts","worker/src/lib/tape-*.ts","worker/src/lib/tape-projectors/**",
+        "worker/src/lib/mint-burn-tape-claim.ts","worker/src/api/events.ts","worker/scripts/backfills/backfill-tape.ts"
+      ]
+    },
+    {
+      "id": "telegram-bot", "label": "Telegram bot, webhook and delivery", "risk": "high",
+      "doc": "docs/telegram-architecture.md",
+      "sources": ["worker/src/telegram/**","worker/src/cron/telegram/**","worker/src/handlers/scheduled/five-minute-telegram.ts","shared/lib/telegram-*.ts"]
+    },
+    {
+      "id": "digest-pipeline", "label": "Digest generation, publication and recap", "risk": "high",
+      "doc": "docs/digest-pipeline.md",
+      "sources": [
+        "data/digests.json","shared/types/digest*.ts","worker/src/lib/digest-safety-map.ts","worker/src/cron/daily-digest.ts",
+        "worker/src/cron/daily-digest/**","worker/src/cron/digest/**","worker/src/cron/digest-publication-watchdog.ts",
+        "worker/src/handlers/scheduled/digest-trigger-poll.ts","worker/src/lib/digest-*.ts","worker/src/lib/twitter*.ts",
+        "worker/src/cron/digest-*.ts","worker/src/cron/weekly-recap.ts","worker/src/cron/weekly-recap/**",
+        "worker/src/handlers/scheduled/daily-digest-slot.ts","worker/src/api/*digest*.ts","shared/lib/digest-*.ts","functions/digest/**",
+        "src/app/digest/**","src/components/digest/**"
+      ]
+    },
+    {
+      "id": "worker-api-contracts", "label": "API request parsing and response contracts", "risk": "high",
+      "doc": "docs/api-endpoint-authoring.md",
+      "sources": [
+        "worker/src/lib/api-freshness*.ts",
+        "worker/src/lib/api-{coin-projection,history,json-body,methodology,pagination,params,response,schema}.ts",
+        "worker/src/lib/backfill-{day-window,query}.ts","worker/src/lib/mcp-protocol.ts","worker/src/lib/homepage-pulse.ts",
+        "worker/src/lib/worker-coin-id.ts","worker/src/lib/full-stablecoin-catalog.ts","worker/src/lib/frozen-guards.ts"
+      ]
+    },
+    {
+      "id": "worker-provider-io", "label": "Chain reads, retries and provider budgets", "risk": "high",
+      "doc": "docs/worker-infrastructure.md#cron-scheduling",
+      "sources": [
+        "worker/src/lib/alchemy-logs.ts","worker/src/lib/chain-*.ts","worker/src/lib/circuit-breaker.ts","worker/src/lib/dwellir-*.ts",
+        "worker/src/lib/evm-*.ts","worker/src/lib/external-api-schemas.ts","worker/src/lib/fetch*.ts","worker/src/lib/github-*.ts",
+        "worker/src/lib/kava-lcd.ts","worker/src/lib/public-rpc-registry.ts","worker/src/lib/rpc-*.ts",
+        "worker/src/lib/provider-circuit-health.ts","worker/src/lib/solana-observation.ts","worker/src/lib/tracked-contract-resolution.ts",
+        "worker/src/lib/tron-*.ts","worker/src/lib/upstream-schemas.ts"
+      ]
+    },
+    {
+      "id": "worker-runtime-helpers", "label": "Worker concurrency, serialization and logging", "risk": "medium",
+      "doc": "docs/worker-infrastructure.md",
+      "sources": [
+        "worker/src/lib/{abort,bigint,binary-search,collections,concurrency,constants,hash,isolate-local-state,normalizers,number-utils,response-body,safe-error-message,schemas,structured-log}.ts",
+        "worker/src/lib/json-*.ts"
+      ]
+    },
+    {
+      "id": "worker-og", "label": "Worker social image rendering", "risk": "medium",
+      "doc": "docs/og-images.md",
+      "sources": ["worker/src/lib/og-*.ts","worker/src/api/og*.tsx","worker/src/api/og-*.ts"]
+    },
+    {
+      "id": "stablecoin-detail", "label": "Stablecoin detail and live summary", "risk": "medium",
+      "doc": "docs/stablecoin-detail-page.md",
+      "sources": [
+        "src/app/stablecoin/**","src/components/stablecoin-detail/**","src/lib/stablecoin-detail-*.ts",
+        "src/lib/stablecoin-live-summary-query.ts","src/hooks/use-stablecoin-detail*.ts","worker/src/api/stablecoin-detail.ts",
+        "worker/src/api/stablecoin-detail/**","worker/src/api/stablecoin-live-summary.ts","functions/stablecoin/**"
+      ]
+    },
+    {
+      "id": "status-public", "label": "Public service status and history", "risk": "medium",
+      "doc": "docs/status-dashboard.md#public-status-projection",
+      "sources": [
+        "src/app/status/**","src/components/status/public-*.tsx","src/lib/status/public-*.ts","src/hooks/use-public-status-history.ts",
+        "worker/src/api/public-status-history.ts"
+      ]
+    },
+    {
+      "id": "admin-ops", "label": "Operator dashboard and actions", "risk": "high",
+      "doc": "docs/status-dashboard.md#guarded-admin-actions",
+      "sources": [
+        "src/app/admin/**","src/app/admin-api/**","src/components/status/!(public-*).tsx","src/components/status/admin-*.ts",
+        "src/lib/admin-*.ts","src/lib/status/admin-*.ts","src/hooks/*admin*.ts","worker/src/api/admin-*.ts","worker/src/lib/admin-*.ts",
+        "worker/src/lib/catalog-action-audit.ts","functions/admin*/**"
+      ]
+    },
+    {
+      "id": "telegram-mini-app", "label": "Telegram Mini App and bot landing page", "risk": "medium",
+      "doc": "docs/telegram-mini-app.md",
+      "sources": ["src/app/pharoswatchbot/**","worker/src/telegram/mini-app/**","shared/lib/telegram-mini-app-*.ts","src/lib/telegram-route-constants.ts"]
+    },
+    {
+      "id": "design-tokens-css", "label": "Global styles and design tokens", "risk": "medium",
+      "doc": "docs/design-tokens.md",
+      "sources": ["src/app/globals.css","src/styles/tokens/**"]
+    },
+    {
+      "id": "yield-ui", "label": "Yield interface", "risk": "medium",
+      "doc": "docs/yield-intelligence.md",
+      "sources": ["src/app/yield/**","src/components/yield/**","src/lib/yield-*.ts","src/hooks/*yield*.ts"]
+    },
+    {
+      "id": "screener-ui", "label": "Screener interface", "risk": "medium",
+      "doc": "docs/screener-page.md",
+      "sources": ["src/app/screener/**","src/components/screener/**","src/lib/screener-*.ts"]
+    },
+    {
+      "id": "compliance-ui", "label": "Compliance interface", "risk": "medium",
+      "doc": "docs/compliance-page.md",
+      "sources": ["src/app/compliance/**","src/components/compliance/**","src/lib/compliance-*.ts"]
+    },
+    {
+      "id": "cemetery-ui", "label": "Cemetery interface", "risk": "medium",
+      "doc": "docs/cemetery-and-compare.md",
+      "sources": ["src/app/cemetery/**","src/components/cemetery/**","src/lib/cemetery-*.ts"]
+    },
+    { "id": "frontend-routes", "label": "Frontend page or route behavior", "risk": "medium", "tier": "fallback", "sources": ["src/**","public/**"] },
+    {
+      "id": "worker-runtime", "label": "Worker runtime implementation", "risk": "medium",
+      "tier": "fallback",
+      "sources": ["worker/src/**","worker/scripts/**","worker/migrations/**","worker/wrangler*.toml"]
+    },
+    { "id": "shared-runtime", "label": "Shared runtime contracts", "risk": "medium", "tier": "fallback", "sources": ["shared/**","data/**"] },
+    {
+      "id": "validation-ci-policy", "label": "Pages Functions and CI workflows", "risk": "medium",
+      "tier": "fallback",
+      "sources": ["functions/**",".github/**",".ci/adr3-methodology-ledger.json"]
     }
   ]
 }

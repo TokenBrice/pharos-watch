@@ -67,6 +67,19 @@ describe("validateManifestMigrationParity", () => {
   /** Parity check over `files` against `manifest`, defaulting to the shared manifest text. */
   const parity = (files: string[], manifest = manifestText) => validateManifestMigrationParity(files, manifest);
 
+  it("reserves archived prefixes across files without counting archived DML reviews twice", () => {
+    const manifest = manifestText.replace(retiredHeader, "## Squashed Individual Migrations\n" + retiredHeader);
+    const row = "| 0071 | `0071_old.sql` | Archived |";
+    const history = `## Squashed Individual Migrations\n${row}\n## Completed Destructive Cleanup Operations\n## Archived Reviewed Data Migrations\n${row}`;
+    const validate = (archive: string) => validateManifestMigrationParity(activeFiles, manifest, archive);
+    expect(validate(history)).toEqual({ activeManifestCount: 2, retiredManifestCount: 1 });
+    for (const prefix of ["0071", "0072", "0086"]) {
+      expect(() => validate(history.replace(row, `${row}\n| ${prefix} | \`${prefix}_other.sql\` | Other |`)))
+        .toThrow(`duplicate manifest sequence prefixes: ${prefix}`);
+    }
+    expect(() => validate("")).toThrow("Squashed Individual Migrations");
+  });
+
   it("rejects squashed manifest rows whose files are still checked in", () => {
     const squashedManifest = `
 ## Individual Migrations (current active files)
@@ -445,6 +458,7 @@ describe("seeded data-migration replay", () => {
       join(migrationsDir, baselineSql),
       "CREATE TABLE cron_runs (id INTEGER PRIMARY KEY, job TEXT NOT NULL, started_at INTEGER NOT NULL, duration_ms INTEGER NOT NULL, status TEXT NOT NULL);",
     );
+    writeFileSync(join(tempDir, "HISTORY.md"), "## Squashed Individual Migrations\n| 0085 | `0085_old.sql` | Archived |\n");
     writeFileSync(expectedSchemaPath, `table\tcron_runs\n${additionalSchema}`);
     writeFileSync(
       manifestPath,
@@ -453,6 +467,7 @@ describe("seeded data-migration replay", () => {
 | Sequence | Filename | Description |
 | --- | --- | --- |
 | ${sequence} | \`${filename}\` | ${description} |
+## Squashed Individual Migrations
 ## Retired Individual Migrations
 | Sequence | Former Filename | Retirement Note |
 | --- | --- | --- |

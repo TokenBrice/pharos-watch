@@ -823,6 +823,20 @@ const isolate = scriptTest("isolate-local-state-registry");
 const mandatory = scriptTest("run-pr-tests");
 
 describe("declared non-import-graph PR test ownership", () => {
+  it("retains former literal owners through static imports", () => {
+    const cases = [
+      ["worker/scripts/list-curation-expiry-queue.ts", ["worker/scripts/__tests__/curation-expiry-sweep-cli.test.ts"]],
+      ["worker/src/lib/safety-score-v9/capture.ts", ["worker/src/lib/__tests__/safety-score-v9-capture.test.ts"]],
+      ["shared/types/safety-score-v9-capture-control.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
+      ["shared/types/safety-score-capture-archive.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
+      ["scripts/lib/mechanism-measurement/shock-schema.ts", [manifest]],
+    ] as const;
+    const graph = buildPrImportGraph({ testFiles: [...new Set(cases.flatMap(([, tests]) => [...tests]))] });
+    for (const [source, expected] of cases) {
+      expect(selectImportGraphTests(graph, [source]), source).toEqual(expect.arrayContaining([...expected]));
+    }
+  });
+
   it.each([
     ...[
       ["deploy-cloudflare", "check-remote-d1-baseline-ledger", "refresh-pages-release-data"],
@@ -832,7 +846,6 @@ describe("declared non-import-graph PR test ownership", () => {
     ] as const),
     ["scripts/maintenance/weekly-curation-digest.mjs", [scriptTest("weekly-curation-digest")]],
     ["worker/src/lib/stablecoin-publication-reviews.ts", [scriptTest("weekly-curation-digest")]],
-    ["worker/scripts/list-curation-expiry-queue.ts", ["worker/scripts/__tests__/curation-expiry-sweep-cli.test.ts"]],
     ["docs/report-cards.md", [docRatchet, router]],
     ["docs/worker-infrastructure.md", [docRatchet, router]],
     ["docs/status-dashboard.md", [docRatchet, router]],
@@ -849,10 +862,6 @@ describe("declared non-import-graph PR test ownership", () => {
     ["worker/src/lib/dex-liquidity/quote-v2.ts", [isolate]],
     ["shared/lib/isolate-local-state-registry.ts", [isolate]],
     ["functions/new-runtime.tsx", [isolate]],
-    ["worker/src/lib/safety-score-v9/capture.ts", ["worker/src/lib/__tests__/safety-score-v9-capture.test.ts"]],
-    ["shared/types/safety-score-v9-capture-control.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
-    ["shared/types/safety-score-capture-archive.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
-    ["scripts/lib/mechanism-measurement/shock-schema.ts", [manifest]],
     ["shared/data/safety-score-v9/mechanism-measurements/usdt.summary.json", [manifest]],
   ] as const)("selects declared invariant owners for %s without import-graph edges", (source, expected) => {
     const selected = selectPrTestFiles([], [], [source], new Map());

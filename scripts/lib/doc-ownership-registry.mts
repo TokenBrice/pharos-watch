@@ -4,7 +4,7 @@
  * `docs/doc-ownership.json` stores only:
  *   - `runbooks`: curated labels and applicability for docs/README.md#runbook-index
  *   - `testOwnership`: non-import-graph source -> invariant test suites for PR selection
- *   - `mappings`: check families (`sources`, `checks`, `tier`) for focused check planning
+ *   - `mappings`: check families and their optional contract document for focused check planning
  *
  * No mandatory reading lists, requiredRefSets, rules, or ADR enforcement indexes live here.
  */
@@ -19,6 +19,7 @@ const DOC_OWNERSHIP_PATH = resolve(REPO_ROOT, "docs/doc-ownership.json");
 
 export interface RunbookEntry {
   anchor?: string;
+  sources?: string[];
   kind: "symptom" | "reference" | "procedure";
   label: string;
   path: string;
@@ -31,6 +32,7 @@ export interface DeclaredTestOwnership {
 
 interface RawMapping {
   checks?: string[];
+  doc?: string;
   id: string;
   label: string;
   risk: "low" | "medium" | "high";
@@ -48,6 +50,7 @@ export interface DocOwnershipRegistry {
 
 export interface PathFamily {
   checks: string[];
+  doc?: string;
   id: string;
   label: string;
   risk: "low" | "medium" | "high";
@@ -105,6 +108,7 @@ function readDocOwnership(path: string = DOC_OWNERSHIP_PATH): DocOwnershipRegist
 function normalizeMapping(mapping: RawMapping): PathFamily {
   return {
     checks: mapping.checks ?? [],
+    doc: mapping.doc,
     id: mapping.id,
     label: mapping.label,
     risk: mapping.risk,
@@ -119,22 +123,14 @@ export function matchesOwnershipGlob(file: string, pattern: string): boolean {
 
 export function unmatchedOwnershipGlobs(db: DocOwnershipRegistry, tracked: readonly string[]): string[] {
   const failures: string[] = [];
-  for (const mapping of db.mappings ?? []) {
-    for (const glob of mapping.sources) {
-      const match = createOwnershipGlobMatcher(glob);
-      if (!tracked.some((file) => match(file))) {
-        failures.push(`${mapping.id}: ${glob}`);
-      }
+  function check(label: string, sources: readonly string[]) {
+    for (const glob of sources) {
+      if (!tracked.some(createOwnershipGlobMatcher(glob))) failures.push(`${label}: ${glob}`);
     }
   }
-  for (const [index, entry] of (db.testOwnership ?? []).entries()) {
-    for (const glob of entry.sources) {
-      const match = createOwnershipGlobMatcher(glob);
-      if (!tracked.some((file) => match(file))) {
-        failures.push(`testOwnership[${index}]: ${glob}`);
-      }
-    }
-  }
+  for (const mapping of db.mappings ?? []) check(mapping.id, mapping.sources);
+  for (const runbook of db.runbooks ?? []) check(runbook.path, runbook.sources ?? []);
+  for (const [index, entry] of (db.testOwnership ?? []).entries()) check(`testOwnership[${index}]`, entry.sources);
   return failures;
 }
 

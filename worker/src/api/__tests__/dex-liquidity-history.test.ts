@@ -9,7 +9,7 @@ import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { DexLiquidityHistoryResponseSchema as Schema } from "@shared/types/dex-liquidity-history";
 import canonicalIds from "@shared/data/stablecoins/canonical-order.json";
 import { sha256Hex } from "@shared/lib/sha256";
-import { matchReviewedDexHistoryDisposition as matchDisp, type ReviewedDexHistoryDisposition } from "@shared/data/dex-liquidity/reviewed-history-dispositions";
+import { matchReviewedDexHistoryDisposition as matchDisp, type ReviewedDexHistoryDisposition } from "../../data/dex-liquidity/reviewed-history-dispositions";
 
 /** Reads a registry entry through the production matcher: a wrong fingerprint still names its entry. */
 const entryFor = (date: number): ReviewedDexHistoryDisposition => {
@@ -115,7 +115,7 @@ describe("handleDexLiquidityHistory", () => {
     expect(matchDisp("usdt-tether", 1_700_000_000, 100, "2.1")).toEqual({ status: "none" });
     vi.resetModules(); vi.doMock("@shared/data/stablecoins/canonical-order.json", () => ({ default: [] }));
     try {
-      await expect(import("@shared/data/dex-liquidity/reviewed-history-dispositions")).rejects.toThrow(/\[0\]: unknown stablecoin id/);
+      await expect(import("../../data/dex-liquidity/reviewed-history-dispositions")).rejects.toThrow(/\[0\]: unknown stablecoin id/);
     } finally { vi.doUnmock("@shared/data/stablecoins/canonical-order.json"); vi.resetModules(); }
   });
 

@@ -16,29 +16,6 @@ import { PR_DOC_OWNER_TEST_FILES } from "./pr-lanes.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
 export { ALWAYS_RUN_TEST_FILES };
 
-// These reads cross directories or use computed paths invisible to the import graph.
-const RESERVE_TESTS = "worker/src/cron/reserve-adapters/__tests__";
-const CORPUS_OWNERS = [`${RESERVE_TESTS}/adapter-corpus.test.ts`, `${RESERVE_TESTS}/makina-strategy.test.ts`];
-const FILESYSTEM_OWNERS: Readonly<Record<string, string[]>> = {
-  "package.json": [
-    "check-remote-d1-baseline-ledger", "classify-deploy-changes", "dependency-audit-exceptions", "dev-api-proxy", "editorial-content",
-    "eslint-config-ratchet", "prepare-workspace", "run-changed-eslint", "script-entrypoints",
-  ].map(name => `scripts/__tests__/${name}.test.ts`),
-  ".gitignore": ["scripts/__tests__/run-generated-artifacts.test.ts"],
-  "shared/data/failure-scenario-documents.json": ["scripts/maintenance/__tests__/verify-failure-scenarios.test.ts"],
-  "worker/src/cron/reserve-adapters/falcon.ts": ["scripts/__tests__/check-stablecoin-data.test.ts"],
-  "worker/src/lib/mint-burn-conservation-reviewed.json": [
-    "worker/scripts/__tests__/audit-mint-burn-conservation-admission.test.ts",
-    "worker/src/cron/__tests__/mint-burn-coverage-repair.test.ts",
-    "worker/src/lib/__tests__/mint-burn-conservation.test.ts",
-    "worker/src/lib/__tests__/mint-burn-parse.test.ts",
-    "worker/src/lib/__tests__/mint-burn-scoring.test.ts",
-  ],
-  [`${RESERVE_TESTS}/fixtures/jpmorgan-nav.html`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/yield-optional-rpc-pacing.test.ts"],
-  [`${RESERVE_TESTS}/fixtures/makina-strategy.json`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/sync-live-reserves.test.ts"],
-  [`${RESERVE_TESTS}/fixtures/icp-gldt-get-swap-configs.json`]: [`${RESERVE_TESTS}/icp-gldt.test.ts`],
-};
-
 const COMPRESSED_FIXTURE_SEARCH_ROOTS = ["functions", "scripts", "shared", "src", "worker"] as const;
 const COMPRESSED_LITERAL_PATTERN = /["'`]([^"'`\n]+\.(?:gz|br))["'`]/g;
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -181,12 +158,6 @@ export function selectPrTestFiles(
   ])];
   for (const test of collectOwningTests(expandedSourceFiles, ownership)) {
     if (exists(test)) selected.add(test);
-  }
-  for (const file of changedSourceFiles.map(normalizeOwnershipPath)) {
-    if (!Object.hasOwn(FILESYSTEM_OWNERS, file)) continue;
-    const tests = FILESYSTEM_OWNERS[file];
-    assertExecutableTestFiles(tests, { exists });
-    for (const test of tests) selected.add(test);
   }
   for (const test of collectCompressedFixtureConsumers(changedSourceFiles)) {
     if (exists(test)) selected.add(test);
