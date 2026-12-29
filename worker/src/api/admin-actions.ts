@@ -94,7 +94,8 @@ export async function handleTriggerDigest({ db, request }: AdminRouteContext): P
       { status: 202, noStore: true },
     );
   }
-  const requestedAt = Math.floor(Date.now() / 1000);
+  const requestedAtMs = Date.now();
+  const requestedAt = Math.floor(requestedAtMs / 1000);
   if (kind === "weekly" && new Date(requestedAt * 1_000).getUTCDay() !== 1) {
     return errorResponse(400, "Weekly recap triggers are only accepted on Monday UTC");
   }
@@ -121,7 +122,7 @@ export async function handleTriggerDigest({ db, request }: AdminRouteContext): P
       { status: 202, noStore: true },
     );
   }
-  const enqueued = await enqueueDigestForceRun(db, kind, requestedAt);
+  const enqueued = await enqueueDigestForceRun(db, kind, requestedAt, { requestedAtMs });
   if (enqueued.status === "superseded") {
     return jsonResponse(
       {

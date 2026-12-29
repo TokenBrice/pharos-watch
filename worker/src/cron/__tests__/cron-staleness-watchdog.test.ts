@@ -1069,6 +1069,7 @@ describe("cron staleness watchdog", () => {
     });
     cacheInsert(sqlite).run("cron-staleness-watchdog:producer-state:v1", badState, epochNow() - 60);
     cacheInsert(sqlite).run("operator-alert:p2-queue:v1", queuedP2, epochNow() - 60);
+    cacheInsert(sqlite).run("operator-alert:digest-retry:v1", "2026-12-21", epochNow() - 3_600);
 
     const res = await runWatchdog(db);
     expect(res.status).toBe("degraded");
@@ -1076,15 +1077,17 @@ describe("cron staleness watchdog", () => {
     expect(meta(res).alerting.reason).toBe("producer-freshness-state-invalid");
     expect(meta(res).p2Flush).toMatchObject({ pending: null, skippedReason: "producer-freshness-state-invalid" });
     expect(meta(res).dailyDigest).toMatchObject({ sent: false, skippedEmpty: false, pending: true, skippedReason: "producer-freshness-state-invalid" });
-    // Corrupt state and valid-v1 queued P2 item remain untouched; today's digest is NOT marked sent.
+    // Corrupt state, valid-v1 queued P2 item, and existing digest retry debt remain untouched; today's digest is NOT marked sent.
     const storedState = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("cron-staleness-watchdog:producer-state:v1") as { value: string };
     const storedQueue = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:p2-queue:v1") as { value: string };
     const lastDigestDay = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:digest-last-day:v1") as { value: string } | undefined;
+    const retryDigestDay = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:digest-retry:v1") as { value: string } | undefined;
     expect(storedState.value).toBe(badState);
     expect(storedQueue.value).toBe(queuedP2);
     expect(lastDigestDay).toBeUndefined();
+    expect(retryDigestDay?.value).toBe("2026-12-21");
 
-    // Repair state inside the same delivery window with a >6h standing stale item -> digest delivers.
+    // Repair state inside the same delivery window with a >6h standing stale item -> digest delivers and clears retry debt.
     const repairedState = JSON.stringify({
       "safety-publication:v9": {
         state: "stale",
@@ -1100,6 +1103,8 @@ describe("cron staleness watchdog", () => {
     vi.setSystemTime(new Date("2026-12-22T08:20:00Z"));
     const afterRepair = await runWatchdog(db);
     expect(meta(afterRepair).dailyDigest).toMatchObject({ sent: true, skippedEmpty: false, pending: false });
+    const retryAfterDelivery = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:digest-retry:v1") as { value: string } | undefined;
+    expect(retryAfterDelivery?.value ?? "").toBe("");
   });
 
   it("does not replay orphan detail-write DELETE LIMIT past the 500-row budget on ambiguous commit", async () => {

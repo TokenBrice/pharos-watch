@@ -33,6 +33,7 @@ function isDigestForceRunState(value: unknown): value is DigestForceRunState {
 const DigestForceRunPayloadSchema = z.object({
   kind: z.unknown().optional(),
   requestedAt: z.unknown().optional(),
+  requestedAtMs: z.unknown().optional(),
   requestId: z.unknown().optional(),
   attempts: z.unknown().optional(),
   nextAttemptAt: z.unknown().optional(),
@@ -50,10 +51,19 @@ function parseForceRunPayload(value: string): DigestForceRunRequest | null {
     || parsed.requestId.length === 0) {
     return null;
   }
+  const requestedAtMs = parsed.requestedAtMs === undefined
+    ? undefined
+    : typeof parsed.requestedAtMs === "number"
+      && Number.isSafeInteger(parsed.requestedAtMs)
+      && parsed.requestedAtMs >= 0
+      ? parsed.requestedAtMs
+      : null;
+  if (requestedAtMs === null) return null;
   if (parsed.attempts == null && parsed.nextAttemptAt == null && parsed.state == null && parsed.lastError == null) {
     return {
       kind: kind.data,
       requestedAt: parsed.requestedAt,
+      ...(requestedAtMs !== undefined ? { requestedAtMs } : {}),
       requestId: parsed.requestId,
       attempts: 0,
       nextAttemptAt: parsed.requestedAt,
@@ -74,6 +84,7 @@ function parseForceRunPayload(value: string): DigestForceRunRequest | null {
   return {
     kind: kind.data,
     requestedAt: parsed.requestedAt,
+    ...(requestedAtMs !== undefined ? { requestedAtMs } : {}),
     requestId: parsed.requestId,
     attempts: parsed.attempts,
     nextAttemptAt: parsed.nextAttemptAt,

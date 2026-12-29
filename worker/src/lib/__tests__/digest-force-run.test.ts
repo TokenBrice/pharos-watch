@@ -5,6 +5,9 @@ import {
   enqueueDigestForceRun,
   type DigestForceRunRequest,
 } from "../digest-force-run";
+import { handleTriggerDigest } from "../../api/admin-actions";
+import { processDigestForceRun } from "../../cron/digest/force-run-state";
+import type { ScheduledRuntimeContext } from "../../handlers/scheduled/context";
 
 const fixtures = createLatestSchemaFixtureTracker();
 
@@ -168,6 +171,137 @@ describe("enqueueDigestForceRun", () => {
       kind: "weekly",
       requestId: weeklyResult.requestId,
       requestedAt: 1_700_000_005,
+    });
+  });
+
+  it("preserves requestedAtMs across poller claim so a same-second refused daily retry cannot overwrite a running weekly request", async () => {
+    vi.useFakeTimers();
+    // Monday 2026-10-12 09:00:00 UTC (+100 ms vs +130 ms in the same Unix second).
+    const baseSec = Date.UTC(2026, 9, 12, 9, 0, 0) / 1000;
+    const baseMs = baseSec * 1000;
+    vi.setSystemTime(baseMs + 100);
+    const { db, sqlite } = fixtures.open();
+    const origPrepare = db.prepare.bind(db);
+    let dailyInjected = false;
+    vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+      const stmt = origPrepare(sql);
+      if (!sql.includes("INSERT INTO cache")) return stmt;
+      const origBind = stmt.bind.bind(stmt);
+      stmt.bind = (...args: unknown[]) => {
+        const bound = origBind(...args);
+        const origRun = bound.run.bind(bound);
+        bound.run = async () => {
+          if (!dailyInjected && String(args[1] ?? "").includes('"kind":"daily"')) {
+            dailyInjected = true;
+            throw new Error("D1 DB is overloaded");
+          }
+          return origRun();
+        };
+        return bound;
+      };
+      return stmt;
+    });
+
+    const dailyPending = enqueueDigestForceRun(db, "daily", baseSec, { requestedAtMs: baseMs + 100 });
+    vi.setSystemTime(baseMs + 130);
+    const weeklyResult = await enqueueDigestForceRun(db, "weekly", baseSec, { requestedAtMs: baseMs + 130 });
+    expect(weeklyResult.status).toBe("confirmed");
+
+    // Poller claims the weekly intent (transitions to running) while daily is still in refusal backoff.
+    let markPollerClaimed!: () => void;
+    const pollerClaimed = new Promise<void>((resolve) => { markPollerClaimed = resolve; });
+    let releasePoller!: () => void;
+    const pollerBlocked = new Promise<void>((resolve) => { releasePoller = resolve; });
+    const pollerPromise = processDigestForceRun(
+      {
+        db,
+        slotStartedAt: baseSec,
+        runLeasedCron: async (_job: string, fn: (signal: AbortSignal) => Promise<unknown>) =>
+          fn(new AbortController().signal),
+      } as unknown as ScheduledRuntimeContext,
+      async () => {
+        markPollerClaimed();
+        await pollerBlocked;
+        return { status: "ok", itemCount: 1 };
+      },
+    );
+    await pollerClaimed;
+    expect(readStored(sqlite)).toMatchObject({
+      kind: "weekly",
+      requestId: weeklyResult.requestId,
+      requestedAtMs: baseMs + 130,
+      state: "running",
+    });
+
+    // Now the older +100ms daily refusal retry fires — must see requestedAtMs=+130ms and return superseded.
+    await vi.runAllTimersAsync();
+    const dailyResult = await dailyPending;
+    expect(dailyResult.status).toBe("superseded");
+    expect(readStored(sqlite)).toMatchObject({
+      kind: "weekly",
+      requestId: weeklyResult.requestId,
+      requestedAtMs: baseMs + 130,
+      state: "running",
+    });
+    releasePoller();
+    await pollerPromise;
+  });
+
+  it("captures requestedAtMs once in handleTriggerDigest before async style reads so crossing a second boundary does not backdate a newer request", async () => {
+    vi.useFakeTimers();
+    // Monday 2026-10-12 09:00:00.900 UTC
+    const baseSec = Date.UTC(2026, 9, 12, 9, 0, 0) / 1000;
+    const baseMs = baseSec * 1000;
+    const { db, sqlite } = fixtures.open();
+    vi.setSystemTime(baseMs + 900);
+    const firstRes = await handleTriggerDigest({
+      db,
+      request: new Request("https://ops-api.pharos.watch/api/trigger-digest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "daily" }),
+      }),
+      trustedAdmin: true,
+    });
+    expect(firstRes.status).toBe(202);
+    expect(readStored(sqlite)?.requestedAtMs).toBe(baseMs + 900);
+
+    // Second request arrives at +975ms; advance clock past the second boundary (+1010ms) during the async style read.
+    vi.setSystemTime(baseMs + 975);
+    const origPrepare = db.prepare.bind(db);
+    let advancedDuringStyleRead = false;
+    vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+      const stmt = origPrepare(sql);
+      if (!advancedDuringStyleRead && sql.includes("FROM cache WHERE key IN")) {
+        const origBind = stmt.bind.bind(stmt);
+        stmt.bind = (...args: unknown[]) => {
+          const bound = origBind(...args);
+          const origAll = bound.all.bind(bound);
+          bound.all = async () => {
+            advancedDuringStyleRead = true;
+            vi.setSystemTime(baseMs + 1_010);
+            return origAll();
+          };
+          return bound;
+        };
+      }
+      return stmt;
+    });
+
+    const secondRes = await handleTriggerDigest({
+      db,
+      request: new Request("https://ops-api.pharos.watch/api/trigger-digest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "weekly" }),
+      }),
+      trustedAdmin: true,
+    });
+    expect(secondRes.status).toBe(202);
+    expect(readStored(sqlite)).toMatchObject({
+      kind: "weekly",
+      requestedAt: baseSec,
+      requestedAtMs: baseMs + 975,
     });
   });
 });

@@ -53,10 +53,10 @@ export async function enqueueDigestForceRun(
   db: D1Database,
   kind: DigestKind,
   requestedAt: number,
-  signal?: AbortSignal,
+  options: { requestedAtMs?: number; signal?: AbortSignal } = {},
 ): Promise<EnqueueDigestForceRunResult> {
-  const nowMs = Date.now();
-  const requestedAtMs = Math.floor(nowMs / 1000) === requestedAt ? nowMs : requestedAt * 1000;
+  const { signal } = options;
+  const requestedAtMs = options.requestedAtMs ?? requestedAt * 1000;
   const requestId = `manual-digest-${crypto.randomUUID()}`;
   const payload = JSON.stringify({
     kind,
