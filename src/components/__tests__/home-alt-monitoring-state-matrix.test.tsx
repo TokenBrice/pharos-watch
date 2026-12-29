@@ -33,7 +33,7 @@ vi.mock("@/hooks/use-blacklist-events", () => ({ useBlacklistEventsPage: m.blEve
 vi.mock("@/hooks/use-depeg-events", () => ({ useActiveDepegEvents: m.activeDepegs }));
 vi.mock("@/hooks/use-depeg-resolver-surfaces", () => ({ useDepegResolverSurfaces: () => ({ resolver: { data: undefined } }) }));
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: m.coinStates }));
-vi.mock("@/hooks/use-home-alt-filters", () => ({ useHomeAltFilters: m.filters }));
+vi.mock("@/components/homepage/use-home-alt-filters", () => ({ useHomeAltFilters: m.filters }));
 vi.mock("@/hooks/use-mint-burn-flows", () => ({ useMintBurnFlows: m.flows }));
 vi.mock("@/hooks/use-pinned-stablecoins", () => ({ usePinnedStablecoins: m.pinned }));
 vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoins: m.stablecoins }));

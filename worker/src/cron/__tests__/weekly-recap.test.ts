@@ -9,7 +9,7 @@ vi.mock("../../lib/fetch-retry", async () => {
   return mockDailyDigestFetchRetryModule();
 });
 
-vi.mock("../../telegram/outbox/digest-outbox", async () => {
+vi.mock("../../telegram/digest/digest-outbox", async () => {
   const { mockDailyDigestOutboxModule } = await import("./daily-digest.test-support");
   return mockDailyDigestOutboxModule();
 });
@@ -57,7 +57,7 @@ vi.mock("../../lib/digest-safety-map", async (importOriginal) => ({
 import { makeStreamResponse } from "./daily-digest.test-support";
 import { generateWeeklyRecap } from "../weekly-recap";
 import { fetchWithRetry } from "../../lib/fetch-retry";
-import { deliverTelegramDigestEdition, enqueueTelegramDigestEdition } from "../../telegram/outbox/digest-outbox";
+import { deliverTelegramDigestEdition, enqueueTelegramDigestEdition } from "../../telegram/digest/digest-outbox";
 import { runTelegramDigestDeliveryWithPermit } from "../digest/telegram-transport";
 import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { ANTHROPIC_TIMEOUT_MS, DIGEST_MODEL } from "../digest/llm-config";
@@ -68,7 +68,8 @@ import { postDigestTweet } from "../../lib/twitter";
 import { deliverTwitterDigestWithLedger } from "../../lib/twitter-digest-ledger";
 import { buildEditorialPrompt, EDITORIAL_STYLE_HASH, EDITORIAL_STYLE_VERSION } from "@shared/lib/editorial-style";
 import type { WeeklyRiskLeaderboardSignal } from "../weekly-recap/types";
-import { ALLOWED_TONES, validateDigestModelOutput } from "../daily-digest/response";
+import { validateDigestModelOutput } from "../digest/editorial/validate";
+import { ALLOWED_TONES } from "../digest/editorial/parse";
 
 const twitterCreds = () => ({ apiKey: "key", apiSecret: "secret", accessToken: "token", accessTokenSecret: "token-secret" });
 const telegramCreds = () => ({ botToken: "bot", chatId: "chat" });

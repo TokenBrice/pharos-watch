@@ -4,7 +4,7 @@ import {
   telegramApiCallBody,
 } from "../../../test-helpers/__shared/telegram";
 export { mockFirstFollowD1 as mockTelegramD1 } from "../../../test-helpers/__shared/telegram";
-import type { TelegramCallbackQuery } from "../../callbacks";
+import type { TelegramCallbackQuery } from "../../common/types";
 
 
 // Keep the callback suites focused on action-specific fixtures and assertions.
@@ -18,7 +18,7 @@ vi.mock("../telegram-webhook-insights", async (importOriginal) => {
   };
 });
 
-vi.mock("../telegram-webhook-replies", async (importOriginal) => {
+vi.mock("../../delivery/replies", async (importOriginal) => {
   const original = (await importOriginal()) as Record<string, unknown>;
   return {
     ...original,
@@ -27,7 +27,7 @@ vi.mock("../telegram-webhook-replies", async (importOriginal) => {
 });
 
 const { handleCallbackQuery } = await import("../telegram-webhook-update-dispatch");
-const { sendAuditedTelegramReply } = await import("../telegram-webhook-replies");
+const { sendAuditedTelegramReply } = await import("../../delivery/replies");
 const { resolveTicker } = await import("../../common/alerts-parser");
 
 const { fetchSpy, reset: resetTelegramFetchSpy } = createTelegramFetchSpy();

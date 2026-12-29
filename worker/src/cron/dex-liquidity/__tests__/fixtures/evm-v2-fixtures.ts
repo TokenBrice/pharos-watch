@@ -9,7 +9,7 @@ import {
 import { buildAmmCapacityCurve } from "@shared/lib/p4-exit-route-amm-simulation";
 import type { DexAmmExecutionModel } from "@shared/types/dex-execution";
 import { EVM_V2_EXECUTION_DEPLOYMENTS } from "../../constant-product-v2";
-import { buildPoolFingerprint } from "../../pool-normalization";
+import { buildPoolFingerprint } from "../../../../lib/dex-market-primitives/pool-normalization";
 import { buildDexMeasuredExecutionProfile } from "../../../measured-execution/profiles";
 import type { EvmV2ExecutionCandidate, PoolEntry } from "../../types";
 

@@ -39,7 +39,7 @@ import { readCurrentDewsPointer } from "../../lib/stress-signals-current-rows";
 import { loadActiveSafetyScoreIndex } from "../../lib/safety-score-index";
 import { loadStablecoinsCache, type StablecoinsCacheLoadResult } from "../../lib/stablecoins-cache";
 import { resolveTelegramPresetTargets } from "../common/presets";
-import { isSubscribableCoin } from "../store/subscription-eligibility";
+import { isSubscribableCoin } from "../common/eligibility";
 
 type ContextDepegRow = DepegRow & { reviewed_dispute?: number };
 

@@ -8,8 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { MarketDataSection } from "@/components/stablecoin-detail/market-data-section";
 import { usePrefetchStablecoin } from "../use-prefetch-stablecoin";
-import { useStablecoinDetailViewModel } from "../use-stablecoin-detail-view-model";
-import { DISABLED_DETAIL_QUERY_CONTROLS } from "./use-stablecoin-detail-view-model.test-support";
+import { useStablecoinDetailViewModel } from "@/app/stablecoin/[id]/use-stablecoin-detail-view-model";
+import { DISABLED_DETAIL_QUERY_CONTROLS } from "@/app/stablecoin/[id]/use-stablecoin-detail-view-model.test-support";
 import { useSupplyHistory } from "../use-stablecoins";
 import { STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS } from "@/lib/api-query-descriptors";
 

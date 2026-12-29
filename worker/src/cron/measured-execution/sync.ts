@@ -11,7 +11,7 @@ import { fetchEvmBlockHeader, fetchEvmBlockNumber } from "../../lib/evm-rpc";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
-import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../dex-liquidity/source-pagination-state";
+import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../../lib/dex-market-primitives/source-pagination-state";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   buildDexMeasuredQuoteGenerationId,

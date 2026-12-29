@@ -2,7 +2,7 @@ import { loadFollowState } from "../store/follow-state";
 import { parseTargetArgs, resolveTicker, suggestClosestPreset } from "../common/alerts-parser";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
 import { unixNow } from "../store/subscribers";
-import { buildNotFoundMessage, cmdForChat, followsNothing } from "../webhook/telegram-webhook-messages";
+import { buildNotFoundMessage, cmdForChat, followsNothing } from "../presentation/messages";
 import type { WebhookCommandHandler } from "./context";
 import { buildBulkConfirmReplyMarkup, dedupePresetIds, runFollowCommand } from "./action-runner";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import {
   groupSafetyScoreReasons,
   SAFETY_SCORE_VISIBLE_REASON_LIMIT,

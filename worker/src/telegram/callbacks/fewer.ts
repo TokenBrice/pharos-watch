@@ -8,8 +8,8 @@ import {
 } from "@shared/lib/telegram-alert-vocabulary";
 import { executeAtomicBatch } from "../../lib/db";
 import { FEWER_FAMILY_SETTING_CODES, nextFewerSettingValue } from "../common/alerts-formatting";
-import { cmdForChat, formatDepegStepPercent, formatDewsCompactBand } from "../webhook/telegram-webhook-messages";
-import { prepareCoinSettingStatements } from "../webhook/telegram-webhook-settings-mutations";
+import { cmdForChat, formatDepegStepPercent, formatDewsCompactBand } from "../presentation/messages";
+import { prepareCoinSettingStatements } from "../settings/settings-mutations";
 import {
   callbackChatType,
   callbackUsername,

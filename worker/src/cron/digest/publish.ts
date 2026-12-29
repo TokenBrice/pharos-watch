@@ -27,10 +27,10 @@ import {
   deliverTelegramDigestEdition,
   enqueueTelegramDigestEdition,
   type TelegramDigestOutboxState,
-} from "../../telegram/outbox/digest-outbox";
+} from "../../telegram/digest/digest-outbox";
 import { postDigestLinkReply, postDigestTweet, type TwitterCreds } from "../../lib/twitter";
 import { renderDigestTweet } from "../../lib/twitter-digest-text";
-import { buildTelegramMessage, defaultDigestMapCaption } from "../../telegram/delivery/telegram";
+import { buildTelegramMessage, defaultDigestMapCaption } from "../../telegram/digest/digest-message";
 import {
   deliverTwitterDigestWithLedger,
   dailyTwitterMarkerKey,
@@ -52,6 +52,8 @@ import {
   markDigestMetaBlocked,
   runDigestChannelDelivery,
   type DigestChannelDisposition,
+  type DigestCredentialDiagnostics,
+  type DigestPublicationOutcome,
 } from "./platform";
 import {
   mapTelegramDigestPermittedDelivery,
@@ -61,13 +63,7 @@ import {
 import {
   scanTelegramDigestWrapper,
   scanTwitterDigestWrapper,
-  type DigestWrapperEditorialFinding,
 } from "./wrapper-style-gate";
-
-export interface DigestCredentialDiagnostics {
-  twitterMissing?: readonly string[];
-  telegramMissing?: readonly string[];
-}
 
 export interface DigestTwitterPublication {
   creds: TwitterCreds | null;
@@ -160,16 +156,6 @@ interface DigestEditionDeliveryInput {
 export interface PublishDigestEditionInput extends DigestEditionDeliveryInput {
   copy: DigestEditionDeliveryInput["copy"] & { meta: string | null };
   inputData: unknown;
-}
-
-export interface DigestPublicationOutcome {
-  editionNumber: number | null;
-  tweetStatus: string;
-  replyStatus?: "sent" | "failed";
-  telegramStatus: string;
-  dispositions: Record<"twitter" | "telegram", DigestChannelDisposition>;
-  wrapperEditorialAlerts: Record<"twitter" | "telegram", DigestWrapperEditorialFinding[]>;
-  outputPublishedAt?: number | null;
 }
 
 function unavailableSafetyContext(): DigestSafetyContext {

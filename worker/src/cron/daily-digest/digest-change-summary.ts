@@ -10,8 +10,8 @@ import {
   formatScore,
   toDateString,
   usableCandidates,
-} from "./digest-intelligence-utils";
-import { comparableDepegs, currentDepegBps, type DigestEvidence } from "./digest-evidence";
+} from "../digest/editorial/digest-intelligence-utils";
+import { comparableDepegs, currentDepegBps, type DigestEvidence } from "../digest/editorial/digest-evidence";
 
 export function buildChangeSummary(
   data: DigestInputData,

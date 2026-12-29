@@ -16,7 +16,7 @@ import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profi
 import { captureQuoterV2Pools, QUOTER_V2_CAPTURE_MAX_POOLS, QUOTER_V2_CAPTURE_MAX_REQUESTS, QUOTER_V2_CAPTURE_MAX_WALL_MS } from "./quoter-v2-pool-capture";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolveEnrichmentQuoterProfileId } from "../../lib/dex-measured-venue-profiles";
-import { readDexSourcePaginationState, type DexSourcePaginationState, type PendingDexSourcePaginationUpdate } from "./source-pagination-state";
+import { readDexSourcePaginationState, type DexSourcePaginationState, type PendingDexSourcePaginationUpdate } from "../../lib/dex-market-primitives/source-pagination-state";
 import type { SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
 import { incrementReason, type TargetEnrichmentTelemetry } from "./route-telemetry";
 

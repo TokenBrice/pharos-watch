@@ -6,11 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import {
   EvidenceFooter,
   type EvidenceFooterSource,
-} from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule } from "@/components/stablecoin-detail/evidence-module";
-import { FactGrid } from "@/components/stablecoin-detail/fact-grid";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { RailCard } from "@/components/stablecoin-detail/rail-card";
+} from "@/components/module-shell/evidence-footer";
+import { EvidenceModule } from "@/components/module-shell/evidence-module";
+import { FactGrid } from "@/components/module-shell/fact-grid";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
+import { RailCard } from "@/components/module-shell/rail-card";
 import { ACCESS_LOOKTHROUGH_NOT_ADDITIVE_NOTE, FREEZE_STATUS_TAXONOMY } from "@shared/lib/classification";
 import type { StablecoinSafetyScoreV9AccessRow } from "@/lib/stablecoin-safety-score-v9-presentation";
 import type { TransferReviewDeployment, TransferReviewView } from "@/lib/transfer-review";

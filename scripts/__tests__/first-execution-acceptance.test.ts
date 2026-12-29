@@ -112,6 +112,8 @@ describe("post-deploy first-execution monitor", () => {
     expect(check({ diffUnavailable: true })).toMatchObject({ status: "unavailable", reason: "deployment-diff-unavailable" });
     expect(changedCronJobs(["worker/src/cron/reserve-adapter-runner.ts"])).toContain("sync-live-reserves");
     expect(changedCronJobs(["worker/src/cron/tbill-sources/publication.ts"])).toContain("fetch-tbill-rate");
+    expect(changedCronJobs(["worker/src/lib/tbill-sources/bcb.ts"])).toContain("fetch-tbill-rate");
+    expect(changedCronJobs(["worker/src/lib/tbill-sources/benchmark.ts"])).toContain("fetch-tbill-rate");
     const changedFiles = ["worker/src/cron/digest/publish.ts", "worker/src/handlers/scheduled/daily-0800.ts"];
     const changed = check({ changedFiles, cronRuns: { ...cronRuns, "daily-digest": [] } });
     expect(changed.jobs).toEqual(expect.arrayContaining([

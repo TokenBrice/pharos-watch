@@ -15,7 +15,7 @@ import {
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
-import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
+import { classifyClPoolType, normalizeFeeRateFromBps } from "../../lib/dex-market-primitives/direct-source-helpers";
 import { DIRECT_API_PROVIDER_TIMEOUT_MS } from "./direct-api-policy";
 import {
   decodeStagedMulticallResult,

@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import { Line, ReferenceArea, ReferenceDot, ReferenceLine } from "recharts";
-import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { DetailSectionTitle } from "@/components/module-shell/section-title";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import { ChartRangeToggle } from "@/components/chart-primitives/scale-toggle";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
 import { CHART_BLUE } from "@/lib/chart-colors";

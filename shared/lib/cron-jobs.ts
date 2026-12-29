@@ -1,4 +1,5 @@
 import { CRON_SCHEDULE_CADENCES, SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC } from "./cron-cadences";
+import { buildScheduledSlotPlans, type ScheduledSlotPlan } from "./scheduled-runner-registry/slot-plans";
 import { DAY_SECONDS } from "./time-constants";
 
 export { SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC };
@@ -293,18 +294,20 @@ export type CronScheduleExpression = (typeof CRON_SCHEDULE_DEFINITIONS)[CronSche
  * Jobs that intentionally share one logical `cron_runs.job` identity across
  * more than one scheduled runner slot. Each listed slot needs its own exact
  * connection-budget entry even though status and lease identity stay shared.
+ * The first slot is the primary schedule for status and freshness consumers.
  */
 export const SHARED_SCHEDULED_JOB_IDENTITIES = {
   "cron-sentinel": ["statusSelfCheckOffset", "halfHourlyChartsOffset", "fourHourlyReserveSync", "daily0300Utc"],
-  "daily-digest": ["digestTriggerPoll", "daily0805Utc"],
-  "weekly-recap": ["digestTriggerPoll", "daily0810Utc"],
+  "daily-digest": ["daily0805Utc", "digestTriggerPoll"],
+  "weekly-recap": ["daily0810Utc", "digestTriggerPoll"],
   "snapshot-supply": ["quarterHourly", "daily0800Utc"],
-  "snapshot-psi": ["quarterHourly", "daily0800Utc"],
-  "snapshot-public-dataset": ["quarterHourly", "daily0800Utc"],
+  "snapshot-psi": ["daily0800Utc", "quarterHourly"],
+  "snapshot-public-dataset": ["daily0800Utc", "quarterHourly"],
   "sync-cl-exit-depth": ["halfHourlyMeasuredExecution", "halfHourlyMeasuredExecutionSupplemental", "daily0810Utc"],
-  "sync-yield-supplemental": ["quarterHourly", "hourlyYieldSync", "fourHourlyYieldSupplemental"],
-  "fetch-tbill-rate": ["hourlyYieldSync", "daily0800Utc"],
-} as const satisfies Record<string, readonly CronScheduleKey[]>;
+  "sync-yield-supplemental": ["fourHourlyYieldSupplemental", "quarterHourly", "hourlyYieldSync"],
+  "fetch-tbill-rate": ["daily0800Utc", "hourlyYieldSync"],
+} as const satisfies Record<string, readonly [CronScheduleKey, CronScheduleKey, ...CronScheduleKey[]]>;
+
 export type CronTriggerMode = "shared" | "isolated";
 export type CronStatusImpact = "critical" | "watch";
 export type CronFreshnessSurface = "consumer" | "none";
@@ -329,6 +332,10 @@ export const CRON_TRIGGER_SCHEDULES = Object.freeze(
   _cronTriggerSchedules as Record<CronScheduleKey, readonly string[]>,
 );
 
+export const SCHEDULED_SLOT_PLANS = buildScheduledSlotPlans(CRON_SCHEDULES, CRON_TRIGGER_SCHEDULES);
+
+type CronJobSlots = readonly [CronScheduleKey, ...CronScheduleKey[]];
+
 export interface CronGroupDefinition {
   key: CronGroupKey;
   title: string;
@@ -341,12 +348,14 @@ export interface CronJobDefinition {
   label: string;
   group: CronGroupKey;
   intervalSec: number;
+  slots: CronJobSlots;
+  /** Primary slot for cadence, display and freshness. */
   scheduleKey: CronScheduleKey;
   triggerMode: CronTriggerMode;
   /** Maximum simultaneous outbound fetches under the repo's six-per-trigger budget. */
-  maxConnections?: number;
+  maxConnections: number;
   /** Jobs with the same trigger and concurrency group are chained, so their peak is max(), not sum(). */
-  connectionGroup?: string;
+  connectionGroup: string;
   /** Whether this job publishes data whose age is meaningful to consumers. */
   freshnessSurface?: CronFreshnessSurface;
   operatorFreshness?: { observation: "completed-run"; staleAfterIntervals: number };
@@ -370,7 +379,7 @@ export interface CronConnectionBudgetDefinition {
   /** Maximum simultaneous outbound fetches under the repo's six-per-trigger budget. */
   maxConnections: number;
   /** Work with the same trigger and connection group is chained, so its peak is max(), not sum(). */
-  connectionGroup?: string;
+  connectionGroup: string;
   /** False for scheduled side work that is not represented as a separate cron_runs job. */
   statusTracked: boolean;
   notes?: string;
@@ -381,7 +390,7 @@ export interface CronConnectionBudgetMeta extends CronConnectionBudgetDefinition
   intervalSec: number;
 }
 
-type CronJobDefinitionInput = Omit<CronJobDefinition, "intervalSec"> & {
+type CronJobDefinitionInput = Omit<CronJobDefinition, "intervalSec" | "scheduleKey" | "triggerMode" | "connectionGroup"> & {
   intervalSec?: number;
   statusImpact?: CronStatusImpact;
 };
@@ -419,7 +428,7 @@ export const CRON_GROUPS: readonly CronGroupDefinition[] = [
     title: "Multi-hour slot",
     badge: "2-6h",
     description:
-      "Isolated slower lanes: 2-hour core yield publication, 4-hour reserve/redemption/Kinesis and supplemental yield, plus 6-hour DEX discovery and critical blacklist sync.",
+      "2-hour core yield publication, 4-hour reserve/redemption/Kinesis and supplemental yield, plus 6-hour DEX discovery and critical blacklist sync.",
   },
   {
     key: "daily",
@@ -441,137 +450,110 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     job: "sync-stablecoins",
     label: "Stablecoin sync",
     group: "quarter-hourly",
-    scheduleKey: "quarterHourly",
-    triggerMode: "shared",
+    slots: ["quarterHourly"],
     statusImpact: "critical",
     maxConnections: 4, // Intake and supplemental families retain the slot reservation; primary provider fanout is lower for Worker heap headroom.
-    connectionGroup: "quarter-hourly-chain",
   },
   {
     job: "sync-stablecoin-charts",
     label: "Stablecoin charts",
     group: "half-hourly",
     intervalSec: 3600,
-    scheduleKey: "halfHourlyChartsOffset",
-    triggerMode: "shared",
+    slots: ["halfHourlyChartsOffset"],
     maxConnections: 1, // Single DL stablecoincharts/all fetch
-    connectionGroup: "half-hourly-scoring-charts-chain",
   },
   {
     job: "sync-fx-rates",
     label: "FX rates",
     group: "quarter-hourly",
     intervalSec: 1800, // Trigger fires every 15 min; the generation-fenced publication bucket is 30 min and TTL-gates corroboration sources.
-    scheduleKey: "quarterHourly",
-    triggerMode: "shared",
+    slots: ["quarterHourly"],
     statusImpact: "critical",
     maxConnections: 3, // Secondary FX races three mirrors; Chainlink feed pipelines are also bounded at three.
-    connectionGroup: "quarter-hourly-chain",
   },
   {
     job: "stability-index",
     label: "PSI compute",
     group: "half-hourly",
-    scheduleKey: "dewsPsiOffset",
-    triggerMode: "shared",
+    slots: ["dewsPsiOffset"],
     maxConnections: 0, // DB-only computation
-    connectionGroup: "dews-psi-chain",
   },
   {
     job: "compute-dews",
     label: "DEWS compute",
     group: "half-hourly",
-    scheduleKey: "dewsPsiOffset",
-    triggerMode: "shared",
+    slots: ["dewsPsiOffset"],
     maxConnections: 0, // DB-only computation
-    connectionGroup: "dews-psi-chain",
   },
   {
     job: "project-tape",
     label: "Tape projector",
     group: "half-hourly",
-    scheduleKey: "dewsPsiOffset",
-    triggerMode: "shared",
+    slots: ["dewsPsiOffset"],
     maxConnections: 1, // Private placed executor fetch; in-process rollback uses zero.
-    connectionGroup: "dews-psi-chain",
   },
   {
     job: "reserve-recovery",
     label: "Reserve recovery",
     group: "five-minute",
-    scheduleKey: "fiveMinuteReserveRecovery",
-    triggerMode: "isolated",
+    slots: ["fiveMinuteReserveRecovery"],
     statusImpact: "critical",
     freshnessSurface: "none",
     maxConnections: REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY, // Serial phases: reserve adapters 2, redemption resolver pool 3
-    connectionGroup: "reserve-recovery-chain",
   },
   {
     job: "status-self-check",
     label: "Status self-check",
     group: "quarter-hourly",
-    scheduleKey: "statusSelfCheckOffset",
-    triggerMode: "isolated",
+    slots: ["statusSelfCheckOffset"],
     maxConnections: 2, // Optional D1 REST + GraphQL phase; monitor/status probes remain serial
-    connectionGroup: "status-self-check-chain",
   },
   {
     job: "data-invariant-canary",
     label: "Data invariant canary",
     group: "quarter-hourly",
-    scheduleKey: "statusSelfCheckOffset",
-    triggerMode: "isolated",
+    slots: ["statusSelfCheckOffset"],
     maxConnections: 0, // DB/cache-only structural checks; no outbound fetches
-    connectionGroup: "status-self-check-chain",
   },
   {
     job: "cron-sentinel",
     label: "Cron sentinel",
     group: "quarter-hourly",
-    scheduleKey: "statusSelfCheckOffset",
-    triggerMode: "isolated",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["cron-sentinel"],
     freshnessSurface: "none",
     maxConnections: 1, // One serial map-manifest fetch or operator alert; D1 reads are local binding work.
-    connectionGroup: "status-self-check-chain",
   },
   {
     job: "dispatch-telegram-alerts",
     operatorFreshness: { observation: "completed-run", staleAfterIntervals: 2 },
     label: "Telegram alerts",
     group: "five-minute",
-    scheduleKey: "fiveMinuteTelegramAlerts",
-    triggerMode: "isolated",
+    slots: ["fiveMinuteTelegramAlerts"],
     freshnessSurface: "none",
     maxConnections: TELEGRAM_SEND_CONCURRENCY, // Telegram sendMessage batches run with SEND_BATCH_SIZE=4
-    connectionGroup: "five-minute-telegram-chain",
   },
   {
     job: "telegram-degradation-watchdog",
     label: "Telegram degradation watchdog",
     group: "five-minute",
-    scheduleKey: "fiveMinuteTelegramAlerts",
-    triggerMode: "isolated",
+    slots: ["fiveMinuteTelegramAlerts"],
     freshnessSurface: "none",
     maxConnections: 1, // DB inspection plus one serial durable-broker webhook retry
-    connectionGroup: "five-minute-telegram-chain",
   },
   {
     job: "telegram-pulse-snapshot",
     label: "Telegram pulse snapshot",
     group: "five-minute",
-    scheduleKey: "fiveMinuteTelegramAlerts",
-    triggerMode: "isolated",
+    slots: ["fiveMinuteTelegramAlerts"],
     maxConnections: 0, // DB-only materialization for the public pulse endpoint
-    connectionGroup: "five-minute-telegram-chain",
   },
   {
     job: "sync-blacklist",
     label: "Blacklist sync",
     group: "multi-hourly",
-    scheduleKey: "sixHourlyBlacklist",
+    slots: ["sixHourlyBlacklist"],
     // Three 2-hour cohort shards cover the full roster within the preserved 6-hour logical SLA.
     intervalSec: 6 * 3600,
-    triggerMode: "isolated",
     statusImpact: "critical",
     maxConnections: 1, // Rate-limited sequential Etherscan/TronGrid/RPC calls
   },
@@ -579,8 +561,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     job: "sync-mint-burn",
     label: "Mint/burn critical",
     group: "half-hourly",
-    scheduleKey: "halfHourlyMintBurnCritical",
-    triggerMode: "isolated",
+    slots: ["halfHourlyMintBurnCritical"],
     statusImpact: "critical",
     maxConnections: 3, // Three concurrent transaction-context POSTs; other RPC work is serial
   },
@@ -588,24 +569,21 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     job: "sync-mint-burn-extended",
     label: "Mint/burn extended",
     group: "hourly",
-    scheduleKey: "halfHourlyMintBurnExtended",
-    triggerMode: "isolated",
+    slots: ["halfHourlyMintBurnExtended"],
     maxConnections: 3, // Three concurrent transaction-context POSTs; other RPC work is serial
   },
   {
     job: "sync-dex-discovery",
     label: "DEX pool discovery",
     group: "multi-hourly",
-    scheduleKey: "twoHourlyDexDiscovery",
-    triggerMode: "isolated",
+    slots: ["twoHourlyDexDiscovery"],
     maxConnections: 2, // Curve census fetches run serially within the discovery budget
   },
   {
     job: "sync-cl-exit-depth",
     label: "CL exit depth",
     group: "half-hourly",
-    scheduleKey: "halfHourlyMeasuredExecution",
-    triggerMode: "isolated",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["sync-cl-exit-depth"],
     maxConnections: 3, // Three EVM lanes; native Solana/Sui follow serially on the base slot. Supplemental/daily EVM keep the same peak.
   },
   {
@@ -614,8 +592,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     label: "DEX liquidity source stage",
     group: "hourly",
     intervalSec: 3600,
-    scheduleKey: "halfHourlyOffset",
-    triggerMode: "isolated",
+    slots: ["halfHourlyOffset"],
     maxConnections: DEX_SOURCE_MAX_CONNECTIONS, // Curve/subgraph peak; serial direct families peak at 3, price refresh at 1.
   },
   {
@@ -625,17 +602,14 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     label: "DEX liquidity scoring",
     group: "hourly",
     intervalSec: 3600,
-    scheduleKey: "halfHourlyChartsOffset",
-    triggerMode: "shared",
+    slots: ["halfHourlyChartsOffset"],
     maxConnections: DEX_SOURCE_MAX_CONNECTIONS, // D1-only consumer; bounded inline source recovery reuses the stage's Curve/subgraph peak.
-    connectionGroup: "half-hourly-scoring-charts-chain",
   },
   {
     job: "sync-yield-data",
     label: "Yield sync",
     group: "multi-hourly",
-    scheduleKey: "hourlyYieldSync",
-    triggerMode: "isolated",
+    slots: ["hourlyYieldSync"],
     // Stale rankings are public-critical (`yieldData` criticality in the
     // data-surface descriptors, and /status maps stale rankings to
     // public-critical), so a failed run must not be filed as a watch-only job.
@@ -646,8 +620,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     job: "sync-yield-supplemental",
     label: "Yield supplemental sync",
     group: "multi-hourly",
-    scheduleKey: "fourHourlyYieldSupplemental",
-    triggerMode: "isolated",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["sync-yield-supplemental"],
     maxConnections: 3, // Serial families: Beefy, Royco details and Aave RPC each peak at 3.
   },
   {
@@ -658,28 +631,23 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     label: "Supply snapshot",
     group: "quarter-hourly",
     intervalSec: DAY_SECONDS,
-    scheduleKey: "quarterHourly",
-    triggerMode: "shared",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["snapshot-supply"],
     maxConnections: 0, // DB-only snapshot from cached stablecoins data
-    connectionGroup: "quarter-hourly-chain",
   },
   {
     job: "snapshot-chain-supply",
     label: "Chain supply snapshot",
     group: "quarter-hourly",
     intervalSec: DAY_SECONDS,
-    scheduleKey: "quarterHourly",
-    triggerMode: "shared",
+    slots: ["quarterHourly"],
     maxConnections: 0,
-    connectionGroup: "quarter-hourly-chain",
   },
   {
     job: "sync-v9-supply-attribution",
     label: "V9 supply attribution",
     group: "quarter-hourly",
     intervalSec: SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_REFRESH_INTERVAL_SEC,
-    scheduleKey: "v9SupplyAttributionOffset",
-    triggerMode: "isolated",
+    slots: ["v9SupplyAttributionOffset"],
     // 3 is the attribution child peak (three EVM lanes; native phases follow
     // serially). After the generation settles, the same invocation runs the
     // deployment-supply-census shadow lane (3 serial chain tasks) on the
@@ -688,17 +656,14 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     // 6/6 while `check:cron-connections` still reported 3/6, so the lane must
     // stay serial. Budget: docs/worker-and-api-limits.md#safety-score-production-budgets.
     maxConnections: 3,
-    connectionGroup: "v9-supply-attribution-chain",
   },
   {
     job: "compute-safety-score-v9",
     label: "V9 publication compiler",
     group: "hourly",
     intervalSec: SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC,
-    scheduleKey: "v9PublicationOffset",
-    triggerMode: "isolated",
+    slots: ["v9PublicationOffset"],
     maxConnections: 0,
-    connectionGroup: "v9-publication-chain",
   },
   {
     job: "prepare-safety-score-v9-input",
@@ -707,26 +672,21 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     // Prepares on the :16 DEX publication tick; :46 ticks skip unless they
     // published a late stage or the hour's :16 capture never committed.
     intervalSec: SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC,
-    scheduleKey: "halfHourlyChartsOffset",
-    triggerMode: "shared",
+    slots: ["halfHourlyChartsOffset"],
     maxConnections: 3, // Transfer materiality observes up to three chains after the exact input is built.
-    connectionGroup: "half-hourly-charts-chain",
   },
   {
     job: "compute-depeg-resolver",
     label: "Depeg Duration Resolver",
     group: "quarter-hourly",
-    scheduleKey: "depegResolverOffset",
-    triggerMode: "isolated",
+    slots: ["depegResolverOffset"],
     maxConnections: 0,
-    connectionGroup: "depeg-resolver-chain",
   },
   {
     job: "snapshot-safety-grade-history",
     label: "Safety grade snapshot",
     group: "daily",
-    scheduleKey: "daily0800Utc",
-    triggerMode: "shared",
+    slots: ["daily0800Utc"],
     maxConnections: 0, // DB-only snapshot
   },
   {
@@ -741,25 +701,21 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     // published registry carrying no market observation younger than 24h; those
     // retries are skipped_neutral when the daily run already refreshed.
     intervalSec: DAY_SECONDS,
-    scheduleKey: "daily0800Utc",
-    triggerMode: "shared",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["fetch-tbill-rate"],
     maxConnections: 1, // Sequential benchmark fetches; the daily run and the hourly yield-lane retry serialize on this chain.
-    connectionGroup: "daily-0800-fetch-chain",
   },
   {
     job: "snapshot-psi",
     label: "PSI snapshot",
     group: "daily",
-    scheduleKey: "daily0800Utc",
-    triggerMode: "shared",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["snapshot-psi"],
     maxConnections: 0, // DB-only snapshot
   },
   {
     job: "snapshot-public-dataset",
     label: "Public dataset snapshot",
     group: "daily",
-    scheduleKey: "daily0800Utc",
-    triggerMode: "shared",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["snapshot-public-dataset"],
     maxConnections: 0, // D1 read + D1 write; no outbound fetches
   },
   {
@@ -767,73 +723,59 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     operatorCompletionGraceSec: 2 * 3600,
     label: "USDS status",
     group: "daily",
-    scheduleKey: "daily0800Utc",
-    triggerMode: "shared",
+    slots: ["daily0800Utc"],
     maxConnections: 1, // Sequential Etherscan eth_getStorageAt + eth_call probes
-    connectionGroup: "daily-0800-fetch-chain",
   },
   {
     job: "sync-live-reserves",
     label: "Live reserve sync",
     group: "multi-hourly",
-    scheduleKey: "fourHourlyReserveSync",
-    triggerMode: "shared",
+    slots: ["fourHourlyReserveSync"],
     maxConnections: 2, // Serial coins, adapter max2; Morpho uses serial 32-call chunks; the later redemption pool sets the chain peak
-    connectionGroup: "reserve-sync-chain",
   },
   {
     job: "sync-redemption-backstops",
     label: "Redemption backstops",
     group: "multi-hourly",
-    scheduleKey: "fourHourlyReserveSync",
-    triggerMode: "shared",
+    slots: ["fourHourlyReserveSync"],
     maxConnections: REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY, // Independent resolvers; each observer drains one request before the next
-    connectionGroup: "reserve-sync-chain",
   },
   {
     job: "sync-kinesis-supply",
     label: "Kinesis supply",
     group: "multi-hourly",
-    scheduleKey: "fourHourlyReserveSync",
-    triggerMode: "shared",
+    slots: ["fourHourlyReserveSync"],
     maxConnections: 1, // 2 sequential Kinesis Horizon fetches (KAU + KAG)
     // Runs beside the reserve-adapter chain, not behind it, so its peak adds
     // to the trigger total instead of folding into max().
-    connectionGroup: "reserve-kinesis-chain",
   },
   {
     job: "daily-digest",
     label: "Daily digest",
     group: "daily",
-    scheduleKey: "daily0805Utc",
-    triggerMode: "shared",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["daily-digest"],
     maxConnections: 1, // Anthropic, map readiness/media upload, Twitter, then Telegram (all sequential)
-    connectionGroup: "digest-chain",
   },
   {
     job: "weekly-recap",
     label: "Weekly recap",
     group: "daily",
     intervalSec: 604800,
-    scheduleKey: "daily0810Utc",
-    triggerMode: "shared",
+    slots: SHARED_SCHEDULED_JOB_IDENTITIES["weekly-recap"],
     maxConnections: 1, // Anthropic LLM call, then Telegram post (sequential)
-    connectionGroup: "weekly-recap",
   },
   {
     job: "yield-coverage-audit",
     label: "Yield coverage audit",
     group: "other",
-    scheduleKey: "monthlyYieldAudit",
-    triggerMode: "isolated",
+    slots: ["monthlyYieldAudit"],
     maxConnections: 1,
   },
   {
     job: "prune-status-probe-runs",
     label: "Status probe TTL prune",
     group: "daily",
-    scheduleKey: "daily0300Utc",
-    triggerMode: "isolated",
+    slots: ["daily0300Utc"],
     freshnessSurface: "none",
     maxConnections: 0, // DB-only DELETE
   },
@@ -841,8 +783,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     job: "prune-cron-history",
     label: "Cron history TTL prune",
     group: "daily",
-    scheduleKey: "daily0300Utc",
-    triggerMode: "isolated",
+    slots: ["daily0300Utc"],
     freshnessSurface: "none",
     maxConnections: 0, // DB-only DELETE of cron_runs + cron_slot_executions
   },
@@ -850,8 +791,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     job: "prune-detail-cache",
     label: "Detail cache orphan/stale prune",
     group: "daily",
-    scheduleKey: "daily0300Utc",
-    triggerMode: "isolated",
+    slots: ["daily0300Utc"],
     freshnessSurface: "none",
     maxConnections: 0, // DB-only scan + DELETE of detail:* cache rows
   },
@@ -860,8 +800,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     label: "Telegram inactive subscriber cleanup",
     group: "daily",
     intervalSec: 7 * DAY_SECONDS,
-    scheduleKey: "daily0300Utc",
-    triggerMode: "isolated",
+    slots: ["daily0300Utc"],
     freshnessSurface: "none",
     maxConnections: 0, // DB-only cascade DELETE per inactive chat
   },
@@ -869,53 +808,77 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     job: "telegram-retention-cleanup",
     label: "Telegram audit retention cleanup",
     group: "daily",
-    scheduleKey: "daily0300Utc",
-    triggerMode: "isolated",
+    slots: ["daily0300Utc"],
     freshnessSurface: "none",
     maxConnections: 0, // DB-only retention DELETEs and target reconciliation
   },
 ] as const;
 
+function chainKey(index: number | null): string {
+  return index === null ? "budget-only" : `chain-${index + 1}`;
+}
+
+function connectionGroupKey(scheduleKey: string, chainIndex: number | null): string {
+  return `${scheduleKey}:${chainKey(chainIndex)}`;
+}
+
+function scheduledConnectionGroup(scheduleKey: CronScheduleKey, job: string): string {
+  const index = SCHEDULED_SLOT_PLANS[scheduleKey].jobChains.findIndex((chain) => chain.includes(job));
+  if (index < 0) throw new Error(`Unplanned scheduled job ${scheduleKey}/${job}`);
+  return connectionGroupKey(scheduleKey, index);
+}
+
+// DEC-20261229-3: a secondary slot can make a job shared. Side work never
+// creates a separate cron_runs identity, so only jobChains count here.
+const sharedSlots = new Set(Object.values(SCHEDULED_SLOT_PLANS)
+  .filter((plan) => plan.jobChains.flat().length > 1)
+  .map((plan) => plan.scheduleKey));
+
 export const CRON_JOB_DEFINITIONS: readonly CronJobMeta[] = CRON_JOB_DEFINITIONS_BASE.map((definition) => {
-  const intervalSec = definition.intervalSec ?? CRON_SCHEDULE_DEFINITIONS[definition.scheduleKey].intervalSec;
+  const { job, slots } = definition;
+  if (slots.length > 1 && !Object.hasOwn(SHARED_SCHEDULED_JOB_IDENTITIES, job)) {
+    throw new Error(`Missing shared lease approval for ${job}`);
+  }
+  const scheduleKey = slots[0];
   return {
     ...definition,
-    intervalSec,
-    schedule: CRON_SCHEDULES[definition.scheduleKey],
+    scheduleKey,
+    triggerMode: slots.some((key) => sharedSlots.has(key)) ? "shared" : "isolated",
+    connectionGroup: scheduledConnectionGroup(scheduleKey, job),
+    intervalSec: definition.intervalSec ?? CRON_SCHEDULE_DEFINITIONS[scheduleKey].intervalSec,
+    schedule: CRON_SCHEDULES[scheduleKey],
     statusImpact: definition.statusImpact ?? "watch",
     freshnessSurface: definition.freshnessSurface ?? "consumer",
   };
 });
 
-const CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS: readonly CronConnectionBudgetDefinition[] = [
+type BudgetOnlyInput = Omit<CronConnectionBudgetDefinition, "scheduleKey" | "connectionGroup" | "statusTracked"> & {
+  slots: CronJobSlots;
+};
+
+const CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS: readonly BudgetOnlyInput[] = [
   {
     job: "price-corroboration",
     label: "Price observation collection",
     intervalSec: 900,
-    scheduleKey: "statusSelfCheckOffset",
+    slots: ["statusSelfCheckOffset"],
     maxConnections: 4, // Hourly peak; quarter-hour address, contract, Jupiter and DEX phases are serial.
-    connectionGroup: "status-self-check-chain",
-    statusTracked: false,
     notes:
       "Every 15 minutes after monitors, serially refreshes exact DEX, exact-address, DefiLlama-contract and Jupiter observations whose quote lifetime is one publication; broad fallback corroboration remains hourly at :09.",
   },
   {
     job: "telegram-registration-reconciliation",
     label: "Telegram registration reconciliation",
-    scheduleKey: "fiveMinuteTelegramAlerts",
+    slots: ["fiveMinuteTelegramAlerts"],
     maxConnections: 1,
-    connectionGroup: "five-minute-telegram-chain",
-    statusTracked: false,
     notes:
       "Best-effort command, profile, and webhook reconciliation runs serially before dispatch when 15-minute cache markers expire.",
   },
   {
     job: "telegram-digest-outbox-drain",
     label: "Telegram digest outbox drain",
-    scheduleKey: "digestTriggerPoll",
+    slots: ["digestTriggerPoll"],
     maxConnections: 1,
-    connectionGroup: "digest-trigger-poll-chain",
-    statusTracked: false,
     notes:
       "Retries immutable Telegram daily/weekly digest editions without regenerating copy and surfaces ambiguous sends for operator reconciliation.",
   },
@@ -923,57 +886,70 @@ const CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS: readonly CronConnectionBudgetDefi
     job: "safety-map-producer-kick",
     label: "Safety map producer kick",
     intervalSec: DAY_SECONDS,
-    scheduleKey: "digestTriggerPoll",
+    slots: ["digestTriggerPoll"],
     maxConnections: 1,
-    connectionGroup: "digest-trigger-poll-chain",
-    statusTracked: false,
     notes:
       "Between 06:20 and 08:00 UTC, serially reads the Safety Score map manifest and, when it is not today's, dispatches the map workflow in ensure mode (at most three times a day, 15 minutes apart) so the map lands before the 08:29 digest.",
   },
-  ...(["digestTriggerPoll", "v9SupplyAttributionOffset"] as const).map((scheduleKey) => ({
+  {
     job: "cron-liveness-kick",
     label: "Cron liveness monitor kick",
     intervalSec: 14_400,
-    scheduleKey,
+    slots: ["digestTriggerPoll", "v9SupplyAttributionOffset"],
     maxConnections: 1,
-    connectionGroup: "cron-liveness-kick",
-    statusTracked: false,
     notes:
       "Both Workers' fastest owned lanes claim one D1 cache slot per 4-hour UTC window and dispatch the consolidated cron-liveness workflow once, so either role stalling is still reported; only the claimant records telemetry.",
-  })),
+  },
   {
     job: "digest-trigger-poll",
     label: "Manual digest trigger poll",
-    scheduleKey: "digestTriggerPoll",
+    slots: ["digestTriggerPoll"],
     maxConnections: 1,
-    connectionGroup: "digest-trigger-poll-chain",
-    statusTracked: false,
     notes:
       "Polls the force-run cache key every 5 minutes; when pending, it runs daily-digest under the existing daily-digest lease.",
   },
 ] as const;
 
 export const CRON_CONNECTION_BUDGET_ENTRIES: readonly CronConnectionBudgetMeta[] = [
-  ...CRON_JOB_DEFINITIONS_BASE.flatMap((definition) => {
-    const sharedScheduleKeys = (SHARED_SCHEDULED_JOB_IDENTITIES as Partial<
-      Record<string, readonly CronScheduleKey[]>
-    >)[definition.job];
-    return (sharedScheduleKeys ?? [definition.scheduleKey]).map((scheduleKey) => ({
-      job: definition.job,
-      label: definition.label,
-      scheduleKey,
-      maxConnections: definition.maxConnections ?? 0,
-      connectionGroup: definition.connectionGroup,
+  ...CRON_JOB_DEFINITIONS_BASE.flatMap(({ job, label, slots, maxConnections }) =>
+    slots.map((scheduleKey) => ({
+      job, label, scheduleKey, maxConnections,
+      connectionGroup: scheduledConnectionGroup(scheduleKey, job),
       statusTracked: true,
-    }));
-  }),
-  ...CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS,
-].map((definition) => ({
+    }))),
+  ...CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS.flatMap(({ slots, ...definition }) =>
+    slots.map((scheduleKey) => ({
+      ...definition,
+      scheduleKey,
+      connectionGroup: connectionGroupKey(scheduleKey, null),
+      statusTracked: false,
+    }))),
+].map((definition: CronConnectionBudgetDefinition) => ({
   ...definition,
   schedule: CRON_SCHEDULES[definition.scheduleKey],
-  intervalSec: ("intervalSec" in definition ? definition.intervalSec : undefined)
-    ?? CRON_SCHEDULE_DEFINITIONS[definition.scheduleKey].intervalSec,
+  intervalSec: definition.intervalSec ?? CRON_SCHEDULE_DEFINITIONS[definition.scheduleKey].intervalSec,
 }));
+
+/** Serial jobs share their chain's maximum. Parallel chains add, and side work runs separately. */
+export function deriveCronSlotConnectionBudget<T extends { maxConnections: number }>(
+  scheduleKey: string,
+  plan: Pick<ScheduledSlotPlan, "jobChains" | "budgetOnlyJobs">,
+  resolveEntry: (job: string) => T | null,
+) {
+  function evaluateChain(jobs: readonly string[], index: number | null) {
+    const entries = jobs.map(resolveEntry).filter((entry): entry is T => entry !== null);
+    return {
+      chainKey: chainKey(index),
+      connectionGroup: connectionGroupKey(scheduleKey, index),
+      entries,
+      peak: entries.reduce((peak, entry) => Math.max(peak, entry.maxConnections), 0),
+    };
+  }
+  const chains = plan.jobChains.map(evaluateChain);
+  const budgetOnlyChain = plan.budgetOnlyJobs?.length ? evaluateChain(plan.budgetOnlyJobs, null) : null;
+  const parallelConnections = chains.reduce((sum, chain) => sum + chain.peak, 0);
+  return { chains, budgetOnlyChain, parallelConnections };
+}
 
 /** ADR-26: one non-cron executor of existing reserve work, not another cron lane. */
 export const RESERVE_CONTINUATION_CONNECTION_BUDGET = {

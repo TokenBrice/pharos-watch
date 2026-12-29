@@ -1,14 +1,14 @@
-import type { DigestInputData, DigestSafetyContext } from "@shared/types/digest";
-import { DigestSafetyMapCaptureSchema, type DigestSafetyMapCapture } from "@shared/types/digest-safety-map-contract";
+import type { DigestInputData } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
 import { computeLeadStreak } from "@shared/lib/digest-lead-policy";
 import { UNCORROBORATED_TVL_DROP_RATIO } from "@shared/lib/digest-liquidity-admission";
 import { digestGaugeWeightFact } from "@shared/lib/digest-mint-burn-admission";
 import { round1 } from "@shared/lib/math";
-import { activeDepegEditorialCandidateId } from "./editorial-candidates";
-import { describeDigestDepeg } from "./digest-evidence";
+import { activeDepegEditorialCandidateId } from "../digest/editorial/editorial-candidates";
+import { describeDigestDepeg } from "../digest/editorial/digest-evidence";
 import { classifyRegime, DIGEST_WRITING_REGISTER } from "./prompt/regime";
-import { USDAI_ACCOUNTING_NOTE } from "./prompt/policy";
+import type { DigestMeta } from "../digest/editorial/runtime-helpers";
+import { buildSafetyMapCensusLines, isUsdAiSymbol, sanitizeLegacyHistoryText, USDAI_ACCOUNTING_NOTE } from "../digest/editorial/prompt-helpers";
 import {
   formatDigestUsdPrice,
   formatExitContextSummary,
@@ -20,29 +20,6 @@ import {
 } from "./prompt/data-fmt";
 
 export { SYSTEM_PROMPT } from "./prompt/policy";
-
-export interface DigestMeta {
-  leadSignalId?: string;
-  lead?: string;
-  tone?: string;
-  coins?: string[];
-  usedCandidateIds?: string[];
-  suppressedCandidateIds?: string[];
-  editorialStyleVersion?: string;
-  editorialStyleHash?: string;
-}
-
-const USDAI_SYMBOLS = new Set(["USDAI", "SUSDAI"]);
-
-export function isUsdAiSymbol(symbol: string | undefined): boolean {
-  return symbol != null && USDAI_SYMBOLS.has(symbol.toUpperCase());
-}
-
-export function sanitizeLegacyHistoryText(value: string): string {
-  return value
-    .replace(/[\u2012-\u2015]/g, ",")
-    .replace(/\bquietly\s+significant\b/gi, "gradually material");
-}
 
 function dataMentionsUsdAi(data: DigestInputData): boolean {
   return (
@@ -510,37 +487,6 @@ export function buildUserPrompt(
   }
 
   return lines.join("\n");
-}
-
-export function buildSafetyMapCensusLines(
-  capture: DigestSafetyMapCapture | undefined,
-  safetyContext: DigestSafetyContext | undefined,
-): string[] {
-  if (safetyContext?.status !== "available") return [];
-  const parsed = DigestSafetyMapCaptureSchema.safeParse(capture);
-  if (!parsed.success || parsed.data.manifest.mapSummary.totalMcapUsd <= 0) return [];
-  const map = parsed.data;
-  const summary = map.manifest.mapSummary;
-  const freshness = map.freshness === "current"
-    ? `current; depicts ${map.manifest.date} UTC`
-    : `carried-forward, age ${map.ageDays} day${map.ageDays === 1 ? "" : "s"}; depicts ${map.manifest.date} UTC`;
-  const lines = [
-    `  Safety Map census (${freshness}): ${formatCurrency(summary.totalMcapUsd, 1)} known mapped supply subtotal across ${summary.gradedCount} graded coins; ${summary.notRatedCount} not rated. Supply coverage: ${summary.supplyCoverage ? `${summary.supplyCoverage.observedCount} observed, ${summary.supplyCoverage.unavailableCount} unavailable` : "unverified legacy census"}.`,
-  ];
-  for (const tierName of ["A", "B", "C", "D", "F"] as const) {
-    const tier = summary.tiers.find((candidate) => candidate.tier === tierName);
-    if (!tier) return [];
-    const leaders = tier.leaders.length > 0
-      ? tier.leaders.map((leader) => `${leader.symbol} (${leader.score})`).join(", ")
-      : "none listed";
-    lines.push(
-      `    ${tier.tier} tier: ${tier.count} coins, ${tier.sharePct.toFixed(1)}% of known mapped supply; leaders: ${leaders}.`,
-    );
-  }
-  lines.push(
-    "  Census rule: quote tier statistics only from this injected block; do not calculate or infer other tier figures. This census is stock, while grade movers are flow and the only evidence of tier crossings.",
-  );
-  return lines;
 }
 
 function pushDailySafetyDeskLines(lines: string[], data: DigestInputData): void {

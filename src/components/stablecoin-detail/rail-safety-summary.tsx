@@ -12,7 +12,7 @@ import { SafetyGradeQualifiers } from "./hero-card-identity";
 import {
   DETAIL_HEADER_ICON_BUTTON_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import type { V9ConsumerCard } from "@/lib/safety-score-v9-consumers";
 import { buildSafetyVerdictLine } from "@/lib/stablecoin-detail-hero-metrics";
 import { scoreToGrade } from "@shared/lib/report-card-core";

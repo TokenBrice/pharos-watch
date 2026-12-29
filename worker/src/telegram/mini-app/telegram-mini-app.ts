@@ -14,6 +14,7 @@ import {
   type TelegramMiniAppSnapshot,
   type TelegramMiniAppVersionCompatibility,
 } from "@shared/lib/telegram-mini-app-contract";
+import { isRecord } from "@shared/lib/type-guards";
 import { jsonResponse } from "../../lib/api-response";
 import { readRequestTextBounded } from "../../lib/api-json-body";
 import type { JsonResponseOptions } from "../../lib/api-response";
@@ -101,12 +102,22 @@ function stateResponse(
 
 function requestVersionCompatibility(
   request: Request,
-  parsed: { contractVersion?: string; catalogVersion?: string },
+  rawBody: Record<string, unknown>,
 ): TelegramMiniAppVersionCompatibility {
   const query = new URL(request.url).searchParams;
+  const bodyContract = rawBody.contractVersion;
+  const bodyCatalog = rawBody.catalogVersion;
+  // A present non-string body version can never match a valid version string;
+  // treat it as a version mismatch rather than falling back to query params.
+  const contractVersion = bodyContract !== undefined
+    ? (typeof bodyContract === "string" ? bodyContract : "")
+    : (query.get(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM) ?? undefined);
+  const catalogVersion = bodyCatalog !== undefined
+    ? (typeof bodyCatalog === "string" ? bodyCatalog : "")
+    : (query.get(TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM) ?? undefined);
   return telegramMiniAppVersionCompatibility({
-    contractVersion: parsed.contractVersion ?? query.get(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM) ?? undefined,
-    catalogVersion: parsed.catalogVersion ?? query.get(TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM) ?? undefined,
+    contractVersion,
+    catalogVersion,
   });
 }
 
@@ -142,11 +153,10 @@ async function readBoundedRequestText(request: Request): Promise<string | Respon
     : miniAppError(400, "validation-error", "Invalid Mini App request body");
 }
 
-async function parseMiniAppRequestJson<T>(
+async function readMiniAppRequestJsonObject(
   request: Request,
-  schema: ZodType<T>,
   invalidPayloadMessage: string,
-): Promise<T | Response> {
+): Promise<Record<string, unknown> | Response> {
   const text = await readBoundedRequestText(request);
   if (text instanceof Response) {
     return text;
@@ -159,11 +169,10 @@ async function parseMiniAppRequestJson<T>(
     return miniAppError(400, "validation-error", invalidPayloadMessage);
   }
 
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) {
+  if (!isRecord(json)) {
     return miniAppError(400, "validation-error", invalidPayloadMessage);
   }
-  return parsed.data;
+  return json;
 }
 
 async function prepareMiniAppRequest<T extends { contractVersion?: string; catalogVersion?: string }>(
@@ -180,14 +189,22 @@ async function prepareMiniAppRequest<T extends { contractVersion?: string; catal
   if (!botToken?.trim()) {
     return miniAppError(503, "not-configured", "Telegram Mini App auth is not configured");
   }
-  const parsed = await parseMiniAppRequestJson(request, schema, invalidPayloadMessage);
-  if (parsed instanceof Response) return parsed;
+  const rawBody = await readMiniAppRequestJsonObject(request, invalidPayloadMessage);
+  if (rawBody instanceof Response) return rawBody;
 
-  const compatibility = requestVersionCompatibility(request, parsed);
+  // Validate advertised contract/catalog versions BEFORE full Zod schema
+  // parsing so cached older clients sending retired operations or legacy
+  // patch aliases get 409 contract-version-mismatch instead of 400.
+  const compatibility = requestVersionCompatibility(request, rawBody);
   if (compatibility !== "compatible") {
     return versionMismatchResponse(compatibility === "legacy" ? "contract-version-mismatch" : compatibility);
   }
-  return { parsed, start, botToken };
+
+  const parsed = schema.safeParse(rawBody);
+  if (!parsed.success) {
+    return miniAppError(400, "validation-error", invalidPayloadMessage);
+  }
+  return { parsed: parsed.data, start, botToken };
 }
 
 function sourceCategory(auth?: TelegramMiniAppAuthContext | null, startParam?: string | null): string {
@@ -500,9 +517,6 @@ export const handleTelegramMiniAppMutation = miniAppErrorHandler(
     if (prepared instanceof Response) return prepared;
     const { parsed, start, botToken: configuredBotToken } = prepared;
 
-    if (parsed.operation.kind === "preview-bulk-watchlist" || parsed.operation.kind === "confirm-bulk-watchlist") {
-      return versionMismatchResponse("contract-version-mismatch");
-    }
     const auth = await validateOrResponse(db, parsed.initData, configuredBotToken, {
       maxAgeSec: TELEGRAM_MINI_APP_MUTATION_AUTH_MAX_AGE_SEC,
       start,

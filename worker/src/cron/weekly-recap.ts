@@ -12,6 +12,7 @@ import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { parseJsonObject } from "../lib/json-parse";
 import {
   buildDigestQualityAssessment,
+  type DigestCredentialDiagnostics,
   finalizeDigestCronResult,
   reportDigestCircuitOpen,
   reportDigestGenerationComplete,
@@ -22,8 +23,8 @@ import {
 import { requestDigestCopy, resolveDigestLlmConfig } from "./digest/llm-request";
 import { reportCronProgress } from "../lib/cron-progress";
 import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
-import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
-import { buildRecentDigestMeta } from "./daily-digest/runtime-helpers";
+import { isWatchdogCriticalDigestDegradedSource } from "./digest/editorial/digest-input-quality";
+import { buildRecentDigestMeta } from "./digest/editorial/runtime-helpers";
 import { buildWeeklyInputData } from "./weekly-recap/input-data";
 import { collectWeeklyBlacklistPeriods } from "./weekly-recap/blacklist";
 import { WEEKLY_SYSTEM_PROMPT, buildWeeklyLeadRequirements, buildWeeklyPrompt } from "./weekly-recap/prompt";
@@ -39,7 +40,6 @@ import {
   recoverDigestEdition,
   publishDigestEdition,
   readStoredDigest,
-  type DigestCredentialDiagnostics,
 } from "./digest/publish";
 import { WEEKLY_RECAP_LLM_CONFIG, type DigestLlmConfig } from "./digest/llm-config";
 import { resolveDigestStyleGateMode } from "../lib/digest-style-gate";

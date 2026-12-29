@@ -37,7 +37,7 @@ import {
   buildUniswapV4ExecutionCandidateKey,
   buildUniV3ExecutionCandidateKey,
 } from "../measured-execution/inventory";
-import type { UniswapV4ExecutionCandidate } from "../measured-execution/candidate-types";
+import type { UniswapV4ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import { computeUniswapV4PoolId } from "../measured-execution/uniswap-v4";
 
 type UniV3SubgraphPool = {

@@ -1552,6 +1552,33 @@ export const PUBLIC_API_RESPONSE_EXAMPLES: Record<
         standingConditions: [],
       },
     },
+    withRiskSignal: {
+      summary: "Daily market digest with active depeg risk signal",
+      value: {
+        digest: "USDE traded 125 bps below peg on elevated DEX selling while total supply held flat.",
+        digestTitle: "Active depeg pressure on USDE",
+        digestExtended: null,
+        generatedAt: SAMPLE_TS,
+        editionNumber: 249,
+        riskSignal: {
+          kind: "depeg",
+          stablecoinId: "usde-ethena",
+          symbol: "USDE",
+          bps: -125,
+          mcapUsd: 5_400_000_000,
+          severity: "critical",
+          severityBasis: "current",
+          peakBasis: "peer-relative",
+          activeCount: 1,
+          date: "2026-11-20",
+        },
+        changeSummary: null,
+        nextTriggers: [],
+        forwardLookOutcomes: [],
+        riskTape: [],
+        standingConditions: [],
+      },
+    },
   },
   DigestArchiveResponse: {
     sample: {

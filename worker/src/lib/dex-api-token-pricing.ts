@@ -1,6 +1,4 @@
 import type { PriceValidationReferences } from "./price-validation";
-import type { FxSourceCadence } from "@shared/types/fx-reference";
-import type { FxRateSourceMode } from "./fx-rate-state";
 import { inferFxSourceCadence } from "./fx-cadence";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, getDepegThresholdBps } from "@shared/lib/depeg-config";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
@@ -17,21 +15,11 @@ import { logWorkerEvent } from "./structured-log";
 import { readDexPriceLineage } from "./dex-liquidity-price-lineage";
 import { resolveTrackedStablecoinId } from "./dex-liquidity-token-resolution";
 import type { DexApiPool, DexApiPoolToken } from "./dex-api-types";
+import type { DexMarketMark } from "./dex-market-primitives/types";
+
+export type { DexMarketMark };
 
 const NATIVE_PLACEHOLDER_TOKEN = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
-
-export interface DexMarketMark {
-  upstreamKeys?: readonly string[];
-  pricePoolKeys?: readonly string[];
-  priceUsd: number;
-  observedAtSec: number;
-  observedAtMode?: "upstream";
-  /** Fresh agreement of at least two independent market source families; its clock is local collection time. */
-  corroboration?: "multi-source";
-  /** The FX reference that values an untracked-price asset in open sessions, kept as its closed-session basis. */
-  fxReference?: { pegKey: string; cadence: FxSourceCadence; mode?: FxRateSourceMode; sourceDate?: string | null };
-  source: string;
-}
 
 export type DexValuationPrices = ReadonlyMap<string, number> & {
   readonly marketMarks?: ReadonlyMap<string, DexMarketMark>;

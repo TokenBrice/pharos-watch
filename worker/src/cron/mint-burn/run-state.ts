@@ -2,7 +2,7 @@ import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../../lib/mint-burn-heal
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { normalizeStringSet } from "../../lib/normalizers";
 import type { MintBurnLane } from "../../lib/mint-burn-pipeline/types";
-import { rotateFromCursor } from "../shared/cursor-rotation";
+import { rotateFromCursor } from "../../lib/cursor-rotation";
 import { getCache, setCache } from "../../lib/db-cache";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { logWorkerEvent } from "../../lib/structured-log";

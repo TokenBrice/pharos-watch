@@ -11,7 +11,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
 import {
   assertSubscribableCoin,
   isSubscribableCoin,
-} from "../subscription-eligibility";
+} from "../../common/eligibility";
 
 describe("Telegram subscription eligibility", () => {
   it("allows active and pre-launch assets but rejects every inactive post-launch state", () => {

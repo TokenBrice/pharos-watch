@@ -12,6 +12,7 @@ import { collectSourceFilesUnderRoot } from "./source-files.mts";
 
 const HIGH_STAKES_COVERAGE_SCAN_ROOTS = [
   "worker/src/cron",
+  "worker/src/telegram/digest",
   "worker/src/lib",
   "shared/lib",
   "worker/src/api",
@@ -44,6 +45,8 @@ const HIGH_STAKES_COVERAGE_CANDIDATE_FILES = new Set([
   "worker/src/cron/reserve-adapters/cap-vault.ts",
   "worker/src/cron/sync-live-reserves.ts",
   "worker/src/cron/adapter-latency.ts",
+  "worker/src/telegram/digest/digest-message.ts",
+  "worker/src/telegram/digest/digest-outbox.ts",
   "worker/src/lib/stress-signals-current-rows.ts",
 ]);
 const HIGH_STAKES_COVERAGE_CANDIDATE_PATTERNS = [

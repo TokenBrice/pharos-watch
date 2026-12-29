@@ -6,7 +6,7 @@ import {
   computePoolStress,
   initSourcePoolGraph,
 } from "./pool-helpers";
-import { buildPoolFingerprint } from "./pool-normalization";
+import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
 import type { CurvePoolEntry, LiquidityFallbackCounters, SourcePoolGraph } from "./types";
 import type { CurveBasePoolOverlapEvidence } from "./process-pool-protocol-enrichment";
 import type {

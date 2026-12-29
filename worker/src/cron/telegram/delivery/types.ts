@@ -1,4 +1,4 @@
-import type { TelegramPendingCapacitySnapshot } from "../../../telegram/outbox/pending-capacity";
+import type { TelegramPendingCapacitySnapshot } from "../../../telegram/delivery/pending-capacity";
 
 export interface PendingDrainResult {
   attempted: number;

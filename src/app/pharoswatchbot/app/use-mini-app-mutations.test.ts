@@ -34,7 +34,7 @@ const calls = (m: { mock: { calls: unknown[] } }) => m.mock.calls.length;
 const sentOps = (): TelegramMiniAppOperation[] => postSnap.mock.calls.map((c) => c[1].operation);
 const setCoin = (patch: Record<string, unknown>, stablecoinId = USDC_ID) => ({ kind: "set-coin", stablecoinId, patch } as TelegramMiniAppOperation);
 const at = (alertTypes: Record<string, boolean>, stablecoinId = USDC_ID) => setCoin({ alertTypes }, stablecoinId);
-const bulkUndo = (g: number, removeStablecoinIds: string[]) => ({ expectedPreferenceGeneration: g, expectedFingerprint: `preview-v1-${g}-abcdef12`, restoreDirectRows: [], removeStablecoinIds });
+const bulkUndo = (g: number, removeStablecoinIds: string[]) => ({ expectedPreferenceGeneration: g, expectedFingerprint: `undo-v1-${g}-${"a".repeat(64)}`, restoreDirectRows: [], removeStablecoinIds });
 const overridesOf = (p: Record<string, boolean> = {}) => ({ dews: true, depeg: true, safety: false, launch: false, reserve: false, freeze: false, ...p });
 const viewerState = (viewer: Partial<TelegramMiniAppState["viewer"]>): TelegramMiniAppState => ({ ...baseState, viewer: { ...baseState.viewer, ...viewer } });
 const defer = () => Promise.withResolvers<TelegramMiniAppClientSnapshot>();
@@ -321,7 +321,7 @@ describe("useMiniAppMutations", () => {
 
   it.each<[string, TelegramMiniAppOperation, TelegramMiniAppOperation[], TelegramMiniAppState, TelegramMiniAppOperation | null]>([
     ["depeg 250 bps in flight then off + on resets depegStepBps to null", setCoin({ depegStepBps: 250 }), [at({ depeg: false }), at({ depeg: true })], { ...baseState, subscriptions: [{ ...USDC, alertOverrides: overridesOf(), depegStepBps: 250 }] }, setCoin({ alertTypes: { depeg: true }, depegStepBps: null })],
-    ["folds sibling coin edits + reserve alias into one residual compound patch", at({ safety: true }), [setCoin({ reserve: true }), at({ freeze: true })], { ...baseState, subscriptions: [{ ...USDC, alertTypes: { ...USDC.alertTypes, safety: true } }] }, at({ reserve: true, freeze: true })],
+    ["folds sibling coin edits into one residual compound patch", at({ safety: true }), [at({ reserve: true }), at({ freeze: true })], { ...baseState, subscriptions: [{ ...USDC, alertTypes: { ...USDC.alertTypes, safety: true } }] }, at({ reserve: true, freeze: true })],
     ["triple-tap already satisfied by in-flight response skips second write", at({ safety: true }), [at({ safety: false }), at({ safety: true })], { ...baseState, subscriptions: [{ ...USDC, alertTypes: { ...USDC.alertTypes, safety: true }, alertOverrides: overridesOf({ safety: true }), safetyMode: null }] }, null],
     ["follow-preset merges by field presence without reconstructing untouched booleans", { kind: "follow-preset", presetId: "usd-top25", alertTypes: { safety: true } }, [{ kind: "follow-preset", presetId: "usd-top25", alertTypes: { dews: false } }], { ...baseState, presets: [{ id: "usd-top25", label: "USD Top 25", alertTypes: { dews: true, depeg: true, safety: true }, depegStepBps: null, memberIds: [USDC_ID] }] }, { kind: "follow-preset", presetId: "usd-top25", alertTypes: { dews: false } }],
   ])("coalesces same-entity writes: %s", async (_n, firstOp, queuedOps, firstState, expected) => {

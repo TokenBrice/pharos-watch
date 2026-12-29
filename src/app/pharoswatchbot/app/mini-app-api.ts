@@ -132,7 +132,7 @@ export async function postVersionedMiniAppJson<T extends VersionedMiniAppRespons
 }
 
 /**
- * Contract v10 on-demand scoped live risk context on `POST /api/telegram-mini-app/session`.
+ * On-demand scoped live risk context on `POST /api/telegram-mini-app/session`.
  * Never mutates client preferences `state` or `stateRevision`.
  */
 export async function postMiniAppContext(

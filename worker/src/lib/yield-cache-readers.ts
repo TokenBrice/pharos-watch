@@ -33,7 +33,7 @@ import {
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
 } from "./yield-config/family-registry";
-import type { ResolvedYieldCandidate } from "../cron/yield-sync/types";
+import type { ResolvedYieldCandidate } from "./yield-types";
 
 function toNullableString(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value : null;

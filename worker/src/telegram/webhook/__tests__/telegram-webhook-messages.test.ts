@@ -6,9 +6,9 @@ import { TELEGRAM_ALERT_TYPES as ALERT_TYPES } from "@shared/lib/telegram-alert-
 import { formatTelegramCompactUsd as fmtUsd, formatTelegramSignedCompactUsd as fmtSUsd } from "../../common/telegram-format";
 import { TELEGRAM_PRESET_LABEL_BY_ID as PRESETS } from "../../common/presets";
 import { loadSubscriptionRowsByChat } from "../../store/subscriptions";
-import { buildListMessage, buildNotFoundMessage, buildStatusMessage as statusMsg, describeGlobalAlertSettings as descGlobal, describeSubscriptionSettings as descSub, formatTelegramSafety } from "../telegram-webhook-messages";
-import type { SubscriberRow, SubscriptionRow } from "../telegram-webhook-shared";
-import type { StatusForCoin } from "../telegram-webhook-status";
+import { buildListMessage, buildNotFoundMessage, buildStatusMessage as statusMsg, describeGlobalAlertSettings as descGlobal, describeSubscriptionSettings as descSub, formatTelegramSafety } from "../../presentation/messages";
+import type { SubscriberRow, SubscriptionRow } from "../../store/types";
+import type { StatusForCoin } from "../../presentation/status-types";
 
 const mkSub = (id: string, ov: Partial<SubscriptionRow> = {}): SubscriptionRow => ({
   stablecoin_id: id, alert_dews: 1, alert_depeg: 0, alert_safety: 0, alert_launch: 0, alert_reserve: 0, dews_min_band: null, safety_mode: null, depeg_worsening_bps_step: null, ...ov,

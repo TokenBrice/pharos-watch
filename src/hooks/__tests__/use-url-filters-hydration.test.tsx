@@ -7,7 +7,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useUrlFilters } from "../use-url-filters";
 import { useCompareSelection } from "../use-compare-selection";
-import { useSelectorState } from "../use-selector-state";
+import { useSelectorState } from "@/app/screener/picker/use-selector-state";
 import { usePortfolio } from "../use-portfolio";
 import { encodePortfolioHoldings } from "@/lib/portfolio-codec";
 

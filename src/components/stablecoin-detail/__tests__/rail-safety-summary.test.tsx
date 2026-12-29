@@ -16,7 +16,7 @@ import type { StablecoinClientMeta } from "@shared/lib/stablecoins/client-regist
 import type { V9ConsumerCard } from "@/lib/safety-score-v9-consumers";
 import { HeroVariantChip, SafetyGradeHero } from "../hero-card-identity";
 import type { StablecoinObituary } from "@shared/types/stablecoin-meta-schemas";
-import { FrozenDataNote } from "../frozen-data-note";
+import { FrozenDataNote } from "@/components/module-shell/frozen-data-note";
 
 // Vitest hoists the factory above static imports, so the helper loads dynamically.
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());

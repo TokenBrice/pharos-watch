@@ -4,12 +4,12 @@ import { makeScheduledRuntime } from "../../../test-helpers/scheduled-runtime.te
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { observeMockD1Cost } from "../../../lib/__tests__/d1-cost.test-support";
 import type { CronResult } from "../../../lib/cron-logger";
-import { emptyPendingCapacitySnapshot } from "../../../telegram/outbox/pending-capacity";
+import { emptyPendingCapacitySnapshot } from "../../../telegram/delivery/pending-capacity";
 
 vi.mock("../../../cron/telegram/dispatch/dispatch-telegram-alerts", () => ({ dispatchTelegramAlerts: vi.fn() }));
-vi.mock("../../../telegram/webhook/telegram-pulse", () => ({ publishTelegramPulseSnapshotWithOutcome: vi.fn() }));
+vi.mock("../../../telegram/ops/telegram-pulse", () => ({ publishTelegramPulseSnapshotWithOutcome: vi.fn() }));
 vi.mock("../../../cron/telegram/maintenance/telegram-degradation-watchdog", () => ({ runTelegramDegradationWatchdog: vi.fn() }));
-vi.mock("../../../telegram/webhook/webhook-registration", () => ({
+vi.mock("../../../telegram/ops/webhook-registration", () => ({
   reconcileTelegramCommandRegistration: vi.fn(),
   reconcileTelegramMenuButton: vi.fn(),
   reconcileTelegramProfileRegistration: vi.fn(),
@@ -22,14 +22,14 @@ import { runFiveMinuteTelegramSlot } from "../five-minute-telegram";
 import { logSkippedCronRun } from "../preflight-skip";
 import { recordBudgetSurfaceTelemetry } from "../../../lib/budget-surface-telemetry";
 import { dispatchTelegramAlerts } from "../../../cron/telegram/dispatch/dispatch-telegram-alerts";
-import { publishTelegramPulseSnapshotWithOutcome } from "../../../telegram/webhook/telegram-pulse";
+import { publishTelegramPulseSnapshotWithOutcome } from "../../../telegram/ops/telegram-pulse";
 import { runTelegramDegradationWatchdog } from "../../../cron/telegram/maintenance/telegram-degradation-watchdog";
 import {
   reconcileTelegramCommandRegistration,
   reconcileTelegramMenuButton,
   reconcileTelegramProfileRegistration,
   reconcileTelegramWebhookRegistration,
-} from "../../../telegram/webhook/webhook-registration";
+} from "../../../telegram/ops/webhook-registration";
 
 function buildRuntime(token?: string): ScheduledRuntimeContext {
   return makeScheduledRuntime({

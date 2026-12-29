@@ -8,7 +8,7 @@ import { throwIfAborted } from "../../lib/abort";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { buildChainAddressKey, resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
-import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
+import { classifyClPoolType, normalizeFeeRateFromBps } from "../../lib/dex-market-primitives/direct-source-helpers";
 import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
 import {
   captureClSourcePools,

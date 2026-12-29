@@ -9,12 +9,6 @@ export const SCORE_PILL_TONE_CLASS: Record<PillarStripTone, string> = {
 };
 
 /**
- * Sub-metric ceiling (plan §7): `METRIC_SPECS` carries at most three metrics
- * per archetype, one of which is the headline.
- */
-export const RAIL_METRIC_MAX_SUB_METRICS = 2;
-
-/**
  * Collateral coverage band of a ratio in percent, on the collateralization
  * chip's cutoffs: within ±0.5 pp of par reads as par.
  */

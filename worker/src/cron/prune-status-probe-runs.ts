@@ -2,7 +2,7 @@ import type { CronResult } from "../lib/cron-logger";
 import { throwIfAborted } from "../lib/abort";
 import { createCronResult } from "../lib/cron-result";
 import { RETENTION_DELETE_BATCH_LIMIT } from "../lib/bounded-prune";
-import { deleteCapped } from "./shared/capped-delete";
+import { deleteCapped } from "../lib/capped-delete";
 
 /**
  * Delete rows from `status_probe_runs` older than `cutoffSec`, capped at

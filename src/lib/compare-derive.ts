@@ -70,6 +70,7 @@ export type ComparisonMeta = Pick<
   | "launchDate"
   | "mechanismArchetype"
   | "mica"
+  | "mintAuthorityStatus"
   | "mintAuthoritySummary"
   | "name"
   | "reserveCompositionScope"

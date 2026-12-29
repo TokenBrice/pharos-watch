@@ -64,7 +64,23 @@ describe("check-cron-connection-budget", () => {
     expect(trigger?.totalConnections).toBe(expectedTotal);
   });
 
-  it("sums independent parallel chains even when they share a connection group", () => {
+  it.each([
+    ["statusSelfCheckOffset", [2], 4, 4],
+    ["fourHourlyReserveSync", [3, 1], null, 4],
+    ["hourlyYieldSync", [3], null, 3],
+    ["fiveMinuteTelegramAlerts", [4], 1, 4],
+    ["daily0300Utc", [1], null, 1],
+    ["daily0800Utc", [0, 0, 1], null, 1],
+    ["daily0810Utc", [1, 3], null, 4],
+    ["digestTriggerPoll", [1], 1, 1],
+  ] as const)("reports each chain and the separate side stage for %s", (key, peaks, side, total) => {
+    const slot = reviewedReport.triggerReports.find((entry) => entry.scheduleKey === key);
+    expect(slot?.chains.map((chain) => chain.peak)).toEqual(peaks);
+    expect(slot?.budgetOnlyChain?.peak ?? null).toBe(side);
+    expect(slot?.totalConnections).toBe(total);
+  });
+
+  it("derives distinct parallel groups even when supplied labels collide", () => {
     const report = evaluateCronConnectionBudget({
       budget: {
         maxPerTrigger: 6,
@@ -96,7 +112,10 @@ describe("check-cron-connection-budget", () => {
       },
     });
 
-    expect(report.triggerReports[0]?.groups.get("shared-chain")?.peak).toBe(4);
+    expect(report.triggerReports[0]?.groups).toEqual(new Map([
+      ["testParallel:chain-1", { peak: 4, jobs: ["chain-a"] }],
+      ["testParallel:chain-2", { peak: 3, jobs: ["chain-b"] }],
+    ]));
     expect(report.triggerReports[0]?.parallelConnections).toBe(7);
     expect(report.triggerReports[0]?.totalConnections).toBe(7);
     expect(report.failed).toBe(true);

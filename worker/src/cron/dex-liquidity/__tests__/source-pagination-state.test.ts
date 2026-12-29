@@ -4,7 +4,7 @@ import * as structuredLog from "../../../lib/structured-log";
 import {
   readDexSourcePaginationState,
   writeDexSourcePaginationState,
-} from "../source-pagination-state";
+} from "../../../lib/dex-market-primitives/source-pagination-state";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 

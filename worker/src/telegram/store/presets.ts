@@ -1,7 +1,7 @@
 import { TELEGRAM_PRESET_ALERT_TYPES, type TelegramPresetAlertType } from "@shared/lib/telegram-alert-families";
 import { buildInClause, executeAtomicBatch } from "../../lib/db";
 import { bytesToBase64Url } from "@shared/lib/base64url";
-import type { PresetSubscriptionRow } from "../webhook/telegram-webhook-shared";
+import type { PresetSubscriptionRow } from "./types";
 import {
   preparePreferenceGenerationBump,
   unixNow,
@@ -14,7 +14,7 @@ import {
 import {
   appendTelegramOperationStatements,
   type TelegramOperationBatchOptions,
-} from "../delivery/operation-batch";
+} from "./operation-batch";
 
 export interface SubscribeIntentInput {
   chatId: string;

@@ -1,11 +1,11 @@
-import { indexFluidSwapStatuses, type FluidSwapStatusIndex } from "./fluid-swap-status";
-import { passesRawTokenVolumeSourcePreflight } from "./pool-volume-sanity";
+import { indexFluidSwapStatuses } from "./fluid-swap-status";
+import { passesRawTokenVolumeSourcePreflight } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { readRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import type { DexApiFetchResult, DexApiPool, FluidPoolTokenMeta } from "../../lib/dex-api-types";
+import type { DexApiFetchResult, DexApiPool, FluidPoolTokenMeta, FluidSwapStatusIndex } from "../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD, makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { USER_AGENT } from "../../lib/constants";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
@@ -17,7 +17,7 @@ import { rawAmountToDecimal } from "./staged-pool-recovery";
 import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
 import { rethrowIfAborted } from "../../lib/abort";
 import { isResponseBodyTooLargeError } from "../../lib/response-body";
-import { parseStrictFiniteDecimal } from "./direct-api-json";
+import { parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
 import type { LiquidityFallbackCounters } from "./types";
 
 const FLUID_API_BASE = "https://api.fluid.instadapp.io/v2";

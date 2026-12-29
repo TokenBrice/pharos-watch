@@ -1,7 +1,7 @@
 import type {
   DigestStyleGateMode,
   DigestValidationIssue,
-} from "../daily-digest/response";
+} from "./editorial/validate";
 import type { DigestLlmProfile, DigestSafetyContext } from "@shared/types/digest";
 import { throwIfAborted } from "../../lib/abort";
 import {
@@ -20,8 +20,23 @@ import { recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker
 import { findUnboundDigestSafetyClaimMarkers } from "../../lib/digest-safety-context";
 import type { AnthropicFallbackHandoff, AnthropicRefusalCategory, AnthropicUsageIteration } from "./anthropic-stream";
 import { tryParseJson } from "../../lib/json-parse";
-import type { DigestCredentialDiagnostics, DigestPublicationOutcome } from "./publish";
+import type { DigestWrapperEditorialFinding } from "./wrapper-style-gate";
 import type { DigestHeavyTelemetry } from "./heavy-review";
+
+export interface DigestCredentialDiagnostics {
+  twitterMissing?: readonly string[];
+  telegramMissing?: readonly string[];
+}
+
+export interface DigestPublicationOutcome {
+  editionNumber: number | null;
+  tweetStatus: string;
+  replyStatus?: "sent" | "failed";
+  telegramStatus: string;
+  dispositions: Record<"twitter" | "telegram", DigestChannelDisposition>;
+  wrapperEditorialAlerts: Record<"twitter" | "telegram", DigestWrapperEditorialFinding[]>;
+  outputPublishedAt?: number | null;
+}
 
 /** `audit` and `revise` run only under the heavy profile. */
 export type DigestLlmRequestKind = "original" | "corrective" | "audit" | "revise";

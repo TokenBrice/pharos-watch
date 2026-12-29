@@ -8,13 +8,13 @@ import {
 import { selectInvestmentWarningSignals } from "@shared/lib/yield-warning-signals";
 import { DigestSupplyQuantityEvidenceSchema, type DigestEventPeriod, type DigestEditorialCandidate, type DigestInputData } from "@shared/types/digest";
 import { SafetyScorePublicationIdentitySchema } from "@shared/types/safety-score-publication";
-import { currentDepegBps } from "../daily-digest/digest-evidence";
-import { yieldExposureRank, yieldImpactScore } from "../daily-digest/yield-exposure";
+import { currentDepegBps } from "../digest/editorial/digest-evidence";
+import { yieldExposureRank, yieldImpactScore } from "../digest/editorial/yield-exposure";
 import {
   activeDepegEditorialCandidateId,
   buildBlacklistActivityCandidate,
   resolvedDepegEditorialCandidateId,
-} from "../daily-digest/editorial-candidates";
+} from "../digest/editorial/editorial-candidates";
 import type { WeeklyBlacklistActivity } from "./blacklist";
 import type {
   SpikeDepeg,

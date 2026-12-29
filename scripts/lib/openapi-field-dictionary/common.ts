@@ -9,7 +9,7 @@
  * Resolution precedence:
  *   1. Explicit `description` already present on the Zod/JSON schema property
  *   2. Exact dotted-path override (`SCHEMA_PATH_DESCRIPTIONS`)
- *   3. Schema-local or `SharedComponents.$defs`-local override
+ *   3. Schema-local component override (`SCHEMA_FIELD_DESCRIPTIONS`)
  *   4. `COMMON_FIELD_DESCRIPTIONS` (this file)
  */
 export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
@@ -29,6 +29,8 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   evmChainId: "Numeric EIP-155 EVM chain ID.",
   txHash: "On-chain transaction hash identifying the source ledger transaction.",
   blockNumber: "On-chain block height at which the event or state was observed.",
+  blockHash: "32-byte hex EVM block hash (`0x` + 64 hex) pinning the captured on-chain block state.",
+  blockTimestamp: "Unix-second (UTC) timestamp of the pinned EVM block.",
   transactionIndex: "Zero-based transaction index within the block.",
   contractAddress: "Token or protocol smart-contract address on the deployment chain.",
   normalizedAddress: "Canonical lowercased or chain-normalized contract or wallet address used for deduplication and lookup.",
@@ -75,6 +77,7 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   contentHash: "Deterministic SHA-256 content hash of the serialized artifact payload.",
   contentDigest: "Lowercase SHA-256 hex digest of the referenced source document or bounded fact payload.",
   contentSha256: "Lowercase SHA-256 hex digest of the stored content bytes.",
+  sourceSha256: "Lowercase 64-character SHA-256 hex digest of the underlying source artifact.",
   sha256: "Lowercase SHA-256 hex digest verifying payload or document integrity.",
   byteSize: "Serialized byte length of the stored artifact.",
 
@@ -164,6 +167,8 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
 
   // Review, evidence, and Safety Score V9 primitives
   reviewedAt: "ISO date (`YYYY-MM-DD`) when a human reviewer last verified this record.",
+  reviewedAtSec: "Unix-second (UTC) timestamp when a human reviewer last verified this record.",
+  expiresAtSec: "Unix-second (UTC) expiration timestamp after which this review or proof expires and must be renewed.",
   reviewer: "Identifier of the analyst or automated review process that verified this record.",
   evidenceUrl: "Primary-source URL substantiating the reviewed claim or exclusion.",
   sourceUrl: "Primary-source URL for the referenced event, notice, or evidence record.",
@@ -172,7 +177,11 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   observer: "Identifier of the adapter, script, or process that observed this evidence.",
   sourceId: "Identifier of the upstream data source or feed within the observer.",
   causeGapRefs: "Indices into the publication's evidence-gap catalog naming missing or degraded inputs behind this score.",
-  limitedEvidenceCauses: "Machine-readable cause codes explaining why evidence for this pillar or score is limited.",
+  aggregationDisposition: "Pillar aggregation disposition (`included`, `excluded-a-b`, or `unavailable`); defaults to `included`.",
+  limitedEvidenceCauses: "Machine-readable cause codes explaining why evidence for this pillar or score is limited; defaults to empty when omitted.",
+  upstreamAssetId: "Canonical Pharos stablecoin or collateral asset ID of the referenced upstream dependency.",
+  liabilityBookKey: "Canonical liability book key identifying the token obligations covered by this reserve scope.",
+  deploymentRefs: "Normalized economic deployment keys (`chain:kind:address`) covered by this reserve observation scope.",
   ratingStatus: "V9 rating disposition (`rated`, `not-rated`, `pipeline-gap`); `pipeline-gap` is distinct from `not-rated`.",
   notRatedReason: "Machine-readable reason explaining why an asset has `ratingStatus: \"not-rated\"` (e.g. `tokenized-fund-not-graded`).",
   partialEvidence: "Compact diagnostics naming excluded pillars and cause codes when an asset is rated with partial evidence.",
@@ -236,8 +245,12 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   eventualRedeemabilityScore: "Score (0-100) reflecting eventual redeemability when immediate capacity is bounded or queued.",
   feeBps: "Explicit redemption fee in basis points (100 bps = 1%).",
   maxCostBps: "Maximum all-in execution cost threshold in basis points for the quoted exit capacity tier.",
+  executionCostBps: "Realized fee and slippage execution cost in basis points before output-asset valuation.",
+  allInCostBps: "Total realized input-value loss in basis points combining execution cost and output-asset valuation.",
   requestedNotionalUsd: "Target exit trade size in USD evaluated by the exit-route quote.",
   executableUsd: "Executable output volume in USD achievable within the configured cost bound.",
+  completionRatio: "Fraction (0-1) of `requestedNotionalUsd` executable within `maxCostBps` (`executableUsd / requestedNotionalUsd`).",
+  routeId: "Canonical unique identifier naming this DEX pool or redemption exit route.",
   liquidityScore: "Composite DEX liquidity depth and quality score (0-100).",
   totalTvlUsd: "Total observed DEX pool TVL in USD across admitted pools.",
   volume24hUsd: "Observed 24-hour DEX trading volume in USD.",

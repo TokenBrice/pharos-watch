@@ -5,7 +5,7 @@ import { LIQUIDITY_STRONG_HISTORY_CONFIDENCE_MIN, liquidityTvlBasisEpoch } from 
 import { throwIfAborted } from "../../lib/abort";
 import { batchExecute } from "../../lib/db";
 import { parseJsonObjectWithSchema } from "../../lib/json-parse";
-import { runCappedPruneFamily } from "../shared/capped-delete";
+import { runCappedPruneFamily } from "../../lib/capped-delete";
 import { normalizeDexLiquidityEvidence } from "../../lib/dex-liquidity";
 
 /** Limit the lifetime of prepared statements carrying serialized price/depth data. */

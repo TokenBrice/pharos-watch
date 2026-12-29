@@ -12,7 +12,7 @@ import { useCommandPaletteHistory } from "@/hooks/use-command-palette-history";
 import { usePortfolio } from "../use-portfolio";
 import { ALL_COLUMNS } from "@/lib/column-visibility";
 import { DEFAULT_VISIBLE_COLUMNS, MOBILE_DEFAULT_COLUMNS, normalizeVisibleColumns, usePreference } from "@/hooks/use-preferences";
-import { DEFAULT_SHORTCUT_HREFS, useShortcuts } from "@/hooks/use-shortcuts";
+import { DEFAULT_SHORTCUT_HREFS, useShortcuts } from "@/components/homepage/use-shortcuts";
 import { useShowWorkMode } from "@/hooks/use-show-work-mode";
 
 const LEGACY_PINNED_KEY = "pharos-pinned-stablecoins";

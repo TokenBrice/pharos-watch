@@ -15,7 +15,7 @@ import {
   orcaRoute,
 } from "./dex-liquidity-direct-api.test-support";
 import { RAYDIUM_CAPTURES as recorded, SOLANA_TRX, SOLANA_USDC } from "../dex-liquidity/__tests__/fixtures/pool-value-captures";
-import { acknowledgeDexSourcePagination as acknowledge } from "../dex-liquidity/source-pagination-state";
+import { acknowledgeDexSourcePagination as acknowledge } from "../../lib/dex-market-primitives/source-pagination-state";
 import { buildAuthoritativeStagedPoolConfirmationIndex as buildPoolIndex } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../dex-liquidity/orchestrator-phases/direct-api";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";

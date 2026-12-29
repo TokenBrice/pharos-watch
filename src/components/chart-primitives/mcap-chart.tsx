@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Area, ReferenceDot } from "recharts";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
-import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
+import { DetailSectionTitle } from "@/components/module-shell/section-title";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
 import { usePreference } from "@/hooks/use-preferences";
 import { formatChartDate, formatCurrency, formatSignedPercent, roundForDisplay } from "@shared/lib/format";

@@ -18,7 +18,7 @@ import { FeatureHeroSplit, HeroMetricRow } from "@/components/feature-hero-split
 import { UniverseChip } from "@/components/universe-chip";
 import { DataTableEmptyRow, DataTableShell, type DataTableColumn } from "@/components/data-table-shell";
 import { TableCell, TableRow } from "@/components/table";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

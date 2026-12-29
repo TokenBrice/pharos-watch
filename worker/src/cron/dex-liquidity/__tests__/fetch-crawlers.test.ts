@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { classifyCgPool, parseCgPool } from "../coingecko-onchain-shared";
+import { classifyCgPool, parseCgPool } from "../../../lib/dex-market-primitives/coingecko-onchain-shared";
 import {
   aggregateCgTickersByExchange,
   buildCgTickerExchangeSummaries,
@@ -8,7 +8,7 @@ import {
   dexPriceEvidenceWeight,
   filterValidCgTickers,
 } from "../coingecko-tickers-shared";
-import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../geckoterminal-shared";
+import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../../../lib/dex-market-primitives/geckoterminal-shared";
 import type { CgTicker, GtPool } from "../types";
 import { classifyDexDeploymentOutcomes } from "../../dex-discovery/deployment-outcomes";
 

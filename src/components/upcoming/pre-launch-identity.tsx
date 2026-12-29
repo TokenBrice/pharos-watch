@@ -1,3 +1,4 @@
+import { ExternalLink, FileText, Globe, X } from "lucide-react";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import {
   HERO_CHIP_BACKING_LABELS,
@@ -12,7 +13,6 @@ import { IntentLink } from "@/components/intent-link";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { PreLaunchAlertAction } from "@/components/upcoming/pre-launch-alert-action";
 import { InfrastructureBadge } from "@/components/stablecoin-detail/hero-card-identity";
-import { linkIconFor } from "@/components/stablecoin-detail/link-icon";
 import { STABLECOIN_DETAIL_IDENTITY_LOGO_SIZE } from "@/components/stablecoin-detail/constants";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 import { buildBackingTaxonomyUrl, buildGovernanceTaxonomyUrl } from "@/lib/stablecoin-taxonomy-urls";
@@ -23,6 +23,14 @@ const HEADER_ACTION_CLASS =
 
 const HERO_CHIP_CLASS =
   "pharos-focus-ring inline-flex h-5 items-center rounded-full bg-muted/70 px-2.5 text-xs font-medium leading-none text-foreground/80 transition-colors hover:bg-muted";
+
+function linkIconFor(label: string) {
+  const normalized = label.toLowerCase();
+  if (normalized.includes("website")) return Globe;
+  if (normalized.includes("twitter") || normalized === "x") return X;
+  if (normalized.includes("doc")) return FileText;
+  return ExternalLink;
+}
 
 /** The dossier identity header (`HeroIdentityHeader` grammar); the visible `h1` lives here. */
 export function PreLaunchIdentityHeader({ coin, logoSrc }: { coin: StablecoinMeta; logoSrc: string | undefined }) {

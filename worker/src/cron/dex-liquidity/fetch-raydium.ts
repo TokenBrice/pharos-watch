@@ -2,7 +2,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD, makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
-import { isDexApiRecord } from "./direct-api-json";
+import { isDexApiRecord } from "../../lib/dex-market-primitives/direct-api-json";
 import { runPaginatedDirectApiFetch } from "./direct-api-paginated";
 
 const RAYDIUM_API = "https://api-v3.raydium.io/pools/info/list";

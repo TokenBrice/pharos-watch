@@ -1,4 +1,4 @@
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
 import {
   parseSubscribeArgs,
@@ -10,8 +10,8 @@ import {
 import {
   buildNotFoundMessage,
   cmdForChat,
-} from "../webhook/telegram-webhook-messages";
-import { buildOnboardingKeyboard } from "../webhook/telegram-webhook-setup";
+} from "../presentation/messages";
+import { buildOnboardingKeyboard } from "../settings/setup";
 import type { WebhookCommandHandler } from "./context";
 import { GROUP_PRESET_ID_LIST } from "./definitions";
 import {

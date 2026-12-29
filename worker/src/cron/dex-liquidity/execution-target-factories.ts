@@ -8,7 +8,7 @@ import {
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { suiClmmFamily, suiClmmPoolId, suiCoinType } from "../../lib/dex-liquidity-pool-identity/sui-identity";
 import type { PriceValidationReferences } from "../../lib/price-validation";
-import type { UniV3ExecutionCandidate, UniswapV4ExecutionCandidate } from "../measured-execution/candidate-types";
+import type { UniV3ExecutionCandidate, UniswapV4ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import {
   buildUniswapV4ExecutionCandidateKey,
   buildUniswapV4MeasuredExecutionTarget,
@@ -19,7 +19,7 @@ import {
 import { buildEvmV2ExecutionCandidate } from "./constant-product-v2";
 import { parsePoolSymbols } from "./pool-helpers";
 import { buildSolidlyV2ExecutionCandidate } from "./solidly-v2";
-import type { SymbolLookups } from "./token-resolution-types";
+import type { SymbolLookups } from "../../lib/dex-market-primitives/token-resolution-types";
 import type { EvmV2ExecutionCandidate } from "./types";
 
 export interface DexExecutionTargetFactoryInput {

@@ -2,9 +2,9 @@ import { IntentLink } from "@/components/intent-link";
 import { buildAiDisclosureLine, formatAiSummaryIsoDate } from "@/components/ai-summary/ai-disclosure";
 import { AiSummaryProse } from "@/components/ai-summary/ai-summary-prose";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
+import { DetailSectionTitle } from "@/components/module-shell/section-title";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import { TermText } from "@/components/term-text";
 import type { AiSummaryClaimValues, StablecoinAiSummary } from "@shared/types/editorial";
 import {

@@ -337,7 +337,8 @@ describe("check-worker-package", () => {
   it.each([
     "../../src/api/og.tsx", "./.././src/api/og.tsx", `${"./../".repeat(10_000)}src/api/og.tsx`,
     "../../worker/src/telegram/webhook/telegram-webhook.ts", "../../worker/src/telegram/mini-app/telegram-mini-app.ts",
-    "../../worker/src/telegram/admin/admin-telegram-broadcast.ts", "../../worker/src/telegram/webhook/telegram-pulse.ts",
+    "../../worker/src/telegram/admin/admin-telegram-broadcast.ts", "../../worker/src/telegram/ops/telegram-pulse.ts",
+    "../../worker/src/telegram/settings/setup.ts", "../../src/telegram/presentation/status.ts",
     "../../src/telegram/webhook/telegram-webhook.ts", "../../worker/src/telegram/commands/start.ts",
     "/repo/worker/src/telegram/mini-app/telegram-mini-app.ts", "../../worker/src/telegram/callbacks/confirm.ts",
     "/repo/worker/src/telegram/webhook/telegram-ingress-abuse.ts", "..\\..\\worker\\src\\telegram\\webhook\\telegram-webhook.ts",
@@ -372,8 +373,9 @@ describe("check-worker-package", () => {
     "../../shared/lib/api-query-history.ts", "../../shared/lib/api-cache-profiles.ts", "../../worker/src/lib/api-response.ts",
     "../../src/lib/api-schema.ts", "../../src/lib/api-cache-read.ts", "../../src/lib/api-methodology.ts",
     "../../node_modules/zod/v4/core/api.js", "../../node_modules/example/src/api/helpers.js",
-    "../../worker/src/telegram/delivery/telegram.ts", "../../worker/src/telegram/outbox/digest-outbox.ts",
-    "../../worker/src/cron/telegram/delivery/telegram-digest-transport.ts",
+    "../../worker/src/telegram/delivery/telegram.ts", "../../worker/src/telegram/digest/digest-outbox.ts",
+    "../../worker/src/telegram/digest/digest-message.ts", "../../worker/src/telegram/delivery/pending-capacity.ts",
+    "../../worker/src/cron/digest/telegram-transport.ts",
   ])("permits shared primitives and Telegram transport/outbox in the heavy graph (%s)", (source) => {
     writeFileSync(join(root, "worker.js.map"), JSON.stringify({ sources: [source] }));
     expect(checkHeavyReachability(root)).toBe(true);

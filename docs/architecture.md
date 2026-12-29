@@ -30,10 +30,12 @@ Shared schedule/runner registries own dispatch placement and budgets; see [Cron 
 | Shared | `shared/contracts/`, `shared/types/`, `shared/lib/`, `shared/data/stablecoins/` | Runtime-neutral schemas, metadata and computation. |
 | Worker HTTP | `shared/lib/api-endpoints/`, `worker/src/routes/`, `worker/src/api/` | Descriptors own metadata; route arrays bind handlers ([API Reference](./api-reference.md)). |
 | Worker cron | `shared/lib/cron-jobs.ts`, `shared/lib/scheduled-runner-registry.ts`, `worker/src/handlers/scheduled/`, `worker/src/cron/` | Registries own cadence/role/slot; [Worker Infrastructure](./worker-infrastructure.md#cron-scheduling) owns execution. |
-| Worker lib | `worker/src/lib/` | Runtime-bound support; reusable cron stages belong in `worker/src/cron/shared/`. No value imports from `worker/src/cron/` ([lib→cron baseline](./process/boundary-waivers.md)). |
+| Worker lib | `worker/src/lib/` | Reusable Worker code and contracts, including `dex-market-primitives/` and `tbill-sources/`. Neither production Worker libraries nor Worker scripts may import cron modules, including types ([enforcement](./process/boundary-waivers.md)). |
 | Pages Functions | `functions/` | Same-origin proxies and Pages surfaces ([endpoint map](./frontend-runtime-and-seo.md#pages-function-endpoints)). |
 | Artifacts/tools | `data/`, `public/`, `src/generated/`, `scripts/`, `worker/scripts/` | Build inputs, exports and tooling ([Scripts](./scripts.md)). |
 | D1 migrations | `worker/migrations/` | Backward-compatible rollout ([ADR-6](#adr-6)); lineage in `worker/migrations/MANIFEST.md`. |
+
+`npm run check:architecture-boundaries` checks the [Telegram dependency layers](./telegram-architecture.md#structural-change-policy) and [digest pipeline](./digest-pipeline.md#overview). Daily and weekly jobs consume shared editorial and publication modules independently. Cycles inside these layers also fail the check.
 
 `shared/types/` owns wire schemas, vocabulary and validation; admission stays in `shared/lib/` (`pharos/shared-types-imports`). `@pharos/contracts` follows [ADR-2](#adr-2); origins follow [ADR-48](#adr-48).
 
@@ -153,7 +155,7 @@ Jump to a record: [ADR-1](#adr-1) · [ADR-2](#adr-2) · [ADR-3](#adr-3) · [ADR-
 
 **Enforcement:** `worker/src/routes/__tests__/admin-route-boundary-contract.test.ts`, `worker/src/lib/__tests__/idempotency.test.ts`
 
-- **A started external effect or keyed mutation with an unconfirmed outcome is at-most-once.** Proven pre-effect failures may release and retry; expired started attempts become terminal `execution_unknown`/`unknown` tombstones, never fresh reservations (consolidating retired ADR-24; paired with [ADR-50](#adr-50)). Persistence ledgers: `worker/src/lib/idempotency.ts` (20-min unstarted takeover, 24-h expiry to `execution_unknown`, `503` replays), `worker/src/lib/twitter-digest-ledger.ts`, `worker/src/telegram/outbox/digest-outbox.ts`, `worker/src/telegram/delivery/job-sweep.ts`, `worker/src/lib/scheduled-slot-reconciliation.ts`; outcomes project via `worker/src/lib/cron-outcomes.ts`. Reopening requires action-specific proof that the effect never committed.
+- **A started external effect or keyed mutation with an unconfirmed outcome is at-most-once.** Proven pre-effect failures may release and retry; expired started attempts become terminal `execution_unknown`/`unknown` tombstones, never fresh reservations (consolidating retired ADR-24; paired with [ADR-50](#adr-50)). Persistence ledgers: `worker/src/lib/idempotency.ts` (20-min unstarted takeover, 24-h expiry to `execution_unknown`, `503` replays), `worker/src/lib/twitter-digest-ledger.ts`, `worker/src/telegram/digest/digest-outbox.ts`, `worker/src/telegram/delivery/job-sweep.ts`, `worker/src/lib/scheduled-slot-reconciliation.ts`; outcomes project via `worker/src/lib/cron-outcomes.ts`. Reopening requires action-specific proof that the effect never committed.
 
 #### ADR-28
 

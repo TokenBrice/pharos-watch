@@ -55,8 +55,6 @@ export function mutationSuccessAnnouncement(
   appliedBulk?: BulkResult,
 ): string {
   switch (operation.kind) {
-    case "preview-bulk-watchlist":
-    case "confirm-bulk-watchlist":
     case "apply-bulk-watchlist": {
       // The server may classify part of the selection as already matching; report
       // the actual applied adds/removes and any remaining inherited coverage.

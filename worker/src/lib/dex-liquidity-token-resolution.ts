@@ -6,7 +6,7 @@ import {
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { normalizeDexSymbol } from "./dex-cron-constants";
 import type { DexApiPoolToken } from "./dex-api-types";
-import type { SymbolLookups } from "../cron/dex-liquidity/token-resolution-types";
+import type { SymbolLookups } from "./dex-market-primitives/token-resolution-types";
 
 export interface TokenResolutionResult {
   status: "matched" | "ambiguous" | "unresolved";

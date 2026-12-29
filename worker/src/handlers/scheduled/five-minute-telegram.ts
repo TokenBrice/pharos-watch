@@ -12,7 +12,7 @@ import { classifyTelegramLogError, logTelegramEvent } from "../../telegram/commo
 // Heavy entrypoints cannot reach this lane; public isolates still defer its
 // job initialization until dispatch. Only types may be imported statically.
 import type { TelegramDispatchSharedState } from "../../cron/telegram/dispatch/dispatch-telegram-alerts";
-import type * as TelegramRegistrationModule from "../../telegram/webhook/webhook-registration";
+import type * as TelegramRegistrationModule from "../../telegram/ops/webhook-registration";
 import { recordBudgetObservation, runObservedBudgetTask } from "./observed-budget-task";
 import { createD1CostTracker } from "../../lib/d1-cost";
 import { buildTelegramOperatorCreds } from "../../lib/runtime-credentials";
@@ -191,7 +191,7 @@ function buildTelegramSlotGroups(
       errorMessage: "[cron] telegram-pulse-snapshot failed:",
       run: async (signal) => {
         const d1Cost = createD1CostTracker(runtime.db, ["outer-cron-lifecycle-excluded"]);
-        const { publishTelegramPulseSnapshotWithOutcome } = await import("../../telegram/webhook/telegram-pulse");
+        const { publishTelegramPulseSnapshotWithOutcome } = await import("../../telegram/ops/telegram-pulse");
         const outcome = await publishTelegramPulseSnapshotWithOutcome(d1Cost.db, undefined, {
           pendingCapacitySnapshot: sharedTelegramState.pendingCapacitySnapshot,
           signal,
@@ -285,7 +285,7 @@ export async function runFiveMinuteTelegramSlot(runtime: ScheduledRuntimeContext
     runtime,
     "telegram-registration-reconciliation",
     async (signal) => {
-      const registration = await import("../../telegram/webhook/webhook-registration");
+      const registration = await import("../../telegram/ops/webhook-registration");
       const results: TelegramReconciliationTelemetry[] = [];
       for (const entry of TELEGRAM_REGISTRATIONS) {
         results.push(await runTelegramReconciliation(

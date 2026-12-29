@@ -5,17 +5,18 @@ import {
   TELEGRAM_BOT_COMMANDS,
   TELEGRAM_COMMAND_NAMES,
 } from "@shared/lib/telegram-bot-registration";
-import type { StatusForCoin } from "../../webhook/telegram-webhook-status";
-import { loadStatusForCoin } from "../../webhook/telegram-webhook-status";
-import { buildStatusMessage } from "../../webhook/telegram-webhook-messages";
+import type { StatusForCoin } from "../../presentation/status-types";
+import { loadStatusForCoin } from "../../presentation/status";
+import { buildStatusMessage } from "../../presentation/messages";
 import { COMMAND_HANDLERS, replyToUnknownCommand } from "..";
-import { HELP_COMMANDS, PRIVATE_HELP_MESSAGE, GROUP_HELP_MESSAGE, handleHelp } from "../help";
+import { handleHelp } from "../help";
+import { HELP_COMMANDS, PRIVATE_HELP_MESSAGE, GROUP_HELP_MESSAGE } from "../../presentation/help";
 import { handleSample } from "../sample";
 import { handleStatus } from "../status";
 import { makeCommandContext, buttonsFromMarkup, expectMiniAppButton } from "./webhook-commands.test-support.ts";
 
-vi.mock("../../webhook/telegram-webhook-status", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../webhook/telegram-webhook-status")>();
+vi.mock("../../presentation/status", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../presentation/status")>();
   return { ...actual, loadStatusForCoin: vi.fn() };
 });
 

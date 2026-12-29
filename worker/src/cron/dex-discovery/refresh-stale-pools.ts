@@ -28,12 +28,12 @@ import {
 } from "../../lib/price-validation";
 import { RATE_LIMITS } from "../../lib/rate-limit";
 import { logWorkerEvent } from "../../lib/structured-log";
-import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
-import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
+import { parseCgPool } from "../../lib/dex-market-primitives/coingecko-onchain-shared";
+import type { ParsedPool } from "../../lib/dex-market-primitives/geckoterminal-shared";
 import {
   createPoolPriceCoherenceAdmissionGate,
   type PoolPriceCoherenceAdmissionGate,
-} from "../dex-liquidity/pool-price-coherence";
+} from "../../lib/dex-market-primitives/pool-price-coherence";
 import {
   admitCgOnchainPool,
   buildCgStagedPool,

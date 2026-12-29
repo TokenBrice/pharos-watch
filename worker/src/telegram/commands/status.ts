@@ -1,8 +1,8 @@
 import { loadFollowState } from "../store/follow-state";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { TELEGRAM_PRESET_LABEL_BY_ID, resolveTelegramPresetTargets, type TelegramPresetId } from "../common/presets";
-import { isGroupChatType } from "../webhook/telegram-webhook-auth";
+import { isGroupChatType } from "../common/chat";
 import {
   buildCoinStatusKeyboard,
   buildManageAlertsKeyboard,
@@ -12,12 +12,12 @@ import {
   describeFollowsCompact,
   followsNothing,
   formatElapsed,
-} from "../webhook/telegram-webhook-messages";
-import { loadActiveDepegs, loadCoinDirectFollowState, loadStatusForCoin, type ActiveDepeg } from "../webhook/telegram-webhook-status";
+} from "../presentation/messages";
+import { loadActiveDepegs, loadCoinDirectFollowState, loadStatusForCoin, type ActiveDepeg } from "../presentation/status";
 import { unixNow } from "../store/subscribers";
 import { loadTelegramChatHealthDiagnostics } from "../store/usage-analytics";
-import { buildOnboardingKeyboard } from "../webhook/telegram-webhook-setup";
-import type { PresetSubscriptionRow, SubscriberRow, SubscriptionRow } from "../webhook/telegram-webhook-shared";
+import { buildOnboardingKeyboard } from "../settings/setup";
+import type { PresetSubscriptionRow, SubscriberRow, SubscriptionRow } from "../store/types";
 import type { WebhookCommandContext, WebhookCommandHandler } from "./context";
 import { resolveSingleStatusTarget } from "./single-target";
 

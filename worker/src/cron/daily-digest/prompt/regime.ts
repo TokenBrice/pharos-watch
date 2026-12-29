@@ -1,8 +1,8 @@
 import type { DigestInputData } from "@shared/types/digest";
 import type { PsiConditionBand } from "@shared/types/stability-constants";
-import { DEWS_BAND_RANK } from "../digest-intelligence-utils";
-import { REGIME_CRITICAL_DEGRADED_SOURCES } from "../degraded-sources";
-import type { DigestEvidence } from "../digest-evidence";
+import { DEWS_BAND_RANK } from "../../digest/editorial/digest-intelligence-utils";
+import { REGIME_CRITICAL_DEGRADED_SOURCES } from "../../digest/editorial/digest-input-quality";
+import type { DigestEvidence } from "../../digest/editorial/digest-evidence";
 
 type DigestRegime = "CRISIS" | "TENSION" | "WATCHFUL" | "CALM";
 

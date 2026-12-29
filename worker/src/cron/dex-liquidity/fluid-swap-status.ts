@@ -3,11 +3,10 @@ import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { readRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import type { FluidSwapStatus } from "@shared/types/dex-liquidity";
-import type { DexApiFetchResult } from "../../lib/dex-api-types";
-import { buildPoolFingerprint } from "./pool-normalization";
+import type { FluidSwapStatusIndex } from "../../lib/dex-api-types";
+import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
 import type { PoolEntry, SourcePoolGraph } from "./types";
 
-export type FluidSwapStatusIndex = NonNullable<DexApiFetchResult["fluidSwapStatuses"]>;
 const FLUID_NATIVE_TOKEN = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 const LLAMA_NATIVE_TOKEN = "0x0000000000000000000000000000000000000000";
 const addressOf = (value: unknown) => canonicalEvmAddress(value, { allowZero: false });

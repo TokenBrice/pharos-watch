@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CgPool } from "../../../lib/coingecko-onchain";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { parseCgPool } from "../../dex-liquidity/coingecko-onchain-shared";
+import { parseCgPool } from "../../../lib/dex-market-primitives/coingecko-onchain-shared";
 import { cgPoolComposition, createCgPoolValuer, isBelowFloorReading } from "../coingecko-pool-value";
 import { coinGeckoPool } from "./discovery.test-support";
 

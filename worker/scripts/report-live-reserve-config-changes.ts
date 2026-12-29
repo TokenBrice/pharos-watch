@@ -3,10 +3,9 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
+import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../../scripts/lib/cli-args.mjs";
-import { getReserveAdapter } from "../src/cron/reserve-adapters/index";
 import { selectConfigRecoveryTargets } from "../src/lib/live-reserves/sync-queue-roster";
 
 runDirectCli(import.meta.url, () => {
@@ -38,7 +37,8 @@ runDirectCli(import.meta.url, () => {
       previous.set(id, computeLiveReserveConfigFingerprint(oldCoin.liveReservesConfig));
     }
   }
-  const { targets, missingFetcherIds } = selectConfigRecoveryTargets(previous, current, (id) => getReserveAdapter(configs.get(id)!.adapter) != null);
+  // The Worker registry is an exhaustive Record<LiveReserveAdapterKey, WorkerAdapterEntry>.
+  const { targets, missingFetcherIds } = selectConfigRecoveryTargets(previous, current, (id) => getLiveReserveAdapterDefinition(configs.get(id)!.adapter) != null);
   if (missingFetcherIds.length > 0) {
     throw new Error(`Live reserve config recovery has no registered fetcher for ${missingFetcherIds.join(", ")}`);
   }

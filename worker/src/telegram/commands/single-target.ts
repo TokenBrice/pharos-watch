@@ -1,7 +1,7 @@
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { resolveTicker, type ResolvedCoin } from "../common/alerts-parser";
-import { buildNotFoundMessage } from "../webhook/telegram-webhook-messages";
-import { buildPickKeyboard } from "../callbacks/pick";
+import { buildNotFoundMessage } from "../presentation/messages";
+import { buildPickKeyboard } from "../presentation/pick";
 import type { WebhookCommandContext } from "./context";
 
 /**

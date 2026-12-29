@@ -2,14 +2,14 @@ import { levenshteinDistance } from "../common/alerts-parser";
 import { TELEGRAM_COMMAND_NAMES } from "@shared/lib/telegram-bot-registration";
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { resolveTicker, suggestClosestToken } from "../common/alerts-parser";
 import {
   buildManageAlertsKeyboard,
   buildMiniAppOnlyKeyboard,
   cmdForChat,
   fitsCallbackData,
-} from "../webhook/telegram-webhook-messages";
+} from "../presentation/messages";
 import type { WebhookCommandContext, WebhookCommandHandler } from "./context";
 import { RETIRED_COMMAND_REPLIES, TELEGRAM_COMMAND_ALIASES, type TelegramCanonicalCommand } from "./definitions";
 import { handleStatus } from "./status";

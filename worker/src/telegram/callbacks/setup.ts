@@ -1,18 +1,18 @@
 import { answerCallbackQuery } from "../delivery/telegram";
-import { cmdForChat } from "../webhook/telegram-webhook-messages";
+import { cmdForChat } from "../presentation/messages";
 import {
   handleSetupFollowTop,
   handleSetupSample,
   handleSetupUndo,
-} from "../webhook/telegram-webhook-setup";
+} from "../settings/setup";
 import {
   callbackChatType,
   callbackUsername,
   hasExactParts,
   requireAdminForMutatingCallback,
   type ParsedCallbackData,
-  type TelegramCallbackQuery,
 } from "./_shared";
+import type { TelegramCallbackQuery } from "../common/types";
 
 /**
  * Bespoke pre-dispatch entry for `setup:*` callbacks (`top25`,

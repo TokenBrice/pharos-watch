@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import routes from "../../public/_routes.json";
 import { findPublicAssetGaps, findSiteHeaderDrift, invokesPagesFunctions } from "../../scripts/ci/check-site-csp-sync";
@@ -121,6 +122,22 @@ describe("Pages static headers", () => {
       headersFile.replace("/yield/coin/\n  X-Robots-Tag: noindex, follow", "/yield/coin/"),
       headersFile + "\n/extra/*\n  X-Robots-Tag: noindex, follow",
     ]) expect(findSiteHeaderDrift(changed).length).toBeGreaterThan(0);
+  });
+
+  it("requires the shared HSTS import and one direct use in each API header set", () => {
+    const cors = readFileSync("worker/src/handlers/http/cors.ts", "utf8");
+    const assignment = '"Strict-Transport-Security": SITE_HSTS,';
+    for (const changed of [
+      cors.replace("@shared/lib/site-csp", "./local-policy"),
+      cors.replace("import { SITE_HSTS }", "import { OTHER as SITE_HSTS }"),
+      cors.replace(assignment, '"Strict-Transport-Security": "max-age=31536000; includeSubDomains",'),
+      cors.replace(assignment, ""),
+      cors.replace(assignment, assignment + assignment),
+      cors.replace("function mcpCorsHeaders(", "function anotherPolicy("),
+    ]) {
+      const source = ts.createSourceFile("cors.ts", changed, ts.ScriptTarget.Latest, true);
+      expect(findSiteHeaderDrift(headersFile, source)).toEqual(expect.arrayContaining([expect.stringContaining("HSTS")]));
+    }
   });
 
   it("keeps private operator HTML out of the static fallback cache", () => {

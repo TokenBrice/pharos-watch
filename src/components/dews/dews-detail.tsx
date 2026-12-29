@@ -14,7 +14,7 @@ import type { ReferenceAdmission } from "@shared/types/reference-admission";
 import type { ThreatBand } from "@shared/lib/classification";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import { DateTooltip, MonoYAxis, TimeXAxis } from "@/components/chart-primitives/axes";
 import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 import { formatChartDate } from "@shared/lib/format";

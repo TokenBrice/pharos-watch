@@ -4,7 +4,7 @@ import {
   TELEGRAM_PROCESSING_STALE_SEC,
 } from "../common/constants";
 import { logTelegramEvent } from "../common/log";
-import { d1ChangeCount } from "../delivery/operation-batch";
+import { d1ChangeCount } from "./operation-batch";
 import { unixNowSec as unixNow } from "@shared/lib/time-constants";
 
 export const TELEGRAM_PROCESSED_UPDATE_PRUNE_LIMIT = 5_000;

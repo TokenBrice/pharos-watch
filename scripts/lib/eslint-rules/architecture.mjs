@@ -126,7 +126,7 @@ export const architectureBoundaryRules = {
       messages: {
         workerFrontend: "ADR-2: worker code must not import frontend src/** modules; promote runtime-neutral logic into shared/**.",
         apiCron: "Worker API and cron modules must not import each other; move shared logic into worker/src/lib or shared/**.",
-        libCron: "ADR-2: worker/src/lib must not value-import worker/src/cron; move the helper into worker/src/lib or shared/** (type-only imports are allowed).",
+        libCron: "ADR-2: worker/src/lib must not import worker/src/cron (including type-only imports); move shared contracts into worker/src/lib or shared/**.",
       },
     },
     create(context) {
@@ -137,17 +137,6 @@ export const architectureBoundaryRules = {
       const cronRoot = resolve(workerRoot, "cron");
       const inTests = normalizedFilename.includes("/__tests__/");
       const inLib = !inTests && isWithinPath(resolve(workerRoot, "lib"), filename);
-
-      function isTypeOnly(node) {
-        if (node.type === "TSImportType") return true;
-        if (node.type === "TSExternalModuleReference") {
-          return node.parent?.type === "TSImportEqualsDeclaration" && node.parent.importKind === "type";
-        }
-        if (node.importKind === "type" || node.exportKind === "type") return true;
-        const specifiers = node.specifiers ?? [];
-        return specifiers.length > 0
-          && specifiers.every((specifier) => specifier.importKind === "type" || specifier.exportKind === "type");
-      }
 
       function check(node) {
         const specifier = staticImportSpecifier(node);
@@ -160,7 +149,7 @@ export const architectureBoundaryRules = {
         const apiToCron = isWithinPath(apiRoot, filename) && isWithinPath(cronRoot, target);
         const cronToApi = isWithinPath(cronRoot, filename) && isWithinPath(apiRoot, target);
         if (apiToCron || cronToApi) context.report({ node, messageId: "apiCron" });
-        if (inLib && isWithinPath(cronRoot, target) && !isTypeOnly(node)) context.report({ node, messageId: "libCron" });
+        if (inLib && isWithinPath(cronRoot, target)) context.report({ node, messageId: "libCron" });
       }
 
       return {

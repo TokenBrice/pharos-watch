@@ -1,11 +1,11 @@
 import { unixNowSec as unixNow } from "@shared/lib/time-constants";
 import { TELEGRAM_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { executeAtomicBatch } from "../../lib/db";
-import type { SubscriberRow } from "../webhook/telegram-webhook-shared";
+import type { SubscriberRow } from "./types";
 import {
   appendTelegramOperationStatements,
   type TelegramOperationBatchOptions,
-} from "../delivery/operation-batch";
+} from "./operation-batch";
 
 /** Re-exported under the worker-local name every Telegram store module already imports. */
 export { unixNow };

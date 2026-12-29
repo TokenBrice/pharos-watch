@@ -1,12 +1,12 @@
 import { TELEGRAM_BOT_URL, TELEGRAM_BOT_USERNAME } from "@shared/lib/telegram-bot-registration";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { runFencedBestEffort } from "../../lib/db";
 import { deleteCache, getCache } from "../../lib/db-cache";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { classifyTelegramLogError, logTelegramEvent } from "../common/log";
-import { isChannelChatType, isGroupChatType } from "./telegram-webhook-auth";
+import { isChannelChatType, isGroupChatType } from "../common/chat";
 import { forgetSubscriber, telegramGroupWelcomeDeadlineSql } from "../store/subscriber-lifecycle";
-import { sendAuditedTelegramReply } from "./telegram-webhook-replies";
+import { sendAuditedTelegramReply } from "../delivery/replies";
 import {
   TELEGRAM_GROUP_WELCOME_CACHE_TTL_SEC,
   TELEGRAM_GROUP_WELCOME_PENDING_PREFIX,

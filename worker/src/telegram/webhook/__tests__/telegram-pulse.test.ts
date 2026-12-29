@@ -27,7 +27,7 @@ import {
   handleTelegramPulse,
   publishTelegramPulseSnapshot,
   publishTelegramPulseSnapshotWithOutcome as publishPulse,
-} from "../telegram-pulse";
+} from "../../ops/telegram-pulse";
 
 function mockD1(
   tables: Parameters<typeof baseMockD1>[0] = [],
@@ -421,6 +421,7 @@ describe("publishTelegramPulseSnapshot", () => {
     expect(injected).toBe(true);
     expect(failed.status).toBe("degraded");
     expect(failed.pulse.quality).toEqual({ status: "partial", unavailableFields: ["topCoins"] });
+    expect(failed.pulse.topCoins).toEqual([]);
     expect(failed.pulse.privacy.suppressedFields).not.toContain("topCoins");
     const reused = await publishPulse(db, now + 899);
     expect(reused.heavySectionsRecomputed).toBe(false);

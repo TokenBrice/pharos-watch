@@ -178,7 +178,7 @@ export const STATIC_GUARD_MANIFEST: readonly StaticGuard[] = [
       "scripts/lib/package-imports.mts", "scripts/lib/wrangler-toml.mjs", "scripts/lib/missing-artifact-preflight.mts"],
   }),
   offlineStructural("architecture-boundaries", {
-    weight: 8, roots: APP, extraInputs: [...INFRA, AST, "package.json", "scripts/lib/package-imports.mts",
+    weight: 8, roots: [...APP, "worker/scripts/"], extraInputs: [...INFRA, AST, "package.json", "scripts/lib/package-imports.mts",
       "scripts/lib/homepage-copy-policy.mjs", "scripts/lib/automation-registry.mjs",
       "scripts/lib/typed-lint-scope.mjs", "scripts/lib/missing-artifact-preflight.mts"],
   }),
