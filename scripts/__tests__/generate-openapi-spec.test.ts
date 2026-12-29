@@ -5,14 +5,22 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { getEndpointDefinitionByKey } from "@shared/lib/api-endpoints/definitions";
-import { NonUsdShareResponseSchema, StablecoinDataOutputSchema, StablecoinDataSchema } from "@shared/types/supply";
+import { NonUsdShareResponseSchema, StablecoinDataOutputSchema, StablecoinDataSchema, StablecoinSummaryResponseSchema } from "@shared/types/supply";
+import { SnapshotCoinResponseSchema, SnapshotsIndexResponseSchema } from "@shared/types/public-snapshot";
 import { LISTING_CLASS_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { ReserveBoundedFactKindSchema, ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
 import { YIELD_ADAPTER_LIFECYCLE_VALUES, YieldHistoryResponseSchema } from "@shared/types/yield";
 import { OPENAPI_JSON_VALUE_ENDPOINT_KEYS, PUBLIC_API_ARTIFACT_ENDPOINTS, type PublicApiArtifactEndpoint } from "../lib/public-api-artifact-catalog";
-import { PUBLIC_API_RESPONSE_SCHEMAS, SnapshotCoinResponseSchema, SnapshotsIndexResponseSchema, StablecoinSummaryResponseSchema } from "../lib/public-api-response-schemas";
+import { PUBLIC_API_RESPONSE_SCHEMAS } from "../lib/public-api-response-schemas";
 import { buildOpenApiDocument, buildOpenApiResponseSchemas, buildOpenApiResponseSchemasWithAudit } from "../maintenance/generate-openapi-spec";
-import { applyOpenApiFieldDictionary, MAX_UNDESCRIBED_OPENAPI_PROPERTIES } from "../lib/openapi-field-dictionary";
+import {
+  applyOpenApiFieldDictionary,
+  AUTO_HASHED_OPENAPI_KEY_PATTERN,
+  MAX_UNDESCRIBED_OPENAPI_PROPERTIES,
+  SCHEMA_FIELD_DESCRIPTIONS,
+  SCHEMA_PATH_DESCRIPTIONS,
+  SHARED_DEF_FIELD_DESCRIPTIONS,
+} from "../lib/openapi-field-dictionary";
 import { PSI_CONDITION_BAND_VALUES } from "@shared/types/stability-constants";
 import { TelegramPulseOutputSchema, TelegramPulseSchema } from "@shared/types/status/telegram";
 
@@ -292,6 +300,52 @@ describe("OpenAPI field dictionary ratchet and header drift parity", () => {
     };
     for (const [k, s] of Object.entries(schemas)) scanNull(s, k);
     expect(badNulls).toEqual([]);
+    const digestResolved = resolveTree(schemas.DailyDigestResponse, schemas) as {
+      properties: { riskSignal: { anyOf: Array<{ properties?: Record<string, { description?: string; type?: unknown; anyOf?: unknown[] }> }> } };
+    };
+    const riskSignalProps = digestResolved.properties.riskSignal.anyOf.find((b) => b.properties)?.properties;
+    expect(riskSignalProps).toBeDefined();
+    for (const field of ["stablecoinId", "severityBasis", "peakBasis", "activeCount"] as const) {
+      expect(riskSignalProps![field]?.description, `DailyDigestResponse.riskSignal.${field}`).toBeTruthy();
+    }
+    expect(isNull(riskSignalProps!.activeCount as JsonSchemaObject)).toBe(true);
+    expect(PUBLIC_API_RESPONSE_SCHEMAS.DailyDigestResponse.safeParse({
+      digest: "Active depeg",
+      digestTitle: "Depeg alert",
+      digestExtended: null,
+      generatedAt: 1_779_105_600,
+      editionNumber: 12,
+      riskSignal: {
+        kind: "depeg",
+        stablecoinId: "usde-ethena",
+        symbol: "USDE",
+        bps: -140,
+        mcapUsd: 5_000_000_000,
+        severity: "critical",
+        severityBasis: "peak-fallback",
+        peakBasis: "peer-relative",
+        activeCount: null,
+        date: null,
+      },
+      changeSummary: null,
+      nextTriggers: null,
+      forwardLookOutcomes: null,
+      riskTape: null,
+      standingConditions: null,
+    }).success).toBe(true);
+
+    // Reject auto-hashed Shared_*_h<12hex> names across OpenAPI and field dictionary (DEC-20261229-2).
+    const openApiRaw = readFileSync(join(process.cwd(), "public/openapi.json"), "utf8");
+    expect(openApiRaw.match(/Shared_[A-Za-z0-9_]*_h[0-9a-f]{12}/g)).toBeNull();
+    expect(JSON.stringify(doc).match(/Shared_[A-Za-z0-9_]*_h[0-9a-f]{12}/g)).toBeNull();
+    expect(docSchemas).not.toHaveProperty("SharedComponents");
+    expect(Object.keys(docSchemas).filter((k) => AUTO_HASHED_OPENAPI_KEY_PATTERN.test(k))).toEqual([]);
+    expect(Object.keys(SCHEMA_PATH_DESCRIPTIONS).filter((k) => AUTO_HASHED_OPENAPI_KEY_PATTERN.test(k))).toEqual([]);
+    expect(Object.keys(SCHEMA_FIELD_DESCRIPTIONS).filter((k) => AUTO_HASHED_OPENAPI_KEY_PATTERN.test(k))).toEqual([]);
+    expect(Object.keys(SHARED_DEF_FIELD_DESCRIPTIONS)).toEqual([]);
+    expect(() => buildOpenApiResponseSchemas({ Shared_foo_h0123456789ab: z.object({ a: z.string() }) })).toThrow(/stable human-readable identifier/);
+    expect(() => buildOpenApiResponseSchemas({ DigestRiskSignal: z.object({ a: z.string() }) })).toThrow(/name collision/);
+
     const mb = (schemas.HealthResponse as { properties: { mintBurn: { properties: Record<string, { description?: string }> } } }).properties.mintBurn.properties;
     expect(mb.latestEventTs.description).toContain("Deprecated (30-day notice started 2026-12-22");
     const props = (applyOpenApiFieldDictionary({ ApiError: { type: "object", properties: { error: { type: "string" }, reason: { type: "string", description: "Explicit wins." }, stablecoinId: { type: "string" } } } }).ApiError as { properties: Record<string, { description?: string }> }).properties;

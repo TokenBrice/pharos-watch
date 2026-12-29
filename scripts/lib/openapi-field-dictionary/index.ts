@@ -25,14 +25,15 @@ export type { OpenApiFieldDictionaryAudit, SchemaDictionaryFragment };
 
 export const OPENAPI_DESCRIPTION_MIN_LENGTH = 12;
 export const OPENAPI_DESCRIPTION_MAX_LENGTH = 280;
+export const AUTO_HASHED_OPENAPI_KEY_PATTERN = /(?:Shared_[A-Za-z0-9_]*_h[0-9a-f]{12}|_h[0-9a-f]{12}\b)/;
 const FORBIDDEN_PLACEHOLDER_PATTERN = /\b(?:TODO|TBD)\b/i;
 
 const ALL_FRAGMENTS: readonly SchemaDictionaryFragment[] = [
   SHARED_DEFS_DICTIONARY,
-  { paths: SHARED_DEFS_PATH_PART_1, sharedDefs: SHARED_DEFS_PART_1 },
-  { paths: SHARED_DEFS_PATH_PART_2, sharedDefs: SHARED_DEFS_PART_2 },
-  { paths: SHARED_DEFS_PATH_PART_3, sharedDefs: SHARED_DEFS_PART_3 },
-  { paths: SHARED_DEFS_PATH_PART_4, sharedDefs: SHARED_DEFS_PART_4 },
+  { paths: SHARED_DEFS_PATH_PART_1, schemas: SHARED_DEFS_PART_1 },
+  { paths: SHARED_DEFS_PATH_PART_2, schemas: SHARED_DEFS_PART_2 },
+  { paths: SHARED_DEFS_PATH_PART_3, schemas: SHARED_DEFS_PART_3 },
+  { paths: SHARED_DEFS_PATH_PART_4, schemas: SHARED_DEFS_PART_4 },
   SCHEMA_DICTIONARY_01_STABLECOINS,
   SCHEMA_DICTIONARY_02_DEX_LIQUIDITY,
   SCHEMA_DICTIONARY_03_HEALTH_STATUS,
@@ -118,14 +119,23 @@ function collectDictionaryHygieneViolations(): string[] {
     checkHygiene(`common.${field}`, text, violations);
   }
   for (const [pathKey, text] of Object.entries(SCHEMA_PATH_DESCRIPTIONS)) {
+    if (AUTO_HASHED_OPENAPI_KEY_PATTERN.test(pathKey)) {
+      violations.push(`path.${pathKey}: auto-hashed component key is forbidden`);
+    }
     checkHygiene(`path.${pathKey}`, text, violations);
   }
   for (const [schemaName, fields] of Object.entries(SCHEMA_FIELD_DESCRIPTIONS)) {
+    if (AUTO_HASHED_OPENAPI_KEY_PATTERN.test(schemaName)) {
+      violations.push(`schema.${schemaName}: auto-hashed component key is forbidden`);
+    }
     for (const [field, text] of Object.entries(fields)) {
       checkHygiene(`schema.${schemaName}.${field}`, text, violations);
     }
   }
   for (const [defName, fields] of Object.entries(SHARED_DEF_FIELD_DESCRIPTIONS)) {
+    if (AUTO_HASHED_OPENAPI_KEY_PATTERN.test(defName)) {
+      violations.push(`sharedDef.${defName}: auto-hashed component key is forbidden`);
+    }
     for (const [field, text] of Object.entries(fields)) {
       checkHygiene(`sharedDef.${defName}.${field}`, text, violations);
     }

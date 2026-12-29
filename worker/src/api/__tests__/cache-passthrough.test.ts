@@ -325,11 +325,8 @@ describe("cache-handlers: public cache wire schemas", () => {
     const schemas = buildOpenApiDocument().components.schemas as Record<string, unknown>;
     // The native converter resolves local $defs; relocate the generated
     // OpenAPI component pointers without changing their validation keywords.
-    const shared = z.object({ $defs: z.record(z.string(), z.unknown()) }).parse(schemas.SharedComponents);
     const definitions = z.record(z.string(), z.record(z.string(), z.unknown())).parse(JSON.parse(
-      JSON.stringify({ ...schemas, ...shared.$defs })
-        .replaceAll("#/components/schemas/SharedComponents/$defs/", "#/$defs/")
-        .replaceAll("#/components/schemas/", "#/$defs/"),
+      JSON.stringify(schemas).replaceAll("#/components/schemas/", "#/$defs/"),
     ));
     const now = unixNowSec();
     const cases = [

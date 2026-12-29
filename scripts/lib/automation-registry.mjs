@@ -765,6 +765,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       fallbackPaths: [
         "scripts/lib/public-api-artifact-catalog-builders.ts",
         "scripts/lib/public-api-artifact-catalog.ts",
+        "scripts/lib/public-api-component-schemas.ts",
         "scripts/lib/public-api-response-examples.ts",
         "scripts/lib/public-api-response-schemas.ts",
         "shared/contracts/**",

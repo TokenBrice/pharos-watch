@@ -113,3 +113,47 @@ export const PublicSnapshotEnvelopeSchema = z.union([
   LegacyPublicSnapshotEnvelopeV1Schema,
 ]);
 export type PublicSnapshotEnvelope = z.infer<typeof PublicSnapshotEnvelopeSchema>;
+
+const SnapshotIndexEntrySchema = z.object({
+  snapshotDate: z.string(),
+  methodologyVersions: z.record(z.string(), z.string()).nullable(),
+  safetyScoreIdentity: SafetyScorePublicationIdentitySchema.nullable(),
+  contentHash: z.string(),
+  byteSize: z.number(),
+  createdAt: z.number(),
+});
+
+export const SnapshotsIndexResponseSchema = z.object({
+  snapshots: z.array(SnapshotIndexEntrySchema),
+  pagination: z.object({
+    limit: z.number(),
+    hasMore: z.boolean(),
+    nextCursor: z.string().nullable(),
+  }),
+});
+
+export const SnapshotCoinScoreRowSchema = z
+  .object({ stablecoinId: z.string() })
+  .passthrough();
+
+const NullableSnapshotCoinScoreRowSchema = SnapshotCoinScoreRowSchema.nullable();
+
+export const SnapshotCoinResponseSchema = z.object({
+  snapshotDate: z.string(),
+  stablecoinId: z.string(),
+  generatedAt: z.number(),
+  methodologyVersions: z.record(z.string(), z.string()).nullable(),
+  safetyScoreIdentity: SafetyScorePublicationIdentitySchema.nullable(),
+  // The stored snapshot envelope guarantees the id; remaining stablecoin fields are versioned data.
+  stablecoin: z.object({ id: z.string() }).passthrough(),
+  scores: z.object({
+    // `reportCard` serves either a strict V9 card or a legacy V8 map entry, and `psi` is the
+    // envelope-level PSI object that legacy V1 rows never bound to a schema, so these two stay
+    // JsonValue fields on purpose: a faithful schema would have to accept two mutually
+    // incompatible historical shapes. Same deliberate debt as `snapshot-day` in the endpoint list.
+    reportCard: z.unknown().nullable(),
+    psi: z.unknown().nullable(),
+    dews: NullableSnapshotCoinScoreRowSchema,
+    liquidity: NullableSnapshotCoinScoreRowSchema,
+  }),
+});
