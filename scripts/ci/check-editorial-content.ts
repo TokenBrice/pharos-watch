@@ -15,8 +15,11 @@ import { CaseStudyContentSchema, DependencyExposureContentSchema, DependencyMapC
 import { editorialReferenceIssues, validateMethodologyVersion } from "../lib/editorial-content";
 import { assertMonotonicPolicyVersion, validatePolicy } from "../maintenance/generate-editorial-style";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { findMissingBootstrapArtifacts, formatMissingArtifactsError } from "../lib/missing-artifact-preflight.mts";
 import { collectSourceFiles } from "../lib/source-files.mts";
 import { unwrapExpression } from "../lib/ts-ast.mts";
+
+const EDITORIAL_REQUIRED_BOOTSTRAP_ARTIFACTS = ["editorial-style", "cemetery-dataset", "changelog-registry"] as const;
 
 const USAGE = "Usage: npm run check:editorial-content -- [--json]\nValidate authored JSON content, registry membership, metadata, ADR-3, internal references, and prose in active notices, AI summaries, annotations and changelogs.";
 
@@ -774,6 +777,20 @@ export function checkEditorialContent(repoRoot = process.cwd()): string[] {
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
+  const preflight = findMissingBootstrapArtifacts({ artifactIds: EDITORIAL_REQUIRED_BOOTSTRAP_ARTIFACTS });
+  if (!preflight.ok) {
+    process.exitCode = reportViolations({
+      guard: "editorial-content",
+      json: values.json === true,
+      violations: [{
+        rule: "missing-bootstrap-artifacts",
+        file: "scripts/ci/check-editorial-content.ts",
+        message: formatMissingArtifactsError("check:editorial-content", preflight),
+        fix: `Run \`${preflight.remediation}\``,
+      }],
+    });
+    return;
+  }
   const issues = checkEditorialContent();
   process.exitCode = reportViolations({
     guard: "editorial-content", json: values.json === true,

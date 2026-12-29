@@ -25,7 +25,8 @@ import * as shock from "../maintenance/generate-safety-score-v9-shock-coverage-r
 import * as automationRegistry from "../lib/automation-registry.mjs";
 import { createRequire } from "node:module";
 import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
-import { collectModuleSpecifiers, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
+import { collectModuleSpecifiers, GENERATED_LEAF_OUTPUTS, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
+import { resolveDetailSnapshotCliMode } from "../build-data/build-stablecoin-detail-snapshots";
 import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
 import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
 import { tmpdir } from "node:os";
@@ -285,6 +286,50 @@ describe("generated artifact lifecycle", () => {
     expect(selectedIds({ only: [detail] })).toEqual([catalog, detail]);
     expect(registry.filter((a) => a.bootstrap).flatMap((a) => a.outputPaths)
       .filter((path) => /[*?\[\]{}]/.test(path))).toEqual([]);
+  });
+
+  it("verifies every importLeaf: true output genuinely has zero runtime imports", () => {
+    const leafArtifacts = registry.filter((artifact) => artifact.importLeaf === true);
+    expect(leafArtifacts.length).toBeGreaterThan(0);
+    expect(leafArtifacts.map((artifact) => artifact.id)).toEqual(expect.arrayContaining([
+      "cemetery-dataset",
+      "compact-logos",
+      "editorial-style",
+      "mint-burn-conservation-runtime",
+      "safety-score-v9-shock-coverage-measurements",
+      "sitemap-dates",
+      "docs-metadata",
+    ]));
+    expect(leafArtifacts.map((artifact) => artifact.id)).not.toContain("changelog-registry");
+    for (const artifact of leafArtifacts) {
+      for (const outputPath of artifact.outputPaths) {
+        if (/[*?[{]/.test(outputPath) || outputPath.endsWith(".d.ts")) continue;
+        if (!/\.(?:[cm]?[jt]sx?|json)$/.test(outputPath)) continue;
+        expect(GENERATED_LEAF_OUTPUTS.has(outputPath), `${artifact.id}: ${outputPath}`).toBe(true);
+        if (outputPath.endsWith(".json")) continue;
+        const fullPath = resolve(outputPath);
+        expect(existsSync(fullPath), `${artifact.id} leaf output must exist when bootstrapped: ${outputPath}`).toBe(true);
+        const parsed = collectModuleSpecifiers(readFileSync(fullPath, "utf8"));
+        expect(parsed, `${artifact.id} (${outputPath}) must have zero runtime imports`).toEqual({
+          specifiers: [],
+          patterns: [],
+        });
+      }
+    }
+  });
+
+  it("keeps local prebuild offline by default and resolves detail-snapshot CLI modes cleanly", () => {
+    expect(pkg.scripts.prebuild).toContain("PHAROS_DETAIL_SNAPSHOT_MODE=${PHAROS_DETAIL_SNAPSHOT_MODE:-offline}");
+    expect(resolveDetailSnapshotCliMode({}, {})).toBe("dry-run");
+    expect(resolveDetailSnapshotCliMode({ mode: "offline" }, {})).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({ mode: "validate" }, {})).toBe("validate");
+    expect(resolveDetailSnapshotCliMode({ mode: "live" }, { PHAROS_DETAIL_SNAPSHOT_MODE: "offline" })).toBe("live");
+    expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_MODE: "offline" })).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_CHECK: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "offline" })).toBe("validate");
+    expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_SOURCE: "bulk" })).toBe("live");
+    expect(resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1" })).toBe("offline");
+    expect(() => resolveDetailSnapshotCliMode({ mode: "bogus" }, {})).toThrow(/Invalid --mode/);
+    expect(() => resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_MODE: "bogus" })).toThrow(/Invalid PHAROS_DETAIL_SNAPSHOT_MODE/);
   });
 
   it("leaves authored root instructions outside generated artifact ownership", () => {

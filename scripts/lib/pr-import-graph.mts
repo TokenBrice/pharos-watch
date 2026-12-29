@@ -108,16 +108,32 @@ export const STABLECOIN_CATALOG_ENTRY_MODULES = [
 
 /**
  * Git-history-derived JSON projections (`sitemap-dates`, `docs-metadata`,
- * `case-study-content-dates`). These are pure leaf `.json` files with zero
- * outgoing imports; Worker/scripts-only PRs skip `bootstrap:generated:history`
- * in `prepare`, so the static planner treats them as leaf files even before
- * they are materialized on disk.
+ * `case-study-content-dates`). Used to detect when selected tests require
+ * `bootstrap:generated:history`.
  */
 export const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
     .filter((artifact) => artifact.requiresGitHistory === true)
     .flatMap((artifact) => artifact.outputPaths)
     .filter((path) => path.endsWith(".json")),
+);
+
+const GENERATED_LEAF_EXTENSIONS = new Set<string>(MODULE_EXTENSIONS);
+
+/**
+ * Generated artifact outputs declared `importLeaf: true` in the registry:
+ * zero-runtime-edge `.json` projections and type-only-import `.ts` data modules
+ * (such as `shared/lib/editorial-style.generated.ts`). Treating them as leaf
+ * nodes lets the static planner resolve local specifiers cleanly on
+ * unbootstrapped or partial checkouts without widening to the full suite, while
+ * unknown imports stay strictly fail-closed.
+ */
+export const GENERATED_LEAF_OUTPUTS: ReadonlySet<string> = new Set(
+  (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeaf?: boolean; outputPaths: readonly string[] }>)
+    .filter((artifact) => artifact.importLeaf === true)
+    .flatMap((artifact) => artifact.outputPaths)
+    .filter((path) => !/[*?[{]/.test(path) && !path.endsWith(".d.ts") && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
+    .map(normalizeOwnershipPath),
 );
 
 export interface PrImportGraphFs {
@@ -637,8 +653,15 @@ export function resolveModuleSpecifier(
       return { kind: "file", file: normalizeOwnershipPath(relative(cwd, candidate)) };
     }
   }
-  if (HISTORY_DERIVED_JSON_OUTPUTS.has(base)) {
-    return { kind: "file", file: base };
+  const leafCandidates = [
+    base,
+    ...MODULE_EXTENSIONS.map((extension) => `${base}${extension}`),
+    ...MODULE_EXTENSIONS.map((extension) => normalizeOwnershipPath(join(base, `index${extension}`))),
+  ];
+  for (const candidate of new Set(leafCandidates)) {
+    if (GENERATED_LEAF_OUTPUTS.has(candidate)) {
+      return { kind: "file", file: candidate };
+    }
   }
   return { kind: "unresolved", reason: `${importer} imports ${rawSpecifier}, which does not resolve to a file` };
 }
@@ -780,7 +803,7 @@ export function buildPrImportGraph({
   while (stack.length > 0) {
     const file = stack.pop()!;
     if (dependencies.has(file)) continue;
-    if (!PARSE_EXTENSIONS.has(extname(file))) {
+    if (!PARSE_EXTENSIONS.has(extname(file)) || (GENERATED_LEAF_OUTPUTS.has(file) && !fs.existsSync(resolve(cwd, file)))) {
       dependencies.set(file, []);
       continue;
     }

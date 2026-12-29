@@ -37,12 +37,18 @@ it("checks mirror integrity offline and rejects invalid CLI inputs without writi
   });
   const run = (args: readonly string[], env = {}) => runDatasetCli(cwd, args, env);
 
+  const defaultChecked = await run(["--check"]);
+  expect(defaultChecked.stdout).toContain("integrity passed");
+  expect(defaultChecked.stdout).not.toContain("are current");
   const checked = await run(["--check", "--integrity-only"]);
   expect(checked.stdout).toContain("integrity passed");
   expect(checked.stdout).not.toContain("are current");
   expect(await datasetBytes(cwd)).toEqual(before);
   for (const [args, env, reason] of [
     [["--integrity-only"], {}, "requires --check"],
+    [["--require-fresh"], {}, "requires --check"],
+    [["--check", "--integrity-only", "--require-fresh"], {}, "cannot be used together"],
+    [["--check", "--require-fresh"], {}, "no more than 2 days old"],
     [["--check", "--snapshot-file", "bad.json"], {}, "cannot be used together"],
     [["--snapshot-file", "bad.json"], { PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE: "1" }, "expected 2026-05-16"],
     [[], { PUBLIC_DATASETS_REQUIRE_API: "1" }, "No public dataset API source configured"],

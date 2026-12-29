@@ -19,7 +19,7 @@ import { VITEST_SETUP_FILES } from "../lib/vitest-setup-files.mts";
 import { isNightlyTestFile } from "../lib/nightly-test-tier.mts";
 import { collectParityWindow, compareCommitSelections, incomparableCommit, summarizeParityFailures } from "../ci/check-test-plan-parity";
 import { withTempRepo } from "./helpers/test-state";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync, symlinkSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import {
   PR_TEST_FILE_OVERHEAD_MS,
@@ -164,10 +164,46 @@ describe("static import-graph PR test selection", () => {
     expect(resolveModuleSpecifier("./missing", "scripts/x.test.ts", options)).toMatchObject({ kind: "unresolved" });
     expect(resolveModuleSpecifier("#unknown", "scripts/x.test.ts", options)).toMatchObject({ kind: "unresolved" });
     expect(resolveModuleSpecifier("../../../outside", "scripts/x.test.ts", options)).toMatchObject({ kind: "unresolved" });
+    // Extensionless import of a declared importLeaf .ts output resolves cleanly
+    // even when absent on disk, while unknown imports remain strictly fail-closed.
+    expect(resolveModuleSpecifier("./editorial-style.generated", "shared/lib/editorial-style.ts", options))
+      .toEqual({ kind: "file", file: "shared/lib/editorial-style.generated.ts" });
     // A new alias or a package that is not installed is not silently external:
     // it falls back to Vitest instead of dropping the edge.
     expect(resolveModuleSpecifier("@scope/unconfigured", "scripts/x.test.ts", options)).toMatchObject({ kind: "unresolved" });
     expect(resolveModuleSpecifier("not-installed-package", "scripts/x.test.ts", options)).toMatchObject({ kind: "unresolved" });
+  });
+
+  it("resolves cleanly with 0 unresolved specifiers when the 5 untracked Stage-2 artifacts are absent", () => {
+    const stage2Missing = new Set([
+      "public/datasets/stablecoin-cemetery.json",
+      "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
+      "shared/lib/editorial-style.generated.ts",
+      "src/lib/logo-variants.generated.json",
+      "worker/src/lib/mint-burn-conservation-runtime.generated.json",
+    ].map((path) => resolve(path)));
+    const enoent = (path: string) => Object.assign(new Error(`ENOENT: ${path}`), { code: "ENOENT" });
+    const unbootstrappedFs = {
+      existsSync: (path: string) => stage2Missing.has(resolve(path)) ? false : existsSync(path),
+      readFileSync: (path: string, encoding: "utf8") => {
+        if (stage2Missing.has(resolve(path))) throw enoent(path);
+        return readFileSync(path, encoding);
+      },
+      statSync: (path: string) => {
+        if (stage2Missing.has(resolve(path))) throw enoent(path);
+        return statSync(path);
+      },
+      readdirSync,
+      realpathSync,
+    };
+
+    const graph = buildPrImportGraph({ fs: unbootstrappedFs });
+    expect(graph.unresolved).toEqual([]);
+    const selection = planPrTestSelection(["shared/lib/editorial-style.ts"], { graph });
+    expect(selection.fallback).toBeUndefined();
+    expect(selection.files.length).toBeGreaterThan(0);
+    expect(selection.files.length).toBeLessThan(100);
+    expect(selection.files).toContain("shared/lib/__tests__/editorial-style.test.ts");
   });
 
   it("selects whole-universe reruns for toolchain inputs and planner sources", () => {

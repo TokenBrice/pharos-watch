@@ -96,7 +96,7 @@ npm run check:generated-artifacts -- --only=<id>
 
 Do not retry a history-derived check in a shallow checkout; obtain history and run the history bootstrap first.
 
-For an age-only public-datasets failure during PR diagnosis, run `npm run check:generated-artifacts -- --only=public-datasets --integrity-only`. It checks retained bytes without refreshing them and makes no freshness claim. Strict production or generation-preservation failures still require an eligible fresh bundle; integrity success cannot authorize stale fallback data. See [dataset check boundaries](./scripts.md#build-and-generated-artifacts).
+`generate-public-datasets.ts --check` (and `npm run check:generated-artifacts -- --only=public-datasets`) defaults to integrity-only validation, waiving the 2-day mirror age cap against the tracked baseline on clean `main` without refreshing bytes or making a freshness claim (`--integrity-only` remains accepted as an explicit synonym). Pass `--require-fresh` for production/release freshness checks; strict build-time freshness (`src/lib/safety-grade-snapshot.ts`) and generation-preservation fallbacks still require an eligible fresh bundle, and integrity success cannot authorize stale fallback data. See [dataset check boundaries](./scripts.md#build-and-generated-artifacts).
 
 Common targeted runners:
 

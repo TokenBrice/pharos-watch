@@ -15,7 +15,10 @@
  * `--check` mode: verify that every latest/Sheets rewrite resolves directly to
  * an existing dated file, that artifacts carry recognizable preambles, and that
  * each topic satisfies its row floor. Does NOT re-fetch (network-flakey in CI).
- * `--check --integrity-only` waives only maximum mirror age for PR validation.
+ * Defaults to integrity-only (waiving the 2-day age cap against the tracked
+ * baseline on clean `main`); `--integrity-only` remains accepted as an explicit
+ * synonym, and `--check --require-fresh` enforces the 2-day age cap for
+ * production/release freshness checks.
  *
  * CLI option: `--repoint-current` allows a historical run to replace latest aliases/current frontend imports.
  *
@@ -470,8 +473,9 @@ async function fetchLatestSnapshotDate(apiBase: string): Promise<string | null> 
 const USAGE = `Usage: npx tsx scripts/maintenance/generate-public-datasets.ts [options]
 
 Options:
-  --check                   Validate checked-in public dataset mirrors
-  --integrity-only          Waive mirror age during --check (PR validation)
+  --check                   Validate checked-in public dataset mirror integrity (waives mirror age by default)
+  --integrity-only          Explicit integrity-only mode during --check (default behavior)
+  --require-fresh           Enforce the 2-day maximum mirror age during --check (production/release freshness)
   --allow-stub              Emit explicit placeholder mirrors when no API base is set
   --repoint-current         Repoint latest aliases and current frontend imports on historical runs
   --snapshot-file <path>    Read a prefetched immutable public snapshot JSON instead of fetching it
@@ -606,31 +610,35 @@ function preserveExistingDatasetMirrorsAfterFetchFailure(error: unknown): boolea
 
 async function main(): Promise<void> {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
-    conflicts: [["check", "snapshot-file"]],
+    conflicts: [["check", "snapshot-file"], ["integrity-only", "require-fresh"]],
     options: {
       check: { type: "boolean", default: false },
       "allow-stub": { type: "boolean", default: false },
       "repoint-current": { type: "boolean", default: false },
       "integrity-only": { type: "boolean", default: false },
+      "require-fresh": { type: "boolean", default: false },
       "snapshot-file": { type: "string" },
     },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   assertCliUsage(!values["integrity-only"] || values.check === true, "--integrity-only requires --check");
+  assertCliUsage(!values["require-fresh"] || values.check === true, "--require-fresh requires --check");
   const snapshotFile = typeof values["snapshot-file"] === "string" ? values["snapshot-file"] : undefined;
   const allowStub = values["allow-stub"] === true || process.env.PUBLIC_DATASETS_ALLOW_STUB === "1";
   const requestedSnapshotDate = resolveSnapshotDate();
   let snapshotDate = requestedSnapshotDate;
 
   if (values.check === true) {
-    const result = checkAllTopics(DEFAULT_ARTIFACT_DIRS, values["integrity-only"] === true);
+    const requireFresh = values["require-fresh"] === true;
+    const integrityOnly = !requireFresh;
+    const result = checkAllTopics(DEFAULT_ARTIFACT_DIRS, integrityOnly);
     if (!result.ok) {
       console.error(
         `Public dataset mirrors failed validation. Run \`tsx scripts/maintenance/generate-public-datasets.ts\`. (${result.reason})`,
       );
       process.exit(1);
     }
-    console.log(values["integrity-only"] === true ? "Public dataset mirror integrity passed" : "Public dataset mirrors are current");
+    console.log(integrityOnly ? "Public dataset mirror integrity passed" : "Public dataset mirrors are current");
     return;
   }
 
