@@ -66,7 +66,10 @@ function replaceManagedCspLines(contents: string): { next: string; errors: strin
 const HSTS = "Strict-Transport-Security";
 const ROBOTS = "X-Robots-Tag";
 
-export function findSiteHeaderDrift(contents: string): string[] {
+export function findSiteHeaderDrift(
+  contents: string,
+  corsSource = parseSourceFile("worker/src/handlers/http/cors.ts").sourceFile,
+): string[] {
   const errors: string[] = [];
   const expected = new Map([["/*", `${HSTS}: ${SITE_HSTS}`]]);
   for (const prefix of NOINDEX_FOLLOW_HTML_PREFIXES) {
@@ -97,23 +100,28 @@ export function findSiteHeaderDrift(contents: string): string[] {
   for (const [path, header] of expected) errors.push(`${path}: missing ${header}`);
   if (applySecurityHeaders(new Headers()).get(HSTS) !== SITE_HSTS) errors.push("Pages synthetic response HSTS drift");
 
-  // ADR-2 keeps Worker imports out of scripts. Check the declaration and all
-  // three CORS header sets here, then exercise their responses in cors.test.ts.
-  const { sourceFile } = parseSourceFile("worker/src/handlers/http/cors.ts");
-  let apiHsts: string | undefined;
-  const uses: string[] = [];
-  walkAst(sourceFile, (node) => {
-    if (ts.isVariableDeclaration(node) && node.name.getText() === "API_HSTS"
-      && node.initializer && ts.isStringLiteral(node.initializer)) {
-      apiHsts = node.initializer.text;
-    }
-    if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && node.name.text.toLowerCase() === "strict-transport-security") {
-      uses.push(node.initializer.getText());
+  // ADR-2 keeps Worker imports out of scripts. Require the shared binding
+  // in each CORS policy and exercise the actual responses in cors.test.ts.
+  const importsSiteHsts = corsSource.statements.some((node) => {
+    if (!ts.isImportDeclaration(node) || !ts.isStringLiteral(node.moduleSpecifier)
+      || node.moduleSpecifier.text !== "@shared/lib/site-csp" || node.importClause?.isTypeOnly) return false;
+    const bindings = node.importClause?.namedBindings;
+    return bindings && ts.isNamedImports(bindings) && bindings.elements.some((specifier) =>
+      !specifier.isTypeOnly && !specifier.propertyName && specifier.name.text === "SITE_HSTS");
+  });
+  const policies = new Set(["corsHeaders", "badgeCorsHeaders", "mcpCorsHeaders"]);
+  if (!importsSiteHsts || SITE_HSTS !== "max-age=63072000; includeSubDomains; preload") {
+    errors.push("API HSTS must import the two-year SITE_HSTS preload policy from @shared/lib/site-csp (DEC-20261229-4)");
+  }
+  walkAst(corsSource, (node) => {
+    if (!ts.isPropertyAssignment(node) || !ts.isStringLiteral(node.name)
+      || node.name.text.toLowerCase() !== HSTS.toLowerCase()) return;
+    const policy = ts.findAncestor(node, ts.isFunctionDeclaration)?.name?.text;
+    if (!policy || !policies.delete(policy) || !ts.isIdentifier(node.initializer) || node.initializer.text !== "SITE_HSTS") {
+      errors.push(`Unexpected API HSTS assignment in ${policy ?? "cors.ts"}, expected SITE_HSTS`);
     }
   });
-  if (apiHsts !== "max-age=31536000; includeSubDomains" || uses.length !== 3 || uses.some((value) => value !== "API_HSTS")) {
-    errors.push("Default, badge and MCP API HSTS must remain one year without preload (OD-C15 Option B)");
-  }
+  for (const policy of policies) errors.push(`${policy}: missing API HSTS header`);
   return errors;
 }
 

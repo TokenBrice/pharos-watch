@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SITE_HSTS } from "@shared/lib/site-csp";
 import { addCorsHeaders, handleCorsPreflight, resolveCorsOrigin } from "../cors";
 import { addFreshnessHeaders } from "../../../lib/api-freshness-headers";
 import { safetyScoreSnapshotHeaders } from "../../../lib/safety-score-v9/http-response";
@@ -8,13 +9,13 @@ const ALLOWED_ORIGINS = "https://pharos.watch,https://ops.pharos.watch";
 
 describe("cors helpers", () => {
   it.each(["/api/stablecoins", "/api/badge/usdc-circle.svg", "/api/mcp"])(
-    "keeps one-year API HSTS without preload on %s and its preflight",
+    "sends the shared two-year HSTS preload policy on %s and its preflight",
     (path) => {
       const request = new Request(`https://api.pharos.watch${path}`, { method: "OPTIONS" });
       const response = addCorsHeaders(new Response(null), null, path, "api.pharos.watch");
       const preflight = handleCorsPreflight(request, null);
       for (const result of [response, preflight]) {
-        expect(result?.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
+        expect(result?.headers.get("Strict-Transport-Security")).toBe(SITE_HSTS);
       }
     },
   );
@@ -59,6 +60,7 @@ describe("cors helpers", () => {
     const response = handleCorsPreflight(request, origin);
     expect(response).not.toBeNull();
     expect(response?.status).toBe(403);
+    expect(response?.headers.get("Strict-Transport-Security")).toBe(SITE_HSTS);
     expect(response?.headers.get("Access-Control-Allow-Origin")).toBeNull();
     expect(response?.headers.get("Vary")).toBe("Origin");
   });

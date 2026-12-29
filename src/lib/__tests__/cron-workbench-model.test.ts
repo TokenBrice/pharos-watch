@@ -31,7 +31,7 @@ const makeGroups = (): CronWorkbenchGroupInput[] => [
 const makeBudgetSurface = (ov: Partial<BudgetOnlySurfaceStatus> = {}): BudgetOnlySurfaceStatus => ({
   job: "telegram-registration-reconciliation", label: "Telegram registration reconciliation", scheduleKey: "fiveMinuteTelegramAlerts",
   schedule: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *", expectedIntervalSec: 300, maxAgeSec: 900, maxConnections: 1,
-  connectionGroup: "five-minute-telegram-chain", telemetryStatus: "fresh", telemetryUnknown: false, checkedAt: 1_700_000_000,
+  connectionGroup: "fiveMinuteTelegramAlerts:budget-only", telemetryStatus: "fresh", telemetryUnknown: false, checkedAt: 1_700_000_000,
   ageSeconds: 30, durationMs: 2_582_400, dueCount: 3, processedCount: 3, outcome: "ok", ...ov,
 });
 
@@ -40,6 +40,13 @@ describe("cron workbench model", () => {
     const group = makeGroups()[1]!;
     group.entries = [[job, makeCron()]];
     expect(getCronRunbooks(buildModel([group], allFilters(), 1_700_000_100).rows[0]!)).toEqual([{ href: expect.stringContaining("/docs/runbooks/telegram-delivery.md"), label: "Telegram delivery runbook" }]);
+  });
+
+  it("filters by shared and isolated trigger labels within the same cadence group", () => {
+    const delivery = makeGroups()[1]!;
+    const search = (triggerMode: string) => buildModel([delivery], allFilters({ search: triggerMode })).rows.map((row) => row.job);
+    expect(search("shared")).toEqual(["dispatch-telegram-alerts"]);
+    expect(search("isolated")).toEqual(["reserve-recovery"]);
   });
 
   it("preserves trigger-group boundaries and summarizes each complete group", () => {

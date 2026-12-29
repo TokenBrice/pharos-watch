@@ -115,7 +115,7 @@ DEX claims pass collector comparability, independent editorial corroboration and
 
 ### LLM call
 
-Both jobs wrap the shared 12-minute LLM deadline in a 14-minute cron budget: two minutes remain for persistence, distribution and logging, plus one before the platform's 15-minute ceiling. D1 lease TTL adds 60 seconds to the effective wrapper budget. Both digest jobs use `heartbeatSec = 30` / `maxRenewFailures = 3`, defined as the shared `LONG_RUNNING_LEASE_OPTIONS` in `shared/lib/scheduled-runner-registry.ts` and attached to the digest task policy; jobs without `leaseOptions` retain the TTL-derived defaults.
+Both jobs wrap the shared 12-minute LLM deadline in a 14-minute cron budget: two minutes remain for persistence, distribution and logging, plus one before the platform's 15-minute ceiling. D1 lease TTL adds 60 seconds to the effective wrapper budget. Both digest jobs use `heartbeatSec = 30` / `maxRenewFailures = 3`, defined as the shared `LONG_RUNNING_LEASE_OPTIONS` in `shared/lib/scheduled-runner-registry/slot-plans.ts` and attached to the digest task policy; jobs without `leaseOptions` retain the TTL-derived defaults.
 
 - **Model:** daily typed configuration defaults to `claude-opus-5-5` (Claude Opus 5.5) at `https://api.anthropic.com/v1/messages`, with adaptive thinking (`thinking.type = "adaptive"`) and `output_config.effort = "high"`. Editions retain requested/served model and effort to audit voice drift across server-side refusal fallback.
 - **Reasoning:** no `budget_tokens` or sampling parameters are sent.
