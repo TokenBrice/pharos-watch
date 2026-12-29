@@ -373,6 +373,36 @@ describe("agent:query coin", () => {
           summary: "authorityGraph updated (nodes: 1 -> 2, edges: 1 -> 1)",
         }),
       ]);
+
+      // Companion id mismatch, duplicate mintAuthority keys, and malformed V9 shards surface as readErrors
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "other-usd",
+        mintAuthority: { authorityGraph: { nodes: [], edges: [] } },
+      }));
+      const badIdDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(badIdDiff.readErrors.some((e) => e.includes("mint authority proof id mismatch"))).toBe(true);
+
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: { authorityPosture: "bounded" },
+      }));
+      const dupKeyDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(dupKeyDiff.readErrors.some((e) => e.includes("duplicate mintAuthority.authorityPosture"))).toBe(true);
+
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityGraph: { nodes: [{ id: "n1" }, { id: "n2" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({
+        assetId: "demo-usd",
+        facts: null,
+      }));
+      const malformedShardDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(malformedShardDiff.readErrors.some((e) => e.includes("malformed reserve-bound-facts shard"))).toBe(true);
+      expect(malformedShardDiff.findings.some((f) => f.group === "V9 reserve bounds")).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

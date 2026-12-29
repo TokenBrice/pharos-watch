@@ -188,8 +188,54 @@ describe("curation-impact mint-authority-proofs and V9 transfer/reserve-bound sh
     expect(impact.assets.map((a) => a.id)).toEqual(["dai-makerdao", "usdg-paxos"]);
     expect(impact.assets[0]?.changes[0]?.summary).toBe("transfer review overlays updated");
     expect(impact.assets[1]?.changes[0]?.summary).toBe("reserve bound facts updated");
-    expect(impact.registries.find((r) => r.path === transferPath)?.sharedObservations).toBe(false);
+    expect(impact.registries.find((r) => r.path === `${V9}/transfer-review-overlays`)?.sharedObservations).toBe(false);
     expect(impact.registries.find((r) => r.path === reservePath)?.sharedObservations).toBe(false);
-    expect(impact.registries.find((r) => r.path === globalTransferPath)?.sharedObservations).toBe(false);
+  });
+
+  it("produces zero diff across byte-identical V9 monolith-to-shard splits and attributes OUSD nested-assetId edits to OUSD only", () => {
+    const transferMonolith = `${V9}/transfer-review-overlays-v1.json`;
+    const reserveMonolith = `${V9}/reserve-bound-facts-v1.json`;
+    const transferGlobal = `${V9}/transfer-review-overlays/global.json`;
+    const transferDai = `${V9}/transfer-review-overlays/dai-makerdao.json`;
+    const reserveGlobal = `${V9}/reserve-bound-facts/global.json`;
+    const reserveOusd = `${V9}/reserve-bound-facts/ousd-origin-protocol.json`;
+    const reserveUsdg = `${V9}/reserve-bound-facts/usdg-paxos.json`;
+
+    const ousdFact = { factKey: "ousd-usdc-leg", scope: { kind: "underlying", assetId: "usdc-circle" }, publisher: "origin" };
+    const usdgFact = { factKey: "usdg-agg", publisher: "paxos" };
+    const usdgPres = { aggregate: "usdg-agg", positions: ["p1", "p2"] };
+    const daiReview = { assetId: "dai-makerdao", reviewer: "alice" };
+
+    const before = new Map<string, unknown>([
+      [transferMonolith, { schemaVersion: 1, note: "shared note", reviews: [daiReview] }],
+      [reserveMonolith, {
+        schemaVersion: 1,
+        maturityPresentations: { "usdg-paxos": usdgPres },
+        assets: { "ousd-origin-protocol": [ousdFact], "usdg-paxos": [usdgFact] },
+      }],
+    ]);
+    const afterIdentical = new Map<string, unknown>([
+      [transferGlobal, { note: "shared note", legacyAssetOrder: ["dai-makerdao"] }],
+      [transferDai, { reviews: [daiReview] }],
+      [reserveGlobal, { legacyAssetOrder: ["ousd-origin-protocol", "usdg-paxos"] }],
+      [reserveOusd, { assetId: "ousd-origin-protocol", facts: [ousdFact] }],
+      [reserveUsdg, { assetId: "usdg-paxos", maturityPresentation: usdgPres, facts: [usdgFact] }],
+    ]);
+    const changed = new Set([transferMonolith, reserveMonolith, transferGlobal, transferDai, reserveGlobal, reserveOusd, reserveUsdg]);
+
+    const identicalImpact = buildImpact(before, afterIdentical, changed, null);
+    expect(identicalImpact.assets).toEqual([]);
+    expect(identicalImpact.registries).toEqual([]);
+
+    const afterOusdEdited = new Map(afterIdentical);
+    afterOusdEdited.set(reserveOusd, {
+      assetId: "ousd-origin-protocol",
+      facts: [{ ...ousdFact, publisher: "origin-updated" }],
+    });
+    const editedImpact = buildImpact(before, afterOusdEdited, changed, null);
+    expect(editedImpact.assets.map((a) => a.id)).toEqual(["ousd-origin-protocol"]);
+    expect(editedImpact.assets[0]?.changes).toEqual([
+      expect.objectContaining({ summary: "reserve bound facts updated" }),
+    ]);
   });
 });

@@ -228,13 +228,24 @@ describe("conservation admission CLI journal and write boundary", () => {
     expect(() => loadConservationReviews(f.sidecarPath)).toThrow(/identity mismatch/);
   });
 
-  it("rejects an admitted shard with missing windows before projecting runtime eligibility", () => {
+  it("rejects an admitted shard with missing or malformed windows before projecting runtime eligibility", () => {
     const pyusd = reviewedSidecar.entries.find((item) => item.chainId === "arbitrum" && item.stablecoinId === "pyusd-paypal")!;
     expect(pyusd.disposition).toBe("admitted");
     expect(() => renderMintBurnConservationRuntime({
       version: 1,
       entries: [{ ...pyusd, windows: [] }],
     })).toThrow(/failed admission validation.*at least one window/);
+    const firstWindow = pyusd.windows![0]!;
+    for (const badWindow of [
+      { ...firstWindow, mintRaw: "", burnRaw: "", supplyDeltaRaw: "" },
+      { ...firstWindow, fromBlockHash: "" },
+      { ...firstWindow, toBlockHash: `0x${"0".repeat(64)}` },
+    ]) {
+      expect(() => renderMintBurnConservationRuntime({
+        version: 1,
+        entries: [{ ...pyusd, windows: [badWindow] }],
+      })).toThrow(/failed admission validation.*at least one window/);
+    }
   });
 
   it("explicitly replaces one identity and regenerates the byte-exact runtime projection", async () => {

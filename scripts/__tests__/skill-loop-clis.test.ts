@@ -263,6 +263,18 @@ describe("sidecar candidates", () => {
     expect(missingCompanion.errors).toEqual([
       expect.objectContaining({ field: "mintAuthorityProofs", reason: expect.stringContaining("ENOENT") }),
     ]);
+
+    // Sibling mint-authority proof failure during --merged validation of another domain returns structured errors
+    const siblingRoot = temp.makeRoot();
+    temp.writeJson(siblingRoot, "shared/data/stablecoins/coins/dai-makerdao.json",
+      JSON.parse(readFileSync("shared/data/stablecoins/coins/dai-makerdao.json", "utf8")));
+    temp.writeJson(siblingRoot, "shared/data/stablecoins/domains/mint-authority/dai-makerdao.json", daiMint);
+    const daiReserves = JSON.parse(readFileSync("shared/data/stablecoins/domains/reserves/dai-makerdao.json", "utf8"));
+    const siblingMissing = validateSidecar("reserves", daiReserves, true, siblingRoot);
+    expect(siblingMissing.valid).toBe(false);
+    expect(siblingMissing.errors).toEqual([
+      expect.objectContaining({ field: "sibling:mint-authority.mintAuthorityProofs", reason: expect.stringContaining("ENOENT") }),
+    ]);
   });
 });
 

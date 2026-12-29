@@ -148,6 +148,7 @@ const proofFields = {
   authorityGraph: true,
   operationalIssuance: true,
 } as const;
+export const MINT_AUTHORITY_PROOF_FIELDS = Object.freeze(Object.keys(proofFields)) as readonly (keyof typeof proofFields)[];
 const mintShape = z.strictObject(MintAuthorityProfileSchema.shape);
 export const StablecoinMintProofsSchema = z.strictObject({
   id: StablecoinIdSchema,

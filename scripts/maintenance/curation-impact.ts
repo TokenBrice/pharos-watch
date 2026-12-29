@@ -44,11 +44,16 @@ function commit(ref: string): string {
 }
 
 const GLOBAL_SHARD_FILE = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays|transfer-review-overlays|reserve-bound-facts)\/global\.json$/;
+const DUAL_FORMAT_V9_FILE = /^shared\/data\/safety-score-v9\/(transfer-review-overlays|reserve-bound-facts)(?:-v1\.json|\/[^/]+\.json)$/;
+type DualFormatV9Family = "transfer-review-overlays" | "reserve-bound-facts";
 
 // Read historical JSON as data. Batch the base coins and reserve sidecars so
 // reverse dependency lookup includes unchanged coins without a Git process per file.
 // When a V9 global.json shard changes, also include its sibling per-coin shards
 // so shared observation edits reverse-index to every referencing coin.
+// When a dual-format V9 family (transfer-review-overlays / reserve-bound-facts)
+// changes, include both its sharded directory and legacy -v1.json monolith so
+// cross-format migrations compare exact normalized per-owner records.
 function snapshot(ref: string | null, changed: Set<string>) {
   const files = ref ? paths("ls-tree", "-r", "--name-only", ref)
     : paths("ls-files", "--cached", "--others", "--exclude-standard");
@@ -56,12 +61,18 @@ function snapshot(ref: string | null, changed: Set<string>) {
   const changedGlobalFamilies = new Set(
     [...changed].flatMap((path) => GLOBAL_SHARD_FILE.exec(path)?.slice(1) ?? []),
   );
+  const changedDualFamilies = new Set(
+    [...changed].flatMap((path) => DUAL_FORMAT_V9_FILE.exec(path)?.slice(1) ?? []),
+  );
   const selected = [...new Set(files)].filter((path) => {
     if (!path.endsWith(".json")) return false;
     if (changed.has(path) || changedIds.has(COIN_FILE.exec(path)?.[1] ?? "")) return true;
     if (path.startsWith(`${PER_COIN_SOURCE_DIR}/`) || path.startsWith(`${STABLECOIN_DOMAIN_SOURCE_DIR}/reserves/`)) return true;
     for (const family of changedGlobalFamilies) {
       if (path.startsWith(`${SAFETY}/${family}/`)) return true;
+    }
+    for (const family of changedDualFamilies) {
+      if (path === `${SAFETY}/${family}-v1.json` || path.startsWith(`${SAFETY}/${family}/`)) return true;
     }
     return false;
   });
@@ -473,6 +484,66 @@ function reverseIndexGlobalShard(
   return { providerAffected, observationAffected };
 }
 
+function extractDualFormatV9State(
+  family: DualFormatV9Family,
+  snap: Snapshot,
+): { owners: Map<string, unknown>; note: unknown } {
+  const owners = new Map<string, unknown>();
+  const prefix = `${SAFETY}/${family}/`;
+  const globalPath = `${prefix}global.json`;
+  const monolithPath = `${SAFETY}/${family}-v1.json`;
+  const shardPaths = [...snap.keys()].filter((p) => p.startsWith(prefix) && p.endsWith(".json")).sort();
+  if (shardPaths.length > 0) {
+    const globalData = snap.get(globalPath);
+    const note = isRecord(globalData) ? globalData.note : undefined;
+    for (const p of shardPaths) {
+      if (p === globalPath) continue;
+      const assetId = p.slice(prefix.length, -".json".length);
+      const val = snap.get(p);
+      if (family === "transfer-review-overlays") {
+        owners.set(assetId, isRecord(val) && Array.isArray(val.reviews) ? { reviews: val.reviews } : val);
+      } else {
+        owners.set(assetId, isRecord(val) && Array.isArray(val.facts)
+          ? {
+            assetId,
+            ...(val.maturityPresentation !== undefined ? { maturityPresentation: val.maturityPresentation } : {}),
+            facts: val.facts,
+          }
+          : val);
+      }
+    }
+    return { owners, note };
+  }
+  const monolith = snap.get(monolithPath);
+  if (!isRecord(monolith)) return { owners, note: undefined };
+  const note = monolith.note;
+  if (family === "transfer-review-overlays") {
+    if (Array.isArray(monolith.reviews)) {
+      const grouped = new Map<string, unknown[]>();
+      for (const row of monolith.reviews) {
+        if (!isRecord(row) || typeof row.assetId !== "string") continue;
+        const list = grouped.get(row.assetId) ?? [];
+        list.push(row);
+        grouped.set(row.assetId, list);
+      }
+      for (const [assetId, reviews] of grouped) owners.set(assetId, { reviews });
+    }
+    return { owners, note };
+  }
+  const assets = isRecord(monolith.assets) ? monolith.assets : {};
+  const presentations = isRecord(monolith.maturityPresentations) ? monolith.maturityPresentations : {};
+  for (const assetId of union(Object.keys(assets), Object.keys(presentations))) {
+    const facts = assets[assetId];
+    const maturityPresentation = presentations[assetId];
+    owners.set(assetId, {
+      assetId,
+      ...(maturityPresentation !== undefined ? { maturityPresentation } : {}),
+      ...(facts !== undefined ? { facts } : {}),
+    });
+  }
+  return { owners, note };
+}
+
 export function buildImpact(
   before: Snapshot, after: Snapshot, changed: Set<string>, replay: Reconciliation | null,
   previewBase = "http://127.0.0.1:4173",
@@ -481,8 +552,10 @@ export function buildImpact(
   const ids = new Set([...base.coins.keys(), ...head.coins.keys()]);
   const changes = new Map<string, Change[]>();
   const compared = new Set<string>();
+  const comparedDualFamilies = new Set<DualFormatV9Family>();
   const registries = [];
-  for (const path of [...changed].sort()) {
+  const sortedChanged = [...changed].sort();
+  for (const path of sortedChanged) {
     const id = COIN_FILE.exec(path)?.[1];
     if (id) {
       if (compared.has(id)) continue;
@@ -491,8 +564,35 @@ export function buildImpact(
       if (diff.length) changes.set(id, [...diff, ...(changes.get(id) ?? [])]);
       continue;
     }
+    const dualMatch = DUAL_FORMAT_V9_FILE.exec(path);
+    if (dualMatch) {
+      const family = dualMatch[1] as DualFormatV9Family;
+      if (comparedDualFamilies.has(family)) continue;
+      comparedDualFamilies.add(family);
+      const leftState = extractDualFormatV9State(family, before);
+      const rightState = extractDualFormatV9State(family, after);
+      const affected = union(leftState.owners.keys(), rightState.owners.keys())
+        .filter((assetId) => !isDeepStrictEqual(leftState.owners.get(assetId), rightState.owners.get(assetId)));
+      const title = label(family);
+      for (const assetId of affected) {
+        const rows = changes.get(assetId) ?? [];
+        const status = !leftState.owners.has(assetId) ? "added" : !rightState.owners.has(assetId) ? "removed" : "updated";
+        rows.push({ domain: "Safety Score evidence", field: title, summary: `${title} ${status}` });
+        changes.set(assetId, rows);
+      }
+      if (affected.length > 0 || !isDeepStrictEqual(leftState.note, rightState.note)) {
+        const familyPaths = sortedChanged.filter((candidate) => DUAL_FORMAT_V9_FILE.exec(candidate)?.[1] === family);
+        registries.push({
+          path: familyPaths.length === 1 ? familyPaths[0]! : `${SAFETY}/${family}`,
+          title,
+          affected,
+          sharedObservations: false,
+        });
+      }
+      continue;
+    }
     if (path.startsWith(`${CHANGELOG}/`) || (path.endsWith(".json") && isDeepStrictEqual(before.get(path), after.get(path)))) continue;
-    const shard = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays|transfer-review-overlays|reserve-bound-facts)\/([^/]+)\.json$/.exec(path);
+    const shard = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays)\/([^/]+)\.json$/.exec(path);
     const title = label(shard?.[1] ?? path.split("/").at(-1)!.split(".")[0].replace(/-v\d+$/, ""));
     const owner = path.match(/\/mechanism-measurements\/([^/]+)\//)?.[1] ?? "";
     const a = before.get(path), b = after.get(path);

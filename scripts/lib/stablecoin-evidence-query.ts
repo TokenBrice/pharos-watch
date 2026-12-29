@@ -1203,7 +1203,21 @@ function readMintAuthorityAtRef(
 ): FileReadResult<unknown> {
   const mintPath = `${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority/${id}.json`;
   const primary = readGitJsonAtRef(ref, mintPath, rootDir);
-  if (primary.status !== "ok" || !isRecord(primary.data)) return primary;
+  if (primary.status !== "ok") return primary;
+  if (!isRecord(primary.data)) {
+    return {
+      status: "error",
+      path: mintPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${mintPath}): malformed mint authority sidecar`,
+    };
+  }
+  if (primary.data.id !== id) {
+    return {
+      status: "error",
+      path: mintPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${mintPath}): mint authority sidecar id mismatch (expected ${id}, got ${String(primary.data.id)})`,
+    };
+  }
   if (!Object.hasOwn(primary.data, "mintAuthorityProofs")) return primary;
   const pointer = primary.data.mintAuthorityProofs;
   const expectedPointer = `mint-authority-proofs/${id}.json`;
@@ -1232,6 +1246,22 @@ function readMintAuthorityAtRef(
       message: `read failed (${ref ?? "WORKTREE"}:${proofPath}): malformed mint authority proof companion`,
     };
   }
+  if (proof.data.id !== id) {
+    return {
+      status: "error",
+      path: proofPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${proofPath}): mint authority proof id mismatch (expected ${id}, got ${String(proof.data.id)})`,
+    };
+  }
+  for (const key of Object.keys(proof.data.mintAuthority)) {
+    if (Object.hasOwn(primary.data.mintAuthority, key)) {
+      return {
+        status: "error",
+        path: proofPath,
+        message: `read failed (${ref ?? "WORKTREE"}:${proofPath}): duplicate mintAuthority.${key} across primary and proof companion`,
+      };
+    }
+  }
   const { mintAuthorityProofs: _pointer, ...rest } = primary.data;
   return {
     status: "ok",
@@ -1243,6 +1273,31 @@ function readMintAuthorityAtRef(
   };
 }
 
+function validateV9ShardAtRef(
+  ref: string | null,
+  id: string,
+  family: V9ShardFamilySummary["family"],
+  result: FileReadResult<unknown>,
+): FileReadResult<unknown> {
+  if (result.status !== "ok") return result;
+  const malformed = findMalformedV9PayloadReason(family, result.data, false);
+  if (malformed) {
+    return {
+      status: "error",
+      path: result.path,
+      message: `read failed (${ref ?? "WORKTREE"}:${result.path}): malformed ${family} shard (${malformed})`,
+    };
+  }
+  if (family === "reserve-bound-facts" && isRecord(result.data) && result.data.assetId !== undefined && result.data.assetId !== id) {
+    return {
+      status: "error",
+      path: result.path,
+      message: `read failed (${ref ?? "WORKTREE"}:${result.path}): reserve-bound-facts assetId mismatch (expected ${id}, got ${String(result.data.assetId)})`,
+    };
+  }
+  return result;
+}
+
 function readV9ShardedOrMonolithAtRef(
   ref: string | null,
   id: string,
@@ -1251,7 +1306,7 @@ function readV9ShardedOrMonolithAtRef(
 ): FileReadResult<unknown> {
   const shardPath = `shared/data/safety-score-v9/${family}/${id}.json`;
   const shard = readGitJsonAtRef(ref, shardPath, rootDir);
-  if (shard.status !== "missing") return shard;
+  if (shard.status !== "missing") return validateV9ShardAtRef(ref, id, family, shard);
 
   const globalPath = `shared/data/safety-score-v9/${family}/global.json`;
   const globalShard = readGitJsonAtRef(ref, globalPath, rootDir);
@@ -1288,9 +1343,16 @@ function readV9ShardedOrMonolithAtRef(
       message: `read failed (${ref ?? "WORKTREE"}:${monolithPath}): expected assets map`,
     };
   }
+  if (!Object.hasOwn(monolith.data.assets, id)) {
+    return { status: "missing", path: shardPath, message: `no record in ${ref ?? "WORKTREE"}:${monolithPath}` };
+  }
   const facts = monolith.data.assets[id];
   if (!Array.isArray(facts)) {
-    return { status: "missing", path: shardPath, message: `no record in ${ref ?? "WORKTREE"}:${monolithPath}` };
+    return {
+      status: "error",
+      path: monolithPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${monolithPath}): expected facts array for ${id}`,
+    };
   }
   const maturityPresentation = isRecord(monolith.data.maturityPresentations)
     ? monolith.data.maturityPresentations[id]
@@ -1395,18 +1457,36 @@ export function diffCoinSemantic(
       path: `shared/data/safety-score-v9/evidence-gap-classifications/${id}.json`,
       kind: "v9-shard",
       globalPath: "shared/data/safety-score-v9/evidence-gap-classifications/global.json",
+      readAtRef: (ref) => validateV9ShardAtRef(
+        ref,
+        id,
+        "evidence-gap-classifications",
+        readGitJsonAtRef(ref, `shared/data/safety-score-v9/evidence-gap-classifications/${id}.json`, rootDir),
+      ),
     },
     {
       group: "V9 incident reviews",
       path: `shared/data/safety-score-v9/incident-reviews/${id}.json`,
       kind: "v9-shard",
       globalPath: "shared/data/safety-score-v9/incident-reviews/global.json",
+      readAtRef: (ref) => validateV9ShardAtRef(
+        ref,
+        id,
+        "incident-reviews",
+        readGitJsonAtRef(ref, `shared/data/safety-score-v9/incident-reviews/${id}.json`, rootDir),
+      ),
     },
     {
       group: "V9 mechanism overlays",
       path: `shared/data/safety-score-v9/mechanism-review-overlays/${id}.json`,
       kind: "v9-shard",
       globalPath: "shared/data/safety-score-v9/mechanism-review-overlays/global.json",
+      readAtRef: (ref) => validateV9ShardAtRef(
+        ref,
+        id,
+        "mechanism-review-overlays",
+        readGitJsonAtRef(ref, `shared/data/safety-score-v9/mechanism-review-overlays/${id}.json`, rootDir),
+      ),
     },
   ];
 

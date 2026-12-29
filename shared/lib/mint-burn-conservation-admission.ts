@@ -9,15 +9,23 @@ import {
   type ReviewedConservationEntry,
 } from "./mint-burn-conservation-primitives";
 
+const UNSIGNED_DECIMAL = /^\d+$/;
+const SIGNED_DECIMAL = /^-?\d+$/;
+const ZERO_WORD = /^0x0{64}$/;
+
 function isPassingReviewedConservationWindow(window: unknown): boolean {
   if (typeof window !== "object" || window === null) return false;
   if (!("residualRaw" in window) || !("mintRaw" in window) || !("burnRaw" in window) ||
     !("supplyDeltaRaw" in window) || !("fromBlockHash" in window) || !("toBlockHash" in window)) return false;
   const { residualRaw, mintRaw, burnRaw, supplyDeltaRaw, fromBlockHash, toBlockHash } =
     window as Record<"residualRaw" | "mintRaw" | "burnRaw" | "supplyDeltaRaw" | "fromBlockHash" | "toBlockHash", unknown>;
-  if (residualRaw !== "0" || typeof mintRaw !== "string" || typeof burnRaw !== "string" ||
-    typeof supplyDeltaRaw !== "string" || typeof fromBlockHash !== "string" ||
-    typeof toBlockHash !== "string" || fromBlockHash === toBlockHash) return false;
+  if (residualRaw !== "0"
+    || typeof mintRaw !== "string" || !UNSIGNED_DECIMAL.test(mintRaw)
+    || typeof burnRaw !== "string" || !UNSIGNED_DECIMAL.test(burnRaw)
+    || typeof supplyDeltaRaw !== "string" || !SIGNED_DECIMAL.test(supplyDeltaRaw)
+    || typeof fromBlockHash !== "string" || !WORD.test(fromBlockHash) || ZERO_WORD.test(fromBlockHash)
+    || typeof toBlockHash !== "string" || !WORD.test(toBlockHash) || ZERO_WORD.test(toBlockHash)
+    || fromBlockHash.toLowerCase() === toBlockHash.toLowerCase()) return false;
   try {
     return BigInt(mintRaw) - BigInt(burnRaw) === BigInt(supplyDeltaRaw);
   } catch {
