@@ -6,17 +6,14 @@ import { YieldRankingsResponseSchema, type YieldRankingsResponse } from "@shared
 import { YIELD_SUMMARY_QUERY } from "@shared/lib/api-endpoints/queries";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
-import { isDefiLlamaDataSource, STALE_THRESHOLD_MS } from "../lib/yield-ranking-helpers";
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
 import { createCacheHandler } from "../lib/api-cache-read";
 import { yieldEnvelope } from "./methodology-envelopes";
 import { errorResponse, jsonResponseWithHeaders } from "../lib/api-response";
 import { loadActiveSafetyScoreIndex, type ActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import { isReviewedPublishedYieldSourceExcluded } from "../lib/yield-config/yield-opportunity-exclusions";
-import { readYieldRankingsCache } from "../lib/yield-rankings-coin-cache";
+import { admitYieldPublication, readYieldRankingsCache } from "../lib/yield-rankings-coin-cache";
 import {
-  admitYieldPublication,
-  getDefiLlamaDeliveryAt,
   ageYieldRankings,
   resolveYieldCohortExpiry,
 } from "./yield-rankings-cache-freshness";
@@ -31,11 +28,6 @@ export function buildYieldRankingsResponse(
   cacheValidUntil: number,
 ): Response {
   const freshness = buildFreshnessMeta(cached.updatedAt, YIELD_RANKINGS_MAX_AGE_SEC, "yield-data");
-  const poolDeliveryAt = getDefiLlamaDeliveryAt(payload, freshness.assessedAt);
-  if (poolDeliveryAt != null && payload.rankings.some(row => row.pharosYieldScore != null
-    && row.provenance?.sourceFreshness === "unknown" && row.dataSource != null && isDefiLlamaDataSource(row.dataSource))) {
-    cacheValidUntil = Math.min(cacheValidUntil, poolDeliveryAt + STALE_THRESHOLD_MS / 1000);
-  }
   const warning =
     warningReasons.length > 0 ? `199 - "Yield safety hydration degraded: ${warningReasons.join(",")}"` : null;
   const headers = addFreshnessHeaders(

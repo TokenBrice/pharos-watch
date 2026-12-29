@@ -176,7 +176,24 @@ describe("useYieldRankingsSummary", () => {
     vi.useRealTimers();
   });
 
-  it("withdraws delivery-only scores from both cached live queries at the batch deadline", () => {
+  it.each(["defillama", "defillama-auto"] as const)("preserves %s rows without scoring them on a batch clock", (dataSource) => {
+    const now = 1_776_000_000;
+    vi.useFakeTimers({ now: now * 1000 });
+    const data = makeDeliveryOnlyYieldResponse();
+    const row = data.rankings[0]!;
+    row.dataSource = dataSource;
+    row.provenance!.sourceKey = `${dataSource}:test`;
+    data.provenance!.dlPools = { mode: "dex-cache", updatedAt: now, ageSeconds: 0, poolCount: 1, fallbackMode: null };
+    const client = new QueryClient();
+    client.setQueryData(FRONTEND_API_QUERY_DESCRIPTORS.yieldRankings.queryKey, { data, meta: null });
+    const { result } = renderHook(() => useLiveYieldRankings(useYieldRankings()), { wrapper: queryWrapper(client) });
+    act(() => { vi.advanceTimersByTime(50); }); // Allow both hydration frames to run before restoring real timers.
+    expect(result.current.data?.rankings[0]).toMatchObject({
+      dataSource, currentApy: row.currentApy, pharosYieldScore: null, pysNullReason: "source-freshness-unknown",
+    });
+  });
+
+  it("withdraws delivery-only scores from both cached live queries at the row deadline", () => {
     vi.useFakeTimers({ now: 1_776_000_000_000 });
     const peer = makeYieldRanking({ id: "usdt-tether", liveRank: 2, rankChangeAttribution: {
       previousRank: 3, rankDelta: 1, previousPys: 48, pysDelta: 2, primaryDriver: "apy", driverContributions: {},
@@ -190,12 +207,12 @@ describe("useYieldRankingsSummary", () => {
       useLiveYieldRankings(useYieldRankings()), useLiveYieldRankings(useYieldRankingsSummary()),
     ] as const, { wrapper: queryWrapper(client) });
 
-    act(() => vi.advanceTimersByTime(50));
-    act(() => vi.advanceTimersByTime(2949));
+    act(() => { vi.advanceTimersByTime(50); });
+    act(() => { vi.advanceTimersByTime(2949); });
     for (const query of result.current) expect(query.data?.rankings[0]?.pharosYieldScore).toBe(64);
     expect(result.current[0].data?.rankings[1]?.rankChangeAttribution?.rankDelta).toBe(1);
     expect(result.current[1].data?.rankings[1]?.rankDelta).toBe(1);
-    act(() => vi.advanceTimersByTime(1));
+    act(() => { vi.advanceTimersByTime(1); });
     for (const query of result.current) {
       expect(query.data?.rankings).toMatchObject([
         { id: peer.id, pharosYieldScore: 50 },

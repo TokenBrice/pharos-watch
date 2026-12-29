@@ -118,7 +118,6 @@ async function fixture(held = false, pipelineGap = false, safetyPublishedAt = NO
     riskFreeRate: 4.25, scalingFactor: 8, medianApy: 5, updatedAt: NOW, benchmarks: { USD: benchmark },
     publication: { generationId: `yield-${NOW}`, updatedAt: NOW, cutoffAt: NOW, schemaVersion: 1, status: "published" },
     provenance: { selectionMethod: "confidence-weighted", benchmark, benchmarks: { USD: benchmark },
-      dlPools: { mode: "dex-cache", updatedAt: NOW, ageSeconds: 0, poolCount: 1, fallbackMode: null },
       safetySnapshot: { kind: "ok", coverageRatio: 0.5, coveredCount: 1, trackedCount: 2, reason: null,
         publishedAt: safetyPublishedAt, safetyScoreIdentity: active.snapshot.safetyScoreIdentity } },
   };
@@ -361,15 +360,16 @@ describe("rankings score-index hydration", () => {
     expect(readCohort(sqlite)?.validUntil).toBeGreaterThan(deadline + 1);
   });
 
-  it.each(["defillama", "protocol-api:pendle:ethereum:0xpt"])("caps another coin's cache and rebuilds its rank when %s delivery expires", async (source) => {
+  it.each([
+    ["protocol-api:beefy:ethereum:vault", 6],
+    ["protocol-api:pendle:ethereum:0xpt", 48],
+  ] as const)("caps another coin's cache and rebuilds its rank when %s delivery expires", async (sourceKey, hours) => {
     const { db, sqlite, payload } = await fixture();
     const deadline = NOW + 30;
     payload.methodology = buildYieldMethodology(NOW);
-    const pool = source === "defillama";
-    if (pool) payload.provenance!.dlPools!.updatedAt = deadline - 6 * 3600;
-    payload.rankings[0] = { ...payload.rankings[0], dataSource: pool ? "defillama" : "protocol-api", yieldType: "lending-vault",
+    payload.rankings[0] = { ...payload.rankings[0], dataSource: "protocol-api", yieldType: "lending-vault",
       provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown",
-        ...(pool ? {} : { sourceKey: source, sourceFetchedAt: deadline - 48 * 3600 }) }) };
+        sourceKey, sourceFetchedAt: deadline - hours * 3600 }) };
     payload.rankings[1].currentApy = 9;
     writeRankings(sqlite, payload);
 
@@ -499,24 +499,29 @@ describe("rankings score-index hydration", () => {
     }
   });
 
-  it.each([NOW - 3687, null])("ages full, summary and warm coin pool evidence from its original clock (%s)", async updatedAt => {
-    const { db, sqlite } = await fixture();
-    sqlite.prepare("UPDATE cache SET value = json_set(value, '$.provenance.dlPools.updatedAt', ?, '$.provenance.dlPools.ageSeconds', 2677) WHERE key = 'yield-rankings'")
-      .run(updatedAt);
+  it("ignores legacy pool timestamps in full, summary and warm coin responses", async () => {
+    const { db, sqlite, payload } = await fixture();
+    payload.provenance!.dlPools = { mode: "dex-cache", updatedAt: NOW - 6 * 3600 + 30,
+      ageSeconds: 0, poolCount: 1, fallbackMode: null };
+    payload.provenance!.hasDlPoolRows = true;
+    payload.rankings[0] = { ...payload.rankings[0], dataSource: "defillama", yieldType: "lending-vault",
+      provenance: makeYieldProvenance({ sourceKey: "defillama:legacy", sourceObservedAt: null,
+        sourceAgeSeconds: null, sourceFreshness: "unknown" }) };
+    writeRankings(sqlite, payload);
     const selectedUrl = coinUrl();
     await expectCoinOk(db, selectedUrl);
-    for (const elapsed of [30, 60]) {
-      setTime(NOW + elapsed);
-      for (const response of await projections(db, selectedUrl)) {
-        expect(response.status).toBe(200);
-        const body = await response.json() as Rankings | Summary;
-        expect(body.provenance?.dlPools).toMatchObject({
-          updatedAt, ageSeconds: updatedAt === null ? null : 3687 + elapsed,
-          mode: "dex-cache", poolCount: 1, fallbackMode: null,
-        });
-        expect(body.updatedAt).toBe(NOW);
-        expect(body.publication?.updatedAt).toBe(NOW);
-      }
+    expect(readCohort(sqlite)?.validUntil).toBeGreaterThan(NOW + 31);
+    setTime(NOW + 60);
+    for (const response of await projections(db, selectedUrl)) {
+      expect(response.status).toBe(200);
+      const body = await response.json() as Rankings | Summary;
+      expect(body.provenance).not.toHaveProperty("dlPools");
+      expect(body.provenance).not.toHaveProperty("hasDlPoolRows");
+      expect(body.rankings.find(row => row.id === "usdc-circle")).toMatchObject({
+        dataSource: "defillama", pharosYieldScore: null, pysNullReason: "source-freshness-unknown",
+      });
+      expect(body.updatedAt).toBe(NOW);
+      expect(body.publication?.updatedAt).toBe(NOW);
     }
   });
 

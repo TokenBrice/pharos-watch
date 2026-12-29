@@ -436,19 +436,18 @@ describe("YieldDetailSection", () => {
     expectNoRole("group", { name: "PYS breakdown" });
   });
 
-  it.each(["defillama", "defillama-auto", "protocol-api"] as const)("withdraws %s PYS at its delivery deadline after a failed refresh", (dataSource) => {
+  it("withdraws delivery-only PYS at the row deadline after a failed refresh", () => {
     const now = 1_776_000_000;
     const budget = 21_600;
-    const pool = dataSource !== "protocol-api";
     vi.useFakeTimers({ now: now * 1000 });
     try {
       const ranking = makeRanking({
-        dataSource,
+        dataSource: "protocol-api",
         pharosYieldScore: 64,
         warningSignals: ["data-freshness-unknown"],
         provenance: makeYieldProvenance({
-          sourceKey: pool ? `${dataSource}:test` : "protocol-api:beefy:test",
-          sourceFetchedAt: pool ? now : now - budget + 2,
+          sourceKey: "protocol-api:beefy:test",
+          sourceFetchedAt: now - budget + 2,
           sourceObservedAt: null,
           sourceAgeSeconds: null,
           sourceFreshness: "unknown",
@@ -459,14 +458,13 @@ describe("YieldDetailSection", () => {
       mockRankingsQuery({ error: new Error("refresh failed"), data: makeYieldDetailResponse([ranking], { provenance: {
         selectionMethod: "confidence-weighted",
         benchmark: { rate: 0.03, recordDate: null, fetchedAt: now, ageSeconds: 0, source: "test", isFallback: false, fallbackMode: null },
-        dlPools: { mode: "dex-cache", updatedAt: pool ? now - budget + 2 : now, ageSeconds: pool ? budget - 2 : 0, poolCount: 1, fallbackMode: null },
         safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
       } }) });
       renderUsdn();
-      act(() => vi.advanceTimersByTime(2999));
+      act(() => { vi.advanceTimersByTime(2999); });
       expectLabel(/Pharos Yield Score 64 out of 100/);
       expectText("Partial evidence");
-      act(() => vi.advanceTimersByTime(1));
+      act(() => { vi.advanceTimersByTime(1); });
       expectLabel(/Pharos Yield Score unavailable:.*scoring freshness window/i);
       expectText("Not rated");
       expectNoLabel(/Pharos Yield Score 64 out of 100/);
@@ -573,9 +571,9 @@ describe("YieldDetailSection", () => {
       };
       mockRankingsQuery({ data });
       renderUsdn();
-      act(() => vi.advanceTimersByTime(1999));
+      act(() => { vi.advanceTimersByTime(1999); });
       expectText("Stable: no movement since last publication.");
-      act(() => vi.advanceTimersByTime(1));
+      act(() => { vi.advanceTimersByTime(1); });
       expectNoText("Stable: no movement since last publication.");
       expectText("Current movement unavailable");
       expectLabel(/Pharos Yield Score 72 out of 100/);

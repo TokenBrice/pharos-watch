@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { makeAltYieldSource } from "@shared/test-utils/yield-ranking-fixtures";
+import { makeAltYieldSource, makeYieldProvenance, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
+import { handleYieldRankings } from "../../../api/yield-rankings-cache-read";
+import { YIELD_RANKINGS_VERSION_KEY } from "../../yield-rankings-coin-cache";
 import { loadYieldHealthSummary } from "../yield-health";
 import { runNonDlYieldCoverageAudit } from "../../../cron/yield-coverage-audit";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
@@ -28,6 +30,8 @@ import {
   healthyYieldProvenance,
   liveShapeRankings,
   liveShapeSourceRows,
+  publishedRankings,
+  publishedRankingsRow,
   stampedSafetyIdentity,
   yieldCacheRow,
 } from "./yield-health.test-support";
@@ -114,51 +118,82 @@ function loadSafetyHydration(
   first: Record<string, unknown> | null,
   rankingAge: number,
   safetyAge = rankingAge,
-  opts: { rankings?: unknown[]; run?: CronStatusDetail | null; extraSafety?: Record<string, unknown> } = {},
+  opts: { rankings?: Parameters<typeof publishedRankingsRow>[1]["rankings"]; run?: CronStatusDetail | null; extraSafety?: Record<string, unknown> } = {},
 ) {
   return loadYieldHealthSummary(mockD1([
     { match: "i.value AS score_index", rows: [], first },
     {
       match: "yield-rankings",
-      rows: [yieldCacheRow("yield-rankings", NOW - rankingAge, {
-        ...(opts.rankings ? { updatedAt: NOW - rankingAge, rankings: opts.rankings } : { rankings: [] }),
-        provenance: {
-          safetySnapshot: { ...(opts.extraSafety ?? {}), safetyScoreIdentity: stampedSafetyIdentity(), publishedAt: NOW - safetyAge },
-        },
+      rows: [publishedRankingsRow(NOW - rankingAge, {
+        rankings: opts.rankings ?? [],
+        provenance: healthyYieldProvenance(NOW, 1, {
+          safetySnapshot: { ...opts.extraSafety, safetyScoreIdentity: stampedSafetyIdentity(), publishedAt: NOW - safetyAge },
+        }),
       })],
     },
   ]), NOW, opts.run ? { "sync-yield-data": opts.run } : {});
 }
 
 function summarizeRankings(
-  payload: unknown,
+  payload: Parameters<typeof publishedRankingsRow>[1],
   { rankingAge = 300, familyAge = 3600, auditAge = 86400, rows = [], run = cron() }: {
     rankingAge?: number; familyAge?: number; auditAge?: number;
     rows?: Record<string, unknown>[]; run?: CronStatusDetail | null;
   } = {},
 ) {
   return loadHealth([
-    yieldCacheRow("yield-rankings", NOW - rankingAge, payload),
+    publishedRankingsRow(NOW - rankingAge, payload),
     ...rows,
     ...supplementalFamilyRows(NOW - familyAge),
     yieldCacheRow("yield-coverage-audit", NOW - auditAge, emptyYieldAudit()),
   ], run);
 }
 
-const makeEmptyHealthyYieldRow = () => yieldCacheRow("yield-rankings", NOW - 300, {
-  rankings: [],
-  provenance: {
-    safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
-    benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, source: "tbill-cache", isFallback: false },
-  },
+const makeEmptyHealthyYieldRow = () => publishedRankingsRow(NOW - 300, {
+  rankings: [], provenance: healthyYieldProvenance(NOW, 1),
 });
 
 const AUDIT_QUEUE_ACTIONS = ["accept", "dismiss", "intentional-gap", "watch"];
 
 describe("loadYieldHealthSummary", () => {
+  it.each(["published", "staged", "payload clock", "publication clock", "string sourceFetchedAt", "older version"])(
+    "matches public rankings admission for a %s cache entry in SQLite", async (scenario) => {
+      const { sqlite, db } = createLatestSchemaSqlite();
+      try {
+        const at = Math.floor(Date.now() / 1000) - 60;
+        const valid = { ...publishedRankings(at), rankings: [makeYieldRanking()] };
+        const version = {
+          ...valid,
+          updatedAt: scenario === "payload clock" ? at - 1 : at,
+          publication: {
+            ...valid.publication,
+            status: scenario === "staged" || scenario === "older version" ? "staged" : "published",
+            updatedAt: scenario === "publication clock" ? at - 1 : at,
+          },
+          rankings: [{ ...makeYieldRanking(), provenance: {
+            ...makeYieldProvenance(), sourceFetchedAt: scenario === "string sourceFetchedAt" ? String(at) : at,
+          } }],
+        };
+        const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+        insert.run("yield-rankings", JSON.stringify(valid), at);
+        insert.run(YIELD_RANKINGS_VERSION_KEY, JSON.stringify(version), scenario === "older version" ? at - 1 : at);
+        const admitted = scenario === "published" || scenario === "older version";
+        expect((await handleYieldRankings(db)).status).toBe(admitted ? 200 : 503);
+        expect(await loadYieldHealthSummary(db, at + 60, {})).toMatchObject(admitted ? {
+          rankingStatus: "healthy", rankingCount: 1, rankingUnavailableReason: null, statusImpact: "admin-watch",
+        } : {
+          status: "stale", rankingStatus: "stale", rankingCount: null,
+          rankingUnavailableReason: "rankings-malformed", statusImpact: "public-critical",
+        });
+      } finally {
+        sqlite.close();
+      }
+    },
+  );
+
   it.each([null, 0])("keeps unavailable Safety coverage distinct from measured zero: %s", async (coverageRatio) => {
     const summary = await loadHealth([
-      yieldCacheRow("yield-rankings", NOW, {
+      publishedRankingsRow(NOW, {
         rankings: [{ id: "usdc-circle" }],
         provenance: healthyYieldProvenance(NOW, 0, {
           safetySnapshot: {
@@ -176,7 +211,7 @@ describe("loadYieldHealthSummary", () => {
   });
 
   it.each([60, 61])("admits yield ranking clocks only through the %s-second future boundary", async (offset) => {
-    const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW + offset, { rankings: [] })]);
+    const summary = await loadHealth([publishedRankingsRow(NOW + offset, { rankings: [] })]);
     expect(summary.rankingAgeSec).toBe(offset === 60 ? 0 : null);
     expect(summary.rankingStatus).toBe(offset === 60 ? "healthy" : "stale");
     expect(summary.rankingTimestampReason).toBe(offset === 60 ? null : "future-timestamp");
@@ -194,7 +229,7 @@ describe("loadYieldHealthSummary", () => {
   it.each([null, "{", "{}", '{"sourceCount":0}', '{"sourceCount":"0"}'])(
     "keeps fresh unreadable family evidence %s explicitly unknown", async (value) => {
       const summary = await loadHealth([
-        yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+        publishedRankingsRow(NOW, { rankings: [] }),
         { key: "yield:supplemental-sources:v1:morpho", updated_at: NOW, value },
       ], null);
       expect(summary.supplemental.families?.morpho).toMatchObject({
@@ -207,7 +242,7 @@ describe("loadYieldHealthSummary", () => {
 
   it("keeps a supplemental family with a missing cache clock unavailable", async () => {
     const summary = await loadHealth([
-      yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+      publishedRankingsRow(NOW, { rankings: [] }),
       { key: "yield:supplemental-sources:v1:morpho", updated_at: null, value: JSON.stringify(supplementalPayload(NOW)) },
     ], null);
     expect(summary.supplemental.families?.morpho).toMatchObject({
@@ -219,20 +254,20 @@ describe("loadYieldHealthSummary", () => {
   it.each(["{", "{}", '{"manifestMissingCount":0}', '{"manifestMissingCount":"0"}'])(
     "keeps fresh unreadable coverage audit %s explicitly unknown", async (value) => {
       const summary = await loadHealth([
-        yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+        publishedRankingsRow(NOW, { rankings: [] }),
         { key: "yield-coverage-audit", updated_at: NOW, value },
       ], null);
       expect(summary.coverageAudit).toMatchObject({ status: "unknown", unavailableReason: "coverage-audit-malformed" });
     },
   );
 
-  it.each(["disabled", "direct-fetch-short"])("keeps skipped pool checks unavailable on %s", async (fallbackMode) => {
+  it.each(["disabled", "direct-fetch-short"])("keeps skipped pool counts null without degrading health for retired fallback %s", async (fallbackMode) => {
     const summary = await loadHealth([yieldCacheRow("yield-coverage-audit", NOW, emptyYieldAudit({
       dlPoolChecksSkipped: true, poolMeta: { fallbackMode }, manifestMissingCount: 2, venueRiskConfigMissingCount: 3,
       unmatchedHighTvlPoolCount: null, unmatchedHighTvlPools: [], staleAutoLendingOverrideCount: 0,
     }))]);
     expect(summary.coverageAudit).toMatchObject({
-      status: fallbackMode === "disabled" ? "healthy" : "degraded",
+      status: "healthy", unavailableReason: null,
       dlPoolChecksSkipped: true, unmatchedHighTvlPoolCount: null, missingProtocolCount: null,
       staleAutoLendingOverrideCount: null, nativeExactPoolRecommendationCount: null,
       sourceFamilyAdapterRecommendationCount: null, lendingAllowlistRecommendationCount: null,
@@ -267,10 +302,9 @@ describe("loadYieldHealthSummary", () => {
     const summary = await summarizeRankings({
       updatedAt: NOW - 600,
       rankings: [{ id: "usdc-circle" }, { id: "usdt-tether" }],
-      provenance: {
-        safetySnapshot: { coverageRatio: 0.84, coveredCount: 84, trackedCount: 100, reason: null },
-        benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, recordDate: isoDay(), source: "tbill-cache", isFallback: false, fallbackMode: null },
-      },
+      provenance: healthyYieldProvenance(NOW, 84, {
+        safetySnapshot: { coverageRatio: 0.84, trackedCount: 100 },
+      }),
     }, { rankingAge: 600, rows: [{ key: "yield:supplemental-sources:v1", updated_at: NOW - 3600, value: "{}" }] });
 
     expect(summary).toMatchObject({
@@ -312,17 +346,14 @@ describe("loadYieldHealthSummary", () => {
   });
 
   it("degrades aggregate health when a published non-USD benchmark is stale behind fresh USD", async () => {
-    const sourceRisk = { sourceRiskScore: 0, sourceRiskPenalty: 1, sourceDepthRatio: 0.1, rewardShare: 0, sourceAgeSeconds: 60, observationCount30d: 10, venueRiskTier: "low" };
+    const sourceRisk = { sourceRiskScore: 0, sourceRiskPenalty: 1, sourceDepthRatio: 0.1, rewardShare: 0, sourceAgeSeconds: 60, observationCount30d: 10, venueRiskTier: "low" } as const;
     const usd = benchmarkMeta("USD", "fred-dgs3mo", { recordDate: "2026-04-20" });
     const gbp = benchmarkMeta("GBP", "fred-sonia-compounded-index", { recordDate: "2026-04-20", fetchedAt: NOW - 49 * 3600, ageSeconds: 49 * 3600 });
     const summary = await summarizeRankings({
       updatedAt: NOW - 300,
       rankings: [{ id: "usdc-circle", benchmarkKey: "USD", sourceRisk }, { id: "tgbp-tokenised", benchmarkKey: "GBP", sourceRisk }],
       benchmarks: { USD: usd, GBP: gbp },
-      provenance: {
-        safetySnapshot: { coverageRatio: 1, coveredCount: 2, trackedCount: 2, reason: null },
-        benchmark: usd, benchmarks: { USD: usd, GBP: gbp },
-      },
+      provenance: healthyYieldProvenance(NOW, 2, { benchmark: usd, benchmarks: { USD: usd, GBP: gbp } }),
     });
     expect(summary.status).toBe("degraded");
     expect(summary.benchmarkRegistry).toMatchObject({
@@ -341,11 +372,16 @@ describe("loadYieldHealthSummary", () => {
       { recordDate: "2026-05-01", status: "stale", recordAgeSec: expect.any(Number) },
       { recordDate: isoDay(), status: "healthy", recordAgeSec: expect.any(Number) },
     ])("grades fresh fetch with recordDate=$recordDate as $status against the status clock", async ({ recordDate, status, recordAgeSec }) => {
-      const benchmark = { fetchedAt: NOW - 60, ageSeconds: 60, recordDate, isFallback: false, fallbackMode: null };
-      const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW, {
+      const benchmark = benchmarkMeta(key, "fixture", { fetchedAt: NOW - 60, ageSeconds: 60, recordDate });
+      const summary = await loadHealth([publishedRankingsRow(NOW, {
         rankings: [{ id: "fixture", benchmarkKey: key }],
-        ...(key === "USD" ? { provenance: { benchmark } } : { benchmarks: { [key]: benchmark } }),
+        ...(key === "USD" ? { provenance: healthyYieldProvenance(NOW, 1, { benchmark }) }
+          : { benchmarks: { USD: benchmarkMeta("USD", "fred-dgs3mo"), [key]: benchmark } }),
       })], null);
+      if (recordDate === undefined) {
+        expect(summary).toMatchObject({ rankingUnavailableReason: "rankings-malformed", statusImpact: "public-critical" });
+        return;
+      }
       expect(summary.benchmarkRegistry).toMatchObject({
         status: status === "healthy" ? "healthy" : "degraded",
         usedBenchmarkCount: 1, healthyBenchmarkCount: status === "healthy" ? 1 : 0, staleBenchmarkCount: status === "stale" ? 1 : 0, unknownBenchmarkCount: 0,
@@ -384,7 +420,7 @@ describe("loadYieldHealthSummary", () => {
 
   it("treats unknown venue risk tiers as missing evidence for penalty coverage", async () => {
     const summary = await loadHealth([
-      yieldCacheRow("yield-rankings", NOW - 300, {
+      publishedRankingsRow(NOW - 300, {
         updatedAt: NOW - 300,
         rankings: [{ id: "usdc-circle", sourceRisk: { sourceRiskPenalty: 1, venueRiskTier: "unknown" } }],
         provenance: healthyYieldProvenance(NOW, 1),
@@ -426,12 +462,12 @@ describe("loadYieldHealthSummary", () => {
 
   it("classifies low safety coverage and retained benchmark fallback as degraded admin-watch", async () => {
     const summary = await loadHealth([
-      yieldCacheRow("yield-rankings", NOW - 300, {
+      publishedRankingsRow(NOW - 300, {
         rankings: [{ id: "usdc-circle" }],
-        provenance: {
-          safetySnapshot: { coverageRatio: 0.5, coveredCount: 1, trackedCount: 2, reason: "low-row-safety-coverage" },
+        provenance: healthyYieldProvenance(NOW, 1, {
+          safetySnapshot: { kind: "degraded", coverageRatio: 0.5, trackedCount: 2, reason: "low-row-safety-coverage" },
           benchmark: { fetchedAt: NOW - 3 * 3600, ageSeconds: 3 * 3600, source: "risk_free_rates", isFallback: true, fallbackMode: "retained-last-good" },
-        },
+        }),
       }),
       ...supplementalFamilyRows(NOW - 10 * 3600),
       yieldCacheRow("yield-coverage-audit", NOW - 60 * 86400, emptyYieldAudit()),
@@ -578,10 +614,17 @@ describe("loadYieldHealthSummary", () => {
     expect(summary.sourceRiskCoverage.rowsWithSourceRisk).toBe(1);
   });
 
-  it("reports fetched-but-unused keys without degrading, and unknown published keys with degrading", async () => {
+  it("rejects a published benchmark key outside the response schema", async () => {
+    const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW, {
+      ...publishedRankings(NOW), rankings: [{ ...makeYieldRanking(), benchmarkKey: "XYZ" }],
+    })]);
+    expect(summary).toMatchObject({ rankingUnavailableReason: "rankings-malformed", statusImpact: "public-critical" });
+  });
+
+  it("reports fetched-but-unused keys without degrading", async () => {
     const summary = await summarizeRankings({
       updatedAt: NOW - 300,
-      rankings: [{ id: "usdc-circle", benchmarkKey: "USD" }, { id: "mystery-coin", benchmarkKey: "XYZ" }],
+      rankings: [{ id: "usdc-circle", benchmarkKey: "USD" }],
       benchmarks: {
         USD: benchmarkMeta("USD", "feed-usd", { recordDate: isoDay(86400) }),
         CAD: benchmarkMeta("CAD", "feed-cad", { recordDate: isoDay(42 * 86400) }),
@@ -589,12 +632,11 @@ describe("loadYieldHealthSummary", () => {
       provenance: healthyYieldProvenance(NOW, 2),
     });
     expect(summary.benchmarkRegistry.benchmarks.USD?.status).toBe("healthy");
-    expect(summary.benchmarkRegistry.benchmarks.XYZ).toBeUndefined();
     expect(summary.benchmarkRegistry.unusedBenchmarkKeys).toEqual([expect.objectContaining({ key: "CAD", source: "feed-cad" })]);
     expect(summary.benchmarkRegistry.unusedBenchmarkKeys?.[0]?.recordAgeSec).toBeGreaterThan(41 * 86400);
-    expect(summary.benchmarkRegistry.unknownKeys).toEqual(["XYZ"]);
-    expect(summary.benchmarkRegistry.unknownKeyRowCount).toBe(1);
-    expect(summary.benchmarkRegistry.status).toBe("degraded");
+    expect(summary.benchmarkRegistry.unknownKeys).toEqual([]);
+    expect(summary.benchmarkRegistry.unknownKeyRowCount).toBe(0);
+    expect(summary.benchmarkRegistry.status).toBe("healthy");
   });
 
   it("classifies ranking freshness on the public yield-data 3x/6x producer grace bands", async () => {
@@ -643,7 +685,7 @@ describe("loadYieldHealthSummary", () => {
     { label: "reports healthy PYS inputs from publicationStats", meta: { publicationStats: { pysInputsPersistedCount: 242, pysInputsNullCount: 0 } }, expected: { status: "healthy", persistedCount: 242, nullCount: 0, nullRate: 0 }, topStatus: null },
     { label: "keeps PYS inputs unknown when no counters published", meta: { cacheWriteSkipped: "stale-inputs" }, expected: { status: "unknown", persistedCount: null, nullCount: null, nullRate: null }, topStatus: null },
   ])("PYS input health: $label", async ({ meta, expected, topStatus }) => {
-    const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW - 300, {
+    const summary = await loadHealth([publishedRankingsRow(NOW - 300, {
       updatedAt: NOW - 300, rankings: [{ id: "usdc-circle" }], provenance: healthyYieldProvenance(NOW, 1),
     })], cron("ok", 120, meta));
     expect(summary.pysInputs).toMatchObject(expected);
@@ -698,8 +740,8 @@ describe("loadYieldHealthSummary", () => {
             attemptedAtSec: NOW, heldSinceSec: held ? NOW : null, reasons: held ? [{ code: "dex-stale" }] : [] },
         };
         active.mockResolvedValue(held ? { kind: "held", reason: "v9-publication-held", detail: "held", snapshot } : { kind: "v9", snapshot });
-        const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW - 10, {
-          rankings: [], provenance: { safetySnapshot: { safetyScoreIdentity: identity, publishedAt } },
+        const summary = await loadHealth([publishedRankingsRow(NOW - 10, {
+          rankings: [], provenance: healthyYieldProvenance(NOW, 1, { safetySnapshot: { safetyScoreIdentity: identity, publishedAt } }),
         })], null);
         expect(summary.liveSafetyHydration).toMatchObject({
           status: age === 86400 ? held ? "degraded" : "healthy" : "stale",
@@ -708,8 +750,8 @@ describe("loadYieldHealthSummary", () => {
         });
         if (!held && age !== 86400) expect(summary.liveSafetyHydration?.reason).toBe("safety-publication-clock-out-of-budget");
       }
-      const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW - 100000, {
-        rankings: [], provenance: { safetySnapshot: { safetyScoreIdentity: identity, publishedAt: NOW - 100000 } },
+      const summary = await loadHealth([publishedRankingsRow(NOW - 100000, {
+        rankings: [], provenance: healthyYieldProvenance(NOW, 1, { safetySnapshot: { safetyScoreIdentity: identity, publishedAt: NOW - 100000 } }),
       })], null);
       expect(summary.liveSafetyHydration?.status).toBe(held ? "stale" : "healthy");
     } finally {
@@ -751,7 +793,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
 
   it("does not claim registry keys were fetched but unused when the published rows are unreadable", async () => {
     const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW - 300, {
-      rankings: null, benchmarks: { USD: benchmarkMeta("USD", "fred-dgs3mo") },
+      ...publishedRankings(NOW - 300), rankings: null, benchmarks: { USD: benchmarkMeta("USD", "fred-dgs3mo") },
     })], null);
     expect(summary.rankingUnavailableReason).toBe("rankings-malformed");
     expect(summary.benchmarkRegistry.status).toBe("unknown");
@@ -763,8 +805,8 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
     const placement = { ...benchmarkMeta("MXN", "banxico-cetes"), key: undefined, recordDate: "2026-03-26",
       fetchedAt: deadline - 60, maxRecordAgeSec: 5 * 86400 };
     for (const now of [deadline, deadline + 1]) {
-      const summary = await loadYieldHealthSummary(makeDb([yieldCacheRow("yield-rankings", deadline, {
-        updatedAt: deadline, rankings: [{ id: "cetes-etherfuse", benchmarkKey: "MXN" }], benchmarks: { MXN: placement },
+      const summary = await loadYieldHealthSummary(makeDb([publishedRankingsRow(deadline, {
+        updatedAt: deadline, rankings: [{ id: "cetes-etherfuse", benchmarkKey: "MXN" }], benchmarks: { USD: benchmarkMeta("USD", "fred-dgs3mo"), MXN: placement },
       })]), now, {});
       expect(summary.benchmarkRegistry.benchmarks.MXN).toMatchObject({
         maxRecordAgeSec: 7.5 * 86400, status: now === deadline ? "healthy" : "stale",
@@ -776,14 +818,11 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
     const nullSlots = Object.fromEntries(
       ["USD_EFFR", "EUR", "CHF", "JPY", "MXN", "BRL", "AUD", "CAD", "RUB", "TRY", "SGD"].map((k) => [k, null]),
     );
-    const summary = await loadHealth([yieldCacheRow("yield-rankings", NOW - 300, {
+    const summary = await loadHealth([publishedRankingsRow(NOW - 300, {
       updatedAt: NOW - 300,
       rankings: [{ id: "usdc-circle", benchmarkKey: "USD" }],
       benchmarks: { USD: benchmarkMeta("USD", "fred-dgs3mo"), GBP: benchmarkMeta("GBP", "boe-sonia"), ...nullSlots },
-      provenance: {
-        safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
-        benchmark: benchmarkMeta("USD", "fred-dgs3mo"),
-      },
+      provenance: healthyYieldProvenance(NOW, 1, { benchmark: benchmarkMeta("USD", "fred-dgs3mo") }),
     })], null);
     expect(summary.benchmarkRegistry.status).toBe("healthy");
     expect(summary.benchmarkRegistry.usedBenchmarkCount).toBe(1);
@@ -798,8 +837,8 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
     try {
       const insertCache = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
       const rankingsPayload = {
-        updatedAt: nowSec - 120,
-        rankings: ACTIVE_YIELD_BEARING_STABLECOINS.map((coin) => ({
+        ...publishedRankings(nowSec - 120),
+        rankings: ACTIVE_YIELD_BEARING_STABLECOINS.map((coin) => makeYieldRanking({
           id: coin.id,
           dataSource: "onchain",
           sourceTvlUsd: 20_000_000,
@@ -813,11 +852,11 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
             observationCount30d: 20,
             venueRiskTier: "low",
           },
-          provenance: {
+          provenance: makeYieldProvenance({
             sourceKey: `onchain:${coin.id}`,
             sourceObservedAt: nowSec - 120,
             comparisonAnchorObservedAt: nowSec - 28 * 86_400,
-          },
+          }),
         })),
         provenance: healthyYieldProvenance(nowSec, ACTIVE_YIELD_BEARING_STABLECOINS.length),
       };
@@ -841,6 +880,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
       expect(auditResult.status).toBe("ok");
 
       const summary = await loadYieldHealthSummary(db, nowSec, { "sync-yield-data": cron("ok", 60) });
+      expect(summary.rankingStatus).toBe("healthy");
       expect(summary.coverageAudit.unavailableReason).toBeNull();
       expect(summary.coverageAudit.status).toBe("healthy");
       expect(summary.coverageAudit.manifestMissingCount).toBe(0);
@@ -862,7 +902,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
 
   it("treats mode=non-dl coverage audit payloads without poolMeta as healthy", async () => {
     const summary = await loadHealth([
-      yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+      publishedRankingsRow(NOW, { rankings: [] }),
       yieldCacheRow("yield-coverage-audit", NOW - 300, {
         mode: "non-dl",
         dlPoolChecksSkipped: true,
@@ -899,7 +939,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
       { mode: "bogus", ...emptyYieldAudit() },
     ]) {
       const summary = await loadHealth([
-        yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+        publishedRankingsRow(NOW, { rankings: [] }),
         yieldCacheRow("yield-coverage-audit", NOW, payload),
       ], null);
       expect(summary.coverageAudit).toMatchObject({

@@ -285,7 +285,7 @@ export function YieldClient({ preview }: { preview?: ReactNode } = {}) {
   const assessedAt = resolveYieldSourceAssessedAt(meta, dataUpdatedAt);
   const sourceClockInputs = useMemo(() => data?.rankings.map(getYieldRowSourceClockInput) ?? [], [data?.rankings]);
   const { rankings: agedRankings, sourceClock } = useYieldDeliveryScores(
-    data?.rankings, data?.provenance?.dlPools, sourceClockInputs, assessedAt, dataUpdatedAt,
+    data?.rankings, sourceClockInputs, assessedAt, dataUpdatedAt,
   );
   const rankings = useMemo(() => dedupeYieldRankings(agedRankings), [agedRankings]);
   const watchlist = useWatchlist();

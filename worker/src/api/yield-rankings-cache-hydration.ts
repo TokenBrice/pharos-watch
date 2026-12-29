@@ -43,7 +43,6 @@ import { type ActiveSafetyScoreIndex, type SafetyScoreGradeSnapshot } from "../l
 import { resolveYieldBenchmarkDependencies } from "../lib/yield-config/yield-benchmark-dependencies";
 import { resolveLinkedVariantSourceOwnerId } from "../lib/yield-source-links";
 import {
-  getDefiLlamaDeliveryAt,
   getRowDeliveryAt,
   resolvePublishedBenchmarks,
   resolveHydratedBenchmarkFreshness,
@@ -233,7 +232,6 @@ function hydrateYieldRankingsWithLiveSafety(
   // Reference (USD) risk-free rate the re-based effective yield anchors on (yield v8.43).
   const { usdBenchmarkRate } = resolvePublishedReferenceBenchmark(payload, now);
   const benchmarks = resolvePublishedBenchmarks(payload);
-  const poolDeliveryAt = getDefiLlamaDeliveryAt(payload, now);
   const hydratedRows = payload.rankings
     .map((publishedRow) => {
       const benchmarkUnitMismatch = hasYieldBenchmarkUnitMismatch(publishedRow);
@@ -277,7 +275,7 @@ function hydrateYieldRankingsWithLiveSafety(
         sourceAgeSeconds: finiteNumber(row.provenance?.sourceAgeSeconds),
         productFreshness: productKey == null ? undefined : productFreshness,
       });
-      const deliveryAt = getRowDeliveryAt(row, poolDeliveryAt, now);
+      const deliveryAt = getRowDeliveryAt(row, now);
       const deliveryAgeSeconds = sourceObservedAt === null && sourceAgeTier === "unknown" && deliveryAt != null
         ? now - deliveryAt : null;
       const deliveryStale = deliveryAgeSeconds != null

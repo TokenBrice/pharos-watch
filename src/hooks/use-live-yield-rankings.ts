@@ -6,10 +6,9 @@ import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { isYieldRankingSummary, type YieldWorkbenchRanking } from "@/lib/yield-row-types";
 import { resolveYieldSourceAssessedAt } from "@/lib/yield-source-time";
 import { isFiniteNumber } from "@shared/lib/type-guards";
-import { isDefiLlamaDataSource } from "@shared/lib/yield-pool-dependencies";
 import { isClocklessProviderSource } from "@shared/lib/yield-source-history";
 import { compareYieldRankRows } from "@shared/lib/yield-rank-order";
-import type { YieldRankingsResponse, YieldSourceInputMeta } from "@shared/types/yield";
+import type { YieldRankingsResponse } from "@shared/types/yield";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
 
 const subscribeToNothing = () => () => {};
@@ -17,25 +16,21 @@ const subscribeToNothing = () => () => {};
 /** Summary consumers need delivery deadlines without the source explorer or its display calendars. */
 export function useYieldDeliveryWindow(
   rows: YieldWorkbenchRanking[] | undefined,
-  pools: YieldSourceInputMeta | undefined,
   assessedAt: number | null,
   cohortValidUntil?: number,
 ) {
   const deadlines = useMemo(() => {
-    // Retained pre-cutover responses age on the Worker’s batch clock.
-    const batchAt = pools?.mode === "unavailable" ? null : pools?.updatedAt;
     return (rows ?? []).map((row) => {
       if (row.pharosYieldScore == null || row.provenance?.sourceFreshness !== "unknown") return undefined;
-      const isPool = isDefiLlamaDataSource(row.dataSource);
-      if (!isPool && !isClocklessProviderSource(row.provenance.sourceKey)) return undefined;
-      const deliveredAt = isPool ? batchAt : row.provenance.sourceFetchedAt;
+      if (row.dataSource !== "protocol-api" || !isClocklessProviderSource(row.provenance.sourceKey)) return null;
+      const deliveredAt = row.provenance.sourceFetchedAt;
       const budget = row.provenance.sourceMaxAgeSeconds;
       if (!isFiniteNumber(deliveredAt) || deliveredAt <= 0 || (assessedAt != null && deliveredAt > assessedAt)
         || !isFiniteNumber(budget) || budget <= 0) return null;
       // Worker delivery-stale starts on the first whole second beyond the budget.
       return (Math.floor(deliveredAt + budget) + 1) * 1000;
     });
-  }, [assessedAt, pools, rows]);
+  }, [assessedAt, rows]);
   const cohortDeadline = cohortValidUntil === undefined ? undefined : cohortValidUntil * 1000;
   const expiresAtMs = useMemo(() => [...deadlines, cohortDeadline].filter(isFiniteNumber), [deadlines, cohortDeadline]);
   // Sample once when the browser first sees these deadlines, including a cached response on navigation.
@@ -90,7 +85,7 @@ export function useLiveYieldRankings<Response extends YieldRankingsResponse | Yi
 ): ApiQueryWithMetaResult<Response> {
   const { data, meta, dataUpdatedAt } = query;
   const assessedAt = resolveYieldSourceAssessedAt(data?._meta ?? meta, dataUpdatedAt);
-  const delivery = useYieldDeliveryWindow(data?.rankings, data?.provenance?.dlPools, assessedAt);
+  const delivery = useYieldDeliveryWindow(data?.rankings, assessedAt);
   const boundaryMs = useFreshnessBoundary([], true, delivery.expiresAtMs);
   const rankings = useProjectedYieldRankings<Response["rankings"][number]>(data?.rankings, delivery, boundaryMs, dataUpdatedAt);
   return data && rankings !== data.rankings ? { ...query, data: { ...data, rankings } } : query;

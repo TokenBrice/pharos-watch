@@ -215,6 +215,28 @@ describe("parseDataMigrationManifestRows", () => {
   });
 });
 
+it("0336 deletes only the four retired cache keys and is safe to replay", () => {
+  const sql = readFileSync("worker/migrations/0336_retire_dl_yields_cache_rows.sql", "utf8");
+  expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
+  using sqlite = createLatestSchemaSqlite().sqlite;
+  const retired = [
+    "dl-stablecoin-pools", "dex-defillama-pool-identities",
+    "dex-defillama-curve-identities", "circuit:defillama-yields",
+  ];
+  const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, 123)");
+  for (const key of ["circuit:defillama-protocols", "yield-rankings", ...retired.map(key => key + ":v2")]) {
+    insert.run(key, JSON.stringify({ key }));
+  }
+  const rows = sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key");
+  const retained = rows.all();
+  for (const key of retired) insert.run(key, "{}");
+  for (const expectedChanges of [4, 0]) {
+    sqlite.exec(sql);
+    expect(sqlite.prepare("SELECT changes() AS n").get()?.n).toBe(expectedChanges);
+    expect(rows.all()).toEqual(retained);
+  }
+});
+
 it("enforces one PSI row per computed_at on fresh migration replay", () => {
   using sqlite = createLatestSchemaSqlite().sqlite;
   expect(sqlite.prepare("PRAGMA index_list('stability_index')").all()).toContainEqual(

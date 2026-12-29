@@ -677,8 +677,13 @@ function seedPreMigrationFixture(db: DatabaseSync, targets: readonly string[]): 
         INSERT INTO cache (key, value, updated_at)
         VALUES ('depeg-events:counts:v1', '[{"stablecoinId":"usdt-tether","active":1,"total":1}]', 1);
         INSERT INTO cache (key, value, updated_at) VALUES ('mint-burn-flows:v8:coin:meusd-mezo:24', '{}', 1);
-        INSERT INTO cache (key, value, updated_at)
-        VALUES ('migration-gate-unrelated-cache', '{"retained":true}', 1);
+        INSERT INTO cache (key, value, updated_at) VALUES
+          ('dl-stablecoin-pools', '[]', 1),
+          ('dex-defillama-pool-identities', '{}', 1),
+          ('dex-defillama-curve-identities', '{}', 1),
+          ('circuit:defillama-yields', '{"state":"open"}', 1),
+          ('circuit:defillama-protocols', '{"state":"closed"}', 1),
+          ('migration-gate-unrelated-cache', '{"retained":true}', 1);
       `);
       continue;
     }
