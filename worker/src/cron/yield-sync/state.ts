@@ -75,7 +75,6 @@ import {
 } from "./sources-dl";
 import {
   getSupplementalFamilyStaleThresholdSec,
-  isAdmittedCompoundV3Candidate,
   REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
@@ -377,7 +376,12 @@ async function loadYieldSupplementalCandidates(
     latestFamilyRowUpdatedAt = Math.max(latestFamilyRowUpdatedAt ?? 0, cachedFamily.updatedAt);
     const requiredFamily = requiredFamilyKeys.has(family);
     if (requiredFamily) requiredFamilyCacheRows += 1;
-    const parsedFamily = parseYieldSupplementalSourcesCache(cachedFamily.value, cachedFamily.updatedAt, startSec);
+    const parsedFamily = parseYieldSupplementalSourcesCache(
+      cachedFamily.value,
+      cachedFamily.updatedAt,
+      startSec,
+      family,
+    );
     if (!parsedFamily) {
       invalidFamilyCacheRows += 1;
       if (requiredFamily) degradedRequiredFamilyCaches += 1;
@@ -388,30 +392,8 @@ async function loadYieldSupplementalCandidates(
       if (requiredFamily) degradedRequiredFamilyCaches += 1;
       continue;
     }
-    // A snapshot from which no stored row survives read validation is
-    // unavailable evidence, not a clean family that merely lost some rows
-    // (R2): the same row is `supplemental-malformed` on /status and cannot
-    // prove catch-up. Read validation quarantines rows individually, so a
-    // family that still has valid rows publishes those (R8).
-    const noSurvivingCandidate = parsedFamily.candidates.length === 0
-      && (parsedFamily.rejectedCount > 0 || parsedFamily.sourceCount > 0);
-    if (noSurvivingCandidate) {
-      invalidFamilyCacheRows += 1;
-      if (requiredFamily) degradedRequiredFamilyCaches += 1;
-      continue;
-    }
-    const admittedCandidates = family === "compoundV3"
-      ? parsedFamily.candidates.filter((candidate) => isAdmittedCompoundV3Candidate(candidate))
-      : parsedFamily.candidates;
-    if (admittedCandidates.length < parsedFamily.candidates.length) {
-      logWorkerEventArgs(
-        "handler",
-        "warn",
-        `[yield-sync] Filtered ${parsedFamily.candidates.length - admittedCandidates.length} retired or mismatched Compound V3 cached candidate(s)`,
-      );
-    }
     validFamilyKeys.add(family);
-    familyCandidates.push(...admittedCandidates);
+    familyCandidates.push(...parsedFamily.candidates);
     latestFamilyUpdatedAt = Math.max(latestFamilyUpdatedAt ?? 0, parsedFamily.updatedAt);
   }
   // Backoff can outlive a clean producer run. Re-evaluate it hourly as the

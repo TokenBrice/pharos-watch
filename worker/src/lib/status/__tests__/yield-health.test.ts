@@ -18,9 +18,11 @@ import {
   type SupplementalFamilyCacheResult,
 } from "../../../cron/yield-sync/cache";
 import {
+  COMPOUND_V3_COMETS,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
 } from "../../yield-config/family-registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   emptyYieldAudit,
   healthyYieldProvenance,
@@ -33,23 +35,47 @@ import {
 const NOW = 1_777_000_000;
 const familyCount = SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length;
 
-function supplementalPayload(updatedAt: number, sourceCount = 0) {
+function supplementalPayload(
+  updatedAt: number,
+  sourceCount = 0,
+  family?: SupplementalSourceFamilyKey,
+) {
   return {
     version: 1, updatedAt, source: "sync-yield-supplemental", sourceCount,
-    data: Array.from({ length: sourceCount }, (_, index) => ({
-      symbol: `fixture-${index}`,
-      yield: {
-        sourceKey: `fixture-${index}`, currentApy: 1, apyBase: null, apyReward: null,
-        sourcePool: null, sourceTvlUsd: null, dataSource: "protocol-api", exchangeRate: null,
-        sourceObservedAt: updatedAt, comparisonAnchorObservedAt: updatedAt,
-      },
-    })),
+    data: Array.from({ length: sourceCount }, (_, index) => {
+      if (family === "compoundV3") {
+        const comet = COMPOUND_V3_COMETS[index]!;
+        const address = WORKER_TRACKED_META_BY_ID.get(comet.stablecoinId)?.contracts?.find(
+          (contract) => contract.chain.toLowerCase() === comet.chain.toLowerCase(),
+        )?.address ?? null;
+        return {
+          stablecoinId: comet.stablecoinId,
+          symbol: comet.symbol,
+          chain: comet.chain,
+          address,
+          yield: {
+            sourceKey: `protocol-api:compound-v3-supply:${comet.chain}:${comet.comet.toLowerCase()}`,
+            currentApy: 1, apyBase: 1, apyReward: null,
+            sourcePool: comet.comet, sourceTvlUsd: 10_000_000, dataSource: "protocol-api", exchangeRate: null,
+            sourceObservedAt: updatedAt, comparisonAnchorObservedAt: updatedAt,
+          },
+        };
+      }
+      return {
+        symbol: `fixture-${index}`,
+        yield: {
+          sourceKey: `fixture-${index}`, currentApy: 1, apyBase: null, apyReward: null,
+          sourcePool: null, sourceTvlUsd: null, dataSource: "protocol-api", exchangeRate: null,
+          sourceObservedAt: updatedAt, comparisonAnchorObservedAt: updatedAt,
+        },
+      };
+    }),
   };
 }
 
 function supplementalFamilyRows(updatedAt: number, sourceCount = 0) {
   return SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => yieldCacheRow(
-    `yield:supplemental-sources:v1:${family}`, updatedAt, supplementalPayload(updatedAt, sourceCount),
+    `yield:supplemental-sources:v1:${family}`, updatedAt, supplementalPayload(updatedAt, sourceCount, family),
   ));
 }
 
@@ -684,7 +710,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
     const replacementMorphoRow = yieldCacheRow(getYieldSupplementalFamilyCacheKey("morpho"), NOW - 120, supplementalPayload(NOW - 120, 3));
     const siblingFamilyRows = SUPPLEMENTAL_SOURCE_FAMILY_KEYS
       .filter((family) => family !== "morpho")
-      .map((family) => yieldCacheRow(getYieldSupplementalFamilyCacheKey(family), NOW - 1800, supplementalPayload(NOW - 1800, 3)));
+      .map((family) => yieldCacheRow(getYieldSupplementalFamilyCacheKey(family), NOW - 1800, supplementalPayload(NOW - 1800, 3, family)));
     const familyCacheResults = Object.fromEntries(
       SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => [family, "published"]),
     ) as Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>;
@@ -784,9 +810,9 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
       insertCache.run("yield-rankings", JSON.stringify(rankingsPayload), nowSec - 120);
 
       const familyHashes: Partial<Record<SupplementalSourceFamilyKey, string>> = {};
-      const familyCacheResults: Partial<Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>> = {};
+      const familyCacheResults = {} as Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>;
       for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
-        const value = JSON.stringify(supplementalPayload(nowSec - 60, 4));
+        const value = JSON.stringify(supplementalPayload(nowSec - 60, 4, family));
         insertCache.run(getYieldSupplementalFamilyCacheKey(family), value, nowSec - 60);
         familyHashes[family] = supplementalFamilySnapshotHash({ value, updatedAt: nowSec - 60 });
         familyCacheResults[family] = "published";

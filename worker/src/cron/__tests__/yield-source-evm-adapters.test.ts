@@ -12,7 +12,21 @@ vi.mock("../../lib/evm-rpc", async (importOriginal) => {
 
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { fetchEvmMulticall3Aggregate3AtBlock, type EvmMulticall3Call } from "../../lib/evm-rpc";
-import { COMPOUND_V3_COMETS } from "../../lib/yield-config/family-registry";
+import {
+  COMPOUND_V3_COMETS,
+  isAdmittedCompoundV3Candidate,
+  REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+  type SupplementalSourceFamilyKey,
+} from "../../lib/yield-config/family-registry";
+import { loadYieldHealthSummary } from "../../lib/status/yield-health";
+import {
+  buildYieldSupplementalRunOutcome,
+  getYieldSupplementalFamilyCacheKey,
+  getYieldSupplementalRunOutcomeCacheKey,
+  supplementalFamilySnapshotHash,
+  type SupplementalFamilyCacheResult,
+} from "../yield-sync/cache";
+import { runNonDlYieldCoverageAudit } from "../yield-coverage-audit";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
 import { deploymentFor } from "../yield-sync/optional-source-runtime";
 import { fetchCompoundV3SupplyRates } from "../yield-sync/sources-compound-v3";
@@ -354,6 +368,281 @@ describe("fetchCompoundV3SupplyRates", () => {
         nativeCandidate.yield.sourceKey,
       ]);
     } finally {
+      sqlite.close();
+    }
+  });
+
+  it("guards non-string nested fields in isAdmittedCompoundV3Candidate and quarantines only a malformed { chain: {} } cached candidate through loadYieldSyncState", async () => {
+    const nowSec = 1_798_541_000;
+    const cachedAt = nowSec - 1800;
+    const nativeArbUsdc = "0xaf88d065e77c8cc2239327c5edb3a432268e5831";
+    const nativeComet = "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf";
+    const validCandidate: ResolvedYieldCandidate = {
+      symbol: "USDC",
+      chain: "arbitrum",
+      address: nativeArbUsdc,
+      yield: {
+        currentApy: 4.4,
+        apyBase: 4.4,
+        apyReward: null,
+        sourcePool: nativeComet,
+        sourceTvlUsd: 80_000_000,
+        dataSource: "protocol-api",
+        exchangeRate: null,
+        sourceKey: `protocol-api:compound-v3-supply:arbitrum:${nativeComet.toLowerCase()}`,
+        yieldSource: "Compound V3 (arbitrum)",
+        yieldType: "lending-opportunity",
+        sourceObservedAt: cachedAt,
+        comparisonAnchorObservedAt: null,
+      },
+    };
+    const malformedChainCandidate = {
+      ...validCandidate,
+      yield: {
+        ...validCandidate.yield,
+        chain: {},
+      },
+    };
+
+    // Direct calls with malformed non-string nested fields return false instead of throwing.
+    for (const malformed of [
+      malformedChainCandidate,
+      { ...validCandidate, chain: {} },
+      { ...validCandidate, symbol: {} },
+      { ...validCandidate, address: {} },
+      { ...validCandidate, stablecoinId: {} },
+      { ...validCandidate, yield: { ...validCandidate.yield, sourcePool: {} } },
+      { ...validCandidate, yield: { ...validCandidate.yield, sourceKey: {} } },
+    ]) {
+      expect(() =>
+        isAdmittedCompoundV3Candidate(malformed as unknown as Parameters<typeof isAdmittedCompoundV3Candidate>[0]),
+      ).not.toThrow();
+      expect(
+        isAdmittedCompoundV3Candidate(malformed as unknown as Parameters<typeof isAdmittedCompoundV3Candidate>[0]),
+      ).toBe(false);
+    }
+    expect(
+      isAdmittedCompoundV3Candidate(validCandidate, {} as unknown as string),
+    ).toBe(false);
+
+    // Mixed valid + malformed { chain: {} } cache row through loadYieldSyncState quarantines only the malformed row.
+    vi.useFakeTimers();
+    vi.setSystemTime(nowSec * 1000);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(JSON.stringify({ data: [] }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+        getYieldSupplementalFamilyCacheKey("compoundV3"),
+        JSON.stringify({
+          version: 1,
+          updatedAt: cachedAt,
+          source: "sync-yield-supplemental",
+          sourceCount: 2,
+          data: [malformedChainCandidate, validCandidate],
+        }),
+        cachedAt,
+      );
+
+      const loaded = await loadYieldSyncState({ db, startSec: nowSec });
+      expect(loaded.supplementalCandidates.map((candidate) => candidate.yield.sourceKey)).toEqual([
+        validCandidate.yield.sourceKey,
+      ]);
+      expect(loaded.supplementalMeta.unavailableRequiredFamilies).not.toContain("compoundV3");
+    } finally {
+      fetchSpy.mockRestore();
+      vi.useRealTimers();
+      sqlite.close();
+    }
+  });
+
+  it("treats a retired-only 0xA5ED Compound V3 snapshot as unavailable across loadYieldSyncState, loadYieldHealthSummary, and runNonDlYieldCoverageAudit while preserving valid siblings", async () => {
+    vi.useFakeTimers();
+    const nowSec = 1_798_541_000;
+    const cachedAt = nowSec - 1800;
+    vi.setSystemTime(nowSec * 1000);
+
+    const nativeArbUsdc = "0xaf88d065e77c8cc2239327c5edb3a432268e5831";
+    const legacyComet = "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA";
+    const nativeComet = "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf";
+
+    const legacyCandidate: ResolvedYieldCandidate = {
+      symbol: "USDC",
+      chain: "arbitrum",
+      address: nativeArbUsdc,
+      yield: {
+        currentApy: 5.1,
+        apyBase: 5.1,
+        apyReward: null,
+        sourcePool: legacyComet,
+        sourceTvlUsd: 25_000_000,
+        dataSource: "protocol-api",
+        exchangeRate: null,
+        sourceKey: `protocol-api:compound-v3-supply:arbitrum:${legacyComet.toLowerCase()}`,
+        yieldSource: "Compound V3 (arbitrum)",
+        yieldType: "lending-opportunity",
+        sourceObservedAt: cachedAt,
+        comparisonAnchorObservedAt: null,
+      },
+    };
+    const nativeCandidate: ResolvedYieldCandidate = {
+      ...legacyCandidate,
+      yield: {
+        ...legacyCandidate.yield,
+        currentApy: 4.4,
+        apyBase: 4.4,
+        sourcePool: nativeComet,
+        sourceTvlUsd: 80_000_000,
+        sourceKey: `protocol-api:compound-v3-supply:arbitrum:${nativeComet.toLowerCase()}`,
+      },
+    };
+    const healthySiblingCandidate = (family: SupplementalSourceFamilyKey): ResolvedYieldCandidate => ({
+      symbol: "USDC",
+      chain: "ethereum",
+      address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      yield: {
+        currentApy: 3.5,
+        apyBase: 3.5,
+        apyReward: null,
+        sourcePool: `pool-${family}`,
+        sourceTvlUsd: 50_000_000,
+        dataSource: "protocol-api",
+        exchangeRate: null,
+        sourceKey: `protocol-api:${family}:ethereum:0x1`,
+        yieldSource: `${family} fixture`,
+        yieldType: "lending-opportunity",
+        sourceObservedAt: cachedAt,
+        comparisonAnchorObservedAt: null,
+      },
+    });
+
+    const seedAllFamilies = (
+      sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"],
+      compoundCandidates: ResolvedYieldCandidate[],
+    ) => {
+      const upsert = sqlite.prepare(
+        "INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)",
+      );
+      upsert.run(
+        "yield-rankings",
+        JSON.stringify({ updatedAt: nowSec - 120, rankings: [] }),
+        nowSec - 120,
+      );
+      const familyHashes: Partial<Record<SupplementalSourceFamilyKey, string>> = {};
+      const familyCacheResults = {} as Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>;
+      for (const family of REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
+        const data = family === "compoundV3" ? compoundCandidates : [healthySiblingCandidate(family)];
+        const value = JSON.stringify({
+          version: 1,
+          updatedAt: cachedAt,
+          source: "sync-yield-supplemental",
+          sourceCount: data.length,
+          data,
+        });
+        upsert.run(getYieldSupplementalFamilyCacheKey(family), value, cachedAt);
+        familyHashes[family] = supplementalFamilySnapshotHash({ value, updatedAt: cachedAt });
+        familyCacheResults[family] = "published";
+      }
+      upsert.run(
+        getYieldSupplementalRunOutcomeCacheKey(),
+        buildYieldSupplementalRunOutcome(familyCacheResults, [], cachedAt, {}, familyHashes),
+        cachedAt,
+      );
+    };
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(JSON.stringify({ data: [] }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      // 1. Retired-only 0xA5ED snapshot -> 0 admissible Compound rows => unavailable across all 3 consumers.
+      seedAllFamilies(sqlite, [legacyCandidate]);
+
+      const syncState = await loadYieldSyncState({ db, startSec: nowSec });
+      expect(syncState.supplementalCandidates.some((c) => c.yield.sourceKey.includes("compound-v3-supply"))).toBe(false);
+      expect(syncState.supplementalMeta.fallbackMode).toBe("partial-family-cache");
+      expect(syncState.supplementalMeta.unavailableRequiredFamilies).toEqual(["compoundV3"]);
+
+      const healthSummary = await loadYieldHealthSummary(db, nowSec, {});
+      expect(healthSummary.supplemental.families?.compoundV3).toMatchObject({
+        status: "unknown",
+        sourceCount: null,
+        unavailableReason: "supplemental-malformed",
+        retained: false,
+      });
+      expect(healthSummary.supplemental.freshFamilyCount).toBe(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length - 1);
+      expect(healthSummary.supplemental.missingFamilyCount).toBe(1);
+      expect(healthSummary.supplemental.status).toBe("degraded");
+
+      const auditResult = await runNonDlYieldCoverageAudit({
+        db,
+        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
+        unavailablePoolIds: new Set(),
+      });
+      expect(auditResult.status).toBe("ok");
+      const auditRow = sqlite
+        .prepare("SELECT value FROM cache WHERE key = 'yield-coverage-audit'")
+        .get() as { value: string };
+      const auditReport = JSON.parse(auditRow.value) as {
+        supplementalHealthyFamilyCount: number;
+        supplementalInventory: {
+          healthyCount: number;
+          findings: Array<{ family: string; reasons: string[]; candidateCount: number | null }>;
+        };
+      };
+      expect(auditReport.supplementalHealthyFamilyCount).toBe(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length - 1);
+      expect(auditReport.supplementalInventory.healthyCount).toBe(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length - 1);
+      expect(auditReport.supplementalInventory.findings).toEqual([
+        expect.objectContaining({
+          family: "compoundV3",
+          reasons: ["missing-snapshot"],
+          candidateCount: null,
+        }),
+      ]);
+
+      // 2. Mixed retired 0xA5ED + valid native 0x9c4e -> preserves valid sibling across all 3 consumers.
+      seedAllFamilies(sqlite, [legacyCandidate, nativeCandidate]);
+
+      const mixedState = await loadYieldSyncState({ db, startSec: nowSec });
+      expect(
+        mixedState.supplementalCandidates
+          .filter((c) => c.yield.sourceKey.includes("compound-v3-supply"))
+          .map((c) => c.yield.sourceKey),
+      ).toEqual([nativeCandidate.yield.sourceKey]);
+      expect(mixedState.supplementalMeta.fallbackMode).toBeNull();
+      expect(mixedState.supplementalMeta.unavailableRequiredFamilies).toEqual([]);
+
+      const mixedHealth = await loadYieldHealthSummary(db, nowSec, {});
+      expect(mixedHealth.supplemental.families?.compoundV3).toMatchObject({
+        status: "healthy",
+        sourceCount: 1,
+        unavailableReason: null,
+        retained: false,
+      });
+      expect(mixedHealth.supplemental.freshFamilyCount).toBe(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length);
+      expect(mixedHealth.supplemental.missingFamilyCount).toBe(0);
+      expect(mixedHealth.supplemental.status).toBe("healthy");
+
+      const mixedAuditResult = await runNonDlYieldCoverageAudit({
+        db,
+        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
+        unavailablePoolIds: new Set(),
+      });
+      expect(mixedAuditResult.status).toBe("ok");
+      const mixedAuditRow = sqlite
+        .prepare("SELECT value FROM cache WHERE key = 'yield-coverage-audit'")
+        .get() as { value: string };
+      const mixedAuditReport = JSON.parse(mixedAuditRow.value) as {
+        supplementalHealthyFamilyCount: number;
+        supplementalInventory: { healthyCount: number; findings: unknown[] };
+      };
+      expect(mixedAuditReport.supplementalHealthyFamilyCount).toBe(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length);
+      expect(mixedAuditReport.supplementalInventory.healthyCount).toBe(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length);
+      expect(mixedAuditReport.supplementalInventory.findings).toEqual([]);
+    } finally {
+      fetchSpy.mockRestore();
+      vi.useRealTimers();
       sqlite.close();
     }
   });

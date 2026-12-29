@@ -488,7 +488,7 @@ export async function runNonDlYieldCoverageAudit(params: {
       degradedFamilies.add(family);
     }
     if (!row) continue;
-    const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, reportedAt);
+    const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, reportedAt, family);
     if (!parsed) continue;
     supplementalSnapshots.set(family, {
       updatedAt: parsed.updatedAt,

@@ -813,10 +813,10 @@ function buildSupplementalHealth(
       && typeof payload.updatedAt === "number" && Number.isFinite(payload.updatedAt)
       && typeof payload.sourceCount === "number" && Number.isSafeInteger(payload.sourceCount) && payload.sourceCount >= 0
       && Array.isArray(payload.data) && payload.sourceCount === payload.data.length
-      ? parseYieldSupplementalSourcesCache(value, row.updated_at, now)
+      ? parseYieldSupplementalSourcesCache(value, row.updated_at, now, family)
       : null;
-    const payloadValid = parsed != null && parsed.candidates.length === payload?.sourceCount;
-    const sourceCount = payloadValid ? parsed.sourceCount : null;
+    const payloadValid = parsed != null;
+    const sourceCount = payloadValid ? parsed.candidates.length : null;
     const unavailableReason = !row ? "supplemental-missing" : !payloadValid ? "supplemental-malformed" : null;
     const degraded = degradedFamilySet.has(family);
     // Share the producer's per-family budget; retained reuse never advances its marker.

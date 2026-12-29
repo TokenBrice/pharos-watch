@@ -497,7 +497,7 @@ async function runRateLimitedSupplementalFamily(
     }
   }
   const row = rows.get(familyKey);
-  const retained = row ? parseYieldSupplementalSourcesCache(row.value, row.updatedAt, startSec) : null;
+  const retained = row ? parseYieldSupplementalSourcesCache(row.value, row.updatedAt, startSec, family) : null;
   let backoff = parseYieldSupplementalFamilyBackoff(family, rows.get(backoffKey)?.value, startSec);
   const fetchCadenceSec = SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].fetchCadenceSec;
   const notDue = fetchCadenceSec != null && retained != null && retained.ageSeconds < fetchCadenceSec;

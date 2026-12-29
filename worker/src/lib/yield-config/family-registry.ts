@@ -245,7 +245,7 @@ const YIELD_SOURCE_KEY_ROUTES: readonly YieldSourceKeyRoute[] = [
 export function resolveYieldSourceKeyRoute(
   sourceKey: string | null | undefined,
 ): YieldSourceKeyRoute | null {
-  if (!sourceKey) return null;
+  if (typeof sourceKey !== "string" || !sourceKey) return null;
   return YIELD_SOURCE_KEY_ROUTES.find((route) => sourceKey.startsWith(route.prefix)) ?? null;
 }
 
@@ -274,8 +274,13 @@ export function isAdmittedCompoundV3Candidate(
   },
   resolvedStablecoinId?: string,
 ): boolean {
-  const sourceKey = candidate.yield.sourceKey;
-  if (!sourceKey.startsWith(COMPOUND_V3_SUPPLY_SOURCE_KEY_PREFIX)) return false;
+  if (!candidate || typeof candidate !== "object") return false;
+  const candidateYield = candidate.yield;
+  if (!candidateYield || typeof candidateYield !== "object") return false;
+  const sourceKey = candidateYield.sourceKey;
+  if (typeof sourceKey !== "string" || !sourceKey.startsWith(COMPOUND_V3_SUPPLY_SOURCE_KEY_PREFIX)) {
+    return false;
+  }
   const segments = sourceKey.slice(COMPOUND_V3_SUPPLY_SOURCE_KEY_PREFIX.length).split(":");
   if (segments.length !== 2) return false;
   const keyChain = normalizeChainId(segments[0]);
@@ -287,24 +292,33 @@ export function isAdmittedCompoundV3Candidate(
   );
   if (!activeComet) return false;
 
-  if (candidate.chain != null && normalizeChainId(candidate.chain) !== activeComet.chain) {
-    return false;
+  if (candidate.chain != null) {
+    if (typeof candidate.chain !== "string" || normalizeChainId(candidate.chain) !== activeComet.chain) {
+      return false;
+    }
   }
-  if (candidate.yield.chain != null && normalizeChainId(candidate.yield.chain) !== activeComet.chain) {
-    return false;
+  if (candidateYield.chain != null) {
+    if (typeof candidateYield.chain !== "string" || normalizeChainId(candidateYield.chain) !== activeComet.chain) {
+      return false;
+    }
   }
-  if (candidate.yield.sourcePool != null) {
-    const poolAddress = canonicalEvmAddress(candidate.yield.sourcePool);
+  if (candidateYield.sourcePool != null) {
+    if (typeof candidateYield.sourcePool !== "string") return false;
+    const poolAddress = canonicalEvmAddress(candidateYield.sourcePool);
     if (!poolAddress || poolAddress !== activeComet.comet.toLowerCase()) return false;
   }
-  if (candidate.symbol.trim().toUpperCase() !== activeComet.symbol.toUpperCase()) {
+  if (typeof candidate.symbol !== "string" || candidate.symbol.trim().toUpperCase() !== activeComet.symbol.toUpperCase()) {
     return false;
   }
-  if (candidate.stablecoinId != null && candidate.stablecoinId !== activeComet.stablecoinId) {
-    return false;
+  if (candidate.stablecoinId != null) {
+    if (typeof candidate.stablecoinId !== "string" || candidate.stablecoinId !== activeComet.stablecoinId) {
+      return false;
+    }
   }
-  if (resolvedStablecoinId != null && resolvedStablecoinId !== activeComet.stablecoinId) {
-    return false;
+  if (resolvedStablecoinId != null) {
+    if (typeof resolvedStablecoinId !== "string" || resolvedStablecoinId !== activeComet.stablecoinId) {
+      return false;
+    }
   }
 
   const trackedContracts = WORKER_TRACKED_META_BY_ID.get(activeComet.stablecoinId)?.contracts ?? [];
@@ -315,7 +329,9 @@ export function isAdmittedCompoundV3Candidate(
       .filter((address): address is `0x${string}` => address != null),
   );
   if (activeChainAddresses.size === 0) return false;
-  const candidateAddress = candidate.address ? canonicalEvmAddress(candidate.address) : null;
+  const candidateAddress = typeof candidate.address === "string"
+    ? canonicalEvmAddress(candidate.address)
+    : null;
   if (!candidateAddress || !activeChainAddresses.has(candidateAddress)) return false;
 
   return true;

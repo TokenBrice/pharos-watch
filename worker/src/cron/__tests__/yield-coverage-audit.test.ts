@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { supplementalFamilySnapshotHash } from "../../lib/yield-cache-readers";
+import { COMPOUND_V3_COMETS } from "../../lib/yield-config/family-registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 
 const lifecycleFixture = vi.hoisted(() => ({
   coins: undefined as Array<{ id: string; symbol: string }> | undefined,
@@ -1318,11 +1320,38 @@ describe("non-DL coverage audit detectors (#2936)", () => {
         }),
       },
     });
+    const compoundSnapshot = (updatedAt: number, count: number) => ({
+      updatedAt,
+      value: JSON.stringify({
+        version: 1,
+        updatedAt,
+        source: "sync-yield-supplemental",
+        sourceCount: count,
+        data: COMPOUND_V3_COMETS.slice(0, count).map((comet) => ({
+          stablecoinId: comet.stablecoinId,
+          symbol: comet.symbol,
+          chain: comet.chain,
+          address: WORKER_TRACKED_META_BY_ID.get(comet.stablecoinId)?.contracts?.find(
+            (contract) => contract.chain.toLowerCase() === comet.chain.toLowerCase(),
+          )?.address ?? null,
+          yield: {
+            currentApy: 4.5,
+            apyBase: 4.5,
+            apyReward: null,
+            sourcePool: comet.comet,
+            sourceTvlUsd: 10_000_000,
+            dataSource: "protocol-api",
+            exchangeRate: null,
+            sourceKey: `protocol-api:compound-v3-supply:${comet.chain}:${comet.comet.toLowerCase()}`,
+          },
+        })),
+      }),
+    });
     const morphoSnap = familySnapshot(nowSec - 60, 12);
     const pendleSnap = familySnapshot(nowSec - 60, 8);
     const yearnSnap = familySnapshot(nowSec - 60, 6);
     const beefySnap = familySnapshot(nowSec - 60, 5);
-    const compoundSnap = familySnapshot(nowSec - 60, 8);
+    const compoundSnap = compoundSnapshot(nowSec - 60, 8);
     mockGetCaches.mockResolvedValueOnce(new Map([
       ["yield:supplemental-sources:v1:morpho", morphoSnap],
       ["yield:supplemental-sources:v1:pendle", pendleSnap],
@@ -1406,12 +1435,39 @@ describe("non-DL coverage audit detectors (#2936)", () => {
         })),
       }),
     });
+    const compoundSnapshot = (updatedAt: number, count: number) => ({
+      updatedAt,
+      value: JSON.stringify({
+        version: 1,
+        updatedAt,
+        source: "sync-yield-supplemental",
+        sourceCount: count,
+        data: COMPOUND_V3_COMETS.slice(0, count).map((comet) => ({
+          stablecoinId: comet.stablecoinId,
+          symbol: comet.symbol,
+          chain: comet.chain,
+          address: WORKER_TRACKED_META_BY_ID.get(comet.stablecoinId)?.contracts?.find(
+            (contract) => contract.chain.toLowerCase() === comet.chain.toLowerCase(),
+          )?.address ?? null,
+          yield: {
+            currentApy: 4.5,
+            apyBase: 4.5,
+            apyReward: null,
+            sourcePool: comet.comet,
+            sourceTvlUsd: 10_000_000,
+            dataSource: "protocol-api",
+            exchangeRate: null,
+            sourceKey: `protocol-api:compound-v3-supply:${comet.chain}:${comet.comet.toLowerCase()}`,
+          },
+        })),
+      }),
+    });
     const morphoSnap = familySnapshot(nowSec - 60, 12);
     const pendleSnap = familySnapshot(nowSec - 60, 8);
     const yearnSnap = familySnapshot(nowSec - 60, 6);
     const oldBeefySnap = familySnapshot(nowSec - 3600, 5);
     const refreshedBeefySnap = familySnapshot(nowSec - 30, 7);
-    const compoundSnap = familySnapshot(nowSec - 60, 8);
+    const compoundSnap = compoundSnapshot(nowSec - 60, 8);
     const aaveSnap = familySnapshot(nowSec - 60, 10);
 
     mockCaches({
