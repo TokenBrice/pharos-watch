@@ -403,6 +403,42 @@ describe("agent:query coin", () => {
       const malformedShardDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
       expect(malformedShardDiff.readErrors.some((e) => e.includes("malformed reserve-bound-facts shard"))).toBe(true);
       expect(malformedShardDiff.findings.some((f) => f.group === "V9 reserve bounds")).toBe(false);
+
+      // Missing and mismatched reserve-bound-facts assetId both surface as readErrors
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({ facts: [] }));
+      const missingAssetIdDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(missingAssetIdDiff.readErrors.some((e) => e.includes("reserve-bound-facts assetId mismatch"))).toBe(true);
+      expect(missingAssetIdDiff.findings.some((f) => f.group === "V9 reserve bounds")).toBe(false);
+
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({ assetId: "other-usd", facts: [] }));
+      const wrongAssetIdDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(wrongAssetIdDiff.readErrors.some((e) => e.includes("reserve-bound-facts assetId mismatch"))).toBe(true);
+      expect(wrongAssetIdDiff.findings.some((f) => f.group === "V9 reserve bounds")).toBe(false);
+
+      // Malformed incident shard does not emit a spurious global referenced observations removal
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({
+        assetId: "demo-usd",
+        maturityPresentation: presentation,
+        facts: [boundFact],
+      }));
+      mkdirSync(join(dir, "shared/data/safety-score-v9/incident-reviews"), { recursive: true });
+      writeFileSync(join(dir, "shared/data/safety-score-v9/incident-reviews/global.json"), JSON.stringify({
+        sourceObservations: [{ id: "source:shared-1", value: { excerpt: "unchanged" } }],
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/incident-reviews/demo-usd.json"), JSON.stringify({
+        incidents: [{ incidentId: "inc-1", sourceObservationIds: ["source:shared-1"] }],
+        negativeReviews: [],
+      }));
+      git("add", "-A");
+      git("commit", "-m", "add-incident-obs");
+
+      writeFileSync(join(dir, "shared/data/safety-score-v9/incident-reviews/demo-usd.json"), JSON.stringify({
+        incidents: [{ incidentId: "inc-1", sourceObservationIds: ["source:shared-1"] }],
+        negativeReviews: null,
+      }));
+      const malformedIncidentDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(malformedIncidentDiff.readErrors.some((e) => e.includes("malformed incident-reviews shard"))).toBe(true);
+      expect(malformedIncidentDiff.findings.some((f) => f.summary.includes("global referenced observations"))).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

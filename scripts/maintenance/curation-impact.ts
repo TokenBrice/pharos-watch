@@ -505,7 +505,7 @@ function extractDualFormatV9State(
       } else {
         owners.set(assetId, isRecord(val) && Array.isArray(val.facts)
           ? {
-            assetId,
+            ...(Object.hasOwn(val, "assetId") ? { assetId: val.assetId } : {}),
             ...(val.maturityPresentation !== undefined ? { maturityPresentation: val.maturityPresentation } : {}),
             facts: val.facts,
           }

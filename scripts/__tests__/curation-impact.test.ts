@@ -237,5 +237,12 @@ describe("curation-impact mint-authority-proofs and V9 transfer/reserve-bound sh
     expect(editedImpact.assets[0]?.changes).toEqual([
       expect.objectContaining({ summary: "reserve bound facts updated" }),
     ]);
+
+    // Removing or mutating authored assetId inside a reserve shard still attributes to the shard's owner
+    const afterAssetIdRemoved = new Map(afterIdentical);
+    afterAssetIdRemoved.set(reserveOusd, { facts: [ousdFact] });
+    const assetIdRemovedImpact = buildImpact(afterIdentical, afterAssetIdRemoved, new Set([reserveOusd]), null);
+    expect(assetIdRemovedImpact.assets.map((a) => a.id)).toEqual(["ousd-origin-protocol"]);
+    expect(assetIdRemovedImpact.registries).toHaveLength(1);
   });
 });

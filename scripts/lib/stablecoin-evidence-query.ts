@@ -1288,7 +1288,7 @@ function validateV9ShardAtRef(
       message: `read failed (${ref ?? "WORKTREE"}:${result.path}): malformed ${family} shard (${malformed})`,
     };
   }
-  if (family === "reserve-bound-facts" && isRecord(result.data) && result.data.assetId !== undefined && result.data.assetId !== id) {
+  if (family === "reserve-bound-facts" && isRecord(result.data) && result.data.assetId !== id) {
     return {
       status: "error",
       path: result.path,
@@ -1524,14 +1524,16 @@ export function diffCoinSemantic(
         if (providerSummary) {
           findings.push({ group: target.group, path: target.globalPath, summary: providerSummary });
         }
-        const obsDelta = diffKeyedItems(
-          Object.fromEntries(leftCov.referencedObservations),
-          Object.fromEntries(rightCov.referencedObservations),
-          (_, idx) => String(idx),
-        );
-        const obsSummary = formatKeyedDelta("global referenced observations", obsDelta);
-        if (obsSummary) {
-          findings.push({ group: target.group, path: target.globalPath, summary: obsSummary });
+        if (before.status !== "error" && after.status !== "error") {
+          const obsDelta = diffKeyedItems(
+            Object.fromEntries(leftCov.referencedObservations),
+            Object.fromEntries(rightCov.referencedObservations),
+            (_, idx) => String(idx),
+          );
+          const obsSummary = formatKeyedDelta("global referenced observations", obsDelta);
+          if (obsSummary) {
+            findings.push({ group: target.group, path: target.globalPath, summary: obsSummary });
+          }
         }
       }
     }
