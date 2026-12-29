@@ -154,10 +154,9 @@ function makeViewModelBase(coin: StablecoinMeta) {
       pegType: `pegged${coin.flags.pegCurrency}`, price: 1, priceSource: "coingecko",
       priceConfidence: null, priceUpdatedAt: null, priceObservedAt: null, chains: ["ethereum"],
     },
-    mcap: 100, supply: 100, prevDay: 99, nativeSupply: { current: 100, prevWeek: 98, prevMonth: 97 },
-    performanceVsUsd1y: null, pegRef: 1, deviationBps: 0,
+    mcap: 100, prevDay: 99, pegRef: 1, deviationBps: 0,
     isNavToken: false, pegScoreResult: null, consensusSources: [], agreeSources: [],
-    dexPriceCheck: null, liquidityData: undefined, yieldRanking: null, hasYieldSection: false,
+    dexPriceCheck: null, hasYieldSection: false,
     stressSignal: null, redemptionBackstop: undefined, hasFlows: false, hasFlowHistory: false, hasBlacklist: false,
     supplyHistory: [], reserves: null, reserveFetchError: null,
     refetchReserves: null, isFetchingReserves: false, supplyError: null, staleQueries: [],
@@ -173,8 +172,6 @@ export function makeReadyViewModel(overrides: Record<string, unknown> = {}) {
     ...makeViewModelBase(coin),
     childVariants: [TRACKED_META_BY_ID.get("susds-sky")!, TRACKED_META_BY_ID.get("stusds-sky")!],
     isVariant: false,
-    hasVariants: true,
-    verdict: { archetype: "uncategorized", label: "Uncategorized" },
     ...overrides,
   };
 }
@@ -190,9 +187,6 @@ export function makeFrozenViewModel(coin: StablecoinMeta) {
     ...makeViewModelBase(frozenCoin),
     childVariants: [],
     isVariant: false,
-    hasVariants: false,
     blacklistSymbol: null,
-    pegReferenceUnavailable: false,
-    verdict: { archetype: "frozen-archive", label: "Frozen Archive" },
   };
 }

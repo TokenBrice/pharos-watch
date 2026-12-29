@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { PublishedCollateralUsageEntry } from "@/components/stablecoin-detail/dependency-context-model";
 import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -23,7 +24,7 @@ import {
 import { DependencySummary, OutsideGraphList, ScoredRoleList } from "../dependency-context-details";
 import { buildDetailDependencyContext, coverageReasonLabel, formatDependencyShare } from "../dependency-context-model";
 import type { ReportCardsV9DependencyEdge } from "@shared/types/report-cards-v9";
-import { CollateralUsageSection, type PublishedCollateralUsageEntry } from "../collateral-usage-section";
+import { CollateralUsageSection } from "../collateral-usage-section";
 
 function openSourcesFold(): HTMLDetailsElement {
   const summary = screen.getByText(/Sources/).closest("summary");

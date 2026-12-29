@@ -18,7 +18,8 @@ vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT
 const mockRedemptionConfigs = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs, COMPACT_REDEMPTION_FEE_TERMS: {} }));
 
-const { StablecoinDetailSeoContent: Profile, StablecoinFirstFoldAnswer, buildFirstFoldSafetySummary, buildStablecoinFaqItems: buildFaq, renderStablecoinFaqAnswer } = await import("../static-seo-content");
+const { StablecoinDetailSeoContent: Profile, StablecoinFirstFoldAnswer, renderStablecoinFaqAnswer } = await import("../static-seo-content");
+const { buildFirstFoldSafetySummary, buildStablecoinFaqItems: buildFaq } = await import("@/lib/stablecoin-profile-copy");
 const { FaqSection } = await import("@/components/faq-section");
 
 const get = (id: string) => TRACKED_META_BY_ID.get(id)!;
@@ -416,7 +417,8 @@ describe("StablecoinDetailSeoContent", () => {
 
 describe("same-ticker disambiguation and variant relationships", () => {
   it("lists other tracked records sharing the ticker and renders nothing for a unique ticker", async () => {
-    const { SameTickerStablecoins, getSameTickerStablecoins, firstOneLinerClause } = await import("../same-ticker-stablecoins");
+    const { getSameTickerStablecoins } = await import("@/lib/stablecoin-profile-peers");
+    const { SameTickerStablecoins, firstOneLinerClause } = await import("../same-ticker-stablecoins");
     const { formatCoinDisplayLabel } = await import("@shared/lib/metadata-copy");
     const { TRACKED_STABLECOINS } = await import("@shared/lib/stablecoins/registry");
     const [first, ...rest] = TRACKED_STABLECOINS.filter((c) => c.symbol.toLowerCase() === "usdf");
@@ -452,7 +454,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
   });
 
   it("names parent and sibling entities and renders active-peer off-ramp links on quarantined profiles", async () => {
-    const { getDisplayedVariantSiblings } = await import("../same-ticker-stablecoins");
+    const { getDisplayedVariantSiblings } = await import("@/lib/stablecoin-profile-peers");
     const { formatCoinDisplayLabel } = await import("@shared/lib/metadata-copy");
     const usnSavings = get("susn-noon");
     const usnParent = get(usnSavings.variantOf!);

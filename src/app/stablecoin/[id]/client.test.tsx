@@ -63,7 +63,11 @@ const EXPLORE = <section id="explore-next"><h2 id="explore-next-heading">Explore
 const PREVIEW = <div data-testid="depeg-history-preview">Latest 6 of 248 archived incidents</div>;
 type ExtraProps = Partial<Omit<ComponentProps<typeof StablecoinDetailClient>, "id" | "coin" | "staticCoin">>;
 
-const detailEl = (coin = USDS, extra: ExtraProps = {}) => <StablecoinDetailClient id={coin.id} coin={coin} summary={null} staticCoin={buildStablecoinStaticMeta(coin)} {...extra} />;
+const emptyEvidence = {
+  mechanismBacking: null, mechanismCollateralization: null, mechanismReview: null,
+  parentLiquidationEngine: null, backingParent: null, transferReview: null, failureScenario: null,
+};
+const detailEl = (coin = USDS, extra: ExtraProps = {}) => <StablecoinDetailClient id={coin.id} coin={coin} summary={null} staticEvidence={emptyEvidence} staticCoin={buildStablecoinStaticMeta(coin)} {...extra} />;
 const renderDetail = (coin = USDS, extra: ExtraProps = {}) => render(detailEl(coin, extra));
 const mount = (coin = USDS, extra: ExtraProps = {}) => renderDetail(coin, extra).container;
 const mockReady = (ov: Parameters<typeof mkReady>[0] = {}) => useVmMock.mockReturnValue(mkReady(ov));
@@ -108,7 +112,7 @@ describe("StablecoinDetailClient", () => {
   it("keeps the retained History preview through loading and list-error, then hands it to the ready dossier", () => {
     const scenario = (failureScenarios as FailureScenariosById)[ID]!;
     const preview = projectFailureScenarioPreview(scenario);
-    const el = () => detailEl(USDS, { failureScenario: preview, depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
+    const el = () => detailEl(USDS, { staticEvidence: { ...emptyEvidence, failureScenario: preview }, depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
     mockLoading();
     const { container: c, rerender } = render(el());
     const check = (outside = false) => {
@@ -203,7 +207,7 @@ describe("StablecoinDetailClient", () => {
 
   it.each([["with a scenario", true], ["without one", false]] as const)("publishes the How it breaks pill and section only %s", (_l, hasScen) => {
     const sc = (failureScenarios as FailureScenariosById)["crvusd-curve"]!;
-    const c = mount(coinOf("crvusd-curve"), { failureScenario: hasScen ? { scenario: sc, isDraft: true } : null });
+    const c = mount(coinOf("crvusd-curve"), { staticEvidence: { ...emptyEvidence, failureScenario: hasScen ? { scenario: sc, isDraft: true } : null } });
     const ids = (scrollspyMock.mock.calls[0]?.[0]?.sections ?? []).map((s: { id: string }) => s.id);
     expect([ids.includes("how-it-breaks"), q(c, "#how-it-breaks") !== null]).toEqual([hasScen, hasScen]);
     if (!hasScen) return;
@@ -384,7 +388,7 @@ describe("StablecoinDetailClient", () => {
     expect(ids).toEqual(expect.arrayContaining([' id="collateralization"', ' id="contracts"']));
     expect(new Set(ids).size).toBe(ids.length);
     desktopRail();
-    const c = mount(USDS, { mechanismReview: { archetype: "fiat-cash", reviewedAt: "2026-07-15", notes: "Reserves sit in segregated accounts.", sources: [{ label: "Terms", url: "https://example.com/terms" }] } });
+    const c = mount(USDS, { staticEvidence: { ...emptyEvidence, mechanismReview: { archetype: "fiat-cash", reviewedAt: "2026-07-15", notes: "Reserves sit in segregated accounts.", sources: [{ label: "Terms", url: "https://example.com/terms" }] } } });
     const [backing, control, mint, rail] = [q(c, "#backing-evidence")!, q(c, "#control-evidence")!, q(c, "#mint-authority"), railOf(c)];
     expect([qa(c, "#mechanism-review").length, q(c, "#info")?.contains(q(c, "#mechanism-review")), backing.contains(q(c, "#mechanism-review")), control.contains(mint), evState(mint)]).toEqual([1, true, false, true, "not-reviewed"]);
     expect(rail.className).toBe("hidden min-w-0 xl:block xl:sticky xl:bottom-4 xl:self-end");
@@ -498,6 +502,15 @@ describe("StablecoinDetailClient lead slot", () => {
     const stacks = screen.getAllByTestId("notice-stack"), order = [stacks[1]!, tid("hero-card"), stacks[2]!];
     expect([stacks.map((s) => s.textContent), order.slice(1).every((next, i) => follows(order[i]!, next)), q(tid("hero-identity-toolbar"), "[data-secondary-ops-chip][data-health-state='error']")?.textContent?.includes("Partial refresh")])
       .toEqual([["Danger", "Paused", "Deadline"], true, true]);
+  });
+
+  it.each([true, false])("reports a blocking supply failure once (lane present: %s)", (included) => {
+    const supplyError = new Error("offline");
+    const supply = { label: "Supply history", secondary: true, error: supplyError, dataUpdatedAt: 0, hasData: false };
+    mockReady({ supplyError, staleQueries: included ? [supply] : [] });
+    renderDetail();
+    fireEvent.click(role("button", "Partial refresh"));
+    expect(screen.getByText("Could not refresh Supply history.")).toBeTruthy();
   });
 
   it("routes stale restored supply into the header ops chip rather than a top-of-hero banner", () => {

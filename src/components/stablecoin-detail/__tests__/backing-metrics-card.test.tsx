@@ -4,14 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { V9_MECHANISM_FIELDS } from "@shared/lib/safety-score-v9/mechanism-fields";
+import { BackingMetricsCard } from "../backing-metrics-card";
 import {
-  BackingMetricsCard,
   buildBackingMetricsView,
   formatBackingMetric,
   resolveLiveRatioBasis,
   type BackingMetricsInput,
   type BackingMetricsOracleInput,
-} from "../backing-metrics-card";
+} from "../backing-metrics-model";
 import { buildMechanismBackingView, type MechanismBackingView } from "@/lib/mechanism-backing";
 import type { MechanismCollateralizationView } from "@/lib/mechanism-collateralization";
 import * as overlayLookup from "@/lib/mechanism-overlay.server";

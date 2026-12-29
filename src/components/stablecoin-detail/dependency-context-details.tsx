@@ -14,9 +14,8 @@ import {
   dependencyEntryShare,
   dependencyRoleDetail,
   dependencyRowAriaLabel,
-  type PublishedCollateralUsageEntry,
 } from "./collateral-usage-section";
-import { formatDependencyShare, groupCoverageByReason, type DetailDependencyContext } from "./dependency-context-model";
+import { formatDependencyShare, groupCoverageByReason, type DetailDependencyContext, type PublishedCollateralUsageEntry } from "./dependency-context-model";
 import { ShowAllToggle } from "./disclosure-toggles";
 import { DETAIL_MODULE_TITLE_CLASS } from "./section-title-class";
 

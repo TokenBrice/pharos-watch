@@ -125,7 +125,7 @@ import {
 import { buildCurrentSafetyScoresPreview } from "../../src/lib/peg-hub-content";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildAiDisclosureLine } from "../../src/components/ai-summary/ai-disclosure";
-import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
+import { buildStablecoinFaqItems } from "../../src/lib/stablecoin-profile-copy";
 import { getFreezeExposureQualification, getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
 import { isActiveStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type {

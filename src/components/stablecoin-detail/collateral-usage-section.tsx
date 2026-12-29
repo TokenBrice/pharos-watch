@@ -9,25 +9,11 @@ import { logosById } from "@/lib/logos";
 import { formatCompactUsd } from "@shared/lib/format";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getVariantAccessibleLabel } from "@shared/lib/variant-display";
-import type { ReportCardsV9DependencyEdge } from "@shared/types/report-cards-v9";
-import type { DependencyType } from "@shared/types/dependency-types";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
 import type { VariantKind } from "@shared/types/stablecoin-taxonomy";
 import { DEPENDENCY_RELATIONSHIP_LABELS } from "@shared/lib/classification";
 import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
-import { formatDependencyShare } from "./dependency-context-model";
-
-export interface PublishedCollateralUsageEntry {
-  coin: { id: string; name: string; symbol: string };
-  edgeType: ReportCardsV9DependencyEdge["kind"];
-  relationshipType: DependencyType | "serial-claim";
-  weight: number | null;
-  marketCap: number | null;
-  /** The counterparty's published Safety grade; undefined when it has no card. */
-  grade?: ReportCardGrade | null;
-  /** Set when the dependent is a tracked variant of this coin ("Savings", "Strategy vault"). */
-  variantKind?: VariantKind;
-}
+import { formatDependencyShare, type PublishedCollateralUsageEntry } from "./dependency-context-model";
 
 /**
  * Ids Dependency context already ranks ("Used by" and the depends-on list).

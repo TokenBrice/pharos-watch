@@ -13,7 +13,7 @@ import { parsePharosUrn } from "@shared/lib/citation/urn";
 import { NOINDEX_DEPEG_EVENT_SLUGS, STATIC_DEPEG_EVENT_ENTRIES } from "../../src/lib/depeg-event-page-data";
 import { renderLlmsTxt } from "../maintenance/generate-llms-txt";
 import type { SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
-import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
+import { buildStablecoinFaqItems } from "../../src/lib/stablecoin-profile-copy";
 import { ContractDeployments } from "../../src/components/stablecoin-detail/contract-deployments";
 import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-currency";
 import { changelogs } from "../../src/data/changelogs";

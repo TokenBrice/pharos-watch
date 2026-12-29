@@ -3,7 +3,7 @@ import { ArrowLeftRight, ArrowRight, Bell } from "lucide-react";
 import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
 import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
 import { ExploreNextLink } from "@/components/stablecoin-detail/explore-next-link";
-import { GENERIC_NAME_WORDS } from "@/components/stablecoin-detail/static-seo-content";
+import { GENERIC_NAME_WORDS } from "@/lib/stablecoin-profile-copy";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import {
   HERO_CHIP_BACKING_LABELS,

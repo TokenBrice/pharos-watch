@@ -1,5 +1,4 @@
-import type { NativeSupplyCheckpoints } from "@shared/types/stablecoin-live-summary";
-import type { DetailQuote } from "@/lib/stablecoin-detail-view-model-types";
+import type { NativeSupplyCheckpoints, StablecoinLiveSummary } from "@shared/types/stablecoin-live-summary";
 import { CASE_STUDY_OUTCOME_CHIPS, CASE_STUDY_OUTCOME_LABELS } from "@/lib/case-study-outcomes";
 import { CASE_STUDY_CLIENT_BY_COIN_ID } from "@/lib/case-study-client-index";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
@@ -67,6 +66,12 @@ import type {
 } from "@shared/types/yield";
 import type { V9ConsumerCard } from "@/lib/safety-score-v9-consumers";
 
+/** Detail quote plus registry-only presentation context; never a fabricated list row. */
+export type DetailQuote = Pick<StablecoinLiveSummary,
+  "price" | "priceSource" | "priceConfidence" | "priceUpdatedAt" | "priceObservedAt"
+  | "priceObservedAtMode" | "priceSyncedAt" | "priceChecks" | "nominalPriceReference" | "supplyRestored"
+> & Partial<Pick<StablecoinLiveSummary, "supplyObservedAt" | "supplyExcludedChains" | "historyUnavailableReason">> & { pegType: string; chains: string[] };
+
 export interface HeroTertiaryMetricViewModel {
   key: "dews" | "peg-score" | "liquidity" | "excess-yield" | "performance-vs-usd";
   label: "DEWS" | "Peg Score" | "Liquidity" | "30d Excess" | "1Y vs USD";
@@ -132,7 +137,6 @@ export interface HeroCardViewModel {
   };
   peg: { activeDepeg: boolean };
   tertiaryMetrics: HeroTertiaryMetricViewModel[];
-  desktopTertiaryMetrics: HeroTertiaryMetricViewModel[];
   signalRailItems: HeroSignalRailItemViewModel[];
   passportItems: HeroPassportItemViewModel[];
   /** Passport facts whose live read is still in flight: the strip holds their slot so nothing reflows when they land. */
@@ -201,12 +205,6 @@ export interface HeroPendingReads {
   /** The redemption-backstop read (the passport's Redeemability fact), deferred or in flight. */
   redemption?: boolean;
 }
-
-const MOBILE_ONLY_TERTIARY_KEYS: ReadonlySet<HeroTertiaryMetricViewModel["key"]> = new Set([
-  "dews",
-  "liquidity",
-  "peg-score",
-]);
 
 function posOrNull(value: number | null): number | null {
   return typeof value === "number" && value > 0 ? value : null;
@@ -484,7 +482,6 @@ export function buildStablecoinDetailHeroViewModel({
     },
     peg: { activeDepeg: pegScoreResult?.activeDepeg === true },
     tertiaryMetrics,
-    desktopTertiaryMetrics: tertiaryMetrics.filter((metric) => !MOBILE_ONLY_TERTIARY_KEYS.has(metric.key)),
     signalRailItems: buildSignalRailItems(isTokenizedFund ? null : reportCard, isNavToken, pegScoreDisplay, liquidityData, dewsDisplay, {
       savedGrade,
       pegCaveat: priceCaveat,

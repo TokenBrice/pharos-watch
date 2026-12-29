@@ -95,7 +95,6 @@ describe("stablecoin detail hero view-model builder", () => {
     expect(tile(hero, "peg-score")).toMatchObject({ value: "45", sub: "99.4% at peg" });
     expect(tile(hero, "performance-vs-usd")).toMatchObject({ value: "+12.34%", color: DIRECTION_TONE_CLASSES.up });
     expect(tile(hero, "excess-yield").color).toBe(DIRECTION_TONE_CLASSES.down);
-    expect(hero.desktopTertiaryMetrics.map((m) => m.key)).not.toContain("dews");
     expect(hero.signalRailItems.find((i) => i.key === "safety")).toMatchObject({ primary: "B+", secondary: "79/100" });
 
     expect(passport(hero, "mechanism")).toMatchObject({ value: "Custodial Cash", href: "#mechanism" });

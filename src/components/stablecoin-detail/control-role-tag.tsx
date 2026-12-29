@@ -1,14 +1,7 @@
-import type { PillarStripTone } from "@/lib/pillar-evidence-strips";
-import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { CONTROL_COMPONENT_ROLE_LABELS, type ControlComponentRole } from "@shared/lib/classification";
 
-/** Restrained score-pill tint, as on the Control strip: neutral unless the input is the problem. Never green. */
-export const SCORE_PILL_TONE_CLASS: Record<PillarStripTone, string> = {
-  neutral: SEVERITY_TONE_CLASS.neutral.pill,
-  warn: SEVERITY_TONE_CLASS.caution.pill,
-  critical: SEVERITY_TONE_CLASS.danger.pill,
-};
+export { SCORE_PILL_TONE_CLASS } from "./detail-metric-model";
 
 /**
  * The one grammar for how a published Control component relates to the

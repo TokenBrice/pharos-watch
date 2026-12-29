@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ApiMeta } from "@/lib/api";
 import { ApiFetchError } from "@/lib/api";
-import { deriveDataHealth, formatDataHealthWarning, getDataHealthBoundaries, mergeHealthStates, parseDataHealthWarnings, type DataHealthInfo } from "@/lib/data-health";
+import { deriveDataHealth, formatDataHealthWarning, getDataHealthBoundaries, mergeHealthStates, summarizePublicHealth, parseDataHealthWarnings, type DataHealthInfo } from "@/lib/data-health";
 
 const NOW = Date.parse("2026-08-29T12:00:00.000Z");
 const STALE_TIME = 15 * 60_000;
@@ -340,5 +340,31 @@ describe("mergeHealthStates", () => {
     expect(merged.state).toBe("unavailable");
     expect(merged.affectedLabels).toEqual(["Digests"]);
     expect(merged.latestUpdatedAt).toBeNull();
+  });
+});
+
+describe("summarizePublicHealth", () => {
+  it("groups public claims by severity while keeping reason codes in query order", () => {
+    const stale = healthEntry({ state: "stale", meta: meta({ reason: "snapshot-expired" }) });
+    const advisory = healthEntry({ state: "degraded", degradationReason: "source" });
+    expect(summarizePublicHealth([advisory])).toBeNull();
+    expect(summarizePublicHealth([advisory, stale])?.lastSuccessfulAt).toBe(NOW);
+    const mixed = summarizePublicHealth([
+      stale,
+      advisory,
+      healthEntry({ state: "error", label: "Supply history" }),
+      healthEntry({ state: "unavailable", label: "Reserves" }),
+    ]);
+    expect(mixed).toEqual({
+      state: "error",
+      title: "Refresh failed",
+      messages: [
+        "Could not refresh Supply history.",
+        "Reserves has not populated yet.",
+        expect.stringMatching(/^Prices last refreshed over /),
+      ],
+      reasonCodes: ["snapshot-expired", "error", "unavailable"],
+      lastSuccessfulAt: null,
+    });
   });
 });

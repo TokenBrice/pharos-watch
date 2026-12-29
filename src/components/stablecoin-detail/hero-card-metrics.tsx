@@ -95,34 +95,6 @@ function SupplyRestoredNotice({ coinData, className }: { coinData?: Pick<DetailQ
   return <p className={cn(className, "text-muted-foreground")}>{supplyRestoredAsOf ? `Supply as of ${supplyRestoredAsOf}` : "Supply date unavailable"}</p>;
 }
 
-/**
- * One desktop figure cell. The label line has a fixed height (a help glyph
- * never pushes its figure down) and caveat notes follow the sub-line, so every
- * cell's figure and delta sit on the same lines.
- */
-function CompactMetricCell({
-  label,
-  children,
-  subline,
-  note,
-  className,
-}: {
-  label: React.ReactNode;
-  children: React.ReactNode;
-  subline?: React.ReactNode;
-  note?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn("min-h-[8.25rem] border-b border-border/40 px-5 py-5 last:border-b-0 sm:px-6 lg:border-b-0 lg:border-r lg:last:border-r-0", className)}>
-      <p className={cn(HERO_METRIC_LABEL_CLASS, "flex h-5 items-center")}>{label}</p>
-      <div className="mt-3">{children}</div>
-      {subline ? <div className="pharos-label mt-2">{subline}</div> : null}
-      {note}
-    </div>
-  );
-}
-
 function formatPriceReferenceLine({
   deviationBps,
   pegReferenceUnavailable,
@@ -293,24 +265,8 @@ export function HeroSupplyMetric({
   );
 }
 
-function HeroCompactTertiaryCell({ metric }: { metric: HeroTertiaryMetricConfig }) {
-  return (
-    <CompactMetricCell
-      label={metric.label}
-      subline={metric.subValue ? <span><FigureLeadText text={metric.subValue} /></span> : null}
-      className={metric.railTwin ? "xl:hidden" : undefined}
-    >
-      <p
-        className={`pharos-numeric text-[2rem] font-semibold leading-none tracking-tight ${metric.colorClass ?? "text-foreground"}`}
-      >
-        {metric.value}
-      </p>
-    </CompactMetricCell>
-  );
-}
 interface HeroMarketMetricGridProps extends HeroPriceMetricProps {
   market: HeroCardViewModel["market"];
-  tertiaryMetric?: HeroTertiaryMetricConfig;
   /** How many signal tiles sit under this row, so both rows share column edges. */
   tertiaryCount?: number;
   /** Whether a fourth desktop cell sits beside Supply at lg. */
@@ -325,7 +281,6 @@ export function HeroMarketMetricGrid({
   coinData,
   price,
   market,
-  tertiaryMetric,
   tertiaryCount = 0,
   hasFourthDesktop = false,
   fourthIsRailTwin = false,
@@ -353,11 +308,6 @@ export function HeroMarketMetricGrid({
         lastAtXl={!hasFourthDesktop || fourthIsRailTwin}
         {...supplyFields}
       />
-      {tertiaryMetric ? (
-        <div className="hidden lg:contents">
-          <HeroCompactTertiaryCell metric={tertiaryMetric} />
-        </div>
-      ) : null}
     </div>
   );
 }

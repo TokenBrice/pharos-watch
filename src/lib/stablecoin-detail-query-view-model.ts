@@ -7,6 +7,7 @@ import { resolveQueryViewState } from "@/lib/query-view-state";
 import { getQuoteMatchedNavPriceReference } from "@/lib/nav-price-reference";
 import { deriveSupplyFromMarketCap } from "@/lib/stablecoin-detail-derive";
 import type {
+  DetailGradeRead,
   DetailQueryResource,
   DetailFlowsInput,
   StablecoinDetailFeatureState,
@@ -552,8 +553,6 @@ export function buildDetailFeatureSnapshot(
     },
   };
 }
-
-export type DetailGradeRead = "settled" | "pending" | "failed";
 
 /**
  * Whether the report-card read behind the grade has settled. Without a card,

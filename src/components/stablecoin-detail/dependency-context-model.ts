@@ -3,7 +3,21 @@ import { buildDirectHubExposures, exposureKnown, type HubExposure, type SupplyOf
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import type { ReportCardsV9DependencyEdge } from "@shared/types/report-cards-v9";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
-import type { PublishedCollateralUsageEntry } from "./collateral-usage-section";
+import type { DependencyType } from "@shared/types/dependency-types";
+import type { ReportCardGrade } from "@shared/types/report-card-grade";
+import type { VariantKind } from "@shared/types/stablecoin-taxonomy";
+
+export interface PublishedCollateralUsageEntry {
+  coin: { id: string; name: string; symbol: string };
+  edgeType: ReportCardsV9DependencyEdge["kind"];
+  relationshipType: DependencyType | "serial-claim";
+  weight: number | null;
+  marketCap: number | null;
+  /** The counterparty's published Safety grade; undefined when it has no card. */
+  grade?: ReportCardGrade | null;
+  /** Set when the dependent is a tracked variant of this coin ("Savings", "Strategy vault"). */
+  variantKind?: VariantKind;
+}
 
 export interface DetailDependencyContext {
   exposure: HubExposure | undefined;

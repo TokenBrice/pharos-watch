@@ -1,16 +1,19 @@
 "use client";
 
+import { SCORE_PILL_TONE_CLASS } from "@/components/stablecoin-detail/detail-metric-model";
+import type { ComponentProps } from "react";
+import type { PriceTransparencyCard } from "@/components/stablecoin-detail/price-transparency-card";
 import {
   buildBackingMetricsView,
   resolveLiveRatioBasis,
   type BackingMetricsInput,
   type BackingMetricsView,
-} from "@/components/stablecoin-detail/backing-metrics-card";
+} from "@/components/stablecoin-detail/backing-metrics-model";
 import {
   buildBridgingDeploymentsIndexChip,
   resolveBridgingDeploymentsForm,
   type BridgingDeploymentsForm,
-} from "@/components/stablecoin-detail/bridging-card";
+} from "@/components/stablecoin-detail/bridging-model";
 import { hasMintAuthorityModuleData } from "@/lib/stablecoin-detail-mint-authority-view-model";
 import { hasRedemptionRouteModule, isEntryRoute } from "@/components/stablecoin-detail/redemption-route-evidence";
 import { formatReserveSnapshotLabel } from "@/components/stablecoin-detail/reserve-presentation";
@@ -76,6 +79,7 @@ type RedemptionEvidence =
  * index row per module.
  */
 export interface DetailSharedModules {
+  priceCard: ComponentProps<typeof PriceTransparencyCard> | null;
   /** `resolveControlComponentRoles(card)`, shared by Mint, Price feed and Bridging. */
   controlRoles: ControlComponentRoles | null;
   /** Passed to the Mechanism card, whose provenance fold owns `#mechanism-review`. */
@@ -106,13 +110,6 @@ export interface DetailSharedModules {
 }
 
 const NOT_REVIEWED_CHIP: EvidenceIndexChip = { label: "Not reviewed", toneClass: SEVERITY_TONE_CLASS.neutral.pill };
-
-/** The Control strip's restrained score tint, as on the Price feed header pill. */
-const CONTROL_SCORE_TONE_CLASS: Record<ControlComponentRoles["components"][number]["tone"], string> = {
-  neutral: SEVERITY_TONE_CLASS.neutral.pill,
-  warn: SEVERITY_TONE_CLASS.caution.pill,
-  critical: SEVERITY_TONE_CLASS.danger.pill,
-};
 
 function formatIndexScore(score: number): string {
   return score > 0 && score < 1 ? "<1" : score.toFixed(0);
@@ -282,7 +279,7 @@ export function buildDetailSharedModules({
       title: oracleSummary.title,
       anchorId: "oracle",
       chip: oracleComponent && oracleScore !== null
-        ? { label: formatIndexScore(oracleScore), toneClass: CONTROL_SCORE_TONE_CLASS[oracleComponent.tone] }
+        ? { label: formatIndexScore(oracleScore), toneClass: SCORE_PILL_TONE_CLASS[oracleComponent.tone] }
         : { label: oracleSummary.tierLabel, toneClass: oracleSummary.tierToneClass },
       limiting: oracleComponent?.role === "limiting",
     });
@@ -315,7 +312,17 @@ export function buildDetailSharedModules({
     { pillar: "control" as const, label: "Control", rows: controlRows },
   ].filter((group) => group.rows.length > 0);
 
+  const hasPriceTransparency = viewModel.coinData.price != null || Boolean(viewModel.coinData.nominalPriceReference) || Boolean(viewModel.dexPriceCheck);
   return {
+    priceCard: hasPriceTransparency ? {
+      coinData: viewModel.coinData,
+      pegCurrency: coin.flags.pegCurrency,
+      pegRef: viewModel.pegRef,
+      consensusSources: viewModel.consensusSources,
+      agreeSources: viewModel.agreeSources,
+      dexPriceCheck: viewModel.dexPriceCheck,
+      navToken: viewModel.isNavToken,
+    } : null,
     controlRoles,
     mechanismReview,
     backingMetrics,

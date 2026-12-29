@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
-import { HistorySwitcherSlot } from "@/components/stablecoin-detail/history-tabs";
+import { HistorySwitcherSlot } from "./history-switcher-slot";
 import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
 import { ModuleFreshnessStamp, useModuleDataHealth } from "@/components/stablecoin-detail/module-data-health";
 import { StaleDataBanner } from "@/components/stale-data-banner";

@@ -184,7 +184,6 @@ export function HeroCardMetricsSection({
   /** The coin-specific fourth figure (see `resolveFourthMetric`); null leaves three desktop cells. */
   fourthMetric: HeroTertiaryMetricConfig | null;
 }) {
-  const fourthInTertiary = fourthMetric != null && tertiaryMetrics.some((metric) => metric.key === fourthMetric.key);
   return (
     <div
       className={cn(
@@ -197,7 +196,6 @@ export function HeroCardMetricsSection({
         coinData={coinData}
         price={price}
         market={market}
-        tertiaryMetric={fourthMetric && !fourthInTertiary ? fourthMetric : undefined}
         tertiaryCount={tertiaryMetrics.length}
         hasFourthDesktop={fourthMetric != null}
         fourthIsRailTwin={fourthMetric?.railTwin === true}

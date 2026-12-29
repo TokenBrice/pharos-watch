@@ -1,3 +1,4 @@
+import { formatElapsedSeconds } from "@shared/lib/format";
 import type { ApiMeta } from "@/lib/api";
 import { isDatasetNotPopulatedError } from "@/lib/api";
 import type { StaleQuery } from "@/lib/stale-query";
@@ -351,4 +352,64 @@ export function formatDataHealthTimestamp(
     timeZoneName: "short",
     timeZone,
   });
+}
+
+function formatAffectedLabels(labels: string[]): string {
+  if (labels.length === 0) return "datasets";
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+  const more = labels.length - 2;
+  return `${labels[0]}, ${labels[1]}, and ${more} more ${more === 1 ? "dataset" : "datasets"}`;
+}
+
+/** Keep each state’s claim separate. A mixed finding cannot carry a single success timestamp. */
+export function summarizePublicHealth(entries: readonly DataHealthInfo[]) {
+  const publicEntries = entries.filter(isPublicWarning);
+  if (publicEntries.length === 0) return null;
+
+  const merged = mergeHealthStates(publicEntries);
+  // Narrows the type; `isPublicWarning` already excludes both.
+  if (merged.state === "fresh" || merged.state === "degraded") return null;
+  const worstAge = (group: DataHealthInfo[]) => group.reduce<number | null>((max, item) => {
+    if (item.ageMs == null) return max;
+    if (max == null) return item.ageMs;
+    return Math.max(max, item.ageMs);
+  }, null);
+
+  // One claim per state group: a lane that retains an old snapshot and a lane
+  // with nothing retained are different findings, and the worst state must not
+  // re-label the others.
+  const errorEntries = publicEntries.filter((entry) => entry.state === "error");
+  const unavailableEntries = publicEntries.filter((entry) => entry.state === "unavailable");
+  const staleEntries = publicEntries.filter((entry) => entry.state === "stale");
+  const messages: string[] = [];
+  if (errorEntries.length > 0) {
+    const affected = formatAffectedLabels(errorEntries.map((entry) => entry.label));
+    messages.push(`Could not refresh ${affected}.`);
+  }
+  if (unavailableEntries.length > 0) {
+    const labels = unavailableEntries.map((entry) => entry.label);
+    const affected = formatAffectedLabels(labels);
+    messages.push(`${affected} ${labels.length === 1 ? "has" : "have"} not populated yet.`);
+  }
+  if (staleEntries.length > 0) {
+    const age = worstAge(staleEntries);
+    messages.push(
+      `${formatAffectedLabels(staleEntries.map((entry) => entry.label))} last refreshed over ${age != null ? formatElapsedSeconds(age / 1000) : "unknown"} ago.`,
+    );
+  }
+  // The banner keeps one title and one tone: those of the worst state.
+  const title =
+    merged.state === "error"
+      ? "Refresh failed"
+      : merged.state === "unavailable"
+        ? "Waiting for initial data"
+        : "Showing an older snapshot";
+  return {
+    state: merged.state,
+    title,
+    messages,
+    reasonCodes: publicEntries.map((entry) => entry.meta?.reason ?? entry.degradationReason ?? entry.state),
+    lastSuccessfulAt: messages.length === 1 ? merged.latestUpdatedAt : null,
+  };
 }

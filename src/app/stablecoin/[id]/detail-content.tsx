@@ -25,21 +25,14 @@ import { ParentVariantsCard } from "@/components/stablecoin-detail/parent-varian
 import { PriceTransparencyCard } from "@/components/stablecoin-detail/price-transparency-card";
 import { AccessPosturePanel } from "@/components/stablecoin-detail/access-posture-panel";
 import { BackingMetricsCard } from "./detail-lazy-sections";
-import type { BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-card";
+import type { BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-model";
 import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
 import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-module";
 import { RailCard } from "@/components/stablecoin-detail/rail-card";
 import { RegulatoryStandingCard } from "@/components/stablecoin-detail/regulatory-standing-card";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { Badge } from "@/components/ui/badge";
-import {
-  deriveDataHealth,
-  formatDataHealthTimestamp,
-  isPublicWarning,
-  mergeHealthStates,
-  type DataHealthInfo,
-} from "@/lib/data-health";
-import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
+import { formatDataHealthTimestamp, summarizePublicHealth } from "@/lib/data-health";
 import type { StaleQuery } from "@/lib/stale-query";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
 import type { MechanismBackingView } from "@/lib/mechanism-backing";
@@ -49,7 +42,7 @@ import type { TransferReviewView } from "@/lib/transfer-review";
 import { RailSafetySummary } from "@/components/stablecoin-detail/rail-safety-summary";
 import { UnderlyingAssetCard } from "@/components/stablecoin-detail/underlying-asset-card";
 import { TapeForCoinTeaser } from "@/components/tape/tape-for-coin-teaser";
-import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
+import { useStaleQueryHealth } from "@/hooks/use-stale-query-health";
 import { useHydrated } from "@/hooks/use-hydrated";
 import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
@@ -58,7 +51,6 @@ import { alignAnchorAfterHydration, readLocationHashId, revealDeferredSectionsTh
 import { SiteSessionRequiredError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { buildStaticAiSummaryClaimValues } from "@shared/lib/ai-summary-claims";
-import { formatElapsedSeconds } from "@shared/lib/format";
 import { scoreToGrade } from "@shared/lib/report-card-core";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
@@ -89,22 +81,7 @@ const DETAIL_SECTIONS = [
 
 const DETAIL_SECTION_IDS = DETAIL_SECTIONS.map((section) => section.id);
 
-interface DetailContentProps {
-  activeBannerId: string;
-  activityGateRef: Ref<HTMLDivElement>;
-  /** C1: server-rendered retained-ledger preview for the History panel. */
-  depegHistoryPreview: ReactNode;
-  exploreNextContent: ReactNode;
-  feedbackOpen: boolean;
-  sameTickerNotice?: ReactNode;
-  /** Server-rendered safety answer, after the current evidence. */
-  firstFoldContent?: ReactNode;
-  /** The page heading; the visible identity title is the page's only h1. */
-  heading?: string;
-  heroRef: RefObject<HTMLDivElement | null>;
-  historyActive: boolean;
-  historyGateRef: Ref<HTMLDivElement>;
-  initialRedeemability?: HeroPassportItemViewModel | null;
+export interface DetailStaticEvidence {
   mechanismBacking: MechanismBackingView | null;
   mechanismCollateralization: MechanismCollateralizationView | null;
   mechanismReview: MechanismReviewView | null;
@@ -115,8 +92,22 @@ interface DetailContentProps {
   transferReview: TransferReviewView | null;
   /** The coin's publishable failure scenario; null drops the pill and the section. */
   failureScenario: DetailFailureScenario | null;
-  onActiveBannerChange: (id: string) => void;
-  onFeedbackOpenChange: (open: boolean) => void;
+}
+
+interface DetailContentProps {
+  activityGateRef: Ref<HTMLDivElement>;
+  /** C1: server-rendered retained-ledger preview for the History panel. */
+  depegHistoryPreview: ReactNode;
+  exploreNextContent: ReactNode;
+  sameTickerNotice?: ReactNode;
+  /** Server-rendered safety answer, after the current evidence. */
+  firstFoldContent?: ReactNode;
+  /** The page heading; the visible identity title is the page's only h1. */
+  heading?: string;
+  historyActive: boolean;
+  historyGateRef: Ref<HTMLDivElement>;
+  initialRedeemability?: HeroPassportItemViewModel | null;
+  staticEvidence: DetailStaticEvidence;
   overviewGateRef: Ref<HTMLElement>;
   viewModel: ReadyDetailViewModel;
 }
@@ -132,22 +123,6 @@ function detailSnapshotProvenance(queries: ReadyDetailViewModel["staleQueries"])
     updatedAtMs: updatedAt != null && updatedAt > 0 ? updatedAt * 1000 : 0,
     dailySnapshot: lane?.dailySnapshot === true,
   };
-}
-
-/** Matches `StaleDataBanner`'s unsettled-query exclusion so the header ops chip evaluates the exact same lanes. */
-function isSecondaryQueryUnsettled(query: StaleQuery): boolean {
-  if (query.error) return false;
-  if (query.awaitingLiveRead) return true;
-  if (query.hasData ?? query.dataUpdatedAt > 0) return false;
-  return query.isLoading ?? query.dataUpdatedAt === 0;
-}
-
-function formatSecondaryAffectedLabels(labels: string[]): string {
-  if (labels.length === 0) return "datasets";
-  if (labels.length === 1) return labels[0]!;
-  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
-  const more = labels.length - 2;
-  return `${labels[0]}, ${labels[1]}, and ${more} more ${more === 1 ? "dataset" : "datasets"}`;
 }
 
 /**
@@ -167,94 +142,30 @@ function DetailSecondaryOpsChip({
   onRetry: () => void;
 }) {
   const hydrated = useHydrated();
-  const inputs = queries
-    .filter((query) => !isSecondaryQueryUnsettled(query))
-    .map((query) => {
-      const preset = query.preset ? DATA_HEALTH_PRESETS[query.preset] : null;
-      return {
-        query,
-        label: query.label ?? preset?.label ?? "Data",
-        dataUpdatedAt: query.dataUpdatedAt,
-        staleTime: query.staleTime ?? preset?.staleTime ?? 15 * 60_000,
-        hasData: query.hasData ?? query.dataUpdatedAt > 0,
-        error: query.error,
-        meta: query.meta ?? null,
-        catchUp: query.catchUp,
-      };
-    });
-  const nowMs = useFreshnessBoundary(inputs);
-  const derived: DataHealthInfo[] = inputs.map(({ query, ...input }) =>
-    deriveDataHealth(input, nowMs ?? query.dataUpdatedAt),
-  );
   const hasBlockingSupplyError = Boolean(supplyError) && !hasSupplyHistory;
   const supplyAlreadyIncluded = queries.some((query) => query.error === supplyError);
-  if (hasBlockingSupplyError && !supplyAlreadyIncluded) {
-    derived.push(
-      deriveDataHealth(
-        {
-          label: "Supply history",
-          dataUpdatedAt: 0,
-          staleTime: 15 * 60_000,
-          hasData: false,
-          error: supplyError,
-          meta: null,
-        },
-        nowMs ?? 0,
-      ),
-    );
-  }
+  const health = useStaleQueryHealth(hasBlockingSupplyError && !supplyAlreadyIncluded
+    ? [...queries, { label: "Supply history", dataUpdatedAt: 0, hasData: false, error: supplyError }]
+    : queries);
+  const summary = summarizePublicHealth(health);
+  if (!summary) return null;
 
-  const publicEntries = derived.filter(isPublicWarning);
-  if (publicEntries.length === 0) return null;
-
-  const merged = mergeHealthStates(publicEntries);
-
-  const errorEntries = publicEntries.filter((entry) => entry.state === "error");
-  const unavailableEntries = publicEntries.filter((entry) => entry.state === "unavailable");
-  const staleEntries = publicEntries.filter((entry) => entry.state === "stale");
-  const messages: string[] = [];
-  if (errorEntries.length > 0) {
-    messages.push(`Could not refresh ${formatSecondaryAffectedLabels(errorEntries.map((entry) => entry.label))}.`);
-  }
-  if (unavailableEntries.length > 0) {
-    const labels = unavailableEntries.map((entry) => entry.label);
-    messages.push(`${formatSecondaryAffectedLabels(labels)} ${labels.length === 1 ? "has" : "have"} not populated yet.`);
-  }
-  if (staleEntries.length > 0) {
-    const worstAge = staleEntries.reduce<number | null>((max, item) => {
-      if (item.ageMs == null) return max;
-      return max == null ? item.ageMs : Math.max(max, item.ageMs);
-    }, null);
-    messages.push(
-      `${formatSecondaryAffectedLabels(staleEntries.map((entry) => entry.label))} last refreshed over ${worstAge != null ? formatElapsedSeconds(worstAge / 1000) : "unknown"} ago.`,
-    );
-  }
-
+  const { state, title, messages, reasonCodes, lastSuccessfulAt } = summary;
   const chipLabel =
-    merged.state === "error"
+    state === "error"
       ? "Partial refresh"
-      : merged.state === "unavailable"
+      : state === "unavailable"
         ? "Data pending"
         : "Older snapshot";
-  const title =
-    merged.state === "error"
-      ? "Refresh failed"
-      : merged.state === "unavailable"
-        ? "Waiting for initial data"
-        : "Showing an older snapshot";
-  const reasonCodes = publicEntries.map(
-    (entry) => entry.meta?.reason ?? entry.degradationReason ?? entry.state,
-  );
-  const stateGroups = [errorEntries, unavailableEntries, staleEntries].filter((group) => group.length > 0);
   const formatTimestamp = (timestamp: number) =>
     formatDataHealthTimestamp(timestamp, hydrated ? undefined : "en-US", hydrated ? undefined : "UTC");
   const lastSuccessfulText =
-    stateGroups.length === 1 && merged.latestUpdatedAt != null
-      ? `Last successful update: ${formatTimestamp(merged.latestUpdatedAt)}`
+    lastSuccessfulAt != null
+      ? `Last successful update: ${formatTimestamp(lastSuccessfulAt)}`
       : null;
 
   return (
-    <span data-nosnippet="" data-secondary-ops-chip="" data-health-state={merged.state} className="inline-flex">
+    <span data-nosnippet="" data-secondary-ops-chip="" data-health-state={state} className="inline-flex">
       <OpsStatusChip label={chipLabel} reasonCodes={reasonCodes}>
         <p className="font-medium text-foreground">{title}</p>
         <p className="text-muted-foreground">{messages.join(" ")}</p>
@@ -540,7 +451,6 @@ function DetailSummaryRail({
   viewModel: ReadyDetailViewModel;
 }) {
   const desktop = useDetailRail();
-  const hasPriceTransparency = viewModel.coinData.price != null || Boolean(viewModel.coinData.nominalPriceReference) || Boolean(viewModel.dexPriceCheck);
   // The live card's own clock, so the rail Safety card keeps its dated line
   // (and its height) once the live card replaces the dated release grade.
   const liveSafetyAsOf = formatLiveCardAsOf(viewModel.reportCardsResponse?.updatedAt);
@@ -617,19 +527,10 @@ function DetailSummaryRail({
               <EvidenceStateStrip title="Regulatory standing" state="not-reviewed" density="rail" />
             </div>
           ) : null}
-          {hasPriceTransparency ? (
+          {sharedModules.priceCard ? (
             <div data-anchor-twin="price">
               <div data-anchor-twin="price-transparency">
-                <PriceTransparencyCard
-                  coinData={viewModel.coinData}
-                  pegCurrency={viewModel.coin.flags.pegCurrency}
-                  pegRef={viewModel.pegRef}
-                  consensusSources={viewModel.consensusSources}
-                  agreeSources={viewModel.agreeSources}
-                  dexPriceCheck={viewModel.dexPriceCheck}
-                  navToken={viewModel.isNavToken}
-                  compact
-                />
+                <PriceTransparencyCard {...sharedModules.priceCard} compact />
               </div>
             </div>
           ) : null}
@@ -642,30 +543,31 @@ function DetailSummaryRail({
 }
 
 export function DetailContent({
-  activeBannerId,
   activityGateRef,
   depegHistoryPreview,
   exploreNextContent,
-  feedbackOpen,
   firstFoldContent = null,
   sameTickerNotice = null,
   heading,
-  heroRef,
   historyActive,
   historyGateRef,
   initialRedeemability = null,
-  mechanismBacking,
-  mechanismCollateralization,
-  mechanismReview,
-  parentLiquidationEngine,
-  backingParent,
-  transferReview,
-  failureScenario,
-  onActiveBannerChange,
-  onFeedbackOpenChange,
+  staticEvidence,
   overviewGateRef,
   viewModel,
 }: DetailContentProps) {
+  const {
+    mechanismBacking,
+    mechanismCollateralization,
+    mechanismReview,
+    parentLiquidationEngine,
+    backingParent,
+    transferReview,
+    failureScenario,
+  } = staticEvidence;
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [activeBannerId, setActiveBannerId] = useState("overview");
+  const heroRef = useRef<HTMLDivElement>(null);
   const detailRootRef = useRef<HTMLDivElement | null>(null);
   const prepareAnchor = useCallback((sectionId: string) => {
     revealDeferredSectionsThroughAnchor(sectionId, DETAIL_SECTION_IDS, detailRootRef.current);
@@ -794,7 +696,7 @@ export function DetailContent({
         }
         heading={heading}
         heroModel={heroModel}
-        onOpenFeedback={() => onFeedbackOpenChange(true)}
+        onOpenFeedback={() => setFeedbackOpen(true)}
         viewModel={viewModel}
       />
       {sameTickerNotice}
@@ -831,7 +733,7 @@ export function DetailContent({
             sections={sections}
             heroRef={heroRef}
             jumpRef={jumpRef}
-            onActiveChange={onActiveBannerChange}
+            onActiveChange={setActiveBannerId}
             onBeforeAlign={prepareAnchor}
             viewModel={viewModel}
           />
@@ -864,6 +766,7 @@ export function DetailContent({
             <DetailLiquidityActivitySections
               activeBannerId={activeBannerId}
               activityGateRef={activityGateRef}
+              priceCard={sharedModules.priceCard}
               frozenNote={frozenNote}
               viewModel={viewModel}
             />
@@ -881,7 +784,7 @@ export function DetailContent({
               <span>Spot stale metadata, a wrong contract, or a missing reserve disclosure?</span>
               <button
                 type="button"
-                onClick={() => onFeedbackOpenChange(true)}
+                onClick={() => setFeedbackOpen(true)}
                 className="pharos-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border/70 bg-card px-3 text-xs font-medium text-foreground/85 transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-8"
               >
                 <Flag className="size-3.5" aria-hidden="true" />
@@ -901,7 +804,7 @@ export function DetailContent({
       {feedbackOpen ? (
         <FeedbackModal
           open={feedbackOpen}
-          onOpenChange={onFeedbackOpenChange}
+          onOpenChange={setFeedbackOpen}
           defaultType="data-correction"
           stablecoinId={viewModel.coin.id}
           stablecoinName={viewModel.coin.name}

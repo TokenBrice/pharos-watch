@@ -6,9 +6,7 @@ import { useMintBurnFlows } from "@/hooks/use-mint-burn-flows";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
 import type { StaleQuery } from "@/components/stale-data-banner";
-import { useHydrated } from "@/hooks/use-hydrated";
-import { deriveDataHealth, type DataHealthInfo } from "@/lib/data-health";
-import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
+import { useStaleQueryHealth } from "@/hooks/use-stale-query-health";
 import { FlowChart } from "@/components/mint-burn/flow-chart";
 import { FlowTable } from "@/components/mint-burn/flow-table";
 import { FlowGaugeHero } from "@/components/mint-burn/flow-gauge-hero";
@@ -52,36 +50,7 @@ const FLOWS_SHELL_PROPS = {
   leadDisclosureLabel: "How flows are measured",
 } as const;
 
-/**
- * The worst degraded or stale reading among queries that served data, judged
- * the same way the shared banner judges it (`deriveDataHealth` with the
- * endpoint preset). Before hydration the saved generation is the clock, as in
- * `StaleDataBanner`, so the server and first client render agree.
- */
-function worstServedDataHealth(queries: readonly StaleQuery[], hydrated: boolean): DataHealthInfo | null {
-  let worst: DataHealthInfo | null = null;
-  for (const query of queries) {
-    if (!(query.hasData ?? query.dataUpdatedAt > 0)) continue;
-    const preset = query.preset ? DATA_HEALTH_PRESETS[query.preset] : null;
-    const info = deriveDataHealth(
-      {
-        label: query.label ?? preset?.label ?? "Mint/Burn Flows",
-        dataUpdatedAt: query.dataUpdatedAt,
-        staleTime: query.staleTime ?? preset?.staleTime ?? DATA_HEALTH_PRESETS.mintBurnFlows.staleTime,
-        hasData: true,
-        error: query.error,
-        meta: query.meta ?? null,
-      },
-      hydrated ? undefined : query.dataUpdatedAt,
-    );
-    if (info.state !== "degraded" && info.state !== "stale") continue;
-    if (!worst || (worst.state === "degraded" && info.state === "stale")) worst = info;
-  }
-  return worst;
-}
-
 export default function FlowsClient({ faqItems, preview }: { faqItems: readonly FaqItem[]; preview?: React.ReactNode }) {
-  const hydrated = useHydrated();
   const { searchParams, setParam } = useUrlFilters();
   // The overview already needs the authoritative weekly window. Start the chart
   // there too; the 30-day variant is fetched only when the reader selects it.
@@ -183,7 +152,11 @@ export default function FlowsClient({ faqItems, preview }: { faqItems: readonly 
   // Ops state with data in hand is a hero chip, never a body callout: the banner
   // stays only for the no-data case (hard errors keep their own notice).
   const showDataHealthBanner = !hasData || freshnessQueries.some((query) => query.error && !query.hasData);
-  const dataHealth = worstServedDataHealth(freshnessQueries, hydrated);
+  const served = useStaleQueryHealth(freshnessQueries
+    .filter((query) => query.hasData ?? query.dataUpdatedAt > 0)
+    .map((query) => ({ preset: "mintBurnFlows" as const, ...query })));
+  const dataHealth = served.find((entry) => entry.state === "stale")
+    ?? served.find((entry) => entry.state === "degraded") ?? null;
 
   return (
     <FeaturePageShell {...FLOWS_SHELL_PROPS}>

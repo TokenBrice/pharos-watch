@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -20,11 +20,6 @@ import {
   useStablecoinDetailViewModel,
   type StablecoinDetailSummary,
 } from "@/hooks/use-stablecoin-detail-view-model";
-import type { BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-card";
-import type { MechanismBackingView } from "@/lib/mechanism-backing";
-import type { MechanismCollateralizationView } from "@/lib/mechanism-collateralization";
-import type { MechanismReviewView } from "@/lib/mechanism-review";
-import type { TransferReviewView } from "@/lib/transfer-review";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
 import type { StablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
@@ -41,8 +36,8 @@ import {
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { DetailContent } from "./detail-content";
-import { FailureScenarioDossierLink, type DetailFailureScenario } from "./detail-risk-context-sections";
+import { DetailContent, type DetailStaticEvidence } from "./detail-content";
+import { FailureScenarioDossierLink } from "./detail-risk-context-sections";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { HistoryTabs } from "./detail-lazy-sections";
 
@@ -149,16 +144,7 @@ interface StablecoinDetailClientProps {
   heading?: string;
   staticCoin: StablecoinStaticMeta;
   logoSrc?: string;
-  mechanismBacking?: MechanismBackingView | null;
-  mechanismCollateralization?: MechanismCollateralizationView | null;
-  mechanismReview?: MechanismReviewView | null;
-  /** The variant parent's `deriveLiquidationEngine` result, for a wrapper's Mechanism flow. */
-  parentLiquidationEngine?: boolean | null;
-  /** A pure or savings pass-through wrapper's parent, for the Backing KPI's "via <parent>" look-through. */
-  backingParent?: NonNullable<BackingMetricsInput["parent"]> | null;
-  transferReview?: TransferReviewView | null;
-  /** The coin's publishable failure scenario (a marked draft in development), or null. */
-  failureScenario?: DetailFailureScenario | null;
+  staticEvidence: DetailStaticEvidence;
   exploreNextContent?: ReactNode;
   /** C1: server-rendered retained-ledger preview for the History panel (pilot profiles only). */
   depegHistoryPreview?: ReactNode;
@@ -224,13 +210,7 @@ function StablecoinDetailClientContent({
   summary,
   staticCoin,
   logoSrc,
-  mechanismBacking = null,
-  mechanismCollateralization = null,
-  mechanismReview = null,
-  parentLiquidationEngine = null,
-  backingParent = null,
-  transferReview = null,
-  failureScenario = null,
+  staticEvidence,
   exploreNextContent = null,
   depegHistoryPreview = null,
   firstFoldContent = null,
@@ -240,9 +220,7 @@ function StablecoinDetailClientContent({
   archivedLiveSummary = null,
   initialRedeemability = null,
 }: StablecoinDetailClientProps) {
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [activeBannerId, setActiveBannerId] = useState("overview");
-  const heroRef = useRef<HTMLDivElement>(null);
+  const { failureScenario } = staticEvidence;
   const { ref: overviewGateRef, near: overviewNear } = useNearViewport<HTMLElement>("600px");
   const { ref: activityGateRef, near: activityNear } = useNearViewport<HTMLDivElement>("600px");
   const { ref: historyGateRef, near: historyNear } = useNearViewport<HTMLDivElement>("600px");
@@ -341,27 +319,16 @@ function StablecoinDetailClientContent({
   return (
     <StablecoinDetailIdentityProvider symbol={viewModel.coin.symbol} logoSrc={viewModel.logoSrc}>
       <DetailContent
-        activeBannerId={activeBannerId}
         activityGateRef={activityGateRef}
         depegHistoryPreview={depegHistoryPreview}
         exploreNextContent={exploreNextContent}
-        feedbackOpen={feedbackOpen}
         firstFoldContent={firstFoldContent}
         sameTickerNotice={sameTickerNotice}
         heading={heading}
-        heroRef={heroRef}
         historyActive={historyActive}
         historyGateRef={historyGateRef}
         initialRedeemability={initialRedeemability}
-        onActiveBannerChange={setActiveBannerId}
-        mechanismBacking={mechanismBacking}
-        mechanismCollateralization={mechanismCollateralization}
-        mechanismReview={mechanismReview}
-        parentLiquidationEngine={parentLiquidationEngine}
-        backingParent={backingParent}
-        transferReview={transferReview}
-        failureScenario={failureScenario}
-        onFeedbackOpenChange={setFeedbackOpen}
+        staticEvidence={staticEvidence}
         overviewGateRef={overviewGateRef}
         viewModel={viewModel}
       />

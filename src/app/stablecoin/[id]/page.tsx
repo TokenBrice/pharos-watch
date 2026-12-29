@@ -334,13 +334,15 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
         heading={heading}
         staticCoin={staticCoin}
         logoSrc={getLogoSrc(logosById, coin.id)}
-        mechanismBacking={buildMechanismBackingView(id)}
-        mechanismCollateralization={buildMechanismCollateralizationView(id)}
-        mechanismReview={buildMechanismReviewView(id)}
-        parentLiquidationEngine={parentLiquidationEngine}
-        backingParent={backingParent}
-        transferReview={buildTransferReviewView(id)}
-        failureScenario={failureScenario}
+        staticEvidence={{
+          mechanismBacking: buildMechanismBackingView(id),
+          mechanismCollateralization: buildMechanismCollateralizationView(id),
+          mechanismReview: buildMechanismReviewView(id),
+          parentLiquidationEngine,
+          backingParent,
+          transferReview: buildTransferReviewView(id),
+          failureScenario,
+        }}
         depegHistoryPreview={depegHistoryPreview}
         sameTickerNotice={<SameTickerNotice coin={coin} />}
         firstFoldContent={<StablecoinFirstFoldAnswer coin={coin} includePeers={false} />}
