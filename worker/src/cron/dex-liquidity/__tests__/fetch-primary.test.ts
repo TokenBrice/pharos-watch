@@ -547,6 +547,46 @@ describe("fetchDataSources", () => {
     ]);
   });
 
+  it.each(["valid-first", "invalid-first"] as const)(
+    "blocks full mode, breaker success, and cache write when the sole tracked DEX twin has a malformed symbol and bad volume (%s)",
+    async (order) => {
+      const valid = { ...FAKE_DL_POOLS.at(-1)!, pool: "sole-dex-uuid", volumeUsd1d: 10_000 };
+      const malformedTwin = { ...valid, symbol: null, volumeUsd1d: -1 } as unknown as LlamaPool;
+      const twins = order === "valid-first" ? [valid, malformedTwin] : [malformedTwin, valid];
+      const padding = FAKE_DL_POOLS.slice(0, -1);
+      mockPrimaryFeeds({ yieldsBody: { data: [...padding, ...twins] } });
+      const result = await fetchPrimary();
+      expect(result).toMatchObject({
+        dlYieldsAvailable: false,
+        dlYieldsFailureReason: "no-usable-tracked-pools",
+        pools: [],
+        poolRejections: [],
+      });
+      expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true);
+      expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["valid-first", "invalid-first"] as const)(
+    "quarantines a physical-address twin even when project and symbol are missing on the malformed duplicate (%s)",
+    async (order) => {
+      const valid = { ...FAKE_DL_POOLS.at(-1)!, pool: hex("9"), volumeUsd1d: 10_000 };
+      const malformedTwin = { chain: valid.chain, pool: valid.pool, project: null, symbol: null, volumeUsd1d: -1 } as unknown as LlamaPool;
+      const twins = order === "valid-first" ? [valid, malformedTwin] : [malformedTwin, valid];
+      const padding = FAKE_DL_POOLS.slice(0, -1);
+      mockPrimaryFeeds({ yieldsBody: { data: [...padding, ...twins] } });
+      const result = await fetchPrimary();
+      expect(result).toMatchObject({
+        dlYieldsAvailable: false,
+        dlYieldsFailureReason: "no-usable-tracked-pools",
+        pools: [],
+        poolRejections: [],
+      });
+      expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true);
+      expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+    },
+  );
+
   it("excludes a valid untracked twin from the distinct floor when its duplicate has invalid volume", async () => {
     const pair = { ...FAKE_DL_POOLS.at(-1)!, pool: "untracked", symbol: "WETH-WBTC", stablecoin: false };
     const data = [...FAKE_DL_POOLS.slice(2), pair, { ...pair, volumeUsd7d: -1 }];

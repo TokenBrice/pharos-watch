@@ -295,6 +295,7 @@ export function processPoolMetrics(
       );
     } catch (error) {
       if (!(error instanceof ExpectedPoolInputError)) throw error;
+      index.invalidateRaw(pool);
       recordPoolRejection(rejectionMap, pool, error, context);
       continue;
     }

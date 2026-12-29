@@ -303,6 +303,7 @@ function compactPrimaryPoolsForTrackedStablecoins(
     try {
       requirePoolIdentity(pool);
     } catch (error) {
+      index.invalidateRaw(pool);
       reject(pool, error);
       continue;
     }

@@ -1,5 +1,6 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
+import { isRecord } from "@shared/lib/type-guards";
 import {
   canonicalExitRouteChain,
   canonicalExitRouteScopedId,
@@ -73,6 +74,35 @@ export function createPrimaryPoolObservationIndex() {
       const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
       conflictingKeys.add(key);
       conflictingKeys.add(providerKey);
+    },
+    invalidateRaw(pool: unknown) {
+      if (!isRecord(pool)) return;
+      const chain = typeof pool.chain === "string" ? pool.chain.trim() : "";
+      const poolId = typeof pool.pool === "string" ? pool.pool.trim() : "";
+      if (!chain || !poolId) return;
+      const providerKey = `${canonicalExitRouteChain(chain)}:defillama:${poolId}`;
+      conflictingKeys.add(providerKey);
+      const project = typeof pool.project === "string" ? pool.project.trim() : "";
+      if (project) {
+        const policy = getReviewedQuoterV2SourcePoolPolicy({
+          chain,
+          pool: poolId,
+          project,
+          underlyingTokens: Array.isArray(pool.underlyingTokens) ? pool.underlyingTokens : undefined,
+        });
+        conflictingKeys.add(buildPrimaryPoolKey(chain, poolId, project, policy?.poolAddress));
+        if (policy?.poolAddress) {
+          conflictingKeys.add(buildPrimaryPoolKey(chain, poolId, project));
+        }
+      } else {
+        const exact = buildPoolIdentity({
+          chain,
+          protocol: "",
+          poolAddressOrId: poolId,
+          tokenAddresses: [],
+        }).exactPoolKey;
+        if (exact) conflictingKeys.add(exact);
+      }
     },
     observe(pool: LlamaPool, physicalPoolId?: string) {
       const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
