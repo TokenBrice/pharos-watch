@@ -48,7 +48,7 @@ import {
   TableRow,
 } from "@/components/table";
 import { MethodologyLabel } from "@/components/methodology-hint";
-import { resolveMintAuthorityStatus } from "@/lib/mint-authority-display";
+import { resolveMintAuthorityStatusFromMeta } from "@/lib/mint-authority-display";
 import { humanizeSafetyScoreV9Value } from "@/lib/stablecoin-safety-score-v9-presentation";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getComparisonCoinStates, getComparisonSupplyAmount, type ComparisonCoinEntry } from "@/lib/compare-derive";
@@ -357,6 +357,10 @@ function bindingCapSummary(coin: ComparisonCoinEntry): ReactNode {
   return bindingCapSummaryText(coin) ?? NULL_VALUE;
 }
 
+function mintAuthorityLabel(coin: ComparisonCoinEntry): string {
+  return resolveMintAuthorityStatusFromMeta(coin.meta).spokenLabel;
+}
+
 function blacklistLabel(coin: ComparisonCoinEntry): string {
   return getFreezeStatusLabel(coin.meta.blacklistStatus, "liveCompareLabel");
 }
@@ -632,7 +636,7 @@ function buildSections(): ComparisonSection[] {
         { key: "reserves", label: "Largest reserve exposure", render: reserveSummary, compareValue: (coin) => reserveSummaryText(coin) ?? NULL_KEY },
         { key: "collateral-quality", label: "Collateral quality", render: (coin) => coin.meta.collateralQuality ? COLLATERAL_QUALITY_LABELS[coin.meta.collateralQuality] : NULL_VALUE, compareValue: (coin) => coin.meta.collateralQuality ?? NULL_KEY },
         { key: "custody", label: "Custody model", render: (coin) => coin.meta.custodyModel ? CUSTODY_MODEL_LABELS[coin.meta.custodyModel] : NULL_VALUE, compareValue: (coin) => coin.meta.custodyModel ?? NULL_KEY },
-        { key: "mint-authority", label: "Mint authority", render: (coin) => resolveMintAuthorityStatus(coin.meta.mintAuthoritySummary).spokenLabel, compareValue: (coin) => resolveMintAuthorityStatus(coin.meta.mintAuthoritySummary).spokenLabel },
+        { key: "mint-authority", label: "Mint authority", render: mintAuthorityLabel, compareValue: mintAuthorityLabel },
         { key: "blacklist", label: "Freeze capability", render: blacklistLabel, compareValue: blacklistLabel },
         { key: "variant", label: "Variant relationship", render: variantSummaryText, compareValue: variantSummaryText },
         { key: "mica", label: "MiCA", render: (coin) => coin.meta.mica ? `${MICA_STATUS_BADGE_STYLES[coin.meta.mica.status].label}${coin.meta.mica.tokenType ? ` · ${coin.meta.mica.tokenType}` : ""}` : "Not researched", compareValue: (coin) => coin.meta.mica ? `${coin.meta.mica.status}:${coin.meta.mica.tokenType ?? ""}` : "not-researched" },

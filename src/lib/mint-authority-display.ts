@@ -1,4 +1,4 @@
-import type { MintAuthorityCoverageSummary } from "@shared/types/stablecoin-client-meta";
+import type { ClientMintAuthorityStatus, MintAuthorityCoverageSummary } from "@shared/types/stablecoin-client-meta";
 import { resolveV9MintPostureBand } from "@shared/lib/safety-score-v9/mint-posture";
 import {
   MINT_AUTHORITY_SCORE_DESCRIPTORS,
@@ -103,4 +103,18 @@ export function resolveMintAuthorityStatus(
   summary?: MintAuthorityCoverageSummary | null,
 ): MintAuthorityStatusConfig {
   return MINT_AUTHORITY_STATUS_CONFIG[resolveMintAuthorityStatusKind(summary)];
+}
+
+export interface MintAuthorityStatusMeta {
+  mintAuthorityStatus?: ClientMintAuthorityStatus;
+  mintAuthoritySummary?: MintAuthorityCoverageSummary | null;
+}
+
+/** The list status already accounts for every reviewed control, even before detail loads. */
+export function resolveMintAuthorityStatusFromMeta(
+  meta?: MintAuthorityStatusMeta | null,
+): MintAuthorityStatusConfig {
+  return meta?.mintAuthorityStatus != null
+    ? MINT_AUTHORITY_STATUS_CONFIG[meta.mintAuthorityStatus]
+    : resolveMintAuthorityStatus(meta?.mintAuthoritySummary);
 }

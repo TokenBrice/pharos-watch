@@ -94,11 +94,7 @@ describe("client registry field contract", () => {
       for (const key of LIST_F) {
         if (key !== "mechanismArchetype") expect(slim[key], coin.id + "." + key).toEqual(coin[key] ?? undefined);
       }
-      const summary = projectMintAuthoritySummary(coin);
-      expect(slim.mintAuthoritySummary).toEqual(summary && {
-        mintPath: summary.mintPath, authorityPosture: summary.authorityPosture, confidence: summary.confidence,
-        ...(summary.inheritedFrom ? { inheritedFrom: summary.inheritedFrom } : {}),
-      });
+      expect(slim, coin.id).not.toHaveProperty("mintAuthoritySummary");
       expect(slim.listingClass).toBe(decisions[coin.id]);
       expect(slim.chainIds).toEqual(projectChainIds(coin));
       expect(slim.custodyModel).toBe(coin.custodyModel);
@@ -257,7 +253,7 @@ describe("client registry field contract", () => {
     expect(navCoins[3]).not.toHaveProperty("pegLabel");
   });
 
-  it("projects mint-authority summary and blacklist status without detail evidence", () => {
+  it("keeps mint controls in detail and projects list status without review evidence", () => {
     const mintCoin = {
       id: "minted-usd", name: "Minted USD", symbol: "MUSD", flags: { ...fiatFlags },
       mintAuthority: {
@@ -266,15 +262,18 @@ describe("client registry field contract", () => {
         controls: [{ chain: "ethereum", address: "0x0000000000000000000000000000000000000001", label: "Issuer minter", role: "direct-minter", authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3, timelockDelaySec: 86_400, canRaiseCap: "unknown", capDescription: "Daily cap", modulesOrGuardsStatus: "none-detected", safe: { owners: ["0x0000000000000000000000000000000000000002"], source: "safe-api" }, evidence: "Control-level evidence.", sources: [{ label: "Role", url: "https://example.com/role" }] }],
       },
     };
-    const p = projectCoin(fixtureCoin(mintCoin), LIST_F);
+    const p = projectDetailCoin(fixtureCoin(mintCoin), DETAIL_F);
     expect(p.mintAuthoritySummary).toEqual({ mintPath: "issuer-direct-mint", authorityPosture: "concentrated-admin", confidence: "verified", controls: [{ authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3, timelockDelaySec: 86_400, canRaiseCap: "unknown", modulesOrGuardsStatus: "none-detected" }] });
     const raw = JSON.stringify(p);
     for (const s of ["Issuer minter", "Long reviewer evidence", "Control-level evidence", "Should not ship", "Daily cap", "0x0000000000000000000000000000000000000001", "0x0000000000000000000000000000000000000002"]) expect(raw).not.toContain(s);
 
     for (const confidence of ["unknown", "manual-review"] as const) {
       const ma = { mintPath: "unknown", authorityPosture: "unknown", confidence };
-      const pr = projectListCoin(fixtureCoin({ id: "unresolved", mintAuthority: ma }), LIST_F, "core-stablecoin") as Partial<StablecoinClientListMeta>;
-      expect([pr.mintAuthorityStatus, pr.mintAuthoritySummary]).toEqual(["unknown", ma]);
+      const coin = fixtureCoin({ id: "unresolved", mintAuthority: ma });
+      const pr = projectListCoin(coin, LIST_F, "core-stablecoin");
+      expect(pr.mintAuthorityStatus).toBe("unknown");
+      expect(pr).not.toHaveProperty("mintAuthoritySummary");
+      expect(projectMintAuthoritySummary(coin)).toEqual(ma);
     }
     const unrev = JSON.parse(JSON.stringify(projectListCoin(fixtureCoin({ id: "unreviewed" }), LIST_F, "core-stablecoin")));
     expect(unrev).not.toHaveProperty("mintAuthoritySummary"); expect(unrev).not.toHaveProperty("mintAuthorityStatus");
@@ -319,8 +318,11 @@ describe("client registry field contract", () => {
       { mintPath: "bridge-or-oft-synthetic", status: "bridge-mint", inheritedFrom: undefined },
       { mintPath: "issuer-direct-mint", status: "multisig-mint", inheritedFrom: undefined },
     ]) {
-      const pr = projectListCoin(fixtureCoin({ id: "compact-mint", mintAuthority: { mintPath, authorityPosture: "bounded-admin", confidence: "verified", inheritedFrom, review: { evidence: "Private" }, controls: [{ authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3 }] } }), LIST_F, "core-stablecoin") as StablecoinClientListMeta;
-      expect([pr.mintAuthorityStatus, pr.mintAuthoritySummary]).toEqual([status, { mintPath, authorityPosture: "bounded-admin", confidence: "verified", ...(inheritedFrom ? { inheritedFrom } : {}) }]);
+      const coin = fixtureCoin({ id: "compact-mint", mintAuthority: { mintPath, authorityPosture: "bounded-admin", confidence: "verified", inheritedFrom, review: { evidence: "Private" }, controls: [{ authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3 }] } });
+      const pr = projectListCoin(coin, LIST_F, "core-stablecoin");
+      expect(pr.mintAuthorityStatus).toBe(status);
+      expect(pr).not.toHaveProperty("mintAuthoritySummary");
+      expect(projectDetailCoin(coin, DETAIL_F).mintAuthoritySummary).toMatchObject({ mintPath, authorityPosture: "bounded-admin", confidence: "verified", ...(inheritedFrom ? { inheritedFrom } : {}) });
       expect(pr).not.toHaveProperty("mintAuthority");
     }
 

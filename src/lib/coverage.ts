@@ -31,9 +31,9 @@ import type {
 } from "@shared/types/stablecoin-meta-schemas";
 import type { ListingClass } from "@shared/types/stablecoin-taxonomy";
 import { isTokenizedFundListingClass } from "@shared/lib/stablecoins/listing-class";
-import type { GeniusClientProfile, MintAuthorityCoverageSummary } from "@shared/types/stablecoin-client-meta";
+import type { GeniusClientProfile } from "@shared/types/stablecoin-client-meta";
 import type { DependencyCoverageFact } from "@/lib/dependency-coverage-facts";
-import type { PublishedMintComponent } from "@/lib/mint-authority-display";
+import type { MintAuthorityStatusMeta, PublishedMintComponent } from "@/lib/mint-authority-display";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 
 export type {
@@ -57,14 +57,13 @@ export { COVERAGE_FEATURES, formatCoveragePercent };
 export type CoverageCoinMeta = Pick<
   StablecoinMeta,
   "id" | "name" | "symbol" | "flags" | "reserves" | "collateralQuality"
-> & {
+> & MintAuthorityStatusMeta & {
   mica?: Parameters<typeof modules.mica.resolve>[0];
   listingClass?: ListingClass;
   genius?: GeniusClientProfile;
   liveReservesConfig?: StablecoinMeta["liveReservesConfig"];
   liveReserveAdapter?: NonNullable<StablecoinMeta["liveReservesConfig"]>["adapter"];
   hasCuratedReserves?: boolean;
-  mintAuthoritySummary?: MintAuthorityCoverageSummary | null;
 };
 
 interface BuildCoverageRowInput {
@@ -237,7 +236,7 @@ export function buildCoverageRow({
     mica: modules.mica.resolve(coin.mica),
     genius: modules.genius.resolve(coin.genius),
     dependency: modules.dependency.resolve(dependencyCoverage, hasData("dependency")),
-    mintAuthority: modules.mintAuthority.resolve(coin.mintAuthoritySummary, publishedMint, hasData("mintAuthority")),
+    mintAuthority: modules.mintAuthority.resolve(coin, publishedMint, hasData("mintAuthority")),
   } satisfies Record<CoverageFeatureKey, CoverageStatus>;
 
   return {

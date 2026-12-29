@@ -242,18 +242,26 @@ describe("coverage helpers", () => {
     hasBk(sum("dependency", [row("gap"), row("unavailable", { dependencyCoverage: null, ...noData("dependency") })]), [bk(["gaps", 1]), dna(1)]);
   });
 
-  it("maps mint-authority summaries and preserves curated bucket when report cards are unavailable", () => {
-    const ma = mintAuthority.resolve, imm: MintAuthorityCoverageSummary = { mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved", confidence: "verified" };
+  it("prefers the reviewed list status even when partial detail would imply an issuer", () => {
+    const coin = { ...mkCoin(), mintAuthorityStatus: "multisig-mint" as const };
+    expect(row("list", { coin }).statuses.mintAuthority.kind).toBe("multisig-mint");
+    const mintAuthoritySummary: MintAuthorityCoverageSummary = { mintPath: "issuer-direct-mint", authorityPosture: "bounded-admin", confidence: "verified" };
+    match(row("loaded", { coin: { ...coin, mintAuthoritySummary }, ...noData("mintAuthority") }).statuses.mintAuthority,
+      { kind: "multisig-mint", scoreBand: "data-unavailable" });
+  });
+
+  it("maps detail-only mint summaries and preserves the curated bucket when report cards are unavailable", () => {
+    const ma = mintAuthority.resolve, imm = { mintAuthoritySummary: { mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved", confidence: "verified" } } as const;
     match(ma(null), { kind: "unknown", available: false });
     match(ma(imm, { score: 92, posture: "none-resolved" }, true), { kind: "no-privileged-mint", score: 92, scoreBand: "hardened" });
     match(ma(imm, { score: 92, posture: "none-resolved" }, false), { kind: "no-privileged-mint", available: true, score: null, scoreBand: "data-unavailable" });
-    for (const [s, kind] of [
+    for (const [mintAuthoritySummary, kind] of [
       [{ mintPath: "bridge-or-oft-synthetic", authorityPosture: "partially-bounded-admin", confidence: "manual-review" }, "bridge-mint"],
       [{ mintPath: "permissioned-minter", authorityPosture: "bounded-admin", confidence: "verified", controls: [{ label: "Minter admin", authorityType: "safe", directMintAbility: "can-authorize" }] }, "multisig-mint"],
       [{ mintPath: "issuer-direct-mint", authorityPosture: "bounded-admin", confidence: "verified" }, "issuer-or-backend-mint"],
       [{ mintPath: "permissioned-minter", authorityPosture: "unbounded-adverse", confidence: "manual-review", controls: [{ label: "Direct minter", authorityType: "unknown", directMintAbility: "direct" }] }, "issuer-or-backend-mint"],
       [{ mintPath: "wrapped-or-variant-inherited", authorityPosture: "bounded-admin", confidence: "probable" }, "inherited-authority"],
-    ] as const) expect(ma(s as unknown as MintAuthorityCoverageSummary).kind).toBe(kind);
+    ] satisfies [MintAuthorityCoverageSummary, string][]) expect(ma({ mintAuthoritySummary }).kind).toBe(kind);
   });
 
   it("counts only available features when building rows", () => {

@@ -190,7 +190,6 @@ export type StablecoinClientListMeta = Pick<StablecoinMeta, (typeof STABLECOIN_C
   custodyModel?: StablecoinMeta["custodyModel"];
   blacklistStatus?: BlacklistClientStatus;
   mintAuthorityStatus?: ClientMintAuthorityStatus;
-  mintAuthoritySummary?: MintAuthorityCoverageSummary;
   liveReserveAdapter?: NonNullable<StablecoinMeta["liveReservesConfig"]>["adapter"];
   /** Curated reserve slices exist; presence only, the slices stay in the detail projection. */
   hasCuratedReserves?: boolean;
@@ -203,6 +202,7 @@ export type StablecoinClientListMeta = Pick<StablecoinMeta, (typeof STABLECOIN_C
 export type StablecoinClientDetailMeta = StablecoinClientListMeta &
   Pick<StablecoinMeta, StablecoinClientSourceField> & {
     genius?: GeniusComplianceProfile;
+    mintAuthoritySummary?: MintAuthorityCoverageSummary;
     reserveCompositionScope?: "scoped-report" | "selected-holdings" | "allocation-unavailable" | "nominal-issuance-paths";
   };
 
