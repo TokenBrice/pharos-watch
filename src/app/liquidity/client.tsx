@@ -10,7 +10,6 @@ import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { TableExportMenu } from "@/components/table-export-menu";
 import { logosById } from "@/lib/logos";
-import { useUrlFilters } from "@/hooks/use-url-filters";
 import { LiquidityHero } from "@/components/liquidity/liquidity-hero";
 import { LiquidityTable } from "@/components/liquidity/liquidity-table";
 import {
@@ -24,10 +23,9 @@ import { ControlPillToggle } from "@/components/control-pill-toggle";
 import { HeroMetricRow } from "@/components/feature-hero-split";
 import { ModuleDisclosure, MODULE_FOLD_RHYTHM_CLASS } from "@/components/stablecoin-detail/module-disclosure";
 import type { PegCurrency } from "@shared/types/core";
-import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
+import { useUrlSearchSync, useUrlState } from "@/hooks/use-url-state";
 import { trackEvent } from "@/lib/analytics";
 import { type UrlStateSchema } from "@/lib/url-state";
-import { useUrlState } from "@/hooks/use-url-state";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { formatDateTimeLocale, timeAgo } from "@shared/lib/format";
@@ -133,10 +131,13 @@ export function LiquidityClient({ preview }: { preview?: React.ReactNode } = {})
   const { data: liquidityMap, isLoading, error, dataUpdatedAt, refetch, meta } = useDexLiquidity();
   const stablecoinsQuery = useStablecoins();
   const logos = logosById;
-  const { searchParams, getParam, setParam } = useUrlFilters();
-  const { state: { peg: pegFilter, tier: triageFilter }, patchState } = useUrlState(
-    LIQUIDITY_URL_SCHEMA, { normalize: "tier" },
-  );
+  const {
+    state: { peg: pegFilter, tier: triageFilter },
+    patchState,
+    searchParams,
+    getParam,
+    setParam,
+  } = useUrlState(LIQUIDITY_URL_SCHEMA, { normalize: "tier" });
   const routeFilter = useMemo(
     () => parseLiquidityRouteParam(searchParams.get("route")),
     [searchParams],

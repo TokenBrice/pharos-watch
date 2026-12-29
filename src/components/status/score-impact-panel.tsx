@@ -4,7 +4,7 @@ import { hasReserveScoreInputHold } from "@shared/lib/status-thresholds";
 import { STATUS_PANEL_SHELL_CLASS, SummaryBadge } from "@/components/status/page-primitives";
 import { cn } from "@/lib/utils";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
-import { STATUS_OK_PILL_CLASS } from "@/lib/status-dashboard-model";
+import { STATUS_OK_PILL_CLASS } from "@/lib/status/dashboard-presentation";
 
 interface ScoreImpactPanelProps {
   reserveComposition: StatusResponse["reserveComposition"];

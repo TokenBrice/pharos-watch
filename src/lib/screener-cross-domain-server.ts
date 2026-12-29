@@ -1,4 +1,4 @@
-import { COMPLIANCE_BY_ID } from "@shared/lib/stablecoins/compliance-registry";
+import { SERVER_COMPLIANCE_STATUS_BY_COIN_ID } from "@/lib/compliance-status-server";
 import {
   CLIENT_ENTITIES,
   CLIENT_ENTITY_BY_ID,
@@ -88,9 +88,9 @@ export function buildScreenerCrossDomainPayload(): ScreenerCrossDomainPayload {
     for (const id of directEntityIds) usedEntityIds.add(id);
     for (const id of directCustodianIds) usedEntityIds.add(id);
 
-    const compliance = COMPLIANCE_BY_ID.get(coin.id);
-    const micaStatus = compliance?.mica?.status ?? null;
-    const geniusStatus = compliance?.genius?.authorizationStatus ?? null;
+    const compliance = SERVER_COMPLIANCE_STATUS_BY_COIN_ID.get(coin.id);
+    const micaStatus = compliance?.micaStatus ?? null;
+    const geniusStatus = compliance?.geniusStatus ?? null;
 
     if (
       directEntityIds.length > 0 ||

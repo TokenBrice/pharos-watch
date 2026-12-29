@@ -3,17 +3,17 @@
 import { useRegisteredApiQuery } from "./api-hooks";
 import { buildBlacklistEventsPath, type FetchBlacklistEventsParams } from "@/lib/blacklist-api";
 import type { BlacklistResponse, BlacklistSummaryResponse } from "@shared/types/blacklist";
-import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
+import { EVENTS_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/events";
 
 export function useBlacklistSummary(options?: { enabled?: boolean }) {
   return useRegisteredApiQuery<BlacklistSummaryResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.blacklistSummary,
+    EVENTS_API_QUERY_DESCRIPTORS.blacklistSummary,
     { enabled: options?.enabled, retry: 1 },
   );
 }
 
 export function useBlacklistEventsPage(params: FetchBlacklistEventsParams) {
-  const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.blacklistEvents({
+  const descriptor = EVENTS_API_QUERY_DESCRIPTORS.blacklistEvents({
     queryKey: [
       "blacklist-events",
       params.stablecoin ?? "all",

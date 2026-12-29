@@ -218,8 +218,8 @@ describe("Pharos table primitives", () => {
     const toggleSort = vi.fn();
     render(
       <table><thead><tr>
-        <SortableTableHead sortKey="mcap" currentSortKey="mcap" sortDirection="desc" label="Market cap" toggleSort={toggleSort} getAriaSortValue={() => "descending"} />
-        <SortableTableHead sortKey="price" currentSortKey="mcap" sortDirection="desc" label="Price" toggleSort={toggleSort} getAriaSortValue={() => "none"} />
+        <SortableTableHead sortKey="mcap" currentSortKey="mcap" sortDirection="desc" label="Market cap" toggleSort={toggleSort} />
+        <SortableTableHead sortKey="price" currentSortKey="mcap" sortDirection="desc" label="Price" toggleSort={toggleSort} />
       </tr></thead></table>,
     );
     const activeBtn = screen.getByRole("button", { name: "Sort by Market cap" });

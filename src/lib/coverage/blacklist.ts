@@ -108,6 +108,14 @@ const BLACKLIST_LEGEND = legendItemsFromPresets(BLACKLIST_STATUS_PRESETS, [
 export const coverageFeature = defineCoverageFeature({
   statusKinds: [...statusKindsFromPresets(BLACKLIST_STATUS_PRESETS), DATA_UNAVAILABLE_KIND],
   legendItems: BLACKLIST_LEGEND,
+  breakdownTones: {
+    live: "roseStrong",
+    yes: "redStrong",
+    upstream: "orangeStrong",
+    possible: "amberStrong",
+    no: "emeraldStrong",
+    [DATA_UNAVAILABLE_KIND]: "unavailable",
+  },
   resolve: resolveBlacklist,
   formatBreakdown: formatBlacklist,
 });

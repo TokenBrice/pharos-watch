@@ -17,7 +17,6 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import type { PegCurrency } from "@shared/types/core";
 import { TAPE_FILTER_SEVERITY_VALUES } from "@/hooks/use-events";
 import { logosById } from "@/lib/logos";
-import { useUrlFilters } from "@/hooks/use-url-filters";
 import { type UrlStateSchema } from "@/lib/url-state";
 import { useUrlState } from "@/hooks/use-url-state";
 import { EventSkeleton, SummaryBand, SummaryBandSkeleton } from "./timeline-feed-sections";
@@ -142,8 +141,7 @@ function TimelineLoadingShell() {
 }
 
 function MountedTimelineClient({ queryAnchorMs, nowMs }: { queryAnchorMs: number; nowMs: number }) {
-  const { setParam, setParams } = useUrlFilters();
-  const { state: urlState, patchState } = useUrlState(TIMELINE_URL_SCHEMA);
+  const { state: urlState, patchState, setParam, setParams } = useUrlState(TIMELINE_URL_SCHEMA);
   const filters = useMemo(() => decodeTimelineFilters(urlState), [urlState]);
   const setTimelineParam = useCallback(
     (key: string, value: string) => {

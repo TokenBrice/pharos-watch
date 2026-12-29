@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { Badge } from "@/components/ui/badge";
 import { TableSourceLink } from "@/components/table/client";
+import { getAriaSort } from "@/hooks/use-sort";
+import { useSortedTableRows } from "@/hooks/use-sorted-table-rows";
 import { DIRECTION_TONE_CLASSES, YIELD_TYPE_LABELS, YIELD_TYPE_STYLES } from "@shared/lib/classification";
 import { formatCurrency, formatPercent } from "@shared/lib/format";
 import { cn } from "@/lib/utils";
@@ -45,28 +46,20 @@ export function YieldDetailSectionAltSources({
   showAll,
   onShowAll,
 }: YieldDetailSectionAltSourcesProps) {
-  const [sortField, setSortField] = useState<"apy" | "tvl">("apy");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-
-  const toggleSort = (field: "apy" | "tvl") => {
-    if (sortField === field) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortDir("desc");
-    }
-  };
-  const getAriaSort = (field: "apy" | "tvl") => {
-    if (sortField !== field) return "none";
-    return sortDir === "asc" ? "ascending" : "descending";
-  };
+  const {
+    sortKey: sortField,
+    sortDirection: sortDir,
+    toggleSort,
+    sortedRows: sorted,
+  } = useSortedTableRows<YieldSourceExplorerAlternate, "apy" | "tvl">(
+    altSources,
+    { defaultKey: "apy", defaultDirection: "desc" },
+    compareAltSources,
+  );
   const getSortIndicator = (field: "apy" | "tvl") => {
     if (sortField !== field) return "";
     return sortDir === "desc" ? "↓" : "↑";
   };
-
-  const sort = { key: sortField, direction: sortDir };
-  const sorted = [...altSources].sort((a, b) => compareAltSources(a, b, sort));
 
   const visible = showAll ? sorted : sorted.slice(0, ALT_SOURCE_INITIAL_COUNT);
   const hiddenCount = sorted.length - ALT_SOURCE_INITIAL_COUNT;
@@ -223,7 +216,7 @@ export function YieldDetailSectionAltSources({
             </TableHead>
             <TableHead
               scope="col"
-              aria-sort={getAriaSort("apy")}
+              aria-sort={getAriaSort(sortField, sortDir, "apy")}
               className="h-auto px-0 pb-2 text-right font-medium"
             >
               <button
@@ -249,7 +242,7 @@ export function YieldDetailSectionAltSources({
             </TableHead>
             <TableHead
               scope="col"
-              aria-sort={getAriaSort("tvl")}
+              aria-sort={getAriaSort(sortField, sortDir, "tvl")}
               className="h-auto px-0 pb-2 text-right font-medium"
             >
               <button

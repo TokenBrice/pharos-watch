@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import {
@@ -12,6 +13,10 @@ import { Button } from "@/components/ui/button";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { SafetyScoreTopDriver } from "@/components/safety-scores/safety-score-top-driver";
+import {
+  normalizeSafetyPillarScore,
+  SafetyPillarMeterTrack,
+} from "@/components/safety-scores/safety-pillar-meter";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { MAX_COMPARE_COINS } from "@/lib/compare-config";
 import { buildLiveCompareUrl } from "@/lib/compare-links";
@@ -93,12 +98,6 @@ const MATRIX_COLUMNS: readonly DataTableColumn<V9SortKey>[] = [
   },
 ] as const;
 
-function pillarFillClass(score: number): string {
-  if (score < 40) return "bg-[var(--severity-severe)]";
-  if (score < 60) return "bg-[var(--severity-moderate)]";
-  return "bg-meter-neutral";
-}
-
 function PillarScoreCell({
   score,
   label,
@@ -108,8 +107,7 @@ function PillarScoreCell({
   label: string;
   compact?: boolean;
 }) {
-  const rounded = score === null ? null : Math.round(score);
-  const bounded = score === null ? null : Math.max(0, Math.min(100, score));
+  const { rounded, bounded } = normalizeSafetyPillarScore(score);
 
   return (
     <div
@@ -127,23 +125,11 @@ function PillarScoreCell({
       >
         {rounded === null ? "—" : rounded}
       </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "block h-1.5",
-          compact ? "w-full" : "w-14",
-          bounded === null
-            ? "rounded-xs border border-dashed border-muted-foreground/50"
-            : "overflow-hidden rounded-xs border border-meter-track-border bg-meter-track",
-        )}
-      >
-        {bounded !== null ? (
-          <span
-            className={cn("block h-full", pillarFillClass(bounded))}
-            style={{ width: `${bounded}%` }}
-          />
-        ) : null}
-      </span>
+      <SafetyPillarMeterTrack
+        bounded={bounded}
+        ariaHidden
+        className={cn("h-1.5", compact ? "w-full" : "w-14")}
+      />
     </div>
   );
 }
@@ -288,8 +274,26 @@ export function SafetyScoresMatrixTable({
   onToggleCompare,
   toolbar,
 }: SafetyScoresMatrixTableProps) {
-  const selectedSet = new Set(selectedCompareIds);
-  const atCompareLimit = selectedCompareIds.length >= MAX_COMPARE_COINS;
+  const projectedRows = useMemo(() => {
+    const selectedSet = new Set(selectedCompareIds);
+    const atCompareLimit = selectedCompareIds.length >= MAX_COMPARE_COINS;
+    return cards.map((card) => {
+      const { name, symbol, pegLabel } = resolveSafetyCardMeta(card);
+      const isSelected = selectedSet.has(card.id);
+      return {
+        card,
+        name,
+        symbol,
+        pegLabel,
+        mcap: mcapMap.get(card.id) ?? null,
+        isSelected,
+        disableCheckbox: !isSelected && atCompareLimit,
+        backingScore: card.ratingStatus === "rated" ? card.pillars.backing.score : null,
+        exitScore: card.ratingStatus === "rated" ? card.pillars.exit.score : null,
+        controlScore: card.ratingStatus === "rated" ? card.pillars.control.score : null,
+      };
+    });
+  }, [cards, mcapMap, selectedCompareIds]);
 
   return (
     <div className="space-y-3">
@@ -309,16 +313,18 @@ export function SafetyScoresMatrixTable({
           refreshingQueryKeys={MATRIX_REFRESH_QUERY_KEYS}
           isPending={false}
         >
-          {cards.map((card) => {
-            const { name, symbol, pegLabel } = resolveSafetyCardMeta(card);
-            const mcap = mcapMap.get(card.id) ?? null;
-            const isSelected = selectedSet.has(card.id);
-            const disableCheckbox = !isSelected && atCompareLimit;
-            const backingScore = card.ratingStatus === "rated" ? card.pillars.backing.score : null;
-            const exitScore = card.ratingStatus === "rated" ? card.pillars.exit.score : null;
-            const controlScore = card.ratingStatus === "rated" ? card.pillars.control.score : null;
-
-            return (
+          {projectedRows.map(({
+            card,
+            name,
+            symbol,
+            pegLabel,
+            mcap,
+            isSelected,
+            disableCheckbox,
+            backingScore,
+            exitScore,
+            controlScore,
+          }) => (
               <TableRow
                 key={card.id}
                 data-state={isSelected ? "selected" : undefined}
@@ -400,8 +406,7 @@ export function SafetyScoresMatrixTable({
                   <span className="text-xs text-muted-foreground">{pegLabel}</span>
                 </TableCell>
               </TableRow>
-            );
-          })}
+            ))}
         </DataTableShell>
       </div>
 
@@ -411,16 +416,18 @@ export function SafetyScoresMatrixTable({
           <div className="pharos-card-shell overflow-hidden">{toolbar}</div>
         ) : null}
         <ul className="space-y-2.5">
-          {cards.map((card) => {
-            const { name, symbol, pegLabel } = resolveSafetyCardMeta(card);
-            const mcap = mcapMap.get(card.id) ?? null;
-            const isSelected = selectedSet.has(card.id);
-            const disableCheckbox = !isSelected && atCompareLimit;
-            const backingScore = card.ratingStatus === "rated" ? card.pillars.backing.score : null;
-            const exitScore = card.ratingStatus === "rated" ? card.pillars.exit.score : null;
-            const controlScore = card.ratingStatus === "rated" ? card.pillars.control.score : null;
-
-            return (
+          {projectedRows.map(({
+            card,
+            name,
+            symbol,
+            pegLabel,
+            mcap,
+            isSelected,
+            disableCheckbox,
+            backingScore,
+            exitScore,
+            controlScore,
+          }) => (
               <li
                 key={card.id}
                 className="pharos-card-shell space-y-2.5 p-3.5 [contain-intrinsic-size:auto_156px] [content-visibility:auto]"
@@ -496,8 +503,7 @@ export function SafetyScoresMatrixTable({
                   </div>
                 </div>
               </li>
-            );
-          })}
+            ))}
         </ul>
       </div>
     </div>

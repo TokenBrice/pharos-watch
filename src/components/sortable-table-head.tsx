@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { TableHead } from "@/components/table";
+import { getAriaSort, type AriaSortValue } from "@/hooks/use-sort";
 import { cn } from "@/lib/utils";
 
 interface SortableTableHeadProps<T extends string = string> {
@@ -8,7 +9,8 @@ interface SortableTableHeadProps<T extends string = string> {
   sortDirection: "asc" | "desc";
   label: string;
   toggleSort: (key: T) => void;
-  getAriaSortValue: (key: T) => "ascending" | "descending" | "none";
+  /** @deprecated Computed internally from `currentSortKey` and `sortDirection`. */
+  getAriaSortValue?: (key: T) => AriaSortValue;
   adornment?: React.ReactNode;
   className?: string;
   title?: string;
@@ -27,13 +29,13 @@ export function SortableTableHead<T extends string = string>({
   sortDirection,
   label,
   toggleSort,
-  getAriaSortValue,
   adornment,
   className = "",
   title,
   scope = "col",
 }: SortableTableHeadProps<T>) {
   const isActive = currentSortKey === sortKey;
+  const ariaSort = getAriaSort(currentSortKey, sortDirection, sortKey);
 
   return (
     <TableHead
@@ -43,7 +45,7 @@ export function SortableTableHead<T extends string = string>({
         className,
         isActive && "text-foreground shadow-[inset_0_-2px_0_0_var(--brand-accent)]",
       )}
-      aria-sort={getAriaSortValue(sortKey)}
+      aria-sort={ariaSort}
       title={title}
     >
       <span className={cn("flex w-full min-w-0 items-center gap-1", getButtonAlignment(className))}>

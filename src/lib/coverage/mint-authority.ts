@@ -111,6 +111,21 @@ export const coverageFeature = defineCoverageFeature({
   // only ever lands in `scoreBand`, never in `kind`.
   statusKinds: statusKindsFromPresets(MINT_AUTHORITY_STATUS_CONFIG),
   legendItems: MINT_AUTHORITY_LEGEND,
+  breakdownTones: {
+    "no-privileged-mint": "emeraldFaint",
+    "governed-mint": "skyFaint",
+    "multisig-mint": "violetMuted",
+    "issuer-or-backend-mint": "amber",
+    "bridge-mint": "cyan",
+    "inherited-authority": "slate",
+    unknown: "gap",
+    "score-hardened": "emerald",
+    "score-governed": "blueSoft",
+    "score-managed": "amber",
+    "score-concentrated": "orangeStrong",
+    "score-exposed": "redHeavy",
+    "score-nr": "gap",
+  },
   resolve: resolveMintAuthority,
   formatBreakdown: formatMintAuthority,
 });

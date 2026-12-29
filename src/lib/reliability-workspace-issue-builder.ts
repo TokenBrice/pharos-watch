@@ -1,6 +1,6 @@
 import { getCacheFreshnessRatio, getCacheImpactStatus } from "@shared/lib/cache-health";
 import type { StatusHealthValue } from "@shared/types/status/core";
-import { normalizeStatusIssues } from "@/lib/status-dashboard-model";
+import { normalizeStatusIssues } from "@/lib/status/issue-evidence-model";
 import { worstSeverity as worstWorkspaceSeverity } from "@/lib/status/workspace-mode";
 import {
   RELIABILITY_ISSUE_KIND_RANK,

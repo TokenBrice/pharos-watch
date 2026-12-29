@@ -26,7 +26,7 @@ import {
   deriveInitialPipelineMode,
   PIPELINE_MODES,
 } from "@/lib/pipeline-workspace-model";
-import { getStatusTone } from "@/lib/status-dashboard-model";
+import { getStatusTone } from "@/lib/status/dashboard-presentation";
 
 export interface PipelineSectionProps {
   data: StatusResponse;

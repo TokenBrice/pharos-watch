@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { StatusCause } from "@shared/types/status/core";
-import { getSeverityBadgeClass } from "@/lib/status-dashboard-model";
+import { getSeverityBadgeClass } from "@/lib/status/dashboard-presentation";
 import { cn } from "@/lib/utils";
 
 const STATUS_PILL_BASE = "rounded-full px-2 py-0.5 text-xs font-medium";

@@ -15,7 +15,7 @@ import type { PysBreakdownValues } from "@/lib/yield-row-display";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
 import { trackEvent } from "@/lib/analytics";
 import type { YieldResolvedRowBenchmark } from "@/lib/yield-benchmark";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 type AvailableYieldSource = {
   sourceKey: string;

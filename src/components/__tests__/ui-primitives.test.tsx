@@ -66,7 +66,6 @@ describe("DataTableShell", () => {
           sortKey: "score",
           sortDirection: "desc",
           toggleSort: () => {},
-          getAriaSortValue: () => "descending",
         }}
       >
         <tr>

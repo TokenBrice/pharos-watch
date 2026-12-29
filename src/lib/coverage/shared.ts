@@ -1,3 +1,4 @@
+import type { CoverageBreakdownToneKey } from "@shared/lib/classification";
 import type {
   CoverageBreakdownItem,
   CoverageRow,
@@ -104,6 +105,7 @@ export function createBreakdownCounter(breakdownMap: ReadonlyMap<string, number>
 }
 
 export type PresetCoverageBreakdown = Omit<CoverageBreakdownItem, "count"> & {
+  tone: CoverageBreakdownToneKey;
   count?: (rows: readonly CoverageRow[], breakdownMap: ReadonlyMap<string, number>) => number;
 };
 
@@ -128,6 +130,7 @@ export interface CoverageFeatureModule<
 > {
   statusKinds: readonly string[];
   legendItems: readonly CoverageLegendItem[];
+  breakdownTones: Readonly<Record<string, CoverageBreakdownToneKey>>;
   resolve: TResolve;
   formatBreakdown: CoverageBreakdownFormatter;
 }
@@ -147,9 +150,13 @@ export function definePresetCoverageFeature<
   breakdown: readonly PresetCoverageBreakdown[];
   legendItems: readonly CoverageLegendItem[];
 }): CoverageFeatureModule<TResolve> {
+  const breakdownTones: Record<string, CoverageBreakdownToneKey> = Object.fromEntries(
+    def.breakdown.map((entry) => [entry.key, entry.tone]),
+  );
   return defineCoverageFeature({
     statusKinds: [...statusKindsFromPresets(def.presets), ...(def.extraStatusKinds ?? [])],
     legendItems: def.legendItems,
+    breakdownTones,
     resolve: def.resolve,
     formatBreakdown: (rows, breakdownMap) =>
       def.breakdown.map((entry) => breakdownItem(entry.key, entry.label, entry.count?.(rows, breakdownMap) ?? breakdownMap.get(entry.key) ?? 0)),

@@ -277,7 +277,6 @@ export function CemeteryRegister({ rows, filterOptions }: CemeteryRegisterProps)
           sortKey: sort.key,
           sortDirection: sort.dir,
           toggleSort: (key) => writeFilters({ ...filters, ...registerSortParams(nextRegisterSort(sort, key)) }),
-          getAriaSortValue: (key) => (key === sort.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"),
         }}
         caption={registerCaption(matchingRows.length, sort)}
         captionClassName="sr-only"

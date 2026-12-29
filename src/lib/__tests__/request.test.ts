@@ -373,6 +373,26 @@ describe("buildQueryFreshnessGroup", () => {
     expect(group.queries.map((query) => query.hasData)).toEqual([true, false]);
   });
 
+  it("forwards isLoading, awaitingLiveRead, and catchUp into stale queries", () => {
+    const catchUp = { observedAt: 1_790_000_000, sources: [{ label: "Source A", lastSucceededAt: 1_789_999_000 }] };
+    const group = buildQueryFreshnessGroup([
+      {
+        preset: "stablecoins",
+        data: { peggedAssets: [] },
+        dataUpdatedAt: 123,
+        isLoading: true,
+        awaitingLiveRead: true,
+        catchUp,
+      },
+    ]);
+
+    expect(group.queries[0]).toMatchObject({
+      isLoading: true,
+      awaitingLiveRead: true,
+      catchUp,
+    });
+  });
+
 });
 
 describe("resolveQueryViewState", () => {

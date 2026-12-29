@@ -82,6 +82,11 @@ const YIELD_LEGEND = legendItemsFromPresets(YIELD_STATUS_PRESETS, ["ranked"]);
 export const coverageFeature = defineCoverageFeature({
   statusKinds: [...statusKindsFromPresets(YIELD_STATUS_PRESETS), DATA_UNAVAILABLE_KIND],
   legendItems: YIELD_LEGEND,
+  breakdownTones: {
+    covered: "teal",
+    uncovered: "gap",
+    [DATA_UNAVAILABLE_KIND]: "unavailable",
+  },
   resolve: resolveYield,
   formatBreakdown: formatYield,
 });

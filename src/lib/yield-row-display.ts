@@ -6,7 +6,7 @@ import { formatYieldSourceRiskSummary, getYieldSourceDepthDisplay, isNativeYield
 import { buildPysNeutralizeInput, selectPysRowDrags } from "@/lib/yield-presentation";
 import { buildYieldPysBreakdown, type YieldPresentationContext } from "@/lib/yield-presentation-context";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 export type PysBreakdownValues = {
   scalingFactor: number;

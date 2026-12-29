@@ -474,7 +474,6 @@ export function EntityExposuresTable({
             table.toggleSort(key);
             table.onPageChange(0);
           },
-          getAriaSortValue: table.getAriaSortValue,
         }}
         tableProps={{
           "aria-label": `${entityName} direct stablecoin exposures`,

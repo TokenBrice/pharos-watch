@@ -13,8 +13,7 @@ const { useHealthMock, useHistoryMock, useProbesMock } = vi.hoisted(() => ({
   useHistoryMock: vi.fn(),
   useProbesMock: vi.fn(),
 }));
-vi.mock("@/hooks/api-hooks", () => ({ useHealth: useHealthMock }));
-vi.mock("@/hooks/use-public-status-history", () => ({ usePublicStatusHistory: useHistoryMock }));
+vi.mock("@/hooks/api-hooks", () => ({ useHealth: useHealthMock, usePublicStatusHistory: useHistoryMock }));
 vi.mock("@/hooks/use-endpoint-probes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/use-endpoint-probes")>()),
   usePublicEndpointProbes: useProbesMock,

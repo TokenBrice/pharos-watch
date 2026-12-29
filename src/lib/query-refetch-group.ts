@@ -101,6 +101,9 @@ export function buildQueryFreshnessGroup(
       hasData: resolveHasData(entry),
       error: entry.error,
       meta: entry.meta,
+      isLoading: entry.isLoading,
+      awaitingLiveRead: entry.awaitingLiveRead,
+      catchUp: entry.catchUp,
     })),
     refetchAll: () => refetchQueryGroup(refetchers, options),
   };

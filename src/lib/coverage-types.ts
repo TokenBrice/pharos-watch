@@ -1,7 +1,7 @@
 import type { BlacklistStatus } from "@shared/lib/report-card-blacklist-matchers";
 import type { CoverageLegendItem } from "@/lib/coverage/shared";
 
-import type { CoverageFeatureKey, CoverageTone } from "@shared/lib/classification";
+import type { CoverageBreakdownToneKey, CoverageFeatureKey, CoverageTone } from "@shared/lib/classification";
 
 export type { CoverageFeatureKey, CoverageTone };
 
@@ -43,6 +43,8 @@ export interface CoverageFeatureDefinition {
   /** Every status kind the feature's resolver can produce. */
   statusKinds: readonly string[];
   legendItems: readonly CoverageLegendItem[];
+  /** Per-breakdown-key visual tone recipe bound directly to this feature definition. */
+  breakdownTones: Readonly<Record<string, CoverageBreakdownToneKey>>;
   /** Per-feature breakdown formatter. Replaces the central switch in coverage.ts. */
   formatBreakdown: (
     rows: readonly CoverageRow[],

@@ -6,6 +6,8 @@ import type { DependencyGraphResponse } from "@shared/types/dependency-graph";
 import { useDependencyExposureMode, type DependencyExposureResult, type DependencyExposureRow } from "@/hooks/use-dependency-exposure-mode";
 import { copyText } from "@/lib/clipboard";
 import { readDependencyExposureUrl, writeDependencyExposureUrl, type DependencyExposureUrlState } from "@/lib/dependency-exposure-url";
+import { URL_FILTER_HISTORY_CHANGE_EVENT } from "@/hooks/use-url-filters";
+import { replaceSearch } from "@/lib/url-state";
 import { trackEvent } from "@/lib/analytics";
 import { DependencyExposureControls, type ExposureRootOption, type QuickTraceHub } from "./dependency-exposure-controls";
 import { DependencyExposureResults } from "./dependency-exposure-results";
@@ -42,13 +44,17 @@ export function useDependencyExposureWorkspace(publication: DependencyGraphRespo
     const readUrl = () => { const next = readDependencyExposureUrl(window.location.search); setState(next); setTab(next.roots.length ? "results" : "setup"); setInspectedId(null); };
     readUrl();
     window.addEventListener("popstate", readUrl);
-    return () => window.removeEventListener("popstate", readUrl);
+    window.addEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, readUrl);
+    return () => {
+      window.removeEventListener("popstate", readUrl);
+      window.removeEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, readUrl);
+    };
   }, []);
 
   const update = (next: DependencyExposureUrlState) => {
     setState(next);
     setInspectedId(null);
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${writeDependencyExposureUrl(window.location.search, next)}${window.location.hash}`);
+    replaceSearch(writeDependencyExposureUrl(window.location.search, next));
   };
   const addRoot = (id: string) => {
     if (document.activeElement instanceof HTMLElement && (state.mode === "explore" || (!opener.current && !document.activeElement.closest("#exposure-panel-setup")))) opener.current = document.activeElement;

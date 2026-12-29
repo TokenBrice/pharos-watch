@@ -362,10 +362,6 @@ export function UpcomingClient({
     },
     [sortDirection, sortKey, writeFilters],
   );
-  const getAriaSortValue = useCallback(
-    (key: SortKey) => (key !== sortKey ? "none" : sortDirection === "asc" ? "ascending" : "descending"),
-    [sortDirection, sortKey],
-  );
 
   // Before mount there is no visitor clock: drift falls back to revision
   // history only (never "overdue"), and the drift cells render nothing.
@@ -638,7 +634,7 @@ export function UpcomingClient({
           tableId="upcoming-table"
           testId="upcoming-table"
           columns={UPCOMING_COLUMNS}
-          sort={{ sortKey, sortDirection, toggleSort, getAriaSortValue }}
+          sort={{ sortKey, sortDirection, toggleSort }}
           topSlot={toolbar}
           stickyHeader
           stickyMode="page"

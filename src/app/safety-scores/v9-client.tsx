@@ -550,14 +550,6 @@ export function ReportCardsV9Client({
     setParam("compare", "");
   }, [setParam]);
 
-  const getAriaSortValue = useCallback(
-    (columnKey: V9SortKey): "ascending" | "descending" | "none" => {
-      if (sortKey !== columnKey) return "none";
-      return sortDirection === "asc" ? "ascending" : "descending";
-    },
-    [sortDirection, sortKey],
-  );
-
   const exportColumns = useMemo<CsvColumn<V9ConsumerCard>[]>(
     () => [
       { header: "Symbol", accessor: (row) => resolveSafetyCardMeta(row).symbol },
@@ -808,7 +800,6 @@ export function ReportCardsV9Client({
               sortKey,
               sortDirection,
               toggleSort: handleToggleSort,
-              getAriaSortValue,
             }}
             density={density}
             selectedCompareIds={selectedCompareIds}

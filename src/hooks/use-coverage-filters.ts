@@ -6,14 +6,11 @@ import {
   type CoverageSortKey,
 } from "@/lib/coverage-page-config";
 import { filterCoverageRows, hasCoverageFilters } from "@/lib/coverage-filtering";
-import { useUrlFilters } from "@/hooks/use-url-filters";
-import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
-import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlSearchSync, useUrlState } from "@/hooks/use-url-state";
 
 /** Coverage matrix search (`?q=`), filter, and sort live in the URL so a filtered view is shareable. */
 export function useCoverageFilters(rows: CoverageRow[]) {
-  const { getParam, setParam } = useUrlFilters();
-  const { state, patchState } = useUrlState(COVERAGE_MATRIX_URL_SCHEMA);
+  const { state, patchState, getParam, setParam } = useUrlState(COVERAGE_MATRIX_URL_SCHEMA);
   const { searchInput, setSearchInput, deferredSearch } = useUrlSearchSync("coverage", { getParam, setParam });
   const { filter, sort } = state;
 

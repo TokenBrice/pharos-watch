@@ -6,7 +6,7 @@ import {
   parseBooleanSearchParam,
   parseBoundedNumberSearchParam,
   parseEnumSearchParam,
-} from "../url-storage-codecs";
+} from "../url-state";
 import { readJsonStorageValue, writeJsonStorageValue } from "../browser-storage";
 import { stripQueryVerificationTokenFromUrl } from "../api-key-verification-url";
 import { alignAnchorAfterHydration, revealAnchorId, revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";

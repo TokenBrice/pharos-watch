@@ -41,7 +41,7 @@ import { YIELD_TYPE_LABELS, YIELD_TYPE_STYLES } from "@shared/lib/classification
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import type { YieldBenchmarkRegistry, YieldRanking } from "@shared/types/yield";
 import { resolveYieldRowBenchmark } from "@/lib/yield-benchmark";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 interface YieldSourceSheetProps {
   ranking: YieldRanking | null;

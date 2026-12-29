@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSort, useUrlSort, type SortDirection } from "@/hooks/use-sort";
+import { useTableSort, type SortDirection } from "@/hooks/use-sort";
 import { sortTableRows, type TableSortState } from "@/hooks/use-sorted-table-rows";
 import { useTablePagination } from "@/hooks/use-table-pagination";
 
-interface UseSortedPaginatedTableOptions<T, K extends string> {
+export interface UseSortedPaginatedTableOptions<T, K extends string> {
   defaultKey: K;
   defaultDirection: SortDirection;
+  initialDirections?: Partial<Record<K, SortDirection>>;
   compareRows: (a: T, b: T, sort: TableSortState<K>) => number;
   pageSize: number;
   resetPageOnTotalChange?: boolean;
@@ -19,29 +20,26 @@ interface UseSortedPaginatedTableOptions<T, K extends string> {
   };
 }
 
-const EMPTY_KEYS: readonly never[] = [];
-
-export function useSortedPaginatedTable<T, K extends string>(
+export function useTableView<T, K extends string>(
   rows: readonly T[],
   options: UseSortedPaginatedTableOptions<T, K>,
 ) {
   const {
     defaultKey,
     defaultDirection,
+    initialDirections,
     compareRows,
     pageSize,
     resetPageOnTotalChange = false,
     urlSort,
   } = options;
 
-  const localSort = useSort<K>(defaultKey, defaultDirection);
-  const urlBackedSort = useUrlSort<K>(
+  const sortControls = useTableSort<K>({
     defaultKey,
     defaultDirection,
-    urlSort?.allowedKeys ?? EMPTY_KEYS,
-    urlSort ? { sortParam: urlSort.sortParam, dirParam: urlSort.dirParam } : undefined,
-  );
-  const sortControls = urlSort ? urlBackedSort : localSort;
+    initialDirections,
+    urlSort,
+  });
 
   const sort = useMemo<TableSortState<K>>(
     () => ({ key: sortControls.sortKey, direction: sortControls.sortDirection }),
@@ -60,3 +58,5 @@ export function useSortedPaginatedTable<T, K extends string>(
     ...pagination,
   };
 }
+
+export const useSortedPaginatedTable = useTableView;

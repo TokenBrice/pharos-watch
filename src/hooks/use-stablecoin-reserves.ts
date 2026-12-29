@@ -3,12 +3,10 @@
 import { useQuery, type QueryFunctionContext } from "@tanstack/react-query";
 import { fetchStablecoinReserves } from "@/lib/api";
 import { getPollingWindow } from "@/hooks/use-api-query";
-import { CRON_RESERVE_SYNC } from "@/lib/cron-intervals";
+import { RESERVES_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/reserves";
 import type { QueryRefetchFn } from "@/lib/query-refetch-group";
 import type { StablecoinReservesResponse } from "@shared/types/live-reserves";
 
-// Reserve-sync cron runs every 4h; derive live stale/refetch from the shared polling helper convention.
-const { staleTime: LIVE_STALE_TIME, refetchInterval: LIVE_REFETCH_INTERVAL } = getPollingWindow(CRON_RESERVE_SYNC);
 // Fallback/live-stale responses use an accelerated recovery polling policy.
 const { staleTime: RECOVERY_STALE_TIME, refetchInterval: RECOVERY_REFETCH_INTERVAL } = getPollingWindow(60 * 1000);
 
@@ -18,15 +16,21 @@ function hasActiveSyncIssue(data: StablecoinReservesResponse | null | undefined)
   return data?.mode === "live" && !!data.sync && (data.sync?.status !== "ok" || data.sync?.uncertainWrite === true);
 }
 
-function reserveQueryStaleTime(query: { state: { data?: StablecoinReservesResponse | null } }): number {
+function reserveQueryStaleTime(
+  liveStaleTime: number,
+  query: { state: { data?: StablecoinReservesResponse | null } },
+): number {
   return query.state.data?.mode === "live" && !hasActiveSyncIssue(query.state.data)
-    ? LIVE_STALE_TIME
+    ? liveStaleTime
     : RECOVERY_STALE_TIME;
 }
 
-function reserveQueryRefetchInterval(query: { state: { data?: StablecoinReservesResponse | null } }): number {
+function reserveQueryRefetchInterval(
+  liveRefetchInterval: number,
+  query: { state: { data?: StablecoinReservesResponse | null } },
+): number {
   return query.state.data?.mode === "live" && !hasActiveSyncIssue(query.state.data)
-    ? LIVE_REFETCH_INTERVAL
+    ? liveRefetchInterval
     : RECOVERY_REFETCH_INTERVAL;
 }
 
@@ -49,12 +53,16 @@ function toReserveResult(response: StablecoinReservesResponse): StablecoinReserv
  * Returns `reserveResult = null` only when the coin is not live-enabled or unknown to the worker.
  */
 export function useStablecoinReserves(stablecoinId: string, enabled: boolean): StablecoinReservesQueryState {
+  const descriptor = RESERVES_API_QUERY_DESCRIPTORS.stablecoinReserves(stablecoinId);
+  const { staleTime: liveStaleTime, refetchInterval: liveRefetchInterval } = getPollingWindow(
+    descriptor.producerIntervalMs,
+  );
   const { data, error, refetch, isFetching, isLoading, dataUpdatedAt } = useQuery<StablecoinReservesResponse | null>({
-    queryKey: ["stablecoin-reserves", stablecoinId],
+    queryKey: descriptor.queryKey,
     queryFn: (context: QueryFunctionContext) => fetchStablecoinReserves(stablecoinId, { signal: context.signal }),
     enabled,
-    staleTime: reserveQueryStaleTime,
-    refetchInterval: reserveQueryRefetchInterval,
+    staleTime: (query) => reserveQueryStaleTime(liveStaleTime, query),
+    refetchInterval: (query) => reserveQueryRefetchInterval(liveRefetchInterval, query),
     retry: 1,
   });
 

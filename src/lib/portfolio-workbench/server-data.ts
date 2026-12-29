@@ -1,4 +1,4 @@
-import { COMPLIANCE_RECORDS } from "@shared/lib/stablecoins/compliance-registry";
+import { SERVER_COMPLIANCE_STATUS_BY_COIN_ID } from "@/lib/compliance-status-server";
 import {
   CLIENT_CORPORATE_GROUPS,
   CLIENT_ENTITIES,
@@ -35,11 +35,9 @@ export function buildPortfolioWorkbenchStaticData(): PortfolioWorkbenchStaticDat
   const usedEntityIds = new Set<string>();
 
   const complianceByCoinId: Record<string, CompactComplianceTuple> = {};
-  for (const entry of COMPLIANCE_RECORDS) {
-    if (!activeIds.has(entry.id)) continue;
-    const mica = entry.mica?.status ?? null;
-    const genius = entry.genius?.authorizationStatus ?? null;
-    if (mica || genius) complianceByCoinId[entry.id] = [mica, genius];
+  for (const [coinId, { micaStatus, geniusStatus }] of SERVER_COMPLIANCE_STATUS_BY_COIN_ID) {
+    if (!activeIds.has(coinId)) continue;
+    if (micaStatus || geniusStatus) complianceByCoinId[coinId] = [micaStatus, geniusStatus];
   }
 
   const directCustodyByCoinId: Record<string, CompactDirectCustodyLink[]> = {};

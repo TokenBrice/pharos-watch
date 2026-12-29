@@ -7,7 +7,8 @@ import { useQuerySlice } from "@/hooks/use-query-slice";
 import { useEndpointProbes } from "@/hooks/use-endpoint-probes";
 import { useStatus } from "@/hooks/admin-api-hooks";
 import { refetchQueryGroup } from "@/lib/query-refetch-group";
-import { buildStatusDashboardData, STATUS_DASHBOARD_FRESHNESS_POLICY } from "@/lib/status-dashboard-model";
+import { buildStatusDashboardData } from "@/lib/status/dashboard-composition";
+import { STATUS_DASHBOARD_FRESHNESS_POLICY } from "@/lib/status/issue-evidence-model";
 
 const staleAtOffsetMs = (Math.floor(STATUS_DASHBOARD_FRESHNESS_POLICY.staleAfterMs / 1000) + 1) * 1000;
 

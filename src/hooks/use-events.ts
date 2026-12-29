@@ -7,9 +7,9 @@ import { TAPE_EVENT_SEVERITY_VALUES, type TapeEventSeverity } from "@shared/type
 import type { TapeEvent, TapeEventsResponse } from "@shared/types/tape-event";
 import { CRON_TAPE } from "@/lib/cron-intervals";
 import {
-  FRONTEND_API_QUERY_DESCRIPTORS,
+  EVENTS_API_QUERY_DESCRIPTORS,
   TAPE_EVENTS_RESPONSE_BODY_SCHEMA,
-} from "@/lib/api-query-descriptors";
+} from "@/lib/api-query-domains/events";
 import { useRegisteredApiQuery } from "./api-hooks";
 import { createApiInfinitePollingQueryOptions, useCursorPages } from "./use-api-query";
 import { useAutoLoadInfinitePages } from "@/hooks/use-auto-load-infinite-pages";
@@ -182,7 +182,7 @@ export function useLatestEvents(options: UseLatestEventsOptions = {}) {
     ? `${API_PATHS.events()}?${new URLSearchParams({ event: eventId }).toString()}`
     : buildEventsPath({ coin, since, type: typeFilters, severityFloor }, { limit });
   const result = useRegisteredApiQuery<TapeEventsResponseBody>(
-    FRONTEND_API_QUERY_DESCRIPTORS.latestEvents({
+    EVENTS_API_QUERY_DESCRIPTORS.latestEvents({
       queryKey: [
         "events",
         "latest",

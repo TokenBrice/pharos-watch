@@ -7,7 +7,7 @@ import type {
   StatusResponse,
 } from "@shared/types/status/response";
 import type { OperatorVerdict } from "@shared/lib/classification";
-import type { BrowserProbeSummary } from "@/lib/status-dashboard-model";
+import type { BrowserProbeSummary } from "@/lib/status/dashboard-types";
 import { pickInitialMode, type WorkspaceSeverity } from "@/lib/status/workspace-mode";
 
 export const RELIABILITY_MODES = [

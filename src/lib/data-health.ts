@@ -1,5 +1,6 @@
 import type { ApiMeta } from "@/lib/api";
 import { isDatasetNotPopulatedError } from "@/lib/api";
+import type { StaleQuery } from "@/lib/stale-query";
 import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 
@@ -12,15 +13,13 @@ export interface DataHealthCatchUp {
   sources: readonly { label: string; lastSucceededAt: number | null }[];
 }
 
-interface QueryHealthInput {
+type QueryHealthInput = Pick<
+  StaleQuery,
+  "dataUpdatedAt" | "error" | "hasData" | "meta" | "catchUp"
+> & {
   label: string;
-  dataUpdatedAt: number;
   staleTime: number;
-  error?: unknown | null;
-  hasData?: boolean;
-  meta?: ApiMeta | null;
-  catchUp?: DataHealthCatchUp | null;
-}
+};
 
 export interface DataHealthInfo {
   label: string;

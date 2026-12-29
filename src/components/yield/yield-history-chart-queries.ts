@@ -2,10 +2,10 @@
 
 import { useCallback, useMemo } from "react";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
-import { asMetaQueryOptions, createRegisteredApiPollingQueryOptions, useYieldHistory } from "@/hooks/api-hooks";
+import { createRegisteredApiPollingQueryOptions, useYieldHistory } from "@/hooks/api-hooks";
 import { unwrapApiQueryWithMetaResult } from "@/hooks/use-api-query";
 import type { ApiMeta } from "@/lib/api";
-import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
+import { YIELD_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/yield";
 import { CHART_PALETTE } from "@/lib/chart-colors";
 import { toTimestampMs } from "@/lib/time";
 import type { YieldHistoryResponse } from "@shared/types/yield";
@@ -29,12 +29,12 @@ export function useYieldHistoryChartQueries(
 
   // Keep every query slot mounted, including disabled slots; their count owns capacity.
   const overlaySlots = useQueries({
-    queries: Array.from({ length: OVERLAY_CAPACITY }, (_, index) => asMetaQueryOptions(
+    queries: Array.from({ length: OVERLAY_CAPACITY }, (_, index) =>
       createRegisteredApiPollingQueryOptions(
-        FRONTEND_API_QUERY_DESCRIPTORS.yieldHistory(stablecoinId, days, "source", additionalOverlayKeys[index] ?? null),
+        YIELD_API_QUERY_DESCRIPTORS.yieldHistory(stablecoinId, days, "source", additionalOverlayKeys[index] ?? null),
         { enabled: additionalOverlayKeys.length > index },
       ),
-    )),
+    ),
     combine: useCallback((queries: UseQueryResult<{ data: YieldHistoryResponse; meta: ApiMeta | null }>[]) => queries.map((result, index) => {
       const query = unwrapApiQueryWithMetaResult(result);
       const series = new Map<number, number>();

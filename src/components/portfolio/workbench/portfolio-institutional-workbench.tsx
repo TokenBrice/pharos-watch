@@ -7,7 +7,7 @@ import {
   useRedemptionBackstops,
   useYieldRankingsSummary,
 } from "@/hooks/api-hooks";
-import { useDependencyGraph } from "@/hooks/use-dependency-graph";
+import { useDependencyGraph } from "@/hooks/api-hooks";
 import { useDependencyScenarios } from "@/hooks/use-dependency-scenarios";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";

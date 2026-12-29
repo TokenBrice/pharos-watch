@@ -92,7 +92,7 @@ export function StablecoinTable({
   toolbarMeta,
   toolbarVariant = "default",
 }: StablecoinTableProps) {
-  const { sortKey, sortDirection, toggleSort, getAriaSortValue } = useSort<StablecoinTableSortKey>(
+  const { sortKey, sortDirection, toggleSort } = useSort<StablecoinTableSortKey>(
     initialSort?.key ?? "mcap",
     initialSort?.direction ?? "desc",
   );
@@ -216,7 +216,7 @@ export function StablecoinTable({
       pageEnd={rows.pageEnd}
       onPreviousPage={rows.onPreviousPage}
       onNextPage={rows.onNextPage}
-      sort={{ sortKey, sortDirection, toggleSort, getAriaSortValue, showHeaderMethodologyHints }}
+      sort={{ sortKey, sortDirection, toggleSort, showHeaderMethodologyHints }}
       sortedRankById={rows.sortedRankById}
       densityConfig={rows.rowDensityConfig}
       logos={logos}

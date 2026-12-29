@@ -52,7 +52,8 @@ export interface DataTableSortControls<K extends string> {
   sortKey: K;
   sortDirection: "asc" | "desc";
   toggleSort: (key: K) => void;
-  getAriaSortValue: (key: K) => "ascending" | "descending" | "none";
+  /** @deprecated SortableTableHead computes `aria-sort` internally; kept optional for sibling-owned tables. */
+  getAriaSortValue?: (key: K) => "ascending" | "descending" | "none";
 }
 
 export interface DataTableShellProps<K extends string> {
@@ -206,7 +207,6 @@ export function DataTableShell<K extends string>({
                 sortDirection={sort.sortDirection}
                 label={column.sortLabel ?? (typeof column.label === "string" ? column.label : "")}
                 toggleSort={sort.toggleSort}
-                getAriaSortValue={sort.getAriaSortValue}
                 adornment={column.headerAdornment}
                 className={column.className}
                 title={column.title}

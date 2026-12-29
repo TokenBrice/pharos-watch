@@ -19,7 +19,7 @@ import {
   deriveInitialReliabilityMode,
   RELIABILITY_MODES,
 } from "@/lib/reliability-workspace-model";
-import type { BrowserProbeSummary } from "@/lib/status-dashboard-model";
+import type { BrowserProbeSummary } from "@/lib/status/dashboard-types";
 import { describePublicHeadline } from "@/lib/status/public-status";
 import { PUBLIC_HEADLINE_TONE } from "@shared/lib/classification";
 

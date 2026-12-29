@@ -17,7 +17,7 @@ import {
   type PortfolioChange,
   type PortfolioEdit,
 } from "@/lib/portfolio-storage";
-import { parseStringSearchParam } from "@/lib/url-storage-codecs";
+import { parseStringSearchParam } from "@/lib/url-state";
 
 interface PortfolioState {
   initialized: boolean;

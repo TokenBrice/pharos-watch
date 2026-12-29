@@ -51,8 +51,8 @@ vi.mock("@/hooks/api-hooks", () => ({
   useDexLiquidityTable: (o?: { enabled?: boolean }) => { wbOpts.dex(o); return wbOpts.q(); },
   useRedemptionBackstops: () => wbOpts.q(),
   useYieldRankingsSummary: (o?: { enabled?: boolean }) => { wbOpts.yield(o); return wbOpts.q(); },
+  useDependencyGraph: () => wbOpts.q(),
 }));
-vi.mock("@/hooks/use-dependency-graph", () => ({ useDependencyGraph: () => wbOpts.q() }));
 vi.mock("@/hooks/use-dependency-scenarios", () => ({ useDependencyScenarios: () => wbOpts.q() }));
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: () => ({ byId: coinStates.byId, liveReady: true }) }));
 vi.mock("@/lib/clipboard", () => ({ copyText: (...args: unknown[]) => copyTextMock(...args) }));

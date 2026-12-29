@@ -5,7 +5,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expectNoText, expectRole, expectText, installMatchMediaMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
-import { useDependencyGraph } from "@/hooks/use-dependency-graph";
+import { useDependencyGraph } from "@/hooks/api-hooks";
 import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
 import DependencyMapPage from "./page";
 import { buildDependencyGraphEdges, filterDependencyGraphEdgesToLive } from "@shared/lib/dependency-graph";
@@ -14,7 +14,8 @@ import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { projectDependencyGraph } from "@shared/types/dependency-graph";
 import { readDependencyMapView, writeDependencyMapView } from "@/lib/dependency-watershed/view-url";
 
-vi.mock("@/hooks/use-dependency-graph", () => ({
+vi.mock("@/hooks/api-hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/api-hooks")>()),
   useDependencyGraph: vi.fn(),
 }));
 

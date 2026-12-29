@@ -21,10 +21,8 @@ import {
   formatNextRunWindow,
 } from "@/lib/status/admin-ops-insights";
 import { getAdminWorkspacePathForLegacyHash } from "@/lib/admin-workspaces";
-import {
-  STATUS_DASHBOARD_FRESHNESS_POLICY,
-  type buildStatusDashboardData,
-} from "@/lib/status-dashboard-model";
+import { STATUS_DASHBOARD_FRESHNESS_POLICY } from "@/lib/status/issue-evidence-model";
+import type { buildStatusDashboardData } from "@/lib/status/dashboard-composition";
 import {
   buildTriageHeadline,
   buildTriageInbox,
