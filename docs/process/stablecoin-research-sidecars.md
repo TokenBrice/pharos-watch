@@ -4,14 +4,15 @@ Research-heavy metadata can move independently from a coin's scalar identity and
 
 ## Domain Ownership
 
-| Domain         | Sidecar path                                               | Owned fields                                                                  |
-| -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Reserves       | `shared/data/stablecoins/domains/reserves/<id>.json`       | `reserves`, `reserveReview`, `custodyProfile`                                 |
-| Mint authority | `shared/data/stablecoins/domains/mint-authority/<id>.json` | `mintAuthority`                                                               |
-| Compliance     | `shared/data/stablecoins/domains/compliance/<id>.json`     | `mica`, `genius`                                                              |
-| Risk review    | `shared/data/stablecoins/domains/risk-review/<id>.json`    | `blacklistabilityReview`, `oracleRisk`, `bridgeRouteRisk`                     |
+| Domain               | Sidecar path                                                      | Owned fields                                                                                              |
+| -------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Reserves             | `shared/data/stablecoins/domains/reserves/<id>.json`              | `reserves`, `reserveReview`, `custodyProfile`                                                             |
+| Mint authority       | `shared/data/stablecoins/domains/mint-authority/<id>.json`        | `mintAuthority` (plus optional `mintAuthorityProofs` pointer to the same-ID proof companion)              |
+| Mint authority proof | `shared/data/stablecoins/domains/mint-authority-proofs/<id>.json` | Machine proof blocks (`authorityGraph`, `executionCertificates`, `governedIssuance`, `operationalIssuance`) |
+| Compliance           | `shared/data/stablecoins/domains/compliance/<id>.json`            | `mica`, `genius`                                                                                          |
+| Risk review          | `shared/data/stablecoins/domains/risk-review/<id>.json`           | `blacklistabilityReview`, `oracleRisk`, `bridgeRouteRisk`                                                 |
 
-The table mirrors `STABLECOIN_SOURCE_DOMAIN_FIELDS` in `shared/lib/stablecoins/schema.ts`, which is the enforced owner of the domain-to-field mapping; if the two disagree, the constant is right.
+The table mirrors `STABLECOIN_SOURCE_DOMAIN_FIELDS` in `shared/lib/stablecoins/schema.ts`, which is the enforced owner of the domain-to-field mapping; if the two disagree, the constant is right. Machine proof blocks (`authorityGraph`, `executionCertificates`, `governedIssuance`, `operationalIssuance`) are not allowed inline inside `mint-authority/<id>.json`; place them in `mint-authority-proofs/<id>.json` and reference that same-ID companion via `"mintAuthorityProofs": "mint-authority-proofs/<id>.json"`.
 
 Sidecars are selective. Fields such as identity, flags, contracts, links, jurisdiction, classification overrides, notices, launch metadata, and other scalar catalog metadata remain in `coins/<id>.json`.
 

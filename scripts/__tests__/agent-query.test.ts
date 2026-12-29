@@ -264,6 +264,119 @@ describe("agent:query coin", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("reports malformed V9 transfer and reserve-bound shard payloads as errors instead of zero rows", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-v9-malformed-"));
+    try {
+      mkdirSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts"), { recursive: true });
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays/demo-usd.json"), JSON.stringify({ reviews: 42 }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({ assetId: "demo-usd", facts: null }));
+
+      const dossier = await queryCoinDossier("demo-usd", { rootDir: dir });
+      const transfers = dossier.v9.shards.find((s) => s.family === "transfer-review-overlays")!;
+      const bounds = dossier.v9.shards.find((s) => s.family === "reserve-bound-facts")!;
+      expect(transfers.shardStatus).toBe("error");
+      expect(transfers.shardMessage).toContain("expected reviews array");
+      expect(bounds.shardStatus).toBe("error");
+      expect(bounds.shardMessage).toContain("expected facts array");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("produces zero false findings across the mint-proof and V9 shard split, then reports proof-only edits", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-cross-split-diff-"));
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
+    try {
+      git("init");
+      git("config", "user.email", "test@pharos.watch");
+      git("config", "user.name", "Pharos Test");
+
+      mkdirSync(join(dir, "shared/data/stablecoins/coins"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/stablecoins/domains/mint-authority"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9"), { recursive: true });
+
+      const transferRow = { assetId: "demo-usd", reviewedAt: "2026-01-01", reviewer: "alice", deployments: [] };
+      const boundFact = { factKey: "f1", publisher: "issuer" };
+      const presentation = { aggregate: "f1", positions: ["f2", "f3"] };
+
+      writeFileSync(join(dir, "shared/data/stablecoins/coins/demo-usd.json"), JSON.stringify({ id: "demo-usd", symbol: "DUSD", name: "Demo USD" }));
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityPosture: "bounded",
+          authorityGraph: { nodes: [{ id: "n1" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays-v1.json"), JSON.stringify({
+        schemaVersion: 1,
+        note: "legacy",
+        reviews: [transferRow],
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts-v1.json"), JSON.stringify({
+        schemaVersion: 1,
+        maturityPresentations: { "demo-usd": presentation },
+        assets: { "demo-usd": [boundFact] },
+      }));
+      git("add", ".");
+      git("commit", "-m", "pre-split");
+
+      rmSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays-v1.json"));
+      rmSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts-v1.json"));
+      mkdirSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts"), { recursive: true });
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: { authorityPosture: "bounded" },
+        mintAuthorityProofs: "mint-authority-proofs/demo-usd.json",
+      }));
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityGraph: { nodes: [{ id: "n1" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays/global.json"), JSON.stringify({ note: "legacy", legacyAssetOrder: ["demo-usd"] }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays/demo-usd.json"), JSON.stringify({ reviews: [transferRow] }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/global.json"), JSON.stringify({ legacyAssetOrder: ["demo-usd"] }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({
+        assetId: "demo-usd",
+        maturityPresentation: presentation,
+        facts: [boundFact],
+      }));
+      git("add", "-A");
+      git("commit", "-m", "post-split");
+
+      const splitDiff = diffCoinSemantic("demo-usd", "HEAD~1..HEAD", dir);
+      expect(splitDiff.readErrors).toEqual([]);
+      expect(splitDiff.findings).toEqual([]);
+
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityGraph: { nodes: [{ id: "n1" }, { id: "n2" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      git("add", "-A");
+      git("commit", "-m", "proof-edit");
+
+      const proofEditDiff = diffCoinSemantic("demo-usd", "HEAD~1..HEAD", dir);
+      expect(proofEditDiff.readErrors).toEqual([]);
+      expect(proofEditDiff.findings).toEqual([
+        expect.objectContaining({
+          group: "Mint authority",
+          summary: "authorityGraph updated (nodes: 1 -> 2, edges: 1 -> 1)",
+        }),
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("agent:query doc, methodology, depeg, adapter", () => {

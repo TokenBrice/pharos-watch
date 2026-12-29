@@ -32,7 +32,7 @@ const USAGE = `Usage: npm run curation:impact -- [options]
 const SAFETY = "shared/data/safety-score-v9";
 const CHANGELOG = "shared/data/methodology-changelogs/safety-score";
 const ROOTS = [STABLECOIN_DATA_DIR, SAFETY, CHANGELOG];
-const COIN_FILE = /^shared\/data\/stablecoins\/(?:coins|domains\/(?:reserves|mint-authority|compliance|risk-review))\/([^/]+)\.json$/;
+const COIN_FILE = /^shared\/data\/stablecoins\/(?:coins|domains\/(?:reserves|mint-authority|mint-authority-proofs|compliance|risk-review))\/([^/]+)\.json$/;
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" });
 const paths = (...args: string[]) => git(...args, "-z", "--", ...ROOTS).split("\0").filter(Boolean);
 
@@ -43,7 +43,7 @@ function commit(ref: string): string {
   return result.stdout.trim();
 }
 
-const GLOBAL_SHARD_FILE = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays)\/global\.json$/;
+const GLOBAL_SHARD_FILE = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays|transfer-review-overlays|reserve-bound-facts)\/global\.json$/;
 
 // Read historical JSON as data. Batch the base coins and reserve sidecars so
 // reverse dependency lookup includes unchanged coins without a Git process per file.
@@ -103,10 +103,31 @@ function catalog(snapshot: Snapshot) {
     if (!id) continue;
     const part = z.object({ id: z.literal(id) }).loose().parse(value);
     const coin = merged.get(id) ?? {};
-    for (const field of Object.keys(part)) {
-      if (field !== "id" && Object.hasOwn(coin, field)) throw new Error(`Duplicate ${field} in ${path}`);
+    const isMintDomain = path.startsWith(`${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority/`)
+      || path.startsWith(`${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority-proofs/`);
+    const next: Record<string, unknown> = { ...coin };
+    for (const [field, fieldValue] of Object.entries(part)) {
+      if (field === "id") {
+        next.id = fieldValue;
+        continue;
+      }
+      if (isMintDomain && field === "mintAuthorityProofs") continue;
+      if (isMintDomain && field === "mintAuthority" && Object.hasOwn(next, "mintAuthority")) {
+        if (!isRecord(next.mintAuthority) || !isRecord(fieldValue)) {
+          throw new Error(`Invalid mintAuthority join in ${path}`);
+        }
+        for (const subKey of Object.keys(fieldValue)) {
+          if (Object.hasOwn(next.mintAuthority, subKey)) {
+            throw new Error(`Duplicate mintAuthority.${subKey} in ${path}`);
+          }
+        }
+        next.mintAuthority = { ...next.mintAuthority, ...fieldValue };
+        continue;
+      }
+      if (Object.hasOwn(next, field)) throw new Error(`Duplicate ${field} in ${path}`);
+      next[field] = fieldValue;
     }
-    merged.set(id, { ...coin, ...part });
+    merged.set(id, next);
   }
   const coins = new Map<string, Coin>();
   const dependents = new Map<string, string[]>();
@@ -471,7 +492,7 @@ export function buildImpact(
       continue;
     }
     if (path.startsWith(`${CHANGELOG}/`) || (path.endsWith(".json") && isDeepStrictEqual(before.get(path), after.get(path)))) continue;
-    const shard = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays)\/([^/]+)\.json$/.exec(path);
+    const shard = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays|transfer-review-overlays|reserve-bound-facts)\/([^/]+)\.json$/.exec(path);
     const title = label(shard?.[1] ?? path.split("/").at(-1)!.split(".")[0].replace(/-v\d+$/, ""));
     const owner = path.match(/\/mechanism-measurements\/([^/]+)\//)?.[1] ?? "";
     const a = before.get(path), b = after.get(path);
@@ -490,7 +511,12 @@ export function buildImpact(
         rows.push({ domain: "Safety Score evidence", field: title, summary: `${title} (${qualifier}) updated` });
         changes.set(assetId, rows);
       }
-      registries.push({ path, title, affected, sharedObservations: true });
+      registries.push({
+        path,
+        title,
+        affected,
+        sharedObservations: shard[1] !== "transfer-review-overlays" && shard[1] !== "reserve-bound-facts",
+      });
       continue;
     }
     const groups = (snapshot: Snapshot) => {
@@ -499,7 +525,7 @@ export function buildImpact(
         new Map([[shard[2], [snapshot.get(path)]]]);
     };
     const left = groups(before), right = groups(after);
-    const observationOnly = shard && ["entries", "incidents", "negativeReviews", "overlays", "note"].every((key) =>
+    const observationOnly = shard && ["entries", "incidents", "negativeReviews", "overlays", "reviews", "facts", "assetId", "maturityPresentation", "note"].every((key) =>
       isDeepStrictEqual(isRecord(a) ? a[key] ?? [] : [], isRecord(b) ? b[key] ?? [] : []));
     const shared = Boolean(observationOnly);
     const subject = shared ? `${title} (shared observations)` : title;

@@ -168,9 +168,32 @@ function compileReserveBounds(shards: Shards): Row {
     const parsed = reserveShardSchema.parse(shard);
     if (parsed.assetId !== id) throw new Error(`Wrong reserve asset in ${id}.json`);
     unique(parsed.facts, "factKey");
+    if (parsed.maturityPresentation) {
+      const { aggregate, previousAggregate, positions } = parsed.maturityPresentation;
+      const keys = [aggregate, ...positions];
+      if (new Set(keys).size !== keys.length) {
+        throw new Error(`Invalid reserve maturity presentation for ${id}: duplicate fact key`);
+      }
+      const group = parsed.facts.filter((fact) => keys.includes(fact.factKey));
+      const total = group.find((fact) => fact.factKey === aggregate);
+      if (!total || total.scope.kind !== "exposure" || group.length !== keys.length
+        || group.some((fact) => fact.kind !== "maturity-applicability" || fact.conclusion !== "open-ended"
+          || !fact.allInScope || fact.scope.kind !== "exposure" || fact.contentDigest !== total.contentDigest
+          || fact.asOfSec !== total.asOfSec)) {
+        throw new Error(`Invalid reserve maturity presentation for ${id}`);
+      }
+      if (previousAggregate) {
+        const previous = parsed.facts.find((fact) => fact.factKey === previousAggregate);
+        if (!previous || previous.scope.kind !== "exposure" || previous.kind !== "maturity-applicability"
+          || previous.conclusion !== "open-ended" || !previous.allInScope
+          || previous.asOfSec >= total.asOfSec || previous.provenance.kind !== "reviewed-research") {
+          throw new Error(`Invalid prior aggregate maturity evidence for ${id}`);
+        }
+      }
+      maturityPresentations[id] = shard.maturityPresentation;
+    }
     // Parsing normalizes URLs and instruments. Preserve authored bytes here.
     assets[id] = rowsOf(shard, "facts");
-    if (parsed.maturityPresentation) maturityPresentations[id] = shard.maturityPresentation;
   }
   return { schemaVersion: 1, maturityPresentations, assets };
 }

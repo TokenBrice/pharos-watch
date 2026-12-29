@@ -2,8 +2,9 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import {
-  StablecoinMetaAssetSchema, StablecoinMetaSourceAssetSchema, STABLECOIN_SOURCE_DOMAIN_FIELDS,
-  STABLECOIN_SOURCE_DOMAIN_SCHEMAS, STABLECOIN_SOURCE_DOMAIN_VALUES, type StablecoinSourceDomain,
+  StablecoinMetaAssetSchema, StablecoinMetaSourceAssetSchema, StablecoinMintAuthoritySidecarSchema,
+  STABLECOIN_SOURCE_DOMAIN_FIELDS, STABLECOIN_SOURCE_DOMAIN_SCHEMAS, STABLECOIN_SOURCE_DOMAIN_VALUES,
+  type StablecoinSourceDomain,
 } from "@shared/lib/stablecoins/schema";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -19,6 +20,28 @@ function readJson(path: string, optional = false) {
     if (optional && (error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw new Error(`Read failed for ${path}: ${error}`, { cause: error });
   }
+}
+
+const INLINE_MINT_PROOF_KEYS = new Set(["authorityGraph", "executionCertificates", "governedIssuance", "operationalIssuance"]);
+
+function formatZodIssues(
+  issues: Array<{ code?: string; keys?: PropertyKey[]; path: PropertyKey[]; message: string }>,
+  domain: StablecoinSourceDomain,
+  input: unknown,
+) {
+  const id = typeof input === "object" && input !== null && "id" in input && typeof (input as { id?: unknown }).id === "string"
+    ? (input as { id: string }).id
+    : "<id>";
+  return issues.map((issue) => {
+    const field = issue.path.map(String).join(".") || "(root)";
+    let reason = issue.message;
+    const hasInlineProofKey = (Array.isArray(issue.keys) && issue.keys.some((key) => INLINE_MINT_PROOF_KEYS.has(String(key))))
+      || [...INLINE_MINT_PROOF_KEYS].some((key) => reason.includes(`"${key}"`));
+    if (domain === "mint-authority" && issue.path[0] === "mintAuthority" && hasInlineProofKey) {
+      reason = `${reason} (move machine proof blocks to ${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority-proofs/${id}.json and reference it via mintAuthorityProofs)`;
+    }
+    return { field, reason };
+  });
 }
 
 function mergeCandidate(domain: StablecoinSourceDomain, candidate: { id: string }, root: string) {
@@ -37,8 +60,12 @@ function mergeCandidate(domain: StablecoinSourceDomain, candidate: { id: string 
     }
     const data = readJson(join(root, STABLECOIN_DOMAIN_SOURCE_DIR, key, id + ".json"), true);
     if (data === undefined) continue;
-    const patch = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[key].parse(key === "mint-authority"
-      ? resolveMintAuthorityProofs(data, join(root, STABLECOIN_DOMAIN_SOURCE_DIR)) : data);
+    let resolved: unknown = data;
+    if (key === "mint-authority") {
+      StablecoinMintAuthoritySidecarSchema.parse(data);
+      resolved = resolveMintAuthorityProofs(data, join(root, STABLECOIN_DOMAIN_SOURCE_DIR));
+    }
+    const patch = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[key].parse(resolved);
     if (patch.id !== id) throw new Error(`${key} ID mismatch for ${id}`);
     Object.assign(merged, patch);
   }
@@ -46,16 +73,46 @@ function mergeCandidate(domain: StablecoinSourceDomain, candidate: { id: string 
 }
 
 export function validateSidecar(domain: StablecoinSourceDomain, input: unknown, merged = false, root = process.cwd()) {
-  const candidate = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[domain].safeParse(domain === "mint-authority"
-    ? resolveMintAuthorityProofs(input, join(root, STABLECOIN_DOMAIN_SOURCE_DIR)) : input);
-  const result = candidate.success && merged ? mergeCandidate(domain, candidate.data, root) : candidate;
+  let resolvedInput = input;
+  if (domain === "mint-authority") {
+    const authored = StablecoinMintAuthoritySidecarSchema.safeParse(input);
+    if (!authored.success) {
+      return {
+        domain,
+        merged,
+        valid: false,
+        errors: formatZodIssues(authored.error.issues, domain, input),
+      };
+    }
+    try {
+      resolvedInput = resolveMintAuthorityProofs(input, join(root, STABLECOIN_DOMAIN_SOURCE_DIR));
+    } catch (error) {
+      return {
+        domain,
+        merged,
+        valid: false,
+        errors: [{ field: "mintAuthorityProofs", reason: error instanceof Error ? error.message : String(error) }],
+      };
+    }
+  }
+  const candidate = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[domain].safeParse(resolvedInput);
+  if (!candidate.success) {
+    return {
+      domain,
+      merged,
+      valid: false,
+      errors: formatZodIssues(candidate.error.issues, domain, input),
+    };
+  }
+  if (!merged) {
+    return { domain, merged, valid: true, errors: [] };
+  }
+  const result = mergeCandidate(domain, candidate.data, root);
   return {
-    domain, merged,
+    domain,
+    merged,
     valid: result.success,
-    errors: result.error?.issues.map((issue) => ({
-      field: issue.path.join(".") || "(root)",
-      reason: issue.message,
-    })) ?? [],
+    errors: result.error ? formatZodIssues(result.error.issues, domain, input) : [],
   };
 }
 

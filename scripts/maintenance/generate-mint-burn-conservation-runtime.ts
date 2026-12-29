@@ -17,6 +17,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compareCodeUnits } from "@shared/lib/compare";
+import { validateReviewedConservationEntry } from "@shared/lib/mint-burn-conservation-admission";
+import type { ReviewedConservationEntry } from "@shared/lib/mint-burn-conservation-primitives";
 import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -183,6 +185,10 @@ export function projectMintBurnConservationRuntime(sidecar: unknown): MintBurnCo
     if (typeof chainId !== "string" || typeof stablecoinId !== "string" || typeof address !== "string" ||
       typeof decimals !== "number" || (disposition !== "admitted" && disposition !== "unsupported")) {
       throw new Error(`${SIDECAR_REL}: entry ${index} is missing its identity/disposition core`);
+    }
+    const admissionProblems = validateReviewedConservationEntry(source as unknown as ReviewedConservationEntry);
+    if (admissionProblems.length > 0) {
+      throw new Error(`${SIDECAR_REL}: entry ${index} failed admission validation: ${admissionProblems.join("; ")}`);
     }
     const entry: MintBurnConservationRuntimeEntry = { chainId, stablecoinId, address, decimals, disposition };
     const runtimeEntry = entry as unknown as Record<string, unknown>;

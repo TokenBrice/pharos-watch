@@ -10,6 +10,7 @@ import {
   findDuplicateStablecoinIds,
   loadGeneratedPerCoinCoins,
   loadPerCoinStablecoinEntries,
+  readMintAuthoritySidecar,
   syncGeneratedPerCoinAsset,
   type StablecoinSourceEntry,
 } from "../lib/stablecoin-catalog-sources";
@@ -94,6 +95,31 @@ describe("stablecoin catalog source helpers", () => {
       .toThrow(/executionCertificates/);
     expect(load({ "mint-authority": source, "mint-authority-proofs": { mintAuthority: { controls: [] } } }))
       .toThrow(/controls/);
+  });
+
+  it("readMintAuthoritySidecar resolves relative paths and enforces joined mint-authority refinements", () => {
+    const joined = readMintAuthoritySidecar("shared/data/stablecoins/domains/mint-authority/usds-sky.json");
+    expect(joined.id).toBe("usds-sky");
+    expect(joined.mintAuthority?.executionCertificates).toBeDefined();
+    const daiJoined = readMintAuthoritySidecar("shared/data/stablecoins/domains/mint-authority/dai-makerdao.json");
+    expect(daiJoined.mintAuthority?.authorityGraph).toBeDefined();
+
+    const rootDir = makeTempRoot();
+    const rawMint = JSON.parse(readFileSync(`${data}/domains/mint-authority/usds-sky.json`, "utf8"));
+    const rawProof = JSON.parse(readFileSync(`${data}/domains/mint-authority-proofs/usds-sky.json`, "utf8"));
+    writeJson(rootDir, "mint-authority/usds-sky.json", {
+      ...rawMint,
+      mintAuthority: { ...rawMint.mintAuthority, authorityPosture: "compromised" },
+    });
+    writeJson(rootDir, "mint-authority-proofs/usds-sky.json", rawProof);
+
+    const prevCwd = process.cwd();
+    process.chdir(rootDir);
+    try {
+      expect(() => readMintAuthoritySidecar("mint-authority/usds-sky.json")).toThrow(/active incident|compromised/i);
+    } finally {
+      process.chdir(prevCwd);
+    }
   });
 
   it("rejects domain-owned base fields even without a sidecar", () => {

@@ -79,7 +79,7 @@
       "path": "docs/runbooks/mint-burn-integrity.md", "label": "Mint/burn integrity diagnosis", "kind": "symptom",
       "sources": [
         "worker/src/cron/mint-burn/**","worker/src/cron/mint-burn-*.ts",
-        "worker/src/lib/mint-burn-*.ts","worker/src/lib/mint-burn-pipeline/**","worker/src/handlers/scheduled/mint-burn-*.ts"
+        "worker/src/lib/mint-burn-*.ts","worker/src/lib/mint-burn-pipeline/**","worker/src/handlers/scheduled/mint-burn-*.ts","shared/lib/mint-burn-conservation-*.ts"
       ]
     },
     {
@@ -666,7 +666,10 @@
     {
       "id": "mint-authority-review", "label": "Mint authority evidence and presentation", "risk": "high",
       "doc": "docs/stablecoin-data.md",
-      "sources": ["src/lib/mint-authority-display.ts","src/components/stablecoin-detail/mint-authority-section.tsx","shared/data/stablecoins/domains/mint-authority/**"],
+      "sources": [
+        "src/lib/mint-authority-display.ts","src/components/stablecoin-detail/mint-authority-section.tsx",
+        "shared/data/stablecoins/domains/mint-authority/**","shared/data/stablecoins/domains/mint-authority-proofs/**"
+      ],
       "checks": ["npm run audit:mint-authority-review"]
     },
     {

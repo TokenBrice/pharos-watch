@@ -69,6 +69,21 @@ describe("ordered evidence writes", () => {
     });
     shards.set(shard.assetId, { ...shard, facts: [fact, fact] });
     expect(() => compileRegistry(registry, shards)).toThrow(/Duplicate factKey/);
+    shards.set(shard.assetId, {
+      ...shard,
+      maturityPresentation: { ...shard.maturityPresentation, positions: [...shard.maturityPresentation.positions, "missing-fact-key"] },
+    });
+    expect(() => compileRegistry(registry, shards)).toThrow(/Invalid reserve maturity presentation/);
+    shards.set(shard.assetId, {
+      ...shard,
+      maturityPresentation: { ...shard.maturityPresentation, positions: [shard.maturityPresentation.aggregate, shard.maturityPresentation.positions[0]] },
+    });
+    expect(() => compileRegistry(registry, shards)).toThrow(/duplicate fact key/);
+    shards.set(shard.assetId, {
+      ...shard,
+      maturityPresentation: { ...shard.maturityPresentation, previousAggregate: "missing-prior-key" },
+    });
+    expect(() => compileRegistry(registry, shards)).toThrow(/Invalid prior aggregate maturity evidence/);
   });
 
   it("matches sequential replacements byte for byte, preserving shared observations and input objects", () => {
@@ -223,6 +238,31 @@ describe("sidecar candidates", () => {
   it("rejects generated aggregate paths before parsing their contents", () => {
     expect(() => runSidecar(["--domain", "risk-review", "--file", "mechanism-review-overlays-v1.json"]))
       .toThrow(/Generated aggregate/);
+  });
+
+  it("rejects inline mint-authority proofs with a companion hint, passes split proofs, and returns structured pointer errors", () => {
+    const daiMint = JSON.parse(readFileSync("shared/data/stablecoins/domains/mint-authority/dai-makerdao.json", "utf8"));
+    const daiProof = JSON.parse(readFileSync("shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json", "utf8"));
+
+    expect(validateSidecar("mint-authority", daiMint, true).valid).toBe(true);
+
+    const inlineCandidate = {
+      id: daiMint.id,
+      mintAuthority: { ...daiMint.mintAuthority, ...daiProof.mintAuthority },
+    };
+    const inlineResult = validateSidecar("mint-authority", inlineCandidate, true);
+    expect(inlineResult.valid).toBe(false);
+    expect(inlineResult.errors.some((e) => e.reason.includes("mint-authority-proofs/dai-makerdao.json") && e.reason.includes("mintAuthorityProofs"))).toBe(true);
+
+    const badPointer = validateSidecar("mint-authority", { ...daiMint, mintAuthorityProofs: "../escape.json" });
+    expect(badPointer.valid).toBe(false);
+    expect(badPointer.errors.length).toBeGreaterThan(0);
+
+    const missingCompanion = validateSidecar("mint-authority", daiMint, false, temp.makeRoot());
+    expect(missingCompanion.valid).toBe(false);
+    expect(missingCompanion.errors).toEqual([
+      expect.objectContaining({ field: "mintAuthorityProofs", reason: expect.stringContaining("ENOENT") }),
+    ]);
   });
 });
 

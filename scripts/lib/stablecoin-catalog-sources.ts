@@ -138,8 +138,14 @@ export function resolveMintAuthorityProofs(value: unknown, domainsDir: string): 
 }
 
 export function readMintAuthoritySidecar(path: string) {
-  const value = readJson(path, process.cwd());
-  return resolveMintAuthorityProofs(value, dirname(dirname(path))) as { id: string; mintAuthority: StablecoinMeta["mintAuthority"] };
+  const absolutePath = resolve(process.cwd(), path);
+  const raw = JSON.parse(readFileSync(absolutePath, "utf8")) as unknown;
+  StablecoinMintAuthoritySidecarSchema.parse(raw);
+  const resolved = resolveMintAuthorityProofs(raw, dirname(dirname(absolutePath)));
+  return STABLECOIN_SOURCE_DOMAIN_SCHEMAS["mint-authority"].parse(resolved) as {
+    id: string;
+    mintAuthority: StablecoinMeta["mintAuthority"];
+  };
 }
 
 function parseDomainSidecar(

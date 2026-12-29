@@ -376,6 +376,28 @@ function collectIdsFromObservationArray(list: unknown): Set<string> {
   return ids;
 }
 
+function findMalformedV9PayloadReason(
+  family: V9ShardFamilySummary["family"],
+  data: unknown,
+  isGlobal: boolean,
+): string | null {
+  if (!isRecord(data)) return "expected JSON object";
+  if (!isGlobal) {
+    if (family === "transfer-review-overlays" && !Array.isArray(data.reviews)) {
+      return "expected reviews array";
+    }
+    if (family === "reserve-bound-facts" && !Array.isArray(data.facts)) {
+      return "expected facts array";
+    }
+  }
+  for (const key of ["entries", "incidents", "negativeReviews", "overlays", "reviews", "facts", "sourceObservations", "searchedSurfaceObservations"]) {
+    if (data[key] !== undefined && !Array.isArray(data[key])) {
+      return `expected ${key} array`;
+    }
+  }
+  return null;
+}
+
 function readV9ShardFamily(
   id: string,
   family: V9ShardFamilySummary["family"],
@@ -383,8 +405,16 @@ function readV9ShardFamily(
 ): V9ShardFamilySummary {
   const shardPath = `shared/data/safety-score-v9/${family}/${id}.json`;
   const globalPath = `shared/data/safety-score-v9/${family}/global.json`;
-  const shard = readJsonFileSafe<Record<string, unknown>>(shardPath, rootDir);
-  const globalShard = readJsonFileSafe<Record<string, unknown>>(globalPath, rootDir);
+  const rawShard = readJsonFileSafe<Record<string, unknown>>(shardPath, rootDir);
+  const rawGlobalShard = readJsonFileSafe<Record<string, unknown>>(globalPath, rootDir);
+  const shardMalformed = rawShard.status === "ok" ? findMalformedV9PayloadReason(family, rawShard.data, false) : null;
+  const shard: FileReadResult<Record<string, unknown>> = shardMalformed
+    ? { status: "error", path: shardPath, message: `read failed (${shardPath}): malformed ${family} shard (${shardMalformed})` }
+    : rawShard;
+  const globalMalformed = rawGlobalShard.status === "ok" ? findMalformedV9PayloadReason(family, rawGlobalShard.data, true) : null;
+  const globalShard: FileReadResult<Record<string, unknown>> = globalMalformed
+    ? { status: "error", path: globalPath, message: `read failed (${globalPath}): malformed ${family} global shard (${globalMalformed})` }
+    : rawGlobalShard;
 
   const entries = shard.status === "ok" && Array.isArray(shard.data.entries) ? shard.data.entries : [];
   const incidents = shard.status === "ok" && Array.isArray(shard.data.incidents) ? shard.data.incidents : [];
@@ -1166,6 +1196,116 @@ function formatKeyedDelta(label: string, delta: { added: string[]; removed: stri
   return `${label}: ${parts.join(", ")} (sample: ${sample.join(", ")})`;
 }
 
+function readMintAuthorityAtRef(
+  ref: string | null,
+  id: string,
+  rootDir: string,
+): FileReadResult<unknown> {
+  const mintPath = `${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority/${id}.json`;
+  const primary = readGitJsonAtRef(ref, mintPath, rootDir);
+  if (primary.status !== "ok" || !isRecord(primary.data)) return primary;
+  if (!Object.hasOwn(primary.data, "mintAuthorityProofs")) return primary;
+  const pointer = primary.data.mintAuthorityProofs;
+  const expectedPointer = `mint-authority-proofs/${id}.json`;
+  if (pointer !== expectedPointer) {
+    return {
+      status: "error",
+      path: mintPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${mintPath}): invalid mintAuthorityProofs pointer "${String(pointer)}"`,
+    };
+  }
+  const proofPath = `${STABLECOIN_DOMAIN_SOURCE_DIR}/${expectedPointer}`;
+  const proof = readGitJsonAtRef(ref, proofPath, rootDir);
+  if (proof.status !== "ok") {
+    return {
+      status: "error",
+      path: proofPath,
+      message: proof.status === "error"
+        ? proof.message
+        : `read failed (${ref ?? "WORKTREE"}:${proofPath}): missing mint authority proof companion`,
+    };
+  }
+  if (!isRecord(proof.data) || !isRecord(proof.data.mintAuthority) || !isRecord(primary.data.mintAuthority)) {
+    return {
+      status: "error",
+      path: proofPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${proofPath}): malformed mint authority proof companion`,
+    };
+  }
+  const { mintAuthorityProofs: _pointer, ...rest } = primary.data;
+  return {
+    status: "ok",
+    path: mintPath,
+    data: {
+      ...rest,
+      mintAuthority: { ...primary.data.mintAuthority, ...proof.data.mintAuthority },
+    },
+  };
+}
+
+function readV9ShardedOrMonolithAtRef(
+  ref: string | null,
+  id: string,
+  family: "transfer-review-overlays" | "reserve-bound-facts",
+  rootDir: string,
+): FileReadResult<unknown> {
+  const shardPath = `shared/data/safety-score-v9/${family}/${id}.json`;
+  const shard = readGitJsonAtRef(ref, shardPath, rootDir);
+  if (shard.status !== "missing") return shard;
+
+  const globalPath = `shared/data/safety-score-v9/${family}/global.json`;
+  const globalShard = readGitJsonAtRef(ref, globalPath, rootDir);
+  if (globalShard.status === "ok") return shard;
+  if (globalShard.status === "error") return globalShard;
+
+  const monolithPath = `shared/data/safety-score-v9/${family}-v1.json`;
+  const monolith = readGitJsonAtRef(ref, monolithPath, rootDir);
+  if (monolith.status !== "ok") return monolith;
+  if (!isRecord(monolith.data)) {
+    return {
+      status: "error",
+      path: monolithPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${monolithPath}): malformed ${family} monolith`,
+    };
+  }
+  if (family === "transfer-review-overlays") {
+    if (!Array.isArray(monolith.data.reviews)) {
+      return {
+        status: "error",
+        path: monolithPath,
+        message: `read failed (${ref ?? "WORKTREE"}:${monolithPath}): expected reviews array`,
+      };
+    }
+    const reviews = monolith.data.reviews.filter((row) => isRecord(row) && row.assetId === id);
+    return reviews.length > 0
+      ? { status: "ok", path: shardPath, data: { reviews } }
+      : { status: "missing", path: shardPath, message: `no record in ${ref ?? "WORKTREE"}:${monolithPath}` };
+  }
+  if (!isRecord(monolith.data.assets)) {
+    return {
+      status: "error",
+      path: monolithPath,
+      message: `read failed (${ref ?? "WORKTREE"}:${monolithPath}): expected assets map`,
+    };
+  }
+  const facts = monolith.data.assets[id];
+  if (!Array.isArray(facts)) {
+    return { status: "missing", path: shardPath, message: `no record in ${ref ?? "WORKTREE"}:${monolithPath}` };
+  }
+  const maturityPresentation = isRecord(monolith.data.maturityPresentations)
+    ? monolith.data.maturityPresentations[id]
+    : undefined;
+  return {
+    status: "ok",
+    path: shardPath,
+    data: {
+      assetId: id,
+      ...(maturityPresentation !== undefined ? { maturityPresentation } : {}),
+      facts,
+    },
+  };
+}
+
 export function diffCoinSemantic(
   id: string,
   rangeSpec: string,
@@ -1226,14 +1366,29 @@ export function diffCoinSemantic(
     path: string;
     kind: "base" | "reserves" | "mint" | "generic" | "v9-shard";
     globalPath?: string;
+    readAtRef?: (ref: string | null) => FileReadResult<unknown>;
   }> = [
     { group: "Base coin", path: `shared/data/stablecoins/coins/${id}.json`, kind: "base" },
     { group: "Reserves", path: `shared/data/stablecoins/domains/reserves/${id}.json`, kind: "reserves" },
     { group: "Compliance", path: `shared/data/stablecoins/domains/compliance/${id}.json`, kind: "generic" },
-    { group: "Mint authority", path: `shared/data/stablecoins/domains/mint-authority/${id}.json`, kind: "mint" },
-    { group: "Mint authority proofs", path: `shared/data/stablecoins/domains/mint-authority-proofs/${id}.json`, kind: "mint" },
-    { group: "V9 transfer reviews", path: `shared/data/safety-score-v9/transfer-review-overlays/${id}.json`, kind: "v9-shard" },
-    { group: "V9 reserve bounds", path: `shared/data/safety-score-v9/reserve-bound-facts/${id}.json`, kind: "v9-shard" },
+    {
+      group: "Mint authority",
+      path: `shared/data/stablecoins/domains/mint-authority/${id}.json`,
+      kind: "mint",
+      readAtRef: (ref) => readMintAuthorityAtRef(ref, id, rootDir),
+    },
+    {
+      group: "V9 transfer reviews",
+      path: `shared/data/safety-score-v9/transfer-review-overlays/${id}.json`,
+      kind: "v9-shard",
+      readAtRef: (ref) => readV9ShardedOrMonolithAtRef(ref, id, "transfer-review-overlays", rootDir),
+    },
+    {
+      group: "V9 reserve bounds",
+      path: `shared/data/safety-score-v9/reserve-bound-facts/${id}.json`,
+      kind: "v9-shard",
+      readAtRef: (ref) => readV9ShardedOrMonolithAtRef(ref, id, "reserve-bound-facts", rootDir),
+    },
     { group: "Risk review", path: `shared/data/stablecoins/domains/risk-review/${id}.json`, kind: "generic" },
     {
       group: "V9 evidence gaps",
@@ -1257,8 +1412,8 @@ export function diffCoinSemantic(
 
   let anyTargetPresent = false;
   for (const target of fileTargets) {
-    const before = readGitJsonAtRef(baseCommit, target.path, rootDir);
-    const after = readGitJsonAtRef(headCommit, target.path, rootDir);
+    const before = target.readAtRef ? target.readAtRef(baseCommit) : readGitJsonAtRef(baseCommit, target.path, rootDir);
+    const after = target.readAtRef ? target.readAtRef(headCommit) : readGitJsonAtRef(headCommit, target.path, rootDir);
     if (before.status === "ok" || after.status === "ok") anyTargetPresent = true;
     if (before.status === "error") readErrors.push(before.message);
     if (after.status === "error") readErrors.push(after.message);
@@ -1376,6 +1531,13 @@ export function diffCoinSemantic(
           isRecord(item) ? String(item.id ?? item.reviewId ?? item.incidentId ?? item.overlayId ?? item.factKey ?? item.assetId ?? idx) : String(idx));
         const summary = formatKeyedDelta(listKey, delta);
         if (summary) findings.push({ group: target.group, path: target.path, summary });
+      }
+      if (!isDeepStrictEqual(before.data.maturityPresentation, after.data.maturityPresentation)) {
+        findings.push({
+          group: target.group,
+          path: target.path,
+          summary: `maturityPresentation: ${summarizeScalar(before.data.maturityPresentation)} -> ${summarizeScalar(after.data.maturityPresentation)}`,
+        });
       }
     } else if (isRecord(before.data) && isRecord(after.data)) {
       const leftData = before.data;
