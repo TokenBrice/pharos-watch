@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdm-moneta",
+      "reviewedAt": "2026-09-05",
+      "reviewer": "OpenAI Codex Safety Score gap campaign",
+      "deployments": [
+        {
+          "chainId": "cardano",
+          "contractOrTokenId": "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "The Cardano Foundation token-registry mapping pinned at commit 8a2cd449b86ac6f27a7de34dd0845160a832266b binds this exact policy ID and asset name to Moneta USDM, its issuer domain, and six decimals. Cardano executes the asset minting policy only when a transaction mints or burns that asset; an ordinary transfer of already-minted native tokens spends the holder UTxO without invoking the policy. The issuer therefore has no token-level holder-transfer hook. Issuer account, custody, and direct-redemption restrictions are separate from transferability of holder-controlled native tokens.",
+          "sources": [
+            {
+              "label": "Pinned Cardano Foundation USDM identity mapping",
+              "url": "https://github.com/cardano-foundation/cardano-token-registry/blob/8a2cd449b86ac6f27a7de34dd0845160a832266b/mappings/c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d.json"
+            },
+            {
+              "label": "Cardano Foundation minting-policy execution semantics (updated July 1, 2026)",
+              "url": "https://developers.cardano.org/docs/developers/curriculum/native-tokens/minting-policies/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

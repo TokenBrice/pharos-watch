@@ -1,0 +1,119 @@
+{
+  "chainId": "bsc",
+  "stablecoinId": "tbill-openeden",
+  "address": "0x5b4681f0d7a01b817675f25892d3ad73572fd1d9",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0xc4545bf80f935894cbe138d86b506923dab7c048?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy -> OpenEdenVaultV5",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xf3c7bbd9f91de0664a3e2ec5063e45872da472d9",
+      "admin": null,
+      "implementationSourceVerified": true,
+      "note": "UUPS ERC1967Proxy (170-byte proxy, zero EIP-1967 admin slot). BSC implementation 0xf3c7bbd9f91de0664a3e2ec5063e45872da472d9 (22,829 bytes) has executable runtime bytecode 100% identical to Ethereum Sourcify exact_match OpenEdenVaultV5 0xc4545bf80f935894cbe138d86b506923dab7c048 (differs ONLY in the 5 occurrences of 20-byte UUPS __self immutable and the 32-byte trailing Solidity CBOR metadata hash). decimals() forwards to underlying() BSC USDC (0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d), returning 18."
+    },
+    "externalMatches": [
+      {
+        "source": "issuer",
+        "value": "0x5b4681f0d7a01b817675f25892d3ad73572fd1d9",
+        "matches": true,
+        "detail": "Official OpenEden smart contract directory (https://docs.openeden.com/tbill/smart-contract-addresses.md) lists BNB Chain TBILL Vault as 0x5b4681F0d7A01B817675F25892D3Ad73572FD1D9."
+      }
+    ],
+    "onChain": {
+      "block": 141464018,
+      "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+      "timestamp": 1798226681,
+      "decimals": 18,
+      "symbol": "TBILL",
+      "name": "OpenEden T-Bills",
+      "totalSupplyRaw": "217941772693685289576077342",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address)",
+      "internal": "_processDeposit->_deposit->_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Takes underlying BSC USDC (18 dec), mints share-denominated TBILL via OZ v4 _mint; Transfer(0, receiver, shares) == totalSupply delta."
+    },
+    {
+      "function": "mintTo(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMaintainer KYC-checked mint via OZ v4 _mint."
+    },
+    {
+      "function": "reIssue(address,address,uint256)",
+      "internal": "_burn+_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMaintainer wallet migration: paired _burn then _mint for identical amount (observed live in tx 0xb44d644d...; net supply change 0)."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMaintainer paired _burn emitting Transfer(from, 0, amount)."
+    },
+    {
+      "function": "redeem(uint256,address) -> processWithdrawalQueue(uint256) / redeemIns(uint256,address)",
+      "internal": "_withdraw->_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Escrows via _transfer to vault then burns via OZ v4 _burn with exact Transfer(from, 0, shares)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 ERC20Upgradeable.totalSupply() returns stored _totalSupply; OpenEdenVaultV5 never overrides it. Share-denominated ERC-4626 accounting; fees are taken in underlying USDC, never TBILL supply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "BSC proxy deployed at block 98,422,084 (2026-05-15T10:05:52Z; archive eth_getCode empty at 98,422,083 and present at 98,422,084). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. CoinGecko openeden-tbill does not list BSC yet; external match satisfied by official OpenEden smart-contract-addresses docs. No bridge rail (no-rail): independent native vault; verified deposit mint 0xdb34790d..., pure redemption burn 0x48eb3f87... (26,078,748 TBILL), and reIssue migration 0xb44d644d... (217.94M TBILL burn+mint in one tx). Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 0 logs).",
+  "windows": [
+    {
+      "fromBlock": 141272398,
+      "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "fromTimestamp": 1798140399,
+      "toBlock": 141464279,
+      "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+      "toTimestamp": 1798226799,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "c20e829684c9a690ca223259a0dcb163ebe22d4c95018f2508b52784afbbdc67"
+    },
+    {
+      "fromBlock": 141080485,
+      "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+      "fromTimestamp": 1798053999,
+      "toBlock": 141272398,
+      "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "toTimestamp": 1798140399,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "c20e829684c9a690ca223259a0dcb163ebe22d4c95018f2508b52784afbbdc67"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "Wave2A-mb3 (Gemini Neon)"
+}

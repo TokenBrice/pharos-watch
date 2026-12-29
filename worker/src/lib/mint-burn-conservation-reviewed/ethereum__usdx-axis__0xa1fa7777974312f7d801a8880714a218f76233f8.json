@@ -1,0 +1,81 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdx-axis",
+  "address": "0xa1fa7777974312f7d801a8880714a218f76233f8",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x7c4Ba7477F180b0370338F722C3717B3fbFDA1C6?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "USDx",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x7c4ba7477f180b0370338f722c3717b3fbfda1c6",
+      "implementationSourceVerified": true,
+      "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Exact Sourcify runtime match."
+    },
+    "externalMatches": [
+      {
+        "source": "defillama",
+        "llamaId": 442,
+        "value": "0xa1fa7777974312f7d801a8880714a218f76233f8",
+        "matches": true,
+        "detail": "stablecoins.llama.fi/stablecoin/442 address"
+      }
+    ],
+    "onChain": {
+      "block": 26224000,
+      "blockHash": "0x24082e58befeeee563104530cff186a3cb569aa85f0684212674b6dc14d8525a",
+      "decimals": 18,
+      "symbol": "USDx",
+      "name": "USDx",
+      "totalSupplyRaw": "67043373720829458777178837",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint / bridgeMint",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true
+    },
+    {
+      "function": "burn / burnFrom / bridgeBurn",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "USDx._update applies restrictions before delegating to the OpenZeppelin ERC20 update. Each zero side changes stored total supply by the Transfer amount. Ordinary transfers reject zero recipients."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Tenderly for logs.",
+  "windows": [
+    {
+      "fromBlock": 26216750,
+      "fromBlockHash": "0xd84d6de45cb474eb3f5a749680349869dc3783aaaafa571d72a0ef57978b7cdc",
+      "fromTimestamp": 1792293995,
+      "toBlock": 26217750,
+      "toBlockHash": "0x3ceccee2b15d3eefcb317039014308bf74c83e40f0e280971a8de2c3e3e3c08a",
+      "toTimestamp": 1792306067,
+      "mintRaw": "800000000000000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "800000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "fb9d4cbd26c26c6ec3dd25f7ed697381fbf6c1a4a68a5c9de09223b8e035d4bc"
+    }
+  ],
+  "reviewedAt": "2026-12-18",
+  "reviewer": "Codex"
+}

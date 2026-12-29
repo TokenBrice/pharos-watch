@@ -1,0 +1,104 @@
+{
+  "reviews": [
+    {
+      "assetId": "weusd-picwe",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the runtime at bsc block 111124188 as PicWe_USD; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. PicWe_USD is OpenZeppelin ERC20 plus ERC20Burnable plus AccessControl plus ERC20Permit with MINTER_ROLE gating mint only. The contract declares no _update or _beforeTokenTransfer override, no pause, no blacklist, no freeze and no allowlist, so no role can block a holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify verified bsc PicWe_USD sources",
+              "url": "https://sourcify.dev/server/v2/contract/56/0xdd73ea766b80417c0607a3f08e34a0c415d89d56?fields=sources,compilation"
+            },
+            {
+              "label": "BscScan WEUSD contract",
+              "url": "https://bscscan.com/address/0xdd73ea766b80417c0607a3f08e34a0c415d89d56#code"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the runtime at base block 48888018 as PicWe_USD; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. PicWe_USD is OpenZeppelin ERC20 plus ERC20Burnable plus AccessControl plus ERC20Permit with MINTER_ROLE gating mint only. The contract declares no _update or _beforeTokenTransfer override, no pause, no blacklist, no freeze and no allowlist, so no role can block a holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify verified base PicWe_USD sources",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xdd73ea766b80417c0607a3f08e34a0c415d89d56?fields=sources,compilation"
+            },
+            {
+              "label": "Basescan WEUSD contract",
+              "url": "https://basescan.org/address/0xdd73ea766b80417c0607a3f08e34a0c415d89d56#code"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the runtime at arbitrum block 485758765 as PicWe_USD; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. PicWe_USD is OpenZeppelin ERC20 plus ERC20Burnable plus AccessControl plus ERC20Permit with MINTER_ROLE gating mint only. The contract declares no _update or _beforeTokenTransfer override, no pause, no blacklist, no freeze and no allowlist, so no role can block a holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify verified arbitrum PicWe_USD sources",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0xdd73ea766b80417c0607a3f08e34a0c415d89d56?fields=sources,compilation"
+            },
+            {
+              "label": "Arbiscan WEUSD contract",
+              "url": "https://arbiscan.io/address/0xdd73ea766b80417c0607a3f08e34a0c415d89d56#code"
+            }
+          ]
+        },
+        {
+          "chainId": "movement",
+          "contractOrTokenId": "0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Movement ledger version 180815735 the on-chain weusd Move module stores MintRef, TransferRef, and BurnRef capabilities in ManagedFungibleAsset. It exposes burn(address,u64) to the named weusd_mint_redeem and weusd_cross_chain_gas friend modules and uses the retained BurnRef to burn from the supplied holder address, so those authorized modules can destroy a holder balance without that holder's approval. The package registry also records compatible upgrade policy 1 and publishes no source or source map.",
+          "sources": [
+            {
+              "label": "Movement WEUSD module at ledger version 180815735",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/module/weusd?ledger_version=180815735"
+            },
+            {
+              "label": "Movement PicWe package registry at ledger version 180815735",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/resources?ledger_version=180815735"
+            },
+            {
+              "label": "Aptos fungible-asset capability documentation",
+              "url": "https://aptos.dev/build/smart-contracts/fungible-asset"
+            }
+          ]
+        },
+        {
+          "chainId": "movement",
+          "contractOrTokenId": "0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Movement ledger version 246146507 (block 110113458, 2026-12-24T12:08:53Z) the token's ManagedFungibleAsset resource stores its mint, transfer and burn capabilities. The legacy weusd module 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d gives burn(address,u64) to its own modules system_manager, utils and weusd_operations, so those modules can destroy a holder balance without that holder's approval. The package registry records compatible upgrade policy 1 and publishes no source.",
+          "sources": [
+            {
+              "label": "Movement legacy weusd module at ledger version 246146507",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/module/weusd?ledger_version=246146507"
+            },
+            {
+              "label": "Movement legacy PicWe package registry at ledger version 246146507",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/resource/0x1::code::PackageRegistry?ledger_version=246146507"
+            },
+            {
+              "label": "Aptos fungible-asset capability documentation",
+              "url": "https://aptos.dev/build/smart-contracts/fungible-asset"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

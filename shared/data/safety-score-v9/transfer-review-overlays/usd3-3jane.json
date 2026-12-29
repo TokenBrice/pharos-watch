@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "usd3-3jane",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C20 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26236714, hash 0xf003f0fe817f2301e121aad3cf421eb46e98f95d3c284288ad60f5294a183e9d, timestamp 2026-10-20T22:13:59Z, pinned EIP-1967 reads resolve USD3 implementation 0xd1f1c3f485063712873285bf4ef25ab068f13893 and ProxyAdmin 0x41c838664a9c64905537ff410333b9f5964cc596; ProxyAdmin owner() is 0x3d3c41419ab401cd25055e8f9421d7d96d887885. The verified exact transparent-proxy runtime embeds the same immutable ProxyAdmin. Its onlyOwner upgradeAndCall can replace holder-facing implementation behavior, so transfers are restrictable through the existing privileged upgrade path even though current ordinary transfer code has no holder blacklist. This is restriction capability, not an active freeze, unrestricted holder seizure, independent signing evidence or incident absence. RPC observed 2026-10-20T22:30:04Z; source retrieved 2026-10-20.",
+          "sources": [
+            {
+              "label": "Exact verified USD3 transparent proxy and bundled ProxyAdmin source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"
+            },
+            {
+              "label": "Pinned Ethereum EIP-1967 slots and ProxyAdmin owner at block 26236714",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum block 26236714",
+              "url": "https://etherscan.io/block/26236714"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

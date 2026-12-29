@@ -1,0 +1,74 @@
+{
+  "reviews": [
+    {
+      "assetId": "yousd-yield-optimizer",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26709446, hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, timestamp 2026-12-25T19:26:11.000Z, pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:45.012Z) bind TransparentUpgradeableProxy 0x0000000f2eb9f69274678c76222b35eec7588a65 (totalSupply=11664685739609 at 6 decimals) to Sourcify exact-match YoVault implementation 0xc84a6e01bff58996540f1abc22355a9dfe0d78dc and live ProxyAdmin 0x12e81209d180ff0b3fbfbfe8fa9ffdb5990e1073 (owner 0x38ce5e45d0f5d03e83863bb19b3b1a272c186f48). YoVault._update enforces whenNotPaused on all share transfers (paused()=false, owner()=0x67b6f699f1c8040414032a3c2c88a54db144fcd2, authority()=0x9524e25079b1b04d904865704783a5aa0202d44d); global pause authority and live proxy upgradeability make transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum YoVault implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xc84a6e01bff58996540f1abc22355a9dfe0d78dc?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at block 26709446",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709446",
+              "url": "https://etherscan.io/block/26709446"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Base block 75182145, hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, timestamp 2026-12-25T19:26:44.000Z, pinned https://mainnet.base.org reads (header hash matched before and after, observed 2026-12-25T19:26:45.085Z) bind TransparentUpgradeableProxy 0x0000000f2eb9f69274678c76222b35eec7588a65 (totalSupply=3045139298058 at 6 decimals) to Sourcify exact-match YoVault implementation 0xc84a6e01bff58996540f1abc22355a9dfe0d78dc and live ProxyAdmin 0x12e81209d180ff0b3fbfbfe8fa9ffdb5990e1073 (owner 0x38ce5e45d0f5d03e83863bb19b3b1a272c186f48). YoVault._update enforces whenNotPaused on all share transfers (paused()=false, owner()=0x67b6f699f1c8040414032a3c2c88a54db144fcd2, authority()=0x9524e25079b1b04d904865704783a5aa0202d44d); global pause authority and live proxy upgradeability make transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Base YoVault implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xc84a6e01bff58996540f1abc22355a9dfe0d78dc?fields=all"
+            },
+            {
+              "label": "Base official pinned RPC reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Base observation block 75182145",
+              "url": "https://basescan.org/block/75182145"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Arbitrum block 536669625, hash 0x93c3c505b5feeddbd5151a10d7fcdd466cafdbd8e214eb0a383a9ddc210f040e, timestamp 2026-12-25T19:26:42.000Z, pinned https://arb1.arbitrum.io/rpc reads (header hash matched before and after, observed 2026-12-25T19:26:45.115Z) bind TransparentUpgradeableProxy 0x0000000f2eb9f69274678c76222b35eec7588a65 (totalSupply=107954574659 at 6 decimals) to Sourcify exact-match YoVault implementation 0xc84a6e01bff58996540f1abc22355a9dfe0d78dc and live ProxyAdmin 0x12e81209d180ff0b3fbfbfe8fa9ffdb5990e1073 (owner 0x38ce5e45d0f5d03e83863bb19b3b1a272c186f48). YoVault._update enforces whenNotPaused on all share transfers (paused()=false, owner()=0x67b6f699f1c8040414032a3c2c88a54db144fcd2, authority()=0x9524e25079b1b04d904865704783a5aa0202d44d); global pause authority and live proxy upgradeability make transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Arbitrum YoVault implementation",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0xc84a6e01bff58996540f1abc22355a9dfe0d78dc?fields=all"
+            },
+            {
+              "label": "Arbitrum official pinned RPC reads at block 536669625",
+              "url": "https://arb1.arbitrum.io/rpc"
+            },
+            {
+              "label": "Arbitrum observation block 536669625",
+              "url": "https://arbiscan.io/block/536669625"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "audd-novatti",
+  "address": "0x4cce605ed955295432958d8951d0b176c10720d5",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x4cce605ed955295432958d8951d0b176c10720d5?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AdminUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xc6114a25f69c8115b1778c1c301efa9bd7154e72",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "novatti-australian-digital-dollar",
+        "value": "0x4cce605ed955295432958d8951d0b176c10720d5",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035726,
+      "blockHash": "0x486ff375d89fd9eb82a4c0479da96b9e587d7b1625a306a785176fdfb22561c4",
+      "decimals": 6,
+      "symbol": "AUDD",
+      "totalSupplyRaw": "3730770654581",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "execute(uint8,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StableCoin.execute TOKEN_SUPPLY_CONTROL/MINT after signatory threshold -> _mint(wallet, amount): _totalSupply += amount, emit Transfer(address(0), wallet, amount); requires wallet != address(0)"
+    },
+    {
+      "function": "execute(uint8,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StableCoin.execute TOKEN_SUPPLY_CONTROL/BURN -> _burn(owner | address(this) | approved wallet, amount) (third-party wallet requires allowance and _spendAllowance): _totalSupply -= amount, emit Transfer(account, address(0), amount)"
+    },
+    {
+      "function": "swap(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StableCoin.swap (only callable by _governanceTokenAddress) -> _mint(user_, amount_) paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() returns stored _totalSupply; written only inside _mint/_burn"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Multisig governance: supply changes require createTokenSupplyControlRequest + vote() reaching tokenSupplyControlThresholds then execute(). ERC20Pausable _beforeTokenTransfer hook fails closed. Burn may target the contract's own balance (address(this)) or an allowance-approved wallet - all via paired _burn. No blacklist/wipe. EIP-1967 slot matches Blockscout implementation (StableCoin, verified); proxy admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "200000000000",
+      "supplyDeltaRaw": "-200000000000",
+      "residualRaw": "0",
+      "logCount": 5,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "208613025388",
+      "supplyDeltaRaw": "-208613025388",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA34"
+}

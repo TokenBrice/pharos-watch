@@ -1,0 +1,37 @@
+{
+  "reviews": [
+    {
+      "assetId": "rusd-reservoir",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "The exact-match direct Stablecoin uses AccessControl only for minting. Its burnFrom is the ordinary allowance-gated ERC20Burnable implementation, and the source has no transfer override, pause, blacklist, freeze, arbitrary holder burn, or proxy upgrade path.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum rUSD Stablecoin source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x09d4214c03d01f49544c0448dbe3a27f768f2b34?fields=all"
+            }
+          ]
+        },
+        {
+          "chainId": "berachain",
+          "contractOrTokenId": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "The verified direct RusdOft only adds LayerZero OFT bridge behavior to standard ERC-20 transfer logic. Its default OFT debit burns the sender and it has no transfer override, pause, blacklist, freeze, arbitrary holder burn, or upgrade proxy.",
+          "sources": [
+            {
+              "label": "Routescan verified Berachain rUSD OFT source",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/80094/etherscan/api?module=contract&action=getsourcecode&address=0x09d4214c03d01f49544c0448dbe3a27f768f2b34"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

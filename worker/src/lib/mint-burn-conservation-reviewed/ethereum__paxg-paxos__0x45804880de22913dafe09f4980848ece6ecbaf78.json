@@ -1,0 +1,129 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "paxg-paxos",
+  "address": "0x45804880de22913dafe09f4980848ece6ecbaf78",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x45804880de22913dafe09f4980848ece6ecbaf78?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AdminUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x7da4c5d9eca180a03765a6d27196f2a0380fa543",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "pax-gold",
+        "value": "0x45804880de22913dafe09f4980848ece6ecbaf78",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035730,
+      "blockHash": "0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9",
+      "decimals": 18,
+      "symbol": "PAXG",
+      "totalSupplyRaw": "432377642004000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "increaseSupplyToAddress(uint256,address)",
+      "internal": "PaxosTokenV2.increaseSupplyToAddress",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:348-356 increments totalSupply_ and emits identical Transfer(0,mintToAddress,value)."
+    },
+    {
+      "function": "increaseSupply(uint256)",
+      "internal": "increaseSupplyToAddress",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:364-365."
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "increaseSupplyToAddress",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:373-374."
+    },
+    {
+      "function": "decreaseSupplyFromAddress(uint256,address)",
+      "internal": "PaxosTokenV2.decreaseSupplyFromAddress",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:384-393 decrements totalSupply_ and emits identical Transfer(burnFromAddress,0,value)."
+    },
+    {
+      "function": "decreaseSupply(uint256)",
+      "internal": "decreaseSupplyFromAddress",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:401-402."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "decreaseSupply",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:409-410."
+    },
+    {
+      "function": "wipeFrozenAddress(address)",
+      "internal": "PaxosTokenV2.wipeFrozenAddress",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:289-297 subtracts complete frozen balance and emits Transfer(addr,0,balance)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "PaxosTokenV2.totalSupply() lines 139-140 returns stored totalSupply_. _initializeV1 (495-499) sets initial zero only when pastVersion<1 and !initializedV1; not a live reset. Current PAXG _migratePAXGStorage modifies legacy administrative slots, not supply slot 2."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "PAXG inherits PaxosTokenV2, NOT PaxosTokenClaimableRewards, TokenAdminFacet, or test MockFacet present in the verified compilation bundle. Current _transfer (455-462) rejects zero recipient and has no transfer fee (legacy fee slots are migrated). privileged-zero-to-zero-mint-possible: PaxosTokenV2.increaseSupplyToAddress, lines 348-355; runtime fails closed via ambiguous-zero-transfer. Confirmed pinned eth_call mint(0,1) succeeds from live controller 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 (void return 0x), two other controllers revert; see scratch/SemA12/probe.json. Per Main ruling, privileged-only zero-to-zero mint is not an admission blocker. Proxy uses legacy org.zeppelinos slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3, verified at pinned hash. Sources: Blockscout API v2 smart-contracts/0x45804880de22913dafe09f4980848ece6ecbaf78 raw SHA-256 872863717f76941dba0dc84ae7ea93c1954ed4c9f66ab57c179cd7d7695c488e; current implementation https://eth.blockscout.com/address/0x7da4c5d9eca180a03765a6d27196f2a0380fa543?tab=contract (PAXG), raw SHA-256 1ee6c6d4f56d7ea89509beda31a7e33072b90dd7d895540a1759f3829e40f403. On-chain reads via Alchemy EIP-1898 blockHash with requireCanonical at block 26035730 / 0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9. CoinGecko Pro coins/pax-gold HTTP 200 platform ethereum address and decimal_place match. Full raw sources and identity journal: admission/scratch/SemA12/.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "405701217000000000000",
+      "burnRaw": "123036000000000000",
+      "supplyDeltaRaw": "405578181000000000000",
+      "residualRaw": "0",
+      "logCount": 8,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "82529083000000000000",
+      "burnRaw": "129514000000000000",
+      "supplyDeltaRaw": "82399569000000000000",
+      "residualRaw": "0",
+      "logCount": 25,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA12"
+}

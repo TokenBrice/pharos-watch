@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "brz-transfero",
+  "address": "0x01d33fd36ec67c6ada32cf36b31e88ee190b1839",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x01d33fd36ec67c6ada32cf36b31e88ee190b1839?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x2c4a809e8d86b1688b65581b6c7f50bd670d1b77",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "brz",
+        "value": "0x01d33fd36ec67c6ada32cf36b31e88ee190b1839",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "BRZ",
+      "totalSupplyRaw": "14005000000000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/TokenV2_1.sol:102-115 decrements minter quota then _mint(to,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/TokenV2_1.sol:154-162 burns caller amount."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "contracts/modified_oz_imports/ERC20Upgradeable.sol:93-95 returns _totalSupply directly. _mint:256-266 increments by amount and emits at :263; _burn:279-294 decrements by amount and emits at :291. These are the only supply writers."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Reviewed modified OZ base, not assumed canonical by name. Its _transfer:225-245 requires from/to nonzero at :230-231. TokenV2_1.transfer/transferFrom:208-232 use super and do not bypass those checks. ERC20PausableUpgradeable._beforeTokenTransfer:34-42 only checks pause. Blacklistable.blacklist/unBlacklist only update flags; no confiscation/wipe. Initialization sets metadata and roles without supply. Name/symbol/currency updates do not change supply. TransparentUpgradeableProxy points to TokenV2_1. Evidence: scratch/SemA21/blockscout/eth-0x01d33fd36ec67c6ada32cf36b31e88ee190b1839.json SHA-256 a17a29c85e31a79141c31f995cdada7ce583362b79a28c2241c1ee2af408f21a. Current implementation source response: https://eth.blockscout.com/api/v2/smart-contracts/0x2c4a809e8d86b1688b65581b6c7f50bd670d1b77; SHA-256 f5866dc54902388220f2c962e9bc9b5044ad02d522bbb0113eabfae133fe8da3. EIP-1967 implementation slot independently matches at the pinned on-chain block. Alchemy chain reads pinned to the block hash in identity.onChain; raw responses in scratch/SemA21/alchemy/0x01d33fd36ec67c6ada32cf36b31e88ee190b1839.json. CoinGecko platforms.ethereum address and detail_platforms.ethereum.decimal_place both match; response in scratch/SemA21/coingecko/brz.json.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA21"
+}

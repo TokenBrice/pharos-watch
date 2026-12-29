@@ -59,8 +59,11 @@ export function checkWiring(root: string, registries: readonly Registry[], diges
       if (!/\b(?:reviewBy|expiresAt|nextReviewAt)\b/.test(text)) continue;
       if (file.endsWith(".json")) {
         const coin = /^shared\/data\/stablecoins\/(coins|domains)\//.test(file);
+        // The digest and expiry queue consume the compiled transfer envelope.
+        const source = file.replace(/^shared\/data\/safety-score-v9\/transfer-review-overlays\/[^/]+\.json$/,
+          "shared/data/safety-score-v9/transfer-review-overlays-v1.json");
         for (const field of new Set(jsonFields(JSON.parse(text)))) {
-          if (coin ? [...fields].some((key) => field === key || field.startsWith(key + ".")) : sources.has(file)) continue;
+          if (coin ? [...fields].some((key) => field === key || field.startsWith(key + ".")) : sources.has(source)) continue;
           errors.push(`${file}: unwired review ${field}`);
         }
         continue;

@@ -1,0 +1,31 @@
+{
+  "assetId": "jaaa-janus-henderson-anemoy",
+  "facts": [
+    {
+      "factKey": "jaaa-janus-henderson-anemoy:reserve:4a82d397df2ecd3c6575e829:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:4a82d397df2ecd3c6575e829"
+      },
+      "asOfSec": 1791187868,
+      "publisher": "Janus Henderson Anemoy AAA CLO Fund June 2026 factsheet, Key Facts Type and Overview",
+      "sourceUrls": [
+        "https://ipfs.centrifuge.io/ipfs/bafybeid4o4lmkh3hg6cxuzomjkkbyepl2sylmy3o2ojxcmoidhvkofo3le",
+        "https://www.anemoy.io/funds/jaaa"
+      ],
+      "assertion": "Janus Henderson Anemoy AAA CLO Fund June 2026 factsheet, Key Facts Type and Overview: \"Open-ended BVI professional fund\" Exact held claim: Janus Henderson Anemoy AAA CLO Fund Segregated Portfolio shares / chainlink-nav:token:0x5a0f93d040de44e78f251b03c43be9cf317dcf64. Applicable duration has no finite contractual maximum. Optional termination/redemption and underlying portfolio maturity are not claim maturity maxima; no liquidity assertion.",
+      "contentDigest": "5e91bd74e0bbf7dc1e7d6d5a51b72563b82a40b6ff15e9bbcc38d8bd9deffbce",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-05",
+        "reviewer": "E08PerpetualMaturity governing-claim review / W3R52",
+        "confidence": "high"
+      },
+      "claimId": "Janus Henderson Anemoy AAA CLO Fund Segregated Portfolio shares / chainlink-nav:token:0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
+      "conclusion": "open-ended",
+      "governingInstrument": "Janus Henderson Anemoy AAA CLO Fund June 2026 factsheet, Key Facts Type and Overview",
+      "allInScope": true
+    }
+  ]
+}

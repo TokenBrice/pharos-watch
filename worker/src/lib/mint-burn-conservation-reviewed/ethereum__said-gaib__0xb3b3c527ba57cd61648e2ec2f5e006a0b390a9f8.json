@@ -1,0 +1,129 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "said-gaib",
+  "address": "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xe2986b3e5b3e77896ae0509f6740d1106273374d",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "gaib-said",
+        "value": "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 18,
+      "symbol": "sAID",
+      "totalSupplyRaw": "15506132324080628061292328",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sAID._deposit L183-191 and _withdraw L193-208 delegate to inherited ERC4626; assets accounting and cooldown do not alter share amounts; ERC4626Upgradeable.deposit L193-203 and _deposit L261-273 mint exactly computed shares."
+    },
+    {
+      "function": "mint(uint256,address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sAID._deposit L183-191 and _withdraw L193-208 delegate to inherited ERC4626; assets accounting and cooldown do not alter share amounts; ERC4626Upgradeable.mint L206-216 mints exactly requested shares."
+    },
+    {
+      "function": "withdraw(uint256,address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sAID._deposit L183-191 and _withdraw L193-208 delegate to inherited ERC4626; assets accounting and cooldown do not alter share amounts; ERC4626Upgradeable.withdraw L219-229 and _withdraw L278-299 burn exactly computed shares."
+    },
+    {
+      "function": "redeem(uint256,address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sAID._deposit L183-191 and _withdraw L193-208 delegate to inherited ERC4626; assets accounting and cooldown do not alter share amounts; ERC4626Upgradeable.redeem L232-242 burns exactly requested shares."
+    },
+    {
+      "function": "unstake(uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sAID.sol L213-241: _burn(msg.sender,shares) at L229; queue amounts are underlying assets and do not rewrite share supply."
+    },
+    {
+      "function": "cancelUnstakeRequest()",
+      "internal": "_cancelUnstakeRequest -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sAID.sol L287-299 reaches _cancelUnstakeRequest L247-283: converted shares are minted at L280, with exact zero Transfer."
+    },
+    {
+      "function": "adminCancelUnstake(uint256)",
+      "internal": "_cancelUnstakeRequest -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sAID.sol L303-305 uses same paired cancellation mint at L280."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply L102-105 returns stored share _totalSupply. _update L199-228 changes supply by value and emits Transfer(from,to,value)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "ERC-4626 sAID share supply is non-rebasing. totalAssets L425-431 and totalAssetsWithLoss L550-557 value assets; rewards/vesting and unrealized loss adjust share price only. processUnstakeQueue L309-354 transfers underlying AID after shares were burned in unstake, so does not alter sAID supply. _update L512-522 only enforces pause/deny then super; inherited _transfer L182-190 rejects zero endpoints. UUPS _authorizeUpgrade L180 requires DEFAULT_ADMIN_ROLE. Sources: Blockscout API v2 smart-contracts/0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8 and implementation 0xe2986b3e5b3e77896ae0509f6740d1106273374d; implementation slot confirmed at the same pinned on-chain block (research-A2-5/proxy-slots.json). Verified source response SHA-256 5c5081b59de3d8a526d3c49162f72b3d991137d5fcf3ca0a6c205209b1e8f21d. Full source responses and numbered extracted Solidity files retained in admission/research-A2-5; pinned RPC reads in onchain.json and external metadata in coingecko.json. CoinGecko /coins/gaib-said ethereum address and decimal_place match. Semantic review covers current code, not future upgrades; quantitative conservation windows are outside this assignment.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "693875030898349296830",
+      "supplyDeltaRaw": "-693875030898349296830",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "4925582840017733511",
+      "supplyDeltaRaw": "-4925582840017733511",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA25"
+}

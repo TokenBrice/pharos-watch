@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdf-astherus",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD33 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x5a110fc00474038f6c02e89c707d638602ea44b5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Sourcify exact-match USDF source retrieved 2026-10-20 exposes ADMIN_ROLE pause/unpause and routes every token _update through ERC20Pausable. The native token therefore has globally restrictable transfers even while unpaused. At BSC block 128824244, hash 0xc6953ff4339958aa6945356b3c8705324c225c5f819c3a5cbcf50fe7d1707da6 (2026-10-20T22:14:31Z), paused() returned false and owner() returned timelock 0xe829a87f4dfa41b032d8b6feca6c2213d6ee1861; reads observed 2026-10-20T22:14:41.535Z via the pinned research helper. This establishes transfer authority, not an active pause or holder seizure. The current catalog/issuer inventory identifies this BSC token; runtime material-scope completeness is not replaced by a static singleton assertion.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match USDF transfer source, retrieved 2026-10-20",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x5a110fc00474038f6c02e89c707d638602ea44b5?fields=sources"
+            },
+            {
+              "label": "Aster issuer deployment registry, retrieved 2026-10-20",
+              "url": "https://docs.asterdex.com/overview/smart-contracts.md"
+            },
+            {
+              "label": "Pinned BSC block 128824244 pause and owner reads",
+              "url": "https://bsc-dataseed.binance.org"
+            },
+            {
+              "label": "BSC block 128824244 identity and timestamp",
+              "url": "https://bscscan.com/block/128824244"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

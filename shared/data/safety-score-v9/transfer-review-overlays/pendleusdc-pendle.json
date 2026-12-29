@@ -1,0 +1,71 @@
+{
+  "reviews": [
+    {
+      "assetId": "pendleusdc-pendle",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_PendleusdcPendle, batch64 primary-source review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x55c1b6e461a6334b567baf0feb5d728715446f05",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), all four gate addresses are zero; setReceiveSharesGate, setSendSharesGate and setReceiveAssetsGate are abdicated. setSendAssetsGate remains mutable with a 259200-second delay and gates deposits/mints, not ordinary withdraw/redeem. A deposit-funded in-kind exit may still be affected by deposit gating. Underlying USDC freeze powers are inherited. Fresh runtime hash matches the reviewed exact ERC-4626 exit identity; historical functional compiler correspondence is retained separately and is not a financial audit. This is the exact single native vault-share liability; parent USDC and independently named vaults are not additional liabilities of this share contract. No second share deployment or bridge representation was established.",
+          "sources": [
+            {
+              "label": "Pendle Ecosystem USDC exact vault identity and accounting",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Morpho Vault V2 mechanism documentation",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "Pinned VaultV2 primary source, gate and loss semantics",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "Pinned MorphoMarketV1AdapterV2 primary source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+            },
+            {
+              "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Exact VaultV2 partial source with matching deployed bytecode",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
+            },
+            {
+              "label": "Exact adapter partial source with matching deployed bytecode",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
+            },
+            {
+              "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; fresh role, gate, adapter, market and oracle topology census",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0x55c1b6e461a6334b567baf0feb5d728715446f05",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 25117352183297616644776303 at 18 decimals; share asset 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48; runtime code keccak 0xb87264448eb495fa597c09eb4a576b7d6f029cb98957d3cb2491904a39abd8e9",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-08-06T13:30:07.722216Z, solc 0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
+          }
+        ]
+      }
+    }
+  ]
+}

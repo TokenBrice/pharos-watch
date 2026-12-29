@@ -1,0 +1,53 @@
+{
+  "reviews": [
+    {
+      "assetId": "vusd-virtue",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "iota",
+          "contractOrTokenId": "0xd3b63e603a78786facf65ff22e79701f3e824881a12fa3268d62a75530fe904f::vusd::VUSD",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At IOTA checkpoint 169886033, package 0xd3b63e603a78786facf65ff22e79701f3e824881a12fa3268d62a75530fe904f remained version 1 and Immutable. Its only modules are admin, limited_supply, module_request, and vusd. VUSD was created with ordinary coin::create_currency; the package has no DenyCap or regulated-currency path. AdminCap changes supply and module parameters only, and vusd::burn consumes a Coin<VUSD> supplied by the caller rather than reaching a third-party holder object.",
+          "sources": [
+            {
+              "label": "IOTA mainnet JSON-RPC normalized package state",
+              "url": "https://api.mainnet.iota.cafe"
+            },
+            {
+              "label": "Immutable VUSD package",
+              "url": "https://explorer.iota.org/object/0xd3b63e603a78786facf65ff22e79701f3e824881a12fa3268d62a75530fe904f?network=mainnet"
+            },
+            {
+              "label": "IOTA checkpoint 169886033",
+              "url": "https://explorer.iota.org/checkpoint/169886033?network=mainnet"
+            }
+          ]
+        },
+        {
+          "chainId": "iota-evm",
+          "contractOrTokenId": "0x10740259a1860af3327dd0642ee35d6e8e7143ff",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At IOTA EVM block 12526670, this direct ERC20Coin system representation had zero EIP-1967 implementation, admin, and beacon slots. Its runtime routes transfer through moveBetweenAccounts(msg.sender,receiver) and transferFrom through allowance-gated moveAllowedFunds; it exposes no issuer pause, blacklist, freeze, seizure, or upgrade authority.",
+          "sources": [
+            {
+              "label": "IOTA EVM public JSON-RPC used for block 12526670 reads",
+              "url": "https://json-rpc.evm.iotaledger.net"
+            },
+            {
+              "label": "Pinned IOTA ERC20Coin source",
+              "url": "https://github.com/iotaledger/wasp/blob/573c51a372775660445174417c0cb89c861cabb0/packages/vm/core/evm/iscmagic/ERC20Coin.sol"
+            },
+            {
+              "label": "Virtue canonical bridge documentation",
+              "url": "https://docs.virtue.money/arbitrage-opportunities"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "tryb-bilira",
+  "address": "0x2c537e5624e4af88a7ae4060c022609376c8d0eb",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x2c537e5624e4af88a7ae4060c022609376c8d0eb?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FiatTokenProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x5f88d1a517b670a14ded5d0cf8b3d37e554d977b",
+      "implementationSourceVerified": true,
+      "implementationName": "FiatTokenV2"
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "bilira",
+        "value": "0x2c537e5624e4af88a7ae4060c022609376c8d0eb",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 6,
+      "symbol": "TRYB",
+      "totalSupplyRaw": "45814144359267",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMinters (main.sol:442-462); require(_to != 0) (:450); totalSupply_ += _amount (:456) with emit Transfer(0x0,_to,_amount) (:460)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMinters (main.sol:624-638); totalSupply_ -= _amount (:634) with emit Transfer(msg.sender,address(0),_amount) (:637)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": ""
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: Centre FiatTokenProxy (zeppelin_os UpgradeabilityProxy). Implementation address lives in the zeppelin_os slot keccak256(\"org.zeppelinos.proxy.implementation\") = 0x7050c9e0...3f8c3 (read via Alchemy, matches Blockscout-reported FiatTokenV2 impl); hence proxy.kind = custom — the EIP-1967 slot reads zero. Impl: Centre FiatTokenV2 over FiatTokenV1 (Solidity 0.4.24; flattened verification carries a Zellic-dataset wrapper comment but is the bytecode-verified source). totalSupply_ is written at exactly 2 sites (:456/:634), each with a paired zero-address Transfer of the identical amount; totalSupply() (:504-506) returns stored totalSupply_. transfer (:568-582) and transferFrom (:539-560) require _to != address(0) → zero-recipient transfer reverts. seize(address,address,uint256) (owner-only, :671-683) requires both sides non-zero and moves balances only — ordinary Transfer, no supply change. No blacklist wipe function in this version. Proxy is delegate-only, no token logic.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "338278179250581",
+      "supplyDeltaRaw": "-338278179250581",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "250000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "250000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA22"
+}

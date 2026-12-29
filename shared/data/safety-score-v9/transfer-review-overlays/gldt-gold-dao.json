@@ -1,0 +1,83 @@
+{
+  "reviews": [
+    {
+      "assetId": "gldt-gold-dao",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "icp",
+          "contractOrTokenId": "6c7su-kiaaa-aaaar-qaira-cai",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "The Internet Computer canister API read on 2026-07-20 identifies the GLDT ledger as controlled by Gold DAO Root tw2vt-hqaaa-aaaaq-aab6a-cai, with the Root and Governance SNS controller loop intact. That controller can install replacement ledger Wasm and therefore can change holder-transfer behavior behind live balances.",
+          "sources": [
+            {
+              "label": "GLDT ledger canister state",
+              "url": "https://ic-api.internetcomputer.org/api/v3/canisters/6c7su-kiaaa-aaaar-qaira-cai"
+            },
+            {
+              "label": "Gold DAO Root canister state",
+              "url": "https://ic-api.internetcomputer.org/api/v3/canisters/tw2vt-hqaaa-aaaaq-aab6a-cai"
+            },
+            {
+              "label": "Gold DAO Governance canister state",
+              "url": "https://ic-api.internetcomputer.org/api/v3/canisters/tr3th-kiaaa-aaaaq-aab6q-cai"
+            }
+          ]
+        },
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x86856814e74456893cfc8946bedcbb472b5fa856",
+          "scope": "additional",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25590408, this verified direct Token deployment had zero EIP-1967 implementation, admin, and beacon slots. Owner authority is limited to mint, batchMint, bridge minimum, ETH withdrawal, and ownership; transfers are stock ERC20 and burn1 through burn4 burn only msg.sender.",
+          "sources": [
+            {
+              "label": "Ethereum verified GLDT source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x86856814e74456893cfc8946bedcbb472b5fa856"
+            },
+            {
+              "label": "Ethereum RPC used for block 25590408 reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x86856814e74456893cfc8946bedcbb472b5fa856",
+          "scope": "additional",
+          "posture": "permissionless",
+          "evidence": "At Base block 48979893, the identical verified direct Token deployment had zero EIP-1967 implementation, admin, and beacon slots; its owner cannot pause, blacklist, seize, or burn an unapproved holder.",
+          "sources": [
+            {
+              "label": "Base verified GLDT source",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x86856814e74456893cfc8946bedcbb472b5fa856"
+            },
+            {
+              "label": "Base RPC used for block 48979893 reads",
+              "url": "https://base-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x86856814e74456893cfc8946bedcbb472b5fa856",
+          "scope": "additional",
+          "posture": "permissionless",
+          "evidence": "At Arbitrum block 486632319, the identical verified direct Token deployment had zero EIP-1967 implementation, admin, and beacon slots; holder transfer remains stock ERC20 and bridge burns are caller-only.",
+          "sources": [
+            {
+              "label": "Arbitrum verified GLDT source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x86856814e74456893cfc8946bedcbb472b5fa856"
+            },
+            {
+              "label": "Arbitrum RPC used for block 486632319 reads",
+              "url": "https://arb1.arbitrum.io/rpc"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "reviews": [
+    {
+      "assetId": "wcop-ripio",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD14 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26236717 (0x4a29e1be2ad1fd71dd4728efeb764474c8f2f4c2c37f98003e1768fda80aacfb, 2026-10-20T22:14:35.000Z), observed 2026-10-20T22:15:32.614Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned Ethereum/Base/World Chain runtimes match the pause-only revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
+          "sources": [
+            {
+              "label": "Exact LatamStable implementation source",
+              "url": "https://eth.blockscout.com/address/0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652?tab=contract"
+            },
+            {
+              "label": "Pinned ethereum RPC at block 26236717",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At base block 52872566 (0x5fc10a6d5956aeeabedd27196a7f33f2d3c2a7c9062e963d0648cf85b315abec, 2026-10-20T22:14:39.000Z), observed 2026-10-20T22:15:32.611Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned Ethereum/Base/World Chain runtimes match the pause-only revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
+          "sources": [
+            {
+              "label": "Exact LatamStable implementation source",
+              "url": "https://eth.blockscout.com/address/0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652?tab=contract"
+            },
+            {
+              "label": "Pinned base RPC at block 52872566",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At worldchain block 36599420 (0x4cb5e530b4409f3722158db5132d15e54ecef3fb099f2895b77e45a043dd2399, 2026-10-20T22:14:39.000Z), observed 2026-10-20T22:15:32.614Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned Ethereum/Base/World Chain runtimes match the pause-only revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
+          "sources": [
+            {
+              "label": "Exact LatamStable implementation source",
+              "url": "https://eth.blockscout.com/address/0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652?tab=contract"
+            },
+            {
+              "label": "Pinned worldchain RPC at block 36599420",
+              "url": "https://api-worldchain-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "scope": "additional",
+          "posture": "restrictable",
+          "evidence": "At bsc block 128824263 (0x1dcb797b6cd9f97a093de923b695d461996a31f7418093fe3d23f183d86d9dcc, 2026-10-20T22:14:39.000Z), observed 2026-10-20T22:15:38.967Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned runtime exactly matches the Celo source-verified compliance revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
+          "sources": [
+            {
+              "label": "Exact LatamStable implementation source",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652"
+            },
+            {
+              "label": "Pinned bsc RPC at block 128824263",
+              "url": "https://api-bsc-mainnet-full.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "scope": "additional",
+          "posture": "restrictable",
+          "evidence": "At polygon block 95886075 (0x588146dddf66b692ccba2c9aec2134f6222516b3c7df139245c35550e9e53d71, 2026-10-20T22:14:41.000Z), observed 2026-10-20T22:15:38.964Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned runtime exactly matches the Celo source-verified compliance revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
+          "sources": [
+            {
+              "label": "Exact LatamStable implementation source",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652"
+            },
+            {
+              "label": "Pinned polygon RPC at block 95886075",
+              "url": "https://api-polygon-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "scope": "additional",
+          "posture": "restrictable",
+          "evidence": "At gnosis block 48858330 (0xd6fa6003a37a0c58adb61eee2806246740136d055e1be9af33047b7eaa6ca316, 2026-10-20T22:14:40.000Z), observed 2026-10-20T22:15:38.962Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned runtime exactly matches the Celo source-verified compliance revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
+          "sources": [
+            {
+              "label": "Exact LatamStable implementation source",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652"
+            },
+            {
+              "label": "Pinned gnosis RPC at block 48858330",
+              "url": "https://api-gnosis-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "celo",
+          "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "scope": "additional",
+          "posture": "restrictable",
+          "evidence": "At celo block 80633721 (0xe878cd9fca784ee5aa6c4c851bfe8938f04f1617e7e6fa968e07c50a2697f184, 2026-10-20T22:14:39.000Z), observed 2026-10-20T22:15:45.315Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned runtime exactly matches the Celo source-verified compliance revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
+          "sources": [
+            {
+              "label": "Exact LatamStable implementation source",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652"
+            },
+            {
+              "label": "Pinned celo RPC at block 80633721",
+              "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

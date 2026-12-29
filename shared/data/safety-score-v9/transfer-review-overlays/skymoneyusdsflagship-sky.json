@@ -1,0 +1,63 @@
+{
+  "reviews": [
+    {
+      "assetId": "skymoneyusdsflagship-sky",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 exact-deployment review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xe15fcc81118895b67b6647bbd393182df44e11e0",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), sendSharesGate, receiveSharesGate and receiveAssetsGate are zero and their exact setter selectors are permanently abdicated. sendAssetsGate is also zero, but its deposit-only setter is not abdicated. Runtime matches the immutable source: share transfers have no separate administrator blacklist, seizure or forced burn. The child inherits usds-sky token/reserve/control exposure; absence of a local blacklist does not remove upstream risk. Pinned RPC: https://eth-mainnet.g.alchemy.com/v2/. This posture concerns the exact native share, not a parent-token freeze exemption. Verified immutable transfer/transferFrom code and permanently abdicated share-gate setters establish local permissionless transfer; no new simulated-transfer receipt or human-independence claim is made.",
+          "sources": [
+            {
+              "label": "Sky.money curated vault disclosure",
+              "url": "https://sky.money/vaults"
+            },
+            {
+              "label": "Exact immutable native share source and transfer mechanics",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe15fcc81118895b67b6647bbd393182df44e11e0"
+            },
+            {
+              "label": "Ethereum block 26197300 (2026-10-15T10:25:11Z), pinned gate and abdication reads",
+              "url": "https://etherscan.io/block/26197300"
+            },
+            {
+              "label": "Morpho Vault V2 accounting, curation and withdrawal specification",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "Morpho exact-vault accounting and controls GraphQL API",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Exact native share deployment creation transaction",
+              "url": "https://eth.blockscout.com/tx/0xbecea2aa97133574b2e3251bc794e0d827b473d2ac78311ba788e22d2c651b3e"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0xe15fcc81118895b67b6647bbd393182df44e11e0",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 39920816215768195859873964 at 18 decimals; share asset 0xdc035d45d973e3ec169d2276ddab16f1e407384f; runtime code keccak 0xb16835096d5f20aeb6deb4530b73e6c966eca3d67f94c20928f47128414a98bb",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-02-18T07:24:55.492703Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe15fcc81118895b67b6647bbd393182df44e11e0"
+          }
+        ]
+      }
+    }
+  ]
+}

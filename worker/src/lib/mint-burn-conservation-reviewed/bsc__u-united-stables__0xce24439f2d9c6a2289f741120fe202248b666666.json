@@ -1,0 +1,128 @@
+{
+  "chainId": "bsc",
+  "stablecoinId": "u-united-stables",
+  "address": "0xce24439f2d9c6a2289f741120fe202248b666666",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/56/0xbef21313c69c009fd7d9510a8d3a481a32473dfc?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy -> StablecoinV2",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xbef21313c69c009fd7d9510a8d3a481a32473dfc",
+      "admin": "0x36124fa57e049846e9dc181c8caa31a3c5da4e9c",
+      "implementationSourceVerified": true,
+      "note": "Sourcify chain 56 exact_match StablecoinV2; 12,027-byte runtime bytecode is byte-for-byte identical (sha256 eb35638f66f58d5ff0051a6b4e0f6ae3ac1e456cb00427226fee53d07becbced) to Ethereum verified implementation 0xbef21313c69c009fd7d9510a8d3a481a32473dfc."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "united-stables",
+        "value": "0xce24439f2d9c6a2289f741120fe202248b666666",
+        "matches": true,
+        "decimalPlace": 18,
+        "detail": "CoinGecko /coins/united-stables platforms['binance-smart-chain'] == 0xce24439f2d9c6a2289f741120fe202248b666666, decimal_place == 18."
+      },
+      {
+        "source": "defillama",
+        "llamaId": 336,
+        "value": "0xce24439f2d9c6a2289f741120fe202248b666666",
+        "matches": true,
+        "detail": "DefiLlama stablecoin/336 primary address is bsc:0xce24439f2d9c6a2289f741120fe202248b666666."
+      }
+    ],
+    "onChain": {
+      "block": 141464018,
+      "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+      "timestamp": 1798226681,
+      "decimals": 18,
+      "symbol": "U",
+      "name": "United Stables",
+      "totalSupplyRaw": "1145493334538467150000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol onlyOwner mints to owner caller via OZ ERC20Upgradeable._mint."
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol onlyOwner mints to recipient via OZ _mint."
+    },
+    {
+      "function": "autoMint(address,uint256,uint256,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol autoOwner mint path (20M/call limit) via OZ _mint."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol onlyOwner burns from caller via OZ _burn."
+    },
+    {
+      "function": "autoBurn(uint256,uint256,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol autoOwner burn path burns from owner() via OZ _burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ ERC20Upgradeable.totalSupply() returns private _totalSupply directly; only _mint and _burn write it, each emitting one canonical zero-side Transfer with the identical amount."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "BSC proxy deployed at block 71,922,111 (2025-12-17T03:51:13Z; archive eth_getCode empty at 71,922,110 and present at 71,922,111). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. No bridge rail exists (no-rail): verified native Safe mint 0x959b8f4101935cef66090161aa6e642b4a5cf50d692536cac5fbb0bd47bb815a and Safe burn 0x0b8ca6f79192c385b88d2f011039b2d896ed2dcea6b13ac30f474a9bcd841984. Two disjoint 24h audit windows passed with residualRaw 0 (W1: 1 mint = 25,000,000 U; W2: 0 logs).",
+  "windows": [
+    {
+      "fromBlock": 141272398,
+      "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "fromTimestamp": 1798140399,
+      "toBlock": 141464279,
+      "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+      "toTimestamp": 1798226799,
+      "mintRaw": "25000000000000000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "25000000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "4e9e511c7c17186b7809e1ec0e01a5340fd6885bed4de9fe78c9d6de164b4bce"
+    },
+    {
+      "fromBlock": 141080485,
+      "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+      "fromTimestamp": 1798053999,
+      "toBlock": 141272398,
+      "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "toTimestamp": 1798140399,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "4e9e511c7c17186b7809e1ec0e01a5340fd6885bed4de9fe78c9d6de164b4bce"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "Wave2A-mb3 (Gemini Neon)"
+}

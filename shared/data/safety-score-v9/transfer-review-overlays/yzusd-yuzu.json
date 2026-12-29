@@ -1,0 +1,44 @@
+{
+  "reviews": [
+    {
+      "assetId": "yzusd-yuzu",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "plasma",
+          "contractOrTokenId": "0x6695c0f8706c5ace3bdf8995073179cca47926dc",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Plasma block 27346330 the transparent proxy resolved to verified YuzuUSD implementation 0x32d7...5cfe and paused() was false. The current implementation leaves secondary transfers open, but the EIP-1967 admin is verified ProxyAdmin 0x6ccf...d2aa. Its owner is verified TimelockController 0x2130...cfbc with a two-day minimum delay and authority to replace the implementation. That privileged upgrade path can introduce holder-transfer restrictions, so the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Plasmascan verified yzUSD proxy",
+              "url": "https://plasmascan.to/address/0x6695c0f8706c5ace3bdf8995073179cca47926dc#code"
+            },
+            {
+              "label": "Plasmascan verified current YuzuUSD implementation",
+              "url": "https://plasmascan.to/address/0x32d7d5bf842d6ae28c9dd4fac4c6662cf9bf5cfe#code"
+            },
+            {
+              "label": "Plasmascan verified yzUSD ProxyAdmin",
+              "url": "https://plasmascan.to/address/0x6ccfd86ee6f0ceaa4946612a9faae257c064d2aa#code"
+            },
+            {
+              "label": "Routescan verified yzUSD ProxyAdmin source",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=contract&action=getsourcecode&address=0x6ccfd86ee6f0ceaa4946612a9faae257c064d2aa"
+            },
+            {
+              "label": "Routescan verified yzUSD TimelockController owner",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=contract&action=getsourcecode&address=0x2130457539612ae9838e0314cda1a8abbdb7cfbc"
+            },
+            {
+              "label": "Official Yuzu yzUSD documentation",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/yuzu-stablecoin-yzusd"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

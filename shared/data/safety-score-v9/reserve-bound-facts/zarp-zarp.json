@@ -1,0 +1,30 @@
+{
+  "assetId": "zarp-zarp",
+  "facts": [
+    {
+      "factKey": "zarp-zarp:call-current-accounts:maturity-applicability",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:9b04ed783059e37aa998ae3f"
+      },
+      "asOfSec": 1788220800,
+      "publisher": "Kempen Audit Incorporated / ZARP Stablecoin (Pty) Ltd",
+      "sourceUrls": [
+        "https://kempengroup.co.za/wp-content/uploads/2026/09/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-09-01-signed-draft.pdf"
+      ],
+      "assertion": "Kempen agreed-upon-procedures report dated September 1, 2026, page 1 defines the whole ZARP collateral as South African Rand in Call Deposit and Current accounts of ZARP Stablecoin (Pty) Ltd and Old Mutual Wealth Trust Company JHB (Pty) Ltd. Page 2 procedure 2 verifies R89,062,624 trust-account cash and R2,923,773 Standard Bank balances from August 31 bank statements. These are call/current account balances without a scheduled repayment maturity, not dated term-deposit instruments; no counterparty solvency or stressed liquidity claim is made.",
+      "contentDigest": "05c4ef1ea3efeb78f0a45cae84f919806686efd70cf4a5fba82fde41cd00b6c4",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_7)",
+        "confidence": "high"
+      },
+      "claimId": "ZARP September 1, 2026 AUP: whole Call Deposit and Current account collateral",
+      "conclusion": "not-applicable",
+      "governingInstrument": "Kempen ZARP AUP September 1, 2026, purpose and procedures 1-2: call/current account collateral with August 31 bank statements",
+      "allInScope": true
+    }
+  ]
+}

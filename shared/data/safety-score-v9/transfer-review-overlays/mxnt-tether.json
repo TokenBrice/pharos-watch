@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "mxnt-tether",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 review Rev_MxntTether",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xed03ed872159e199065401b6d0d487d78d9464aa",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26197399 (2026-10-15T10:44:59Z; hash 0x2bff3ac61a5d73489280644fbef154289380ad03d8135a65efdd7a433c6a2c36), token owner and ProxyAdmin owner are the same pinned 3-of-6 legacy wallet. The implementation, admin and wallet runtimes exactly match the retrieved reviewed code. Owner-only blocked-list changes and destroyBlockedFunds restrict outgoing holder transfers and permit destruction of blocked balances; immediate owner-only ProxyAdmin upgrades can replace that logic. No KYC allowlist for ordinary peer-to-peer transfers is inferred from primary-market onboarding. The current issuer roster places Tron MXNT under deprecated protocols; issuer-reported zero Tron circulation is not pinned historical control or exhaustive liability closure.",
+          "sources": [
+            {
+              "label": "Verified token implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4c0d2c74a8d26f1e4f5653021c521f5471f9e566"
+            },
+            {
+              "label": "Verified owner MultiSigWallet",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828"
+            },
+            {
+              "label": "Tether holder terms",
+              "url": "https://tether.to/en/legal/"
+            },
+            {
+              "label": "Ethereum pinned authority and runtime census, block 26197399, 2026-10-15T10:44:59Z",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Supported and deprecated issuer protocols",
+              "url": "https://tether.to/en/supported-protocols/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

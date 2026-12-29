@@ -1,0 +1,73 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usd3-3jane",
+  "address": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+  "decimals": 6,
+  "disposition": "unsupported",
+  "unsupportedReason": "total-supply-override",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xb606fb370eaaad03d71b49ae5e42aa4aec7458d9",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": null,
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 6,
+      "symbol": "USD3",
+      "totalSupplyRaw": "67943116400568",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address)/mint(uint256,address)",
+      "internal": "_mint (TokenizedStrategy)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BaseHooksUpgradeable.deposit/mint delegatecall TokenizedStrategy 0xD377919FA87120584B21279a491F82D5265A139c; _mint(S,receiver,shares): S.totalSupply += amount; emit Transfer(address(0), account, amount) (TokenizedStrategy.sol:1835-1847). Fee mints at report() also paired"
+    },
+    {
+      "function": "redeem(uint256,...)/withdraw(uint256,...)",
+      "internal": "_burn (TokenizedStrategy)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "_burn(S,owner,shares): S.totalSupply -= amount; emit Transfer(account, address(0), amount) (TokenizedStrategy.sol:1860-1872)"
+    },
+    {
+      "function": "_burnSharesFromSusd3(uint256) [via report() -> _postReportHook, keeper/mgmt]",
+      "internal": "none (direct sstore of balances/totalSupply slots)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USD3.sol:682-709 loss absorption: sstore(totalSupplySlot, sub(currentTotalSupply, actualBurn)); sstore(balanceSlot, sub(currentBalance, actualBurn)); emit IERC20.Transfer(sUSD3, address(0), actualBurn) - event amount equals supply delta exactly"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": false,
+    "note": "TokenizedStrategy.totalSupply() returns S.totalSupply - _unlockedShares(S) (TokenizedStrategy.sol:665-667,829-834); _unlockedShares grows linearly with block.timestamp via profitUnlockingRate while no Transfer is emitted (profit unlocking), so the view drifts below the event-tracked stored sum whenever locked profit is unlocking"
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Architecture: TUP proxy -> USD3 (Yearn V3 BaseHooksUpgradeable strategy); every ERC20/vault function not defined in USD3 hits BaseStrategyUpgradeable.fallback() and delegatecalls the shared TokenizedStrategy implementation 0xD377919FA87120584B21279a491F82D5265A139c (verified on Blockscout, compiler 0.8.18) in the proxy's storage context, so the proxy address is the ERC20. Every supply WRITE is paired with an exact zero-address Transfer (including USD3's direct-storage sstore loss absorption), but the totalSupply() VIEW subtracts time-dependent _unlockedShares, so sum(mints)-sum(burns) != totalSupply(to)-totalSupply(from) whenever profit is unlocking across the audited window. ERC-4626 share semantics alone would be fine (events and view both in shares); the unlock subtraction is the blocker. External identity: manifest geckoId is null, but CoinGecko id '3jane-usd3' (found via /search) lists platforms.ethereum = 0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc with decimal_place 6 - exact match; on-chain symbol USD3, decimals 6, impl verified. TokenizedStrategy._transfer requires from != 0, to != 0, to != strategy (TokenizedStrategy.sol:1807-1822).",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

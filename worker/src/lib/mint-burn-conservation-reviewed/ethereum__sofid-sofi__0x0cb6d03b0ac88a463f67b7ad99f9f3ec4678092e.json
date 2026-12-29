@@ -1,0 +1,81 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "sofid-sofi",
+  "address": "0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x69eDf9Fa820Df057E493635ed1dB6b9E5F8124A0?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "Stablecoin",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x69edf9fa820df057e493635ed1db6b9e5f8124a0",
+      "implementationSourceVerified": true,
+      "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Exact Sourcify runtime match."
+    },
+    "externalMatches": [
+      {
+        "source": "defillama",
+        "llamaId": 430,
+        "value": "0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e",
+        "matches": true,
+        "detail": "stablecoins.llama.fi/stablecoin/430 address"
+      }
+    ],
+    "onChain": {
+      "block": 26224000,
+      "blockHash": "0x24082e58befeeee563104530cff186a3cb569aa85f0684212674b6dc14d8525a",
+      "decimals": 6,
+      "symbol": "SOFID",
+      "name": "SoFiUSD",
+      "totalSupplyRaw": "100077224000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint / mintBatch / bridgeMint / bridgeMintBatch",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true
+    },
+    {
+      "function": "burn / bridgeBurn / destroyBlacklistedFunds",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Stablecoin._update routes through ERC20PausableUpgradeable. Blacklistable._update changes the stored ERC20 total by value on each zero side and emits Transfer for that value. Batch issuance repeats the same path per recipient. Blacklist flags affect balances only."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Tenderly for logs.",
+  "windows": [
+    {
+      "fromBlock": 25897804,
+      "fromBlockHash": "0xb0290ab55d3989df5109b2c9c8df33feb2b391cbd733f3aeec6fdb4b9181dd13",
+      "fromTimestamp": 1788450815,
+      "toBlock": 25898804,
+      "toBlockHash": "0xf29744fe1002b000eafe287c98f2b666807e5814dcd6341274bc0b7bf65a419c",
+      "toTimestamp": 1788462875,
+      "mintRaw": "100000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "100000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "9864cf6778628f7636f173bba23a2aa542527b44506001efa15bde99a2cbdf1b"
+    }
+  ],
+  "reviewedAt": "2026-12-18",
+  "reviewer": "Codex"
+}

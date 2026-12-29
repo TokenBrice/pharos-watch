@@ -1,0 +1,53 @@
+{
+  "reviews": [
+    {
+      "assetId": "euro3-3a-dao",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C11 access review",
+      "deployments": [
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0xa0e4c84693266a9d3bbef2f394b33712c76599ab",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Polygon block 91675721, EURO3 retained direct non-proxy code with zero EIP-1967 slots. Sourcify exact-match MintableToken source has only owner-gated mint over ordinary OpenZeppelin ERC-20 transfers and no pause, blacklist, freeze, allowlist, seizure, or transfer hook.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Polygon MintableToken sources",
+              "url": "https://sourcify.dev/server/v2/contract/137/0xa0e4c84693266a9d3bbef2f394b33712c76599ab?fields=sources,compilation"
+            },
+            {
+              "label": "Polygonscan EURO3 contract",
+              "url": "https://polygonscan.com/address/0xa0e4c84693266a9d3bbef2f394b33712c76599ab#code"
+            },
+            {
+              "label": "Polygon public RPC",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "linea",
+          "contractOrTokenId": "0x3f817b28da4940f018c6b5c0a11c555ebb1264f9",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Linea block 31656728, EURO3 likewise retained direct non-proxy MintableToken code and zero EIP-1967 slots. Owner authority can mint but cannot alter or restrict holder transfers, so the deployment is permissionless.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Linea MintableToken sources",
+              "url": "https://sourcify.dev/server/v2/contract/59144/0x3f817b28da4940f018c6b5c0a11c555ebb1264f9?fields=sources,compilation"
+            },
+            {
+              "label": "Lineascan EURO3 contract",
+              "url": "https://lineascan.build/address/0x3f817b28da4940f018c6b5c0a11c555ebb1264f9#code"
+            },
+            {
+              "label": "Linea public RPC",
+              "url": "https://rpc.linea.build"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

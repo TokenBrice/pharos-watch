@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isRecord } from "@shared/lib/type-guards";
 import { METHODOLOGY_LANES } from "../../shared/lib/methodology-versions/metadata.mts";
 import { readDepegLedgerCaptureWithShards, type DepegLedgerCapture } from "./depeg-ledger-capture.ts";
+import { resolveMintAuthorityProofs, STABLECOIN_DOMAIN_SOURCE_DIR } from "./stablecoin-catalog-sources";
 import { parseMarkdownSections, type MarkdownSectionRange } from "./doc-markdown.mts";
 
 export const COIN_SECTIONS = [
@@ -43,7 +44,7 @@ export interface RawCoinSourceBundle {
 }
 
 export interface V9ShardFamilySummary {
-  family: "evidence-gap-classifications" | "incident-reviews" | "mechanism-review-overlays";
+  family: "evidence-gap-classifications" | "incident-reviews" | "mechanism-review-overlays" | "transfer-review-overlays" | "reserve-bound-facts";
   shardPath: string;
   globalPath: string;
   shardStatus: "ok" | "missing" | "error";
@@ -55,6 +56,8 @@ export interface V9ShardFamilySummary {
   negativeReviewsCount: number;
   retiredNegativeReviewsCount: number;
   overlaysCount: number;
+  reviewsCount: number;
+  factsCount: number;
   sampleIds: string[];
   providerReviews: Array<{ reviewId: string; kind: string; providerKey?: string; surface?: string; matchedRoutes: number; retired?: boolean }>;
   resolvedGlobalObservations: {
@@ -286,6 +289,18 @@ export function readJsonFileSafe<T = unknown>(relativePath: string, rootDir = pr
   }
 }
 
+function readDomainSource(domain: StablecoinDomainName, path: string, rootDir: string): FileReadResult<Record<string, unknown>> {
+  const result = readJsonFileSafe<Record<string, unknown>>(path, rootDir);
+  if (domain !== "mint-authority" || result.status !== "ok") return result;
+  try {
+    const data = resolveMintAuthorityProofs(result.data, resolve(rootDir, STABLECOIN_DOMAIN_SOURCE_DIR));
+    if (!isRecord(data)) throw new Error("Invalid mint authority sidecar");
+    return { ...result, data: { ...result.data, ...data } };
+  } catch (error) {
+    return { status: "error", path, message: `Mint proof read failed: ${String(error)}` };
+  }
+}
+
 export function loadStablecoinSourceEntry(id: string, rootDir = process.cwd()): RawCoinSourceBundle {
   if (!VALID_COIN_ID_RE.test(id)) {
     throw new Error(`Invalid stablecoin ID: ${id}`);
@@ -295,7 +310,7 @@ export function loadStablecoinSourceEntry(id: string, rootDir = process.cwd()): 
   const sidecars = {} as Record<StablecoinDomainName, FileReadResult<Record<string, unknown>>>;
   for (const domain of STABLECOIN_DOMAINS) {
     const sidecarPath = `shared/data/stablecoins/domains/${domain}/${id}.json`;
-    sidecars[domain] = readJsonFileSafe<Record<string, unknown>>(sidecarPath, rootDir);
+    sidecars[domain] = readDomainSource(domain, sidecarPath, rootDir);
   }
   return { id, base, sidecars };
 }
@@ -323,7 +338,7 @@ export function* iterateRawCoinSources(options: {
     for (const name of readdirSync(domainDir).filter((f) => f.endsWith(".json")).sort()) {
       const id = name.slice(0, -".json".length);
       const relPath = `shared/data/stablecoins/domains/${domain}/${name}`;
-      yield { id, domain, path: relPath, result: readJsonFileSafe<Record<string, unknown>>(relPath, rootDir) };
+      yield { id, domain, path: relPath, result: readDomainSource(domain, relPath, rootDir) };
     }
   }
 }
@@ -363,7 +378,7 @@ function collectIdsFromObservationArray(list: unknown): Set<string> {
 
 function readV9ShardFamily(
   id: string,
-  family: "evidence-gap-classifications" | "incident-reviews" | "mechanism-review-overlays",
+  family: V9ShardFamilySummary["family"],
   rootDir: string,
 ): V9ShardFamilySummary {
   const shardPath = `shared/data/safety-score-v9/${family}/${id}.json`;
@@ -378,12 +393,14 @@ function readV9ShardFamily(
   const retiredNegativeReviews = allNegativeReviews.filter((row) => isRecord(row) && Boolean(row.retired));
   const overlays = shard.status === "ok" && Array.isArray(shard.data.overlays) ? shard.data.overlays : [];
 
+  const reviews = shard.status === "ok" && Array.isArray(shard.data.reviews) ? shard.data.reviews : [];
+  const facts = shard.status === "ok" && Array.isArray(shard.data.facts) ? shard.data.facts : [];
   const sampleIds: string[] = [];
-  for (const list of [entries, incidents, activeNegativeReviews, overlays, retiredNegativeReviews]) {
+  for (const list of [entries, incidents, activeNegativeReviews, overlays, retiredNegativeReviews, reviews, facts]) {
     for (const row of list) {
       if (sampleIds.length >= 8) break;
       if (isRecord(row)) {
-        const rid = row.id ?? row.reviewId ?? row.incidentId ?? row.overlayId;
+        const rid = row.id ?? row.reviewId ?? row.incidentId ?? row.overlayId ?? row.factKey ?? row.assetId;
         if (typeof rid === "string") {
           sampleIds.push(row.retired ? `${rid} [retired]` : rid);
         }
@@ -459,6 +476,8 @@ function readV9ShardFamily(
     negativeReviewsCount: activeNegativeReviews.length,
     retiredNegativeReviewsCount: retiredNegativeReviews.length,
     overlaysCount: overlays.length,
+    reviewsCount: reviews.length,
+    factsCount: facts.length,
     sampleIds,
     providerReviews,
     resolvedGlobalObservations: {
@@ -745,10 +764,10 @@ export async function queryCoinDossier(
       readV9ShardFamily(id, "evidence-gap-classifications", rootDir),
       readV9ShardFamily(id, "incident-reviews", rootDir),
       readV9ShardFamily(id, "mechanism-review-overlays", rootDir),
+      readV9ShardFamily(id, "transfer-review-overlays", rootDir),
+      readV9ShardFamily(id, "reserve-bound-facts", rootDir),
     ],
     monoliths: [
-      summarizeMonolithForCoin(id, "transfer-review-overlays", "shared/data/safety-score-v9/transfer-review-overlays-v1.json", rootDir),
-      summarizeMonolithForCoin(id, "reserve-bound-facts", "shared/data/safety-score-v9/reserve-bound-facts-v1.json", rootDir),
       summarizeMonolithForCoin(id, "supply-attribution-reviews", "shared/data/safety-score-v9/supply-attribution-reviews-v1.json", rootDir),
       summarizeMonolithForCoin(id, "access-lookthrough-reviews", "shared/data/safety-score-v9/access-lookthrough-reviews-v1.json", rootDir),
       summarizeMonolithForCoin(id, "exit-execution-model-reviews", "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", rootDir),
@@ -966,6 +985,10 @@ export async function queryCoinDossier(
       reserves: bundle.sidecars.reserves.path,
       compliance: bundle.sidecars.compliance.path,
       mint: bundle.sidecars["mint-authority"].path,
+      ...(mintSidecar.status === "ok" && mintSidecar.data.mintAuthorityProofs
+        ? { mintProofs: `${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority-proofs/${id}.json` } : {}),
+      v9Transfers: `shared/data/safety-score-v9/transfer-review-overlays/${id}.json`,
+      v9ReserveBounds: `shared/data/safety-score-v9/reserve-bound-facts/${id}.json`,
       risk: bundle.sidecars["risk-review"].path,
       v9Gaps: `shared/data/safety-score-v9/evidence-gap-classifications/${id}.json`,
       v9Incidents: `shared/data/safety-score-v9/incident-reviews/${id}.json`,
@@ -1208,6 +1231,9 @@ export function diffCoinSemantic(
     { group: "Reserves", path: `shared/data/stablecoins/domains/reserves/${id}.json`, kind: "reserves" },
     { group: "Compliance", path: `shared/data/stablecoins/domains/compliance/${id}.json`, kind: "generic" },
     { group: "Mint authority", path: `shared/data/stablecoins/domains/mint-authority/${id}.json`, kind: "mint" },
+    { group: "Mint authority proofs", path: `shared/data/stablecoins/domains/mint-authority-proofs/${id}.json`, kind: "mint" },
+    { group: "V9 transfer reviews", path: `shared/data/safety-score-v9/transfer-review-overlays/${id}.json`, kind: "v9-shard" },
+    { group: "V9 reserve bounds", path: `shared/data/safety-score-v9/reserve-bound-facts/${id}.json`, kind: "v9-shard" },
     { group: "Risk review", path: `shared/data/stablecoins/domains/risk-review/${id}.json`, kind: "generic" },
     {
       group: "V9 evidence gaps",
@@ -1344,10 +1370,10 @@ export function diffCoinSemantic(
         });
       }
     } else if (target.kind === "v9-shard" && isRecord(before.data) && isRecord(after.data)) {
-      for (const listKey of ["entries", "incidents", "negativeReviews", "overlays", "sourceObservations", "searchedSurfaceObservations"]) {
+      for (const listKey of ["entries", "incidents", "negativeReviews", "overlays", "reviews", "facts", "sourceObservations", "searchedSurfaceObservations"]) {
         if (isDeepStrictEqual(before.data[listKey], after.data[listKey])) continue;
         const delta = diffKeyedItems(before.data[listKey], after.data[listKey], (item, idx) =>
-          isRecord(item) ? String(item.id ?? item.reviewId ?? item.incidentId ?? item.overlayId ?? idx) : String(idx));
+          isRecord(item) ? String(item.id ?? item.reviewId ?? item.incidentId ?? item.overlayId ?? item.factKey ?? item.assetId ?? idx) : String(idx));
         const summary = formatKeyedDelta(listKey, delta);
         if (summary) findings.push({ group: target.group, path: target.path, summary });
       }

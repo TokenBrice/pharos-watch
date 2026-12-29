@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "nusd-neutrl",
+  "address": "0xe556aba6fe6036275ec1f87eda296be72c811bce",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xe556aba6fe6036275ec1f87eda296be72c811bce?tab=contract",
+    "sourceVerified": true,
+    "contractName": "NUSD",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "nusd-2",
+        "value": "0xe556aba6fe6036275ec1f87eda296be72c811bce",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "NUSD",
+      "totalSupplyRaw": "42686273354140952615145426",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint/_update (OZ v5)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MINTER_ROLE-only; emits Transfer(0,_to,_amount) (NUSD.sol:68-70)"
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn/_update (OZ v5)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "REDEEMER_ROLE-only burn-from; emits Transfer(_from,0,_amount) (NUSD.sol:75-77)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn/_update (OZ v5)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "any holder burns own tokens; emits Transfer(msg.sender,0,_amount) (NUSD.sol:86-88)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20.totalSupply() returns _totalSupply (ERC20.sol:84)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Direct (non-proxy) contract; EIP-1967 slot zero at pinned block. OZ v5 _transfer reverts ERC20InvalidReceiver for to == 0 (ERC20.sol:165-170); NUSD._update override adds denylist gate with an explicit carve-out allowing burns FROM denylisted addresses (NUSD.sol:100-105).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "98403557739205097940175",
+      "burnRaw": "350367311876279157920882",
+      "supplyDeltaRaw": "-251963754137074059980707",
+      "residualRaw": "0",
+      "logCount": 64,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "355326465079741345190607",
+      "burnRaw": "763391794883917436919415",
+      "supplyDeltaRaw": "-408065329804176091728808",
+      "residualRaw": "0",
+      "logCount": 67,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA33"
+}

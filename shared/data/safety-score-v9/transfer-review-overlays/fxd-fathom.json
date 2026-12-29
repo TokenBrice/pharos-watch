@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "fxd-fathom",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C09 control/access review",
+      "deployments": [
+        {
+          "chainId": "xdc",
+          "contractOrTokenId": "0x49d3f7543335cf38fa10889ccff10207e22110b5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At XDC block 105873757, the transparent proxy implementation and admin slots resolved to 0xe4cd2c8f09e8f03839bc5cdbdb097515d3c11d3a and ProxyAdmin 0xb82ad475fc113671840d510b60cbae5630a07f3b; ProxyAdmin owner() remained EOA 0x594d425a6c9249f66a00c841a7a2a921b63a0a4c. Current pinned FathomStablecoin code has no live pause, blacklist, freeze, seizure, transfer whitelist, or privileged arbitrary-holder burn, but the EOA-controlled ProxyAdmin can immediately replace that logic, so the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "XDCScan FXD proxy",
+              "url": "https://xdcscan.com/address/0x49d3f7543335cf38fa10889ccff10207e22110b5#code"
+            },
+            {
+              "label": "XDCScan FXD ProxyAdmin",
+              "url": "https://xdcscan.com/address/0xb82ad475fc113671840d510b60cbae5630a07f3b#code"
+            },
+            {
+              "label": "Pinned official FathomStablecoin source",
+              "url": "https://github.com/Into-the-Fathom/fathom-stablecoin-smart-contracts/blob/59b41c447903497c0d74985bd18f7ec77e3b5e5e/contracts/main/stablecoin-core/FathomStablecoin.sol"
+            },
+            {
+              "label": "XDC observation block 105873757",
+              "url": "https://xdcscan.com/block/105873757"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

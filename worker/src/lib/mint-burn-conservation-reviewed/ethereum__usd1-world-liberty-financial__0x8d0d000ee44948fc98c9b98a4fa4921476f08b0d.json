@@ -1,0 +1,80 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usd1-world-liberty-financial",
+  "address": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x694aa534bdef8ed63244eb902e7914e527891f08",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usd1-wlfi",
+        "value": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 18,
+      "symbol": "USD1",
+      "totalSupplyRaw": "1599718090782551934692183830",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol:42-46, onlyOwner, mints to msg.sender only; OZ v4-upgradeable _mint pairs _totalSupply += amount with Transfer(address(0), account, amount) and requires account != address(0); also emits custom Mint(caller,to,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol:54-58, onlyOwner, burns from msg.sender only; OZ v4-upgradeable _burn pairs _totalSupply -= amount with Transfer(account, address(0), amount); also emits custom Burn(caller,from,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4-upgradeable ERC20Upgradeable.totalSupply() returns stored _totalSupply moved only by _mint/_burn. V2 frozen-funds controls move balances without supply change: drain(account) and reallocate(from,to,amount) (StablecoinV2.sol:244-251, 289-294) call _transferFromFrozenSource -> ERC20Upgradeable._transfer (ordinary Transfer, no zero side); recoverERC20 for self-token also uses the normal transfer path."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Transfer stack: StablecoinV2._transfer adds require(_to != address(this)) (StablecoinV2.sol:314), Stablecoin V1 adds pause/freeze checks, and OZ v4-upgradeable _transfer requires from != address(0) and to != address(0) (ERC20Upgradeable.sol:227-229) — reverse pairing impossible, including via EIP-3009 transferWithAuthorization/receiveWithAuthorization which route through the same _transfer. Proxy: eip1967 TransparentUpgradeableProxy -> StablecoinV2 0x694Aa534bdef8eD63244eB902E7914e527891F08 verified (full 26-file bundle incl. legacy Stablecoin V1 base). CoinGecko platforms.ethereum matches config address, decimal_place 18. Quantitative precedent: exact 24h conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md USD1 row; 2 stored matches, window mismatch was source prior-day timing).",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "49218378781117468961386",
+      "burnRaw": "238212352428000000000000",
+      "supplyDeltaRaw": "-188993973646882531038614",
+      "residualRaw": "0",
+      "logCount": 7,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

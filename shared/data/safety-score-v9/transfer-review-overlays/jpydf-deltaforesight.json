@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "jpydf-deltaforesight",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xb122f4a154f84708407213d6a715181180012f45",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified JpydfToken contract and the EIP-1967 implementation slot was zero. JPYdf checks transfer and transferFrom recipients against the zero address, the token itself, the collateral registry and registered branch contracts. Only the owner can register core contracts, and owner() returned zero. These fixed safeguards leave ordinary wallet transfers open. Core pool operations and bridge minting have separate permissions.",
+          "sources": [
+            {
+              "label": "Sourcify JpydfToken source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xb122f4a154f84708407213d6a715181180012f45?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol() and owner()), observed 2026-12-12T03:56:27.958Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

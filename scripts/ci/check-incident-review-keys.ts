@@ -3,6 +3,7 @@
  * Validate live reviews against authored controls, deployments and provider lanes.
  * Retired rows preserve provenance without claiming any current coverage.
  */
+import { readMintAuthoritySidecar } from "../lib/stablecoin-catalog-sources";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
@@ -175,7 +176,7 @@ export function loadIncidentReviewInventory(root: string): Map<string, AssetInve
     }
   }
   for (const file of sortedJsonFiles(root, MINT_AUTHORITY_DIR)) {
-    const sidecar = readJson(root, `${MINT_AUTHORITY_DIR}/${file}`) as MintAuthoritySidecar;
+    const sidecar = readMintAuthoritySidecar(resolve(root, MINT_AUTHORITY_DIR, file)) as MintAuthoritySidecar;
     if (typeof sidecar.id !== "string") continue;
     const inventory = inventoryOf(sidecar.id);
     for (const control of sidecar.mintAuthority?.controls ?? []) {

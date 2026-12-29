@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "iusd-infinifi",
+  "address": "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x48f9e38f3070ad8945dfeae3fa70987722e3d89c?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ReceiptToken",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "infinifi-usd",
+        "value": "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035746,
+      "blockHash": "0x989ed6a0d01b7cf6d7741605209efb773cb9330e468703d45ced97062e776632",
+      "decimals": 18,
+      "symbol": "iUSD",
+      "totalSupplyRaw": "49800947835352000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyCoreRole(RECEIPT_TOKEN_MINTER); OZ v5 _mint -> _update(address(0),to,amount) emits Transfer(0,to,amount) and _totalSupply += amount"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyCoreRole(RECEIPT_TOKEN_BURNER); _burn(msg.sender,amount) -> _update(from,0,amount)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "role-gated, _spendAllowance then _burn -> _update(from,0,amount)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20 totalSupply() returns stored _totalSupply (slot per ERC20.sol:85 of verified source); every write is inside _update which pairs the event"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Non-proxy, verified. OZ v5.2-era ERC20 (IERC20Errors custom errors, _update). transfer/transferFrom revert on zero recipient via _update ERC20InvalidReceiver. CoinGecko infinifi-usd platforms.ethereum matches, decimal_place 18. No admin wipe/seize paths beyond role-gated mint/burn which use standard OZ internals.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "784830611032994088136398",
+      "burnRaw": "13177392573994088136398",
+      "supplyDeltaRaw": "771653218459000000000000",
+      "residualRaw": "0",
+      "logCount": 22,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "19109667216223632682750",
+      "burnRaw": "101002787511379466016084",
+      "supplyDeltaRaw": "-81893120295155833333334",
+      "residualRaw": "0",
+      "logCount": 20,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA32"
+}

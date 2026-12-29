@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "uusd-youves",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "tezos",
+          "contractOrTokenId": "KT1XRPEPXbZK25r3Htzp2o1x7xdMMmfocKNW",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Tezos level 14175121, the deployed FA2 contract's token-0 administrators big-map remained populated. The pinned implementation's administrator burn accepts an arbitrary owner, token id, and amount and subtracts that owner's ledger balance without holder signature or operator allowance, giving live administrators a direct holder-burn path.",
+          "sources": [
+            {
+              "label": "Deployed uUSD contract code",
+              "url": "https://api.tzkt.io/v1/contracts/KT1XRPEPXbZK25r3Htzp2o1x7xdMMmfocKNW/code"
+            },
+            {
+              "label": "Live administrator big-map 7705",
+              "url": "https://api.tzkt.io/v1/bigmaps/7705/keys?limit=10000&active=true"
+            },
+            {
+              "label": "Pinned Youves FA2 source",
+              "url": "https://github.com/youves-com/youves-smart-contract/blob/954110480be1ac1d9be9bbdaecc04da48f5bc1e8/utils/fa2.py"
+            },
+            {
+              "label": "Contract script at level 14175121",
+              "url": "https://rpc.tzkt.io/mainnet/chains/main/blocks/14175121/context/contracts/KT1XRPEPXbZK25r3Htzp2o1x7xdMMmfocKNW/script"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

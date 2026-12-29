@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "xofm-mento",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
+      "deployments": [
+        {
+          "chainId": "celo",
+          "contractOrTokenId": "0x73f93dcc49cb8a239e2032663e9475dd5ef29a08",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the XOFm proxy 0x73f93dcc49cb8a239e2032663e9475dd5ef29a08 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
+          "sources": [
+            {
+              "label": "Celo Blockscout verified XOFm proxy",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x73f93dcc49cb8a239e2032663e9475dd5ef29a08"
+            },
+            {
+              "label": "Celo Blockscout verified StableTokenV2 implementation",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

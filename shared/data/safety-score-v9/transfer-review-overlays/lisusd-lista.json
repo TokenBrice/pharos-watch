@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "lisusd-lista",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x0782b6d8c4551b9760e74c0545a9bcd90bdc41e5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At BSC block 110504867 the transparent proxy resolved to Sourcify exact-match LisUSD implementation 0xf5bd...d7f8. The implementation's current transfer and burn paths require holder authorization, but the EIP-1967 admin is verified ProxyAdmin 0x1fa3...c4c. Its owner is verified TimeLock 0x07d2...5253 with a one-day minimum delay and authority to replace the implementation. That privileged upgrade path can introduce holder-transfer restrictions, so the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "BscScan verified lisUSD proxy",
+              "url": "https://bscscan.com/address/0x0782b6d8c4551b9760e74c0545a9bcd90bdc41e5#code"
+            },
+            {
+              "label": "Sourcify exact-match current LisUSD source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0xf5bd9b192092517d60e90c9af17b69b134c4d7f8?fields=sources"
+            },
+            {
+              "label": "BscScan verified lisUSD ProxyAdmin",
+              "url": "https://bscscan.com/address/0x1fa3e4718168077975ff4039304cc2e19ae58c4c#code"
+            },
+            {
+              "label": "BscScan verified lisUSD TimeLock owner",
+              "url": "https://bscscan.com/address/0x07d274a68393e8b8a2ccf19a2ce4ba3518735253#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

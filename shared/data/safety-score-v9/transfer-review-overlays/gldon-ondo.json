@@ -1,0 +1,95 @@
+{
+  "reviews": [
+    {
+      "assetId": "gldon-ondo",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_GldonOndo exact-deployment pinned review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x423d42e505e64f99b6e277eb7ed324cc5606f139",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26197409, hash 0x501e8bac1c055cb784cd64194e7bd5d739ec01c2f51face5ffbb6cba94db9f44, timestamp 2026-10-15T10:46:59.000Z, RPC https://eth-mainnet.g.alchemy.com/v2/, compliance()=0x54a8757c2fef8649830b158a8c19d3a670e80318 and tokenPauseManager()=0xfd48112e448417ca79305a518c4186df4b0a200a. Issuer-selected holder-transfer restriction powers remain; no current economic-liability share or all-holder issuer redemption is inferred.",
+          "sources": [
+            {
+              "label": "Exact GLDon holder token deployment",
+              "url": "https://etherscan.io/address/0x423d42e505e64f99b6e277eb7ed324cc5606f139"
+            },
+            {
+              "label": "Ondo holder restrictions",
+              "url": "https://docs.ondo.finance/ondo-stocks/important-notes.md"
+            },
+            {
+              "label": "ethereum block 26197409, hash 0x501e8bac1c055cb784cd64194e7bd5d739ec01c2f51face5ffbb6cba94db9f44, timestamp 2026-10-15T10:46:59.000Z, RPC https://eth-mainnet.g.alchemy.com/v2/",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0xfa9a1e901085e269f6d428f79cd5252d8b919344",
+          "scope": "additional",
+          "posture": "restrictable",
+          "evidence": "At bsc block 127773120, hash 0x95a11581769bcd239d1d4b5d7ef56482169a2163104fbd7320f1784f688df94d, timestamp 2026-10-15T10:47:11.000Z, RPC https://bnb-mainnet.g.alchemy.com/v2/, compliance()=0x76be569c94c39a2e2492de2f4d1c253f348250d0 and tokenPauseManager()=0x6334924c787ebd21c881740ef6237ef51962638f. Issuer-selected holder-transfer restriction powers remain; no current economic-liability share or all-holder issuer redemption is inferred.",
+          "sources": [
+            {
+              "label": "Exact GLDon holder token deployment",
+              "url": "https://bscscan.com/address/0xfa9a1e901085e269f6d428f79cd5252d8b919344"
+            },
+            {
+              "label": "Ondo holder restrictions",
+              "url": "https://docs.ondo.finance/ondo-stocks/important-notes.md"
+            },
+            {
+              "label": "bsc block 127773120, hash 0x95a11581769bcd239d1d4b5d7ef56482169a2163104fbd7320f1784f688df94d, timestamp 2026-10-15T10:47:11.000Z, RPC https://bnb-mainnet.g.alchemy.com/v2/",
+              "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0x95febdd6f447b5278c9b98743b4254eb02c6ea1d",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At hyperevm block 48601302, hash 0xf22b5c6c7c390ce59aaa4d86ee29a2c10fbc487b540bac2f9ef06c0dc280112e, timestamp 2026-10-15T10:47:12.000Z, RPC https://rpc.hyperliquid.xyz/evm, compliance()=0xae79085ad94ac040f712a63aaeae707ec5ede4f6 and tokenPauseManager()=0x32f9d9ba8bce89c565cd07eb12f961190067b4be. Issuer-selected holder-transfer restriction powers remain; no current economic-liability share or all-holder issuer redemption is inferred.",
+          "sources": [
+            {
+              "label": "Exact GLDon holder token deployment",
+              "url": "https://hyperevmscan.io/address/0x95febdd6f447b5278c9b98743b4254eb02c6ea1d"
+            },
+            {
+              "label": "Ondo holder restrictions",
+              "url": "https://docs.ondo.finance/ondo-stocks/important-notes.md"
+            },
+            {
+              "label": "hyperevm block 48601302, hash 0xf22b5c6c7c390ce59aaa4d86ee29a2c10fbc487b540bac2f9ef06c0dc280112e, timestamp 2026-10-15T10:47:12.000Z, RPC https://rpc.hyperliquid.xyz/evm",
+              "url": "https://rpc.hyperliquid.xyz/evm"
+            }
+          ]
+        },
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "hWfiw4mcxT8rnNFkk6fsCQSxoxgZ9yVhB6tyeVcondo",
+          "scope": "additional",
+          "posture": "restrictable",
+          "evidence": "At solana slot 457209355, hash CDgKoooF2tDeo6sX7VTqP5n1vDxKRJFewEkHrPZzBVzL, timestamp 2026-10-15T10:46:59.000Z, RPC https://solana-mainnet.g.alchemy.com/v2/, exact-slot getAccountInfo confirms Token-2022 mint freeze authority 51QVCuHfL1FeNjd8BDeffCKhCcAYoULnVB3yjNhShiuK and pausable-config authority 9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD, paused=false. Direct freeze/pause powers remain; no liability share or signer independence is inferred.",
+          "sources": [
+            {
+              "label": "Exact GLDon Solana mint",
+              "url": "https://solscan.io/token/hWfiw4mcxT8rnNFkk6fsCQSxoxgZ9yVhB6tyeVcondo"
+            },
+            {
+              "label": "Solana finalized RPC",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "solana slot 457209355, hash CDgKoooF2tDeo6sX7VTqP5n1vDxKRJFewEkHrPZzBVzL, timestamp 2026-10-15T10:46:59.000Z, RPC https://solana-mainnet.g.alchemy.com/v2/",
+              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "hyusd-hylo",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C05 access review",
+      "deployments": [
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At finalized Solana slot 437980139 on 2026-08-08, this exact legacy SPL Token mint still had freezeAuthority = null. The immutable Tokenkeg program's pinned source requires holder authorization for transfers, requires the current freeze authority to freeze an account, and prevents a disabled authority from being restored. HYUSD transfers are therefore permissionless even though upstream reserve assets can carry separate issuer controls.",
+          "sources": [
+            {
+              "label": "Solana finalized mainnet RPC",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "Pinned SPL Token transfer-authorization source",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs#L227-L319"
+            },
+            {
+              "label": "Pinned SPL Token freeze-authority source",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs#L494-L506"
+            },
+            {
+              "label": "Pinned SPL Token authority-disable source",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs#L711-L743"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

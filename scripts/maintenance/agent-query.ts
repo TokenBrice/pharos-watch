@@ -112,6 +112,7 @@ function formatCoinSectionLines(dossier: CoinDossier, section: CoinSection): str
         lines.push(`- ${dossier.mint.message}`);
       } else {
         const s = dossier.mint.summary!;
+        if (dossier.editablePaths.mintProofs) lines.push(`- Proofs: ${dossier.editablePaths.mintProofs}`);
         lines.push(
           `- posture=${String(s.authorityPosture ?? "unset")} · mintPath=${String(s.mintPath ?? "unset")} · confidence=${String(s.confidence ?? "unset")} · reviewedAt=${String(s.reviewedAt ?? "unset")}`,
           `- controls=${String(s.controlsCount)} · executionCertificates=${String(s.executionCertificatesCount)} · authorityGraph=${s.authorityGraph ? JSON.stringify(s.authorityGraph) : "none"}`,
@@ -139,9 +140,12 @@ function formatCoinSectionLines(dossier: CoinDossier, section: CoinSection): str
       lines.push("## Safety Score V9 Evidence");
       for (const shard of dossier.v9.shards) {
         const retiredPart = shard.retiredNegativeReviewsCount > 0 ? `, retiredNegReviews=${shard.retiredNegativeReviewsCount}` : "";
-        const statusText = shard.shardStatus === "ok"
-          ? `entries=${shard.entriesCount}, incidents=${shard.incidentsCount}, negReviews=${shard.negativeReviewsCount}${retiredPart}, overlays=${shard.overlaysCount}`
-          : shard.shardMessage!;
+        let statusText = shard.shardMessage;
+        if (shard.shardStatus === "ok") {
+          if (shard.family === "transfer-review-overlays") statusText = `reviews=${shard.reviewsCount}`;
+          else if (shard.family === "reserve-bound-facts") statusText = `facts=${shard.factsCount}`;
+          else statusText = `entries=${shard.entriesCount}, incidents=${shard.incidentsCount}, negReviews=${shard.negativeReviewsCount}${retiredPart}, overlays=${shard.overlaysCount}`;
+        }
         lines.push(`- ${shard.family} (${shard.shardPath}): ${statusText}`);
         if (shard.globalStatus !== "ok" && shard.globalMessage) {
           lines.push(`  - Global shard (${shard.globalPath}): ${shard.globalMessage}`);

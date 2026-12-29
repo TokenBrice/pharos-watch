@@ -1,0 +1,122 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "yusd-yieldfi",
+  "address": "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x19ebd191f7a24ece672ba13a302212b5ef7f35cb?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x5bf44d32260aee6b807c490e92ef0481d15ab493",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "yieldfi-ytoken",
+        "value": "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 18,
+      "symbol": "yUSD",
+      "totalSupplyRaw": "10712859371583353918910978",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address)",
+      "internal": "_deposit -> _mint (treasury and receiver) -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626Upgradeable.deposit L193-203 reaches YToken._deposit L168-190: mints feeShare to treasury at L183 and shares to receiver at L186, each separately paired."
+    },
+    {
+      "function": "mint(uint256,address)",
+      "internal": "_deposit -> _mint (treasury and receiver) -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626Upgradeable.mint L206-216 reaches the same YToken._deposit; totalShares-shares fee mint and requested shares mint each emit exact amounts."
+    },
+    {
+      "function": "mintYToken(address,uint256,bool)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YToken.sol L221-224: manager-only _mint(to,shares)."
+    },
+    {
+      "function": "burnYToken(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YToken.sol L232-235: manager-only _burn(from,shares), each burn paired."
+    },
+    {
+      "function": "withdraw(uint256,address,address)",
+      "internal": "_withdraw -> external manager.redeem -> burnYToken if called",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YToken._withdraw L193-203 does not directly change supply; it requests manager redemption. Any manager-triggered supply reduction must re-enter exposed burnYToken, which uses paired _burn."
+    },
+    {
+      "function": "redeem(uint256,address,address)",
+      "internal": "_withdraw -> external manager.redeem -> burnYToken if called",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626Upgradeable.redeem L232-242 reaches YToken._withdraw L193-203; no direct burn or supply subtraction in the request path."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Inherited ERC20Upgradeable.totalSupply L104-107 returns ERC20Storage._totalSupply in yUSD shares. _update L205-234 is the only writer, changing by value and emitting Transfer(from,to,value)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "YieldFi is an ERC-4626 share token. transferInRewards L99-110, _updateTotalAssets L142-145, totalAssets L128-130 and exchangeRate L147-165 affect NAV, not token supply. Deposit fees are explicitly minted to treasury via _mint; withdrawal fee calculations do not mutate supply themselves. These are vault-entry/exit fees, not fee-on-transfer. _update L238-241 only checks blacklist then super. Inherited _transfer L188-196 rejects zero endpoints. TransparentUpgradeableProxy upgradeability; external manager cannot directly write this token storage. Sources: Blockscout API v2 smart-contracts/0x19ebd191f7a24ece672ba13a302212b5ef7f35cb and implementation 0x5bf44d32260aee6b807c490e92ef0481d15ab493; implementation slot confirmed at the same pinned on-chain block (research-A2-5/proxy-slots.json). Verified source response SHA-256 66c2066221c5a5e9a2d4a31fa60162e5158ffe422e995002caa420d576042acc. Full source responses and numbered extracted Solidity files retained in admission/research-A2-5; pinned RPC reads in onchain.json and external metadata in coingecko.json. CoinGecko /coins/yieldfi-ytoken ethereum address and decimal_place match. Semantic review covers current code, not future upgrades; quantitative conservation windows are outside this assignment.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA25"
+}

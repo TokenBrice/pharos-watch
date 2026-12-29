@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "cdp-enosys",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD07 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "flare",
+          "contractOrTokenId": "0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Flare block 72586587 (hash 0xbec20239d3fcf6a439d8605141ddfde573ec4197b05e82671279c66db9686f60, timestamp 2026-10-20T22:15:41Z; observed 2026-10-20T22:15:43.809Z), CDP retains implementation 0x03dc7269d65018516133987de01104cf2607c884 and ProxyAdmin 0xd6363e03cf93d35103592f11ae7160179e0be3ff. ProxyAdmin.owner() is 0xfc75f3c7dba8decd0f5c923fe577bf2ff111bce4; token owner() is 0xdedda08961216adb9ca09b88986d110127b24270. The verified deployed BoldToken uses ordinary ERC20 transfers and only excludes zero and the token itself, but its transparent-proxy upgrade path can replace those transfer rules. Restrictable records that mutable implementation, not a currently active holder blacklist. Owner-configurable branch burn and pool-transfer authorities remain separate claim-impairment surfaces.",
+          "sources": [
+            {
+              "label": "Verified deployed Enosys BoldToken implementation",
+              "url": "https://flare-explorer.flare.network/api/v2/smart-contracts/0x03dc7269d65018516133987de01104cf2607c884"
+            },
+            {
+              "label": "CDP transparent proxy verified source",
+              "url": "https://flare-explorer.flare.network/api/v2/smart-contracts/0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f"
+            },
+            {
+              "label": "Flare pinned implementation, admin and owner observations",
+              "url": "https://flare-api.flare.network/ext/C/rpc"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

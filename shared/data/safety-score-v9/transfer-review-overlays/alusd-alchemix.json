@@ -1,0 +1,98 @@
+{
+  "reviews": [
+    {
+      "assetId": "alusd-alchemix",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbc6da0fe9ad5f3b0d58160288917aa56653660e9",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26358154, hash 0xaafecfc3413f8d5ce8fb005b3d7a26d2d08f387b60fefd231ac8da23577b71c7, timestamp 2026-11-06T20:19:23.000Z, numeric-pinned Dwellir eth_getCode matches the verified AlToken deployed_bytecode byte-for-byte, symbol() is alUSD, and the EIP-1967 implementation and admin slots are zero; observedAt 2026-11-06T20:21:00.049Z. The complete verified AlToken/ERC20 inheritance uses ordinary balance/allowance transfer checks with an empty transfer hook. Its blacklist, pauseAlchemist, ADMIN_ROLE and SENTINEL_ROLE apply to minter authorization, not holder transfers; burnFrom requires holder allowance. No holder blacklist, transfer pause, forced holder burn or upgrade dispatcher is present in this exact runtime. Alchemix's September 14, 2026 terms distinguish Interface suspension from direct Protocol access and disclose governance/upgrade risks separately. This local transfer fact grants no collateral, bridge, solvency or inherited-freeze conclusion.",
+          "sources": [
+            {
+              "label": "Verified AlToken and complete ERC20 inheritance, read 2026-11-06",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbc6da0fe9ad5f3b0d58160288917aa56653660e9"
+            },
+            {
+              "label": "Pinned Ethereum code, symbol and EIP-1967 reads at block 26358154",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Ethereum observation block 26358154",
+              "url": "https://etherscan.io/block/26358154"
+            },
+            {
+              "label": "Alchemix Terms of Service, updated September 14, 2026; sections 2, 4 and 6",
+              "url": "https://alchemix.fi/terms"
+            }
+          ]
+        },
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26358154, hash 0xaafecfc3413f8d5ce8fb005b3d7a26d2d08f387b60fefd231ac8da23577b71c7, timestamp 2026-11-06T20:19:23.000Z, numeric-pinned Dwellir code matches verified XERC20 deployed_bytecode byte-for-byte, symbol() is xalUSD, and EIP-1967 implementation/admin slots are zero; observedAt 2026-11-06T20:21:00.049Z. owner() is 0x9e2b6378ee8ad2a4a95fe481d63caba8fb0ebbf9; FACTORY() is 0x004b0eb7a441a4e7fe6b539306f5eb47928d85b0 and lockbox() is 0x2930cda830b206c84ae8d4ca3f77ec0eaa77a14b. At the same block the runtime-matched verified lockbox returns ERC20() 0xbc6da0fe9ad5f3b0d58160288917aa56653660e9 and XERC20() this exact token; lockbox reads observedAt 2026-11-06T20:22:20.962Z. Complete XERC20/ERC20 source has ordinary transfers with empty hooks and no holder restriction or global transfer pause. burn(user,amount) spends the holder's allowance whenever caller differs from user, including the lockbox; owner-set bridge mint/burn limits and factory-set lockbox do not bypass that check. This joins the catalogued same-chain representation without treating its raw supply as a separate economic liability or proving bridge safety.",
+          "sources": [
+            {
+              "label": "Verified exact XERC20 and complete inherited sources, read 2026-11-06",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe"
+            },
+            {
+              "label": "Verified exact XERC20Lockbox source, read 2026-11-06",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2930cda830b206c84ae8d4ca3f77ec0eaa77a14b"
+            },
+            {
+              "label": "Pinned Ethereum token and lockbox reads at block 26358154",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Issuer alAssets and xERC20/lockbox architecture, read 2026-11-06",
+              "url": "https://v2-docs.alchemix.fi/alchemix-ecosystem/alchemix-on-l2.md"
+            },
+            {
+              "label": "Alchemix Terms of Service, updated September 14, 2026; sections 2, 4 and 6",
+              "url": "https://alchemix.fi/terms"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Optimism block 159198808, hash 0x819aeb8f9cc277ea03b561f2c3952233ccfd056bc7eb4cc21f49700e9cfa807e, timestamp 2026-11-06T20:19:53.000Z, numeric-pinned Dwellir EIP-1967 reads bind this TransparentUpgradeableProxy to implementation 0x29ef9f2fa6f636eafe74e5fba057c7949a37ffa6 and ProxyAdmin 0xa44f69aeac480e23c0abfa9a55d99c9f098beac6; symbol() is alUSD; observedAt 2026-11-06T20:21:03.892Z. Implementation and ProxyAdmin code match their exact verified deployed_bytecode byte-for-byte at that same block. Both token owner() and ProxyAdmin owner() return 0xc224bf25dcc99236f00843c7d8c4194abe8aa94a; authority reads observedAt 2026-11-06T20:22:20.276Z. CrossChainCanonicalAlchemicTokenV2/AlchemicTokenV2Base/ERC20Upgradeable use ordinary holder transfers and empty transfer hooks. pauseMinter restricts minting, toggleExchanges restricts legacy-token conversion, and burnFrom requires holder allowance; none gates ordinary transfers. The verified ProxyAdmin upgrade and upgradeAndCall functions permit its owner 0xc224bf25dcc99236f00843c7d8c4194abe8aa94a to replace the holder-facing implementation. That existing path can introduce holder-transfer restrictions, so this deployment is restrictable despite currently ordinary transfers. The existing Possible freeze/upgrade exposure remains; this review does not certify controller independence, complete execution scope or upstream collateral access.",
+          "sources": [
+            {
+              "label": "Verified exact Optimism implementation and complete inheritance, read 2026-11-06",
+              "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x29ef9f2fa6f636eafe74e5fba057c7949a37ffa6"
+            },
+            {
+              "label": "Verified exact Optimism transparent proxy, read 2026-11-06",
+              "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a"
+            },
+            {
+              "label": "Verified exact Optimism ProxyAdmin, read 2026-11-06",
+              "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0xa44f69aeac480e23c0abfa9a55d99c9f098beac6"
+            },
+            {
+              "label": "Pinned Optimism implementation/admin/owner reads at block 159198808",
+              "url": "https://api-optimism-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "Optimism observation block 159198808",
+              "url": "https://optimistic.etherscan.io/block/159198808"
+            },
+            {
+              "label": "Alchemix Terms of Service, updated September 14, 2026; sections 2, 4 and 6",
+              "url": "https://alchemix.fi/terms"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

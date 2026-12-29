@@ -1,0 +1,115 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "fxusd-f-x-protocol",
+  "address": "0x085780639cc2cacd35e474e71f4d000e2405d8f6",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x085780639cc2cacd35e474e71f4d000e2405d8f6?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xf729422d68c2cf00574fb5712972454cf402a9b1",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "f-x-protocol-fxusd",
+        "value": "0x085780639cc2cacd35e474e71f4d000e2405d8f6",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 18,
+      "symbol": "fxUSD",
+      "totalSupplyRaw": "85702407683535151867412218",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FxUSDRegeneracy.sol:392-394 onlyPoolManager -> OZ 4.9.6 _mint(to, amount): _totalSupply += amount; emit Transfer(address(0), account, amount)"
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FxUSDRegeneracy.sol:397-399 onlyPoolManager -> OZ _burn(from, amount): _totalSupply -= amount; emit Transfer(account, address(0), amount)"
+    },
+    {
+      "function": "redeem(...)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FxUSDRegeneracy.sol:354 _burn(_msgSender(), _amountIn), paired"
+    },
+    {
+      "function": "buyback(uint256,address,bytes)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FxUSDRegeneracy.sol:434 onlyPegKeeper _burn(address(this), expectedFxUSD), paired"
+    },
+    {
+      "function": "_mintShares(...)/_burnShares(...) [internal helpers]",
+      "internal": "_mint/_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FxUSDRegeneracy.sol:481-503 update legacyTotalSupply bookkeeping then call _mint/_burn, paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ 4.9.6 ERC20Upgradeable.totalSupply() returns _totalSupply (ERC20Upgradeable.sol:99-101); legacyTotalSupply is separate bookkeeping and not the ERC20 view. Old IFxUSD.mint(address,uint256,address,uint256) reverts 'mint paused' (FxUSDRegeneracy.sol:267-269)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: OZ TransparentUpgradeabilityProxy, EIP-1967 impl slot verified on-chain at pinned block -> FxUSDRegeneracy (OZ contracts-upgradeable 4.9.6), verified; same storage layout as prior FxUSD (upgrade in place, no forwarding). fxUSD is a share-value token (NAV accrues via f(x) markets) but Transfer events and totalSupply are both denominated in shares, so raw-unit conservation holds; stableReserve/managed bookkeeping does not touch ERC20 supply. OZ 4.9.6 _transfer requires from != 0 and to != 0 (ERC20Upgradeable.sol:227-229); _mint/_burn require nonzero account and emit paired events.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "377747562176168410609818",
+      "burnRaw": "6613842382707602547111",
+      "supplyDeltaRaw": "371133719793460808062707",
+      "residualRaw": "0",
+      "logCount": 38,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "4007149169613251069404077",
+      "burnRaw": "2091028180065513288305440",
+      "supplyDeltaRaw": "1916120989547737781098637",
+      "residualRaw": "0",
+      "logCount": 38,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

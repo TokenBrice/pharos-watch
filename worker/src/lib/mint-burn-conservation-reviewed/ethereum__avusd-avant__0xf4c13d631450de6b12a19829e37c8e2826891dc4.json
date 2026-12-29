@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "avusd-avant",
+  "address": "0xf4c13d631450de6b12a19829e37c8e2826891dc4",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xf4c13d631450de6b12a19829e37c8e2826891dc4?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FactoryBurnMintERC20",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "avant-usd",
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035746,
+      "blockHash": "0x989ed6a0d01b7cf6d7741605209efb773cb9330e468703d45ced97062e776632",
+      "decimals": 18,
+      "symbol": "avUSD",
+      "totalSupplyRaw": "464942730371312519717467",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMinter + validAddress(account); OZ _mint: _totalSupply += amount, balances += amount, emit Transfer(address(0),account,amount) (lines 545-555); i_maxSupply cap only"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyBurner; ERC20Burnable burn -> _burn(msg.sender,amount): _totalSupply -= amount, emit Transfer(account,address(0),amount) (571-584)"
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyBurner alias -> burnFrom(account,amount) -> _burn"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyBurner; allowance + _burn -> Transfer(account,address(0),amount)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": ""
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: coingecko avant-usd tracks only the Avalanche deployment (0x24de8771bc5ddb3362db529fc3358f2df3a0e346); no ethereum platform entry",
+  "notes": "Chainlink CCIP FactoryBurnMintERC20 (BurnMintERC677 family), non-proxy, verified. transfer/transferFrom require to != address(0) (line 515) -> zero-recipient transfers revert. Identity confirmed by issuer docs (docs.avantprotocol.com/security/contract-addresses): Ethereum avUSD (Bridged) = 0xf4c13D631450De6B12a19829E37c8e2826891dC4 and Ethereum avUSD Burn&Mint CCIP Pool = 0x81B72171642FaB457aa815C0B8412A22B63A6aF8; on-chain getMinters()==getBurners()==[0xd4d23209aae8630bf386b7393763a5b7865e57cb (owner/ccipAdmin), 0x81b72171642fab457aa815c0b8412a22b63a6af8] exactly matching the documented pool. Symbol/name avUSD/avUSD, decimals 18. Bridge: ccip (token pool burns on source, mints on destination, both through the paired _burn/_mint).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "50013356900442941096793",
+      "supplyDeltaRaw": "-50013356900442941096793",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "30000000000000000",
+      "burnRaw": "80068620640252721910446",
+      "supplyDeltaRaw": "-80068590640252721910446",
+      "residualRaw": "0",
+      "logCount": 8,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA32"
+}

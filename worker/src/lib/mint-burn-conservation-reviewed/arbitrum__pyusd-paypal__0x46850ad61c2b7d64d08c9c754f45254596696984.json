@@ -1,0 +1,112 @@
+{
+  "chainId": "arbitrum",
+  "stablecoinId": "pyusd-paypal",
+  "address": "0x46850ad61c2b7d64d08c9c754f45254596696984",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/42161/0x9ce23fc2c05034a878411ebbf926664670f1c831?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "AdminUpgradeabilityProxy -> PYUSD (PaxosTokenV2)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x9ce23fc2c05034a878411ebbf926664670f1c831",
+      "implementationSourceVerified": true,
+      "note": "Legacy ZeppelinOS AdminUpgradeabilityProxy (Sourcify match on Arbitrum chain 42161, solc 0.8.17). Implementation stored at zos-lib slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3 (0x9ce23fc2c05034a878411ebbf926664670f1c831, PYUSD / PaxosTokenV2, Sourcify exact_match, solc 0.8.28) and admin at slot 0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b (0xc94bcf6e1d8b3558e3b62e743630d50497e3851c); standard EIP-1967 slots are empty. No diamond facets (0 FacetUpdate logs)."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "paypal-usd",
+        "value": "0x46850ad61c2b7d64d08c9c754f45254596696984",
+        "matches": true,
+        "decimalPlace": 6,
+        "detail": "CoinGecko /coins/paypal-usd platforms['arbitrum-one'] and detail_platforms['arbitrum-one'].decimal_place == 6"
+      },
+      {
+        "source": "issuer",
+        "value": "0x46850ad61c2b7d64d08c9c754f45254596696984",
+        "matches": true,
+        "detail": "Paxos/PayPal native PYUSD Arbitrum deployment (https://docs.paxos.com/guides/stablecoin/pyusd/mainnet); reviewed native-issuance route in shared/data/stablecoins/domains/risk-review/pyusd-paypal.json"
+      }
+    ],
+    "onChain": {
+      "block": 536665375,
+      "blockHash": "0x12513834a85dc118039329531457abc7d11e8e90c08323cb126a6bf5a798e947",
+      "timestamp": 1798225529,
+      "decimals": 6,
+      "symbol": "PYUSD",
+      "name": "PayPal USD",
+      "totalSupplyRaw": "98017555309924",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "increaseSupplyToAddress(uint256,address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:341,344: totalSupply_ += value and emit Transfer(address(0), mintToAddress, value) (+ SupplyIncreased); gated by SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a. increaseSupply()/mint() wrap this path."
+    },
+    {
+      "function": "decreaseSupplyFromAddress(uint256,address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:379,381: totalSupply_ -= value and emit Transfer(burnFromAddress, address(0), value) (+ SupplyDecreased); balance-checked and gated by SupplyControl. decreaseSupply()/burn() wrap this path."
+    },
+    {
+      "function": "wipeFrozenAddress(address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:282,285 (ASSET_PROTECTION_ROLE): zeroes frozen account balance, totalSupply_ -= balance, emit Transfer(addr, address(0), balance) (+ FrozenAddressWiped, SupplyDecreased)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "PaxosTokenV2.sol:128-130 totalSupply() returns stored totalSupply_. Only writers are increaseSupplyToAddress, decreaseSupplyFromAddress, wipeFrozenAddress, and one-time _initializeV1 (line 486)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Archive eth_getCode bisection verified deployment at Arbitrum block 333898446 (2025-05-06T16:11:45Z, tx 0xe221f1e4cb9b75b1d4351f4a6e348e7735a425ddcad0c14f18935509ab5c379a, empty at block 333898445). PaxosTokenV2._transfer has isNonZeroAddress(to) modifier (line 444); EIP-2612/EIP-3009 and transferFromBatch route through _transfer. privileged-zero-to-zero-mint-possible: increaseSupplyToAddress does not explicitly reject mintToAddress == address(0) (runtime fails closed on ambiguous-zero-transfer). Two disjoint 24h windows ending at finalized-64 (536665311) both pass with residualRaw == '0' (W1: 30 logs, +115,282.552463 PYUSD; W2: 61 logs, -5,618,742.132077 PYUSD). Bridge rails: SupplyControl 0x19ed5c63... authorizes TWO active burn-mint bridges: (1) LayerZero V2 OFTWrapper 0xfab5891ed867a1195303251912013b92c4fc3a1d (non-proxy, debitMode='direct', 90/90 48h receipts match classifyLayerZeroOftTx) and (2) Paxos PATH CrossChainBridgeMessenger 0x9db353112a0b78cc12aead618f792c826d5c679a (0 in 48h, but 1 mint of $3.02M and 3 burns of $2.35M in 30d; composite layerzero-oft + paxos-path (assetDomainId=2, maxFeeRaw=1000000) bridge detection enabled before pinning forward startBlock 536672939).",
+  "windows": [
+    {
+      "fromBlock": 536371108,
+      "fromBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+      "fromTimestamp": 1798139110,
+      "toBlock": 536665311,
+      "toBlockHash": "0xebf9b2459251dac4ca38e1e22676c7191734220f4fe991d3494c3a420ca57e06",
+      "toTimestamp": 1798225510,
+      "mintRaw": "117516862463",
+      "burnRaw": "2234310000",
+      "supplyDeltaRaw": "115282552463",
+      "residualRaw": "0",
+      "logCount": 30,
+      "journalSha256": "f78fd17d353365b782c26d369f2000e6351738146c3d41f841d3fa6ffed52789"
+    },
+    {
+      "fromBlock": 536061559,
+      "fromBlockHash": "0x2cdfcf1ad00c5b51530d16b808d9b0d5f748437db0989fd4d2e3aefb98f46735",
+      "fromTimestamp": 1798052710,
+      "toBlock": 536371108,
+      "toBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+      "toTimestamp": 1798139110,
+      "mintRaw": "13119830000",
+      "burnRaw": "5631861962077",
+      "supplyDeltaRaw": "-5618742132077",
+      "residualRaw": "0",
+      "logCount": 61,
+      "journalSha256": "f78fd17d353365b782c26d369f2000e6351738146c3d41f841d3fa6ffed52789"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "sw4-mb1"
+}

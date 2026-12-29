@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdv-solomon",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C09 control/access review",
+      "deployments": [
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "Ex5DaKYMCN6QWFA4n67TmMwsH8MJV68RX6YXTmVM532C",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At finalized Solana slot 438054830, this exact mint remained owned by the legacy SPL Token program and had freezeAuthority null. It has no Token-2022 transfer extension, and pinned Tokenkeg source requires the current freeze authority to freeze an account; the issuance authority alone cannot stop holder transfers.",
+          "sources": [
+            {
+              "label": "Solana mainnet finalized mint and token-account observation",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "Pinned SPL Token transfer and freeze-authority processor",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

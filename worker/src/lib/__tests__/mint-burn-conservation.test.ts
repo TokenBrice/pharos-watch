@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { validateReviewedConservationEntry as validateEntry } from "../mint-burn-conservation-admission";
+import { loadConservationReviews } from "../../../../scripts/maintenance/generate-mint-burn-conservation-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "@shared/lib/sha256";
 import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
@@ -12,7 +12,7 @@ import { applyMintBurnRangeSupplyProof as applyProof, completeMintBurnComplement
   completeMintBurnConservationAudit as completeAudit, fetchConservationBoundaries as readBoundaries, getMintBurnConservationEligibility as eligibilityFor,
   isMintBurnConservationUnsupportedReason as isUnsupportedReason, mintBurnConservationCacheKey, mintBurnConservationFingerprint,
   resolveMintBurnConservationEligibility as resolveEligibility,
-  reviewedConservationIdentityKey as identityKey, validateReviewedConservationEntry as validateEntry,
+  reviewedConservationIdentityKey as identityKey,
   persistMintBurnConservation as persistAudit, readMintBurnConservationRecords, validateMintBurnParsedConservation, verifyPersistedMintBurnConservation,
   type ConservationBoundaryEvidence as BoundaryEvidence, type ConservationBoundaryRequest as BoundaryRequest, type ConservationEventDef,
   type MintBurnConservationRuntimeEntry as RuntimeEntry,
@@ -43,12 +43,10 @@ const NO_BUDGET = "audit-budget-or-deadline";
 const rpcMock = vi.mocked(fetchEvmRpcBatchDetailed);
 const contextMock = vi.mocked(getAlchemyTransactionContextBatchMany);
 const tokenConfig = (id: string, chain?: string) => MINT_BURN_CONFIGS.find((item) => (!chain || item.chain.chainId === chain) && item.stablecoinId === id)!;
-const reviewedConservationSidecar = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, "../mint-burn-conservation-reviewed.json"), "utf8"),
-) as { entries: ReviewedEntry[] };
+const reviewedConservationSidecar = loadConservationReviews<ReviewedEntry>();
 const config = tokenConfig("gusd-gemini");
 const implementationCall = { kind: "eth_getStorageAt", slot: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" } as const;
-const sidecarEntries = reviewedConservationSidecar.entries as unknown as ReviewedEntry[];
+const sidecarEntries = reviewedConservationSidecar.entries;
 const reviewedEntry = (id: string) => sidecarEntries.find((entry) => entry.stablecoinId === id)!;
 const entryKey = (entry: ReviewedEntry) => identityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals);
 const configKey = (item: typeof config) => identityKey(item.chain.chainId, item.stablecoinId, item.contractAddress, item.decimals);

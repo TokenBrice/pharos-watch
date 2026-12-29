@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "iusd-initia",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "initia",
+          "contractOrTokenId": "0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Initia height 19789502, the metadata object held framework ManagingRefs and managed_coin Capabilities, but the deployed managed_coin ABI exposes no freeze, unfreeze, or capability getter. Its burn withdraws only from the signer, coin::transfer requires the sender signer, and coin::sudo_transfer still requires both the chain signer and sender signer. Move resource privacy prevents the upgradeable vault package from borrowing the private FreezeCapability or TransferRef, and the metadata object has no dispatch-function resource, so the current holder-transfer path has no issuer-accessible restriction or seizure lever.",
+          "sources": [
+            {
+              "label": "iUSD metadata resources",
+              "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e/resources"
+            },
+            {
+              "label": "Deployed managed_coin ABI",
+              "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x1/modules/managed_coin"
+            },
+            {
+              "label": "Deployed coin ABI",
+              "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x1/modules/coin"
+            },
+            {
+              "label": "Pinned managed_coin source",
+              "url": "https://github.com/initia-labs/movevm/blob/dc215a4b7e8f4d113acee042b5e854b0efe21f5e/precompile/modules/initia_stdlib/sources/managed_coin.move"
+            },
+            {
+              "label": "Pinned coin source",
+              "url": "https://github.com/initia-labs/movevm/blob/dc215a4b7e8f4d113acee042b5e854b0efe21f5e/precompile/modules/initia_stdlib/sources/coin.move"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

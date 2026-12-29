@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "zys-zephyr-protocol",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "Codex C10 wave1 control review; Kimi data review",
+      "deployments": [
+        {
+          "chainId": "zephyr",
+          "contractOrTokenId": "ZYS",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "ZYS is the native Zephyr yield asset (asset_type ZYS post-HF11). Re-reviewed against the still-current official v2.3.0 source commit 67c5f53b878fef41fb5e74c4382d5b7a2f37fd8a: same-asset ZYS sends map to YIELD_TRANSFER with no separate address-level blacklist, holder freeze, seize, privileged burn, or issuer transfer-control path; mint/redeem is the user-facing MINT_YIELD/REDEEM_YIELD consensus conversion against ZSD with RingCT amount-conservation checks. Verified at HF11 block 837231 (hash 9e024c96ef5e31b25daa407c0715a43e74f9fdfc18c258bf4c50077ef15f160d, 2026-08-08 19:36:16 UTC).",
+          "sources": [
+            {
+              "label": "Zephyr v2.3.0 transaction-type source",
+              "url": "https://github.com/ZephyrProtocol/zephyr/blob/67c5f53b878fef41fb5e74c4382d5b7a2f37fd8a/src/cryptonote_protocol/enums.h#L46-L62"
+            },
+            {
+              "label": "Zephyr v2.3.0 native transfer routing",
+              "url": "https://github.com/ZephyrProtocol/zephyr/blob/67c5f53b878fef41fb5e74c4382d5b7a2f37fd8a/src/cryptonote_core/cryptonote_tx_utils.cpp#L478-L535"
+            },
+            {
+              "label": "Zephyr Explorer HF11 block 837231",
+              "url": "https://explorer.zephyrprotocol.com/api/block/9e024c96ef5e31b25daa407c0715a43e74f9fdfc18c258bf4c50077ef15f160d"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

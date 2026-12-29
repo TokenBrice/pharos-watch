@@ -1,0 +1,87 @@
+{
+  "assetId": "frnt-wyoming",
+  "facts": [
+    {
+      "factKey": "frnt-wyoming:2026-12-05:observed-treasury-bill-roster",
+      "kind": "observed-portfolio-maturity",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:d1d9e3df5ba452d3047be2c7"
+      },
+      "asOfSec": 1796475644,
+      "publisher": "FRNT LedgerLens supplemental dashboard",
+      "sourceUrls": [
+        "https://dashboard.ledgerlens.io/c/wystc"
+      ],
+      "assertion": "LedgerLens snapshot 6b140afb943fddbd33e97d08 at 2026-12-05T13:00:44.806Z lists 9 positive FBO_TRUST Treasury-bill positions totaling USD 362284.39, exactly the complete Treasury-bill category denominator (securities total USD 962284.39 also includes USD 600000.00 of repurchase agreements). Latest observed maturity is 14 January 2027 (CUSIP 912797VT1), 40 calendar days after the snapshot. The roster replaces earlier matured bills with later issues through January 14, 2027. This non-assured portfolio observation is not the legal 365-day eligibility maximum, a stressed cash-access guarantee or an assumption that matured instruments have paid. contentDigest hashes the exact retrieved public LedgerLens server-function loader response.",
+      "contentDigest": "84da4d31c4b6864af22c89793a61fb7f35b70b9d53446a48fc078b22263208f5",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-12-07",
+        "reviewer": "Issue #945 L4a renewal 2026-12-07",
+        "confidence": "high"
+      },
+      "coveredGrossValue": 362284.39,
+      "totalGrossValue": 362284.39,
+      "coverageAsOfSec": 1796475644,
+      "denomination": "USD",
+      "observedMaximumDays": 40,
+      "instruments": [
+        {
+          "instrumentId": "912797VG9",
+          "maturityAtSec": 1796860800,
+          "grossMarkedValue": 44985.6,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797VH7",
+          "maturityAtSec": 1797465600,
+          "grossMarkedValue": 40954.9,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797VS3",
+          "maturityAtSec": 1799280000,
+          "grossMarkedValue": 38863.11,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797VT1",
+          "maturityAtSec": 1799884800,
+          "grossMarkedValue": 40822.88,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797WE3",
+          "maturityAtSec": 1796688000,
+          "grossMarkedValue": 38995.71,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797WF0",
+          "maturityAtSec": 1797292800,
+          "grossMarkedValue": 38965.29,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797WG8",
+          "maturityAtSec": 1797897600,
+          "grossMarkedValue": 36937.1,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797WH6",
+          "maturityAtSec": 1798502400,
+          "grossMarkedValue": 37905,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "912797WN3",
+          "maturityAtSec": 1799107200,
+          "grossMarkedValue": 43854.8,
+          "denomination": "USD"
+        }
+      ]
+    }
+  ]
+}

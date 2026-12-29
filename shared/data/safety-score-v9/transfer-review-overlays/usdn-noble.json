@@ -1,0 +1,52 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdn-noble",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD39 Noble native-denomination transfer review",
+      "deployments": [
+        {
+          "chainId": "noble",
+          "contractOrTokenId": "uusdn",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "USDN's exact native denomination is uusdn. The live Noble node identifies v11.6.0, whose app.yaml assigns x/bank authority to the custom x/authority module and configures dollar denom uusdn. The version-pinned x/authority Execute handler permits its stored owner to dispatch a bank MsgSetSendEnabled signed as the authority module; Cosmos SDK v0.50.14 bank sends enforce that per-denom setting. At exact noble-1 height 62034705, hash E1131206F98FCB0A3766CFD802C987D9B6A07D078EE3B846EA778B18D7DE3064, timestamp 2026-10-20T22:19:43.787364193Z, REST requests and returned grpc metadata agree on the height: authority owner is noble1qq8qvaxyznt4dm64kqy0f9x67mfpu37xk8xw5u, its published LegacyAminoPubKey is 4-of-6, uusdn has no SendEnabled override and default_send_enabled is true. This establishes current ordinary transfer availability plus an existing global denomination transfer-stop capability. It does not establish a holder-selective blacklist, current freeze, independent human signers or key custody.",
+          "sources": [
+            {
+              "label": "Noble v11.6.0 bank authority and uusdn denomination",
+              "url": "https://github.com/noble-assets/noble/blob/v11.6.0/app.yaml"
+            },
+            {
+              "label": "Noble authority v1.0.4 owner message execution",
+              "url": "https://github.com/noble-assets/authority/blob/v1.0.4/keeper/msg_server.go"
+            },
+            {
+              "label": "Cosmos SDK v0.50.14 bank authority and send-enabled checks",
+              "url": "https://github.com/cosmos/cosmos-sdk/blob/v0.50.14/x/bank/keeper/msg_server.go"
+            },
+            {
+              "label": "Noble application version",
+              "url": "https://api.noble.xyz/cosmos/base/tendermint/v1beta1/node_info"
+            },
+            {
+              "label": "Noble authority owner at height 62034705",
+              "url": "https://api.noble.xyz/noble/authority/v1/owner"
+            },
+            {
+              "label": "Noble bank send-enabled default at height 62034705",
+              "url": "https://api.noble.xyz/cosmos/bank/v1beta1/params"
+            },
+            {
+              "label": "Noble uusdn send-enabled override at height 62034705",
+              "url": "https://api.noble.xyz/cosmos/bank/v1beta1/send_enabled?denoms=uusdn"
+            },
+            {
+              "label": "Noble authority owner signing topology at height 62034705",
+              "url": "https://api.noble.xyz/cosmos/auth/v1beta1/accounts/noble1qq8qvaxyznt4dm64kqy0f9x67mfpu37xk8xw5u"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

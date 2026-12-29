@@ -1,0 +1,56 @@
+{
+  "assetId": "frxusd-frax",
+  "facts": [
+    {
+      "factKey": "frxusd-frax:reserve:2641ff3ab7b972607cc51b82:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:2641ff3ab7b972607cc51b82"
+      },
+      "asOfSec": 1791187868,
+      "publisher": "WisdomTree Digital Trust SAI revised August 14, 2026, General Description",
+      "sourceUrls": [
+        "https://tsr-db-bucket-1.s3.us-west-2.amazonaws.com/multiple_uploaded/1786985110_CQh9WNPM2f.pdf"
+      ],
+      "assertion": "WisdomTree Digital Trust SAI revised August 14, 2026, General Description: \"The Trust is an open-end management investment company; each Fund is a series of the Trust (including WTGXX).\" Exact held claim: WisdomTree Treasury Money Market Digital Fund (WTGXX) shares. Applicable duration has no finite contractual maximum. Optional termination/redemption and underlying portfolio maturity are not claim maturity maxima; no liquidity assertion.",
+      "contentDigest": "12d454ebc74bd1f726aca82ef9047bb2fa3c3b5f2d537c187f386f8ff40c7462",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-05",
+        "reviewer": "E08PerpetualMaturity governing-claim review / W3R11",
+        "confidence": "high"
+      },
+      "claimId": "WisdomTree Treasury Money Market Digital Fund (WTGXX) shares",
+      "conclusion": "open-ended",
+      "governingInstrument": "WisdomTree Digital Trust SAI revised August 14, 2026, General Description",
+      "allInScope": true
+    },
+    {
+      "factKey": "frxusd-frax:reserve:4755b7b10c8efc321b15a5b6:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:4755b7b10c8efc321b15a5b6"
+      },
+      "asOfSec": 1791187868,
+      "publisher": "Securitize Markets BUIDL distributor STEP terms May 4, 2024, Expected Maturity and Plan Design 2",
+      "sourceUrls": [
+        "https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652",
+        "https://api.frax.finance/v2/frxusd/balance-sheet/latest"
+      ],
+      "assertion": "Securitize Markets BUIDL distributor STEP terms May 4, 2024, Expected Maturity and Plan Design 2: \"The fund does not have a maturity date.\" Exact held claim: BlackRock USD Institutional Digital Liquidity Fund Ltd. non-voting participating Class A shares / Ethereum 0x7712c34205737192402172409a8F7ccef8aA2AEc. Applicable duration has no finite contractual maximum. Optional termination/redemption and underlying portfolio maturity are not claim maturity maxima; no liquidity assertion.",
+      "contentDigest": "65cf9300e14b9d90f3b140d19c9a4a480cbe986e3906ec0fd905e137cea518b0",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-05",
+        "reviewer": "E08PerpetualMaturity governing-claim review / W3R11",
+        "confidence": "high"
+      },
+      "claimId": "BlackRock USD Institutional Digital Liquidity Fund Ltd. non-voting participating Class A shares / Ethereum 0x7712c34205737192402172409a8F7ccef8aA2AEc",
+      "conclusion": "open-ended",
+      "governingInstrument": "Securitize Markets BUIDL distributor STEP terms May 4, 2024, Expected Maturity and Plan Design 2",
+      "allInScope": true
+    }
+  ]
+}

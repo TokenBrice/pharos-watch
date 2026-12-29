@@ -1,0 +1,30 @@
+{
+  "assetId": "eur0-usual",
+  "facts": [
+    {
+      "factKey": "eur0-usual:eutbl-fr001400odl1:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:c038a877ef5eef9f6f893919"
+      },
+      "asOfSec": 1788220800,
+      "publisher": "Spiko SICAV",
+      "sourceUrls": [
+        "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+      ],
+      "assertion": "Spiko SICAV Prospectus and Articles of Association published September 1, 2026, cover p.1: Open-Ended Investment Company with Sub-Funds, including Spiko EU T-Bills Money Market Fund (EUTBL). Fund section 3.2.2 p.25 identifies ISIN FR001400ODL1 and Ethereum share token 0xa0769f7A8fC65e47dE93797b4e21C073c117Fc80, matching the entire captured EUR0 collateral exposure. Article 5 p.71 gives the company a 99-year term subject to early dissolution or extension; Article 28 p.79 permits discretionary extension, dissolution or liquidation. These are company-life/termination provisions, not a scheduled fixed maturity of the open-ended EUTBL shares. Underlying Treasury bill tenor and redemption gating are not share maturity. This exact whole-share claim remains maturity required/open-ended with no finite maximum; no composition, liquidity or assurance claim is refreshed.",
+      "contentDigest": "1e44d38afd0e2194c432fc278d87816d3453ccbded1021a7f3f37d5e226d3a04",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_3)",
+        "confidence": "high"
+      },
+      "claimId": "Spiko EUTBL shares / ISIN FR001400ODL1 / Ethereum 0xa0769f7a8fc65e47de93797b4e21c073c117fc80",
+      "conclusion": "open-ended",
+      "governingInstrument": "Spiko SICAV Prospectus September 1, 2026, p.1 and section 3.2.2 p.25; Articles 5 and 28",
+      "allInScope": true
+    }
+  ]
+}

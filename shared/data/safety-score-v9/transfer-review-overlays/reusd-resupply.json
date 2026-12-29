@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "reusd-resupply",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x57ab1e0003f623289cd798b1824be09a793e4bec",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "The verified direct Stablecoin deployment grants owner/operators mint authority only. Its burn(from, amount) spends the holder allowance whenever the caller differs from from, and it has no transfer override, pause, blacklist, freeze, or seizure path.",
+          "sources": [
+            {
+              "label": "Sourcify verified reUSD Stablecoin source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x57ab1e0003f623289cd798b1824be09a793e4bec?fields=all"
+            },
+            {
+              "label": "Ethereum Blockscout verified reUSD contract",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x57ab1e0003f623289cd798b1824be09a793e4bec"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

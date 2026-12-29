@@ -141,6 +141,34 @@ function defineStablecoinSourceDomain<const TFieldSchemas extends StablecoinSour
   } as const;
 }
 
+// Proof files are companions of the mint domain, never independent owners of
+// mintAuthority. Validate profile-wide refinements only after reassembly.
+const proofFields = {
+  executionCertificates: true,
+  authorityGraph: true,
+  operationalIssuance: true,
+} as const;
+const mintShape = z.strictObject(MintAuthorityProfileSchema.shape);
+export const StablecoinMintProofsSchema = z.strictObject({
+  id: StablecoinIdSchema,
+  mintAuthority: mintShape.pick(proofFields)
+    .refine(proofs => Object.keys(proofs).length > 0, "Expected at least one mint authority proof"),
+});
+export const StablecoinMintAuthoritySidecarSchema = z.strictObject({
+  id: StablecoinIdSchema,
+  mintAuthority: mintShape.omit(proofFields),
+  mintAuthorityProofs: z.string().optional(),
+}).superRefine((row, ctx) => {
+  if (row.mintAuthorityProofs === undefined) {
+    const result = MintAuthorityProfileSchema.safeParse(row.mintAuthority);
+    for (const problem of result.error?.issues ?? []) {
+      issue(ctx, ["mintAuthority", ...problem.path], problem.message);
+    }
+  } else if (row.mintAuthorityProofs !== `mint-authority-proofs/${row.id}.json`) {
+    issue(ctx, ["mintAuthorityProofs"], "Expected the same-ID mint-authority-proofs companion");
+  }
+});
+
 const STABLECOIN_SOURCE_DOMAIN_DESCRIPTORS = {
   reserves: defineStablecoinSourceDomain({
     reserves: FullAuthoredReserveCompositionSchema.optional(),
@@ -194,7 +222,6 @@ export const STABLECOIN_SOURCE_DOMAIN_SCHEMAS = Object.fromEntries(
   [TDomain in StablecoinSourceDomain]: (typeof STABLECOIN_SOURCE_DOMAIN_DESCRIPTORS)[TDomain]["schema"];
 };
 
-export const StablecoinMintAuthoritySidecarSchema = STABLECOIN_SOURCE_DOMAIN_SCHEMAS["mint-authority"];
 export const StablecoinComplianceSidecarSchema = STABLECOIN_SOURCE_DOMAIN_SCHEMAS.compliance;
 export const StablecoinRiskReviewSidecarSchema = STABLECOIN_SOURCE_DOMAIN_SCHEMAS["risk-review"];
 

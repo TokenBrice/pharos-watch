@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "stusd-stoneyield",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "bsc:0x806dd21af6de051fb811760a5768d04a99160eb9",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 123182997 (0xb520fcf3f617ba3023f7f15c6b9cd30435e3b7945b993eb07866cf3e3496a1ac); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://bsc-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://bscscan.com/address/0x806dd21af6de051fb811760a5768d04a99160eb9"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-30",
+      "reviewer": "Kimi T12 safety-v9 unknown-reduction w2",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x806dd21af6de051fb811760a5768d04a99160eb9",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Fresh reads at BSC block 113076787 via bsc-rpc.publicnode.com: wrapper() resolved to 0xb4d3c1bb59be7b419af4e10e9b240f425782b22a and EIP-1967 implementation/admin slots read zero on both STUSD and the wrapper, confirming direct non-upgradeable deployments. The verified STUSD source's _update calls getLockInfo(from) on the wrapper and reverts when the transfer would move the holder's locked balance; the verified STUSDWrapper restricts wrapWithLock(to,amount,unlockTime) to its owner (0x9ab82f8e97bf3202173b92e06e6593f336b76ccf, an EIP-7702 EOA delegating to 0x63c0c19a282a1b52b07dd5a65b58948a07dae32b, unchanged at this block) or OPERATOR_ROLE, and that call raises the recipient's stored unlockTime for the whole existing locked balance. The lock state governing transferability is therefore issuer-written and holder-selective.",
+          "sources": [
+            {
+              "label": "Sourcify verified STUSD source (chain 56)",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x806dd21af6de051fb811760a5768d04a99160eb9"
+            },
+            {
+              "label": "Sourcify verified STUSDWrapper lock authority (chain 56)",
+              "url": "https://sourcify.dev/server/v2/contract/56/0xb4d3c1bb59be7b419af4e10e9b240f425782b22a"
+            },
+            {
+              "label": "BSC public RPC used for the block 113076787 reads",
+              "url": "https://bsc-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

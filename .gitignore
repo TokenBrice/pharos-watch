@@ -58,6 +58,8 @@
 /shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json
 /shared/data/safety-score-v9/evidence-gap-classifications-v1.json
 /shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json
+/shared/data/safety-score-v9/transfer-review-overlays-v1.json
+/shared/data/safety-score-v9/reserve-bound-facts-v1.json
 /shared/data/safety-score-v9/mechanism-review-overlays-v1.json
 /shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json
 /shared/data/safety-score-v9/shock-coverage-runtime.generated.json

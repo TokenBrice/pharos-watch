@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdc-circle",
+  "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FiatTokenProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x43506849d7c04f9138d1a2050bbf3a0c054402dd",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usd-coin",
+        "value": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 6,
+      "symbol": "USDC",
+      "totalSupplyRaw": "49720327195574088",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "none (direct totalSupply_/balance writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol mint(): onlyMinters, require(_to != address(0)); totalSupply_ = totalSupply_.add(_amount); emit Transfer(address(0), _to, _amount) (FiatTokenV1.sol:121-144)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "none (direct totalSupply_/balance writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol burn(): onlyMinters; totalSupply_ = totalSupply_.sub(_amount); emit Transfer(msg.sender, address(0), _amount) (FiatTokenV1.sol:360-374)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "totalSupply() returns storage totalSupply_ (FiatTokenV1.sol:195-197); only writes are mint()/burn()"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy is zos-lib AdminUpgradeabilityProxy (v0.4.24, compiler of FiatTokenProxy): implementation stored at legacy zeppelin-os slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3 (verified on-chain at pinned block; standard EIP-1967 slot 0x360894...bbc is empty), so kind=custom. Current impl FiatTokenV2_2 0x43506849d7c04f9138d1a2050bbf3a0c054402dd verified on Blockscout; grep across FiatTokenV1/V2/V2_1/V2_2 sources: only totalSupply_ writes are mint()/burn(). V2_2 blacklist packing (_setBalance/_setBlacklistState) preserves balances. _transfer requires from != 0 and to != 0 (FiatTokenV1.sol:303-318); EIP-2612/3009 paths route through _transfer. Minter allowance (masterMinter/configureMinter) does not change supply.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "1133847769781108",
+      "burnRaw": "890261077794832",
+      "supplyDeltaRaw": "243586691986276",
+      "residualRaw": "0",
+      "logCount": 7318,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "1199156801344627",
+      "burnRaw": "1591109691091310",
+      "supplyDeltaRaw": "-391952889746683",
+      "residualRaw": "0",
+      "logCount": 8066,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

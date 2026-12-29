@@ -1,0 +1,309 @@
+{
+  "reviews": [
+    {
+      "assetId": "wars-argentine-peso",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26358133, hash 0x7109c9be11b2564b2d755a8c7672140cce4a1f50e929ed0b63260efe54195955, timestamp 2026-11-06T20:15:11.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Ethereum verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is true. This implementation has no holder blocklist; ERC20Burnable burn is caller-only and burnFrom spends the holder allowance. UPGRADER_ROLE is held by 0x466c02e2cc67b81a696af5afdb61605c41fe247b at this pin. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:18.538Z and 2026-11-06T20:29:35.369Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable eth implementation and inheritance, verified 2025-11-07; pinned bytes matched",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified eth ERC1967Proxy, verified 2025-11-07; pinned bytes matched",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned ethereum implementation, pause and role reads at block 26358133, 2026-11-06T20:15:11.000Z; observed 2026-11-06",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At base block 54030624, hash 0x2953948399457322e3c9fdb6d167c26e2aab21370f871a7e2e805b24fa96096e, timestamp 2026-11-06T20:21:40.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Ethereum verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is true. This implementation has no holder blocklist; ERC20Burnable burn is caller-only and burnFrom spends the holder allowance. UPGRADER_ROLE is held by 0x466c02e2cc67b81a696af5afdb61605c41fe247b at this pin. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:18.505Z and 2026-11-06T20:29:35.263Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable eth implementation and inheritance, verified 2025-11-07; pinned bytes matched",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified eth ERC1967Proxy, verified 2025-11-07; pinned bytes matched",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned base implementation, pause and role reads at block 54030624, 2026-11-06T20:21:40.000Z; observed 2026-11-06",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At worldchain block 37330402, hash 0x4b8bea40624e6cdfdc050df9a614be8a96652168d7fd5c9f8645d0301cc2e520, timestamp 2026-11-06T20:20:43.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Ethereum verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is true. This implementation has no holder blocklist; ERC20Burnable burn is caller-only and burnFrom spends the holder allowance. UPGRADER_ROLE is held by 0x466c02e2cc67b81a696af5afdb61605c41fe247b at this pin. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:18.505Z and 2026-11-06T20:29:35.286Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable eth implementation and inheritance, verified 2025-11-07; pinned bytes matched",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified eth ERC1967Proxy, verified 2025-11-07; pinned bytes matched",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned worldchain implementation, pause and role reads at block 37330402, 2026-11-06T20:20:43.000Z; observed 2026-11-06",
+              "url": "https://api-worldchain-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At bsc block 132071790, hash 0x64c7028c6b31fca989bfc6b67d5201ecd937258b30d4ca26beb3dea1664eeb9c, timestamp 2026-11-06T20:21:32.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Celo verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is true. This implementation also exposes COMPLIANCE_ROLE-only blockUser/unblockUser and setEnforceBlocklist; _update rejects blocked senders and recipients when enforcement is enabled. enforceBlocklist() is false. hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is false and the same read for 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is false. Disabled enforcement is not renunciation. DEFAULT_ADMIN_ROLE is true for the inspected 0x466c02e2cc67b81a696af5afdb61605c41fe247b and true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68; AccessControl grantRole retains the admin path to operating roles. UUPS upgrade authorization separately requires UPGRADER_ROLE. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:19.422Z and 2026-11-06T20:29:36.451Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable celo implementation and inheritance, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified celo ERC1967Proxy, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned bsc implementation, pause and role reads at block 132071790, 2026-11-06T20:21:32.000Z; observed 2026-11-06",
+              "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At polygon block 96860669, hash 0x58bae39347fcbefae70a342e8b90e6d4c3f425426b842a1f0507e83b4a2104bd, timestamp 2026-11-06T20:21:00.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Celo verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is true. This implementation also exposes COMPLIANCE_ROLE-only blockUser/unblockUser and setEnforceBlocklist; _update rejects blocked senders and recipients when enforcement is enabled. enforceBlocklist() is false. hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is false and the same read for 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is false. Disabled enforcement is not renunciation. DEFAULT_ADMIN_ROLE is true for the inspected 0x466c02e2cc67b81a696af5afdb61605c41fe247b and true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68; AccessControl grantRole retains the admin path to operating roles. UUPS upgrade authorization separately requires UPGRADER_ROLE. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:19.520Z and 2026-11-06T20:29:36.557Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable celo implementation and inheritance, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified celo ERC1967Proxy, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned polygon implementation, pause and role reads at block 96860669, 2026-11-06T20:21:00.000Z; observed 2026-11-06",
+              "url": "https://api-polygon-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At gnosis block 49144849, hash 0xd1cf3668bb2b3dca19bdd86a648d3bad2087ee4fa9b0d745ce96b43e578d0c54, timestamp 2026-11-06T20:19:05.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Celo verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is true. This implementation also exposes COMPLIANCE_ROLE-only blockUser/unblockUser and setEnforceBlocklist; _update rejects blocked senders and recipients when enforcement is enabled. enforceBlocklist() is false. hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is false and the same read for 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is false. Disabled enforcement is not renunciation. DEFAULT_ADMIN_ROLE is true for the inspected 0x466c02e2cc67b81a696af5afdb61605c41fe247b and true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68; AccessControl grantRole retains the admin path to operating roles. UUPS upgrade authorization separately requires UPGRADER_ROLE. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:19.519Z and 2026-11-06T20:29:36.555Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable celo implementation and inheritance, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified celo ERC1967Proxy, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned gnosis implementation, pause and role reads at block 49144849, 2026-11-06T20:19:05.000Z; observed 2026-11-06",
+              "url": "https://api-gnosis-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "celo",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At celo block 82095717, hash 0x6eca562b97d9e21bec7725adbf42d583f50dbb73c7c592c69f695d1649377dec, timestamp 2026-11-06T20:21:15.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Celo verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x2b839174fe62466067c22e2a4c8054071f9d8d68) is true. This implementation also exposes COMPLIANCE_ROLE-only blockUser/unblockUser and setEnforceBlocklist; _update rejects blocked senders and recipients when enforcement is enabled. enforceBlocklist() is false. hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is false and the same read for 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is true. Disabled enforcement is not renunciation. DEFAULT_ADMIN_ROLE is false for the inspected 0x466c02e2cc67b81a696af5afdb61605c41fe247b and true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68; AccessControl grantRole retains the admin path to operating roles. UUPS upgrade authorization separately requires UPGRADER_ROLE. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:20.506Z and 2026-11-06T20:29:37.743Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable celo implementation and inheritance, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified celo ERC1967Proxy, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned celo implementation, pause and role reads at block 82095717, 2026-11-06T20:21:15.000Z; observed 2026-11-06",
+              "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arc",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At arc block 29893330, hash 0x841b1b75a01833da4804628d0c4c83376f8cda78345cfb1cf1e1bb32df4d3ba1, timestamp 2026-11-06T20:21:31.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Celo verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x2b839174fe62466067c22e2a4c8054071f9d8d68) is true. This implementation also exposes COMPLIANCE_ROLE-only blockUser/unblockUser and setEnforceBlocklist; _update rejects blocked senders and recipients when enforcement is enabled. enforceBlocklist() is false. hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is false and the same read for 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is true. Disabled enforcement is not renunciation. DEFAULT_ADMIN_ROLE is true for the inspected 0x466c02e2cc67b81a696af5afdb61605c41fe247b and true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68; AccessControl grantRole retains the admin path to operating roles. UUPS upgrade authorization separately requires UPGRADER_ROLE. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:20.494Z and 2026-11-06T20:29:37.649Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable celo implementation and inheritance, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified celo ERC1967Proxy, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned arc implementation, pause and role reads at block 29893330, 2026-11-06T20:21:31.000Z; observed 2026-11-06",
+              "url": "https://arc.drpc.org"
+            }
+          ]
+        },
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At hyperevm block 50568687, hash 0xa7899215278fab35431ce195129535179e9916b5c799020039a07d432821dc3e, timestamp 2026-11-06T20:21:15.000Z, pinned EIP-1967 storage binds wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d to LatamStable 0xba0030bba7112171a8a5bcc417ee1994051321b9. Both proxy and implementation bytes exactly match the cited Celo verified source. ERC20PausableUpgradeable._update enforces whenNotPaused for all transfers, and pause/unpause require PAUSER_ROLE. paused() is false and hasRole(PAUSER_ROLE,0x2b839174fe62466067c22e2a4c8054071f9d8d68) is true. This implementation also exposes COMPLIANCE_ROLE-only blockUser/unblockUser and setEnforceBlocklist; _update rejects blocked senders and recipients when enforcement is enabled. enforceBlocklist() is false. hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b) is false and the same read for 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is true. Disabled enforcement is not renunciation. DEFAULT_ADMIN_ROLE is false for the inspected 0x466c02e2cc67b81a696af5afdb61605c41fe247b and true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68; AccessControl grantRole retains the admin path to operating roles. UUPS upgrade authorization separately requires UPGRADER_ROLE. System-wide pause establishes restrictable local transfers without asserting a current pause, a complete role-member census, signer topology or liability shares. Fiat reserve access remains separate. Observed 2026-11-06T20:27:20.505Z and 2026-11-06T20:29:37.738Z; header identity was checked before and after each batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Ripio Argentina wallet terms, updated 2026-09-28; read 2026-11-06",
+              "url": "https://terms.ripio.com/ar/wallet"
+            },
+            {
+              "label": "Verified LatamStable celo implementation and inheritance, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9"
+            },
+            {
+              "label": "Verified celo ERC1967Proxy, verified 2026-06-01; pinned bytes matched",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+            },
+            {
+              "label": "Pinned hyperevm implementation, pause and role reads at block 50568687, 2026-11-06T20:21:15.000Z; observed 2026-11-06",
+              "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "tempo",
+          "contractOrTokenId": "0x20c0000000000000000000009ebea3d43a08bad1",
+          "scope": "additional",
+          "posture": "restrictable",
+          "evidence": "At tempo block 47759691, hash 0x70d0d25762a36158e945bd8a185747b15a8cae7b33bcd2114c859122be1a972a, timestamp 2026-11-06T20:21:26.000Z, the issuer-listed exact token returns native TIP-20 marker code 0xef, symbol wARS, name Peso Argentino, decimals 6, paused=false and transferPolicyId=1. hasRole(address,bytes32) gives DEFAULT_ADMIN_ROLE to 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and not to inspected 0x466c02e2cc67b81a696af5afdb61605c41fe247b. Neither inspected address holds PAUSE_ROLE, UNPAUSE_ROLE, BURN_BLOCKED_ROLE or BURN_AT_ROLE; getRoleAdmin(PAUSE_ROLE) returns the zero DEFAULT_ADMIN_ROLE. Version-pinned Tempo v1.17.0 precompile source checks DEFAULT_ADMIN_ROLE before change_transfer_policy_id and allows that admin to grant the pause role; the TIP-403 implementation treats policy 0 as reject and policy 1 as allow, retaining its explicit always-authorized protocol-address exemptions. Thus the existing admin can restrict ordinary holder transfers by changing policy, even while the current policy allows them. The official v1.17.0 release dates T13 mainnet activation to 2026-11-03T15:00:00Z, before this block. This is native protocol-source/observed-interface evidence, not an assertion of RPC binary equality or of a current blacklist, burn permission, signer independence, exhaustive controller reach or cross-chain liability accounting. No transaction or state override was sent. Observed 2026-11-06T20:30:51.752Z; pinned header agreement was checked before and after the batch.",
+          "sources": [
+            {
+              "label": "Ripio current local-stablecoin deployment inventory (undated; read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Tempo TIP-20 specification (undated; read 2026-11-06)",
+              "url": "https://tempo.xyz/developers/docs/protocol/tip20/spec"
+            },
+            {
+              "label": "Tempo v1.17.0 release, published 2026-10-26, T13 mainnet activation 2026-11-03T15:00:00Z",
+              "url": "https://github.com/tempoxyz/tempo/releases/tag/tempo/v1.17.0"
+            },
+            {
+              "label": "Tempo v1.17.0 TIP-20 precompile source at tag commit 55a96bad10cb3e171f1b28dfd6e21bea957df0e4",
+              "url": "https://raw.githubusercontent.com/tempoxyz/tempo/55a96bad10cb3e171f1b28dfd6e21bea957df0e4/crates/precompiles/src/tip20/mod.rs"
+            },
+            {
+              "label": "Tempo v1.17.0 native role authorization source",
+              "url": "https://raw.githubusercontent.com/tempoxyz/tempo/55a96bad10cb3e171f1b28dfd6e21bea957df0e4/crates/precompiles/src/tip20/roles.rs"
+            },
+            {
+              "label": "Tempo v1.17.0 TIP-403 built-in policy and exemption source",
+              "url": "https://raw.githubusercontent.com/tempoxyz/tempo/55a96bad10cb3e171f1b28dfd6e21bea957df0e4/crates/precompiles/src/tip403_registry/mod.rs"
+            },
+            {
+              "label": "Pinned Tempo exact token, native code, policy and role reads at block 47759691, 2026-11-06T20:21:26Z",
+              "url": "https://api-tempo-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

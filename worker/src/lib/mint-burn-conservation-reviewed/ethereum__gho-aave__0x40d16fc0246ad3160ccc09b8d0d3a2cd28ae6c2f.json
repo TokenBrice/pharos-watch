@@ -1,0 +1,87 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "gho-aave",
+  "address": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+  "decimals": 18,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transfer",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "source-only"
+    },
+    "directCalls": [
+      {
+        "signature": "burn(uint256)",
+        "selector": "0x42966c68",
+        "dataWords": 1,
+        "amountSlot": 0,
+        "account": "sender"
+      }
+    ]
+  },
+  "supplyBurnProofEvidence": "GhoToken.sol:49-60 facilitator burn(amount) calls ERC20._burn(msg.sender,amount), decreasing totalSupply and emitting the same amount (ERC20.sol:174-184). Require direct successful token transaction and matching calldata/sender/event; facilitator bucket bookkeeping alone is not proof.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f?tab=contract",
+    "sourceVerified": true,
+    "contractName": "GhoToken",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "gho",
+        "value": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 18,
+      "symbol": "GHO",
+      "totalSupplyRaw": "699000000000000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "GhoToken.sol:34-46 facilitator mint -> ERC20._mint (gho-core ERC20.sol:162-172): totalSupply += amount; balanceOf[to] += amount; emit Transfer(address(0), to, amount)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "GhoToken.sol:49-60 facilitator burn -> ERC20._burn (gho-core ERC20.sol:174-184): balanceOf[from] -= amount; totalSupply -= amount; emit Transfer(from, address(0), amount)"
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transfer(address,uint256)",
+      "reason": "Solmate-derived base ERC20 (gho-core src/contracts/gho/ERC20.sol:71-101) has no zero-address checks: transfer(address(0), amount) executes balance moves only and emits Transfer(msg.sender, address(0), amount) while totalSupply is unchanged; transferFrom(from, address(0), amount) identical - burn-shaped events without supply changes"
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "totalSupply is a public storage variable (gho-core ERC20.sol:27); writers: _mint/_burn only, both paired"
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "GhoToken verified directly (no proxy; Blockscout proxy_type null). Facilitator bucket bookkeeping (bucketLevel) is orthogonal to supply. The modified-Solmate ERC20 base lacks OZ-style zero guards on transfer/transferFrom, so the reverse pairing fails: a to-zero transfer emits a burn-shaped Transfer without changing totalSupply. permit() does guard recoveredAddress != address(0) (gho-core ERC20.sol:131), so allowance for the zero address cannot be created and the from-zero direction is unreachable (transferFrom would underflow allowance for amount > 0).",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

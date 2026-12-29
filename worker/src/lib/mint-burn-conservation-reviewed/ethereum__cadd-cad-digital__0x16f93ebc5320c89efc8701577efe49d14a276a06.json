@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "cadd-cad-digital",
+  "address": "0x16f93ebc5320c89efc8701577efe49d14a276a06",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x16f93ebc5320c89efc8701577efe49d14a276a06?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x0f25045d15c163478bb67c56c5d9d602628f4f62",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "cad-digital",
+        "value": "0x16f93ebc5320c89efc8701577efe49d14a276a06",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035722,
+      "blockHash": "0xa423087aab9a09b8b7934dab02fe57f966446296dcde2fa76e48fef5438632f9",
+      "decimals": 18,
+      "symbol": "CADD",
+      "totalSupplyRaw": "715103040000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC20F.sol:214-217 (onlyRole(MINTER_ROLE), _requireHasAccess) -> OZ v4 ERC20Upgradeable._mint (bundled node_modules/_openzeppelin/.../ERC20Upgradeable.sol:256-269): _totalSupply += amount, emit Transfer(address(0),account,amount)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC20F.sol:234-238 (onlyRole(BURNER_ROLE)) -> _burn(_msgSender(), amount) -> OZ v4 _burn (ERC20Upgradeable.sol:282-298): _totalSupply -= amount, emit Transfer(account,address(0),amount)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 totalSupply() returns _totalSupply (ERC20Upgradeable.sol:100); ERC20F writes no supply storage directly"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Fireblocks ERC20F behind a thin ERC1967Proxy (Proxy.sol, OZ v5 ERC1967Proxy). recoverTokens (ERC20F.sol:258-264, RECOVERY_ROLE) is a plain _transfer(account, msg.sender, amount) — balance-only move with a standard Transfer event, no zero address, no supply change. Access-registry (allowlist) gates transfers/mints/burns via _requireHasAccess (:566-577); _beforeTokenTransfer only applies whenNotPaused (:462-465). OZ v4 _transfer requires from != 0 and to != 0 (ERC20Upgradeable.sol:227-229).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "1000000000000000000000",
+      "supplyDeltaRaw": "-1000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA24"
+}

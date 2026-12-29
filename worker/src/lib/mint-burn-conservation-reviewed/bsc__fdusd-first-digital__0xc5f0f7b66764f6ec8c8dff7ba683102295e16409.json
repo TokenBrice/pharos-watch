@@ -1,0 +1,107 @@
+{
+  "chainId": "bsc",
+  "stablecoinId": "fdusd-first-digital",
+  "address": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x7378124a4977a16ecd0fba4631ad0feb7a1926b9?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeabilityProxy -> StablecoinV3",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x7378124a4977a16ecd0fba4631ad0feb7a1926b9",
+      "admin": "0xbb812b978e41929e86ad9ea8c1025710fee85957",
+      "implementationSourceVerified": true,
+      "note": "BSC proxy upgraded to StablecoinV3 0x7378124a4977a16ecd0fba4631ad0feb7a1926b9 at block 139,844,373 (2026-12-17). Its 11,192-byte runtime bytecode is byte-for-byte identical (sha256 9b5f7f4be632af8b6a8a19f6aa136e27b5f1fb70913bb95555c704188614a24e, 0 diffs) to Ethereum Sourcify exact_match StablecoinV3 0x7378124a4977a16ecd0fba4631ad0feb7a1926b9."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "first-digital-usd",
+        "value": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
+        "matches": true,
+        "decimalPlace": 18,
+        "detail": "CoinGecko /coins/first-digital-usd platforms['binance-smart-chain'] == 0xc5f0f7b66764f6ec8c8dff7ba683102295e16409, decimal_place == 18."
+      }
+    ],
+    "onChain": {
+      "block": 141464018,
+      "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+      "timestamp": 1798226681,
+      "decimals": 18,
+      "symbol": "FDUSD",
+      "name": "First Digital USD",
+      "totalSupplyRaw": "53933394150000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol onlyOwner -> OZ v4 _mint(msg.sender, amount)."
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StablecoinV2/V3 onlyOwner notFrozen(to) -> OZ v4 _mint(to, amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol onlyOwner -> OZ v4 _burn(msg.sender, amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 ERC20Upgradeable.totalSupply() returns stored _totalSupply written only by _mint/_burn. StablecoinV3 recoverFrozenFunds moves frozen balance to owner via _transfer (normal non-zero Transfer, no supply change)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "BSC proxy deployed at block 27,850,220 (2023-05-02T05:56:33Z; archive eth_getCode empty at 27,850,219 and present at 27,850,220). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. No bridge rail (no-rail): native issuance via 4-of-6 Safe 0xfa771871d3d5c85e156d3d379e2ff7699c4d6a66 (and SafeMint operator module 0x75c08fffa8c4a5977d48d2a10ebfe04f9a7a50d0); verified Safe mint 0xcc06026d... and Safe burn 0x7b65724e.... Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 0 logs).",
+  "windows": [
+    {
+      "fromBlock": 141272398,
+      "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "fromTimestamp": 1798140399,
+      "toBlock": 141464279,
+      "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+      "toTimestamp": 1798226799,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "d67b42b635c3d594cb2eaacf991a5ac29fea6a02db707adc20001bb76d873fdd"
+    },
+    {
+      "fromBlock": 141080485,
+      "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+      "fromTimestamp": 1798053999,
+      "toBlock": 141272398,
+      "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "toTimestamp": 1798140399,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "d67b42b635c3d594cb2eaacf991a5ac29fea6a02db707adc20001bb76d873fdd"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "Wave2A-mb3 (Gemini Neon)"
+}

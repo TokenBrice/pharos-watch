@@ -1,0 +1,43 @@
+{
+  "reviews": [
+    {
+      "assetId": "zarsc-supercoin",
+      "reviewedAt": "2026-10-27",
+      "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7)",
+      "deployments": [
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "5ekaHEqpRUXH4RoZVRMErdJE74bibWAzihMtPcjKyceQ",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Exact-slot Alchemy getAccountInfo at finalized Solana slot 462217280 (2026-10-27T21:09:08Z; hash CrW56oZQZhhHnNGMuDPQqsNh2Bw7bxVf2sowsZySthrZ), re-read on 2026-10-27: freeze, pausable, metadata-pointer and transfer-hook authority 78gLf8nzh9KpfgHJ3dXN61frauTzdAw5yeBXQbFsVnZi; permanent delegate 3DkHJVMsC7zLLdBa7SamKpr4r6jC9C8AWQdzzvcYjVdc; fee configuration, withdraw-withheld and interest-rate authority 96h1KDUmgqkn6EsSiYFsNiezhEJeB4jEioKmJRZ6Y849. Mint, mint-close and metadata-update authority remains UuicDY26j4dUf5QraXJ99PwPzGwZjRWZmnxcyMhJAgk. All authorities are unchanged from the 2026-10-15 review at slot 457200000; the authority accounts themselves were not re-read on 2026-10-27. Pause=false, default state Initialized, transfer-hook program unset but mutable, both fee schedules zero and both interest rates zero. Retained powers establish direct holder restrictions regardless of present use; no incident or exercise-history absence is inferred. Current issuer terms section 5.3, the issuer contract-address disclosure and CoinGecko zar-supercoin platforms (all fetched 2026-10-27) identify this sole native Solana mint; additional networks remain prospective.",
+          "sources": [
+            {
+              "label": "Exact-slot Token-2022 mint account, Solana slot 462217280, 2026-10-27T21:09:08Z",
+              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Issuer holder terms",
+              "url": "https://www.supercoin.co.za/terms-of-service"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-12-16",
+        "expiresAt": "2027-01-15",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-12-16 (#945 Wave B)",
+        "deploymentKey": "solana:5ekaHEqpRUXH4RoZVRMErdJE74bibWAzihMtPcjKyceQ",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Exact-slot getAccountInfo of the reviewed sole mint at finalized Solana slot 482282834 (2026-12-16T17:11:10Z; blockhash AS6xrcCsiJnZfMpBGAYjzhBMwdSbMu7A5RXBL6B6ugtb), re-read 2026-12-16: mint, freeze, mint-close, metadata-update, pausable/metadata-pointer/transfer-hook, permanent-delegate and fee/interest authorities unchanged from the 2026-11-22 attestation; paused=false, default state initialized, transfer-hook program unset; no other liability deployment",
+            "url": "https://explorer.solana.com/block/482282834"
+          }
+        ]
+      }
+    }
+  ]
+}

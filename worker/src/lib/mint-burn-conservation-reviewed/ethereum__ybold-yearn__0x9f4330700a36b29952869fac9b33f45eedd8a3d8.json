@@ -1,0 +1,85 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "ybold-yearn",
+  "address": "0x9f4330700a36b29952869fac9b33f45eedd8a3d8",
+  "decimals": 18,
+  "disposition": "unsupported",
+  "unsupportedReason": "total-supply-override",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x9f4330700a36b29952869fac9b33f45eedd8a3d8?tab=contract",
+    "sourceVerified": false,
+    "contractName": "EIP-1167 clone of Yearn V3 Vault",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0xd8063123bba3b480569244ae66bfe72b6c84b00d",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": null,
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035742,
+      "blockHash": "0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d",
+      "decimals": 18,
+      "symbol": "yBOLD",
+      "totalSupplyRaw": "6589375304519094247381872",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit; mint",
+      "internal": "_deposit -> _issue_shares",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Yearn V3 Vault verified Vyper source: _deposit calls _issue_shares L660; _issue_shares L505-509 increments stored total_supply and emits Transfer(0,recipient,shares)."
+    },
+    {
+      "function": "withdraw; redeem",
+      "internal": "_redeem -> _burn_shares",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Redemption path L901 calls _burn_shares L395-398, subtracting the same shares emitted to zero."
+    },
+    {
+      "function": "process_report(address)",
+      "internal": "_process_report -> _issue_shares/_burn_shares",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "L1220-1236 mints or burns vault-held profit-lock shares through event-paired helpers. L1275-1282 mints accountant/protocol fee shares via _issue_shares, so fee inflation itself is paired."
+    },
+    {
+      "function": "setProfitMaxUnlockTime(uint256)",
+      "internal": "_burn_shares",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "L1488-1519: setting zero burns existing vault shares via _burn_shares at L1511 and clears unlocking state."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "totalSupply() -> _total_supply() -> _unlocked_shares()",
+      "reason": "L1946-1951 returns _total_supply; L425-427 subtracts _unlocked_shares from stored total_supply. L402-420 computes time-dependent unlocked shares without emitting a Transfer. Thus public supply can change between blocks with no storage mutation or mint/burn event."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": false,
+    "note": "totalSupply() -> _total_supply() = self.total_supply - self._unlocked_shares(); timestamp-based profit unlocking is not a stored sum, despite _issue_shares/_burn_shares being correctly paired."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": "no-external-match: config has no CoinGecko geckoId; verified implementation and pinned on-chain name/symbol identify Yearn BOLD (yBOLD).",
+  "notes": "Source: https://eth.blockscout.com/api/v2/smart-contracts/0xd8063123bba3b480569244ae66bfe72b6c84b00d; source_code SHA-256 ed081bf1b1dad10ef25d3e92a5f6f7d8fe92139438869affa2a720b5255c2e22. Raw responses and extracted source retained under admission/scratch/SemA41/. All identity calls use EIP-1898 blockHash 0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d at block 26035742. Proxy implementation 0xd8063123bba3b480569244ae66bfe72b6c84b00d confirmed by canonical EIP-1167 deployed bytecode. Blockscout does not mark the clone source verified (is_verified=null, recorded sourceVerified=false), but deployed runtime is the canonical 45-byte EIP-1167 forwarding code with embedded verified Yearn V3 Vault implementation; no uncertainty about executed implementation. The implementation is immutable in this clone (custom kind means EIP-1167). transfer and transferFrom reject receiver zero/self at L1890 and L1903. At pinned block profitMaxUnlockTime(), fullProfitUnlockDate(), profitUnlockingRate(), unlockedShares() all returned 0, so the override is presently inactive; setProfitMaxUnlockTime L1488-1519 can enable it without a code upgrade. Classification covers available code paths, not just present parameter state. Accountant/protocol fees are minted with Transfer; the blocker is profit unlocking, not fee minting.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA41"
+}

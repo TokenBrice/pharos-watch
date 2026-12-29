@@ -1,0 +1,45 @@
+{
+  "reviews": [
+    {
+      "assetId": "frax-frax",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C02 control review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x853d955acef822db058eb8505911ed77f175b99e",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25712115, FRAX remained a verified direct non-proxy deployment with zero EIP-1967 implementation slot. Its standard ERC-20 path has no holder transfer pause, blacklist, allowlist, or seizure; pool burn remains allowance-gated.",
+          "sources": [
+            {
+              "label": "Blockscout verified Ethereum FRAX source",
+              "url": "https://eth.blockscout.com/address/0x853d955acef822db058eb8505911ed77f175b99e?tab=contract"
+            },
+            {
+              "label": "Frax official FRAX deployment registry",
+              "url": "https://docs.frax.finance/frax-v1-original/frax"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon-zkevm",
+          "contractOrTokenId": "0xff8544fed5379d9ffa8d47a74ce6b91e632ac44d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies this direct deployment as CrossChainCanonicalV2. At Polygon zkEVM block 33391890 both ERC-1967 implementation and admin slots were zero. Transfers have no restriction hook, and pool/minter burn paths execute ERC-20 allowance checks before burning, so roles cannot burn arbitrary holder balances.",
+          "sources": [
+            {
+              "label": "Sourcify verified Polygon zkEVM FRAX source",
+              "url": "https://sourcify.dev/server/v2/contract/1101/0xff8544fed5379d9ffa8d47a74ce6b91e632ac44d?fields=all"
+            },
+            {
+              "label": "Polygon zkEVM public RPC",
+              "url": "https://zkevm-rpc.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "trusd-tori",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C03 control review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xd0580192e98ea6ceb9c7b6191ed2e27560911697",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25712112, the UUPS proxy resolved to verified TrUSD implementation 0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631. Current holder transfer and transferFrom use ordinary ERC-20 logic with no blacklist, pause, seizure, or transfer-whitelist hook; the whitelist in ToriMinting 0xe16b821b9f6b0a6f06a2c4a61d5d1f71cfa53f1e applies only to mint and redemption routes. TIMELOCK_ADMIN_ROLE holder 0x7af35ab3e5373da511c5f1331f44335a36da1a55 can replace token logic after its current 86400-second delay, so secondary transfers remain restrictable.",
+          "sources": [
+            {
+              "label": "Blockscout verified trUSD implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631"
+            },
+            {
+              "label": "Blockscout verified ToriMinting",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16b821b9f6b0a6f06a2c4a61d5d1f71cfa53f1e"
+            },
+            {
+              "label": "Blockscout verified ToriTimelock",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7af35ab3e5373da511c5f1331f44335a36da1a55"
+            },
+            {
+              "label": "Ethereum observation block 25712112",
+              "url": "https://eth.blockscout.com/block/25712112"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

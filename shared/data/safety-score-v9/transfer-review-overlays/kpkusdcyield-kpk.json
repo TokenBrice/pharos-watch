@@ -1,0 +1,101 @@
+{
+  "reviews": [
+    {
+      "assetId": "kpkusdcyield-kpk",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Historical 2026-10-02 review retained verbatim (its sole-deployment scope assertion is not current and is not used for this review): At Ethereum block 26107704, sendSharesGate, receiveSharesGate and receiveAssetsGate are zero and their setter selectors are permanently abdicated. Source transfer requires share gates; exit requires canSendShares and canReceiveAssets. sendAssetsGate instead controls deposits, not direct withdrawal. Its setter abdicated=0. Underlying USDC issuer freeze exposure remains inherited. Partial source verification and matching deployed bytes do not prove a complete compiler match. Scope review 2026-10-03: this asset is the exact native ERC-4626 share-token liability, whose deposit/fee share balances and totalSupply are maintained by this sole contract. Parent USDC/xDAI liabilities and independently named vaults are outside this share liability; custody/bridge receipts over escrowed shares do not create additional native vault shares. One active authored deployment and no share bridge/wrapper representation route were identified in the exact-token source and protocol inventory. The attestation completes only transfer scope, not parent liabilities, chain amounts, financial reconciliation or global control materiality. Current 2026-11-06 observation: At ethereum block 26358000, hash 0xe14293ab14087a9b4b793abff885833c22ada70c46597f7571afe3ce43af0935, timestamp 2026-11-06T19:48:11.000Z, https://api-ethereum-mainnet.n.dwellir.com, observed 2026-11-06T20:22:20.243Z, sendSharesGate, receiveSharesGate, receiveAssetsGate and sendAssetsGate are each the zero address. abdicated(bytes4) is true for setSendSharesGate(address) 0xc21ad028, setReceiveSharesGate(address) 0x2cb19f98 and setReceiveAssetsGate(address) 0x04dbf0ce, and false for deposit-only setSendAssetsGate(address) 0x871c979c. The exact verified VaultV2 source checks the two share gates on transfer/transferFrom and irreversibly rejects an abdicated setter, including already submitted calls; it contains no external upgrade dispatcher or independent transfer pause/holder seizure function. Curator is 0x7e43df1c1c5a2245858b60d4655fda83704e4171; owner is 0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537; those roles retain separate economic powers but cannot restore these abdicated gates. asset() is USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48. Circle's USDC terms, last updated 2026-10-15, reserve on-chain transfer blocklisting; that upstream exposure does not install a restriction on vault-share transfers. KPK's undated Morpho disclaimer separately excludes prohibited persons/jurisdictions; this legal condition is not an active share allowlist. Both currently registered native vault deployments are reviewed; no single-deployment/exhaustive-liability attestation is asserted. Etherscan labels this source SimilarMatch and Blockscout marks the Ethereum verification partial. Independent reproduction on 2026-11-06 compiled the retrieved complete standard-JSON sources with the checksum-verified official solc 0.8.28+commit.7893614a, optimizer 100000, viaIR and Cancun, and populated only compiler-declared immutable locations with pinned asset(), decimals()=18 and virtualShares()=1000000000000. The complete 21808-byte deployed runtime, including metadata, matched the pinned code byte for byte; runtime keccak256 0xb87264448eb495fa597c09eb4a576b7d6f029cb98957d3cb2491904a39abd8e9. No metadata stripping or unverified immutable substitution was used. Standard-JSON input SHA256 de0f615b482921e9aea7f1403787335e036934df0c1ad67f3d15dc8e2a4ada31.",
+          "sources": [
+            {
+              "label": "Exact KPK USDC Yield Morpho Vault V2 deployment",
+              "url": "https://app.morpho.org/ethereum/vault/0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13"
+            },
+            {
+              "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13"
+            },
+            {
+              "label": "Ethereum RPC pinned block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
+              "url": "https://eth-mainnet.g.alchemy.com"
+            },
+            {
+              "label": "Morpho itemized vault and adapter data observed 2026-10-02T22:44:52.884200+00:00",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Morpho gate semantics and irreversible abdication",
+              "url": "https://docs.morpho.org/curate/concepts/gates.md"
+            },
+            {
+              "label": "Exact current MorphoMarketV1AdapterV2 source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f74895557bea2de5d51d8c06e944da92dbc8550"
+            },
+            {
+              "label": "VaultV2 complete standard-JSON source returned as Etherscan SimilarMatch; independently reproduced against the exact pinned full runtime 2026-11-06",
+              "url": "https://etherscan.io/address/0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13#code"
+            },
+            {
+              "label": "Pinned state, numeric block/hash/time in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "KPK exact vault identity and curator, undated documentation read 2026-11-06",
+              "url": "https://docs.kpk.io/vaults/vaults/morpho/ethereum/usdc-yield.md"
+            },
+            {
+              "label": "KPK Morpho disclaimer, undated, read 2026-11-06",
+              "url": "https://docs.kpk.io/vaults/resources/legal/morpho-disclaimer.md"
+            },
+            {
+              "label": "Circle USDC terms, last updated 2026-10-15, read 2026-11-06",
+              "url": "https://www.circle.com/legal/usdc-terms"
+            },
+            {
+              "label": "Official solc0.8.28 checksum and immutable-reference compiler output used for exact full-runtime reproduction 2026-11-06",
+              "url": "https://binaries.soliditylang.org/linux-amd64/list.json"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x392b3ccf36c8adb8094f45573346b457414cd752",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At base block 54000000, hash 0x4d0973c5cf002a58c7d17252ca05fe33d5eed4c8339dcb3f9b46c8b42273eaad, timestamp 2026-11-06T18:39:35.000Z, https://api-base-mainnet-archive.n.dwellir.com, observed 2026-11-06T20:31:01.514Z, sendSharesGate, receiveSharesGate, receiveAssetsGate and sendAssetsGate are each the zero address. abdicated(bytes4) is true for setSendSharesGate(address) 0xc21ad028, setReceiveSharesGate(address) 0x2cb19f98 and setReceiveAssetsGate(address) 0x04dbf0ce, and false for deposit-only setSendAssetsGate(address) 0x871c979c. The exact verified VaultV2 source checks the two share gates on transfer/transferFrom and irreversibly rejects an abdicated setter, including already submitted calls; it contains no external upgrade dispatcher or independent transfer pause/holder seizure function. Curator is 0x58c83ce55164537f9c73d5b65c426691bc26ffa0; owner is 0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537; those roles retain separate economic powers but cannot restore these abdicated gates. asset() is USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913. Circle's USDC terms, last updated 2026-10-15, reserve on-chain transfer blocklisting; that upstream exposure does not install a restriction on vault-share transfers. KPK's undated Morpho disclaimer separately excludes prohibited persons/jurisdictions; this legal condition is not an active share allowlist. Both currently registered native vault deployments are reviewed; no single-deployment/exhaustive-liability attestation is asserted. Etherscan labels this source SimilarMatch and Blockscout marks the Ethereum verification partial. Independent reproduction on 2026-11-06 compiled the retrieved complete standard-JSON sources with the checksum-verified official solc 0.8.28+commit.7893614a, optimizer 100000, viaIR and Cancun, and populated only compiler-declared immutable locations with pinned asset(), decimals()=18 and virtualShares()=1000000000000. The complete 21808-byte deployed runtime, including metadata, matched the pinned code byte for byte; runtime keccak256 0xdca73595ea3b313421c213ffa221484947367e07df717dc8bef18fad43b2f8a3. No metadata stripping or unverified immutable substitution was used. Standard-JSON input SHA256 de0f615b482921e9aea7f1403787335e036934df0c1ad67f3d15dc8e2a4ada31.",
+          "sources": [
+            {
+              "label": "VaultV2 complete standard-JSON source returned as Etherscan SimilarMatch; independently reproduced against the exact pinned full runtime 2026-11-06",
+              "url": "https://basescan.org/address/0x392b3ccf36c8adb8094f45573346b457414cd752#code"
+            },
+            {
+              "label": "Pinned state, numeric block/hash/time in evidence",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "KPK exact vault identity and curator, undated documentation read 2026-11-06",
+              "url": "https://docs.kpk.io/vaults/vaults/morpho/base/usdc-yield.md"
+            },
+            {
+              "label": "KPK Morpho disclaimer, undated, read 2026-11-06",
+              "url": "https://docs.kpk.io/vaults/resources/legal/morpho-disclaimer.md"
+            },
+            {
+              "label": "Circle USDC terms, last updated 2026-10-15, read 2026-11-06",
+              "url": "https://www.circle.com/legal/usdc-terms"
+            },
+            {
+              "label": "Official solc0.8.28 checksum and immutable-reference compiler output used for exact full-runtime reproduction 2026-11-06",
+              "url": "https://binaries.soliditylang.org/linux-amd64/list.json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

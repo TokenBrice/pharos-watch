@@ -1,0 +1,145 @@
+{
+  "reviews": [
+    {
+      "assetId": "usds-sky",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26358100 (hash 0xfdbc183ad7b6864249f07ba96aec9e8019f2948761c5341d8a1fad79f13a671e, timestamp 2026-11-06T20:08:35.000Z), eth_getStorageAt on the EIP-1967 implementation slot and eth_call getImplementation() both identify 0x1923dfee706a8e78157416c29cbccfde7cdf4102 for token 0xdc035d45d973e3ec169d2276ddab16f1e407384f. Pinned eth_getCode for the proxy and implementation exactly matches the respective verified-source deployed runtimes. The complete Usds and UUPSUpgradeable source has ordinary holder transfer/transferFrom with invalid-destination, balance and allowance checks, allowance-protected third-party burn, and no current holder blacklist, whitelist or transfer pause. eth_call wards(0xbe8e3e3618f7474f8cb1d074a26affef007e98fb) returns 1; rely/deny and upgradeToAndCall remain ward-gated, so the deployment is restrictable through implementation replacement. These named-ward checks are not an exhaustive ward or execution-path census. Reads used https://eth-mainnet.g.alchemy.com/v2/ and were observed 2026-11-06T20:21:27.172Z and 2026-11-06T20:22:43.451Z; the helper matched block number, hash and timestamp before and after each batch. Skybase International Terms of Use v2.0, last modified 2026-09-01, distinguish the restricted Interface from independently accessible protocol contracts; interface eligibility is not treated as a token-level transfer whitelist. This deployment-only review makes no Solana transfer claim and does not revise the existing Possible freeze verdict or reserve exposure.",
+          "sources": [
+            {
+              "label": "Verified ERC-1967 proxy source and deployed runtime, retrieved 2026-11-06",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdc035d45d973e3ec169d2276ddab16f1e407384f"
+            },
+            {
+              "label": "Verified current Usds implementation and complete UUPS inheritance, retrieved 2026-11-06",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1923dfee706a8e78157416c29cbccfde7cdf4102"
+            },
+            {
+              "label": "Pinned ethereum research RPC at block 26358100",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Sky USDS protocol documentation, retrieved 2026-11-06; page supplies no as-of date",
+              "url": "https://developers.skyeco.com/protocol/tokens/usds/"
+            },
+            {
+              "label": "Skybase International Terms of Use v2.0, last modified 2026-09-01",
+              "url": "https://docs.sky.money/legal/skybase-international/terms-of-use"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x6491c05a82219b8d1479057361ff1654749b876b",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At arbitrum block 521891996 (hash 0x427ad94abcb209a7569b51b0c3e667927fdea100c5699e2c73aab374a9c8fabf, timestamp 2026-11-06T20:20:35.000Z), eth_getStorageAt on the EIP-1967 implementation slot and eth_call getImplementation() both identify 0x8479c0125db3a0a72d3c61809fab4039bfcfbec3 for token 0x6491c05a82219b8d1479057361ff1654749b876b. Pinned eth_getCode for the proxy and implementation exactly matches the respective verified-source deployed runtimes. The complete Usds and UUPSUpgradeable source has ordinary holder transfer/transferFrom with invalid-destination, balance and allowance checks, allowance-protected third-party burn, and no current holder blacklist, whitelist or transfer pause. eth_call wards(0x13f7f24ca959359a4d710d32c715d4bce273c793) returns 1; rely/deny and upgradeToAndCall remain ward-gated, so the deployment is restrictable through implementation replacement. These named-ward checks are not an exhaustive ward or execution-path census. Reads used https://arb-mainnet.g.alchemy.com/v2/ and were observed 2026-11-06T20:21:27.172Z and 2026-11-06T20:22:43.449Z; the helper matched block number, hash and timestamp before and after each batch.",
+          "sources": [
+            {
+              "label": "Verified ERC-1967 proxy source and deployed runtime, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x6491c05a82219b8d1479057361ff1654749b876b?fields=all"
+            },
+            {
+              "label": "Verified current Usds implementation and complete UUPS inheritance, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x8479c0125db3a0a72d3c61809fab4039bfcfbec3?fields=all"
+            },
+            {
+              "label": "Pinned arbitrum research RPC at block 521891996",
+              "url": "https://arb-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x820c137fa70c8691f0e44dc420a5e53c168921dc",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At base block 54030423 (hash 0xb7e21fbf10aacf9a4e2964a72e58f4c5eb225d4485dedac25be0ac1b1597293a, timestamp 2026-11-06T20:21:00.000Z), eth_getStorageAt on the EIP-1967 implementation slot and eth_call getImplementation() both identify 0x191cd41681a3fe15aa15a0bec415821ce24cad5e for token 0x820c137fa70c8691f0e44dc420a5e53c168921dc. Pinned eth_getCode for the proxy and implementation exactly matches the respective verified-source deployed runtimes. The complete Usds and UUPSUpgradeable source has ordinary holder transfer/transferFrom with invalid-destination, balance and allowance checks, allowance-protected third-party burn, and no current holder blacklist, whitelist or transfer pause. eth_call wards(0xee44cdb68d618d58f75d9fe0818b640bd7b8a7b7) returns 1; rely/deny and upgradeToAndCall remain ward-gated, so the deployment is restrictable through implementation replacement. These named-ward checks are not an exhaustive ward or execution-path census. Reads used https://base-mainnet.g.alchemy.com/v2/ and were observed 2026-11-06T20:21:27.170Z and 2026-11-06T20:22:43.451Z; the helper matched block number, hash and timestamp before and after each batch.",
+          "sources": [
+            {
+              "label": "Verified ERC-1967 proxy source and deployed runtime, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x820c137fa70c8691f0e44dc420a5e53c168921dc?fields=all"
+            },
+            {
+              "label": "Verified current Usds implementation and complete UUPS inheritance, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x191cd41681a3fe15aa15a0bec415821ce24cad5e?fields=all"
+            },
+            {
+              "label": "Pinned base research RPC at block 54030423",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x4f13a96ec5c4cf34e442b46bbd98a0791f20edc3",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At optimism block 159198800 (hash 0xcd578c40712923653b3980a8d05dfb5915fde5a488870ebc4b3464f3e2600ca4, timestamp 2026-11-06T20:19:37.000Z), eth_getStorageAt on the EIP-1967 implementation slot and eth_call getImplementation() both identify 0x2a3541003b34f34833a82f194e4dc69a7a39b057 for token 0x4f13a96ec5c4cf34e442b46bbd98a0791f20edc3. Pinned eth_getCode for the proxy and implementation exactly matches the respective verified-source deployed runtimes. The complete Usds and UUPSUpgradeable source has ordinary holder transfer/transferFrom with invalid-destination, balance and allowance checks, allowance-protected third-party burn, and no current holder blacklist, whitelist or transfer pause. eth_call wards(0x8f41dbf6b8498561ce1d73af16cd9c0d8ee20ba6) returns 1; rely/deny and upgradeToAndCall remain ward-gated, so the deployment is restrictable through implementation replacement. These named-ward checks are not an exhaustive ward or execution-path census. Reads used https://opt-mainnet.g.alchemy.com/v2/ and were observed 2026-11-06T20:21:28.088Z and 2026-11-06T20:22:44.481Z; the helper matched block number, hash and timestamp before and after each batch.",
+          "sources": [
+            {
+              "label": "Verified ERC-1967 proxy source and deployed runtime, retrieved 2026-11-06",
+              "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x4f13a96ec5c4cf34e442b46bbd98a0791f20edc3"
+            },
+            {
+              "label": "Verified current Usds implementation and complete UUPS inheritance, retrieved 2026-11-06",
+              "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x2a3541003b34f34833a82f194e4dc69a7a39b057"
+            },
+            {
+              "label": "Pinned optimism research RPC at block 159198800",
+              "url": "https://opt-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "chainId": "unichain",
+          "contractOrTokenId": "0x7e10036acc4b56d4dfca3b77810356ce52313f9c",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At unichain block 63248000 (hash 0x1fce8b8621ed058a094674490d7e40399f67bc25e7160d06f3aab614d1599d9d, timestamp 2026-11-06T20:19:19.000Z), eth_getStorageAt on the EIP-1967 implementation slot and eth_call getImplementation() both identify 0x8fb6ef2da06a6957fc84c2c55bb195837fb7dba9 for token 0x7e10036acc4b56d4dfca3b77810356ce52313f9c. Pinned eth_getCode for the proxy and implementation exactly matches the respective verified-source deployed runtimes. The complete Usds and UUPSUpgradeable source has ordinary holder transfer/transferFrom with invalid-destination, balance and allowance checks, allowance-protected third-party burn, and no current holder blacklist, whitelist or transfer pause. eth_call wards(0xa13152006d0216fe4627a0d3b006087a6a55d752) returns 1; rely/deny and upgradeToAndCall remain ward-gated, so the deployment is restrictable through implementation replacement. These named-ward checks are not an exhaustive ward or execution-path census. Reads used https://mainnet.unichain.org and were observed 2026-11-06T20:21:50.795Z and 2026-11-06T20:22:44.767Z; the helper matched block number, hash and timestamp before and after each batch.",
+          "sources": [
+            {
+              "label": "Verified ERC-1967 proxy source and deployed runtime, retrieved 2026-11-06",
+              "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x7e10036acc4b56d4dfca3b77810356ce52313f9c"
+            },
+            {
+              "label": "Verified current Usds implementation and complete UUPS inheritance, retrieved 2026-11-06",
+              "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x8fb6ef2da06a6957fc84c2c55bb195837fb7dba9"
+            },
+            {
+              "label": "Pinned unichain research RPC at block 63248000",
+              "url": "https://mainnet.unichain.org"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0x86ff09db814ac346a7c6fe2cd648f27706d1d470",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At avalanche block 99614200 (hash 0x712edcf868f4a486099e4e8bb52b2df949d0328e4c5fb40c75e176922ab4a05c, timestamp 2026-11-06T20:18:22.000Z), eth_getStorageAt on the EIP-1967 implementation slot and eth_call getImplementation() both identify 0xb5bc5dfe65a9ec30738db3a0b592b8a18a191300 for token 0x86ff09db814ac346a7c6fe2cd648f27706d1d470. Pinned eth_getCode for the proxy and implementation exactly matches the respective verified-source deployed runtimes. The complete Usds and UUPSUpgradeable source has ordinary holder transfer/transferFrom with invalid-destination, balance and allowance checks, allowance-protected third-party burn, and no current holder blacklist, whitelist or transfer pause. eth_call wards(0x4fec40719fD9a8AE3F8E20531669DEC5962D2619) returns 1; rely/deny and upgradeToAndCall remain ward-gated, so the deployment is restrictable through implementation replacement. These named-ward checks are not an exhaustive ward or execution-path census. Reads used https://avax-mainnet.g.alchemy.com/v2/ and were observed 2026-11-06T20:21:27.784Z and 2026-11-06T20:22:44.082Z; the helper matched block number, hash and timestamp before and after each batch.",
+          "sources": [
+            {
+              "label": "Verified ERC-1967 proxy source and deployed runtime, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0x86ff09db814ac346a7c6fe2cd648f27706d1d470?fields=all"
+            },
+            {
+              "label": "Verified current Usds implementation and complete UUPS inheritance, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0xb5bc5dfe65a9ec30738db3a0b592b8a18a191300?fields=all"
+            },
+            {
+              "label": "Pinned avalanche research RPC at block 99614200",
+              "url": "https://avax-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

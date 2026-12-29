@@ -58,6 +58,9 @@ describe("agent:query coin", () => {
     expect(bytes).toBeLessThanOrEqual(DEFAULT_MAX_OUTPUT_BYTES);
     expect(out).toContain("shared/data/stablecoins/coins/dai-makerdao.json");
     expect(out).toContain("shared/data/stablecoins/domains/mint-authority/dai-makerdao.json");
+    expect(out).toContain("shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json");
+    expect(out).toContain("transfer-review-overlays/dai-makerdao.json");
+    expect(out).toContain("reserve-bound-facts/dai-makerdao.json");
     expect(out).toContain("controls=");
     expect(out).toContain("executionCertificates=");
     expect(out).toContain("authorityGraph=");

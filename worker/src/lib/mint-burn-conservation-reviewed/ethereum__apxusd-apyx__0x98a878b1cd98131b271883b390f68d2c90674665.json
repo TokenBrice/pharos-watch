@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "apxusd-apyx",
+  "address": "0x98a878b1cd98131b271883b390f68d2c90674665",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x98a878b1cd98131b271883b390f68d2c90674665?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ApxUSD (proxy: ERC1967Proxy)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xdd71fd677fde2ed2579a3c45204f41a11016ccb4",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "apxusd",
+        "value": "0x98a878b1cd98131b271883b390f68d2c90674665",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035753,
+      "blockHash": "0xaff07ee75e5cf463d938f429351cb45d5c5b7f155b40ae329769aaa5c8eb605d",
+      "decimals": 18,
+      "symbol": "apxUSD",
+      "totalSupplyRaw": "305073514822856436999740169",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256,uint256)",
+      "internal": "_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ApxUSD.mint restricted (AccessManager MINT_STRAT_ROLE); supplyCap check is revert-only; then OZ 5.5.0 _mint -> _update(address(0),to,amount): Transfer(address(0),to,amount), $._totalSupply += amount. nonce parameter is unused in-token."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Inherited OZ ERC20BurnableUpgradeable.burn: Transfer(msg.sender,address(0),amount), supply -= amount."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Inherited OZ ERC20BurnableUpgradeable.burnFrom (allowance-spent); paired zero-address burn. CCIP/LayerZero-style bridge pools would burn/mint through these public/managed paths, all funneling into _update."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ 5.5.0 ERC20Upgradeable.totalSupply() returns $._totalSupply, written only in _update. ApxUSD._update override only chains super (ERC20PausableUpgradeable -> ERC20DenyListUpgradable -> ERC20Upgradeable); the deny-list hook is revert-only (external IAddressList.contains) and never mutates amounts or supply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Verified impl 0xdd71fd677fde2ed2579a3c45204f41a11016ccb4 (is_fully_verified=true, OZ 5.5.0 deps). No direct 'emit Transfer' or _totalSupply writes outside OZ _update. OZ 5.5.0 _transfer reverts ERC20InvalidReceiver(address(0)) on zero recipient; _mint/_burn reject zero accounts -> no zero-address Transfer without matching supply change. No wipe/seize/balance-confiscation path (deny list is revert-only). UUPS via AccessManager restricted (recorded, non-blocking). CoinGecko address + decimal_place 18 match; symbol apxUSD, decimals 18 == configDecimals.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "2500000000000000000000000",
+      "supplyDeltaRaw": "-2500000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA35"
+}

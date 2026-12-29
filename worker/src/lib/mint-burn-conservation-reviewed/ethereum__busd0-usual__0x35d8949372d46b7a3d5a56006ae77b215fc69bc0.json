@@ -1,0 +1,129 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "busd0-usual",
+  "address": "0x35d8949372d46b7a3d5a56006ae77b215fc69bc0",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x35d8949372d46b7a3d5a56006ae77b215fc69bc0?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Usd0PP (proxy: TransparentUpgradeableProxy)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usd0-liquid-bond",
+        "value": "0x35d8949372d46b7a3d5a56006ae77b215fc69bc0",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035753,
+      "blockHash": "0xaff07ee75e5cf463d938f429351cb45d5c5b7f155b40ae329769aaa5c8eb605d",
+      "decimals": 18,
+      "symbol": "bUSD0",
+      "totalSupplyRaw": "518761030410206530624478914",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(uint256) / mint(uint256,address,address) / mintWithPermit(uint256,uint256,uint8,bytes32,bytes32)",
+      "internal": "_deconstruct->_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Locks amountUsd0 USD0 into the vault then _mint(bAssetRecipient, amountUsd0): 1:1 bond units, Transfer(address(0),to,amountUsd0), $._totalSupply += amount. The paired rtUSD0 mint ($.rtusd0.mint) happens on a different contract and is out of scope for this address."
+    },
+    {
+      "function": "unwrap() / unwrap(address)",
+      "internal": "_unwrap->_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "After the 4-year bond ends: _burn(msg.sender, full bUSD0 balance); Transfer(from,address(0),balance), supply -= balance; USD0 collateral returned 1:1."
+    },
+    {
+      "function": "unwrapWithCap(uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyRole(USD0PP_CAPPED_UNWRAP_ROLE) with per-user cap accounting; paired _burn of `amount`."
+    },
+    {
+      "function": "unwrapPegMaintainer(uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyRole(PEG_MAINTAINER_UNLIMITED_ROLE); paired _burn of `amount`."
+    },
+    {
+      "function": "unlockUsd0ppFloorPrice(uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Burns usd0ppAmount at a floor price; USD0 delta goes to treasury. The burn itself is fully paired with usd0ppAmount."
+    },
+    {
+      "function": "unlockUSD0ppWithUsual(uint256,uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Early unlock paid in USUAL (USUAL transferFrom is a different token); paired _burn of usd0ppAmount."
+    },
+    {
+      "function": "reconstruct(uint256,address)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Burns amountUsd0pp bUSD0 plus the matching rtUSD0 (other contract); returns USD0 collateral. Paired burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5-style ERC20Upgradeable.totalSupply() returns $._totalSupply, mutated only inside _update (from==0 -> +=, to==0 -> -=). Usd0PP._update override adds amount==0 and USD0-blacklist reverts (delegate to IUsd0.isBlacklisted) then super._update — no supply arithmetic. No public burn() (ERC20Burnable not inherited); every burn site is enumerated above."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Impl 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b verified on Blockscout with complete flattened source (all imports present) but is_partially_verified=true / is_fully_verified=false (metadata-hash mismatch; not Sourcify/eth-bytecode-db backed) — code semantics are still fully reviewable and identity is independently confirmed by CoinGecko platform match + on-chain symbol bUSD0/decimals 18 == configDecimals. No direct 'emit Transfer' or _totalSupply writes outside OZ _update. OZ v5 _transfer reverts ERC20InvalidReceiver(address(0)) on zero recipient; _mint/_burn reject zero accounts -> no zero-address Transfer without matching supply change. emergencyWithdraw moves USD0 collateral only (not bUSD0 supply). UUPS-style Transparent proxy with ProxyAdmin (recorded, non-blocking).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "447075442587512176426313",
+      "supplyDeltaRaw": "-447075442587512176426313",
+      "residualRaw": "0",
+      "logCount": 33,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "19283144714767901547106",
+      "supplyDeltaRaw": "-19283144714767901547106",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA35"
+}

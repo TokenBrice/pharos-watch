@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe("historical Safety Score registry package scope", () => {
-  it("loads the archived catalog instead of the different current catalog and keeps fingerprint admission fail-closed", () => {
+  it.each(["monolith", "shards"])("loads the archived catalog and transfer %s with fail-closed fingerprint admission", (format) => {
     const repositoryRoot = process.cwd();
     const directory = mkdtempSync(resolve(tmpdir(), "pharos-historical-registry-"));
     const currentRoot = resolve(directory, "current");
@@ -42,6 +42,11 @@ describe("historical Safety Score registry package scope", () => {
     const historicalCoin = { ...ACTIVE_STABLECOINS[0]!, name: "Historical catalog fixture" };
     const currentRows = { activeStablecoins: [currentCoin], frozenStablecoins: [], deadStablecoins: [] };
     const historicalRows = { activeStablecoins: [historicalCoin], frozenStablecoins: [], deadStablecoins: [] };
+    const review = {
+      assetId: "archived-asset", reviewedAt: "2026-01-01", reviewer: "fixture",
+      deployments: [{ chainId: "ethereum", contractOrTokenId: "fixture", scope: "canonical", posture: "permissionless",
+        evidence: "Archived deployment", sources: [{ label: "source", url: "https://example.org" }] }],
+    };
     const fetch = vi.fn(() => { throw new Error("Registry fixture must not access the network"); });
     vi.stubGlobal("fetch", fetch);
 
@@ -59,8 +64,14 @@ describe("historical Safety Score registry package scope", () => {
       writeFixture(historicalRoot, "shared/lib/stablecoins/registry.ts",
         "import { FULL_STABLECOINS } from '#pharos-full-catalog';\nexport const ACTIVE_STABLECOINS = FULL_STABLECOINS;\nexport const FROZEN_STABLECOINS = [];");
       writeFixture(historicalRoot, "shared/lib/dead-stablecoins.ts", "export const DEAD_STABLECOINS = [];");
-      writeFixture(historicalRoot, "shared/data/safety-score-v9/transfer-review-overlays-v1.json",
-        '{"schemaVersion":1,"note":"Historical registry isolation fixture","reviews":[]}');
+      const transfer = "shared/data/safety-score-v9/transfer-review-overlays";
+      const note = "Historical registry isolation fixture";
+      if (format === "shards") {
+        writeFixture(historicalRoot, transfer + "/global.json", JSON.stringify({ note, legacyAssetOrder: [review.assetId] }));
+        writeFixture(historicalRoot, transfer + "/" + review.assetId + ".json", JSON.stringify({ reviews: [review] }));
+      } else {
+        writeFixture(historicalRoot, transfer + "-v1.json", JSON.stringify({ schemaVersion: 1, note, reviews: [review] }));
+      }
       writeFixture(historicalRoot, "scripts/maintenance/generate-stablecoin-per-coin-asset.ts",
         "import { readFileSync, writeFileSync } from 'node:fs';\nconst coin = JSON.parse(readFileSync('shared/data/stablecoins/coins/fixture.json', 'utf8'));\nwriteFileSync('shared/data/stablecoins/coins.generated.json', JSON.stringify([coin]));");
       expect(existsSync(resolve(historicalRoot, "shared/data/stablecoins/coins.generated.json"))).toBe(false);
@@ -80,6 +91,7 @@ describe("historical Safety Score registry package scope", () => {
       });
 
       const snapshot = loadSafetyScoreV9RegistryRef(COMMIT.slice(0, 9));
+      expect(snapshot.transferReviews).toEqual([review]);
       expect(snapshot.activeStablecoins).toEqual(historicalRows.activeStablecoins);
       expect(snapshot.fingerprint).toBe(registrySnapshotFingerprint(historicalRows));
       expect(snapshot.fingerprint).not.toBe(registrySnapshotFingerprint(currentRows));

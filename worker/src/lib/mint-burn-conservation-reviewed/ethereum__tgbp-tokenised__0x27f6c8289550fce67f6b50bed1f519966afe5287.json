@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "tgbp-tokenised",
+  "address": "0x27f6c8289550fce67f6b50bed1f519966afe5287",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x27f6c8289550fce67f6b50bed1f519966afe5287?tab=contract",
+    "sourceVerified": true,
+    "contractName": "StableTokenV1OFT (proxy: TransparentUpgradeableProxy)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x94321d80d3c5cdac63b75f723ae64ca7f94be547",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "tokenised-gbp",
+        "value": "0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035753,
+      "blockHash": "0xaff07ee75e5cf463d938f429351cb45d5c5b7f155b40ae329769aaa5c8eb605d",
+      "decimals": 18,
+      "symbol": "tGBP",
+      "totalSupplyRaw": "14315537235569000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StableTokenV1OFT.mint onlyOwner notBanned(to) -> OZ v5 ERC20Upgradeable._mint -> _update(address(0),to,amount): emits Transfer(address(0),to,amount) and $._totalSupply += amount (same value)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StableTokenV1OFT.burn onlyOwner (allowance spent if from!=msg.sender) -> _burn -> _update(from,address(0),amount): emits Transfer(from,address(0),amount), $._totalSupply -= amount."
+    },
+    {
+      "function": "send(SendParam,MessagingFee,address)",
+      "internal": "_debit->_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "LayerZero OFT bridge-out: OFTUpgradeable._debit burns amountSentLD (dust-trimmed) from sender via _burn; paired Transfer(from,address(0),amountSentLD)."
+    },
+    {
+      "function": "_lzReceive(OFT receive path)",
+      "internal": "_credit->_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "LayerZero OFT bridge-in: OFTUpgradeable._credit mints _amountLD (address(0) remapped to 0xdead) via _mint; paired Transfer(address(0),to,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20Upgradeable.totalSupply() returns $._totalSupply, only mutated inside _update on zero-address sides by the exact event amount. StableTokenV1OFT._update override only adds ERC20PausableUpgradeable pause gating; Bannable only reverts (ban list never touches balances/supply)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Verified impl 0x94321d80d3c5cdac63b75f723ae64ca7f94be547 (is_fully_verified=true). No direct 'emit Transfer' or _totalSupply writes outside OZ _update (grepped full flattened source incl. Bannable, OFTCoreUpgradeable). OZ v5 _transfer reverts ERC20InvalidReceiver(address(0)) on zero recipient, _mint/_burn reject zero accounts, so no zero-address Transfer can occur without the matching supply change. UUPS upgrade gated by onlyOwner (recorded, non-blocking). CoinGecko platform address and decimal_place (18) match; on-chain symbol tGBP, decimals 18 == configDecimals.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "1998410000000000000",
+      "burnRaw": "2200000000000000000",
+      "supplyDeltaRaw": "-201590000000000000",
+      "residualRaw": "0",
+      "logCount": 4,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA35"
+}

@@ -1,0 +1,49 @@
+{
+  "reviews": [
+    {
+      "assetId": "srusd-reservoir",
+      "reviewedAt": "2026-10-04",
+      "reviewer": "Unknown-resolver wave 3 W3R16 pinned runtime review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x738d1115b90efa71ae468f1287fc864775e23a31",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Ethereum block 26122338 runtime equals Sourcify's exact-match direct Savingcoin deployment. AccessControl governs only mint; ERC20Burnable burns only caller balances or approved allowances. No transfer gate, freeze, pause or upgrade path exists in this source.",
+          "sources": [
+            {
+              "label": "Sourcify verified Savingcoin source (chain 1)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x738d1115b90efa71ae468f1287fc864775e23a31"
+            },
+            {
+              "label": "Ethereum public RPC used for the block 25575196 reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "berachain",
+          "contractOrTokenId": "0x5475611dffb8ef4d697ae39df9395513b6e947d7",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Berachain block 27071251, name/symbol identify Savings rUSD/srUSD. Its entire executable runtime is byte-for-byte equal to the same-chain wsrUSD OFT after removing only the 53-byte compiler CBOR metadata. That runtime matches Sourcify exact-match WsrusdOft after normalization only at its compiler-labelled immutable offsets (endpoint and decimal conversion). Standard ERC20 transfer/transferFrom have no hooks, pause, freeze, allowlist or holder seizure; OFT owner configuration only governs cross-chain operations.",
+          "sources": [
+            {
+              "label": "Exact-match executable OFT reference with immutable offsets and full sources",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Berachain pinned RPC reads",
+              "url": "https://api-berachain-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Issuer chain-qualified srUSD identity",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

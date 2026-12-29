@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "eurau-allunity",
+  "address": "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AutProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x56c19aea2192ff0ac5f6b252776480db601a1482",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "allunity-eur",
+        "value": "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035722,
+      "blockHash": "0xa423087aab9a09b8b7934dab02fe57f966446296dcde2fa76e48fef5438632f9",
+      "decimals": 6,
+      "symbol": "EURAU",
+      "totalSupplyRaw": "182877640000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AllUnity.sol:89-91 (onlyRole(MINTER_ROLE)) -> OZ v5 _mint -> _update(from=0): $._totalSupply += value, emit Transfer(0,to,value) (bundled _openzeppelin/.../ERC20Upgradeable.sol:199-227)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AllUnity.sol:93-96 (onlyRole(BURNER_ROLE), _spendAllowance) -> _burn -> _update(to=0) paired"
+    },
+    {
+      "function": "burnFromBlacklistedAddress(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AllUnity.sol:98-101 (onlyRole(BLACKLISTED_BURNER_ROLE), requires the external blacklist registry to hold the address) -> _burn paired — a privileged confiscation-style path that still emits the exact zero-address Transfer and decrements supply identically"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 totalSupply() returns $._totalSupply (ERC20Upgradeable.sol:106); no override"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "AllUnity EUR (EURAU) behind AutProxy (an ERC1967Proxy subclass, AutProxy.sol:7-8) with UUPS upgrade gated by DEFAULT_ADMIN_ROLE (AllUnity.sol:116-118). _update override adds external-registry blacklist checks only (AllUnity.sol:106-111). OZ v5 _transfer reverts on zero from/to (ERC20Upgradeable.sol:188-194). decimals stored at initialize (m_decimals, AllUnity.sol:73-75) = 6 on-chain, matching config and coingecko decimal_place. No public burn; all burns are role-based but paired.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA24"
+}

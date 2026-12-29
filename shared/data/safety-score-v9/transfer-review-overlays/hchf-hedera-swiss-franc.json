@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "hchf-hedera-swiss-franc",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "hedera",
+          "contractOrTokenId": "0.0.6070123",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Hedera block 98012570, HCHF had null admin, freeze, KYC, wipe, pause, fee-schedule, and metadata keys and no custom fees; only a supply key remained. Consequently direct HTS holder transfers cannot be selectively frozen, KYC-gated, paused, or wiped. The pinned issuer contract contains fixed protocol paths but no mutable token administrator capable of installing holder controls.",
+          "sources": [
+            {
+              "label": "Hedera token metadata",
+              "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/tokens/0.0.6070123"
+            },
+            {
+              "label": "Pinned Hedera block 98012570",
+              "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/blocks/98012570"
+            },
+            {
+              "label": "Pinned HCHF token source",
+              "url": "https://github.com/SwisscoastAG/HLiquity/blob/c20211d0ba512c4f51eb70666854234933a64182/packages/contracts/contracts/HCHFToken.sol"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

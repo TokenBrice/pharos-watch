@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "home-homecoin",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C06 access review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xb8919522331c59f5c16bdfaa6a121a6e03a91f62",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25712294, HOME proxy 0xb8919522331c59f5c16bdfaa6a121a6e03a91f62 used verified Pool16 implementation 0x366049d336e73cfaf39c6a933780ca4c96ea084c and ProxyAdmin 0x5729890f78c07bc2d1c09345001f6c1f0c9d7d6f. Current transfer paths have no holder restriction, but ProxyAdmin owner 0xa42f6fb68607048dde54fcd53d2195cc8ca5f486 remains a five-owner, threshold-three legacy multisig able to replace the implementation without a timelock, making HOME restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-matched HOME proxy",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xb8919522331c59f5c16bdfaa6a121a6e03a91f62?fields=all"
+            },
+            {
+              "label": "Ethereum Blockscout verified HOME implementation",
+              "url": "https://eth.blockscout.com/address/0x366049d336e73cfaf39c6a933780ca4c96ea084c?tab=contract"
+            },
+            {
+              "label": "Ethereum Blockscout verified HOME ProxyAdmin",
+              "url": "https://eth.blockscout.com/address/0x5729890f78c07bc2d1c09345001f6c1f0c9d7d6f?tab=contract"
+            },
+            {
+              "label": "HomeCoin official HOME contract page",
+              "url": "https://www.homecoin.finance/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

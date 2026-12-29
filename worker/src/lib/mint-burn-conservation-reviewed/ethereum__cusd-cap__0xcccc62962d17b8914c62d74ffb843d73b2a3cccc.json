@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "cusd-cap",
+  "address": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xa76645e15c267b876999bf7689e0b2c1ee29bfe6",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "cap-usd",
+        "value": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035723,
+      "blockHash": "0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff",
+      "decimals": 18,
+      "symbol": "cUSD",
+      "totalSupplyRaw": "89436303728639419742683520",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256,uint256,address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Vault.sol:35-58 computes amountOut, then _mint(receiver,amountOut) at 56; OZ ERC20Upgradeable._update:199-228 increments supply and emits Transfer(0,receiver,amountOut)."
+    },
+    {
+      "function": "mint(address,uint256,uint256,address,uint256) fee allocation",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Vault.sol:57 separately _mint(insuranceFund,fee) when fee>0. Each fee mint changes raw supply by fee and emits its own equal zero-address Transfer."
+    },
+    {
+      "function": "burn(address,uint256,uint256,address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Vault.sol:61-85 invokes _burn(msg.sender,_amountIn) at 69; paired _update subtracts _amountIn and emits Transfer(sender,0,_amountIn)."
+    },
+    {
+      "function": "redeem(uint256,uint256[],address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Vault.sol:88-115 invokes _burn(msg.sender,_amountIn) at 96, with identical raw supply subtraction and zero-address Transfer."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ ERC20Upgradeable.totalSupply(), lines 102-105, returns ERC20Storage._totalSupply; CapToken/Vault do not override it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "ERC1967Proxy with UUPS CapToken. VaultLogic.totalSupplies[asset], totalBorrows, utilizationIndex and FractionalReserve accounting refer to underlying assets, not cUSD ERC20 supply. Borrow/repay, realizeInterest and rescue transfer underlying assets without rewriting cUSD supply. Mint/redeem fees are explicit mint/underlying settlement paths, not ERC20 transfer fees. ERC20Upgradeable._transfer:182-190 rejects zero endpoints. Sources: Blockscout API v2 verified proxy/token and current implementation including inherited source bundle; implementation source URL https://eth.blockscout.com/address/0xa76645e15c267b876999bf7689e0b2c1ee29bfe6?tab=contract. Sorted verified-source bundle SHA-256 (JSON of file_path/source_code): b3532217de10a31afefccfc7bf44e43a2f906745636fb8af318b90c54fd62bc5. CoinGecko pro /coins/cap-usd matched Ethereum address and decimal_place=18. Alchemy identity calls pinned by blockHash 0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff at block 26035723; hasCode and implementation resolution rechecked with requireCanonical=true. Pinned transfer(0,0) reverted on zero-recipient guard. Evidence retained under admission/scratch-A31/{blockscout,src,alchemy,coingecko}. Current-implementation review only; historical implementation eras and numerical conservation windows are not asserted here.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "15479828415149908676420",
+      "burnRaw": "234275483771528986146807",
+      "supplyDeltaRaw": "-218795655356379077470387",
+      "residualRaw": "0",
+      "logCount": 38,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "44968106045207107500422",
+      "burnRaw": "52645135696689293709705",
+      "supplyDeltaRaw": "-7677029651482186209283",
+      "residualRaw": "0",
+      "logCount": 33,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA31"
+}

@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "pyusd-paypal",
+  "address": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x6c3ea9036406852006290770bedfcaba0e23a0e8?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AdminUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x8c35caa5fd5bdc64b6b11344ad57594a3676256a",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "paypal-usd",
+        "value": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 6,
+      "symbol": "PYUSD",
+      "totalSupplyRaw": "1706981576867425",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "increaseSupplyToAddress(uint256,address)",
+      "internal": "none (direct totalSupply_/balances writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:337-346: supplyControl.canMintToAddress gate; totalSupply_ += value; balances += value; emit Transfer(address(0), mintToAddress, value). Wrappers increaseSupply(uint256) and mint(address,uint256)"
+    },
+    {
+      "function": "decreaseSupplyFromAddress(uint256,address)",
+      "internal": "none (direct totalSupply_/balances writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:373-383: balances -= value; totalSupply_ -= value; emit Transfer(burnFromAddress, address(0), value). Wrappers decreaseSupply(uint256) and burn(uint256)"
+    },
+    {
+      "function": "wipeFrozenAddress(address)",
+      "internal": "none (direct totalSupply_/balances writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenV2.sol:278-286 (ASSET_PROTECTION_ROLE confiscation): balances[addr]=0; totalSupply_ -= balance; emit Transfer(addr, address(0), balance) - paired with exact amount"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "totalSupply() returns totalSupply_ storage (PaxosTokenV2.sol:128-130); writers: increaseSupplyToAddress, decreaseSupplyFromAddress, wipeFrozenAddress, one-time _initializeV1 reinitializer"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy is zos-lib AdminUpgradeabilityProxy: implementation stored at legacy zeppelin-os slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3 (verified on-chain at pinned block; standard EIP-1967 slot is empty), so kind=custom. Impl 0x8c35caa5fd5bdc64b6b11344ad57594a3676256a (PaxosTokenV2, verified). _transfer has isNonZeroAddress(to) modifier (PaxosTokenV2.sol:444); EIP-2612/EIP-3009 and transferFromBatch route through _transfer. reclaimToken moves contract balance to owner with a normal Transfer. privileged-zero-to-zero-mint-possible: increaseSupplyToAddress has no mintToAddress != 0 check (frozen check only), so a supply controller could mint to address(0) emitting Transfer(0,0,value) - runtime fails closed on ambiguous-zero-transfer. SupplyControl contract only gates roles/rate limits, holds no token supply.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "28488123389716",
+      "burnRaw": "20235257185634",
+      "supplyDeltaRaw": "8252866204082",
+      "residualRaw": "0",
+      "logCount": 113,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "39749030347592",
+      "burnRaw": "30647264686720",
+      "supplyDeltaRaw": "9101765660872",
+      "residualRaw": "0",
+      "logCount": 121,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

@@ -1,0 +1,102 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "idrt-rupiah-token",
+  "address": "0x998ffe1e43facffb941dc337dd0468d52ba5b48a",
+  "decimals": 2,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x998ffe1e43facffb941dc337dd0468d52ba5b48a?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AdminUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0xc61fddd0adc21f99b6a05d830e2ca996c25ee089",
+      "implementationSourceVerified": true,
+      "implementationName": "ERC20RupiahToken"
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "rupiah-token",
+        "value": "0x998ffe1e43facffb941dc337dd0468d52ba5b48a",
+        "matches": true,
+        "decimalPlace": 2
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 2,
+      "symbol": "IDRT",
+      "totalSupplyRaw": "4487669651600",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_totalSupply",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner (ERC20RupiahToken.sol:716-723); require(account != 0) (:717); value scaled by 10**_decimals (:719) — the same scaled value is added to _totalSupply (:720) and emitted in Transfer(address(0),account,value) (:722)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_totalSupply",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner (:729-735); scaled value; _totalSupply -= value (:732) with emit Transfer(msg.sender,address(0),value) (:734)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_totalSupply",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner (:745-754); scaled value; _totalSupply -= value (:749) with emit Transfer(account,address(0),value) (:751)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": ""
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: AdminUpgradeabilityProxy (zeppelin_os). Implementation address lives in the zeppelin_os slot keccak256(\"org.zeppelinos.proxy.implementation\") = 0x7050c9e0...3f8c3 (read via Alchemy, matches Blockscout-reported ERC20RupiahToken impl); hence proxy.kind = custom — the EIP-1967 slot reads zero. Impl is a custom single-file ERC20 (not OZ). _totalSupply is written at exactly 3 sites (:720/:732/:749), each paired with a zero-address Transfer of the identical (already-scaled, base-unit) amount; totalSupply() (:608-610) returns the stored _totalSupply. transfer (:636-644) and transferFrom (:668-677) require to != address(0) → zero-recipient transfer reverts. Note: mint/burn parameters are whole-unit amounts multiplied by 10**_decimals internally; both the supply delta and the emitted Transfer use the scaled base-unit value, so the conservation identity is unaffected. Proxy is delegate-only, no token logic.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA22"
+}

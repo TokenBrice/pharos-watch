@@ -1,0 +1,71 @@
+{
+  "reviews": [
+    {
+      "assetId": "oned-gennius",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_OnedGennius",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x10ed0050b7a5d5e1e9cc164f77a71d0bf69f64bd",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "sources": [
+            {
+              "label": "Coinbase ONED custody and conversion",
+              "url": "https://help.coinbase.com/en/coinbase/getting-started/crypto-education/cb-custom-stablecoins"
+            },
+            {
+              "label": "Coinbase ONED itemized reserve dashboard",
+              "url": "https://www.coinbase.com/en-in/oned/proof-of-reserves"
+            },
+            {
+              "label": "ONED native holder terms",
+              "url": "https://oned.global/end-user-terms-and-conditions"
+            },
+            {
+              "label": "Gennius ONED platform terms",
+              "url": "https://tc.oned.global/#/oned"
+            },
+            {
+              "label": "Verified current ONED implementation",
+              "url": "https://basescan.org/address/0x57ab1e54fca80105a93a735b59f850f8420b5e2c#code"
+            },
+            {
+              "label": "Coinbase EVM code and local holder restrictions",
+              "url": "https://github.com/coinbase/custom-stablecoin/blob/main/evm/src/Stablecoin.sol"
+            },
+            {
+              "label": "Cantina EVM code-security audit published2026-04-07",
+              "url": "https://github.com/coinbase/custom-stablecoin/blob/main/audits/cantina_coinbase_custom_stablecoin_mar2026.pdf"
+            },
+            {
+              "label": "Pinned Base block 52635892 current memberships, pause state and complete role census",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            }
+          ],
+          "evidence": "Base block 52635892 (2026-10-15T10:45:31Z) confirms BLOCKLIST_ROLE and UNBLOCKLIST_ROLE at 0x2c34489fd3b7cc2a5dc4a47b34b117d3f62b6e9e and paused()=false. Complete RoleGranted/RoleRevoked census from creation through this pin returns ten grants and no revocations; current hasRole checks confirm every member. Verified EVM implementation enforces blocklist and global-pause gating on movements and blocklist gating on approvals. The current Coinbase dashboard identifies only native Base ONED at the exact registered contract, with 10773105.01 ONED, equal to pinned totalSupply. Native holder terms exclude redemption of copies and wrapped or bridged ONED. No new representation or independent signer-custody claim is inferred."
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-14",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "base:0x10ed0050b7a5d5e1e9cc164f77a71d0bf69f64bd",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Base block 53253000 (2026-10-29T17:35:47.000Z; hash 0x6321d9e3089c8ae1b5043ca22f66f5194bfbf0a01ea6a0ed91504cf3d67f9357), re-read 2026-10-29: EIP-1967 beacon 0x57ab1ec39f403e6946c944812888bf77fd64f0af returns implementation 0x57ab1e54fca80105a93a735b59f850f8420b5e2c, the reviewed verified implementation; paused()=false; totalSupply raw 11273519010000 at 6 decimals; proxy runtime keccak 0xc156f61ab0779c3527aa3a614cc96450dc9559894d0166c67e5681f25c50ef42",
+            "url": "https://basescan.org/block/53253000"
+          },
+          {
+            "label": "Sourcify exact runtime match for the reviewed implementation 0x57ab1e54fca80105a93a735b59f850f8420b5e2c (matchId 30095109, verified 2026-06-22T18:25:28Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x57ab1e54fca80105a93a735b59f850f8420b5e2c?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "assetId": "usat-tether",
+  "facts": [
+    {
+      "factKey": "usat-tether:cash-demand-deposits:2026-10-31:maturity-applicability",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "anchorage-independent-assurance:usat:cash"
+      },
+      "asOfSec": 1793491199,
+      "publisher": "Anchorage Digital Bank, N.A. / Deloitte & Touche LLP",
+      "sourceUrls": [
+        "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf"
+      ],
+      "assertion": "The sole account type in Schedule II covers all $15,683,872 of cash in directly held demand deposits at US FDIC-insured depository institutions. The footnote identifies $15,433,872 as uninsured. The full account balance is payable on demand with no scheduled maturity. This establishes no stressed withdrawal or holder settlement deadline.",
+      "contentDigest": "3e41cecb74a43e4586ff71d6bed0d660adb829c17725e6444d170867693da78b",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score reserve maturity review",
+        "confidence": "high"
+      },
+      "claimId": "USAT directly held demand deposit accounts at October 31, 2026 23:59:59 UTC",
+      "conclusion": "not-applicable",
+      "governingInstrument": "Deloitte-examined USAT Reserve Report, October 31, 2026, Schedule II section 1, p. 6",
+      "allInScope": true
+    }
+  ]
+}

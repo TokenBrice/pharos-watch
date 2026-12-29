@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "xaum-matrixdock",
+  "address": "0x2103e845c5e135493bb6c2a4f0b8651956ea8682",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x2103e845c5e135493bb6c2a4f0b8651956ea8682?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x3194e478b6d3ebee969470295f271727b62adf7b",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "matrixdock-gold",
+        "value": "0x2103e845c5e135493bb6c2a4f0b8651956ea8682",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035726,
+      "blockHash": "0x486ff375d89fd9eb82a4c0479da96b9e587d7b1625a306a785176fdfb22561c4",
+      "decimals": 18,
+      "symbol": "XAUM",
+      "totalSupplyRaw": "5412479738783063862194",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mintTo(address,uint256,uint256)",
+      "internal": "_mint|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MToken.mintTo (onlyOperatorAndNft; delayed request in requestMap; _checkMintBudget) -> _mint(receiver, amount) -> _update(address(0), receiver, value): $._totalSupply += value, emit Transfer(address(0), receiver, value); _mint reverts on zero receiver"
+    },
+    {
+      "function": "ccReceive(bytes)",
+      "internal": "_mint|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MToken.ccReceive -> ccReceiveToken (onlyMessenger; cross-chain inbound) -> _mint(receiver, value) paired (18-decimal local conversion of 9-decimal shared value)"
+    },
+    {
+      "function": "redeem(uint256,address,bytes)",
+      "internal": "_burn|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MToken.redeem (onlyOperatorAndNft) -> _burn(operator, amount) -> _update(operator, address(0), value): supply -= value, emit Transfer(operator, address(0), value); mintBudget += amount is separate accounting"
+    },
+    {
+      "function": "ccSendToken(address,bytes,uint256)",
+      "internal": "_burn|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MToken.ccSendToken (onlyMessenger; cross-chain outbound) -> _burn(sender, value) paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() returns ERC-7201 ERC20Storage._totalSupply; written only inside _update"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "mintBudget/usedReserve track Chainlink proof-of-reserve capacity, not token supply. pack/unpack (NFT bullions) use _transfer - balance moves only. transfer/transferFrom revert for blocked accounts and for transfers to the token contract itself (fail closed). Gold-backed but flat supply accounting. EIP-1967 slot matches Blockscout implementation (MTokenMain, verified); UUPS upgrade subject to DelayedUpgradeable time delay (recorded only).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA34"
+}

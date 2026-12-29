@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "xusd-babelfish",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "rootstock",
+          "contractOrTokenId": "0xb5999795be0ebb5bab23144aa5fd6a02d080299f",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Rootstock block 9080728, owner() returned manager proxy 0x1440d19436beeaf8517896bffb957a88ec95a00f. A pinned eth_call showed the manager can invoke burn(holder,amount), while an outsider reverted as non-owner. The manager is itself an EIP-1967 proxy with implementation 0x92d7ad53b2d824277d22877d5299c2af479da322 and admin 0x37a706259f5201c03f6cb556a960f30f86842d01, giving that admin an upgrade path to exercise arbitrary holder burns.",
+          "sources": [
+            {
+              "label": "Rootstock XUSD contract",
+              "url": "https://rootstock.blockscout.com/address/0xb5999795be0ebb5bab23144aa5fd6a02d080299f"
+            },
+            {
+              "label": "Rootstock XUSD manager proxy",
+              "url": "https://rootstock.blockscout.com/address/0x1440d19436beeaf8517896bffb957a88ec95a00f"
+            },
+            {
+              "label": "Rootstock public RPC used for block 9080728 reads",
+              "url": "https://public-node.rsk.co"
+            },
+            {
+              "label": "Official XUSD overview",
+              "url": "https://wiki.sovryn.com/en/technical-documents/xusd-overview"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

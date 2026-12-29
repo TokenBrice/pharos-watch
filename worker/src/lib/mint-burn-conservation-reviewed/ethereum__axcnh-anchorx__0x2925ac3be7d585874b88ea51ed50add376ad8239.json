@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "axcnh-anchorx",
+  "address": "0x2925ac3be7d585874b88ea51ed50add376ad8239",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x2925ac3be7d585874b88ea51ed50add376ad8239?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FiatTokenProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0xe9ac1d1e50db4082310815d2dad1c3ffdbc9c835",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "axcnh",
+        "value": "0x2925ac3be7d585874b88ea51ed50add376ad8239",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 6,
+      "symbol": "AxCNH",
+      "totalSupplyRaw": "1000000400000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "FiatTokenV1.mint direct totalSupply_ addition",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol:109-136 adds _amount to totalSupply_, credits recipient and emits Transfer(0,_to,_amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "FiatTokenV1.burn direct totalSupply_ subtraction",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol:345-361 subtracts _amount and emits Transfer(msg.sender,0,_amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "FiatTokenV1.totalSupply() returns stored totalSupply_; V1_1, V2 and V2_1 do not override it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Explorer proxy_type eip1967_oz denotes legacy ZeppelinOS layout here, not standard EIP-1967: implementation verified by storage slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3 at pinned block; standard EIP-1967 slot is zero. FiatTokenV2_1.initializeV2_1 only transfers locked balances to lostAndFound and blacklists self; no supply migration. FiatTokenV1._transfer rejects zero sender/recipient; transferWithAuthorization/receiveWithAuthorization and initializeV2_1 use it. Blacklisting is balance-neutral, Rescuable uses external token transfers, no confiscation supply write. Proxy admin retains upgrade authority. Sources: Blockscout API v2 verified source bundles (root and implementation), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and CoinGecko Pro coins/axcnh. Verified-source bundle 0x2925ac3be7d585874b88ea51ed50add376ad8239 SHA256 985856acc330c3ae56c6a8ad4e380eebb2859245fea36ffbf2690301a57bbd80. Verified-source bundle 0xe9ac1d1e50db4082310815d2dad1c3ffdbc9c835 SHA256 fa0fbef346d485634f45a20dbb441ef220c7b4ce50b751b06b9cf0ccfe3103e4.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "crvusd-curve",
+  "address": "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xf939e0a03fb07f59a73314e73794be0e57ac1b4e?tab=contract",
+    "sourceVerified": true,
+    "contractName": "crvUSD Stablecoin",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "crvusd",
+        "value": "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 18,
+      "symbol": "crvUSD",
+      "totalSupplyRaw": "2104809204981834354272443571",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "none (direct totalSupply/balanceOf writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "crvusd .vy mint(_to,_value) (minter only, lines 284-299): assert _to not in [self, empty(address)]; balanceOf[_to] += _value; totalSupply += _value; log Transfer(empty(address), _to, _value)"
+    },
+    {
+      "function": "burn(uint256) / burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": ".vy _burn (lines 90-95) via burn/burnFrom: balanceOf[_from] -= _value; totalSupply -= _value; log Transfer(_from, empty(address), _value)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "totalSupply is a public storage variable (Vyper HashMap-based storage); writers: mint(), _burn()"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Vyper 0.3.7, verified directly (no proxy). _transfer asserts _to not in [self, empty(address)] (lines 99-105) so to-zero transfers revert; transferFrom from the zero address is unreachable for value > 0 because allowance[empty][x] can never be set (permit asserts _owner != empty(address), line 191) and would underflow. set_minter only rotates the minter role, no supply effect. No admin wipe path.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

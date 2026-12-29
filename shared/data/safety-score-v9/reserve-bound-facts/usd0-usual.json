@@ -1,0 +1,30 @@
+{
+  "assetId": "usd0-usual",
+  "facts": [
+    {
+      "factKey": "usd0-usual:ustbl-fr001400odm9:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:366c4e0afb4b23b5477206d5"
+      },
+      "asOfSec": 1788220800,
+      "publisher": "Spiko SICAV",
+      "sourceUrls": [
+        "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+      ],
+      "assertion": "Spiko SICAV Prospectus and Articles of Association dated September 1, 2026, cover p.1: Open-Ended Investment Company with Sub-Funds, including Spiko US T-Bills Money Market Fund (USTBL). Fund section 3.2.1 identifies USD Share ISIN FR001400ODM9 and Ethereum share register address 0xe4880249745eAc5F1eD9d8F7DF844792D560e750, matching the entire captured USD0 Spiko USTBL collateral exposure (evm-branch-balances:ethereum:0xe4880249745eac5f1ed9d8f7df844792d560e750). Article 5 gives the SICAV a 99-year term subject to early dissolution or extension; Article 28 permits discretionary extension, dissolution or liquidation. These are company-life/termination provisions, not a scheduled fixed maturity of the open-ended USTBL shares. Underlying Treasury bill residual maturity ceilings (180 days in the KID) and redemption gating are not share maturity. This exact whole-share claim remains maturity required/open-ended with no finite maximum; no composition, liquidity or assurance claim is refreshed.",
+      "contentDigest": "7457e79f285397aa019170bc03bfe41167c7adf32714f0c5ea8315fb5ccffb35",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-11-23",
+        "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+        "confidence": "high"
+      },
+      "claimId": "Spiko USTBL USD shares / ISIN FR001400ODM9 / Ethereum 0xe4880249745eac5f1ed9d8f7df844792d560e750",
+      "conclusion": "open-ended",
+      "governingInstrument": "Spiko SICAV Prospectus September 1, 2026, p.1 and section 3.2.1; Articles 1, 5 and 28",
+      "allInScope": true
+    }
+  ]
+}

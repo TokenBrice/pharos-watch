@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "pusd-polymarket",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C02 control review",
+      "deployments": [
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Polygon block 91673086, this ERC-1967 proxy still used verified CollateralToken implementation 0x6bbcef9f7ef3b6c592c99e0f206a0de94ad0925f and owner 0x47ebfac3353314c788b96cdcbf41daadfe03629c. Current transfers are standard ERC-20 without a blacklist or pause, but the owner can authorize arbitrary UUPS upgrades, so transfers remain restrictable.",
+          "sources": [
+            {
+              "label": "Polymarket official pinned CollateralToken source",
+              "url": "https://github.com/Polymarket/ctf-exchange-v2/blob/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/collateral/CollateralToken.sol"
+            },
+            {
+              "label": "Polymarket official deployment registry",
+              "url": "https://docs.polymarket.com/resources/contracts"
+            },
+            {
+              "label": "Sourcify verified Polygon CollateralToken implementation",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x6bbcef9f7ef3b6c592c99e0f206a0de94ad0925f?fields=all"
+            },
+            {
+              "label": "Polygon public RPC",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

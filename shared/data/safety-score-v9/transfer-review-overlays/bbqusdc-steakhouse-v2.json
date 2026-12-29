@@ -1,0 +1,103 @@
+{
+  "reviews": [
+    {
+      "assetId": "bbqusdc-steakhouse-v2",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Batch64 exact-deployment review (Rev_BbqusdcSteakhouseV2)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26197050 (hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z), receiveSharesGate, sendSharesGate and receiveAssetsGate are zero and all three setters are abdicated. Exact independently runtime-matched VaultV2 transfer/transferFrom and withdraw/redeem use those gates. sendAssetsGate is zero with its setter not abdicated; its current 604800-second timelock governs deposit/mint gating, not ordinary withdrawal or share transfer. Morpho's documented funded in-kind workflow supplies flash-loaned USDC directly to the underlying Morpho market before forceDeallocate and vault withdrawal. The root sendAssetsGate gates deposits into this vault, not that underlying-market supply, so it does not gate the documented direct-market-funded workflow. A path that actually deposits into the root vault remains subject to its deposit gate; no flash-loan availability or executable capacity is certified here. USDC freeze exposure remains inherited from usdc-circle; this is not a direct share blacklist claim. Original exhaustive single-deployment attestation remains at its original review date, not recertified or extended.",
+          "sources": [
+            {
+              "label": "Exact Morpho Vault V2 deployment",
+              "url": "https://app.morpho.org/ethereum/vault/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+            },
+            {
+              "label": "Verified deployment code identity",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+            },
+            {
+              "label": "Superseded Ethereum pin 26107704, 2026-10-02; retained historical evidence",
+              "url": "https://etherscan.io/block/26107704"
+            },
+            {
+              "label": "Morpho complete current vault inventory",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Morpho Vault V2 gates",
+              "url": "https://docs.morpho.org/curate/concepts/gates.md"
+            },
+            {
+              "label": "Morpho share accounting and loss realization",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "Exact Morpho lending adapter",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbfe734baab130048e20a64e800c4c2ec25756284"
+            },
+            {
+              "label": "Morpho published VaultV2 security audit index (framework scope only)",
+              "url": "https://docs.morpho.org/get-started/resources/audits/"
+            },
+            {
+              "label": "Morpho VaultV2 dated framework audit artifacts; no exact-vault financial assurance",
+              "url": "https://github.com/morpho-org/vault-v2/tree/main/audits"
+            },
+            {
+              "label": "Independent holder gate + abdicated(bytes4) re-read at ethereum block 26110193, 2026-10-03",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-02",
+        "expiresAt": "2027-10-02",
+        "reviewer": "Sol addition batch 2026-10-03 (orchestrated)",
+        "deploymentKey": "ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Exact Morpho Vault V2 deployment",
+            "url": "https://app.morpho.org/ethereum/vault/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+          },
+          {
+            "label": "Verified deployment code identity",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+          },
+          {
+            "label": "Pinned ethereum block 26107704",
+            "url": "https://etherscan.io/block/26107704"
+          },
+          {
+            "label": "Morpho complete current vault inventory",
+            "url": "https://api.morpho.org/graphql"
+          },
+          {
+            "label": "Morpho Vault V2 gates",
+            "url": "https://docs.morpho.org/curate/concepts/gates.md"
+          },
+          {
+            "label": "Morpho share accounting and loss realization",
+            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+          },
+          {
+            "label": "Exact Morpho lending adapter",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbfe734baab130048e20a64e800c4c2ec25756284"
+          }
+        ]
+      }
+    }
+  ]
+}

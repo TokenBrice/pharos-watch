@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "sparkusdtbc-spark",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Pinned Ethereum block 26197390 (hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, timestamp 2026-10-15T10:43:11.000Z): actual holder 0x1601843c5e9bc251a3272907010afa41fa18347e transfer(0x000000000000000000000000000000000000dead,10^18) eth_call returned true; no transaction broadcast. All four gate addresses are zero, and share send/receive plus receive-assets gate setters are permanently abdicated. sendAssetsGate remains configurable for deposits only. Exact runtime matches immutable VaultV2, whose native ERC-4626 share has no bridge mint/burn or alternate liability representation in the reviewed source; parent USDT freeze exposure is unchanged.",
+          "sources": [
+            {
+              "label": "Exact immutable native share source and transfer mechanics",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91"
+            },
+            {
+              "label": "Exact native share deployment creation transaction",
+              "url": "https://eth.blockscout.com/tx/0x9ddf415a09a25af3a72dd6a81acb61ab7771e7304a5cc50ce33b51f50ed6da95"
+            },
+            {
+              "label": "Ethereum block 26197390 (hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, timestamp 2026-10-15T10:43:11.000Z); accounting, roles, gates, fees, runtime and complete market census",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ],
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 review (Rev_SparkusdtbcSpark)",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 794962678845689089656239 at 18 decimals; share asset 0xdac17f958d2ee523a2206206994597c13d831ec7; runtime code keccak 0xd3e8fb4da2e312d233b8bf884a7e5f4f4fa8bdd4531dcaa4448791251a1b1f5a",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-05-18T22:49:15.153241Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91"
+          }
+        ]
+      }
+    }
+  ]
+}

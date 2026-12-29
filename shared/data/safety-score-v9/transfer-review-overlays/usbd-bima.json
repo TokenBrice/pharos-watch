@@ -1,0 +1,45 @@
+{
+  "reviews": [
+    {
+      "assetId": "usbd-bima",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex P2 access acc-2",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "The fully verified direct DebtToken has a nonzero BimaCore owner. Its burn(address,uint256) lets an enabled TroveManager or the owner-configured lending-vault adapter destroy an arbitrary holder balance without allowance. Ordinary transfer is open, but this privileged holder-burn path makes USBD restrictable.",
+          "sources": [
+            {
+              "label": "Ethereum Blockscout verified USBD DebtToken source",
+              "url": "https://eth.blockscout.com/address/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c?tab=contract"
+            },
+            {
+              "label": "Ethereum public RPC observation",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "hemi",
+          "contractOrTokenId": "0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Hemi fully verifies the same DebtToken source file as Ethereum, and current owner() resolves to the same nonzero BimaCore owner. The source's enabled TroveManager or owner-configured lending-vault adapter can call burn(address,uint256) against an arbitrary holder without allowance, so this material representation is restrictable.",
+          "sources": [
+            {
+              "label": "Hemi explorer verified USBD DebtToken source",
+              "url": "https://explorer.hemi.xyz/address/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c"
+            },
+            {
+              "label": "Hemi public RPC observation",
+              "url": "https://rpc.hemi.network/rpc"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "yvusdc-yearn",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD25 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbe53a109b494e5c9f97b9cd39fe969be68bf6204",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26236704 (2026-10-20T22:11:59Z; hash 0xd2a6e0879134601fe6782137cd214859f559168d0df35c1767e9816be7c375fe), observed 2026-10-20T22:14:53.875Z, the exact share token is the fixed EIP-1167 clone of YearnV3Vault 0x1ab62413e0cf2ebeb73da7d40c70e7202ae14467; the implementation runtime exactly matches Blockscout's verified source deployment. asset() returns canonical USDC and local totalSupply is 17358719455137 raw shares. transfer and transferFrom reject only the zero address and vault itself, then update balances with holder balance/allowance checks. Their complete internal call paths contain no blacklist, pause, permission module, external call or mutable implementation target. shutdown_vault disables deposits, not share transfers; a withdraw-limit module can constrain redemption, not transfer. This review establishes only local share transfer posture: existing possible withdrawal restriction and inherited Circle USDC freeze exposure remain unchanged, as do the accountant-powered fee-mint and dilution facts.",
+          "sources": [
+            {
+              "label": "Verified fixed YearnV3Vault source and deployed runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ab62413e0cf2ebeb73da7d40c70e7202ae14467"
+            },
+            {
+              "label": "Exact Yearn USDC-1 vault",
+              "url": "https://yearn.fi/v3/1/0xbe53a109b494e5c9f97b9cd39fe969be68bf6204"
+            },
+            {
+              "label": "Ethereum numbered observation block 26236704",
+              "url": "https://etherscan.io/block/26236704"
+            },
+            {
+              "label": "Pinned code, asset and share-supply RPC observations",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

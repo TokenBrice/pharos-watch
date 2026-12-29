@@ -36,7 +36,11 @@ import type { AlchemyLogEntry } from "../src/lib/alchemy-logs";
 import { buildChainRpcs, type RpcEndpoint } from "../src/lib/chain-registry";
 import { eventDefTopicFilters } from "../src/lib/mint-burn-contract-identity";
 import { fetchMintBurnLogs, mintBurnRpcEndpoints } from "../src/lib/mint-burn-pipeline/rpc";
-import { renderMintBurnConservationRuntime } from "../../scripts/maintenance/generate-mint-burn-conservation-runtime";
+import { validateReviewedConservationEntry } from "../src/lib/mint-burn-conservation-admission";
+import { atomicWriteFileSync } from "../../scripts/lib/atomic-artifact-write.mts";
+import {
+  assembleConservationReviews, conservationShardName, loadConservationReviews, renderMintBurnConservationRuntime,
+} from "../../scripts/maintenance/generate-mint-burn-conservation-runtime";
 import { fetchEvmRpcBatchDetailed } from "../src/lib/evm-rpc";
 import {
   completeMintBurnConservationAudit,
@@ -44,7 +48,6 @@ import {
   fetchConservationBoundaries,
   getMintBurnConservationRuntimeEntry,
   reviewedConservationIdentityKey,
-  validateReviewedConservationEntry,
   type ConservationBoundaryRequest,
   type ConservationLogBatch,
   type ReviewedConservationEntry,
@@ -87,7 +90,7 @@ Options:
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, "../..");
-const SIDECAR_PATH = resolve(SCRIPT_DIR, "../src/lib/mint-burn-conservation-reviewed.json");
+const SIDECAR_PATH = resolve(SCRIPT_DIR, "../src/lib/mint-burn-conservation-reviewed");
 const RUNTIME_PATH = resolve(SCRIPT_DIR, "../src/lib/mint-burn-conservation-runtime.generated.json");
 const DEFAULT_WINDOW_SECONDS = 86_400;
 const HEAD_CONFIRMATION_BLOCKS = 64;
@@ -407,23 +410,15 @@ function buildSidecarEntry(review: SemanticReview, config: MintBurnContractConfi
 
 function mergeEntriesIntoSidecar(entries: readonly ReviewedConservationEntry[], sidecarPath: string, runtimePath: string): void {
   assertCliUsage(entries.length > 0, "no sidecar entries to merge");
-  const existing: unknown = JSON.parse(readFileSync(sidecarPath, "utf8"));
-  const previous = Array.isArray((existing as { entries?: unknown }).entries)
-    ? ((existing as { entries: ReviewedConservationEntry[] }).entries) : [];
-  // Same chain + stablecoin + address is one identity: a decimals change replaces, never duplicates.
-  const byIdentity = new Map(previous.map((entry) =>
-    [`${entry.chainId}\u0000${entry.stablecoinId}\u0000${conservationIdentityAddress(entry.chainId, entry.address)}`, entry]));
-  for (const entry of entries) {
-    byIdentity.set(`${entry.chainId}\u0000${entry.stablecoinId}\u0000${conservationIdentityAddress(entry.chainId, entry.address)}`, entry);
+  const previous = loadConservationReviews<ReviewedConservationEntry>(sidecarPath);
+  const byIdentity = new Map(previous.entries.map(entry => [conservationShardName(entry), entry]));
+  const changes = new Map(entries.map(entry => [conservationShardName(entry), entry]));
+  for (const [file, entry] of changes) byIdentity.set(file, entry);
+  const runtime = renderMintBurnConservationRuntime(assembleConservationReviews([...byIdentity.values()]));
+  for (const [file, entry] of changes) {
+    atomicWriteFileSync(join(sidecarPath, file), `${JSON.stringify(entry, null, 2)}\n`);
   }
-  const merged = [...byIdentity.values()].sort((a, b) =>
-    a.chainId < b.chainId ? -1 : a.chainId > b.chainId ? 1 :
-      a.stablecoinId < b.stablecoinId ? -1 : a.stablecoinId > b.stablecoinId ? 1 :
-        a.address < b.address ? -1 : a.address > b.address ? 1 : 0);
-  const sidecar = { version: 1, entries: merged };
-  writeFileSync(sidecarPath, `${JSON.stringify(sidecar, null, 2)}\n`);
-  // The Worker runtime lookup is a projection of the sidecar; keep the two from drifting.
-  writeFileSync(runtimePath, renderMintBurnConservationRuntime(sidecar));
+  atomicWriteFileSync(runtimePath, runtime);
 }
 
 function loadCandidateSpecConfigs(path: string): MintBurnContractConfig[] {

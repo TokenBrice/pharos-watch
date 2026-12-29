@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ACTIVE_STABLECOINS, FROZEN_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
+import { compileRegistry, loadShards } from "../../../scripts/build-data/build-safety-score-v9-sharded-registries";
 import { fingerprintReportCardRegistryRows } from "../../../scripts/lib/report-card-registry-fingerprint";
 import transferReviewOverlaysAsset from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import { SafetyScoreV9ReviewedTransferFileSchema, type SafetyScoreV9ReviewedTransferFact } from "@shared/types/safety-score-v9-transfer-overlays";
@@ -64,9 +65,12 @@ export function loadSafetyScoreV9RegistryRef(ref: string): SafetyScoreV9Registry
     const rows = JSON.parse(execFileSync(process.execPath, ["--import", "tsx", "registry.ts"], {
       cwd: directory, encoding: "utf8", maxBuffer: 32 * 1024 * 1024,
     })) as Pick<SafetyScoreV9RegistrySnapshot, "activeStablecoins" | "frozenStablecoins" | "deadStablecoins">;
-    const transferReviews = SafetyScoreV9ReviewedTransferFileSchema.parse(JSON.parse(
-      readFileSync(resolve(directory, "shared/data/safety-score-v9/transfer-review-overlays-v1.json"), "utf8"),
-    )).reviews;
+    const v9 = resolve(directory, "shared/data/safety-score-v9");
+    const name = "transfer-review-overlays";
+    const envelope = existsSync(resolve(v9, name))
+      ? compileRegistry(name, loadShards(name, v9))
+      : JSON.parse(readFileSync(resolve(v9, name + "-v1.json"), "utf8"));
+    const transferReviews = SafetyScoreV9ReviewedTransferFileSchema.parse(envelope).reviews;
     return { ...rows, fingerprint: registrySnapshotFingerprint(rows), transferReviews,
       transferReviewsDigest: computeSafetyScoreV9ReviewedTransferFactsDigest(transferReviews) };
   } finally {

@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "cadc-cad-coin",
+  "address": "0xcadc0acd4b445166f12d2c07eac6e2544fbe2eef",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xcadc0acd4b445166f12d2c07eac6e2544fbe2eef?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FiatTokenProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x0c9b0169a23087a5edb566d4b1ea39b6b276332a",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "cad-coin",
+        "value": "0xcadc0acd4b445166f12d2c07eac6e2544fbe2eef",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035722,
+      "blockHash": "0xa423087aab9a09b8b7934dab02fe57f966446296dcde2fa76e48fef5438632f9",
+      "decimals": 18,
+      "symbol": "CADC",
+      "totalSupplyRaw": "852314739641765653897960",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol:121-144 (onlyMinters, require _to != address(0) at :129): totalSupply_ = totalSupply_.add(_amount), _setBalance(_to, +_amount), emit Transfer(address(0),_to,_amount) (:138-142) — paired, exact amount"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol:360-374 (onlyMinters): totalSupply_ = totalSupply_.sub(_amount), _setBalance(msg.sender, -_amount), emit Transfer(msg.sender,address(0),_amount) (:370-373) — paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "FiatTokenV1.sol:195-197 totalSupply() returns stored totalSupply_; V2/V2_1/V2_2 layers add no supply writes"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Circle FiatToken architecture (proxy_type eip1967_oz). This deployment has no wipeBlacklistedAccount and no mintTo/burnFrom: the verified tree contains only mint/burn as supply writers (grep over FiatTokenV1/V1_1/V2/V2_1/V2_2). initializeV2_1 moves the token contract's own locked balance to lostAndFound via _transfer (FiatTokenV2_1.sol:28-39) — no supply change. _transfer requires from != 0 and to != 0 (FiatTokenV1.sol:308-309); EIP3009 transfers route through _transfer. Blacklisting freezes balances (FiatTokenV2_2._setBalance reverts for blacklisted, :214-225) but never destroys them. Rescuable.rescueERC20 (Rescuable.sol:54-60) does a plain safeTransfer of other tokens; if pointed at the token itself it is still an ordinary transfer with a standard Transfer event.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA24"
+}

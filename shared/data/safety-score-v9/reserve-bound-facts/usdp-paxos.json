@@ -1,0 +1,31 @@
+{
+  "assetId": "usdp-paxos",
+  "facts": [
+    {
+      "factKey": "usdp-paxos:cash-demand-deposits:2026-10-30:maturity-applicability",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "paxos-independent-assurance:usdp:cash"
+      },
+      "asOfSec": 1793394000,
+      "publisher": "Paxos Trust Company, National Association / KPMG LLP",
+      "sourceUrls": [
+        "https://framerusercontent.com/assets/BgOxpoo1ulZlz8wW58pA6NRKQg.pdf",
+        "https://www.govinfo.gov/content/pkg/PLAW-119publ27/pdf/PLAW-119publ27.pdf"
+      ],
+      "assertion": "Paxos expressly applies section 4(a)(1)(A) to all Exhibit B redemption assets. Exhibit B identifies $10,642,743 of cash in commercial-bank accounts, including $798,353 of uninsured demand deposits. Clause (ii) requires deposits to be demand deposits or otherwise withdrawable at any time on request. The applied criterion covers the whole bank-deposit balance without extrapolating from the uninsured subset. Scheduled maturity is inapplicable. The digest pins the KPMG-examined report.",
+      "contentDigest": "930333d4156e7b0cce561e791bbe7ebcecc06b18c979cd380a04ccda7a07f9f2",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score reserve maturity review",
+        "confidence": "high"
+      },
+      "claimId": "USDP commercial-bank cash held for authorized token holders at October 30, 2026 21:00 UTC",
+      "conclusion": "not-applicable",
+      "governingInstrument": "USDP Redemption Assets Report, October 30, 2026, Management's Assertion pp. 3-4 and Exhibit B section 1, p. 6, applying Public Law 119-27 section 4(a)(1)(A)(ii)",
+      "allInScope": true
+    }
+  ]
+}

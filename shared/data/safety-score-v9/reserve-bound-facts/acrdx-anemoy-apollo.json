@@ -1,0 +1,32 @@
+{
+  "assetId": "acrdx-anemoy-apollo",
+  "facts": [
+    {
+      "factKey": "acrdx-anemoy-apollo:reserve:b2523b7dcb7224300edacdf7:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:b2523b7dcb7224300edacdf7"
+      },
+      "asOfSec": 1791187868,
+      "publisher": "Apollo Diversified Credit Fund",
+      "sourceUrls": [
+        "https://app.centrifuge.io/pool/281474976710664",
+        "https://centrifuge-files.mypinata.cloud/ipfs/bafkreigpp4zkwecojcuipjnzyclrfgzaqe6tu5vedvujw6u73c3xfwbx5m",
+        "https://www.apollo.com/content/dam/apolloaem/documents/fund-documents/adcf-prospectus.pdf"
+      ],
+      "assertion": "Apollo Diversified Credit Fund prospectus April 29, 2025, Fund life (expected indefinite): \"throughout the life of the Fund (which is expected to be indefinite)\" Exact held claim: Apollo Diversified Credit Fund shares held by Anemoy Tokenized Apollo Diversified Credit Fund Segregated Portfolio. Applicable duration has no finite contractual maximum. Optional termination/redemption and underlying portfolio maturity are not claim maturity maxima; no liquidity assertion.",
+      "contentDigest": "a43e2f693cfe24fe4c148e4c681f67d85b943a645907f0836bd657237772c281",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-05",
+        "reviewer": "E08PerpetualMaturity governing-claim review / W3R37",
+        "confidence": "high"
+      },
+      "claimId": "Apollo Diversified Credit Fund shares held by Anemoy Tokenized Apollo Diversified Credit Fund Segregated Portfolio",
+      "conclusion": "open-ended",
+      "governingInstrument": "Apollo Diversified Credit Fund prospectus April 29, 2025, Fund life (expected indefinite)",
+      "allInScope": true
+    }
+  ]
+}

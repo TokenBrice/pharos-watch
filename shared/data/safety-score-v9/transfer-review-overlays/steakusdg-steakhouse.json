@@ -1,0 +1,59 @@
+{
+  "reviews": [
+    {
+      "assetId": "steakusdg-steakhouse",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Batch-64 review (Rev_SteakusdgSteakhouse)",
+      "deployments": [
+        {
+          "chainId": "robinhood",
+          "contractOrTokenId": "0xbeeff033f34c046626b8d0a041844c5d1a5409dd",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Robinhood block 89162029 (2026-10-15T10:43:17Z): receiveSharesGate/sendSharesGate/receiveAssetsGate are zero and their setters are permanently abdicated. Current deployed runtime exactly matches verified immutable VaultV2 source; transfer and transferFrom enforce only the receipt-share gates, with no discretionary local seizure or arbitrary forced burn. The unset sendAssetsGate controls deposit senders and retains a seven-day configuration delay; it does not restrict receipt transfer. Parent USDG freeze risk is inherited separately. The exact receipt contract and its source/API identity remain the reviewed native-liability scope.",
+          "sources": [
+            {
+              "label": "Morpho exact Steakhouse USDG deployment",
+              "url": "https://app.morpho.org/robinhood-chain/vault/0xBeEff033F34C046626B8D0A041844C5d1A5409dd/steakhouse-usdg"
+            },
+            {
+              "label": "Exact verified VaultV2 source (robinhood, 0xbeeff033f34c046626b8d0a041844c5d1a5409dd)",
+              "url": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all"
+            },
+            {
+              "label": "Morpho current vault identity and asset API",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Steakhouse DeFi vault governing terms",
+              "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+            },
+            {
+              "label": "Robinhood block 89162029 (2026-10-15T10:43:17Z), complete gate and abdication reads",
+              "url": "https://rpc.mainnet.chain.robinhood.com"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-14",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "robinhood:0xbeeff033f34c046626b8d0a041844c5d1a5409dd",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Robinhood block 100800000 (2026-10-29T09:29:50.000Z; hash 0x5e50d748f51e7d44d06e718b8986276ec67ddadb7515cb5c7b397de8ae0c288e), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 534725478834162567895163624 at 18 decimals; share asset 0x5fc5360d0400a0fd4f2af552add042d716f1d168; runtime code keccak 0x3492098028b641c5949beebf8c56898f1ed846f42b59978ed7c75249603c1f6e",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Sourcify runtime match for the exact deployed runtime (matchId 42943314, verified 2026-07-27T21:08:18Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

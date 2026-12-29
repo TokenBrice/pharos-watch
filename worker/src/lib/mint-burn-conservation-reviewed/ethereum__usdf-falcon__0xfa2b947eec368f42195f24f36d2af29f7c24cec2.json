@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdf-falcon",
+  "address": "0xfa2b947eec368f42195f24f36d2af29f7c24cec2",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xfa2b947eec368f42195f24f36d2af29f7c24cec2?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x3adf34c09dac24e4baefb1b1df4c2992edc2b789",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "falcon-finance",
+        "value": "0xfa2b947eec368f42195f24f36d2af29f7c24cec2",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 18,
+      "symbol": "USDf",
+      "totalSupplyRaw": "1212542586513261026869886587",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USDf.sol L42-44 uses inherited _mint; ERC20Upgradeable._update L206-235 increases supply by amount and emits same Transfer."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USDf.sol L47-49 uses inherited _burn; same _update decreases supply by amount and emits Transfer(from,0,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply L105-108 returns stored ERC20Storage._totalSupply; only _update L206-235 writes it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "USDf._update L51-56 checks isRestricted for both endpoints then super._update with identical amount. _transfer L189-197 rejects zero sender and recipient. initialize L23-30 sets metadata/roles but creates no supply. No alternate confiscation, indexed supply or fee path. Verified TransparentUpgradeableProxy points to the reviewed USDf implementation. Sources: Blockscout API v2 smart-contracts/0xfa2b947eec368f42195f24f36d2af29f7c24cec2 and implementation 0x3adf34c09dac24e4baefb1b1df4c2992edc2b789; implementation slot confirmed at the same pinned on-chain block (research-A2-5/proxy-slots.json). Verified source response SHA-256 6d1baa8df8befd0e2f8f4ad6deddbc7c9e9da570a27a52f110dd885a4099045a. Full source responses and numbered extracted Solidity files retained in admission/research-A2-5; pinned RPC reads in onchain.json and external metadata in coingecko.json. CoinGecko /coins/falcon-finance ethereum address and decimal_place match. Semantic review covers current code, not future upgrades; quantitative conservation windows are outside this assignment.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "14159059741000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "14159059741000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA25"
+}

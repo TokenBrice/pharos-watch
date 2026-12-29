@@ -1,0 +1,102 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdq-quantoz",
+  "address": "0xc83e27f270cce0a3a3a29521173a83f402c1768b",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xc83e27f270cce0a3a3a29521173a83f402c1768b?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xbae166f5e8b4b6735341446b1405fa779a92d7c7",
+      "implementationSourceVerified": true,
+      "implementationName": "HadronToken"
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "quantoz-usdq",
+        "value": "0xc83e27f270cce0a3a3a29521173a83f402c1768b",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 6,
+      "symbol": "USDQ",
+      "totalSupplyRaw": "7000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner; OZ _mint pairs _totalSupply += amount with Transfer(address(0),to,amount)"
+    },
+    {
+      "function": "redeem(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner; _burn(owner(),_amount) pairs supply -= amount with Transfer(owner,address(0),amount)"
+    },
+    {
+      "function": "destroyBlockedFunds(address)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner; _burn(_blockedUser, balanceOf) — admin wipe, paired with Transfer(_blockedUser,address(0),balance)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": ""
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: OZ TransparentUpgradeableProxy (verified, upgrade-only, delegates all calls; no token logic). Impl HadronToken = ERC20PermitUpgradeable (OZ v4.9.x) + WithBlockedList. All supply writes live in OZ ERC20Upgradeable: _mint (additional_3.sol:256-267: _totalSupply += amount; emit Transfer(address(0),account,amount)) and _burn (:282-296: _totalSupply -= amount; emit Transfer(account,address(0),amount)); _totalSupply is written nowhere else and totalSupply() (:99-101) returns the stored sum. _mint/_burn require account != address(0) (no zero-to-zero possible); _transfer (:227-229) requires from != 0 and to != 0, so a zero-recipient transfer reverts. _beforeTokenTransfer hook only checks blocklists; WithBlockedList touches no balances/supply. EIP-1967 impl slot read via Alchemy matches Blockscout-reported implementation.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA22"
+}

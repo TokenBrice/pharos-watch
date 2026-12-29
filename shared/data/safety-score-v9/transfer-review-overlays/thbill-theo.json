@@ -1,0 +1,100 @@
+{
+  "reviews": [
+    {
+      "assetId": "thbill-theo",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD37 bottom-up refinement 2026-10-20",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x5fa487bca6158c64046b2813623e20755091da0b",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Retrieved 2026-10-20: at Ethereum block 26224760 (2026-10-19T06:14:11Z, hash 0x2a6c0b20faae49bb23f77a582b517057741efcee5bd423a8552f672144c83b85), the EIP-1967 implementation slot resolves to IToken 0x325478a069b0dbbdfbee909fa3741f84259ba519 and its runtime exactly matches the verified Blockscout implementation. IToken._update is guarded by whenNotPaused; BaseUpgradeable.pause() requires EMERGENCY_ROLE and _authorizeUpgrade requires DEFAULT_ADMIN_ROLE. paused() was false at this pin, which is not absence of pause authority. The retained October 19 authority review establishes an active emergency-role holder and the two-day admin timelock. Holder transfers therefore remain restrictable independently of KYC primary-market access; no new active address-targeted blacklist is asserted.",
+          "sources": [
+            {
+              "label": "Verified IToken implementation, inherited pause and UUPS authority source (retrieved 2026-10-20)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x325478a069b0dbbdfbee909fa3741f84259ba519"
+            },
+            {
+              "label": "Ethereum pinned state block",
+              "url": "https://etherscan.io/block/26224760"
+            },
+            {
+              "label": "Theo current canonical and OFT address registry",
+              "url": "https://docs.theo.xyz/developers/deployed-addresses.md"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+          "scope": "additional",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20: runtime at Arbitrum block 516204028 (2026-10-19T06:16:12Z, hash 0x97531ceab2ac9011429f87f3874038e4a20807fdc0db93c51ef57e048ae9f35f) exactly matches this chain's Sourcify onchainBytecode. Direct ThBillOFT inherits standard OpenZeppelin ERC20 holder transfers without local blacklist, pause, allowlist, upgrade path or privileged arbitrary-holder burn. OFT owner/delegate peer and delivery configuration affects bridge operation, not ordinary local transfer authorization. No current economic materiality share or whole-route reconciliation is inferred.",
+          "sources": [
+            {
+              "label": "Exact Arbitrum ThBillOFT and inherited ERC20 source",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a?fields=all"
+            },
+            {
+              "label": "Arbitrum pinned state block",
+              "url": "https://arbiscan.io/block/516204028"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+          "scope": "additional",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20: runtime at Base block 52800558 (2026-10-19T06:14:23Z, hash 0xc9155f3185ffbe2f0dbd7a6e2a70577c6fc70048683a7ff8ca88d6515ea2136f) exactly matches this chain's Sourcify onchainBytecode. Direct ThBillOFT inherits standard OpenZeppelin ERC20 holder transfers without local blacklist, pause, allowlist, upgrade path or privileged arbitrary-holder burn. Bridge owner/delegate configuration is not a local holder-transfer control. No current economic materiality share or whole-route reconciliation is inferred.",
+          "sources": [
+            {
+              "label": "Exact Base ThBillOFT and inherited ERC20 source",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a?fields=all"
+            },
+            {
+              "label": "Base pinned state block",
+              "url": "https://basescan.org/block/52800558"
+            }
+          ]
+        },
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+          "scope": "additional",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20: runtime at HyperEVM block 48936020 (2026-10-19T06:14:23Z, hash 0x515d9f931dd9469f7b6adab086d9553bf73481eb9357093d2442f61d823c9670) exactly matches this chain's Sourcify onchainBytecode. Direct ThBillOFT inherits standard OpenZeppelin ERC20 holder transfers without local blacklist, pause, allowlist, upgrade path or privileged arbitrary-holder burn. Bridge delivery configuration is separate. No current economic materiality share or whole-route reconciliation is inferred.",
+          "sources": [
+            {
+              "label": "Exact HyperEVM ThBillOFT and inherited ERC20 source",
+              "url": "https://sourcify.dev/server/v2/contract/999/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a?fields=all"
+            },
+            {
+              "label": "HyperEVM pinned state block",
+              "url": "https://www.hyperscan.com/block/48936020"
+            }
+          ]
+        },
+        {
+          "chainId": "stable",
+          "contractOrTokenId": "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+          "scope": "additional",
+          "posture": "permissionless",
+          "evidence": "The retained October 19 FreezeWatch review pins Stable block 43600771 (2026-10-19T06:16:12Z) and matches its direct ThBillOFT runtime to this exact-chain Sourcify source, accounting for compiler-declared immutables. Source retrieved again 2026-10-20: unmodified local ERC20 transfer path; no local pause, blacklist, allowlist, upgrade or privileged arbitrary-holder burn. Current issuer API configuration also lists this exact Stable OFT address (chain 988). New public-RPC reads on October 20 could not independently re-read historical state because that endpoint prunes historical versions; this entry preserves the prior pin and does not claim a fresh successful Stable runtime read. Bridge owner/delegate authority and unresolved deployment origin are separate from holder transfer semantics; no materiality assertion is made.",
+          "sources": [
+            {
+              "label": "Exact Stable ThBillOFT and inherited ERC20 source",
+              "url": "https://sourcify.dev/server/v2/contract/988/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a?fields=all"
+            },
+            {
+              "label": "Issuer public configuration includes Stable chain 988",
+              "url": "https://theo-api.theo.xyz/v1/public/config"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

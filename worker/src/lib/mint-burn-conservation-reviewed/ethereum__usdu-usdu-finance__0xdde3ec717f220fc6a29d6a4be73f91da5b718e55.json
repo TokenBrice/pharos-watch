@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdu-usdu-finance",
+  "address": "0xdde3ec717f220fc6a29d6a4be73f91da5b718e55",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xdde3ec717f220fc6a29d6a4be73f91da5b718e55?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Stablecoin",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": null,
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 18,
+      "symbol": "USDU",
+      "totalSupplyRaw": "57625904160226256435384",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mintModule(address,uint256)",
+      "internal": "ERC20._mint -> Stablecoin._update -> ERC20._update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol:174-176; valid module calls _mint(to,value). OZ ERC20._update adds value to stored supply and emits Transfer(0,to,value)."
+    },
+    {
+      "function": "burnModule(address,uint256)",
+      "internal": "ERC20._burn -> Stablecoin._update -> ERC20._update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol:179-181; module burns from address, matching amount/event."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "ERC20._burn -> Stablecoin._update -> ERC20._update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol:184-186; self-burn, matching amount/event."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ ERC20.totalSupply() returns _totalSupply; Stablecoin does not override it. Its _update override (164-168) checks frozen state then delegates unchanged to super._update."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: No geckoId configured; verified Stablecoin and pinned USDU name/symbol agree.",
+  "notes": "No geckoId configured; external match unavailable by configuration, not a failed lookup. Verified Stablecoin with pinned name USDU, symbol USDU and decimals 18 satisfies contract rule 6 identity exception. Source uses module/curator/guardian governance, no proxy upgrade forwarding. ERC20._transfer rejects zero recipients before _update. ERC1363 transferAndCall/transferFromAndCall route through the same guarded ERC20 transfer paths; public proposal fees use _transfer to curator, not supply edits. No rebase/index or wipe path. Sources: Blockscout API v2 verified source bundles (root), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and no CoinGecko query because geckoId is null. Verified-source bundle 0xdde3ec717f220fc6a29d6a4be73f91da5b718e55 SHA256 06100fcd3a050629a998d632fa0c3aba95b6532373c9184fd53f8bf6565d84fe.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

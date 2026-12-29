@@ -1,0 +1,107 @@
+{
+  "chainId": "bsc",
+  "stablecoinId": "usd1-world-liberty-financial",
+  "address": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/56/0x694aa534bdef8ed63244eb902e7914e527891f08?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy -> StablecoinV2",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x694aa534bdef8ed63244eb902e7914e527891f08",
+      "admin": "0xa032fe6c496732bdfc0d235066f55f171fa4aece",
+      "implementationSourceVerified": true,
+      "note": "Sourcify chain 56 exact_match StablecoinV2; 15,071-byte runtime bytecode is byte-for-byte identical (sha256 7ff6e584dc7461b3a18fe3d0170da3c23e59241b9b6cf5a4073ea0d06c232fb7) to Ethereum implementation 0x694aa534bdef8ed63244eb902e7914e527891f08. Owner TokenGovernor 0xee9b1a09aedaced9dcda74964ea447feb93861c2 is also Sourcify exact_match and byte-for-byte identical (12,193 bytes, 0 diffs) to Ethereum."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usd1-wlfi",
+        "value": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+        "matches": true,
+        "decimalPlace": 18,
+        "detail": "CoinGecko /coins/usd1-wlfi platforms['binance-smart-chain'] == 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d, decimal_place == 18."
+      },
+      {
+        "source": "defillama",
+        "llamaId": 262,
+        "value": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+        "matches": true,
+        "detail": "DefiLlama stablecoin/262 primary address is bsc:0x8d0D000Ee44948FC98c9B98A4FA4921476f08B0d."
+      }
+    ],
+    "onChain": {
+      "block": 141464018,
+      "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+      "timestamp": 1798226681,
+      "decimals": 18,
+      "symbol": "USD1",
+      "name": "World Liberty Financial USD",
+      "totalSupplyRaw": "894116432623008480520700852",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol onlyOwner (TokenGovernor 0xee9b...61c2) mints to msg.sender via OZ v4 _mint; emits Transfer(0, governor, amount) + Mint(governor, governor, amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol onlyOwner (TokenGovernor 0xee9b...61c2) burns from msg.sender via OZ v4 _burn; emits Transfer(governor, 0, amount) + Burn(governor, governor, amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 ERC20Upgradeable.totalSupply() returns stored _totalSupply moved only by _mint/_burn. StablecoinV2 drain()/reallocate()/recoverERC20 use _transfer with non-zero endpoints and do not alter totalSupply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "BSC proxy deployed at block 46,151,905 (2025-01-28T03:03:41Z; archive eth_getCode empty at 46,151,904 and present at 46,151,905). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. CCIP BurnMintWithExternalMinterTokenPool 0xce3f7378ae409e1ce0dd6ffa70ab683326b73f04 (Sourcify chain 56 exact_match) is the sole BRIDGE_MINTER_OR_BURNER_ROLE member on TokenGovernor 0xee9b1a09aedaced9dcda74964ea447feb93861c2. Production classifyBridgeAwareBurnRows verified against 4 real BSC receipts: CCIP mint 0x401884c8... -> bridge_transfer, CCIP burn 0x60bef425... -> bridge_burn, NativeMint 0xd4e10157... -> standard, NativeBurn 0x114e0103... -> effective_burn. Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 1 CCIP mint = 1 USD1).",
+  "windows": [
+    {
+      "fromBlock": 141272398,
+      "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "fromTimestamp": 1798140399,
+      "toBlock": 141464279,
+      "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+      "toTimestamp": 1798226799,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "153655a06feca9e1fc811913ecca9a9916c72f7705e8bb67560c490488f78533"
+    },
+    {
+      "fromBlock": 141080485,
+      "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+      "fromTimestamp": 1798053999,
+      "toBlock": 141272398,
+      "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "toTimestamp": 1798140399,
+      "mintRaw": "1000000000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "1000000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "153655a06feca9e1fc811913ecca9a9916c72f7705e8bb67560c490488f78533"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "Wave2A-mb3 (Gemini Neon)"
+}

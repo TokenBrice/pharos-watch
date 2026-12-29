@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdh-hubble",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C09 control/access review",
+      "deployments": [
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "USDH1SM1ojwWUga67PGrgFWUHibbjqMvuMaDkRJTgkX",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At finalized Solana slot 438054830, this exact 82-byte legacy SPL Token mint remained owned by Tokenkeg and had freezeAuthority null. Pinned Tokenkeg source requires holder authorization for transfer, requires the current freeze authority to freeze an account, and prevents a disabled freeze authority from being restored.",
+          "sources": [
+            {
+              "label": "Solana finalized mainnet RPC",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "Pinned SPL Token transfer-authorization source",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs#L227-L319"
+            },
+            {
+              "label": "Pinned SPL Token freeze-authority source",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs#L494-L506"
+            },
+            {
+              "label": "Pinned SPL Token authority-disable source",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs#L711-L743"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

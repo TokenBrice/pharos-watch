@@ -1,0 +1,30 @@
+{
+  "assetId": "jtrsy-anemoy",
+  "facts": [
+    {
+      "factKey": "jtrsy-anemoy:reserve:8f16ec7e8f9604cfcc5b5e9c:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:8f16ec7e8f9604cfcc5b5e9c"
+      },
+      "asOfSec": 1782777600,
+      "publisher": "Anemoy Capital SPC Limited / Janus Henderson Anemoy Treasury Fund",
+      "sourceUrls": [
+        "https://centrifuge-files.mypinata.cloud/ipfs/bafybeicdzle2bgqekmvnfqcxjhimnzlfrg7mkfvngxtmfvjzldmtoubneq"
+      ],
+      "assertion": "June 2026 JTRSY factsheet, page 1 Key Facts Token and Type: the token represents Shares of the Janus Henderson Anemoy Treasury Fund Segregated Portfolio and the Type is Open-ended BVI professional fund. The same page explicitly describes an Open ended BVI licensed fund. The source reports performance as of June 30, 2026. This whole captured exposure is those fund shares, with no finite contractual share maturity. The 0-to-6-month Treasury strategy and weighted-average maturity are underlying portfolio terms, not a maturity maximum of the held shares; no liquidity guarantee is asserted.",
+      "contentDigest": "da17068a44203d9dbd43e5387e4f0d2bf154069d6283ffe0454e285e84bc38d7",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_6)",
+        "confidence": "high"
+      },
+      "claimId": "Janus Henderson Anemoy Treasury Fund Segregated Portfolio shares / chainlink-nav:token:0x8c213ee79581ff4984583c6a801e5263418c4b86",
+      "conclusion": "open-ended",
+      "governingInstrument": "JTRSY June 2026 factsheet, page 1 Key Facts Token and Type and Overview",
+      "allInScope": true
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "eusd-electronic-usd",
+  "address": "0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x258ce833cf9ad19208372763a00aa1565dd40b3c",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "electronic-usd",
+        "value": "0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "eUSD",
+      "totalSupplyRaw": "22816874715671856187281958",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "issue(uint256) / issueTo(address,uint256)",
+      "internal": "_issueTo -> _mint(recipient, amtRToken)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "issues against basket collateral; OZ _mint emits Transfer(0,recipient,amtRToken) (RToken.sol:567; ERC20Upgradeable.sol:256-277)"
+    },
+    {
+      "function": "mint(uint192)",
+      "internal": "_scaleUp -> _mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "backingManager-only revenue mint; emits Transfer(0,recipient,amtRToken) (RToken.sol:360-368, 538-567 region)"
+    },
+    {
+      "function": "redeem(uint256) / redeemTo(address,uint256) / redeemCustom(...)",
+      "internal": "_burn(caller/account, amtRToken)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "OZ _burn emits Transfer(account,0,amtRToken) (RToken.sol:382, 586)"
+    },
+    {
+      "function": "melt(uint256)",
+      "internal": "_burn(caller, amtRToken)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "furnace-only slow supply reduction; emits Transfer(furnace,0,amtRToken) + Melted (RToken.sol:379-385)"
+    },
+    {
+      "function": "dissolve(uint256)",
+      "internal": "_scaleDown -> _burn(caller, amtRToken)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "backingManager-only recollateralization burn; emits Transfer(caller,0,amtRToken) (RToken.sol:397-406, 580-586 region)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4-upgradeable totalSupply() returns _totalSupply (ERC20Upgradeable.sol:99-100). Not share/index based: balances and supply are plain qRTok units; basketsNeeded only scales issue/redeem rates."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "OZ ERC1967Proxy (flattened ERC1822+Proxy+ERC1967Upgrade) at token address; impl RTokenP1 (Reserve Protocol, verified, 73 files). EIP-1967 slot read at pinned block matches 0x258ce833cf9ad19208372763a00aa1565dd40b3c. OZ v4 _transfer requires from/to != 0 (ERC20Upgradeable.sol:227-229); RTokenP1._beforeTokenTransfer only blocks transfer-to-self (RToken.sol:601-607). Reserve Protocol RToken (Electronic USD). Not the Origin eUSD. setBasketsNeeded changes the redemption rate only, never totalSupply or balances; Furnace melts via paired burns. Yield accrues to holders in value terms, not by mutating balances/supply.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "74998387117154885047096",
+      "burnRaw": "26140672185379184739744",
+      "supplyDeltaRaw": "48857714931775700307352",
+      "residualRaw": "0",
+      "logCount": 3,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA33"
+}

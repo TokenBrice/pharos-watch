@@ -1,0 +1,102 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usat-tether",
+  "address": "0x07041776f5007aca2a54844f50503a18a72a8b68",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x07041776f5007aca2a54844f50503a18a72a8b68?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x8b98bcd9b1f8ae112fb2b58b45c3bc9a75cc4d0e",
+      "implementationSourceVerified": true,
+      "implementationName": "HadronToken"
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usa",
+        "value": "0x07041776f5007aca2a54844f50503a18a72a8b68",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 6,
+      "symbol": "USAT",
+      "totalSupplyRaw": "183317585500000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner; OZ _mint pairs _totalSupply += amount with Transfer(address(0),to,amount)"
+    },
+    {
+      "function": "redeem(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner; _burn(owner(),_amount) — paired burn"
+    },
+    {
+      "function": "destroyBlockedFunds(address)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyOwner; _burn(_blockedUser, balanceOf) — admin wipe, paired with Transfer(_blockedUser,address(0),balance)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": ""
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: OZ TransparentUpgradeableProxy (verified, upgrade-only, delegates all calls; no token logic). Impl HadronToken = ERC20PermitUpgradeable (OZ v4.9.x) + WithBlockedList. All supply writes live in OZ ERC20Upgradeable: _mint (additional_3.sol:256-267: _totalSupply += amount; emit Transfer(address(0),account,amount)) and _burn (:282-296: _totalSupply -= amount; emit Transfer(account,address(0),amount)); _totalSupply is written nowhere else and totalSupply() (:99-101) returns the stored sum. _mint/_burn require account != address(0) (no zero-to-zero possible); _transfer (:227-229) requires from != 0 and to != 0, so a zero-recipient transfer reverts. _beforeTokenTransfer hook only checks blocklists; WithBlockedList touches no balances/supply. Tether Hadron variant: identical logic to Quantoz HadronToken, only pragma differs (0.8.28 vs ^0.8.4). EIP-1967 impl slot read via Alchemy matches Blockscout-reported implementation.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "1000000000000",
+      "supplyDeltaRaw": "-1000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "10000000",
+      "supplyDeltaRaw": "-10000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA22"
+}

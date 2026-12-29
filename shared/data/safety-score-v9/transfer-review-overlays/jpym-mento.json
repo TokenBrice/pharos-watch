@@ -1,0 +1,57 @@
+{
+  "reviews": [
+    {
+      "assetId": "jpym-mento",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C22 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "celo",
+          "contractOrTokenId": "0xc45ecf20f3cd864b32d9794d6f76814ae8892e20",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Celo block 80633000 (hash 0x6254260b5e4040172e1f1dde1e5f4d8eb9b2b9115e3f69fd2d314df5d04d613f; 2026-10-20T22:02:38Z), JPYm resolves to verified StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318; owner() and proxy _getOwner() return 0x58099b74f4acd642da77b4b7966b4138ec5ba458. Ordinary transfer/transferFrom are ERC20 balance/allowance operations. That nonzero authority can replace the proxy implementation, and current token code lets it grant arbitrary-account burner/operator powers, so transfers remain restrictable. This is not a claim of an active arbitrary third-party burn: existing reviewed possible freeze and upstream exposure remain unchanged. Re-read at Celo block 86071817: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe at block 83011949 and can replace the implementation and appoint burners and operators.",
+          "sources": [
+            {
+              "label": "Celo block 80633000, 2026-10-20T22:02:38Z",
+              "url": "https://celo.blockscout.com/block/80633000"
+            },
+            {
+              "label": "Verified current JPYm implementation, retrieved 2026-10-20",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x815795c30d0758a297b08cd4e0643620c974c318"
+            },
+            {
+              "label": "Verified JPYm native proxy",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xc45ecf20f3cd864b32d9794d6f76814ae8892e20"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x22f6a6752800eab67b84748fefc3cc658384af72",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Monad block 115160140 (hash 0x04c78ea291fffb50069004ee6d35ed04a6c162bcbb633adef7d4f5896372b505; 2026-10-20T22:32:47.000Z), exact JPYm spoke owner() returned 0x58099b74f4acd642da77b4b7966b4138ec5ba458; EIP-1967 implementation was 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e, admin 0xe4256e2d1a73510b72886e08afb0fc7651303016, and ProxyAdmin.owner() the same Safe. StableTokenSpoke ordinary transfers have no caller allowlist/blacklist, and burn(uint256) burns only msg.sender. The nonzero ProxyAdmin can replace live transfer behavior, so this separately reviewed material representation remains restrictable. No new bridge materiality or mint authority credit is asserted.",
+          "sources": [
+            {
+              "label": "Monad keyless pinned RPC at block 115160140, retrieved 2026-10-20",
+              "url": "https://rpc.monad.xyz"
+            },
+            {
+              "label": "Official pinned StableTokenSpoke source",
+              "url": "https://raw.githubusercontent.com/mento-protocol/mento-core/07ecf3df5650a33ea6957f1ad2966e02c5082253/contracts/tokens/StableTokenSpoke.sol"
+            },
+            {
+              "label": "Existing verified JPYm spoke deployment",
+              "url": "https://monadscan.com/address/0x22f6a6752800eab67b84748fefc3cc658384af72#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

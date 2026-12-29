@@ -1,0 +1,115 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "frax-frax",
+  "address": "0x853d955acef822db058eb8505911ed77f175b99e",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x853d955acef822db058eb8505911ed77f175b99e?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FRAXStablecoin",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "frax",
+        "value": "0x853d955acef822db058eb8505911ed77f175b99e",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035723,
+      "blockHash": "0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff",
+      "decimals": 18,
+      "symbol": "FRAX",
+      "totalSupplyRaw": "219310245872600381298337455",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "constructor(string,string,address,address)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Frax.sol:88-109 calls ERC20Custom._mint(creator_address,genesis_supply) at 101; _mint:179-187 adds identical amount and emits Transfer(0,creator,amount)."
+    },
+    {
+      "function": "pool_mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Frax.sol:211-214 calls ERC20Custom._mint; FRAXMinted is additional to the paired zero-address Transfer."
+    },
+    {
+      "function": "pool_burn_from(address,uint256)",
+      "internal": "_burnFrom -> _burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Frax.sol:205-208 calls ERC20Custom._burnFrom:265-268 -> _burn:228-236 with amount unchanged. FRAXBurned is additional to Transfer(account,0,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Inherited ERC20Custom.sol:194-196 invokes _burn:228-236, decrementing supply and emitting equal Transfer(account,0,amount)."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Inherited ERC20Custom.sol:209-214 spends allowance then uses the same paired burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Custom.totalSupply(), lines 48-50, returns _totalSupply. FRAXStablecoin inherits ERC20Custom, not the separate FXS token imported in the verified source bundle."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Nonproxy FRAXStablecoin. refreshCollateralRatio:178-200 updates backing-ratio parameters, not balances or supply. ERC20Custom._transfer:159-168 rejects zero endpoints. Pool minting/redemption fees do not implement fee-on-transfer. Sources: Blockscout API v2 verified proxy/token and current implementation including inherited source bundle; Sorted verified-source bundle SHA-256 (JSON of file_path/source_code): 4af65e0d2f577fdc7e284fbf6c80f5d9de231731d04d93bebc0f058b98776721. CoinGecko pro /coins/frax matched Ethereum address and decimal_place=18. Alchemy identity calls pinned by blockHash 0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff at block 26035723; hasCode and implementation resolution rechecked with requireCanonical=true. Pinned transfer(0,0) reverted on zero-recipient guard. Evidence retained under admission/scratch-A31/{blockscout,src,alchemy,coingecko}. Current-implementation review only; historical implementation eras and numerical conservation windows are not asserted here.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA31"
+}

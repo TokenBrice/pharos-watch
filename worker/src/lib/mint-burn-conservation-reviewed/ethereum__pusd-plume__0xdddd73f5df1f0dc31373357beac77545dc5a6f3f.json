@@ -1,0 +1,90 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "pusd-plume",
+  "address": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+  "decimals": 6,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transfer",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "source-only"
+    },
+    "receiptEvent": {
+      "signature": "Exit(address,address,uint256,address,uint256)",
+      "topicHash": "0xe0c82280a1164680e0cf43be7db4c4c9f985423623ad7a544fb76c772bdc6043",
+      "topicArity": 4,
+      "dataWords": 2,
+      "accountTopic": 3,
+      "amountSlot": 1
+    }
+  },
+  "supplyBurnProofEvidence": "Verified BoringVault.sol:117-134 exit calls _burn(from,shareAmount) then emits Exit(to,asset,assetAmount,from,shareAmount). Indexed from is topic3; shares are data word1, not collateral word0. Pair exact tuple multiplicities across the receipt, including below-cutoff Transfers.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f?tab=contract",
+    "sourceVerified": true,
+    "contractName": "BoringVault",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "plume-usd",
+        "value": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 6,
+      "symbol": "pUSD",
+      "totalSupplyRaw": "13766687387",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "enter(address,address,uint256,address,uint256)",
+      "internal": "Solmate ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BoringVault.sol:91-108 calls _mint(to,shareAmount); Solmate ERC20.sol:183-193 adds precisely shareAmount to public stored totalSupply and emits zero-source Transfer."
+    },
+    {
+      "function": "exit(address,address,uint256,address,uint256)",
+      "internal": "Solmate ERC20._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BoringVault.sol:117-134 calls _burn(from,shareAmount); Solmate ERC20.sol:195-205 subtracts the identical share amount and emits zero-recipient Transfer."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transfer(address,uint256)",
+      "reason": "BoringVault.transfer (153-156) calls Solmate ERC20.transfer (76-88), which permits recipient zero, credits its balance and emits Transfer(msg.sender,0,amount) without changing totalSupply."
+    },
+    {
+      "function": "transferFrom(address,address,uint256)",
+      "reason": "BoringVault.transferFrom (158-161) calls Solmate ERC20.transferFrom (90-110), which also permits recipient zero without a supply change."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Solmate ERC20 public uint256 totalSupply is stored share supply; enter/exit assets and shareAmount may differ, but events and supply both use shares."
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Non-proxy BoringVault; manage uses ordinary functionCallWithValue, not delegatecall. Transfer hook only receives from, not recipient, and is owner-configurable (setBeforeTransferHook can disable it), so it cannot establish a permanent zero-recipient guard. privileged-zero-to-zero-mint-possible: enter(address,address,uint256,address,uint256) with to=0; runtime ambiguous-zero-transfer fails closed on this separately. exit can likewise burn zero-address shares; no rebase/index in share supply. Sources: Blockscout API v2 verified source bundles (root), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and CoinGecko Pro coins/plume-usd. Verified-source bundle 0xdddd73f5df1f0dc31373357beac77545dc5a6f3f SHA256 058d940841281328a696e459103af8182d4feb6a45aff03c0844dbeba44fdf63.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

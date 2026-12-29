@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "wsrusd-reservoir",
+  "address": "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xd3fd63209fa2d55b07a0f6db36c2f43900be3094?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Savingcoin",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "wrapped-savings-rusd",
+        "value": "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035736,
+      "blockHash": "0x5a0260f2b3dc7d05c716870e17bfb5b725961394808f1d18360c1654dddc79d4",
+      "decimals": 18,
+      "symbol": "wsrUSD",
+      "totalSupplyRaw": "98676404461111777885973003",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626.sol:171-180 dispatches to Savingcoin.sol:138-153; burns underlying assets, mints exactly shares at L150. ERC20.sol:183-210 changes share supply and emits identical share amount."
+    },
+    {
+      "function": "mint(uint256,address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626.sol:184-193 uses requested shares; Savingcoin._deposit pairs the share-supply increase."
+    },
+    {
+      "function": "withdraw(uint256,address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626.sol:197-206; Savingcoin.sol:155-170 burns shares at L166 before minting underlying assets. Underlying events occur at the underlying token, not this address."
+    },
+    {
+      "function": "redeem(uint256,address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626.sol:210-219; requested share quantity is burned through the same paired path."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Inherited ERC20.totalSupply(), ERC20.sol:85-87, returns _totalSupply of wsrUSD shares. Savingcoin.totalAssets() at L172-174, not totalSupply(), applies the compound factor."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Non-proxy ERC4626 share token. Savingcoin.update(uint256) L186-197 changes compoundFactorAccum/currentRate/lastTimestamp, never share balances or share supply. _convertToShares/_convertToAssets apply a time-dependent NAV conversion only; rebaseOrIndex=false refers to token balances/supply, not asset valuation. No management-fee share inflation or treasury mint path exists. ERC20Burnable is imported but not inherited (Savingcoin is AccessControl, ERC4626), so its burn methods are not exposed. ERC20._transfer L166-174 rejects both zero endpoints; every zero-address Transfer is emitted by the paired _update. No unpaired direct supply writes found. Verified implementation/source: https://eth.blockscout.com/address/0xd3fd63209fa2d55b07a0f6db36c2f43900be3094?tab=contract (Savingcoin). Source bundle captured via https://eth.blockscout.com/api/v2/smart-contracts/0xd3fd63209fa2d55b07a0f6db36c2f43900be3094; response SHA-256 60dba91bf676051106fdf4f01a1eec443d86b6cbf698e6600b03d5c727f16075. Local evidence: admission/research-A42/wsrusd-reservoir/ and bs_0xd3fd63209fa2d55b07a0f6db36c2f43900be3094.json; CoinGecko response cg_wsrusd-reservoir.json. On-chain identity reads were eth_call pinned to blockHash; code was confirmed with eth_getCode at the same hash and block-number header hash rechecked successfully. No claim of historical two-window conservation is made by this semantic-only review.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "193106175048651237643972",
+      "burnRaw": "984146755124487633832027",
+      "supplyDeltaRaw": "-791040580075836396188055",
+      "residualRaw": "0",
+      "logCount": 22,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "16093444641527286963556057",
+      "burnRaw": "104709379068835595497490",
+      "supplyDeltaRaw": "15988735262458451368058567",
+      "residualRaw": "0",
+      "logCount": 24,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA42"
+}

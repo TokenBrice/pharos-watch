@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "musd-metamask",
+  "address": "0xaca92e438df0b2401ff60da7e4337b687a2435da",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xaca92e438df0b2401ff60da7e4337b687a2435da?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x37a309611e1d278cddc341e479957ec8bc6256ce",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "metamask-usd",
+        "value": "0xaca92e438df0b2401ff60da7e4337b687a2435da",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035732,
+      "blockHash": "0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c",
+      "decimals": 6,
+      "symbol": "mUSD",
+      "totalSupplyRaw": "9640387486724",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "wrap(address,uint256)",
+      "internal": "MExtension._wrap -> MYieldToOne._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MExtension.sol:168-187 wraps exact amount; MYieldToOne.sol:217-227 adds amount to stored supply/balance and emits Transfer(0,recipient,amount). Underlying M index rounding does not alter mUSD amount."
+    },
+    {
+      "function": "unwrap(address,uint256)",
+      "internal": "MExtension._unwrap -> MYieldToOne._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MExtension.sol:194-213 burns amount from SwapFacility; MYieldToOne.sol:234-244 subtracts amount from stored supply and emits same raw amount."
+    },
+    {
+      "function": "claimYield()",
+      "internal": "MYieldToOne._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MYieldToOne.sol:108-120 computes unclaimed underlying yield then explicitly mints it with zero Transfer. Accruing underlying M changes yield(), not mUSD.totalSupply()."
+    },
+    {
+      "function": "setYieldRecipient(address)",
+      "internal": "claimYield -> _mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MYieldToOne.sol:123-128 claims accrued yield to old recipient before updating recipient. _setYieldRecipient rejects zero (266-267)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "MYieldToOne.totalSupply (138-140) returns MYieldToOneStorageStruct.totalSupply; only _mint/_burn write it (223,240). Underlying M currentIndex and yield calculation are not a rebasing mUSD supply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "MUSD inherits non-rebasing MYieldToOne, despite underlying M being indexed. MExtension._transfer (243-257) calls _revertIfInvalidRecipient (274-275) before emitting Transfer, including zero-amount transfers. MUSD._forceTransfer (167-179) uses same recipient guard and only moves balances via MYieldToOne._update; forceTransfers loops it. Yield claim is role-gated in MUSD._beforeClaimYield (153), and recipient cannot be zero. Pausing/freezing never edits supply. TransparentUpgradeableProxy implementation resolved by EIP1967 slot. Pinned on-chain name: MetaMask USD. All on-chain reads use EIP-1898 blockHash 0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c at block 26035732. Implementation source: https://eth.blockscout.com/api/v2/smart-contracts/0x37a309611e1d278cddc341e479957ec8bc6256ce; main verified source SHA256 2b1c0ade49ce564d1a87bb13db8ed28c6159a7d7c7251c4059dabecb844278a8. CoinGecko source: https://pro-api.coingecko.com/api/v3/coins/metamask-usd (successful authenticated detail response). Prior quantitative evidence: agents/2026-09-15-mint-burn-remaining/REPORT.md and research-notes.json entry musd-metamask: Matched-block supply change equals retained native event net exactly. The reported gap comes from the external stock comparison and valuation, not an event deficit. Frozen exact-conservation window 25971066 (0x0ad68470026bc954490e77f87922af2e2b4698d30a8705b9c4ec003af4d8919b) to 25978240 (0x2313d1c447b050feda8f4f23d1f6f27482a202592a291e4203bcf1f59871b9db). Prior equality is supporting evidence, not a substitute for this supply-path review. Unknowns: none in current semantic/identity review. Read-only eth_call transfer(0,0) from 0x0000000000000000000000000000000000000001 reverted at pinned hash. Local source captures and pinned evidence: admission/scratch-SemExisting2/. No tracked edits or repo checks.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "2633127993241",
+      "burnRaw": "2867685009322",
+      "supplyDeltaRaw": "-234557016081",
+      "residualRaw": "0",
+      "logCount": 25,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting2"
+}

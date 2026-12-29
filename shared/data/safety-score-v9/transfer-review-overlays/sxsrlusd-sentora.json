@@ -1,0 +1,71 @@
+{
+  "reviews": [
+    {
+      "assetId": "sxsrlusd-sentora",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 review (Rev_SxsrlusdSentora)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xfc8c624b6080a0a780583799f2a862de936f6e22",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26196664 (2026-10-15T08:17:23Z; hash 0x1d9a5e0db4037391462bf5be8686b4ad1e0077cb253c7d200e91bfe5e2d39e04), receiveSharesGate and sendSharesGate are zero and both setters are permanently abdicated. Exact immutable VaultV2 prevents re-enabling them. totalSupply raw is 249983429194786753537742203 at 18 decimals. The reviewed exact native share has one Ethereum liability deployment and no evidenced share representation route; parent RLUSD deployments are different liabilities. Local transfer is permissionless; inherited parent freezes and allocator liquidity configuration remain separate.",
+          "sources": [
+            {
+              "label": "Exact Sentora vault",
+              "url": "https://app.morpho.org/ethereum/vault/0xfc8c624b6080a0a780583799f2a862de936f6e22"
+            },
+            {
+              "label": "Pinned RPC identity, accounting and controls",
+              "url": "https://eth-mainnet.g.alchemy.com/v2"
+            },
+            {
+              "label": "Morpho Vault V2 documentation",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "Exact VaultV2 source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfc8c624b6080a0a780583799f2a862de936f6e22"
+            },
+            {
+              "label": "MorphoMarketV1AdapterV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+            },
+            {
+              "label": "Ripple RLUSD terms, section 11.5",
+              "url": "https://ripple.com/legal/stablecoin/"
+            },
+            {
+              "label": "Sole exact liability and permanent share-gate abdication at block 26196664, 2026-10-15T08:17:23Z",
+              "url": "https://etherscan.io/block/26196664"
+            },
+            {
+              "label": "Exact liability contract and verified source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfc8c624b6080a0a780583799f2a862de936f6e22"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-12-16",
+        "expiresAt": "2027-01-15",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-12-16 (#945 Wave B)",
+        "deploymentKey": "ethereum:0xfc8c624b6080a0a780583799f2a862de936f6e22",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at finalized Ethereum block 26644213 (2026-12-16T16:54:47Z; hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2), re-read 2026-12-16: sendSharesGate, receiveSharesGate and receiveAssetsGate still zero with those setters abdicated; deposit-only sendAssetsGate still zero with setSendAssetsGate not abdicated; share asset and runtime code keccak unchanged from the 2026-11-22 attestation; no other liability deployment",
+            "url": "https://etherscan.io/block/26644213"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-09-02T01:19:39.917710Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfc8c624b6080a0a780583799f2a862de936f6e22"
+          }
+        ]
+      }
+    }
+  ]
+}

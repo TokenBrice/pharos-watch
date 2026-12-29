@@ -1,0 +1,132 @@
+{
+  "reviews": [
+    {
+      "assetId": "syrupusdt-maple",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26358000, hash 0xe14293ab14087a9b4b793abff885833c22ada70c46597f7571afe3ce43af0935, timestamp 2026-11-06T19:48:11.000Z, https://api-ethereum-mainnet.n.dwellir.com, observed 2026-11-06T20:24:56.606Z,, the canonical MaplePool's manager is 0x0cda32e08b48bfddbc7ee96b44b09cf286f9e21a, implementation 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5; poolPermissionManager is 0xbe10adce8b6e3e02db384e7fada5395dd113d8b3, implementation 0xc3530358e54bc81efce4a2e12a898e996b091753. The MaplePool source returned through Etherscan SimilarMatch 0xccbc525ed9d85ad8325b7b6c4c6a79f5566dea3b routes transfer/transferFrom to manager.canCall, whose verified implementation checks both sender and recipient through the permission manager and the Globals pause state. permissionLevels(manager)=1 (FUNCTION_LEVEL), and poolBitmaps(manager, P:transfer), P:transferFrom, P:redeem and P:requestRedeem are each zero. The permission-manager admin is 0xd6d4bcde6c816f17889f1dd3000af0261b03a196; manager poolDelegate is 0x93aa06f8a7bb4da3eb0dd5a5a38c01a7eb35501a. At the same block, Globals 0x804a6f5f667170f545bf14e5ddb48c70b788390c resolves to implementation 0xafaaa45bc170384f07188d04c6412fa3716826a8; governor is 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b, operationalAdmin is 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8 and securityAdmin is 0x6b1a78c1943b03086f7ee53360f9b0672bd60818. isFunctionPaused(canCall selector), called with from=manager, is false (2026-11-06T20:27:07.168Z). Verified permission-manager setters allow the assigned pool delegate/admin/operationalAdmin to change pool level/bitmaps, and Globals governor/securityAdmin can pause the manager or protocol. Thus ordinary transfers are currently open under these checks but remain restrictable. Maple's undated interface terms separately reserve access restrictions; Tether's terms last updated 2026-02-26 reserve token freezing. These are retained separately from direct Maple share-transfer controls; no absence of upstream USDT freeze exposure is asserted. The canonical MaplePool source is explorer SimilarMatch, not an independently reproduced exact compiler/runtime match; the separately pinned active manager, permission-manager and Globals implementation sources are fully verified. No compiler-metadata equivalence is claimed for the MaplePool itself.",
+          "sources": [
+            {
+              "label": "MaplePool source returned via Etherscan SimilarMatch 0xccbc525ed9d85ad8325b7b6c4c6a79f5566dea3b, read 2026-11-06; no exact compiler/runtime reproduction asserted",
+              "url": "https://etherscan.io/address/0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d#code"
+            },
+            {
+              "label": "Pinned current MaplePoolManager implementation source, retrieved 2026-11-06",
+              "url": "https://etherscan.io/address/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5#code"
+            },
+            {
+              "label": "Exact PoolPermissionManager implementation source, retrieved 2026-11-06",
+              "url": "https://etherscan.io/address/0xc3530358e54bc81efce4a2e12a898e996b091753#code"
+            },
+            {
+              "label": "Exact current Globals implementation and pause authority source, retrieved 2026-11-06",
+              "url": "https://etherscan.io/address/0xafaaa45bc170384f07188d04c6412fa3716826a8#code"
+            },
+            {
+              "label": "Pinned Ethereum state, numeric block/hash/time in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Maple Interface Terms of Use, undated, read 2026-11-06",
+              "url": "https://docs.maple.finance/legal/interface-terms-of-use.md"
+            },
+            {
+              "label": "Tether terms, last updated 2026-02-26, read 2026-11-06",
+              "url": "https://tether.to/en/legal/"
+            }
+          ]
+        },
+        {
+          "chainId": "plasma",
+          "contractOrTokenId": "0xc4374775489cb9c56003bf2c9b12495fc64f0771",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At plasma block 37000000, hash 0xcf7216b57c2d5e8480a382b42e2e6d9bcd458a220fb0c76442454e8080e17767, timestamp 2026-11-06T05:34:58.000Z, https://api-plasma-mainnet.n.dwellir.com, observed 2026-11-06T20:26:31.995Z, the issuer-listed syrupUSDT representation has nonempty direct runtime code and zero EIP-1967 implementation/admin storage words; getCCIPAdmin()=0x3ec62564f66874f619640cbb7fd42a157f21a442. The exact verified BurnMintERC20 source and full OpenZeppelin ERC20/ERC20Burnable inheritance use ordinary balance/allowance transfers, with only zero-address/token-self recipient exclusions, no holder allowlist/blacklist and no ordinary transfer pause. Role-gated burnFrom(account, amount), including burn(address,uint256), spends that holder's allowance before burning. CCIP admin and mint/burn roles control separate bridge configuration/issuance, not arbitrary-holder transfer eligibility or allowance-free seizure. The canonical Ethereum MaplePool transfer controls and upstream USDT exposure remain separate.",
+          "sources": [
+            {
+              "label": "Exact verified BurnMintERC20 and complete inherited ERC20 source, retrieved 2026-11-06",
+              "url": "https://plasmascan.to/address/0xc4374775489cb9c56003bf2c9b12495fc64f0771#code"
+            },
+            {
+              "label": "Pinned state, numeric block/hash/time in evidence",
+              "url": "https://api-plasma-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Maple official crosschain token identities, undated, read 2026-11-06",
+              "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x8e9d4cea39299323fe8eda678cad449718556c4e",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At bsc block 131990000, hash 0xda3277936ad20ad2ca3d82b5213547b41a5d9441ed70da7eef831b6264293bb7, timestamp 2026-11-06T10:07:38.000Z, https://bnb-mainnet.g.alchemy.com/v2/, observed 2026-11-06T20:31:02.242Z, the issuer-listed syrupUSDT representation has nonempty direct runtime code and zero EIP-1967 implementation/admin storage words; getCCIPAdmin()=0x950350b073956bd1d22bb1c18c4d45263b5aa3a5. The exact verified BurnMintERC20 source and full OpenZeppelin ERC20/ERC20Burnable inheritance use ordinary balance/allowance transfers, with only zero-address/token-self recipient exclusions, no holder allowlist/blacklist and no ordinary transfer pause. Role-gated burnFrom(account, amount), including burn(address,uint256), spends that holder's allowance before burning. CCIP admin and mint/burn roles control separate bridge configuration/issuance, not arbitrary-holder transfer eligibility or allowance-free seizure. The canonical Ethereum MaplePool transfer controls and upstream USDT exposure remain separate. The explorer returns this source through SimilarMatch; no exact compiler-metadata reproduction is asserted for this non-proxy token.",
+          "sources": [
+            {
+              "label": "BurnMintERC20 source and inherited ERC20 source returned via Etherscan SimilarMatch, read 2026-11-06",
+              "url": "https://bscscan.com/address/0x8e9d4cea39299323fe8eda678cad449718556c4e#code"
+            },
+            {
+              "label": "Pinned state, numeric block/hash/time in evidence",
+              "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Maple official crosschain token identities, undated, read 2026-11-06",
+              "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+            }
+          ]
+        },
+        {
+          "chainId": "mantle",
+          "contractOrTokenId": "0x051665f2455116e929b9972c36d23070f5054ce0",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At mantle block 102920000, hash 0xc25e229c116114554c2ae08e1e0a0111111d03e9151a4f5d98a1ddcccb7ac5d5, timestamp 2026-11-06T13:05:12.000Z, https://api-mantle-mainnet.n.dwellir.com, observed 2026-11-06T20:31:03.066Z, the issuer-listed syrupUSDT representation has nonempty direct runtime code and zero EIP-1967 implementation/admin storage words; getCCIPAdmin()=0x618699516a02f25ad4a90511dad36cb9f272ac20. The exact verified BurnMintERC20 source and full OpenZeppelin ERC20/ERC20Burnable inheritance use ordinary balance/allowance transfers, with only zero-address/token-self recipient exclusions, no holder allowlist/blacklist and no ordinary transfer pause. Role-gated burnFrom(account, amount), including burn(address,uint256), spends that holder's allowance before burning. CCIP admin and mint/burn roles control separate bridge configuration/issuance, not arbitrary-holder transfer eligibility or allowance-free seizure. The canonical Ethereum MaplePool transfer controls and upstream USDT exposure remain separate. The explorer returns this source through SimilarMatch; no exact compiler-metadata reproduction is asserted for this non-proxy token.",
+          "sources": [
+            {
+              "label": "BurnMintERC20 source and inherited ERC20 source returned via Etherscan SimilarMatch, read 2026-11-06",
+              "url": "https://mantlescan.xyz/address/0x051665f2455116e929b9972c36d23070f5054ce0#code"
+            },
+            {
+              "label": "Pinned state, numeric block/hash/time in evidence",
+              "url": "https://api-mantle-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Maple official crosschain token identities, undated, read 2026-11-06",
+              "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+            }
+          ]
+        },
+        {
+          "chainId": "ink",
+          "contractOrTokenId": "0x8a76fe7fa6da27f85a626c5c53730b38d13603d7",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At ink block 60490000, hash 0xf62254f39b6aa6fa5977c84e4fdafe770c44fda73c7a2502b020b1b9d5cc0f71, timestamp 2026-11-06T18:06:51.000Z, https://api-ink-mainnet.n.dwellir.com, observed 2026-11-06T20:31:03.880Z, the issuer-listed syrupUSDT representation has nonempty direct runtime code and zero EIP-1967 implementation/admin storage words; getCCIPAdmin()=0x13ac97663d19ff20fe467bfa580748505e664beb. The exact verified BurnMintERC20 source and full OpenZeppelin ERC20/ERC20Burnable inheritance use ordinary balance/allowance transfers, with only zero-address/token-self recipient exclusions, no holder allowlist/blacklist and no ordinary transfer pause. Role-gated burnFrom(account, amount), including burn(address,uint256), spends that holder's allowance before burning. CCIP admin and mint/burn roles control separate bridge configuration/issuance, not arbitrary-holder transfer eligibility or allowance-free seizure. Ink Blockscout marks the source partially verified, and its reported deployed runtime bytes exactly match this pinned read; no complete compiler-metadata match is asserted. The canonical Ethereum MaplePool transfer controls and upstream USDT exposure remain separate.",
+          "sources": [
+            {
+              "label": "Exact verified BurnMintERC20 and complete inherited ERC20 source, retrieved 2026-11-06",
+              "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0x8a76fe7fa6da27f85a626c5c53730b38d13603d7"
+            },
+            {
+              "label": "Pinned state, numeric block/hash/time in evidence",
+              "url": "https://api-ink-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Maple official crosschain token identities, undated, read 2026-11-06",
+              "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

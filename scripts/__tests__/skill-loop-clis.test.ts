@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { emptyShard, loadShards, type Registry } from "../build-data/build-safety-score-v9-sharded-registries";
+import { compileRegistry, emptyShard, loadShards, type Registry } from "../build-data/build-safety-score-v9-sharded-registries";
 import { MANUAL_OPERATOR_SCRIPTS } from "../ci/check-script-entrypoints";
 import { ONE_SHOT_BACKFILL_RETENTION } from "../lib/one-shot-backfill-retention.mts";
 import { scriptCatalogManifest } from "../lib/script-catalog-manifest.mjs";
@@ -31,6 +31,46 @@ const entry = { assetId, reviewedAt, reviewer: "reviewer", cause: "B", assertion
 
 describe("ordered evidence writes", () => {
   const name = "evidence-gap-classifications";
+  it("preserves the transfer prefix and sorts additions without changing global.json", () => {
+    const root = temp.makeRoot();
+    const registry = "transfer-review-overlays";
+    const review = {
+      assetId, reviewedAt: "2026-01-01", reviewer: "fixture",
+      deployments: [{ chainId: "ethereum", contractOrTokenId: "token", scope: "canonical", posture: "permissionless",
+        evidence: "Deployment", sources: [{ label: "source", url: source.url }] }],
+    };
+    temp.writeJson(root, registry + "/global.json", { legacyAssetOrder: [assetId], note: "Fixture" });
+    temp.writeJson(root, registry + "/" + assetId + ".json", { reviews: [review] });
+    const added = ["zeta-fixture", "aaa-fixture"].map(id => ({ ...review, assetId: id }));
+    const plan = planEvidenceBatch("reviews", added, root);
+    expect(plan.writes).toHaveLength(2);
+    plan.apply();
+    const shards = loadShards(registry, root);
+    expect(compileRegistry(registry, shards).reviews).toEqual([review, added[1], added[0]]);
+    shards.set("wrong-asset", { reviews: [review] });
+    expect(() => compileRegistry(registry, shards)).toThrow(/matching transfer review/);
+    shards.delete(assetId);
+    expect(() => compileRegistry(registry, shards)).toThrow(/Missing legacy shard/);
+  });
+
+  it("replaces only the targeted reserve fact without sorting or normalizing the rest", () => {
+    const root = temp.makeRoot();
+    const registry = "reserve-bound-facts";
+    const shard = JSON.parse(readFileSync("shared/data/safety-score-v9/reserve-bound-facts/usdg-paxos.json", "utf8"));
+    temp.writeJson(root, registry + "/global.json", { legacyAssetOrder: [shard.assetId] });
+    temp.writeJson(root, registry + "/" + shard.assetId + ".json", shard);
+    const fact = { ...shard.facts[1], publisher: "Replacement fixture" };
+    planEvidenceBatch("facts", [{ assetId: shard.assetId, fact }], root).apply();
+    const shards = loadShards(registry, root);
+    const facts = shard.facts.with(1, fact);
+    expect(compileRegistry(registry, shards)).toEqual({
+      schemaVersion: 1, assets: { [shard.assetId]: facts },
+      maturityPresentations: { [shard.assetId]: shard.maturityPresentation },
+    });
+    shards.set(shard.assetId, { ...shard, facts: [fact, fact] });
+    expect(() => compileRegistry(registry, shards)).toThrow(/Duplicate factKey/);
+  });
+
   it("matches sequential replacements byte for byte, preserving shared observations and input objects", () => {
     const root = fixture(name), sequential = fixture(name);
     const rows = [entry, { ...entry, assetId: "beta-fixture" }, { ...entry, sources: [{ ...source, excerpt: "New fee" }] }];

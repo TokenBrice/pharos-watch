@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "buck-bucket-protocol",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C05 access review",
+      "deployments": [
+        {
+          "chainId": "sui",
+          "contractOrTokenId": "0xce7ff77a83ea0cb6fd39bd8748e2ec89a3f41e8efdc3f4eb123e0ca37b184db2::buck::BUCK",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Rechecked through Sui checkpoints 304909276-304911372 on 2026-08-08. The tracked BUCK witness has only the drop ability, and the deployed object set contains no RegulatedCoinMetadata, DenyCapV2, or legacy DenyCap. The published module creates an ordinary currency; generic transfer::public_transfer<Coin<BUCK>> bypasses package hooks, while TreasuryCap authority controls minting but cannot intercept transfers of already-held BUCK coin objects.",
+          "sources": [
+            {
+              "label": "Sui mainnet JSON-RPC package and normalized BUCK module",
+              "url": "https://fullnode.mainnet.sui.io:443"
+            },
+            {
+              "label": "Pinned Bucket Protocol BUCK Move module",
+              "url": "https://github.com/Bucket-Protocol/bucket-interface/blob/4df6697a39940ee785870a32efbfbcedaccb776f/bucket-protocol/sources/buck.move"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

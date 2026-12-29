@@ -1,0 +1,129 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "satusd-river",
+  "address": "0x1958853a8be062dc4f401750eb233f5850f0d0d2",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x1958853a8be062dc4f401750eb233f5850f0d0d2?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xa32313c04df2e12dcbc0b4b5ad234a2cc69d6c8d",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "satoshi-stablecoin",
+        "value": "0x1958853a8be062dc4f401750eb233f5850f0d0d2",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "satUSD",
+      "totalSupplyRaw": "8432973395095277639135431",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mintWithGasCompensation(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/core/DebtTokenWithLz.sol:96-100 mints amount to account and _debtGasCompensation to gasPool; each has its own exact zero-address Transfer."
+    },
+    {
+      "function": "burnWithGasCompensation(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/core/DebtTokenWithLz.sol:102-106 burns account amount and gasPool compensation; both emit exact Transfers."
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/core/DebtTokenWithLz.sol:108-114 auth-controlled mint."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/core/DebtTokenWithLz.sol:116-119 auth-controlled burn."
+    },
+    {
+      "function": "flashLoan(address,address,uint256,bytes)",
+      "internal": "_mint/_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/core/DebtTokenWithLz.sol:206-231 mints amount (:218) and burns the same amount (:224). Fee is ordinary _transfer(receiver,address(this),fee) at :227, not unpaired supply destruction."
+    },
+    {
+      "function": "send((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address)",
+      "internal": "OFTPermitUpgradeable._debit -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "OFTCoreUpgradeable.sol:220 invokes _debit; src/core/libs/OFTPermitUpgradeable.sol:67-85 burns actual amountSentLD after dust removal."
+    },
+    {
+      "function": "lzReceive((uint32,bytes32,uint64),bytes32,bytes,address,bytes)",
+      "internal": "OFTPermitUpgradeable._credit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "OFTCoreUpgradeable.sol:293 invokes _credit; OFTPermitUpgradeable.sol:94-109 mints _amountLD and redirects a zero receiver to 0xdead."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol:110-113 returns ERC20Storage._totalSupply directly. _update:211-240 is its only writer; zero-side value delta is paired with Transfer(from,to,value) at :239."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "DebtTokenWithLz.transfer/transferFrom call _requireValidRecipient:235-245, rejecting zero. sendToXApp/returnFromPool:121-129 and flash-loan fee paths use ERC20Upgradeable._transfer:194-202, also rejecting both zero endpoints. No supply override despite Liquity debt accounting outside this ERC20. Flash-loan fees are not fee-on-transfer. UUPS _authorizeUpgrade:61-63 is onlyOwner. Evidence: scratch/SemA21/blockscout/eth-0x1958853a8be062dc4f401750eb233f5850f0d0d2.json SHA-256 669855df1976221062f57d93e1cfde92c2118d69e25a4278d19590bdc123afe7. Current implementation source response: https://eth.blockscout.com/api/v2/smart-contracts/0xa32313c04df2e12dcbc0b4b5ad234a2cc69d6c8d; SHA-256 c6832914274bb9476f769aa59cf3a3b82fa2d15d8c92b365403804dea24f334b. EIP-1967 implementation slot independently matches at the pinned on-chain block. Alchemy chain reads pinned to the block hash in identity.onChain; raw responses in scratch/SemA21/alchemy/0x1958853a8be062dc4f401750eb233f5850f0d0d2.json. CoinGecko platforms.ethereum address and detail_platforms.ethereum.decimal_place both match; response in scratch/SemA21/coingecko/satoshi-stablecoin.json.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA21"
+}

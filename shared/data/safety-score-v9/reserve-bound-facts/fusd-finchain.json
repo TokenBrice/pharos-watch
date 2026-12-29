@@ -1,0 +1,56 @@
+{
+  "assetId": "fusd-finchain",
+  "facts": [
+    {
+      "factKey": "fusd-finchain:tkusd-class-t:2026-08:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:8060242d32eaf62dc30f226b"
+      },
+      "asOfSec": 1785542400,
+      "publisher": "Taikang Asset Management (Hong Kong) Company Limited",
+      "sourceUrls": [
+        "https://hk.taikangasset.cn/productinformation/7ac3dc4f-394d-4003-9b8b-83cd1c492e63.9).pdf",
+        "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/reserve-assets"
+      ],
+      "assertion": "Taikang Kaitai Funds explanatory memorandum dated August 2026, Important Information p.I and Introduction p.9, identifies the umbrella as an open-ended unit trust (開放式單位信託基金). Termination p.69 states the Fund continues until terminated under the listed discretionary/event conditions (本基金將持續有效直至按以下任何一種方式終止為止), not a scheduled share maturity. Appendix 5 pp.142-145 covers the USD Money Market Fund and its tokenized Class T; its termination terms are identical to non-tokenized units. Appendix D p.266 states each token represents one Class T unit. FinChain's exact reserve-asset table identifies TKUSD as Taikang Kaitai US Dollar Money Mkt T USD, a digital twin. This covers the whole exact TKUSD Class T exposure as open-ended; portfolio WAM/WAL, underlying security maturity, and optional redemption or termination are not a share maturity maximum. No liquidity guarantee is asserted.",
+      "contentDigest": "d1925f0d5affb0ddaa65e540f507ec3d9b7d459eead4cca28870c6b1006ff84e",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (FUND_SHARE_MATURITY)",
+        "confidence": "high"
+      },
+      "claimId": "Taikang Kaitai US Dollar Money Market Fund tokenized Class T USD units / TKUSD digital twin",
+      "conclusion": "open-ended",
+      "governingInstrument": "Taikang Kaitai Funds August 2026 explanatory memorandum, Important Information p.I, Introduction p.9, Termination p.69, Appendix 5 pp.142-145 and Appendix D p.266",
+      "allInScope": true
+    },
+    {
+      "factKey": "fusd-finchain:reserve:70a7a641bec3d68477f9f8e4:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:70a7a641bec3d68477f9f8e4"
+      },
+      "asOfSec": 1791187868,
+      "publisher": "ChinaAMC Digital OFC",
+      "sourceUrls": [
+        "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf"
+      ],
+      "assertion": "ChinaAMC Digital OFC prospectus September 14, 2026, The Company p.14 and Appendix 2 pp.154-156: \"The Company is an open-ended fund company established as an umbrella fund pursuant to the Instrument of Incorporation and is governed by the SFO.\" Exact held claim: ChinaAMC USD Digital Money Market Fund tokenized unlisted Class F USD (CUMFU). Applicable duration has no finite contractual maximum. Optional termination/redemption and underlying portfolio maturity are not claim maturity maxima; no liquidity assertion.",
+      "contentDigest": "cf0abe594f4de09215391cc4a64010576463eddef65afaaaa172a6623f81cbc0",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-05",
+        "reviewer": "E08PerpetualMaturity governing-claim review / W3R27",
+        "confidence": "high"
+      },
+      "claimId": "ChinaAMC USD Digital Money Market Fund tokenized unlisted Class F USD (CUMFU)",
+      "conclusion": "open-ended",
+      "governingInstrument": "ChinaAMC Digital OFC prospectus September 14, 2026, The Company p.14 and Appendix 2 pp.154-156",
+      "allInScope": true
+    }
+  ]
+}

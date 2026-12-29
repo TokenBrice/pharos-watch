@@ -1,0 +1,31 @@
+{
+  "assetId": "myrc-blox",
+  "facts": [
+    {
+      "factKey": "myrc-blox:halogen-fund-unit:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:159bb5cd984bd7b0423ab087"
+      },
+      "asOfSec": 1756080000,
+      "publisher": "Blox Blockchain Sdn Bhd / Halogen Capital Sdn Bhd",
+      "sourceUrls": [
+        "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-08-August.pdf",
+        "https://media.halogen.my/fund/hsmlf/info-memorandum.pdf"
+      ],
+      "assertion": "MYRC Reserve Report dated September 29, 2026, observation August 31, 2026 23:59 GMT+8, Reserve Breakdown identifies MYR 600,000 in Halogen Shariah MYR Liquid Fund. The governing Replacement Information Memorandum dated August 25, 2025, Chapter 3 Redemption of Units, permits requests on any Business Day; Chapter 11.3 provides termination by special resolution or manager discretion when continued management is uneconomical, without a scheduled maturity. The held claim is an open-ended fund unit with no finite contractual maturity. Chapter 4.2 average investment duration of at most one year is not a maximum maturity of any holding or of the fund unit.",
+      "contentDigest": "9aa3d09cff162077cb6f5baad90bfdd40dfce6dd2ca97badcd671accbb823f94",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_7)",
+        "confidence": "high"
+      },
+      "claimId": "Halogen Shariah MYR Liquid Fund units; MYRC August 2026 Reserve Breakdown",
+      "conclusion": "open-ended",
+      "governingInstrument": "Halogen Shariah MYR Liquid Fund Replacement Information Memorandum August 25, 2025, Chapters 3 and 11.3; fund held in MYRC August 31, 2026 reserve report",
+      "allInScope": true
+    }
+  ]
+}

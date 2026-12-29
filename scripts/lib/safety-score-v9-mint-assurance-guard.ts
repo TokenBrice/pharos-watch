@@ -1,3 +1,4 @@
+import { readMintAuthoritySidecar } from "./stablecoin-catalog-sources";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SafetyScoreV9MechanismReviewOverlay } from "@shared/types/safety-score-v9-mechanism-overlays";
@@ -331,7 +332,7 @@ export function readMintAssuranceCoinRecords(v9Root: string): MintAssuranceCoinR
     const coin = JSON.parse(readFileSync(join(coinsDir, file), "utf8")) as Omit<MintAssuranceCoinRecord, "mintAuthority">;
     const mintPath = join(mintDir, file);
     const mintAuthority = existsSync(mintPath)
-      ? (JSON.parse(readFileSync(mintPath, "utf8")) as { mintAuthority?: MintAssuranceCoinRecord["mintAuthority"] }).mintAuthority
+      ? (readMintAuthoritySidecar(mintPath) as { mintAuthority?: MintAssuranceCoinRecord["mintAuthority"] }).mintAuthority
       : undefined;
     records.push({ ...coin, mintAuthority });
   }

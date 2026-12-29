@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "luausd-lumi-finance",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "arbitrum:0x1dd6b5f9281c6b4f043c02a83a46c2772024636c",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 507444869 (0xf6c7e4bbb3be4d25de6fa52be867f67769f94a6f93f81c657b526ca78cd6698c); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://arbitrum-one-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://arbiscan.io/address/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x1dd6b5f9281c6b4f043c02a83a46c2772024636c",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify reports an exact match for UtilityToken at Arbitrum block 485758765; the address holds direct non-proxy code with zero EIP-1967 implementation and admin slots. UtilityToken is OpenZeppelin ERC20 plus ERC20Burnable plus Ownable; onlyOwner covers mint and ownership transfer only, burnFrom requires holder allowance, and there is no _beforeTokenTransfer override, pause, freeze, blacklist or allowlist on the transfer path.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Arbitrum UtilityToken sources",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c?fields=sources,compilation"
+            },
+            {
+              "label": "Arbiscan LUAUSD contract",
+              "url": "https://arbiscan.io/address/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

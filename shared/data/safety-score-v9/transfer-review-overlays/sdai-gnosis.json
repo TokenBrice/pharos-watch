@@ -1,0 +1,55 @@
+{
+  "reviews": [
+    {
+      "assetId": "sdai-gnosis",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_SdaiGnosis primary-source batch64 review",
+      "deployments": [
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0xaf204776c7245bf4147c2612bf6e5972ee483701",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Complete immutable SavingsXDai and imported ERC4626/ERC20 source has no holder blacklist, pause, seizure or privileged arbitrary-holder burn. At Gnosis block 48768019 (2026-10-15T10:43:10Z), the implementation slot is zero and the deployed runtime SHA256 over the 0x-prefixed hex string remains 3a090cb03bc4708c50986acd44093c4b5220646139a0229bad1e12fb2aabecef; owner() reverts, corroborating rather than establishing absence alone. This exact native ERC4626 share liability is created and burned only by this contract. Its deposit-backed shares and totalSupply are distinct from parent xDAI/WXDAI liabilities and Ethereum Savings Dai. The official Gnosis savings inventory and CoinGecko savings-xdai deployment metadata identify this Gnosis contract; no additional native share issuance deployment was identified. Receipts against escrowed shares cannot create additional native shares. This attestation covers transfer scope, not parent reserve solvency, economic supply attribution, financial reconciliation or global control materiality.",
+          "sources": [
+            {
+              "label": "Gnosis verified SavingsXDai and imported ERC-4626 source",
+              "url": "https://gnosis.blockscout.com/api/v2/smart-contracts/0xaf204776c7245bf4147c2612bf6e5972ee483701"
+            },
+            {
+              "label": "Gnosis xDAI bridge infrastructure context; exact SavingsXDai flows established by verified contract source",
+              "url": "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge"
+            },
+            {
+              "label": "Pinned Gnosis block 48768019, 2026-10-15T10:43:10Z",
+              "url": "https://gnosis.blockscout.com/block/48768019"
+            },
+            {
+              "label": "CoinGecko Savings xDAI exact-token deployment metadata, accessed 2026-10-15",
+              "url": "https://api.coingecko.com/api/v3/coins/savings-xdai?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "gnosis:0xaf204776c7245bf4147c2612bf6e5972ee483701",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Gnosis block 49006900 (2026-10-29T17:32:15.000Z; hash 0x60d707ab23d4254ddb996eea043396c640d6c915044af232d96e045f99d32c5e), re-read 2026-10-29: implementation slot zero and owner() reverts, corroborating the immutable non-proxy runtime; totalSupply raw 30737934002072944897164345 at 18 decimals; share asset 0xe91d153e0b41518a2ce8dd3d7944fa863463a97d; runtime SHA-256 over the 0x-prefixed hex string 3a090cb03bc4708c50986acd44093c4b5220646139a0229bad1e12fb2aabecef unchanged from the 2026-10-15 review",
+            "url": "https://gnosisscan.io/block/49006900"
+          },
+          {
+            "label": "Sourcify exact runtime match for the exact deployed runtime (matchId 1162909, verified 2024-08-08T12:36:09Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/100/0xaf204776c7245bf4147c2612bf6e5972ee483701?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

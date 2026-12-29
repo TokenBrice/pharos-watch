@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "tbrl-tenbin",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4c1b46adb8877e389171ec6ef67b385094c0afad",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified AssetToken contract and the EIP-1967 implementation slot was zero. tBRL inherits OpenZeppelin ERC20 transfer and transferFrom with no pause or account filter. Its minter is the verified Controller at 0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081. Controller.verifyOrder checks restricted payers and recipients on mint and redeem orders. Ordinary token transfers never call that check. Both burn(address,uint256) and burnFrom require an allowance to burn another holder’s tokens.",
+          "sources": [
+            {
+              "label": "Blockscout AssetToken source and deployed bytecode on Ethereum",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4c1b46adb8877e389171ec6ef67b385094c0afad"
+            },
+            {
+              "label": "tBRL Controller source and deployed bytecode",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol(), minter() and Controller bytecode), observed 2026-12-12T03:56:24.635Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

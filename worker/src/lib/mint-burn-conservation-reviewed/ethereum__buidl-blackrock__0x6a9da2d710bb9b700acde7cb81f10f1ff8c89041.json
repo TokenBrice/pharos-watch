@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "buidl-blackrock",
+  "address": "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x9e2693f54831f6f52b0bb952c2935d26919a3626",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "blackrock-usd-institutional-digital-liquidity-fund",
+        "value": "0x7712c34205737192402172409a8f7ccef8aa2aec",
+        "matches": false,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035732,
+      "blockHash": "0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c",
+      "decimals": 6,
+      "symbol": "BUIDL-I",
+      "totalSupplyRaw": "239648150850100",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "issueTokens(address,uint256)",
+      "internal": "issueTokensCustom -> issueTokensWithMultipleLocks -> TokenLibrary.issueTokensCustom",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken wrappers lead to the sole standard issuance primitive; library increases tokenData.totalSupply by _value; DSToken emits Transfer(0,_to,_value)."
+    },
+    {
+      "function": "issueTokensCustom(address,uint256,uint256,uint256,string,uint64)",
+      "internal": "issueTokensWithMultipleLocks -> TokenLibrary.issueTokensCustom",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Same issuance path with optional lock; locks do not change raw issued amount."
+    },
+    {
+      "function": "issueTokensWithMultipleLocks(address,uint256,uint256,uint256[],string,uint64[])",
+      "internal": "TokenLibrary.issueTokensCustom",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:108-120; library issueTokensCustom adds exact _value and caller emits exact zero Transfer."
+    },
+    {
+      "function": "issueTokensWithNoCompliance(address,uint256)",
+      "internal": "TokenLibrary.issueTokensWithNoCompliance",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:122-126; requires registered wallet, adds _value to supply, emits Transfer(0,_to,_value)."
+    },
+    {
+      "function": "burn(address,uint256,string)",
+      "internal": "TokenLibrary.burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:132-137; library subtracts _value; caller emits Transfer(_who,0,_value)."
+    },
+    {
+      "function": "omnibusBurn(address,address,uint256,string)",
+      "internal": "TokenLibrary.omnibusBurn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:139-146; library subtracts omnibus balance and totalSupply by _value; caller emits Transfer(_omnibusWallet,0,_value)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "StandardToken.totalSupply returns tokenData.totalSupply directly. TokenLibrary supply writes are issueTokensCustom, issueTokensWithNoCompliance, burn, omnibusBurn; no index/share or fee transformation."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: CoinGecko maps buidl-blackrock only to 0x7712c34205737192402172409a8f7ccef8aa2aec; BUIDL-I identified by verified DSToken source + on-chain name/symbol + reviewed registry override",
+  "notes": "DSToken implementation 0x9e2693f54831f6f52b0bb952c2935d26919a3626 links verified TokenLibrary 0x550bcacd69c722e19eee0599ef502c358ebc97e5; independently fetched library source exactly matches TokenLibrary source in the implementation verified compilation. In TokenLibrary validSeizeParameters both endpoints are nonzero; seize/omnibusSeize only move balances and emit ordinary Transfers. StandardToken.transferImpl requires recipient != 0 before balance movement/event; inherited ordinary transfer/transferFrom both use it. Partition library is present in compilation sources, but DSToken does not expose partition mint/burn implementations; partition-only events are not ERC20 Transfer. issueTokensWithNoCompliance lacks its own zero guard but requires registry.isWallet(to); at pinned hash registry 0xf8e91fa34311876302d36d14b4f246044fd4332a returned false for isWallet(0). Conditional privileged-zero-to-zero-mint-possible: issueTokensWithNoCompliance, only if registry/configuration is changed to admit zero; runtime ambiguous-zero-transfer fails closed under Main ruling. No definite unpaired supply write or nonzero-value zero-address transfer without supply change found. Pinned on-chain name: BlackRock USD Institutional Digital Liquidity Fund - I Class. All on-chain reads use EIP-1898 blockHash 0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c at block 26035732. Implementation source: https://eth.blockscout.com/api/v2/smart-contracts/0x9e2693f54831f6f52b0bb952c2935d26919a3626; main verified source SHA256 e7dea9bb5b3cad88d2eea7d8d37a56e958aafd5145c859533182f3b9672d0959. CoinGecko source: https://pro-api.coingecko.com/api/v3/coins/blackrock-usd-institutional-digital-liquidity-fund (successful authenticated detail response). Prior quantitative note: assignment states this config is already admitted from the 2026-09-15 audit, but buidl-blackrock is absent from the supplied remaining/REPORT.md 13-row table and remaining/research-notes.json. Unknowns: per-BUIDL prior quantitative journal is not established by those two files; this output claims source/identity review, not a new quantitative window. Reviewed explicit BUIDL second-share-class override confirmed in worker/src/lib/mint-burn-contracts-data.ts:436-448 (contractAddressOverride and decimalsOverride:6). Per Main ruling, this intentional BUIDL-I deployment is rule 6 no-external-match exception, not an address disagreement. Read-only eth_call transfer(0,0) from 0x0000000000000000000000000000000000000001 reverted at pinned hash. For BUIDL the probe hit registry compliance first, so zeroRecipientTransferReverts is grounded in verified StandardToken.transferImpl, not inferred from that probe reason. Local source captures and pinned evidence: admission/scratch-SemExisting2/. No tracked edits or repo checks.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "26880920000",
+      "burnRaw": "24999000000000",
+      "supplyDeltaRaw": "-24972119080000",
+      "residualRaw": "0",
+      "logCount": 5,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting2"
+}

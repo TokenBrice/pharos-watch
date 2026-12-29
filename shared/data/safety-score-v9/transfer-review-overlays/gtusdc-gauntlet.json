@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "gtusdc-gauntlet",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0xdd0f28e19c1780eb6396170735d45153d261490d",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0xdd0f28e19c1780eb6396170735d45153d261490d"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-30",
+      "reviewer": "Kimi T53 transfer-fact",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xdd0f28e19c1780eb6396170735d45153d261490d",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Blockscout exact-match verified MetaMorpho source (compiler v0.8.21) and all 40 bundled dependencies expose no blacklist, freeze, pause, allowlist, or holder-transfer hook; holder transfer/transferFrom are vanilla OpenZeppelin ERC20 paths and the vault never overrides ERC20 _update. At Ethereum block 25648562 the EIP-1967 implementation slot was zero (immutable, non-proxy), asset() was USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, and owner() was the Gauntlet Safe 0xc684c6587712e5e7bdf9fd64415f23bd2b05faec, whose authority is limited to vault parameters (fees, caps, timelocks, market allocation) with no holder-transfer gating.",
+          "sources": [
+            {
+              "label": "Blockscout verified gtUSDC MetaMorpho source",
+              "url": "https://eth.blockscout.com/address/0xdd0f28e19c1780eb6396170735d45153d261490d?tab=contract"
+            },
+            {
+              "label": "Official morpho-org/metamorpho MetaMorpho.sol",
+              "url": "https://github.com/morpho-org/metamorpho/blob/main/src/MetaMorpho.sol"
+            },
+            {
+              "label": "Ethereum observation block 25648562",
+              "url": "https://etherscan.io/block/25648562"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

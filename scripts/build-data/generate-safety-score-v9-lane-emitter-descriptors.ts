@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readMintAuthoritySidecar } from "../lib/stablecoin-catalog-sources";
 import { isEvmAddress } from "@shared/lib/evm-address";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -754,7 +755,9 @@ export function loadLaneControlRecords(root: string): LaneEmitterInputs {
     else sidecars.mintAuthority = files.length;
 
     for (const file of files) {
-      const sidecar = JSON.parse(readFileSync(resolve(directory, file), "utf8")) as unknown;
+      const sidecar = source.recordKind === "mint-control"
+        ? readMintAuthoritySidecar(resolve(directory, file))
+        : JSON.parse(readFileSync(resolve(directory, file), "utf8")) as unknown;
       if (!isRecord(sidecar)) continue;
       const assetId = stringField(sidecar, "id") ?? file.slice(0, -".json".length);
       const profile = sidecar[source.profileField];

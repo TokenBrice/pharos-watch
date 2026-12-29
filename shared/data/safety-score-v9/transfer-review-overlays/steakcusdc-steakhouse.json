@@ -1,0 +1,67 @@
+{
+  "reviews": [
+    {
+      "assetId": "steakcusdc-steakhouse",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch-64 primary-evidence review (Rev_SteakcusdcSteakhouse)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbeef00a59b577423653a1526c7009bde103f542b",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At ethereum block 26196563, sendSharesGate/receiveSharesGate/receiveAssetsGate are zero and their setters abdicated permanently. Matched immutable VaultV2 transfer and transferFrom enforce only the reviewed share gates; there is no local seizure or arbitrary forced burn. Deposit sendAssetsGate=0x47c591a3bc346913d0b6bdd96fb50e34efa268aa governs deposit/mint, not direct holder transfer. Parent token freeze exposure remains separate. All native receipt liabilities arise on this exact immutable share issuer. Re-read at block timestamp 2026-10-15T07:57:11Z. Zama cShare is separately documented and is not included as native supply of this public share.",
+          "sources": [
+            {
+              "label": "Exact Morpho Vault V2 deployment",
+              "url": "https://app.morpho.org/ethereum/vault/0xbeef00a59b577423653a1526c7009bde103f542b"
+            },
+            {
+              "label": "Verified deployment code identity",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef00a59b577423653a1526c7009bde103f542b"
+            },
+            {
+              "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
+              "url": "https://etherscan.io/block/26196563"
+            },
+            {
+              "label": "Morpho complete current vault inventory",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Morpho Vault V2 gates",
+              "url": "https://docs.morpho.org/curate/concepts/gates.md"
+            },
+            {
+              "label": "Morpho share accounting and loss realization",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "Exact Morpho lending adapter",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x17bc9aa135cef1a5c3a91925e0f865d526318718"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-14",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0xbeef00a59b577423653a1526c7009bde103f542b",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate 0x47c591a3bc346913d0b6bdd96fb50e34efa268aa with setSendAssetsGate not abdicated; totalSupply raw 30647518825296163467915017 at 18 decimals; share asset 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48; runtime code keccak 0xb87264448eb495fa597c09eb4a576b7d6f029cb98957d3cb2491904a39abd8e9",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-06-22T12:44:49.891392Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef00a59b577423653a1526c7009bde103f542b"
+          }
+        ]
+      }
+    }
+  ]
+}

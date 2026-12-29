@@ -1,0 +1,62 @@
+{
+  "reviews": [
+    {
+      "assetId": "money-defi-money",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the runtime at arbitrum block 485758765 as BridgeToken; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. BridgeToken extends LayerZero OFT plus ERC20FlashMint plus ERC20Permit without overriding _update or _beforeTokenTransfer, so same-chain holder transfer and transferFrom are unmodified OpenZeppelin ERC20 with no pause, blacklist, freeze, allowlist or seizure. Owner and guardian authority via setBridgeEnabled, setFlashMintEnabled and setMinter halts the cross-chain OFT rail and issuance, not same-chain holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify verified arbitrum BridgeToken sources",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x69420f9e38a4e60a62224c489be4bf7a94402496?fields=sources,compilation"
+            },
+            {
+              "label": "Arbiscan MONEY contract",
+              "url": "https://arbiscan.io/address/0x69420f9e38a4e60a62224c489be4bf7a94402496#code"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the runtime at optimism block 154483294 as BridgeToken; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. BridgeToken extends LayerZero OFT plus ERC20FlashMint plus ERC20Permit without overriding _update or _beforeTokenTransfer, so same-chain holder transfer and transferFrom are unmodified OpenZeppelin ERC20 with no pause, blacklist, freeze, allowlist or seizure. Owner and guardian authority via setBridgeEnabled, setFlashMintEnabled and setMinter halts the cross-chain OFT rail and issuance, not same-chain holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify verified optimism BridgeToken sources",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x69420f9e38a4e60a62224c489be4bf7a94402496?fields=sources,compilation"
+            },
+            {
+              "label": "Optimistic Etherscan MONEY contract",
+              "url": "https://optimistic.etherscan.io/address/0x69420f9e38a4e60a62224c489be4bf7a94402496#code"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the runtime at base block 48888009 as BridgeToken; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. BridgeToken extends LayerZero OFT plus ERC20FlashMint plus ERC20Permit without overriding _update or _beforeTokenTransfer, so same-chain holder transfer and transferFrom are unmodified OpenZeppelin ERC20 with no pause, blacklist, freeze, allowlist or seizure. Owner and guardian authority via setBridgeEnabled, setFlashMintEnabled and setMinter halts the cross-chain OFT rail and issuance, not same-chain holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify verified base BridgeToken sources",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x69420f9e38a4e60a62224c489be4bf7a94402496?fields=sources,compilation"
+            },
+            {
+              "label": "Basescan MONEY contract",
+              "url": "https://basescan.org/address/0x69420f9e38a4e60a62224c489be4bf7a94402496#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

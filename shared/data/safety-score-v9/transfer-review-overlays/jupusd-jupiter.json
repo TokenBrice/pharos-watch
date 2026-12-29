@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "jupusd-jupiter",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C08 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At exact finalized Solana slot 459395742 (block hash FaxKTRdqsax6PBu7cUkE86RHxRcA8EZGLTeqTXZWQkWr, 2026-10-20T22:27:38Z), archive getAccountInfo returned the initialized 82-byte legacy SPL Token mint owned by Tokenkeg, six decimals, and the same non-null mint/freeze authority CkzLnD9r4d4ZZofsgNVo2VNunxDmte5YJ4vfAgMfBZNA. Exact-slot issuer program and ProgramData reads bind executable JUPUSDecMzAVgztLe6eGhwUBj1Pn3j9WAXwmtHmfbRr to GF7fyG3MC28FzpNVH1rm9AAoDBR9kHTSvGcCoV9a8wkz and live upgrade authority 31wgH9Czzd3qgquTGxVxtxJuzBd8Fm4xEo8rPX7CNfhM. Jupiter identifies these exact program/reserve/update-authority accounts; its source assigns the authority PDA as mint and freeze authority. Legacy SPL Token transfer rejects frozen source or destination accounts. The mutable issuer program therefore retains a path to introduce holder freezes through its existing freeze authority. This establishes restrictable transfer posture, not a currently exposed arbitrary-holder freeze instruction, an active freeze, source-to-deployed-bytecode equivalence, or independently operated multisig signers. The existing possible freeze verdict is unchanged.",
+          "sources": [
+            {
+              "label": "Alchemy exact-slot Solana Account Archive reads, slot 459395742; observed 2026-10-20T22:27:52Z through 22:29:32Z",
+              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Jupiter exact JupUSD mint, program, reserve authority and update authority",
+              "url": "https://developers.jup.ag/docs/jupusd"
+            },
+            {
+              "label": "Jupiter source: authority PDA initializes the mint and freeze authorities",
+              "url": "https://github.com/jup-ag/jupusd-program/blob/main/programs/jup-stable/src/instructions/init.rs"
+            },
+            {
+              "label": "Pinned SPL Token transfer rejects frozen source or destination accounts",
+              "url": "https://github.com/solana-program/token/blob/405c9172df3aeb508712142aae1caf0d31ada671/program/src/processor.rs#L227-L319"
+            },
+            {
+              "label": "Solana program upgrade authority semantics",
+              "url": "https://solana.com/docs/core/programs"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

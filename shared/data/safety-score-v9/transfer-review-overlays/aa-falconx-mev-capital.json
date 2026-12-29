@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "aa-falconx-mev-capital",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0xc26a6fa2c37b38e549a4a1807543801db684f99c",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0xc26a6fa2c37b38e549a4a1807543801db684f99c"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xc26a6fa2c37b38e549a4a1807543801db684f99c",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Sourcify verifies the runtime at Ethereum block 25575158 as IdleCDOTranche; the address holds direct non-proxy code and both EIP-1967 slots are zero. transfer and transferFrom are unmodified OpenZeppelin ERC20 with empty _beforeTokenTransfer, but burn(address account, uint256 amount) requires only msg.sender == minter and then destroys that account's balance without holder authorization or allowance. The minter, read on-chain as IdleCDO 0x433d5b175148da32ffe1e1a37a939e1b7e79be4d, therefore holds an unconditional holder-selective balance-destruction power over the token, which is a discretionary restriction on holder value movement.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum IdleCDOTranche sources",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xc26a6fa2c37b38e549a4a1807543801db684f99c?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan AA_FalconX tranche contract",
+              "url": "https://etherscan.io/address/0xc26a6fa2c37b38e549a4a1807543801db684f99c#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

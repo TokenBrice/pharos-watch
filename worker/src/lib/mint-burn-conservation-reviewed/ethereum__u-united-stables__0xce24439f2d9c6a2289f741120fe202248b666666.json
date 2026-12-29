@@ -1,0 +1,115 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "u-united-stables",
+  "address": "0xce24439f2d9c6a2289f741120fe202248b666666",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xce24439f2d9c6a2289f741120fe202248b666666?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xbef21313c69c009fd7d9510a8d3a481a32473dfc",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "united-stables",
+        "value": "0xce24439f2d9c6a2289f741120fe202248b666666",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "U",
+      "totalSupplyRaw": "328150999891532850000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/Stablecoin.sol:113-117 mints amount to owner caller."
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/Stablecoin.sol:126-130 mints amount to to."
+    },
+    {
+      "function": "autoMint(address,uint256,uint256,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/Stablecoin.sol:141-151 mints amount after nonce, chain, limit, pause and freeze checks."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/Stablecoin.sol:159-163 burns amount from caller."
+    },
+    {
+      "function": "autoBurn(uint256,uint256,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/Stablecoin.sol:173-183 burns amount from owner()."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "lib/openzeppelin-contracts-upgradeable/contracts/token/ERC20/ERC20Upgradeable.sol:99-101 returns private _totalSupply directly; only _mint:264-277 and _burn:290-306 write it, each emitting the identical amount at :274/:303."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "StablecoinV2 inherits Stablecoin, ERC20PermitUpgradeable and ERC20Upgradeable. StablecoinV2 transferWithAuthorization/receiveWithAuthorization ultimately call _transferOrReceiveWithAuthorization:197-242 -> Stablecoin._transfer:232-234 -> ERC20Upgradeable._transfer:231-253, rejecting both zero endpoints. Freeze/unfreeze only modify frozen flags. No additional supply writers or Transfer emitters in current inheritance. Transparent proxy upgradeability is not a present semantic blocker. Evidence: scratch/SemA21/blockscout/eth-0xce24439f2d9c6a2289f741120fe202248b666666.json SHA-256 1831cc91848da81687e87b90c03e378d34909194c7212a9d0055636cdac0a6a3. Current implementation source response: https://eth.blockscout.com/api/v2/smart-contracts/0xbef21313c69c009fd7d9510a8d3a481a32473dfc; SHA-256 db91efd0384266f6ce02cf382f6c5815c8d9d84540879bb9b20095085175cfa0. EIP-1967 implementation slot independently matches at the pinned on-chain block. Alchemy chain reads pinned to the block hash in identity.onChain; raw responses in scratch/SemA21/alchemy/0xce24439f2d9c6a2289f741120fe202248b666666.json. CoinGecko platforms.ethereum address and detail_platforms.ethereum.decimal_place both match; response in scratch/SemA21/coingecko/united-stables.json.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "3000000000000000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "3000000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "14300000000000000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "14300000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 10,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA21"
+}

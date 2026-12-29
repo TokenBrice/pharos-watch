@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "dusd-fluid",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0xf0b5ceefc89684889e5f7e0a7775bd100fcd3709",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At the reviewed Arbitrum state, this verified TransparentUpgradeableProxy points to 0xe825f4f14b93a329fbae230ef6b222f26cca4028 and has nonzero EOA admin 0xdeab81c9ff7528de932890058579c0c2341f7223. The verified proxy gives its admin upgradeToAndCall, so it can replace the current transfer implementation even though the current implementation's whitelist and pause paths do not hook ordinary transfers.",
+          "sources": [
+            {
+              "label": "Sourcify verified Arbitrum DUSD transparent proxy",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0xf0b5ceefc89684889e5f7e0a7775bd100fcd3709?fields=all"
+            },
+            {
+              "label": "Sourcify exact-match Arbitrum DUSD implementation",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0xe825f4f14b93a329fbae230ef6b222f26cca4028?fields=all"
+            },
+            {
+              "label": "Arbitrum public RPC observation",
+              "url": "https://arbitrum-one-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

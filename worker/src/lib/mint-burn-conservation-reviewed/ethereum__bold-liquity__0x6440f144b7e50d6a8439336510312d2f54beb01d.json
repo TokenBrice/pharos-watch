@@ -1,0 +1,80 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "bold-liquity",
+  "address": "0x6440f144b7e50d6a8439336510312d2f54beb01d",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x6440f144b7e50d6a8439336510312d2f54beb01d?tab=contract",
+    "sourceVerified": true,
+    "contractName": "BoldToken",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "liquity-bold-2",
+        "value": "0x6440f144b7e50d6a8439336510312d2f54beb01d",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 18,
+      "symbol": "BOLD",
+      "totalSupplyRaw": "36379264035350569266229831",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BoldToken.sol:68-71, gated to BorrowerOperations/ActivePool branch addresses (_requireCallerIsBOorAP); OZ v4 _mint pairs _totalSupply += amount with Transfer(address(0), account, amount) and requires account != address(0)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BoldToken.sol:73-76, gated to CollateralRegistry/BorrowerOperations/TroveManager/StabilityPool; OZ v4 _burn pairs _totalSupply -= amount with Transfer(account, address(0), amount). No permissionless burn exists (no ERC20Burnable in bundle)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 ERC20.totalSupply() returns stored _totalSupply; the only supply writers are the two gated paths above (all 18 verified files reviewed, incl. sendToPool/returnFromPool which call _transfer only)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Double zero-recipient protection: BoldToken.transfer/transferFrom apply _requireValidRecipient (recipient != address(0) && != address(this), BoldToken.sol:106-111) on top of OZ v4 _transfer's own `require(to != address(0))` (ERC20.sol:224) — reverse pairing impossible. sendToPool/returnFromPool (StabilityPool-gated) route through _transfer between configured non-zero pool/user addresses; supply untouched. CoinGecko platforms.ethereum matches config address, decimal_place 18. Quantitative precedent: exact 24h conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md BOLD row; 20 stored matches); the flagged external delta was window/valuation, not missing events.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "294639227509855643100492",
+      "burnRaw": "235202391147115645385823",
+      "supplyDeltaRaw": "59436836362739997714669",
+      "residualRaw": "0",
+      "logCount": 279,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

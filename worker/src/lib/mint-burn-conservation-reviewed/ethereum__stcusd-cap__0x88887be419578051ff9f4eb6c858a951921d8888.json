@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "stcusd-cap",
+  "address": "0x88887be419578051ff9f4eb6c858a951921d8888",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x88887be419578051ff9f4eb6c858a951921d8888?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "staked-cap-usd",
+        "value": "0x88887be419578051ff9f4eb6c858a951921d8888",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 18,
+      "symbol": "stcUSD",
+      "totalSupplyRaw": "79163751684092272702872644",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StakedCap._deposit L104-107 and _withdraw L115-121 delegate unchanged shares to inherited ERC4626; ERC4626Upgradeable.deposit L193-203 and _deposit L261-273 mint exactly computed shares."
+    },
+    {
+      "function": "mint(uint256,address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StakedCap._deposit L104-107 and _withdraw L115-121 delegate unchanged shares to inherited ERC4626; ERC4626Upgradeable.mint L206-216 mints exactly requested shares."
+    },
+    {
+      "function": "withdraw(uint256,address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StakedCap._deposit L104-107 and _withdraw L115-121 delegate unchanged shares to inherited ERC4626; ERC4626Upgradeable.withdraw L219-229 and _withdraw L278-299 burn exactly computed shares."
+    },
+    {
+      "function": "redeem(uint256,address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StakedCap._deposit L104-107 and _withdraw L115-121 delegate unchanged shares to inherited ERC4626; ERC4626Upgradeable.redeem L232-242 burns exactly requested shares."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Inherited ERC20Upgradeable.totalSupply L104-107 returns ERC20Storage._totalSupply in stcUSD shares; _update L205-234 is the only writer and emits the same share value."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "ERC-4626 share token, not rebasing supply. StakedCap.notify L49-63, lockedProfit L86-92 and totalAssets L95-97 change asset accounting/share price only; _deposit/_withdraw storedTotal is underlying assets, not total supply. ERC20Upgradeable._transfer L188-196 rejects zero endpoints. UUPS _authorizeUpgrade L124 is checkAccess-gated. No transfer-fee override. Sources: Blockscout API v2 smart-contracts/0x88887be419578051ff9f4eb6c858a951921d8888 and implementation 0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31; implementation slot confirmed at the same pinned on-chain block (research-A2-5/proxy-slots.json). Verified source response SHA-256 68dcf1c66342dc5a92487a1f9c1099eabf84bd0632c2ec790a0b0cb682f33775. Full source responses and numbered extracted Solidity files retained in admission/research-A2-5; pinned RPC reads in onchain.json and external metadata in coingecko.json. CoinGecko /coins/staked-cap-usd ethereum address and decimal_place match. Semantic review covers current code, not future upgrades; quantitative conservation windows are outside this assignment.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "6173319690887006937",
+      "burnRaw": "214090194228072309274532",
+      "supplyDeltaRaw": "-214084020908381422267595",
+      "residualRaw": "0",
+      "logCount": 7,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "92950442606685110145",
+      "burnRaw": "2207149442488442388",
+      "supplyDeltaRaw": "90743293164196667757",
+      "residualRaw": "0",
+      "logCount": 3,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA25"
+}

@@ -1,0 +1,74 @@
+{
+  "reviews": [
+    {
+      "assetId": "susdt-spark",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C15 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xe2e7a17dff93280dec073c995595155283e3c372",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20 at Ethereum block 26224762 (hash 0xef45b71f129dac5f794f4506dee4ca47f3cdd7e41c6e75f53d66512c8c505fc5, 2026-10-19T06:14:35Z): name/symbol/decimals identify Spark Savings USDT/spUSDT/6, asset is native USDT and getImplementation() is verified SparkVault 0x1b992302652a92611dcd5090d1cb388c6377f455. Its transfer/transferFrom paths check only recipient validity, balances and holder allowances, with no issuer transfer gate or external call. This is the currently implemented local share-transfer posture, not a claim of immutable permissions: the sole DEFAULT_ADMIN_ROLE holder remains SubProxy 0x3300f198988e4c9c63f75df86de36421f06af8c4 and can replace the implementation. Existing direct Possible freeze and upstream USDT exposure remain unchanged; no runtime redemption capacity is inferred.",
+          "sources": [
+            {
+              "label": "Official exact V2 identity and transfer surface, retrieved 2026-10-20",
+              "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+            },
+            {
+              "label": "Exact verified Ethereum SparkVault source, retrieved 2026-10-20",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1b992302652a92611dcd5090d1cb388c6377f455"
+            },
+            {
+              "label": "Ethereum block 26224762 pinned identity and implementation, observed 2026-10-20",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x45d91340b3b7b96985a72b5c678f7d9e8d664b62",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20 at Arbitrum block 516204467 (hash 0x1b9be9d1a383cb09826b21266ce23c4c8442b18d802818ae7c254b3cc280d294, 2026-10-19T06:18:19Z): name/symbol/decimals are Spark Savings USDT/spUSDT/6, asset is USDT0 0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9 and implementation is verified SparkVault 0x282dafe8b97e2db5053761a4601ab2e1cb976318. Exact source transfer/transferFrom uses recipient validity, balances and holder allowances only. The sole admin is Executor 0x65d946e533748a998b1f0e430803e39a6388f7a1; mutable UUPS authority and underlying USDT0/Tether restrictions remain separate. Local share transfer permissionlessness does not imply permissionless bridging or funded withdrawal.",
+          "sources": [
+            {
+              "label": "Official exact Arbitrum V2 identity and underlying, retrieved 2026-10-20",
+              "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+            },
+            {
+              "label": "Exact verified Arbitrum SparkVault source, retrieved 2026-10-20",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x282dafe8b97e2db5053761a4601ab2e1cb976318"
+            },
+            {
+              "label": "Arbitrum block 516204467 pinned identity and implementation, observed 2026-10-20",
+              "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "xlayer",
+          "contractOrTokenId": "0xc358c90d32375721cb3924320fdc2f8b694347ca",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20 at X Layer block 73621689 (hash 0xc9b913e415700edec90708aeacc6b06ef6454535784a9a626be7720cfb820cbc, 2026-10-19T06:18:45Z): name/symbol/decimals are Spark Savings USDT/spUSDT/6, asset is USDT0 0x779ded0c9e1022225f8e0630b35a9b54be713736 and implementation is exact-match SparkVault 0xdce929a335c75a1676ef5957a4d7a3b928c48820. Exact source transfer/transferFrom checks only recipient validity, balance and holder allowance. Sole admin Executor 0xcf5af6f53cec74b791cb4182ac778ca9cd323510 can replace implementation; retain the direct Possible freeze verdict and upstream restrictions. This scope is ordinary local share transfers, not bridge or redemption access.",
+          "sources": [
+            {
+              "label": "Official exact X Layer V2 deployment and underlying, retrieved 2026-10-20",
+              "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+            },
+            {
+              "label": "Exact-match X Layer SparkVault source, retrieved 2026-10-20",
+              "url": "https://sourcify.dev/server/v2/contract/196/0xdce929a335c75a1676ef5957a4d7a3b928c48820?fields=abi,sources"
+            },
+            {
+              "label": "X Layer block 73621689 pinned identity and implementation, observed 2026-10-20",
+              "url": "https://rpc.xlayer.tech"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

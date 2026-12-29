@@ -1,0 +1,136 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usbd-bima",
+  "address": "0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c?tab=contract",
+    "sourceVerified": true,
+    "contractName": "DebtToken",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usbd",
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 18,
+      "symbol": "USBD",
+      "totalSupplyRaw": "4002058776349052676413572231",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "authorizedMint(address,uint256)",
+      "internal": "ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DebtToken.sol:114-120: owner-authorized mint, identical amount and event."
+    },
+    {
+      "function": "mintWithGasCompensation(address,uint256)",
+      "internal": "ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DebtToken.sol:124-130 makes two mints: requested amount to account, DEBT_GAS_COMPENSATION to gasPool; each is individually paired."
+    },
+    {
+      "function": "burnWithGasCompensation(address,uint256)",
+      "internal": "ERC20._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DebtToken.sol:132-138 makes two burns, each individually paired."
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DebtToken.sol:140-148 permits BO/TroveManager/lendingVaultAdapter; standard mint."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "ERC20._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DebtToken.sol:150-153 standard burn."
+    },
+    {
+      "function": "flashLoan(address,uint256,bytes)",
+      "internal": "ERC20._mint / ERC20._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DebtToken.sol:230-246 mints and burns principal amount identically; flash fee goes through _transfer to feeReceiver and does not change supply."
+    },
+    {
+      "function": "send((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address)",
+      "internal": "OFT._debit -> ERC20._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "OFT.sol:55-69 burns dust-adjusted amountSentLD; its zero-recipient Transfer and supply decrement are identical; dust remains unburned."
+    },
+    {
+      "function": "lzReceive((uint32,bytes32,uint64),bytes32,bytes,address,bytes)",
+      "internal": "OFTCore._lzReceive -> OFT._credit -> ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "OFT.sol:78-87 mints local-decimal _amountLD; zero recipient becomes 0xdead before minting. Shared-decimal conversion is not rebasing or indexed supply."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Inherited OZ ERC20.totalSupply() returns _totalSupply; only ERC20._mint/_burn write it (ERC20.sol:251-292)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: CoinGecko usbd has no Ethereum platform; verified Bima DebtToken and pinned US Bitcoin Dollar / USBD identity agree.",
+  "notes": "Verified DebtToken explicitly identifies itself as Bima Debt Token USBD and references IBimaCore. Pinned name() is US Bitcoin Dollar; symbol USBD, decimals 18. CoinGecko usbd returns platforms {\"\":null}: no Ethereum entry, not an address disagreement. Contract rule 6 no-platform exception used; source plus on-chain identity is unambiguous. transfer/transferFrom use _requireValidRecipient, rejecting zero; sendToSP/returnFromPool and fee transfers use OZ _transfer, which also rejects zero. No unpaired wipe/seize path or rebasing override. Sources: Blockscout API v2 verified source bundles (root), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and CoinGecko Pro coins/usbd. Verified-source bundle 0x6bede1c6009a78c222d9bdb7974bb67847fdb68c SHA256 0da04e71c1853b5c253ed90a64012740fbfd5047a1c89850d18dc702f77d4ab7.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

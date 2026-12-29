@@ -1,0 +1,181 @@
+{
+  "reviews": [
+    {
+      "assetId": "yusd-yieldfi",
+      "reviewedAt": "2026-10-01",
+      "reviewer": "Sol curation pass 2026-10-01 (R2WMisc14)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26098748, the EIP-1967 implementation slot resolves to 0x5bf44d32260aee6b807c490e92ef0481d15ab493. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5bf44d32260aee6b807c490e92ef0481d15ab493"
+            },
+            {
+              "label": "ethereum pinned RPC observation at block 26098748",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At arbitrum block 510720465, the EIP-1967 implementation slot resolves to 0x5d83b88f8770de1788e89cc1ec5b2cda8287212c. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5d83b88f8770de1788e89cc1ec5b2cda8287212c"
+            },
+            {
+              "label": "arbitrum pinned RPC observation at block 510720465",
+              "url": "https://arb1.arbitrum.io/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At base block 52042061, the EIP-1967 implementation slot resolves to 0x5d83b88f8770de1788e89cc1ec5b2cda8287212c. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5d83b88f8770de1788e89cc1ec5b2cda8287212c"
+            },
+            {
+              "label": "base pinned RPC observation at block 52042061",
+              "url": "https://mainnet.base.org"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At optimism block 157637346, the EIP-1967 implementation slot resolves to 0x5d83b88f8770de1788e89cc1ec5b2cda8287212c. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5d83b88f8770de1788e89cc1ec5b2cda8287212c"
+            },
+            {
+              "label": "optimism pinned RPC observation at block 157637346",
+              "url": "https://mainnet.optimism.io"
+            }
+          ]
+        },
+        {
+          "chainId": "sonic",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At sonic block 80201036, the EIP-1967 implementation slot resolves to 0x5d83b88f8770de1788e89cc1ec5b2cda8287212c. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5d83b88f8770de1788e89cc1ec5b2cda8287212c"
+            },
+            {
+              "label": "sonic pinned RPC observation at block 80201036",
+              "url": "https://rpc.soniclabs.com"
+            }
+          ]
+        },
+        {
+          "chainId": "plume",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At plume block 96704144, the EIP-1967 implementation slot resolves to 0x5d83b88f8770de1788e89cc1ec5b2cda8287212c. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5d83b88f8770de1788e89cc1ec5b2cda8287212c"
+            },
+            {
+              "label": "plume pinned RPC observation at block 96704144",
+              "url": "https://rpc.plume.org"
+            }
+          ]
+        },
+        {
+          "chainId": "katana",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At katana block 44130713, the EIP-1967 implementation slot resolves to 0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9?fields=sources"
+            },
+            {
+              "label": "katana pinned RPC observation at block 44130713",
+              "url": "https://rpc.katanarpc.com"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At bsc block 125135523, the EIP-1967 implementation slot resolves to 0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9?fields=sources"
+            },
+            {
+              "label": "bsc pinned RPC observation at block 125135523",
+              "url": "https://bsc-dataseed.binance.org"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At avalanche block 96543081, the EIP-1967 implementation slot resolves to 0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9?fields=sources"
+            },
+            {
+              "label": "avalanche pinned RPC observation at block 96543081",
+              "url": "https://api.avax.network/ext/bc/C/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "plasma",
+          "contractOrTokenId": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At plasma block 33932484, the EIP-1967 implementation slot resolves to 0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9. The verified YToken/YTokenL2 _update requires neither sender nor recipient be blacklisted by the Administrator; transfer restriction is an existing adverse capability, not merely an unknown access review.",
+          "sources": [
+            {
+              "label": "Verified deployed YToken/YTokenL2 blacklist-check source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x52cb1a9a9154f0e0a3c7ce08f95caee6062dbca9?fields=sources"
+            },
+            {
+              "label": "plasma pinned RPC observation at block 33932484",
+              "url": "https://rpc.plasma.to"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

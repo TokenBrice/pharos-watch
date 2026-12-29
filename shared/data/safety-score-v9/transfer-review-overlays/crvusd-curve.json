@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "crvusd-curve",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C02 control review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25712115, the canonical verified Vyper crvUSD Stablecoin remained a direct non-proxy deployment with zero EIP-1967 implementation slot. It has ordinary holder transfer and allowance-gated transferFrom/burnFrom paths; minter authority cannot pause, blacklist, allowlist, seize, or burn without allowance.",
+          "sources": [
+            {
+              "label": "Blockscout verified Ethereum crvUSD source",
+              "url": "https://eth.blockscout.com/address/0xf939e0a03fb07f59a73314e73794be0e57ac1b4e?tab=contract"
+            },
+            {
+              "label": "Curve official pinned stablecoin repository",
+              "url": "https://github.com/curvefi/curve-stablecoin/tree/0d726b110555e9506f5bec7e4b04eaac7b2a7986"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

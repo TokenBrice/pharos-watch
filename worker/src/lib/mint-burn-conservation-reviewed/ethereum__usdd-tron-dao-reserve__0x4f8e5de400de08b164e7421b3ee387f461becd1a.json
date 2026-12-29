@@ -1,0 +1,87 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdd-tron-dao-reserve",
+  "address": "0x4f8e5de400de08b164e7421b3ee387f461becd1a",
+  "decimals": 18,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transferFrom",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "source-only"
+    },
+    "directCalls": [
+      {
+        "signature": "burn(address,uint256)",
+        "selector": "0x9dc29fac",
+        "dataWords": 2,
+        "amountSlot": 1,
+        "account": 0
+      }
+    ]
+  },
+  "supplyBurnProofEvidence": "src/dss/usdd.sol:92-101 direct burn(usr,wad) subtracts totalSupply and emits Transfer(usr,0,wad), without external calls. Require successful direct token destination and full calldata/sender/receipt identity.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x4f8e5de400de08b164e7421b3ee387f461becd1a?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Usdd",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usdd",
+        "value": "0x4f8e5de400de08b164e7421b3ee387f461becd1a",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035723,
+      "blockHash": "0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff",
+      "decimals": 18,
+      "symbol": "USDD",
+      "totalSupplyRaw": "54578979087125169003204258",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "direct totalSupply addition",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/dss/usdd.sol:87-91: auth mint adds wad to balance and totalSupply and emits Transfer(0,usr,wad)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "direct totalSupply subtraction",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/dss/usdd.sol:92-101: allowance-gated/self burn subtracts wad from balance and totalSupply, emits Transfer(usr,0,wad)."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transferFrom(address,address,uint256)",
+      "reason": "Usdd.transferFrom:74-85 has no zero-recipient guard: balanceOf[src]-=wad; balanceOf[dst]+=wad; emit Transfer(src,dst,wad); totalSupply is unchanged. dst=0 therefore produces a false burn event. transfer:71-73, push:109-111 and move:115-117 expose this path."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "uint256 public totalSupply at src/dss/usdd.sol:37 is the stored sum, modified only in mint and burn."
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Nonproxy Dai-style token. privileged-zero-to-zero-mint-possible: mint(address,uint256) does not reject usr=0; this alone is not the blocker under the campaign ruling. Actual blocker is unrestricted ordinary transfers to zero without a supply decrement. Sources: Blockscout API v2 verified proxy/token and current implementation including inherited source bundle; Sorted verified-source bundle SHA-256 (JSON of file_path/source_code): 5f43c5b367081a40899799d0f207b98a54a7a86d60a8b25faa37ba99df600a43. CoinGecko pro /coins/usdd matched Ethereum address and decimal_place=18. Alchemy identity calls pinned by blockHash 0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff at block 26035723; hasCode and implementation resolution rechecked with requireCanonical=true. Pinned transfer(0,0) succeeded. Positive raw-unit eth_call transfer(0,1) from funded holder 0xaecbf1f4b2a6c275c2258f629768c68c2932cca2 (balance 77991951657000000000000, holder discovered from transaction 0x17ab7c56af46ce35ce9a5643113f749cec18bd2a032b7af5741934e012b37198) returned ABI true at that same hash. No transaction was sent. Source proves the event is emitted without changing supply. Evidence retained under admission/scratch-A31/{blockscout,src,alchemy,coingecko}. Current-implementation review only; historical implementation eras and numerical conservation windows are not asserted here.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA31"
+}

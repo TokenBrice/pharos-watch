@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdcv-societe-generale-forge",
+  "address": "0x5422374b27757da72d5265cc745ea906e0446634",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x5422374b27757da72d5265cc745ea906e0446634?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xdd97c532fe49726111d0db1a34982128cd24a200",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usd-coinvertible",
+        "value": "0x5422374b27757da72d5265cc745ea906e0446634",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26700157,
+      "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
+      "decimals": 18,
+      "symbol": "USDCV",
+      "totalSupplyRaw": "8753736000000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint (OZ v4-upgradeable)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "registrar-only; requires _to unfrozen; _mint adds to _totalSupply and emits Transfer(0,_to,_amount) (SmartCoin.sol:119-132; ERC20Upgradeable.sol:264-277)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn (OZ v4-upgradeable)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "registrar-only; burns from registrar address; emits Transfer(registrar,0,_amount) (SmartCoin.sol:101-112)"
+    },
+    {
+      "function": "wipeFrozenAddress(address)",
+      "internal": "_burn (OZ v4-upgradeable)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "registrar-only wipe of a frozen address: _burn(_addr, balanceOf(_addr)); emits Transfer(_addr,0,fullBalance) (SmartCoin.sol:90-95)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4-upgradeable totalSupply() returns _totalSupply (ERC20Upgradeable.sol:99)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "OZ v4.7 ERC1967Proxy at token address; impl SmartCoin V4 (verified, 18 files). EIP-1967 slot read at pinned block matches 0xdd97c532fe49726111d0db1a34982128cd24a200. SmartCoin itself is UUPS with a two-operator upgrade gate. OZ v4 _transfer requires from/to != 0 (ERC20Upgradeable.sol:236-237); redemption-address redirect in transfer/transferFrom moves funds to registrar with a normal Transfer (SmartCoin.sol:274-306), never a zero-address one. Societe Generale–FORGE CoinVertible V4. Redemption-address redirect only reroutes balances (no supply effect). Re-reviewed 2026-12-24: the proxy moved from 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b to 0xdd97c532fe49726111d0db1a34982128cd24a200 at block 26441393 (2026-11-18). Both verified sources are identical; the new deployment carries new registrar, operations and technical addresses.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-12-24",
+  "reviewer": "Pharos implementation re-review 2026-12-24"
+}

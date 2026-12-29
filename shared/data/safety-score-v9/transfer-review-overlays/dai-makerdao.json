@@ -1,0 +1,49 @@
+{
+  "reviews": [
+    {
+      "assetId": "dai-makerdao",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C01 control wave",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25711852 the non-proxy verified Dai implementation exposed ordinary holder transfer and allowance paths, with no pause, allowlist, blacklist, seizure, or privileged holder-burn path. Mint is ward-gated; burn requires the holder or an allowance.",
+          "sources": [
+            {
+              "label": "Ethereum DAI verified source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6b175474e89094c44da98b954eedeac495271d0f"
+            },
+            {
+              "label": "Ethereum PublicNode RPC",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Polygon block 91670976 the proxy resolved to verified UChildDAI 0x490e379c9cff64944be82b849f8fd5972c7999a7 and proxyOwner() was precompile/sentinel address 0x0000000000000000000000000000000000000001. The implementation has ordinary ERC-20 transfers and no pause, blacklist, seizure, or transfer allowlist.",
+          "sources": [
+            {
+              "label": "Sourcify verified Polygon Dai proxy",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x8f3cf7ad23cd3cadbd9735aff958023239c6a063?fields=all"
+            },
+            {
+              "label": "Sourcify verified Polygon UChildDAI implementation",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x490e379c9cff64944be82b849f8fd5972c7999a7?fields=abi,metadata,sources"
+            },
+            {
+              "label": "Polygon public RPC",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "reviews": [
+    {
+      "assetId": "sdola-inverse-finance",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xb45ad160634c528cc3d2926d9807104fa3157305",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify reports an exact match for sDola at Ethereum block 25575159; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. sDola extends the Solmate ERC4626 and ERC20 mixins without overriding transfer, transferFrom or any transfer hook, so share movement is balance and allowance arithmetic only. onlyGov and onlyOperator cover target-K, operator and governance handover, not holder transfer; there is no pause, blacklist, freeze or seizure.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum sDola sources",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xb45ad160634c528cc3d2926d9807104fa3157305?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan sDOLA contract",
+              "url": "https://etherscan.io/address/0xb45ad160634c528cc3d2926d9807104fa3157305#code"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xca78ee4544ec5a33af86f1e786efc7d3652bf005",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify reports an exact match for ERC20Mintable (ReceiptToken) at base block 48888026, runtime code hash d157f84526dcb777; the address holds direct non-proxy code with zero EIP-1967 implementation and admin slots. transfer and transferFrom perform balance and allowance arithmetic only, with no pause, blacklist, freeze, allowlist or transfer hook. Owner authority is limited to setMinter and updater configuration, which controls issuance rather than holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match base ERC20Mintable sources",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xca78ee4544ec5a33af86f1e786efc7d3652bf005?fields=sources,compilation"
+            },
+            {
+              "label": "Basescan sDOLA contract",
+              "url": "https://basescan.org/address/0xca78ee4544ec5a33af86f1e786efc7d3652bf005#code"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0xfc63c9c8ba44ae89c01265453ed4f427c80cbd4e",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify reports an exact match for ERC20Mintable (ReceiptToken) at optimism block 154483311, runtime code hash 7f2517d983a7f0d2; the address holds direct non-proxy code with zero EIP-1967 implementation and admin slots. transfer and transferFrom perform balance and allowance arithmetic only, with no pause, blacklist, freeze, allowlist or transfer hook. Owner authority is limited to setMinter and updater configuration, which controls issuance rather than holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match optimism ERC20Mintable sources",
+              "url": "https://sourcify.dev/server/v2/contract/10/0xfc63c9c8ba44ae89c01265453ed4f427c80cbd4e?fields=sources,compilation"
+            },
+            {
+              "label": "Optimistic Etherscan sDOLA contract",
+              "url": "https://optimistic.etherscan.io/address/0xfc63c9c8ba44ae89c01265453ed4f427c80cbd4e#code"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x7a1e123e41458aabab8068bfed6010d8f9480898",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Sourcify reports an exact match for ERC20Mintable (ReceiptToken) at arbitrum block 485758765, runtime code hash 37d9f6043fbf62ff; the address holds direct non-proxy code with zero EIP-1967 implementation and admin slots. transfer and transferFrom perform balance and allowance arithmetic only, with no pause, blacklist, freeze, allowlist or transfer hook. Owner authority is limited to setMinter and updater configuration, which controls issuance rather than holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match arbitrum ERC20Mintable sources",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x7a1e123e41458aabab8068bfed6010d8f9480898?fields=sources,compilation"
+            },
+            {
+              "label": "Arbiscan sDOLA contract",
+              "url": "https://arbiscan.io/address/0x7a1e123e41458aabab8068bfed6010d8f9480898#code"
+            }
+          ]
+        },
+        {
+          "chainId": "berachain",
+          "contractOrTokenId": "0x02eaa69646183c069fc2b64f15923f27b9cf3b03",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Berachain block 26929232 on 2026-10-01, eth_getCode returns 8407 bytes, identical to exact explorer-verified Base ERC20Mintable runtime except PUSH32 immutable operands at opcode offsets 2476 (chain id 8453 versus 80094) and 2528 (EIP-712 domain separator). All executable transfer/transferFrom logic matches. Verified source has balance/allowance arithmetic without blacklist, pause, freeze or holder seizure. Zero-amount transfer and transferFrom from an unrelated address both return true. Owner minter/updater administration concerns issuance and exchange-rate configuration rather than holder transfer.",
+          "sources": [
+            {
+              "label": "Exact explorer-verified identical Base ReceiptToken runtime and source",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xca78ee4544ec5a33af86f1e786efc7d3652bf005"
+            },
+            {
+              "label": "Pinned Berachain runtime RPC",
+              "url": "https://api-berachain-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

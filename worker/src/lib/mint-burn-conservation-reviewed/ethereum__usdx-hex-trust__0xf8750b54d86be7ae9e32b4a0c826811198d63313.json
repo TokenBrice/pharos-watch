@@ -1,0 +1,116 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdx-hex-trust",
+  "address": "0xf8750b54d86be7ae9e32b4a0c826811198d63313",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xf8750b54d86be7ae9e32b4a0c826811198d63313?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xce2d107b6046e61a651484b4ee65023d89a42d7b",
+      "implementationSourceVerified": true,
+      "implementationName": "HexTrustUSDV2"
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "hex-trust-usdx",
+        "value": "0xf8750b54d86be7ae9e32b4a0c826811198d63313",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 18,
+      "symbol": "USDX",
+      "totalSupplyRaw": "2072334838994079065439219",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MINTER_ROLE; ERC20WithRolesUpgradeable mint (additional_18.sol:93-98) → vendored OZ v5.1-style _mint (additional_11.sol:250-254) → _update"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BURNER_ROLE; additional_18.sol:104-108 → _burn(msg.sender,amount)"
+    },
+    {
+      "function": "burnBlackFunds(address)",
+      "internal": "_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BURNER_ROLE; super._update(blacklistedAccount,address(0),balance) (additional_18.sol:114-124) — blacklist-bypassing admin wipe, still the OZ _update choke point, paired"
+    },
+    {
+      "function": "_debit(uint256,uint256,uint32) [LayerZero OFT send]",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "HexTrustUSDV2.sol:85-98; OFT send() burns amountSentLD on source — bridge-out is a paired burn"
+    },
+    {
+      "function": "_credit(address,uint256,uint32) [LayerZero OFT lzReceive]",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "HexTrustUSDV2.sol:107-117; bridge-in mints _amountLD on destination — paired mint (default OFT, no fee)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": ""
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: OZ ERC1967Proxy + UUPS impl HexTrustUSDV2 (verified). Impl = HexTrustUSD(ERC20WithRolesUpgradeable) + OFTCoreUpgradeable. Vendored ERC20Upgradeable (additional_11.sol) is the single choke point: _update (:211-240) applies the supply delta and unconditionally emits Transfer(from,to,value) (:239) with the identical value; _mint (:250-254) and _burn (:265-269) revert on zero account (no zero-to-zero possible); _transfer (:194-202) reverts on zero sender/receiver; totalSupply() (:111-113) returns stored $._totalSupply. Default OFT _debitView returns (amountLD, amountLD) — no bridge fee. EIP-1967 impl slot read via Alchemy matches Blockscout-reported implementation.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA22"
+}

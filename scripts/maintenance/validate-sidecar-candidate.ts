@@ -7,7 +7,7 @@ import {
 } from "@shared/lib/stablecoins/schema";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { PER_COIN_SOURCE_DIR, STABLECOIN_DOMAIN_SOURCE_DIR } from "../lib/stablecoin-catalog-sources";
+import { PER_COIN_SOURCE_DIR, resolveMintAuthorityProofs, STABLECOIN_DOMAIN_SOURCE_DIR } from "../lib/stablecoin-catalog-sources";
 
 const USAGE = `validate:sidecar-candidate --domain ${STABLECOIN_SOURCE_DOMAIN_VALUES.join("|")} --file <path> [--merged] [--json]
 --merged validates the candidate alongside the base coin and all other authored domains.`;
@@ -37,7 +37,8 @@ function mergeCandidate(domain: StablecoinSourceDomain, candidate: { id: string 
     }
     const data = readJson(join(root, STABLECOIN_DOMAIN_SOURCE_DIR, key, id + ".json"), true);
     if (data === undefined) continue;
-    const patch = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[key].parse(data);
+    const patch = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[key].parse(key === "mint-authority"
+      ? resolveMintAuthorityProofs(data, join(root, STABLECOIN_DOMAIN_SOURCE_DIR)) : data);
     if (patch.id !== id) throw new Error(`${key} ID mismatch for ${id}`);
     Object.assign(merged, patch);
   }
@@ -45,7 +46,8 @@ function mergeCandidate(domain: StablecoinSourceDomain, candidate: { id: string 
 }
 
 export function validateSidecar(domain: StablecoinSourceDomain, input: unknown, merged = false, root = process.cwd()) {
-  const candidate = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[domain].safeParse(input);
+  const candidate = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[domain].safeParse(domain === "mint-authority"
+    ? resolveMintAuthorityProofs(input, join(root, STABLECOIN_DOMAIN_SOURCE_DIR)) : input);
   const result = candidate.success && merged ? mergeCandidate(domain, candidate.data, root) : candidate;
   return {
     domain, merged,

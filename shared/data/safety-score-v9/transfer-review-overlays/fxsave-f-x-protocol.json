@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "fxsave-f-x-protocol",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0x7743e50f534a7f9f1791dde7dcd89f7783eefc39"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25575158 the EIP-1967 implementation slot resolves to 0xe4031e271809d20074e4bef1caeefec5f710e8a6, Sourcify exact-matched as SavingFxUSD, and the EIP-1967 admin slot resolves to live ProxyAdmin 0x9b54b7703551d9d0ced177a78367560a8b2edda4. The current implementation leaves holder share transfer open, but the active admin can replace it with logic that restricts transfer, so the deployment is restrictable rather than permissionless.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum SavingFxUSD implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xe4031e271809d20074e4bef1caeefec5f710e8a6?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan fxSAVE proxy",
+              "url": "https://etherscan.io/address/0x7743e50f534a7f9f1791dde7dcd89f7783eefc39#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

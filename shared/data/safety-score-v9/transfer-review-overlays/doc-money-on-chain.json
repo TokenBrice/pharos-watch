@@ -1,0 +1,57 @@
+{
+  "reviews": [
+    {
+      "assetId": "doc-money-on-chain",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "Codex C08 control/access audit",
+      "deployments": [
+        {
+          "chainId": "rootstock",
+          "contractOrTokenId": "0xe700691da7b9851f2f35f8b8182c69c53ccad9db",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Rootstock block 9134345 on 2026-08-08, verified non-proxy DoCToken owner() still returned MoCExchange 0x6acb83bb0281fb847b43cf7dd5e2766bfdf49038. Holder transfer is ordinary ERC-20, but the owner-only burn(address,uint256) path burns an arbitrary holder balance without allowance. The documented system owner is therefore a direct holder-transfer intervention surface.",
+          "sources": [
+            {
+              "label": "Rootstock Blockscout verified DoCToken source",
+              "url": "https://rootstock.blockscout.com/address/0xe700691da7b9851f2f35f8b8182c69c53ccad9db?tab=contract"
+            },
+            {
+              "label": "Money On Chain OwnerBurnableToken documentation",
+              "url": "https://docs.moneyonchain.com/main-rbtc-contract/money-on-chain-platform/contracts-architecture/ownerburnabletoken"
+            },
+            {
+              "label": "Money On Chain DoC Rootstock system documentation",
+              "url": "https://docs.moneyonchain.com/main-rbtc-contract"
+            },
+            {
+              "label": "Rootstock public RPC observation",
+              "url": "https://public-node.rsk.co"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x2ad62eb9744c720364f6ac856360a43e8a2229b5",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Arbitrum block 492491752 on 2026-08-08, this exact DOC deployment had direct 12,493-byte runtime code with zero EIP-1967 implementation and admin slots. Blockscout and Sourcify exact-match it as the immutable MyOFT/OFT deployment. owner() returned 0xb2395eaaeb03fb1f46647c423378b24f2e906305 and endpoint() returned the canonical LayerZero v2 endpoint, but the verified OFT transfer path is standard ERC-20 and exposes no holder blacklist, pause, seizure, arbitrary holder burn, or owner transfer hook. Owner peer/delegate configuration governs cross-chain messaging rather than local holder transfers.",
+          "sources": [
+            {
+              "label": "Arbitrum Blockscout verified DOC OFT source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x2ad62eb9744c720364f6ac856360a43e8a2229b5"
+            },
+            {
+              "label": "Sourcify exact-match Arbitrum DOC OFT source",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x2ad62eb9744c720364f6ac856360a43e8a2229b5?fields=sources,compilation"
+            },
+            {
+              "label": "Arbitrum public RPC observation",
+              "url": "https://arbitrum-one-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

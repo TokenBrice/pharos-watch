@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdai-usd-ai",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "The verified Arbitrum USDai hub implementation is current in the proxy's EIP-1967 slot at block 484783723. Its _update hook rejects a blacklisted caller, sender, or recipient. BLACKLIST_ADMIN_ROLE can change the local list, and isBlacklisted additionally imports the USDC and USDT lists on Arbitrum. Holder transfers are normally open but can be selectively blocked.",
+          "sources": [
+            {
+              "label": "Arbitrum Blockscout verified USDai proxy",
+              "url": "https://arbitrum.blockscout.com/address/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef?tab=contract"
+            },
+            {
+              "label": "Arbitrum Blockscout verified USDai implementation source",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x2af577d7e3baa01a991509f7f218dea1ff7d5bc4"
+            },
+            {
+              "label": "Arbitrum observation block 484783723",
+              "url": "https://arbitrum.blockscout.com/block/484783723"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

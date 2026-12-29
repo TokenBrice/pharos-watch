@@ -1,0 +1,456 @@
+{
+  "reviews": [
+    {
+      "assetId": "wsrusd-reservoir",
+      "reviewedAt": "2026-10-04",
+      "reviewer": "Unknown-resolver wave 3 W3R16 pinned runtime review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26122338, the full runtime equals Sourcify's exact-match Savingcoin ERC4626 deployment. Source contains no transfer/transferFrom/_update override or pause, blacklist, seizure or arbitrary holder burn. Privileged savings-rate/cap management is not a holder transfer hook.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Exact-match canonical source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xd3fd63209fa2d55b07a0f6db36c2f43900be3094?fields=all"
+            },
+            {
+              "label": "Pinned Ethereum RPC",
+              "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x62344be8ca1c339b46274a4017dd87af436900b1",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At base block 52183937, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned base runtime read",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "berachain",
+          "contractOrTokenId": "0x316cd39632cac4f4cdfc21757c4500fe12f64514",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At berachain block 27071251, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned berachain runtime read",
+              "url": "https://api-berachain-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "sonic",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At sonic block 80359387, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned sonic runtime read",
+              "url": "https://api-sonic-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At arbitrum block 511755845, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned arbitrum runtime read",
+              "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At bsc block 125765881, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned bsc runtime read",
+              "url": "https://api-bsc-mainnet-full.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At avalanche block 96768961, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned avalanche runtime read",
+              "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "unichain",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At unichain block 60408862, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned unichain runtime read",
+              "url": "https://api-unichain-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "plume",
+          "contractOrTokenId": "0x0bbcc2c1991d0af8ec6a5ed922e6f5606923fe15",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At plume block 97398613, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned plume runtime read",
+              "url": "https://rpc.plume.org"
+            }
+          ]
+        },
+        {
+          "chainId": "sei",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At sei block 235776801, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned sei runtime read",
+              "url": "https://evm-rpc.sei-apis.com"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At worldchain block 35910791, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned worldchain runtime read",
+              "url": "https://api-worldchain-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "katana",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At katana block 44414573, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned katana runtime read",
+              "url": "https://rpc.katanarpc.com"
+            }
+          ]
+        },
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0x04716db62c085d9e08050fcf6f7d775a03d07720",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At hyperevm block 47682292, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned hyperevm runtime read",
+              "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "linea",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At linea block 32232705, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned linea runtime read",
+              "url": "https://api-linea-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At monad block 110599874, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned monad runtime read",
+              "url": "https://api-monad-mainnet-full.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "7bxM8cRFZpzonzZtzmrcWHNX1dijrEVU4VkjjtVyBmqE",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At finalized slot 453407700, getAccountInfo identifies the 82-byte legacy SPL Token mint owned by TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, not Token-2022, with freezeAuthority null and no transfer-hook extension. Standard token-account owner/delegate authorization controls transfers; the OFT mint-authority PDA cannot replace the permanently removed freeze authority.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Solana token authority semantics",
+              "url": "https://solana.com/docs/tokens/basics/set-authority"
+            },
+            {
+              "label": "Pinned finalized mint read provider",
+              "url": "https://solana-mainnet.g.alchemy.com"
+            },
+            {
+              "label": "Legacy SPL token transfer and authority code",
+              "url": "https://github.com/solana-program/token/blob/program%40v9.0.0/program/src/processor.rs"
+            }
+          ]
+        },
+        {
+          "chainId": "pharos",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At pharos block 19396443, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned pharos runtime read",
+              "url": "https://api.zan.top/public/pharos-mainnet"
+            }
+          ]
+        },
+        {
+          "chainId": "plasma",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At plasma block 34216261, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned plasma runtime read",
+              "url": "https://api-plasma-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "megaeth",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At megaeth block 28360459, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned megaeth runtime read",
+              "url": "https://api-megaeth-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "tempo",
+          "contractOrTokenId": "0x20c000000000000000000000aeed2ec36a54d0e5",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Tempo block 42640849, transferPolicyId=1 and paused=false. Read-only changeTransferPolicyId(0) eth_call from Reservoir EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 succeeds; TIP20 policy 0 rejects transfers and admin can change policy. This is restrictable notwithstanding today's always-allow policy; no transaction was sent.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "TIP20 policy/pausing semantics",
+              "url": "https://tempo.xyz/developers/docs/protocol/tip20/spec"
+            },
+            {
+              "label": "Pinned Tempo token read",
+              "url": "https://api-tempo-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "xdc",
+          "contractOrTokenId": "0x4809010926aec940b550d34a46a52739f996d75d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At xdc block 108008335, the entire executable runtime matches the Sourcify exact-match direct WsrusdOft reference after clearing ONLY compiler-labelled immutable bytes and omitting compiler CBOR metadata. These immutables are the LayerZero endpoint and decimal conversion rate, neither a transfer hook. Standard ERC20 transfer/transferFrom contain no owner-controlled transfer override, pause, blacklist, freeze, seizure or allowlist.",
+          "sources": [
+            {
+              "label": "Issuer exact deployment census",
+              "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md"
+            },
+            {
+              "label": "Verified executable reference and immutable offset proof",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all"
+            },
+            {
+              "label": "Pinned xdc runtime read",
+              "url": "https://api-xdc-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

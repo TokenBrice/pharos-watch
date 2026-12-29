@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "jusd-juicedollar",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "Codex C10 wave1 control review; Claude ACC-B TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "citrea",
+          "contractOrTokenId": "0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Citrea block 11058127, the direct JuiceDollar deployment retained a zero EIP-1967 implementation slot and ordinary OpenZeppelin ERC-20 transfer paths with no pause, blacklist, freeze, or transfer hook. minterOnly burnFrom always spends allowance. Live reads showed StablecoinBridgeUSDT is a minter but has zero allowance from an ordinary address. The override gives the Equity reserve maximum allowance from every holder, but that reserve is not thereby a minter; minters receive implicit allowance only from another minter, a registered position, or the reserve itself. No privileged caller can therefore move or burn an ordinary holder's JUSD without approval.",
+          "sources": [
+            {
+              "label": "Sourcify verified JuiceDollar source (chain 4114)",
+              "url": "https://sourcify.dev/server/v2/contract/4114/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c"
+            },
+            {
+              "label": "Pinned JuiceDollar token source",
+              "url": "https://github.com/JuiceDollar/smartContracts/blob/1469cf389d09eb6b6648aae321c5137b3262d381/contracts/JuiceDollar.sol"
+            },
+            {
+              "label": "Official JuiceDollar function reference",
+              "url": "https://docs.juicedollar.com/smart-contracts/functions"
+            },
+            {
+              "label": "Citrea public RPC used for block 11058127 reads",
+              "url": "https://rpc.mainnet.citrea.xyz"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

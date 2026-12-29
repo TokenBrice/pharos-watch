@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdaf-asymmetry",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C10 access review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25712463 on 2026-08-08, the exact-matched direct BoldToken deployment still returned owner() = zero and zero EIP-1967 implementation, admin, and beacon slots. Its verified source has ordinary holder transfer and allowance transferFrom checks plus a fixed core-contract recipient guard, with no pause, blacklist, freeze, arbitrary-holder burn, or reachable administrative transfer hook, so the deployment remains permissionless.",
+          "sources": [
+            {
+              "label": "Sourcify exact-matched USDaf BoldToken source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8?fields=all"
+            },
+            {
+              "label": "Ethereum Blockscout verified USDaf source",
+              "url": "https://eth.blockscout.com/address/0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8?tab=contract"
+            },
+            {
+              "label": "Ethereum public RPC observation",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

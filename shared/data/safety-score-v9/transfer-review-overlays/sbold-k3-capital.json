@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "sbold-k3-capital",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0x50bd66d59911f5e086ec87ae43c811e0d059dd11"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify reports an exact runtime and creation match for sBold at Ethereum block 25575158, with zero EIP-1967 implementation and admin slots, so there is no upgrade path. sBold extends OpenZeppelin ERC4626, Pausable and Ownable but does not override _update or _beforeTokenTransfer, so whenNotPaused gates only deposit, mint, withdraw, redeem and swap. Share transfer and transferFrom remain unmodified ERC20 with no blacklist, freeze, seizure or allowlist; the owner pause halts vault entry and exit only, not holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum sBold sources",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x50bd66d59911f5e086ec87ae43c811e0d059dd11?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan sBOLD contract",
+              "url": "https://etherscan.io/address/0x50bd66d59911f5e086ec87ae43c811e0d059dd11#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

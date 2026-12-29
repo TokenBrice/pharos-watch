@@ -77,6 +77,25 @@ describe("stablecoin catalog source helpers", () => {
     return rootDir;
   }
 
+  it("rejects missing, mismatched, duplicate and orphan mint proof companions", () => {
+    const id = "sidecar-usd";
+    const mintAuthorityProofs = `mint-authority-proofs/${id}.json`;
+    const mintAuthority = makeMintAuthority();
+    const source = { mintAuthority, mintAuthorityProofs };
+    const proof = JSON.parse(readFileSync(`${data}/domains/mint-authority-proofs/usds-sky.json`, "utf8"));
+    const load = (domains: Record<string, object>) => () => loadPerCoinStablecoinEntries(catalog(makeCoin(id), domains));
+    expect(load({ "mint-authority": source })).toThrow(/ENOENT/);
+    expect(load({ "mint-authority": { ...source, mintAuthorityProofs: "../other.json" } })).toThrow(/same-ID/);
+    expect(load({ "mint-authority": source, "mint-authority-proofs": proof })).toThrow(/proof ID mismatch/);
+    expect(load({ "mint-authority-proofs": proof })).toThrow(/Orphan mint authority proof/);
+    expect(load({ "mint-authority": { mintAuthority: { ...mintAuthority, ...proof.mintAuthority } } }))
+      .toThrow(/executionCertificates/);
+    expect(load({ "mint-authority": { ...source, mintAuthority: { ...mintAuthority, ...proof.mintAuthority } } }))
+      .toThrow(/executionCertificates/);
+    expect(load({ "mint-authority": source, "mint-authority-proofs": { mintAuthority: { controls: [] } } }))
+      .toThrow(/controls/);
+  });
+
   it("rejects domain-owned base fields even without a sidecar", () => {
     for (const fields of [{ reserves: makeReserves() }, { mintAuthority: makeMintAuthority() },
       { genius: makeGeniusProfile() }, makeRiskReview()]) {

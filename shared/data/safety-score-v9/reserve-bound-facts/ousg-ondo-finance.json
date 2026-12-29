@@ -1,0 +1,30 @@
+{
+  "assetId": "ousg-ondo-finance",
+  "facts": [
+    {
+      "factKey": "ousg:franklin-fund-shares:open-ended:2026-08-01",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:c62634e1bcfe66eb06c82a34"
+      },
+      "asOfSec": 1785542400,
+      "publisher": "Franklin Templeton Trust",
+      "sourceUrls": [
+        "https://www.franklintempleton.com/forms-literature/download-preview/9001-SAI"
+      ],
+      "assertion": "Franklin Templeton Trust SAI dated August 1, 2026, Organization, Voting Rights and Principal Holders, printed p.34: \"The Fund is a diversified, open-end management investment company, commonly called a mutual fund.\" The same passage says the Fund currently offers one class of shares; ONDO I LP is listed as a principal shareholder on p.35. The exact held Franklin OnChain U.S. Government Money Fund share claim is open-ended, without a finite contractual maturity maximum. The 397-day underlying security eligibility ceiling and 60-day WAM are not the maturity of fund shares; this fact makes no liquidity assertion.",
+      "contentDigest": "1af90c5f5dd3add43bbb7ceb3ded02016b808818796eb7ce40c47820ebdfdd82",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_4)",
+        "confidence": "high"
+      },
+      "claimId": "Franklin OnChain U.S. Government Money Fund shares held by ONDO I LP",
+      "conclusion": "open-ended",
+      "governingInstrument": "Franklin Templeton Trust SAI August 1, 2026, Organization, Voting Rights and Principal Holders pp.34-35",
+      "allInScope": true
+    }
+  ]
+}

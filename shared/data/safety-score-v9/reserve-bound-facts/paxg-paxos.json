@@ -1,0 +1,83 @@
+{
+  "assetId": "paxg-paxos",
+  "facts": [
+    {
+      "factKey": "paxg-paxos:allocated-gold:maturity-not-applicable:2026-08-31",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:bb342ba2193c0fceb94f272f"
+      },
+      "asOfSec": 1788210000,
+      "publisher": "Paxos Trust Company, N.A.; KPMG LLP examined PAXG Redemption Assets Report",
+      "sourceUrls": [
+        "https://framerusercontent.com/assets/9bk8TbTXouqOrpoxLSn5XIf7Ufo.pdf",
+        "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"
+      ],
+      "assertion": "PAXG Redemption Assets Report as of August 31, 2026 17:00 Eastern (21:00 UTC), Exhibit B p.6, identifies the entire 431,313 fine-troy-ounce reserve as London Good Delivery allocated physical gold; Exhibit A p.5 and Exhibit C p.7 reconcile 431,313 redeemable tokens to those ounces. PAX Gold Terms and Conditions last modified December 12, 2025, sections 1.1, 4.2-4.3 and 5.1-5.3 define identifiable allocated bars and fractional beneficial ownership akin to a warehouse receipt. The exact immediate reserve is direct physical inventory, not dated debt with principal payable at maturity. Maturity is structurally not applicable to this entire allocated-gold exposure. This does not establish zero-day maturity, immediate liquidity, custody-provider shares, a redemption-fee cap, or delivery settlement.",
+      "contentDigest": "65fa4148facf8d6256a5bff8db39c969cae329fdf5afc39ce89baddf44ac1b3c",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-14",
+        "reviewer": "B_w1_s009r, owner-authorized W1 public-evidence drain",
+        "confidence": "high"
+      },
+      "claimId": "PAXG complete allocated physical-gold reserve / reserve:bb342ba2193c0fceb94f272f / 431,313 fine troy ounces at August 31, 2026 21:00 UTC",
+      "conclusion": "not-applicable",
+      "governingInstrument": "PAX Gold Terms and Conditions, last modified December 12, 2025, sections 1.1, 4.2-4.3, 5.1-5.3; KPMG-examined August 31, 2026 PAXG Redemption Assets Report Exhibit B p.6",
+      "allInScope": true
+    },
+    {
+      "factKey": "paxg-paxos:allocated-gold:maturity-not-applicable:2026-09-30",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:bb342ba2193c0fceb94f272f"
+      },
+      "asOfSec": 1790802000,
+      "publisher": "Paxos Trust Company, N.A.; KPMG LLP examined PAXG Redemption Assets Report",
+      "sourceUrls": [
+        "https://framerusercontent.com/assets/uwWybrLRlgkC4vexP3yLyrQVeV0.pdf",
+        "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"
+      ],
+      "assertion": "KPMG-examined PAXG Redemption Assets Report as of September 30, 2026 17:00 Eastern (21:00 UTC), signed October 23, Exhibit B p.6, identifies the entire 435,306 fine-troy-ounce reserve as allocated London Good Delivery physical gold; Exhibits A and C reconcile 435,306 redeemable tokens to those ounces. The re-read PAX Gold Terms and Conditions remain last modified December 12, 2025; sections 1.1, 4.2-4.3 and 5.1-5.3 define allocated bars and fractional beneficial ownership. The exact immediate reserve is physical inventory without a debt repayment maturity, so maturity is structurally not applicable to the whole exposure. This establishes no realization horizon, provider shares, fee cap or delivery settlement. contentDigest is the SHA-256 of the retrieved September report PDF.",
+      "contentDigest": "2611a159b29fc28dd4f438528c5aa38330002e4848e20cbdd8b02ec2864f87a1",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-11-04",
+        "reviewer": "Issue 1707 fresh primary-evidence review 2026-11-04",
+        "confidence": "high"
+      },
+      "claimId": "PAXG complete allocated physical-gold reserve / reserve:bb342ba2193c0fceb94f272f / 435,306 fine troy ounces at September 30, 2026 21:00 UTC",
+      "conclusion": "not-applicable",
+      "governingInstrument": "PAX Gold Terms and Conditions, last modified December 12, 2025, sections 1.1, 4.2-4.3, 5.1-5.3; KPMG-examined September 30, 2026 PAXG Redemption Assets Report Exhibit B p.6",
+      "allInScope": true
+    },
+    {
+      "factKey": "paxg-paxos:allocated-gold:maturity-not-applicable:2026-10-30",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:bb342ba2193c0fceb94f272f"
+      },
+      "asOfSec": 1793394000,
+      "publisher": "Paxos Trust Company, N.A.; KPMG LLP examined PAXG Redemption Assets Report",
+      "sourceUrls": [
+        "https://framerusercontent.com/assets/MYK9AZ20FCoqgvSxOMgztIRvaM.pdf",
+        "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"
+      ],
+      "assertion": "KPMG-examined PAXG Redemption Assets Report as of October 30, 2026 17:00 Eastern (21:00 UTC), signed November 25, Exhibit B p.6, identifies the entire 446,552 fine-troy-ounce reserve as allocated London Good Delivery physical gold; Exhibits A and C reconcile 446,552 natively minted tokens (444,601 redeemable plus 1,951 temporarily access-restricted frozen tokens) to those ounces. PAX Gold Terms and Conditions sections 1.1, 4.2-4.3 and 5.1-5.3 define allocated bars and fractional beneficial ownership. The exact immediate reserve is physical inventory without a debt repayment maturity, so maturity is structurally not applicable to the whole exposure. This establishes no realization horizon, provider shares, fee cap or delivery settlement. contentDigest is the SHA-256 of the retrieved October report PDF.",
+      "contentDigest": "fa03d2a471dacd39cf42c64df0031260f6a9c8e383b686e5f5826b30a1d18087",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-12-01",
+        "reviewer": "Safety Score partial-evidence curation 2026-12-01",
+        "confidence": "high"
+      },
+      "claimId": "PAXG complete allocated physical-gold reserve / reserve:bb342ba2193c0fceb94f272f / 446,552 fine troy ounces at October 30, 2026 21:00 UTC",
+      "conclusion": "not-applicable",
+      "governingInstrument": "PAX Gold Terms and Conditions, sections 1.1, 4.2-4.3, 5.1-5.3; KPMG-examined October 30, 2026 PAXG Redemption Assets Report Exhibit B p.6",
+      "allInScope": true
+    }
+  ]
+}

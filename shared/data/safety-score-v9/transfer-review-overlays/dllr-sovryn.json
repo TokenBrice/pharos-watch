@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "dllr-sovryn",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD10 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "rootstock",
+          "contractOrTokenId": "0xc1411567d2670e24d9c4daaa7cda95686e1250aa",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Rootstock block 9342367 (2026-10-20T22:14:35Z; hash 0x0f6b73e15c0e0d24941ad95567e37578d2705f8689b1d347e696d8d6ebb0c1b0), observed 2026-10-20T22:15:12.233Z, DLLR runtime exactly matches Blockscout's verified direct DLLR/MetaAssetToken deployment and the EIP-1967 implementation slot is zero. transfer and transferFrom use ordinary balance/allowance checks; requireValidRecipient excludes only zero and the token itself, and both transfer hooks are empty. These paths contain no external call, pause, blacklist, mutable transfer policy or owner gate. Owner-controlled setMassetManagerProxy and the manager's arbitrary-account burn remain separate claim-impairment/freeze risks; this review does not close them, certify the manager, or establish redemption capacity.",
+          "sources": [
+            {
+              "label": "Verified direct DLLR and MetaAssetToken source and runtime",
+              "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
+            },
+            {
+              "label": "Rootstock numbered observation block 9342367",
+              "url": "https://rootstock.blockscout.com/block/9342367"
+            },
+            {
+              "label": "Pinned Rootstock code, implementation slot and owner observations",
+              "url": "https://public-node.rsk.co"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "assetId": "zarsc-supercoin",
+  "facts": [
+    {
+      "factKey": "zarsc-supercoin:absa-current-account:maturity-applicability",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:44c84df45350c23e37c8746c"
+      },
+      "asOfSec": 1788184800,
+      "publisher": "Moore Blockchain and Digital Assets JHB (Pty) Ltd",
+      "sourceUrls": [
+        "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6aab8e272c83908780b26065_ZARSC%20AUG%202026%20Stablecoin%20Attestation%2031082026%20FINAL.pdf"
+      ],
+      "assertion": "Moore ZARsc agreed-upon procedures report dated September 16, 2026, snapshot August 31, 2026 14:00 UTC: Procedure 1(d) identifies the complete reserve as ZAR liquid cash in an Absa current account; Procedure 3 independently obtains the Absa bank statement and records ZAR 8,412,465.96 in a current account belonging to Super Money SA (Pty) Ltd. This transactional current-account balance is not a dated term-deposit instrument; maturity is not applicable to the exact whole cash exposure. The engagement is not assurance. No bank solvency, legal segregation or stressed full-position cash-settlement guarantee is asserted.",
+      "contentDigest": "99a0da83ed65205107515fad5bd04f280de97a84c9460d70be7a5c02d8d1bbd8",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_5)",
+        "confidence": "high"
+      },
+      "claimId": "ZARsc Solana mint 5ekaHEqpRUXH4RoZVRMErdJE74bibWAzihMtPcjKyceQ / Super Money SA Absa current-account reserve",
+      "conclusion": "not-applicable",
+      "governingInstrument": "Moore ZARsc AUP dated September 16, 2026, snapshot August 31, 2026 14:00 UTC, Procedures 1(d) and 3: bank statement identifies the whole reserve current account",
+      "allInScope": true
+    }
+  ]
+}

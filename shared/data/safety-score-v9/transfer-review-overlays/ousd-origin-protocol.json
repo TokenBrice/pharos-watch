@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "ousd-origin-protocol",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C06 access review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x2a8e1e676ec238d8a992307b495b45b3feaa5e86",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25712273, OUSD proxy 0x2a8e1e676ec238d8a992307b495b45b3feaa5e86 used verified implementation 0xa7b7c59a1705e4a624ea8a4ad8a06f9de22dcc33. Ordinary transfer paths have no blacklist branch, but burn(address,uint256) grants Vault 0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70 a live arbitrary-holder balance-destruction primitive. OUSD and Vault are also upgradeable by timelock 0x35918cde7233f2d6a9f6904caccab6b3f0893e69f with a 172800-second minimum delay, so the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Ethereum Blockscout verified OUSD proxy",
+              "url": "https://eth.blockscout.com/address/0x2a8e1e676ec238d8a992307b495b45b3feaa5e86?tab=contract"
+            },
+            {
+              "label": "Ethereum Blockscout verified OUSD implementation",
+              "url": "https://eth.blockscout.com/address/0xa7b7c59a1705e4a624ea8a4ad8a06f9de22dcc33?tab=contract"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

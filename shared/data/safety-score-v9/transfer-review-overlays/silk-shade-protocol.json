@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "silk-shade-protocol",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C11 access review",
+      "deployments": [
+        {
+          "chainId": "secret",
+          "contractOrTokenId": "secret1fl449muk5yq8dlad7a22nje4p5d2pnsgymhjfd",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Secret block 26592492, SILK remained code id 877 with contract admin secret1y277c499f44nxe7geeaqw8t6gpge68rcpla9lf, whose live auth account is a 5-of-7 multisig. The deployed SNIP-20/SNIP-25 code exposes admin SetContractStatus global-stop states, and the non-null admin can also migrate code, so holder transfers are restrictable even though the private current status cannot be observed.",
+          "sources": [
+            {
+              "label": "Live SILK contract info",
+              "url": "https://secretnetwork-api.lavenderfive.com/compute/v1beta1/info/secret1fl449muk5yq8dlad7a22nje4p5d2pnsgymhjfd"
+            },
+            {
+              "label": "SILK contract history",
+              "url": "https://secretnetwork-api.lavenderfive.com/compute/v1beta1/contract_history/secret1fl449muk5yq8dlad7a22nje4p5d2pnsgymhjfd"
+            },
+            {
+              "label": "SILK code hash",
+              "url": "https://secretnetwork-api.lavenderfive.com/compute/v1beta1/code_hash/by_contract_address/secret1fl449muk5yq8dlad7a22nje4p5d2pnsgymhjfd"
+            },
+            {
+              "label": "Pinned Secret migration authorization",
+              "url": "https://github.com/scrtlabs/SecretNetwork/blob/9f08b0e503cb439708b34399df9349864d0a62ce/x/compute/internal/keeper/keeper.go#L1912-L2064"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

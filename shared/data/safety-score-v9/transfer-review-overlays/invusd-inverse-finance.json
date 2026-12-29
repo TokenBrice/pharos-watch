@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "invusd-inverse-finance",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x5377680b5986296aa4f9e684e5315a4f24832e56",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified Coin contract and the EIP-1967 implementation slot was zero. invUSD inherits Solmate ERC20 transfer and transferFrom, which check balances and delegated allowances without a pause or account filter. Only the immutable minter can mint, and burn debits the caller.",
+          "sources": [
+            {
+              "label": "Sourcify Coin source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x5377680b5986296aa4f9e684e5315a4f24832e56?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol()), observed 2026-12-12T03:56:27.290Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

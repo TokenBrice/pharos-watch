@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "zarp-zarp",
+  "address": "0xb755506531786c8ac63b756bab1ac387bacb0c04",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xb755506531786c8ac63b756bab1ac387bacb0c04?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xe6695c23592e84ef37de8b31f24a020af82030e4",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "zarp-stablecoin",
+        "value": "0xb755506531786c8ac63b756bab1ac387bacb0c04",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 18,
+      "symbol": "ZARP",
+      "totalSupplyRaw": "39830590832708870006102530",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "ERC20Upgradeable._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Zarp.sol:93-96 role/KYC checks then _mint(to,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "ERC20BurnableUpgradeable.burn -> ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Zarp.sol:98-100 adds BURNER_ROLE then standard self-burn."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "ERC20BurnableUpgradeable.burnFrom -> ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Zarp.sol:102-104 adds BURNER_ROLE; inherited burnFrom spends allowance and calls paired _burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() returns _totalSupply; only inherited _mint/_burn mutate it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "EIP-1967 implementation slot matches verified Zarp; UUPS upgrades require UPGRADER_ROLE. transfer override adds KYC for burner recipients but then uses OZ _transfer; transferFrom also uses it; zero sender/recipient rejected. _beforeTokenTransfer adds only pause guard. EmptyGap.__ERC20FlashMint_init is empty and reserves storage: no flashLoan method or extra supply path in current implementation. No rebase, fees, or confiscation supply writes. Sources: Blockscout API v2 verified source bundles (root and implementation), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and CoinGecko Pro coins/zarp-stablecoin. Verified-source bundle 0xb755506531786c8ac63b756bab1ac387bacb0c04 SHA256 acbd3dad203572e8d5d6a7b735f71e12f3e248b6e35d4e95b18286480b3557b3. Verified-source bundle 0xe6695c23592e84ef37de8b31f24a020af82030e4 SHA256 ab3f0aa7d9500030c057d6158fe0180b4bff08b3f3dd56314a56a2836e81ba6d.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

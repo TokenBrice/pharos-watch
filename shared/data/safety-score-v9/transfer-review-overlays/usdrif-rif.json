@@ -1,0 +1,45 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdrif-rif",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C03 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "rootstock",
+          "contractOrTokenId": "0x3a15461d8ae0f0fb5fa2629e9da7d66a794a6e37",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Rootstock block 9342371, hash 0x9fc006f945334095a65c2df2b55df4506b61b9475c86e9494fb7fc7419a0dd39, timestamp 2026-10-20T22:17:21Z, pinned https://public-node.rsk.co reads bind the canonical USDRIF proxy to verified StableTokenV2 implementation 0x6d1bb87856a2b2351d87ba5772a93dc911325af9. The exact StableTokenV2/MocRC20 inheritance uses ordinary OpenZeppelin ERC20Upgradeable transfer/transferFrom, balance and allowance checks and an empty transfer hook; no holder allowlist, blacklist or transfer pause is present. MocRC20 privileged mint/burn and UUPS governance remain separate control/freeze exposure and are not asserted absent. Header hash matched before and after reads observed 2026-10-20T22:33:31.835Z.",
+          "sources": [
+            {
+              "label": "Verified exact USDRIF implementation and complete inheritance (retrieved 2026-10-20)",
+              "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0x6d1bb87856a2b2351d87ba5772a93dc911325af9"
+            },
+            {
+              "label": "Rootstock identity observation block 9342371",
+              "url": "https://rootstock.blockscout.com/block/9342371"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x8eef5ed361c6823156d936209e23a8e0349e5c61",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Arbitrum block 516733671, hash 0x16658cac8a3f2bf3d36ce4e570c805f5187be0a5881f80163734f997e22921c1, timestamp 2026-10-20T22:33:23Z, pinned https://arb1.arbitrum.io/rpc reads find direct contract code and zero EIP-1967 implementation slot. Exact verified MyOFT source only constructs LayerZero OFT and Ownable. OFT inherits ordinary OpenZeppelin ERC20 transfers, with no overridden holder restriction or pause hook. Owner-controlled peers/message configuration and cross-chain mint/burn are separate bridge risks, not a local transfer allowlist. This review covers the second catalogued liability deployment without assigning it a supply share or inferring bridge incident absence. Header hash matched before and after reads observed 2026-10-20T22:33:32.522Z.",
+          "sources": [
+            {
+              "label": "Verified exact MyOFT, OFT and inherited ERC20 source (retrieved 2026-10-20)",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x8eef5ed361c6823156d936209e23a8e0349e5c61"
+            },
+            {
+              "label": "Arbitrum identity observation block 516733671",
+              "url": "https://arbiscan.io/block/516733671"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

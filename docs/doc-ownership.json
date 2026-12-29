@@ -347,7 +347,7 @@
       "tests": ["scripts/__tests__/check-stablecoin-data.test.ts"]
     },
     {
-      "sources": ["worker/src/lib/mint-burn-conservation-reviewed.json"],
+      "sources": ["worker/src/lib/mint-burn-conservation-reviewed/**"],
       "tests": [
         "worker/scripts/__tests__/audit-mint-burn-conservation-admission.test.ts",
         "worker/src/cron/__tests__/mint-burn-coverage-repair.test.ts","worker/src/lib/__tests__/mint-burn-conservation.test.ts",
@@ -821,7 +821,7 @@
       "doc": "docs/data-flow-map.md#market-and-supply-flows",
       "sources": [
         "worker/src/cron/mint-burn/**","worker/src/cron/mint-burn*.ts","worker/src/lib/flow-aggregate.ts","worker/src/lib/log-decode-quarantine.ts","worker/src/lib/mint-burn-*.ts",
-        "worker/src/lib/mint-burn-pipeline/**","worker/src/lib/mint-burn-conservation-reviewed.json",
+        "worker/src/lib/mint-burn-pipeline/**","worker/src/lib/mint-burn-conservation-reviewed/**",
         "worker/src/handlers/scheduled/mint-burn-*.ts","worker/src/api/mint-burn*.ts","shared/lib/mint-burn*.ts",
         "shared/types/mint-burn*.ts","worker/scripts/backfills/backfill-mint-burn*.ts"
       ]

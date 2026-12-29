@@ -1,0 +1,113 @@
+{
+  "chainId": "avalanche",
+  "stablecoinId": "usdt-tether",
+  "address": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/43114/0xba2a995bd4ab9e605454ccef88169352cd5f75a6?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy -> TetherToken",
+    "compiler": "0.8.4+commit.c7e474f2",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xba2a995bd4ab9e605454ccef88169352cd5f75a6",
+      "implementationSourceVerified": true,
+      "note": "OpenZeppelin TransparentUpgradeableProxy (Sourcify exact_match). EIP-1967 implementation slot 0x360894...bbc == 0xba2a995bd4ab9e605454ccef88169352cd5f75a6 (verified on Sourcify match and Routescan Snowtrace); EIP-1967 admin slot 0xb53127...103 == 0x6262bdac4369af889f6c18f7872de2fd0538eaba. Owner multisig: 0xd83d5c96bfb9e5f890e8be48165b13ddb0ecd2aa."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "tether",
+        "value": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+        "matches": true,
+        "decimalPlace": 6,
+        "detail": "pro-api /coins/tether detail_platforms['avalanche'] matches address and decimal_place == 6"
+      },
+      {
+        "source": "issuer",
+        "value": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+        "matches": true,
+        "detail": "Tether native Avalanche C-Chain USDt deployment (tether.to/en/supported-protocols)"
+      }
+    ],
+    "onChain": {
+      "block": 104084907,
+      "blockHash": "0x634a653b5485784cb2937943352cf17c1862341e59281dbff2139947a2dcbd8d",
+      "timestamp": 1798226682,
+      "decimals": 6,
+      "symbol": "USDt",
+      "name": "TetherToken",
+      "totalSupplyRaw": "847205574047338",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TetherToken.sol:1108-1111, onlyOwner; calls OZ ERC20Upgradeable._mint(_destination, _amount) (L817-827: rejects address(0), _totalSupply += amount, emits Transfer(0, _destination, _amount)) then emits Mint(_destination, _amount)."
+    },
+    {
+      "function": "redeem(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TetherToken.sol:1113-1116, onlyOwner; calls OZ _burn(owner(), _amount) (L840-855: _totalSupply -= amount, emits Transfer(owner(), 0, _amount)) then emits Redeem(_amount)."
+    },
+    {
+      "function": "destroyBlockedFunds(address)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TetherToken.sol:1118-1123, onlyOwner; requires isBlocked[_blockedUser]; calls OZ _burn(_blockedUser, blockedFunds) (L840-855: _totalSupply -= blockedFunds, emits Transfer(_blockedUser, 0, blockedFunds)) then emits DestroyedBlockedFunds(_blockedUser, blockedFunds)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "TetherToken.sol:600,659-660 totalSupply() returns stored _totalSupply (OZ ERC20Upgradeable). No deprecated/upgradedAddress forwarding exists in this Solidity 0.8.4 implementation; only _mint and _burn write _totalSupply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "CRITICAL SEMANTICS DIFFERENCE vs Ethereum/Tron USDT: Avalanche USDt is a Solidity 0.8.4 OpenZeppelin ERC20PermitUpgradeable implementation, NOT legacy 0.4.18 TetherToken. Every supply change (mint, redeem, destroyBlockedFunds) calls OZ _mint/_burn and emits canonical zero-address Transfer(0x0, to, amount) / Transfer(from, 0x0, amount) alongside its custom event (Mint/Redeem/DestroyedBlockedFunds). No Issue(uint256) event exists. _transfer (L791-792) requires sender != address(0) and recipient != address(0), so zero-recipient transfers revert. Archive eth_getCode bisection proves deployment at Avalanche block 4663628 (no code at 4663627). Only owner() multisig 0xd83d5c96bfb9e5f890e8be48165b13ddb0ecd2aa can call mint/redeem/destroyBlockedFunds; no burn-mint bridge rail exists (explicit no-rail). Two disjoint 24h windows pass with residualRaw == 0: w1 (recent quiet 24h ending at finalized-64: 0 logs, delta 0) and w2 (active 24h ending at block 99235000 containing the 1,000,000,000 USDt redeem tx 0xf51c3c82... at block 99234093: 1 log, burnRaw 1000000000000000, supplyDeltaRaw -1000000000000000, residualRaw 0).",
+  "windows": [
+    {
+      "fromBlock": 104001930,
+      "fromBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+      "fromTimestamp": 1798140659,
+      "toBlock": 104085174,
+      "toBlockHash": "0x52511b6b822eb9f12299b0dd61adc4486df9228d0b7a384b46e0312c1cce300e",
+      "toTimestamp": 1798227059,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "f271814b572b32fbbf45804d31a25f3fa340720641f06920b40442b66a537935"
+    },
+    {
+      "fromBlock": 99146253,
+      "fromBlockHash": "0x9cf77ecaf0a3f609894d3dfef4ae73d1617ae63a0065024ac19cad3f76500cad",
+      "fromTimestamp": 1793551309,
+      "toBlock": 99235000,
+      "toBlockHash": "0x0415d8da0c805797aefdefb49af9ffd4d67838d3f7f41530db35d7cb32ded714",
+      "toTimestamp": 1793637709,
+      "mintRaw": "0",
+      "burnRaw": "1000000000000000",
+      "supplyDeltaRaw": "-1000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "f271814b572b32fbbf45804d31a25f3fa340720641f06920b40442b66a537935"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "sw4-wave2a-4b-mb4"
+}

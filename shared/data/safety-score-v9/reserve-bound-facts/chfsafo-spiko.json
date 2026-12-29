@@ -1,0 +1,30 @@
+{
+  "assetId": "chfsafo-spiko",
+  "facts": [
+    {
+      "factKey": "chfsafo-spiko:reserve:6a152156f1233d15b9d4071d:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:6a152156f1233d15b9d4071d"
+      },
+      "asOfSec": 1791187868,
+      "publisher": "SPIKO SICAV Prospectus September 1, 2026, Articles 5 and 28",
+      "sourceUrls": [
+        "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+      ],
+      "assertion": "SPIKO SICAV Prospectus September 1, 2026, Articles 5 and 28: \"The Company's term is ninety-nine (99) years from the date of its registration in the Trade and Companies Register, except in the event of early dissolution or extension as provided for in these Articles of Association.\" Exact held claim: Spiko Amundi Overnight Swap Fund CHF shares / ISIN FR0014015LG6. Applicable duration has no finite contractual maximum. Optional termination/redemption and underlying portfolio maturity are not claim maturity maxima; no liquidity assertion.",
+      "contentDigest": "f91cab989094cfb70b1b6a2643933837d09e9f65593fa5a7bbf705cd5001b985",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-05",
+        "reviewer": "E08PerpetualMaturity governing-claim review / W3R08",
+        "confidence": "high"
+      },
+      "claimId": "Spiko Amundi Overnight Swap Fund CHF shares / ISIN FR0014015LG6",
+      "conclusion": "open-ended",
+      "governingInstrument": "SPIKO SICAV Prospectus September 1, 2026, Articles 5 and 28",
+      "allInScope": true
+    }
+  ]
+}

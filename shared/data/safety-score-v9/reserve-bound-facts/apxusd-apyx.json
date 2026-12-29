@@ -1,0 +1,31 @@
+{
+  "assetId": "apxusd-apyx",
+  "facts": [
+    {
+      "factKey": "apxusd-apyx:reserve:1ae4141d8ddcfe4093c38bd0:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:1ae4141d8ddcfe4093c38bd0"
+      },
+      "asOfSec": 1778198400,
+      "publisher": "Backed Assets (JE) Limited",
+      "sourceUrls": [
+        "https://sppdownloaddocumentservice.l-p-a.com/api/DownloadDocument/UPI/CH1500008482/BF%20Final%20Terms%20AND%20Summary%20%28PDF%29",
+        "https://1731598137-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2F6XK8DXRkFImTNSbo86o2%2Fuploads%2F133oAatMzJ47DEJ8gAoT%2FAugust%202026%20Attestation%20Opinion%20(Final).pdf?alt=media"
+      ],
+      "assertion": "Backed STRCx Product134 Final Terms dated May 8, 2026 identify the underlying as Strategy Variable Rate Perpetual Stretch Preferred Shares Series A, ISIN US5949728530 / STRC (cover and section1.2). The exact tokenized product is ISIN CH1500008482, Ethereum ledger 0x1aad217b8f78dba5e6693460e8470f8b1a3977f3; Contractual Terms Maturity date states the Product is open-ended and has no predetermined fixed maturity date. Thus both direct perpetual STRC and its open-ended STRCx representation lack a finite contractual maturity. Wolf's August31 securities report, signed September11, identifies both forms held by Preference Foundation and values STRCx against underlying STRC. This fact covers the complete captured combined STRC/STRCx category without inventing its direct/tokenized split. Optional issuer call or investor put rights are not maturity maxima; no liquidity, portfolio weights or reserve-to-liability coverage is asserted.",
+      "contentDigest": "9fe61e4ccf180e7aef8293d9e61e2eefa6a732d84ce64b730714a8cb2b0e1588",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_6)",
+        "confidence": "high"
+      },
+      "claimId": "STRC perpetual preferred shares / ISIN US5949728530 and STRCx open-ended Product134 / ISIN CH1500008482 / Ethereum 0x1aad217b8f78dba5e6693460e8470f8b1a3977f3",
+      "conclusion": "open-ended",
+      "governingInstrument": "Backed Assets (JE) Limited May 8, 2026 STRCx Product134 Final Terms, cover, Contractual Terms Maturity date, sections1.2 and2.I",
+      "allInScope": true
+    }
+  ]
+}

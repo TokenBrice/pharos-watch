@@ -1,0 +1,119 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdt-tether",
+  "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "config-events",
+  "invariant": "transfer-supply",
+  "conservationOnlyEvents": [
+    {
+      "signature": "DestroyedBlackFunds(address,uint256)",
+      "topicHash": "0x61e6e66b0d6339b2980aecc6ccc0039736791f0ccde9ed512e789a7fbdd698c6",
+      "direction": "burn",
+      "role": "sum",
+      "amountEncoding": "nth-data-uint256",
+      "dataSlot": 1,
+      "topicArity": 1,
+      "counterpartyEncoding": {
+        "source": "data",
+        "slot": 0
+      }
+    }
+  ],
+  "requiresNotDeprecated": true,
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xdac17f958d2ee523a2206206994597c13d831ec7?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TetherToken",
+    "compiler": "v0.4.18+commit.9cf6e910",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "tether",
+        "value": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035968,
+      "blockHash": "0xba6ce8f31811af6bcc673d9d768014392e6eae34c3be16de461590f4df918b98",
+      "decimals": 6,
+      "symbol": "USDT",
+      "totalSupplyRaw": "88304342264551152",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "issue(uint256)",
+      "internal": "_totalSupply += amount",
+      "emitsZeroTransfer": false,
+      "sameAmount": true,
+      "note": "TetherToken.sol L402-409, onlyOwner; balances[owner] += amount; emits Issue(amount) only. Paired with the config's Issue mint def."
+    },
+    {
+      "function": "redeem(uint256)",
+      "internal": "_totalSupply -= amount",
+      "emitsZeroTransfer": false,
+      "sameAmount": true,
+      "note": "TetherToken.sol L416-423, onlyOwner; emits Redeem(amount) only. Paired with the config's Redeem burn def."
+    },
+    {
+      "function": "destroyBlackFunds(address)",
+      "internal": "_totalSupply -= dirtyFunds",
+      "emitsZeroTransfer": false,
+      "sameAmount": true,
+      "note": "BlackList mixin L287-293, onlyOwner; balances[user] = 0; emits DestroyedBlackFunds(user, dirtyFunds) only. Paired with the sidecar conservationOnlyEvents burn def (non-indexed: topics.length 1, amount data slot 1; can fire with amount 0 — a zero balance contributes 0)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "TetherToken.totalSupply() returns the stored _totalSupply (ERC20Basic L78/L390-396) unless deprecated, in which case it forwards to StandardToken(upgradedAddress).totalSupply(). The deprecated() guard (0x0e136b19, both boundary hashes) fails the audit closed as deprecated-upgrade-forwarding; deprecate() has never been called on-chain (0 Deprecate events over full history)."
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Exact conservation over the custom event set {Issue mint, Redeem burn, DestroyedBlackFunds burn}: genesis + ΣIssue − ΣRedeem − ΣDestroyed == totalSupply over full history (233/14/1278 events to block 26035745, exact to the unit; P5 report §5) and in four 7200-block rehearsals including a DestroyedBlackFunds window (residual 0 with the event, +1642752780747 without). Transfer events are NOT conservation events: 6582 Transfer(x, address(0), v) exist with no supply change (no recipient check in the 0.4.x source) and zero Transfer(address(0), x, v) — hence eventSet config-events and the plain transfer law's zero-address-transfer-without-supply-change:transfer/:transferFrom findings. Deprecate(address) is never emitted and not summed. Evidence: agents/2026-09-22-mint-burn-conservation-expansion/admission/p5-usdt/ (REPORT.md, proposed-events.json, journal.jsonl) and p56-identity/probe-result.json.",
+  "windows": [
+    {
+      "fromBlock": 26028857,
+      "fromBlockHash": "0x02d9851d21a99c4d0a79049252b1ded42a8165da52ad01673410b953541c0874",
+      "fromTimestamp": 1790029691,
+      "toBlock": 26036008,
+      "toBlockHash": "0xace0804f2d9d6059ce45ab1f0c9a3244bf0e6142d98341d5c9b707f530b8737c",
+      "toTimestamp": 1790116091,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "69441ccece51304c5931c0326a888d6e912af0cc16cb22fc112bd57c7cf4a138"
+    },
+    {
+      "fromBlock": 26021713,
+      "fromBlockHash": "0x6a9fba02707d057f492a501d750ed8843932f3fd4d178a51581d44496e1b162f",
+      "fromTimestamp": 1789943291,
+      "toBlock": 26028857,
+      "toBlockHash": "0x02d9851d21a99c4d0a79049252b1ded42a8165da52ad01673410b953541c0874",
+      "toTimestamp": 1790029691,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "69441ccece51304c5931c0326a888d6e912af0cc16cb22fc112bd57c7cf4a138"
+    }
+  ],
+  "reviewedAt": "2026-09-23",
+  "reviewer": "P56Invariants"
+}

@@ -1,0 +1,87 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdg-paxos",
+  "address": "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xe343167631d89b6ffc58b88d6b7fb0228795491d?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xfacd5ff359adf87822374275699dd518aaf9a65f",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "global-dollar",
+        "value": "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 6,
+      "symbol": "USDG",
+      "totalSupplyRaw": "348447924903300",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "increaseSupplyToAddress(uint256,address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenClaimableRewards.sol:263-280 (impl 0xFACd5ff359aDf87822374275699Dd518aAf9a65F): totalSupply_ += value and emit Transfer(address(0), mintToAddress, value) (+ SupplyIncreased custom); gated by supplyControl.canMintToAddress (SUPPLY_CONTROLLER_ROLE + whitelist/rate limit). mint()/increaseSupply() are wrappers."
+    },
+    {
+      "function": "decreaseSupplyFromAddress(uint256,address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenClaimableRewards.sol:307-326: totalSupply_ -= value and emit Transfer(burnFromAddress, address(0), value) (+ SupplyDecreased); balance-checked; gated by supplyControl.canBurnFromAddress. burn()/decreaseSupply() are wrappers."
+    },
+    {
+      "function": "wipeFrozenAddress(address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TokenAdminFacet (0xe90c0e2fecd06c5875b50f6b13f3b8dbdb4ce946) :243-258, ASSET_PROTECTION_ROLE: zeroes the frozen account's balance, totalSupply_ -= balance, emit Transfer(addr, address(0), balance) (+ FrozenAddressWiped, SupplyDecreased) — the asset-protection wipe is a fully paired burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "PaxosTokenClaimableRewards.totalSupply() returns the stored totalSupply_ (line 131-133); writers are exactly the three paired paths above plus _initializeV1 (deployment-time zeroing). Claimable rewards never enter totalSupply_: _claimRewards moves balance from claimSource with a normal Transfer (ClaimableRewardsBase.sol:429-456)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Architecture: ERC1967Proxy -> USDG (PaxosTokenClaimableRewards + UUPS, verified) with a diamond-style facet registry; fallback delegates unknown selectors to admin-set facets (rule-8 upgrade-equivalent extensibility, recorded not blocking). All 5 facets enumerated on-chain via FacetUpdate(bytes4,address) logs (476 registrations, 118 distinct selectors, all last re-registered at block 24552424) and each is source-verified: TokenAdminFacet 0xe90c..., MultiplierMgmtFacet 0x018a..., PayoutGroupFacet 0x77fe..., TokenExtensionsFacet 0x7569..., ClaimableRewardsFacet 0x2fe2.... Across all of them plus the impl, totalSupply_ is written only by the three paired paths above and Transfer(.,0)/(0,.) is emitted only with matching supply change. Reverse pairing impossible: ClaimableRewardsBase._transfer reverts on to == address(0) (:475), and every claim entry point validates destination != 0 (validDestination modifier / InvalidDestination, ClaimableRewardsFacet :40-41,77,89,107,127). Privileged mint to address(0) is not explicitly blocked by canMintToAddress, which would emit Transfer(0,0,v) and fail closed as ambiguous-zero-transfer (noted per ruling: privileged-zero-to-zero-mint-possible: increaseSupplyToAddress). CoinGecko platforms.ethereum matches config address, decimal_place 6. Quantitative precedent: exact 24h conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md USDG row; 142 stored matches; external gap was the bridge-adjusted source stock window).",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "11190488655013",
+      "burnRaw": "12306787135322",
+      "supplyDeltaRaw": "-1116298480309",
+      "residualRaw": "0",
+      "logCount": 215,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

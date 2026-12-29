@@ -1,0 +1,53 @@
+{
+  "reviews": [
+    {
+      "assetId": "uty-xsy",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xba515304d8153c4b162dc79f867e152df9c127eb",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At the reviewed Base state, this verified ERC-1967 proxy points to the verified UTYAsyncVault implementation and owner() is the nonzero upgrade authority 0xa695bb4b9a86daf0581233031f273697135e3016. Its verified implementation authorizes UUPS upgrades only for that owner, which can replace the transfer implementation.",
+          "sources": [
+            {
+              "label": "Sourcify verified Base UTY proxy",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xba515304d8153c4b162dc79f867e152df9c127eb?fields=all"
+            },
+            {
+              "label": "Sourcify verified Base UTY implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xf2f6e1a62d3d1f0efb01c28e485f1dc8b173ce2b?fields=all"
+            },
+            {
+              "label": "Base public RPC observation",
+              "url": "https://base-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0xba515304d8153c4b162dc79f867e152df9c127eb",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At the reviewed Avalanche state, the verified UUPS proxy points to 0x79fc5fd276c03aaa8418871ce3a5c5767a0241ef and owner() is the same nonzero upgrade authority as the canonical deployment. The documented UTY deployment is owner-controlled UUPS, so that authority can replace transfer logic.",
+          "sources": [
+            {
+              "label": "Routescan verified Avalanche UTY UUPS proxy",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xba515304d8153c4b162dc79f867e152df9c127eb"
+            },
+            {
+              "label": "YieldPoint contract deployment documentation",
+              "url": "https://docs.yieldpoint.io/protocol/architecture/contracts"
+            },
+            {
+              "label": "Avalanche public RPC observation",
+              "url": "https://api.avax.network/ext/bc/C/rpc"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

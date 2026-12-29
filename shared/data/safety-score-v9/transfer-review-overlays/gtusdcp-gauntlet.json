@@ -1,0 +1,87 @@
+{
+  "reviews": [
+    {
+      "assetId": "gtusdcp-gauntlet",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x8c106eedad96553e64287a5a6839c3cc78afa3d0",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified VaultV2 contract and the EIP-1967 implementation slot was zero. VaultV2 checks sendSharesGate and receiveSharesGate on transfer and transferFrom. Both gates were zero, and abdicated(bytes4) returned true for the setSendSharesGate and setReceiveSharesGate selectors. Both setters remain permanently disabled despite their configured seven-day timelocks. Asset gates apply separately to deposits and withdrawals.",
+          "sources": [
+            {
+              "label": "Sourcify VaultV2 source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x8c106eedad96553e64287a5a6839c3cc78afa3d0?fields=all"
+            },
+            {
+              "label": "Gauntlet USDC Prime V2 deployments on Ethereum and Base",
+              "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol, asset, gates, abdicated and timelock), observed 2026-12-12T03:59:17.901Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Base block 69286814 (2026-12-12T03:55:38Z, 0x66294a464bdebd50e3d7e93e84e5cde9a0bd66fdacb798a88974bf13212f960d), the deployed runtime matched the verified MetaMorpho contract and the EIP-1967 implementation slot was zero. The vault issues its own shares against local USDC. It inherits OpenZeppelin ERC20 transfer and transferFrom without a holder list, pause or discretionary transfer hook.",
+          "sources": [
+            {
+              "label": "Sourcify MetaMorpho source and deployed bytecode on Base",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61?fields=all"
+            },
+            {
+              "label": "Base block 69286814 RPC reads (symbol() and asset()), observed 2026-12-12T03:56:30.040Z",
+              "url": "https://mainnet.base.org"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Arbitrum block 532558218 (2026-12-12T03:46:10Z, 0x85c299bbdf85e72dbf224e70c66e54e2ec9aa8666156883d2ab14ef85cc2919a), the deployed runtime matched the verified MetaMorphoV1_1 contract and the EIP-1967 implementation slot was zero. The vault issues its own shares against local USDC. It inherits OpenZeppelin ERC20 transfer and transferFrom without a holder list, pause or discretionary transfer hook.",
+          "sources": [
+            {
+              "label": "Sourcify MetaMorphoV1_1 source and deployed bytecode on Arbitrum",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed?fields=all"
+            },
+            {
+              "label": "Arbitrum block 532558218 RPC reads (symbol() and asset()), observed 2026-12-12T03:56:30.872Z",
+              "url": "https://arb1.arbitrum.io/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x050ce30b927da55177a4914ec73480238bad56f0",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Base block 69257461 (2026-12-12T02:17:47Z, 0x3b1168a8601dc5bb9a52c0c5b40957862c127285efc9b24d1d1e26cfae5d244e), the deployed runtime matched the verified VaultV2 contract and the EIP-1967 implementation slot was zero. Gauntlet lists this vault as USDC Prime V2 on Base. Its shares are distinct from those of the Base MetaMorpho vault. VaultV2 checks sendSharesGate and receiveSharesGate on transfer and transferFrom. Both gates were zero, and abdicated(bytes4) returned true for the setSendSharesGate and setReceiveSharesGate selectors. The operator has permanently relinquished both controls.",
+          "sources": [
+            {
+              "label": "Sourcify VaultV2 source and deployed bytecode on Base",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x050ce30b927da55177a4914ec73480238bad56f0?fields=all"
+            },
+            {
+              "label": "Gauntlet USDC Prime V2 deployments on Ethereum and Base",
+              "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md"
+            },
+            {
+              "label": "Base block 69257461 RPC reads (symbol(), asset(), share gates and abdicated(bytes4)), observed 2026-12-12T03:54:29.781Z",
+              "url": "https://mainnet.base.org"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

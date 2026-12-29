@@ -1,0 +1,52 @@
+{
+  "reviews": [
+    {
+      "assetId": "syrupusdc-maple",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26358000, hash 0xe14293ab14087a9b4b793abff885833c22ada70c46597f7571afe3ce43af0935, timestamp 2026-11-06T19:48:11.000Z, https://api-ethereum-mainnet.n.dwellir.com, observed 2026-11-06T20:33:20.442Z, the canonical MaplePool's manager is 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f, implementation 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5; poolPermissionManager is 0xbe10adce8b6e3e02db384e7fada5395dd113d8b3, implementation 0xc3530358e54bc81efce4a2e12a898e996b091753. The MaplePool source returned through Etherscan SimilarMatch 0xccbc525ed9d85ad8325b7b6c4c6a79f5566dea3b routes transfer/transferFrom to manager.canCall, whose verified implementation checks both sender and recipient through the permission manager and the Globals pause state. permissionLevels(manager)=1 (FUNCTION_LEVEL), and poolBitmaps(manager, P:transfer), P:transferFrom, P:redeem and P:requestRedeem are each zero. The permission-manager admin is 0xd6d4bcde6c816f17889f1dd3000af0261b03a196; manager poolDelegate is 0xc1e18ffd8825ffb286d177ddebeba345ec70b49f. At the same block, Globals 0x804a6f5f667170f545bf14e5ddb48c70b788390c resolves to implementation 0xafaaa45bc170384f07188d04c6412fa3716826a8; governor is 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b, operationalAdmin is 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8 and securityAdmin is 0x6b1a78c1943b03086f7ee53360f9b0672bd60818. isFunctionPaused(canCall selector), called with from=manager, is false (2026-11-06T20:33:20.442Z). Verified permission-manager setters allow the assigned pool delegate/admin/operationalAdmin to change pool level/bitmaps, and Globals governor/securityAdmin can pause the manager or protocol. Thus ordinary transfers are currently open under these checks but remain restrictable. Maple's undated interface terms separately reserve access restrictions; Circle's USDC terms last updated 2026-10-15 reserve on-chain transfer blocking. These are retained separately from direct Maple share-transfer controls; no absence of upstream USDC freeze exposure is asserted. The canonical MaplePool source is explorer SimilarMatch, not an independently reproduced exact compiler/runtime match; the separately pinned active manager, permission-manager and Globals implementation sources are fully verified. No compiler-metadata equivalence is claimed for the MaplePool itself.",
+          "sources": [
+            {
+              "label": "MaplePool source returned via Etherscan SimilarMatch 0xccbc525ed9d85ad8325b7b6c4c6a79f5566dea3b, read 2026-11-06; no exact compiler/runtime reproduction asserted",
+              "url": "https://etherscan.io/address/0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b#code"
+            },
+            {
+              "label": "Pinned current MaplePoolManager implementation source, retrieved 2026-11-06",
+              "url": "https://etherscan.io/address/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5#code"
+            },
+            {
+              "label": "Exact PoolPermissionManager implementation source, retrieved 2026-11-06",
+              "url": "https://etherscan.io/address/0xc3530358e54bc81efce4a2e12a898e996b091753#code"
+            },
+            {
+              "label": "Exact current Globals implementation and pause authority source, retrieved 2026-11-06",
+              "url": "https://etherscan.io/address/0xafaaa45bc170384f07188d04c6412fa3716826a8#code"
+            },
+            {
+              "label": "Pinned Ethereum state, numeric block/hash/time in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Maple Interface Terms of Use, undated, read 2026-11-06",
+              "url": "https://docs.maple.finance/legal/interface-terms-of-use.md"
+            },
+            {
+              "label": "Circle USDC terms, updated 2026-10-15, read 2026-11-06",
+              "url": "https://www.circle.com/legal/usdc-terms"
+            },
+            {
+              "label": "Maple official syrupUSDC deployment identities, undated, read 2026-11-06",
+              "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

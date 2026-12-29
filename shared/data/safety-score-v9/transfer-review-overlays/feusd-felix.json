@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "feusd-felix",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD07 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At HyperEVM block 49082386 (hash 0xf7fb7212a3d6af6a9f9e0f3cb051181a5aa87f42e42036293d05d92418c70aaa, timestamp 2026-10-20T22:13:50Z; observed 2026-10-20T22:14:36.732Z), feUSD retains implementation 0x444322c3c54908fa5a7842a4f3ff085ec67f2598 and ProxyAdmin 0x44a600c031dbdf652500f4a6d84b168056f13692. That admin is owned by proxy 0xf42fdd953e68d0010f5fa9d61ef1ba0fc997ef2f, whose ProxyAdmin 0xdf1293b46d3d8f6c090ab98094805db68922ce30 is owned by Safe 0x699090e73c4077ef2af42773b31788c6564f079c, with threshold 3 and six owners at the same block. Verified feUSDToken source uses ordinary ERC20 transfer/allowance paths and only excludes zero and the token itself as recipients; its mutable implementation permits the reviewed admin chain to replace transfer logic. Restrictable records this upgrade reach, not a currently active blacklist. This deployment review does not certify the separate HyperCore spot-balance transfer surface or remove its materiality gap.",
+          "sources": [
+            {
+              "label": "Verified feUSDToken implementation",
+              "url": "https://hyperevmscan.io/address/0x444322c3c54908fa5a7842a4f3ff085ec67f2598#code"
+            },
+            {
+              "label": "Felix native token and collateral deployment registry",
+              "url": "https://usefelix.gitbook.io/docs/developers/market-1-feusd-cdp"
+            },
+            {
+              "label": "HyperEVM pinned storage, owner and Safe observations",
+              "url": "https://rpc.hyperliquid.xyz/evm"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
