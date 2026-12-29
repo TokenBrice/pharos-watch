@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, afterEach, vi } from "vitest";
-import type { StatusPageAction } from "@shared/lib/api-endpoints";
+import type { StatusPageAction } from "@shared/lib/api-endpoints/definitions";
 import {
   buildActionReadiness, extractStructuredActionOutcome as extractOutcome, getSafeActionFollowUpHref,
   reconcileActionActivity as reconcile, type AdminActionAuditEntry, type SessionActionExecutionLike,

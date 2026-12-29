@@ -11,7 +11,7 @@ import {
 } from "@shared/lib/telegram-mini-app-contract";
 import { TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families";
 import { PAUSE_SENTINEL_TS } from "@shared/lib/telegram-delivery-policy";
-import { TELEGRAM_LIVE_ALERT_TYPES } from "@shared/types/status";
+import { TELEGRAM_LIVE_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { timingSafeCompare } from "../../lib/auth";
 import { executeAtomicBatch } from "../../lib/db";
 import { bytesToHex } from "../../lib/hash";

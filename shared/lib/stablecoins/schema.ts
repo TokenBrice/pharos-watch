@@ -1,8 +1,6 @@
 import { z } from "zod";
-import type { DeadStablecoin } from "../../types/cemetery";
 import type { StablecoinMeta } from "../../types/stablecoin-meta-schemas";
-import { DeadStablecoinSchema } from "../../types/cemetery";
-import { issue, StrictIsoDateSchema } from "../../types/safety-schema-primitives";
+import { issue } from "../../types/safety-schema-primitives";
 import { LiveReservesConfigSchema } from "../live-reserve-adapters";
 import { isActiveStablecoinMeta, isReadableStablecoinMeta } from "./status";
 import { isCanonicalStablecoinId } from "../stablecoin-id";
@@ -15,7 +13,8 @@ import { normalizeDeploymentId } from "../../types/deployment-id";
 import { resolveV10ReserveObservationDeploymentRefs } from "../safety-score-v9/reserve-scope";
 import { isValidReserveCompositionFiling } from "../safety-score-v9/reserve-admission";
 import { findSummaryBudgetViolations } from "../summary-budget";
-import { parseCemeteryDeathDate } from "../cemetery";
+import { CemeteryAuthoredDeathDateSchema } from "./cemetery-schema";
+import { parseWithSchema } from "./parse-asset";
 import { CustodyProfileSchema, ReserveReviewSchema } from "../../types/stablecoin-meta-primitives";
 import { StablecoinMetaStructuralSchema, StablecoinObituarySchema } from "../../types/stablecoin-meta-schemas";
 import {
@@ -105,18 +104,9 @@ export function findStablecoinCatalogInvariantIssues({
   };
 }
 
-const DeadStablecoinIdSchema = z.string().refine(isCanonicalStablecoinId, {
-  message: "Invalid dead stablecoin id",
-});
-
 const StablecoinIdSchema = z.string().refine(isCanonicalStablecoinId, {
   message: "Invalid stablecoin id",
 });
-
-const CemeteryAuthoredDeathDateSchema = z.string().refine((value) => {
-  const parsed = parseCemeteryDeathDate(value);
-  return parsed !== null && parsed.month !== null;
-}, { message: "Invalid cemetery death date: expected YYYY-MM or a valid YYYY-MM-DD" });
 
 const StablecoinMetaAssetRawSchema = StablecoinMetaStructuralSchema.extend({
   id: StablecoinIdSchema,
@@ -732,43 +722,10 @@ export const StablecoinMetaCatalogInvariantsSchema = z
   .superRefine(refineDeploymentOwnership);
 export const CanonicalOrderAssetSchema = z.array(StablecoinIdSchema);
 
-const DeadStablecoinAssetSchema: z.ZodType<DeadStablecoin> = DeadStablecoinSchema.extend({
-  id: DeadStablecoinIdSchema,
-  deathDate: CemeteryAuthoredDeathDateSchema,
-  recordedAt: StrictIsoDateSchema,
-});
-
-const DeadStablecoinAssetArraySchema: z.ZodType<DeadStablecoin[]> = z.array(DeadStablecoinAssetSchema);
-
-function formatSchemaIssues(error: z.ZodError): string {
-  const issues = error.issues;
-  const shown = issues
-    .slice(0, 8)
-    .map((issue) => {
-      const path = issue.path.length > 0 ? issue.path.join(".") : "<root>";
-      return `${path}: ${issue.message}`;
-    })
-    .join("; ");
-  return issues.length > 8 ? `${shown} … (+${issues.length - 8} more)` : shown;
-}
-
-function parseWithSchema<T>(schema: z.ZodType<T>, input: unknown, label: string): T {
-  const result = schema.safeParse(input);
-  if (result.success) {
-    return result.data;
-  }
-
-  throw new Error(`[stablecoin-assets] Invalid ${label}: ${formatSchemaIssues(result.error)}`);
-}
-
 export function parseStablecoinMetaAssets(input: unknown, label: string): StablecoinMeta[] {
   return parseWithSchema(StablecoinMetaAssetArraySchema, input, label);
 }
 
 export function parseCanonicalOrderAsset(input: unknown, label: string): string[] {
   return parseWithSchema(CanonicalOrderAssetSchema, input, label);
-}
-
-export function parseDeadStablecoinAssets(input: unknown, label: string): DeadStablecoin[] {
-  return parseWithSchema(DeadStablecoinAssetArraySchema, input, label);
 }

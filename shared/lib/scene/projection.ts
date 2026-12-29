@@ -9,6 +9,8 @@
  * Pure and runtime-neutral (no DOM, clock or randomness): the frontend and the Worker share it.
  */
 
+import { round1 as roundToTenths } from "../math";
+
 export type ScenePoint = [number, number];
 /** Screen-space bounding box (SVG user units unless stated otherwise). */
 export interface SceneBox {
@@ -49,7 +51,7 @@ const S = SCENE_UNIT;
 export const SCENE_DIMETRIC: Readonly<SceneProjection> = { name: "dimetric", A: [S, S / 2], B: [-S, S / 2], C: [0, -S * SCENE_Z_SCALE], shadow: [-0.58, 0.3] };
 
 /** Round to 0.1 (screen coordinates); `+ 0` folds −0 into 0 so rounded data survives a JSON round trip exactly. */
-export const round1 = (n: number): number => Math.round(n * 10) / 10 + 0;
+export const round1 = (n: number): number => roundToTenths(n) + 0;
 /** Round to 0.001 (matrix coefficients, face-local path data). */
 export const round3 = (n: number): number => Math.round(n * 1000) / 1000 + 0;
 

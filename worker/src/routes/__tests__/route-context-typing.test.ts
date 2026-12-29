@@ -4,11 +4,8 @@ import { makeScheduledEnv } from "../../test-helpers/scheduled-runtime.test-supp
 import { buildRouteContext } from "../../handlers/http/context";
 import { DYNAMIC_ADMIN_ROUTE_HANDLER_KEYS, getDynamicRouteMatch } from "../dynamic-routes";
 import { defineDynamicRoute, defineStaticRoute, type RouteContextFor } from "../shared";
-import {
-  DYNAMIC_ENDPOINT_DESCRIPTORS,
-  getDynamicEndpointDescriptorByKey,
-  type EndpointDependenciesForKey,
-} from "@shared/lib/api-endpoints";
+import { DYNAMIC_ENDPOINT_DESCRIPTORS, getDynamicEndpointDescriptorByKey } from "@shared/lib/api-endpoints/dynamic";
+import type { EndpointDependenciesForKey } from "@shared/lib/api-endpoints/definitions";
 import type { CloudflareD1StatusBindings } from "../../lib/env";
 
 // `vitest.config.ts` has no typecheck block, so `expectTypeOf` inside `it()`

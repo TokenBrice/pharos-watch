@@ -11,15 +11,13 @@ import {
   TELEGRAM_ALERT_TYPES,
   isTelegramAlertType,
   isTelegramRetiredAlertType,
-  type TelegramAlertType,
-} from "@shared/types/status";
-import {
   isDepegStepValue,
   isTelegramSafetyMode,
+  type TelegramAlertType,
   type TelegramDewsBand,
   type TelegramSafetyMode,
   type TelegramDepegStepBps,
-} from "@shared/types/status/telegram";
+} from "@shared/lib/telegram-alert-vocabulary";
 import type { ResolvedCoin } from "../common/alerts-parser";
 import type {
   ParsedSetCommand,

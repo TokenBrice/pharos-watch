@@ -1,11 +1,9 @@
 import {
   RESERVE_ALERT_SOURCE_STATE_VALUES,
   SAFETY_ALERT_SOURCE_STATE_VALUES,
-  TELEGRAM_ALERT_TYPES,
-} from "../types/status";
-import type {
-  TelegramDispatchCronMetadata,
-} from "../types/status";
+  type TelegramDispatchCronMetadata,
+} from "../types/status/telegram";
+import { TELEGRAM_ALERT_TYPES } from "./telegram-alert-vocabulary";
 import { coerceFiniteNumber, readRecord as readMetadataRecord } from "./type-guards";
 
 /**

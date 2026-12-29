@@ -1,4 +1,4 @@
-import { TELEGRAM_ALERT_TYPES, type TelegramAlertType } from "@shared/types/status/telegram";
+import { TELEGRAM_ALERT_TYPES, type TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import type {
   TelegramDeliverySliBacklogBucket,
   TelegramDeliverySliEvidenceQuality,

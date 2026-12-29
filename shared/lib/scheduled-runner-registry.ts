@@ -9,8 +9,17 @@ import {
   type CronScheduleKey,
 } from "./cron-jobs";
 import { isDexLiquidityPublicationSlot } from "./cron-cadences";
-import { TELEGRAM_DISPATCH_TIMEOUT_MS } from "./telegram-delivery-policy";
 import { PUBLIC_DATASET_CRON_TIMEOUT_MS } from "./public-dataset-snapshot-budget";
+
+/**
+ * Hard application timeout for the Telegram dispatch job.
+ *
+ * The send loop stops admitting batches at four minutes. Keep a short
+ * finalization window after that boundary, but fail before the next five-minute
+ * invocation so an unabortable D1 operation cannot renew a lease across
+ * several dispatch slots.
+ */
+const TELEGRAM_DISPATCH_TIMEOUT_MS = 4 * 60_000 + 30_000;
 
 export const DEFAULT_CRON_TIMEOUT_MS = 5 * 60_000;
 export type ScheduledTaskDuePolicy = "always" | "conditional-admission" | "dex-publication" | "monday";

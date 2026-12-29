@@ -3,7 +3,7 @@ import {
   TELEGRAM_ALERT_PERSISTENCE,
   TELEGRAM_ALERT_TYPE_BY_SETTING_CODE,
 } from "@shared/lib/telegram-alert-families";
-import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
+import { TELEGRAM_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { PRESET_ALERT_COLUMN } from "../../../cron/telegram/dispatch/telegram-preset-subscriber-store";
 

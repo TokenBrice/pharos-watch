@@ -157,17 +157,11 @@ export interface ApiKeyUpdateRequest {
   expiresAt?: number | null;
 }
 
-export interface ApiKeyMutationResponse {
-  key: ApiKeySummary;
-}
-
-export interface ApiKeyCreateResponse extends ApiKeyMutationResponse {
-  token: string;
-}
-
-export interface ApiKeyRotateResponse extends ApiKeyMutationResponse {
-  token: string;
-}
+const ApiKeyMutationResponseSchema = z.object({ key: ApiKeySummarySchema });
+export const ApiKeyTokenResponseSchema = ApiKeyMutationResponseSchema.extend({ token: z.string() });
+export type ApiKeyMutationResponse = z.output<typeof ApiKeyMutationResponseSchema>;
+export type ApiKeyCreateResponse = z.output<typeof ApiKeyTokenResponseSchema>;
+export type ApiKeyRotateResponse = ApiKeyCreateResponse;
 
 const ApiKeyEmailDeliveryPurposeSchema = z.enum(["issue", "rotate"]);
 export type ApiKeyEmailDeliveryPurpose = z.infer<typeof ApiKeyEmailDeliveryPurposeSchema>;

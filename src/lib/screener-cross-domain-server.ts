@@ -1,4 +1,4 @@
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
+import { COMPLIANCE_BY_ID } from "@shared/lib/stablecoins/compliance-registry";
 import {
   CLIENT_ENTITIES,
   CLIENT_ENTITY_BY_ID,
@@ -10,31 +10,11 @@ import {
 import { getLoanCollateralExposuresForCoin } from "@shared/lib/loan-collateral-exposure";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import type { GeniusAuthorizationStatus, MicaStatus } from "@shared/types/compliance-vocabulary";
 import type {
   CompactCoinCrossDomainTuple,
   ScreenerCrossDomainPayload,
   ScreenerFacetOption,
 } from "./screener-cross-domain";
-
-interface ComplianceEntry {
-  id: string;
-  mica?: { status: MicaStatus };
-  genius?: { authorizationStatus: GeniusAuthorizationStatus };
-}
-
-const COMPLIANCE_BY_ID: ReadonlyMap<
-  string,
-  { micaStatus: MicaStatus | null; geniusStatus: GeniusAuthorizationStatus | null }
-> = new Map(
-  (complianceAsset as ComplianceEntry[]).map((entry) => [
-    entry.id,
-    {
-      micaStatus: entry.mica?.status ?? null,
-      geniusStatus: entry.genius?.authorizationStatus ?? null,
-    },
-  ]),
-);
 
 const PRIORITY_INFRA_IDS = [
   "layerzero",
@@ -109,8 +89,8 @@ export function buildScreenerCrossDomainPayload(): ScreenerCrossDomainPayload {
     for (const id of directCustodianIds) usedEntityIds.add(id);
 
     const compliance = COMPLIANCE_BY_ID.get(coin.id);
-    const micaStatus = compliance?.micaStatus ?? null;
-    const geniusStatus = compliance?.geniusStatus ?? null;
+    const micaStatus = compliance?.mica?.status ?? null;
+    const geniusStatus = compliance?.genius?.authorizationStatus ?? null;
 
     if (
       directEntityIds.length > 0 ||

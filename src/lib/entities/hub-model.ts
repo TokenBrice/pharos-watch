@@ -1,6 +1,6 @@
 import aliasesFile from "@shared/data/entities/aliases.json";
 import entitiesFile from "@shared/data/entities/entities.json";
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
+import { COMPLIANCE_BY_ID } from "@shared/lib/stablecoins/compliance-registry";
 import {
   CLIENT_CORPORATE_GROUPS,
   CLIENT_CORPORATE_GROUP_BY_ID,
@@ -61,25 +61,6 @@ export {
 };
 
 export type { BulkheadPlanModel };
-
-interface ComplianceProjectionRecord {
-  id: string;
-  mica?: { status: MicaStatus };
-  genius?: { authorizationStatus: GeniusAuthorizationStatus };
-}
-
-const COMPLIANCE_BY_COIN_ID: ReadonlyMap<
-  string,
-  { micaStatus: MicaStatus | null; geniusStatus: GeniusAuthorizationStatus | null }
-> = new Map(
-  (complianceAsset as ComplianceProjectionRecord[]).map((entry) => [
-    entry.id,
-    {
-      micaStatus: entry.mica?.status ?? null,
-      geniusStatus: entry.genius?.authorizationStatus ?? null,
-    },
-  ]),
-);
 
 const GENIUS_SIGNAL_STATUSES = new Set<GeniusAuthorizationStatus>([
   "ppsi-approved",
@@ -241,9 +222,9 @@ function getEntityDirectoryEntries(): EntityDirectoryEntry[] {
     let micaAuthorizedCoinCount = 0;
     let geniusSignalCoinCount = 0;
     for (const coinId of activeDirectCoinIds) {
-      const compliance = COMPLIANCE_BY_COIN_ID.get(coinId);
-      if (compliance?.micaStatus === "authorized") micaAuthorizedCoinCount += 1;
-      if (compliance?.geniusStatus && GENIUS_SIGNAL_STATUSES.has(compliance.geniusStatus)) {
+      const compliance = COMPLIANCE_BY_ID.get(coinId);
+      if (compliance?.mica?.status === "authorized") micaAuthorizedCoinCount += 1;
+      if (compliance?.genius?.authorizationStatus && GENIUS_SIGNAL_STATUSES.has(compliance.genius.authorizationStatus)) {
         geniusSignalCoinCount += 1;
       }
     }
@@ -490,7 +471,7 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     );
     if (directLinks.length === 0) continue;
 
-    const compliance = COMPLIANCE_BY_COIN_ID.get(coinId);
+    const compliance = COMPLIANCE_BY_ID.get(coinId);
     const isTokenizedFund = isTokenizedFundListingClass(meta.listingClass);
     const status = meta.status ?? "active";
 
@@ -527,8 +508,8 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
           sharePct: surface === "custody-provider" ? link.sharePct : null,
           shareBasis: surface === "custody-provider" ? link.shareBasis : "unmeasured",
           wholeBookSingleProvider: surface === "custody-provider" ? link.wholeBookSingleProvider : false,
-          micaStatus: compliance?.micaStatus ?? null,
-          geniusStatus: compliance?.geniusStatus ?? null,
+          micaStatus: compliance?.mica?.status ?? null,
+          geniusStatus: compliance?.genius?.authorizationStatus ?? null,
         };
         const list = bySurface.get(surface);
         if (list) list.push(row);
@@ -550,8 +531,8 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
       custodySharePct,
       custodyShareBasis,
       custodyWholeBookSingleProvider,
-      micaStatus: compliance?.micaStatus ?? null,
-      geniusStatus: compliance?.geniusStatus ?? null,
+      micaStatus: compliance?.mica?.status ?? null,
+      geniusStatus: compliance?.genius?.authorizationStatus ?? null,
     });
   }
 
@@ -593,7 +574,7 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     const indirectLinks = getClientEntityLinksForCoin(coinId).filter(
       (link) => link.entityId === entity.id && link.exposureLayer !== "direct",
     );
-    const compliance = COMPLIANCE_BY_COIN_ID.get(coinId);
+    const compliance = COMPLIANCE_BY_ID.get(coinId);
     const isTokenizedFund = isTokenizedFundListingClass(meta.listingClass);
     for (const link of indirectLinks) {
       indirectRows.push({
@@ -610,8 +591,8 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
         sharePct: link.sharePct,
         shareBasis: link.shareBasis,
         wholeBookSingleProvider: link.wholeBookSingleProvider,
-        micaStatus: compliance?.micaStatus ?? null,
-        geniusStatus: compliance?.geniusStatus ?? null,
+        micaStatus: compliance?.mica?.status ?? null,
+        geniusStatus: compliance?.genius?.authorizationStatus ?? null,
       });
     }
   }

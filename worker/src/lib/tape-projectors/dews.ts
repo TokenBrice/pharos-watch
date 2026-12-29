@@ -21,7 +21,7 @@
  */
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
-import { THREAT_BAND_ORDER, isThreatBand, type ThreatBand } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER, isThreatBand, type ThreatBand } from "@shared/lib/classification/risk";
 
 import { buildTapeEventId, deriveIssuerId } from "../tape-event-helpers";
 import { chunkArray, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../db";

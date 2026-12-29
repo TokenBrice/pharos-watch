@@ -9,7 +9,7 @@
  * Both are exported from the dews barrel for back-compat.
  */
 
-import type { ThreatBand } from "@shared/lib/classification";
+import type { ThreatBand } from "@shared/lib/classification/risk";
 import { DEWS_THREAT_BANDS } from "@shared/lib/dews-config";
 
 /**

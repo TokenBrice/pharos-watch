@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CEMETERY_ENTRIES as merged, frozenToDeadShape, resolveCemeteryLogoUrl } from "@shared/lib/cemetery-merged";
 import { DEAD_STABLECOINS } from "../dead-stablecoins";
 import { FROZEN_STABLECOINS, TRACKED_META_BY_ID } from "../stablecoins/registry";
-import { parseDeadStablecoinAssets, StablecoinMetaAssetSchema } from "../stablecoins/schema";
+import { parseDeadStablecoinAssets } from "../stablecoins/cemetery-schema";
+import { StablecoinMetaAssetSchema } from "../stablecoins/schema";
 import { MECHANISM_ARCHETYPE_VALUES } from "../../types/stablecoin-taxonomy";
 import { isValidIsoDateOnly } from "../../types/date-primitives";
 

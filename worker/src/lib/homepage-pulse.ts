@@ -5,7 +5,7 @@ import {
   partitionActiveDepegRows,
   selectActiveDepegCoins,
 } from "@shared/lib/active-depegs";
-import { getPegDeviationLevel } from "@shared/lib/classification";
+import { getPegDeviationLevel } from "@shared/lib/classification/peg-severity";
 import {
   FREEZE_STATUS_KEYS,
   FREEZE_STATUS_TAXONOMY,

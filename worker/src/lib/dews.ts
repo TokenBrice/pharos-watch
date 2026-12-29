@@ -18,7 +18,7 @@
  * /api/stress-signals, alerts, and DEWS persistence.
  */
 
-import type { ThreatBand } from "@shared/lib/classification";
+import type { ThreatBand } from "@shared/lib/classification/risk";
 import { clamp } from "@shared/lib/math";
 import { PSI_STRESS_BOUNDARY } from "@shared/lib/psi-policy";
 import {

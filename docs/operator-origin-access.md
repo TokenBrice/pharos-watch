@@ -47,10 +47,10 @@ If the operator API hostname still does not resolve afterward, finish the custom
 
 ### Runtime origin bindings
 
-The shared binding manifest now lives in `shared/lib/env-contract.ts`, and the worker / Pages runtime key groupings are derived from it.
+The shared binding manifest now lives in `shared/lib/env-contract/registry.ts`, and the worker / Pages runtime key groupings are derived from it.
 
 <!-- ENV-CONTRACT:OPERATOR-ORIGIN-ACCESS:BEGIN -->
-Current origin/access binding ownership derived from `shared/lib/env-contract.ts`:
+Current origin/access binding ownership derived from `shared/lib/env-contract/registry.ts`:
 
 | Binding | Worker | Pages ops | Pages site-data | Purpose |
 | --- | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Current origin/access binding ownership derived from `shared/lib/env-contract.ts
 | `SELECTOR_SNAPSHOT_IP_HASH_SECRET` | - | - | required | Dedicated HMAC pepper for selector-snapshot IP rate-limit and daily-quota keys; raw IP addresses are never stored. |
 <!-- ENV-CONTRACT:OPERATOR-ORIGIN-ACCESS:END -->
 
-When auditing Cloudflare bindings before deploy, query `getRuntimeEnvKeys(runtime, status)` or `getRuntimeActiveEnvKeys(runtime)` from `shared/lib/env-contract.ts`, using `worker`, `pagesOps`, or `pagesSiteData`. The proxy modules do not export eager inventory snapshots. The same binding name can be reserved on one runtime and active on another; for example `OPS_API_ORIGIN` and `CF_ACCESS_OPS_UI_AUD` are worker-reserved but Pages-active.
+When auditing Cloudflare bindings before deploy, query `getRuntimeEnvKeys(runtime, status)` or `getRuntimeActiveEnvKeys(runtime)` from `shared/lib/env-contract/registry.ts`, using `worker`, `pagesOps`, or `pagesSiteData`. The proxy modules do not export eager inventory snapshots. The same binding name can be reserved on one runtime and active on another; for example `OPS_API_ORIGIN` and `CF_ACCESS_OPS_UI_AUD` are worker-reserved but Pages-active.
 
 For same-origin `/_site-data/*` and server-recomputed selector snapshots, configure `SITE_API_SHARED_SECRET`; every Pages host requires the exact HTTPS `SITE_API_ORIGIN=https://site-api.pharos.watch`. Any other value (including `api.pharos.watch`) makes the site-data proxy fail closed with HTTP `500` before secrets are attached. The selector-snapshot Pages Function uses those same bindings to recompute share artifacts from schema-validated canonical API sources; missing or failing source access makes snapshot creation fail closed. Bind `DB` for attribution and selector quota writes, and configure the dedicated `SELECTOR_SNAPSHOT_IP_HASH_SECRET` HMAC pepper. The engineering contract lives in [Worker Infrastructure](./worker-infrastructure.md#http-request-handling).
 

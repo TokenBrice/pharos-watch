@@ -60,7 +60,7 @@ Use `logCronRun()` for terminal outcomes, `recordCronFailure()` for non-fatal ex
 - `WORKER_RESERVED_ENV_KEYS`
 - `WORKER_ACTIVE_ENV_KEYS` (`required + optional`)
 
-Pages inventories are queried directly through `shared/lib/env-contract.ts`, not eager exports from the proxy modules. Validation reports partial Access/admin-D1/Telegram pairs, missing site-proxy/feedback/API-pepper/Banxico credentials, no-op `API_KEY_HASH_PEPPER` rotation, and Telegram `_PREVIOUS` values without their corresponding current token or secret. Ops requires team domain plus UI audience. Site-data requires `DB` for fail-closed selector POST quotas; public reads can continue without attribution. Binding ownership/requirements are in the linked inventory.
+Pages inventories are queried directly through `shared/lib/env-contract/registry.ts`, not eager exports from the proxy modules. Validation reports partial Access/admin-D1/Telegram pairs, missing site-proxy/feedback/API-pepper/Banxico credentials, no-op `API_KEY_HASH_PEPPER` rotation, and Telegram `_PREVIOUS` values without their corresponding current token or secret. Ops requires team domain plus UI audience. Site-data requires `DB` for fail-closed selector POST quotas; public reads can continue without attribution. Binding ownership/requirements are in the linked inventory.
 
 `SITE_SESSION_SIGNING_KEY` is an operator-required Worker/Pages secret and script/CI credential; missing Worker keys report `site-session-signing-key-missing`. It and the native `SITE_SESSION_RATE_LIMIT` / `SITE_SOURCE_RATE_LIMIT` bindings remain optional at ingress so the gate can explicitly observe or fail closed. `SITE_SESSION_SIGNING_KEY_PREVIOUS` and Wrangler-managed `SITE_SESSION_ENFORCEMENT` are optional; any value other than exact `observe`, including unset, enables rejection. Pages also requires `TURNSTILE_SECRET_KEY`; the browser flag and Turnstile site key are public build Variables. [Operator Origin Access](./operator-origin-access.md) and `worker/src/handlers/http/gates.ts` own site-data auth decisions and budgets.
 
@@ -80,10 +80,10 @@ The complete key-by-key contract is in [Binding Inventory](#binding-inventory), 
 
 ### Binding Inventory
 
-`shared/lib/env-contract.ts` owns the binding manifest rendered below and the type-only runtime projection used by Worker `Env`. Platform types stay Worker-local; `optionalAtIngress` preserves absent credentials independently of operator requirement status. Query `getRuntimeEnvKeys(runtime, status)` or `getRuntimeActiveEnvKeys(runtime)` for inventories, including Pages.
+`shared/lib/env-contract/registry.ts` owns the binding manifest rendered below and the type-only runtime projection used by Worker `Env`. Platform types stay Worker-local; `optionalAtIngress` preserves absent credentials independently of operator requirement status. Query `getRuntimeEnvKeys(runtime, status)` or `getRuntimeActiveEnvKeys(runtime)` for inventories, including Pages.
 
 <!-- ENV-CONTRACT:WORKER-INFRASTRUCTURE:BEGIN -->
-Canonical binding ownership now lives in `shared/lib/env-contract.ts`; the worker and Pages env modules derive their `required` / `optional` / `reserved` views from that manifest.
+Canonical binding ownership now lives in `shared/lib/env-contract/registry.ts`; the worker and Pages env modules derive their `required` / `optional` / `reserved` views from that manifest.
 
 | Binding | Type | Worker | Pages ops | Pages site-data | Description |
 | --- | --- | --- | --- | --- | --- |

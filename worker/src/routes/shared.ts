@@ -6,7 +6,7 @@ import {
   type EndpointDependency,
   type EndpointKey,
   type EndpointMethod,
-} from "@shared/lib/api-endpoints";
+} from "@shared/lib/api-endpoints/definitions";
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
 import type { CloudflareD1StatusBindings } from "../lib/env";
 import type { ChainRpcConfig } from "../lib/chain-registry";

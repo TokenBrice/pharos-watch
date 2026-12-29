@@ -21,7 +21,7 @@
  */
 
 import { canonicalizePsiStablecoinId } from "@shared/lib/stablecoin-id-registry";
-import { isDewsAlertBand } from "@shared/lib/classification";
+import { isDewsAlertBand } from "@shared/lib/classification/risk";
 import type { PsiConditionBand } from "@shared/types/stability-constants";
 export type ConditionBand = PsiConditionBand;
 import { clampScore, round1, roundTo } from "@shared/lib/math";

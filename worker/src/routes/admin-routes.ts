@@ -6,7 +6,7 @@ import {
   type StaticRouteHandler,
   type StaticRouteHandlerLoader,
 } from "./shared";
-import type { EndpointKey } from "@shared/lib/api-endpoints";
+import type { EndpointKey } from "@shared/lib/api-endpoints/definitions";
 
 function defineIdempotentAdminRoute<K extends EndpointKey>(
   key: K,

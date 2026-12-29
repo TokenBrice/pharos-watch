@@ -2,9 +2,8 @@ import {
   getEndpointAllowedMethods,
   isAdminPath,
   validateAllowedEndpointMethods,
-  type EndpointDefinition,
-  type EndpointMethodValidationError,
-} from "@shared/lib/api-endpoints";
+} from "@shared/lib/api-endpoints/validation";
+import type { EndpointDefinition, EndpointMethodValidationError } from "@shared/lib/api-endpoints/definitions";
 
 import { errorResponse, jsonResponse, methodNotAllowedResponse, noStoreResponse } from "./lib/api-response";
 import { getRouteMatch } from "./routes/registry";

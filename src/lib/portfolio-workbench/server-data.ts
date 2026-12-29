@@ -1,4 +1,4 @@
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
+import { COMPLIANCE_RECORDS } from "@shared/lib/stablecoins/compliance-registry";
 import {
   CLIENT_CORPORATE_GROUPS,
   CLIENT_ENTITIES,
@@ -13,7 +13,6 @@ import {
   getLoanCollateralExposuresForCoin,
 } from "@shared/lib/loan-collateral-exposure";
 import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
-import type { GeniusAuthorizationStatus, MicaStatus } from "@shared/types/compliance-vocabulary";
 import type {
   CompactComplianceTuple,
   CompactDirectCustodyLink,
@@ -22,12 +21,6 @@ import type {
   CompactOracleFeedTuple,
   PortfolioWorkbenchStaticData,
 } from "./static-data";
-
-interface ComplianceEntry {
-  id: string;
-  mica?: { status: MicaStatus };
-  genius?: { authorizationStatus: GeniusAuthorizationStatus };
-}
 
 let cachedData: PortfolioWorkbenchStaticData | null = null;
 
@@ -42,7 +35,7 @@ export function buildPortfolioWorkbenchStaticData(): PortfolioWorkbenchStaticDat
   const usedEntityIds = new Set<string>();
 
   const complianceByCoinId: Record<string, CompactComplianceTuple> = {};
-  for (const entry of complianceAsset as ComplianceEntry[]) {
+  for (const entry of COMPLIANCE_RECORDS) {
     if (!activeIds.has(entry.id)) continue;
     const mica = entry.mica?.status ?? null;
     const genius = entry.genius?.authorizationStatus ?? null;

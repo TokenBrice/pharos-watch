@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicCoinIdentitySchema } from "./public-coin-identity";
 import { ApiMetaEnvelopeSchema } from "@pharos/contracts/api-meta";
 import { DepegDirectionSchema } from "./peg";
 import { RedemptionCapacitySemanticsSchema } from "./redemption";
@@ -27,17 +28,7 @@ const RiskCheckActiveDepegSchema = z.object({
 });
 
 const RiskCheckAssetSchema = z.object({
-  identity: z.object({
-    id: z.string(),
-    symbol: z.string(),
-    name: z.string(),
-    status: z.string(),
-    pegCurrency: z.string(),
-    governance: z.string(),
-    backing: z.string().nullable(),
-    navToken: z.boolean(),
-    yieldBearing: z.boolean(),
-  }),
+  identity: publicCoinIdentitySchema(),
   safety: z.object({
     ratingStatus: z.enum(V9RatingStatusSchema.options).nullable(),
     score: z.number().nullable(),

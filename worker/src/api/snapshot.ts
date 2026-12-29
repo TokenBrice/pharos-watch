@@ -23,9 +23,7 @@ import { sha256Hex } from "../lib/hash";
  * DecompressionStream before serving. The index uses the archive cache profile;
  * dated payload and per-coin projection responses are immutable.
  */
-import {
-  SNAPSHOT_DATE_PATTERN,
-} from "@shared/lib/api-endpoints";
+import { SNAPSHOT_DATE_PATTERN } from "@shared/lib/api-endpoints/paths";
 import { SNAPSHOT_INDEX_LIMIT_QUERY } from "@shared/lib/api-endpoints/queries";
 import { conditionalGetResponse, errorResponse, jsonResponse, scopeResponseEtag } from "../lib/api-response";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";

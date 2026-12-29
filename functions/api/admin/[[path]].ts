@@ -1,6 +1,7 @@
 import { declaredLengthExceeds } from "@shared/lib/http-response";
 import { readCookie } from "@shared/lib/site-session-token";
-import { getEndpointOpsProxyTimeoutMs, isAdminPath, validateEndpointMethod } from "@shared/lib/api-endpoints";
+import { getEndpointOpsProxyTimeoutMs } from "@shared/lib/api-endpoints/definitions";
+import { isAdminPath, validateEndpointMethod } from "@shared/lib/api-endpoints/validation";
 import { MUTATING_METHODS, X_PHAROS_ADMIN_HEADER } from "@shared/lib/admin-gate";
 import { createCappedReadableStream } from "@shared/lib/bounded-stream";
 import { verifyAccessJwtUserIdentity } from "@shared/lib/cloudflare-access-jwt";

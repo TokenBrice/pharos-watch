@@ -1,5 +1,5 @@
 import { TELEGRAM_PRESET_IDS } from "./telegram-presets";
-import { TELEGRAM_ALERT_TYPES } from "../types/status/telegram";
+import { TELEGRAM_ALERT_TYPES } from "./telegram-alert-vocabulary";
 
 const PRESET_COMMAND_TOKENS = TELEGRAM_PRESET_IDS.flatMap((presetId) => {
   const dashedAlias = presetId.replace(/top(\d+)$/, "top-$1");

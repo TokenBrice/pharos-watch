@@ -2,7 +2,7 @@ import { makeYieldProvenance } from "@shared/test-utils/yield-ranking-fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { TELEGRAM_ALERT_PERSISTENCE as PERSIST } from "@shared/lib/telegram-alert-families";
-import { TELEGRAM_ALERT_TYPES as ALERT_TYPES } from "@shared/types/status";
+import { TELEGRAM_ALERT_TYPES as ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { formatTelegramCompactUsd as fmtUsd, formatTelegramSignedCompactUsd as fmtSUsd } from "../../common/telegram-format";
 import { TELEGRAM_PRESET_LABEL_BY_ID as PRESETS } from "../../common/presets";
 import { loadSubscriptionRowsByChat } from "../../store/subscriptions";

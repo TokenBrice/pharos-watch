@@ -7,7 +7,7 @@ import {
   type TelegramLiveAlertType,
   type TelegramDewsBand,
   type TelegramSafetyMode,
-} from "../types/status/telegram";
+} from "./telegram-alert-vocabulary";
 import { TELEGRAM_ALERT_POLICY } from "./telegram-delivery-policy";
 
 function formatCompactUsdThreshold(amountUsd: number): string {
@@ -49,7 +49,7 @@ export function isSafetyModeCode(value: string): value is SafetyModeCode {
 /**
  * Canonical public manifest for the Telegram alert families (TGB-028).
  *
- * `TELEGRAM_LIVE_ALERT_TYPES` (shared/types/status/telegram.ts) owns membership and
+ * `TELEGRAM_LIVE_ALERT_TYPES` (shared/lib/telegram-alert-vocabulary.ts) owns membership and
  * order; this manifest owns family capabilities, persistence and public wording. Bot
  * profile registration, the /pharoswatchbot landing page, its metadata and
  * JSON-LD all derive their family copy from here so a new or renamed family

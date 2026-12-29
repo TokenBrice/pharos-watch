@@ -7,7 +7,7 @@ import { selectInvestmentWarningSignals } from "@shared/lib/yield-warning-signal
 import { getCirculatingRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { DEWS_SIGNAL_LABELS, type DewsSignalKey } from "@shared/lib/dews-config";
-import { THREAT_BAND_ORDER, isDewsAlertBand, isThreatBand } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER, isDewsAlertBand, isThreatBand } from "@shared/lib/classification/risk";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
 import {
   safetyScoreHistoryIdentityFromV2Row,

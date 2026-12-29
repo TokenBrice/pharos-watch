@@ -1,5 +1,5 @@
 import type { FaqItem } from "@/lib/faq";
-import type { TelegramLiveAlertType } from "@shared/types/status";
+import type { TelegramLiveAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { TELEGRAM_ALERT_FAMILIES } from "@shared/lib/telegram-alert-families";

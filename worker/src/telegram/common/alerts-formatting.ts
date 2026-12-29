@@ -1,4 +1,4 @@
-import { THREAT_BAND_ORDER, isDewsAlertBand, isThreatBand } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER, isDewsAlertBand, isThreatBand } from "@shared/lib/classification/risk";
 import { MINI_APP_PAYLOAD_NAMES, formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
 import { formatUsdPriceAdaptive } from "@shared/lib/format";
@@ -10,7 +10,7 @@ import {
   TELEGRAM_DEWS_BANDS,
   isDepegStepValue,
   type TelegramDewsBand,
-} from "@shared/types/status/telegram";
+} from "@shared/lib/telegram-alert-vocabulary";
 import { TELEGRAM_PRESET_LABEL_BY_ID, type TelegramPresetId } from "@shared/lib/telegram-presets";
 import { escapeHtml } from "../delivery/telegram";
 import {

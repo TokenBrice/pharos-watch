@@ -5,12 +5,13 @@ import {
   type TelegramPresetId,
 } from "./presets";
 import {
+  TELEGRAM_LIVE_ALERT_TYPES,
+  TELEGRAM_RETIRED_ALERT_TYPES,
   isDepegStepValue,
   type TelegramDepegStepBps,
-} from "@shared/types/status/telegram";
+} from "@shared/lib/telegram-alert-vocabulary";
 import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "../store/subscription-eligibility";
 import { isTelegramReservedTargetToken } from "@shared/lib/telegram-command-vocabulary";
-import { TELEGRAM_LIVE_ALERT_TYPES, TELEGRAM_RETIRED_ALERT_TYPES } from "@shared/types/status/telegram";
 import { TELEGRAM_LAUNCH_RETIRED_MESSAGE } from "@shared/lib/telegram-alert-families";
 
 export interface ResolvedCoin {

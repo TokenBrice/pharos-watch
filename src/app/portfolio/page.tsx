@@ -1,4 +1,4 @@
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
+import { COMPLIANCE_RECORDS } from "@shared/lib/stablecoins/compliance-registry";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { PUBLISHED_FAILURE_SCENARIO_IDS } from "@/lib/failure-scenario-index";
@@ -33,7 +33,7 @@ export default function PortfolioPage() {
       <SectionErrorBoundary name="Portfolio" supportingText="This section failed to load. Try refreshing the page.">
         <PortfolioClient
           scenarioCoinIds={PUBLISHED_FAILURE_SCENARIO_IDS}
-          reviewDates={Object.fromEntries(complianceAsset.flatMap(({ id, genius }) => genius ? [[id, genius.reviewedAt]] : []))}
+          reviewDates={Object.fromEntries(COMPLIANCE_RECORDS.flatMap(({ id, genius }) => genius ? [[id, genius.reviewedAt]] : []))}
           workbenchData={buildPortfolioWorkbenchStaticData()}
         />
       </SectionErrorBoundary>

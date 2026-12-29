@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { StatusHealthOrUnknownSchema } from "./schema-primitives";
 import { D1CapacityAssessmentSchema, D1QuotaAssessmentSchema } from "./d1-capacity";
-import { CircuitRecordSchema } from "./public-health";
+import { CircuitRecordSchema } from "./circuit";
 
 export const ProducerHeadStatusSchema = z.object({
   scheduleKey: z.string(),

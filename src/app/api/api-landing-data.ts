@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
+import { COMPLIANCE_BY_ID, COMPLIANCE_RECORDS } from "@shared/lib/stablecoins/compliance-registry";
 import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { GENIUS_REGIME_STATE, isGeniusRegimeEffective } from "@shared/lib/compliance-regime-state";
 import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
@@ -32,7 +32,7 @@ export function getApiCoverageFacts(): ApiCoverageFacts {
     stablecoins: activeStablecoins.length,
     deployments,
     chains: chains.size,
-    complianceDossiers: complianceAsset.length,
+    complianceDossiers: COMPLIANCE_RECORDS.length,
     methodologyLabel: SAFETY_SCORE_METHODOLOGY_VERSION_LABEL,
   };
 }
@@ -77,8 +77,6 @@ function readPreviewLogoDataUri(stablecoinId: string): string | undefined {
   }
 }
 
-type ComplianceRecord = (typeof complianceAsset)[number];
-
 /**
  * Integration-preview examples from release data, so the page never contradicts
  * itself: the Safety grade and score come from the same scores-latest snapshot as
@@ -88,7 +86,7 @@ type ComplianceRecord = (typeof complianceAsset)[number];
 export function buildApiPreviewExamples(asOfDate: string): ApiPreviewExamples {
   const meta = TRACKED_META_BY_ID.get(PREVIEW_STABLECOIN_ID);
   const assessment = getSnapshotSafetyAssessment(PREVIEW_STABLECOIN_ID);
-  const record = complianceAsset.find((entry: ComplianceRecord) => entry.id === PREVIEW_STABLECOIN_ID);
+  const record = COMPLIANCE_BY_ID.get(PREVIEW_STABLECOIN_ID);
   const symbol = meta?.symbol ?? "USDC";
   const name = meta?.name ?? "USD Coin";
   const geniusEffective = isGeniusRegimeEffective(GENIUS_REGIME_STATE);

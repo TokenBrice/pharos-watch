@@ -4,7 +4,7 @@ import { ReportCardGradeSchema } from "../types/report-card-grade";
 import { DAILY_SOCIAL_TOPICS } from "./daily-social-schedule";
 
 export const DailySocialTopicSchema = z.enum(DAILY_SOCIAL_TOPICS);
-export type DailySocialTopic = z.infer<typeof DailySocialTopicSchema>;
+export type { DailySocialTopic } from "./daily-social-schedule";
 const text = (max: number) => z.string().min(1).max(max).refine((value) => !/[\r\n\u0000-\u001f]/.test(value));
 export const DailySocialSnapshotSchema = z.object({
   schemaVersion: z.literal(1),

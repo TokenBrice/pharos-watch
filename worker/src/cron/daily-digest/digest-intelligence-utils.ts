@@ -1,6 +1,6 @@
 import type { DigestEditorialCandidate, DigestInputData, DigestSignalChange } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
-import { THREAT_BAND_ORDER } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER } from "@shared/lib/classification/risk";
 
 export { formatScoreTrimmed as formatScore } from "@shared/lib/format";
 

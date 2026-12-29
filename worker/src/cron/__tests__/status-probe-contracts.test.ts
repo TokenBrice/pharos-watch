@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import {
   evaluateStatusProbePayload,
   hasStatusProbePayloadContract,

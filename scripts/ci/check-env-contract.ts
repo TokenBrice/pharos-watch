@@ -10,14 +10,13 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import { parseSourceFile, readSourceText, walkAst } from "../lib/ts-ast.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { findDocContractDrift } from "../lib/doc-sync/contract-blocks";
+import { renderEnvExample } from "@shared/lib/env-contract/render-env-example";
 import {
-  getAllEnvBindingKeys,
-  renderEnvExample,
   renderOperatorOriginAccessEnvBlock,
   renderWorkerInfrastructureEnvBlock,
-} from "@shared/lib/env-contract";
+} from "@shared/lib/env-contract/render-markdown";
 import { SITE_API_ORIGIN } from "@shared/lib/runtime-origins";
-import { ENV_BINDINGS } from "@shared/lib/env-contract/registry";
+import { ENV_BINDINGS, getAllEnvBindingKeys } from "@shared/lib/env-contract/registry";
 import type { EnvBindingDefinition, EnvRuntimeName } from "@shared/lib/env-contract/types";
 
 const repoRoot = process.cwd();
@@ -654,7 +653,7 @@ export function runEnvContractCheck({
 
   const status = reportViolations({
     guard: "env-contract", json,
-    violations: errors.map((error) => sourceViolation("env-contract", error, "shared/lib/env-contract.ts")),
+    violations: errors.map((error) => sourceViolation("env-contract", error, "shared/lib/env-contract/registry.ts")),
     stdout: { write: (line) => consoleImpl.log(line.trimEnd()) },
     stderr: { write: (line) => consoleImpl.error(line.trimEnd()) },
     summary: errors.length ? undefined : "Environment contract is in sync with Wrangler bindings, the shared manifest, runtime env reads, generated docs blocks, and referenced env names.",

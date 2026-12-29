@@ -3,7 +3,8 @@ import { runOneShotBackfillCli, ONE_SHOT_BACKFILL_JOBS, ATOMIC_IMPORT_BACKFILL_J
 import { ONE_SHOT_BACKFILL_RETENTION } from "../../../scripts/lib/one-shot-backfill-retention.mts";
 import { bindBackfillSql, createBackfillDatabase } from "../lib/backfill-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { getEndpointDefinition, getStatusPageActions } from "@shared/lib/api-endpoints";
+import { getEndpointDefinition } from "@shared/lib/api-endpoints/definitions";
+import { getStatusPageActions } from "@shared/lib/api-endpoints/status";
 import * as stabilityBackfill from "../backfills/backfill-stability-index";
 import * as supplyBackfill from "../backfills/backfill-supply-history";
 import * as backfillFx from "../../src/lib/backfill-fx";

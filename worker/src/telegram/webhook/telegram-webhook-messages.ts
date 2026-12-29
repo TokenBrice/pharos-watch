@@ -10,8 +10,7 @@ import {
   TELEGRAM_ALERT_PERSISTENCE,
   TELEGRAM_PRESET_ALERT_TYPES,
 } from "@shared/lib/telegram-alert-families";
-import { type TelegramAlertType } from "@shared/types/status";
-import { TELEGRAM_LIVE_ALERT_TYPES } from "@shared/types/status/telegram";
+import { TELEGRAM_LIVE_ALERT_TYPES, type TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import { escapeHtml, type InlineKeyboardButton } from "../delivery/telegram";
 import { MANAGE_PAGE_SIZE } from "../common/constants";
 import { buildTelegramMiniAppUrl } from "../common/mini-app-url";

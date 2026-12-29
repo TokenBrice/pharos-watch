@@ -1,7 +1,7 @@
 /**
  * Server-side registry facts and dated dataset editions for peg hubs.
  */
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
+import { COMPLIANCE_BY_ID } from "@shared/lib/stablecoins/compliance-registry";
 import { CAUSE_META } from "@shared/lib/cause-of-death";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
 import { BACKING_LABELS, GOVERNANCE_LABELS, getFreezeStatusLabel, getProofOfReservesLabel, lacksVerifiedReserveReport } from "@shared/lib/classification";
@@ -13,7 +13,6 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { classifySupplyAmountCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 import { numberValue } from "@shared/lib/type-guards";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import type { MicaProfile } from "@shared/types/stablecoin-meta-compliance-schemas";
 import type { PegCurrency } from "@shared/types/core";
 import { formatRegisterDeathDate } from "@/components/cemetery/cemetery-register-model";
 import { buildComparePrefillUrl } from "@/lib/compare-links";
@@ -29,12 +28,6 @@ const AT_A_GLANCE_ROW_LIMIT = 24;
 const NOT_RECORDED = "Not recorded";
 const SUPPLY_DATASET = PUBLIC_DATASET_CURRENT_EXPORTS["top-stablecoins"];
 const SUPPLY_BY_ID = new Map(SUPPLY_DATASET.rows.map((row) => [row.id, row]));
-
-const MICA_STATUS_BY_ID = new Map(
-  (complianceAsset as { id: string; mica?: MicaProfile }[])
-    .filter((entry) => entry.mica != null)
-    .map((entry) => [entry.id, entry.mica!.status] as const),
-);
 
 type AtAGlanceCoin = Pick<
   StablecoinClientMeta,
@@ -169,7 +162,7 @@ export function buildPegAtAGlanceRows(
 
   const rows = displayed.map(({ coin, coverage, amount }, index): PegAtAGlanceRow => {
     const chainCount = coin.chainIds?.length ?? 0;
-    const micaStatus = MICA_STATUS_BY_ID.get(coin.id);
+    const micaStatus = COMPLIANCE_BY_ID.get(coin.id)?.mica?.status;
     return {
       id: coin.id,
       href: buildStablecoinUrl(coin.id),

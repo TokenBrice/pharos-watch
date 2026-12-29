@@ -36,7 +36,7 @@ export function renderWorkerInfrastructureEnvBlock(): string {
     ] as const);
 
   return [
-    "Canonical binding ownership now lives in `shared/lib/env-contract.ts`; the worker and Pages env modules derive their `required` / `optional` / `reserved` views from that manifest.",
+    "Canonical binding ownership now lives in `shared/lib/env-contract/registry.ts`; the worker and Pages env modules derive their `required` / `optional` / `reserved` views from that manifest.",
     "",
     renderMarkdownTable(
       ["Binding", "Type", "Worker", "Pages ops", "Pages site-data", "Description"],
@@ -57,7 +57,7 @@ export function renderOperatorOriginAccessEnvBlock(): string {
     ] as const);
 
   return [
-    "Current origin/access binding ownership derived from `shared/lib/env-contract.ts`:",
+    "Current origin/access binding ownership derived from `shared/lib/env-contract/registry.ts`:",
     "",
     renderMarkdownTable(
       ["Binding", "Worker", "Pages ops", "Pages site-data", "Purpose"],

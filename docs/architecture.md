@@ -8,7 +8,7 @@ Curated architecture-significant routes. Start with the [Documentation Index](./
 
 ## Route Definition Model
 
-Static route metadata is declared once in `shared/lib/api-endpoints/` (`@shared/lib/api-endpoints`). That descriptor list carries path, method, admin/cache/probe/status-action metadata, shared dynamic-admin path matching, and Worker dependency-hydration hints. Worker route primitives live in `worker/src/routes/shared.ts`, domain route arrays split under `worker/src/routes/`, and `worker/src/routes/registry.ts` composes the dispatch map consumed by `worker/src/router.ts`. `worker/src/routes/dependency-hydrators.ts` stays exhaustive over `EndpointDependency`.
+Static route metadata is declared once in `shared/lib/api-endpoints/` (import `paths`, `definitions`, `dynamic`, `validation`, `selectors` or `status` directly). That descriptor list carries path, method, admin/cache/probe/status-action metadata, shared dynamic-admin path matching, and Worker dependency-hydration hints. Worker route primitives live in `worker/src/routes/shared.ts`, domain route arrays split under `worker/src/routes/`, and `worker/src/routes/registry.ts` composes the dispatch map consumed by `worker/src/router.ts`. `worker/src/routes/dependency-hydrators.ts` stays exhaustive over `EndpointDependency`.
 
 Cron trigger metadata follows the same single-source pattern: `shared/lib/cron-jobs.ts` owns schedules, `shared/lib/scheduled-runner-registry.ts` binds expressions to runners and public/heavy owners, and the duplicate-free union of `worker/wrangler.toml` and `worker/wrangler.heavy.toml` stays in lockstep.
 

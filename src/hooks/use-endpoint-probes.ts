@@ -5,12 +5,8 @@ import { buildAdminApiPath } from "@/lib/admin-access";
 import { buildRequestUrl } from "@/lib/api";
 import { RequestFailure, requestResponse } from "@/lib/request";
 import { STATUS_PRIORITY } from "@/lib/status/dashboard-presentation";
-import {
-  getEndpointProbeDescriptors,
-  getProbePaths,
-  type EndpointDefinition,
-  type EndpointProbeGroup,
-} from "@shared/lib/api-endpoints";
+import { getEndpointProbeDescriptors, getProbePaths } from "@shared/lib/api-endpoints/selectors";
+import type { EndpointDefinition, EndpointProbeGroup } from "@shared/lib/api-endpoints/definitions";
 import { PER_COIN_CACHE_TTL_SECONDS } from "@shared/lib/api-cache-profiles";
 import { isFreshnessWarningHeader, isScheduledRefreshWarning } from "@shared/lib/warning-headers";
 import { getBlacklistGapStatus } from "@shared/lib/status-thresholds";

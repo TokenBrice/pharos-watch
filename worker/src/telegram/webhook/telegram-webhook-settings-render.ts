@@ -37,7 +37,7 @@ import {
   TELEGRAM_DEWS_BANDS,
   TELEGRAM_DEPEG_STEPS,
   type TelegramAlertType,
-} from "@shared/types/status/telegram";
+} from "@shared/lib/telegram-alert-vocabulary";
 import {
   GLOBAL_ALERT_TYPES,
   SETTINGS_COINS_PAGE_SIZE,

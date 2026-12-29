@@ -1,7 +1,7 @@
 import {
   STATIC_ENDPOINT_ROUTE_DEFINITIONS,
   getStaticEndpointDependenciesByKey,
-} from "@shared/lib/api-endpoints";
+} from "@shared/lib/api-endpoints/selectors";
 import { ADMIN_STATIC_ROUTES } from "./admin-routes";
 import { getDynamicRouteMatch } from "./dynamic-routes";
 import { MESSAGING_STATIC_ROUTES } from "./messaging-routes";

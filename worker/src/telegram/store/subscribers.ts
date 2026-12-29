@@ -1,5 +1,5 @@
 import { unixNowSec as unixNow } from "@shared/lib/time-constants";
-import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
+import { TELEGRAM_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { executeAtomicBatch } from "../../lib/db";
 import type { SubscriberRow } from "../webhook/telegram-webhook-shared";
 import {

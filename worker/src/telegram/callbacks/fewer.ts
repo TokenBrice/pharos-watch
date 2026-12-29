@@ -1,6 +1,11 @@
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEWS_BAND_CODE_BY_VALUE, TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families";
-import { isDepegStepValue, TELEGRAM_DEPEG_STEPS, TELEGRAM_DEWS_BANDS, type TelegramDewsBand } from "@shared/types/status/telegram";
+import {
+  isDepegStepValue,
+  TELEGRAM_DEPEG_STEPS,
+  TELEGRAM_DEWS_BANDS,
+  type TelegramDewsBand,
+} from "@shared/lib/telegram-alert-vocabulary";
 import { executeAtomicBatch } from "../../lib/db";
 import { FEWER_FAMILY_SETTING_CODES, nextFewerSettingValue } from "../common/alerts-formatting";
 import { cmdForChat, formatDepegStepPercent, formatDewsCompactBand } from "../webhook/telegram-webhook-messages";

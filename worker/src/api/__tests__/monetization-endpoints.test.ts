@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
+import { getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints/validation";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { renderSafetyBadgeSvg } from "@shared/lib/safety-badge-svg";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";

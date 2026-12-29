@@ -1,4 +1,4 @@
-import type { EndpointDependency } from "@shared/lib/api-endpoints";
+import type { EndpointDependency } from "@shared/lib/api-endpoints/definitions";
 import { isEnvFlagEnabled } from "@shared/lib/request-attribution";
 import { buildChainRpcs } from "../lib/chain-registry";
 import { normalizeCgApiKey } from "../lib/coingecko";

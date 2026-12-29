@@ -1,6 +1,7 @@
 import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { API_PATHS, getPublicApiAccess, getSiteDataAccess } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { getPublicApiAccess, getSiteDataAccess } from "@shared/lib/api-endpoints/validation";
 import { projectStablecoinLiveSummary as project } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinDetailResponseSchema, type StablecoinDetailResponse } from "@shared/types/supply";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";

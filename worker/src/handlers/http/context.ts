@@ -1,4 +1,4 @@
-import type { EndpointDependency } from "@shared/lib/api-endpoints";
+import type { EndpointDependency } from "@shared/lib/api-endpoints/definitions";
 import type { Env } from "../../lib/env";
 import { ROUTE_DEPENDENCY_HYDRATORS } from "../../routes/dependency-hydrators";
 import type { FullRouteContext, RouteContext, RouteContextFor } from "../../routes/shared";

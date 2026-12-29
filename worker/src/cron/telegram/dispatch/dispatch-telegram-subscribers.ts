@@ -1,4 +1,4 @@
-import type { TelegramAlertType } from "@shared/types/status";
+import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import { mergeTelegramDepegWorseningSteps } from "@shared/lib/telegram-delivery-policy";
 import { TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families";
 import { buildInClause, chunkArray, D1_MAX_BOUND_PARAMETERS } from "../../../lib/db";

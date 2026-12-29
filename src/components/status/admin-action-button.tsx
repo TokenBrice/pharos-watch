@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
-import type { StatusPageAction } from "@shared/lib/api-endpoints";
+import type { StatusPageAction } from "@shared/lib/api-endpoints/definitions";
 import {
   type AdminActionExecution,
   useAdminActionDialog,

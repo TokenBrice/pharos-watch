@@ -1,11 +1,7 @@
 import { decodeStrictPathSegment } from "../lib/worker-coin-id";
-import {
-  DYNAMIC_ENDPOINT_DESCRIPTORS,
-  getDynamicEndpointDescriptorByKey,
-  matchDynamicAdminEndpoint,
-  type DynamicAdminEndpointMatch,
-  type EndpointMethod,
-} from "@shared/lib/api-endpoints";
+import { DYNAMIC_ENDPOINT_DESCRIPTORS, getDynamicEndpointDescriptorByKey } from "@shared/lib/api-endpoints/dynamic";
+import { matchDynamicAdminEndpoint } from "@shared/lib/api-endpoints/validation";
+import type { DynamicAdminEndpointMatch, EndpointMethod } from "@shared/lib/api-endpoints/definitions";
 import { errorResponse } from "../lib/api-response";
 import {
   defineDynamicRoute,

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { formatElapsedSeconds } from "@shared/lib/format";
-import { getStatusPageActions, type StatusPageAction, type StatusPageActionRisk } from "@shared/lib/api-endpoints";
+import { getStatusPageActions } from "@shared/lib/api-endpoints/status";
+import type { StatusPageAction, StatusPageActionRisk } from "@shared/lib/api-endpoints/definitions";
 import { History, RefreshCw, Search, X } from "lucide-react";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { AdminActionButton } from "@/components/status/admin-action-button";

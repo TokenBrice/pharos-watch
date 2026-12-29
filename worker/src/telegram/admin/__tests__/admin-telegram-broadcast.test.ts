@@ -4,7 +4,7 @@ import { handleAdminTelegramBroadcast } from "../admin-telegram-broadcast";
 import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
+import { TELEGRAM_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { getCircuitRecord, shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import { fanOutPlanningTelegramJobs } from "../../../cron/telegram/jobs/run-jobs";
 

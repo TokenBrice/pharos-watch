@@ -1,6 +1,6 @@
 import { makeReportCardsV9PipelineGapCard, makeReportCardsV9PartialCard } from "@shared/test-utils/report-cards-v9";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getPublicApiAccess } from "@shared/lib/api-endpoints";
+import { getPublicApiAccess } from "@shared/lib/api-endpoints/validation";
 import { DependencyGraphNodeSchema, DependencyGraphResponseSchema, projectDependencyGraph } from "@shared/types/dependency-graph";
 import { makeReportCardsV9Response, makeWorkerV9Card } from "../../test-helpers/report-cards-v9";
 import { mockD1 } from "@shared/test-utils/mock-d1";

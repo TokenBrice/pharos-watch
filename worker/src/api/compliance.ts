@@ -5,6 +5,8 @@ import {
   MICA_CLIFF_EVENT_DATE,
   isGeniusRegimeEffective,
 } from "@shared/lib/compliance-regime-state";
+import type { GeniusComplianceProfile } from "@shared/types/stablecoin-client-meta";
+import type { ComplianceRecord } from "@shared/lib/stablecoins/compliance-registry";
 import {
   WORKER_ACTIVE_STABLECOINS,
   WORKER_PRE_LAUNCH_STABLECOINS,
@@ -24,16 +26,10 @@ import {
   MICA_STATUS_VALUES,
   MICA_TOKEN_TYPE_VALUES,
 } from "@shared/types/compliance-vocabulary";
-import type { GeniusProfile, MicaProfile } from "@shared/types/stablecoin-meta-compliance-schemas";
 import type { z } from "zod";
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
 import { errorResponse, jsonResponse } from "../lib/api-response";
-
-export interface RawComplianceRecord {
-  id: string;
-  mica?: MicaProfile;
-  genius?: GeniusProfile;
-}
+import { publicCoinIdentity } from "./public-coin-identity";
 
 export const COMPLIANCE_REVIEW_BUDGET_SEC = 90 * DAY_SECONDS;
 const VALID_REGIMES = new Set(["mica", "genius", "all"]);
@@ -42,7 +38,7 @@ const VALID_GENIUS_STATUSES = new Set<string>([...GENIUS_AUTHORIZATION_STATUS_VA
 const VALID_TOKEN_TYPES = new Set<string>(MICA_TOKEN_TYPE_VALUES);
 
 let complianceIndexPromise: Promise<{
-  byId: ReadonlyMap<string, RawComplianceRecord>;
+  byId: ReadonlyMap<string, ComplianceRecord>;
 }> | null = null;
 
 function parseIsoDateSec(isoDate: string | undefined): number | null {
@@ -52,14 +48,11 @@ function parseIsoDateSec(isoDate: string | undefined): number | null {
 }
 
 export async function loadComplianceIndex(): Promise<{
-  byId: ReadonlyMap<string, RawComplianceRecord>;
+  byId: ReadonlyMap<string, ComplianceRecord>;
 }> {
   if (!complianceIndexPromise) {
-    complianceIndexPromise = import("@shared/data/stablecoins/coins.compliance.generated.json").then((mod) => {
-      const records = mod.default as RawComplianceRecord[];
-      const byId = new Map<string, RawComplianceRecord>();
-      for (const record of records) byId.set(record.id, record);
-      return { byId };
+    complianceIndexPromise = import("@shared/lib/stablecoins/compliance-registry").then(({ COMPLIANCE_BY_ID }) => {
+      return { byId: COMPLIANCE_BY_ID };
     }).catch((error: unknown) => {
       // A failed import must not pin the rejection for the isolate's lifetime.
       complianceIndexPromise = null;
@@ -266,7 +259,7 @@ function buildRegimesEnvelope(micaClock: ComplianceRegimeClockAssessment) {
   };
 }
 
-function normalizeMica(mica: MicaProfile | undefined): z.output<typeof ComplianceApiMicaSchema> | null {
+function normalizeMica(mica: ComplianceRecord["mica"]): z.output<typeof ComplianceApiMicaSchema> | null {
   if (!mica) return null;
   return {
     ...(mica.reviewedAt ? { reviewedAt: mica.reviewedAt } : {}),
@@ -280,7 +273,7 @@ function normalizeMica(mica: MicaProfile | undefined): z.output<typeof Complianc
   };
 }
 
-function normalizeGenius(genius: GeniusProfile | undefined): z.output<typeof ComplianceApiGeniusSchema> | null {
+function normalizeGenius(genius: GeniusComplianceProfile | undefined): z.output<typeof ComplianceApiGeniusSchema> | null {
   if (!genius) return null;
   return {
     applicability: genius.applicability,
@@ -313,20 +306,12 @@ function normalizeGenius(genius: GeniusProfile | undefined): z.output<typeof Com
 
 function buildComplianceRow(
   meta: WorkerRuntimeStablecoinMeta,
-  record: RawComplianceRecord | undefined,
+  record: ComplianceRecord | undefined,
 ): ComplianceApiRow {
   const mica = normalizeMica(record?.mica);
   const genius = normalizeGenius(record?.genius);
   return {
-    id: meta.id,
-    symbol: meta.symbol,
-    name: meta.name,
-    status: meta.status ?? "active",
-    pegCurrency: meta.pegCurrency,
-    governance: meta.governance,
-    backing: meta.flags.backing ?? null,
-    navToken: meta.flags.navToken === true,
-    yieldBearing: meta.flags.yieldBearing === true,
+    ...publicCoinIdentity(meta),
     mica,
     micaUnavailableReason: mica ? null : "not-reviewed",
     genius,

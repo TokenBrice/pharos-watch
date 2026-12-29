@@ -1,4 +1,4 @@
-import { SEVERITY_NAMED_TONE_CLASSES } from "@shared/lib/classification";
+import { SEVERITY_NAMED_TONE_CLASSES } from "@shared/lib/classification/score-tiers";
 
 /**
  * Shared severity tone tokens (WS8.4).

@@ -17,9 +17,9 @@ import {
 import {
   findStablecoinCatalogInvariantIssues,
   parseCanonicalOrderAsset,
-  parseDeadStablecoinAssets,
   parseStablecoinMetaAssets,
 } from "../stablecoins/schema";
+import { parseDeadStablecoinAssets } from "../stablecoins/cemetery-schema";
 
 const makeStablecoinAsset = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
   id: "schema-test-usd", name: "Schema Test USD", symbol: "STUSD",

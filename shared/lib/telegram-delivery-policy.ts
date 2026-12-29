@@ -6,6 +6,7 @@
  * capacity model cannot silently drift from production delivery behavior.
  */
 
+import type { TelegramLiveAlertType } from "./telegram-alert-vocabulary";
 import { CRON_INTERVALS, TELEGRAM_SEND_CONCURRENCY } from "./cron-jobs";
 
 /**
@@ -62,7 +63,7 @@ export const TELEGRAM_ALERT_POLICY = {
    * send reaches a chat covered for a coin solely through the global opt-in.
    * Per-coin and preset follows keep live alerts.
    */
-  rollupOnlyGlobalFamilies: ["safety", "dews"],
+  rollupOnlyGlobalFamilies: ["safety", "dews"] as const satisfies readonly TelegramLiveAlertType[],
 } as const;
 
 /** Default source/queue TTL; modeled 20% headroom is not a D1 latency guarantee. */
@@ -83,16 +84,6 @@ export const TELEGRAM_ALERT_TTL_SEC = {
  * only cadence authority; capacity, drain and timeout models derive from it.
  */
 export const TELEGRAM_DISPATCH_INTERVAL_SEC = CRON_INTERVALS["dispatch-telegram-alerts"];
-
-/**
- * Hard application timeout for the Telegram dispatch job.
- *
- * The send loop stops admitting batches at four minutes. Keep a short
- * finalization window after that boundary, but fail before the next five-minute
- * invocation so an unabortable D1 operation cannot renew a lease across
- * several dispatch slots.
- */
-export const TELEGRAM_DISPATCH_TIMEOUT_MS = 4 * 60_000 + 30_000;
 
 /** Stop starting fresh/pending send batches before the outer job deadline. */
 export const TELEGRAM_DISPATCH_SOFT_DEADLINE_MS = 4 * 60_000;

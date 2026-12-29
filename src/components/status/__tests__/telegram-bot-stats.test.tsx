@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { CronStatus } from "@shared/types/status/cron";
 import type { StatusResponse } from "@shared/types/status/response";
 import { TELEGRAM_ALERT_FAMILY_SHORT_LABELS } from "@shared/lib/telegram-alert-families";
-import { TELEGRAM_LIVE_ALERT_TYPES } from "@shared/types/status/telegram";
+import { TELEGRAM_LIVE_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { buildCommsWorkbenchModel } from "@/lib/comms-workbench-model";
 import { makeAvailableTelegramDeliverySli, makeCompleteTelegramBotStatus, makeDispatchMetadata } from "@/test-utils/status-fixtures";
 import { TelegramBotStats } from "../telegram-bot-stats";

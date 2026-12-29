@@ -8,7 +8,7 @@ const ENV_EXAMPLE_SECTION_ORDER: readonly {
   {
     key: "frontend",
     comments: [
-      "# Generated from `shared/lib/env-contract.ts`; run `npm run check:env-contract` after manifest edits.",
+      "# Generated from `shared/lib/env-contract/registry.ts`; run `npm run check:env-contract` after manifest edits.",
       "# Secrets typically use `wrangler secret put`; plain worker vars usually live in",
       "# `worker/wrangler.toml [vars]` or are configured directly in Cloudflare.",
       "# `DB` is configured separately in `worker/wrangler.toml` under `[d1_databases]`",

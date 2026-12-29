@@ -4,7 +4,7 @@
  * All protocol/chain names, colors, and formatting helpers live here.
  * Tailwind classes are static string literals for purge safety.
  */
-import { CHAIN_SWATCH_CLASSES, DEX_FALLBACK_SWATCH_CLASSES, DEX_PROTOCOL_SWATCH_CLASSES } from "@shared/lib/classification";
+import { CHAIN_SWATCH_CLASSES, DEX_FALLBACK_SWATCH_CLASSES, DEX_PROTOCOL_SWATCH_CLASSES } from "@shared/lib/classification/brand";
 import { CHAIN_META } from "@shared/types/chain-identity";
 
 const PROTOCOL_NAMES: Record<string, string> = {
@@ -53,7 +53,7 @@ export const EXTRA_COLORS = DEX_FALLBACK_SWATCH_CLASSES;
 
 const CHAIN_COLORS: Record<string, string> = CHAIN_SWATCH_CLASSES;
 
-export { CHAIN_SWATCH_HEX as CHAIN_HEX, DEX_PROTOCOL_SWATCH_HEX as PROTOCOL_HEX } from "@shared/lib/classification";
+export { CHAIN_SWATCH_HEX as CHAIN_HEX, DEX_PROTOCOL_SWATCH_HEX as PROTOCOL_HEX } from "@shared/lib/classification/brand";
 
 /** Normalize a chain name to lowercase for color lookup, returning a canonical display name. */
 export function normalizeChain(chain: string): string {

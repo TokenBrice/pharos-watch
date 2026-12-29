@@ -1,27 +1,33 @@
 import { describe, expect, it } from "vitest";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import {
-  API_PATHS,
   DYNAMIC_ENDPOINT_DESCRIPTORS,
-  getEndpointDefinition,
-  getEndpointDefinitionByKey,
-  getSiteDataAccess,
-  getPublicApiAccess,
-  getProbePaths,
-  getStatusPageActions,
-  ENDPOINT_DEFINITIONS,
   findDynamicEndpointDescriptor,
   getDynamicEndpointDescriptorByKey,
-  STATIC_ENDPOINT_ROUTE_DEFINITIONS,
-  getStaticEndpointDependenciesByKey,
+} from "@shared/lib/api-endpoints/dynamic";
+import {
+  getEndpointDefinition,
+  getEndpointDefinitionByKey,
+  ENDPOINT_DEFINITIONS,
+  STRICT_CONTRACT_PATHS_LIST,
+  isCacheBypassPath,
+} from "@shared/lib/api-endpoints/definitions";
+import {
+  getSiteDataAccess,
+  getPublicApiAccess,
   isAdminLikePath,
   isAdminPath,
-  isCacheBypassPath,
-  isStaticEndpointPath,
   isSiteDataAllowedPath,
   matchDynamicAdminEndpoint,
   validateEndpointMethod,
-} from "@shared/lib/api-endpoints";
-import { STRICT_CONTRACT_PATHS_LIST } from "@shared/lib/api-endpoints";
+} from "@shared/lib/api-endpoints/validation";
+import {
+  getProbePaths,
+  STATIC_ENDPOINT_ROUTE_DEFINITIONS,
+  getStaticEndpointDependenciesByKey,
+  isStaticEndpointPath,
+} from "@shared/lib/api-endpoints/selectors";
+import { getStatusPageActions } from "@shared/lib/api-endpoints/status";
 import { ENDPOINT_ASSERTIONS, assertPathCoverage, resolveContractSmokePaths } from "../../../scripts/maintenance/smoke-api.mjs";
 import { ADMIN_API_QUERY_DESCRIPTORS } from "../admin-api-query-descriptors";
 
