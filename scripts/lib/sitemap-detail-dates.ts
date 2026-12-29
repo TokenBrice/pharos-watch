@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { isRecord } from "@shared/lib/type-guards";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { isSitemapDateExcludedPath } from "./sitemap-source-paths.mts";
 import type { StablecoinSourceEntry } from "./stablecoin-catalog-sources.ts";
 
 // Kept out of `sitemap-source-paths.mts`: that module is loaded by the deploy
@@ -181,7 +182,10 @@ export function collectStablecoinDetailDates(
 ): Record<string, string> {
   const dates: Record<string, string> = {};
   for (const entry of entries) {
-    const sources = [entry.file, ...(entry.sidecarFiles ?? [])];
+    const sources = [
+      entry.file,
+      ...(entry.sidecarFiles ?? []).filter((file) => !isSitemapDateExcludedPath(file)),
+    ];
     dates[buildStablecoinUrl(entry.id)] = latestIso(
       ...sources.map((file) => modifiedAt(join(rootDir, file))),
       contentRevisedAt,

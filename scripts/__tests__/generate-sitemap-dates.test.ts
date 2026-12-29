@@ -475,4 +475,11 @@ describe("generated sitemap dates are independent of checkout time", () => {
     expect(result["/stablecoins/backing/rwa/"]).toBe(BASE_COMMIT);
     expect(result["/stablecoins/backing/crypto/"]).toBeUndefined();
   });
+
+  it("ignores server-only mint-authority-proofs companions even when absent from history or newly edited", () => {
+    const daiProof = "shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json";
+    const withoutProofs = files.filter((file) => !file.startsWith("shared/data/stablecoins/domains/mint-authority-proofs/"));
+    expect(runGenerator(gitLogFor(withoutProofs))).toEqual(baseline);
+    expect(changedRoutes(baseline, runGenerator(gitLogFor(files, [daiProof])))).toEqual([]);
+  });
 });
