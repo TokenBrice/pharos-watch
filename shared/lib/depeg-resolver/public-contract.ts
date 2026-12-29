@@ -6,7 +6,7 @@ export type DdrPublicContractValidationResult =
   | { ok: true; basePayloadHash: string }
   | { ok: false; reason: string };
 
-export const DDR_DURATION_EXCEEDED_REASON = "duration-exceeded";
+const DDR_DURATION_EXCEEDED_REASON = "duration-exceeded";
 
 /**
  * Re-ages the duration half of each row's live overlay against `nowSec`.

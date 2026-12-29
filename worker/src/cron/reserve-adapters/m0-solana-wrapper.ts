@@ -1,4 +1,4 @@
-import { ratioToNumber } from "../../lib/authoritative-price-sources/helpers";
+import { ratioToNumber } from "../../lib/bigint-ratio";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { programAddress, publicKeyBytes } from "../../lib/solana-whirlpool/program-address";

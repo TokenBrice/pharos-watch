@@ -16,8 +16,6 @@ import type { LivePriceContext } from "./helpers";
 
 export const EVM_HEX_WORD = /^0x[0-9a-fA-F]{64}$/;
 export const EVM_HEX_BYTES = /^0x[0-9a-fA-F]+$/;
-export const ETHEREUM_HEX_WORD = EVM_HEX_WORD;
-export const ETHEREUM_HEX_BYTES = EVM_HEX_BYTES;
 
 type Hex = `0x${string}`;
 type Reject = (reason: string) => null;
