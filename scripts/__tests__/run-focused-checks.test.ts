@@ -42,9 +42,12 @@ describe("run-focused-checks routing & structural guard parity", () => {
       writeFileSync(join(dir, "src/util.test.ts"), 'import { answer } from "./util";\nexport const ok = answer;\n');
 
       clearInMemoryPrImportGraphCache();
-      // CI=true must never write .cache/pr-import-graph.json
+      // CI=true must never write .cache/pr-import-graph.json, while still reusing
+      // its own validated in-process graph on an unchanged checkout.
       const ciGraph = loadPrImportGraph({ cwd: dir, env: { CI: "true" } });
       expect(ciGraph.testFiles).toContain("src/util.test.ts");
+      expect(existsSync(join(dir, ".cache/pr-import-graph.json"))).toBe(false);
+      expect(loadPrImportGraph({ cwd: dir, env: { CI: "true" } })).toBe(ciGraph);
       expect(existsSync(join(dir, ".cache/pr-import-graph.json"))).toBe(false);
 
       // Non-CI writes and reuses .cache/pr-import-graph.json
@@ -53,11 +56,12 @@ describe("run-focused-checks routing & structural guard parity", () => {
       expect(coldGraph.testFiles).toContain("src/util.test.ts");
       expect(existsSync(join(dir, ".cache/pr-import-graph.json"))).toBe(true);
 
-      // Warm reload from disk after clearing in-memory cache
+      // Warm reload from disk after clearing in-memory cache; CI=true must not reuse a disk-loaded entry.
       clearInMemoryPrImportGraphCache();
       const warmGraph = loadPrImportGraph({ cwd: dir, env: {} });
       expect(warmGraph.testFiles).toEqual(coldGraph.testFiles);
       expect(warmGraph.dependencies.get("src/util.test.ts")).toEqual(["src/util.ts"]);
+      expect(loadPrImportGraph({ cwd: dir, env: { CI: "true" } })).not.toBe(warmGraph);
 
       // Editing a tracked file invalidates the disk cache automatically
       writeFileSync(join(dir, "src/other.ts"), "export const x = 1;\n");

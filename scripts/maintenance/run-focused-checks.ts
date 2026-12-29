@@ -147,6 +147,7 @@ interface SerializedPrImportGraphCache {
 
 interface GraphCacheEntry {
   cwd: string;
+  fromDisk: boolean;
   gitHead: string | null;
   dirMtimes: Record<string, number | null>;
   fileStats: Record<string, [number, number] | null>;
@@ -266,6 +267,7 @@ function captureGraphCacheSnapshot(cwd: string, graph: PrImportGraph): GraphCach
   }
   return {
     cwd,
+    fromDisk: false,
     gitHead: readGitHeadMarker(cwd),
     dirMtimes,
     fileStats,
@@ -317,6 +319,7 @@ function tryReadDiskGraphCache(cwd: string): GraphCacheEntry | null {
     };
     return {
       cwd,
+      fromDisk: true,
       gitHead: parsed.gitHead,
       dirMtimes: parsed.dirMtimes,
       fileStats: parsed.fileStats,
@@ -353,8 +356,9 @@ function tryWriteDiskGraphCache(entry: GraphCacheEntry): void {
   }
 }
 
-// The router can request many plans for the same checkout in one process;
-// keep CI=true strictly uncached (both memory and disk) and revalidate both paths.
+// The router and unit tests can request many plans for the same checkout in
+// one process; keep CI=true strictly off disk cache while still reusing an
+// in-process graph whose file/directory/HEAD snapshot remains fresh.
 let cachedGraph: GraphCacheEntry | undefined;
 
 export function loadPrImportGraph({
@@ -367,22 +371,22 @@ export function loadPrImportGraph({
   graph?: PrImportGraph;
 } = {}): PrImportGraph {
   if (providedGraph) return providedGraph;
-  if (env.CI === "true") {
-    return buildPrImportGraph({ cwd });
-  }
-  if (cachedGraph && isGraphCacheFresh(cwd, cachedGraph)) {
+  const diskCacheAllowed = env.CI !== "true";
+  if (cachedGraph && (diskCacheAllowed || !cachedGraph.fromDisk) && isGraphCacheFresh(cwd, cachedGraph)) {
     return cachedGraph.graph;
   }
-  const fromDisk = tryReadDiskGraphCache(cwd);
-  if (fromDisk) {
-    cachedGraph = fromDisk;
-    return fromDisk.graph;
+  if (diskCacheAllowed) {
+    const fromDisk = tryReadDiskGraphCache(cwd);
+    if (fromDisk) {
+      cachedGraph = fromDisk;
+      return fromDisk.graph;
+    }
   }
   const built = buildPrImportGraph({ cwd });
   if (built.unresolved.length === 0) {
     const entry = captureGraphCacheSnapshot(cwd, built);
     cachedGraph = entry;
-    tryWriteDiskGraphCache(entry);
+    if (diskCacheAllowed) tryWriteDiskGraphCache(entry);
   } else {
     cachedGraph = undefined;
   }
