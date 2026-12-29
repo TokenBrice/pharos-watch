@@ -60,6 +60,16 @@ describe("PR dataset integrity runner", () => {
     await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets"], log: () => {}, runCommandImpl });
     expect(runCommandImpl.mock.calls.map(([command]) => command))
       .toEqual(units.flatMap(({ commands }) => commands));
+    const log = vi.fn();
+    const failRun = vi.fn(async (command: string) =>
+      command.includes("generate-public-datasets.ts")
+        ? { status: 1, aborted: false, output: "Public dataset mirrors failed validation\n" }
+        : 0);
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets", "--json"], log, runCommandImpl: failRun });
+    expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+      status: 1,
+      failures: [{ id: "public-datasets", checkCommand: "npm run check:generated-artifacts -- --only=public-datasets --require-fresh" }],
+    });
     await expect(runGeneratedArtifacts({ argv: ["--require-fresh"], runCommandImpl }))
       .rejects.toThrow("--require-fresh requires --check");
     await expect(runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--integrity-only"], runCommandImpl }))
@@ -354,7 +364,7 @@ describe("generated artifact lifecycle", () => {
     expect(leafArtifacts.map((artifact) => artifact.id)).not.toContain("changelog-registry");
     for (const artifact of leafArtifacts) {
       for (const outputPath of artifact.outputPaths) {
-        if (/[*?[{]/.test(outputPath) || /\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/.test(outputPath)) continue;
+        if (/[*?[{]/.test(outputPath) || /\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/.test(outputPath)) continue;
         if (!/\.(?:[cm]?[jt]sx?|json)$/.test(outputPath)) continue;
         expect(GENERATED_LEAF_OUTPUTS.has(outputPath), `${artifact.id}: ${outputPath}`).toBe(true);
         if (outputPath.endsWith(".json")) continue;
@@ -379,6 +389,9 @@ describe("generated artifact lifecycle", () => {
     expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_CHECK: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "offline" })).toBe("validate");
     expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_SOURCE: "bulk" })).toBe("live");
     expect(resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1" })).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "live" })).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "validate" })).toBe("offline");
+    expect(() => resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "bogus" })).toThrow(/Invalid PHAROS_DETAIL_SNAPSHOT_MODE/);
     expect(() => resolveDetailSnapshotCliMode({ mode: "bogus" }, {})).toThrow(/Invalid --mode/);
     expect(() => resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_MODE: "bogus" })).toThrow(/Invalid PHAROS_DETAIL_SNAPSHOT_MODE/);
   });

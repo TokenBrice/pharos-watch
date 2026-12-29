@@ -34,7 +34,7 @@ const NETWORK_PACKAGES = /^(?:node:)?(?:https?|http2|net|tls|dgram)$|^(?:undici|
 const NETWORK_GLOBALS: Record<string, true> = { fetch: true, XMLHttpRequest: true, WebSocket: true, EventSource: true };
 const GLOBAL_OBJECTS: Record<string, true> = { globalThis: true, window: true, self: true, global: true };
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
-const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^./]+)\.ts$/;
+const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^/]+)\.ts$/;
 const TELEGRAM_IMPLEMENTATION = /^worker\/src\/(?:telegram\/|cron\/telegram\/)/;
 /** The materialization reader must stay on the cheap projection path; the full
  * publication parser is reserved for the publication writer. */

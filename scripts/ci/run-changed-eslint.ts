@@ -14,7 +14,7 @@ const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
 const TYPED_LINT_LEAF_ROOT_GLOBS = [
   "src/app/**",
 ] as const;
-const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^./]+)\.ts$/;
+const ARBITRARY_DECLARATION_SUFFIX = /\.d\.([^/]+)\.ts$/;
 
 export function isTypedLintIgnored(file: string): boolean {
   return TYPED_LINT_IGNORES.some((glob) => matchesGlob(file, glob));
@@ -118,9 +118,10 @@ export async function selectTypedLintWithImporters(
     const file = path.split(sep).join("/");
     if (selected.has(file)) continue;
     const text = readFileSync(resolve(cwd, file), "utf8");
-    // Escaped specifiers (e.g. `st\u0061tus`) resolve in TypeScript without the
-    // literal stem, so always include files containing unicode/hex escapes.
-    if (canPrefilter && !text.includes("\\u") && !text.includes("\\x") && !tokens.some((token) => text.includes(token))) {
+    // Escaped specifiers (e.g. `st\u0061tus`, `st\atus`, or line continuations)
+    // resolve in TypeScript without the literal stem, so always include files
+    // containing backslashes.
+    if (canPrefilter && !text.includes("\\") && !tokens.some((token) => text.includes(token))) {
       continue;
     }
     candidateFiles.push({ file, text });

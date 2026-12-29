@@ -132,7 +132,7 @@ export const GENERATED_LEAF_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeaf?: boolean; outputPaths: readonly string[] }>)
     .filter((artifact) => artifact.importLeaf === true)
     .flatMap((artifact) => artifact.outputPaths)
-    .filter((path) => !/[*?[{]/.test(path) && !/\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/.test(path) && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
+    .filter((path) => !/[*?[{]/.test(path) && !/\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/.test(path) && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
     .map(normalizeOwnershipPath),
 );
 
@@ -775,10 +775,10 @@ export function resolveModulePattern(
     const files = listFilesUnderPatternDirectory(directory, cwd, fs)
       .filter((file) => file.startsWith(repositoryPrefix) && file.endsWith(suffix))
       .sort();
+    if (GENERATED_LEAF_DIRECTORIES.has(directory) && GENERATED_LEAF_EXTENSIONS.has(extname(suffix))) {
+      return { files: files.length === 0 ? [directory] : [directory, ...files] };
+    }
     if (files.length === 0) {
-      if (GENERATED_LEAF_DIRECTORIES.has(directory) && GENERATED_LEAF_EXTENSIONS.has(extname(suffix))) {
-        return { files: [directory] };
-      }
       return { files, unresolved: `${importer} imports template ${pattern.value} that matches no repository file` };
     }
     return { files };

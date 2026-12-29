@@ -584,7 +584,10 @@ function artifactCommand(capture: boolean): CommandImplementation {
   };
 }
 
-function describeFailure({ id, output = "", error }: ArtifactRunResult) {
+function describeFailure(
+  { id, output = "", error }: ArtifactRunResult,
+  { requireFresh = false }: { requireFresh?: boolean } = {},
+) {
   const marker = output.split("\n").find((line) => line.startsWith(DRIFT_PREFIX));
   const declared: string[] = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === id)?.outputPaths ?? [];
   // Legacy checkers report their own file names. Never turn a runtime failure
@@ -603,7 +606,7 @@ function describeFailure({ id, output = "", error }: ArtifactRunResult) {
   }
   return {
     id, drift, paths: [...new Set(paths)],
-    checkCommand: `npm run check:generated-artifacts -- --only=${id}`,
+    checkCommand: `npm run check:generated-artifacts -- --only=${id}${requireFresh ? " --require-fresh" : ""}`,
     repairCommand: `npm run generated:write -- --only=${id}`,
     ...(!marker ? { reason: error?.message ?? (output.trim() || "Command failed without output") } : {}),
   };
@@ -673,7 +676,8 @@ export async function runGeneratedArtifacts({
     runCommandImpl: runCommandImpl ?? artifactCommand(json || (checking && fix)),
   });
   const failures = (result: GeneratedArtifactsResult) => result.results
-    .filter((item) => item.status !== 0 && !item.aborted).map(describeFailure);
+    .filter((item) => item.status !== 0 && !item.aborted)
+    .map((item) => describeFailure(item, { requireFresh: options.requireFresh }));
   let result = await run(executionPhases, check);
   const initial = failures(result);
   let finalFailures = initial;

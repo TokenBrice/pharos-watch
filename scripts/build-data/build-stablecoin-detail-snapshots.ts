@@ -748,12 +748,16 @@ export function resolveDetailSnapshotCliMode(
     return "validate";
   }
   const envMode = env.PHAROS_DETAIL_SNAPSHOT_MODE?.trim();
-  if (envMode) {
-    return parseDetailSnapshotMode(envMode, "PHAROS_DETAIL_SNAPSHOT_MODE", false);
-  }
-  // The offline bootstrap is explicitly requested by the workspace and Pages lanes.
+  const parsedEnvMode = envMode
+    ? parseDetailSnapshotMode(envMode, "PHAROS_DETAIL_SNAPSHOT_MODE", false)
+    : null;
+  // The offline bootstrap is explicitly requested by the workspace and Pages lanes
+  // and must stay offline even if the shell inherited PHAROS_DETAIL_SNAPSHOT_MODE=live.
   if (env.PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP === "1") {
     return "offline";
+  }
+  if (parsedEnvMode) {
+    return parsedEnvMode;
   }
   if (values.execute === true) {
     return "live";

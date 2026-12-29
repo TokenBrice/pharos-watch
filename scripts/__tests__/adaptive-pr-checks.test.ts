@@ -313,8 +313,13 @@ describe("adaptive PR checks", () => {
   it("selects typed lint, compiler/domain/owner guards, and excludes test-only structural checks", async () => {
     const typed = (...f: string[]) => staticNames(f, { group: "typed-lint" }).filter((n) => n.startsWith("lint:typed"));
     expect(typed("eslint.typed.config.mjs", "worker/src/lib/auth.ts")).toEqual(["lint:typed"]);
+    expect(typed("scripts/lib/typed-lint-scope.mjs")).toEqual(["lint:typed"]);
     expect(typed("worker/tsconfig.json")).toEqual(["lint:typed"]);
     for (const i of ["package.json", "package-lock.json", "shared/contracts/package.json"]) expect(typed(i), i).toEqual(["lint:typed"]);
+    expect(staticNames(["scripts/lib/typed-lint-scope.mjs"], { group: "guards" })).toContain("check:architecture-boundaries");
+    expect(staticNames(["scripts/lib/missing-artifact-preflight.mts"], { group: "guards" })).toEqual(
+      expect.arrayContaining(["check:architecture-boundaries", "check:runtime-reachability", "check:editorial-content"]),
+    );
     expect(typed("shared/lib/supply.ts", "worker/src/lib/__tests__/auth.test.ts")).toEqual(["lint:typed:changed"]);
     expect(typed("shared/types/status.ts")).toEqual(["lint:typed:changed"]);
     expect(typed("src/components/x.tsx", "worker/src/lib/deleted.ts")).toEqual([]);

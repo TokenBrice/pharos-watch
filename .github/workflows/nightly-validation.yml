@@ -259,6 +259,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - name: Verify isolated public runtime
         id: public-runtime
@@ -286,6 +287,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-generated: "true"
+          cache-npm: "true"
           node-modules-cache: "true"
       - run: npm run test:v9-resource
       - name: Retain V9 resource results
@@ -311,6 +313,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-only: "safety-score-v9-evaluation-build,report-card-registry-fingerprint"
+          cache-npm: "true"
           node-modules-cache: "true"
       - run: npm run safety-score-v9:check-monotonicity
 

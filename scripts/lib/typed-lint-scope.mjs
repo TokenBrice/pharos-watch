@@ -38,4 +38,4 @@ export const TYPED_LINT_IGNORES = [
  * files are intentionally excluded because TypeScript only recognizes `.ts` for
  * arbitrary-extension declarations.
  */
-export const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/;
+export const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/;

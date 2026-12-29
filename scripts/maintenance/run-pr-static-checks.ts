@@ -92,6 +92,7 @@ const FAILURE_SCENARIO_TRIGGER_PATHS = new Set([
 // verdict of any in-scope file, so a change to one runs the full `lint:typed`.
 const TYPED_LINT_CONFIG_INPUTS = new Set([
   "eslint.typed.config.mjs",
+  "scripts/lib/typed-lint-scope.mjs",
   "package.json",
   "package-lock.json",
   "shared/contracts/package.json",
@@ -107,7 +108,7 @@ const ROOT_TYPECHECK_WIDENED_TRIGGERS = [
   /(^|\/)package\.json$/,
   /(^|\/)tsconfig[^/]*\.json$/,
   /^next\.config\.[^/]+$/,
-  /\.d\.[cm]?ts$|\.d\.[^./]+\.ts$/,
+  /\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/,
   /^src\/generated\//,
 ];
 const ROOT_TYPECHECK_SOURCE_EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -407,10 +408,10 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-fetch-body-timeouts\.ts|lib\/ts-ast\.mts)$/)) {
     selected.push({ name: "check:fetch-body-timeouts" });
   }
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs))$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs|missing-artifact-preflight\.mts))$/)) {
     selected.push({ name: "check:runtime-reachability" });
   }
-  if (sharedGuardInfra || hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/(?:ci\/check-architecture-boundaries\.ts|lib\/(?:ts-ast\.mts|package-imports\.mts|homepage-copy-policy\.mjs|automation-registry\.mjs))$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/(?:ci\/check-architecture-boundaries\.ts|lib\/(?:ts-ast\.mts|package-imports\.mts|homepage-copy-policy\.mjs|automation-registry\.mjs|typed-lint-scope\.mjs|missing-artifact-preflight\.mts))$/)) {
     selected.push({ name: "check:architecture-boundaries" });
   }
   if (sharedGuardInfra || hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {
@@ -421,7 +422,7 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   }
   if (
     sharedGuardInfra
-    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts))/)
+    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts|missing-artifact-preflight\.mts))/)
     || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
   ) {
     selected.push({ name: "check:editorial-content" });

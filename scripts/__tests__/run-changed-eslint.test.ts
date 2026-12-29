@@ -115,6 +115,8 @@ describe("run-changed-eslint typed-lint narrowing", () => {
       "shared/lib/editorial-style.ts": 'import { RULES } from "./editorial-style.generated";\nexport { RULES };\n',
       "shared/types/status.ts": "export interface Status { ok: boolean }\n",
       "src/lib/escaped-status.ts": 'import type { Status } from "@shared/types/st\\u0061tus";\nexport type S = Status;\n',
+      "src/lib/identity-escaped-status.ts": 'import type { Status } from "@shared/types/st\\atus";\nexport type S = Status;\n',
+      "src/lib/continued-status.ts": 'import type { Status } from "@shared/types/st\\\natus";\nexport type S = Status;\n',
     });
 
     await expect(
@@ -127,7 +129,11 @@ describe("run-changed-eslint typed-lint narrowing", () => {
 
     await expect(
       selectTypedLintWithImporters(["shared/types/status.ts"], cwd),
-    ).resolves.toEqual(["src/lib/escaped-status.ts"]);
+    ).resolves.toEqual([
+      "src/lib/continued-status.ts",
+      "src/lib/escaped-status.ts",
+      "src/lib/identity-escaped-status.ts",
+    ]);
   });
 
   it("keeps run-pr-static-checks.ts free of eager typescript and typescript-eslint imports", () => {

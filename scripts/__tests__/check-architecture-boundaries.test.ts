@@ -56,3 +56,14 @@ it("requires the runtime JSON asset when a value import resolves through a .d.js
     ]));
   });
 });
+
+it("treats multi-dot arbitrary-extension .d.module.css.ts declarations as declaration stubs without crashing", () => {
+  withTempRepo("architecture-multidot-decl", {
+    "tsconfig.json": JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler", allowArbitraryExtensions: true } }),
+    "src/lib/theme.module.css": ".root {}\n",
+    "src/lib/theme.d.module.css.ts": "declare const styles: { readonly root: string };\nexport default styles;\n",
+    "src/lib/consumer.ts": 'import styles from "./theme.module.css";\nexport const cls = styles.root;\n',
+  }, (root) => {
+    expect(checkArchitectureBoundaries(root, ["frontend-routes"])).toEqual([]);
+  });
+});
