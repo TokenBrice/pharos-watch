@@ -130,13 +130,15 @@ for (const [entry, importers] of TELEGRAM_PUBLIC_ENTRIES) {
 }
 
 // Direct authored imports, including types. Same-layer edges must also be acyclic.
+// The digest outbox key uses a slash so no `worker/src/telegram/<dir>/` folder can
+// collide with it via single-segment directory matching.
 const TELEGRAM_LAYERS: Readonly<Record<string, readonly string[]>> = {
   common: [],
   store: ["common"],
   presentation: ["common", "store"],
   delivery: ["common", "store"],
   digest: ["common"],
-  "digest-outbox": ["common", "digest", "delivery"],
+  "digest/digest-outbox": ["common", "digest", "delivery"],
   ops: ["common", "store", "delivery"],
   "mini-app": ["common", "store"],
   admin: ["common", "store", "delivery"],
@@ -144,6 +146,7 @@ const TELEGRAM_LAYERS: Readonly<Record<string, readonly string[]>> = {
   commands: ["common", "store", "presentation", "delivery", "settings", "ops"],
   callbacks: ["common", "store", "presentation", "delivery", "settings", "ops"],
   webhook: ["common", "store", "presentation", "delivery", "settings", "ops", "commands", "callbacks"],
+  "cron-telegram": ["common", "store", "delivery"],
 };
 const DIGEST_LAYERS: Readonly<Record<string, readonly string[]>> = {
   editorial: [],
@@ -154,7 +157,8 @@ const DIGEST_LAYERS: Readonly<Record<string, readonly string[]>> = {
 
 function telegramLayer(file: string): string | undefined {
   // Only the outbox sends messages. Formatting must not pull in the Bot API.
-  if (file === "worker/src/telegram/digest/digest-outbox.ts") return "digest-outbox";
+  if (file === "worker/src/telegram/digest/digest-outbox.ts") return "digest/digest-outbox";
+  if (file.startsWith("worker/src/cron/telegram/")) return "cron-telegram";
   return /^worker\/src\/telegram\/([^/]+)\//.exec(file)?.[1]
     ?? (file.startsWith("worker/src/telegram/") ? "(root)" : undefined);
 }
@@ -254,7 +258,8 @@ class DependencyGraph {
       result.errors.push("missing module");
       return result;
     }
-    if (!SOURCE_EXTENSIONS.has(extname(file)) || DECLARATION_FILE_PATTERN.test(file)) return result;
+    if (!SOURCE_EXTENSIONS.has(extname(file))) return result;
+    if (authored ? pairedRuntimeAssetForDeclaration(file) !== null : DECLARATION_FILE_PATTERN.test(file)) return result;
     // Reachability policies erase types; direct boundary policies inspect
     // authored syntax so type imports cannot bypass the feature's API.
     const original = parseSourceFile(absolute);
@@ -344,34 +349,126 @@ class DependencyGraph {
         add(statement.moduleReference.expression.text);
       }
     }
+    const isModulePackage = (specifier: string) => specifier === "module" || specifier === "node:module";
+    const createRequireNames = new Set<string>();
+    const moduleNamespaceNames = new Set<string>();
+    const requireLoaderNames = new Set<string>();
+    const isDirectRequireCall = (node: ts.Node): node is ts.CallExpression =>
+      ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require";
+    const isModuleRequireCall = (node: ts.Node): boolean =>
+      isDirectRequireCall(node) && node.arguments.length > 0 && ts.isStringLiteralLike(node.arguments[0])
+      && isModulePackage(node.arguments[0].text);
+    const isCreateRequireExpression = (node: ts.Expression): boolean => {
+      if (ts.isParenthesizedExpression(node)) return isCreateRequireExpression(node.expression);
+      if (ts.isIdentifier(node)) return createRequireNames.has(node.text);
+      if (ts.isPropertyAccessExpression(node) && node.name.text === "createRequire") {
+        return (ts.isIdentifier(node.expression) && moduleNamespaceNames.has(node.expression.text))
+          || isModuleRequireCall(node.expression);
+      }
+      if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
+        && node.argumentExpression.text === "createRequire") {
+        return (ts.isIdentifier(node.expression) && moduleNamespaceNames.has(node.expression.text))
+          || isModuleRequireCall(node.expression);
+      }
+      return false;
+    };
+    const isCreateRequireCall = (node: ts.Node): node is ts.CallExpression =>
+      ts.isCallExpression(node) && isCreateRequireExpression(node.expression);
+    const isNonValueName = (node: ts.Identifier): boolean => {
+      const parent = node.parent;
+      if (!parent) return false;
+      if ((ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent) || ts.isPropertyDeclaration(parent)
+        || ts.isMethodDeclaration(parent) || ts.isMethodSignature(parent) || ts.isGetAccessorDeclaration(parent)
+        || ts.isSetAccessorDeclaration(parent) || ts.isEnumMember(parent)) && parent.name === node) return true;
+      if (ts.isPropertyAccessExpression(parent) && parent.name === node) return true;
+      if (ts.isImportSpecifier(parent) && (parent.propertyName === node || parent.name === node)) return true;
+      if (ts.isExportSpecifier(parent) && (parent.propertyName === node || (parent.propertyName !== undefined && parent.name === node))) return true;
+      if (ts.isBindingElement(parent) && parent.propertyName === node) return true;
+      if ((ts.isImportClause(parent) || ts.isNamespaceImport(parent)) && parent.name === node) return true;
+      if (ts.isTypeReferenceNode(parent) || ts.isTypeQueryNode(parent) || ts.isQualifiedName(parent)) return true;
+      return false;
+    };
+    const collectRequireLoaders = (node: ts.Node) => {
+      if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)
+        && isModulePackage(node.moduleSpecifier.text) && node.importClause) {
+        if (node.importClause.name) moduleNamespaceNames.add(node.importClause.name.text);
+        const bindings = node.importClause.namedBindings;
+        if (bindings && ts.isNamespaceImport(bindings)) moduleNamespaceNames.add(bindings.name.text);
+        if (bindings && ts.isNamedImports(bindings)) {
+          for (const element of bindings.elements) {
+            if ((element.propertyName?.text ?? element.name.text) === "createRequire") {
+              createRequireNames.add(element.name.text);
+            }
+          }
+        }
+      }
+      if (ts.isVariableDeclaration(node) && node.initializer) {
+        if (isModuleRequireCall(node.initializer)) {
+          if (ts.isIdentifier(node.name)) moduleNamespaceNames.add(node.name.text);
+          if (ts.isObjectBindingPattern(node.name)) {
+            for (const element of node.name.elements) {
+              const prop = element.propertyName && ts.isIdentifier(element.propertyName)
+                ? element.propertyName.text
+                : ts.isIdentifier(element.name) ? element.name.text : undefined;
+              if (prop === "createRequire" && ts.isIdentifier(element.name)) createRequireNames.add(element.name.text);
+            }
+          }
+        } else if (isCreateRequireExpression(node.initializer) && ts.isIdentifier(node.name)) {
+          createRequireNames.add(node.name.text);
+        } else if (isCreateRequireCall(node.initializer) && ts.isIdentifier(node.name)) {
+          requireLoaderNames.add(node.name.text);
+        }
+      }
+      ts.forEachChild(node, collectRequireLoaders);
+    };
+    collectRequireLoaders(source);
+
+    const recordDynamicArgument = (argument: ts.Expression | undefined) => {
+      if (argument && ts.isStringLiteralLike(argument)) add(argument.text);
+      else if (argument && ts.isTemplateExpression(argument) && argument.head.text.startsWith(".")
+        && argument.head.text.includes("/")) {
+        // Bundlers expand relative template imports to every matching file.
+        // Do the same; an unconstrained import(expr) remains a closed failure.
+        const prefix = argument.head.text;
+        const directory = resolve(dirname(absolute), prefix.slice(0, prefix.lastIndexOf("/") + 1));
+        const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pattern = new RegExp(`^${escape(prefix)}${argument.templateSpans.map((span) => `.*${escape(span.literal.text)}`).join("")}$`);
+        const matches = existsSync(directory) ? collectSourceFiles(directory).filter((file) => {
+          const specifier = repoPath(dirname(absolute), file);
+          return pattern.test(specifier.startsWith(".") ? specifier : `./${specifier}`);
+        }) : [];
+        if (!matches.length) result.errors.push("unresolved template dependency");
+        for (const match of matches) result.dependencies.push(repoPath(this.root, realpathSync(match)));
+      } else result.errors.push("non-literal executable dependency");
+    };
+
     const visit = (node: ts.Node) => {
       if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier
         && ts.isStringLiteralLike(node.moduleSpecifier)) add(node.moduleSpecifier.text);
       if (authored && ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)
         && ts.isStringLiteralLike(node.argument.literal)) add(node.argument.literal.text);
-      if (ts.isIdentifier(node) && node.text === "require"
-        && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) {
-        result.errors.push("non-literal executable dependency (escaped require)");
+      if (ts.isIdentifier(node) && !isNonValueName(node)) {
+        const isCallCallee = ts.isCallExpression(node.parent) && node.parent.expression === node;
+        const isDeclName = (ts.isVariableDeclaration(node.parent) || ts.isBindingElement(node.parent)) && node.parent.name === node;
+        if (node.text === "require" && !isCallCallee && !isDeclName) {
+          result.errors.push("non-literal executable dependency (escaped require)");
+        } else if (requireLoaderNames.has(node.text) && !isCallCallee && !isDeclName) {
+          result.errors.push("non-literal executable dependency (escaped require)");
+        } else if (createRequireNames.has(node.text) && !isCallCallee && !isDeclName
+          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node && ts.isIdentifier(node.parent.name))) {
+          result.errors.push("non-literal executable dependency (escaped createRequire)");
+        }
       }
-      if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword
-        || (ts.isIdentifier(node.expression) && node.expression.text === "require"))) {
-        const argument = node.arguments[0];
-        if (argument && ts.isStringLiteralLike(argument)) add(argument.text);
-        else if (argument && ts.isTemplateExpression(argument) && argument.head.text.startsWith(".")
-          && argument.head.text.includes("/")) {
-          // Bundlers expand relative template imports to every matching file.
-          // Do the same; an unconstrained import(expr) remains a closed failure.
-          const prefix = argument.head.text;
-          const directory = resolve(dirname(absolute), prefix.slice(0, prefix.lastIndexOf("/") + 1));
-          const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          const pattern = new RegExp(`^${escape(prefix)}${argument.templateSpans.map((span) => `.*${escape(span.literal.text)}`).join("")}$`);
-          const matches = existsSync(directory) ? collectSourceFiles(directory).filter((file) => {
-            const specifier = repoPath(dirname(absolute), file);
-            return pattern.test(specifier.startsWith(".") ? specifier : `./${specifier}`);
-          }) : [];
-          if (!matches.length) result.errors.push("unresolved template dependency");
-          for (const match of matches) result.dependencies.push(repoPath(this.root, realpathSync(match)));
-        } else result.errors.push("non-literal executable dependency");
+      if (ts.isCallExpression(node)) {
+        if (node.expression.kind === ts.SyntaxKind.ImportKeyword
+          || (ts.isIdentifier(node.expression) && (node.expression.text === "require" || requireLoaderNames.has(node.expression.text)))
+          || isCreateRequireCall(node.expression)) {
+          recordDynamicArgument(node.arguments[0]);
+        } else if (isCreateRequireExpression(node.expression)
+          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node && ts.isIdentifier(node.parent.name))
+          && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) {
+          result.errors.push("non-literal executable dependency (escaped createRequire)");
+        }
       }
       ts.forEachChild(node, visit);
     };
@@ -387,9 +484,10 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
   root = realpathSync(resolve(root));
   const graph = new DependencyGraph(root);
   const violations = new Set<string>();
-  const sources = (directory: string) => existsSync(resolve(root, directory))
+  const sources = (directory: string, includeDeclarations = false) => existsSync(resolve(root, directory))
     ? collectSourceFiles(resolve(root, directory), { extensions: SOURCE_EXTENSIONS })
-      .filter((file) => !/\.(?:test|test-support|d)\.[cm]?[jt]sx?$/.test(file))
+      .filter((file) => !/\.(?:test|spec|test-support)\.[cm]?[jt]sx?$/.test(file)
+        && (includeDeclarations ? pairedRuntimeAssetForDeclaration(file) === null : !DECLARATION_FILE_PATTERN.test(file)))
       .map((file) => repoPath(root, realpathSync(file)))
     : [];
   const walk = (rule: Rule, entries: string[], forbidden: (file: string) => boolean,
@@ -431,7 +529,9 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
   for (const rule of rules) {
     if (rule === "worker-lib-no-cron" || rule === "worker-scripts-no-cron") {
       const directory = rule === "worker-lib-no-cron" ? "worker/src/lib" : "worker/scripts";
-      for (const file of sources(directory)) {
+      const entries = sources(directory, true);
+      if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
+      for (const file of entries) {
         for (const dependency of authoredDependencies(rule, file)) {
           if (dependency.startsWith("worker/src/cron/")) {
             violations.add(`${rule}: ${file} -> ${dependency}: forbidden dependency`);
@@ -440,38 +540,62 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       }
     } else if (rule === "telegram-layers" || rule === "digest-layers") {
       const telegram = rule === "telegram-layers";
-      const directory = telegram ? "worker/src/telegram" : "worker/src/cron";
+      const entries = telegram
+        ? [...sources("worker/src/telegram", true), ...sources("worker/src/cron/telegram", true)]
+        : sources("worker/src/cron", true).filter((file) => digestLayer(file) !== undefined);
+      if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
       const layers = telegram ? TELEGRAM_LAYERS : DIGEST_LAYERS;
       const layerOf = telegram ? telegramLayer : digestLayer;
       const visited = new Set<string>();
       const stack: string[] = [];
-      const visit = (file: string): void => {
-        const layer = layerOf(file);
-        if (!layer) return;
-        if (!Object.hasOwn(layers, layer)) {
+      const visit = (file: string, originLayer: string, originPath: readonly string[]): void => {
+        const cycle = stack.indexOf(file);
+        if (cycle >= 0) {
+          const cyclePath = [...stack.slice(cycle), file];
+          if (cyclePath.some((member) => layerOf(member) !== undefined)) {
+            violations.add(`${rule}: ${cyclePath.join(" -> ")}: dependency cycle`);
+          }
+          return;
+        }
+        const ownLayer = layerOf(file);
+        const visitKey = ownLayer || file.startsWith("worker/src/") ? `${file}\0${originLayer}` : file;
+        if (visited.has(visitKey)) return;
+        if (ownLayer && !Object.hasOwn(layers, ownLayer)) {
           violations.add(`${rule}: ${file}: unknown layer`);
           return;
         }
-        const cycle = stack.indexOf(file);
-        if (cycle >= 0) {
-          violations.add(`${rule}: ${[...stack.slice(cycle), file].join(" -> ")}: dependency cycle`);
+        if (ownLayer && originPath.length > 0 && ownLayer !== originLayer && !layers[originLayer].includes(ownLayer)) {
+          violations.add(`${rule}: ${[...originPath, file].join(" -> ")}: forbidden dependency`);
           return;
         }
-        if (visited.has(file)) return;
-        visited.add(file);
+        visited.add(visitKey);
         stack.push(file);
+        const nextLayer = ownLayer ?? originLayer;
+        const nextOriginPath = ownLayer ? [file] : [...originPath, file];
         for (const dependency of authoredDependencies(rule, file)) {
-          const target = layerOf(dependency);
-          if (!target) continue;
-          if (target !== layer && !layers[layer].includes(target)) {
+          if (dependency.startsWith("package:")) continue;
+          if (telegram && file.startsWith("worker/src/telegram/") && dependency.startsWith("worker/src/cron/")) {
             violations.add(`${rule}: ${file} -> ${dependency}: forbidden dependency`);
-          } else {
-            visit(dependency);
+            continue;
           }
+          if (!telegram && nextLayer === "editorial" && dependency.startsWith("worker/src/cron/")
+            && digestLayer(dependency) !== "editorial") {
+            violations.add(`${rule}: ${[...nextOriginPath, dependency].join(" -> ")}: forbidden dependency`);
+            continue;
+          }
+          visit(dependency, nextLayer, nextOriginPath);
         }
         stack.pop();
       };
-      for (const file of sources(directory)) visit(file);
+      for (const file of entries) {
+        const ownLayer = layerOf(file);
+        if (!ownLayer) continue;
+        if (!Object.hasOwn(layers, ownLayer)) {
+          violations.add(`${rule}: ${file}: unknown layer`);
+          continue;
+        }
+        visit(file, ownLayer, []);
+      }
     } else if (rule === "reserve-network") {
       // Existing adapters may use the vetted EVM RPC transport as well as the
       // two adapter request helpers. No new wrapper becomes a trusted gateway.
@@ -479,7 +603,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       walk(rule, sources(ADAPTERS).filter((file) => !gateways.has(file)),
         (file) => /^worker\/src\/lib\/fetch-retry\.[cm]?tsx?$/.test(file), gateways);
     } else if (rule === "frontend-routes") {
-      walk(rule, ["src/components", "src/hooks", "src/lib"].flatMap(sources),
+      walk(rule, ["src/components", "src/hooks", "src/lib"].flatMap((directory) => sources(directory)),
         (file) => file.startsWith("src/app/"));
       for (const directory of ["src/app/learn/case-studies/content", "src/app/learn/mechanisms/content"]) {
         for (const file of sources(directory)) {

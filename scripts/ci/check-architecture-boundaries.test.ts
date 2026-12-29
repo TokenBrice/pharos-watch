@@ -511,4 +511,62 @@ describe("Worker dependency layers", () => {
     writeText(root, `${folder}/b.ts`, 'export type { A } from "./a";');
     expect(checkArchitectureBoundaries(root, [rule])).toEqual([expect.stringContaining(": dependency cycle")]);
   });
+
+  it("fails closed when layer roots are absent, classifies cron/telegram, blocks helper bypasses/cycles, and guards digest-outbox directory collision", () => {
+    const empty = fixture();
+    expect(checkArchitectureBoundaries(empty, ["worker-lib-no-cron", "worker-scripts-no-cron", "telegram-layers", "digest-layers"]))
+      .toEqual([
+        "digest-layers: no entrypoints",
+        "telegram-layers: no entrypoints",
+        "worker-lib-no-cron: no entrypoints",
+        "worker-scripts-no-cron: no entrypoints",
+      ]);
+
+    // cron/telegram -> webhook and telegram -> cron are forbidden; cycles crossing unclassified helpers are caught.
+    const tg = fixture();
+    writeText(tg, "worker/src/telegram/common/a.ts", 'export { helper } from "../../lib/helper";');
+    writeText(tg, "worker/src/lib/helper.ts", 'export { hook } from "../telegram/webhook/entry";');
+    writeText(tg, "worker/src/telegram/webhook/entry.ts", 'import "../common/a"; export const hook = 1;');
+    writeText(tg, "worker/src/cron/telegram/dispatch/job.ts", 'import "../../../telegram/webhook/entry";');
+    writeText(tg, "worker/src/telegram/digest-outbox/fake.ts", 'export const fake = 1;');
+    const tgViolations = checkArchitectureBoundaries(tg, ["telegram-layers"]);
+    expect(tgViolations).toEqual(expect.arrayContaining([
+      "telegram-layers: worker/src/telegram/common/a.ts -> worker/src/lib/helper.ts -> worker/src/telegram/webhook/entry.ts: forbidden dependency",
+      "telegram-layers: worker/src/cron/telegram/dispatch/job.ts -> worker/src/telegram/webhook/entry.ts: forbidden dependency",
+      "telegram-layers: worker/src/telegram/digest-outbox/fake.ts: unknown layer",
+    ]));
+
+    // Direct telegram -> cron/telegram is forbidden even without helper indirection.
+    const tgRev = fixture();
+    writeText(tgRev, "worker/src/telegram/common/a.ts", 'import "../../cron/telegram/job";');
+    writeText(tgRev, "worker/src/cron/telegram/job.ts", 'export const job = 1;');
+    expectViolation(tgRev, "telegram-layers", "telegram-layers: worker/src/telegram/common/a.ts -> worker/src/cron/telegram/job.ts: forbidden dependency");
+
+    // digest editorial cannot reach unlayered cron helpers, and cycles through unclassified helpers are caught.
+    const dg = fixture();
+    writeText(dg, "worker/src/cron/digest/editorial/a.ts", 'import "../../unlayered";');
+    writeText(dg, "worker/src/cron/unlayered.ts", 'export const u = 1;');
+    writeText(dg, "worker/src/cron/digest/b.ts", 'export { loop } from "../../lib/loop";');
+    writeText(dg, "worker/src/lib/loop.ts", 'import "../cron/digest/b"; export const loop = 1;');
+    const dgViolations = checkArchitectureBoundaries(dg, ["digest-layers"]);
+    expect(dgViolations).toEqual(expect.arrayContaining([
+      "digest-layers: worker/src/cron/digest/editorial/a.ts -> worker/src/cron/unlayered.ts: forbidden dependency",
+      "digest-layers: worker/src/cron/digest/b.ts -> worker/src/lib/loop.ts -> worker/src/cron/digest/b.ts: dependency cycle",
+    ]));
+  });
+
+  it("tracks createRequire loaders, ignores object property names named require, inspects authored .d.ts, and skips .spec.ts", () => {
+    const root = fixture();
+    writeText(root, "worker/src/cron/task.ts", "export type Job = string; export const run = 1;");
+    writeText(root, "worker/src/lib/ok.ts", "export const cfg = { require: true };");
+    writeText(root, "worker/src/lib/ok.spec.ts", 'import { run } from "../cron/task"; export const t = run;');
+    expectNoViolations(root, "worker-lib-no-cron");
+
+    writeText(root, "worker/src/lib/ambient.d.ts", 'import type { Job } from "../cron/task"; export type Alias = Job;');
+    writeText(root, "worker/scripts/load.ts", 'import { createRequire } from "node:module"; const req = createRequire(import.meta.url); req("../src/cron/task");');
+    expect(checkArchitectureBoundaries(root, ["worker-lib-no-cron", "worker-scripts-no-cron"])).toEqual(expect.arrayContaining([
+      "worker-lib-no-cron: worker/src/lib/ambient.d.ts -> worker/src/cron/task.ts: forbidden dependency",
+      "worker-scripts-no-cron: worker/scripts/load.ts -> worker/src/cron/task.ts: forbidden dependency",
+    ]));
+  });
 });

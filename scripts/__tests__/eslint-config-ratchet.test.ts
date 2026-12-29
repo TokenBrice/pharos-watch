@@ -418,7 +418,6 @@ tester.run("pharos/frontend-dynamic-import-boundaries", pharos("frontend-dynamic
 const lib = "worker/src/lib/a.ts";
 tester.run("pharos/worker-import-boundaries", pharos("worker-import-boundaries"), {
   valid: [
-    ...at(lib, ...forms(["../cron/x"], TYPE, TYPEOF), 'import { type X } from "../cron/x";', 'export type { X } from "../cron/x";', 'import type C = require("../cron/x");'),
     ...at("worker/src/lib/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
     ...at("worker/src/api/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
   ],
@@ -426,7 +425,9 @@ tester.run("pharos/worker-import-boundaries", pharos("worker-import-boundaries")
     ...bad("workerFrontend", lib, ...forms(["@/lib/x"], IMPORT, REQUIRE, TYPEOF)),
     ...bad("apiCron", "worker/src/api/a.ts", 'import { x } from "../cron/x";'),
     ...bad("apiCron", "worker/src/cron/a.ts", 'import type { X } from "../api/x";'),
-    ...bad("libCron", lib, 'import { x, type Y } from "../cron/x";', 'export { x } from "../cron/x";',
+    ...bad("libCron", lib, ...forms(["../cron/x"], TYPE, TYPEOF),
+      'import { type X } from "../cron/x";', 'export type { X } from "../cron/x";', 'import type C = require("../cron/x");',
+      'import { x, type Y } from "../cron/x";', 'export { x } from "../cron/x";',
       'export * from "../cron/x";', 'const x = import("../cron/x");', 'import "../cron/x";', 'require("../cron/x");',
       'const y = import("../cron/" + "sync-redemption-backstops");', 'const z = import(`../cron/${"x"}`);'),
   ],
