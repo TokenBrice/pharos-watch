@@ -653,7 +653,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
     scoringDisposition:
       "Scoring disposition (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
     effectiveScoringWeight:
-      "Effective scoring weight (0-1); zero for excluded or not-applicable diagnostics, one for active control components.",
+      "Effective scoring weight (0-1); defaults to 0 for excluded or not-applicable diagnostics, otherwise 1 for active control components.",
     binding:
       "True when this component binds the minimum-component Control pillar evaluation.",
     posture:

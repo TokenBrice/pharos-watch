@@ -178,7 +178,7 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   sourceId: "Identifier of the upstream data source or feed within the observer.",
   causeGapRefs: "Indices into the publication's evidence-gap catalog naming missing or degraded inputs behind this score.",
   aggregationDisposition: "Pillar aggregation disposition (`included`, `excluded-a-b`, or `unavailable`); defaults to `included`.",
-  limitedEvidenceCauses: "Machine-readable cause codes explaining why evidence for this pillar or score is limited.",
+  limitedEvidenceCauses: "Machine-readable cause codes explaining why evidence for this pillar or score is limited; defaults to empty when omitted.",
   upstreamAssetId: "Canonical Pharos stablecoin or collateral asset ID of the referenced upstream dependency.",
   liabilityBookKey: "Canonical liability book key identifying the token obligations covered by this reserve scope.",
   deploymentRefs: "Normalized economic deployment keys (`chain:kind:address`) covered by this reserve observation scope.",

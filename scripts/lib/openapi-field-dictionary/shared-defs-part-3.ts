@@ -483,7 +483,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
     normalizedWeight: "Normalized weight (0-1) of this sub-factor within its parent component; defaults to 0 when omitted.",
     cause: "Causal evidence class (`A`, `B`, `C`, `U`, or `D`) qualifying this sub-factor, or null when fully measured.",
     scoringDisposition: "Disposition governing how this sub-factor enters scoring (`included`, `bounded-uncertainty`, `excluded-pipeline`, `excluded-uncurated`, `measured-adverse`, or `not-applicable`).",
-    effectiveScoringWeight: "Effective normalized scoring weight (0-1) after exclusions; defaults to 0 for excluded or not-applicable rows.",
+    effectiveScoringWeight: "Effective normalized scoring weight (0-1) after exclusions; defaults to 0 for excluded or not-applicable rows, otherwise 1.",
   },
 
   // ExitExecutionOutputLegSchema (inputReference, feeReferences[], outputs[])
@@ -558,7 +558,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
     responsibility: "Canonical evidence responsibility owner bucket for limiting Safety Score facts.",
     factCount: "Count of distinct evidence obligations (or historical witnesses) attributed to this responsibility owner; defaults to 0.",
     criticalFactCount: "Subset of `factCount` representing critical limiting obligations under this owner; defaults to 0.",
-    reasonCodes: "Sorted unique V9 reason codes observed among facts owned by this responsibility bucket.",
+    reasonCodes: "Sorted unique V9 reason codes observed among facts owned by this responsibility bucket; defaults to empty when omitted.",
     documentationFactCount: "Count of documentation-classified facts within `factCount`; omitted when zero.",
   },
 

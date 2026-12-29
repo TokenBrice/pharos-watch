@@ -499,9 +499,9 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
     scoringDisposition:
       "How the component entered Backing aggregation (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
     effectiveScoringWeight:
-      "Normalized weight (0-1) applied to this component in Backing evaluation; defaults to 0 when excluded.",
+      "Normalized weight (0-1) applied to this component in Backing evaluation; defaults to 0 for excluded or not-applicable rows, otherwise 1.",
     wholeAssetWeight:
-      "Share (0-1) of total asset backing represented by this slice before re-weighting, or null when unavailable.",
+      "Share (0-1) of total asset backing before re-weighting; defaults to `effectiveScoringWeight` when omitted, while null means unavailable.",
     weightedContribution:
       "Product of `score` and `effectiveScoringWeight` (0-100) contributed to the evaluated Backing score.",
     observationState:
@@ -697,7 +697,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
     scoringDisposition:
       "How the component entered route scoring (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
     effectiveScoringWeight:
-      "Normalized weight (0-1) actually applied to this component after exclusions; defaults to 0 when excluded.",
+      "Normalized weight (0-1) actually applied to this Exit route component; defaults to 0 for excluded or not-applicable rows, otherwise 1.",
     weight:
       "Policy-configured base weight (0-1) assigned to this Exit route component before exclusions.",
     weightedContribution:
@@ -803,7 +803,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
     scoringDisposition:
       "How the group entered Backing evaluation (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
     effectiveScoringWeight:
-      "Normalized weight (0-1) applied to this Backing sub-group; defaults to 0 when excluded.",
+      "Normalized weight (0-1) applied to this Backing sub-group; defaults to 0 for excluded or not-applicable rows, otherwise 1.",
   },
 
   SafetyScoreV9SerialDependency: {

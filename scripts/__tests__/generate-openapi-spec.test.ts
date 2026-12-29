@@ -357,6 +357,20 @@ describe("OpenAPI field dictionary ratchet and header drift parity", () => {
     expect(terseFallback.properties.explicitNote.description).toBe("Explicit full-sentence Zod description.");
     expect(openApiRaw).not.toMatch(/"description": "(?:Defaults to |Absent means |No interned |Documentation-classed )/);
 
+    for (const schemaName of [
+      "SafetyScoreV9BackingComponent",
+      "SafetyScoreV9BackingGroup",
+      "SafetyScoreV9BackingFactor",
+      "SafetyScoreV9ExitRouteComponent",
+      "SafetyScoreV9ControlComponent",
+    ] as const) {
+      const weightDesc = ((schemas[schemaName] as { properties: Record<string, { description?: string }> }).properties.effectiveScoringWeight.description) ?? "";
+      expect(weightDesc, schemaName).toMatch(/0.*excluded or not-applicable.*otherwise 1/i);
+    }
+    const wholeWeightDesc = ((schemas.SafetyScoreV9BackingComponent as { properties: Record<string, { description?: string }> }).properties.wholeAssetWeight.description) ?? "";
+    expect(wholeWeightDesc).toContain("effectiveScoringWeight");
+    expect(wholeWeightDesc).toMatch(/null means unavailable/i);
+
     const mb = (schemas.HealthResponse as { properties: { mintBurn: { properties: Record<string, { description?: string }> } } }).properties.mintBurn.properties;
     expect(mb.latestEventTs.description).toContain("Deprecated (30-day notice started 2026-12-22");
     const props = (applyOpenApiFieldDictionary({ ApiError: { type: "object", properties: { error: { type: "string" }, reason: { type: "string", description: "Explicit wins." }, stablecoinId: { type: "string" } } } }).ApiError as { properties: Record<string, { description?: string }> }).properties;
