@@ -757,6 +757,32 @@ describe("circuit-breaker", () => {
       expect((await getCircuitRecord(db, "dwellir-evm")).state).toBe("closed");
     });
 
+    it("stops closed-era CAS retries cleanly without INSERT if an observed row is deleted mid-flight", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const { db, sqlite } = fixtures.open();
+      seedCircuitRow(sqlite, "dwellir-evm", makeRecord({
+        state: "closed",
+        consecutiveFailures: 2,
+        lastFailureAt: now - 30,
+      }), now - 30);
+
+      // Simulate operator DELETE between initial read and conditional UPDATE.
+      const prepare = db.prepare.bind(db);
+      let deletedOnce = false;
+      vi.spyOn(db, "prepare").mockImplementation((sql) => {
+        if (!deletedOnce && sql.includes("UPDATE cache")) {
+          deletedOnce = true;
+          sqlite.prepare("DELETE FROM cache WHERE key = 'circuit:dwellir-evm'").run();
+        }
+        return prepare(sql);
+      });
+
+      const settled = await recordFencedOutcomeDecision(db, "dwellir-evm", "failure", { kind: "closed-era" });
+      expect(settled).toBeNull();
+      expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:dwellir-evm'").get()).toBeUndefined();
+      expect((await getCircuitRecord(db, "dwellir-evm")).consecutiveFailures).toBe(0);
+    });
+
     it("does not overwrite a concurrent recovery during abandoned-probe preview or CAS repair, and suppresses unresolved log on lost CAS", async () => {
       const now = Math.floor(Date.now() / 1000);
       const { db, sqlite } = fixtures.open();

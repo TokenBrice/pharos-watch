@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { buildAlchemyUrl, getAlchemyBlockNumber } from "../alchemy-logs";
 import { buildChainRpcs } from "../chain-registry";
 import { CIRCUIT_SOURCE } from "../constants";
 import {
@@ -19,12 +20,16 @@ import {
   summarizeDwellirCircuitScope,
 } from "../dwellir-circuit";
 import { createDwellirNativeCapability } from "../dwellir-native";
+import { createBudget } from "../evm-logs";
 import {
   fetchEvmBlockNumber,
   fetchEvmRpcBatch,
   requestJsonRpcAtUrl,
   type JsonRpcTransportOutcome,
 } from "../evm-rpc";
+import type { JsonRequestExecutor } from "../json-request";
+import * as providerBudget from "../rpc-provider-budget";
+import { TronJsonRpcReader } from "../tron-jsonrpc";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -117,29 +122,29 @@ describe("live Dwellir circuit classification and run summary", () => {
       status: "http-error",
       response: new Response("{}", { status: 503 }),
       body: null,
-      rows: new Map([[1, { error: { code: -32603, message: "service unavailable" } }]]),
+      rows: new Map([[1, { jsonrpc: "2.0", error: { code: -32603, message: "service unavailable" } }]]),
       invalidRows: 0,
     })).toBe("failure");
     expect(classifyDwellirJsonRpcOutcome({
       status: "http-error",
       response: new Response("{}", { status: 400 }),
       body: null,
-      rows: new Map([[1, { error: { code: -32602, message: "Invalid params" } }]]),
+      rows: new Map([[1, { jsonrpc: "2.0", error: { code: -32602, message: "Invalid params" } }]]),
       invalidRows: 0,
     })).toBe("neutral");
     expect(classifyDwellirJsonRpcOutcome({
       status: "http-error",
       response: new Response("{}", { status: 429 }),
       body: null,
-      rows: new Map([[1, { error: { code: -32602, message: "Invalid params" } }]]),
+      rows: new Map([[1, { jsonrpc: "2.0", error: { code: -32602, message: "Invalid params" } }]]),
       invalidRows: 0,
     })).toBe("failure");
 
     const rpcOutcome = (error: { code?: number; message?: string }): JsonRpcTransportOutcome => ({
       status: "rpc-error",
       response: okResponse,
-      body: { id: 1, error },
-      rows: new Map([[1, { error }]]),
+      body: { jsonrpc: "2.0", id: 1, error },
+      rows: new Map([[1, { jsonrpc: "2.0", error }]]),
       invalidRows: 0,
     });
     expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32005, message: "Rate limit exceeded" }))).toBe("failure");
@@ -149,6 +154,16 @@ describe("live Dwellir circuit classification and run summary", () => {
     expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32601, message: "Method not found" }))).toBe("neutral");
     expect(classifyDwellirRpcError({ code: -32005, message: "Block range limit exceeded" })).toBe("neutral");
     expect(classifyDwellirRpcError({ code: -32000, message: "query timeout exceeded" }, { method: "eth_getLogs" })).toBe("neutral");
+    expect(classifyDwellirRpcError({ code: -32005, message: "query timeout exceeded" }, { method: "eth_getLogs" })).toBe("neutral");
+    expect(classifyDwellirRpcError({ code: -32005, message: "query timeout exceeded" }, { method: "eth_call" })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32005, message: "query timeout exceeded" }), { method: "eth_call" })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "http-error",
+      response: new Response("{}", { status: 400 }),
+      body: null,
+      rows: new Map([[1, { jsonrpc: "2.0", error: { code: -32005, message: "query timeout exceeded" } }]]),
+      invalidRows: 0,
+    }, { method: "eth_call" })).toBe("failure");
     expect(classifyDwellirRpcError({ code: -32000, message: "query timeout exceeded" }, { method: "eth_call" })).toBe("failure");
     expect(classifyDwellirRpcError({ code: -32002, message: "query timeout exceeded" }, { method: "eth_call" })).toBe("failure");
     expect(classifyDwellirRpcError({ code: -32603, message: "query timeout exceeded" }, { method: "eth_blockNumber" })).toBe("failure");
@@ -156,14 +171,14 @@ describe("live Dwellir circuit classification and run summary", () => {
     expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32000, message: "query timeout exceeded" }), { method: "eth_call" })).toBe("failure");
     expect(classifyDwellirRpcError({ code: -32000, message: "upstream gateway timed out" }, { method: "eth_getLogs" })).toBe("failure");
 
-    // Strict batch envelope validation rejects members with both result & error, neither, or malformed errors.
+    // Strict batch and single envelope validation rejects non-2.0 jsonrpc, both result & error, neither, or malformed errors.
     expect(classifyDwellirJsonRpcOutcome({
       status: "response",
       response: okResponse,
-      body: [{ id: 1, result: "0x10" }, { id: 2, result: "0x20", error: {} }],
-      rows: new Map<number, { result?: unknown; error?: { code?: number; message?: string } }>([
-        [1, { result: "0x10" }],
-        [2, { result: "0x20", error: {} }],
+      body: [{ jsonrpc: "2.0", id: 1, result: "0x10" }, { jsonrpc: "1.0", id: 2, result: "0x20" }],
+      rows: new Map([
+        [1, { jsonrpc: "2.0", result: "0x10" }],
+        [2, { jsonrpc: "1.0", result: "0x20" }],
       ]),
       invalidRows: 0,
       expectedCount: 2,
@@ -171,10 +186,18 @@ describe("live Dwellir circuit classification and run summary", () => {
     expect(classifyDwellirJsonRpcOutcome({
       status: "response",
       response: okResponse,
-      body: [{ id: 1, result: "0x10" }, { id: 2 }],
-      rows: new Map<number, { result?: unknown; error?: { code?: number; message?: string } }>([
-        [1, { result: "0x10" }],
-        [2, {}],
+      body: { jsonrpc: "1.0", id: 1, result: "0x10" },
+      rows: new Map([[1, { jsonrpc: "1.0", result: "0x10" }]]),
+      invalidRows: 0,
+      expectedCount: 1,
+    })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "response",
+      response: okResponse,
+      body: [{ jsonrpc: "2.0", id: 1, result: "0x10" }, { jsonrpc: "2.0", id: 2, result: "0x20", error: {} }],
+      rows: new Map<number, { jsonrpc?: unknown; result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { jsonrpc: "2.0", result: "0x10" }],
+        [2, { jsonrpc: "2.0", result: "0x20", error: {} }],
       ]),
       invalidRows: 0,
       expectedCount: 2,
@@ -182,10 +205,21 @@ describe("live Dwellir circuit classification and run summary", () => {
     expect(classifyDwellirJsonRpcOutcome({
       status: "response",
       response: okResponse,
-      body: [{ id: 1, result: "0x10" }, { id: 2, error: {} }],
-      rows: new Map<number, { result?: unknown; error?: { code?: number; message?: string } }>([
-        [1, { result: "0x10" }],
-        [2, { error: {} }],
+      body: [{ jsonrpc: "2.0", id: 1, result: "0x10" }, { jsonrpc: "2.0", id: 2 }],
+      rows: new Map<number, { jsonrpc?: unknown; result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { jsonrpc: "2.0", result: "0x10" }],
+        [2, { jsonrpc: "2.0" }],
+      ]),
+      invalidRows: 0,
+      expectedCount: 2,
+    })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "response",
+      response: okResponse,
+      body: [{ jsonrpc: "2.0", id: 1, result: "0x10" }, { jsonrpc: "2.0", id: 2, error: {} }],
+      rows: new Map<number, { jsonrpc?: unknown; result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { jsonrpc: "2.0", result: "0x10" }],
+        [2, { jsonrpc: "2.0", error: {} }],
       ]),
       invalidRows: 0,
       expectedCount: 2,
@@ -194,24 +228,24 @@ describe("live Dwellir circuit classification and run summary", () => {
     expect(classifyDwellirJsonRpcOutcome({
       status: "response",
       response: okResponse,
-      body: { id: 1, result: "0x10" },
-      rows: new Map([[1, { result: "0x10" }]]),
+      body: { jsonrpc: "2.0", id: 1, result: "0x10" },
+      rows: new Map([[1, { jsonrpc: "2.0", result: "0x10" }]]),
       invalidRows: 0,
       expectedCount: 1,
     })).toBe("success");
     expect(classifyDwellirJsonRpcOutcome({
       status: "response",
       response: okResponse,
-      body: [{ id: 1, result: "0x10" }],
-      rows: new Map([[1, { result: "0x10" }]]),
+      body: [{ jsonrpc: "2.0", id: 1, result: "0x10" }],
+      rows: new Map([[1, { jsonrpc: "2.0", result: "0x10" }]]),
       invalidRows: 0,
       expectedCount: 2,
     })).toBe("failure");
     expect(classifyDwellirJsonRpcOutcome({
       status: "response",
       response: okResponse,
-      body: { id: 1, result: null },
-      rows: new Map([[1, { result: null }]]),
+      body: { jsonrpc: "2.0", id: 1, result: null },
+      rows: new Map([[1, { jsonrpc: "2.0", result: null }]]),
       invalidRows: 0,
     })).toBe("neutral");
   });
@@ -982,5 +1016,247 @@ describe("live Dwellir circuit open -> half-open -> closed/re-open lifecycle", (
     });
     expect(neutralScope.failures).toBe(0);
     expect(neutralScope.neutral).toBe(2);
+  });
+
+  it("rejects TRON eth_getLogs returning malformed [{}] entries instead of closing half-open", async () => {
+    const { db } = makeCacheDb({ [CIRCUIT_KEY]: openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 10) });
+    const native = createDwellirNativeCapability(DWELLIR_KEY);
+    const logsRequest = {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "eth_getLogs",
+      params: [{ fromBlock: "0x1", toBlock: "0x1" }],
+    };
+
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ jsonrpc: "2.0", id: 1, result: [{}] })));
+    const malformedScope = createDwellirCircuitScope(db, await admitDwellirRuntime(db));
+    await runWithDwellirCircuitScope(malformedScope, () =>
+      native.readJson("tron", "/jsonrpc", new AbortController().signal, undefined, logsRequest));
+    expect(malformedScope.successes).toBe(0);
+    expect(malformedScope.failures).toBe(1);
+    const malformedSettled = await flushDwellirCircuitScope(malformedScope);
+    expect(malformedSettled?.after.state).toBe("open");
+
+    // A complete valid log entry passes validation and closes the half-open probe.
+    const validDb = makeCacheDb({ [CIRCUIT_KEY]: openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 10) });
+    const validLog = {
+      address: "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c",
+      topics: [`0x${"ab".repeat(32)}`],
+      data: "0x",
+      removed: false,
+      blockNumber: "0x1",
+      blockHash: `0x${"11".repeat(32)}`,
+      transactionHash: `0x${"22".repeat(32)}`,
+      transactionIndex: "0x0",
+      logIndex: "0x0",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ jsonrpc: "2.0", id: 1, result: [validLog] })));
+    const validScope = createDwellirCircuitScope(validDb.db, await admitDwellirRuntime(validDb.db));
+    await runWithDwellirCircuitScope(validScope, () =>
+      native.readJson("tron", "/jsonrpc", new AbortController().signal, undefined, logsRequest));
+    expect(validScope.successes).toBe(1);
+    expect(validScope.failures).toBe(0);
+    const validSettled = await flushDwellirCircuitScope(validScope);
+    expect(validSettled?.after.state).toBe("closed");
+  });
+
+  it("preserves budget=1 on open Dwellir circuit in getAlchemyBlockNumber and TronJsonRpcReader so fallback succeeds", async () => {
+    const { db } = makeCacheDb({ [CIRCUIT_KEY]: openCircuitRow(60) });
+    const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+    const dwellirUrl = chainRpcs.get("ethereum")!.endpoints.find((ep) => ep.operator === "dwellir")!.url;
+    const alchemyUrl = buildAlchemyUrl("ethereum", ALCHEMY_KEY)!;
+
+    // 1. getAlchemyBlockNumber with budget=1 under open Dwellir circuit preserves slot for Alchemy fallback.
+    const alchemyCalled: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      alchemyCalled.push(url);
+      return Response.json({ jsonrpc: "2.0", id: 1, result: "0x1234" });
+    }));
+    const alchemyBudget = createBudget(1);
+    const scope = createDwellirCircuitScope(db, { admitted: true, needsProbeClaim: false });
+    const dwellirBlock = await runWithDwellirCircuitScope(scope, () =>
+      getAlchemyBlockNumber(dwellirUrl, alchemyBudget));
+    expect(dwellirBlock).toBeNull();
+    expect(alchemyBudget.count).toBe(0);
+    const fallbackBlock = await runWithDwellirCircuitScope(scope, () =>
+      getAlchemyBlockNumber(alchemyUrl, alchemyBudget));
+    expect(fallbackBlock).toBe(0x1234);
+    expect(alchemyBudget.count).toBe(1);
+    expect(alchemyCalled).toEqual([alchemyUrl]);
+
+    // 2. TronJsonRpcReader with budget=1 under open Dwellir circuit preserves slot for TronGrid fallback.
+    const tronCalled: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      tronCalled.push(url);
+      const req = JSON.parse(String(init?.body)) as { id: number };
+      return Response.json({
+        jsonrpc: "2.0",
+        id: req.id,
+        result: {
+          number: "0x64",
+          hash: `0x${"33".repeat(32)}`,
+          timestamp: "0x65",
+        },
+      });
+    }));
+    const tronBudget = createBudget(1);
+    const reader = new TronJsonRpcReader({
+      dwellirNative: createDwellirNativeCapability(DWELLIR_KEY),
+      trongridApiKey: "test-trongrid-key",
+      trongridAllowed: true,
+      budget: tronBudget,
+      deadlineMs: Date.now() + 30_000,
+      rateLimit: (fn) => fn(),
+      signal: new AbortController().signal,
+    });
+    const tronBlock = await runWithDwellirCircuitScope(scope, () => reader.getBlock(100));
+    expect(tronBlock).toEqual({ number: 100, hash: `0x${"33".repeat(32)}`, timestamp: 101 });
+    expect(tronBudget.count).toBe(1);
+    expect(reader.calls).toEqual({ dwellir: 0, trongrid: 1 });
+    expect(tronCalled).toEqual(["https://api.trongrid.io/jsonrpc"]);
+  });
+
+  it("charges zero credits and restores preClaimOpenedAt when an abort lands in the microtask right after admission", async () => {
+    const initial = openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 40);
+    const initialOpenedAt = (JSON.parse(initial) as { openedAt: number }).openedAt;
+    const { db } = makeCacheDb({ [CIRCUIT_KEY]: initial });
+    const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+    const dwellirUrl = chainRpcs.get("ethereum")!.endpoints.find((ep) => ep.operator === "dwellir")!.url;
+    const meterSpy = vi.spyOn(providerBudget, "recordDwellirCredits").mockImplementation(() => {});
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const admission = await admitDwellirRuntime(db);
+    const scope = createDwellirCircuitScope(db, admission);
+    const controller = new AbortController();
+
+    // Caller beforeRequest runs after admitDwellirTransportRequest resolves; aborting inside it
+    // (or in the microtask right before fetchWithRetry's final abort check) must prevent onAttemptStart.
+    const outcome = await runWithDwellirCircuitScope(scope, () =>
+      requestJsonRpcAtUrl(
+        dwellirUrl,
+        { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] },
+        {
+          signal: controller.signal,
+          maxRetries: 0,
+          beforeRequest: () => {
+            controller.abort(new Error("abort-after-admission-microtask"));
+            return true;
+          },
+          onAttemptStart: () => {
+            providerBudget.recordDwellirCredits(1);
+          },
+        },
+      ));
+
+    expect(outcome.status).toBe("control-error");
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(meterSpy).not.toHaveBeenCalled();
+    expect(scope.probeClaimed).toBe(true);
+    expect(scope.physicalFetchStarted).toBe(false);
+    const settled = await flushDwellirCircuitScope(scope);
+    expect(settled?.after).toMatchObject({ state: "open", openedAt: initialOpenedAt });
+  });
+
+  it("records a Dwellir failure when attempt 1 fails with a network error and retry 2 is stopped by deadline or caller budget", async () => {
+    // 1. Retry 2 stopped by expired deadline after attempt-1 failure -> 5 consecutive runs trip the breaker.
+    const { db } = makeCacheDb();
+    let nowMs = 1_700_000_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => nowMs);
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      // Advance clock past deadline during attempt 1 so retry 2 throws FetchRequestNotStartedError("deadline-exceeded", 1).
+      nowMs += 5_000;
+      throw new TypeError("network timeout");
+    }));
+
+    for (let run = 0; run < CIRCUIT_OPEN_THRESHOLD; run++) {
+      const admission = await admitDwellirRuntime(db);
+      expect(admission.admitted).toBe(true);
+      const scope = createDwellirCircuitScope(db, admission);
+      const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+      const dwellirUrl = chainRpcs.get("ethereum")!.endpoints.find((ep) => ep.operator === "dwellir")!.url;
+      const outcome = await runWithDwellirCircuitScope(scope, () =>
+        requestJsonRpcAtUrl(
+          dwellirUrl,
+          { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] },
+          { maxRetries: 1, deadlineMs: nowMs + 1_000, timeoutMs: 1_000 },
+        ));
+      expect(outcome.status).toBe("control-error");
+      expect(scope.failures).toBe(1);
+      await flushDwellirCircuitScope(scope);
+    }
+    expect((await getCircuitRecord(db, CIRCUIT_SOURCE.DWELLIR_EVM)).state).toBe("open");
+
+    // 2. Retry 2 stopped by caller budget (beforeRequest returns false on attempt 2) after attempt-1 network failure.
+    const budgetDb = makeCacheDb();
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new TypeError("socket hang up");
+    }));
+    const budgetScope = createDwellirCircuitScope(budgetDb.db, await admitDwellirRuntime(budgetDb.db));
+    const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+    const dwellirUrl = chainRpcs.get("ethereum")!.endpoints.find((ep) => ep.operator === "dwellir")!.url;
+    let remaining = 1;
+    const pending = runWithDwellirCircuitScope(budgetScope, () =>
+      requestJsonRpcAtUrl(
+        dwellirUrl,
+        { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] },
+        {
+          maxRetries: 1,
+          beforeRequest: () => {
+            if (remaining <= 0) return false;
+            remaining--;
+            return true;
+          },
+        },
+      ));
+    await vi.runAllTimersAsync();
+    const budgetOutcome = await pending;
+    vi.useRealTimers();
+
+    expect(budgetOutcome.status).toBe("control-error");
+    expect(budgetScope.failures).toBe(1);
+  });
+
+  it("keeps physicalFetchStarted false and restores preClaimOpenedAt when aborted while waiting in a queued native executor", async () => {
+    const initial = openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 50);
+    const initialOpenedAt = (JSON.parse(initial) as { openedAt: number }).openedAt;
+    const { db } = makeCacheDb({ [CIRCUIT_KEY]: initial });
+    const native = createDwellirNativeCapability(DWELLIR_KEY);
+    const meterSpy = vi.spyOn(providerBudget, "recordDwellirCredits").mockImplementation(() => {});
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    // Stub executor simulates waiting for an I/O limiter slot before invoking options.onAttemptStart + fetch.
+    let enterQueue!: () => void;
+    const queued = new Promise<void>((resolve) => { enterQueue = resolve; });
+    const queuedExecutor: JsonRequestExecutor = {
+      get: (_url, signal, _timeoutMs, _options) => new Promise((_resolve, reject) => {
+        enterQueue();
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+      post: (_url, _body, signal, _timeoutMs, _options) => new Promise((_resolve, reject) => {
+        enterQueue();
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+    };
+
+    const admission = await admitDwellirRuntime(db);
+    const scope = createDwellirCircuitScope(db, admission);
+    const controller = new AbortController();
+
+    const pending = runWithDwellirCircuitScope(scope, () =>
+      native.readJson("aptos", "", controller.signal, queuedExecutor));
+    await queued;
+    controller.abort(new Error("aborted-in-io-limiter-queue"));
+    await expect(pending).rejects.toThrow("aborted-in-io-limiter-queue");
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(meterSpy).not.toHaveBeenCalled();
+    expect(scope.probeClaimed).toBe(true);
+    expect(scope.physicalFetchStarted).toBe(false);
+    expect(scope.neutral).toBe(0);
+    const settled = await flushDwellirCircuitScope(scope);
+    expect(settled?.after).toMatchObject({ state: "open", openedAt: initialOpenedAt });
   });
 });

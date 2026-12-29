@@ -4,9 +4,14 @@ import {
   type DwellirNativeNetwork,
 } from "@shared/lib/dwellir-native-endpoints";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { isTronJsonRpcRead, tronRpcQuantity, tronRpcResponseByteLimit } from "@shared/lib/tron-jsonrpc";
+import {
+  isTronJsonRpcRead,
+  isValidTronRpcLogEntry,
+  tronRpcQuantity,
+  tronRpcResponseByteLimit,
+} from "@shared/lib/tron-jsonrpc";
 import { isRecord } from "@shared/lib/type-guards";
-import { throwIfAborted } from "./abort";
+import { FetchRequestNotStartedError, throwIfAborted } from "./abort";
 import { jsonRequestExecutor, type JsonRequestExecutor } from "./json-request";
 import { recordDwellirCredits } from "./rpc-provider-budget";
 import type { CircuitOutcomeDecision } from "./circuit-breaker";
@@ -29,6 +34,7 @@ export interface DwellirNativeCapability {
     ctx?: JsonRequestExecutor,
     body?: unknown,
     timeoutMs?: number,
+    onAttemptStart?: () => void,
   ): Promise<T>;
 }
 
@@ -104,7 +110,7 @@ function classifyDwellirNativeEnvelope(
           : "failure";
       }
       if (method === "eth_getLogs") {
-        return Array.isArray(result.result) && result.result.every(isRecord)
+        return Array.isArray(result.result) && result.result.every(isValidTronRpcLogEntry)
           ? "success"
           : "failure";
       }
@@ -177,7 +183,7 @@ export function createDwellirNativeCapability(
   return {
     isNetworkEnabled: (network) => !disabledNetworks?.has(network),
     async readJson<T>(network: DwellirNativeNetwork, path: string, signal: AbortSignal,
-      ctx?: JsonRequestExecutor, body?: unknown, timeoutMs = 10_000): Promise<T> {
+      ctx?: JsonRequestExecutor, body?: unknown, timeoutMs = 10_000, onAttemptStart?: () => void): Promise<T> {
       if (disabledNetworks?.has(network)) throw new Error(`Dwellir native routing disabled for ${network}`);
       const endpoint = DWELLIR_NATIVE_ENDPOINTS.find((entry) => entry.network === network)!;
       const isMoveRead = endpoint.protocol === "aptos-rest" && body === undefined && (
@@ -210,6 +216,11 @@ export function createDwellirNativeCapability(
         redirect: "manual" as const,
         maxResponseBytes: network === "tron" ? tronRpcResponseByteLimit(path, body) : 128 * 1024,
         maxRetries: 0,
+        onAttemptStart: () => {
+          fetchStarted = true;
+          markDwellirPhysicalFetchStarted();
+          onAttemptStart?.();
+        },
         onResponse: (response: Response) => {
           responseStatus = response.status;
           recordDwellirCredits(1);
@@ -217,8 +228,6 @@ export function createDwellirNativeCapability(
       };
       try {
         throwIfAborted(signal);
-        fetchStarted = true;
-        markDwellirPhysicalFetchStarted();
         const result = body === undefined
           ? await (ctx ?? jsonRequestExecutor).get<T>(url, signal, timeoutMs, options)
           : await (ctx ?? jsonRequestExecutor).post<T>(url, body, signal, timeoutMs, options);
@@ -239,6 +248,9 @@ export function createDwellirNativeCapability(
         }
         if (isResponseBodyTooLargeError(error)) {
           recordDwellirTransportOutcome("neutral");
+          throw error;
+        }
+        if (!fetchStarted && error instanceof FetchRequestNotStartedError) {
           throw error;
         }
         const status = responseStatus ?? parseHttpErrorStatus(error);

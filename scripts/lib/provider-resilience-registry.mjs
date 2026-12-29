@@ -603,6 +603,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Live scheduled Dwellir EVM/native admission, monthly credit metering, lazy half-open recovery probes, and settled breaker recording.",
     files: [
       "worker/src/lib/dwellir-circuit.ts",
+      "worker/src/lib/dwellir-circuit-transport.ts",
       "worker/src/lib/rpc-provider-budget.ts",
       "worker/src/lib/dwellir-native.ts",
       "worker/src/handlers/scheduled/context.ts",

@@ -12,6 +12,7 @@ import {
   admitDwellirTransportRequest,
   markDwellirPhysicalFetchStarted,
   observeDwellirJsonRpcOutcome,
+  recordDwellirTransportOutcome,
 } from "./dwellir-circuit-transport";
 import { getRpcRequestObserver } from "./rpc-request-observer";
 import { ETHERSCAN_V2_BASE } from "./constants";
@@ -38,6 +39,7 @@ import { isTronRpcUrl, requiresHistoricalEvmState } from "@shared/lib/tron-rpc";
 import { supportsEvmRpcBlockSelectors } from "@shared/lib/evm-rpc-capabilities";
 
 export interface JsonRpcEnvelope<T> {
+  jsonrpc?: unknown;
   result?: T;
   error?: { code?: number; message?: string; data?: unknown };
 }
@@ -651,21 +653,20 @@ export async function requestJsonRpcAtUrl(
               throw new FetchRequestNotStartedError("deadline-exceeded", attemptsStarted);
             }
             if (options.beforeRequest?.() === false) return false;
-            options.onAttemptStart?.();
-            attempted = true;
-            attemptsStarted += 1;
-            markDwellirPhysicalFetchStarted();
             return true;
           }
           : () => {
             if (observer?.beforeRequest(rpcUrl) === false || options.beforeRequest?.() === false) {
               return false;
             }
-            options.onAttemptStart?.();
-            attempted = true;
-            attemptsStarted += 1;
             return true;
           },
+        onAttemptStart: () => {
+          options.onAttemptStart?.();
+          attempted = true;
+          attemptsStarted += 1;
+          if (dwellirRequest) markDwellirPhysicalFetchStarted();
+        },
         retryMode: "network-only",
         returnFinalResponse: true,
         ...(options.onBodyRead === undefined ? {} : { onBodyRead: options.onBodyRead }),
@@ -731,8 +732,21 @@ export async function requestJsonRpcAtUrl(
       methodById,
     });
   } catch (error) {
-    return finish({ status: error instanceof FetchRequestNotStartedError || options.signal?.aborted
-      ? "control-error" : "transport-error", error });
+    if (error instanceof FetchRequestNotStartedError || options.signal?.aborted) {
+      const outcome: JsonRpcTransportOutcome = { status: "control-error", error };
+      if (attempted && !options.signal?.aborted) {
+        observer?.onOutcome(rpcUrl, outcome);
+        if (dwellirRequest) {
+          if (error instanceof FetchRequestNotStartedError && attemptsStarted > 0 && received.response == null) {
+            recordDwellirTransportOutcome("failure");
+          } else {
+            observeDwellirJsonRpcOutcome(outcome, { methodById });
+          }
+        }
+      }
+      return outcome;
+    }
+    return finish({ status: "transport-error", error });
   }
 }
 

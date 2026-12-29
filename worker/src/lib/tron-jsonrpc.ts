@@ -1,7 +1,7 @@
 import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { isRecord as record } from "@shared/lib/type-guards";
 import {
-  isTronJsonRpcRead, tronRpcQuantity, tronRpcResponseByteLimit, TRON_RPC_MAX_BLOCK_SPAN,
+  isTronJsonRpcRead, parseTronRpcLogEntry, tronRpcQuantity, tronRpcResponseByteLimit, TRON_RPC_MAX_BLOCK_SPAN,
   TRON_SOLID_HEAD_MAX_AGE_MS, TRON_SOLID_HEAD_MAX_FUTURE_MS,
 } from "@shared/lib/tron-jsonrpc";
 import { jsonRequestExecutor } from "./json-request";
@@ -106,16 +106,23 @@ export class TronJsonRpcReader {
             throw new TronRpcError("tron-rpc-budget-exhausted");
           }
           const timeoutMs = Math.min(10_000, options.deadlineMs - Date.now());
-          options.budget.count++;
-          this.calls[provider]++;
-          attempted = true;
+          const consumeAttemptBudget = () => {
+            if (attempted) return;
+            options.budget.count++;
+            this.calls[provider]++;
+            attempted = true;
+          };
           const result = provider === "dwellir"
-            ? await options.dwellirNative!.readJson<unknown>("tron", path, options.signal, undefined, body, timeoutMs)
+            ? await options.dwellirNative!.readJson<unknown>(
+              "tron", path, options.signal, undefined, body, timeoutMs, consumeAttemptBudget,
+            )
             : await jsonRequestExecutor.post<unknown>(`https://api.trongrid.io${path}`, body, options.signal, timeoutMs, {
                 headers: options.trongridApiKey ? { "TRON-PRO-API-KEY": options.trongridApiKey } : {},
                 redirect: "manual", maxRetries: 0,
                 maxResponseBytes: tronRpcResponseByteLimit(path, body),
+                onAttemptStart: consumeAttemptBudget,
               });
+          consumeAttemptBudget();
           if (path !== "/jsonrpc") return decode(result);
           if (!record(result) || result.jsonrpc !== "2.0" || !record(body) || result.id !== body.id) {
             throw new TronRpcError("tron-rpc-invalid-envelope");
@@ -272,22 +279,13 @@ export class TronJsonRpcReader {
       const logs: TronRpcLog[] = [];
       const seen = new Set<string>();
       for (const value of result) {
-        if (!record(value)) throw new TronRpcError("tron-rpc-invalid-log");
-        const blockNumber = tronRpcQuantity(value.blockNumber);
-        const transactionIndex = tronRpcQuantity(value.transactionIndex);
-        const logIndex = tronRpcQuantity(value.logIndex);
-        if (blockNumber == null || blockNumber < from || blockNumber > to || transactionIndex == null || logIndex == null
-          || !hash(value.blockHash) || !hash(value.transactionHash) || value.removed !== false
-          || typeof value.address !== "string" || !/^0x[0-9a-f]{40}$/i.test(value.address)
-          || (address && value.address.toLowerCase() !== address)
-          || !Array.isArray(value.topics) || !value.topics.every(hash)
-          || (topics && !topics.includes(String(value.topics[0]).toLowerCase()))
-          || typeof value.data !== "string" || !/^0x[0-9a-f]*$/i.test(value.data) || value.data.length % 2 !== 0
-          || seen.has(`${blockNumber}:${logIndex}`)) throw new TronRpcError("tron-rpc-invalid-log");
-        seen.add(`${blockNumber}:${logIndex}`);
-        logs.push({ address: value.address.toLowerCase(), topics: value.topics.map((topic: string) => topic.toLowerCase()),
-          data: value.data.toLowerCase(), blockNumber, blockHash: value.blockHash.toLowerCase(),
-          transactionHash: value.transactionHash.toLowerCase(), transactionIndex, logIndex });
+        const parsed = parseTronRpcLogEntry(value);
+        if (!parsed || parsed.blockNumber < from || parsed.blockNumber > to
+          || (address && parsed.address !== address)
+          || (topics && !topics.includes(String(parsed.topics[0])))
+          || seen.has(`${parsed.blockNumber}:${parsed.logIndex}`)) throw new TronRpcError("tron-rpc-invalid-log");
+        seen.add(`${parsed.blockNumber}:${parsed.logIndex}`);
+        logs.push(parsed);
       }
       return logs.sort((a, b) => a.blockNumber - b.blockNumber || a.logIndex - b.logIndex);
     });

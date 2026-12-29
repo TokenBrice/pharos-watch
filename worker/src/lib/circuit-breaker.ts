@@ -770,9 +770,17 @@ export async function recordFencedOutcomeDecision(
   fence: CircuitSettlementFence,
   options?: { restoreOpenedAt?: number | null },
 ): Promise<CircuitOutcomeRecord | null> {
+  let sawExistingRow = false;
   for (let attempt = 0; attempt < 3; attempt++) {
     const { record, rawValue, invalid } = await readRawCircuitRecordForCas(db, source);
     if (invalid) return null;
+    if (rawValue !== null) {
+      sawExistingRow = true;
+    } else if (sawExistingRow) {
+      // An observed row disappeared mid-flight (e.g. operator DELETE/reset);
+      // stop cleanly instead of recreating the deleted row via INSERT.
+      return null;
+    }
 
     if (fence.kind === "closed-era") {
       if (decision === "neutral") return null;

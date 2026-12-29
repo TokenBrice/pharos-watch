@@ -47,6 +47,8 @@ const dwellirCircuitScope = new AsyncLocalStorage<DwellirCircuitScope>();
 
 const RPC_RATE_LIMIT_MESSAGE = /rate[- ]?limit|too many requests|throughput|quota (?:exceeded|exhausted)/i;
 const RPC_BATCH_NOT_EXECUTED_MESSAGE = /\bbatch (?:did |was |has )?not (?:been )?execut|\bbatch (?:was )?(?:aborted|rejected)/i;
+const RPC_LOG_LIMIT_MESSAGE = /block range|block limit|out of range|range (?:is )?(?:too|exceed)|too many logs|max(?:imum)? results|query returned more than|response size/i;
+const RPC_UNAVAILABLE_MESSAGE = /internal (?:server )?error|server error|service unavailable|overload|timed? out|timeout/i;
 const DWELLIR_FAILURE_4XX_STATUSES = new Set([401, 402, 403, 408, 429]);
 
 /** Semantic client HTTP 4xx statuses that do not indict provider availability. */
@@ -54,11 +56,25 @@ export function isNeutralDwellirHttp4xx(status: number): boolean {
   return status >= 400 && status < 500 && !DWELLIR_FAILURE_4XX_STATUSES.has(status);
 }
 
-function isSemanticRpcError(error: { code?: number; message?: string }): boolean {
+function isSemanticRpcError(error: { code?: number; message?: string }, method?: string): boolean {
   const message = error.message ?? "";
   if (RPC_RATE_LIMIT_MESSAGE.test(message) || RPC_BATCH_NOT_EXECUTED_MESSAGE.test(message)) return false;
-  return error.code === 3 || error.code === -32601 || error.code === -32602 || error.code === -32005
-    || /execution reverted|does not support|not supported|unsupported|block range|block limit|out of range|range (?:is )?(?:too|exceed)|too many logs|max(?:imum)? results|query returned more than|response size/i.test(message);
+  if (
+    error.code === 3
+    || error.code === -32601
+    || error.code === -32602
+    || /execution reverted|does not support|not supported|unsupported/i.test(message)
+  ) {
+    return true;
+  }
+  if (method === "eth_getLogs") {
+    return (error.code === -32005 && !RPC_UNAVAILABLE_MESSAGE.test(message))
+      || RPC_LOG_LIMIT_MESSAGE.test(message);
+  }
+  if (method === undefined) {
+    return RPC_LOG_LIMIT_MESSAGE.test(message);
+  }
+  return false;
 }
 
 function isValidJsonRpcErrorObject(value: unknown): value is { code: number; message: string } {
@@ -86,10 +102,10 @@ export function classifyDwellirRpcError(
   ) {
     return "neutral";
   }
-  if (!isSemanticRpcError(error) && (
+  if (!isSemanticRpcError(error, options?.method) && (
     error.code === -32603
     || error.code === -32002
-    || /internal (?:server )?error|server error|service unavailable|overload|timed? out|timeout/i.test(message)
+    || RPC_UNAVAILABLE_MESSAGE.test(message)
   )) {
     return "failure";
   }
@@ -119,11 +135,12 @@ export function classifyDwellirJsonRpcOutcome(
     if (!isNeutralDwellirHttp4xx(status)) return "failure";
     for (const [id, row] of outcome.rows) {
       if (row == null || typeof row !== "object" || Array.isArray(row)) return "failure";
+      if (row.jsonrpc !== "2.0") return "failure";
       const hasResult = "result" in row;
       const hasError = "error" in row;
       if (hasResult || !hasError || !isValidJsonRpcErrorObject(row.error)) return "failure";
       const method = methodForId(id);
-      const semantic = isSemanticRpcError(row.error)
+      const semantic = isSemanticRpcError(row.error, method)
         || (method === "eth_getLogs"
           && classifySplittableLogError({ status, code: row.error.code, message: row.error.message }) !== null);
       if (!semantic) return "failure";
@@ -134,6 +151,7 @@ export function classifyDwellirJsonRpcOutcome(
   let hasNonNullSuccess = false;
   for (const [id, row] of outcome.rows) {
     if (row == null || typeof row !== "object" || Array.isArray(row)) return "failure";
+    if (row.jsonrpc !== "2.0") return "failure";
     const hasResult = "result" in row;
     const hasError = "error" in row;
     // Reject members with BOTH `result` and `error` (e.g. `result` alongside `error: {}`)

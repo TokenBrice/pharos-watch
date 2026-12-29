@@ -293,7 +293,7 @@ export async function fetchJsonWithRetry<T = unknown>(
     `json-get:${url}:${timeoutMs}${serializeRetryOptionsForCache(options)}:${redirect}:${serializeHeadersForCache(headers)}`,
     factory,
     ctx,
-    !!options?.onResponse,
+    !!(options?.onResponse || options?.onAttemptStart),
   );
 }
 
@@ -317,7 +317,7 @@ export async function fetchJsonPostWithRetry<T = unknown>(
     `json-post:${url}:${timeoutMs}:${serializedBody}${serializeRetryOptionsForCache(options)}:${redirect}:${serializeHeadersForCache(headers)}`,
     factory,
     ctx,
-    !!options?.onResponse,
+    !!(options?.onResponse || options?.onAttemptStart),
   );
 }
 

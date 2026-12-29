@@ -213,9 +213,15 @@ async function jsonRpcCall<T>(
   signal?: AbortSignal,
   timeoutMs = ALCHEMY_RPC_TIMEOUT_MS,
   deadlineMs?: number,
+  onAttemptStart?: () => void,
 ): Promise<JsonRpcCallResult<T>> {
+  const meter = meterAdmittedDwellirRequest(alchemyUrl, 1);
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, { jsonrpc: "2.0", id: 1, method, params }, {
-    signal, deadlineMs, responseMode: "text", onAttemptStart: meterAdmittedDwellirRequest(alchemyUrl, 1),
+    signal, deadlineMs, responseMode: "text",
+    onAttemptStart: () => {
+      onAttemptStart?.();
+      meter();
+    },
     timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
@@ -320,9 +326,16 @@ export async function getAlchemyBlockNumber(
 ): Promise<number | null> {
   const remainingMs = deadlineMs == null ? ALCHEMY_RPC_TIMEOUT_MS : deadlineMs - Date.now();
   if (budgetExhausted(budget) || remainingMs <= 0) return null;
-  budget.count++;
   try {
-    const rpc = await jsonRpcCall<string>(alchemyUrl, "eth_blockNumber", [], signal, remainingMs, deadlineMs);
+    const rpc = await jsonRpcCall<string>(
+      alchemyUrl,
+      "eth_blockNumber",
+      [],
+      signal,
+      remainingMs,
+      deadlineMs,
+      () => { budget.count++; },
+    );
     if (typeof rpc.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(rpc.result)) return null;
     const block = Number(rpc.result);
     return Number.isSafeInteger(block) ? block : null;
@@ -354,7 +367,6 @@ export async function getAlchemyTransactionContextBatchMany(
   );
   throwIfAborted(signal);
   if (uniqueTxHashes.length === 0 || budgetExhausted(budget) || (deadlineMs != null && Date.now() >= deadlineMs)) return results;
-  budget.count++;
 
   const payload = uniqueTxHashes.flatMap((txHash, index) => [
     {
@@ -371,8 +383,13 @@ export async function getAlchemyTransactionContextBatchMany(
     },
   ]);
 
+  const meterBatch = meterAdmittedDwellirRequest(alchemyUrl, payload.length);
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-    signal, responseMode: "text", onAttemptStart: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
+    signal, responseMode: "text",
+    onAttemptStart: () => {
+      budget.count++;
+      meterBatch();
+    },
     timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs, deadlineMs != null ? deadlineMs - Date.now() : Infinity)),
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
@@ -438,11 +455,18 @@ export async function getAlchemyTransactionContextBatchMany(
       // Retry unexecuted members serially within the caller's abort, deadline,
       // and request budgets. Excess members retain their fail-closed context.
       throwIfAborted(signal);
-      budget.count++;
       memberRetries++;
       const request = payload[item.id]!;
       const retryTimeoutMs = deadlineMs != null ? Math.min(timeoutMs, deadlineMs - Date.now()) : timeoutMs;
-      const retried = await jsonRpcCall<unknown>(alchemyUrl, request.method, request.params, signal, retryTimeoutMs);
+      const retried = await jsonRpcCall<unknown>(
+        alchemyUrl,
+        request.method,
+        request.params,
+        signal,
+        retryTimeoutMs,
+        deadlineMs,
+        () => { budget.count++; },
+      );
       item.result = retried.result;
       item.error = retried.error ?? undefined;
       if (retried.unavailableReason) results.get(uniqueTxHashes[Math.floor(item.id / 2)]!)!.unavailableReason = retried.unavailableReason;
@@ -620,8 +644,6 @@ async function fetchAlchemyLogsRange(
       failureReason: "split-call-cap",
     };
   }
-  budget.count++;
-  callBudget.count++;
 
   const params = [
     {
@@ -635,7 +657,18 @@ async function fetchAlchemyLogsRange(
   try {
     const timeoutMs =
       options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
-    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(alchemyUrl, "eth_getLogs", params, signal, timeoutMs);
+    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(
+      alchemyUrl,
+      "eth_getLogs",
+      params,
+      signal,
+      timeoutMs,
+      options?.deadlineMs,
+      () => {
+        budget.count++;
+        callBudget.count++;
+      },
+    );
     if (rpc.unavailableReason) {
       return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth,
         failureReason: rpc.unavailableReason };
@@ -910,8 +943,6 @@ async function fetchAlchemyLogsMultiAddressRange(
   if (callBudget.count >= callBudget.limit) {
     return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, "split-call-cap");
   }
-  budget.count++;
-  callBudget.count++;
 
   const addressSet = new Set(addresses);
   const params = [
@@ -926,7 +957,18 @@ async function fetchAlchemyLogsMultiAddressRange(
   try {
     const timeoutMs =
       options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
-    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(alchemyUrl, "eth_getLogs", params, signal, timeoutMs);
+    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(
+      alchemyUrl,
+      "eth_getLogs",
+      params,
+      signal,
+      timeoutMs,
+      options?.deadlineMs,
+      () => {
+        budget.count++;
+        callBudget.count++;
+      },
+    );
     if (rpc.unavailableReason) {
       return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, rpc.unavailableReason);
     }
@@ -1120,6 +1162,7 @@ async function fetchBlockTimestampBatch(
   batch: number[],
   signal?: AbortSignal,
   timeoutMs = ALCHEMY_RPC_TIMEOUT_MS,
+  onAttemptStart?: () => void,
 ): Promise<BlockTimestampBatchResult> {
   const missingAll = (issueCount = 1): BlockTimestampBatchResult => ({
     blockHashes: new Map<number, string>(),
@@ -1135,8 +1178,13 @@ async function fetchBlockTimestampBatch(
   }));
 
   try {
+    const meter = meterAdmittedDwellirRequest(alchemyUrl, payload.length);
     const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-      signal, responseMode: "text", onAttemptStart: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
+      signal, responseMode: "text",
+      onAttemptStart: () => {
+        onAttemptStart?.();
+        meter();
+      },
       timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
       maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
     });
@@ -1316,12 +1364,17 @@ export async function resolveBlockTimestamps(
         stillMissing.push(...remotePending.slice(i));
         break;
       }
-      budget.count++;
 
       const batch = remotePending.slice(i, i + batchSize);
       const timeoutMs =
         options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
-      const result = await fetchBlockTimestampBatch(alchemyUrl, batch, options?.signal, timeoutMs);
+      const result = await fetchBlockTimestampBatch(
+        alchemyUrl,
+        batch,
+        options?.signal,
+        timeoutMs,
+        () => { budget.count++; },
+      );
       fetchIssues += result.issueCount;
       for (const [block, ts] of result.timestamps) {
         const hash = result.blockHashes.get(block);

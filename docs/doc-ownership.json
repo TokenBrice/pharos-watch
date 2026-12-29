@@ -202,7 +202,7 @@
     },
     {
       "id": "worker-cron", "label": "Worker cron and scheduled pipelines", "risk": "high",
-      "sources": ["shared/lib/cron-jobs.ts","shared/lib/scheduled-runner-registry.ts","shared/lib/public-dataset-snapshot-budget.ts","worker/wrangler.toml","worker/wrangler.heavy.toml","worker/src/index.heavy.ts","worker/src/handlers/scheduled.ts","worker/src/handlers/scheduled/**","worker/src/lib/scheduled-slot-*.ts","worker/src/lib/cron-lease-primitives.ts","worker/src/lib/cron-timeouts.ts","worker/src/lib/reserve-checkpoint.ts","worker/src/lib/v9-slot-window.ts","worker/src/lib/rpc-provider-budget.ts","worker/src/lib/dwellir-circuit.ts","worker/src/cron/**"],
+      "sources": ["shared/lib/cron-jobs.ts","shared/lib/scheduled-runner-registry.ts","shared/lib/public-dataset-snapshot-budget.ts","worker/wrangler.toml","worker/wrangler.heavy.toml","worker/src/index.heavy.ts","worker/src/handlers/scheduled.ts","worker/src/handlers/scheduled/**","worker/src/lib/scheduled-slot-*.ts","worker/src/lib/cron-lease-primitives.ts","worker/src/lib/cron-timeouts.ts","worker/src/lib/reserve-checkpoint.ts","worker/src/lib/v9-slot-window.ts","worker/src/lib/rpc-provider-budget.ts","worker/src/lib/dwellir-circuit.ts","worker/src/lib/dwellir-circuit-transport.ts","worker/src/cron/**"],
       "checks": ["npx vitest run worker/src/lib/__tests__/cron-leases.test.ts worker/src/lib/__tests__/cron-leases-scheduled-slot.test.ts worker/src/lib/__tests__/scheduled-slot-reconciliation-sqlite.test.ts worker/src/lib/__tests__/cron-timeouts.test.ts worker/src/lib/__tests__/v9-slot-window.test.ts"]
     },
     {
