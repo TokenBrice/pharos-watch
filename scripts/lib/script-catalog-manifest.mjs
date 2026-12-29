@@ -48,7 +48,7 @@ const groups = [
     test:smoke-api test:smoke-transport test:smoke-ops test:smoke-pages-assets test:smoke-ui test:smoke-ui:mobile
     check:cloudflare-account-state check:safe-browsing`],
   ["read-only", "remote", "check", "validation-command-index", `
-    audit:deps check:dependency-audit verify:coingecko-ids check:remote-d1-baseline-ledger ci:failures`],
+    audit:deps check:dependency-audit check:remote-d1-baseline-ledger ci:failures`],
   ["local-write", "remote", "check", "curation-audits", `
     research:dwellir-rpc audit:coverage audit:price-source-depth audit:dependency-reconcile
     calibrate:ddrr check:registry-drift verify:detail-snapshot-sources verify:failure-scenarios`],
@@ -131,7 +131,7 @@ const credentials = [
 const supports = [
   ["agent:scripts", "--json --filter --effect --domain --credential --manual --all"],
   ["agent:query", "coin doc methodology depeg adapter --section --expand-proofs --diff --toc --version --coin --event --from --to --limit --json"],
-  ["check:generated-artifacts generated:write bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker generated:compile-input generated:post-refresh prebuild generate:safety-score-v9-evaluation-build", "--json --dry-run --only --phase --build-lifecycle --continue-on-error"],
+  ["check:generated-artifacts generated:write bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker generated:compile-input generated:post-refresh prebuild generate:safety-score-v9-evaluation-build", "--json --dry-run --only --build-lifecycle --continue-on-error"],
   ["check:generated-artifacts generated:write", "--changed --staged --base --fix"],
   ["check:generated-artifacts", "--integrity-only --require-fresh"],
   ["methodology:sync", "--accept-methodology-digest"],
