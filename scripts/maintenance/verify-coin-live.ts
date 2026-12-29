@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { readEnvKey } from "../lib/env-local";
 import { API_FRESHNESS_MAX_AGE_SEC, DETAIL_HISTORY_FALLBACK_REASON } from "@shared/lib/api-freshness";
 import { DATA_SURFACE_DESCRIPTORS } from "@shared/lib/data-surface-descriptors";
 import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
@@ -10,7 +10,7 @@ import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { StablecoinDetailResponseSchema } from "@shared/types/supply";
 import { HealthResponseSchema } from "@shared/types/status/public-health";
-import { DEFAULT_MAINTENANCE_API_BASE_URL, buildMaintenanceApiRequest } from "../lib/maintenance-api";
+import { DEFAULT_MAINTENANCE_API_BASE_URL, fetchMaintenanceJson, requestMaintenanceJson } from "../lib/maintenance-api";
 import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli } from "../lib/cli-args.mjs";
 
 export function evaluateLiveCoin(coin: string, data: { detail: unknown; card: unknown; health: unknown }, nowSec = Math.floor(Date.now() / 1000)) {
@@ -84,25 +84,19 @@ export async function runLive(argv: string[]) {
   };
   if (values["dry-run"])
     return console.log(values.json ? JSON.stringify({ coin, urls }) : Object.values(urls).join("\n"));
-  const headers: Record<string, string> = {};
-  if (new URL(origin).origin === DEFAULT_MAINTENANCE_API_BASE_URL) {
-    if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-    Object.assign(
-      headers,
-      buildMaintenanceApiRequest(API_PATHS.stablecoinDetail(coin), process.env.PHAROS_API_KEY).headers,
-    );
-  }
+  const production = new URL(origin).origin === DEFAULT_MAINTENANCE_API_BASE_URL;
+  const apiKey = production ? readEnvKey("PHAROS_API_KEY") : undefined;
   const errors: Record<string, string> = {};
   async function read(key: keyof typeof urls) {
     try {
-      const response = await fetch(urls[key], { headers, redirect: "error", signal: AbortSignal.timeout(20000) });
-      const body = await response.text();
+      const response = production
+        ? await fetchMaintenanceJson(urls[key], apiKey, { timeoutMs: 20_000 })
+        : await requestMaintenanceJson(urls[key], {}, 20_000);
       // A coin without provider ids is always served from retained history; evaluateLiveCoin ages its price and supply.
       const historyFallback = key === "detail" &&
         response.headers.get("X-Data-Freshness-Reason") === DETAIL_HISTORY_FALLBACK_REASON;
-      if (!response.ok || (response.headers.has("Warning") && !historyFallback))
-        throw new Error("Unavailable or stale HTTP " + response.status);
-      return JSON.parse(body) as unknown;
+      if (response.headers.has("Warning") && !historyFallback) throw new Error("Unavailable or stale HTTP " + response.status);
+      return response.body;
     } catch (error) {
       errors[key] = error instanceof Error ? error.message : String(error);
       return null;

@@ -227,7 +227,7 @@ export const STRUCTURAL_CHECKS = [
   "check:d1-write-fencing",
 ] as const;
 
-export const PR_D1_WRITE_FENCING_RULES = "discarded-cas,unproven-disposition";
+export const PR_D1_WRITE_FENCING_RULES = "discarded-cas,unproven-disposition,raw-multi-write-batch";
 
 function resolveStructuralConcurrency(env: NodeJS.ProcessEnv = process.env): number {
   const configured = Number.parseInt(env.PHAROS_STRUCTURAL_CONCURRENCY ?? "", 10);

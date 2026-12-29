@@ -7,18 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("playwright", () => ({ firefox: { launch: vi.fn() } }));
 
 
-import {
-  computeDemandOrbitZones,
-  GRAVEL_FLOORS,
-  parseMapPsi,
-  placeSubgradeRadialLanes,
-  R_MIN_A,
-  radiusForMcap,
-  selectMapPsi,
-  subgradeLaneForGrade,
-  supplyMassBarWidth,
-  runSafetyScoreMapCli,
-} from "../maintenance/build-safety-score-map";
+import { computeDemandOrbitZones, GRAVEL_FLOORS, placeSubgradeRadialLanes, R_MIN_A, radiusForMcap, subgradeLaneForGrade } from "../lib/safety-map/layout";
+import { parseMapPsi, selectMapPsi } from "../lib/safety-map/inputs";
+import { supplyMassBarWidth } from "../lib/safety-map/svg";
+import { runSafetyScoreMapCli } from "../maintenance/build-safety-score-map";
 
 import {
   makeSafetyMapPsiPayload,
@@ -44,7 +36,7 @@ it("keeps both serif masthead titles inside the reserved left margin", async () 
   const browser = vi.mocked(firefox.launch).mockRejectedValue(new Error("stop after SVG"));
   try {
     await runSafetyScoreMapCli({
-      argv: ["--out", join(outDir, "map.png")], apiKey: "fixture-key", baseUrl: "https://fixture.test",
+      argv: ["--out", join(outDir, "map.png")], apiKey: "fixture-key", baseUrl: "http://127.0.0.1",
       io: { log: () => {}, warn: () => {}, error: () => {} },
     });
     expect(browser).toHaveBeenCalledOnce();

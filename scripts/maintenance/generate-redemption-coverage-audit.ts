@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 
+import { markdownValue as escapeMarkdownCell } from "../lib/markdown-report";
 import { resolve } from "node:path";
 import { z } from "zod";
 import type { V9PublicCauseGapTable } from "@shared/types/safety-score-v9-public-cause-gaps";
@@ -518,7 +519,7 @@ export function generateRedemptionCoverageAudit(
 }
 
 function markdownValue(value: string | null): string {
-  return value && value.length > 0 ? value.replace(/[\r\n]+/g, " ").replaceAll("|", "\\|") : "TBD";
+  return value && value.length > 0 ? escapeMarkdownCell(value.replace(/[\r\n]+/g, " ")) : "TBD";
 }
 
 const COVERAGE_ROW_HEADER =
@@ -621,7 +622,7 @@ type CliOptions = {
   check: boolean;
 };
 
-export function parseArgs(argv: string[]): CliOptions {
+export function parseArgs(argv: string[]) {
   return parseCoverageAuditCliArgs(argv, {
     createOptions: (): CliOptions => ({
       format: "markdown", reportPath: null, reportCardsPath: null, strictActiveGaps: false, check: false,
@@ -657,6 +658,7 @@ export function runCli(
   auditFactory: typeof generateRedemptionCoverageAudit = generateRedemptionCoverageAudit,
 ): number {
   const options = parseArgs(argv);
+  if (options.helpText) { console.log(options.helpText); return 0; }
   const reportCards = options.reportCardsPath
     ? ReportCardGapInputSchema.parse(readRequiredJsonFile(resolve(cwd, options.reportCardsPath), "Report cards"))
     : undefined;

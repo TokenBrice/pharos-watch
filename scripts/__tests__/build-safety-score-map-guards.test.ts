@@ -11,7 +11,9 @@ import { firefox } from "playwright";
 vi.mock("playwright", () => ({ firefox: { launch: vi.fn() } }));
 import { makeReportCardsV9Card, makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 
-import { runSafetyScoreMapCli, parseMapReportCards, mapPublicationHealth } from "../maintenance/build-safety-score-map";
+import { runSafetyScoreMapCli } from "../maintenance/build-safety-score-map";
+import { parseMapReportCards } from "../lib/safety-map/inputs";
+import { mapPublicationHealth } from "../lib/safety-map/svg";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import {
   makeSafetyMapPsiPayload,

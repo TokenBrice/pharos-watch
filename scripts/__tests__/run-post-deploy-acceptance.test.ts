@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse as parseYaml } from "yaml";
 import {
   PAGES_SHELL_URL,
+  checkSiteApiCanary,
+  verifyDeployQueues,
   type PostDeployAcceptanceDependencies,
   runPostDeployAcceptance,
   runPostDeployAcceptanceCli,
@@ -112,10 +114,20 @@ describe("runPostDeployAcceptance", () => {
     expect(run.summary).toContain(`| worker-health | worker | passed | GET ${HEALTH_URL} returned 200 (healthy); active version ${WORKER_VERSION}. Baseline unavailable. |`);
   });
 
+  it("starts the sweep before health completes and keeps evidence in registry order", async () => {
+    const deps = dependencies();
+    const health = Promise.withResolvers<Record<string, ProbeResponse>>();
+    deps.collectWorkerProbes.mockImplementation(() => health.promise);
+    const pending = runPostDeployAcceptance({ ...deps, ...workerOpts() });
+    expect(deps.fetchJson).toHaveBeenCalled();
+    health.resolve({ health: workerHealth() });
+    expect((await pending).probes.map(row => row.id)).toEqual(["worker-health", "worker-route-sweep"]);
+  });
+
   it("probes only the Pages shell for a Pages-only release", async () => {
     const deps = dependencies();
     const run = await runPostDeployAcceptance({ ...deps, pagesDeployed: true, expectedPagesCommit: RELEASE_COMMIT });
-    expect(deps.fetchJson).toHaveBeenCalledWith({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
+    expect(deps.fetchJson).toHaveBeenCalledWith({ apiUrl: PAGES_SHELL_URL, noCache: true, timeoutMs: 10_000 }, "/__pharos_release.json");
     expect(deps.collectWorkerProbes).not.toHaveBeenCalled();
     expect(run.probes.map((probe) => probe.id)).toEqual(["pages-shell"]);
     expect(run.acceptance.outcome).toBe("passed");
@@ -543,6 +555,84 @@ describe("worker HTTP probes", () => {
 });
 
 describe("deploy-cloudflare parallel acceptance and dependency-free canaries", () => {
+  it("checks all four queues with a single bounded read and refuses incomplete, contradictory, or truncated evidence", async () => {
+    const names = ["pharos-reserve-continuation", "pharos-v9-continuation"].flatMap(name => [name, name + "-dlq"]);
+    const accountId = "a".repeat(32);
+    const env = { NODE_ENV: "test" as const, CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: "secret-token" };
+    const request = vi.fn(async () => Response.json({
+      success: true,
+      errors: [],
+      result: names.map(queue_name => ({ queue_name })),
+      result_info: { page: 1, per_page: 500, total_pages: 1, count: names.length, total_count: names.length },
+    }));
+    await verifyDeployQueues(env, request);
+    expect(request).toHaveBeenCalledExactlyOnceWith(`https://api.cloudflare.com/client/v4/accounts/${accountId}/queues?per_page=500`,
+      expect.objectContaining({ redirect: "error", signal: expect.any(AbortSignal) }));
+    // Rejects invalid/traversal account IDs, contradictory errors, truncated/inconsistent/malformed pagination, and redacts raw transport errors.
+    await expect(verifyDeployQueues({ ...env, CLOUDFLARE_ACCOUNT_ID: "../bad" }, request)).rejects.toThrow(/Invalid Cloudflare account/);
+    await expect(verifyDeployQueues(env, async () => Response.json({
+      success: true, errors: [{ code: 1000, message: "partial failure" }], result: names.map(queue_name => ({ queue_name })),
+    }))).rejects.toThrow("Cloudflare queue list unavailable");
+    await expect(verifyDeployQueues(env, async () => Response.json({
+      success: true, errors: [], result: names.map(queue_name => ({ queue_name })),
+    }))).rejects.toThrow(/missing required pagination metadata/);
+    for (const badInfo of [
+      {},
+      { page: 1, per_page: 1, total_pages: 1, count: 4, total_count: 4 },
+      { page: 1, per_page: 500, total_pages: 2, count: 4, total_count: 5 },
+      { page: 2, per_page: 500, total_pages: 1, count: 4, total_count: 4 },
+      { page: 1, per_page: 500, total_pages: 1, count: 4, total_count: 2 },
+      { page: 1, per_page: 500, total_pages: "2", count: 4, total_count: 4 },
+      "not-an-object",
+    ]) {
+      await expect(verifyDeployQueues(env, async () => Response.json({
+        success: true, errors: [], result: names.map(queue_name => ({ queue_name })), result_info: badInfo,
+      }))).rejects.toThrow(/truncated|inconsistent|malformed|missing/);
+    }
+    await expect(verifyDeployQueues(env, async () => { throw new Error("Authorization: Bearer secret-token"); }))
+      .rejects.toThrow(/^Cloudflare queue list request failed$/);
+    names.pop();
+    await expect(verifyDeployQueues(env, request)).rejects.toThrow("pharos-v9-continuation-dlq");
+    const error = new Response("bad gateway", { status: 502 });
+    await expect(verifyDeployQueues(env, async () => error)).rejects.toThrow("502");
+    expect(error.bodyUsed).toBe(true);
+  });
+
+  it("collects parallel probe failure reasons deterministically in registry order regardless of completion timing", async () => {
+    const result = await runPostDeployAcceptance({
+      pagesDeployed: true,
+      workerDeployed: true,
+      expectedPagesCommit: "abc",
+      requirePagesRefreshComplete: true,
+      expectedWorkerVersion: "v1",
+      observedWorkerVersion: "v1",
+      apiKey: "test-key",
+      fetchJson: async (opts, path) => {
+        if (path === "/__pharos_release.json") {
+          await new Promise((r) => setTimeout(r, 30));
+          return { ok: true, status: 200, latencyMs: 30, url: `${opts.apiUrl}${path}`, payload: { commit: "abc", refreshComplete: false } };
+        }
+        return { ok: false, status: 503, latencyMs: 1, url: `${opts.apiUrl}${path}`, payload: null, error: "HTTP 503" };
+      },
+      collectWorkerProbes: async () => ({
+        health: { ok: false, status: 503, latencyMs: 1, url: `${WORKER_API_URL}/api/health`, payload: null },
+      }),
+      sleep: async () => {},
+    });
+    expect(result.acceptance.outcome).toBe("failed");
+    expect(result.acceptance.reason).toMatch(/pages-shell refresh incomplete; worker-health:.*worker-route-sweep:/);
+  });
+
+  it("requires a nonempty authenticated site response when both secrets exist", async () => {
+    const request = vi.fn(async () => Response.json({ peggedAssets: [] }));
+    const env = { NODE_ENV: "test" as const, SITE_API_SHARED_SECRET: "secret", SITE_SESSION_SIGNING_KEY: "key" };
+    await checkSiteApiCanary({ ...env, SITE_SESSION_SIGNING_KEY: "" }, request);
+    expect(request).not.toHaveBeenCalled();
+    await expect(checkSiteApiCanary(env, request)).rejects.toThrow("Invalid site-api");
+    expect(request).toHaveBeenCalledWith("https://site-api.pharos.watch/api/stablecoins",
+      expect.objectContaining({ redirect: "error", signal: expect.any(AbortSignal) }));
+  });
+
   it("runs worker-acceptance and pages-acceptance in parallel with folded dependency-free canaries and explicit surface verdicts", () => {
     type WorkflowJob = {
       needs?: string | string[];
@@ -588,7 +678,7 @@ describe("deploy-cloudflare parallel acceptance and dependency-free canaries", (
     }
     expect(workerSteps.find((step) => step.id === "ops-canary")?.run).toContain("node scripts/maintenance/smoke-ops.mjs");
     expect(workerSteps.find((step) => step.id === "site-api-canary")?.run).toContain("--experimental-strip-types");
-    expect(workerSteps.find((step) => step.id === "site-api-canary")?.run).toContain("./shared/lib/site-session-token.ts");
+    expect(workerSteps.find((step) => step.id === "site-api-canary")?.run).toContain("run-post-deploy-acceptance.ts --site-api-canary");
     const pagesVerdict = (pagesAcc.steps ?? []).find((step) => step.id === "verdict");
     expect(pagesVerdict?.run).toContain("PAGES_PROBES_VERDICT");
   });

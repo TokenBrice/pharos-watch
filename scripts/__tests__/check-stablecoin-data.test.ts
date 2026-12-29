@@ -19,7 +19,9 @@ import {
 import { findBlacklistabilityReviewIssues } from "../lib/blacklistability-review";
 import { analyzeOracleRiskCoverage } from "../lib/oracle-risk-coverage";
 import { runOracleRiskCoverageCheck } from "../ci/check-oracle-risk-coverage";
-import { buildMapSummary, projectSafetyMapCoin, radiusForMcap, summarizeMapCoins } from "../maintenance/build-safety-score-map";
+import { buildMapSummary, summarizeMapCoins } from "../lib/safety-map/summary";
+import { projectSafetyMapCoin } from "../lib/safety-map/inputs";
+import { radiusForMcap } from "../lib/safety-map/layout";
 import { DigestSafetyMapSummarySchema, parseDigestSafetyMapSummary } from "@shared/types/digest-safety-map-contract";
 import { analyzeMechanismArchetypeCoverage } from "../lib/mechanism-archetype-coverage";
 import * as comparePages from "../../src/lib/compare-pages";

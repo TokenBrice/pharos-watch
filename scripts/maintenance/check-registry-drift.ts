@@ -1,10 +1,11 @@
+import { CHECKS, type RegistryDriftCheck, type Finding, type Comparison, type Section, type RegistryCoin, type PublishedCoin } from "../lib/registry-drift-types";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { normalizeDeploymentAddress, resolveDeploymentChainId } from "@shared/lib/deployment-resolver";
 import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
-import { API_ORIGIN } from "@shared/lib/runtime-origins";
+import { buildMaintenanceApiRequest } from "../lib/maintenance-api";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isRecord } from "@shared/lib/type-guards";
 import { isCoinSupplyTvlSource } from "@shared/lib/yield-opportunity-risk";
@@ -17,8 +18,7 @@ import { compareDeploymentChains } from "../lib/registry-deployment-drift";
 import { REGISTRY_DRIFT_ACCEPTED, type RegistryDriftAcceptance } from "../lib/registry-drift-accepted";
 import { compareListedSupply, type SuppliedCoin } from "../lib/registry-supply-drift";
 
-const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "controls", "links", "deployment-chains", "listed-supply"] as const;
-export type RegistryDriftCheck = (typeof CHECKS)[number];
+export type { RegistryDriftCheck, Finding, Comparison, Section, RegistryCoin, PublishedCoin } from "../lib/registry-drift-types";
 
 /** CoinGecko supply may differ from ours by this share before it is reported. */
 const SUPPLY_BAND = 0.1;
@@ -29,29 +29,6 @@ const COINGECKO_API = "https://api.coingecko.com/api/v3";
 const DEFILLAMA_API = "https://stablecoins.llama.fi";
 const REQUEST_HEADERS = { Accept: "application/json", "User-Agent": "registry-drift-check/1" };
 
-export interface Finding { key: string; text: string; /** CoinGecko's supply divided by ours. */ ratio?: number; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
-export interface Comparison {
-  compared: number;
-  note?: string;
-  findings: Finding[];
-  /** True for a finding key that this run could not judge. */
-  unread?: (subject: string) => boolean;
-  /** True when too little was read for a result without findings to count as clean. */
-  mostlyUnread?: boolean;
-}
-export interface Section extends Omit<Comparison, "unread" | "mostlyUnread"> { check: RegistryDriftCheck; accepted: number; unavailable?: string }
-
-export interface RegistryCoin {
-  id: string;
-  symbol: string;
-  status?: string;
-  flags?: { yieldBearing?: boolean };
-  geckoId?: string;
-  llamaId?: string;
-  contracts?: readonly { chain: string; address: string }[];
-  links?: readonly { url: string }[];
-  notices?: readonly { sources?: readonly { url: string }[] }[];
-}
 interface CemeteryEntry { name: string; symbol: string; llamaId?: string; geckoId?: string }
 
 const isActive = (coin: RegistryCoin) => (coin.status ?? "active") === "active";
@@ -144,14 +121,6 @@ export function compareDeployments(coins: readonly RegistryCoin[], list: unknown
     mostlyUnread: belowComparisonFloor(compared, eligible.length) || belowComparisonFloor(resolved, resolved + unresolved),
     note: missing || unresolved ? `${missing} coins without a comparison, ${unresolved} platform entries unresolved` : undefined,
   };
-}
-
-/** An undefined source does not apply. Null means that the supply could not be verified. */
-export interface PublishedCoin {
-  id: string;
-  native: number | null | undefined;
-  listedNative?: number | null;
-  usd: number | null;
 }
 
 export function readPublishedCoins(data: unknown): PublishedCoin[] {
@@ -381,9 +350,8 @@ export function parseDriftFindings(body: string): Record<RegistryDriftCheck, Fin
 async function fetchJson(url: string, headers: Record<string, string> = {}, limit?: AbortSignal): Promise<unknown> {
   for (let attempt = 1; ; attempt++) {
     limit?.throwIfAborted();
-    const timeout = AbortSignal.timeout(60_000);
     const response = await fetch(url, { headers: { ...REQUEST_HEADERS, ...headers }, redirect: "error",
-      signal: limit ? AbortSignal.any([limit, timeout]) : timeout });
+      signal: AbortSignal.any([AbortSignal.timeout(60_000), ...(limit ? [limit] : [])]) });
     if (response.ok) return response.json();
     await response.body?.cancel();
     if (attempt === 3 || (response.status !== 429 && response.status < 500)) throw new Error(`${new URL(url).host}-http-${response.status}`);
@@ -397,7 +365,8 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
   const cemetery = readLocal<CemeteryEntry[]>("shared/data/dead-stablecoins.json");
   const api = (path: string) => {
     if (!apiKey) throw new Error("PHAROS_API_KEY-missing");
-    return fetchJson(`${API_ORIGIN}${path}`, { "X-API-Key": apiKey });
+    const { url, headers } = buildMaintenanceApiRequest(path, apiKey);
+    return fetchJson(url, headers);
   };
   const earlier = parseDriftFindings(openIssue);
   let publishedRead: Promise<PublishedCoin[]> | undefined;
@@ -426,9 +395,15 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
     },
     "listed-supply": async () => compareListedSupply(coins, await published(), { band: SUPPLY_BAND, earlier: earlier["listed-supply"] }),
   };
-  const sections: Section[] = [];
-  for (const check of checks) sections.push(await runSection(check, readers[check], Date.now(), REGISTRY_DRIFT_ACCEPTED, earlier[check]));
-  return sections;
+  // Keep the two high-volume on-chain scans sequential so their per-provider
+  // limits hold, while independent sources overlap. Preserve report order.
+  const run = (check: RegistryDriftCheck) => runSection(check, readers[check], Date.now(), REGISTRY_DRIFT_ACCEPTED, earlier[check]);
+  const controls = checks.includes("controls") ? run("controls") : undefined;
+  return Promise.all(checks.map(async (check) => {
+    if (check === "controls" && controls) return controls;
+    if (check === "listed-supply") await controls;
+    return run(check);
+  }));
 }
 
 const usage = "Usage: npm run check:registry-drift -- [--only <check>] [--report <json-path>] [--body <markdown-path>] [--open-issue <markdown-path>]\n"

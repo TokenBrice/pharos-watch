@@ -3,7 +3,7 @@ export type MarkdownPipeStyle = "bare" | "wrapped";
 
 export function markdownValue(value: unknown): string {
   if (value == null || value === "") return "";
-  return String(value).replaceAll("|", "\\|").replaceAll("\n", " ");
+  return String(value).replaceAll("\\", "\\\\").replaceAll("|", "\\|").replace(/\r\n?|\n/g, " ");
 }
 
 export function renderMarkdownRows<T>({

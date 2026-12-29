@@ -5,7 +5,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { PUBLIC_DATASET_TOPICS } from "../../shared/lib/api-endpoints/datasets";
 import {
   assertDatasetEditionSets, DATASET_EDITION_CACHE_CONTROL, DATASET_EDITION_CONTENT_TYPES, DATASET_EDITION_OBJECT_PREFIX,
@@ -16,7 +15,7 @@ import { isRecord } from "../../shared/lib/type-guards";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { loadCloudflareAccountStateManifest } from "../lib/cloudflare-account-state-manifest.mjs";
 import { preflightCloudflarePagesR2, readCloudflareResult } from "../lib/cloudflare-pages-r2";
-import { buildPublicDatasetSourceUrl, renderDatasetRows, type PublicDatasetMetadata } from "../lib/public-dataset-artifacts";
+import { validateDatasetEditionParity, type JsonArtifact } from "../lib/public-dataset-artifacts";
 import { createMissingR2Objects, SignedR2ObjectClient } from "../lib/r2-object-client";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -86,40 +85,18 @@ async function listProductionDeployments(project: string, sinceMs: number, env: 
 }
 
 type Backfill = { from: string; to: string; releaseDataDir?: string };
-type JsonEdition = {
-  _meta: Omit<PublicDatasetMetadata, "sourceUrl"> & { sourceUrl: string };
-  rows: Parameters<typeof renderDatasetRows>[0];
-};
 
 function assertFormatParity(editions: Edition[]) {
   assertDatasetEditionSets(editions);
   const files = new Map(editions.map(({ key, bytes }) => [key, Buffer.from(bytes)]));
   for (const { topic, date, extension, key } of editions) {
     if (extension !== "json") continue;
-    const { _meta, rows } = JSON.parse(files.get(key)!.toString("utf8")) as JsonEdition;
-    const timestamp = z.iso.datetime();
-    if (!timestamp.safeParse(_meta.asOfISO).success || !timestamp.safeParse(_meta.windowSnapshotAsOfISO ?? _meta.asOfISO).success
-      || (_meta.sourceObservationStartedAtISO !== undefined && !timestamp.safeParse(_meta.sourceObservationStartedAtISO).success)
-      || typeof _meta.methodologyLabel !== "string" || !rows.every(isRecord)) {
-      throw new Error(`Invalid dataset metadata or rows: ${key}`);
-    }
-    const sibling = (variant: DatasetEditionExtension) => key.replace(/json$/, variant);
-    const headers = rows.length ? Object.keys(rows[0]!) : files.get(sibling("csv"))!.toString("utf8").split("\n", 2)[1]!.split(",");
-    if (!headers.length || headers.includes("") || rows.some((row) =>
-      Object.keys(row).length !== headers.length || headers.some((name) => !Object.hasOwn(row, name)))) {
-      throw new Error(`Invalid dataset columns: ${key}`);
-    }
-    // Historical editions can cite latest.*. Compare the canonical rendering,
-    // but always upload the original deployment bytes.
-    const legacy = _meta.sourceUrl === buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, "json");
-    const expected = renderDatasetRows(rows, headers, {
-      ..._meta, sourceUrl: (variant) => buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, variant, legacy ? undefined : date),
+    const artifact = JSON.parse(files.get(key)!.toString("utf8")) as JsonArtifact;
+    const sibling = (variant: DatasetEditionExtension) => files.get(key.replace(/json$/, variant))!;
+    const result = validateDatasetEditionParity(topic, date, artifact, {
+      csv: sibling("csv"), json: sibling("json"), ndjson: sibling("ndjson"),
     });
-    for (const variant of EXTENSIONS) {
-      if (!files.get(sibling(variant))!.equals(Buffer.from(expected[variant]))) {
-        throw new Error(`Dataset format parity failed: ${sibling(variant)}`);
-      }
-    }
+    if (!result.ok) throw new Error(`${key}: ${result.reason}`);
   }
 }
 
@@ -146,7 +123,7 @@ async function readDeployedEdition(origin: string, date: string, fetchImpl: type
   if (files.length !== total) throw new Error(`${origin} carries only ${files.length} of ${total} latest files`);
   // A successful deployment can still carry the preceding day's mirrors.
   const anchor = files.find((file) => file.topic === "top-stablecoins" && file.extension === "json")!;
-  const { _meta } = JSON.parse(Buffer.from(anchor.bytes).toString("utf8")) as JsonEdition;
+  const { _meta } = JSON.parse(Buffer.from(anchor.bytes).toString("utf8")) as JsonArtifact;
   if (_meta.endpoint !== anchor.topic) throw new Error(`Invalid dataset alias at ${origin}`);
   return z.iso.datetime().parse(_meta.asOfISO).slice(0, 10) === date ? files : null;
 }

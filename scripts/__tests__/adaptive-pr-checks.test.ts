@@ -151,7 +151,7 @@ describe("adaptive PR checks", () => {
     ]));
     expect(names(guards.commands)).not.toContain("check:structural");
     expect(names(guards.commands)).not.toContain("check:unused-code");
-    expect(guards.commands.find((c) => c.name === "check:d1-write-fencing")?.args).toEqual(["--rule=discarded-cas,unproven-disposition"]);
+    expect(guards.commands.find((c) => c.name === "check:d1-write-fencing")?.args).toEqual(["--rule=discarded-cas,unproven-disposition,raw-multi-write-batch"]);
     expect(gPart.sequential).toEqual([]);
     expect(names(gPart.parallel).slice(0, 5)).toEqual([
       "check:generated-artifacts", "check:env-contract", "check:critical-coverage-completeness", "check:worker-package", "check:provider-resilience",
@@ -432,7 +432,7 @@ describe("adaptive PR checks", () => {
           return failedIndexes.includes(i) ? i + 1 : 0;
         },
       });
-      expect(output.join("")).toContain("npm run check:d1-write-fencing -- --rule=discarded-cas,unproven-disposition");
+      expect(output.join("")).toContain("npm run check:d1-write-fencing -- --rule=discarded-cas,unproven-disposition,raw-multi-write-batch");
       expect([calls, maxActive, code]).toEqual([STRUCTURAL_CHECKS, 3, failedIndexes.length === 0 ? 0 : 1]);
       for (const [i, n] of STRUCTURAL_CHECKS.entries()) expect(output.join("")).toContain(failedIndexes.includes(i) ? `${n}: npm run ${n} failed (exit ${i + 1}).` : `${n}: passed`);
       expect(output.join("")).toContain(`${STRUCTURAL_CHECKS.length - failedIndexes.length}/${STRUCTURAL_CHECKS.length} guards passed.`);

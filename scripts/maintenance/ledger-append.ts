@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs, { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { hostname } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
@@ -181,6 +182,7 @@ export type LedgerAppendFailureReason =
   | "unknown-resolution-mode"
   | "claim-group-work-type-mismatch"
   | "defer-requires-sentinel"
+  | "evidence-not-durable"
   | "duplicate-decision"
   | "parked-repeated-outcome"
   | "unpark-evidence-not-new"
@@ -685,6 +687,212 @@ function envelopeFingerprint(ledger: CurationLedger): string {
   });
 }
 
+const DURABLE_URL_CANDIDATE_RE = /\bhttps?:\/\/[^\s`"'<>)\]]+/gi;
+const TRACKED_REPO_PATH_RE =
+  /(?:^|[\s`"'(,;:[{])((?:\.github|\.agents|shared|worker|src|scripts|docs|functions|data|public)\/[^\s`"'),;:\]}]+)/g;
+const R2_KEY_RE = /(?:^|[\s`"'(,;:[{])((?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+)/g;
+const SHA256_TOKEN_RE = /\b[0-9a-f]{64}\b/i;
+const AGENTS_PATH_RE = /(?:^|[\s`"'(,;:[{])(agents\/[^\s`"'),;:\]}]+)/g;
+const DEFAULT_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+
+let cachedTrackedRepoFiles: { root: string; files: ReadonlySet<string> } | null = null;
+
+/** Cached git-tracked repository file paths (never gitignored or nonexistent paths). */
+export function getTrackedRepoFiles(repoRoot = DEFAULT_REPO_ROOT): ReadonlySet<string> {
+  const normalizedRoot = resolve(repoRoot);
+  if (cachedTrackedRepoFiles?.root === normalizedRoot) return cachedTrackedRepoFiles.files;
+  const output = execFileSync("git", ["ls-files", "-z"], {
+    cwd: normalizedRoot,
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  const files = new Set(output.split("\0").filter(Boolean));
+  cachedTrackedRepoFiles = { root: normalizedRoot, files };
+  return files;
+}
+
+function evidenceEntryText(entry: unknown): string {
+  return typeof entry === "string" ? entry : JSON.stringify(entry);
+}
+
+function isLoopbackOrPrivateHost(rawHostname: string): boolean {
+  const lowered = rawHostname.toLowerCase().replace(/^\[|\]$/g, "");
+  // Strip a single trailing DNS root dot so `localhost.` / `service.internal.` cannot bypass label checks.
+  const host = lowered.endsWith(".") ? lowered.slice(0, -1) : lowered;
+  if (!host) return true;
+  if (host.includes(":")) {
+    // Reject all loopback/unspecified/link-local/ULA/IPv4-mapped IPv6 literals and raw IPv6 hosts without a domain.
+    return true;
+  }
+  const labels = host.split(".");
+  if (labels.some((label) => label.length === 0)) return true;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      a >= 224
+    ) {
+      return true;
+    }
+  }
+  return labels.length < 2;
+}
+
+/** Validate one standalone HTTP(S) URL with a non-loopback, non-private domain host. */
+export function isDurablePublicUrl(rawUrl: string, { requireHttps = false }: { requireHttps?: boolean } = {}): boolean {
+  if (!rawUrl || /\s/.test(rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (requireHttps ? parsed.protocol !== "https:" : parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    return !isLoopbackOrPrivateHost(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function hasDurableUrl(text: string): boolean {
+  DURABLE_URL_CANDIDATE_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = DURABLE_URL_CANDIDATE_RE.exec(text)) !== null) {
+    const cleaned = match[0].replace(/[.,;:]+$/, "");
+    if (isDurablePublicUrl(cleaned)) return true;
+  }
+  return false;
+}
+
+function stripTrailingLineRange(path: string): string {
+  const colon = path.lastIndexOf(":");
+  if (colon < 0) return path;
+  const suffix = path.slice(colon + 1);
+  if (/^\d+$/.test(suffix)) return path.slice(0, colon);
+  const dash = suffix.indexOf("-");
+  if (dash > 0 && /^\d+$/.test(suffix.slice(0, dash)) && /^\d+$/.test(suffix.slice(dash + 1))) {
+    return path.slice(0, colon);
+  }
+  return path;
+}
+
+function hasTrackedRepoPath(text: string, trackedFiles: ReadonlySet<string>): boolean {
+  TRACKED_REPO_PATH_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = TRACKED_REPO_PATH_RE.exec(text)) !== null) {
+    const raw = match[1]!.replace(/[.,;:]+$/, "");
+    if (raw.includes("\\")) continue;
+    const withoutFragment = stripTrailingLineRange(raw.split("#", 1)[0]!);
+    if (!withoutFragment || withoutFragment.split("/").includes("..")) continue;
+    const normalized = posix.normalize(withoutFragment);
+    if (normalized !== withoutFragment || normalized.startsWith("../") || normalized === "..") continue;
+    if (trackedFiles.has(normalized)) return true;
+  }
+  return false;
+}
+
+function hasDurableR2Key(text: string): boolean {
+  if (!SHA256_TOKEN_RE.test(text)) return false;
+  R2_KEY_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = R2_KEY_RE.exec(text)) !== null) {
+    const raw = match[1]!.replace(/[.,;:]+$/, "");
+    if (raw.includes("\\") || raw.split("/").includes("..")) continue;
+    return true;
+  }
+  return false;
+}
+
+export interface DurableEvidenceOptions {
+  trackedFiles?: ReadonlySet<string>;
+}
+
+/**
+ * Whether one evidence entry names a durable source: an HTTP(S) URL with a
+ * non-loopback/non-private domain host, an existing git-tracked repository
+ * path (never gitignored `agents/`, generated files, nonexistent paths, or
+ * path traversal), or an R2 object key paired with a 64-hex SHA-256 digest.
+ */
+export function hasDurableEvidenceEntry(text: string, options: DurableEvidenceOptions = {}): boolean {
+  if (hasDurableUrl(text) || hasDurableR2Key(text)) return true;
+  return hasTrackedRepoPath(text, options.trackedFiles ?? getTrackedRepoFiles());
+}
+
+/** Whether a decision's evidence array includes at least one durable source. */
+export function hasDurableLedgerEvidence(
+  evidence: readonly unknown[],
+  options: DurableEvidenceOptions = {},
+): boolean {
+  return evidence.some((entry) => hasDurableEvidenceEntry(evidenceEntryText(entry), options));
+}
+
+/** Unique gitignored `agents/` paths cited in an evidence array, sorted deterministically. */
+export function extractAgentsEvidencePaths(evidence: readonly unknown[]): string[] {
+  const paths = new Set<string>();
+  for (const entry of evidence) {
+    const text = evidenceEntryText(entry);
+    AGENTS_PATH_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = AGENTS_PATH_RE.exec(text)) !== null) {
+      const cleaned = match[1]!.replace(/[.,;:]+$/, "");
+      if (cleaned.length > "agents/".length) paths.add(cleaned);
+    }
+  }
+  return [...paths].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+}
+
+/** True when a row cites gitignored `agents/` paths and carries no durable evidence. */
+export function isAgentsOnlyLedgerEvidence(
+  evidence: readonly unknown[],
+  options: DurableEvidenceOptions = {},
+): boolean {
+  return extractAgentsEvidencePaths(evidence).length > 0 && !hasDurableLedgerEvidence(evidence, options);
+}
+
+export interface EphemeralEvidenceQueueEntry {
+  claimGroupId: string;
+  workType: string;
+  decision: CurationDecision;
+  reviewedAt: string;
+  reviewer: string;
+  agentsPaths: readonly string[];
+}
+
+/**
+ * Passive re-verification queue for historical ledger groups whose latest
+ * decision cites only gitignored `agents/` paths without any durable URL,
+ * tracked repo path, or R2 key + SHA-256. Never mutates immutable segment 0000.
+ */
+export function listAgentsOnlyEvidenceQueue(
+  decisions: readonly CurationLedgerDecision[],
+  options: DurableEvidenceOptions = {},
+): EphemeralEvidenceQueueEntry[] {
+  const latest = indexLatestCurationDecisions(decisions);
+  const queue: EphemeralEvidenceQueueEntry[] = [];
+  for (const { decision } of latest.values()) {
+    if (!isAgentsOnlyLedgerEvidence(decision.evidence, options)) continue;
+    queue.push({
+      claimGroupId: decision.claimGroupId,
+      workType: decision.workType,
+      decision: decision.decision,
+      reviewedAt: decision.reviewedAt,
+      reviewer: decision.reviewer,
+      agentsPaths: extractAgentsEvidencePaths(decision.evidence),
+    });
+  }
+  return queue.sort((left, right) =>
+    left.claimGroupId < right.claimGroupId ? -1 : left.claimGroupId > right.claimGroupId ? 1 : 0,
+  );
+}
+
 /**
  * Validate one candidate against the current schema and vocabulary. Roster
  * order is preserved by the zod object so written decisions are stable.
@@ -723,8 +931,20 @@ export function validateNewCurationLedgerDecision(
       `${decision.claimGroupId}: a defer must record at least one sentinel`,
     );
   }
+  if (!hasDurableLedgerEvidence(decision.evidence)) {
+    const detail = isAgentsOnlyLedgerEvidence(decision.evidence)
+      ? "evidence cites only gitignored agents/ paths; include at least one durable URL, tracked repo path, or R2 key + SHA-256"
+      : "evidence must include at least one durable URL, tracked repo path, or R2 key + SHA-256";
+    throw new LedgerAppendError("evidence-not-durable", `${decision.claimGroupId}: ${detail}`);
+  }
   const unpark = decision.unpark;
   if (unpark) {
+    if (!hasDurableLedgerEvidence(unpark.evidence)) {
+      throw new LedgerAppendError(
+        "evidence-not-durable",
+        `${decision.claimGroupId}: unpark evidence must include at least one durable URL, tracked repo path, or R2 key + SHA-256`,
+      );
+    }
     const priorEvidenceDigests = new Set<string>();
     for (const entry of ledger.decisions) {
       if (entry.claimGroupId !== decision.claimGroupId) continue;
@@ -1493,15 +1713,53 @@ export function writeCompactedCurationLedger(input: WriteCompactedCurationLedger
  * Parked state for the worklist renderer. A group is parked when its latest
  * decision is the third or later identical outcome and that decision did not
  * carry an explicit unpark. Parked groups stay in the registry and ledger.
+ *
+ * Computed in a single O(N) pass over `decisions` while preserving exact
+ * latest-decision selection (max `reviewedAt`, ties to later append) and
+ * append-tail streak semantics (including compacted `trailingOutcomeCount` /
+ * `trailingOutcomeDecision` metadata).
  */
 export function curationLedgerParkState(
   decisions: readonly CurationLedgerDecision[],
 ): ReadonlyMap<string, "parked" | "active"> {
-  const latest = indexLatestCurationDecisions(decisions);
+  const groups = new Map<
+    string,
+    {
+      latestDecision: CurationLedgerDecision;
+      latestSec: number;
+      tailOutcome: CurationDecision;
+      tailRun: number;
+    }
+  >();
+  for (const decision of decisions) {
+    const sec = parseLedgerInstant(decision.reviewedAt) ?? Number.NEGATIVE_INFINITY;
+    const outcome = effectiveTrailingOutcome(decision);
+    const weight = decisionRunWeight(decision);
+    const existing = groups.get(decision.claimGroupId);
+    if (existing === undefined) {
+      groups.set(decision.claimGroupId, {
+        latestDecision: decision,
+        latestSec: sec,
+        tailOutcome: outcome,
+        tailRun: weight,
+      });
+      continue;
+    }
+    if (sec >= existing.latestSec) {
+      existing.latestDecision = decision;
+      existing.latestSec = sec;
+    }
+    if (outcome === existing.tailOutcome) {
+      existing.tailRun += weight;
+    } else {
+      existing.tailOutcome = outcome;
+      existing.tailRun = weight;
+    }
+  }
   const state = new Map<string, "parked" | "active">();
-  for (const [claimGroupId, { decision }] of latest) {
-    const run = trailingOutcomeRun(decisions, claimGroupId, decision.decision);
-    state.set(claimGroupId, run >= 3 && decision.unpark === undefined ? "parked" : "active");
+  for (const [claimGroupId, entry] of groups) {
+    const run = entry.tailOutcome === entry.latestDecision.decision ? entry.tailRun : 0;
+    state.set(claimGroupId, run >= 3 && entry.latestDecision.unpark === undefined ? "parked" : "active");
   }
   return state;
 }
@@ -1607,27 +1865,32 @@ const USAGE = `Usage:
   npx tsx scripts/maintenance/ledger-append.ts --decisions <path> [options]
   npx tsx scripts/maintenance/ledger-append.ts --compact [options]
   npx tsx scripts/maintenance/ledger-append.ts --recover [--ledger <path>]
+  npx tsx scripts/maintenance/ledger-append.ts --ephemeral-evidence-queue [--ledger <path>] [--json]
 
 Validate new Safety Score v9 curation ledger decisions and append them to the
 reviewed ledger, compact segments into a current-state snapshot per claimGroupId,
-or recover an interrupted compaction journal before re-running.
+recover an interrupted compaction journal before re-running, or list historical
+rows whose sole evidence is a gitignored agents/ path (passive re-verification queue).
 
 Options:
-  --decisions <path>       JSON file holding one decision object or an array (append mode)
-  --compact                Compact ledger to one current-state row per claimGroupId (conflicts with --decisions)
-  --recover                Reconcile an interrupted compaction journal and dead local lockfile before reading
-  --compacted-at <iso>     Compaction date/timestamp for --compact (default: today UTC YYYY-MM-DD)
-  --source-commit <sha>    Git commit SHA recorded in compactedFrom metadata (--compact only)
-  --update-pin             Co-update CURATION_LEDGER_SEGMENT_0000_SHA256 in ledger-append.ts (--compact --write)
-  --ledger <path>          Ledger segment directory or legacy file (default ${CURATION_LEDGER_PATH})
-  --trigger-fired <group>  Claim group whose recorded trigger demonstrably fired;
-                           repeatable. Without it a 4th identical outcome needs unpark evidence.
-  --write                  Write to the ledger; without it the run is a preview
-  --dry-run                Explicit preview; conflicts with --write
-  -h, --help               Show this help
+  --decisions <path>         JSON file holding one decision object or an array (append mode)
+  --compact                  Compact ledger to one current-state row per claimGroupId (conflicts with --decisions)
+  --recover                  Reconcile an interrupted compaction journal and dead local lockfile before reading
+  --ephemeral-evidence-queue List historical rows whose sole evidence is a gitignored agents/ path (read-only)
+  --json                     Emit machine-readable JSON (with --ephemeral-evidence-queue)
+  --compacted-at <iso>       Compaction date/timestamp for --compact (default: today UTC YYYY-MM-DD)
+  --source-commit <sha>      Git commit SHA recorded in compactedFrom metadata (--compact only)
+  --update-pin               Co-update CURATION_LEDGER_SEGMENT_0000_SHA256 in ledger-append.ts (--compact --write)
+  --ledger <path>            Ledger segment directory or legacy file (default ${CURATION_LEDGER_PATH})
+  --trigger-fired <group>    Claim group whose recorded trigger demonstrably fired;
+                             repeatable. Without it a 4th identical outcome needs unpark evidence.
+  --write                    Write to the ledger; without it the run is a preview
+  --dry-run                  Explicit preview; conflicts with --write
+  -h, --help                 Show this help
 
 A decision must use the ledger's decisionFields roster, name a current work type
-and resolution mode, and include evidence. Defer decisions must carry at least
+and resolution mode, and include at least one durable evidence reference (URL,
+tracked repo path, or R2 key + SHA-256). Defer decisions must carry at least
 one sentinel. Identical decisions are rejected, and normal appends never rewrite history.`;
 
 interface AppendCliOutput {
@@ -1683,11 +1946,22 @@ export function runLedgerAppendCli(
       ["recover", "update-pin"],
       ["recover", "compacted-at"],
       ["recover", "source-commit"],
+      ["ephemeral-evidence-queue", "decisions"],
+      ["ephemeral-evidence-queue", "compact"],
+      ["ephemeral-evidence-queue", "recover"],
+      ["ephemeral-evidence-queue", "write"],
+      ["ephemeral-evidence-queue", "dry-run"],
+      ["ephemeral-evidence-queue", "trigger-fired"],
+      ["ephemeral-evidence-queue", "update-pin"],
+      ["ephemeral-evidence-queue", "compacted-at"],
+      ["ephemeral-evidence-queue", "source-commit"],
     ],
     options: {
       decisions: { type: "string" },
       compact: { type: "boolean" },
       recover: { type: "boolean" },
+      "ephemeral-evidence-queue": { type: "boolean" },
+      json: { type: "boolean" },
       "compacted-at": { type: "string" },
       "source-commit": { type: "string" },
       "update-pin": { type: "boolean" },
@@ -1699,6 +1973,21 @@ export function runLedgerAppendCli(
   });
   if (writeCliHelpIfRequested(values, USAGE, io.stdout)) return 0;
   const ledgerPath = typeof values.ledger === "string" ? values.ledger : CURATION_LEDGER_PATH;
+  if (values["ephemeral-evidence-queue"] === true) {
+    const existing = readCurationLedger(ledgerPath);
+    const queue = listAgentsOnlyEvidenceQueue(existing.ledger.decisions);
+    if (values.json === true) {
+      io.stdout.write(`${JSON.stringify({ ledgerPath, count: queue.length, entries: queue }, null, 2)}\n`);
+    } else {
+      const lines = [
+        `Ephemeral agents/-only evidence re-verification queue (${ledgerPath}): ${queue.length} claim group(s)`,
+        ...queue.map((entry) => `  - ${entry.claimGroupId} (${entry.decision} @ ${entry.reviewedAt}): ${entry.agentsPaths.join(", ")}`),
+      ];
+      io.stdout.write(`${lines.join("\n")}\n`);
+    }
+    return queue.length;
+  }
+  assertCliUsage(values.json !== true, "--json is only supported with --ephemeral-evidence-queue");
   if (values.recover === true) {
     const recovery = recoverInterruptedCompaction(ledgerPath);
     const note = recovery === "completed"

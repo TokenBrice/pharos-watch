@@ -21,8 +21,13 @@ import {
 } from "../ci/check-shock-coverage-freshness";
 import { execFileSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
-import { replayEvidence } from "../maintenance/measure-cdp-shock-coverage";
-import { buildMechanismCaptureSummary, summaryPathForCapture } from "../lib/mechanism-measurement/capture-summary";
+import { replayEvidence, writeCaptureSummary } from "../maintenance/measure-cdp-shock-coverage";
+import {
+  buildMechanismCaptureSummary,
+  formatShockSummaryDiffTable,
+  serializeMechanismCaptureSummary,
+  summaryPathForCapture,
+} from "../lib/mechanism-measurement/capture-summary";
 import { createTempRepoTracker } from "./helpers/test-state";
 import { remote } from "./measure-cdp-mechanism-metrics.test-support";
 import { makeShockReplayFixture } from "./measure-cdp-shock-coverage.test-support";
@@ -443,14 +448,69 @@ describe("shock coverage summary-backed replay", () => {
     await expect(replayEvidence(fixture.bodyPath, { rootDir: fixture.root })).rejects.toThrow("integrity mismatch");
   });
 
-  it("uploads with ifNoneMatch and verifies readback", async () => {
-    const f = await captureFixture(); writeFileSync(f.bodyPath, f.body);
+  it("uploads with ifNoneMatch, writes new shock summaries compactly with a PR diff table, and leaves existing summaries untouched", async () => {
+    const f = await captureFixture();
+    // Pre-existing historical pretty-printed summary for an earlier block.
+    const prevSummaryPath = resolve(dirname(f.bodyPath), "2026-09-30-shock-coverage.summary.json");
+    const prevSummaryObj = structuredClone(f.summary);
+    prevSummaryObj.date = "2026-09-30-shock-coverage";
+    prevSummaryObj.sha256 = "0".repeat(64);
+    (prevSummaryObj.summary.block as Record<string, unknown>).number = 19_999_000;
+    (prevSummaryObj.summary.block as Record<string, unknown>).timestampUnix =
+      ((prevSummaryObj.summary.block as Record<string, unknown>).timestampUnix as number) - 86_400;
+    (prevSummaryObj.summary.block as Record<string, unknown>).timestampIso = "2026-09-30T00:00:00.000Z";
+    const prevPretty = `${JSON.stringify(prevSummaryObj, null, 2)}\n`;
+    writeFileSync(prevSummaryPath, prevPretty);
+
+    // Remove the fixture summary so uploadMechanismMeasurements writes it fresh as a new compact summary.
+    const newSummaryPath = summaryPathForCapture(f.bodyPath);
+    const freshBody = f.body;
+    writeFileSync(f.bodyPath, freshBody);
+    // Delete pre-seeded summary so upload creates it anew.
+    const fs = await import("node:fs");
+    fs.rmSync(newSummaryPath);
+
     const s = new Map<string, Buffer>(), c = {
       put: vi.fn(async (k: string, d: Uint8Array, o?: { ifNoneMatch?: string }) => {
         expect(o?.ifNoneMatch).toBe("*"); if (s.has(k)) throw new R2ObjectExistsError(k); s.set(k, Buffer.from(d));
       }), get: vi.fn(async (k: string) => s.get(k) ?? null), head: vi.fn(async () => null),
     };
-    await expect(uploadMechanismMeasurements(f.root, true, c)).resolves.toMatchObject({ uploaded: 1, pinned: 1 });
+    const diffOutPath = resolve(f.root, "agents/shock-diff.md");
+    const uploaded = await uploadMechanismMeasurements(f.root, true, c, { diffOutPath });
+    expect(uploaded).toMatchObject({ uploaded: 1, pinned: 1 });
+    // New shock summary is compact single-line JSON; prior historical pretty summary is byte-identical.
+    const writtenNew = readFileSync(newSummaryPath, "utf8");
+    expect(writtenNew).toBe(serializeMechanismCaptureSummary(f.summary));
+    expect(writtenNew.trimEnd().split("\n")).toHaveLength(1);
+    expect(readFileSync(prevSummaryPath, "utf8")).toBe(prevPretty);
+    // PR diff table compares old vs new block and is also written to --diff-out.
+    expect(uploaded.diffMarkdown).toContain("| Asset | Previous block | New block | Coverage (50%) | Delta |");
+    expect(uploaded.diffMarkdown).toContain("| lusd-liquity | #19999000 (2026-09-30) |");
+    expect(readFileSync(diffOutPath, "utf8")).toBe(uploaded.diffMarkdown);
+
+    // writeCaptureSummary from measure-cdp-shock-coverage also writes compactly and resolves the prior summary.
+    fs.rmSync(newSummaryPath);
+    writeFileSync(f.bodyPath, freshBody);
+    const projected = writeCaptureSummary(f.bodyPath, f.root);
+    expect(readFileSync(newSummaryPath, "utf8")).toBe(serializeMechanismCaptureSummary(f.summary));
+    expect(projected.previous?.date).toBe("2026-09-30-shock-coverage");
+    expect(formatShockSummaryDiffTable([{ previous: projected.previous, next: projected.summary }])).toBe(uploaded.diffMarkdown);
+
+    // Existing summary with same raw SHA-256 but wrong r2Key or stale facts must fail closed before upload or body deletion.
+    writeFileSync(f.bodyPath, f.body);
+    const corruptedSummary = structuredClone(f.summary);
+    corruptedSummary.r2Key = "captures/wrong-asset/2026-10-01.json.gz";
+    writeFileSync(newSummaryPath, `${JSON.stringify(corruptedSummary, null, 2)}\n`);
+    await expect(uploadMechanismMeasurements(f.root, true, c)).rejects.toThrow(/disagrees with capture metadata or projected facts/);
+    expect(readFileSync(f.bodyPath)).toEqual(f.body);
+
+    // Equivalent historical pretty-printed summary passes comparison without rewriting formatting on disk.
+    const prettyExisting = `${JSON.stringify(f.summary, null, 2)}\n`;
+    writeFileSync(newSummaryPath, prettyExisting);
+    await expect(uploadMechanismMeasurements(f.root, false, c)).resolves.toMatchObject({ uploaded: 1 });
+    expect(readFileSync(newSummaryPath, "utf8")).toBe(prettyExisting);
+
+    // Re-uploading when the existing summary already matches leaves its bytes untouched, and fails closed on R2 mismatch.
     writeFileSync(f.bodyPath, f.body); s.set(f.summary.r2Key, gzipSync(Buffer.from("x")));
     await expect(uploadMechanismMeasurements(f.root, true, c)).rejects.toThrow(/integrity mismatch/);
     expect(readFileSync(f.bodyPath)).toEqual(f.body);
@@ -464,7 +524,7 @@ describe("measurement journals cannot manufacture state pins", () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it.each(["https://rpc.hyperliquid.xyz/evm", "https://rpc.hypurrscan.io"])("rejects latest-only %s despite a correct header", async url => {
-    const fetcher = vi.fn(async (_url: unknown, init?: RequestInit) => Response.json({ result:
+    const fetcher = vi.fn(async (_url: unknown, init?: RequestInit) => Response.json({ jsonrpc: "2.0", id: 1, result:
       JSON.parse(String(init?.body)).method === "eth_getBlockByNumber"
         ? { number: "0x64", hash: HASH, timestamp: "0x64" } : "0xdead" }));
     vi.stubGlobal("fetch", fetcher);
@@ -475,7 +535,7 @@ describe("measurement journals cannot manufacture state pins", () => {
   it("rejects mismatched fallback block in pinBlock", async () => {
     vi.stubGlobal("fetch", vi.fn(async (_u: unknown, i?: RequestInit) => {
       const { method, params } = JSON.parse(String(i?.body)) as { method: string; params: unknown[] };
-      return Response.json({ result: method === "eth_blockNumber" ? "0x64" : params[0] === "finalized" ? null : { number: "0x64", hash: HASH, timestamp: "0x64" } });
+      return Response.json({ jsonrpc: "2.0", id: 1, result: method === "eth_blockNumber" ? "0x64" : params[0] === "finalized" ? null : { number: "0x64", hash: HASH, timestamp: "0x64" } });
     }));
     await expect(pinBlock("https://ethereum.example")).rejects.toThrow("labelled as block 100");
   });

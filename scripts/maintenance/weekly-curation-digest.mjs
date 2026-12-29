@@ -66,6 +66,7 @@ import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../worker/src/lib/yield-config/
 import { REVIEWED_CHART_BUCKET_REBASELINES } from "../../worker/src/lib/stablecoin-charts-continuity.ts";
 import { MANUAL_OPERATOR_SCRIPTS } from "../ci/check-script-entrypoints.ts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { V9_REVIEW_REGISTRY_DISPOSITIONS } from "../lib/curation-expiry-dispositions.ts";
 import { ONE_SHOT_BACKFILL_RETENTION } from "../lib/one-shot-backfill-retention.mts";
 import { REGISTRY_DRIFT_ACCEPTED } from "../lib/registry-drift-accepted.ts";
 import { DEBT_MODULES } from "../lib/unused-code-allowlist.mts";
@@ -490,10 +491,10 @@ function datedFields(value, id) {
       : datedFields(child, `${id}.${key}`));
 }
 
-function scoreRegistry(source, registry) {
+function scoreRegistry(source, registry, ownerSkill = "safety-score-curation") {
   const { reviews } = readJson(new URL(`../../${source}`, import.meta.url));
   return {
-    source, registry, ownerSkill: "safety-score-curation",
+    source, registry, ownerSkill,
     entries: reviews.flatMap((row) => datedFields(row, row.assetId ?? row.modelId)),
   };
 }
@@ -706,9 +707,10 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       entries: Object.entries(DEBT_MODULES)
         .flatMap(([id, meta]) => "reviewBy" in meta ? [{ id, expiresAt: meta.reviewBy }] : []),
     },
-    scoreRegistry("shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", "Exit execution model reviews"),
-    scoreRegistry("shared/data/safety-score-v9/transfer-review-overlays-v1.json", "Transfer scope reviews"),
-    scoreRegistry("shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json", "Wrapper allocation reviews"),
+    ...V9_REVIEW_REGISTRY_DISPOSITIONS.map(({ source, registryLabel, ownerSkill, disposition }) =>
+      disposition === "active"
+        ? scoreRegistry(source, registryLabel, ownerSkill)
+        : { source, registry: registryLabel, ownerSkill, disposition, entries: [] }),
   ];
 }
 

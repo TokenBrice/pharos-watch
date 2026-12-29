@@ -19,8 +19,7 @@ import {
   PRE_LAUNCH_HUB_MIN_COINS,
   selectPegHubCurrencies,
 } from "../../src/lib/stablecoin-taxonomy-urls";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { runGeneratorCli, syncGeneratedArtifacts } from "../lib/generated-artifacts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../..");
@@ -263,7 +262,7 @@ export const COMMAND_PALETTE_ENTITIES = ${JSON.stringify(projection.commandPalet
 `;
 }
 
-export function runCli({ check = process.argv.includes("--check") } = {}): void {
+export function runCli({ check = false } = {}): void {
   const projection = buildStablecoinClientProjections({
     tracked: TRACKED_STABLECOINS,
     active: ACTIVE_STABLECOINS,
@@ -290,6 +289,4 @@ export function runCli({ check = process.argv.includes("--check") } = {}): void 
   });
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  runCli();
-}
+runGeneratorCli(import.meta.url, check => runCli({ check }));

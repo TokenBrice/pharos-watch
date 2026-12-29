@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /** Generates the public endpoint catalogue from OpenAPI and shared route policy. */
+import { markdownValue } from "../lib/markdown-report";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { ENDPOINT_DEFINITIONS, type EndpointDefinition } from "@shared/lib/api-endpoints/definitions";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/data-surface-descriptors";
@@ -50,7 +52,7 @@ export function loadOpenapi(path = OPENAPI_PATH): OpenApiSpec {
   if (!isRecord(parsed) || !isRecord(parsed.paths)) throw new Error("openapi.json is missing `paths`");
   return { paths: parsed.paths, info: isRecord(parsed.info) ? parsed.info : undefined };
 }
-function escapeCell(value: unknown): string { return String(value).replace(/\\/g, "\\\\").replace(/\|/g, "\\|") }
+const escapeCell = markdownValue;
 function displayPath(path: string): string {
   return path.replaceAll("{stablecoinId}", ":id").replaceAll("{date}", ":date");
 }
@@ -319,7 +321,7 @@ export function replaceGeneratedBlock(doc: string, generatedBlock: string): stri
   if (start === -1 || end === -1 || end < start) throw new Error(`Could not find a valid generated block in ${DOC_PATH}`);
   return `${doc.slice(0, start)}${generatedBlock}${doc.slice(end + END_MARKER.length)}`;
 }
-export function main(checkMode = process.argv.includes("--check")): void {
+export function main(checkMode = false): void {
   const existing = readFileSync(DOC_PATH, "utf8");
   const next = replaceGeneratedBlock(existing, renderGeneratedBlock(loadOpenapi()));
   if (checkMode && next !== existing) { console.error("docs/api-reference.md is out of date. Run `node --import tsx scripts/maintenance/generate-api-reference.ts`."); process.exitCode = 1; return }
@@ -327,4 +329,4 @@ export function main(checkMode = process.argv.includes("--check")): void {
   if (next === existing) { console.log("docs/api-reference.md unchanged"); return }
   writeFileSync(DOC_PATH, next, "utf8"); console.log("docs/api-reference.md regenerated");
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+runGeneratorCli(import.meta.url, main);

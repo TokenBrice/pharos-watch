@@ -950,10 +950,6 @@ export function runGitleaksConfigSelfTest(
         path: evidenceGapPath,
         value: { id: `uw-${match}` },
       })),
-      {
-        path: "shared/data/safety-score-v9/operational-resilience-overlays-v1.json",
-        value: { url: `https://medium.com/@GoldDAO/${researchGldtMatches[4]}` },
-      },
       ...transferIdentifiers.map((identifier) => ({
         path: "shared/data/safety-score-v9/transfer-review-overlays-v1.json",
         value: { contractOrTokenId: identifier },

@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseEnv } from "node:util";
+import { readEnvLocal } from "../lib/env-local";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { findMissingBootstrapArtifacts } from "../lib/missing-artifact-preflight.mts";
 import { assertPinnedRuntime, readRuntimeVersions } from "../lib/runtime-guard.mts";
@@ -42,9 +42,11 @@ function credentials() {
   let local: NodeJS.Dict<string> = {};
   let status = "readable";
   try {
-    local = parseEnv(readFileSync(resolve(root, ".env.local"), "utf8"));
-  } catch (error) {
-    status = error instanceof Error && "code" in error && error.code === "ENOENT" ? "missing" : "unreadable";
+    const file = readEnvLocal(root);
+    if (!file) status = "missing";
+    local = file ?? {};
+  } catch {
+    status = "unreadable";
   }
   return {
     status,

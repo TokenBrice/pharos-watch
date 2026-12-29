@@ -36,15 +36,7 @@ For a proposed asset, identity comes from primary deployment evidence under the 
 
 ## `verify`
 
-Run the fail-closed repository tool; it reads `COINGECKO_API_KEY` from the environment, the ignored root `.env.local`, or the ignored `.dev.vars` in `worker/` when present:
-
-```bash
-npm run verify:coingecko-ids -- --coin usdt-tether
-npm run verify:coingecko-ids -- --scan
-npm run verify:coingecko-ids -- --all
-```
-
-The tool verifies only already-catalogued IDs against their Ethereum contract. Without one, even a resolving slug is `UNAVAILABLE`; use primary deployment evidence for proposed or non-Ethereum identities. `--scan` selects only DefiLlama/config slug disagreements, not a full identity audit. `MATCH` proves the configured slug matches that contract. `MISMATCH` reports a differing contract-resolved slug or a configured slug that does not resolve. Aggregate exit status is 1 if any mismatch exists, otherwise 2 if any verification is unavailable, otherwise 0. Do not infer a slug from `UNAVAILABLE`.
+Verify configured `geckoId` against primary on-chain deployment evidence and CoinGecko coin/contract detail (`COINGECKO_API_KEY` from env or ignored `.env.local` when present), and run `npm run verify:coin-live` for live price/supply checks. Confirm exact ID-set equality between `shared/data/stablecoins/coins/*.json` and `shared/data/stablecoins/canonical-order.json` via `npm run check:stablecoin-data`. Never infer a slug from an unavailable lookup.
 
 `llamaId` has no tool. Fetch `https://stablecoins.llama.fi/stablecoin/<id>`, reconcile its chains and contract addresses with `contracts[]`, and check the row’s history for a retired deployment or a recycled identity. Bind only a row that reads this asset’s current deployments; otherwise report it as unbound with the reason; [Reviewed DefiLlama bindings](../../../docs/supply-snapshot.md#reviewed-defillama-bindings) holds the precedents and records a binding decision.
 

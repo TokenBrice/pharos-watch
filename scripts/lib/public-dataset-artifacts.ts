@@ -1,3 +1,6 @@
+import { isRecord } from "@shared/lib/type-guards";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { z } from "zod";
 import { escapeCsvField } from "@shared/lib/csv";
 
 export type DatasetVariant = "csv" | "json" | "ndjson";
@@ -118,4 +121,43 @@ export function renderDatasetRows(
       ...projectedRows.map((row) => JSON.stringify(row)),
     ].join("\n") + "\n",
   };
+}
+
+export interface JsonArtifact {
+  _meta: Omit<PublicDatasetMetadata, "sourceUrl"> & { rowCount: number; sourceUrl: string };
+  rows: Parameters<typeof renderDatasetRows>[0];
+}
+
+/** Compare deployment bytes against a canonical rendering without rewriting historical editions. */
+export function validateDatasetEditionParity(topic: string, artifactDate: string, artifact: JsonArtifact,
+  files: Record<DatasetVariant, string | Buffer>): { ok: true } | { ok: false; reason: string } {
+  const { _meta: jsonMetadata, rows } = artifact;
+  if (jsonMetadata?.endpoint !== topic || !Array.isArray(rows) || !rows.every(isRecord) || jsonMetadata.rowCount !== rows.length) {
+    return { ok: false, reason: `${topic} invalid dataset metadata or rows` };
+  }
+  // Older committed exports used latest.* for provenance. Preserve that
+  // contract only when the embedded snapshot clock still dates the edition.
+  const clock = jsonMetadata.windowSnapshotAsOfISO ?? jsonMetadata.asOfISO;
+  const legacy = jsonMetadata.sourceUrl === buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, "json");
+  const timestamp = z.iso.datetime();
+  if (!timestamp.safeParse(jsonMetadata.asOfISO).success || !timestamp.safeParse(clock).success
+    || (jsonMetadata.sourceObservationStartedAtISO !== undefined && !timestamp.safeParse(jsonMetadata.sourceObservationStartedAtISO).success)) {
+    return { ok: false, reason: `${topic} invalid ISO timestamp; expected a valid non-future snapshot date` };
+  }
+  if (clock.slice(0, 10) !== artifactDate || typeof jsonMetadata.methodologyLabel !== "string") {
+    return { ok: false, reason: `${topic} metadata does not match ${artifactDate}` };
+  }
+  const headers = rows.length ? Object.keys(rows[0]!) : files.csv.toString().split("\n", 2)[1]?.split(",") ?? [];
+  if (!headers.length || headers.some((header) => !header)) return { ok: false, reason: `${topic} missing CSV columns` };
+  if (rows.some((row) => Object.keys(row).length !== headers.length || headers.some((name) => !Object.hasOwn(row, name)))) {
+    return { ok: false, reason: `${topic} inconsistent JSON columns` };
+  }
+  const expected = renderDatasetRows(rows, headers, {
+    ...jsonMetadata, sourceUrl: (variant) => buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, variant, legacy ? undefined : artifactDate),
+  });
+  for (const variant of ["json", "ndjson", "csv"] as const) {
+    const bytes = files[variant];
+    if (typeof bytes === "string" ? bytes !== expected[variant] : !bytes.equals(Buffer.from(expected[variant]))) return { ok: false, reason: `${topic} ${variant} format parity failed` };
+  }
+  return { ok: true };
 }

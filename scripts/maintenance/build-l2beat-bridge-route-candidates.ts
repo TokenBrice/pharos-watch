@@ -10,11 +10,10 @@ import {
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { runDirectCli } from "../lib/cli-args.mjs";
 import {
-  assertCandidateReportLimitChoice,
   createCandidateReportCliOptions,
   type CandidateReportCliOptions,
   markdownValue,
-  parseCandidateReportOption,
+  parseCandidateReportArgs,
   renderCoverageAuditReport,
   resolveGeneratedAt,
   resolveSelectedStablecoins,
@@ -45,24 +44,11 @@ function usage(): string {
   ].join("\n");
 }
 
-export function parseArgs(argv: string[]): CliOptions {
-  const options = createCandidateReportCliOptions({
+export function parseArgs(argv: string[]) {
+  return parseCandidateReportArgs(argv, createCandidateReportCliOptions({
     defaultLimit: DEFAULT_LIMIT,
     defaultOutputPath: DEFAULT_OUTPUT_PATH,
-  });
-
-  for (let index = 0; index < argv.length; index += 1) {
-    const nextIndex = parseCandidateReportOption(options, argv, index, { usage });
-    if (nextIndex == null) {
-      const arg = argv[index];
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-    index = nextIndex;
-  }
-
-  assertCandidateReportLimitChoice(options, DEFAULT_LIMIT);
-
-  return options;
+  }));
 }
 
 function limitAuditRows(audit: L2BeatBridgeRouteReviewAudit, options: CliOptions): L2BeatBridgeRouteReviewAudit {
@@ -131,6 +117,7 @@ export async function runCli(
   stdout: Pick<NodeJS.WriteStream, "write"> = process.stdout,
 ): Promise<number> {
   const options = parseArgs(argv);
+  if (options.help) { stdout.write(`${usage()}\n`); return 0; }
   const stablecoins = resolveSelectedStablecoins(options.coinIds, ACTIVE_META_BY_ID, ACTIVE_STABLECOINS);
   const generatedAt = resolveGeneratedAt({ generatedAt: options.generatedAt });
   const audit = limitAuditRows(buildL2BeatBridgeRouteReviewAudit({ stablecoins, generatedAt }), options);

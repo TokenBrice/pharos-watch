@@ -12,7 +12,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { SITE_DATA_PATH_PREFIX, SITE_DATA_PROXY_SECRET_HEADER, toSiteDataPath } from "@shared/lib/site-data-lane";
 import { siteDataSessionHeaders, siteSessionHeaders } from "./site-session";
-import { SITE_API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { API_ORIGIN, SITE_API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 
 /**
  * A deterministic snapshot-integrity failure (archive shrink, empty replacement,
@@ -97,7 +97,7 @@ export async function fetchWithRetry(
     signal.throwIfAborted();
     let res: Response;
     try {
-      res = await fetch(url, { ...options, signal });
+      res = await fetch(url, { ...options, signal, redirect: "error" });
     } catch (err) {
       signal.throwIfAborted();
       const reason = err instanceof Error ? err.message : String(err);
@@ -260,7 +260,7 @@ export async function apiFetchHeaders(
     Accept: "application/json",
     ...(isSiteDataRequest ? { Origin: SITE_ORIGIN, ...await siteDataSessionHeaders(options.url!) } : {}),
     ...(siteApiSharedSecret && shouldSendSiteApiSecret ? await siteSessionHeaders(options.url!) : {}),
-    ...(apiKey && !isSiteDataRequest && !shouldSendSiteApiSecret ? { "X-API-Key": apiKey } : {}),
+    ...(apiKey && fetchUrl?.origin === API_ORIGIN && !isSiteDataRequest && !shouldSendSiteApiSecret ? { "X-API-Key": apiKey } : {}),
     ...(siteApiSharedSecret && shouldSendSiteApiSecret ? { [SITE_DATA_PROXY_SECRET_HEADER]: siteApiSharedSecret } : {}),
   };
 }

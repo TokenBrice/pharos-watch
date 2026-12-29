@@ -11,8 +11,7 @@ import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { DeadStablecoin } from "@shared/types/cemetery";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SOURCE_REPO_PATH = "shared/lib/cemetery-merged.ts";
@@ -39,7 +38,6 @@ const SOURCE_DATA = [
 const OUTPUT_DIR = join(__dirname, "../../public/datasets");
 const JSON_OUTPUT = join(OUTPUT_DIR, "stablecoin-cemetery.json");
 const CSV_OUTPUT = join(OUTPUT_DIR, "stablecoin-cemetery.csv");
-const CHECK_MODE = process.argv.includes("--check");
 
 interface CemeteryDatasetSource {
   path: string;
@@ -256,21 +254,16 @@ export function buildCemeteryDataset(entries: CemeteryEntry[] = CEMETERY_ENTRIES
   return { json: renderJson(rows), csv: renderCsv(rows) };
 }
 
-function main() {
+runGeneratorCli(import.meta.url, () => {
   const { json: nextJson, csv: nextCsv } = buildCemeteryDataset();
 
-  syncGeneratedArtifacts({
+  return {
     artifacts: [
       { path: JSON_OUTPUT, contents: nextJson },
       { path: CSV_OUTPUT, contents: nextCsv },
     ],
-    check: CHECK_MODE,
     staleMessage: "Cemetery dataset exports are out of date. Run `tsx scripts/maintenance/generate-cemetery-dataset.ts`.",
     currentMessage: "Cemetery dataset exports are current",
     writtenMessage: `Generated cemetery dataset exports for ${CEMETERY_ENTRIES.length} stablecoins`,
-  });
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main();
-}
+  };
+});

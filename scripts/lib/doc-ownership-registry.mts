@@ -9,7 +9,7 @@
  * No mandatory reading lists, requiredRefSets, rules, or ADR enforcement indexes live here.
  */
 import { readFileSync } from "node:fs";
-import { dirname, matchesGlob, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { cachedGlobMatcher } from "./glob-matcher.mts";
@@ -58,48 +58,7 @@ export interface PathFamily {
   tier: "specific" | "fallback";
 }
 
-type OwnershipGlobMatcher = (file: string) => boolean;
-
-const ownershipGlobMatchers = new Map<string, OwnershipGlobMatcher>();
-
-function escapeRegexCharacter(value: string): string {
-  return value.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-}
-
-function compileSimpleOwnershipGlob(pattern: string): RegExp | null {
-  if (!/^[\w./*-]+$/.test(pattern) || pattern.includes("**/")) return null;
-
-  let source = "^";
-  for (let index = 0; index < pattern.length; index += 1) {
-    const character = pattern[index];
-    if (character === "*") {
-      if (index === 0 || pattern[index - 1] === "/") source += "(?!\\.)";
-      if (pattern[index + 1] === "*") {
-        source += "(?!.*\\/\\.)";
-        source += ".*";
-        index += 1;
-      } else {
-        source += "[^/]*";
-      }
-    } else {
-      source += escapeRegexCharacter(character);
-    }
-  }
-  return new RegExp(`${source}$`);
-}
-
-export function createOwnershipGlobMatcher(pattern: string): OwnershipGlobMatcher {
-  const cached = ownershipGlobMatchers.get(pattern);
-  if (cached) return cached;
-
-  const compiled = compileSimpleOwnershipGlob(pattern);
-  const fallback = cachedGlobMatcher(pattern);
-  const matcher = compiled
-    ? (file: string) => compiled.test(file)
-    : (file: string) => file.includes("/.") || file.startsWith(".") ? matchesGlob(file, pattern) : fallback(file);
-  ownershipGlobMatchers.set(pattern, matcher);
-  return matcher;
-}
+export const createOwnershipGlobMatcher = cachedGlobMatcher;
 
 function readDocOwnership(path: string = DOC_OWNERSHIP_PATH): DocOwnershipRegistry {
   return JSON.parse(readFileSync(path, "utf8")) as DocOwnershipRegistry;

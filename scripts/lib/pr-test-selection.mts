@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
-import { CRITICAL_OWNERSHIP } from "./critical-coverage.mjs";
-import { assertExecutableTestFiles, collectOwningTests, normalizeOwnershipPath, type CriticalOwnership } from "./critical-ownership.mts";
+import { compilePathSet, normalizeOwnershipPath, TEST_FILE_PATTERN } from "./module-graph.mts";
+import { assertExecutableTestFiles, collectOwningTests, type CriticalOwnership } from "./critical-ownership.mts";
 import { ALWAYS_RUN_TEST_FILES } from "./critical-test-files.mts";
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
-import { DECLARED_TEST_OWNERSHIP, matchesOwnershipGlob } from "./doc-ownership-registry.mts";
+import { DECLARED_TEST_OWNERSHIP } from "./doc-ownership-registry.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
 import {
   buildPrImportGraph,
@@ -18,7 +18,9 @@ export { ALWAYS_RUN_TEST_FILES };
 
 const COMPRESSED_FIXTURE_SEARCH_ROOTS = ["functions", "scripts", "shared", "src", "worker"] as const;
 const COMPRESSED_LITERAL_PATTERN = /["'`]([^"'`\n]+\.(?:gz|br))["'`]/g;
-const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const declaredOwners = DECLARED_TEST_OWNERSHIP.map(declaration => ({
+  ...declaration, matches: compilePathSet(declaration.sources),
+}));
 const COMPRESSED_FIXTURE_SCAN_EXCLUDED_TESTS = new Set([
   "scripts/__tests__/adaptive-pr-checks.test.ts",
   "scripts/__tests__/check-html-fixture-age.test.ts",
@@ -122,7 +124,7 @@ export function parseVitestFileList(output: unknown): string[] {
   return String(output)
     .split(/\r?\n/)
     .map((line) => line.trim().replace(/^\[[^\]]+\]\s+/, "").replaceAll("\\", "/"))
-    .filter((line) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(line));
+    .filter((line) => TEST_FILE_PATTERN.test(line));
 }
 
 export interface SelectPrTestFilesOptions {
@@ -142,7 +144,7 @@ export function selectPrTestFiles(
   changedTestFiles: readonly string[],
   criticalFiles: readonly string[] = ALWAYS_RUN_TEST_FILES,
   changedSourceFiles: readonly string[] = [],
-  ownership: CriticalOwnership = CRITICAL_OWNERSHIP,
+  ownership?: CriticalOwnership,
   exists: (path: string) => boolean = existsSync,
   { docsChanged = false, allowEmpty = false }: SelectPrTestFilesOptions = {},
 ): string[] {
@@ -152,19 +154,22 @@ export function selectPrTestFiles(
     throw new Error(`Nightly-tier test cannot be an always-run PR contract: ${nightlyCritical.join(", ")}`);
   }
   const selected = new Set([...criticalFiles, ...changedTestFiles.filter((file) => exists(file))]);
-  const expandedSourceFiles = [...new Set([
-    ...changedSourceFiles,
-    ...expandGeneratedArtifactOutputs(changedSourceFiles),
-  ])];
-  for (const test of collectOwningTests(expandedSourceFiles, ownership)) {
-    if (exists(test)) selected.add(test);
+  // The graph supplies importers for both modes (full transitive closure in
+  // closure mode, and direct importers of generated outputs plus two-hop
+  // catalog importers in data-only mode). Only consult an explicitly supplied
+  // ownership map here; building the mock-aware coverage projection would scan
+  // the whole test tree again.
+  if (ownership?.size) {
+    const sources = [...changedSourceFiles, ...expandGeneratedArtifactOutputs(changedSourceFiles)];
+    for (const test of collectOwningTests(sources, ownership)) {
+      if (exists(test)) selected.add(test);
+    }
   }
   for (const test of collectCompressedFixtureConsumers(changedSourceFiles)) {
     if (exists(test)) selected.add(test);
   }
-  for (const declaration of DECLARED_TEST_OWNERSHIP) {
-    const matchingSources = changedSourceFiles.filter((file) =>
-      declaration.sources.some((glob) => matchesOwnershipGlob(normalizeOwnershipPath(file), glob)));
+  for (const declaration of declaredOwners) {
+    const matchingSources = changedSourceFiles.filter(file => declaration.matches(normalizeOwnershipPath(file)));
     if (matchingSources.length === 0) continue;
     // Keep independent selection reasons intact. Static guards subtract only
     // suites actually present in the validated frozen partition.

@@ -12,6 +12,7 @@ import { reconcileRedIssue, redIssuePlan } from "../ci/upsert-red-issue.ts";
 import { criticalCoverageShards } from "../lib/critical-test-files.mts";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
+import { INCIDENT_REGISTRY } from "../lib/incident-registry.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 
 type WorkflowStep = {
@@ -387,7 +388,7 @@ describe("CI security and action pinning", () => {
 
     for (const name of ["curation-weekly", "ops-daily", "data-refresh", "deploy-cloudflare", "safety-map-refresh", "shock-coverage-refresh", "cron-liveness", "production-canaries", "validation-archive-roll", "worker-memory-monitor", "security"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
-      if (workflow.includes("uses: $/.github/actions/upsert-incident-issue")) {
+      if (workflow.includes("uses: $/.github/actions/upsert-incident-issue") || workflow.includes("scripts/ci/upsert-incident-issue.ts --execute --batch")) {
         const cli = readRepoFile("scripts/ci/upsert-incident-issue.ts");
         expect(cli, name).toContain('BOT_LOGIN = "github-actions[bot]"');
         expect(cli, name).toMatch(/\.user\?\.login === BOT_LOGIN/);
@@ -396,6 +397,32 @@ describe("CI security and action pinning", () => {
       }
     }
   });
+});
+
+it("keeps incident metadata aligned with producers and confines the memory batch to its writer", () => {
+  const registered = new Map(INCIDENT_REGISTRY.map(entry => [entry.key, entry]));
+  expect(registered.size).toBe(INCIDENT_REGISTRY.length);
+  const used = new Set<string>();
+  for (const name of workflowNames()) {
+    for (const job of Object.values((readWorkflow(name) as Workflow).jobs)) {
+      for (const step of job.steps ?? []) {
+        if (!step.uses?.endsWith("/upsert-incident-issue")) continue;
+        const key = String(step.with?.key);
+        const entry = registered.get(key);
+        expect(entry?.title, key).toBe(step.with?.title);
+        expect(entry?.labels, key).toEqual(step.with?.label ? [step.with.label] : []);
+        expect(entry?.policy ?? "incident", key).toBe(step.with?.policy ?? "incident");
+        if (step.with?.runbook) expect(entry?.runbook, key).toBe(step.with.runbook);
+        used.add(key);
+      }
+    }
+  }
+  const memory = (readWorkflow("worker-memory-monitor.yml") as Workflow).jobs;
+  expect(Object.keys(memory).filter(key => (memory[key].permissions as Record<string, string>)?.issues === "write")).toEqual(["incident"]);
+  const writer = memory.incident.steps?.find(step => step.run?.includes("--execute --batch"));
+  expect(writer?.env?.GH_TOKEN).toBe("${{ github.token }}");
+  for (const match of writer!.run!.matchAll(/incident\("([^"]+)"/g)) used.add(match[1]);
+  expect(used).toEqual(new Set(registered.keys()));
 });
 
 describe("deploy safety and credential isolation", () => {
@@ -413,6 +440,8 @@ describe("deploy safety and credential isolation", () => {
     expect(steps.filter((s) => s.run?.includes("d1 migrations apply"))).toHaveLength(1);
     expect(steps[preflight]?.run).toContain("env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npm run check:migrations");
     expect(steps[preflight]?.run).toContain("env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npm run check:worker-package");
+    expect(steps[preflight]?.run).toContain("run-post-deploy-acceptance.ts --queue-preflight");
+    expect(steps[preflight]?.run).not.toContain("wrangler queues info");
     expect([preflight, upload, migration, heavyDeploy, heavyVerify, publicDeploy, publicVerify, markers])
       .toEqual([preflight, upload, migration, heavyDeploy, heavyVerify, publicDeploy, publicVerify, markers].sort((a, b) => a - b));
     expect(preflight).toBeGreaterThanOrEqual(0);
@@ -502,7 +531,7 @@ describe("deploy safety and credential isolation", () => {
     }
 
     const packStep = stepByRun(deploy.jobs["pages-prepare"].steps, "tar -I")!;
-    expect(packStep.run).toContain("GENERATED_ARTIFACT_REGISTRY");
+    expect(packStep.run).toContain("workspaceArchivePaths");
     expect(packStep.run).toContain("--exclude='.cache/generated-artifacts'");
     const nodeScript = packStep.run!.match(/node --input-type=module -e '([\s\S]*?)'/)?.[1];
     expect(nodeScript).toBeTruthy();

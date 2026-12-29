@@ -7,6 +7,8 @@ export const STATIC_GUARD_BASELINE_PATH = ".ci/static-guard-baselines.json";
 export const STATIC_GUARD_IDS = [
   "g1-fail-open-reads",
   "g3-sql-d1-safety",
+  "eslint-hard-rules",
+  "g5-d1-write-fencing",
 ];
 
 const ZERO_SHA_PATTERN = /^0+$/;
@@ -61,7 +63,7 @@ export function getStaticGuardBaselineDigest(cwd = process.cwd()) {
   if (!existsSync(absolutePath)) return "missing";
   const doc = readBaselineDocument(cwd, { required: true });
   return createHash("sha256")
-    .update(JSON.stringify(doc.guards["g1-fail-open-reads"] ?? {}))
+    .update(JSON.stringify([doc.guards["g1-fail-open-reads"], doc.guards["eslint-hard-rules"]]))
     .digest("hex")
     .slice(0, 16);
 }
@@ -117,6 +119,9 @@ export function validateStaticGuardBaselineDocument(
         if (!Number.isSafeInteger(count) || count <= 0) {
           throw new Error(`${name} must have a positive integer count`);
         }
+        if ((guardId === "eslint-hard-rules" || guardId === "g5-d1-write-fencing") && !Array.isArray(entry?.fingerprints)) {
+          throw new Error(`${name} requires site fingerprints`);
+        }
         if (typeof entry !== "number") {
           const { reason, kind, fingerprints } = entry;
           if (!isJsonMap(entry) || typeof reason !== "string" || !reason.trim()
@@ -164,39 +169,24 @@ function readBaselineDocument(cwd = process.cwd(), { required = false } = {}) {
   return doc;
 }
 
-function numericRules(rules) {
-  return Object.fromEntries(Object.entries(rules).map(([rule, entry]) => [rule, countOf(entry)]));
-}
-
-// Preserve the numeric reader/writer API. The G4 maintenance command replaces
-// its entire inline section, but only owns pharos-allow-* within that section.
 export function loadStaticGuardBaselines(cwd = process.cwd(), options = {}) {
-  const doc = readBaselineDocument(cwd, options);
-  if (options.rich) return doc;
-  const guards = {};
-  for (const [id, entries] of Object.entries(doc.guards)) {
-    guards[id] = Object.fromEntries(Object.entries(entries).map(([file, rules]) => [file, numericRules(rules)]));
-  }
-  return Object.defineProperty({ schemaVersion: doc.schemaVersion, guards }, "toJSON", {
-    value() {
-      const result = structuredClone(guards);
-      for (const [id, entries] of Object.entries(doc.guards)) {
-        for (const [file, rules] of Object.entries(entries)) {
-          for (const [rule, entry] of Object.entries(rules)) {
-            if (result[id][file]?.[rule] === countOf(entry)) {
-              (result[id][file] ??= {})[rule] = entry;
-            }
-          }
-        }
-      }
-      return { schemaVersion: doc.schemaVersion, guards: result };
-    },
-  });
+  return readBaselineDocument(cwd, options);
 }
 
-export function getFileBaselineRules(guardId, relPath, cwd = process.cwd(), { required = false } = {}) {
-  const doc = readBaselineDocument(cwd, { required });
-  return numericRules(doc.guards[guardId]?.[normalizeBaselineFilePath(relPath)] ?? {});
+/** Each identical snippet consumes one allowance in this scan only. */
+export function createFingerprintMatcher(guardId, cwd = process.cwd()) {
+  const entries = readBaselineDocument(cwd).guards[guardId];
+  const remaining = new Map();
+  return (file, rule, fingerprint) => {
+    const entry = entries[file]?.[rule];
+    if (!entry?.fingerprints) return false;
+    if (!remaining.has(entry)) remaining.set(entry, [...entry.fingerprints]);
+    const allowed = remaining.get(entry);
+    const index = allowed.indexOf(fingerprint);
+    if (index === -1) return false;
+    allowed.splice(index, 1);
+    return true;
+  };
 }
 
 export function applyFailOpenBaselineToFindings(
@@ -253,7 +243,7 @@ export function applyGuardBaselineToViolations(
   }
 
   // Baselines are upper-bound only: fixing debt must never fail a check.
-  return { violations: remaining, stale: [] };
+  return { violations: remaining };
 }
 
 function defaultExecGit(args, cwd) {

@@ -106,7 +106,7 @@ export function compileGlobMatcher(pattern: string): (file: string) => boolean {
     }
   }
   const regex = new RegExp(`${source}$`);
-  return (file: string) => regex.test(file);
+  return (file: string) => file.includes("/.") || file.startsWith(".") ? matchesGlob(file, pattern) : regex.test(file);
 }
 
 const cachedGlobMatchers = new Map<string, (file: string) => boolean>();

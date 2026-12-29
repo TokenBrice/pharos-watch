@@ -1,4 +1,4 @@
-import { loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
+import { cloudflareKv } from "../lib/cloudflare-api.ts";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -130,24 +130,8 @@ function createKv(): DailySocialKv {
   const namespace = process.env.KV_NAMESPACE_ID;
   const token = process.env.SAFETY_MAP_KV_TOKEN;
   if (!account || !namespace || !token) throw new Error("CLOUDFLARE_ACCOUNT_ID, KV_NAMESPACE_ID and SAFETY_MAP_KV_TOKEN are required");
-  if (!/^[a-f0-9]{32}$/i.test(account) || !/^[a-f0-9]{32}$/i.test(namespace)) throw new Error("Invalid Cloudflare account or namespace ID");
-  const base = `https://api.cloudflare.com/client/v4/accounts/${account}/storage/kv/namespaces/${namespace}/values/`;
-  return {
-    async get(key) {
-      const response = await fetch(base + encodeURIComponent(key), { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000), redirect: "error" });
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (response.status === 404) return null;
-      if (!response.ok) throw new Error(`KV read failed: HTTP ${response.status}`);
-      return bytes;
-    },
-    async put(key, value) {
-      const response = await fetch(base + encodeURIComponent(key), { method: "PUT",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
-        body: new Uint8Array(value), signal: AbortSignal.timeout(30_000), redirect: "error" });
-      const result = await response.json() as { success?: boolean };
-      if (!response.ok || !result.success) throw new Error(`KV write failed: HTTP ${response.status}`);
-    },
-  };
+  const kv = cloudflareKv({ accountId: account, namespace, token });
+  return { get: kv.getOptional, put: kv.put };
 }
 
 export async function main(argv: string[]): Promise<void> {
@@ -173,7 +157,6 @@ export async function main(argv: string[]): Promise<void> {
   }
   if (mode === "capture") {
     const topic = DailySocialTopicSchema.parse(values.topic ?? edition.topic);
-    if (!process.env.PHAROS_API_KEY) loadRepoEnvLocal();
     const snapshot = await captureWithFallback(topic, edition, now);
     if (!values["dry-run"]) { mkdirSync(outDir, { recursive: true }); writeFileSync(resolve(outDir, "snapshot.json"), JSON.stringify(snapshot, null, 2) + "\n"); }
     process.stdout.write(buildDailySocialTweetText(snapshot) + "\n");

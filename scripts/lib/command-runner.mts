@@ -90,19 +90,18 @@ function getCommandText(command: RunnerCommand): string {
   throw new Error("Expected command string or object with a cmd string.");
 }
 
-function normalizeCommandResult(result: number | CommandResult): CommandResult {
+export function normalizeCommandResult(result: number | CommandResult): CommandResult {
   if (typeof result === "number") {
     return { status: result, aborted: false };
   }
   return {
-    status: result?.status ?? 1,
+    status: result?.error && !result.status ? 1 : result?.status ?? 1,
     aborted: result?.aborted === true,
     ...(result?.error ? { error: result.error } : {}),
     ...(result?.signal ? { signal: result.signal } : {}),
     ...(result?.output != null ? { output: result.output } : {}),
   };
 }
-
 
 function formatCommand(executable: string, args: readonly string[]): string {
   return [executable, ...args].join(" ");

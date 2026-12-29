@@ -1,3 +1,4 @@
+import { markdownValue } from "./markdown-report";
 import { formatPharosUrn } from "@shared/lib/citation/urn";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import type { MethodologyChangelogDetailBlock, MethodologyChangelogRichText } from "@shared/types/editorial-content";
@@ -61,7 +62,7 @@ function detailMarkdown(blocks: readonly MethodologyChangelogDetailBlock[]): str
       case "weights": return `Peg | Liquidity | Safety | Resilience | Decentralization | Dep Risk\n--- | --- | --- | --- | --- | ---\n${block.values.join(" | ")}`;
       case "section": return `### ${block.heading}\n\n${detailMarkdown(block.blocks)}`;
       case "table": {
-        const cell = (value: string) => value.replaceAll("|", "\\|").replaceAll("\n", "<br>");
+        const cell = (value: string) => markdownValue(value.replaceAll("\n", "<br>"));
         return `<a id="${block.tableId}"></a>\n\n${block.columns.map((column) => cell(column.label)).join(" | ")}\n${block.columns.map(() => "---").join(" | ")}\n${block.rows.map((row) => block.columns.map((column) => cell(row.cells[column.id] ?? "")).join(" | ")).join("\n")}`;
       }
     }

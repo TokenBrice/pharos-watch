@@ -2,12 +2,13 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildIncidentMarker,
   buildIncidentPlan,
   parseIssuePages,
   reconcileIncidentIssue,
+  runIncidentCli,
   selectMatchingIncidentIssues,
   type GitHubIssueSummary,
 } from "../ci/upsert-incident-issue.ts";
@@ -514,5 +515,56 @@ if (args[0] === "api") {
     expect(parsed.plan.marker).toBe("<!-- pharos-incident:codeql-scan -->");
     expect(parsed.plan.action).toBe("upsert");
     expect(parsed.reconciliation).toMatchObject({ result: "dry-run", executed: false });
+  });
+});
+
+
+describe("registered incident CLI modes", () => {
+  const bot = { login: "github-actions[bot]" };
+
+  it("shares one paginated snapshot and continues after a failed write", () => {
+    using _log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const batch = makeTempFile("batch.json", JSON.stringify([
+      { key: "worker-heavy-oom", outcome: "failure" },
+      { key: "worker-capacity-headroom", outcome: "success" },
+      { key: "worker-dlq-unavailable", outcome: "failure" },
+      { key: "dead-letter-queue-depth", outcome: "unavailable" },
+    ]));
+    const gh = vi.fn((...args: string[]) => {
+      if (args[0] === "api") return JSON.stringify([[{ number: 31, user: bot, body: buildIncidentMarker("worker-capacity-headroom") }]]);
+      if (args.includes("Worker heavy OOM kill observed")) throw new Error("failed write");
+      return "https://github.com/example/repo/issues/90";
+    });
+    runIncidentCli(["--batch", batch], baseEnv, gh);
+    expect(gh).not.toHaveBeenCalled();
+    expect(() => runIncidentCli(["--batch", batch, "--execute"], baseEnv, gh)).toThrow("worker-heavy-oom");
+    expect(gh.mock.calls.map(args => args.slice(0, 2).join(" "))).toEqual([
+      "api --paginate", "issue create", "issue close", "issue create",
+    ]);
+    expect(gh.mock.calls[2][2]).toBe("31");
+  });
+
+  it("rejects duplicate keys and conflicting flags before looking up issues", () => {
+    const row = { key: "cron-liveness", outcome: "success" };
+    const batch = makeTempFile("batch.json", JSON.stringify([row, row]));
+    const gh = vi.fn(() => "");
+    expect(() => runIncidentCli(["--batch", batch, "--execute"], baseEnv, gh)).toThrow("Duplicate");
+    expect(() => runIncidentCli(["--read-open", "--key", row.key, "--execute"], baseEnv, gh)).toThrow("--read-open");
+    expect(gh).not.toHaveBeenCalled();
+  });
+
+  it("reads only the oldest exact bot marker and propagates scan failures", () => {
+    const body = buildIncidentMarker("registry-drift") + "\nreview me";
+    using output = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    const args = ["--read-open", "--key", "registry-drift"];
+    runIncidentCli(args, baseEnv, () => JSON.stringify([[
+      { number: 1, user: bot, body: "wrong", title: "Registry differs from outside sources" },
+      { number: 2, user: bot, body, pull_request: {} },
+      { number: 3, user: { login: "human" }, body },
+      { number: 5, user: bot, body: body + " duplicate" },
+      { number: 4, user: bot, body },
+    ]]));
+    expect(output).toHaveBeenCalledWith(body);
+    expect(() => runIncidentCli(args, baseEnv, () => "")).toThrow("empty output");
   });
 });

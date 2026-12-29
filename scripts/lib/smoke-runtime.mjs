@@ -1,6 +1,4 @@
-import { existsSync, realpathSync } from "node:fs";
 import { createServer } from "node:net";
-import { resolve } from "node:path";
 
 export function assert(condition, message) {
   if (!condition) {
@@ -23,26 +21,8 @@ export function parseBoolean(value, fallback) {
   return /^(1|true|yes|on)$/i.test(String(value).trim());
 }
 
-export function loadRepoEnvLocal() {
-  const file = new URL("../../.env.local", import.meta.url);
-  if (existsSync(file)) process.loadEnvFile(file);
-}
-
-export function runSmokeCli(importMetaUrl, argv1, label, run) {
-  if (isDirectRun(importMetaUrl, argv1)) {
-    run().catch((error) => {
-      console.error(`[${label}] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-      process.exit(1);
-    });
-  }
-}
-
-export function smokeValue(setValue) {
-  return ({ readValue }) => {
-    setValue(readValue());
-    return "value";
-  };
-}
+export { loadRepoEnvLocal } from "./env-local.ts";
+export { isDirectRun } from "./cli-args.mjs";
 
 export function readEnvFirst(keys, fallback = "") {
   for (const key of Array.isArray(keys) ? keys : [keys]) {
@@ -52,15 +32,6 @@ export function readEnvFirst(keys, fallback = "") {
     }
   }
   return fallback;
-}
-
-export function isDirectRun(importMetaUrl, argv1) {
-  if (!argv1) return false;
-  try {
-    return realpathSync(new URL(importMetaUrl)) === realpathSync(resolve(argv1));
-  } catch {
-    return false;
-  }
 }
 
 export function readPositiveIntEnv(key, fallback) {
@@ -73,44 +44,6 @@ export function readNonNegativeIntEnv(key, fallback) {
 
 export function readBooleanEnv(key, fallback) {
   return parseBoolean(process.env[key], fallback);
-}
-
-export function readCliValue(argv, index, optionName) {
-  const value = argv[index + 1];
-  if (value == null || value.startsWith("--")) {
-    throw new Error(`${optionName} requires a value`);
-  }
-  return value;
-}
-
-/**
- * @param {string[]} argv
- * @param {Record<string, (context: { arg: string, argv: string[], index: number, readValue: () => string }) => void | "value" | number>} handlers
- * @param {{ allowUnknown?: boolean }} [options]
- */
-export function parseCliOptions(argv, handlers, { allowUnknown = false } = {}) {
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    const handler = Object.hasOwn(handlers, arg) ? handlers[arg] : undefined;
-    if (!handler) {
-      if (!allowUnknown) {
-        throw new Error(`Unknown argument: ${arg}`);
-      }
-      continue;
-    }
-
-    const result = handler({
-      arg,
-      argv,
-      index,
-      readValue: () => readCliValue(argv, index, arg),
-    });
-    if (result === "value") {
-      index += 1;
-    } else if (Number.isInteger(result) && result > index) {
-      index = result;
-    }
-  }
 }
 
 export function normalizeRoute(input) {

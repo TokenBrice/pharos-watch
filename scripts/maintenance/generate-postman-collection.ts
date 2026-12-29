@@ -10,14 +10,12 @@ import {
 } from "../lib/public-api-artifact-catalog";
 import { PUBLIC_API_RESPONSE_EXAMPLES } from "../lib/public-api-response-examples";
 import type { PublicApiResponseSchemaName } from "../lib/public-api-response-schemas";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = join(__dirname, "../../public/postman");
 const COLLECTION_OUTPUT = join(OUTPUT_DIR, "pharos-api.postman_collection.json");
 const ENVIRONMENT_OUTPUT = join(OUTPUT_DIR, "pharos-api.postman_environment.json");
-const CHECK_MODE = process.argv.includes("--check");
 
 interface PostmanRequest {
   name: string;
@@ -197,19 +195,14 @@ function renderEnvironment() {
   }, null, 2)}\n`;
 }
 
-function main() {
-  syncGeneratedArtifacts({
+runGeneratorCli(import.meta.url, () => {
+  return {
     artifacts: [
       { path: COLLECTION_OUTPUT, contents: renderCollection() },
       { path: ENVIRONMENT_OUTPUT, contents: renderEnvironment() },
     ],
-    check: CHECK_MODE,
     staleMessage: "Postman exports are out of date. Run `tsx scripts/maintenance/generate-postman-collection.ts`.",
     currentMessage: "Postman exports are current",
     writtenMessage: "Generated Postman collection and environment",
-  });
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main();
-}
+  };
+});

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { mintSiteSessionToken, SITE_DATA_PROXY_SECRET_HEADER, SITE_SESSION_HEADER } from "../../shared/lib/site-session-token.ts";
 import { getCircuitScope } from "../../shared/lib/circuit-sources.ts";
 import { isRecord } from "../../shared/lib/type-guards.ts";
 
@@ -19,12 +20,106 @@ import {
   summarizePostDeployRouteSweep,
 } from "../lib/post-deploy-acceptance.mts";
 import { isSuccessorCommit } from "./verify-worker-deployment.ts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { successfulReceipt, validateId } from "../lib/cloudflare-api.ts";
 import { collectWorkerHttpProbes, fetchJsonProbe } from "../lib/worker-http-probes.mts";
 
 export const PAGES_SHELL_URL = "https://stablecoin-dashboard.pages.dev";
 export const WORKER_API_URL = "https://api.pharos.watch";
 const WORKER_HEALTH_URL = `${WORKER_API_URL}/api/health`;
+
+async function readProbeJson(
+  url: string,
+  headers: Record<string, string>,
+  request: typeof fetch,
+  redactedErrorLabel?: string,
+): Promise<Record<string, unknown>> {
+  let response: Response;
+  try {
+    response = await request(url, { headers, signal: AbortSignal.timeout(30_000), redirect: "error" });
+  } catch (error) {
+    if (redactedErrorLabel) throw new Error(`${redactedErrorLabel} request failed`);
+    throw error;
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok || !isRecord(payload)) throw new Error(`Invalid probe response (HTTP ${response.status})`);
+  return payload;
+}
+
+/** List once. Missing queues or incomplete evidence block D1 mutation. */
+export async function verifyDeployQueues(env: NodeJS.ProcessEnv, request = fetch) {
+  const account = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const token = env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!account || !token) throw new Error("Queue preflight requires Cloudflare account and token");
+  const validatedAccount = validateId(account);
+  const { publicWorker, heavyWorker } = JSON.parse(readFileSync(new URL("./cloudflare-account-state-manifest.json", import.meta.url), "utf8"));
+  const required = [publicWorker.queue.queue_name, heavyWorker.v9QueueName].flatMap(name => [name, `${name}-dlq`]);
+  const payload = await readProbeJson(
+    `https://api.cloudflare.com/client/v4/accounts/${validatedAccount}/queues?per_page=500`,
+    { Authorization: `Bearer ${token}` },
+    request,
+    "Cloudflare queue list",
+  );
+  if (!successfulReceipt(payload) || !Array.isArray(payload.result)) {
+    throw new Error("Cloudflare queue list unavailable");
+  }
+  const resultInfo = payload.result_info;
+  if (!isRecord(resultInfo)) {
+    throw new Error("Cloudflare queue list missing required pagination metadata");
+  }
+  const readRequiredInt = (field: string): number => {
+    const value = resultInfo[field];
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+      throw new Error(`Cloudflare queue list returned missing or malformed result_info.${field}`);
+    }
+    return value;
+  };
+  const page = readRequiredInt("page");
+  const perPage = readRequiredInt("per_page");
+  const totalPages = readRequiredInt("total_pages");
+  const count = readRequiredInt("count");
+  const totalCount = readRequiredInt("total_count");
+  const rawCursor = resultInfo.cursor;
+  if (rawCursor !== undefined && rawCursor !== null && typeof rawCursor !== "string") {
+    throw new Error("Cloudflare queue list returned malformed result_info.cursor");
+  }
+  const cursor = typeof rawCursor === "string" ? rawCursor.trim() : "";
+  const validSinglePage = payload.result.length === 0 ? totalPages <= 1 : totalPages === 1;
+  if (
+    page !== 1
+    || !validSinglePage
+    || perPage < payload.result.length
+    || totalCount !== payload.result.length
+    || count !== payload.result.length
+    || cursor.length > 0
+  ) {
+    throw new Error("Cloudflare queue list was truncated or inconsistent across pages");
+  }
+  const names = new Set(payload.result.filter(isRecord).map(row => row.queue_name));
+  const missing = required.filter(name => !names.has(name));
+  if (missing.length) throw new Error(`Required queues absent from Cloudflare response: ${missing.join(", ")}`);
+  console.log(`Verified queues: ${required.join(", ")}`);
+}
+
+export async function checkSiteApiCanary(env: NodeJS.ProcessEnv, request = fetch) {
+  const secret = env.SITE_API_SHARED_SECRET?.trim();
+  const key = env.SITE_SESSION_SIGNING_KEY?.trim();
+  if (!secret || !key) {
+    console.log("::notice::site-api skipped (site credentials unavailable)");
+    return;
+  }
+  const { siteApiOrigin } = JSON.parse(readFileSync(new URL("../../shared/lib/runtime-origins.json", import.meta.url), "utf8"));
+  const token = await mintSiteSessionToken({ key, kind: "automation", nowSec: Math.floor(Date.now() / 1000) });
+  if (!token) throw new Error("Empty site session token");
+  const data = await readProbeJson(`${siteApiOrigin}/api/stablecoins`, {
+    Accept: "application/json",
+    [SITE_SESSION_HEADER]: token,
+    [SITE_DATA_PROXY_SECRET_HEADER]: secret,
+  }, request);
+  if (!Array.isArray(data.peggedAssets) || !data.peggedAssets.length) {
+    throw new Error("Invalid site-api stablecoins response");
+  }
+}
 
 const healthOptions = { apiUrl: WORKER_API_URL, timeoutMs: 10_000, noCache: true };
 
@@ -338,7 +433,6 @@ export async function runPostDeployAcceptance({
   apiKey?: string;
 } = {}): Promise<PostDeployAcceptanceRun> {
   const probes = selectPostDeployProbes({ pagesDeployed, workerDeployed });
-  const results: PostDeployProbeReport[] = [];
   const identityFailures: string[] = [];
   const operationalFailures: string[] = [];
   const superseded = new Set<string>();
@@ -349,7 +443,15 @@ export async function runPostDeployAcceptance({
     identityFailures.push("heavy worker active version");
   }
 
-  for (const probe of probes) {
+  // Independent reads start together. Promise.all retains registry order;
+  // per-probe metadata is collected sequentially afterward for deterministic reason strings.
+  interface ProbeBranchResult {
+    report: PostDeployProbeReport;
+    identityFailure?: string;
+    operationalFailure?: string;
+    supersededBy?: string;
+  }
+  const branchResults = await Promise.all(probes.map(async (probe): Promise<ProbeBranchResult> => {
     if (probe.id === "pages-shell") {
       const expectedRunIdNum = parsePositiveRunInt(expectedPagesRunId);
       const expectedRunAttemptNum = parsePositiveRunInt(expectedPagesRunAttempt);
@@ -357,7 +459,7 @@ export async function runPostDeployAcceptance({
       const expectedIdentityValid = !requireRunMatch || (expectedRunIdNum !== null && expectedRunAttemptNum !== null);
       const maxAttempts = requireRunMatch && expectedIdentityValid ? PAGES_SAME_SHA_POLL_ATTEMPTS : 1;
 
-      let response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
+      let response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true, timeoutMs: 10_000 }, "/__pharos_release.json");
       let releaseCommit: unknown;
       let releaseRunId: unknown;
       let releaseRunAttempt: unknown;
@@ -397,7 +499,7 @@ export async function runPostDeployAcceptance({
       inspectReleasePayload();
       for (let attempt = 1; sameShaOlder && attempt < maxAttempts; attempt += 1) {
         await sleep(PAGES_SAME_SHA_POLL_DELAY_MS);
-        response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
+        response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true, timeoutMs: 10_000 }, "/__pharos_release.json");
         inspectReleasePayload();
       }
 
@@ -415,20 +517,23 @@ export async function runPostDeployAcceptance({
       const refreshSatisfied = !requirePagesRefreshComplete || releaseRefreshComplete === true;
 
       let outcome: PostDeployAcceptanceOutcome;
+      let identityFailure: string | undefined;
+      let operationalFailure: string | undefined;
+      let supersededBy: string | undefined;
       if (!expectedIdentityValid) {
-        identityFailures.push("pages-shell expected release identity");
+        identityFailure = "pages-shell expected release identity";
         outcome = "failed";
       } else if (newerCommit) {
-        superseded.add(`Pages by ${String(releaseCommit)}`);
+        supersededBy = `Pages by ${String(releaseCommit)}`;
         outcome = "superseded";
       } else if (sameShaNewer) {
-        superseded.add(`Pages by ${String(releaseCommit)} (run ${String(releaseRunId)}#${String(releaseRunAttempt ?? "?")})`);
+        supersededBy = `Pages by ${String(releaseCommit)} (run ${String(releaseRunId)}#${String(releaseRunAttempt ?? "?")})`;
         outcome = "superseded";
       } else if (!response.ok || !commitMatches || !runIdentityMatches) {
-        identityFailures.push("pages-shell release marker");
+        identityFailure = "pages-shell release marker";
         outcome = "failed";
       } else if (!refreshSatisfied) {
-        operationalFailures.push("pages-shell refresh incomplete");
+        operationalFailure = "pages-shell refresh incomplete";
         outcome = "failed";
       } else {
         outcome = "passed";
@@ -438,12 +543,16 @@ export async function runPostDeployAcceptance({
         ? ` run ${String(releaseRunId ?? "<missing>")}#${String(releaseRunAttempt ?? "<missing>")}`
           + (requirePagesRefreshComplete ? ` (refreshComplete=${String(releaseRefreshComplete ?? "<missing>")})` : "")
         : "";
-      results.push({
-        ...probe,
-        detail: `GET ${response.url} returned ${response.status}; release commit ${String(releaseCommit ?? "<missing>")}${runDetail}.`,
-        outcome,
-      });
-      continue;
+      return {
+        report: {
+          ...probe,
+          detail: `GET ${response.url} returned ${response.status}; release commit ${String(releaseCommit ?? "<missing>")}${runDetail}.`,
+          outcome,
+        },
+        identityFailure,
+        operationalFailure,
+        supersededBy,
+      };
     }
 
     if (probe.id === "worker-health") {
@@ -455,45 +564,58 @@ export async function runPostDeployAcceptance({
       const added = warningList.filter(cause => !baseline?.warnings.includes(cause));
       const newer = Boolean(expectedWorkerVersion && observedWorkerVersion && workerSupersededBy);
       const identityMatches = !!expectedWorkerVersion && observedWorkerVersion === expectedWorkerVersion;
-      if (newer) superseded.add(`public Worker by ${workerSupersededBy}`);
-      else if (!identityMatches) identityFailures.push("worker active version");
+      const supersededBy = newer ? `public Worker by ${workerSupersededBy}` : undefined;
+      const identityFailure = !newer && !identityMatches ? "worker active version" : undefined;
       // Healthy responses can carry asset-scoped and cache-quality notices. An
       // impaired response needs evidence of both prior impact and matching causes.
       const accepted = health?.ok && current && (healthState === "healthy" ||
         (baseline && baseline.status !== "healthy" && warningList.length > 0 && !added.length &&
           (healthState !== "stale" || baseline.status === "stale")));
-      if (!accepted) {
-        operationalFailures.push(
-          `worker-health: ${String(healthState ?? "unreadable")} (HTTP ${health?.status ?? 0})`
-          + (added.length ? `; new or unverified: ${added.join("; ")}` : ""),
-        );
-      }
-      results.push({
-        ...probe,
-        detail: `GET ${health?.url ?? WORKER_HEALTH_URL} returned ${health?.status ?? 0}`
-          + (healthState ? ` (${String(healthState)});` : ";")
-          + ` active version ${observedWorkerVersion ?? "<missing>"}.`
-          + (warningList.length ? ` Warnings: ${warningList.join(", ")}` : "")
-          + (baseline ? ` Baseline: ${baseline.status}. New: ${added.join(", ") || "none"}.` : " Baseline unavailable."),
-        outcome: newer ? "superseded" : accepted && identityMatches ? "passed" : "failed",
-      });
-      continue;
+      const operationalFailure = !accepted
+        ? `worker-health: ${String(healthState ?? "unreadable")} (HTTP ${health?.status ?? 0})`
+          + (added.length ? `; new or unverified: ${added.join("; ")}` : "")
+        : undefined;
+      return {
+        report: {
+          ...probe,
+          detail: `GET ${health?.url ?? WORKER_HEALTH_URL} returned ${health?.status ?? 0}`
+            + (healthState ? ` (${String(healthState)});` : ";")
+            + ` active version ${observedWorkerVersion ?? "<missing>"}.`
+            + (warningList.length ? ` Warnings: ${warningList.join(", ")}` : "")
+            + (baseline ? ` Baseline: ${baseline.status}. New: ${added.join(", ") || "none"}.` : " Baseline unavailable."),
+          outcome: newer ? "superseded" : accepted && identityMatches ? "passed" : "failed",
+        },
+        identityFailure,
+        operationalFailure,
+        supersededBy,
+      };
     }
 
     if (probe.id === "worker-route-sweep") {
       if (!apiKey) {
-        operationalFailures.push("worker-route-sweep: missing PHAROS_API_KEY");
-        results.push({
-          ...probe,
-          detail: "Skipped: PHAROS_API_KEY is not configured, so no public GET route was observed.",
-          outcome: "failed",
-        });
-        continue;
+        return {
+          report: {
+            ...probe,
+            detail: "Skipped: PHAROS_API_KEY is not configured, so no public GET route was observed.",
+            outcome: "failed",
+          },
+          operationalFailure: "worker-route-sweep: missing PHAROS_API_KEY",
+        };
       }
       const sweep = summarizePostDeployRouteSweep(await collectRouteSweepProbes(fetchJson, apiKey, sleep));
-      if (sweep.outcome === "failed") operationalFailures.push(`worker-route-sweep: ${sweep.detail}`);
-      results.push({ ...probe, detail: sweep.detail, outcome: sweep.outcome });
+      return {
+        report: { ...probe, detail: sweep.detail, outcome: sweep.outcome },
+        ...(sweep.outcome === "failed" ? { operationalFailure: `worker-route-sweep: ${sweep.detail}` } : {}),
+      };
     }
+    throw new Error(`Unknown deploy probe: ${probe.id}`);
+  }));
+
+  const results = branchResults.map((entry) => entry.report);
+  for (const entry of branchResults) {
+    if (entry.identityFailure) identityFailures.push(entry.identityFailure);
+    if (entry.operationalFailure) operationalFailures.push(entry.operationalFailure);
+    if (entry.supersededBy) superseded.add(entry.supersededBy);
   }
 
   const probeAcceptance = summarizePostDeployAcceptance(results);
@@ -561,14 +683,14 @@ export async function runPostDeployAcceptanceCli(
   return run.exitCode;
 }
 
-runDirectCli(import.meta.url, () => {
-  void runPostDeployAcceptanceCli().then(
-    (exitCode) => {
-      process.exitCode = exitCode;
-    },
-    (error: unknown) => {
-      console.error(error);
-      process.exitCode = 1;
-    },
-  );
-});
+const usage = "Usage: run-post-deploy-acceptance [--queue-preflight | --site-api-canary]";
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { "queue-preflight": { type: "boolean" }, "site-api-canary": { type: "boolean" } },
+    conflicts: [["queue-preflight", "site-api-canary"]],
+  });
+  if (writeCliHelpIfRequested(values, usage)) return;
+  if (values["queue-preflight"]) return verifyDeployQueues(process.env);
+  if (values["site-api-canary"]) return checkSiteApiCanary(process.env);
+  process.exitCode = await runPostDeployAcceptanceCli();
+}, { usage });

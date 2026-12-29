@@ -17,11 +17,12 @@
  * Numeric comparisons and unchecked tokens are retained outside the queue.
  *
  * Live data comes from four authenticated public API endpoint families
- * (report-cards/v9, stress-signals, peg-summary, stablecoins). Override the
- * production API with PHAROS_API_BASE and authenticate with PHAROS_API_KEY.
+ * (report-cards/v9, stress-signals, peg-summary, stablecoins). Live reads send
+ * PHAROS_API_KEY only to the production API origin.
  * Pass `--fixtures <dir>` to read pre-fetched `<endpoint>.json` files instead,
  * or `--sidecars-only` to run offline static-sidecar `factsAsOf`, claim-token,
- * and delisted lifecycle checks without live API calls.
+ * and delisted lifecycle checks without live API calls. Use repeated --coin
+ * with --output-md and --output-json to keep a partial review separate.
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -59,15 +60,14 @@ import {
 } from "@shared/types/stress";
 import {
   DEFAULT_MAINTENANCE_API_BASE_URL,
-  buildMaintenanceApiRequest,
+  fetchMaintenanceJson,
 } from "../lib/maintenance-api";
 import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 
 const ROOT = process.cwd();
 const API_BASE_URL = process.env.PHAROS_API_BASE?.trim() || DEFAULT_MAINTENANCE_API_BASE_URL;
 const API_KEY = process.env.PHAROS_API_KEY;
-const FETCH_TIMEOUT_MS = 30_000;
 export const SIDECAR_DOMAINS = ["compliance", "mint-authority", "reserves", "risk-review"] as const;
 export type SidecarDomain = (typeof SIDECAR_DOMAINS)[number];
 const SIDECAR_DATE_KEYS: ReadonlySet<string> = new Set(["reviewedAt", "compositionAsOf", "observedAt"]);
@@ -91,21 +91,6 @@ const STABLECOINS_ENDPOINT = {
   apiPath: API_PATHS.stablecoins(),
   fixtureName: "stablecoins",
 } as const;
-
-function parseCliOptions(argv: readonly string[]): {
-  fixturesDir: string | null;
-  sidecarsOnly: boolean;
-  help: boolean;
-} {
-  const help = argv.includes("--help") || argv.includes("-h");
-  const sidecarsOnly = argv.includes("--sidecars-only");
-  const i = argv.indexOf("--fixtures");
-  const fixturesDir = i !== -1 ? resolve(process.cwd(), argv[i + 1] ?? "") : null;
-  return { fixturesDir, sidecarsOnly, help };
-}
-
-const DEFAULT_CLI_OPTIONS = parseCliOptions(process.argv.slice(2));
-const FIXTURES_DIR = DEFAULT_CLI_OPTIONS.fixturesDir;
 
 export type Severity = "high" | "medium" | "low";
 
@@ -218,26 +203,12 @@ interface LiveEndpoint {
 export async function fetchJson(
   endpoint: LiveEndpoint,
   apiKey = API_KEY,
-  fixturesDir: string | null = FIXTURES_DIR,
+  fixturesDir: string | null = null,
 ): Promise<unknown> {
   if (fixturesDir) {
     return JSON.parse(readFileSync(resolve(fixturesDir, `${endpoint.fixtureName}.json`), "utf8"));
   }
-  const request = buildMaintenanceApiRequest(endpoint.apiPath, apiKey, API_BASE_URL);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const res = await fetch(request.url, {
-      headers: request.headers,
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      throw new Error(`GET ${endpoint.apiPath} -> ${res.status} ${(await res.text()).slice(0, 160)}`);
-    }
-    return await res.json();
-  } finally {
-    clearTimeout(timer);
-  }
+  return (await fetchMaintenanceJson(endpoint.apiPath, apiKey, { baseUrl: API_BASE_URL })).body;
 }
 
 function parseLiveContract<T>(
@@ -304,7 +275,7 @@ export function buildCurrentMap(
   return map;
 }
 
-export async function loadCurrent(fixturesDir: string | null = FIXTURES_DIR): Promise<Map<string, Current>> {
+export async function loadCurrent(fixturesDir: string | null = null): Promise<Map<string, Current>> {
   const [cardsRaw, stressRaw, pegRaw, stablecoinsRaw] = await Promise.all([
     fetchJson(REPORT_CARDS_ENDPOINT, API_KEY, fixturesDir),
     fetchJson(STRESS_SIGNALS_ENDPOINT, API_KEY, fixturesDir),
@@ -873,7 +844,7 @@ export function extractNewestSidecarDate(value: unknown): string | null {
   return newest;
 }
 
-export function loadSidecarFreshnessMap(root = ROOT): Map<string, SidecarFreshness> {
+export function loadSidecarFreshnessMap(root = ROOT, selected?: ReadonlySet<string>): Map<string, SidecarFreshness> {
   const byId = new Map<string, SidecarFreshness>();
   for (const domain of SIDECAR_DOMAINS) {
     const dir = join(root, "shared/data/stablecoins/domains", domain);
@@ -881,6 +852,7 @@ export function loadSidecarFreshnessMap(root = ROOT): Map<string, SidecarFreshne
     for (const file of readdirSync(dir)) {
       if (!file.endsWith(".json")) continue;
       const id = file.slice(0, -".json".length);
+      if (selected && !selected.has(id)) continue;
       const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
       const newest = extractNewestSidecarDate(parsed);
       if (!newest) continue;
@@ -1094,26 +1066,39 @@ export async function runAiSummaryStalenessCandidates(
   argv: readonly string[] = process.argv.slice(2),
   opts: { root?: string } = {},
 ): Promise<RunStalenessResult | null> {
-  const { fixturesDir, sidecarsOnly, help } = parseCliOptions(argv);
-  if (help) {
+  const { values } = parseStrictCliArgs(argv, {
+    options: { fixtures: { type: "string" }, "sidecars-only": { type: "boolean" }, coin: { type: "string", multiple: true },
+      "output-md": { type: "string" }, "output-json": { type: "string" } },
+    conflicts: [["fixtures", "sidecars-only"]],
+  });
+  const fixturesDir = typeof values.fixtures === "string" ? resolve(values.fixtures) : null;
+  const sidecarsOnly = values["sidecars-only"] === true;
+  if (values.help) {
     console.log(
-      "Usage: candidates:ai-summaries [--fixtures <dir> | --sidecars-only]\n" +
+      "Usage: candidates:ai-summaries [--fixtures <dir> | --sidecars-only [--coin <id> ... --output-md <path> --output-json <path>]]\n" +
       "Default: fetch live API endpoints + static sidecars and write agents/ai-summary-candidates.{md,json}.\n" +
       "--fixtures <dir>: read pre-fetched <endpoint>.json files offline + static sidecars.\n" +
       "--sidecars-only: audit static sidecar factsAsOf lag, delisted lifecycle framing, and claim tokens offline.\n",
     );
     return null;
   }
-  if (sidecarsOnly && fixturesDir) {
-    throw new Error("--sidecars-only and --fixtures cannot be combined");
-  }
-
   const root = opts.root ?? ROOT;
+  const selected = values.coin ? new Set(values.coin as string[]) : undefined;
+  if (selected && (!sidecarsOnly || !values["output-md"] || !values["output-json"])) {
+    throw new CliUsageError("--coin requires --sidecars-only and explicit --output-md and --output-json paths");
+  }
   const summariesPath = resolve(root, "data/ai-summaries.json");
-  const outputMd = resolve(root, "agents/ai-summary-candidates.md");
-  const outputJson = resolve(root, "agents/ai-summary-candidates.json");
+  const defaults = ["md", "json"].map(ext => resolve(root, `agents/ai-summary-candidates.${ext}`));
+  const outputMd = resolve(root, String(values["output-md"] ?? defaults[0]));
+  const outputJson = resolve(root, String(values["output-json"] ?? defaults[1]));
+  if (outputMd === outputJson || [outputMd, outputJson].some(path => path === summariesPath || (selected && defaults.includes(path)))) {
+    throw new CliUsageError("Choose distinct partial outputs outside the source and full reports");
+  }
   const summaries = JSON.parse(readFileSync(summariesPath, "utf8")) as Record<string, SummaryEntry>;
-  const sidecarMap = loadSidecarFreshnessMap(root);
+  for (const id of selected ?? []) {
+    if (!Object.hasOwn(summaries, id)) throw new CliUsageError(`Unknown summary ID: ${id}`);
+  }
+  const sidecarMap = loadSidecarFreshnessMap(root, selected);
   const metaById: ReadonlyMap<string, StablecoinMeta> = root === ROOT
     ? TRACKED_META_BY_ID
     : new Map(loadPerCoinStablecoinEntries(root).map((entry) => [entry.id, entry.coin]));
@@ -1131,6 +1116,7 @@ export async function runAiSummaryStalenessCandidates(
   const numericCoverage = { matched: 0, contradicted: 0, unadjudicated: 0 };
   let insufficientReserveSlices = 0;
   for (const [id, entry] of Object.entries(summaries)) {
+    if (selected && !selected.has(id)) continue;
     const meta = metaById.get(id);
     if (meta?.status === "frozen") {
       frozenSkipped += 1;
@@ -1176,12 +1162,14 @@ export async function runAiSummaryStalenessCandidates(
     medium: candidates.filter((c) => c.maxSeverity === "medium").length,
     low: candidates.filter((c) => c.maxSeverity === "low").length,
   };
-  const sourceLabel = sidecarsOnly ? "sidecars-only (offline)" : fixturesDir ? `fixtures ${fixturesDir}` : API_BASE_URL;
+  const sourceLabel = selected
+    ? `partial sidecars-only (offline) — ${[...selected].join(", ")}`
+    : sidecarsOnly ? "sidecars-only (offline)" : fixturesDir ? `fixtures ${fixturesDir}` : API_BASE_URL;
   const result: RunStalenessResult = {
     candidates,
     unmatched,
     frozenSkipped,
-    total: Object.keys(summaries).length,
+    total: selected?.size ?? Object.keys(summaries).length,
     counts,
     autoClosedTokenClaims: tokenCoverage.resolved,
     tokenCoverage,
@@ -1208,16 +1196,6 @@ export async function runAiSummaryStalenessCandidates(
   return result;
 }
 
-async function main(): Promise<void> {
-  try {
-    await runAiSummaryStalenessCandidates(process.argv.slice(2));
-  } catch (err) {
-    console.error(`Failed to build AI summary candidates: ${(err as Error).message}`);
-    console.error("Check PHAROS_API_KEY / PHAROS_API_BASE, or pass --fixtures <dir> or --sidecars-only.");
-    process.exit(1);
-  }
-}
-
 function writeOutputs(
   result: RunStalenessResult,
   meta: {
@@ -1227,6 +1205,7 @@ function writeOutputs(
     outputJson: string;
   },
 ): void {
+  mkdirSync(dirname(meta.outputJson), { recursive: true });
   mkdirSync(dirname(meta.outputMd), { recursive: true });
 
   const today = new Date().toISOString().slice(0, 10);
@@ -1264,9 +1243,4 @@ function writeOutputs(
   );
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void main().catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
-}
+runDirectCli(import.meta.url, () => runAiSummaryStalenessCandidates(), { label: "AI summary candidates" });

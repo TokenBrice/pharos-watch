@@ -1,3 +1,4 @@
+import { isMonitorIssue } from "../lib/incident-registry.mts";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
@@ -20,13 +21,7 @@ export function sweepIssues(input: unknown, today: string, now = Date.parse(toda
   const rows = [];
   for (const { number, title, body, labels, state, createdAt } of issues.parse(input)) {
     if (state && state.toLowerCase() !== "open") continue;
-    if (
-      [title, ...labels].some((value) =>
-        /ci:(nightly|weekly)-red|Post-deploy first-execution failure|Scheduled delivery incident/i.test(value),
-      ) ||
-      /^<!--\s*pharos-incident:(?:post-deploy-first-execution|cron-liveness|ops-stale-decisions)\s*-->/.test(body ?? "")
-    )
-      continue;
+    if (isMonitorIssue(title, labels, body)) continue;
     const headers = body?.split(/\r?\n/).filter((line) => /^\s*Due:/i.test(line)) ?? [];
     const date = headers.length === 1 ? /^Due:[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/.exec(headers[0])?.[1] : null;
     const due = z.iso.date().safeParse(date).success ? date : null;

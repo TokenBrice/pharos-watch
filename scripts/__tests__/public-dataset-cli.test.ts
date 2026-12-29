@@ -44,16 +44,16 @@ it("checks mirror integrity offline and rejects invalid CLI inputs without writi
   expect(checked.stdout).toContain("integrity passed");
   expect(checked.stdout).not.toContain("are current");
   expect(await datasetBytes(cwd)).toEqual(before);
-  for (const [args, env, reason] of [
-    [["--integrity-only"], {}, "requires --check"],
-    [["--require-fresh"], {}, "requires --check"],
-    [["--check", "--integrity-only", "--require-fresh"], {}, "cannot be used together"],
-    [["--check", "--require-fresh"], {}, "no more than 2 days old"],
-    [["--check", "--snapshot-file", "bad.json"], {}, "cannot be used together"],
-    [["--snapshot-file", "bad.json"], { PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE: "1" }, "expected 2026-05-16"],
-    [[], { PUBLIC_DATASETS_REQUIRE_API: "1" }, "No public dataset API source configured"],
+  for (const [args, env, reason, code] of [
+    [["--integrity-only"], {}, "requires --check", 2],
+    [["--require-fresh"], {}, "requires --check", 2],
+    [["--check", "--integrity-only", "--require-fresh"], {}, "cannot be used together", 2],
+    [["--check", "--require-fresh"], {}, "no more than 2 days old", 1],
+    [["--check", "--snapshot-file", "bad.json"], {}, "cannot be used together", 2],
+    [["--snapshot-file", "bad.json"], { PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE: "1" }, "expected 2026-05-16", 1],
+    [[], { PUBLIC_DATASETS_REQUIRE_API: "1" }, "No public dataset API source configured", 1],
   ] as const) {
-    await expect(run(args, env)).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining(reason) });
+    await expect(run(args, env)).rejects.toMatchObject({ code, stderr: expect.stringContaining(reason) });
     expect(await datasetBytes(cwd)).toEqual(before);
   }
 });

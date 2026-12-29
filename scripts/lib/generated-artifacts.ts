@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { relative } from "node:path";
-import { writeFileResolved } from "./cli-args.mjs";
+import { basename, relative } from "node:path";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested, writeFileResolved } from "./cli-args.mjs";
 
 interface GeneratedArtifact {
   path: string;
@@ -49,4 +49,15 @@ export function syncGeneratedArtifacts({
   }
 
   console.log(writtenMessage);
+}
+
+/** Parse before building any artifacts, including generators that inspect Git history. */
+export function runGeneratorCli(moduleUrl: string, build: (check: boolean) => Omit<SyncGeneratedArtifactsOptions, "check"> | void) {
+  runDirectCli(moduleUrl, () => {
+    const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { check: { type: "boolean" } } });
+    if (writeCliHelpIfRequested(values, `Usage: ${basename(process.argv[1])} [--check]`)) return;
+    const check = values.check === true;
+    const descriptor = build(check);
+    if (descriptor) syncGeneratedArtifacts({ ...descriptor, check });
+  });
 }

@@ -78,7 +78,8 @@ vi.mock("node:fs", async (importOriginal) => {
 
 vi.mock("../lib/git-history.mts", () => ({ assertFullGitHistory: () => {} }));
 
-vi.mock("../lib/generated-artifacts", () => ({
+vi.mock("../lib/generated-artifacts", async (original) => ({
+  ...await original<typeof import("../lib/generated-artifacts")>(),
   syncGeneratedArtifacts: ({ artifacts }: { artifacts: { path: string; contents: string }[] }) => {
     const json = artifacts.find((artifact) => artifact.path.endsWith("sitemap-dates.json"));
     generator.written = json ? (JSON.parse(json.contents) as Record<string, string>) : null;

@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isLegacyStablecoinRedirectDestination } from "@shared/lib/legacy-stablecoin-redirect";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const OUTPUT_JSON_REL = "shared/data/stablecoins/legacy-llama-redirects.generated.json";
@@ -48,18 +48,17 @@ export function buildLegacyStablecoinRedirects(
   return Object.fromEntries([...redirects].sort(([left], [right]) => left.localeCompare(right)));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+runGeneratorCli(import.meta.url, () => {
   const readJson = (path: string) => JSON.parse(readFileSync(resolve(REPO_ROOT, path), "utf8"));
   const redirects = buildLegacyStablecoinRedirects(
     readJson("shared/data/stablecoins/coins.worker-runtime.generated.json"),
     readJson("shared/data/stablecoins/legacy-route-redirects.json"),
     readFileSync(resolve(REPO_ROOT, "public/_redirects"), "utf8"),
   );
-  syncGeneratedArtifacts({
+  return {
     artifacts: [{ path: resolve(REPO_ROOT, OUTPUT_JSON_REL), contents: `${JSON.stringify(redirects, null, 2)}\n` }],
-    check: process.argv.includes("--check"),
     staleMessage: `${OUTPUT_JSON_REL} is stale. Run \`node --import tsx scripts/maintenance/generate-legacy-stablecoin-redirects.ts\`.`,
     currentMessage: `${OUTPUT_JSON_REL}: legacy redirect map is current (${Object.keys(redirects).length} entries)`,
     writtenMessage: `${OUTPUT_JSON_REL}: wrote legacy redirect map (${Object.keys(redirects).length} entries)`,
-  });
-}
+  };
+});

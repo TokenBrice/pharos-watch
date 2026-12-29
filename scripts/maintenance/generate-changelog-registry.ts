@@ -1,13 +1,11 @@
 import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CHANGELOG_DIR = join(__dirname, "../../src/data/changelogs");
 const OUTPUT = join(CHANGELOG_DIR, "index.ts");
-const CHECK_MODE = process.argv.includes("--check");
 const SUPPORT_FILES = new Set(["index.ts"]);
 const CHANGELOG_ENTRY_FILE_RE = /^(?<date>\d{4}-\d{2}-\d{2})\.json$/;
 
@@ -78,17 +76,12 @@ export function renderChangelogRegistry(fileNames: readonly string[] = listChang
   ].join("\n");
 }
 
-function main(): void {
-  syncGeneratedArtifacts({
+runGeneratorCli(import.meta.url, () => {
+  return {
     artifacts: [{ path: OUTPUT, contents: renderChangelogRegistry() }],
-    check: CHECK_MODE,
     staleMessage:
       "src/data/changelogs/index.ts is out of date. Run `node --import tsx scripts/maintenance/generate-changelog-registry.ts`.",
     currentMessage: "Changelog registry is current",
     writtenMessage: "Generated changelog registry",
-  });
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main();
-}
+  };
+});

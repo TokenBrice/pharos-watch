@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { repoRoot } from "./architecture.mjs";
-import { legacy } from "./legacy-allowlist.mjs";
+import { createFingerprintMatcher, siteFingerprint } from "../static-guard-baseline.mjs";
 
 function guard(message, listeners) {
   return {
@@ -8,10 +8,10 @@ function guard(message, listeners) {
     create(context) {
       const rule = context.id.slice(context.id.lastIndexOf("/") + 1);
       const file = relative(repoRoot, context.filename).replaceAll("\\", "/");
-      const limit = legacy[rule]?.[file] ?? 0;
-      let seen = 0;
+      let allowed;
       function report(node) {
-        if (++seen > limit) context.report({ node, message });
+        allowed ??= createFingerprintMatcher("eslint-hard-rules", repoRoot);
+        if (!allowed(file, rule, siteFingerprint(rule, context.sourceCode.getText(node)))) context.report({ node, message });
       }
       return listeners(report, context);
     },

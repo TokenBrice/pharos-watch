@@ -6,7 +6,7 @@
  * broad directory prefix. `shared/**` and `worker/src/lib/**` selected the
  * Pages artifact and V9 resource lanes for edits neither lane can observe, so
  * both predicates now walk a forward import closure from their real entries
- * with the planner's resolver ([`pr-import-graph.mts`](./pr-import-graph.mts)),
+ * with the planner's resolver ([`module-graph.mts`](./module-graph.mts)),
  * which places aliases, package imports and globs exactly as the build and the
  * test plan do.
  *
@@ -25,21 +25,12 @@
 import { isRecord } from "../../shared/lib/type-guards.ts";
 import { AGENT_HARNESS_DIRS } from "./agent-harness-dirs.mjs";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { extname, resolve } from "node:path";
-
+import { resolve } from "node:path";
 import { GENERATED_ARTIFACT_REGISTRY, DEPLOY_IMPACT_REGISTRY, PAGES_RUNTIME_REPLAY_PREFIXES, SOCIAL_CARD_FONT_PREFIX } from "./automation-registry.mjs";
 import { deepJsonEqual, isMalformedRepoPath, normalizeRepoPath, SAFE_GIT_REF_RE, ZERO_SHA_RE } from "./deploy-impact.mts";
 import { cachedGlobMatcher } from "./glob-matcher.mts";
-import {
-  collectModuleSpecifiers,
-  expandSyntheticGeneratedBarrel,
-  GENERATED_LEAF_OUTPUTS,
-  resolveModulePattern,
-  resolveModuleSpecifier,
-  TEST_FILE_PATTERN,
-  type PrImportGraphFs,
-} from "./pr-import-graph.mts";
+import { GENERATED_MODULES } from "./pr-import-graph.mts";
+import { defaultFs, PARSE_EXTENSIONS, TEST_FILE_PATTERN, traceModules, type PrImportGraphFs } from "./module-graph.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
 
 export interface ForwardImportClosure {
@@ -74,9 +65,7 @@ export interface LaneInputSpec {
   deletionNonInputPrefixes: readonly string[];
 }
 
-const PARSE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
 const SOURCE_EXTENSIONS = [...PARSE_EXTENSIONS, ".json"];
-const defaultFs: PrImportGraphFs = { existsSync, readFileSync, readdirSync, realpathSync, statSync };
 const closureCache = new WeakMap<PrImportGraphFs, Map<string, ForwardImportClosure>>();
 
 /** Follow every local import, re-export, template import and glob from `roots`. */
@@ -84,60 +73,12 @@ function buildForwardImportClosure(
   roots: readonly string[],
   { cwd, fs }: { cwd: string; fs: PrImportGraphFs },
 ): ForwardImportClosure {
-  const files = new Set<string>();
-  const unresolved = new Map<string, string>();
-  const pending: string[] = [];
-  for (const root of roots) {
-    // A missing entry module means the lane's real graph is unknown.
-    if (!fs.existsSync(resolve(cwd, root))) unresolved.set(root, `${root} is not present in this checkout`);
-    else pending.push(root);
-  }
-  while (pending.length > 0) {
-    const file = pending.pop()!;
-    if (files.has(file)) continue;
-    files.add(file);
-    const syntheticEntries = !fs.existsSync(resolve(cwd, file))
-      ? expandSyntheticGeneratedBarrel(file, { cwd, fs })
-      : null;
-    if (syntheticEntries) {
-      if (syntheticEntries.length === 0) {
-        unresolved.set(file, `${file} is missing and synthetic barrel matched no entries`);
-      } else {
-        pending.push(...syntheticEntries);
-      }
-      continue;
-    }
-    if (!PARSE_EXTENSIONS.has(extname(file)) || (GENERATED_LEAF_OUTPUTS.has(file) && !fs.existsSync(resolve(cwd, file)))) {
-      continue;
-    }
-    let source: string;
-    try {
-      source = fs.readFileSync(resolve(cwd, file), "utf8");
-    } catch (error) {
-      unresolved.set(file, `${file} could not be read: ${error instanceof Error ? error.message : String(error)}`);
-      continue;
-    }
-    const collected = collectModuleSpecifiers(source);
-    if (collected.unterminated) unresolved.set(`${file}\u0000tokenizer`, `${file} has an ${collected.unterminated}; later imports may be hidden`);
-    for (const specifier of collected.specifiers) {
-      const resolution = resolveModuleSpecifier(specifier, file, { cwd, fs });
-      if (resolution.kind === "external") continue;
-      if (resolution.kind === "unresolved") {
-        unresolved.set(`${file}\u0000${specifier}`, resolution.reason);
-        continue;
-      }
-      pending.push(resolution.file);
-    }
-    for (const pattern of collected.patterns) {
-      const expansion = resolveModulePattern(pattern, file, { cwd, fs });
-      if (expansion.unresolved) {
-        unresolved.set(`${file}\u0000${pattern.value}`, expansion.unresolved);
-        continue;
-      }
-      pending.push(...expansion.files);
-    }
-  }
-  return { files, unresolved: [...unresolved.values()].sort() };
+  const missing = new Set(roots.filter(root => !fs.existsSync(resolve(cwd, root))));
+  const { dependencies, unresolved } = traceModules(roots.filter(root => !missing.has(root)), {
+    cwd, fs, ...GENERATED_MODULES,
+  });
+  for (const root of missing) unresolved.push(`${root} is not present in this checkout`);
+  return { files: new Set(dependencies.keys()), unresolved: unresolved.sort() };
 }
 
 function laneClosure(spec: LaneInputSpec, { cwd, fs }: { cwd: string; fs: PrImportGraphFs }): ForwardImportClosure {

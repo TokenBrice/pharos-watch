@@ -151,7 +151,7 @@ describe("scanSqlInterpolationSafety", () => {
   });
 
   it("enforces upper-bound baseline without failing when debt shrinks", () => {
-    const b = '{"schemaVersion":1,"guards":{"g1-fail-open-reads":{},"g3-sql-d1-safety":{"worker/src/a.ts":{"d1-heavy-table-scan":1}}}}';
+    const b = '{"schemaVersion":1,"guards":{"g1-fail-open-reads":{},"eslint-hard-rules":{},"g5-d1-write-fencing":{},"g3-sql-d1-safety":{"worker/src/a.ts":{"d1-heavy-table-scan":1}}}}';
     for (const [pred, exp] of [["LIKE 'x:%'", []], ["GLOB 'x:*'", []]] as const) {
       withTempRepo("sql-b", { ".ci/static-guard-baselines.json": b, "worker/src/a.ts": `const q = "SELECT key FROM cache WHERE key ${pred}";` }, (cwd) => {
         expect(scanSqlInterpolationSafety(["worker/src"], cwd, { checkRatchet: false }).violations.map((v) => v.rule)).toEqual(exp);
@@ -177,7 +177,7 @@ describe("static guard site ratchet", () => {
     expect(compareBaselineRatchet(base, doc([b, b]))).toHaveLength(1);
     expect(compareBaselineRatchet(base, { schemaVersion: 2, guards: { [guard]: { "a.ts": { scan: 3 } } } })).toHaveLength(1);
     expect(applyGuardBaselineToViolations(guard, [other, site, other], { baseline }).violations).toEqual([other]);
-    expect(applyGuardBaselineToViolations(guard, [other, site], { baseline }).stale).toEqual([]);
+    expect(applyGuardBaselineToViolations(guard, [other, site], { baseline }).violations).toEqual([]);
     expect(applyGuardBaselineToViolations(guard, [site, site, site, other], { baseline }).violations).toEqual([site]);
   });
 
@@ -206,8 +206,8 @@ describe("static guard site ratchet", () => {
       "a.ts": "",
       [STATIC_GUARD_BASELINE_PATH]: JSON.stringify(current),
     }, (cwd) => {
-      const numeric = loadStaticGuardBaselines(cwd);
-      expect(Object.keys(numeric.guards)).toEqual(STATIC_GUARD_IDS);
+      const document = loadStaticGuardBaselines(cwd);
+      expect(Object.keys(document.guards)).toEqual(STATIC_GUARD_IDS);
       return verifyStaticGuardBaselineRatchet({
         cwd,
         baseRef: "deadbeef",
@@ -218,6 +218,25 @@ describe("static guard site ratchet", () => {
     expect(() => validateStaticGuardBaselineDocument(baseWithRetired)).toThrow(/unknown guard key/);
     const withEntry = { schemaVersion: 3, guards: { ...guards, [guard]: { "a.ts": { scan: entry(["f1"]) } } } };
     expect(() => validateStaticGuardBaselineDocument(JSON.parse(JSON.stringify(withEntry).replace('"count":1', '"count":2')))).toThrow(/fingerprints/);
+  });
+
+  it("seeds new guard sections once and consumes one allowance per raw batch", () => {
+    const file = "worker/src/a.ts";
+    const rule = "raw-multi-write-batch";
+    const raw = "await db.batch(statements);";
+    const { fingerprint } = scanD1WriteFencingSource(raw, file).sites[0];
+    const old = { schemaVersion: 3 as const, guards: { "g1-fail-open-reads": {}, [guard]: {} } };
+    const guards = { ...old.guards, "eslint-hard-rules": {}, "g5-d1-write-fencing": { [file]: { [rule]: entry([fingerprint]) } } };
+    const current = { ...old, guards };
+    expect(compareBaselineRatchet(old, current)).toEqual([]);
+    expect(compareBaselineRatchet(current, { ...old, guards: {
+      ...guards, "g5-d1-write-fencing": { [file]: { [rule]: entry(["other"]) } },
+    } })).toHaveLength(1);
+    for (const [source, code] of [[raw, 0], [raw + raw, 1], ["await db.batch(other);", 1]] as const) {
+      withTempRepo("batch", { [file]: source, [STATIC_GUARD_BASELINE_PATH]: JSON.stringify(current) }, cwd => {
+        expect(runD1WriteFencingCli([`--rule=${rule}`], { cwd, roots: ["worker/src"], stdout: { write: () => true } })).toBe(code);
+      });
+    }
   });
 
   it("rejects unfetched base commits and allows one-time v2->v3 interpolation seeding only", () => {

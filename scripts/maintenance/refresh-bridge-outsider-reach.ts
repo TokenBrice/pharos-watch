@@ -1,8 +1,7 @@
-import { execFileSync } from "node:child_process";
+import { readEnvLocal } from "../lib/env-local";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { parseEnv } from "node:util";
+import { copyFileSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   decodeAbiParameters,
   decodeFunctionResult,
@@ -922,32 +921,6 @@ export function decodeSolanaOftStoreTokenMint(raw: Buffer): string {
 
 const SECRET_ENV_NAME_RE = /(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD|AUTH)(?:$|_)/iu;
 const SECRET_QUERY_PARAM_RE = /(?:key|token|secret|auth|pass|sig|api)/iu;
-
-function loadLocalEnv(): Record<string, string> {
-  const candidates = [resolve(".env.local")];
-  try {
-    const commonDir = execFileSync("git", ["rev-parse", "--git-common-dir"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-    if (commonDir) {
-      const mainRootEnv = resolve(dirname(resolve(commonDir)), ".env.local");
-      if (!candidates.includes(mainRootEnv)) candidates.push(mainRootEnv);
-    }
-  } catch {
-    // Non-git context; stick to cwd .env.local.
-  }
-  for (const path of candidates) {
-    if (!existsSync(path)) continue;
-    const parsed = parseEnv(readFileSync(path, "utf8"));
-    const merged: Record<string, string> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === "string") merged[key] = value;
-    }
-    return merged;
-  }
-  return {};
-}
 
 export function collectSensitiveValues(
   envSources: readonly Readonly<Record<string, string | undefined>>[],
@@ -3231,7 +3204,7 @@ async function runRefresh(options: CliOptions): Promise<{
   const skippedOutsideHorizon = filteredByAsset.length - selected.length;
 
   const rt = createVerificationRuntime({
-    localEnv: loadLocalEnv(),
+    localEnv: readEnvLocal() ?? {},
     nowMs,
     escrowDriftPct: options.escrowDriftPct,
     mintLimitDriftPct: options.mintLimitDriftPct,

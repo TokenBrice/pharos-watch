@@ -360,7 +360,7 @@ async function loadObservedProjects(options: CliOptions): Promise<{
     return { projects: parseL2BeatSummaryProjects(readJsonFile(options.inputPath)), source: "input" };
   }
   if (options.live) {
-    const response = await fetch(L2BEAT_SUMMARY_URL, { headers: { Accept: "application/json" } });
+    const response = await fetch(L2BEAT_SUMMARY_URL, { redirect: "error", signal: AbortSignal.timeout(30_000), headers: { Accept: "application/json" } });
     const body = await response.text();
     if (!response.ok) {
       throw new Error(`Failed to fetch ${L2BEAT_SUMMARY_URL}: ${response.status} ${body.slice(0, 160)}`);

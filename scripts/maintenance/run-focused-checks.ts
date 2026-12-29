@@ -502,10 +502,6 @@ export function buildFocusedCheckPlan(
   if (files.some((file) => CRITICAL_FILES.includes(file) || CRITICAL_TEST_FILES.includes(file))) {
     add(["npm", "run", "check:critical-coverage-completeness"]);
   }
-  if (files.some((file) => file === "scripts/maintenance/verify-coingecko-ids.py"
-    || file === "scripts/maintenance/__tests__/test_verify_coingecko_ids.py")) {
-    add(["python3", "-m", "unittest", "discover", "-s", "scripts/maintenance/__tests__", "-p", "test_*.py"]);
-  }
   const baselineTests = new Set<string>();
   for (const command of baselineChecks) {
     const spawn = createPrStaticLeafCommand(command, command.args ?? []);

@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { parseEnv } from "node:util";
+import { readEnvKey } from "../lib/env-local.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { register } from "tsx/esm/api";
 import {
@@ -80,14 +79,9 @@ function timestamp(value, divisor = 1n) {
 
 async function apiKey(variable) {
   if (!variable) return undefined;
-  if (process.env[variable]?.trim()) return process.env[variable].trim();
-  let contents;
-  try {
-    contents = await readFile(new URL("../../.env.local", import.meta.url), "utf8");
-  } catch (error) {
-    if (error.code !== "ENOENT") throw new EvidenceError("credentials-unreadable", "Cannot read repo-root .env.local");
-  }
-  const key = contents === undefined ? undefined : parseEnv(contents)[variable]?.trim();
+  let key;
+  try { key = readEnvKey(variable); }
+  catch { throw new EvidenceError("credentials-unreadable", "Cannot read repo-root .env.local"); }
   if (!key) throw new EvidenceError("missing-api-key", `Set ${variable} in the environment or repo-root .env.local; see .env.example for the canonical variable name`);
   return key;
 }

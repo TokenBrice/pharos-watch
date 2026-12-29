@@ -40,17 +40,14 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { z } from "zod";
 import { PUBLIC_DATASET_TOPICS, type PublicDatasetTopic } from "@shared/lib/api-endpoints/datasets";
-import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
-import { buildPublicDatasetSourceUrl, renderDatasetRows, type PublicDatasetMetadata } from "../lib/public-dataset-artifacts";
+import { validateDatasetEditionParity, type JsonArtifact } from "../lib/public-dataset-artifacts";
 import { formatUtcDateOnly } from "@shared/lib/format";
 import type { DepegEvent } from "@shared/types/peg";
 import { PublicSnapshotEnvelopeSchema } from "@shared/types/public-snapshot";
 import { DEPEG_EVENT_DATA_DIR, readDepegEventSnapshot } from "../../src/lib/depeg-event-snapshot";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
-import { assertCliUsage, parseStrictCliArgs, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { projectRetiredPublicRouteRedirects } from "../lib/retired-public-routes.mjs";
 import { readDepegLedgerCapture, type DepegLedgerCapture } from "../lib/depeg-ledger-capture";
 import {
@@ -96,8 +93,9 @@ function resolveSnapshotDate(): string {
 
 async function safeFetchJson<T>(url: string): Promise<T | null> {
   try {
-    const res = await fetch(url, { headers: await generatorFetchHeaders(url) });
+    const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000), headers: await generatorFetchHeaders(url) });
     if (!res.ok) {
+      await res.body?.cancel();
       console.warn(`[generate-public-datasets] ${url} → HTTP ${res.status}`);
       return null;
     }
@@ -289,11 +287,6 @@ function overwritesCurrentScores(snapshotDate: string, dirs = DEFAULT_ARTIFACT_D
     && readFileSync(dirs.currentDatasetModulePath, "utf8").includes(`from "../../../public${scoresPath}.json"`);
 }
 
-interface JsonArtifact {
-  _meta: Omit<PublicDatasetMetadata, "sourceUrl"> & { rowCount: number; sourceUrl: string };
-  rows: Parameters<typeof renderDatasetRows>[0];
-}
-
 function readJsonArtifact(text: string, topic: PublicDatasetTopic): JsonArtifact | null {
   try {
     const parsed = JSON.parse(text) as JsonArtifact;
@@ -379,30 +372,7 @@ function checkTopic(
     const projection = validateScoresLatestDisplayProjection(jsonMetadata.displayProjection, artifactDate);
     if (!projection.ok) return projection;
   }
-  // Older committed exports used latest.* for provenance. Preserve that
-  // contract only when the embedded snapshot clock still dates the edition.
-  const clock = jsonMetadata.windowSnapshotAsOfISO ?? jsonMetadata.asOfISO;
-  const legacy = jsonMetadata.sourceUrl === buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, "json");
-  const timestamp = z.iso.datetime();
-  if (!timestamp.safeParse(jsonMetadata.asOfISO).success || !timestamp.safeParse(clock).success
-    || (jsonMetadata.sourceObservationStartedAtISO !== undefined && !timestamp.safeParse(jsonMetadata.sourceObservationStartedAtISO).success)) {
-    return { ok: false, reason: `${topic} invalid ISO timestamp; expected a valid non-future snapshot date` };
-  }
-  if (clock.slice(0, 10) !== artifactDate || typeof jsonMetadata.methodologyLabel !== "string") {
-    return { ok: false, reason: `${topic} metadata does not match ${artifactDate}` };
-  }
-  const headers = rows.length ? Object.keys(rows[0]!) : files.csv.split("\n", 2)[1]?.split(",") ?? [];
-  if (!headers.length || headers.some((header) => !header)) return { ok: false, reason: `${topic} missing CSV columns` };
-  if (rows.some((row) => Object.keys(row).length !== headers.length || headers.some((name) => !Object.hasOwn(row, name)))) {
-    return { ok: false, reason: `${topic} inconsistent JSON columns` };
-  }
-  const expected = renderDatasetRows(rows, headers, {
-    ...jsonMetadata, sourceUrl: (variant) => buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, variant, legacy ? undefined : artifactDate),
-  });
-  for (const variant of ["json", "ndjson", "csv"] as const) {
-    if (files[variant] !== expected[variant]) return { ok: false, reason: `${topic} ${variant} format parity failed` };
-  }
-  return { ok: true };
+  return validateDatasetEditionParity(topic, artifactDate, artifact, files);
 }
 
 function checkCurrentDatasetModule(
@@ -732,9 +702,4 @@ async function main(): Promise<void> {
   );
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main().catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
-}
+runDirectCli(import.meta.url, main);

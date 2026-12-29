@@ -1,3 +1,4 @@
+import { cloudflareGraphql } from "../lib/cloudflare-api.ts";
 import { parseStrictCliArgs, parseCliInteger, runDirectCli, writeCliHelpIfRequested, CliUsageError } from "../lib/cli-args.mjs";
 import { createD1Client } from "../lib/remote-d1.ts";
 
@@ -40,13 +41,8 @@ export async function readCronDelivery({ minutes = 120, token, accountId = "a8e4
   if (!token?.trim()) throw new Error("CLOUDFLARE_API_TOKEN or CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN is required (Analytics read permission)");
   const from = new Date(now.getTime() - minutes * 60_000);
   const query = buildScheduledInvocationQuery();
-  const response = await fetchImpl("https://api.cloudflare.com/client/v4/graphql", {
-    method: "POST", signal: AbortSignal.timeout(30_000),
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ query, variables: { a: accountId, s: scriptName, f: from.toISOString(), t: now.toISOString() } }),
-  });
-  if (!response.ok) throw new Error(`Cloudflare Analytics HTTP ${response.status}`);
-  const body = await response.json();
+  const body = await cloudflareGraphql({ token, fetchImpl }, query,
+    { a: accountId, s: scriptName, f: from.toISOString(), t: now.toISOString() });
   if (Array.isArray(body.errors) && body.errors.length > 0) throw new Error("Cloudflare Analytics GraphQL errors; delivery evidence unavailable");
   const accounts = body.data?.viewer?.accounts;
   if (!Array.isArray(accounts) || accounts.length !== 1) throw new Error("Cloudflare Analytics account evidence unavailable");

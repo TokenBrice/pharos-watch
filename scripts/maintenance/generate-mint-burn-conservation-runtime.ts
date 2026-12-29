@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SIDECAR_REL = "worker/src/lib/mint-burn-conservation-reviewed.json";
@@ -173,14 +173,13 @@ export function renderMintBurnConservationRuntime(sidecar: unknown): string {
   return `${JSON.stringify(projectMintBurnConservationRuntime(sidecar), null, 2)}\n`;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+runGeneratorCli(import.meta.url, () => {
   const sidecar: unknown = JSON.parse(readFileSync(resolve(REPO_ROOT, SIDECAR_REL), "utf8"));
   const entryCount = projectMintBurnConservationRuntime(sidecar).entries.length;
-  syncGeneratedArtifacts({
+  return {
     artifacts: [{ path: resolve(REPO_ROOT, OUTPUT_REL), contents: renderMintBurnConservationRuntime(sidecar) }],
-    check: process.argv.includes("--check"),
     staleMessage: `${OUTPUT_REL} is stale. Run \`tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts\`.`,
     currentMessage: `${OUTPUT_REL}: matches ${SIDECAR_REL} (${entryCount} entries)`,
     writtenMessage: `${OUTPUT_REL}: projected ${entryCount} entries from ${SIDECAR_REL}`,
-  });
-}
+  };
+});

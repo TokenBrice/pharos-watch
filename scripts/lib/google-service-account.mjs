@@ -26,7 +26,10 @@ export async function serviceAccountAccessToken(keyPath, scope, label) {
   const response = await fetch("https://oauth2.googleapis.com/token", { method: "POST", redirect: "error", body: new URLSearchParams({
     grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}`,
   }), signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new Error(`${label} service-account token exchange failed (HTTP ${response.status})`);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`${label} service-account token exchange failed (HTTP ${response.status})`);
+  }
   const token = await response.json();
   if (typeof token.access_token !== "string") throw new Error(`${label} token exchange returned no access_token`);
   return token.access_token;

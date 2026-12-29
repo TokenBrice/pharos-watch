@@ -1,8 +1,16 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, realpathSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { argv as processArgv } from "node:process";
 import { parseArgs } from "node:util";
-import { isDirectRun } from "./smoke-runtime.mjs";
+
+export function isDirectRun(importMetaUrl, argv1) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(new URL(importMetaUrl)) === realpathSync(resolve(argv1));
+  } catch {
+    return false;
+  }
+}
 
 /** @typedef {{ type: "string" | "boolean", short?: string, multiple?: boolean, default?: string | boolean | string[] | boolean[] }} CliOptionDefinition */
 /** @typedef {{ allowNegativeValues?: readonly string[], allowPositionals?: boolean, conflicts?: readonly (readonly string[])[], options?: Record<string, CliOptionDefinition> }} StrictCliConfig */

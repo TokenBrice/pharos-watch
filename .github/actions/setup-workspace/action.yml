@@ -293,30 +293,14 @@ runs:
         WORKSPACE_INCLUDE_HISTORY: ${{ inputs.workspace-include-history }}
       run: |
         mkdir -p "${RUNNER_TEMP}/pharos-workspace"
-        mapfile -t paths < <(node --input-type=module -e '
-          import { GENERATED_ARTIFACT_REGISTRY } from "./scripts/lib/automation-registry.mjs";
-          const includeHistory = process.env.WORKSPACE_INCLUDE_HISTORY !== "false";
-          const includeNodeModules = process.env.WORKSPACE_INCLUDE_NODE_MODULES !== "false";
-          const outputs = new Set(
-            GENERATED_ARTIFACT_REGISTRY
-              .filter((artifact) => artifact.bootstrap === true || (includeHistory && artifact.requiresGitHistory === true))
-              .flatMap((artifact) => artifact.outputPaths)
-              .map((path) => path.replace(/\/\*\*$/, "")),
-          );
-          const list = [
-            ...(includeNodeModules ? ["node_modules"] : []),
-            ...[...outputs].sort(),
-          ];
-          process.stdout.write(`${list.join("\n")}\n`);
-        ')
-        if [ "${WORKSPACE_INCLUDE_NODE_MODULES}" != "false" ]; then
-          if [ -d worker/node_modules ]; then paths+=(worker/node_modules); fi
-          if [ -d shared/contracts/node_modules ]; then paths+=(shared/contracts/node_modules); fi
-          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "has-node-modules=true" >> "${GITHUB_OUTPUT}"; fi
-        else
-          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "has-node-modules=false" >> "${GITHUB_OUTPUT}"; fi
+        archive_paths="$(node --input-type=module -e '
+          import { workspaceArchivePaths } from "./scripts/lib/automation-registry.mjs";
+          process.stdout.write(workspaceArchivePaths("pr").join("\n"));
+        ')"
+        mapfile -t paths <<< "$archive_paths"
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          echo "has-node-modules=${WORKSPACE_INCLUDE_NODE_MODULES}" >> "$GITHUB_OUTPUT"
         fi
-        if [ -f .tmp/pr-test-plan.json ]; then paths+=(.tmp/pr-test-plan.json); fi
         # zstd is preinstalled on ubuntu-latest: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#tools
         tar -I 'zstd -T0 -3' --exclude='.cache/generated-artifacts' -cf "${RUNNER_TEMP}/pharos-workspace/workspace.tar.zst" "${paths[@]}"
 

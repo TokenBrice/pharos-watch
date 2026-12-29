@@ -12,12 +12,13 @@ vi.mock("@/lib/depeg-event-snapshot", () => ({
     direction: "below", peakDeviationBps: -963, peakBasis: "peer-relative", startedAt: 1_795_129_200,
   }],
 }));
-vi.mock("../../../scripts/lib/generated-artifacts", () => ({ syncGeneratedArtifacts: vi.fn() }));
+vi.mock("../../../scripts/lib/generated-artifacts", () => ({ runGeneratorCli: vi.fn() }));
 vi.mock("@/generated/depeg-event-related-data.json", async (importOriginal) => {
   const { default: entries } = await importOriginal<{ default: typeof import("@/generated/depeg-event-related-data.json") }>();
-  const { syncGeneratedArtifacts } = await import("../../../scripts/lib/generated-artifacts");
+  const { runGeneratorCli } = await import("../../../scripts/lib/generated-artifacts");
   await import("../../../scripts/maintenance/generate-depeg-event-search-data");
-  const artifact = vi.mocked(syncGeneratedArtifacts).mock.calls[0][0].artifacts
+  const produced = vi.mocked(runGeneratorCli).mock.calls[0][1](false);
+  const artifact = produced!.artifacts
     .find(({ path }) => path.endsWith("depeg-event-related-data.json"))!;
   return { default: [...entries, ...JSON.parse(artifact.contents)] };
 });

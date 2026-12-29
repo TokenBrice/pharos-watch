@@ -91,7 +91,7 @@ export async function runSmokeRun(page, config, deps = undefined) {
       const captureRecentEventsContract = async () => {
         try {
           const response = await fetchImpl(recentEventsPath, {
-            cache: "no-store",
+            cache: "no-store", signal: AbortSignal.timeout(waitTimeoutMs),
             headers: { Accept: "application/json" },
           });
           const text = await response.text();
@@ -575,7 +575,8 @@ export async function verifyAnalyticsSnippet(url, expectedGaId, fetchImpl = fetc
     return;
   }
 
-  const response = await fetchImpl(url);
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) await response.body?.cancel();
   assert(response.ok, `Failed to fetch ${url} while checking analytics HTML contract (${response.status})`);
   const html = await response.text();
   const gaUrl = `https://www.googletagmanager.com/gtag/js?id=${expectedGaId}`;

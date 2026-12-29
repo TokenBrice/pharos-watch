@@ -231,11 +231,20 @@ describe("static import-graph PR test selection", () => {
     expect(selection.files).toContain("shared/lib/__tests__/editorial-style.test.ts");
   });
 
+  it("invalidates cached specifiers after an in-process edit with the same reader", () => {
+    const file = "scripts/change.test.ts";
+    const files = { ...BASE_FILES, [file]: 'import "@shared/lib/registry";' };
+    const options = { cwd: CWD, fs: fixtureFs(files), testFiles: [file] };
+    expect(buildPrImportGraph(options).dependencies.get(file)).toEqual(["shared/lib/registry.ts"]);
+    files[file] = 'import "@shared/lib/catalog";';
+    expect(buildPrImportGraph(options).dependencies.get(file)).toEqual(["shared/lib/catalog.ts"]);
+  });
+
   it("selects whole-universe reruns for toolchain inputs and planner sources", () => {
     const graph = build();
     for (const changed of [
       "package.json", "worker/package.json", "tsconfig.json", "vitest.config.ts", "src/test/setup.ts", "scripts/test/helper.ts",
-      "scripts/lib/pr-import-graph.mts", "scripts/lib/pr-test-selection.mts", "scripts/lib/pr-test-plan.mts",
+      "scripts/lib/module-graph.mts", "scripts/lib/pr-import-graph.mts", "scripts/lib/pr-test-selection.mts", "scripts/lib/pr-test-plan.mts",
       "scripts/maintenance/run-pr-tests.ts", "scripts/lib/critical-ownership.mts", "scripts/lib/critical-test-files.mts",
       "scripts/lib/doc-ownership-registry.mts", "docs/doc-ownership.json", "scripts/lib/glob-matcher.mts",
       "scripts/lib/nightly-test-tier.mts",

@@ -54,9 +54,8 @@ export async function fetchJsonProbe(
 ): Promise<WorkerHttpProbeResult> {
   const url = new URL(path, origin);
   const startedAt = Date.now();
-  const signal = args.timeoutMs != null ? AbortSignal.timeout(args.timeoutMs) : undefined;
   try {
-    const response = await fetch(url, { method: "GET", headers: accessHeaders(args), signal });
+    const response = await fetch(url, { method: "GET", headers: accessHeaders(args), redirect: "error", signal: AbortSignal.timeout(args.timeoutMs ?? 30_000) });
     const updatedAt = readUpdatedAtHeader(response);
     const retryAfterSec = readRetryAfterSecHeader(response);
     const text = await response.text();

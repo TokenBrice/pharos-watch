@@ -6,7 +6,7 @@ import { formatDexPricingAuditUsd as formatUsd } from "@shared/lib/format";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { isRecord, numberValue, stringValue } from "@shared/lib/type-guards";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { CliUsageError, runDirectCli } from "../lib/cli-args.mjs";
 import { getDexPriceSourceEntries } from "@shared/lib/dex-price-sources";
 import {
   circulatingForStablecoinRow,
@@ -561,15 +561,15 @@ export function parseCliArgs(argv: string[]): CliOptions {
       generatedAt: null,
     }),
     includeGeneratedAt: true,
-    allowMissingGeneratedAt: true,
-    allowMissingReportPath: true,
-    compat: { ignoreUnknownArguments: true },
+    validate: options => {
+      if (options.priceDepthPath && options.stablecoinsPath) throw new CliUsageError("Choose --price-depth or --stablecoins");
+    },
     options: [
-      { flag: "--stablecoins", kind: "value", allowMissingValue: true, apply: (options, value) => { options.stablecoinsPath = value ?? null; } },
-      { flag: "--price-depth", kind: "value", allowMissingValue: true, apply: (options, value) => { options.priceDepthPath = value ?? null; } },
-      { flag: "--dex-prices", kind: "value", allowMissingValue: true, apply: (options, value) => { options.dexPricesPath = value ?? null; } },
-      { flag: "--dex-liquidity", kind: "value", allowMissingValue: true, apply: (options, value) => { options.dexLiquidityPath = value ?? null; } },
-      { flag: "--curve-candidates", kind: "value", allowMissingValue: true, apply: (options, value) => { options.curveCandidatesPath = value ?? null; } },
+      { flag: "--stablecoins", kind: "value", apply: (options, value) => { options.stablecoinsPath = value ?? null; } },
+      { flag: "--price-depth", kind: "value", apply: (options, value) => { options.priceDepthPath = value ?? null; } },
+      { flag: "--dex-prices", kind: "value", apply: (options, value) => { options.dexPricesPath = value ?? null; } },
+      { flag: "--dex-liquidity", kind: "value", apply: (options, value) => { options.dexLiquidityPath = value ?? null; } },
+      { flag: "--curve-candidates", kind: "value", apply: (options, value) => { options.curveCandidatesPath = value ?? null; } },
     ],
   });
 }
@@ -582,7 +582,7 @@ export async function runCli(argv = process.argv.slice(2), cwd = process.cwd()):
       const stablecoinsPath = options.priceDepthPath ?? options.stablecoinsPath;
       const dexPricesPath = options.dexPricesPath;
       if (!stablecoinsPath || !dexPricesPath) {
-        throw new Error("Usage: audit-dex-pricing-source-gaps.ts (--price-depth <path> | --stablecoins <path>) --dex-prices <path> [--dex-liquidity <path>] [--curve-candidates <path>] [--report <path>] [--json]");
+        throw new CliUsageError("Usage: audit-dex-pricing-source-gaps.ts (--price-depth <path> | --stablecoins <path>) --dex-prices <path> [--dex-liquidity <path>] [--curve-candidates <path>] [--report <path>] [--json]");
       }
 
       const stablecoins = normalizeStablecoinRows(readJsonFile(resolve(cwd, stablecoinsPath)));

@@ -20,7 +20,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 
 import { fileURLToPath } from "node:url";
-import { firefox } from "playwright";
+import { withFirefoxPage } from "./browser-svg-render";
 import postcss, { AtRule, type Declaration } from "postcss";
 import sharp, { type PngOptions } from "sharp";
 import { sha256Hex, sha256HexFromBytes } from "@shared/lib/sha256";
@@ -165,9 +165,7 @@ export interface ScenePngRender {
 export async function renderScenePng(html: string, opts: ScenePngRender): Promise<Buffer> {
   const { viewportWidth, deviceScaleFactor, cropAbove, width, height } = opts;
   const cropHeight = Math.round((viewportWidth * height) / width);
-  const browser = await firefox.launch({ headless: true });
-  try {
-    const page = await browser.newPage({ viewport: { width: viewportWidth, height: cropHeight + 400 }, deviceScaleFactor });
+  return withFirefoxPage({ width: viewportWidth, height: cropHeight + 400 }, deviceScaleFactor, async page => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.setContent(html, { waitUntil: "load", timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
@@ -179,9 +177,7 @@ export async function renderScenePng(html: string, opts: ScenePngRender): Promis
       timeout: 30_000,
     });
     return await sharp(capture).resize(width, height, { fit: "fill", kernel: "lanczos3" }).png(opts.png).toBuffer();
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 export interface SignedPngImageRecord {

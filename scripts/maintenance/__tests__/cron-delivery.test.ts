@@ -46,7 +46,7 @@ describe("cron-delivery read-only CLI", () => {
     await expect(readCronDelivery({ token: "test-only", fetchImpl: vi.fn().mockResolvedValue(makeResponse()) })).rejects.toThrow();
   });
   it("propagates transport failure and keeps empty evidence distinct", async () => {
-    await expect(readCronDelivery({ token: "test-only", fetchImpl: vi.fn().mockRejectedValue(new Error("network")) })).rejects.toThrow("network");
+    await expect(readCronDelivery({ token: "test-only", fetchImpl: vi.fn().mockRejectedValue(new Error("network")) })).rejects.toThrow("cloudflare-request-failed");
     expect((await readCronDelivery({ token: "test-only", fetchImpl: vi.fn().mockResolvedValue(response(payload([]))) })).rows).toEqual([]);
   });
 });

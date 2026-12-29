@@ -1,3 +1,4 @@
+import { jsonRpcCall, JsonRpcError } from "./json-rpc-client";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { EXTRA_FALLBACK_RPC_URLS, PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
@@ -6,7 +7,7 @@ import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
 import { isRecord } from "@shared/lib/type-guards";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { toFunctionSelector, zeroHash } from "viem";
-import type { Comparison, Finding } from "../maintenance/check-registry-drift";
+import type { Comparison, Finding } from "./registry-drift-types";
 import { resolvePinnedProvider } from "./pinned-rpc-providers.mjs";
 import {
   parseSolanaMint, recordedMinDelay, recordedRoles, SOLANA_CLOCK, SOLANA_OPERATORS, solanaAuthorities, type RoleFact, type SolanaFact,
@@ -262,22 +263,13 @@ export function createDriftRpc(fetchImpl: typeof fetch, retryDelayMs: number, ti
   return async <T>(url: string, method: string, params: unknown[], parse: (result: unknown) => T | undefined): Promise<T | null> => {
     for (let attempt = 1; ; attempt++) {
       if (limit.aborted || ++requests > REQUEST_LIMIT) throw new Error("control-read-limit");
-      const answer: unknown = await fetchImpl(url, {
-        method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "registry-drift-check/1" }, redirect: "error",
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.any([limit, AbortSignal.timeout(15_000)]),
-      }).then(async (response) => {
-        if (response.ok) return response.json();
-        await response.body?.cancel();
-        return null;
-      }).catch(() => null);
-      const body = isRecord(answer) && answer.jsonrpc === "2.0" && answer.id === 1 ? answer : {};
-      const { result, error } = body;
-      // An answer with both members proves neither, even when one is null.
-      if (!Object.hasOwn(body, "error")) {
-        const value = Object.hasOwn(body, "result") ? parse(result) : undefined;
+      try {
+        const result = await jsonRpcCall(url, method, params, { fetchImpl, signal: limit, userAgent: "registry-drift-check/1" });
+        const value = parse(result);
         if (value !== undefined) return value;
-      } else if (method === "eth_call" && !Object.hasOwn(body, "result") && isRecord(error) && Number.isSafeInteger(error.code)
-        && typeof error.message === "string" && REVERT.test(error.message)) return null;
+      } catch (error) {
+        if (method === "eth_call" && error instanceof JsonRpcError && REVERT.test(error.message)) return null;
+      }
       if (attempt === 3) throw new Error("control-read-failed");
       await delay(attempt * retryDelayMs);
     }

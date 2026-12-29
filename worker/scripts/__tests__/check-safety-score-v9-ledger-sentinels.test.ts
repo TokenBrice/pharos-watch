@@ -1,8 +1,13 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildSentinelResolutionReport,
+  extractReplayCandidateHeader,
   missingDataRegistryFingerprint,
   normalizeLedgerSentinels,
+  readReplayCandidateHeader,
   renderSentinelResolutionMarkdown,
   stringifySentinelResolutionReport,
   sentinelReviewedAtSec,
@@ -648,5 +653,84 @@ describe("sentinel clocks and fingerprints", () => {
         items: [fingerprintItem({ cause: "D" })],
       }),
     ).not.toBe(fingerprint);
+  });
+});
+
+describe("slim replay candidate header extractor", () => {
+  it("extracts pipeline.candidate fields across arbitrary chunk boundaries while skipping bulky payloads", () => {
+    const full = {
+      schemaVersion: 1,
+      pipeline: {
+        fixedInput: { hugeArray: Array.from({ length: 200 }, (_, i) => ({ id: `coin-${i}`, note: 'escaped "quote" \\ and {braces} [brackets]' })) },
+        compiledFacts: { assets: [{ assetId: "alpha", text: "🪙 multibyte café" }] },
+        candidate: {
+          cards: Array.from({ length: 50 }, (_, i) => ({ id: `card-${i}`, nested: { deep: [1, 2, 3] } })),
+          candidateId: "candidate-20261029T1814Z",
+          asOfSec: AS_OF_SEC,
+          publicationGenerationId: "publication-generation-1",
+          baseInputGenerationId: "base-input-generation-1",
+          factSetDigest: "f".repeat(64),
+          resultDigest: "r".repeat(64),
+          evaluationBuildDigest: "e".repeat(64),
+          policy: {
+            id: "safety-score-v9-policy",
+            extraLargeTable: { a: [1, 2, 3], b: "ignored" },
+            semanticDigest: "p".repeat(64),
+          },
+          foreignCauseGaps: ["ignored:gap"],
+        },
+        evaluatedSet: { assets: Array.from({ length: 100 }, (_, i) => ({ assetId: `eval-${i}` })) },
+      },
+    };
+    const raw = JSON.stringify(full, null, 2);
+    // Split into tiny 7-char chunks to stress-test escapes, numbers, keys, and braces across boundaries.
+    const chunks: string[] = [];
+    for (let i = 0; i < raw.length; i += 7) chunks.push(raw.slice(i, i + 7));
+    const slim = extractReplayCandidateHeader(chunks, "fixture.replay.json");
+    expect(slim).toEqual(replayArtifact());
+    // Passes directly into buildSentinelResolutionReport as a verified replay header.
+    const verified = reportFor(registry({ items: [] }), ledger([decision()]), {
+      value: slim,
+      path: "fixture.replay.json",
+    });
+    expect(verified.inputs.closureEvidence).toBe("replay-verified");
+
+    // Reads from disk via readReplayCandidateHeader and handles malformed/truncated/duplicate-key replays fail-closed.
+    const dir = mkdtempSync(join(tmpdir(), "pharos-slim-replay-"));
+    try {
+      const path = join(dir, "replay.json");
+      writeFileSync(path, raw, "utf8");
+      expect(readReplayCandidateHeader(path)).toEqual(replayArtifact());
+      // Valid multibyte UTF-8 characters split across small read chunks decode cleanly.
+      const multibyteRaw = JSON.stringify({
+        pipeline: { candidate: replayArtifact().pipeline.candidate, evaluatedSet: { note: "é€🚀日本語" } },
+      });
+      writeFileSync(path, multibyteRaw, "utf8");
+      expect(readReplayCandidateHeader(path, 5)).toEqual(replayArtifact());
+      // Invalid UTF-8 byte (0xFF) inside a skipped string fails closed instead of substituting U+FFFD.
+      const prefix = Buffer.from(`{"pipeline":{"candidate":${JSON.stringify(replayArtifact().pipeline.candidate)},"evaluatedSet":{"note":"`, "utf8");
+      const suffix = Buffer.from(`"}}}`, "utf8");
+      writeFileSync(path, Buffer.concat([prefix, Buffer.from([0xff]), suffix]));
+      expect(() => readReplayCandidateHeader(path, 16)).toThrow(/invalid UTF-8/);
+      writeFileSync(path, JSON.stringify({ pipeline: { fixedInput: {} } }), "utf8");
+      expect(() => readReplayCandidateHeader(path)).toThrow(/missing pipeline\.candidate/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    const headerObj = JSON.stringify(replayArtifact().pipeline.candidate);
+    for (const [label, broken] of [
+      ["truncated after candidate", `{"pipeline":{"candidate":${headerObj},"evaluatedSet":[1,2`],
+      ["malformed skipped trailing comma", `{"pipeline":{"candidate":${headerObj},"evaluatedSet":[1,]}}`],
+      ["malformed empty skipped value", `{"pipeline":{"candidate":${headerObj},"foo":}}`],
+      ["duplicate candidate null", `{"pipeline":{"candidate":${headerObj},"candidate":null}}`],
+      ["duplicate pipeline key", `{"pipeline":{"candidate":${headerObj}},"pipeline":null}`],
+      ["duplicate scalar binding key", `{"pipeline":{"candidate":{"candidateId":"a","candidateId":"b"}}}`],
+      ["trailing garbage after root", `{"pipeline":{"candidate":${headerObj}}} garbage`],
+      ["malformed skipped literal", `{"pipeline":{"candidate":${headerObj},"x":tru}}`],
+      ["malformed skipped number", `{"pipeline":{"candidate":${headerObj},"x":01}}`],
+    ] as const) {
+      expect(() => extractReplayCandidateHeader([broken], label)).toThrow(/not a Safety Score v9 replay artifact/);
+    }
   });
 });

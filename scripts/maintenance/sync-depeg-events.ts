@@ -476,7 +476,7 @@ export async function runDepegSync(argv = process.argv.slice(2)) {
           missingPublishedEntries.map((entry) => entry.id).join(", ")
         }`);
         const response = await fetchWithRetry(lineageUrl, { headers }, { logLabel: "sync-depeg-events" });
-        if (!response.ok) throw new Error(`API returned ${response.status} for ${lineageUrl}`);
+        if (!response.ok) { await response.body?.cancel(); throw new Error(`API returned ${response.status} for ${lineageUrl}`); }
         let payload: unknown;
         try {
           payload = await response.json();

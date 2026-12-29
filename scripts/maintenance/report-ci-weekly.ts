@@ -5,14 +5,12 @@
  * actively imported constants and issue-hygiene helpers used by
  * `check-test-corpus-budget.ts` and curation hygiene tests.
  */
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { REPO_ROOT } from "../lib/change-contract-common.ts";
+import { INCIDENT_TITLES, VALIDATION_LABELS } from "../lib/incident-registry.mts";
 
 /** Per-file budget: a test file slower than this on the nightly run is flagged. */
 export const SLOW_TEST_FILE_SECONDS = 10;
 
-const STANDING_TRACKER_LABELS = new Set(["ops:tracker", "ci:weekly-report", "ci:nightly-red", "ci:weekly-red"]);
+const STANDING_TRACKER_LABELS = new Set(["ops:tracker", "ci:weekly-report", ...VALIDATION_LABELS]);
 const CALENDAR_DEFER_WINDOW_MS = 7 * 86_400_000;
 const TRACKED_ISSUE_LABELS = [
   "ops:followup",
@@ -60,22 +58,6 @@ export interface IssueHygieneSummary {
   upstreamWaitOpen: number;
   actionableOpen: number;
   byLabel: Record<TrackedIssueLabel, number>;
-}
-
-// Older snapshots predate ops:tracker. Read the producers' literal titles only
-// for that transition, keeping each workflow authoritative for its own title.
-function legacyTrackerTitles(): Set<string> {
-  const dir = resolve(REPO_ROOT, ".github/workflows");
-  const titles = new Set<string>();
-  for (const file of readdirSync(dir).filter((name) => name.endsWith(".yml"))) {
-    const source = readFileSync(resolve(dir, file), "utf8");
-    const title = /gh issue create --title (["'])([^"'$\n]+)\1/.exec(source)?.[2];
-    if (title && (source.includes("issue list") || source.includes(".title =="))) titles.add(title);
-    for (const match of source.matchAll(/uses:\s*[^\n]*upsert-incident-issue[\s\S]*?\btitle:\s*["']?([^"'\n]+)["']?/g)) {
-      if (match[1]?.trim()) titles.add(match[1].trim());
-    }
-  }
-  return titles;
 }
 
 function parseIssueNumber(raw: unknown, label: string): number {
@@ -172,10 +154,10 @@ function dedupeByNumber<T extends { number: number }>(items: readonly T[]): T[] 
   return unique;
 }
 
-function isStandingTracker(issue: OpenIssueSnapshot, legacy: Set<string>): boolean {
+function isStandingTracker(issue: OpenIssueSnapshot): boolean {
   return (
     issue.labels.some((label) => STANDING_TRACKER_LABELS.has(label)) ||
-    legacy.has(issue.title.trim())
+    INCIDENT_TITLES.has(issue.title.trim())
   );
 }
 
@@ -196,7 +178,6 @@ export function summarizeIssueHygiene(
   const opened = dedupeByNumber(data.openedInWindow).filter((issue) => inWindow(issue.createdAt)).length;
   const closed = dedupeByNumber(data.closedInWindow).filter((issue) => inWindow(issue.closedAt)).length;
   const openIssues = dedupeByNumber(data.openNow);
-  const legacy = legacyTrackerTitles();
   let standingTrackers = 0;
   let calendarOpen = 0;
   let upstreamWaitOpen = 0;
@@ -214,7 +195,7 @@ export function summarizeIssueHygiene(
     }
     const dueMs = issue.due ? Date.parse(`${issue.due}T00:00:00Z`) : Number.NaN;
     const isDeferredCalendar = labels.has("ops:calendar") && Number.isFinite(dueMs) && dueMs > untilMs + CALENDAR_DEFER_WINDOW_MS;
-    if (isStandingTracker(issue, legacy)) {
+    if (isStandingTracker(issue)) {
       standingTrackers += 1;
     } else if (isDeferredCalendar) {
       calendarOpen += 1;

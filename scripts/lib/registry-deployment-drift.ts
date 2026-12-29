@@ -1,7 +1,7 @@
 import { resolveDeploymentChainId } from "@shared/lib/deployment-resolver";
 import { admitSupplyBuckets } from "@shared/lib/supply";
 import { isRecord } from "@shared/lib/type-guards";
-import type { Comparison, Finding, RegistryCoin } from "../maintenance/check-registry-drift";
+import type { Comparison, Finding, RegistryCoin } from "./registry-drift-types";
 import { belowComparisonFloor } from "./registry-control-drift";
 
 /** DefiLlama writes one point per UTC day. */

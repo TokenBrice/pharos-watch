@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  assertCandidateReportLimitChoice,
+  parseCandidateReportArgs,
   createCandidateReportCliOptions,
   fetchJson,
   numberValue,
@@ -35,10 +35,8 @@ describe("coverage audit CLI helpers", () => {
       defaultLimit: 50,
       defaultOutputPath: "agents/report.md",
     });
-    options.all = true;
-    options.limit = 10;
-
-    expect(() => assertCandidateReportLimitChoice(options, 50)).toThrow("Choose either --all or --limit");
+    expect(() => parseCandidateReportArgs(["--all", "--limit", "50"], options)).toThrow(/cannot be used together/);
+    expect(parseCandidateReportArgs(["--coin", "a", "--coin", "b"], options).coinIds).toEqual(["a", "b"]);
   });
 
   it("strictly parses descriptor options and routes the rendered report to stdout", async () => {
@@ -55,8 +53,16 @@ describe("coverage audit CLI helpers", () => {
     expect(parse(["--limit", "1", "--json"])).toEqual({ format: "json", reportPath: null, limit: 1 });
     expect(() => parse(["--limit", "--json"])).toThrow("--limit requires a value");
     expect(() => parse(["--limit"])).toThrow("--limit requires a value");
-    expect(() => parse(["--wat"])).toThrow("Unknown argument: --wat");
+    expect(() => parse(["--wat"])).toThrow(/--wat/);
 
+    expect(() => parse(["--limit", "1", "--limit", "2"])).toThrow(/only be specified once/);
+    expect(() => parse(["--json", "--markdown"])).toThrow(/cannot be used together/);
+    const help: string[] = [];
+    expect(await runCoverageAuditCli(["--help"], {
+      parse, build: () => { throw new Error("help must not read inputs"); },
+      renderMarkdown: () => "", stdout: { write: value => { help.push(String(value)); return true; } },
+    })).toBe(0);
+    expect(help.join("")).toContain("--limit");
     const markdownWrites: string[] = [];
     await expect(runCoverageAuditCli([], {
       parse,

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetchStrict } from "@shared/test-utils/mock-fetch";
@@ -49,12 +49,12 @@ describe("fetchWithRetry", () => {
     vi.stubEnv("SITE_API_SHARED_SECRET", "site-secret");
     vi.stubEnv("SITE_SESSION_SIGNING_KEY", "egress-test-key");
     expect([
-      await apiFetchHeaders(["DIGEST_API_KEY"]),
+      await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://api.pharos.watch/api/digest-archive" }),
       await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://attacker.example/api/digest-archive" }),
       await apiFetchHeaders([], { url: "https://attacker.example/_site-data/digest-archive" }),
     ]).toEqual([
       { Accept: "application/json", "X-API-Key": "public-key" },
-      { Accept: "application/json", "X-API-Key": "public-key" },
+      { Accept: "application/json" },
       { Accept: "application/json", Origin: "https://pharos.watch" },
     ]);
     vi.stubEnv("SITE_SESSION_SIGNING_KEY", "");
@@ -63,7 +63,7 @@ describe("fetchWithRetry", () => {
       await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://pharos-watch-preview.workers.dev/api/digest-archive" }),
     ]).toEqual([
       { Accept: "application/json", "X-Pharos-Site-Proxy-Secret": "site-secret" },
-      { Accept: "application/json", "X-API-Key": "public-key" },
+      { Accept: "application/json" },
     ]);
     vi.stubEnv("SITE_API_SHARED_SECRET_TRUSTED_ORIGINS", "https://pharos-watch-preview.workers.dev");
     expect(await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://pharos-watch-preview.workers.dev/api/digest-archive" }))
@@ -282,7 +282,7 @@ describe("AI candidate body deadlines", () => {
         signal!.addEventListener("abort", () => reject(new Error("body aborted")), { once: true });
         return promise;
       };
-      return { ok, status: ok ? 200 : 503, json: body, text: body };
+      return { ok, status: ok ? 200 : 503, json: body, body: { cancel: body } };
     }));
     const result = fetchJson(endpoint, "fixture");
     const settled = vi.fn();
@@ -310,7 +310,7 @@ describe("AI candidate body deadlines", () => {
       return responses.shift();
     }));
     await expect(fetchJson(endpoint, "fixture")).resolves.toEqual({ success: true });
-    await expect(fetchJson(endpoint, "fixture")).rejects.toThrow("GET /api/test -> 503 unavailable");
+    await expect(fetchJson(endpoint, "fixture")).rejects.toThrow("Pharos /api/test HTTP 503");
     await expect(fetchJson(endpoint, "fixture")).rejects.toThrow();
     await vi.advanceTimersByTimeAsync(30_001);
     expect(signals.map((signal) => signal.aborted)).toEqual([false, false, false]);
@@ -398,6 +398,25 @@ describe("AI summary claims", () => {
     expect(audit.findings).toEqual([]);
     expect(audit.numericClaims[0].outcome).toBe("unadjudicated:insufficient-reserve-slices");
     expect(assessSummary({ text: "20% TRX" }, makeCurrent(), "missing-card").numericClaims[0].outcome).toBe("unadjudicated:missing-card");
+  });
+
+  it("filters repeated offline coin selections without touching the full report", async () => {
+    const root = makeRoot();
+    mkdirSync(join(root, "data"));
+    mkdirSync(join(root, "agents"));
+    const full = join(root, "agents/ai-summary-candidates.json");
+    writeFileSync(full, "unchanged");
+    const summary = { text: "Active." };
+    writeFileSync(join(root, "data/ai-summaries.json"), JSON.stringify({ a: summary, b: summary, c: summary }));
+    const args = ["--sidecars-only", "--coin", "a", "--coin", "c"];
+    const run = (flags: string[]) => runAiSummaryStalenessCandidates(flags, { root });
+    await expect(run(args)).rejects.toMatchObject({ exitCode: 2 });
+    await expect(run([...args, "--output-json", full, "--output-md", "partial.md"])).rejects.toMatchObject({ exitCode: 2 });
+    const result = await run([...args, "--output-json", "reports/partial.json", "--output-md", "partial.md"]);
+    expect(result?.coverage.map(row => row.id)).toEqual(["a", "c"]);
+    expect(result?.total).toBe(2);
+    expect(readFileSync(full, "utf8")).toBe("unchanged");
+    expect(JSON.parse(readFileSync(join(root, "reports/partial.json"), "utf8")).total).toBe(2);
   });
 
   it("checks sidecars, delisted/frozen lifecycle, new tokens, and offline sidecars-only mode", async () => {

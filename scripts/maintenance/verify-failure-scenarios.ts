@@ -1,3 +1,4 @@
+import { loadRepoEnvLocal } from "../lib/env-local";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -180,7 +181,7 @@ async function fetchDocument(sourceId: string, url: string, publisher: string): 
       signal: AbortSignal.timeout(30_000),
       headers: { "User-Agent": "Pharos scenario document verification (https://pharos.watch)", Accept: "text/html, application/pdf, text/plain" },
     });
-    if (!response.ok) throw new Error(`Publisher returned HTTP ${response.status} ${response.statusText}${response.status === 403 || response.status === 429 ? "; automated access is blocked or rate-limited; human retrieval required" : ""}`);
+    if (!response.ok) { await response.body?.cancel(); throw new Error(`Publisher returned HTTP ${response.status} ${response.statusText}${response.status === 403 || response.status === 429 ? "; automated access is blocked or rate-limited; human retrieval required" : ""}`); }
     const contentType = response.headers.get("content-type") ?? "";
     const bytes = Buffer.from(await response.arrayBuffer());
     let text: string;
@@ -475,8 +476,7 @@ runDirectCli(import.meta.url, async () => {
   const chains: Partial<Record<number, NonNullable<ScenarioCheckContext["chains"][number]>>> = {};
   const pins: Record<number, { blockNumber: string; blockHash: string; timestamp: string } | { reason: string }> = {};
   const providers: Record<number, string[]> = {};
-  const envPath = resolve(".env.local");
-  if (existsSync(envPath)) process.loadEnvFile(envPath);
+  loadRepoEnvLocal();
   // Resolve every required chain before the first check, never one latest read per check.
   for (const chainId of chainIds) {
     const urls = providerUrls(chainId);

@@ -1,3 +1,4 @@
+import { markdownValue } from "./markdown-report";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildStablecoinUrl, PHAROS_EDITORIAL_LICENSE_URL } from "@shared/lib/urls";
@@ -83,7 +84,7 @@ export function mdLink(label: string, path: string): string {
 }
 
 export function tableCell(value: string): string {
-  return value.replaceAll("|", "\\|").replace(/\s+/g, " ").trim();
+  return markdownValue(value).replace(/\s+/g, " ").trim();
 }
 
 export function renderTable(headers: readonly string[], rows: readonly (readonly string[])[]): string {

@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { z } from "zod";
 import {
   SENTINEL_CHECKER_VERSION,
   SentinelResolutionsArtifactSchema,
+  gapScopeOccupied,
+  indexAssetScoreProjectionGaps,
+  matchIdentityKey,
+  sentinelMatchKeys,
   type SentinelResolutionFields,
   type SentinelVerdict,
 } from "../lib/sentinel-resolution-contract";
@@ -19,6 +24,8 @@ import {
   LedgerAppendError,
   appendCurationLedgerDecisions,
   canonicalLedgerJson,
+  getTrackedRepoFiles,
+  isDurablePublicUrl,
   indexLatestCurationDecisions,
   ledgerSentinelList,
   normalizeWritableLedgerSentinel,
@@ -81,6 +88,7 @@ export type SentinelApplyFailureReason =
   | "resolutions-schema-invalid"
   | "checker-version-mismatch"
   | "closure-evidence-insufficient"
+  | "closure-evidence-not-durable"
   | "registry-schema-invalid"
   | "registry-fingerprint-mismatch"
   | "capture-clock-mismatch"
@@ -308,22 +316,34 @@ export function buildRegistryIndex(rawRegistry: unknown, fingerprint: string): R
   const ratingStatusByAsset = new Map<string, string | null>();
   const assetTaskIds = new Map<string, Set<string>>();
   // Schema-3 projection coverage keyed by the projection's own claim group
-  // (`workType:assetId`), mirroring the checker's identity indexing.
+  // (`workType:assetId`) via the shared contract helper.
   const projectionCoverageByGroup = new Map<string, Map<string, readonly string[]>>();
-  for (const asset of parsed.data.stablecoins) {
+  for (const [assetIndex, asset] of parsed.data.stablecoins.entries()) {
     assetIds.add(asset.assetId);
     ratingStatusByAsset.set(asset.assetId, asset.currentScore?.ratingStatus ?? null);
     const assetTasks = new Set<string>();
     assetTaskIds.set(asset.assetId, assetTasks);
-    for (const gap of asset.scoreProjectionGaps ?? []) {
-      const claimGroupId = `${gap.workType}:${asset.assetId}`;
+    let assetProjections: Map<string, Map<string, readonly string[]>>;
+    try {
+      assetProjections = indexAssetScoreProjectionGaps(asset.assetId, asset.scoreProjectionGaps, {
+        locationPrefix: `stablecoins[${assetIndex}]`,
+        schemaVersion: parsed.data.schemaVersion,
+      });
+    } catch (error) {
+      throw new SentinelApplyError(
+        "registry-schema-invalid",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    for (const [claimGroupId, groupMap] of assetProjections) {
       let coverage = projectionCoverageByGroup.get(claimGroupId);
       if (!coverage) {
         coverage = new Map();
         projectionCoverageByGroup.set(claimGroupId, coverage);
       }
-      const identity = `${gap.reasonCode}|${gap.path ?? ""}`;
-      if (!coverage.has(identity)) coverage.set(identity, gap.coveredByTaskIds ?? []);
+      for (const [identity, taskIds] of groupMap) {
+        if (!coverage.has(identity)) coverage.set(identity, taskIds);
+      }
     }
     for (const item of asset.missingItems) {
       let group = groups.get(item.claimGroupId);
@@ -452,66 +472,6 @@ export function evaluateSentinel(
 /** How the checker's per-sentinel matches judge one ledger sentinel entry. */
 export type CheckerSentinelStatus = "absent" | "present" | "adverse" | "successor" | "unmatched";
 
-function matchIdentityKey(kind: string, identity: string): string {
-  return `${kind}\u0000${identity}`;
-}
-
-/** A route-generation component inside a gap id: a dashed UUID that rotates on re-ingestion. */
-const GENERATION_COMPONENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Gap scope with route-generation components removed, mirroring the checker's `gapScopeKey`. */
-function gapScopeKey(gapId: string): string {
-  return gapId
-    .split(":")
-    .filter((component) => !GENERATION_COMPONENT.test(component))
-    .join(":");
-}
-
-/**
- * The checker's gap matcher, mirrored for absence re-verification: a live gap id
- * occupies the sentinel's scope when it is the same id or a strict `:`-boundary
- * child or parent of it — on raw ids or on generation-normalized scopes, so a
- * retired parent whose scope a rotated child still holds is never absent.
- */
-function gapScopeOccupied(sentinelGapId: string, liveGapId: string): boolean {
-  if (liveGapId.startsWith(`${sentinelGapId}:`) || sentinelGapId.startsWith(`${liveGapId}:`)) {
-    return true;
-  }
-  const sentinelScope = gapScopeKey(sentinelGapId);
-  const liveScope = gapScopeKey(liveGapId);
-  return (
-    liveScope.startsWith(`${sentinelScope}:`) ||
-    sentinelScope.startsWith(`${liveScope}:`) ||
-    liveScope === sentinelScope
-  );
-}
-
-/**
- * The checker's identity normalization, mirrored here so both sides align one
- * ledger sentinel to the same match: `gap <id>` and `reason <reasonCode>|<path>`,
- * with `|*` for a path-agnostic reason (a string reason or a reason object
- * without a path). A non-string, non-null path stays unmatchable.
- */
-function sentinelMatchKeys(sentinel: unknown): string[] {
-  if (typeof sentinel !== "object" || sentinel === null || Array.isArray(sentinel)) return [];
-  const record = sentinel as Record<string, unknown>;
-  const keys: string[] = [];
-  const gap = record.doneWhenGapIdAbsent;
-  if (typeof gap === "string" && gap.trim().length > 0) keys.push(matchIdentityKey("gap", gap));
-  const reason = record.doneWhenScoreReasonAbsent;
-  if (typeof reason === "string" && reason.trim().length > 0) {
-    keys.push(matchIdentityKey("reason", `${reason}|*`));
-  } else if (typeof reason === "object" && reason !== null && !Array.isArray(reason)) {
-    const reasonRecord = reason as Record<string, unknown>;
-    if (typeof reasonRecord.reasonCode === "string" && reasonRecord.reasonCode.length > 0) {
-      const path = reasonRecord.path;
-      const pathIdentity = typeof path === "string" ? path : path === undefined || path === null ? "*" : "";
-      keys.push(matchIdentityKey("reason", `${reasonRecord.reasonCode}|${pathIdentity}`));
-    }
-  }
-  return keys;
-}
-
 /**
  * Align one ledger sentinel entry with the checker's match statuses. The
  * checker's identities are `gap <id>` and `reason <reasonCode>|<path or *>`;
@@ -577,8 +537,84 @@ export interface ApplySentinelClosuresInput {
   resolutions: unknown;
   /** SHA-256 of the exact registry bytes read by the caller. */
   registryFingerprint: string;
+  /**
+   * Durable reference for the sweep registry/replay evidence (e.g. R2 object key
+   * paired with `registryFingerprint`, durable HTTPS archive/run URL, or tracked
+   * evidence artifact). Required when booking closures; self-citing the checker
+   * or applier source scripts is rejected.
+   */
+  evidenceRef?: string;
   /** Suffix appended to `sentinel-sweep/`; defaults to the artifact's capture clock. */
   runId?: string;
+}
+
+const ALLOWED_SWEEP_ARTIFACT_PATTERNS = [
+  /^shared\/data\/safety-score-v9\/mechanism-measurements\/[^\s]+\.summary\.json$/,
+  /^\.github\/artifacts\/safety-score-sweeps\/[^\s]+\.json$/,
+] as const;
+const R2_KEY_STANDALONE_RE = /^(?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+$/;
+const SHA256_TAG_RE = /^sha256:([0-9a-f]{64})$/i;
+
+function validateClosureEvidenceRef(evidenceRef: string | undefined, registryFingerprint: string): string {
+  const trimmed = evidenceRef?.trim() ?? "";
+  if (!trimmed) {
+    throw new SentinelApplyError(
+      "closure-evidence-not-durable",
+      "booking sentinel closures requires a durable --evidence-ref (R2 registry/replay key, HTTPS archive/run URL, or tracked sweep artifact)",
+    );
+  }
+  // 1. Standalone HTTPS archive / workflow run URL (never HTTP, never loopback/private, never prose).
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    if (!isDurablePublicUrl(trimmed, { requireHttps: true })) {
+      throw new SentinelApplyError(
+        "closure-evidence-not-durable",
+        `evidenceRef ${JSON.stringify(trimmed)} must be a standalone HTTPS URL on a public domain host`,
+      );
+    }
+    return trimmed;
+  }
+  // 2. Standalone R2 object key, optionally carrying `sha256:<digest>` which must match registryFingerprint.
+  const tokens = trimmed.split(/\s+/);
+  if ((tokens.length === 1 || tokens.length === 2) && R2_KEY_STANDALONE_RE.test(tokens[0]!)) {
+    const key = tokens[0]!;
+    if (key.includes("\\") || key.split("/").includes("..")) {
+      throw new SentinelApplyError(
+        "closure-evidence-not-durable",
+        `evidenceRef R2 key ${JSON.stringify(key)} contains invalid path segments`,
+      );
+    }
+    if (tokens.length === 2) {
+      const digestMatch = SHA256_TAG_RE.exec(tokens[1]!);
+      if (!digestMatch) {
+        throw new SentinelApplyError(
+          "closure-evidence-not-durable",
+          `evidenceRef R2 key suffix ${JSON.stringify(tokens[1])} must be sha256:<64-hex>`,
+        );
+      }
+      if (digestMatch[1]!.toLowerCase() !== registryFingerprint.toLowerCase()) {
+        throw new SentinelApplyError(
+          "closure-evidence-not-durable",
+          `evidenceRef digest ${digestMatch[1]!.toLowerCase()} disagrees with verified registry fingerprint ${registryFingerprint}`,
+        );
+      }
+    }
+    return `${key} sha256:${registryFingerprint}`;
+  }
+  // 3. Standalone git-tracked recognized sweep/measurement JSON artifact only (never docs, AGENTS.md, or tool sources).
+  if (
+    !/\s/.test(trimmed) &&
+    !trimmed.includes("\\") &&
+    !trimmed.split("/").includes("..") &&
+    posix.normalize(trimmed) === trimmed &&
+    ALLOWED_SWEEP_ARTIFACT_PATTERNS.some((pattern) => pattern.test(trimmed)) &&
+    getTrackedRepoFiles().has(trimmed)
+  ) {
+    return trimmed;
+  }
+  throw new SentinelApplyError(
+    "closure-evidence-not-durable",
+    `evidenceRef ${JSON.stringify(trimmed)} must be a standalone HTTPS URL, an R2 registry key (paired with ${registryFingerprint}), or a git-tracked sweep/measurement JSON artifact`,
+  );
 }
 
 export interface ApplySentinelClosuresResult {
@@ -794,6 +830,7 @@ function buildDecisionForResolution(input: {
   registryFingerprint: string;
   identityFingerprint: string;
   captureClockSec: number;
+  durableEvidenceRef: string;
 }): BuiltDecision {
   const { latest, split, group, evaluations } = input;
   const currentTaskIds = input.assetTaskIds;
@@ -906,7 +943,8 @@ function buildDecisionForResolution(input: {
       changeRefs: [],
       evidence: [
         `${provenance}: ${split ? "still-open split" : "closed"} verdict; factsClosed ${factsClosed} ` +
-          `re-derived from verified-absent sentinels over ${latest.taskIds.length} recorded task rows (${closedSummary})`,
+          `re-derived from verified-absent sentinels over ${latest.taskIds.length} recorded task rows (${closedSummary}) ` +
+          `[evidence: ${input.durableEvidenceRef}; registry sha256:${input.registryFingerprint}]`,
         ...absentEvidence,
         ...carriedEvidence,
       ],
@@ -967,6 +1005,8 @@ export function applySentinelClosures(input: ApplySentinelClosuresInput): ApplyS
   if (runId.trim().length === 0) {
     throw new SentinelApplyError("run-id-invalid", "run id must not be blank");
   }
+  const validatedEvidenceRef =
+    input.evidenceRef !== undefined ? validateClosureEvidenceRef(input.evidenceRef, registry.fingerprint) : null;
   const reviewer = `sentinel-sweep/${runId}`;
   const reviewedAt = new Date(registry.captureClockSec * 1000).toISOString().slice(0, 10);
   const marker = `registry ${registry.fingerprint} @ ${registry.captureClockSec}`;
@@ -1160,6 +1200,7 @@ export function applySentinelClosures(input: ApplySentinelClosuresInput): ApplyS
       for (const cause of match.causes ?? []) causes.add(cause);
       successorCausesByGapId.set(match.identity, causes);
     }
+    const durableEvidenceRef = validatedEvidenceRef ?? validateClosureEvidenceRef(input.evidenceRef, registry.fingerprint);
     const built = buildDecisionForResolution({
       latest,
       split,
@@ -1172,6 +1213,7 @@ export function applySentinelClosures(input: ApplySentinelClosuresInput): ApplyS
       registryFingerprint: registry.fingerprint,
       identityFingerprint: resolutions.identityFingerprint,
       captureClockSec: registry.captureClockSec,
+      durableEvidenceRef,
     });
     if (!built.ok) {
       skipped.push(skip(row, built.reason, built.detail));
@@ -1206,10 +1248,11 @@ const USAGE = `Usage: npx tsx scripts/maintenance/apply-sentinel-closures.ts \\
 Apply sentinel-sweep verdicts as append-only curation-ledger decisions.
 
 Options:
-  --resolutions <path>  sentinel-resolutions.json from the sweep checker (required)
-  --registry <path>     The same missing-data registry JSON the checker read (required)
-  --ledger <path>       Ledger file or segment directory (default ${CURATION_LEDGER_PATH})
-  --run-id <id>         Reviewer suffix (default: the registry capture clock -> sentinel-sweep/<id>)
+  --resolutions <path>   sentinel-resolutions.json from the sweep checker (required)
+  --registry <path>      The same missing-data registry JSON the checker read (required)
+  --evidence-ref <ref>   Durable archive/run reference tied to the registry digest (R2 key, HTTPS run/archive URL, or tracked sweep artifact; required when booking)
+  --ledger <path>        Ledger file or segment directory (default ${CURATION_LEDGER_PATH})
+  --run-id <id>          Reviewer suffix (default: the registry capture clock -> sentinel-sweep/<id>)
   --write               Append to the ledger; without it the run is a preview
   --dry-run             Explicit preview; conflicts with --write
   -h, --help            Show this help
@@ -1250,6 +1293,7 @@ export function runApplySentinelClosuresCli(
     options: {
       resolutions: { type: "string" },
       registry: { type: "string" },
+      "evidence-ref": { type: "string" },
       ledger: { type: "string" },
       "run-id": { type: "string" },
       write: { type: "boolean" },
@@ -1262,6 +1306,7 @@ export function runApplySentinelClosuresCli(
   const ledgerPath = typeof values.ledger === "string" ? values.ledger : CURATION_LEDGER_PATH;
   const resolutionsPath = requireCliString(values.resolutions, "--resolutions");
   const registryPath = requireCliString(values.registry, "--registry");
+  const evidenceRef = typeof values["evidence-ref"] === "string" ? values["evidence-ref"] : undefined;
   const runId = typeof values["run-id"] === "string" ? values["run-id"] : undefined;
   const write = values.write === true;
 
@@ -1295,6 +1340,7 @@ export function runApplySentinelClosuresCli(
       registry: registryJson,
       resolutions: resolutionsJson,
       registryFingerprint,
+      ...(evidenceRef === undefined ? {} : { evidenceRef }),
       ...(runId === undefined ? {} : { runId }),
     });
   } catch (error) {

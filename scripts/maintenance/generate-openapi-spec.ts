@@ -31,12 +31,10 @@ import {
   PUBLIC_API_RESPONSE_SCHEMAS,
   type PublicApiResponseSchemaName,
 } from "../lib/public-api-response-schemas";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_PATH = join(__dirname, "../../public/openapi.json");
-const CHECK_MODE = process.argv.includes("--check");
 
 /**
  * A 200-body contract name: either a registered response schema or the
@@ -572,12 +570,11 @@ function render() {
   return `${JSON.stringify(buildOpenApiDocument(), null, 2)}\n`;
 }
 
-runDirectCli(import.meta.url, () => {
-  syncGeneratedArtifacts({
+runGeneratorCli(import.meta.url, () => {
+  return {
     artifacts: [{ path: OUTPUT_PATH, contents: render() }],
-    check: CHECK_MODE,
     staleMessage: "OpenAPI spec is out of date. Run `tsx scripts/maintenance/generate-openapi-spec.ts`.",
     currentMessage: "OpenAPI spec is current",
     writtenMessage: "Generated OpenAPI spec",
-  });
+  };
 });

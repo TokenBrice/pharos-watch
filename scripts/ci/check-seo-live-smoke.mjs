@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.meta.url);
 const { API_PATHS } = await tsImport("../../shared/lib/api-endpoints/paths.ts", import.meta.url);
@@ -7,13 +8,11 @@ const { toSiteDataPath } = await tsImport("../../shared/lib/site-data-lane.ts", 
 const { SITE_SESSION_HINT_HEADER, SITE_SESSION_COOKIE_NAME } = await tsImport("../../shared/lib/site-session-constants.ts", import.meta.url);
 const { API_ORIGIN, SITE_ORIGIN, PAGES_APP_HOSTNAME } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
 
-import { realpathSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { findDuplicateSitemapLocs, parseSitemapLocs } from "../lib/seo-sitemap.mjs";
 import { getCanonical, getMetaContents } from "../lib/seo-html-parse.mjs";
-import { assertStaticCspHtml } from "../maintenance/smoke-ops.mjs";
+import { assertStaticCspHtml } from "../lib/pages-csp.mjs";
 import { VITAL_BUDGETS } from "../maintenance/analyze-web-vitals.mjs";
-import { launchChromiumBrowser, loadChromium, parseCliOptions, parseNonNegativeInt, readEnvFirst } from "../lib/smoke-runtime.mjs";
+import { launchChromiumBrowser, loadChromium, readEnvFirst } from "../lib/smoke-runtime.mjs";
 
 const SITEMAP_CONCURRENCY = 8;
 const DOSSIER = "/stablecoin/usdt-tether/";
@@ -37,22 +36,14 @@ function parseArgs(argv) {
     skipBrowser: false,
   };
 
-  parseCliOptions(argv, {
-    "--url": ({ readValue }) => {
-      args.baseUrl = readValue();
-      return "value";
-    },
-    "--sitemap-limit": ({ readValue }) => {
-      args.sitemapLimit = parseNonNegativeInt(readValue(), args.sitemapLimit);
-      return "value";
-    },
-    "--skip-sitemap": () => {
-      args.skipSitemap = true;
-    },
-    "--skip-browser": () => {
-      args.skipBrowser = true;
-    },
-  });
+  const { values } = parseStrictCliArgs(argv, { options: {
+    url: { type: "string" }, "sitemap-limit": { type: "string" }, "skip-sitemap": { type: "boolean" }, "skip-browser": { type: "boolean" },
+  } });
+  if (writeCliHelpIfRequested(values, "Usage: check-seo-live-smoke [--url URL] [--sitemap-limit N] [--skip-sitemap] [--skip-browser]")) return;
+  args.baseUrl = values.url ?? args.baseUrl;
+  if (values["sitemap-limit"]) args.sitemapLimit = parseCliInteger(values["sitemap-limit"], { name: "--sitemap-limit", min: 0 });
+  args.skipSitemap = !!values["skip-sitemap"];
+  args.skipBrowser = !!values["skip-browser"];
 
   return args;
 }
@@ -535,6 +526,7 @@ async function checkBrowser(baseUrl, errors) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (!args) return;
   const baseUrl = normalizeBaseUrl(args.baseUrl);
   const errors = [];
 
@@ -561,21 +553,4 @@ async function main() {
   console.log(`OK: SEO live smoke passed for ${baseUrl.toString()} (${sitemapLabel})`);
 }
 
-export function isMainEntrypoint(importMetaUrl, argvPath = process.argv[1]) {
-  if (!argvPath) {
-    return false;
-  }
-  try {
-    const modulePath = realpathSync(fileURLToPath(importMetaUrl));
-    return pathToFileURL(modulePath).href === pathToFileURL(realpathSync(argvPath)).href;
-  } catch {
-    return false;
-  }
-}
-
-if (isMainEntrypoint(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error);
-    process.exit(1);
-  });
-}
+runDirectCli(import.meta.url, main);
