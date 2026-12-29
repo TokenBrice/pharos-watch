@@ -3,7 +3,7 @@ import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue, ScenarioCheckVerdict } from "./context";
 import {
   SAFE_SLOTS,
-  readSafeCodeState,
+  readSafeWithOwnerCodeBytes,
   compareEvidence,
   memoizeRead,
   readScenarioCodeBytes,
@@ -42,10 +42,7 @@ const abi = parseAbi([
 ]);
 
 async function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
-  const state = await readSafeCodeState(context, chainId, safe, blockNumber, {
-    hashHex: keccak256, requireOwners: true,
-    readOwner: async (address) => ({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) }),
-  });
+  const state = await readSafeWithOwnerCodeBytes(context, chainId, safe, blockNumber, keccak256, { requireOwners: true });
   const moduleGuard = await requireScenarioStorageWord(context, chainId, safe, SAFE_SLOTS.moduleGuard, blockNumber);
   return { safe: safe.toLowerCase(), ...state, moduleGuard };
 }

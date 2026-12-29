@@ -1,5 +1,5 @@
 import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, parseEther, toFunctionSelector, toHex, type Address, type Hex } from "viem";
-import timelockHistory from "../../data/failure-scenarios/usde-timelock-history.json";
+import timelockHistory from "@shared/data/failure-scenarios/usde-timelock-history.json";
 import {
   SAFE_SENTINEL,
   SAFE_SLOTS,

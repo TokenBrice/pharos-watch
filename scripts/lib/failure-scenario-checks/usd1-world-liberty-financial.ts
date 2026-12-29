@@ -1,11 +1,13 @@
-import { formatUnits, isHex, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
-import type { Address, Hex } from "viem";
+import { formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
+import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
   ERC1967_SLOTS,
-  readSafeCodeState,
+  readSafeWithOwnerCodeHashes,
   compareEvidence,
   memoizeRead,
+  readScenarioBytecode,
+  readScenarioCodeBytes,
   readScenarioCodeHash,
   readScenarioStoredAddress,
   requireScenarioChain,
@@ -30,20 +32,6 @@ const baselineBlock = (context: ScenarioCheckContext, chainId: number) =>
 const tokenAddress = (context: ScenarioCheckContext) =>
   scenarioStageTargetAddress(context, "USD1 token proxy");
 
-async function readBytecode(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<Hex | null> {
-  const { client } = requireScenarioChain(context, chainId);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return null;
-  if (typeof code !== "string" || !isHex(code, { even: true })) {
-    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return code;
-}
-
-const codeHash = (context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint) =>
-  readScenarioCodeHash(context, chainId, address, blockNumber, keccak256);
-
 async function roleMembers(context: ScenarioCheckContext, chainId: number, governor: Address, role: string, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
   const members = await client.readContract({ address: governor, abi, functionName: "getRoleMembers", args: [keccak256(toHex(role))], blockNumber });
@@ -56,8 +44,7 @@ async function minters(context: ScenarioCheckContext, chainId: number, blockNumb
   const members = await roleMembers(context, chainId, governor, "MINTER_ROLE", blockNumber);
   const codeSizes: { address: string; codeBytes: number }[] = [];
   for (const address of members) {
-    const code = await readBytecode(context, chainId, address, blockNumber);
-    codeSizes.push({ address, codeBytes: code ? (code.length - 2) / 2 : 0 });
+    codeSizes.push({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) });
   }
   return { governor: governor.toLowerCase(), hasPlainEoa: codeSizes.some((entry) => entry.codeBytes === 0), minters: codeSizes };
 }
@@ -74,20 +61,10 @@ async function mintPath(context: ScenarioCheckContext, chainId: number, blockNum
     governedToken: governedToken.toLowerCase(),
     implementation: implementation.toLowerCase(),
     checker: checker.toLowerCase(),
-    proxyCodeHash: await codeHash(context, chainId, token, blockNumber),
-    governorCodeHash: await codeHash(context, chainId, governor, blockNumber),
-    implementationCodeHash: await codeHash(context, chainId, implementation, blockNumber),
+    proxyCodeHash: await readScenarioCodeHash(context, chainId, token, blockNumber, keccak256),
+    governorCodeHash: await readScenarioCodeHash(context, chainId, governor, blockNumber, keccak256),
+    implementationCodeHash: await readScenarioCodeHash(context, chainId, implementation, blockNumber, keccak256),
   };
-}
-
-function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
-  return readSafeCodeState(context, chainId, safe, blockNumber, {
-    hashHex: keccak256,
-    readOwner: async (address) => {
-      const code = await readBytecode(context, chainId, address, blockNumber);
-      return { address, codeHash: code ? keccak256(code) : null };
-    },
-  });
 }
 
 async function upgradePath(context: ScenarioCheckContext, chainId: number, blockNumber: bigint) {
@@ -95,9 +72,9 @@ async function upgradePath(context: ScenarioCheckContext, chainId: number, block
   const admin = await readScenarioStoredAddress(context, chainId, tokenAddress(context), ERC1967_SLOTS.admin, blockNumber);
   const safe = await client.readContract({ address: admin, abi, functionName: "owner", blockNumber });
   const state = safe.toLowerCase() === scenarioSourceAddress(context.record, "safe-proxyadmin").toLowerCase()
-    ? await safeState(context, chainId, safe, blockNumber)
+    ? await readSafeWithOwnerCodeHashes(context, chainId, safe, blockNumber, keccak256)
     : null;
-  return { admin, safe, adminCodeHash: await codeHash(context, chainId, admin, blockNumber), state };
+  return { admin, safe, adminCodeHash: await readScenarioCodeHash(context, chainId, admin, blockNumber, keccak256), state };
 }
 
 async function roleControls(context: ScenarioCheckContext, chainId: number, governor: Address, blockNumber: bigint) {
@@ -109,17 +86,24 @@ async function roleControls(context: ScenarioCheckContext, chainId: number, gove
     const members = await roleMembers(context, chainId, governor, role, blockNumber);
     const holders: ScenarioCheckValue[] = [];
     for (const address of members) {
-      const code = await readBytecode(context, chainId, address, blockNumber);
+      const code = await readScenarioBytecode(context, chainId, address, blockNumber);
       if (!code) {
         holders.push({ address, codeBytes: 0 });
       } else if (address === adminSafe.toLowerCase()) {
-        adminSafeState ??= await safeState(context, chainId, address, blockNumber);
+        adminSafeState ??= await readSafeWithOwnerCodeHashes(context, chainId, address, blockNumber, keccak256);
         holders.push({ address, safe: adminSafeState });
       } else {
         // WalletSimple is an immutable EIP-1167 clone. Compare its delegated
         // implementation as well, rather than treating clone code as its logic.
         const cloneTarget = code.match(/^0x363d3d373d3d3d363d73([0-9a-fA-F]{40})5af43d82803e903d91602b57fd5bf3$/)?.[1];
-        holders.push({ address, codeHash: keccak256(code), ...(cloneTarget ? { implementation: `0x${cloneTarget.toLowerCase()}`, implementationCodeHash: await codeHash(context, chainId, `0x${cloneTarget}`, blockNumber) } : {}) });
+        holders.push({
+          address,
+          codeHash: keccak256(code),
+          ...(cloneTarget ? {
+            implementation: `0x${cloneTarget.toLowerCase()}`,
+            implementationCodeHash: await readScenarioCodeHash(context, chainId, `0x${cloneTarget}`, blockNumber, keccak256),
+          } : {}),
+        });
       }
     }
     roles[role] = holders;

@@ -48,10 +48,10 @@ const HOMEPAGE_REVIEWED_IMPORTS: Readonly<Record<string, ReadonlySet<string>>> =
   "src/components/homepage/home-section-error-boundary.tsx": new Set(["src/components/section-error-boundary.tsx"]),
 };
 const HOMEPAGE_MIN_REACHABLE_MODULES = 100;
-/** Failure-scenario leaves are registry-free: they import only `./context`, and
- * the context itself only type-imports viem and the shared scenario types. */
-const SCENARIO_CHECKS_DIR = "shared/lib/failure-scenario-checks";
-const SCENARIO_CONTEXT_IMPORTS = ["viem", "../../types/failure-scenarios"];
+/** Keep the registry out of coin checks. Only Sky coins share a second local module. */
+const SCENARIO_CHECKS_DIR = "scripts/lib/failure-scenario-checks";
+const SKY_CHECKS = new Set(["dai-makerdao.ts", "usds-sky.ts", "susds-sky.ts"].map((name) => `${SCENARIO_CHECKS_DIR}/${name}`));
+const SCENARIO_CONTEXT_IMPORTS = ["viem", "@shared/types/failure-scenarios"];
 const SCENARIO_REGISTRY_EXPORTS = ["FAILURE_SCENARIO_CHECKS"];
 
 // Exact public entries and importer pairs, derived from production referrers.
@@ -515,9 +515,11 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       }
       for (const file of files) {
         if (file === context || file === index) continue;
-        const local = imports(file).map((entry) => entry.specifier).filter((specifier) => specifier.startsWith("./") || specifier.startsWith("@shared/lib/"));
-        if (local.length === 0 || local.some((specifier) => specifier !== "./context")) {
-          violations.add(`${rule}: ${file}: imports ${local.join(", ") || "(no local import)"}; expected only ./context`);
+        const local = imports(file).map((entry) => entry.specifier)
+          .filter((specifier) => specifier.startsWith(".") || specifier.startsWith("@shared/lib/"));
+        const allowed = SKY_CHECKS.has(file) ? ["./context", "./sky-helpers"] : ["./context"];
+        if (!local.includes("./context") || local.some((specifier) => !allowed.includes(specifier))) {
+          violations.add(`${rule}: ${file}: imports ${local.join(", ") || "(no local import)"}; expected only ${allowed.join(", ")}`);
         }
       }
       if (files.includes(index)) {

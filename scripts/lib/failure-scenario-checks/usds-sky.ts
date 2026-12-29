@@ -1,9 +1,8 @@
-import { formatUnits, hexToString, keccak256, parseAbi, parseAbiItem } from "viem";
+import { parseAbi, parseAbiItem } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   ERC1967_SLOTS,
   compareEvidence,
-  createSkyGovernanceHelpers,
-  readScenarioCodeHash,
   readScenarioStoredAddress,
   requireScenarioChain,
   scenarioFalsifierBlock,
@@ -14,6 +13,7 @@ import {
   type ScenarioCheckValue,
   type ScenarioCheckVerdict,
 } from "./context";
+import { createSkyGovernanceHelpers, readSkyCode as code } from "./sky-helpers";
 
 const ABI = parseAbi([
   "function owner() view returns (address)",
@@ -22,8 +22,7 @@ const ABI = parseAbi([
   "function gem() view returns (address)",
   "function live() view returns (uint256)",
   "function wards(address account) view returns (uint256)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address account) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function pocket() view returns (address)",
   "function psm() view returns (address)",
   "function vat() view returns (address)",
@@ -34,40 +33,34 @@ const ABI = parseAbi([
 ]);
 const ZERO = "0x0000000000000000000000000000000000000000";
 
-const code = (context: ScenarioCheckContext, sourceId: string, blockNumber: bigint) =>
-  readScenarioCodeHash(context, 1, scenarioSourceAddress(context.record, sourceId), blockNumber, keccak256);
-
-const sky = createSkyGovernanceHelpers(
-  {
-    memoPrefix: "usds",
-    code,
-    haltAuthorityReason: "The Mom must delegate authorization to the live Chief and retain its LitePSM ward. Routine hat rotations preserve this route.",
-    governanceRuntimeLabel: "Chief, Pause and PauseProxy retain their reviewed runtimes",
-    governanceRuntimeReason: "Code drift requires source review of the Chief election and the Pause scheduling, cancellation and execution gates.",
-    spellVetoReason: "An owner could cancel a spell independently of the hat. Review that defence if an owner is named.",
-    allocatorIdentitiesReason: "New, removed or replaced Chainlog vault/buffer entries require renewed look-through. Ilk roster movement is reported with the shared-book figure.",
-    hatApprovalWeightReason: "Exact approval-weight movement is informational, even if the rounded published figure is unchanged. Chief.lift requires strictly more than this live weight, not a frozen snapshot or a majority of supply.",
-    cashAtParReason: "Rounded to the precision of the record's key figure; availability restrictions are reported separately.",
-    lowercaseCashPocket: false,
-    vowLabel: "Vow credit against its recognised debt",
-    vowDebtField: "recognisedDebtRad",
-    vowReason: "Net DAI credit is informational. Vat.sin already includes queued debt.",
-    bookDebtGroups: {
-      "LitePSM USDC": "LITE-PSM-USDC-A",
-      Spark: "ALLOCATOR-SPARK-A",
-      Bloom: "ALLOCATOR-BLOOM-A",
-      Grove: "ALLOCATOR-GROVE-A",
-    },
-    bookDebtGroupCountWord: "four",
-    bookReason: "Vat Art * rate is rad (10^45 units/USD); weights divide by summed registered ilk debt, not USDS supply. Vault urn debt and buffer USDS are current allocator positions, not a valuation of deployed assets. Exact allocator-position drift and published rounding/count/total drift are informational, never a verdict of full economic look-through.",
-    esmReasons: {
-      unreachable: "Even staking every remaining MKR cannot reach min; the supply-based upper bound is deliberately generous",
-      ready: "The live ESM already has enough staked MKR and is an End ward",
-      review: "Threshold is no longer ruled out by supply alone; human review must establish accessible MKR and shutdown wiring, not assume all supply is liquid",
-    },
+const sky = createSkyGovernanceHelpers({
+  memoPrefix: "usds",
+  code,
+  haltAuthorityReason: "The Mom must delegate authorization to the live Chief and retain its LitePSM ward. Routine hat rotations preserve this route.",
+  governanceRuntimeLabel: "Chief, Pause and PauseProxy retain their reviewed runtimes",
+  governanceRuntimeReason: "Code drift requires source review of the Chief election and the Pause scheduling, cancellation and execution gates.",
+  spellVetoReason: "An owner could cancel a spell independently of the hat. Review that defence if an owner is named.",
+  allocatorIdentitiesReason: "New, removed or replaced Chainlog vault/buffer entries require renewed look-through. Ilk roster movement is reported with the shared-book figure.",
+  hatApprovalWeightReason: "Exact approval-weight movement is informational, even if the rounded published figure is unchanged. Chief.lift requires strictly more than this live weight, not a frozen snapshot or a majority of supply.",
+  cashAtParReason: "Rounded to the precision of the record's key figure; availability restrictions are reported separately.",
+  lowercaseCashPocket: false,
+  vowLabel: "Vow credit against its recognised debt",
+  vowDebtField: "recognisedDebtRad",
+  vowReason: "Net DAI credit is informational. Vat.sin already includes queued debt.",
+  bookDebtGroups: {
+    "LitePSM USDC": "LITE-PSM-USDC-A",
+    Spark: "ALLOCATOR-SPARK-A",
+    Bloom: "ALLOCATOR-BLOOM-A",
+    Grove: "ALLOCATOR-GROVE-A",
   },
-  { parseAbi: (s) => parseAbi(s), hexToString, keccak256, formatUnits },
-);
+  bookDebtGroupCountWord: "four",
+  bookReason: "Vat Art * rate is rad (10^45 units/USD); weights divide by summed registered ilk debt, not USDS supply. Vault urn debt and buffer USDS are current allocator positions, not a valuation of deployed assets. Exact allocator-position drift and published rounding/count/total drift are informational, never a verdict of full economic look-through.",
+  esmReasons: {
+    unreachable: "Even staking every remaining MKR cannot reach min; the supply-based upper bound is deliberately generous",
+    ready: "The live ESM already has enough staked MKR and is an End ward",
+    review: "Threshold is no longer ruled out by supply alone; human review must establish accessible MKR and shutdown wiring, not assume all supply is liquid",
+  },
+});
 
 const TRANSFER = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 const SELL_GEM = parseAbiItem("event SellGem(address indexed owner, uint256 value, uint256 fee)");

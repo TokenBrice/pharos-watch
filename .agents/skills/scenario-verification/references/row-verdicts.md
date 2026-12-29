@@ -1,6 +1,6 @@
 # Row Verdicts And Document Baselines
 
-`scripts/maintenance/verify-failure-scenarios.ts` and `shared/lib/failure-scenario-checks/` win over this text; [Monthly re-verification and falsifier suspension](../../../../docs/process/failure-scenarios.md#monthly-re-verification-and-falsifier-suspension) owns the publication consequences.
+`scripts/maintenance/verify-failure-scenarios.ts` and `scripts/lib/failure-scenario-checks/` win over this text; [Monthly re-verification and falsifier suspension](../../../../docs/process/failure-scenarios.md#monthly-re-verification-and-falsifier-suspension) owns the publication consequences.
 
 ## Row Verdicts
 

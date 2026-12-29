@@ -8,10 +8,10 @@ import type { Transport } from "viem";
 import { arbitrum, bsc, mainnet, polygon } from "viem/chains";
 import { z } from "zod";
 import { FailureScenariosByIdSchema } from "@shared/lib/failure-scenarios";
-import { FAILURE_SCENARIO_CHECKS } from "@shared/lib/failure-scenario-checks";
+import { FAILURE_SCENARIO_CHECKS } from "../lib/failure-scenario-checks";
 import type {
   ScenarioCheckContext, ScenarioCheckVerdict, ScenarioDocument, ScenarioDocumentBaselines,
-} from "@shared/lib/failure-scenario-checks/context";
+} from "../lib/failure-scenario-checks/context";
 import {
   assertCliUsage, parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested,
 } from "../lib/cli-args.mjs";

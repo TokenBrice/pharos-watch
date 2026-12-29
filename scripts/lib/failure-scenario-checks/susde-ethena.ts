@@ -14,6 +14,7 @@ import {
   type Hex,
 } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   ERC1967_SLOTS,
   SAFE_SENTINEL,
   SAFE_SLOTS,
@@ -42,11 +43,10 @@ const SUSDE_ABI = parseAbi([
   "function cooldownDuration() view returns (uint24)",
   "function MAX_COOLDOWN_DURATION() view returns (uint24)",
   "function totalAssets() view returns (uint256)",
-  "function totalSupply() view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function getUnvestedAmount() view returns (uint256)",
   "function convertToAssets(uint256 shares) view returns (uint256)",
   "function hasRole(bytes32 role, address account) view returns (bool)",
-  "function balanceOf(address account) view returns (uint256)",
   "function addToBlacklist(address target, bool isFullBlacklisting)",
   "function setCooldownDuration(uint24 duration)",
   "function redistributeLockedAmount(address from, address to)",
@@ -58,8 +58,7 @@ const SUSDE_ABI = parseAbi([
 const USDE_ABI = parseAbi([
   "function owner() view returns (address)",
   "function minter() view returns (address)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address account) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
 ]);
 
 const TIMELOCK_ABI = parseAbi([

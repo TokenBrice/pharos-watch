@@ -11,9 +11,10 @@ import {
   type Hex,
 } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   ERC1967_SLOTS,
   SAFE_SLOTS,
-  readSafeCodeState,
+  readSafeWithOwnerCodeBytes,
   compareEvidence,
   formatRoundedScenarioUnits,
   memoizeRead,
@@ -52,8 +53,7 @@ const EXIT_QUOTES_FIGURE = "Payout for 6M USDf in three sampled pools";
 const CCIP_EXPOSURE_LABEL = "Cross-chain CCIP representations";
 
 const ABI = parseAbi([
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function owner() view returns (address)",
   "function hasRole(bytes32,address) view returns (bool)",
   "function maxSupply() view returns (uint256)",
@@ -80,15 +80,9 @@ const QUOTER_ABI = parseAbi([
 const baselineBlock = (context: ScenarioCheckContext, chainId: number) =>
   scenarioSourceBlock(context, chainId === 1 ? "usdf-eth" : "usdf-bsc");
 
-const codeHash = (context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint) =>
-  readScenarioCodeHash(context, chainId, address, blockNumber, keccak256);
-
 function readFalconSafe(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
   return memoizeRead(context, `usdf:safe:${chainId}:${blockNumber}:${safe.toLowerCase()}`, async () => {
-    const { guard: guardWord, ...state } = await readSafeCodeState(context, chainId, safe, blockNumber, {
-      hashHex: keccak256,
-      readOwner: async (address) => ({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) }),
-    });
+    const { guard: guardWord, ...state } = await readSafeWithOwnerCodeBytes(context, chainId, safe, blockNumber, keccak256);
     const moduleGuardWord = await requireScenarioStorageWord(context, chainId, safe, SAFE_SLOTS.moduleGuard, blockNumber);
     return { ...state, guardWord, moduleGuardWord };
   });
@@ -152,10 +146,10 @@ function readEthControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
         args: [BSC_CHAIN_SELECTOR],
         blockNumber,
       }),
-      codeHash(context, 1, usdf, blockNumber),
-      codeHash(context, 1, implementation, blockNumber),
-      codeHash(context, 1, proxyAdmin, blockNumber),
-      codeHash(context, 1, minter, blockNumber),
+      readScenarioCodeHash(context, 1, usdf, blockNumber, keccak256),
+      readScenarioCodeHash(context, 1, implementation, blockNumber, keccak256),
+      readScenarioCodeHash(context, 1, proxyAdmin, blockNumber, keccak256),
+      readScenarioCodeHash(context, 1, minter, blockNumber, keccak256),
       readFalconSafe(context, 1, safe, blockNumber),
     ]);
 
@@ -229,8 +223,8 @@ function readBscControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
         args: [ETH_CHAIN_SELECTOR],
         blockNumber,
       }),
-      codeHash(context, 56, usdfBsc, blockNumber),
-      codeHash(context, 56, bscPool, blockNumber),
+      readScenarioCodeHash(context, 56, usdfBsc, blockNumber, keccak256),
+      readScenarioCodeHash(context, 56, bscPool, blockNumber, keccak256),
       readFalconSafe(context, 56, safe, blockNumber),
     ]);
 

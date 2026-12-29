@@ -2,15 +2,24 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { keccak256 } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { FailureScenariosByIdSchema } from "@shared/lib/failure-scenarios";
-import * as scenarioRegistry from "@shared/lib/failure-scenario-checks";
+import * as scenarioRegistry from "../../lib/failure-scenario-checks";
 import {
-  scenarioDocumentWatch, scenarioSourceAddress,
-} from "@shared/lib/failure-scenario-checks/context";
-import type {
-  ScenarioCheckContext, ScenarioDocument, ScenarioReadClient,
-} from "@shared/lib/failure-scenario-checks/context";
+  ERC1967_SLOTS,
+  SAFE_SENTINEL,
+  SAFE_SLOTS,
+  readErc1967Proxy,
+  readSafeWithOwnerCodeBytes,
+  readSafeWithOwnerCodeHashes,
+  scenarioDocumentWatch,
+  scenarioSourceAddress,
+  type ScenarioCheckContext,
+  type ScenarioDocument,
+  type ScenarioDocumentBaselines,
+  type ScenarioReadClient,
+} from "../../lib/failure-scenario-checks/context";
 import {
   assertScenarioRegistry,
   pinScenarioChain,
@@ -24,7 +33,6 @@ import {
   assertApprovalUrl, buildScenarioBrief, findApprovedBaseline, recordScenarioApproval, renderScenarioBrief,
 } from "../approve-failure-scenario";
 import { computeFailureScenarioContentHash } from "@shared/lib/failure-scenarios";
-import type { ScenarioDocumentBaselines } from "@shared/lib/failure-scenario-checks/context";
 
 const { FAILURE_SCENARIO_CHECKS } = scenarioRegistry;
 
@@ -138,6 +146,28 @@ const runSky = (id: string, overrides: SkyOverrides = {}) => skyChecks.find((che
 describe("Sky governance route, halt authority and live figures", () => {
   it.each<SkyOverrides>([{ live: 0n }, { usdsWard: 0n }, { pauseAuthority: skyOther }, { pauseProxy: skyOther }, { proxyOwner: skyOther }])("breaks the Chief-to-PauseProxy route on %o", async (override) => {
     expect((await runSky("hat-approvals-bar", override)).verdict).toBe("changed");
+  });
+
+  it.each(["dai-makerdao", "susds-sky"])("checks the pinned delegate share for %s", async (id) => {
+    const check = FAILURE_SCENARIO_CHECKS[id]!.checks.find((entry) => entry.id === "chief-top-delegate-share")!;
+    const rec = structuredClone(records[id]!);
+    rec.keyFigures.find((figure) => figure.label === "Largest Chief VoteDelegate share")!.value = "54.7%";
+    const readContract = vi.fn().mockResolvedValueOnce(5465n).mockResolvedValueOnce(10000n);
+    const client = { readContract } as unknown as ScenarioReadClient;
+    const context = { record: rec, chains: { 1: { client, blockNumber: skyPin } }, memo: new Map() };
+    expect(await check.run(context)).toMatchObject({ verdict: "holds", observed: { sharePct: "54.7%" } });
+    expect(readContract).toHaveBeenCalledWith(expect.objectContaining({
+      address: scenarioSourceAddress(rec, "chief"), functionName: "deposits",
+      args: [scenarioSourceAddress(rec, "chief-top-delegate")], blockNumber: skyPin,
+    }));
+    expect(readContract).toHaveBeenCalledWith(expect.objectContaining({
+      address: scenarioSourceAddress(rec, "sky"), functionName: "balanceOf",
+      args: [scenarioSourceAddress(rec, "chief")], blockNumber: skyPin,
+    }));
+    readContract.mockResolvedValueOnce(5464n).mockResolvedValueOnce(10000n);
+    expect((await check.run(context)).verdict).toBe("changed");
+    readContract.mockResolvedValueOnce(0n).mockResolvedValueOnce(0n);
+    expect((await check.run(context)).verdict).toBe("unavailable");
   });
 
   it("reports hat rotation, weight and code drift outside the route verdict", async () => {
@@ -282,6 +312,48 @@ describe("Cap pinned scenario evidence", () => {
   });
   it.each([undefined, "", "0x", "0x0", "0xzz"])("preserves missing or malformed runtime as unavailable: %s", async (value) => {
     await expect(runCapCheck("fr-vault-runtime", { bytecode: { value } })).rejects.toMatchObject({ name: "ScenarioReadUnavailableError", message: expect.stringContaining("Bytecode unavailable") });
+  });
+});
+
+describe("shared proxy and Safe reads", () => {
+  const proxy = "0x0000000000000000000000000000000000000010";
+  const implementation = "0x0000000000000000000000000000000000000020";
+  const owner = "0x0000000000000000000000000000000000000030";
+  const word = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
+  const context = (client: unknown): ScenarioCheckContext => ({
+    record, chains: { 56: { client: client as ScenarioReadClient, blockNumber: 123n } }, memo: new Map(),
+  });
+
+  it("pins both ERC-1967 slots and rejects a missing admin word", async () => {
+    const getStorageAt = vi.fn().mockResolvedValueOnce(word(implementation)).mockResolvedValueOnce(word(owner));
+    const read = () => readErc1967Proxy(context({ getStorageAt }), 56, proxy, 123n);
+    expect(await read()).toEqual({ implementation, proxyAdmin: owner });
+    expect(getStorageAt.mock.calls).toEqual([ERC1967_SLOTS.implementation, ERC1967_SLOTS.admin].map(
+      (slot) => [{ address: proxy, slot, blockNumber: 123n }],
+    ));
+    getStorageAt.mockResolvedValueOnce(word(implementation)).mockResolvedValueOnce(undefined);
+    await expect(read()).rejects.toThrow(/Storage word unavailable/);
+  });
+
+  it("preserves each Safe owner evidence format and the required signer policy", async () => {
+    const owners = [owner];
+    const ctx = context({
+      readContract: async ({ functionName }: { functionName: string }) => {
+        if (functionName === "getOwners") return owners;
+        if (functionName === "getThreshold") return 1n;
+        if (functionName === "getModulesPaginated") return [[], SAFE_SENTINEL];
+        throw new Error(`Unexpected read ${functionName}`);
+      },
+      getStorageAt: async ({ slot }: { slot: string }) => slot === SAFE_SLOTS.singleton ? word(implementation) : word("0x"),
+      getBytecode: async ({ address }: { address: string }) => address === owner ? undefined : "0x6000",
+    });
+    const args = [ctx, 56, proxy, 123n, keccak256] as const;
+    expect((await readSafeWithOwnerCodeBytes(...args)).owners).toEqual([{ address: owner, codeBytes: 0 }]);
+    expect((await readSafeWithOwnerCodeHashes(...args)).owners).toEqual([{ address: owner, codeHash: null }]);
+    owners.length = 0;
+    await expect(readSafeWithOwnerCodeBytes(...args, { requireOwners: true })).rejects.toThrow(/empty signer roster/);
+    await expect(readSafeWithOwnerCodeHashes(...args, { requireOwners: true })).rejects.toThrow(/empty signer roster/);
+    expect((await readSafeWithOwnerCodeHashes(...args)).owners).toEqual([]);
   });
 });
 

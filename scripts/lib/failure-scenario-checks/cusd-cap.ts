@@ -1,5 +1,5 @@
 import { keccak256, parseAbi, parseAbiItem, toHex, type Address, type Hex } from "viem";
-import proposerCheckpoint from "../../data/failure-scenarios/cusd-timelock-proposers.json";
+import proposerCheckpoint from "@shared/data/failure-scenarios/cusd-timelock-proposers.json";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
   ERC1967_SLOTS,

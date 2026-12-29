@@ -1,5 +1,6 @@
 import { decodeFunctionResult, encodeFunctionData, formatUnits, isHex, keccak256, parseAbi, sha256, stringToBytes, toHex, zeroAddress } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   comparePublishedFigure,
   requireScenarioChain,
   scenarioDocumentWatch,
@@ -12,8 +13,7 @@ import {
 } from "./context";
 
 const usdcAbi = parseAbi([
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function blacklister() view returns (address)",
   "function pauser() view returns (address)",
   "function paused() view returns (bool)",

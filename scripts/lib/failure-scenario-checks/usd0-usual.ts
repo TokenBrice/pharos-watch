@@ -4,6 +4,7 @@ import {
 } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
+  ERC20_BALANCE_SIGNATURES,
   ERC1967_SLOTS,
   SAFE_SENTINEL,
   SAFE_SLOTS,
@@ -216,8 +217,7 @@ const abi = parseAbi([
   "function grantRole(bytes32 role, address account)",
   "function setContract(bytes32 name, address contractAddress)",
   "function upgradeAndCall(address proxy, address implementation, bytes data)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address account) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function allowance(address owner, address spender) view returns (uint256)",
   "function decimals() view returns (uint8)",
   "function transfer(address to, uint256 amount) returns (bool)",
