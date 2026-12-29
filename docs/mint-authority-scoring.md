@@ -226,7 +226,7 @@ The short historical landing below describes only the retired standalone engine.
 ## Methodology Versioning
 
 - **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-authority -->`v1.4`<!-- GENERATED-END: methodology-version-mint-authority --> (no separate score; entries after `v1.3` record changes to the shared control rules)
-- **Runtime/version source:** `shared/lib/methodology-versions/mint-authority.ts`
+- **Runtime/version source:** `shared/lib/methodology-versions/mint-authority.generated.ts` (derived from `shared/lib/methodology-versions/metadata.mts`)
 - **Structured changelog:** `shared/data/methodology-changelogs/mint-authority/`
 - **Scoring source:** none — the retired engine module was deleted with the lane; the live mint component lives in `shared/lib/safety-score-v9/control.ts`
 - **Public methodology anchor:** `/methodology/#mint-authority-score`

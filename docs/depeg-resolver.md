@@ -17,7 +17,7 @@ DDR is **not investment advice and not a credit rating.** A "Terminal evidence" 
 
 - **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-resolver -->`v5.3`<!-- GENERATED-END: methodology-version-depeg-resolver -->
 - **Public changelog page:** `/methodology/depeg-resolver-changelog/`
-- **Canonical source:** `shared/lib/methodology-versions/depeg-resolver.ts`, with shared constants in `shared/lib/methodology-versions/constants.ts` and changelog entries in `shared/data/methodology-changelogs/depeg-resolver/`
+- **Canonical source:** `shared/lib/methodology-versions/depeg-resolver-constants.ts` and generated lane constants in `shared/lib/methodology-versions/depeg-resolver.generated.ts`, with changelog entries in `shared/data/methodology-changelogs/depeg-resolver/`
 - **Structured changelog:** `shared/data/methodology-changelogs/depeg-resolver/`
 
 DDR versions increase numerically, not semver-style (e.g., `v1.9` → `v1.91`, not `v1.10`). Bump when the resolution rubric, duration stratification, incident grouping, support gates, or reviewer scoring/audit contract changes.

@@ -8,7 +8,7 @@ Implementation contract for the `sync-blacklist` producer, its storage and its A
 
 Multi-chain blacklist/freeze event tracker for stablecoins. Every two hours across three shards (completing a full roster cycle every six hours), the runtime scans the live contract configurations in `worker/src/lib/blacklist-contracts.ts` derived from `shared/lib/blacklist-contract-specs.ts`. Deferred and out-of-scope deployments are owned by `worker/src/lib/blacklist-coverage-manifest.ts`.
 
-- **Version source:** `shared/lib/methodology-versions/registry.ts`
+- **Version source:** `shared/lib/methodology-versions/blacklist-tracker.generated.ts` (derived from `shared/lib/methodology-versions/metadata.mts`)
 - **Public changelog:** `/methodology/blacklist-tracker-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/blacklist-tracker/`
 

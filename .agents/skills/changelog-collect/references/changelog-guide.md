@@ -45,7 +45,7 @@ Look for natural themes:
 `summary[].href` accepts any internal route in `PUBLIC_ROUTE_PATHS` (`src/lib/public-route-inventory.ts`); external or unknown routes fail `check:editorial-content`. Link the methodology changelog for a methodology item and the owning public page (for example `/api/`, `/cemetery/`, `/compliance/`, `/status/`) for a product item. List the methodology changelog routes from their source; the source file wins:
 
 ```bash
-rg -n "CHANGELOG_PATH" shared/lib/methodology-versions/constants.ts
+rg -n "publicPath" shared/lib/methodology-versions/metadata.mts
 ```
 
 Non-obvious name mappings: Safety Score → `scoring-changelog`; PegScore / DEWS / depeg events → `depeg-changelog`; DDR verdicts → `depeg-resolver-changelog`; PSI → `stability-index-changelog`. General overview → `/methodology/`.

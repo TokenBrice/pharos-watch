@@ -15,18 +15,7 @@ import { SAFETY_SCORES_SECTION_CONTENT } from "./safety";
 import { STABILITY_INDEX_SECTION_CONTENT } from "./stability";
 import { YIELD_SECTION_CONTENT } from "./yield";
 
-export {
-  LIFECYCLE_PHASES_SECTION_ANCHOR,
-  METHODOLOGY_METRIC_SECTION_IDS,
-  METHODOLOGY_SECTIONS,
-  METHODOLOGY_SECTION_ANCHORS,
-  METHODOLOGY_SECTION_IDS,
-  methodologyAnchorFor,
-  type MethodologySectionAnchor,
-  type MethodologySectionKey,
-  type MetricKey,
-} from "../methodology-anchors";
-export type { MethodologySectionContent } from "./shared";
+export { METHODOLOGY_SECTIONS } from "../methodology-anchors";
 export { LIFECYCLE_PHASES_SECTION_CONTENT } from "./lifecycle";
 export {
   PRICE_MARKET_CHECKS_EXPLANATION,
