@@ -196,14 +196,29 @@ export function findFetchBodyTimeoutViolations(
   return collectFetchBodyTimeoutViolations(sourceFile, createSourceChecker([sourceFile]), file);
 }
 
-function scanCandidates<T>(candidates: Array<{ file: string; sourceFile: ts.SourceFile }>,
-  collect: (sourceFile: ts.SourceFile, checker: ts.TypeChecker, file: string) => T[]): T[] {
-  const moduleCandidates = candidates.filter((candidate) => ts.isExternalModule(candidate.sourceFile));
-  const moduleChecker = moduleCandidates.length > 0
-    ? createSourceChecker(moduleCandidates.map((candidate) => candidate.sourceFile))
-    : undefined;
-  return candidates.flatMap(({ file, sourceFile }) =>
-    collect(sourceFile, ts.isExternalModule(sourceFile) ? moduleChecker! : createSourceChecker([sourceFile]), file));
+function scanFetchSites(cwd: string, roots: readonly string[], includeJson: boolean) {
+  const candidates: Array<{ file: string; sourceFile: ts.SourceFile; fetch: boolean; json: boolean }> = [];
+  for (const file of collectSourceFilesUnderRoots(roots, cwd, {
+    extensions: SOURCE_EXTENSIONS,
+    excludedDirs: EXCLUDED_DIRS,
+  })) {
+    const source = readFileSync(resolve(cwd, file), "utf8");
+    const fetch = mayContainFetch(source);
+    const json = includeJson && UNVALIDATED_JSON_ROOTS.some((root) => file.startsWith(`${root}/`))
+      && !/\.test\.tsx?$/.test(file) && UNVALIDATED_JSON_PREFILTER.test(source);
+    if (!fetch && !json) continue;
+    candidates.push({ file, sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true), fetch, json });
+  }
+  const modules = candidates.map(({ sourceFile }) => sourceFile).filter(ts.isExternalModule);
+  const moduleChecker = modules.length ? createSourceChecker(modules) : undefined;
+  const timeouts: FetchBodyTimeoutViolation[] = [];
+  const generics: UnvalidatedJsonGenericSite[] = [];
+  for (const { sourceFile, file, fetch, json } of candidates) {
+    const checker = ts.isExternalModule(sourceFile) ? moduleChecker! : createSourceChecker([sourceFile]);
+    if (fetch) timeouts.push(...collectFetchBodyTimeoutViolations(sourceFile, checker, file));
+    if (json) generics.push(...collectUnvalidatedJsonGenericSites(sourceFile, checker, file));
+  }
+  return { timeouts, generics };
 }
 
 export function scanFetchBodyTimeouts({
@@ -213,16 +228,7 @@ export function scanFetchBodyTimeouts({
   cwd?: string;
   roots?: readonly string[];
 } = {}): FetchBodyTimeoutViolation[] {
-  const candidates: Array<{ file: string; sourceFile: ts.SourceFile }> = [];
-  for (const file of collectSourceFilesUnderRoots(roots, cwd, {
-    extensions: SOURCE_EXTENSIONS,
-    excludedDirs: EXCLUDED_DIRS,
-  })) {
-    const source = readFileSync(resolve(cwd, file), "utf8");
-    if (!mayContainFetch(source)) continue;
-    candidates.push({ file, sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true) });
-  }
-  return scanCandidates(candidates, collectFetchBodyTimeoutViolations);
+  return scanFetchSites(cwd, roots, false).timeouts;
 }
 
 /** A type argument naming an enclosing declaration's type parameter only
@@ -500,26 +506,13 @@ function collectUnvalidatedJsonGenericSites(
   return sites;
 }
 
-function scanUnvalidatedJsonGenerics(cwd = process.cwd()): UnvalidatedJsonGenericSite[] {
-  const candidates: Array<{ file: string; sourceFile: ts.SourceFile }> = [];
-  for (const file of collectSourceFilesUnderRoots(UNVALIDATED_JSON_ROOTS, cwd, {
-    extensions: SOURCE_EXTENSIONS,
-    excludedDirs: EXCLUDED_DIRS,
-  })) {
-    if (/\.test\.tsx?$/.test(file)) continue;
-    const source = readFileSync(resolve(cwd, file), "utf8");
-    if (!UNVALIDATED_JSON_PREFILTER.test(source)) continue;
-    candidates.push({ file, sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true) });
-  }
-  return scanCandidates(candidates, collectUnvalidatedJsonGenericSites);
-}
-
 export function main({ cwd = process.cwd(), json = false }: {
   cwd?: string; json?: boolean;
 } = {}): number {
+  const { timeouts, generics } = scanFetchSites(cwd, DEFAULT_ROOTS, true);
   const violations: GuardViolation[] = [
-    ...scanUnvalidatedJsonGenerics(cwd).map(({ file, line, rule, text }) => ({ file, line, rule, message: text })),
-    ...scanFetchBodyTimeouts({ cwd }).map(({ file, bodyLine, variable, method, fetchLine, fetchName }) => ({
+    ...generics.map(({ file, line, rule, text }) => ({ file, line, rule, message: text })),
+    ...timeouts.map(({ file, bodyLine, variable, method, fetchLine, fetchName }) => ({
       rule: "raw-fetch-body", file, line: bodyLine,
       message: `${variable}.${method}() after ${fetchName ?? "fetchWithRetry"} at line ${fetchLine}`,
     })),

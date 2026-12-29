@@ -9,6 +9,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { REVIEWED_TIGHTER_ADVISORY_BUDGETS } from "../ci/check-cron-schedule-sync.ts";
 import { TIGHTER_ADVISORY_API_KEYS } from "../lib/eslint-rules/freshness-clock.mjs";
 import { readTypedLintPatterns } from "../ci/run-changed-eslint.ts";
+import { TYPED_LINT_PATTERNS } from "../../eslint.typed.config.mjs";
 
 const eslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.config.mjs" });
 const advisoryEslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.advisory.config.mjs" });
@@ -37,10 +38,23 @@ const REVIEWED_UNKNOWN_DECODER = `export function decode(raw: string): string {
 
 describe("ESLint config ratchets", () => {
 
-  it("registers inherited React Hooks rules for CommonJS sources", async () => {
-    const config = await eslint.calculateConfigForFile("scripts/__commonjs-probe.cjs");
-    expect(config.plugins["react-hooks"]).toBeDefined();
-    expect(config.rules["react-hooks/preserve-manual-memoization"][0]).toBe(2);
+  it("registers inherited React Hooks rules for frontend CommonJS sources and scopes React/Next off worker and scripts", async () => {
+    const frontendConfig = await eslint.calculateConfigForFile("src/__commonjs-probe.cjs");
+    expect(frontendConfig.plugins["react-hooks"]).toBeDefined();
+    expect(frontendConfig.rules["react-hooks/preserve-manual-memoization"][0]).toBe(2);
+
+    for (const nonFrontend of ["scripts/__commonjs-probe.cjs", "scripts/ci/__probe.ts", "worker/src/api/__probe.ts", "worker/src/api/og.tsx"]) {
+      const config = await eslint.calculateConfigForFile(nonFrontend);
+      expect(config.rules["react-hooks/preserve-manual-memoization"]).toBeUndefined();
+      expect(config.rules["react/jsx-key"]).toBeUndefined();
+      expect(config.rules["@next/next/no-html-link-for-pages"]).toBeUndefined();
+      expect(config.rules["jsx-a11y/alt-text"]).toBeUndefined();
+    }
+  });
+
+  it("ignores arbitrary-extension TypeScript declaration stubs (*.d.*.ts)", async () => {
+    expect(await eslint.isPathIgnored("shared/data/stablecoins/coins.generated.d.json.ts")).toBe(true);
+    expect(await eslint.isPathIgnored("data/ai-summaries.d.json.ts")).toBe(true);
   });
 
   it("does not lint frozen compiled compatibility readers", async () => {
@@ -497,6 +511,10 @@ describe("typed lint file scope", () => {
     for (const path of globSync(`${root}/**/*.{ts,tsx}`, { cwd: REPO_ROOT })) {
       expect(patterns.some((pattern) => matchesGlob(path, pattern)), `Uncovered typed-lint file: ${path}`).toBe(true);
     }
+  });
+
+  it("keeps shared TYPED_LINT_PATTERNS synced with package.json lint:typed globs", () => {
+    expect([...TYPED_LINT_PATTERNS]).toEqual(patterns);
   });
 
   it("fails closed without lint:typed globs", () => {

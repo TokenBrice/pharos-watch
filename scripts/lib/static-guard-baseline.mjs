@@ -59,7 +59,11 @@ export function normalizeBaselineFilePath(filePath) {
 export function getStaticGuardBaselineDigest(cwd = process.cwd()) {
   const absolutePath = resolve(cwd, STATIC_GUARD_BASELINE_PATH);
   if (!existsSync(absolutePath)) return "missing";
-  return createHash("sha256").update(readFileSync(absolutePath)).digest("hex").slice(0, 16);
+  const doc = readBaselineDocument(cwd, { required: true });
+  return createHash("sha256")
+    .update(JSON.stringify(doc.guards["g1-fail-open-reads"] ?? {}))
+    .digest("hex")
+    .slice(0, 16);
 }
 
 export function hasStaticGuardBaselineEntry(filePath, cwd = process.cwd()) {

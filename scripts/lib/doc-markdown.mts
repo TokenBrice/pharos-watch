@@ -11,6 +11,26 @@ function nextFence(line: string, fence: string): string {
   return open?.[1] ?? open?.[2] ?? "";
 }
 
+/** Blank fenced lines without shifting source references. A quoted fence
+ * ends with its blockquote, and a shorter delimiter cannot close a long one. */
+export function markdownProseLines(lines: readonly string[]): string[] {
+  let fence = "", quoteDepth = 0;
+  return lines.map((raw) => {
+    const line = raw.replace(/\r$/, "");
+    let text = line, depth = 0;
+    while (/^ {0,3}>/.test(text) && (!fence || depth < quoteDepth)) {
+      text = text.replace(/^ {0,3}> ?/, "");
+      depth++;
+    }
+    if (depth < quoteDepth) fence = "";
+    const next = nextFence(text, fence);
+    const prose = fence || next ? "" : line;
+    quoteDepth = depth;
+    fence = next;
+    return prose;
+  });
+}
+
 function referenceKey(label: string): string {
   return label.trim().replace(/\s+/g, " ").toLowerCase();
 }
@@ -98,9 +118,9 @@ function readDestination(source: string, index: number) {
   if (tail.test(source)) return { href, end: tail.lastIndex };
 }
 
-export function collectMarkdownReferences(content: string): { anchors: Set<string>; links: string[] } {
+export function collectMarkdownReferences(content: string, prose?: readonly string[]): { anchors: Set<string>; links: string[] } {
   const links: string[] = [];
-  const { sections } = scan(content, links);
+  const { sections } = scan(content, links, prose);
   return { anchors: new Set(sections.keys()), links };
 }
 
@@ -124,18 +144,16 @@ export function parseMarkdownSections(content: string): MarkdownSections {
   return scan(content);
 }
 
-function scan(content: string, links?: string[]): MarkdownSections {
+function scan(content: string, links?: string[], prose?: readonly string[]): MarkdownSections {
   const lines = content.split("\n");
+  prose ??= markdownProseLines(lines);
   // Definitions may follow their uses. Only documents containing a possible
   // definition need this preliminary pass.
   const definitions = new Set<number>();
   const refs = new Map<string, string>();
   if (content.includes("]:")) {
-    let active = "";
-    for (const [index, raw] of lines.entries()) {
-      const line = raw.replace(/\r$/, "");
-      active = nextFence(line, active);
-      const match = !active && /^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))/.exec(line);
+    for (const [index, line] of prose.entries()) {
+      const match = /^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))/.exec(line);
       if (!match) continue;
       const key = referenceKey(match[1]);
       if (!refs.has(key)) refs.set(key, match[2] ?? match[3]);
@@ -146,7 +164,7 @@ function scan(content: string, links?: string[]): MarkdownSections {
   const sections = new Map<string, MarkdownSectionRange>();
   const pending: Array<{ level: number; range: MarkdownSectionRange }> = [];
   const slugger = new GithubSlugger();
-  let offset = 0, paragraph = -1, fence = "";
+  let offset = 0, paragraph = -1;
   function flush(end: number, level?: number) {
     if (paragraph < 0) return;
     if (links || level) {
@@ -170,11 +188,9 @@ function scan(content: string, links?: string[]): MarkdownSections {
   for (const raw of lines) {
     const start = offset, startLine = line++;
     offset += raw.length + 1;
-    const value = raw.replace(/\r$/, "");
-    const next = nextFence(value, fence);
-    if (fence || next || definitions.has(startLine)) {
+    const value = prose[startLine];
+    if (definitions.has(startLine)) {
       flush(start);
-      fence = next;
       continue;
     }
     const atx = /^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/.exec(value);

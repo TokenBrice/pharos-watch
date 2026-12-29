@@ -43,7 +43,7 @@ import {
   resolveApiPathUrl,
   resolveGeneratorApiBase,
 } from "../lib/sync-from-api";
-import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const DETAIL_SNAPSHOT_OUTPUT_DIR = resolve(REPO_ROOT, "data/generated/stablecoin-detail-snapshots");
@@ -726,22 +726,73 @@ export function checkSnapshots(outputDir = DETAIL_SNAPSHOT_OUTPUT_DIR): Stableco
   });
 }
 
-export async function runCli(argv = process.argv.slice(2)): Promise<void> {
-  const { values } = parseStrictCliArgs(argv, {
-    options: { check: { type: "boolean" }, execute: { type: "boolean" }, json: { type: "boolean" } },
-    conflicts: [["check", "execute"]],
-  });
-  if (writeCliHelpIfRequested(values, "Usage: node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts [--check | --execute] [--json]")) return;
+export type DetailSnapshotCliMode = "offline" | "validate" | "live";
+
+const VALID_DETAIL_SNAPSHOT_MODES = new Set<string>(["offline", "validate", "live"]);
+
+function parseDetailSnapshotMode(value: string, source: string, isUsage: boolean): DetailSnapshotCliMode {
+  if (VALID_DETAIL_SNAPSHOT_MODES.has(value)) return value as DetailSnapshotCliMode;
+  const message = `Invalid ${source}: ${value}. Expected one of: offline, validate, live`;
+  throw isUsage ? new CliUsageError(message) : new Error(message);
+}
+
+export function resolveDetailSnapshotCliMode(
+  values: { check?: boolean; execute?: boolean; mode?: string },
+  env: Record<string, string | undefined> = process.env,
+): DetailSnapshotCliMode | "dry-run" {
+  if (typeof values.mode === "string") {
+    return parseDetailSnapshotMode(values.mode, "--mode", true);
+  }
   // Pages replay forces validation even when the lifecycle command passes --execute.
-  const check = values.check || process.env.PHAROS_DETAIL_SNAPSHOT_CHECK === "1";
-  // The offline bootstrap is explicitly requested by the workspace and Pages lanes.
-  if (!check && !values.execute && process.env.PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP !== "1") {
+  if (values.check === true || env.PHAROS_DETAIL_SNAPSHOT_CHECK === "1") {
+    return "validate";
+  }
+  const envMode = env.PHAROS_DETAIL_SNAPSHOT_MODE?.trim();
+  const parsedEnvMode = envMode
+    ? parseDetailSnapshotMode(envMode, "PHAROS_DETAIL_SNAPSHOT_MODE", false)
+    : null;
+  // The offline bootstrap is explicitly requested by the workspace and Pages lanes
+  // and must stay offline even if the shell inherited PHAROS_DETAIL_SNAPSHOT_MODE=live.
+  if (env.PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP === "1") {
+    return "offline";
+  }
+  if (parsedEnvMode) {
+    return parsedEnvMode;
+  }
+  if (values.execute === true) {
+    return "live";
+  }
+  return "dry-run";
+}
+
+export async function runCli(argv = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      check: { type: "boolean" },
+      execute: { type: "boolean" },
+      json: { type: "boolean" },
+      mode: { type: "string" },
+    },
+    conflicts: [["check", "execute"], ["mode", "check"], ["mode", "execute"]],
+  });
+  if (writeCliHelpIfRequested(
+    values,
+    "Usage: node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts [--mode=offline|validate|live | --check | --execute] [--json]",
+  )) return;
+
+  const mode = resolveDetailSnapshotCliMode({
+    check: values.check === true,
+    execute: values.execute === true,
+    mode: typeof values.mode === "string" ? values.mode : undefined,
+  }, env);
+  if (mode === "dry-run") {
     console.log(values.json ? JSON.stringify({ dryRun: true, count: TRACKED_STABLECOINS.length })
-      : "Dry run. Pass --execute to acquire and write stablecoin detail snapshots.");
+      : "Dry run. Pass --mode=live (or --execute) to acquire and write stablecoin detail snapshots, or --mode=offline for offline envelopes.");
     return;
   }
-  const snapshots = check ? checkSnapshots() : await generateSnapshots();
-  if (!check) writeSnapshots(snapshots);
+  const isValidate = mode === "validate";
+  const snapshots = isValidate ? checkSnapshots() : await generateSnapshots(mode === "offline");
+  if (!isValidate) writeSnapshots(snapshots);
   const sizes = reportSizes(snapshots);
   const oversized = Object.entries(sizes).filter(([, bytes]) => bytes > DETAIL_SNAPSHOT_TARGET_BYTES);
   const laneCounts = {
@@ -758,7 +809,7 @@ export async function runCli(argv = process.argv.slice(2)): Promise<void> {
   if (oversized.length > 0) {
     console.warn(`[stablecoin-detail-snapshots] ${oversized.length} snapshots exceed the ${DETAIL_SNAPSHOT_TARGET_BYTES / 1024} KiB target`);
   }
-  if (!values.json) console.log(`[stablecoin-detail-snapshots] ${check ? "validated" : "wrote"} ${snapshots.length} snapshots`);
+  if (!values.json) console.log(`[stablecoin-detail-snapshots] ${isValidate ? "validated" : "wrote"} ${snapshots.length} snapshots`);
 }
 
 // Importing this module from the equivalence tool must never write repo outputs.

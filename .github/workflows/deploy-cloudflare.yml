@@ -31,6 +31,10 @@ concurrency:
 
 permissions: {}
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   plan:
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -294,7 +298,7 @@ jobs:
           # Transfer only installed dependencies and the compile-input output
           # closure, preserving modes and symlinks. Tracked repo files come from
           # actions/checkout in pages-release; no compiler cache is promoted.
-          tar -I 'zstd -T0 -3' -cf "${RUNNER_TEMP}/pharos-pages-workspace/workspace.tar.zst" "${paths[@]}"
+          tar -I 'zstd -T0 -3' --exclude='.cache/generated-artifacts' -cf "${RUNNER_TEMP}/pharos-pages-workspace/workspace.tar.zst" "${paths[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pages-workspace-production-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
@@ -640,6 +644,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          filter: blob:none
       - id: node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -778,6 +783,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          filter: blob:none
       - id: node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

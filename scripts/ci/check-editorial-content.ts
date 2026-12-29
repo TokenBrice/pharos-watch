@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
-import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
@@ -9,14 +8,53 @@ import { createHash } from "node:crypto";
 import type { CaseStudy, ChangelogEntry, MethodologyChangelogDetailBlock } from "@shared/types/editorial-content";
 import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
 import { MINT_AUTHORITY_METHODOLOGY_PATH, MINT_AUTHORITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
-import { EDITORIAL_POLICY, scanEditorialText } from "@shared/lib/editorial-style";
-import { PUBLIC_ROUTE_PATHS } from "../../src/lib/public-route-inventory";
 import { CaseStudyContentSchema, DependencyExposureContentSchema, DependencyMapContentSchema, MethodologyContentSchema, WeeklyContentSchema } from "@shared/types/editorial-content";
 import { editorialReferenceIssues, validateMethodologyVersion } from "../lib/editorial-content";
 import { assertMonotonicPolicyVersion, validatePolicy } from "../maintenance/generate-editorial-style";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { findMissingBootstrapArtifacts, formatMissingArtifactsError } from "../lib/missing-artifact-preflight.mts";
 import { collectSourceFiles } from "../lib/source-files.mts";
 import { unwrapExpression } from "../lib/ts-ast.mts";
+
+type EditorialStyleModule = typeof import("@shared/lib/editorial-style");
+
+let cachedEditorialStyle: EditorialStyleModule | null = null;
+let cachedSelectorEditorialRuleIds: ReadonlySet<string> | null = null;
+
+async function loadEditorialStyle(): Promise<EditorialStyleModule> {
+  if (!cachedEditorialStyle) {
+    cachedEditorialStyle = await import("@shared/lib/editorial-style");
+  }
+  return cachedEditorialStyle;
+}
+
+async function getSelectorEditorialRuleIds(): Promise<ReadonlySet<string>> {
+  if (!cachedSelectorEditorialRuleIds) {
+    const { EDITORIAL_POLICY } = await loadEditorialStyle();
+    cachedSelectorEditorialRuleIds = new Set(
+      EDITORIAL_POLICY.rules
+        .filter(
+          (rule) =>
+            rule.severity.byRegister?.["analytical-explanation"] !== undefined ||
+            rule.id === "no-investment-recommendation",
+        )
+        .map((rule) => rule.id),
+    );
+  }
+  return cachedSelectorEditorialRuleIds;
+}
+
+const EDITORIAL_REQUIRED_BOOTSTRAP_ARTIFACTS = [
+  "editorial-style",
+  "cemetery-dataset",
+  "changelog-registry",
+  "stablecoin-catalog",
+  "stablecoin-client-registry",
+  "stablecoin-client-projections",
+  "entity-client-registry",
+  "case-study-client-index",
+  "loan-collateral-exposure-index",
+] as const;
 
 const USAGE = "Usage: npm run check:editorial-content -- [--json]\nValidate authored JSON content, registry membership, metadata, ADR-3, internal references, and prose in active notices, AI summaries, annotations and changelogs.";
 
@@ -53,15 +91,6 @@ const SELECTOR_EDITORIAL_CORPUS_GLOBS = [
   "src/components/selector/**/*.{ts,tsx}",
   "scripts/fixtures/selector-editorial-examples.md",
 ];
-const SELECTOR_EDITORIAL_RULE_IDS = new Set(
-  EDITORIAL_POLICY.rules
-    .filter(
-      (rule) =>
-        rule.severity.byRegister?.["analytical-explanation"] !== undefined ||
-        rule.id === "no-investment-recommendation",
-    )
-    .map((rule) => rule.id),
-);
 
 export interface SelectorEditorialFinding {
   file: string;
@@ -85,7 +114,9 @@ export function discoverSelectorEditorialCorpus(
     .map((path) => join(root, path));
 }
 
-export function scanSelectorEditorialSource(file: string, source: string): SelectorEditorialFinding[] {
+export async function scanSelectorEditorialSource(file: string, source: string): Promise<SelectorEditorialFinding[]> {
+  const { scanEditorialText } = await loadEditorialStyle();
+  const selectorRuleIds = await getSelectorEditorialRuleIds();
   const findings: SelectorEditorialFinding[] = [];
   const sourceLines = source.split("\n");
   const units: Array<{ text: string; offset: number }> = [];
@@ -108,7 +139,7 @@ export function scanSelectorEditorialSource(file: string, source: string): Selec
     for (const finding of scanEditorialText(unit.text, { register: "analytical-explanation" })) {
       // Existing universal-rule debt is ratcheted by the repository corpus gate.
       // The Selector surfaces own the Selector-specific central rules only.
-      if (!SELECTOR_EDITORIAL_RULE_IDS.has(finding.ruleId)) continue;
+      if (!selectorRuleIds.has(finding.ruleId)) continue;
       const index = unit.offset + finding.index;
       const line = source.slice(0, index).split("\n").length;
       const excerpt = sourceLines[line - 1] ?? "";
@@ -125,7 +156,11 @@ export function scanSelectorEditorialSource(file: string, source: string): Selec
  * fail the gate, advisory ones stay authoring feedback. Archived and stub
  * coins keep their historical wording.
  */
-function coinNoticeEditorialIssues(repoRoot: string, coinFiles: readonly string[]): string[] {
+function coinNoticeEditorialIssues(
+  repoRoot: string,
+  coinFiles: readonly string[],
+  scanEditorialText: EditorialStyleModule["scanEditorialText"],
+): string[] {
   const issues: string[] = [];
   for (const file of coinFiles) {
     let coin: { status?: unknown; notices?: unknown } | null;
@@ -367,7 +402,7 @@ export function editorialPolicyMonotonicityIssues(
   return [];
 }
 
-function proseGuard(issues: string[]) {
+function proseGuard(issues: string[], scanEditorialText: EditorialStyleModule["scanEditorialText"]) {
   const remaining = new Set<string>([...LEGACY_EDITORIAL, ...LEGACY_PILLAR_RANKING, ...LEGACY_SIX_CORPUS_EDITORIAL]);
   function reject(path: string, field: string, rule: string, value: string, message: string) {
     const fingerprint = createHash("sha256").update(JSON.stringify([path, field, rule, value])).digest("hex").slice(0, 24);
@@ -681,14 +716,19 @@ function proseGuard(issues: string[]) {
   return { scanSidecars, scanExtendedCorpora, weekly, methodology, caseStudy, finish };
 }
 
-export function checkEditorialContent(repoRoot = process.cwd()): string[] {
+export async function checkEditorialContent(repoRoot = process.cwd()): Promise<string[]> {
+  const [{ scanEditorialText }, { PUBLIC_ROUTE_PATHS }, { mechanismExplainerIssues }] = await Promise.all([
+    loadEditorialStyle(),
+    import("../../src/lib/public-route-inventory"),
+    import("../../src/lib/mechanism-explainers/editorial-check"),
+  ]);
   const issues: string[] = [];
-  const guard = proseGuard(issues);
+  const guard = proseGuard(issues, scanEditorialText);
   guard.scanSidecars(repoRoot);
   guard.scanExtendedCorpora(repoRoot);
   const routes = new Set(PUBLIC_ROUTE_PATHS);
   const coinFiles = readdirSync(join(repoRoot, "shared/data/stablecoins/coins")).filter((name) => name.endsWith(".json")).sort();
-  issues.push(...coinNoticeEditorialIssues(repoRoot, coinFiles));
+  issues.push(...coinNoticeEditorialIssues(repoRoot, coinFiles, scanEditorialText));
   const references = {
     routes,
     coinIds: new Set(coinFiles.map((name) => name.slice(0, -5))),
@@ -761,7 +801,7 @@ export function checkEditorialContent(repoRoot = process.cwd()): string[] {
   }
   try {
     for (const file of discoverSelectorEditorialCorpus(repoRoot)) {
-      for (const finding of scanSelectorEditorialSource(file, readFileSync(file, "utf8"))) {
+      for (const finding of await scanSelectorEditorialSource(file, readFileSync(file, "utf8"))) {
         issues.push(`${relative(repoRoot, file)}:${finding.line} [${finding.rule}] ${finding.match} — ${finding.excerpt}`);
       }
     }
@@ -771,10 +811,24 @@ export function checkEditorialContent(repoRoot = process.cwd()): string[] {
   return issues;
 }
 
-runDirectCli(import.meta.url, () => {
+runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  const issues = checkEditorialContent();
+  const preflight = findMissingBootstrapArtifacts({ artifactIds: EDITORIAL_REQUIRED_BOOTSTRAP_ARTIFACTS });
+  if (!preflight.ok) {
+    process.exitCode = reportViolations({
+      guard: "editorial-content",
+      json: values.json === true,
+      violations: [{
+        rule: "missing-bootstrap-artifacts",
+        file: "scripts/ci/check-editorial-content.ts",
+        message: formatMissingArtifactsError("check:editorial-content", preflight),
+        fix: `Run \`${preflight.remediation}\``,
+      }],
+    });
+    return;
+  }
+  const issues = await checkEditorialContent();
   process.exitCode = reportViolations({
     guard: "editorial-content", json: values.json === true,
     violations: issues.map((issue) => sourceViolation(issue.match(/\[([a-z-]+)\]/)?.[1] ?? "editorial-content", issue, "scripts/ci/check-editorial-content.ts")),

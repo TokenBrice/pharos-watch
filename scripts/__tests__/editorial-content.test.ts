@@ -192,7 +192,7 @@ describe("authored editorial JSON", () => {
     const history = MethodologyContentSchema.parse(load("shared/data/methodology-changelogs/depeg-dews/v6.json"));
     const bad = "Supply — fell.";
     history[0].summary = bad;
-    withTempRepo("pharos-editorial-content", {
+    await withTempRepo("pharos-editorial-content", {
       "data/ai-summaries.json": JSON.stringify({
         demo: { title: bad, text: "Delve into the market." },
         ranked: { title: "T", text: "Exit is the weakest pillar on the {{grade}} card." },
@@ -236,8 +236,8 @@ describe("authored editorial JSON", () => {
       "src/lib/case-studies/ignored.md": "Not authored JSON content.",
       "src/app/dependency-map/content.json": readFileSync("src/app/dependency-map/content.json", "utf8"),
       "src/lib/dependency-exposure-content.json": readFileSync("src/lib/dependency-exposure-content.json", "utf8"),
-    }, (cwd) => {
-      const issues = checkEditorialContent(cwd);
+    }, async (cwd) => {
+      const issues = await checkEditorialContent(cwd);
       const hard = issues.filter((issue) => issue.includes("[no-clause-dash]")).join("\n");
       const all = issues.join("\n");
       for (const k of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes", "svb-2023.json:subtitle", "a.md:body", "a.title", "x.ts:h", "x.obituary"]) expect(hard).toContain(k);

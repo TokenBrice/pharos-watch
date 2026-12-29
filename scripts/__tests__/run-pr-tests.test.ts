@@ -17,6 +17,13 @@ import {
   runFocusedChecks,
   parseFocusedCheckArgs,
 } from "../maintenance/run-focused-checks.ts";
+import {
+  assertBootstrapArtifactsPresent,
+  findMissingBootstrapArtifacts,
+  formatMissingArtifactsError,
+  MissingBootstrapArtifactsError,
+} from "../lib/missing-artifact-preflight.mts";
+import { collectExecutableTestFiles, type PrImportGraph } from "../lib/pr-import-graph.mts";
 
 const temporary: string[] = [];
 function temporaryPath(name: string): string {
@@ -428,5 +435,127 @@ describe("focused checks", () => {
     expect(runCommandImpl.mock.calls.length).toBeGreaterThan(1);
     expect(stderr.output()).toContain("[check:focused] FAILED: npm run lint:changed");
     expect(stderr.output()).toContain("last actionable line");
+  });
+
+  it("fails fast before executing when bootstrap artifacts are missing unless --allow-full-fallback is passed", async () => {
+    const stdout = writer();
+    const stderr = writer();
+    const runCommandImpl = vi.fn(async () => ({ status: 0, aborted: false, output: "" }));
+    const missing = () => ({
+      ok: false,
+      missing: [
+        { artifactId: "editorial-style", outputPath: "shared/lib/editorial-style.generated.ts" },
+        { artifactId: "cemetery-dataset", outputPath: "public/datasets/stablecoin-cemetery.json" },
+      ],
+      remediation: "npm run bootstrap:generated",
+    });
+
+    expect(await runFocusedChecks({
+      argv: ["--file", "src/components/query-error-notice.tsx"],
+      checkBootstrapArtifacts: missing,
+      runCommandImpl: runCommandImpl as never,
+      stderr,
+      stdout,
+    })).toBe(1);
+    expect(runCommandImpl).not.toHaveBeenCalled();
+    expect(stderr.output()).toContain("shared/lib/editorial-style.generated.ts");
+    expect(stderr.output()).toContain("npm run bootstrap:generated");
+
+    // --plan-only stays pure and exits 0 without executing commands.
+    const planOut = writer();
+    expect(await runFocusedChecks({
+      argv: ["--file", "src/components/query-error-notice.tsx", "--plan-only"],
+      checkBootstrapArtifacts: missing,
+      runCommandImpl: runCommandImpl as never,
+      stderr: writer(),
+      stdout: planOut,
+    })).toBe(0);
+    expect(runCommandImpl).not.toHaveBeenCalled();
+    expect(planOut.output()).toContain("[check:focused] planned");
+
+    // --allow-full-fallback warns explicitly and proceeds.
+    const overrideErr = writer();
+    expect(await runFocusedChecks({
+      argv: ["--file", "src/components/query-error-notice.tsx", "--allow-full-fallback"],
+      checkBootstrapArtifacts: missing,
+      runCommandImpl: runCommandImpl as never,
+      stderr: overrideErr,
+      stdout: writer(),
+    })).toBe(0);
+    expect(overrideErr.output()).toContain("WARNING (--allow-full-fallback)");
+    expect(runCommandImpl).toHaveBeenCalled();
+  });
+
+  it("surfaces import-graph fallback reason, compacts large --plan-only output, and gates execution on --allow-full-fallback", async () => {
+    const manyTests = collectExecutableTestFiles().slice(0, 40);
+    expect(manyTests).toHaveLength(40);
+    const fallbackGraph: PrImportGraph = {
+      cwd: process.cwd(),
+      testFiles: manyTests,
+      testFileSet: new Set(manyTests),
+      dependencies: new Map(),
+      importers: new Map(),
+      forceRerunFiles: new Set(),
+      workerSharedInputs: new Set(),
+      unresolved: ["shared/lib/editorial-style.ts imports ./missing-leaf, which does not resolve to a file"],
+    };
+
+    const planOut = writer();
+    const runCommandImpl = vi.fn(async () => ({ status: 0, aborted: false, output: "" }));
+    expect(await runFocusedChecks({
+      argv: ["--file", "src/components/query-error-notice.tsx", "--plan-only"],
+      graph: fallbackGraph,
+      runCommandImpl: runCommandImpl as never,
+      stderr: writer(),
+      stdout: planOut,
+    })).toBe(0);
+    expect(runCommandImpl).not.toHaveBeenCalled();
+    const planText = planOut.output();
+    expect(planText).toContain("WARNING: Test selection fell back to full PR universe");
+    expect(planText).toContain("1 unresolved local specifier(s)");
+    expect(planText).toContain("... +");
+    expect(planText).not.toContain(manyTests[39]);
+
+    // Execution fails fast without --allow-full-fallback.
+    const failErr = writer();
+    expect(await runFocusedChecks({
+      argv: ["--file", "src/components/query-error-notice.tsx"],
+      graph: fallbackGraph,
+      runCommandImpl: runCommandImpl as never,
+      stderr: failErr,
+      stdout: writer(),
+    })).toBe(1);
+    expect(runCommandImpl).not.toHaveBeenCalled();
+    expect(failErr.output()).toContain("fell back to full PR universe");
+    expect(failErr.output()).toContain("--allow-full-fallback");
+
+    // Explicit --allow-full-fallback warns and executes.
+    const allowedErr = writer();
+    expect(await runFocusedChecks({
+      argv: ["--file", "src/components/query-error-notice.tsx", "--allow-full-fallback"],
+      graph: fallbackGraph,
+      runCommandImpl: runCommandImpl as never,
+      stderr: allowedErr,
+      stdout: writer(),
+    })).toBe(0);
+    expect(allowedErr.output()).toContain("WARNING (--allow-full-fallback)");
+    expect(runCommandImpl).toHaveBeenCalled();
+  });
+
+  it("reports missing bootstrap artifacts and empty directories via missing-artifact-preflight", () => {
+    const emptyRoot = mkdtempSync(join(tmpdir(), "pharos-preflight-"));
+    temporary.push(emptyRoot);
+    const result = findMissingBootstrapArtifacts({ cwd: emptyRoot, artifactIds: ["editorial-style", "stablecoin-detail-snapshots"] });
+    expect(result.ok).toBe(false);
+    expect(result.remediation).toBe("npm run bootstrap:generated");
+    expect(result.missing).toEqual([
+      { artifactId: "stablecoin-detail-snapshots", outputPath: "data/generated/stablecoin-detail-snapshots" },
+      { artifactId: "editorial-style", outputPath: "shared/lib/editorial-style.generated.ts" },
+    ]);
+    expect(formatMissingArtifactsError("test-guard", result)).toContain("npm run bootstrap:generated");
+    expect(() => assertBootstrapArtifactsPresent("test-guard", { cwd: emptyRoot, artifactIds: ["editorial-style"] }))
+      .toThrow(MissingBootstrapArtifactsError);
+    expect(() => findMissingBootstrapArtifacts({ cwd: emptyRoot, artifactIds: ["nonexistent-artifact"] }))
+      .toThrow(/Unknown generated artifact/);
   });
 });

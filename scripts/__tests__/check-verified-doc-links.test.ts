@@ -169,3 +169,25 @@ describe("documentation source paths", () => {
     expect(declaresSymbol(source, symbol, path)).toBe(expected);
   });
 });
+
+it("allows absent registered bootstrap leaves without exempting adjacent paths or authored docs", () => {
+  const root = makeRoot();
+  writeText(root, "docs/source.md", [
+    "`shared/data/stablecoins/coins.generated.json` `src/generated/docs-metadata.json`",
+    "`shared/data/stablecoins/fake.generated.json` `docs/api-reference.md`",
+  ].join("\n"));
+  expect(collectSourcePathViolations([`${root}/docs/source.md`], root)).toEqual([
+    "docs/source.md:2: shared/data/stablecoins/fake.generated.json does not exist",
+    "docs/source.md:2: docs/api-reference.md does not exist",
+  ]);
+});
+
+it("decodes local links and checks paths again in a fresh invocation", () => {
+  const root = makeRoot();
+  const files = [`${root}/docs/source.md`];
+  writeText(root, "docs/target file.md", "# Héllo");
+  writeText(root, "docs/source.md", "[target](target%20file.md?x=1#h%C3%A9llo)");
+  expect(collectLinkViolations(files, root)).toEqual([]);
+  writeText(root, "docs/target file.md", "# Renamed");
+  expect(collectLinkViolations(files, root)).toEqual([expect.stringContaining("missing heading anchor")]);
+});

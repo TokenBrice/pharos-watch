@@ -7,10 +7,12 @@ import { dirname, extname, matchesGlob, relative, resolve } from "node:path";
 import ts from "typescript";
 import { collectSourceFiles } from "../lib/source-files.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { getScriptKind, parseSourceFile } from "../lib/ts-ast.mts";
+import { createSourceChecker, getScriptKind, parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "../lib/homepage-copy-policy.mjs";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
+import { findMissingBootstrapArtifacts, formatMissingArtifactsError } from "../lib/missing-artifact-preflight.mts";
+import { DECLARATION_FILE_PATTERN, pairedRuntimeAssetForDeclaration } from "../lib/typed-lint-scope.mjs";
 
 const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
@@ -128,7 +130,7 @@ type Rule = "reserve-network" | "frontend-routes" | "verification-url" | "stabil
   | "materialization-no-full-parser" | "homepage-warning-free" | "failure-scenario-checks";
 interface Module {
   dependencies: string[];
-  network: boolean;
+  networkSource?: ts.SourceFile;
   errors: string[];
 }
 
@@ -139,18 +141,9 @@ function repoPath(root: string, file: string): string {
 /** Reject acquiring a network capability, not just calls spelled `fetch(...)`.
  * This covers aliases, destructuring, bracket access and .bind/.call wrappers.
  */
-function usesNetwork(source: ts.SourceFile): boolean {
+function usesNetwork(source: ts.SourceFile, checker: ts.TypeChecker): boolean {
   let found = false;
-  let checker: ts.TypeChecker | undefined;
-  const symbol = (node: ts.Node) => {
-    if (!checker) {
-      const options = { noLib: true, noResolve: true, allowJs: true };
-      const host = ts.createCompilerHost(options);
-      host.getSourceFile = (file) => file === source.fileName ? source : undefined;
-      checker = ts.createProgram([source.fileName], options, host).getTypeChecker();
-    }
-    return checker.getSymbolAtLocation(node);
-  };
+  const symbol = (node: ts.Node) => checker.getSymbolAtLocation(node);
   const isGlobalObject = (node: ts.Expression, seen = new Set<ts.Node>()): boolean => {
     if (seen.has(node)) return false;
     seen.add(node);
@@ -201,11 +194,12 @@ class DependencyGraph {
     this.cache = ts.createModuleResolutionCache(root, (file) => file, this.options);
   }
 
-  module(file: string, authored = false): Module {
-    const key = authored ? `authored:${file}` : file;
+  module(file: string, mode: "authored" | "network" | "runtime" = "runtime"): Module {
+    const key = `${mode}:${file}`;
+    const authored = mode === "authored";
     const cached = this.modules.get(key);
     if (cached) return cached;
-    const result: Module = { dependencies: [], network: false, errors: [] };
+    const result: Module = { dependencies: [], errors: [] };
     this.modules.set(key, result);
     if (file.startsWith("package:")) return result;
     const absolute = resolve(this.root, file);
@@ -217,23 +211,26 @@ class DependencyGraph {
       result.errors.push("missing module");
       return result;
     }
-    if (!SOURCE_EXTENSIONS.has(extname(file))) return result;
+    if (!SOURCE_EXTENSIONS.has(extname(file)) || DECLARATION_FILE_PATTERN.test(file)) return result;
     // Reachability policies erase types; the public-surface policy inspects
     // authored syntax so type imports cannot bypass the feature's API.
     const original = parseSourceFile(absolute);
-    const emitted = ts.transpileModule(original.source, {
+    const emitted = authored ? undefined : ts.transpileModule(original.source, {
       fileName: absolute,
       compilerOptions: { ...this.options, module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.Preserve },
       reportDiagnostics: true,
     });
-    for (const diagnostic of emitted.diagnostics ?? []) {
+    // The parser records syntax errors even when this rule needs no JS emit.
+    const parsed = original.sourceFile as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] };
+    for (const diagnostic of emitted?.diagnostics ?? parsed.parseDiagnostics) {
       if (diagnostic.category === ts.DiagnosticCategory.Error) {
         result.errors.push(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
       }
     }
-    const source = authored ? original.sourceFile
-      : ts.createSourceFile(absolute, emitted.outputText, ts.ScriptTarget.Latest, true, getScriptKind(absolute));
-    result.network = !authored && usesNetwork(source);
+    const source = emitted
+      ? ts.createSourceFile(absolute, emitted.outputText, ts.ScriptTarget.Latest, true, getScriptKind(absolute))
+      : original.sourceFile;
+    if (mode === "network") result.networkSource = source;
     const add = (specifier: string) => {
       try {
         const local = resolveLocalPackageImport(specifier, this.root);
@@ -248,7 +245,19 @@ class DependencyGraph {
       }
       const resolved = ts.resolveModuleName(specifier, absolute, this.options, ts.sys, this.cache).resolvedModule;
       if (resolved && !resolved.isExternalLibraryImport && !resolved.resolvedFileName.includes("/node_modules/")) {
-        result.dependencies.push(repoPath(this.root, realpathSync(resolved.resolvedFileName)));
+        const resolvedRepoPath = repoPath(this.root, realpathSync(resolved.resolvedFileName));
+        const pairedRuntimePath = pairedRuntimeAssetForDeclaration(resolvedRepoPath);
+        if (pairedRuntimePath) {
+          // Value imports of arbitrary-extension assets (e.g. `.json`) must
+          // resolve to an existing runtime asset unless explicitly exempted as
+          // a git-history-derived leaf; a sibling `.d.<ext>.ts` alone is not enough.
+          if (!existsSync(resolve(this.root, pairedRuntimePath)) && !HISTORY_DERIVED_JSON_OUTPUTS.has(pairedRuntimePath)) {
+            result.errors.push(`missing runtime asset ${pairedRuntimePath} for ${specifier}`);
+          }
+          result.dependencies.push(pairedRuntimePath);
+          return;
+        }
+        result.dependencies.push(resolvedRepoPath);
         return;
       }
       // Package imports are resolved, not silently dropped. Their public module
@@ -344,22 +353,33 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       .map((file) => repoPath(root, realpathSync(file)))
     : [];
   const walk = (rule: Rule, entries: string[], forbidden: (file: string) => boolean,
-    network = false, gateways = new Set<string>()) => {
+    gateways = new Set<string>()) => {
+    const network = rule === "reserve-network";
     if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
     const visited = new Set<string>();
+    const candidates = new Map<ts.SourceFile, string[]>();
     const visit = (file: string, chain: string[]) => {
       const path = [...chain, file];
       if (forbidden(file)) violations.add(`${rule}: ${path.join(" -> ")}: forbidden dependency`);
       if (gateways.has(file) || visited.has(file)) return;
       visited.add(file);
-      const resolved = graph.module(file);
+      const resolved = graph.module(file, network ? "network" : "runtime");
       for (const error of resolved.errors) violations.add(`${rule}: ${path.join(" -> ")}: ${error}`);
-      if (network && (resolved.network || NETWORK_PACKAGES.test(file.replace(/^package:/, "")))) {
+      if (resolved.networkSource) candidates.set(resolved.networkSource, path);
+      if (network && NETWORK_PACKAGES.test(file.replace(/^package:/, ""))) {
         violations.add(`${rule}: ${path.join(" -> ")}: network capability`);
       }
       for (const dependency of resolved.dependencies) visit(dependency, path);
     };
     for (const entry of entries) visit(entry, []);
+    // Only reserve-network needs symbols. Keep script globals isolated while
+    // binding external modules together after discovering the complete closure.
+    const modules = [...candidates.keys()].filter(ts.isExternalModule);
+    const checker = modules.length ? createSourceChecker(modules, { allowJs: true }) : undefined;
+    for (const [source, path] of candidates) {
+      const binding = ts.isExternalModule(source) ? checker! : createSourceChecker([source], { allowJs: true });
+      if (usesNetwork(source, binding)) violations.add(`${rule}: ${path.join(" -> ")}: network capability`);
+    }
     return visited;
   };
   for (const rule of rules) {
@@ -368,7 +388,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       // two adapter request helpers. No new wrapper becomes a trusted gateway.
       const gateways = new Set([`${ADAPTERS}request.ts`, `${ADAPTERS}defillama.ts`, "worker/src/lib/evm-rpc.ts"]);
       walk(rule, sources(ADAPTERS).filter((file) => !gateways.has(file)),
-        (file) => /^worker\/src\/lib\/fetch-retry\.[cm]?tsx?$/.test(file), true, gateways);
+        (file) => /^worker\/src\/lib\/fetch-retry\.[cm]?tsx?$/.test(file), gateways);
     } else if (rule === "frontend-routes") {
       walk(rule, ["src/components", "src/hooks", "src/lib"].flatMap(sources),
         (file) => file.startsWith("src/app/"));
@@ -396,7 +416,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
         if (TELEGRAM_IMPLEMENTATION.test(file)) continue;
         // This is a direct authored-edge rule, not a transitive ban: legitimate
         // entries may reach implementation details inside either Telegram owner.
-        const resolved = graph.module(file, true);
+        const resolved = graph.module(file, "authored");
         for (const error of resolved.errors) violations.add(`${rule}: ${file}: ${error}`);
         for (const dependency of resolved.dependencies) {
           if (!TELEGRAM_IMPLEMENTATION.test(dependency)) continue;
@@ -532,6 +552,20 @@ const USAGE = "Usage: npm run check:architecture-boundaries -- [--json]";
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
+  const preflight = findMissingBootstrapArtifacts();
+  if (!preflight.ok) {
+    process.exitCode = reportViolations({
+      guard: "architecture-boundaries",
+      json: values.json === true,
+      violations: [{
+        rule: "missing-bootstrap-artifacts",
+        file: "scripts/ci/check-architecture-boundaries.ts",
+        message: formatMissingArtifactsError("check:architecture-boundaries", preflight),
+        fix: `Run \`${preflight.remediation}\``,
+      }],
+    });
+    return;
+  }
   const violations = checkArchitectureBoundaries().map((issue) => {
     const [rule, ...parts] = issue.split(": ");
     return sourceViolation(rule, parts.join(": "), "scripts/ci/check-architecture-boundaries.ts");

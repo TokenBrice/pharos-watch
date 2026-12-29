@@ -17,7 +17,7 @@
  */
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isBuiltin } from "node:module";
-import { dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
 
 import { GENERATED_ARTIFACT_REGISTRY } from "./automation-registry.mjs";
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
@@ -108,10 +108,8 @@ export const STABLECOIN_CATALOG_ENTRY_MODULES = [
 
 /**
  * Git-history-derived JSON projections (`sitemap-dates`, `docs-metadata`,
- * `case-study-content-dates`). These are pure leaf `.json` files with zero
- * outgoing imports; Worker/scripts-only PRs skip `bootstrap:generated:history`
- * in `prepare`, so the static planner treats them as leaf files even before
- * they are materialized on disk.
+ * `case-study-content-dates`). Used to detect when selected tests require
+ * `bootstrap:generated:history`.
  */
 export const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
@@ -119,6 +117,48 @@ export const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
     .flatMap((artifact) => artifact.outputPaths)
     .filter((path) => path.endsWith(".json")),
 );
+
+const GENERATED_LEAF_EXTENSIONS = new Set<string>(MODULE_EXTENSIONS);
+
+/**
+ * Generated artifact outputs declared `importLeaf: true` in the registry:
+ * zero-runtime-edge `.json` projections and type-only-import `.ts` data modules
+ * (such as `shared/lib/editorial-style.generated.ts`). Treating them as leaf
+ * nodes lets the static planner resolve local specifiers cleanly on
+ * unbootstrapped or partial checkouts without widening to the full suite, while
+ * unknown imports stay strictly fail-closed.
+ */
+export const GENERATED_LEAF_OUTPUTS: ReadonlySet<string> = new Set(
+  (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeaf?: boolean; outputPaths: readonly string[] }>)
+    .filter((artifact) => artifact.importLeaf === true)
+    .flatMap((artifact) => artifact.outputPaths)
+    .filter((path) => !/[*?[{]/.test(path) && !/\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/.test(path) && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
+    .map(normalizeOwnershipPath),
+);
+
+/**
+ * Generated artifact output directories whose files are leaf projections loaded
+ * via dynamic template imports (for example `coins.client.detail/${id}.generated.json`).
+ * When empty on a clean unbootstrapped checkout, template expansion emits the
+ * directory node so planning stays resolved without forcing a full-suite
+ * fallback; on bootstrapped checkouts, template expansion emits only real files
+ * and selectImportGraphTests expands directory outputs to matching child files.
+ */
+export const GENERATED_LEAF_DIRECTORIES: ReadonlySet<string> = new Set(
+  (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeafDirectories?: readonly string[] }>)
+    .flatMap((artifact) => artifact.importLeafDirectories ?? [])
+    .map(normalizeOwnershipPath),
+);
+
+/**
+ * Generated barrel modules whose runtime import edges are deterministic from
+ * tracked source files. When absent on an unbootstrapped checkout, the planner
+ * synthesizes the exact tracked edges rather than losing dependencies or
+ * falling back to the full test universe.
+ */
+const SYNTHETIC_GENERATED_BARRELS: ReadonlyMap<string, { directory: string; entryPattern: RegExp }> = new Map([
+  ["src/data/changelogs/index.ts", { directory: "src/data/changelogs", entryPattern: /^\d{4}-\d{2}-\d{2}\.json$/ }],
+]);
 
 export interface PrImportGraphFs {
   existsSync(path: string): boolean;
@@ -637,8 +677,15 @@ export function resolveModuleSpecifier(
       return { kind: "file", file: normalizeOwnershipPath(relative(cwd, candidate)) };
     }
   }
-  if (HISTORY_DERIVED_JSON_OUTPUTS.has(base)) {
-    return { kind: "file", file: base };
+  const leafCandidates = [
+    base,
+    ...MODULE_EXTENSIONS.map((extension) => `${base}${extension}`),
+    ...MODULE_EXTENSIONS.map((extension) => normalizeOwnershipPath(join(base, `index${extension}`))),
+  ];
+  for (const candidate of new Set(leafCandidates)) {
+    if (GENERATED_LEAF_OUTPUTS.has(candidate) || SYNTHETIC_GENERATED_BARRELS.has(candidate)) {
+      return { kind: "file", file: candidate };
+    }
   }
   return { kind: "unresolved", reason: `${importer} imports ${rawSpecifier}, which does not resolve to a file` };
 }
@@ -730,6 +777,9 @@ export function resolveModulePattern(
       .filter((file) => file.startsWith(repositoryPrefix) && file.endsWith(suffix))
       .sort();
     if (files.length === 0) {
+      if (GENERATED_LEAF_DIRECTORIES.has(directory) && GENERATED_LEAF_EXTENSIONS.has(extname(suffix))) {
+        return { files: [directory] };
+      }
       return { files, unresolved: `${importer} imports template ${pattern.value} that matches no repository file` };
     }
     return { files };
@@ -780,7 +830,21 @@ export function buildPrImportGraph({
   while (stack.length > 0) {
     const file = stack.pop()!;
     if (dependencies.has(file)) continue;
-    if (!PARSE_EXTENSIONS.has(extname(file))) {
+    const syntheticBarrel = SYNTHETIC_GENERATED_BARRELS.get(file);
+    if (syntheticBarrel && !fs.existsSync(resolve(cwd, file))) {
+      const entries = listFilesUnderPatternDirectory(syntheticBarrel.directory, cwd, fs)
+        .filter((entry) => dirname(entry) === syntheticBarrel.directory && syntheticBarrel.entryPattern.test(basename(entry)))
+        .sort();
+      if (entries.length === 0) {
+        unresolved.set(file, `${file} is missing and synthetic barrel directory ${syntheticBarrel.directory} matched no entries`);
+        dependencies.set(file, []);
+      } else {
+        dependencies.set(file, entries);
+        for (const entry of entries) stack.push(entry);
+      }
+      continue;
+    }
+    if (!PARSE_EXTENSIONS.has(extname(file)) || (GENERATED_LEAF_OUTPUTS.has(file) && !fs.existsSync(resolve(cwd, file)))) {
       dependencies.set(file, []);
       continue;
     }
@@ -858,6 +922,13 @@ export function selectImportGraphTests(graph: PrImportGraph, changedFiles: reado
   const selected = new Set<string>();
   const seen = new Set<string>();
   const pending = [...new Set(changedFiles.map(normalizeOwnershipPath))];
+  for (const entry of [...pending]) {
+    if (!GENERATED_LEAF_DIRECTORIES.has(entry)) continue;
+    const prefix = `${entry}/`;
+    for (const candidate of graph.importers.keys()) {
+      if (candidate.startsWith(prefix)) pending.push(candidate);
+    }
+  }
   while (pending.length > 0) {
     const current = pending.pop()!;
     if (seen.has(current)) continue;

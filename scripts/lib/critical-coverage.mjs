@@ -6,6 +6,7 @@ import {
   CRITICAL_OWNERSHIP_WAIVERS,
   deriveCriticalOwnership,
   deriveBaseCriticalOwnership,
+  lazyFileList,
 } from "./critical-ownership.mts";
 import { collectSourceFilesUnderRoot } from "./source-files.mts";
 
@@ -144,12 +145,31 @@ export const CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS = Object.freeze({
     reviewAfter: "2027-03-03",
   },
 });
-assertCriticalCoverageNonCriticalExclusionsValid();
 
-export const CRITICAL_OWNERSHIP = deriveCriticalOwnership();
-export const CRITICAL_FILES = collectCriticalCoverageCandidates()
-  .filter((file) => (CRITICAL_OWNERSHIP.get(file)?.length ?? 0) > 0 && !Object.hasOwn(CRITICAL_COVERAGE_WAIVERS, file));
-assertCriticalCoverageLineFloorsEnrolled(CRITICAL_FILES);
+/** @type {ReturnType<typeof deriveCriticalOwnership> | undefined} */
+let ownershipCache;
+function getCriticalOwnership() {
+  return ownershipCache ??= deriveCriticalOwnership();
+}
+
+// Preserve the ReadonlyMap contract for existing test selectors. Map methods
+// must receive the underlying Map as their receiver.
+/** @type {ReturnType<typeof deriveCriticalOwnership>} */
+export const CRITICAL_OWNERSHIP = new Proxy(new Map(), {
+  get(_, key) {
+    const ownership = getCriticalOwnership();
+    const value = Reflect.get(ownership, key);
+    return typeof value === "function" ? value.bind(ownership) : value;
+  },
+});
+export const CRITICAL_FILES = lazyFileList(() => {
+  assertCriticalCoverageNonCriticalExclusionsValid();
+  const ownership = getCriticalOwnership();
+  const files = collectCriticalCoverageCandidates()
+    .filter((file) => (ownership.get(file)?.length ?? 0) > 0 && !Object.hasOwn(CRITICAL_COVERAGE_WAIVERS, file));
+  assertCriticalCoverageLineFloorsEnrolled(files);
+  return files;
+});
 
 /**
  * @param {Readonly<Record<string, { reason?: unknown, reviewAfter?: unknown }>>} [exclusions]
@@ -433,7 +453,7 @@ function collectCriticalCoverageSourceFiles(cwd) {
 
 function shouldSkipCriticalCoverageScanFile(relPath) {
   return (
-    relPath.endsWith(".d.ts") ||
+    /\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/.test(relPath) ||
     relPath.includes("/__tests__/") ||
     /\.(test|spec)\.[cm]?[jt]sx?$/.test(relPath) ||
     relPath.endsWith("/types.ts") ||

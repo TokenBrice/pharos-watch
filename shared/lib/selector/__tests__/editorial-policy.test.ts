@@ -22,19 +22,19 @@ const tempRoots: string[] = [];
 afterEach(() => tempRoots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 
 describe("selector editorial policy", () => {
-  it("uses every active central-policy rule and honors same-line allows", () => {
+  it("uses every active central-policy rule and honors same-line allows", async () => {
     const activeRules = EDITORIAL_POLICY.rules.filter((rule) => SELECTOR_RULE_IDS.has(rule.id));
     for (const rule of activeRules) {
-      const findings = scan("fixture.md", rule.examples.violating[0]!);
+      const findings = await scan("fixture.md", rule.examples.violating[0]!);
       expect(findings.map((finding) => finding.rule), rule.id).toContain(rule.id);
     }
-    expect(scan("fixture.md", "hold safely // banned-phrase-allow: quoted policy\nBuy USDC.")).toEqual([
+    expect(await scan("fixture.md", "hold safely // banned-phrase-allow: quoted policy\nBuy USDC.")).toEqual([
       { file: "fixture.md", line: 2, rule: "no-investment-recommendation", match: "Buy USDC", excerpt: "Buy USDC." },
     ]);
-    expect(scan("fixture.md", "safer safety safely safeguard unsafe fail-safe")).toEqual([]);
+    expect(await scan("fixture.md", "safer safety safely safeguard unsafe fail-safe")).toEqual([]);
   });
 
-  it("scans TS/TSX literals and every interpolated template segment at its source line", () => {
+  it("scans TS/TSX literals and every interpolated template segment at its source line", async () => {
     const source = [
       'const ordinary = "Buy USDC";',
       'const plain = `Buy USDC`;',
@@ -44,7 +44,7 @@ describe("selector editorial policy", () => {
       'const jsx = <p>Buy USDC</p>;',
       'const allowed = `Buy USDC ${name}`; // banned-phrase-allow: quoted policy',
     ].join("\n");
-    expect(scan("fixture.tsx", source).map(({ line, rule }) => ({ line, rule }))).toEqual(
+    expect((await scan("fixture.tsx", source)).map(({ line, rule }) => ({ line, rule }))).toEqual(
       [1, 2, 3, 4, 5, 6].map((line) => ({ line, rule: "no-investment-recommendation" })),
     );
   });

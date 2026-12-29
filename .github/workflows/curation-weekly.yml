@@ -62,9 +62,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-generated: "true"
           node-modules-cache: "false"
       - name: Export and normalize the production compiler input
         id: capture
@@ -169,6 +171,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-only: "stablecoin-client-registry"
           node-modules-cache: "false"
       - name: Generate review queues
         id: generate
@@ -322,6 +325,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-only: "stablecoin-catalog"
           node-modules-cache: "false"
       - name: Read the open registry drift issue
         env:
@@ -387,6 +391,8 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-only: "stablecoin-client-registry"
+          cache-npm: "true"
           node-modules-cache: "true"
       - name: Compare reviewed reports with official indexes
         id: read
@@ -445,6 +451,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-only: "stablecoin-client-registry"
           node-modules-cache: "false"
       - name: Read pinned facts and document fingerprints
         id: verify

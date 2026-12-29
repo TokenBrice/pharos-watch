@@ -90,7 +90,7 @@ npm run check:frozen-invariants
 npm run lint
 npm test -- --run
 cd worker && npx tsc --noEmit && cd ..
-npm run prebuild  # refreshes build artifacts, including live detail snapshots
+PHAROS_DETAIL_SNAPSHOT_MODE=live npm run prebuild  # refreshes build artifacts, including live detail snapshots
 ```
 
 ### 5. Update docs

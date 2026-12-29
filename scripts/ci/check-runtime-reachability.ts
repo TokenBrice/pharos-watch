@@ -7,6 +7,7 @@ import { argv as processArgv } from "node:process";
 import { build, type Metafile, type Plugin } from "esbuild";
 import ts from "typescript";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { findMissingBootstrapArtifacts, formatMissingArtifactsError } from "../lib/missing-artifact-preflight.mts";
 import {
   getRuntimeReachabilityPolicy,
   RUNTIME_REACHABILITY_POLICIES,
@@ -422,6 +423,20 @@ export async function runRuntimeReachabilityCli(argv = processArgv.slice(2)): Pr
     ? [getRuntimeReachabilityPolicy(requestedPolicy)].filter((policy): policy is RuntimeReachabilityPolicy => policy != null)
     : [...RUNTIME_REACHABILITY_POLICIES];
   if (requestedPolicy && policies.length === 0) throw new CliUsageError(`Unknown runtime reachability policy: ${requestedPolicy}`);
+
+  const preflight = findMissingBootstrapArtifacts({ cwd: REPO_ROOT });
+  if (!preflight.ok) {
+    return reportViolations({
+      guard: "runtime-reachability",
+      json: values.json === true,
+      violations: [{
+        rule: "missing-bootstrap-artifacts",
+        file: "scripts/ci/check-runtime-reachability.ts",
+        message: formatMissingArtifactsError("check:runtime-reachability", preflight),
+        fix: `Run \`${preflight.remediation}\``,
+      }],
+    });
+  }
 
   const violations: GuardViolation[] = [];
   const summaries: string[] = [];

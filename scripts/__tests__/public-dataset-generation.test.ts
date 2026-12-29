@@ -963,15 +963,18 @@ describe("PR mirror integrity mode", () => {
     }
   });
 
-  it("rejects stale mirrors in CLI freshness checks and fallback without writing", async () => {
+  it("allows stale mirrors in default integrity --check but rejects them under --require-fresh and generation fallback without writing", async () => {
     const root = await makeRoot();
     await copyDatasetWorkspace(root);
     const dirs = await writeBundle(root, "2000-01-01");
     expect(checkAllTopics(dirs, true)).toEqual({ ok: true });
     expect(checkAllTopics(dirs).reason).toContain("no more than 2 days old");
     const before = await datasetBytes(root);
+    const defaultCheck = await runGenerator(root, ["--check"]);
+    expect(defaultCheck.stdout).toContain("integrity passed");
+    expect(await datasetBytes(root)).toEqual(before);
     for (const [args, env, reason] of [
-      [["--check"], {}, "no more than 2 days old"],
+      [["--check", "--require-fresh"], {}, "no more than 2 days old"],
       [[], {}, "no more than 2 days old"],
       [[], { PUBLIC_DATASETS_API_URL: "http://127.0.0.1:9", PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE: "1" }, "checked-in mirrors are not current: .*no more than 2 days old"],
     ] as const) {

@@ -214,21 +214,93 @@ describe("CI security and action pinning", () => {
     expect(localJobs).toBe(3);
   });
 
-  it("disables writable node_modules caches in credential-holding deploy and secret-reading jobs", () => {
+  it("disables writable workspace caches in credential-holding deploy and secret-reading jobs", () => {
     const setupRefs = new Set([workspaceAction, localWorkspaceAction]);
     const setupOf = (job: WorkflowJob) => job.steps?.find((step) => setupRefs.has(step.uses ?? ""));
+    const setupAction = parseYaml(readRepoFile(".github/actions/setup-workspace/action.yml")) as {
+      inputs: Record<string, { default?: string }>;
+    };
+    const effectiveInput = (step: WorkflowStep, key: string): string => {
+      const explicit = step.with?.[key];
+      if (explicit !== undefined) return String(explicit);
+      return String(setupAction.inputs[key]?.default ?? "");
+    };
     expect(setupOf(deployWorkflow().jobs["pages-prepare"])?.with?.["node-modules-cache"]).toBe("false");
     expect(setupOf(deployWorkflow().jobs["deploy-worker"])?.with?.["node-modules-cache"]).toBe("false");
     expect(deployWorkflow().jobs["pages-release"].steps?.some((s) => s.uses?.startsWith("actions/cache"))).toBe(false);
     for (const name of workflowNames()) {
       const workflow = readWorkflow(name) as Workflow;
       for (const [id, job] of Object.entries(workflow.jobs)) {
-        if (!/\bsecrets\.[A-Z]/.test(JSON.stringify(job))) continue;
-        const setup = setupOf(job);
-        if (setup) {
-          expect(setup.with?.["node-modules-cache"], `${name}:${id} reads secrets and must not enable node-modules-cache`).not.toBe("true");
+        if (!/\bsecrets\s*(?:\.|\[)/i.test(JSON.stringify([workflow.env, job]))) continue;
+        for (const step of job.steps ?? []) {
+          expect(step.uses ?? "", `${name}:${id}`).not.toMatch(/^actions\/cache(?:\/save)?@/);
+          if (step.uses?.startsWith("actions/setup-node@")) {
+            expect(step.with?.cache, `${name}:${id} must not enable setup-node cache`).toBeUndefined();
+          }
+          if (!setupRefs.has(step.uses ?? "")) continue;
+          for (const input of ["cache-npm", "node-modules-cache", "browser-cache", "static-cache"]) {
+            expect(effectiveInput(step, input), `${name}:${id} reads secrets and must not enable ${input} (explicit or via default)`)
+              .toBe("false");
+          }
         }
       }
+    }
+  });
+
+  it("uses system Chrome for the production performance probe", () => {
+    const steps = (readWorkflow("production-canaries.yml") as Workflow).jobs["pages-browser"].steps;
+    const setup = steps?.find((step) => step.uses === workspaceAction);
+    expect(setup?.with?.["install-playwright-chromium"]).toBeUndefined();
+    expect(readRepoFile("scripts/maintenance/probe-page-performance.mjs")).toContain("await launchChromiumBrowser(chromium)");
+  });
+
+  it("selects only bootstrap-safe IDs and keeps full generation enabled for history consumers", () => {
+    const artifacts = GENERATED_ARTIFACT_REGISTRY as Array<{ id: string; bootstrap?: boolean }>;
+    const safe = new Set(artifacts.filter((artifact) => artifact.bootstrap).map((artifact) => artifact.id));
+    for (const name of workflowNames()) {
+      for (const [id, job] of Object.entries((readWorkflow(name) as Workflow).jobs)) {
+        for (const step of job.steps ?? []) {
+          if (step.uses !== workspaceAction && step.uses !== localWorkspaceAction) continue;
+          const inputs = step.with ?? {};
+          if (inputs["bootstrap-history"] === "true") {
+            expect(inputs["bootstrap-generated"], `${name}:${id}`).toBe("true");
+          }
+          if (inputs["bootstrap-only"] === undefined) continue;
+          expect(inputs["bootstrap-generated"], `${name}:${id}`).not.toBe("true");
+          for (const artifact of String(inputs["bootstrap-only"]).split(",")) {
+            expect(safe, `${name}:${id}`).toContain(artifact);
+          }
+        }
+      }
+    }
+  });
+
+  it("limits stalled Git transfers and filters full-history checkouts except historical blob consumers", () => {
+    for (const workflow of [prWorkflow(), deployWorkflow()]) {
+      expect(workflow.env).toMatchObject({ GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60" });
+    }
+    // Scanners, detached evaluator, parent-baseline ratchet and git archive need historical file contents.
+    const fullBlobs = new Set(["secrets", "gitleaks", "dependency-scenarios", "full-static", "test-plan-parity"]);
+    for (const name of workflowNames()) {
+      for (const [id, job] of Object.entries((readWorkflow(name) as Workflow).jobs)) {
+        for (const step of job.steps ?? []) {
+          if (!step.uses?.startsWith(checkoutRef) || step.with?.["fetch-depth"] !== 0) continue;
+          expect(step.with.filter, `${name}:${id}`).toBe(fullBlobs.has(id) ? undefined : "blob:none");
+        }
+      }
+    }
+  });
+
+  it("retains complete guard results on successful and failed PRs without publishing compiler caches", () => {
+    const { prepare, validation } = prWorkflow().jobs;
+    expect(prepare.steps?.find((step) => step.id === "setup-workspace")?.with?.["bootstrap-generated"]).toBe("true");
+    expect(validation.steps?.find((step) => step.id === "restore-workspace")?.with?.["static-cache"])
+      .toBe("${{ matrix.lane == 'static-compile' && 'true' || 'false' }}");
+    const upload = validation.steps?.find((step) => step.with?.path === "${{ runner.temp }}/static-results.json");
+    expect(upload?.if).toBe("${{ always() && matrix.lane == 'static-guards' }}");
+    expect(upload?.uses).toMatch(/^actions\/upload-artifact@/);
+    for (const job of Object.values(prWorkflow().jobs)) {
+      expect(job.steps?.some((step) => step.uses?.startsWith("actions/cache/save@"))).toBe(false);
     }
   });
 
@@ -408,6 +480,7 @@ describe("deploy safety and credential isolation", () => {
 
     const packStep = stepByRun(deploy.jobs["pages-prepare"].steps, "tar -I")!;
     expect(packStep.run).toContain("GENERATED_ARTIFACT_REGISTRY");
+    expect(packStep.run).toContain("--exclude='.cache/generated-artifacts'");
     const nodeScript = packStep.run!.match(/node --input-type=module -e '([\s\S]*?)'/)?.[1];
     expect(nodeScript).toBeTruthy();
     const derived = spawnSync(process.execPath, ["--input-type=module", "-e", nodeScript!], {

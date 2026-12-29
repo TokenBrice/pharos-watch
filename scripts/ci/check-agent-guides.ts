@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-import { readFileSync, statSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { statSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { iterInlineCodeSpans } from "../lib/doc-files.mts";
-import { collectMarkdownReferences } from "../lib/doc-markdown.mts";
+import { createMarkdownReader, isExternalTarget, iterInlineCodeSpans, outsideRepository, resolveDocTarget } from "../lib/doc-files.mts";
 import { reportViolations, writeJsonReport, type GuardViolation } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 
@@ -29,7 +28,7 @@ export function checkAgentGuides(cwd = process.cwd()) {
   const files = [...ROOT_GUIDES, ...nested];
   const violations: GuardViolation[] = [];
   const warnings: GuardViolation[] = [];
-  const anchors = new Map<string, Set<string>>();
+  const read = createMarkdownReader();
 
   for (const file of files) {
     const source = resolve(cwd, file);
@@ -37,12 +36,12 @@ export function checkAgentGuides(cwd = process.cwd()) {
       violations.push({ file, rule: "missing-guide", message: "Required guide missing" });
       continue;
     }
-    const content = readFileSync(source, "utf8");
+    const document = read(source);
     if (file === "AGENTS.md" || file.endsWith("/AGENTS.md")) {
       const limit = file === "AGENTS.md" ? 6144 : 2560;
-      const bytes = Buffer.byteLength(content);
+      const bytes = Buffer.byteLength(document.content);
       if (bytes > limit) warnings.push({ file, rule: "size", message: `${bytes} bytes exceeds ${limit}` });
-      for (const [index, text] of content.split("\n").entries()) {
+      for (const [index, text] of document.lines.entries()) {
         if (/\b20\d{2}-\d{2}-\d{2}\b/.test(text)) {
           warnings.push({ file, line: index + 1, rule: "date", message: "Move dated directives to a tracked issue" });
         }
@@ -53,34 +52,23 @@ export function checkAgentGuides(cwd = process.cwd()) {
     }
 
     function checkTarget(target: string, line?: number) {
-      if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(target)) return;
+      if (isExternalTarget(target)) return;
       const fail = (message: string) => {
         violations.push({ file, line, rule: "reference", message: `${target}: ${message}` });
       };
-      const [raw, fragment = ""] = target.split("#", 2);
-      let path, anchor;
-      try {
-        path = decodeURIComponent(raw.split("?")[0]);
-        anchor = decodeURIComponent(fragment);
-      } catch {
-        return fail("invalid URL encoding");
-      }
-      const fromRoot = path.startsWith("/") || (line !== undefined && !/^\.{1,2}\//.test(path));
-      const dest = path ? resolve(fromRoot ? cwd : dirname(source), path.replace(/^\//, "")) : source;
-      const rel = relative(cwd, dest);
-      if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return fail("outside repository");
-      const stat = statSync(dest, { throwIfNoEntry: false });
-      if (!stat || (path.endsWith("/") && !stat.isDirectory())) return fail("missing path");
-      if (!anchor) return;
+      const resolved = resolveDocTarget(source, target, cwd, line !== undefined);
+      if (!resolved) return fail("invalid URL encoding");
+      const { filePath, fragment, directory } = resolved;
+      if (outsideRepository(cwd, filePath)) return fail("outside repository");
+      const stat = statSync(filePath, { throwIfNoEntry: false });
+      if (!stat || (directory && !stat.isDirectory())) return fail("missing path");
+      if (!fragment) return;
       if (!stat.isFile()) return fail("expected a file with headings");
-      if (!anchors.has(dest)) anchors.set(dest, collectMarkdownReferences(readFileSync(dest, "utf8")).anchors);
-      if (!anchors.get(dest)?.has(anchor)) fail("missing heading");
+      if (!read(filePath).refs.anchors.has(fragment)) fail("missing heading");
     }
 
-    const refs = collectMarkdownReferences(content);
-    anchors.set(source, refs.anchors);
-    for (const link of refs.links) checkTarget(link);
-    for (const { value, line } of iterInlineCodeSpans(content)) {
+    for (const link of document.refs.links) checkTarget(link);
+    for (const { value, line } of iterInlineCodeSpans(document)) {
       for (const token of value.split(/\s+/)) {
         const target = codePath(token);
         if (target) checkTarget(target, line);

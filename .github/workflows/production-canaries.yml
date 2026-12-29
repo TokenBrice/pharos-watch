@@ -98,8 +98,6 @@ jobs:
         with:
           bootstrap-generated: "false"
           node-modules-cache: "false"
-          browser-cache: "true"
-          install-playwright-chromium: "true"
       - name: Check live production Pages assets
         run: npm run test:smoke-pages-assets -- --mode live --url https://pharos.watch
         env:

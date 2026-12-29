@@ -18,8 +18,6 @@ const TEST_FILE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".ts
 const RESOLVABLE_SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"] as const;
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
-// Declared before the worker-shared classification below, which reads support
-// modules through this filesystem while the module graph initializes.
 const ownershipFs: CriticalOwnershipFs = { existsSync, readFileSync, realpathSync, statSync };
 
 export const ISOLATED_NODE_TESTS = [
@@ -173,7 +171,27 @@ export function collectWorkerSharedTestFiles(cwd = process.cwd()): string[] {
     .sort();
 }
 
-export const WORKER_SHARED_TEST_FILES = collectWorkerSharedTestFiles();
+// Existing planner and coverage callers consume arrays directly. Materialize
+// the real array on first use, including iteration, enumeration and indexing.
+export function lazyFileList<T>(collect: () => T[]): T[] {
+  const files: T[] = [];
+  let loaded = false;
+  function load() {
+    if (!loaded) {
+      files.push(...collect());
+      loaded = true;
+    }
+    return files;
+  }
+  return new Proxy(files, {
+    get: (_, key) => Reflect.get(load(), key),
+    has: (_, key) => Reflect.has(load(), key),
+    ownKeys: () => Reflect.ownKeys(load()),
+    getOwnPropertyDescriptor: (_, key) => Reflect.getOwnPropertyDescriptor(load(), key),
+  });
+}
+
+export const WORKER_SHARED_TEST_FILES = lazyFileList(collectWorkerSharedTestFiles);
 
 const SRC_NODE_TS_TEST_PATTERN = /\.(?:test|spec)\.[cm]?ts$/;
 const SRC_NODE_INELIGIBLE_DOM_PATTERNS = [
@@ -229,9 +247,9 @@ export function collectSrcNodeTestFiles(cwd = process.cwd()): string[] {
     .sort();
 }
 
-export const SRC_NODE_TEST_FILES = collectSrcNodeTestFiles();
+export const SRC_NODE_TEST_FILES = lazyFileList(collectSrcNodeTestFiles);
 
-export const EXECUTABLE_TEST_PROJECTS = [
+export const EXECUTABLE_TEST_PROJECTS = lazyFileList(() => [
   { name: "node", include: ["{functions,scripts,shared}/**/*.{test,spec}.?(c|m)[jt]s?(x)"], exclude: ISOLATED_NODE_TESTS },
   { name: "node-isolated", include: ISOLATED_NODE_TESTS, exclude: [] },
   { name: "worker", include: ["worker/**/*.{test,spec}.?(c|m)[jt]s?(x)"], exclude: [...THREADED_WORKER_TESTS, ...WORKER_SHARED_TEST_FILES] },
@@ -243,7 +261,7 @@ export const EXECUTABLE_TEST_PROJECTS = [
   ...(SRC_NODE_TEST_FILES.length > 0
     ? [{ name: "src-node", include: SRC_NODE_TEST_FILES, exclude: [] }]
     : []),
-];
+]);
 
 interface CompiledTestProject {
   include: ((file: string) => boolean)[];
@@ -260,14 +278,16 @@ function compileTestProjects(
   }));
 }
 
-const EXECUTABLE_TEST_MATCHERS = compileTestProjects(EXECUTABLE_TEST_PROJECTS);
+let executableTestMatchers: CompiledTestProject[] | undefined;
 
 export function assertExecutableTestFiles(
   files: readonly string[],
   { cwd = process.cwd(), exists = (path: string) => existsSync(path) && statSync(path).isFile(), projects = EXECUTABLE_TEST_PROJECTS } = {},
 ): void {
   if (files.length === 0) throw new Error("Empty executable test selection");
-  const matchers = projects === EXECUTABLE_TEST_PROJECTS ? EXECUTABLE_TEST_MATCHERS : compileTestProjects(projects);
+  const matchers = projects === EXECUTABLE_TEST_PROJECTS
+    ? executableTestMatchers ??= compileTestProjects(projects)
+    : compileTestProjects(projects);
   for (const input of files) {
     const file = normalizeOwnershipPath(isAbsolute(input) ? relative(cwd, input) : input);
     const owners = matchers.filter((project) =>

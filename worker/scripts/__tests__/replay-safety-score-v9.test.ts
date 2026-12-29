@@ -47,6 +47,8 @@ import {
   buildProductionCaptureAdmissionReceipt,
   buildProspectiveAdmissionReceipt,
   buildProspectiveOfflineFixedInput,
+  collectCuratedTimestampsSec,
+  collectIncidentReviewTimestampsSecForCohort,
   collectProspectiveCohortIds,
   computeProspectiveAdmissionInputId,
   maxCuratedReviewSecForCohort,
@@ -870,6 +872,96 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
     });
     expect(quarantineRefusal).toMatchObject({ ok: false, kind: "prospective-asset-quarantined" });
   }, 60_000);
+
+  it("reads incident-review cohort shards directly with exact parity against incident-reviews-v1.json", () => {
+    const aggregate = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, "../../../shared/data/safety-score-v9/incident-reviews-v1.json"), "utf8"),
+    ) as {
+      incidents: Array<{ assetId?: string } & Record<string, unknown>>;
+      negativeReviews: Array<{ assetId?: string } & Record<string, unknown>>;
+    };
+
+    const aggregateTimestampsByAsset = new Map<string, number[]>();
+    for (const incident of aggregate.incidents) {
+      if (!incident.assetId) continue;
+      const list = aggregateTimestampsByAsset.get(incident.assetId) ?? [];
+      collectCuratedTimestampsSec(incident, list);
+      aggregateTimestampsByAsset.set(incident.assetId, list);
+    }
+    for (const review of aggregate.negativeReviews) {
+      if (!review.assetId) continue;
+      const list = aggregateTimestampsByAsset.get(review.assetId) ?? [];
+      collectCuratedTimestampsSec(review, list);
+      aggregateTimestampsByAsset.set(review.assetId, list);
+    }
+    expect(aggregateTimestampsByAsset.size).toBeGreaterThan(100);
+
+    // Every asset present in incident-reviews-v1.json must produce the exact same
+    // maximum timestamp when read directly from its per-asset shard.
+    for (const [assetId, aggTimestamps] of aggregateTimestampsByAsset) {
+      const expectedMax = aggTimestamps.length === 0 ? 0 : Math.max(...aggTimestamps);
+      const shardTimestamps = collectIncidentReviewTimestampsSecForCohort([assetId]);
+      const actualMax = shardTimestamps.length === 0 ? 0 : Math.max(...shardTimestamps);
+      expect(actualMax, `incident timestamp parity for ${assetId}`).toBe(expectedMax);
+    }
+
+    // Verify full cohort maxima match aggregate-backed cohort maxima for representative cohorts.
+    for (const assetId of ["usdc-circle", "usdt-tether", "ausd-agora"]) {
+      const cohort = collectProspectiveCohortIds(assetId);
+      const cohortSet = new Set(cohort);
+      const aggIncidentTimestamps: number[] = [];
+      for (const incident of aggregate.incidents) {
+        if (incident.assetId && cohortSet.has(incident.assetId)) {
+          collectCuratedTimestampsSec(incident, aggIncidentTimestamps);
+        }
+      }
+      for (const review of aggregate.negativeReviews) {
+        if (review.assetId && cohortSet.has(review.assetId)) {
+          collectCuratedTimestampsSec(review, aggIncidentTimestamps);
+        }
+      }
+      const shardIncidentTimestamps = collectIncidentReviewTimestampsSecForCohort(cohort);
+      const aggIncidentMax = aggIncidentTimestamps.length === 0 ? 0 : Math.max(...aggIncidentTimestamps);
+      const shardIncidentMax = shardIncidentTimestamps.length === 0 ? 0 : Math.max(...shardIncidentTimestamps);
+      expect(shardIncidentMax, `cohort incident max for ${assetId}`).toBe(aggIncidentMax);
+      expect(maxCuratedReviewSecForCohort(cohort)).toBeGreaterThanOrEqual(aggIncidentMax);
+    }
+
+    // Prove shard reader captures observedAt/publishedAt on incident primarySources
+    // and inline negative-review sources/searchedSurfaces (fields stripped from incident-runtime).
+    const shardDir = mkdtempSync(resolve(tmpdir(), "pharos-v9-incident-shard-"));
+    try {
+      const expectedSec = Date.parse("2029-04-05T12:34:56Z") / 1_000;
+      const syntheticId = "synthetic-shard-test";
+      writeFileSync(
+        resolve(shardDir, `${syntheticId}.json`),
+        JSON.stringify({
+          incidents: [
+            {
+              incidentId: "inc-1",
+              assetId: syntheticId,
+              reviewedAt: "2026-01-01",
+              primarySources: [{ publishedAt: "2028-03-02", observedAt: "2029-04-05T12:34:56Z" }],
+            },
+          ],
+          negativeReviews: [
+            {
+              reviewId: "neg-1",
+              assetId: syntheticId,
+              reviewedAt: "2026-01-01",
+              sources: [{ observedAt: "2027-02-03T00:00:00Z" }],
+              searchedSurfaces: [{ observedAt: "2027-06-07T00:00:00Z" }],
+            },
+          ],
+          sourceObservations: [],
+          searchedSurfaceObservations: [],
+        }),
+      );
+      expect(maxCuratedReviewSecForCohort([syntheticId], new Map(), shardDir)).toBe(expectedSec);
+    } finally {
+      rmSync(shardDir, { recursive: true, force: true });
+    }
+  });
 
   it("emits production-capture receipts from replay artifacts and runs strict CLI --verify", async () => {
     const artifact = buildSafetyScoreV9ReplayArtifact({ fixedInput: exactFixedInput(), publishedAtSec: PUBLISHED_AT_SEC });

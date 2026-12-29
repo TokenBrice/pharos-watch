@@ -25,9 +25,11 @@ import * as shock from "../maintenance/generate-safety-score-v9-shock-coverage-r
 import * as automationRegistry from "../lib/automation-registry.mjs";
 import { createRequire } from "node:module";
 import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
-import { collectModuleSpecifiers, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
+import { collectModuleSpecifiers, GENERATED_LEAF_OUTPUTS, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
+import { resolveDetailSnapshotCliMode } from "../build-data/build-stablecoin-detail-snapshots";
 import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
 import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import type { LaneEmitterDescriptorsArtifact } from "../build-data/generate-safety-score-v9-lane-emitter-descriptors";
 import { tmpdir } from "node:os";
 import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest as digest } from "../test/ensure-fresh-stablecoin-artifacts";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
@@ -48,6 +50,66 @@ describe("PR dataset integrity runner", () => {
     expect(runCommandImpl.mock.calls.map(([command]) => command)).toEqual(units.flatMap(({ commands }) => commands));
     expect(units.find(({ id }) => id === "public-datasets")?.commands)
       .toEqual([`node --import tsx scripts/maintenance/generate-public-datasets.ts --check${integrityOnly ? " --integrity-only" : ""}`]);
+  });
+
+  it("threads --require-fresh through freshCheckCommand and rejects conflicts with --integrity-only", async () => {
+    const units = buildGeneratedArtifactExecutionUnits({ check: true, requireFresh: true, only: ["public-datasets"] });
+    expect(units.find(({ id }) => id === "public-datasets")?.commands)
+      .toEqual(["node --import tsx scripts/maintenance/generate-public-datasets.ts --check --require-fresh"]);
+    const runCommandImpl = vi.fn(async (_command: string) => 0);
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets"], log: () => {}, runCommandImpl });
+    expect(runCommandImpl.mock.calls.map(([command]) => command))
+      .toEqual(units.flatMap(({ commands }) => commands));
+    const log = vi.fn();
+    const failRun = vi.fn(async (command: string) =>
+      command.includes("generate-public-datasets.ts")
+        ? { status: 1, aborted: false, output: "Public dataset mirrors failed validation\n" }
+        : 0);
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets", "--json"], log, runCommandImpl: failRun });
+    expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+      status: 1,
+      failures: [{ id: "public-datasets", checkCommand: "npm run check:generated-artifacts -- --only=public-datasets --require-fresh" }],
+    });
+    await expect(runGeneratedArtifacts({ argv: ["--require-fresh"], runCommandImpl }))
+      .rejects.toThrow("--require-fresh requires --check");
+    await expect(runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--integrity-only"], runCommandImpl }))
+      .rejects.toThrow("cannot be used together");
+  });
+});
+
+describe("ambient .d.json.ts declaration stub parity", () => {
+  it("matches the live lane-emitter-descriptors and shock-coverage JSON artifacts", () => {
+    const laneDescriptors: typeof import("../../shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json").default =
+      JSON.parse(readFileSync("shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json", "utf8"));
+    const _generatorAssignableToStub: (artifact: LaneEmitterDescriptorsArtifact) => typeof laneDescriptors = (artifact) => artifact;
+    expect(typeof _generatorAssignableToStub).toBe("function");
+    expect(laneDescriptors.schemaVersion).toBe(1);
+    expect(laneDescriptors.descriptors.length).toBeGreaterThan(0);
+    for (const lane of laneDescriptors.descriptors) {
+      expect(typeof lane.provenance.assetIds.length).toBe("number");
+      expect(lane.emitters.length).toBeGreaterThan(0);
+    }
+    expect(laneDescriptors.pilot.length).toBeGreaterThan(0);
+    for (const pilotRow of laneDescriptors.pilot) {
+      expect(Array.isArray(pilotRow.assetIds)).toBe(true);
+      expect(Array.isArray(pilotRow.emitters)).toBe(true);
+      expect("provenance" in pilotRow).toBe(false);
+      for (const emitter of pilotRow.emitters) {
+        expect(typeof emitter.address).toBe("string");
+        expect(typeof emitter.runtimeIdentity).toBe("string");
+        expect("expectedRuntimeCodeSha256" in emitter).toBe(false);
+      }
+    }
+
+    const shockMeasurements: typeof import("../../shared/data/safety-score-v9/shock-coverage-measurements-v1.json").default =
+      JSON.parse(readFileSync("shared/data/safety-score-v9/shock-coverage-measurements-v1.json", "utf8"));
+    expect(shockMeasurements.schemaVersion).toBe(1);
+    expect(shockMeasurements.measurements.length).toBeGreaterThan(0);
+    for (const row of shockMeasurements.measurements) {
+      expect(typeof row.assetId).toBe("string");
+      expect(typeof row.measuredFacts.applicability).toBe("string");
+      expect(row.measuredFacts.failureReason === null || typeof row.measuredFacts.failureReason === "string").toBe(true);
+    }
   });
 });
 
@@ -285,6 +347,53 @@ describe("generated artifact lifecycle", () => {
     expect(selectedIds({ only: [detail] })).toEqual([catalog, detail]);
     expect(registry.filter((a) => a.bootstrap).flatMap((a) => a.outputPaths)
       .filter((path) => /[*?\[\]{}]/.test(path))).toEqual([]);
+  });
+
+  it("verifies every importLeaf: true output genuinely has zero runtime imports", () => {
+    const leafArtifacts = registry.filter((artifact) => artifact.importLeaf === true);
+    expect(leafArtifacts.length).toBeGreaterThan(0);
+    expect(leafArtifacts.map((artifact) => artifact.id)).toEqual(expect.arrayContaining([
+      "cemetery-dataset",
+      "compact-logos",
+      "editorial-style",
+      "mint-burn-conservation-runtime",
+      "safety-score-v9-shock-coverage-measurements",
+      "sitemap-dates",
+      "docs-metadata",
+    ]));
+    expect(leafArtifacts.map((artifact) => artifact.id)).not.toContain("changelog-registry");
+    for (const artifact of leafArtifacts) {
+      for (const outputPath of artifact.outputPaths) {
+        if (/[*?[{]/.test(outputPath) || /\.d\.[cm]?ts$|\.d\.[^/]+\.ts$/.test(outputPath)) continue;
+        if (!/\.(?:[cm]?[jt]sx?|json)$/.test(outputPath)) continue;
+        expect(GENERATED_LEAF_OUTPUTS.has(outputPath), `${artifact.id}: ${outputPath}`).toBe(true);
+        if (outputPath.endsWith(".json")) continue;
+        const fullPath = resolve(outputPath);
+        expect(existsSync(fullPath), `${artifact.id} leaf output must exist when bootstrapped: ${outputPath}`).toBe(true);
+        const parsed = collectModuleSpecifiers(readFileSync(fullPath, "utf8"));
+        expect(parsed, `${artifact.id} (${outputPath}) must have zero runtime imports`).toEqual({
+          specifiers: [],
+          patterns: [],
+        });
+      }
+    }
+  });
+
+  it("keeps local prebuild offline by default and resolves detail-snapshot CLI modes cleanly", () => {
+    expect(pkg.scripts.prebuild).toContain("PHAROS_DETAIL_SNAPSHOT_MODE=${PHAROS_DETAIL_SNAPSHOT_MODE:-offline}");
+    expect(resolveDetailSnapshotCliMode({}, {})).toBe("dry-run");
+    expect(resolveDetailSnapshotCliMode({ mode: "offline" }, {})).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({ mode: "validate" }, {})).toBe("validate");
+    expect(resolveDetailSnapshotCliMode({ mode: "live" }, { PHAROS_DETAIL_SNAPSHOT_MODE: "offline" })).toBe("live");
+    expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_MODE: "offline" })).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_CHECK: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "offline" })).toBe("validate");
+    expect(resolveDetailSnapshotCliMode({ execute: true }, { PHAROS_DETAIL_SNAPSHOT_SOURCE: "bulk" })).toBe("live");
+    expect(resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1" })).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "live" })).toBe("offline");
+    expect(resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "validate" })).toBe("offline");
+    expect(() => resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP: "1", PHAROS_DETAIL_SNAPSHOT_MODE: "bogus" })).toThrow(/Invalid PHAROS_DETAIL_SNAPSHOT_MODE/);
+    expect(() => resolveDetailSnapshotCliMode({ mode: "bogus" }, {})).toThrow(/Invalid --mode/);
+    expect(() => resolveDetailSnapshotCliMode({}, { PHAROS_DETAIL_SNAPSHOT_MODE: "bogus" })).toThrow(/Invalid PHAROS_DETAIL_SNAPSHOT_MODE/);
   });
 
   it("leaves authored root instructions outside generated artifact ownership", () => {

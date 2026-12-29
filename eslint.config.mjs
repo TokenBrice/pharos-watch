@@ -8,16 +8,35 @@ import { repoRoot } from "./scripts/lib/eslint-rules/architecture.mjs";
 import { NON_WORKER_SOURCE_GLOBS, restrictions } from "./scripts/lib/eslint-rules/restrictions.mjs";
 
 const DESIGN_TEST_IGNORES = ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"];
+const NON_FRONTEND_IGNORES = ["worker/**", "scripts/**"];
+const FRONTEND_RULE_PREFIX = /^(?:react|react-hooks|jsx-a11y|@next\/next)\//;
 const ESCAPE_REASON_IGNORES = [
   "**/__tests__/**", "**/*.{test,spec,test-support,fixture,generated,d}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",
+  "**/*.d.*.ts",
   "**/test-helpers/**", "**/test-utils/**", "**/fixtures/**", "**/__fixtures__/**", "**/__mocks__/**",
   "scripts/test/**", "src/test/**", "**/generated/**", "**/__generated__/**",
 ];
 
+function scopeNextVitalsConfig(config) {
+  if (config.name === "next/core-web-vitals") {
+    return [{ ...config, ignores: [...(config.ignores ?? []), ...NON_FRONTEND_IGNORES] }];
+  }
+  if (config.name !== "next") return [config];
+  const baseRules = {};
+  const frontendRules = {};
+  for (const [ruleName, ruleConfig] of Object.entries(config.rules ?? {})) {
+    if (FRONTEND_RULE_PREFIX.test(ruleName)) frontendRules[ruleName] = ruleConfig;
+    else baseRules[ruleName] = ruleConfig;
+  }
+  const files = [...config.files, "**/*.cjs"];
+  return [
+    { ...config, files, rules: baseRules },
+    { name: "next/frontend-rules", files, ignores: NON_FRONTEND_IGNORES, rules: frontendRules },
+  ];
+}
+
 const eslintConfig = defineConfig([
-  ...nextVitals.map((config) => config.name === "next"
-    ? { ...config, files: [...config.files, "**/*.cjs"] }
-    : config),
+  ...nextVitals.flatMap(scopeNextVitalsConfig),
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
@@ -35,6 +54,8 @@ const eslintConfig = defineConfig([
     "worktrees/**",
     ".codex-autorunner/**",
     "next-env.d.ts",
+    // Arbitrary-extension TypeScript declaration stubs for large JSON assets
+    "**/*.d.*.ts",
     // Wrangler auto-generated build artifacts
     "worker/.wrangler/**",
     // Frozen compatibility readers are compiled historical bytes, not source.
@@ -71,12 +92,17 @@ const eslintConfig = defineConfig([
     // eslint-disable with justification for the rare legitimate exception.
     // Suppress no-img-element — static export with unoptimized images makes
     // next/image functionally identical to <img>.
+    ignores: NON_FRONTEND_IGNORES,
     rules: {
       "react-hooks/preserve-manual-memoization": "error",
       "react-hooks/set-state-in-effect": "error",
       "react-hooks/purity": "error",
       "react-hooks/incompatible-library": "error",
       "@next/next/no-img-element": "off",
+    },
+  },
+  {
+    rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",
         {

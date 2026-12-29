@@ -35,3 +35,12 @@ it("catches missing guides, paths, fragments and repository escapes across guide
     "AGENTS.md", "CLAUDE.md", "CLAUDE.md", "CONTRIBUTING.md", "docs/AGENTS.md", "docs/AGENTS.md", "docs/AGENTS.md",
   ]));
 });
+
+it("ignores citations in quoted tilde fences and resumes after the matching close", () => {
+  withTempRepo("guides-", {
+    ...guides,
+    "CLAUDE.md": "> ~~~~md\n> [bad](missing.md)\n> ~~~\n> `docs/hidden.ts`\n> ~~~~\n`docs/missing.ts`",
+  }, (root) => expect(checkAgentGuides(root).violations).toEqual([
+    { file: "CLAUDE.md", rule: "reference", line: 6, message: "docs/missing.ts: missing path" },
+  ]));
+});

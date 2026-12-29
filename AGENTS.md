@@ -31,5 +31,5 @@ Read the nearest scoped `AGENTS.md`. Recurring workflows live in `.agents/skills
 
 ## Verify & Ship
 
-- Run [focused checks](docs/testing.md#smallest-adequate-check-per-area) (`npm run check:focused -- --file <path>` or owning suites + `npm run lint:changed` + `typecheck*`), `npm run check:generated-artifacts`, and `git diff --check`.
+- Run [focused checks](docs/testing.md#smallest-adequate-check-per-area) (`npm run check:focused -- --file <path>` or owning suites + `npm run lint:changed` + `typecheck*`), `npm run check:generated-artifacts -- --changed`, and `git diff --check`.
 - Hosted CI owns readiness (`check:pr` optional; `check:release` for rehearsals). Never push `main` directly; merge release PRs with `gh pr merge --merge`. File follow-ups only when unowned work would slip ([criteria](docs/process/agent-artifacts.md#follow-up-issues)).

@@ -39,7 +39,7 @@
     "verify:detail-snapshot-sources": "node --import tsx scripts/maintenance/compare-detail-snapshot-sources.ts",
     "ops:dwellir-audit": "node --import tsx scripts/maintenance/check-dwellir-catalog-drift.ts",
     "research:dwellir-rpc": "node scripts/maintenance/dwellir-rpc.mjs",
-    "prebuild": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --build-lifecycle=compile-input,post-refresh",
+    "prebuild": "PHAROS_DETAIL_SNAPSHOT_MODE=${PHAROS_DETAIL_SNAPSHOT_MODE:-offline} node --import tsx scripts/maintenance/run-generated-artifacts.ts --build-lifecycle=compile-input,post-refresh",
     "build": "next build --webpack",
     "build:world-map": "node --import tsx scripts/maintenance/build-world-map-svg.ts",
     "postbuild": "node --import tsx scripts/maintenance/run-postbuild.ts",

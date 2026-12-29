@@ -13,6 +13,8 @@ import { isRecord as isObject } from "../../shared/lib/type-guards.ts";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { CliUsageError, parseStrictCliArgs } from "../lib/cli-args.mjs";
 
+// Bound registry stalls independently for each audit. Spawn errors are fatal.
+const AUDIT_TIMEOUT_MS = 120_000;
 const registryUrl: URL = new URL("./dependency-audit-exceptions.json", import.meta.url);
 
 type Severity = "high" | "critical";
@@ -243,7 +245,7 @@ export function runFullLockfileDependencyAudit({
   registry?: unknown;
   spawn?: AuditSpawn;
 } = {}): DependencyAuditResult {
-  const result = spawn("npm", ["audit", "--json", "--audit-level=high"], { encoding: "utf8", env });
+  const result = spawn("npm", ["audit", "--json", "--audit-level=high"], { encoding: "utf8", env, timeout: AUDIT_TIMEOUT_MS });
   if (result.error) throw result.error;
   if (result.status !== 0 && result.status !== 1) {
     throw new Error(`npm audit exited unexpectedly with status ${result.status ?? "unknown"}.`);
@@ -350,7 +352,7 @@ export function runNewSinceDependencyAudit({
     }
     const reports = [directory, cwd].map((auditCwd) => {
       const result = spawn("npm", ["audit", "--package-lock-only", "--json", "--audit-level=high", "--include=dev"],
-        { cwd: auditCwd, env, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+        { cwd: auditCwd, env, timeout: AUDIT_TIMEOUT_MS, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
       if (result.error) throw result.error;
       if (result.status !== 0 && result.status !== 1) {
         throw new Error(`npm audit exited unexpectedly with status ${result.status ?? "unknown"}.`);

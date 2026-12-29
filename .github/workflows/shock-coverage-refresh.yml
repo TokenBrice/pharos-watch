@@ -38,12 +38,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - uses: $/.github/actions/setup-workspace
         with:
           node-modules-cache: "false"
-          bootstrap-generated: "true"
+          bootstrap-only: "safety-score-v9-evaluation-build,report-card-registry-fingerprint"
 
       - name: Check committed freshness before refresh (36h missed-day guard)
         id: pre_freshness

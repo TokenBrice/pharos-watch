@@ -407,3 +407,20 @@ it("fingerprints a site by its text, filters by --rule and exits 1 on selected v
     expect(() => parseD1WriteFencingRules("unknown-rule")).toThrow(/Unknown --rule/);
   });
 });
+
+it("resolves later OR declarations across roots without reporting unrelated or parenthesized uses", () => {
+  withTempRepo("sql-forward", {
+    "a/use.ts": [
+      'const bad = `SELECT id FROM t WHERE ${FILTER} AND c=3`;',
+      'const ok = `SELECT id FROM t WHERE (${FILTER}) AND c=3`;',
+      'const other = `SELECT id FROM t WHERE ${OTHER} AND c=3`;',
+    ].join("\n"),
+    "b/constants.ts": 'export const FILTER = "a=1 OR b=2"; export const OTHER = "c=1";',
+  }, (cwd) => {
+    for (const roots of [["a", "b"], ["b", "a"]]) {
+      expect(scanSqlInterpolationSafety(roots, cwd).violations).toEqual([
+        expect.objectContaining({ file: "a/use.ts", line: 1, rule: "sql-unparenthesized-or" }),
+      ]);
+    }
+  });
+});

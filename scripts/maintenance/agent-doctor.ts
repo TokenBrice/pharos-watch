@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { findMissingBootstrapArtifacts } from "../lib/missing-artifact-preflight.mts";
 import { assertPinnedRuntime, readRuntimeVersions } from "../lib/runtime-guard.mts";
 import { inspectAgentHooks } from "./setup-agent-hooks.ts";
 import { inspectAgentSkills } from "./sync-agent-skills.mjs";
@@ -76,6 +77,16 @@ function fastPath() {
   return result.status === 0 && result.stdout.includes("[rule:git-destructive]") ? "working" : "failed";
 }
 
+function generatedArtifacts() {
+  const preflight = findMissingBootstrapArtifacts({ cwd: root });
+  return {
+    status: preflight.ok ? "present" : "missing",
+    missingCount: preflight.missing.length,
+    missing: preflight.missing.map((entry) => entry.outputPath),
+    remediation: preflight.ok ? null : preflight.remediation,
+  };
+}
+
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, usage)) return;
@@ -85,6 +96,7 @@ runDirectCli(import.meta.url, () => {
     hooks: { ...inspectAgentHooks(), fastPath: fastPath() },
     skills: { count: canonicalSkills.length, status: violations.length ? "issues" : "healthy", violations },
     runtime: runtime(),
+    generatedArtifacts: generatedArtifacts(),
     credentials: credentials(),
     git: gitStatus(),
   };
@@ -92,13 +104,19 @@ runDirectCli(import.meta.url, () => {
     console.log(JSON.stringify(report));
     return;
   }
-  const { hooks, skills, runtime: versions, credentials: keys, git } = report;
+  const { hooks, skills, runtime: versions, generatedArtifacts: generated, credentials: keys, git } = report;
+  const missingPreview = generated.missing.slice(0, 5).join(", ")
+    + (generated.missing.length > 5 ? `, ... (+${generated.missing.length - 5} more)` : "");
+  const generatedLine = generated.status === "present"
+    ? "Generated  present"
+    : `Generated  missing (${generated.missingCount}: ${missingPreview}; run \`${generated.remediation}\`)`;
   console.log([
     `Harness hints  ${report.harnessHints.join(", ") || "none"}`,
     `Hooks  Claude ${hooks.claude}, Codex ${hooks.codex}, fast runner ${hooks.fastPath}`,
     `Skills  ${skills.status} (${skills.count})`,
     ...violations,
     `Runtime  ${versions.status} (Node ${versions.node}, npm ${versions.npm ?? "unknown"}, expected ${versions.expectedNode ?? "unknown"} and ${versions.expectedNpm})`,
+    generatedLine,
     `.env.local  ${keys.status} (${keys.inFile.join(", ") || "no matching names"})`,
     `Environment  ${keys.inEnvironment.join(", ") || "no matching names"}`,
     `Missing names  ${keys.missing === null ? "unknown" : keys.missing.join(", ") || "none"}`,

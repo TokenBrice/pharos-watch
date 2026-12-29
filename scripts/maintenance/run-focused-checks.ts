@@ -24,6 +24,12 @@ import { buildPrImportGraph, planPrTestSelection, TEST_FILE_PATTERN, type PrImpo
 import { selectPrTestFiles } from "../lib/pr-test-selection.mts";
 import { matchesOwnershipGlob, PATH_FAMILIES, type PathFamily } from "../lib/doc-ownership-registry.mts";
 import {
+  findMissingBootstrapArtifacts,
+  formatMissingArtifactsError,
+  type MissingArtifactEntry,
+  type MissingArtifactPreflightResult,
+} from "../lib/missing-artifact-preflight.mts";
+import {
   formatFailureTail,
   writeJsonReport,
   type GateLaneReport,
@@ -36,18 +42,23 @@ const USAGE = [
   "Route a path or the current diff through the Pharos change contract and run its focused checks.",
   "",
   "Options:",
-  "  --file <path>       Route an explicit file; repeatable",
-  "  --staged            Route staged files",
+  "  --file <path>          Route an explicit file; repeatable",
+  "  --staged               Route staged files",
   "  --base, --base-ref <ref> Route files changed from the ref",
   "  --head, --head-ref <ref> Compare to this head (default HEAD)",
-  "  --plan-only         Print the routed check plan without running it",
-  "  --include-live      Include live pricing-provider audits",
-  "  --verbose           Print the full plan and command output",
-  "  --json              Emit the result as JSON on stdout",
-  "  -h, --help          Show this help",
+  "  --plan-only            Print the routed check plan without running it",
+  "  --allow-full-fallback  Allow execution when import-graph fallback widens tests or generated artifacts are missing",
+  "  --include-live         Include live pricing-provider audits",
+  "  --verbose              Print the full plan and command output",
+  "  --json                 Emit the result as JSON on stdout",
+  "  -h, --help             Show this help",
 ].join("\n");
 
+const COMPACT_PLAN_SUITE_PREVIEW = 5;
+const COMPACT_PLAN_SUITE_THRESHOLD = 10;
+
 export interface FocusedCheckArgs {
+  allowFullFallback: boolean;
   base?: string;
   files: string[];
   head?: string;
@@ -64,6 +75,8 @@ export interface FocusedCheckPlan {
   checks: FocusedCheck[];
   classification: ReturnType<typeof classifyChangedFiles>;
   fallbackOnlyPaths: number;
+  testSelectionFallback?: string;
+  testSuiteCount: number;
 }
 
 export interface FocusedCheck {
@@ -80,13 +93,19 @@ export interface FocusedCheckReport {
   durationMs: number;
   fallbackOnlyPaths: number;
   lanes: GateLaneReport[];
+  missingBootstrapArtifacts?: MissingArtifactEntry[];
   planOnly: boolean;
   status: "failed" | "passed" | "planned" | "intentional-no-check";
+  testSelectionFallback?: string;
+  testSuiteCount: number;
 }
 
 export interface RunFocusedChecksOptions {
   argv?: readonly string[];
+  checkBootstrapArtifacts?: (cwd: string) => MissingArtifactPreflightResult;
+  cwd?: string;
   env?: NodeJS.ProcessEnv;
+  graph?: PrImportGraph;
   now?: () => number;
   runCommandImpl?: CommandImplementation<SpawnCommand>;
   stderr?: OutputWriter;
@@ -102,6 +121,7 @@ export function parseFocusedCheckArgs(argv: readonly string[] = []): FocusedChec
   const { values } = parseStrictCliArgs(argv, {
     conflicts: [["file", "staged", "base", "base-ref"], ["base", "base-ref"], ["head", "head-ref"]],
     options: {
+      "allow-full-fallback": { type: "boolean" },
       base: { type: "string" },
       "base-ref": { type: "string" },
       head: { type: "string" },
@@ -116,6 +136,7 @@ export function parseFocusedCheckArgs(argv: readonly string[] = []): FocusedChec
   });
 
   return {
+    allowFullFallback: values["allow-full-fallback"] === true,
     base: (values.base ?? values["base-ref"]) as string | undefined,
     head: (values.head ?? values["head-ref"]) as string | undefined,
     files: stringValues(values.file),
@@ -136,24 +157,55 @@ function selectFocusedFiles(args: FocusedCheckArgs): string[] {
   return readChangedFiles({ baseRef: args.base, headRef: args.head, staged: args.staged });
 }
 
-// The router can request many plans for the same checkout in one process.
+// The router can request many plans for the same checkout in one process;
+// keep CI=true strictly uncached.
 let cachedGraph: { cwd: string; graph: PrImportGraph } | undefined;
 
-function selectFocusedTests(files: readonly string[], explicit: Set<string>, docsChanged: boolean): string[] {
-  const cwd = process.cwd();
-  if (cachedGraph?.cwd !== cwd) cachedGraph = { cwd, graph: buildPrImportGraph({ cwd }) };
-  const { graph } = cachedGraph;
+interface FocusedTestSelection {
+  tests: string[];
+  fallback?: string;
+}
+
+function selectFocusedTests(
+  files: readonly string[],
+  explicit: Set<string>,
+  docsChanged: boolean,
+  { cwd = process.cwd(), env = process.env, graph: providedGraph }: {
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+    graph?: PrImportGraph;
+  } = {},
+): FocusedTestSelection {
+  let graph = providedGraph;
+  if (!graph) {
+    if (env.CI === "true") {
+      graph = buildPrImportGraph({ cwd });
+    } else {
+      if (cachedGraph?.cwd !== cwd) cachedGraph = { cwd, graph: buildPrImportGraph({ cwd }) };
+      graph = cachedGraph.graph;
+    }
+  }
   const selection = planPrTestSelection(files, { graph });
   // Explicit/staged paths need not describe a Git range. If the graph is
-  // incomplete, keep the full PR universe rather than guessing a diff.
+  // incomplete, record the fallback reason explicitly rather than silently
+  // widening to the full PR universe.
   const affected = selection.fallback ? graph.testFiles : selection.files;
   const edited = files.filter((file) => graph.testFileSet.has(file));
-  return selectPrTestFiles([...affected, ...edited], [...explicit], files, undefined, existsSync, { docsChanged, allowEmpty: true });
+  const tests = selectPrTestFiles([...affected, ...edited], [...explicit], files, undefined, existsSync, { docsChanged, allowEmpty: true });
+  return {
+    tests,
+    ...(selection.fallback ? { fallback: selection.fallback } : {}),
+  };
 }
 
 export function buildFocusedCheckPlan(
   changedFiles: readonly string[],
-  { includeLive = false } = {},
+  { cwd = process.cwd(), env = process.env, graph, includeLive = false }: {
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+    graph?: PrImportGraph;
+    includeLive?: boolean;
+  } = {},
 ): FocusedCheckPlan {
   const classification = classifyChangedFiles(changedFiles);
   const familyOrder = new Map(classification.mappings.map((mapping, index) => [mapping.id, index]));
@@ -224,8 +276,13 @@ export function buildFocusedCheckPlan(
       checks.push({ command, source: family.id });
     }
   }
+  let testSelectionFallback: string | undefined;
+  let testSuiteCount = baselineTests.size;
   if (files.length) {
-    const tests = selectFocusedTests(files, explicitTests, deploy.docsChanged).filter((file) => !baselineTests.has(file));
+    const selected = selectFocusedTests(files, explicitTests, deploy.docsChanged, { cwd, env, graph });
+    testSelectionFallback = selected.fallback;
+    const tests = selected.tests.filter((file) => !baselineTests.has(file));
+    testSuiteCount += tests.length;
     if (tests.length) {
       add(["npx", "vitest", "run", ...tests, ...PR_TIER_VITEST_ARGS], "pr-test-selection");
     } else if (selectedFamilies.has("frontend-routes")) {
@@ -240,6 +297,8 @@ export function buildFocusedCheckPlan(
     checks,
     classification,
     fallbackOnlyPaths,
+    ...(testSelectionFallback ? { testSelectionFallback } : {}),
+    testSuiteCount,
   };
 }
 
@@ -247,16 +306,39 @@ function writeLine(output: OutputWriter, line: string): void {
   output.write(line + "\n");
 }
 
-function formatPlan(plan: FocusedCheckPlan): string {
+function formatPlanCheck(check: FocusedCheck, verbose: boolean): string {
+  if (!verbose && check.source === "pr-test-selection") {
+    const suites = check.argv?.filter((arg) => TEST_FILE_PATTERN.test(arg)) ?? [];
+    if (suites.length > COMPACT_PLAN_SUITE_THRESHOLD) {
+      const preview = suites.slice(0, COMPACT_PLAN_SUITE_PREVIEW).join(", ");
+      const remaining = suites.length - COMPACT_PLAN_SUITE_PREVIEW;
+      return `npx vitest run (${suites.length} suites: ${preview}, ... +${remaining} more) ${PR_TIER_VITEST_ARGS.join(" ")}`;
+    }
+  }
+  return check.command;
+}
+
+function formatPlan(plan: FocusedCheckPlan, { verbose = false } = {}): string {
   const changedFiles = plan.changedFiles.length > 0
     ? plan.changedFiles.map((file) => "- " + file)
     : ["- No changed files detected."];
   const checks = plan.checks.length > 0
-    ? plan.checks.map((check) => `- ${check.command}  (${check.source})`)
+    ? plan.checks.map((check) => `- ${formatPlanCheck(check, verbose)}  (${check.source})`)
     : ["- No focused checks selected."];
   const lines = ["Focused check plan:", "", "Changed files:", ...changedFiles, "", "Checks:", ...checks];
+  if (plan.testSelectionFallback) {
+    lines.push(
+      "",
+      `WARNING: Test selection fell back to full PR universe (${plan.testSuiteCount} suites): ${plan.testSelectionFallback}`,
+      "Hint: Run `npm run bootstrap:generated` if generated artifacts are missing, or pass --allow-full-fallback to run the full fallback explicitly.",
+    );
+  }
   if (plan.fallbackOnlyPaths > 0) lines.push("", `Fallback-only paths: ${plan.fallbackOnlyPaths}`);
   return lines.join("\n");
+}
+
+function checksRequireBootstrapArtifacts(checks: readonly FocusedCheck[]): boolean {
+  return checks.some((check) => !/^npm run lint:(?:typed:)?changed\b/.test(check.command));
 }
 
 function createCheckCommand(check: FocusedCheck): SpawnCommand {
@@ -285,7 +367,10 @@ function shortCommand(check: FocusedCheck): string {
 
 export async function runFocusedChecks({
   argv = process.argv.slice(2),
+  checkBootstrapArtifacts = (cwd) => findMissingBootstrapArtifacts({ cwd }),
+  cwd = process.cwd(),
   env = process.env,
+  graph,
   now = Date.now,
   runCommandImpl = runSpawnCommand,
   stderr = process.stderr,
@@ -294,11 +379,11 @@ export async function runFocusedChecks({
   const args = parseFocusedCheckArgs(argv);
   if (writeCliHelpIfRequested(args, USAGE, stdout)) return 0;
 
-  const plan = buildFocusedCheckPlan(selectFocusedFiles(args), args);
+  const plan = buildFocusedCheckPlan(selectFocusedFiles(args), { ...args, cwd, env, graph });
   if (args.json) {
     writeLine(stderr, "[check:focused] " + plan.checks.length + " focused check(s) selected.");
   } else if (args.planOnly || args.verbose) {
-    writeLine(stdout, formatPlan(plan));
+    writeLine(stdout, formatPlan(plan, { verbose: args.verbose }));
   }
 
   const startedAt = now();
@@ -313,10 +398,67 @@ export async function runFocusedChecks({
       lanes: plannedLanes,
       planOnly: args.planOnly,
       status: plan.checks.length === 0 ? "intentional-no-check" : "planned",
+      ...(plan.testSelectionFallback ? { testSelectionFallback: plan.testSelectionFallback } : {}),
+      testSuiteCount: plan.testSuiteCount,
     };
     if (args.json) writeJsonReport(report, stdout);
     else writeLine(stdout, `[check:focused] ${report.status}`);
     return 0;
+  }
+
+  const preflight = checksRequireBootstrapArtifacts(plan.checks)
+    ? checkBootstrapArtifacts(cwd)
+    : { ok: true, missing: [] as MissingArtifactEntry[], remediation: "npm run bootstrap:generated" };
+
+  if (!preflight.ok) {
+    const message = formatMissingArtifactsError("check:focused", preflight);
+    if (!args.allowFullFallback) {
+      writeLine(stderr, `${message} Pass --allow-full-fallback to run without bootstrapping.`);
+      if (args.json) {
+        writeJsonReport({
+          changedFiles: plan.changedFiles,
+          checks: plan.checks,
+          classification: plan.classification,
+          durationMs: Math.max(0, now() - startedAt),
+          fallbackOnlyPaths: plan.fallbackOnlyPaths,
+          lanes: plannedLanes,
+          missingBootstrapArtifacts: preflight.missing,
+          planOnly: false,
+          status: "failed",
+          ...(plan.testSelectionFallback ? { testSelectionFallback: plan.testSelectionFallback } : {}),
+          testSuiteCount: plan.testSuiteCount,
+        }, stdout);
+      }
+      return 1;
+    }
+    writeLine(stderr, `[check:focused] WARNING (--allow-full-fallback): ${message}`);
+  }
+
+  if (plan.testSelectionFallback) {
+    const fallbackMessage =
+      `Test selection fell back to full PR universe (${plan.testSuiteCount} suites): ${plan.testSelectionFallback}`;
+    if (!args.allowFullFallback) {
+      writeLine(
+        stderr,
+        `[check:focused] FAILED: ${fallbackMessage}. Run \`npm run bootstrap:generated\` if generated artifacts are missing, or pass --allow-full-fallback to execute the full fallback explicitly.`,
+      );
+      if (args.json) {
+        writeJsonReport({
+          changedFiles: plan.changedFiles,
+          checks: plan.checks,
+          classification: plan.classification,
+          durationMs: Math.max(0, now() - startedAt),
+          fallbackOnlyPaths: plan.fallbackOnlyPaths,
+          lanes: plannedLanes,
+          planOnly: false,
+          status: "failed",
+          testSelectionFallback: plan.testSelectionFallback,
+          testSuiteCount: plan.testSuiteCount,
+        }, stdout);
+      }
+      return 1;
+    }
+    writeLine(stderr, `[check:focused] WARNING (--allow-full-fallback): ${fallbackMessage}`);
   }
 
   const lanes = await runGateLanes(plan.checks, {
@@ -357,6 +499,8 @@ export async function runFocusedChecks({
     lanes,
     planOnly: false,
     status: failed ? "failed" : "passed",
+    ...(plan.testSelectionFallback ? { testSelectionFallback: plan.testSelectionFallback } : {}),
+    testSuiteCount: plan.testSuiteCount,
   };
   if (args.json) writeJsonReport(report, stdout);
   return failed ? 1 : 0;

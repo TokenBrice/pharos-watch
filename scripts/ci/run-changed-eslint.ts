@@ -2,6 +2,13 @@
 
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { matchesGlob, relative, resolve, sep } from "node:path";
+import {
+  DECLARATION_FILE_PATTERN,
+  pairedRuntimeAssetForDeclaration,
+  TYPED_LINT_IGNORES,
+  TYPED_LINT_PATTERNS,
+  TYPED_LINT_TEST_IGNORES,
+} from "../lib/typed-lint-scope.mjs";
 import { collectChangedFiles, collectGitPaths } from "../lib/changed-files.mts";
 import { createExecutionUnit, createNpmScriptCommand, createSpawnCommand, runExecutionUnit, runSpawnCommand, type CommandImplementation, type SpawnCommand } from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
@@ -10,6 +17,28 @@ import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 const MAX_TYPED_IMPORTERS = 100;
 const LINTABLE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/;
 const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
+const TYPED_LINT_LEAF_ROOT_GLOBS = [
+  "src/app/**",
+] as const;
+
+export function isTypedLintIgnored(file: string): boolean {
+  return TYPED_LINT_IGNORES.some((glob) => matchesGlob(file, glob));
+}
+
+export function isLeafNonImportedTypedLintRoot(file: string): boolean {
+  return TYPED_LINT_TEST_IGNORES.some((glob) => matchesGlob(file, glob))
+    || TYPED_LINT_LEAF_ROOT_GLOBS.some((glob) => matchesGlob(file, glob));
+}
+
+function sourceImportToken(file: string): string | null {
+  const base = file.slice(file.lastIndexOf("/") + 1);
+  const stem = DECLARATION_FILE_PATTERN.test(file)
+    ? base.slice(0, base.lastIndexOf(".d."))
+    : base.endsWith(".json")
+      ? base.slice(0, -".json".length)
+      : base.replace(/\.[cm]?[jt]sx?$/, "");
+  return !stem || stem === "index" ? null : stem;
+}
 
 interface SelectLintableFilesOptions {
   exists?: (file: string) => boolean;
@@ -41,17 +70,24 @@ export function readTypedLintPatterns(packageJsonPath = PACKAGE_JSON): string[] 
   return patterns;
 }
 
-/** Existing lintable files inside the typed-lint globs; the typed config's own
- * ignores (tests, mocks, generated) still apply when ESLint runs. */
+/** Existing lintable files inside the typed-lint globs, excluding typed-lint
+ * ignores (tests, mocks, generated, arbitrary-extension declarations). */
 export function selectTypedLintFiles(
   changedFiles: readonly string[],
-  { exists = existsSync, patterns = readTypedLintPatterns() }: SelectLintableFilesOptions & { patterns?: readonly string[] } = {},
+  { exists = existsSync, patterns = TYPED_LINT_PATTERNS }: SelectLintableFilesOptions & { patterns?: readonly string[] } = {},
 ): string[] {
-  return selectLintableFiles(changedFiles, { exists }).filter((file) => patterns.some((pattern) => matchesGlob(file, pattern)));
+  return selectLintableFiles(changedFiles, { exists }).filter(
+    (file) => !isTypedLintIgnored(file) && patterns.some((pattern) => matchesGlob(file, pattern)),
+  );
 }
 
 // The test graph erases type-only edges. Use the same resolver with TypeScript's
 // lightweight scanner so a changed interface also selects its direct consumers.
+// Architecture-enforced leaf roots (`src/app/**`) and test/ignored files
+// short-circuit before scanning. For other files (including `src/components/**`
+// and `scripts/**`), prefilter candidate typed-lint sources by filename stem so
+// unimported edits avoid loading TypeScript or ESLint while genuine importers
+// are never skipped.
 // A broad fan-out falls back to the two separate nightly programs, never a
 // truncated set of importers.
 export async function selectTypedLintWithImporters(
@@ -59,19 +95,41 @@ export async function selectTypedLintWithImporters(
   cwd = process.cwd(),
   maxImporters = MAX_TYPED_IMPORTERS,
 ): Promise<string[] | null> {
-  const patterns = readTypedLintPatterns();
+  const patterns = TYPED_LINT_PATTERNS;
   const exists = (file: string) => existsSync(resolve(cwd, file));
   const selected = new Set(selectTypedLintFiles(changedFiles, { exists, patterns }));
-  const sources = new Set(selectLintableFiles(changedFiles, { exists }));
+  const sources = new Set<string>();
+  for (const file of selectLintableFiles(changedFiles, { exists })) {
+    if (isLeafNonImportedTypedLintRoot(file)) continue;
+    sources.add(file);
+    // Arbitrary-extension stubs (e.g. foo.d.json.ts) supply inferred types for
+    // importers of the paired runtime asset (foo.json); include that target so
+    // editing a stub re-lints its typed-lint consumers.
+    const pairedAsset = pairedRuntimeAssetForDeclaration(file);
+    if (pairedAsset) sources.add(pairedAsset);
+  }
   if (!sources.size) return [...selected];
-  const [{ default: ts }, { resolveModuleSpecifier }, { TYPED_LINT_IGNORES }] = await Promise.all([
-    import("typescript"), import("../lib/pr-import-graph.mts"), import("../../eslint.typed.config.mjs"),
-  ]);
-  let added = 0;
+  const tokens = [...sources].map(sourceImportToken);
+  const canPrefilter = tokens.every((token): token is string => token !== null);
+  const candidateFiles: Array<{ file: string; text: string }> = [];
   for (const path of globSync(patterns, { cwd, exclude: TYPED_LINT_IGNORES })) {
     const file = path.split(sep).join("/");
     if (selected.has(file)) continue;
     const text = readFileSync(resolve(cwd, file), "utf8");
+    // Escaped specifiers (e.g. `st\u0061tus`, `st\atus`, or line continuations)
+    // resolve in TypeScript without the literal stem, so always include files
+    // containing backslashes.
+    if (canPrefilter && !text.includes("\\") && !tokens.some((token) => text.includes(token))) {
+      continue;
+    }
+    candidateFiles.push({ file, text });
+  }
+  if (!candidateFiles.length) return [...selected];
+  const [{ default: ts }, { resolveModuleSpecifier }] = await Promise.all([
+    import("typescript"), import("../lib/pr-import-graph.mts"),
+  ]);
+  let added = 0;
+  for (const { file, text } of candidateFiles) {
     const imports = ts.preProcessFile(text, true, true).importedFiles;
     if (imports.some(({ fileName }) => {
       const target = resolveModuleSpecifier(fileName, file, { cwd });

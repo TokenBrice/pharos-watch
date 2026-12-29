@@ -5,6 +5,7 @@ const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.me
 
 import { appendFileSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { launchChromiumBrowser } from "../lib/smoke-runtime.mjs";
 import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
 
 export const VIEWPORTS = [
@@ -428,7 +429,7 @@ runDirectCli(import.meta.url, async () => {
   const parsed = parseProbeCliOptions();
   if (parsed.help) { console.log("Usage: node scripts/maintenance/probe-page-performance.mjs [--url URL] [--out FILE] [--dwell-seconds 1800] [--dwell-only] [--advisory] [--allow-analytics]\nGoogle Analytics requests are blocked unless --allow-analytics is set. Cold no-scroll home/detail captures, plus mobile depeg/safety-scores/stablecoins and warm mobile homepage repeats; one confirm re-capture for non-home mobile CLS breaches; optional single wide-home dwell capture (or --dwell-only with --dwell-seconds)."); return; }
   const { origin, out, dwellMs, dwellOnly, advisory, blockAnalytics } = parsed;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromiumBrowser(chromium);
   const rows = [];
   try {
     if (!dwellOnly) {

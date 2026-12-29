@@ -1,6 +1,7 @@
 import {
-  collectOwningTests,
   assertExecutableTestFiles,
+  collectOwningTests,
+  lazyFileList,
   normalizeOwnershipPath,
   type CriticalOwnership,
 } from "./critical-ownership.mts";
@@ -51,7 +52,7 @@ export const ALWAYS_RUN_TEST_FILES: string[] = [
   "scripts/__tests__/next-config-release-typecheck.test.ts",
 ];
 
-export const CRITICAL_TEST_FILES: string[] = collectOwningTests(CRITICAL_FILES, CRITICAL_OWNERSHIP);
+export const CRITICAL_TEST_FILES: string[] = lazyFileList(() => collectOwningTests(CRITICAL_FILES, CRITICAL_OWNERSHIP));
 
 const CRITICAL_COVERAGE_SHARD_COUNT = 6;
 const CRITICAL_COVERAGE_FILE_OVERHEAD_MS = 3_000;

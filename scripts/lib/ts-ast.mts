@@ -110,12 +110,12 @@ export function createSourceChecker(
   sourceFiles: readonly ts.SourceFile[],
   { allowJs = false }: { allowJs?: boolean } = {},
 ): ts.TypeChecker {
-  const options: ts.CompilerOptions = allowJs
-    ? { noLib: true, noResolve: true, allowJs: true }
-    : { noLib: true, noResolve: true };
+  const options: ts.CompilerOptions = { noLib: true, noResolve: true, allowJs, types: [] };
   const host = ts.createCompilerHost(options);
   const sourcesByName = new Map(sourceFiles.map((sourceFile) => [sourceFile.fileName, sourceFile]));
   host.getSourceFile = (name) => sourcesByName.get(name);
+  host.directoryExists = () => false;
+  host.getDirectories = () => [];
   host.fileExists = (name) => sourcesByName.has(name);
   return ts.createProgram(sourceFiles.map((sourceFile) => sourceFile.fileName), options, host).getTypeChecker();
 }

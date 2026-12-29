@@ -207,6 +207,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-stablecoin-per-coin-asset.ts --check",
     command: "node --import tsx scripts/maintenance/generate-stablecoin-per-coin-asset.ts",
     bootstrap: true,
+    importLeaf: true,
     outputPaths: ["shared/data/stablecoins/coins.generated.json"],
     phase: 0,
     script: "scripts/maintenance/generate-stablecoin-per-coin-asset.ts",
@@ -248,6 +249,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts --check",
     command: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts",
     checkable: false,
+    importLeaf: true,
     // Derives chain, peg-hub and taxonomy route lists directly from per-coin
     // source files plus pure static route constants (no generated inputs).
     dependsOn: [],
@@ -268,6 +270,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-case-study-client-index.ts --check",
     command: "node --import tsx scripts/maintenance/generate-case-study-client-index.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["stablecoin-client-registry"],
     outputPaths: ["src/lib/case-study-client-index.ts"],
     phase: 2,
@@ -280,6 +283,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-docs-metadata.ts --check",
     command: "node --import tsx scripts/maintenance/generate-docs-metadata.ts",
     checkable: false,
+    importLeaf: true,
     outputPaths: ["src/generated/docs-metadata.json", "src/generated/docs-metadata.json.d.ts"],
     phase: 0,
     requiresGitHistory: true,
@@ -293,6 +297,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-depeg-event-search-data.ts --check",
     command: "node --import tsx scripts/maintenance/generate-depeg-event-search-data.ts",
     bootstrap: true,
+    importLeaf: true,
     outputPaths: [
       "src/generated/depeg-event-related-data.json",
       "src/generated/depeg-event-related-data.json.d.ts",
@@ -310,6 +315,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-postman-collection.ts --check",
     command: "node --import tsx scripts/maintenance/generate-postman-collection.ts",
     bootstrap: true,
+    importLeaf: true,
     outputPaths: [
       "public/postman/pharos-api.postman_collection.json",
       "public/postman/pharos-api.postman_environment.json",
@@ -334,6 +340,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-openapi-spec.ts --check",
     command: "node --import tsx scripts/maintenance/generate-openapi-spec.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["methodology-versions"],
     outputPaths: ["public/openapi.json"],
     phase: 1,
@@ -370,6 +377,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts --check",
     command: "node --import tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
     bootstrap: true,
+    importLeaf: true,
     outputPaths: ["worker/src/lib/mint-burn-conservation-runtime.generated.json"],
     phase: 0,
     script: "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
@@ -382,6 +390,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts --check",
     command: "node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: [],
     outputPaths: [
       "shared/data/safety-score-v9/incident-reviews-v1.json",
@@ -421,6 +430,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: [],
     outputPaths: [
       "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
@@ -440,6 +450,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --runtime-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --runtime-only",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: [],
     outputPaths: [
       "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
@@ -459,6 +470,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: [],
     outputPaths: ["shared/data/safety-score-v9/custody-entities.generated.json"],
     phase: 0,
@@ -497,6 +509,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only",
     bootstrap: true,
+    importLeaf: true,
     // The packed score-input bytes must exist before their identity is hashed.
     dependsOn: [
       "safety-score-v9-sharded-registries", "safety-score-v9-custody-entities",
@@ -526,6 +539,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-report-card-registry-fingerprint.ts --check",
     command: "node --import tsx scripts/maintenance/generate-report-card-registry-fingerprint.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/stablecoins/report-card-registry-fingerprint.generated.ts"],
     phase: 1,
@@ -549,6 +563,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-legacy-stablecoin-redirects.ts --check",
     command: "node --import tsx scripts/maintenance/generate-legacy-stablecoin-redirects.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/stablecoins/legacy-llama-redirects.generated.json"],
     phase: 1,
@@ -567,6 +582,8 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/build-client-registry.mjs --check",
     command: "node --import tsx scripts/build-data/build-client-registry.mjs",
     bootstrap: true,
+    importLeaf: true,
+    importLeafDirectories: ["shared/data/stablecoins/coins.client.detail"],
     dependsOn: ["stablecoin-catalog"],
     outputPaths: [
       "shared/data/stablecoins/coins.client.list.generated.json",
@@ -607,6 +624,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/build-entity-registry.ts --check",
     command: "node --import tsx scripts/build-data/build-entity-registry.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/entities/entities.client.generated.json"],
     phase: 1,
@@ -633,6 +651,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/build-loan-collateral-exposure.ts --check",
     command: "node --import tsx scripts/build-data/build-loan-collateral-exposure.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/loan-collateral-exposure/index.generated.json"],
     phase: 1,
@@ -658,6 +677,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-runtime.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-runtime.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["safety-score-v9-sharded-registries"],
     outputPaths: ["shared/data/safety-score-v9/incident-runtime-v1.generated.json"],
     phase: 1,
@@ -678,6 +698,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: [],
     outputPaths: ["shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json"],
     phase: 1,
@@ -701,6 +722,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts --check",
     command: "node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/stablecoins/coins.worker-full.generated.json", "worker/.generated/catalog.jsonl.gz"],
     phase: 1,
@@ -714,6 +736,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/generate-stablecoin-client-projections.ts --check",
     command: "node --import tsx scripts/build-data/generate-stablecoin-client-projections.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["stablecoin-catalog", "entity-client-registry"],
     outputPaths: [
       "src/generated/command-palette-search-data.ts",
@@ -778,6 +801,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-cemetery-dataset.ts --check",
     command: "node --import tsx scripts/maintenance/generate-cemetery-dataset.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["report-card-registry-fingerprint", "stablecoin-client-registry"],
     outputPaths: ["public/datasets/stablecoin-cemetery.csv", "public/datasets/stablecoin-cemetery.json"],
     phase: 2,
@@ -820,6 +844,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     buildLifecycle: "maintenance-only",
     checkCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check",
     integrityCheckCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check --integrity-only",
+    freshCheckCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check --require-fresh",
     command: "node --import tsx scripts/maintenance/generate-public-datasets.ts",
     dependsOn: ["methodology-versions", "report-card-registry-fingerprint"],
     outputPaths: ["public/_redirects", "public/datasets/**", "src/lib/datasets/public-dataset-current.ts"],
@@ -1021,6 +1046,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-editorial-style.ts --check",
     command: "node --import tsx scripts/maintenance/generate-editorial-style.ts",
     bootstrap: true,
+    importLeaf: true,
     outputPaths: ["shared/lib/editorial-style.generated.ts"],
     phase: 2,
     script: "scripts/maintenance/generate-editorial-style.ts",
@@ -1037,6 +1063,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrapCommand: "node --import tsx scripts/maintenance/build-og-evergreen.ts --map-only",
     command: "node --import tsx scripts/maintenance/build-og-evergreen.ts",
     bootstrap: true,
+    importLeaf: true,
     dependsOn: ["methodology-versions", "stablecoin-catalog", "stablecoin-client-registry", "stablecoin-client-projections", "case-study-client-index", "changelog-registry", "og-cemetery", "entity-client-registry", "loan-collateral-exposure-index"],
     // PNGs render into the ignored public/og/v2/ build product (like out/): bootstrap never
     // writes it, so it is neither transported nor snapshotted by replay restoration.
@@ -1157,6 +1184,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrapCommand: "node --import tsx scripts/maintenance/generate-compact-logos.ts --map-only",
     command: "node --import tsx scripts/maintenance/generate-compact-logos.ts",
     bootstrap: true,
+    importLeaf: true,
     // WebPs render into ignored public/{logos,chains}/compact/ build products (like public/og/v2/).
     outputPaths: ["src/lib/logo-variants.generated.json"],
     phase: 3,
@@ -1298,7 +1326,7 @@ export function selectGeneratedArtifacts({
   return GENERATED_ARTIFACT_REGISTRY.filter((artifact) => selectedIds.has(artifact.id));
 }
 
-/** @param {{ bootstrap?: boolean, buildLifecycles?: string[], check?: boolean, includeHistory?: boolean, integrityOnly?: boolean, only?: string[], phases?: number[] }} [options] */
+/** @param {{ bootstrap?: boolean, buildLifecycles?: string[], check?: boolean, includeHistory?: boolean, integrityOnly?: boolean, only?: string[], phases?: number[], requireFresh?: boolean }} [options] */
 export function buildGeneratedArtifactPhases({
   bootstrap = false,
   buildLifecycles = [],
@@ -1307,12 +1335,17 @@ export function buildGeneratedArtifactPhases({
   integrityOnly = false,
   only = [],
   phases: phaseFilters = [],
+  requireFresh = false,
 } = {}) {
   const phaseGroups = new Map();
 
   for (const artifact of selectGeneratedArtifacts({ bootstrap, buildLifecycles, check, includeHistory, only, phases: phaseFilters })) {
     const command = check && artifact.checkCommand
-      ? (integrityOnly ? artifact.integrityCheckCommand ?? artifact.checkCommand : artifact.checkCommand)
+      ? (requireFresh
+          ? artifact.freshCheckCommand ?? artifact.checkCommand
+          : integrityOnly
+            ? artifact.integrityCheckCommand ?? artifact.checkCommand
+            : artifact.checkCommand)
       : (bootstrap ? artifact.bootstrapCommand ?? artifact.command : artifact.command);
     const phaseArtifacts = phaseGroups.get(artifact.phase) ?? [];
     phaseArtifacts.push({ ...artifact, command });

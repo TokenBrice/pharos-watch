@@ -18,21 +18,22 @@ export function firstActionableError(output: string | undefined, fallback: strin
 }
 
 export function appendGateSummary(path: string | undefined, lanes: readonly GateLeaf[]): void {
-  if (!path || !lanes.length) return;
+  if (!lanes.length) return;
   // The static coordinator already collected each child. Transport those
   // results directly instead of reparsing interleaved console output.
   if (process.env.PHAROS_STATIC_RESULTS && process.env.npm_lifecycle_event === "check:pr:static") {
     const leaves = lanes.map((leaf) => laneLeaf(leaf.id, leaf.command,
       leaf.exitCode ?? (leaf.status === "passed" ? 0 : leaf.status === "skipped" ? 130 : 1),
-      [leaf.firstError, leaf.failureTail].filter(Boolean).join("\n")));
+      [leaf.firstError, leaf.failureTail].filter(Boolean).join("\n"), leaf.durationMs));
     writeFileSync(process.env.PHAROS_STATIC_RESULTS, JSON.stringify(leaves));
   }
+  if (!path) return;
   const cell = (text: string) => text.replace(/\s+/g, " ").slice(0, 240)
     .replaceAll("\\", "\\\\").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const lines = renderMarkdownRows({
-    headings: ["leaf", "status", "command", "firstError"],
+    headings: ["leaf", "status", "durationMs", "command", "firstError"],
     rows: lanes,
-    cells: (lane) => [cell(lane.id), lane.status, cell(lane.command), cell(lane.firstError ?? "")],
+    cells: (lane) => [cell(lane.id), lane.status, String(lane.durationMs), cell(lane.command), cell(lane.firstError ?? "")],
   });
   appendFileSync(path, lines.join("\n") + "\n\n");
 }
@@ -107,14 +108,14 @@ export interface LaneResult {
   lane: string;
   status: "passed" | "failed";
   durationMs: number;
-  leaves: Array<{ id: string; cmd: string; exitCode: number; failedTests: string[]; errorLines: string[] }>;
+  leaves: Array<{ id: string; cmd: string; exitCode: number; durationMs?: number; failedTests: string[]; errorLines: string[] }>;
   omittedLeaves?: number;
 }
 
-export function laneLeaf(id: string, cmd: string, exitCode: number, output = ""): LaneResult["leaves"][number] {
+export function laneLeaf(id: string, cmd: string, exitCode: number, output = "", durationMs?: number): LaneResult["leaves"][number] {
   const failedTests = exitCode ? [...stripVTControlCharacters(output).matchAll(/^\s*(?:FAIL\s+|×\s+)(.+)$/gm)]
     .map((match) => match[1].trim()).slice(0, 20) : [];
-  return { id, cmd, exitCode, failedTests, errorLines: exitCode ? actionableLines(output) : [] };
+  return { id, cmd, exitCode, durationMs, failedTests, errorLines: exitCode ? actionableLines(output) : [] };
 }
 
 /** Keep the first error of each failure ahead of additional context or passing leaves. */
