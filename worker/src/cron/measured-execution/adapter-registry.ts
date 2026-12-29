@@ -14,6 +14,7 @@ import {
   type DexMeasuredExecutionFluidDexPoolProof,
   type DexMeasuredExecutionPoolBindingProof,
   type DexMeasuredExecutionProfile,
+  type DexMeasuredExecutionProofFields,
   type DexMeasuredExecutionRegistryBindingProof,
   type DexMeasuredExecutionStableSwapNgFactoryBindingProof,
   type DexMeasuredExecutionTarget,
@@ -176,17 +177,7 @@ export interface AdapterPoolBindingContext {
   markBudgetStop: (states: readonly TargetQuoteState[], reason: string | null) => void;
 }
 
-export type AdapterProfileProofPatch = Partial<
-  Pick<
-    DexMeasuredExecutionProfile,
-    | "poolBindingProof"
-    | "registryBindingProof"
-    | "stableSwapNgFactoryBindingProof"
-    | "curveCompositeProof"
-    | "uniswapV4PoolProof"
-    | "fluidDexPoolProof"
-  >
->;
+export type AdapterProfileProofPatch = DexMeasuredExecutionProofFields;
 
 export interface MeasuredExecutionAdapter {
   readonly kind: MeasuredExecutionAdapterKind;

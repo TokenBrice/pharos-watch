@@ -1,5 +1,5 @@
 import { z } from "zod";
-import methodologyPolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import { issue, CanonicalKeySchema } from "./safety-schema-primitives";
 import { RedemptionRouteSuspensionSchema, RedemptionCapacityScoringHorizonSchema } from "./redemption";
 import { V9ReserveBoundedFactSchema } from "./reserve-bounded-facts";
@@ -1704,7 +1704,7 @@ export function validateFactSetAsset(
       for (const message of findV9EvidenceCauseProofIssues({
         proof: gap.causeProof, assetId: asset.assetId, scope: gap.causeScope ?? null,
         asOfSec: value.asOfSec, evidence: asset.evidence,
-        researchMaxAgeSec: methodologyPolicy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec,
+        researchMaxAgeSec: V9_POLICY_CONTRACT.reviewedResearchMaxAgeSec,
         evidenceById,
       })) {
         issue(ctx, ["assets", assetIndex, "gaps", gapIndex, "causeProof"], message);

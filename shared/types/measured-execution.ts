@@ -386,6 +386,21 @@ export const DexMeasuredExecutionProfileSchema = /* @__PURE__ */ (() => z.object
 }))();
 export type DexMeasuredExecutionProfile = z.infer<typeof DexMeasuredExecutionProfileSchema>;
 
+const DEX_MEASURED_EXECUTION_PROOF_KEYS = [
+  "poolBindingProof",
+  "registryBindingProof",
+  "stableSwapNgFactoryBindingProof",
+  "curveCompositeProof",
+  "uniswapV4PoolProof",
+  "fluidDexPoolProof",
+] as const;
+
+type DexMeasuredExecutionProofKey = (typeof DEX_MEASURED_EXECUTION_PROOF_KEYS)[number];
+
+export type DexMeasuredExecutionProofFields = Partial<
+  Pick<DexMeasuredExecutionProfile, DexMeasuredExecutionProofKey>
+>;
+
 // Explicit picks keep future private proof fields out of the public wire shape.
 const DexMeasuredExecutionPoolProvenanceSchema = /* @__PURE__ */ (() => DexMeasuredExecutionPoolBindingProofSchema.pick({
   factoryAddress: true,

@@ -1,4 +1,10 @@
+import { Buffer } from "node:buffer";
 import { brotliDecompressSync } from "node:zlib";
+
+// Workers' ambient Buffer declaration is untyped; retain the native byte decoder.
+const nativeBuffer = Buffer as {
+  from(value: string, encoding: "base64"): Uint8Array;
+};
 import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json";
 import {
   projectV9MechanismProfile,
@@ -345,8 +351,8 @@ export function expandOverlayReview(
 }
 
 function decodeMechanismAsset() {
-  const raw = "brotli" in mechanismReviewOverlaysAsset && typeof mechanismReviewOverlaysAsset.brotli === "string"
-    ? JSON.parse(brotliDecompressSync(Buffer.from(mechanismReviewOverlaysAsset.brotli, "base64")).toString("utf8"))
+  const raw: unknown = "brotli" in mechanismReviewOverlaysAsset && typeof mechanismReviewOverlaysAsset.brotli === "string"
+    ? JSON.parse(brotliDecompressSync(nativeBuffer.from(mechanismReviewOverlaysAsset.brotli, "base64")).toString("utf8"))
     : mechanismReviewOverlaysAsset;
   return SafetyScoreV9MechanismReviewOverlayEnvelopeSchema.parse(raw);
 }

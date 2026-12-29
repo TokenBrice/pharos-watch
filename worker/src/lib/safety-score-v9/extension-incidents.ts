@@ -1,6 +1,13 @@
+import { Buffer } from "node:buffer";
 import { brotliDecompressSync } from "node:zlib";
+
+// Workers' ambient Buffer declaration is untyped; retain the native byte decoder.
+const nativeBuffer = Buffer as {
+  from(value: string, encoding: "base64"): Uint8Array;
+};
 import incidentRuntimeAsset from "@shared/data/safety-score-v9/incident-runtime-v1.generated.json";
 import { z } from "zod";
+import { isRecord } from "@shared/lib/type-guards";
 import { Sha256Schema } from "@shared/types/safety-schema-primitives";
 import type { ResearchEvidence } from "@shared/types/safety-score-v9-research-evidence";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
@@ -115,10 +122,13 @@ export interface NegativeIncidentReviewRead {
 export const SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST = Sha256Schema.parse(incidentRuntimeAsset.digest);
 
 function loadIncidentRegistries() {
-  const asset = incidentRuntimeAsset as unknown as Record<string, unknown>;
-  const decoded = typeof asset.brotli === "string"
-    ? JSON.parse(brotliDecompressSync(Buffer.from(asset.brotli, "base64")).toString("utf8")) as Record<string, unknown>
-    : {};
+  const asset: Record<string, unknown> = isRecord(incidentRuntimeAsset) ? incidentRuntimeAsset : {};
+  let decoded: Record<string, unknown> = {};
+  if (typeof asset.brotli === "string") {
+    const parsed: unknown = JSON.parse(brotliDecompressSync(nativeBuffer.from(asset.brotli, "base64")).toString("utf8"));
+    if (!isRecord(parsed)) throw new Error("Invalid packed incident runtime asset");
+    decoded = parsed;
+  }
   const { digest: _digest, brotli: _brotli, ...overrides } = asset;
   const incidentEnvelope = V9ReviewedIncidentRegistryEnvelopeSchema.parse({ ...decoded, ...overrides });
   const incidentsByAssetId = createReviewedAssetRegistry({

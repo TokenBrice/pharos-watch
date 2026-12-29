@@ -33,7 +33,14 @@ import type {
   AssetExtension,
   SafetyScoreV9FactSetExtensionV2,
 } from "./fact-set-schema";
+import { Buffer } from "node:buffer";
 import { brotliDecompressSync } from "node:zlib";
+import { z } from "zod";
+
+// Workers' ambient Buffer declaration is untyped; retain the native byte decoder.
+const nativeBuffer = Buffer as {
+  from(value: string, encoding: "base64"): Uint8Array;
+};
 import classificationsAsset from "@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json";
 import {
   V9EvidenceGapClassificationSchema, V9TypedReviewGapClassificationSchema, v9EvidenceCauseScopeKey,
@@ -47,19 +54,18 @@ import { allocationReviewClockSec as reviewAdmissionClockSec } from "@shared/typ
 /** Re-exported from shared/types/safety-score-v9-facts.ts (single authority). */
 export { PHYSICAL_DELIVERY_CAPACITY_POLICY_RULE_ID };
 
+const ClassificationsEnvelopeSchema = z.object({
+  entries: z.array(z.looseObject({ assetId: z.string() })),
+  sourceObservations: z.array(z.object({ id: z.string(), value: z.unknown() })),
+  searchedSurfaceObservations: z.array(z.object({ id: z.string(), value: z.unknown() })),
+});
+
 // Immutable imported evaluation input; validation failures stay asset-local.
 function loadClassifications() {
-  const envelope = "brotli" in classificationsAsset && typeof classificationsAsset.brotli === "string"
-    ? JSON.parse(brotliDecompressSync(Buffer.from(classificationsAsset.brotli, "base64")).toString("utf8")) as {
-        entries: readonly { assetId: string; [key: string]: unknown }[];
-        sourceObservations: readonly { id: string; value: unknown }[];
-        searchedSurfaceObservations: readonly { id: string; value: unknown }[];
-      }
-    : (classificationsAsset as unknown as {
-        entries: readonly { assetId: string; [key: string]: unknown }[];
-        sourceObservations: readonly { id: string; value: unknown }[];
-        searchedSurfaceObservations: readonly { id: string; value: unknown }[];
-      });
+  const rawEnvelope: unknown = "brotli" in classificationsAsset && typeof classificationsAsset.brotli === "string"
+    ? JSON.parse(brotliDecompressSync(nativeBuffer.from(classificationsAsset.brotli, "base64")).toString("utf8"))
+    : classificationsAsset;
+  const envelope = ClassificationsEnvelopeSchema.parse(rawEnvelope);
   return createReviewedAssetRegistry({
     rows: envelope.entries,
     schema: V9EvidenceGapClassificationSchema,
