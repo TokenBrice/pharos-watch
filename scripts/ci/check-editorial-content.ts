@@ -991,7 +991,7 @@ export async function checkEditorialContent(repoRoot = process.cwd()): Promise<s
 }
 
 export function extractEditorialViolationRule(issue: string): string {
-  return issue.match(/\[([a-z0-9-]+)\]/)?.[1] ?? "editorial-content";
+  return issue.match(/(?:^|\s)\[([a-z][a-z0-9-]*)\](?=\s|$)/)?.[1] ?? "editorial-content";
 }
 
 runDirectCli(import.meta.url, async () => {

@@ -117,6 +117,44 @@ describe("methodology version shard retention guards", () => {
     });
   });
 
+  it("handles minimal historical base shard shapes and rejects unmapped historical directories", () => {
+    withMethodologyFixtureRepo((dir) => {
+      const git = (args: string[]) =>
+        execFileSync("git", args, {
+          cwd: dir,
+          stdio: "ignore",
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: "Test",
+            GIT_AUTHOR_EMAIL: "test@example.com",
+            GIT_COMMITTER_NAME: "Test",
+            GIT_COMMITTER_EMAIL: "test@example.com",
+          },
+        });
+      // Commit a base blob with minimal `{ version }` entries (simulating an older schema)
+      // plus an unmapped directory test case.
+      const v5Path = join(dir, "shared/data/methodology-changelogs/pricing-pipeline/v5.json");
+      const realV5 = readFileSync(v5Path, "utf8");
+      const minimalV5 = (JSON.parse(realV5) as Array<{ version: string }>).map(({ version }) => ({ version }));
+      writeFileSync(v5Path, `${JSON.stringify(minimalV5, null, 2)}\n`, "utf8");
+      git(["init", "-q"]);
+      git(["add", "shared/data/methodology-changelogs", ".ci/adr3-methodology-ledger.json"]);
+      git(["commit", "-q", "-m", "minimal-base"]);
+
+      // Restore full current v5.json on HEAD working tree -> minimal base parses cleanly.
+      writeFileSync(v5Path, realV5, "utf8");
+      expect(() => buildMethodologyVersionArtifacts(dir, { retentionBase: "HEAD" })).not.toThrow();
+
+      // An unmapped directory at base must fail closed rather than silently skipping.
+      const strayDir = join(dir, "shared/data/methodology-changelogs/unmapped-lane");
+      cpSync(join(dir, "shared/data/methodology-changelogs/pricing-pipeline"), strayDir, { recursive: true });
+      git(["add", "shared/data/methodology-changelogs/unmapped-lane"]);
+      git(["commit", "-q", "-m", "add-unmapped"]);
+      rmSync(strayDir, { recursive: true, force: true });
+      expect(() => buildMethodologyVersionArtifacts(dir, { retentionBase: "HEAD" })).toThrow(/not mapped to any lane/i);
+    });
+  });
+
   it("emits updated lane version leaf on a simulated PSI bump", () => {
     withMethodologyFixtureRepo((dir) => {
       const psiPath = join(dir, "shared/data/methodology-changelogs/stability-index/v3.json");

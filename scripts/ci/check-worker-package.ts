@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
@@ -123,7 +124,7 @@ function checkBundleSources(
   directory: string,
   label: string,
   forbidden: string,
-  rejectFile: (name: string) => boolean,
+  rejectFile: (relPath: string, fullPath: string) => boolean,
   rejectSource: (normalized: string) => boolean,
 ): boolean {
   let sourceCount = 0;
@@ -140,7 +141,8 @@ function checkBundleSources(
         continue;
       }
       if (!entry.isFile()) continue;
-      if (rejectFile(entry.name)) reject(path);
+      const relPath = relative(directory, path).replaceAll("\\", "/");
+      if (rejectFile(relPath, path)) reject(path);
       if (!entry.name.endsWith(".map")) continue;
       try {
         const map: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -211,18 +213,44 @@ function checkPublicCatalogIsolation(directory: string): boolean {
   );
 }
 
+const REPO_ROOT = resolve(import.meta.dirname, "../..");
+const cachedMethodologyShardHashesByRoot = new Map<string, ReadonlySet<string>>();
+
+function getMethodologyShardHashes(repoRoot = REPO_ROOT): ReadonlySet<string> {
+  const cached = cachedMethodologyShardHashesByRoot.get(repoRoot);
+  if (cached) return cached;
+  const dir = resolve(repoRoot, "shared/data/methodology-changelogs");
+  const hashes = new Set<string>();
+  if (existsSync(dir)) {
+    for (const file of findFiles(dir, (name) => name.endsWith(".json"))) {
+      hashes.add(createHash("sha256").update(readFileSync(file)).digest("hex"));
+    }
+  }
+  if (hashes.size > 0) cachedMethodologyShardHashesByRoot.set(repoRoot, hashes);
+  return hashes;
+}
+
 /**
  * Raw methodology changelog histories (1.79 MB prose JSON) stay out of both
  * Public and Heavy Worker bundles; Worker code reads lightweight generated
  * version leaves, `windows.generated.ts`, or compressed `tape.generated.json`.
  */
-function checkWorkerMethodologyIsolation(directory: string, role: string): boolean {
+export function checkWorkerMethodologyIsolation(directory: string, role: string, repoRoot = REPO_ROOT): boolean {
   const label = role === "heavy" ? "Heavy" : "Public";
+  const shardHashes = getMethodologyShardHashes(repoRoot);
   return checkBundleSources(
     directory,
     label,
     "methodology-changelog-prose",
-    (name) => /(?:^|\/)shared\/data\/methodology-changelogs\//.test(name),
+    (relPath, fullPath) => {
+      if (/(?:^|\/)shared\/data\/methodology-changelogs\//.test(relPath)) return true;
+      if (!relPath.endsWith(".json") || shardHashes.size === 0) return false;
+      try {
+        return shardHashes.has(createHash("sha256").update(readFileSync(fullPath)).digest("hex"));
+      } catch {
+        return false;
+      }
+    },
     (normalized) =>
       /(?:^|\/)shared\/lib\/methodology-versions\/registry\.generated\.[cm]?[jt]s$/.test(normalized) ||
       /(?:^|\/)shared\/data\/methodology-changelogs\//.test(normalized),

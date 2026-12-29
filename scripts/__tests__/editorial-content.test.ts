@@ -341,6 +341,9 @@ describe("authored editorial JSON", () => {
     // Quoted id/href keys stay exempt just like unquoted identifier keys.
     expect(scanMethodologyDiaryTokens("sample.ts", 'export const Q = { "id": "version-v4.1", "href": "/methodology/v4.1" };')).toEqual([]);
     expect(extractEditorialViolationRule('src/lib/methodology-content/sample.ts: [methodology-r1-diary] New version diary mention "v4.2"')).toBe("methodology-r1-diary");
+    expect(extractEditorialViolationRule("shared/data/stablecoins/coins/hard.json:notices[0].title [no-clause-dash] —")).toBe("no-clause-dash");
+    expect(extractEditorialViolationRule("src/lib/case-studies/demo.json:sections[12].lead[0] [headline-length] too long")).toBe("headline-length");
+    expect(extractEditorialViolationRule("shared/data/stablecoins/coins/bad.json: SyntaxError")).toBe("editorial-content");
 
     withTempRepo("pharos-methodology-r1", baseFiles, (dir) => {
       expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([]);

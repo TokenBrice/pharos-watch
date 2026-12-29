@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { matchRows, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
-import { getMethodologyTapeDomains, type MethodologyTapeEntry } from "@shared/lib/methodology-versions/tape";
+import * as tapeModule from "@shared/lib/methodology-versions/tape";
 import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { PlacedProjectTapeResultSchema as TapeResult } from "@shared/types/placed-executor";
 import * as abort from "../../lib/abort";
@@ -341,15 +341,20 @@ describe("projectTape", () => {
     });
     expect(visible.rows.map((row) => row.methodology_version)).toEqual(["8.56"]);
 
-    const entries = getMethodologyTapeDomains().find((lane) => lane.domain === "yield")!.changelog as MethodologyTapeEntry[];
-    entries.push({ ...entries[0]!, version: "0.0-invalid", effectiveAt: 0 });
+    const baseDomains = tapeModule.getMethodologyTapeDomains();
+    const mutatedDomains = baseDomains.map((lane) =>
+      lane.domain === "yield"
+        ? { ...lane, changelog: [...lane.changelog, { ...lane.changelog[0]!, version: "0.0-invalid", effectiveAt: 0 }] }
+        : lane,
+    );
+    const domainsSpy = vi.spyOn(tapeModule, "getMethodologyTapeDomains").mockReturnValue(mutatedDomains);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
       expect(await projectMethodologyBumps(db)).toEqual({ projected: 0, advanced: null });
       expect(getRow("methodology:yield", "0.0-invalid")).toBeUndefined();
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("Skipping methodology entry yield v0.0-invalid"));
     } finally {
-      entries.pop();
+      domainsSpy.mockRestore();
       warn.mockRestore();
     }
   });
