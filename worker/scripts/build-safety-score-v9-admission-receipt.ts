@@ -31,7 +31,7 @@ import transferReviewOverlaysAsset from "@shared/data/safety-score-v9/transfer-r
 import wrapperAllocationReviewsAsset from "@shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json";
 import { compareCodeUnits } from "@shared/lib/compare";
 import { deriveEffectiveDependencies } from "@shared/lib/dependency-derivation";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import {
   computeRedemptionPayloadFingerprint,
   computeReportCardsRegistryFingerprint,

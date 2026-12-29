@@ -18,7 +18,7 @@ import { isDepegResolverEnabled } from "@/lib/feature-flags";
 import { cn } from "@/lib/utils";
 import { OPEN_INCIDENT_TIER_BADGES } from "@shared/lib/classification";
 import { formatPercent } from "@shared/lib/format";
-import { DDR_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { DDR_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import {
   DDR_PUBLIC_WARNING,
   DDR_RESOLUTION_TIER_VALUES,

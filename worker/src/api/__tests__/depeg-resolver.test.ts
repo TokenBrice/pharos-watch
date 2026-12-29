@@ -6,9 +6,11 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
   DDR_METHODOLOGY_VERSION,
   DDR_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
+import {
   DDR_PREDICTION_POLICY_VERSION,
   DDR_SNAPSHOT_CACHE_GENERATION as DDR_PUBLIC_SNAPSHOT_CACHE_GENERATION,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+} from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import {
   buildDdrManifestBasePayload,
   computeDdrManifestBasePayloadHash,

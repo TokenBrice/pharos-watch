@@ -25,7 +25,7 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import {
   MINT_BURN_FLOW_METHODOLOGY_CHANGELOG_PATH,
   MINT_BURN_FLOW_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/mint-burn-flow.generated";
 
 const TIME_RANGES: { value: number; label: string }[] = [
   { value: 24, label: "24h" },

@@ -15,7 +15,7 @@ import { assessDetectionReference, assessIndependentPeerMove, attachDetectionRef
 import { admittedDeviationBps, evaluateReferenceAdmission } from "@shared/lib/reference-admission";
 import { getPublishedReferenceEvidence, readAdmittedNativeEventObservation } from "../lib/psi-reference";
 import { asRawDeviationBps, type ReferenceAdmission } from "@shared/types/reference-admission";
-import { PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/stability-index.generated";
 import { round1 } from "@shared/lib/math";
 import { DEWS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import type { CronResult } from "../lib/cron-logger";

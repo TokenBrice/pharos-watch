@@ -12,10 +12,8 @@ import {
   loadStressSignalCurrentRowForCoin,
   loadStressSignalCurrentRows,
 } from "../lib/stress-signals-current-rows";
-import {
-  DEPEG_DEWS_METHODOLOGY_VERSION,
-} from "@shared/lib/methodology-versions/constants";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { DEPEG_DEWS_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-dews.generated";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { WORKER_ACTIVE_IDS as ACTIVE_IDS, WORKER_READABLE_IDS as READABLE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEWS_ELIGIBLE_IDS } from "@shared/lib/psi-eligible";
 import { unwrapStressSignalsEnvelope } from "@shared/lib/stress-signals-envelope";

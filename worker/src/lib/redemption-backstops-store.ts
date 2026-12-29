@@ -29,8 +29,8 @@ import {
   REDEMPTION_BACKSTOP_METHODOLOGY_CHANGELOG_PATH,
   REDEMPTION_BACKSTOP_METHODOLOGY_VERSION,
   REDEMPTION_BACKSTOP_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+} from "@shared/lib/methodology-versions/redemption-backstop.generated";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import {
   REDEMPTION_BACKSTOP_COMPONENT_WEIGHTS,

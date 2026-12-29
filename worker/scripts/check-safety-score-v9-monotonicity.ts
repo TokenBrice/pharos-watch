@@ -57,7 +57,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import reserveBoundRegistry from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
 import { deriveLenderBookObservationIdentity, supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 import { scoreV9EvaluatedAsset, type V9ProductionScoreTrace } from "@shared/lib/safety-score-v9/score";

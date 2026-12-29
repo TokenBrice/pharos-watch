@@ -13,7 +13,7 @@ import {
   HOMEPAGE_EVIDENCE_MAX_CHARS, HOMEPAGE_EVIDENCE_METHODOLOGY as methodology, HOMEPAGE_EVIDENCE_VERSION as version,
   mergeHomepageEvidence, parseHomepageEvidence, persistHomepageEvidence, restoreHomepageEvidence,
 } from "@/lib/homepage-evidence-persistence";
-import { DEPEG_DEWS_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { DEPEG_DEWS_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-dews.generated";
 import { reconcileHomepageEvidence } from "@/lib/homepage-evidence";
 import { HOMEPAGE_EVIDENCE_TEST_NOW as now, makeHomepageEvidence } from "@/test/fixtures/homepage-evidence";
 import { deriveDataHealth } from "@/lib/data-health";

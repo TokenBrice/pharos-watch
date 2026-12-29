@@ -417,12 +417,12 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   if (sharedGuardInfra || hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {
     selected.push({ name: "check:script-entrypoints" });
   }
-  if (hasProd(/^shared\/data\/(?:stablecoins|coverage-dispositions)\/|^shared\/lib\/(?:stablecoins|dependency|live-reserve|redemption|reserve-symbol-matchers|chains\/l2beat-audit|methodology-versions\/constants)|^shared\/types\/(?:dependency|reserves|stablecoin-meta)|^worker\/src\/(?:cron\/reserve-adapters|lib\/live-reserves)\/|^scripts\/(?:ci\/check-dependency-review-gaps\.ts|lib\/dependency-coverage-audit\.ts)$/)) {
+  if (hasProd(/^shared\/data\/(?:stablecoins|coverage-dispositions)\/|^shared\/lib\/(?:stablecoins|dependency|live-reserve|redemption|reserve-symbol-matchers|chains\/l2beat-audit|methodology-versions\/(?:safety-score\.ts|current-version\.json))|^shared\/types\/(?:dependency|reserves|stablecoin-meta)|^worker\/src\/(?:cron\/reserve-adapters|lib\/live-reserves)\/|^scripts\/(?:ci\/check-dependency-review-gaps\.ts|lib\/dependency-coverage-audit\.ts)$/)) {
     selected.push({ name: "check:dependency-review-gaps" });
   }
   if (
     sharedGuardInfra
-    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts|missing-artifact-preflight\.mts))/)
+    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|methodology-content|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/|methodology\/sections\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts|missing-artifact-preflight\.mts))/)
     || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
   ) {
     selected.push({ name: "check:editorial-content" });
@@ -624,7 +624,7 @@ export function buildPrStaticCheckPlan(
   const domains = [
     ["oracle-risk", /oracle-risk/],
     ["mechanism-archetype", /mechanism-archetype/],
-    ["redemption-backstops", /redemption-backstop|^shared\/(?:types\/redemption|lib\/(?:live-reserve-adapters|methodology-versions\/constants))/],
+    ["redemption-backstops", /redemption-backstop|^shared\/(?:types\/redemption|lib\/live-reserve-adapters)/],
   ] as const;
   const args = domains.filter(([, pattern]) => catalogChanged || coverageInputs.some((file) => pattern.test(file)))
     .map(([domain]) => `--domain=${domain}`);

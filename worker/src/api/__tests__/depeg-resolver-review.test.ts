@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DDR_METHODOLOGY_VERSION,
   DDR_METHODOLOGY_VERSION_LABEL,
-  DDRR_REVIEWER_VERSION,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
+import { DDRR_REVIEWER_VERSION } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { DdrrResponseSchema, DdrrResponseOpenApiSchema, type DdrrResponse, type DdrrRow } from "@shared/types/depeg-resolver-review";
 import { handleDepegResolverReview } from "../depeg-resolver-review";
 import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";

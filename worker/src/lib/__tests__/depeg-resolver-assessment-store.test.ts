@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DDR_METHODOLOGY_VERSION,
   DDR_METHODOLOGY_VERSION_LABEL,
-  DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
   DDR_METHODOLOGY_CHANGELOG_PATH,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
+import { DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {

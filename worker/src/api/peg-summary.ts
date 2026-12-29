@@ -40,7 +40,7 @@ import {
   EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL,
   IncidentProjectionUnavailableError,
 } from "../lib/depeg-event-projection";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 
 /**
  * The peg unit the live observation map admits: the curated registry currency

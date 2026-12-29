@@ -21,7 +21,7 @@
  * tape_events (source_table, source_row_id, transition) unique index.
  */
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import type { TapeEventSeverity } from "@shared/types/tape-event";
 

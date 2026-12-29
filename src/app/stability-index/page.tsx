@@ -12,7 +12,7 @@ import type { FaqItem } from "@/lib/faq";
 import {
   PSI_METHODOLOGY_CHANGELOG_PATH,
   PSI_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/stability-index.generated";
 import { PSI_CONDITION_BANDS } from "@shared/lib/psi-policy";
 
 const description = "Historical Pharos Stability Index scores, component breakdowns, and condition band analysis for the stablecoin market.";

@@ -25,7 +25,7 @@ import { loadPreviousYieldPublicationSnapshot } from "../yield-sync/publication-
 import { cleanupFalseLinkedVariantSourceSwitches } from "../yield-sync/history-repair";
 import { materializeYieldHistoryDaily, pruneYieldTables } from "../yield-sync/history";
 import { getRankingStaleThresholdMs } from "../../lib/yield-ranking-helpers";
-import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import { buildPreviewYieldRankingsArtifacts } from "../yield-sync/publication";
 import type { PreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
 import { publishYieldCoordinatorResults } from "../yield-sync/publication";

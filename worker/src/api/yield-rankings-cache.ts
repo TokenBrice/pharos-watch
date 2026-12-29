@@ -4,7 +4,7 @@ import { prepareCacheUpsert } from "../lib/db-cache";
 import { safetyScorePublicationIdentitiesAreComparable } from "@shared/lib/safety-score-publication";
 import { isYieldSafetyFallbackWithinWindow } from "@shared/lib/yield-safety-fallback";
 import { YieldCoinCohortSchema, YieldRankingsResponseSchema, type YieldRankingsCoinResponse } from "@shared/types/yield";
-import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import { jsonResponse } from "../lib/api-response";
 import { sleep } from "../lib/abort";
 import { loadActiveSafetyScoreIndex } from "../lib/safety-score-index";

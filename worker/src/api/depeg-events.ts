@@ -33,7 +33,7 @@ import {
   rowToPublicDepegEvent,
 } from "../lib/depeg-event-projection";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { WORKER_ACTIVE_META_BY_ID as ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DepegEvent, DepegPendingIncident } from "@shared/types/peg";
 import { toErrorMessage } from "@shared/lib/error-utils";

@@ -134,3 +134,7 @@ export function formatMethodologyDisplayDate(date: string): string {
 export function methodologyChangelogEntryId(version: string): string {
   return `changelog-v-${slugifyId(version)}`;
 }
+
+export function methodologyArchiveKey(version: string): string {
+  return `v${version.replace(/^v/, "").split(".")[0]}`;
+}

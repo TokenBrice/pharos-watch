@@ -6,7 +6,7 @@ import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
-import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/windows.generated";
 import { INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 import { DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES } from "@/lib/digest-registry";
 import sitemapDates from "@/generated/sitemap-dates.json";

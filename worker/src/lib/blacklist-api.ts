@@ -1,4 +1,4 @@
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import type { BlacklistEvent } from "@shared/types/blacklist";
 import type { BlacklistPersistedRow } from "./blacklist/shared";
 

@@ -1,7 +1,7 @@
 import {
   LIQUIDITY_METHODOLOGY_CHANGELOG_PATH,
   LIQUIDITY_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { MethodologySectionShell } from "../../methodology-shared";
 import { LIQUIDITY_SECTION_CONTENT } from "@/lib/methodology-content";
 import { LiquidityTechnicalDetails } from "./liquidity-technical-details";

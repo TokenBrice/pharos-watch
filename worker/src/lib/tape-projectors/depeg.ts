@@ -34,7 +34,7 @@ import {
   type ProjectorResult,
 } from "./types";
 import { formatDuration, formatPrice } from "@shared/lib/format";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { classifyDepegClosure, DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC, DEPEG_RECOVERY_CLOSE_REASONS } from "@shared/lib/depeg-closure";
 import { getPegTaxonomyByCurrency, getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";

@@ -20,7 +20,7 @@ import { canonicalV9RouteKey, computeV9FactSetDigest } from "@shared/lib/safety-
 import type { ExitRouteObservation } from "@shared/types/exit-route";
 import { makeV9FixedInput, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { iterateEvidenceResponsibilityFacts } from "@shared/types/safety-score-v9-public-evidence-facts";
 import { resolveCauseGapId } from "@shared/types/safety-score-v9-public-cause-gaps";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";

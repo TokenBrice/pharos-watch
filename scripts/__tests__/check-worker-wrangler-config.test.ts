@@ -4,7 +4,14 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { checkWorkerWranglerConfig, evaluateWorkerWranglerConfig as evalCfg } from "../ci/check-worker-wrangler-config";
-import { checkHeavyReachability, checkSourceMapSizes, checkWorkerPackage, WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES, WORKER_UPLOAD_GZIP_BUDGET_BYTES } from "../ci/check-worker-package";
+import {
+  checkHeavyReachability,
+  checkSourceMapSizes,
+  checkWorkerMethodologyIsolation,
+  checkWorkerPackage,
+  WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES,
+  WORKER_UPLOAD_GZIP_BUDGET_BYTES,
+} from "../ci/check-worker-package";
 import {
   collectRuntimeEnvReads, collectSourceEnvKeys, findEnvExamplePolicyErrors, findUndeclaredRuntimeEnvKeys,
   findWranglerBindingContractErrors, getWorkerEnvBindings, parseWranglerWorkerConfigBindings,
@@ -397,6 +404,29 @@ describe("check-worker-package", () => {
       return res;
     });
     expect(checkWorkerPackage({ run })).toEqual({ status: 0 });
+  });
+
+  it.each(["public", "heavy"] as const)("rejects methodology changelog prose in %s bundles via source map, nested path, or flattened shard", (role) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    writeFileSync(join(root, "worker.js.map"), JSON.stringify({ sources: ["../../shared/lib/methodology-versions/windows.generated.ts"] }));
+    expect(checkWorkerMethodologyIsolation(root, role)).toBe(true);
+
+    // Source-map reference to registry.generated.ts fails.
+    writeFileSync(join(root, "worker.js.map"), JSON.stringify({ sources: ["../../shared/lib/methodology-versions/registry.generated.ts"] }));
+    expect(checkWorkerMethodologyIsolation(root, role)).toBe(false);
+
+    // Separate emitted file under shared/data/methodology-changelogs/ fails even with a clean map.
+    writeFileSync(join(root, "worker.js.map"), JSON.stringify({ sources: ["../../shared/lib/methodology-versions/windows.generated.ts"] }));
+    mkdirSync(join(root, "shared/data/methodology-changelogs/pricing-pipeline"), { recursive: true });
+    writeFileSync(join(root, "shared/data/methodology-changelogs/pricing-pipeline/v5.json"), "[]");
+    expect(checkWorkerMethodologyIsolation(root, role)).toBe(false);
+    rmSync(join(root, "shared"), { recursive: true, force: true });
+
+    // Flattened Wrangler JSON asset matching a real changelog shard hash also fails.
+    const shardBytes = readFileSync("shared/data/methodology-changelogs/pricing-pipeline/v5.json");
+    mkdirSync(join(root, "chunks"), { recursive: true });
+    writeFileSync(join(root, "chunks/abc123-v5.json"), shardBytes);
+    expect(checkWorkerMethodologyIsolation(root, role)).toBe(false);
   });
 });
 

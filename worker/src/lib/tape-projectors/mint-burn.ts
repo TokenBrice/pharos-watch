@@ -12,7 +12,7 @@
  * table today, so gauge-band-changed events are left for a follow-up.
  */
 import { WORKER_ACTIVE_IDS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { formatCompactUsd } from "@shared/lib/format";
 import { FLOW_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
 import type { TapeEventSeverity } from "@shared/types/tape-event";

@@ -6,7 +6,7 @@ import type {
 } from "@shared/types/blacklist";
 import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
 import { buildExplorerUrl } from "@shared/lib/explorer";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { ChainConfig } from "../chain-config";
 import { blacklistCanonicalEventFilterSql } from "@shared/lib/blacklist-event-order";

@@ -25,7 +25,7 @@ Read the nearest scoped `AGENTS.md`. Recurring workflows live in `.agents/skills
 3. **Supply ([ADR-8](docs/architecture.md#adr-8)):** DefiLlama list supply is USD (never multiply by price); use `getCirculatingRawOrNull()` / `*OrNull`; ban unreviewed overrides.
 4. **Polling & transport ([ADR-4](docs/architecture.md#adr-4)):** cron hooks use `getPollingWindow()` / `createApiPollingQueryOptions()` (`staleTime` = cadence, `refetchInterval` = 2×); budget 6 connections/trigger and drain bodies first.
 5. **D1 ([ADR-6](docs/architecture.md#adr-6), [ADR-50](docs/architecture.md#adr-50)):** backward-compatible migrations precede Worker deploys; destructive cleanup is separate; fence writes via CAS or `executeAtomicBatch`.
-6. **Methodology ([ADR-3](docs/architecture.md#adr-3)):** strictly increasing numeric decimals (max 2 digits); co-update runtime version, `shared/data/methodology-changelogs/`, owning doc, and methodology copy.
+6. **Methodology ([ADR-3](docs/architecture.md#adr-3)):** use strictly increasing numeric decimals (max 2 decimal digits). Update `shared/data/methodology-changelogs/`, the owning doc and affected methodology copy, then run `npm run methodology:sync`.
 7. **Secrets & scratch:** check ignored root .env.local by name only; Wrangler owns Worker secrets; keep private data out of issues and scratch in ignored agents/.
 8. **Code, tests & acceptance:** code/schemas/registries outrank prose; update owning docs and About; slow (>10 s) or registry-wide tests go nightly ([Extending tests](docs/testing.md#extending-tests)); observe first production execution after cron/scheduler/memory/migration/ingestion changes.
 

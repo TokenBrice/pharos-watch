@@ -1,4 +1,4 @@
-import { SAFETY_SCORE_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 import type { MethodologyChangelogEntry } from "@shared/types/editorial-content";
 import { scoringAnchorId, StructuredChangelogDetail, VersionCard } from "@/components/methodology-history/methodology-changelog-detail";
 import { ScoringChangelogSummaryTables } from "./content-summary";
@@ -11,7 +11,7 @@ export { scoringAnchorId };
  * `shared/data/methodology-changelogs/safety-score/` — no JSX block here.
  */
 export function ScoringChangelogContent({
-  entries = SAFETY_SCORE_METHODOLOGY_CHANGELOG,
+  entries = METHODOLOGY_HISTORIES["safety-score"].changelog,
 }: { entries?: readonly MethodologyChangelogEntry[] }) {
   return (
     <>

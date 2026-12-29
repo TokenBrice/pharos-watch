@@ -8,7 +8,8 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { DDR_INELIGIBLE_AUDIT_VERDICTS } from "@shared/types/depeg-audit";
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
 import { auditVerdictNotInSql } from "./depeg-audit";
-import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC, DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver-constants";
+import { DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/windows.generated";
 import { stableJsonStringifyV1 } from "@shared/lib/depeg-resolver/hash";
 import { executeAtomicBatch, runChunkedInRead } from "./db";
 import {

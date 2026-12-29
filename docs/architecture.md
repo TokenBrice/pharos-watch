@@ -97,8 +97,10 @@ Jump to a record: [ADR-1](#adr-1) · [ADR-2](#adr-2) · [ADR-3](#adr-3) · [ADR-
 
 **Enforcement:** `npm run check:editorial-content`, `npm run check:generated-artifacts`, `shared/lib/methodology-versions/base.ts`
 
-- **Methodology versions are numeric decimals, not semver.** At most two decimal digits, strictly increasing numerically: after `v9.46` use `v9.47` or `v10.0`, never `v9.461`; after `v5.9`, never `5.10`.
-  **Four-target methodology change checklist:** (1) owning runtime version source in `shared/lib/methodology-versions/constants.ts` (Safety: its `current-version.json`); (2) structured history entry under `shared/data/methodology-changelogs/`; (3) owning methodology document; (4) public `/methodology` section when its explanation changes.
+- **Methodology versions increase as numeric decimals.** Use at most two decimal digits. After `v9.46` use `v9.47` or `v10.0`. After `v5.9`, `v5.10` would be a decrease.
+- Declare lanes, routes and document ownership in `shared/lib/methodology-versions/metadata.mts`. Keep policy digest inputs in `LANE_POLICY_INPUTS`.
+- For each change, add the release under `shared/data/methodology-changelogs/`, update the owning document and revise the public `/methodology` explanation when affected. Run `npm run methodology:sync` to regenerate lane versions, histories, windows, tape data and documentation blocks, then record bumped versions in the ledger. Commit the generated changes with the release.
+- Review unchanged-version digest changes separately. Only for a reviewed non-semantic change, pass `npm run methodology:sync -- --accept-methodology-digest=<lane>` explicitly.
 
 #### ADR-4
 

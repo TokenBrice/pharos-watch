@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH,
   BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/blacklist-tracker.generated";
 import {
   METHODOLOGY_LINK_CLASS,
   MethodologyDetails,

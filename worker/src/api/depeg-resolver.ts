@@ -27,7 +27,7 @@ import {
   DDR_PREDICTION_POLICY_VERSION,
   DDR_RESOLUTION_RUBRIC_VERSION,
   DDR_SUPPORT_RULES_VERSION,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+} from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { loadLatestPublicationManifest } from "../lib/depeg-resolver-publication-store";
 import { loadPredictionErrata } from "../lib/depeg-resolver-errata-store";
 import { parseJsonObjectWithSchema } from "../lib/json-parse";

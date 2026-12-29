@@ -1,5 +1,5 @@
 import { formatPercentFromRatio } from "@shared/lib/format";
-import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import type { DdrrSummary } from "@shared/types/depeg-resolver-review";
 
 /**

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EDGE_CACHE_NAMESPACE, createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "../edge-cache";
-import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/yield.generated";
 import { addFreshnessHeaders } from "../../../lib/api-freshness-headers";
 
 function makeContext() {

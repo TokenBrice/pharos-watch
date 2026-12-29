@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS, getPublicApiAccess, getSiteDataAccess } from "@shared/lib/api-endpoints";
 import { projectStablecoinLiveSummary as project } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinDetailResponseSchema, type StablecoinDetailResponse } from "@shared/types/supply";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { isEarlierSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
 import { StablecoinLiveSummarySchema } from "@shared/types/stablecoin-live-summary";
 import { mockD1 } from "@shared/test-utils/mock-d1";

@@ -9,7 +9,7 @@ import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/li
 import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
 import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences";
 import { DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
-import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import type { LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
 import type { CurveNavQuoteRejectionRecord } from "./scoring-helpers";

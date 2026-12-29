@@ -10,8 +10,14 @@ import { CaseStudyContentSchema, MethodologyContentSchema, WeeklyContentSchema }
 import type { CaseStudy, MethodologyChangelogDetailBlock, SummaryHref } from "@shared/types/editorial-content";
 import { buildPrStaticCheckPlan, STRUCTURAL_CHECKS } from "../maintenance/run-pr-static-checks";
 import { validateMethodologyVersion } from "../lib/editorial-content";
-import { buildMethodologyVersionArtifacts, deriveMethodologyVersions } from "../build-data/generate-methodology-versions";
-import { checkEditorialContent, editorialPolicyMonotonicityIssues } from "../ci/check-editorial-content";
+import { buildMethodologyVersionArtifacts } from "../build-data/generate-methodology-versions";
+import {
+  checkEditorialContent,
+  collectMethodologyDiaryViolations,
+  editorialPolicyMonotonicityIssues,
+  extractEditorialViolationRule,
+  scanMethodologyDiaryTokens,
+} from "../ci/check-editorial-content";
 import * as geo from "../maintenance/run-geo-citation-benchmark";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
@@ -44,7 +50,10 @@ describe("methodology declaration validation", () => {
       vi.unstubAllEnvs();
     }
     for (const a of buildMethodologyVersionArtifacts()) expect(readFileSync(a.path, "utf8")).toBe(a.contents);
-    withTempRepo("mv", { "shared/data/methodology-changelogs/pricing-pipeline/v1.json": '[{"version":"1.0","effectiveAt":1},{"version":"1.0","effectiveAt":2}]' }, (d) => expect(() => deriveMethodologyVersions(d)).toThrow(/duplicate/));
+    const release = MethodologyContentSchema.parse(load("shared/data/methodology-changelogs/pricing-pipeline/v1.json"))[0];
+    withTempRepo("mv", {
+      "shared/data/methodology-changelogs/pricing-pipeline/v1.json": JSON.stringify([release, release]),
+    }, (d) => expect(() => buildMethodologyVersionArtifacts(d)).toThrow(/numerically equal/));
   });
 });
 
@@ -215,9 +224,7 @@ describe("authored editorial JSON", () => {
         notices: [{ title: "t".repeat(81), message: "m".repeat(501) }, {}, {}, {}],
       }),
       "public/datasets/stablecoin-cemetery.json": "{\"rows\":[]}",
-      "shared/lib/methodology-versions/registry.ts": "export {};",
-      "shared/lib/methodology-versions/depeg-resolver.ts": "export {};",
-      "shared/lib/methodology-versions/mint-authority.ts": "export {};",
+      "shared/lib/methodology-versions/registry.generated.ts": "export {};",
       "shared/data/methodology-changelogs/index.ts": "export {};",
       "src/data/changelogs/index.ts": "export {};",
       "src/lib/case-studies/index.ts": 'import"./usdc-svb-2023.json";',
@@ -296,6 +303,85 @@ describe("authored editorial JSON", () => {
     ]) {
       expect(buildPrStaticCheckPlan([path], { group: "guards" }).commands.map((command) => command.name), path).toContain("check:editorial-content");
     }
+  });
+
+  it("ratchets methodology R1 patch-diary mentions shrink-only across content and sections", () => {
+    expect(collectMethodologyDiaryViolations()).toEqual([]);
+
+    withTempRepo("pharos-methodology-r1-missing", { "README.md": "ok\n" }, (dir) => {
+      expect(collectMethodologyDiaryViolations(dir, {})).toEqual([
+        expect.stringContaining("[methodology-r1-diary] Required methodology prose scan target is missing"),
+      ]);
+    });
+
+    const baseFiles = {
+      "src/lib/methodology-content/sample.ts": [
+        `export const SAMPLE = {`,
+        `  id: "sample-v1.0",`,
+        `  href: "/methodology/scoring-changelog/archive/v9/#scoring-v9-1",`,
+        `  text: "Grandfathered rule from v4.2 stays allowed.",`,
+        `};`,
+      ].join("\n"),
+      "src/app/methodology/sections/sample-section.tsx": [
+        `export function SampleSection() {`,
+        `  return <section id="sample-v2.0"><a href="/docs/v3.0">Current rule since v5.1.</a></section>;`,
+        `}`,
+      ].join("\n"),
+      "src/app/methodology/sections/sample-section.test.tsx": `export const ignored = "Since v9.9 test fixture";\n`,
+      "src/lib/dependency-exposure-content.json": JSON.stringify({
+        title: "Dependency Exposure",
+        markdownParagraphs: ["Current rules without version history."],
+      }),
+    };
+    const baseline = {
+      "src/lib/methodology-content/sample.ts": ["v4.2"],
+      "src/app/methodology/sections/sample-section.tsx": ["since v5.1"],
+    };
+
+    // Quoted id/href keys stay exempt just like unquoted identifier keys.
+    expect(scanMethodologyDiaryTokens("sample.ts", 'export const Q = { "id": "version-v4.1", "href": "/methodology/v4.1" };')).toEqual([]);
+    expect(extractEditorialViolationRule('src/lib/methodology-content/sample.ts: [methodology-r1-diary] New version diary mention "v4.2"')).toBe("methodology-r1-diary");
+    expect(extractEditorialViolationRule("shared/data/stablecoins/coins/hard.json:notices[0].title [no-clause-dash] —")).toBe("no-clause-dash");
+    expect(extractEditorialViolationRule("src/lib/case-studies/demo.json:sections[12].lead[0] [headline-length] too long")).toBe("headline-length");
+    expect(extractEditorialViolationRule("shared/data/stablecoins/coins/bad.json: SyntaxError")).toBe("editorial-content");
+
+    withTempRepo("pharos-methodology-r1", baseFiles, (dir) => {
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([]);
+
+      // Adding a diary mention inside Dependency Exposure JSON fails.
+      writeFileSync(
+        join(dir, "src/lib/dependency-exposure-content.json"),
+        JSON.stringify({ title: "Dependency Exposure", markdownParagraphs: ["Since v7.99, exposure weights changed."] }),
+      );
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/dependency-exposure-content.json: [methodology-r1-diary] New version diary mention "since v7.99"'),
+      ]);
+      writeFileSync(join(dir, "src/lib/dependency-exposure-content.json"), baseFiles["src/lib/dependency-exposure-content.json"]);
+
+      // Adding a new diary mention in either directory fails.
+      writeFileSync(
+        join(dir, "src/lib/methodology-content/sample.ts"),
+        `${baseFiles["src/lib/methodology-content/sample.ts"]}\nexport const NEW = "Since v7.99 adds a diary note.";\n`,
+      );
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/methodology-content/sample.ts: [methodology-r1-diary] New version diary mention "since v7.99"'),
+      ]);
+
+      // Duplicating an existing grandfathered token also fails (multiset check).
+      writeFileSync(
+        join(dir, "src/lib/methodology-content/sample.ts"),
+        `${baseFiles["src/lib/methodology-content/sample.ts"]}\nexport const DUP = "Another v4.2 mention.";\n`,
+      );
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/methodology-content/sample.ts: [methodology-r1-diary] New version diary mention "v4.2"'),
+      ]);
+
+      // Removing a grandfathered mention requires shrinking the baseline.
+      writeFileSync(join(dir, "src/lib/methodology-content/sample.ts"), `export const SAMPLE = "Current rule without version prefix.";\n`);
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/methodology-content/sample.ts: [stale-methodology-r1-allowance] Remove retired diary baseline entry "v4.2"'),
+      ]);
+    });
   });
 
   it("validates weekly metadata without normalizing authored values", () => {

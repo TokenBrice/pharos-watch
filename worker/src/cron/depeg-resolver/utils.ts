@@ -3,10 +3,8 @@ import type { DdrCoinStructural } from "@shared/lib/depeg-resolver";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { bytesToHex } from "../../lib/hash";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import {
-  DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC,
-  DDR_V2_EFFECTIVE_AT,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver-constants";
+import { DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/windows.generated";
 import { curatedMintPostureBand, resolveV9MintPostureBand } from "@shared/lib/safety-score-v9/mint-posture";
 import {
   WORKER_FROZEN_IDS as FROZEN_IDS,

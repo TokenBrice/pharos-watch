@@ -1,7 +1,7 @@
 import { actualOutcomeFromSourceEventState } from "@shared/lib/depeg-resolver-review";
 import { formatElapsedSeconds, formatPercentFromRatio } from "@shared/lib/format";
 import { DDR_REVIEW_TONE_CLASSES, DEPEG_PENDING_STATE_LABELS } from "@shared/lib/classification";
-import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import { DDRR_SCORED_VERDICTS } from "@shared/types/depeg-resolver-review";
 import type {
   DdrrActualOutcome,

@@ -30,7 +30,7 @@ import type { PegCurrency } from "@shared/types/core";
 import type { GovernanceType } from "@shared/types/stablecoin-taxonomy";
 import { DEPEG_THRESHOLD_BPS, DEPEG_THRESHOLD_BPS_NON_USD } from "@shared/lib/depeg-config";
 import { isRecentOpenIncidentTier } from "@shared/lib/active-depegs";
-import { DEPEG_DEWS_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { DEPEG_DEWS_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/depeg-dews.generated";
 import {
   GOVERNANCE_FILTER_OPTIONS,
   OPEN_INCIDENT_EVIDENCE_LABELS,

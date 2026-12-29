@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { EXECUTABLE_REDEMPTION_OBSERVERS, observeExecutableRedemptionRoute as observeRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { DEX_MEASURED_ADAPTER_PROFILE_IDS as PROF_IDS } from "@shared/types/measured-execution";
 import { evaluateV9Exit as evalExit, projectV9ExitEvaluationRoute as projExit, resolveV9DistinctExitCapacity as distCap } from "@shared/lib/safety-score-v9/exit";
 import { V9_CANDIDATE_POLICY_V1 as POL } from "@shared/lib/safety-score-v9/policy";

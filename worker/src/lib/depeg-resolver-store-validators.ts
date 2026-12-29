@@ -1,4 +1,4 @@
-import { DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 
 import type { DdrLockTrigger } from "@shared/types/depeg-resolver";
 

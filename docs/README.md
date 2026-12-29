@@ -93,7 +93,7 @@ Repeatable operating policies live under `docs/process/`; use `rg` across `docs/
 
 ## Methodology History
 
-Versioned methodology history is authored once under `shared/data/methodology-changelogs/`. The registry in `shared/lib/methodology-versions/registry.ts` powers public changelog routes and Markdown exports. ADR-3 in [architecture.md](./architecture.md#adr-3) owns the list of what a methodology change must update, including the runtime version source.
+Versioned methodology history is authored once under `shared/data/methodology-changelogs/`. Lane metadata lives in `shared/lib/methodology-versions/metadata.mts`, and the generated registry in `shared/lib/methodology-versions/registry.generated.ts` powers public changelog routes and Markdown exports. ADR-3 in [architecture.md](./architecture.md#adr-3) owns the list of what a methodology change must update, including `npm run methodology:sync`.
 
 Historical Markdown timeline files are intentionally not maintained.
 

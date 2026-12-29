@@ -6,7 +6,7 @@ import { formatProseList } from "@shared/lib/format";
 import {
   CHAIN_HEALTH_METHODOLOGY_VERSION,
   CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/chain-health.generated";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { methodologyAnchorFor } from "@/lib/methodology-anchors";
 import { buildPageMetadata } from "@/lib/page-metadata";

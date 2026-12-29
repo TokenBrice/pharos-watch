@@ -42,7 +42,7 @@ import { resolveDefaultHolderEligibility } from "@shared/lib/redemption-backstop
 import { ADVERSE_ROUTE_STATUS_STALE_REASON } from "@shared/lib/classification/redemption";
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
 import { REDEMPTION_BACKSTOP_PROVIDER_IDS } from "@shared/lib/redemption-backstop-providers";
-import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/redemption-backstop.generated";
 import type { StablecoinData } from "@shared/types/supply";
 import type { RedemptionBackstopEntry, RedemptionBackstopSnapshotEntry } from "@shared/types/redemption";
 import { getLatestSuccessfulReserveSnapshotMetadata, type ReserveSnapshotMetadataRecord } from "../live-reserves/store";

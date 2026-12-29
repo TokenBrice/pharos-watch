@@ -3,8 +3,8 @@ import {
   DDR_LOCK_ON_TIME_GRACE_SEC,
   DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC,
   DDR_PREDICTION_POLICY_VERSION,
-  DDR_V2_EFFECTIVE_AT,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+} from "@shared/lib/methodology-versions/depeg-resolver-constants";
+import { DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/windows.generated";
 import { getPegTaxonomyByCurrency, getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import type {
   DdrCanonicalIncident,

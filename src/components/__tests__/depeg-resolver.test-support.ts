@@ -6,7 +6,10 @@ import {
   type DdrRow,
   type DdrV2ResponseRow,
 } from "@shared/types/depeg-resolver";
-import { DDR_METHODOLOGY_VERSION, DDR_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/depeg-resolver";
+import {
+  DDR_METHODOLOGY_VERSION,
+  DDR_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
 
 export const DDR_TEST_META: DdrResponse["_meta"] = {
   schemaVersion: 2,

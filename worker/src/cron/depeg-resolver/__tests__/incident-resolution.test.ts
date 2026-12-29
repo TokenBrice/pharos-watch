@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { forecastReadinessScore } from "@shared/lib/depeg-resolver";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
-import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { buildDewsStablecoinIdsDigest } from "../../../lib/dews-publication-pointer";
 import { D1_MAX_BOUND_PARAMETERS } from "../../../lib/d1-primitives";
 import { makeRealisticRedemptionRow } from "../../../lib/__tests__/redemption-backstops-store.test-support";

@@ -48,9 +48,7 @@ import {
 import { getActiveChainIds } from "../../shared/lib/chains";
 import { CANONICAL_ENTITIES } from "../../shared/lib/entities";
 import { isRecord } from "../../shared/lib/type-guards";
-import {
-  METHODOLOGY_CHANGELOG_REGISTRY,
-} from "../../shared/lib/methodology-versions/registry";
+import { PUBLIC_METHODOLOGY_LANES } from "../../shared/lib/methodology-versions/metadata.mts";
 import {
   isActiveStablecoinMeta,
   isPreLaunchStablecoinMeta,
@@ -415,7 +413,7 @@ function addMechanismExplainerDates(dates: Record<string, string>): void {
 function addMethodologyChangelogDates(dates: Record<string, string>): void {
   const sharedLastModified = latestIso(...METHODOLOGY_CHANGELOG_SHARED_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
 
-  for (const changelog of METHODOLOGY_CHANGELOG_REGISTRY) {
+  for (const changelog of PUBLIC_METHODOLOGY_LANES) {
     const sources = [METHODOLOGY_CHANGELOG_ENTRY_SOURCES[changelog.key]];
     if (changelog.key === "safety-score") sources.push(...SCORING_CHANGELOG_CONTENT_SOURCES);
     dates[changelog.publicPath] = latestIso(sharedLastModified, ...sources.map((path) => getLastModified(join(REPO_ROOT, path))));

@@ -17,8 +17,7 @@ import { ACTIVE_IDS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { PUBLIC_DOC_BY_SLUG } from "@shared/lib/public-docs";
 import { getGeneratedMarkdownAssetPath, isExportedMarkdownFamilyRoute } from "@shared/lib/markdown-route-policy";
-import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
-import { METHODOLOGY_ARCHIVE_PATHS } from "@shared/lib/methodology-versions/archives";
+import { METHODOLOGY_ARCHIVE_PATHS, METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/windows.generated";
 import { CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";

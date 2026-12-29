@@ -1,5 +1,5 @@
 import { invalidatePsiHistory } from "../../../src/lib/psi-history";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import type { PsiDepegEventRow } from "../../../src/lib/psi-recompute";
 import type { PsiUniverseCache } from "../../../src/lib/psi-history-universe";
 import { loadHistoricalPsiArchives, loadHistoricalPsiReferences, loadHistoricalPsiSampleSlots } from "../../../src/lib/psi-replay-inputs";

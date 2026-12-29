@@ -9,12 +9,13 @@ vi.mock("next/font/local", () => ({
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 import MethodologyPage, { metadata } from "@/app/methodology/page";
-import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
+import { METHODOLOGY_LANES } from "@shared/lib/methodology-versions/metadata.mts";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import {
-  getMethodologyVersionAt,
   METHODOLOGY_CHANGELOG_REGISTRY,
-  SAFETY_SCORE_METHODOLOGY_CHANGELOG,
-} from "@shared/lib/methodology-versions/registry";
+  METHODOLOGY_HISTORIES,
+} from "@shared/lib/methodology-versions/registry.generated";
 import { METHODOLOGY_CONTEXT } from "@/lib/methodology-context";
 import { PSI_COMPONENT_LIMITS, PSI_CONDITION_BANDS, getConditionBand } from "@shared/lib/psi-policy";
 import { GAUGE_BAND_RANGES, getGaugeBand } from "@shared/lib/mint-burn-gauge-bands";
@@ -22,16 +23,26 @@ import { getPressureShiftState } from "@shared/lib/mint-burn-signals";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { QUALITY_WEIGHT, CHAIN_ENVIRONMENT_WEIGHT, CONCENTRATION_WEIGHT, PEG_STABILITY_WEIGHT, BACKING_DIVERSITY_WEIGHT } from "@shared/lib/chains/health";
 import { PYS_BENCHMARK_SPREAD_WEIGHT, PYS_RISK_PENALTY_EXPONENT, PYS_RISK_PENALTY_FLOOR, PYS_SUSTAINABILITY_FLOOR, PYS_MAX_SOURCE_RISK_PENALTY, PYS_APY_SANITY_MAX } from "@shared/lib/yield-scoring";
-import { DEFINITIONS } from "@/lib/definitions";
+import { DEFINITIONS, DEFINITIONS_SECTION_ID } from "@/lib/definitions";
+import {
+  LIFECYCLE_PHASES_SECTION_ANCHOR,
+  METHODOLOGY_SECTION_ANCHORS,
+  METHODOLOGY_SECTION_IDS,
+  METHODOLOGY_SECTIONS as ANCHOR_METHODOLOGY_SECTIONS,
+} from "@/lib/methodology-anchors";
 import {
   DEPEG_RESOLVER_SECTION_CONTENT,
+  LIFECYCLE_PHASES_SECTION_CONTENT,
   LIQUIDITY_SECTION_CONTENT,
+  METHODOLOGY_SECTION_ROSTER,
+  METHODOLOGY_SECTIONS,
   MINT_BURN_FLOW_SECTION_CONTENT,
   PEGSCORE_DEWS_SECTION_CONTENT,
   PRICING_PIPELINE_SECTION_CONTENT,
   SAFETY_SCORES_SECTION_CONTENT,
   STABILITY_INDEX_SECTION_CONTENT,
 } from "@/lib/methodology-content";
+import { collectMethodologyDiaryViolations } from "../../../scripts/ci/check-editorial-content";
 import { METHODOLOGY_HISTORY_ARCHIVES, methodologyHistoryAnchor } from "@shared/lib/methodology-versions/archives";
 import { SAFETY_GRADE_SCALE_TIERS } from "@/app/methodology/sections/core/safety-scores-overview";
 import { KRAKEN_MARKETS } from "@shared/lib/pricing-provider-config";
@@ -65,6 +76,13 @@ const jsonLd = () => [...methodologyDocument().querySelectorAll('script[type="ap
   .map((script) => JSON.parse(script.textContent!));
 
 describe("MethodologyPage", () => {
+  it("links each lane to its corresponding section", () => {
+    for (const { key, uiSectionKey, methodologyAnchor } of METHODOLOGY_LANES) {
+      const section = METHODOLOGY_SECTION_ROSTER.find((item) => item.key === uiSectionKey);
+      expect(section?.section.id, key).toBe(methodologyAnchor);
+    }
+  });
+
   it("activates the eleven coordinated methodology releases at the same timed boundary", () => {
     const depegRelease = METHODOLOGY_CHANGELOG_REGISTRY
       .find(({ key }) => key === "depeg-dews")!.entries.find(({ version }) => version === "6.50")!;
@@ -111,7 +129,7 @@ describe("MethodologyPage", () => {
 
   it.each([
     ["methodology", () => methodologyDocument().querySelector(`#${SAFETY_SCORES_SECTION_CONTENT.id}`)?.textContent],
-    ["changelog", () => SAFETY_SCORE_METHODOLOGY_CHANGELOG.find(entry => entry.version === "10.47")?.summary],
+    ["changelog", () => METHODOLOGY_HISTORIES["safety-score"].changelog.find(entry => entry.version === "10.47")?.summary],
   ] as const)("qualifies the own-liability denominator in the %s", (_source, copy) => {
     expect(copy()).toContain("scoped issuer report");
   });
@@ -139,7 +157,7 @@ describe("MethodologyPage", () => {
   });
 
   it("names the Safety Score version, weights and changelog dates in metadata and the header", () => {
-    const latest = SAFETY_SCORE_METHODOLOGY_CHANGELOG[0];
+    const latest = METHODOLOGY_HISTORIES["safety-score"].changelog[0];
     expect(metadata.title).toBe(`Stablecoin Safety Score Methodology (${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL})`);
     expect(metadata.description).toBe(
       `How Pharos grades stablecoins A+ to F: Backing 40%, Exit 35%, Economic Control 25%, with peg, liquidity and dependency inputs. Safety Score ${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL}.`,
@@ -147,7 +165,7 @@ describe("MethodologyPage", () => {
     const root = methodologyDocument();
     const article = jsonLd().find((entry) => entry.headline === metadata.title);
     expect(article).toMatchObject({
-      datePublished: `${SAFETY_SCORE_METHODOLOGY_CHANGELOG.at(-1)!.date}T00:00:00Z`,
+      datePublished: `${METHODOLOGY_HISTORIES["safety-score"].changelog.at(-1)!.date}T00:00:00Z`,
       dateModified: `${latest.date}T00:00:00Z`,
     });
     const versionLine = root.querySelector(`time[datetime="${latest.date}"]`)?.parentElement?.textContent;
@@ -447,6 +465,28 @@ describe("MethodologyPage", () => {
     const safety = root.querySelector("#safety-scores-methodology")!;
     expect(safety.querySelector('a[href="/methodology/scoring-changelog/archive/v8/#scoring-v8-17"]')).not.toBeNull();
     expect(safety.textContent).not.toContain("V8.17 Decentralization Scoring");
+  });
+
+  it("keeps zero-prose methodology anchors aligned with the section roster and enforces the R1 diary ratchet", () => {
+    expect(METHODOLOGY_SECTION_IDS.definitions).toBe(DEFINITIONS_SECTION_ID);
+    expect(LIFECYCLE_PHASES_SECTION_ANCHOR.id).toBe(LIFECYCLE_PHASES_SECTION_CONTENT.id);
+    expect(LIFECYCLE_PHASES_SECTION_ANCHOR.title).toBe(LIFECYCLE_PHASES_SECTION_CONTENT.title);
+    expect(ANCHOR_METHODOLOGY_SECTIONS).toEqual(METHODOLOGY_SECTIONS);
+    expect(METHODOLOGY_SECTION_ANCHORS.map(({ key, id, label, markdown }) => ({ key, id, label, markdown }))).toEqual(
+      METHODOLOGY_SECTION_ROSTER.map(({ key, section, label, markdown }) => ({
+        key,
+        id: section.id,
+        label,
+        markdown,
+      })),
+    );
+    for (const entry of METHODOLOGY_SECTION_ROSTER) {
+      if ("title" in entry.section) {
+        const anchor = METHODOLOGY_SECTION_ANCHORS.find((item) => item.key === entry.key);
+        expect(anchor?.title, entry.key).toBe(entry.section.title);
+      }
+    }
+    expect(collectMethodologyDiaryViolations()).toEqual([]);
   });
 
 });

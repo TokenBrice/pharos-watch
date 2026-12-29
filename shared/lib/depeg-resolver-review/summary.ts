@@ -1,7 +1,7 @@
 import { mean, median, ratio } from "../stats";
 import type { DdrrHorizonSkill, DdrrTierOutcome } from "../../types/depeg-resolver-review";
 import { DDR_HORIZON_VALUES } from "../../types/depeg-resolver";
-import { DDR_PREDICTION_POLICY_VERSION } from "../methodology-versions/depeg-resolver";
+import { DDR_PREDICTION_POLICY_VERSION } from "../methodology-versions/depeg-resolver-constants";
 import {
   DDRR_COVERAGE_PREDICTION_STATE_VALUES,
   DDRR_SCORED_VERDICTS,

@@ -33,7 +33,7 @@ const groups = [
   ["local-write", "none", "write", "local-workspace-preparation", "agent:setup prepare"],
   ["local-write", "none", "write", "build-and-generated-artifacts", `
     bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker
-    generated:compile-input postbuild build:world-map
+    generated:compile-input methodology:sync postbuild build:world-map
     generate:safety-score-v9-evaluation-build generate:wrangler-crons logos:compact
     subset:fonts build:daily-social build:og-cemetery build:og-evergreen`],
   ["local-write", "remote", "write", "build-and-generated-artifacts", `
@@ -108,6 +108,7 @@ const supports = [
   ["check:generated-artifacts generated:write bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker generated:compile-input generated:post-refresh prebuild generate:safety-score-v9-evaluation-build", "--json --dry-run --only --phase --build-lifecycle --continue-on-error"],
   ["check:generated-artifacts generated:write", "--changed --staged --base --fix"],
   ["check:generated-artifacts", "--integrity-only --require-fresh"],
+  ["methodology:sync", "--accept-methodology-digest"],
   ["postbuild preview:agent qa:a11y qa:visual", "--dry-run --json"],
   ["publish:dataset-editions publish:social-previews register:telegram", "--dry-run --execute"],
   ["register:telegram", "--check"],

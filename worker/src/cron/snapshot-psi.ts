@@ -8,7 +8,7 @@ import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { getConditionBand, getPsiDailySampleBudget } from "@shared/lib/psi-policy";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
-import { PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/stability-index.generated";
 import { round1 } from "@shared/lib/math";
 import { PSI_DAILY_HAS_REPAIR_SQL } from "../lib/psi-sample-projection";
 

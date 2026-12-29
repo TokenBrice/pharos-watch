@@ -14,7 +14,7 @@ import { UNIVERSES } from "@/lib/universe-vocabulary";
 import {
   LIQUIDITY_METHODOLOGY_CHANGELOG_PATH,
   LIQUIDITY_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/liquidity-score.generated";
 
 const liquidityDescription = `Check DEX coverage for ${UNIVERSES.active.count} active stablecoins and ${UNIVERSES.tokenizedFunds.count} tokenized funds. Compare liquidity scores and pool depth across Curve, Uniswap, Fluid, and more.`;
 

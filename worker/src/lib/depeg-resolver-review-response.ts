@@ -1,5 +1,5 @@
 import { summarizeDdrrRows } from "@shared/lib/depeg-resolver-review";
-import { DDRR_REVIEWER_VERSION } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDRR_REVIEWER_VERSION } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import {
   DDRR_PUBLIC_WARNING,
   type DdrrResponse,

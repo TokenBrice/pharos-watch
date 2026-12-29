@@ -1,5 +1,4 @@
-import type { MethodologyChangelogRegistryKey } from "../../shared/lib/methodology-versions/registry";
-import { METHODOLOGY_LANES, type PublicMethodologyLane } from "../../shared/lib/methodology-versions/metadata.mts";
+import { PUBLIC_METHODOLOGY_LANES, type PublicMethodologyLane } from "../../shared/lib/methodology-versions/metadata.mts";
 
 const SOURCE_ROOTS = {
   app: { path: "src/app", recursive: true },
@@ -41,11 +40,8 @@ export const METHODOLOGY_CHANGELOG_SHARED_SOURCES = [
   `${SOURCE_ROOTS.app.path}/methodology/[slug]/page.tsx`,
 ];
 export const METHODOLOGY_CHANGELOG_ENTRY_SOURCES = Object.fromEntries(
-  METHODOLOGY_LANES
-    .filter((lane): lane is PublicMethodologyLane => lane.sitemapOrder !== null)
-    .sort((a, b) => a.sitemapOrder - b.sitemapOrder)
-    .map((lane) => [lane.key, lane.changelogDirectory]),
-) as Record<MethodologyChangelogRegistryKey, string>;
+  PUBLIC_METHODOLOGY_LANES.map((lane) => [lane.key, lane.changelogDirectory]),
+) as Record<PublicMethodologyLane["key"], string>;
 export const SCORING_CHANGELOG_CONTENT_SOURCES = [
   `${SOURCE_ROOTS.app.path}/methodology/changelog-content/scoring`,
 ];

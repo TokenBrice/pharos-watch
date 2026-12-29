@@ -2,7 +2,7 @@ import {
   DDR_METHODOLOGY_CHANGELOG_PATH,
   DDR_METHODOLOGY_VERSION,
   DDR_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import { buildMethodologyEnvelope } from "./api-methodology";
 
 export function buildDdrMethodologyEnvelope(asOf: number) {

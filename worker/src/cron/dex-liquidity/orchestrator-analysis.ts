@@ -22,7 +22,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import type { DexLiquidityBaselineReadFailure } from "@shared/types/status/yield-liquidity";
 import { LiquiditySourceMixSchema, type LiquiditySourceMix } from "@shared/types/dex-liquidity";
 import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
-import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import {
   DexLiquidityCronHistoryInconclusiveError,
   isProductiveCronRow,

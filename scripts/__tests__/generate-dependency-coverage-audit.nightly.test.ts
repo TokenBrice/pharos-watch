@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveAdapterKey, LiveReservesConfig } from "@shared/types/live-reserves";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
-import { SAFETY_SCORE_METHODOLOGY_VERSION as METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION as METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import {
   makeReportCardsV9Card as mkCard, makeReportCardsV9PartialCard as mkPartial, makeReportCardsV9Pillars as mkPillars,
   makeReportCardsV9ArchivedResponse as mkArchived, makeReportCardsV9Response as mkResp,

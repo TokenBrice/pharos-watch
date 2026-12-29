@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { DEPEG_RECOVERY_CLOSE_REASONS } from "@shared/lib/depeg-closure";
 import { type MockD1Database } from "@shared/test-utils/mock-d1";
 import { mapTapeEventRow } from "../../tape-event-helpers";

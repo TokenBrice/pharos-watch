@@ -18,7 +18,9 @@ import { buildPegLandingUrl } from "@/lib/peg-landing";
 
 type BreadcrumbItem = { name: string; url: string };
 
-export const PHAROS_EDITORIAL_LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
+import { PHAROS_EDITORIAL_LICENSE_URL } from "@shared/lib/urls";
+
+export { PHAROS_EDITORIAL_LICENSE_URL };
 
 /** Wikidata "stablecoin" class; never asserted for tokenized funds or out-of-scope records. */
 const WIKIDATA_STABLECOIN_CLASS_URL = "https://www.wikidata.org/wiki/Q55582088";

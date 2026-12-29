@@ -7,7 +7,10 @@ import { DepegResolverModule } from "@/components/depeg/depeg-resolver-module";
 import { StablecoinDepegResolverRows } from "@/components/depeg/depeg-resolver-row-card-parts";
 import { compareResolverUrgency, rankOpenIncidents, summarizeResolverBook } from "@/components/depeg/depeg-resolver-book-summary";
 import { getDisplayedLivePeakDeviationBps, getLiveCurrentDeviationBps, isLiveCurrentDeviationHeld } from "@/components/depeg/depeg-resolver-row-card-model";
-import { DDR_METHODOLOGY_VERSION, DDR_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/depeg-resolver";
+import {
+  DDR_METHODOLOGY_VERSION,
+  DDR_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import { DdrV2ResponseRowSchema, type DdrPredictionMeta, type DdrResolutionTier, type DdrResponse, type DdrRow, type DdrV2ResponseRow } from "@shared/types/depeg-resolver";
 import { FX_REOPEN_QUOTE_AT, makeFxCurrentPeg } from "@shared/test-utils/boundary-contract-vectors.test-support";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";

@@ -5,7 +5,7 @@ import {
   METHODOLOGY_CHANGELOG_MARKDOWN_KEYS,
   getMethodologyChangelogEntryByMarkdownKey,
   type MethodologyChangelogMarkdownKey,
-} from "@shared/lib/methodology-versions/registry";
+} from "@shared/lib/methodology-versions/registry.generated";
 import {
   METHODOLOGY_HISTORY_ARCHIVES,
   METHODOLOGY_RECENT_VERSIONS,
@@ -15,8 +15,7 @@ import {
 } from "@shared/lib/methodology-versions/archives";
 import { getListedDefinitions } from "../../src/lib/definitions";
 import { METHODOLOGY_INDEX_SECTION_CONTENT } from "../../src/lib/methodology-content";
-import { absolutizeMarkdownLinks, frontMatterBlock } from "./markdown-renderers";
-import { robotsFrontMatter } from "./markdown-format-helpers";
+import { absolutizeMarkdownLinks, frontMatterBlock, robotsFrontMatter } from "./markdown-format-helpers";
 import { validateMethodologyVersion } from "./editorial-content";
 
 export type MethodologyChangelogKey = MethodologyChangelogMarkdownKey;
@@ -69,9 +68,15 @@ function detailMarkdown(blocks: readonly MethodologyChangelogDetailBlock[]): str
   }).join("\n\n");
 }
 
+// Each export writes an overview before its archives. Still validate standalone archive requests.
+const validated = new WeakSet<ReturnType<typeof getMethodologyChangelogEntryByMarkdownKey>>();
+
 export function buildMethodologyChangelogMarkdown(key: MethodologyChangelogKey, archiveKey?: string): string {
   const config = getMethodologyChangelogEntryByMarkdownKey(key);
-  validateMethodologyVersion({ currentVersion: config.currentLabel.slice(1), changelogPath: config.publicPath, changelog: config.entries });
+  if (archiveKey === undefined || !validated.has(config)) {
+    validateMethodologyVersion({ currentVersion: config.currentLabel.slice(1), changelogPath: config.publicPath, changelog: config.entries });
+    validated.add(config);
+  }
   const archive = archiveKey === undefined ? undefined : METHODOLOGY_HISTORY_ARCHIVES.find((item) =>
     item.changelog.key === config.key && item.archive === archiveKey);
   if (archiveKey !== undefined && !archive) throw new Error(`Unknown methodology archive: ${key}/${archiveKey}`);

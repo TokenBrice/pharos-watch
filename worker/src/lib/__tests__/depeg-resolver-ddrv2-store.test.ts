@@ -21,7 +21,11 @@ import {
   writePublicationManifest,
 } from "../depeg-resolver-publication-store";
 import { authorizeEventRepair, consumeEventRepairAuthorization } from "../depeg-resolver-repair-store";
-import { DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC as BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD as EARLY_LOCK_THRESHOLD, DDR_FORECAST_READINESS_VERSION as READINESS_VERSION } from "@shared/lib/methodology-versions/depeg-resolver";
+import {
+  DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC as BACKSTOP_DELAY_SEC,
+  DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD as EARLY_LOCK_THRESHOLD,
+  DDR_FORECAST_READINESS_VERSION as READINESS_VERSION,
+} from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { coverageRowForIncident } from "../../cron/depeg-resolver-review/coverage-rows";
 import { toCanonicalIncidentInput } from "../../cron/depeg-resolver/utils";
 import { DEFAULT_DDR_V2_STORE_CONTRACTS } from "../../cron/depeg-resolver/storage-adapters";

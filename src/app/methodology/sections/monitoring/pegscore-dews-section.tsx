@@ -1,7 +1,7 @@
 import {
   DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
   DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/depeg-dews.generated";
 import { MethodologySectionShell } from "../../methodology-shared";
 import { PEGSCORE_DEWS_SECTION_CONTENT } from "@/lib/methodology-content";
 import { PegScoreDewsOverview } from "./pegscore-dews-overview";
