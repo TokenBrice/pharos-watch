@@ -445,16 +445,30 @@ describe("compact agent:route, --symbol, --blast-radius, --why, --test, runbooks
     const rotating = await runContractCli(["--file", "shared/lib/supply.ts"]);
     expect(rotating.status).toBe(0);
     expect(Buffer.byteLength(rotating.stdout, "utf8")).toBeLessThanOrEqual(2048);
-    expect(rotating.stdout).toContain("V9 digest: rotates");
+    expect(rotating.stdout.split("\n")[1]).toContain("V9 digest: rotates");
     expect(rotating.stdout).toContain("Run: npm run check:focused -- --file 'shared/lib/supply.ts'");
+
+    // Catalog decoders and upstream entity inputs must also report V9 digest rotation
+    for (const v9Path of [
+      "shared/types/worker-catalog.ts",
+      "worker/src/lib/full-stablecoin-catalog.ts",
+      "shared/data/entities/entities.json",
+    ]) {
+      const res = await runContractCli(["--file", v9Path, "--json"]);
+      expect(res.status).toBe(0);
+      expect(JSON.parse(res.stdout).v9Digest.status).toBe("rotates");
+    }
 
     const neutral = await runContractCli(["--file", "docs/testing.md"]);
     expect(neutral.status).toBe(0);
     expect(neutral.stdout).toContain("V9 digest: neutral");
 
-    const expanded = await runContractCli(["--file", "shared/lib/supply.ts", "--with-checks"]);
+    const expanded = await runContractCli(["--file", "shared/lib/supply.ts", "--with-checks", "--blast-radius", "--json"]);
     expect(expanded.status).toBe(0);
-    expect(expanded.stdout).toContain("Checks:");
+    const expandedJson = JSON.parse(expanded.stdout) as { checks: string[]; blastRadius: { suiteCount: number; sampleSuites: string[] } };
+    expect(expandedJson.checks.length).toBeGreaterThan(0);
+    expect(expandedJson.blastRadius.suiteCount).toBeGreaterThan(0);
+    expect(expandedJson.blastRadius.sampleSuites.length).toBeGreaterThan(0);
   });
 
   it("supports --symbol AST lookup across shared/, --blast-radius, --why, and --test provenance", async () => {

@@ -105,15 +105,11 @@ const RISK_RANK: ReadonlyMap<string, number> = new Map([
   ["low", 1],
 ]);
 
-// Directories whose tracked JSON files compile directly into V9_SCORE_INPUT_DATA_PATHS.
-const V9_SHARD_SOURCE_PREFIXES = [
-  "shared/data/stablecoins/coins/",
-  "shared/data/stablecoins/domains/",
-  "shared/data/safety-score-v9/evidence-gap-classifications/",
-  "shared/data/safety-score-v9/incident-reviews/",
-  "shared/data/safety-score-v9/mechanism-review-overlays/",
-  "shared/data/safety-score-v9/mechanism-measurements/",
-] as const;
+// Cached V9 evaluation-build exact inputs + transitive generated-artifact upstream source matchers.
+interface V9DigestMatchers {
+  exactPaths: ReadonlySet<string>;
+  upstreamMatchers: ReadonlyArray<(file: string) => boolean>;
+}
 
 function isGuide(file: string): boolean {
   return file === "CLAUDE.md" || /(?:^|\/)AGENTS\.md$/.test(file);
@@ -124,16 +120,59 @@ function getRoutingRegistry() {
   return routingRegistry ??= require("./doc-ownership-registry.mts") as typeof RoutingRegistry;
 }
 
-let v9PathSet: ReadonlySet<string> | undefined;
-function getV9DigestPathSet(): ReadonlySet<string> {
-  if (!v9PathSet) {
-    const mod = require("./safety-score-v9-evaluation-inputs.mts") as typeof V9InputsModule;
-    v9PathSet = new Set([
-      ...mod.V9_SCORE_EVALUATOR_SOURCE_PATHS,
-      ...mod.V9_SCORE_INPUT_DATA_PATHS,
-    ]);
+let v9DigestMatchers: V9DigestMatchers | undefined;
+function getV9DigestMatchers(): V9DigestMatchers {
+  if (!v9DigestMatchers) {
+    const mod = require("./safety-score-v9-evaluation-inputs.mts") as typeof V9InputsModule & {
+      V9_EVALUATION_BUILD_SOURCE_PATHS?: readonly string[];
+    };
+    const exactPaths = new Set<string>(
+      mod.V9_EVALUATION_BUILD_SOURCE_PATHS ?? [
+        ...mod.V9_SCORE_EVALUATOR_SOURCE_PATHS,
+        ...mod.V9_SCORE_INPUT_DATA_PATHS,
+      ],
+    );
+    const { GENERATED_ARTIFACT_REGISTRY } = require("./automation-registry.mjs") as {
+      GENERATED_ARTIFACT_REGISTRY: ReadonlyArray<{
+        id: string;
+        dependsOn?: readonly string[];
+        outputPaths?: readonly string[];
+        sourcePaths?: readonly string[];
+      }>;
+    };
+    const byId = new Map(GENERATED_ARTIFACT_REGISTRY.map((entry) => [entry.id, entry]));
+    const visited = new Set<string>();
+    const queue: string[] = [];
+    for (const entry of GENERATED_ARTIFACT_REGISTRY) {
+      if (
+        entry.id === "safety-score-v9-evaluation-build"
+        || (entry.outputPaths ?? []).some((output) => exactPaths.has(output))
+      ) {
+        queue.push(entry.id);
+      }
+    }
+    const { createOwnershipGlobMatcher } = getRoutingRegistry();
+    const upstreamPatterns = new Set<string>();
+    while (queue.length > 0) {
+      const id = queue.pop()!;
+      if (visited.has(id)) continue;
+      visited.add(id);
+      const entry = byId.get(id);
+      if (!entry) continue;
+      for (const source of entry.sourcePaths ?? []) {
+        if (/[*?[{]/.test(source)) upstreamPatterns.add(source);
+        else exactPaths.add(source);
+      }
+      for (const depId of entry.dependsOn ?? []) {
+        if (!visited.has(depId)) queue.push(depId);
+      }
+    }
+    v9DigestMatchers = {
+      exactPaths,
+      upstreamMatchers: [...upstreamPatterns].map((pattern) => createOwnershipGlobMatcher(pattern)),
+    };
   }
-  return v9PathSet;
+  return v9DigestMatchers;
 }
 
 let rawDocOwnershipExtras: RawDocOwnershipExtras | undefined;
@@ -229,13 +268,10 @@ export function suggestSkillsForFiles(changedFiles: readonly string[], rootDir =
 
 export function classifyV9DigestImpact(changedFiles: readonly string[]): V9DigestImpact {
   if (changedFiles.length === 0) return { status: "neutral", matchedPaths: [] };
-  const exactPaths = getV9DigestPathSet();
+  const { exactPaths, upstreamMatchers } = getV9DigestMatchers();
   const matched: string[] = [];
   for (const file of changedFiles) {
-    if (
-      exactPaths.has(file)
-      || (file.endsWith(".json") && V9_SHARD_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix)))
-    ) {
+    if (exactPaths.has(file) || upstreamMatchers.some((matches) => matches(file))) {
       matched.push(file);
     }
   }

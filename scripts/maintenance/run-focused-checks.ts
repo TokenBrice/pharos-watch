@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
 import { classifyChangedFilesDetailed, normalizeExplicitFiles, readChangedFiles, type ChangeContract } from "../lib/change-contract-routing.ts";
 import { createPrStaticLeafCommand, selectPrBaselineChecks, selectPrStructuralChecks, selectsRootTypecheck } from "./run-pr-static-checks.ts";
@@ -56,15 +57,22 @@ const USAGE = [
 
 const COMPACT_PLAN_SUITE_PREVIEW = 5;
 const COMPACT_PLAN_SUITE_THRESHOLD = 10;
-const GRAPH_CACHE_VERSION = 1;
+const GRAPH_CACHE_VERSION = 2;
 const GRAPH_CACHE_RELATIVE_PATH = ".cache/pr-import-graph.json";
 const GRAPH_CACHE_CONFIG_FILES = [
   "vitest.config.ts",
   "tsconfig.json",
   "tsconfig.base.json",
+  "tsconfig.worker.json",
+  "worker/tsconfig.json",
   "package.json",
+  "worker/package.json",
   "docs/doc-ownership.json",
 ] as const;
+const GRAPH_CACHE_SCAN_ROOTS = ["src", "shared", "worker", "functions", "scripts"] as const;
+const GRAPH_CACHE_SKIP_DIRS = new Set([
+  "node_modules", ".git", ".next", "out", ".cache", ".wrangler", "dist", "coverage", ".worktrees",
+]);
 
 export interface FocusedCheckArgs {
   allowFullFallback: boolean;
@@ -125,7 +133,7 @@ interface SerializedPrImportGraphCache {
   cwd: string;
   gitHead: string | null;
   dirMtimes: Record<string, number>;
-  fileStats: Record<string, [number, number]>;
+  fileStats: Record<string, [number, number] | null>;
   graph: {
     testFiles: string[];
     dependencies: Array<[string, string[]]>;
@@ -134,6 +142,28 @@ interface SerializedPrImportGraphCache {
     workerSharedInputs: string[];
     unresolved: string[];
   };
+}
+
+interface GraphCacheEntry {
+  cwd: string;
+  gitHead: string | null;
+  dirMtimes: Record<string, number>;
+  fileStats: Record<string, [number, number] | null>;
+  graph: PrImportGraph;
+}
+
+function readPackedRefSha(commonDir: string, refRel: string): string | null {
+  const packedPath = resolve(commonDir, "packed-refs");
+  if (!existsSync(packedPath)) return null;
+  const content = readFileSync(packedPath, "utf8");
+  for (const line of content.split(/\r?\n/)) {
+    if (!line || line.startsWith("#") || line.startsWith("^")) continue;
+    const space = line.indexOf(" ");
+    if (space > 0 && line.slice(space + 1).trim() === refRel) {
+      return line.slice(0, space).trim();
+    }
+  }
+  return null;
 }
 
 function readGitHeadMarker(cwd: string): string | null {
@@ -148,13 +178,27 @@ function readGitHeadMarker(cwd: string): string | null {
       if (!match) return null;
       gitDir = resolve(cwd, match[1].trim());
     }
+    const commonDirPath = resolve(gitDir, "commondir");
+    const commonDir = existsSync(commonDirPath)
+      ? resolve(gitDir, readFileSync(commonDirPath, "utf8").trim())
+      : gitDir;
     const headPath = resolve(gitDir, "HEAD");
     if (!existsSync(headPath)) return null;
     const head = readFileSync(headPath, "utf8").trim();
     if (head.startsWith("ref:")) {
       const refRel = head.slice("ref:".length).trim();
-      const refPath = resolve(gitDir, refRel);
-      if (existsSync(refPath)) return `${head}:${readFileSync(refPath, "utf8").trim()}`;
+      for (const dir of [gitDir, commonDir]) {
+        const refPath = resolve(dir, refRel);
+        if (existsSync(refPath)) return `${head}:${readFileSync(refPath, "utf8").trim()}`;
+      }
+      const packed = readPackedRefSha(commonDir, refRel);
+      if (packed) return `${head}:${packed}`;
+      try {
+        const oid = execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+        if (oid) return `${head}:${oid}`;
+      } catch {
+        // Fall through to symbolic ref marker when repository has no commits yet.
+      }
     }
     return head;
   } catch {
@@ -162,25 +206,98 @@ function readGitHeadMarker(cwd: string): string | null {
   }
 }
 
-function tryReadDiskGraphCache(cwd: string): PrImportGraph | null {
+function collectWatchedDirectoryMtimes(cwd: string): Record<string, number> {
+  const dirMtimes: Record<string, number> = {};
+  const walk = (relDir: string) => {
+    const absDir = resolve(cwd, relDir);
+    if (!existsSync(absDir)) return;
+    let st;
+    try {
+      st = statSync(absDir);
+    } catch {
+      return;
+    }
+    if (!st.isDirectory()) return;
+    dirMtimes[relDir] = Math.trunc(st.mtimeMs);
+    for (const entry of readdirSync(absDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || GRAPH_CACHE_SKIP_DIRS.has(entry.name)) continue;
+      walk(join(relDir, entry.name).replace(/\\/g, "/"));
+    }
+  };
+  for (const root of GRAPH_CACHE_SCAN_ROOTS) walk(root);
+  return dirMtimes;
+}
+
+function captureGraphCacheSnapshot(cwd: string, graph: PrImportGraph): GraphCacheEntry {
+  const trackedFiles = new Set<string>([
+    ...GRAPH_CACHE_CONFIG_FILES,
+    ...graph.testFiles,
+    ...graph.dependencies.keys(),
+    ...graph.forceRerunFiles,
+  ]);
+  const fileStats: Record<string, [number, number] | null> = {};
+  for (const relFile of trackedFiles) {
+    const absFile = resolve(cwd, relFile);
+    if (!existsSync(absFile)) {
+      fileStats[relFile] = null;
+      continue;
+    }
+    const st = statSync(absFile);
+    fileStats[relFile] = st.isFile() ? [Math.trunc(st.mtimeMs), st.size] : null;
+  }
+  const dirMtimes = collectWatchedDirectoryMtimes(cwd);
+  // Also track parent dirs of any non-scan-root tracked files (e.g. data/generated).
+  for (const relFile of trackedFiles) {
+    let parent = dirname(relFile).replace(/\\/g, "/");
+    while (parent && parent !== "." && !Object.hasOwn(dirMtimes, parent)) {
+      const absParent = resolve(cwd, parent);
+      if (existsSync(absParent)) {
+        const st = statSync(absParent);
+        if (st.isDirectory()) dirMtimes[parent] = Math.trunc(st.mtimeMs);
+      }
+      const next = dirname(parent).replace(/\\/g, "/");
+      if (next === parent) break;
+      parent = next;
+    }
+  }
+  return {
+    cwd,
+    gitHead: readGitHeadMarker(cwd),
+    dirMtimes,
+    fileStats,
+    graph,
+  };
+}
+
+function isGraphCacheFresh(cwd: string, entry: Pick<GraphCacheEntry, "cwd" | "gitHead" | "dirMtimes" | "fileStats">): boolean {
+  if (entry.cwd !== cwd) return false;
+  if (entry.gitHead !== readGitHeadMarker(cwd)) return false;
+  for (const [relDir, expectedMtime] of Object.entries(entry.dirMtimes)) {
+    const absDir = resolve(cwd, relDir);
+    if (!existsSync(absDir)) return false;
+    if (Math.trunc(statSync(absDir).mtimeMs) !== expectedMtime) return false;
+  }
+  for (const [relFile, expectedStat] of Object.entries(entry.fileStats)) {
+    const absFile = resolve(cwd, relFile);
+    if (expectedStat === null) {
+      if (existsSync(absFile)) return false;
+      continue;
+    }
+    if (!existsSync(absFile)) return false;
+    const st = statSync(absFile);
+    if (!st.isFile() || Math.trunc(st.mtimeMs) !== expectedStat[0] || st.size !== expectedStat[1]) return false;
+  }
+  return true;
+}
+
+function tryReadDiskGraphCache(cwd: string): GraphCacheEntry | null {
   const cachePath = resolve(cwd, GRAPH_CACHE_RELATIVE_PATH);
   if (!existsSync(cachePath)) return null;
   try {
     const parsed = JSON.parse(readFileSync(cachePath, "utf8")) as SerializedPrImportGraphCache;
-    if (parsed.version !== GRAPH_CACHE_VERSION || parsed.cwd !== cwd) return null;
-    if (parsed.gitHead !== readGitHeadMarker(cwd)) return null;
-    for (const [relDir, expectedMtime] of Object.entries(parsed.dirMtimes)) {
-      const absDir = resolve(cwd, relDir);
-      if (!existsSync(absDir)) return null;
-      if (Math.trunc(statSync(absDir).mtimeMs) !== expectedMtime) return null;
-    }
-    for (const [relFile, [expectedMtime, expectedSize]] of Object.entries(parsed.fileStats)) {
-      const absFile = resolve(cwd, relFile);
-      if (!existsSync(absFile)) return null;
-      const st = statSync(absFile);
-      if (Math.trunc(st.mtimeMs) !== expectedMtime || st.size !== expectedSize) return null;
-    }
-    return {
+    if (parsed.version !== GRAPH_CACHE_VERSION || parsed.graph.unresolved.length > 0) return null;
+    if (!isGraphCacheFresh(cwd, parsed)) return null;
+    const graph: PrImportGraph = {
       cwd,
       testFiles: parsed.graph.testFiles,
       testFileSet: new Set(parsed.graph.testFiles),
@@ -190,51 +307,35 @@ function tryReadDiskGraphCache(cwd: string): PrImportGraph | null {
       workerSharedInputs: new Set(parsed.graph.workerSharedInputs),
       unresolved: parsed.graph.unresolved,
     };
+    return {
+      cwd,
+      gitHead: parsed.gitHead,
+      dirMtimes: parsed.dirMtimes,
+      fileStats: parsed.fileStats,
+      graph,
+    };
   } catch {
     return null;
   }
 }
 
-function tryWriteDiskGraphCache(cwd: string, graph: PrImportGraph): void {
+function tryWriteDiskGraphCache(entry: GraphCacheEntry): void {
+  if (entry.graph.unresolved.length > 0) return;
   try {
-    const cachePath = resolve(cwd, GRAPH_CACHE_RELATIVE_PATH);
-    const trackedFiles = new Set<string>([
-      ...GRAPH_CACHE_CONFIG_FILES,
-      ...graph.testFiles,
-      ...graph.dependencies.keys(),
-      ...graph.forceRerunFiles,
-    ]);
-    const fileStats: Record<string, [number, number]> = {};
-    const parentDirs = new Set<string>(["src", "shared", "worker", "functions", "scripts"]);
-    for (const relFile of trackedFiles) {
-      const absFile = resolve(cwd, relFile);
-      if (!existsSync(absFile)) continue;
-      const st = statSync(absFile);
-      if (!st.isFile()) continue;
-      fileStats[relFile] = [Math.trunc(st.mtimeMs), st.size];
-      const parent = dirname(relFile);
-      if (parent && parent !== ".") parentDirs.add(parent);
-    }
-    const dirMtimes: Record<string, number> = {};
-    for (const relDir of parentDirs) {
-      const absDir = resolve(cwd, relDir);
-      if (!existsSync(absDir)) continue;
-      const st = statSync(absDir);
-      if (st.isDirectory()) dirMtimes[relDir] = Math.trunc(st.mtimeMs);
-    }
+    const cachePath = resolve(entry.cwd, GRAPH_CACHE_RELATIVE_PATH);
     const payload: SerializedPrImportGraphCache = {
       version: GRAPH_CACHE_VERSION,
-      cwd,
-      gitHead: readGitHeadMarker(cwd),
-      dirMtimes,
-      fileStats,
+      cwd: entry.cwd,
+      gitHead: entry.gitHead,
+      dirMtimes: entry.dirMtimes,
+      fileStats: entry.fileStats,
       graph: {
-        testFiles: [...graph.testFiles],
-        dependencies: [...graph.dependencies.entries()].map(([k, v]) => [k, [...v]]),
-        importers: [...graph.importers.entries()].map(([k, v]) => [k, [...v]]),
-        forceRerunFiles: [...graph.forceRerunFiles],
-        workerSharedInputs: [...graph.workerSharedInputs],
-        unresolved: [...graph.unresolved],
+        testFiles: [...entry.graph.testFiles],
+        dependencies: [...entry.graph.dependencies.entries()].map(([k, v]) => [k, [...v]]),
+        importers: [...entry.graph.importers.entries()].map(([k, v]) => [k, [...v]]),
+        forceRerunFiles: [...entry.graph.forceRerunFiles],
+        workerSharedInputs: [...entry.graph.workerSharedInputs],
+        unresolved: [...entry.graph.unresolved],
       },
     };
     mkdirSync(dirname(cachePath), { recursive: true });
@@ -245,8 +346,8 @@ function tryWriteDiskGraphCache(cwd: string, graph: PrImportGraph): void {
 }
 
 // The router can request many plans for the same checkout in one process;
-// keep CI=true strictly uncached (both memory and disk).
-let cachedGraph: { cwd: string; graph: PrImportGraph } | undefined;
+// keep CI=true strictly uncached (both memory and disk) and revalidate both paths.
+let cachedGraph: GraphCacheEntry | undefined;
 
 export function loadPrImportGraph({
   cwd = process.cwd(),
@@ -261,17 +362,22 @@ export function loadPrImportGraph({
   if (env.CI === "true") {
     return buildPrImportGraph({ cwd });
   }
-  if (cachedGraph?.cwd === cwd) {
+  if (cachedGraph && isGraphCacheFresh(cwd, cachedGraph)) {
     return cachedGraph.graph;
   }
   const fromDisk = tryReadDiskGraphCache(cwd);
   if (fromDisk) {
-    cachedGraph = { cwd, graph: fromDisk };
-    return fromDisk;
+    cachedGraph = fromDisk;
+    return fromDisk.graph;
   }
   const built = buildPrImportGraph({ cwd });
-  cachedGraph = { cwd, graph: built };
-  tryWriteDiskGraphCache(cwd, built);
+  if (built.unresolved.length === 0) {
+    const entry = captureGraphCacheSnapshot(cwd, built);
+    cachedGraph = entry;
+    tryWriteDiskGraphCache(entry);
+  } else {
+    cachedGraph = undefined;
+  }
   return built;
 }
 

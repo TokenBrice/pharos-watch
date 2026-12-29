@@ -2,7 +2,7 @@
 name: annotations-refresh
 description: Curate coin annotations. Use for queue warnings and weekly or monthly review. Not for chart overlays.
 metadata:
-  paths: "shared/data/annotations/*"
+  paths: "shared/data/annotations/**"
 ---
 
 Annotation prose follows the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); [Punctuation and labels](../../../docs/editorial-style.md#punctuation-and-labels) governs titles. Read only those sections.

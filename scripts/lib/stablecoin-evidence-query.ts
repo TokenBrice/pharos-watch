@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { basename, relative, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { isRecord } from "@shared/lib/type-guards";
 import { METHODOLOGY_LANES } from "../../shared/lib/methodology-versions/metadata.mts";
-import { readDepegLedgerCapture, type DepegLedgerCapture } from "./depeg-ledger-capture.ts";
+import { readDepegLedgerCaptureWithShards, type DepegLedgerCapture } from "./depeg-ledger-capture.ts";
 import { parseMarkdownSections, type MarkdownSectionRange } from "./doc-markdown.mts";
 
 export const COIN_SECTIONS = [
@@ -53,9 +53,10 @@ export interface V9ShardFamilySummary {
   entriesCount: number;
   incidentsCount: number;
   negativeReviewsCount: number;
+  retiredNegativeReviewsCount: number;
   overlaysCount: number;
   sampleIds: string[];
-  providerReviews: Array<{ reviewId: string; kind: string; providerKey?: string; surface?: string; matchedRoutes: number }>;
+  providerReviews: Array<{ reviewId: string; kind: string; providerKey?: string; surface?: string; matchedRoutes: number; retired?: boolean }>;
   resolvedGlobalObservations: {
     sourceObservations: number;
     searchedSurfaceObservations: number;
@@ -131,10 +132,14 @@ export interface CoinDossier {
     fileCount: number;
     latestFile?: string;
     latestSummary?: Record<string, unknown>;
+    targetStatus?: "ok" | "missing" | "error";
+    targetMessage?: string;
     targetEntry?: Record<string, unknown> | null;
   };
   entity: {
     entitiesPath: string;
+    entitiesStatus: "ok" | "missing" | "error";
+    entitiesMessage?: string;
     annotationsPath: string;
     aiSummariesPath: string;
     listingDecisionsPath: string;
@@ -209,6 +214,8 @@ export interface MethodologyQueryResult {
   shards: string[];
   selectedShard: string | null;
   currentVersion: string | null;
+  requestedVersion?: string;
+  versionNotFound?: boolean;
   entries: Array<{
     version: string;
     date?: string;
@@ -366,16 +373,20 @@ function readV9ShardFamily(
 
   const entries = shard.status === "ok" && Array.isArray(shard.data.entries) ? shard.data.entries : [];
   const incidents = shard.status === "ok" && Array.isArray(shard.data.incidents) ? shard.data.incidents : [];
-  const negativeReviews = shard.status === "ok" && Array.isArray(shard.data.negativeReviews) ? shard.data.negativeReviews : [];
+  const allNegativeReviews = shard.status === "ok" && Array.isArray(shard.data.negativeReviews) ? shard.data.negativeReviews : [];
+  const activeNegativeReviews = allNegativeReviews.filter((row) => !(isRecord(row) && Boolean(row.retired)));
+  const retiredNegativeReviews = allNegativeReviews.filter((row) => isRecord(row) && Boolean(row.retired));
   const overlays = shard.status === "ok" && Array.isArray(shard.data.overlays) ? shard.data.overlays : [];
 
   const sampleIds: string[] = [];
-  for (const list of [entries, incidents, negativeReviews, overlays]) {
+  for (const list of [entries, incidents, activeNegativeReviews, overlays, retiredNegativeReviews]) {
     for (const row of list) {
       if (sampleIds.length >= 8) break;
       if (isRecord(row)) {
         const rid = row.id ?? row.reviewId ?? row.incidentId ?? row.overlayId;
-        if (typeof rid === "string") sampleIds.push(rid);
+        if (typeof rid === "string") {
+          sampleIds.push(row.retired ? `${rid} [retired]` : rid);
+        }
       }
     }
   }
@@ -404,6 +415,7 @@ function readV9ShardFamily(
             ...(typeof scope?.providerKey === "string" ? { providerKey: scope.providerKey } : {}),
             ...(typeof scope?.surface === "string" ? { surface: scope.surface } : {}),
             matchedRoutes,
+            ...(row.retired ? { retired: true } : {}),
           });
         }
       }
@@ -444,7 +456,8 @@ function readV9ShardFamily(
     ...(globalShard.status !== "ok" ? { globalMessage: globalShard.message } : {}),
     entriesCount: entries.length,
     incidentsCount: incidents.length,
-    negativeReviewsCount: negativeReviews.length,
+    negativeReviewsCount: activeNegativeReviews.length,
+    retiredNegativeReviewsCount: retiredNegativeReviews.length,
     overlaysCount: overlays.length,
     sampleIds,
     providerReviews,
@@ -614,12 +627,11 @@ function summarizeLedgerForCoin(id: string, rootDir: string): CoinDossier["ledge
     for (const row of decisions) {
       if (!isRecord(row)) continue;
       const claimGroupId = typeof row.claimGroupId === "string" ? row.claimGroupId : "";
+      const claimTokens = claimGroupId ? claimGroupId.split(/[:/+]/) : [];
       const matchesCoin =
         row.assetId === id
         || (Array.isArray(row.assetIds) && row.assetIds.includes(id))
-        || claimGroupId.includes(`:${id}`)
-        || claimGroupId.endsWith(`/${id}`)
-        || claimGroupId === id;
+        || claimTokens.includes(id);
       if (!matchesCoin) continue;
       totalMatches += 1;
       const decision = typeof row.decision === "string" ? row.decision : "unknown";
@@ -779,12 +791,19 @@ export async function queryCoinDossier(
   // Shock measurements
   const shockDirRel = `shared/data/safety-score-v9/mechanism-measurements/${id}`;
   const shockDirAbs = resolve(rootDir, shockDirRel);
-  const targetsRes = readJsonFileSafe<Record<string, unknown>>("shared/data/safety-score-v9/shock-coverage-targets.json", rootDir);
+  const targetsPath = "shared/data/safety-score-v9/shock-coverage-targets.json";
+  const targetsRes = readJsonFileSafe<Record<string, unknown>>(targetsPath, rootDir);
   let targetEntry: Record<string, unknown> | null = null;
+  let targetStatus: "ok" | "missing" | "error" = targetsRes.status;
+  let targetMessage: string | undefined = targetsRes.status !== "ok" ? targetsRes.message : undefined;
   if (targetsRes.status === "ok") {
-    const list = Array.isArray(targetsRes.data.targets) ? targetsRes.data.targets : [];
-    const found = list.find((item) => isRecord(item) && (item.assetId === id || item.id === id));
-    if (isRecord(found)) targetEntry = found;
+    if (!Array.isArray(targetsRes.data.targets)) {
+      targetStatus = "error";
+      targetMessage = `read failed (${targetsPath}): missing targets array`;
+    } else {
+      const found = targetsRes.data.targets.find((item) => isRecord(item) && (item.assetId === id || item.id === id));
+      if (isRecord(found)) targetEntry = found;
+    }
   }
   let shockSection: CoinDossier["shock"];
   if (!existsSync(shockDirAbs)) {
@@ -793,6 +812,8 @@ export async function queryCoinDossier(
       status: "missing",
       message: `no record in ${shockDirRel}`,
       fileCount: 0,
+      targetStatus,
+      ...(targetMessage ? { targetMessage } : {}),
       targetEntry,
     };
   } else {
@@ -804,6 +825,8 @@ export async function queryCoinDossier(
         status: "missing",
         message: `no record in ${shockDirRel}`,
         fileCount: 0,
+        targetStatus,
+        ...(targetMessage ? { targetMessage } : {}),
         targetEntry,
       };
     } else {
@@ -824,6 +847,8 @@ export async function queryCoinDossier(
               },
             }
           : {}),
+        targetStatus,
+        ...(targetMessage ? { targetMessage } : {}),
         targetEntry,
       };
     }
@@ -837,7 +862,12 @@ export async function queryCoinDossier(
 
   const matchedEntities: CoinDossier["entity"]["matchedEntities"] = [];
   const entitiesRes = readJsonFileSafe<{ entities?: Array<Record<string, unknown>> }>(entitiesPath, rootDir);
-  if (entitiesRes.status === "ok" && Array.isArray(entitiesRes.data.entities)) {
+  let entitiesStatus: "ok" | "missing" | "error" = entitiesRes.status;
+  let entitiesMessage: string | undefined = entitiesRes.status !== "ok" ? entitiesRes.message : undefined;
+  if (entitiesRes.status === "ok" && !Array.isArray(entitiesRes.data.entities)) {
+    entitiesStatus = "error";
+    entitiesMessage = `read failed (${entitiesPath}): missing entities array`;
+  } else if (entitiesRes.status === "ok" && Array.isArray(entitiesRes.data.entities)) {
     const slugTokens = new Set<string>([id, ...id.split("-").filter((t) => t.length >= 3)]);
     if (baseData && typeof baseData.issuer === "string") slugTokens.add(baseData.issuer.toLowerCase());
     if (resSidecar.status === "ok" && isRecord(resSidecar.data.custodyProfile)) {
@@ -895,20 +925,36 @@ export async function queryCoinDossier(
     };
   }
 
-  const listingRes = readJsonFileSafe<Record<string, unknown>>(listingDecisionsPath, rootDir);
+  const listingRes = readJsonFileSafe<unknown>(listingDecisionsPath, rootDir);
   let listingDecision: CoinDossier["entity"]["listingDecision"];
   if (listingRes.status !== "ok") {
     listingDecision = { status: listingRes.status, path: listingDecisionsPath, message: listingRes.message };
-  } else {
-    const list = Array.isArray(listingRes.data.decisions)
-      ? listingRes.data.decisions
-      : Array.isArray(listingRes.data)
-        ? listingRes.data
-        : [];
+  } else if (isRecord(listingRes.data) && isRecord(listingRes.data.listingClassById)) {
+    if (Object.hasOwn(listingRes.data.listingClassById, id)) {
+      listingDecision = {
+        status: "ok",
+        path: listingDecisionsPath,
+        entry: {
+          id,
+          listingClass: listingRes.data.listingClassById[id],
+          ...(typeof listingRes.data.policyVersion === "string" ? { policyVersion: listingRes.data.policyVersion } : {}),
+        },
+      };
+    } else {
+      listingDecision = { status: "missing", path: listingDecisionsPath, message: `no record in ${listingDecisionsPath}` };
+    }
+  } else if (Array.isArray(listingRes.data) || (isRecord(listingRes.data) && Array.isArray(listingRes.data.decisions))) {
+    const list: unknown[] = Array.isArray(listingRes.data) ? listingRes.data : (listingRes.data.decisions as unknown[]);
     const found = list.find((item) => isRecord(item) && (item.id === id || item.assetId === id || item.coinId === id));
     listingDecision = found
       ? { status: "ok", path: listingDecisionsPath, entry: found }
       : { status: "missing", path: listingDecisionsPath, message: `no record in ${listingDecisionsPath}` };
+  } else {
+    listingDecision = {
+      status: "error",
+      path: listingDecisionsPath,
+      message: `read failed (${listingDecisionsPath}): unrecognized listing-decisions shape`,
+    };
   }
 
   const ledgerSection = summarizeLedgerForCoin(id, rootDir);
@@ -941,6 +987,8 @@ export async function queryCoinDossier(
     shock: shockSection,
     entity: {
       entitiesPath,
+      entitiesStatus,
+      ...(entitiesMessage ? { entitiesMessage } : {}),
       annotationsPath,
       aiSummariesPath,
       listingDecisionsPath,
@@ -953,12 +1001,29 @@ export async function queryCoinDossier(
   };
 }
 
+function resolveGitCommitRef(ref: string, rootDir: string): string {
+  const trimmed = ref.trim();
+  if (!trimmed || trimmed.startsWith("-")) {
+    throw new Error(`Invalid Git revision: ${ref}`);
+  }
+  try {
+    return execFileSync("git", ["rev-parse", "--verify", "--end-of-options", `${trimmed}^{commit}`], {
+      cwd: rootDir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  } catch (error) {
+    const stderr = error instanceof Error && "stderr" in error ? String((error as { stderr?: unknown }).stderr ?? "").trim() : "";
+    throw new Error(`Invalid Git revision "${ref}"${stderr ? `: ${stderr}` : ""}`);
+  }
+}
+
 function readGitJsonAtRef(ref: string | null, relPath: string, rootDir: string): FileReadResult<unknown> {
   if (ref === null) {
     return readJsonFileSafe(relPath, rootDir);
   }
   try {
-    const out = execFileSync("git", ["show", `${ref}:${relPath}`], {
+    const out = execFileSync("git", ["show", "--end-of-options", `${ref}:${relPath}`], {
       cwd: rootDir,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
@@ -982,8 +1047,15 @@ function diffKeyedItems(
 ): { added: string[]; removed: string[]; modified: string[] } {
   const toMap = (list: unknown) => {
     const map = new Map<string, unknown>();
+    const counts = new Map<string, number>();
     if (Array.isArray(list)) {
-      list.forEach((item, idx) => map.set(getKey(item, idx), item));
+      list.forEach((item, idx) => {
+        const baseKey = getKey(item, idx);
+        const seen = counts.get(baseKey) ?? 0;
+        counts.set(baseKey, seen + 1);
+        const uniqueKey = seen === 0 ? baseKey : `${baseKey}#${seen + 1}`;
+        map.set(uniqueKey, item);
+      });
     } else if (isRecord(list)) {
       for (const [k, v] of Object.entries(list)) map.set(k, v);
     }
@@ -1000,6 +1072,65 @@ function diffKeyedItems(
     else if (!isDeepStrictEqual(left.get(key), right.get(key))) modified.push(key);
   }
   return { added: added.sort(), removed: removed.sort(), modified: modified.sort() };
+}
+
+function mintControlIdentityKey(item: unknown, idx: number): string {
+  if (!isRecord(item)) return String(idx);
+  const chain = String(item.chain ?? item.chainId ?? "");
+  const addr = String(item.address ?? item.contractAddress ?? "");
+  const role = String(item.role ?? item.kind ?? item.controlType ?? "");
+  const label = String(item.id ?? item.controlId ?? item.label ?? item.name ?? "");
+  const parts = [chain, addr, role, label].filter(Boolean);
+  return parts.length > 0 ? parts.join("|") : String(idx);
+}
+
+function extractCoinGlobalCoverage(
+  globalData: unknown,
+  coinId: string,
+  coinShardData: unknown,
+): { providerReviews: Map<string, unknown>; referencedObservations: Map<string, unknown> } {
+  const providerReviews = new Map<string, unknown>();
+  const referencedObservations = new Map<string, unknown>();
+  if (!isRecord(globalData)) return { providerReviews, referencedObservations };
+
+  const refIds = new Set<string>();
+  if (isRecord(coinShardData)) {
+    const refs = collectReferencedObservationIds(coinShardData);
+    for (const sid of refs.sourceIds) refIds.add(sid);
+    for (const sid of refs.surfaceIds) refIds.add(sid);
+  }
+
+  for (const key of ["entries", "incidents", "negativeReviews", "overlays"]) {
+    const list = globalData[key];
+    if (!Array.isArray(list)) continue;
+    for (const [idx, row] of list.entries()) {
+      if (!isRecord(row)) continue;
+      const scope = isRecord(row.scope) ? row.scope : null;
+      const matched =
+        row.assetId === coinId
+        || scope?.assetId === coinId
+        || (Array.isArray(scope?.assetIds) && scope.assetIds.includes(coinId))
+        || (Array.isArray(scope?.coveredRoutes) && scope.coveredRoutes.some((r) => isRecord(r) && r.assetId === coinId));
+      if (!matched) continue;
+      const rid = String(row.reviewId ?? row.id ?? row.incidentId ?? row.overlayId ?? `${key}:${idx}`);
+      providerReviews.set(`${key}:${rid}`, row);
+      const rowRefs = collectReferencedObservationIds(row);
+      for (const sid of rowRefs.sourceIds) refIds.add(sid);
+      for (const sid of rowRefs.surfaceIds) refIds.add(sid);
+    }
+  }
+
+  for (const obsKey of ["sourceObservations", "searchedSurfaceObservations"]) {
+    const list = globalData[obsKey];
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (isRecord(item) && typeof item.id === "string" && refIds.has(item.id)) {
+        referencedObservations.set(`${obsKey}:${item.id}`, item);
+      }
+    }
+  }
+
+  return { providerReviews, referencedObservations };
 }
 
 function formatKeyedDelta(label: string, delta: { added: string[]; removed: string[]; modified: string[] }): string | null {
@@ -1020,40 +1151,124 @@ export function diffCoinSemantic(
   if (!VALID_COIN_ID_RE.test(id)) {
     throw new Error(`Invalid stablecoin ID: ${id}`);
   }
-  let baseRef: string;
-  let headRef: string | null;
-  if (rangeSpec.includes("...")) {
-    const [b, h] = rangeSpec.split("...", 2);
-    baseRef = b || "HEAD";
-    headRef = h || null;
-  } else if (rangeSpec.includes("..")) {
-    const [b, h] = rangeSpec.split("..", 2);
-    baseRef = b || "HEAD";
-    headRef = h || null;
-  } else {
-    baseRef = rangeSpec;
-    headRef = null;
-  }
-
   const findings: SemanticDiffFinding[] = [];
   const readErrors: string[] = [];
 
-  const fileTargets: Array<{ group: string; path: string; kind: "base" | "reserves" | "mint" | "generic" | "v9-shard" }> = [
+  let displayBase: string;
+  let displayHead: string;
+  let baseCommit: string;
+  let headCommit: string | null;
+
+  try {
+    if (rangeSpec.includes("...")) {
+      const [rawBase, rawHead] = rangeSpec.split("...", 2);
+      displayBase = rawBase || "HEAD";
+      displayHead = rawHead || "WORKTREE";
+      const leftCommit = resolveGitCommitRef(displayBase, rootDir);
+      headCommit = rawHead ? resolveGitCommitRef(rawHead, rootDir) : null;
+      const rightTarget = headCommit ?? resolveGitCommitRef("HEAD", rootDir);
+      baseCommit = execFileSync("git", ["merge-base", "--end-of-options", leftCommit, rightTarget], {
+        cwd: rootDir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim();
+    } else if (rangeSpec.includes("..")) {
+      const [rawBase, rawHead] = rangeSpec.split("..", 2);
+      displayBase = rawBase || "HEAD";
+      displayHead = rawHead || "WORKTREE";
+      baseCommit = resolveGitCommitRef(displayBase, rootDir);
+      headCommit = rawHead ? resolveGitCommitRef(rawHead, rootDir) : null;
+    } else {
+      displayBase = rangeSpec;
+      displayHead = "WORKTREE";
+      baseCommit = resolveGitCommitRef(rangeSpec, rootDir);
+      headCommit = null;
+    }
+  } catch (error) {
+    return {
+      id,
+      baseRef: rangeSpec,
+      headRef: "INVALID",
+      findings: [],
+      readErrors: [error instanceof Error ? error.message : String(error)],
+    };
+  }
+
+  const fileTargets: Array<{
+    group: string;
+    path: string;
+    kind: "base" | "reserves" | "mint" | "generic" | "v9-shard";
+    globalPath?: string;
+  }> = [
     { group: "Base coin", path: `shared/data/stablecoins/coins/${id}.json`, kind: "base" },
     { group: "Reserves", path: `shared/data/stablecoins/domains/reserves/${id}.json`, kind: "reserves" },
     { group: "Compliance", path: `shared/data/stablecoins/domains/compliance/${id}.json`, kind: "generic" },
     { group: "Mint authority", path: `shared/data/stablecoins/domains/mint-authority/${id}.json`, kind: "mint" },
     { group: "Risk review", path: `shared/data/stablecoins/domains/risk-review/${id}.json`, kind: "generic" },
-    { group: "V9 evidence gaps", path: `shared/data/safety-score-v9/evidence-gap-classifications/${id}.json`, kind: "v9-shard" },
-    { group: "V9 incident reviews", path: `shared/data/safety-score-v9/incident-reviews/${id}.json`, kind: "v9-shard" },
-    { group: "V9 mechanism overlays", path: `shared/data/safety-score-v9/mechanism-review-overlays/${id}.json`, kind: "v9-shard" },
+    {
+      group: "V9 evidence gaps",
+      path: `shared/data/safety-score-v9/evidence-gap-classifications/${id}.json`,
+      kind: "v9-shard",
+      globalPath: "shared/data/safety-score-v9/evidence-gap-classifications/global.json",
+    },
+    {
+      group: "V9 incident reviews",
+      path: `shared/data/safety-score-v9/incident-reviews/${id}.json`,
+      kind: "v9-shard",
+      globalPath: "shared/data/safety-score-v9/incident-reviews/global.json",
+    },
+    {
+      group: "V9 mechanism overlays",
+      path: `shared/data/safety-score-v9/mechanism-review-overlays/${id}.json`,
+      kind: "v9-shard",
+      globalPath: "shared/data/safety-score-v9/mechanism-review-overlays/global.json",
+    },
   ];
 
   for (const target of fileTargets) {
-    const before = readGitJsonAtRef(baseRef, target.path, rootDir);
-    const after = readGitJsonAtRef(headRef, target.path, rootDir);
+    const before = readGitJsonAtRef(baseCommit, target.path, rootDir);
+    const after = readGitJsonAtRef(headCommit, target.path, rootDir);
     if (before.status === "error") readErrors.push(before.message);
     if (after.status === "error") readErrors.push(after.message);
+
+    // For V9 shards, also compare global.json provider coverage & referenced shared observations at both revisions.
+    if (target.globalPath) {
+      const globalBefore = readGitJsonAtRef(baseCommit, target.globalPath, rootDir);
+      const globalAfter = readGitJsonAtRef(headCommit, target.globalPath, rootDir);
+      if (globalBefore.status === "error") readErrors.push(globalBefore.message);
+      if (globalAfter.status === "error") readErrors.push(globalAfter.message);
+      if (globalBefore.status !== "error" && globalAfter.status !== "error") {
+        const leftCov = extractCoinGlobalCoverage(
+          globalBefore.status === "ok" ? globalBefore.data : null,
+          id,
+          before.status === "ok" ? before.data : null,
+        );
+        const rightCov = extractCoinGlobalCoverage(
+          globalAfter.status === "ok" ? globalAfter.data : null,
+          id,
+          after.status === "ok" ? after.data : null,
+        );
+        const providerDelta = diffKeyedItems(
+          Object.fromEntries(leftCov.providerReviews),
+          Object.fromEntries(rightCov.providerReviews),
+          (_, idx) => String(idx),
+        );
+        const providerSummary = formatKeyedDelta("global provider coverage", providerDelta);
+        if (providerSummary) {
+          findings.push({ group: target.group, path: target.globalPath, summary: providerSummary });
+        }
+        const obsDelta = diffKeyedItems(
+          Object.fromEntries(leftCov.referencedObservations),
+          Object.fromEntries(rightCov.referencedObservations),
+          (_, idx) => String(idx),
+        );
+        const obsSummary = formatKeyedDelta("global referenced observations", obsDelta);
+        if (obsSummary) {
+          findings.push({ group: target.group, path: target.globalPath, summary: obsSummary });
+        }
+      }
+    }
+
     if (before.status === "missing" && after.status === "missing") continue;
     if (before.status === "error" || after.status === "error") continue;
     if (before.status === "missing" && after.status === "ok") {
@@ -1067,6 +1282,8 @@ export function diffCoinSemantic(
     if (before.status !== "ok" || after.status !== "ok") continue;
     if (isDeepStrictEqual(before.data, after.data)) continue;
 
+    const beforeFindingsCount = findings.length;
+
     if (target.kind === "mint" && isRecord(before.data) && isRecord(after.data)) {
       const maBefore = isRecord(before.data.mintAuthority) ? before.data.mintAuthority : before.data;
       const maAfter = isRecord(after.data.mintAuthority) ? after.data.mintAuthority : after.data;
@@ -1074,8 +1291,7 @@ export function diffCoinSemantic(
       for (const key of [...keys].sort()) {
         if (isDeepStrictEqual(maBefore[key], maAfter[key])) continue;
         if (key === "controls") {
-          const delta = diffKeyedItems(maBefore.controls, maAfter.controls, (item, idx) =>
-            isRecord(item) ? String(item.id ?? item.controlId ?? item.address ?? idx) : String(idx));
+          const delta = diffKeyedItems(maBefore.controls, maAfter.controls, mintControlIdentityKey);
           const summary = formatKeyedDelta("controls", delta);
           if (summary) findings.push({ group: target.group, path: target.path, summary });
         } else if (key === "executionCertificates") {
@@ -1107,10 +1323,7 @@ export function diffCoinSemantic(
           });
         }
       }
-      continue;
-    }
-
-    if (target.kind === "reserves" && isRecord(before.data) && isRecord(after.data)) {
+    } else if (target.kind === "reserves" && isRecord(before.data) && isRecord(after.data)) {
       const sliceDelta = diffKeyedItems(before.data.reserves, after.data.reserves, (item, idx) =>
         isRecord(item) ? String(item.sourceKey ?? item.name ?? idx) : String(idx));
       const sliceSummary = formatKeyedDelta("reserves", sliceDelta);
@@ -1124,10 +1337,7 @@ export function diffCoinSemantic(
           summary: `${key}: ${summarizeScalar(before.data[key])} -> ${summarizeScalar(after.data[key])}`,
         });
       }
-      continue;
-    }
-
-    if (target.kind === "v9-shard" && isRecord(before.data) && isRecord(after.data)) {
+    } else if (target.kind === "v9-shard" && isRecord(before.data) && isRecord(after.data)) {
       for (const listKey of ["entries", "incidents", "negativeReviews", "overlays", "sourceObservations", "searchedSurfaceObservations"]) {
         if (isDeepStrictEqual(before.data[listKey], after.data[listKey])) continue;
         const delta = diffKeyedItems(before.data[listKey], after.data[listKey], (item, idx) =>
@@ -1135,10 +1345,7 @@ export function diffCoinSemantic(
         const summary = formatKeyedDelta(listKey, delta);
         if (summary) findings.push({ group: target.group, path: target.path, summary });
       }
-      continue;
-    }
-
-    if (isRecord(before.data) && isRecord(after.data)) {
+    } else if (isRecord(before.data) && isRecord(after.data)) {
       const leftData = before.data;
       const rightData = after.data;
       const changedKeys = [...new Set([...Object.keys(leftData), ...Object.keys(rightData)])]
@@ -1152,12 +1359,16 @@ export function diffCoinSemantic(
         });
       }
     }
+
+    if (findings.length === beforeFindingsCount) {
+      findings.push({ group: target.group, path: target.path, summary: "updated" });
+    }
   }
 
   return {
     id,
-    baseRef,
-    headRef: headRef ?? "WORKTREE",
+    baseRef: displayBase,
+    headRef: displayHead,
     findings,
     readErrors,
   };
@@ -1187,8 +1398,21 @@ export function queryDocSection(
   if (!relPath || relPath.startsWith("..") || relPath.startsWith("/")) {
     throw new Error(`Document path resolves outside repository: ${rawPath}`);
   }
+  if (!/\.mdx?$/i.test(relPath)) {
+    throw new Error(`Only Markdown documents (.md, .mdx) may be queried: ${relPath}`);
+  }
   if (!existsSync(absPath)) {
     throw new Error(`Document not found: ${relPath}`);
+  }
+  const st = statSync(absPath);
+  if (!st.isFile()) {
+    throw new Error(`Document path is not a regular file: ${relPath}`);
+  }
+  const realRoot = realpathSync(resolve(rootDir));
+  const realTarget = realpathSync(absPath);
+  const realRel = relative(realRoot, realTarget).replace(/\\/g, "/");
+  if (!realRel || realRel.startsWith("..") || realRel.startsWith("/") || !/\.mdx?$/i.test(realRel)) {
+    throw new Error(`Document real path resolves outside allowed Markdown repository files: ${rawPath}`);
   }
 
   const content = readFileSync(absPath, "utf8");
@@ -1259,15 +1483,28 @@ export function queryDocSection(
   return result;
 }
 
-function compareSemverStrings(a: string, b: string): number {
-  const parse = (v: string) => v.replace(/^v/i, "").split(".").map((n) => Number.parseInt(n, 10) || 0);
-  const pa = parse(a);
-  const pb = parse(b);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (diff !== 0) return diff;
+function compareDecimalVersions(a: string, b: string): number {
+  const numA = Number.parseFloat(a.replace(/^v/i, ""));
+  const numB = Number.parseFloat(b.replace(/^v/i, ""));
+  if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) {
+    return numA - numB;
   }
   return a.localeCompare(b);
+}
+
+function parseMethodologyShardEntries(data: unknown): MethodologyQueryResult["entries"] {
+  if (!Array.isArray(data)) return [];
+  return data
+    .filter(isRecord)
+    .map((row) => ({
+      version: String(row.version ?? "unknown"),
+      ...(typeof row.date === "string" ? { date: row.date } : {}),
+      ...(typeof row.title === "string" ? { title: row.title } : {}),
+      ...(typeof row.summary === "string" ? { summary: row.summary } : {}),
+      impactCount: Array.isArray(row.impact) ? row.impact.length : 0,
+      moverCount: Array.isArray(row.movers) ? row.movers.length : 0,
+    }))
+    .sort((a, b) => compareDecimalVersions(b.version, a.version));
 }
 
 export function queryMethodologyLane(
@@ -1292,53 +1529,56 @@ export function queryMethodologyLane(
   const shards = existsSync(changelogDirAbs)
     ? readdirSync(changelogDirAbs)
         .filter((name) => name.endsWith(".json"))
-        .sort((a, b) => compareSemverStrings(a.replace(/\.json$/, ""), b.replace(/\.json$/, "")))
+        .sort((a, b) => compareDecimalVersions(a.replace(/\.json$/, ""), b.replace(/\.json$/, "")))
     : [];
-
-  let selectedShard: string | null = null;
-  if (shards.length > 0) {
-    if (options.version) {
-      const requested = options.version.replace(/^v/i, "");
-      const major = requested.split(".")[0];
-      selectedShard =
-        shards.find((s) => s === `v${requested}.json` || s === `${requested}.json`)
-        ?? shards.find((s) => s === `v${major}.json` || s.startsWith(`v${major}-`))
-        ?? shards.at(-1)!;
-    } else {
-      selectedShard = shards.at(-1)!;
-    }
-  }
 
   let currentVersion: string | null = null;
   let readError: string | undefined;
-  let entries: MethodologyQueryResult["entries"] = [];
+  const latestShard = shards.at(-1) ?? null;
+  let latestParsed: MethodologyQueryResult["entries"] = [];
+  if (latestShard) {
+    const latestRes = readJsonFileSafe<unknown>(`${lane.changelogDirectory}/${latestShard}`, rootDir);
+    if (latestRes.status !== "ok") {
+      readError = latestRes.message;
+    } else {
+      latestParsed = parseMethodologyShardEntries(latestRes.data);
+      currentVersion = latestParsed[0]?.version ?? null;
+    }
+  }
 
-  if (selectedShard) {
-    const relPath = `${lane.changelogDirectory}/${selectedShard}`;
-    const res = readJsonFileSafe<unknown>(relPath, rootDir);
-    if (res.status !== "ok") {
-      readError = res.message;
-    } else if (Array.isArray(res.data)) {
-      const parsed = res.data
-        .filter(isRecord)
-        .map((row) => ({
-          version: String(row.version ?? "unknown"),
-          ...(typeof row.date === "string" ? { date: row.date } : {}),
-          ...(typeof row.title === "string" ? { title: row.title } : {}),
-          ...(typeof row.summary === "string" ? { summary: row.summary } : {}),
-          impactCount: Array.isArray(row.impact) ? row.impact.length : 0,
-          moverCount: Array.isArray(row.movers) ? row.movers.length : 0,
-        }))
-        .sort((a, b) => compareSemverStrings(b.version, a.version));
-      currentVersion = parsed[0]?.version ?? null;
-      if (options.version) {
-        const req = options.version.replace(/^v/i, "");
-        const exact = parsed.filter((entry) => entry.version === req || entry.version.startsWith(`${req}.`));
-        entries = exact.length > 0 ? exact : parsed.slice(0, 6);
+  const requestedVersion = options.version?.replace(/^v/i, "").trim();
+  let selectedShard: string | null = latestShard;
+  let entries: MethodologyQueryResult["entries"] = [];
+  let versionNotFound = false;
+
+  if (requestedVersion) {
+    const major = requestedVersion.split(".")[0];
+    selectedShard =
+      shards.find((s) => s === `v${requestedVersion}.json` || s === `${requestedVersion}.json`)
+      ?? shards.find((s) => s === `v${major}.json` || s.startsWith(`v${major}-`))
+      ?? null;
+    if (!selectedShard) {
+      versionNotFound = true;
+    } else {
+      const parsed = selectedShard === latestShard
+        ? latestParsed
+        : (() => {
+            const res = readJsonFileSafe<unknown>(`${lane.changelogDirectory}/${selectedShard}`, rootDir);
+            if (res.status !== "ok") {
+              readError = res.message;
+              return [];
+            }
+            return parseMethodologyShardEntries(res.data);
+          })();
+      const exact = parsed.filter((entry) => entry.version === requestedVersion || entry.version.startsWith(`${requestedVersion}.`));
+      if (exact.length > 0) {
+        entries = exact;
       } else {
-        entries = parsed.slice(0, 6);
+        versionNotFound = true;
       }
     }
+  } else {
+    entries = latestParsed.slice(0, 6);
   }
 
   return {
@@ -1357,6 +1597,8 @@ export function queryMethodologyLane(
     shards: shards.map((s) => `${lane.changelogDirectory}/${s}`),
     selectedShard: selectedShard ? `${lane.changelogDirectory}/${selectedShard}` : null,
     currentVersion,
+    ...(requestedVersion ? { requestedVersion } : {}),
+    ...(versionNotFound ? { versionNotFound: true } : {}),
     entries,
     ...(readError ? { readError } : {}),
   };
@@ -1373,7 +1615,9 @@ export function queryDepegEvents(options: {
   const rootDir = options.rootDir ?? process.cwd();
   const dataDir = "data/depeg-events";
   const absDir = resolve(rootDir, dataDir);
-  const capture: DepegLedgerCapture = readDepegLedgerCapture(absDir);
+  // Read and SHA-256 verify shards once; parse the exact verified bytes (no TOCTOU reopen).
+  const { capture, shardBytes }: { capture: DepegLedgerCapture; shardBytes: Map<string, Buffer> } =
+    readDepegLedgerCaptureWithShards(absDir);
 
   const fromSec = options.from ? Math.floor(Date.parse(options.from) / 1000) : null;
   const toSec = options.to ? Math.floor(Date.parse(options.to) / 1000) : null;
@@ -1387,8 +1631,7 @@ export function queryDepegEvents(options: {
   const toYear = toSec !== null ? new Date(toSec * 1000).getUTCFullYear() : null;
   const limit = Math.max(1, Math.min(options.limit ?? 25, 200));
 
-  const shardNames = readdirSync(absDir)
-    .filter((name) => /^\d{4}\.json$/.test(name))
+  const shardNames = [...shardBytes.keys()]
     .sort()
     .reverse()
     .filter((name) => {
@@ -1400,7 +1643,7 @@ export function queryDepegEvents(options: {
 
   const matched: Array<Record<string, unknown>> = [];
   for (const name of shardNames) {
-    const raw = JSON.parse(readFileSync(join(absDir, name), "utf8")) as unknown;
+    const raw = JSON.parse(shardBytes.get(name)!.toString("utf8")) as unknown;
     if (!Array.isArray(raw)) continue;
     for (const item of raw) {
       if (!isRecord(item)) continue;

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { emptyShard, loadShards, type Registry } from "../build-data/build-safety-score-v9-sharded-registries";
@@ -7,7 +7,7 @@ import { MANUAL_OPERATOR_SCRIPTS } from "../ci/check-script-entrypoints";
 import { ONE_SHOT_BACKFILL_RETENTION } from "../lib/one-shot-backfill-retention.mts";
 import { scriptCatalogManifest } from "../lib/script-catalog-manifest.mjs";
 import { DOMAIN_SCRIPTS } from "../maintenance/run-coverage-audit";
-import { planEvidenceBatch, planEvidenceUpsert } from "../maintenance/v9-evidence-upsert";
+import { planEvidenceBatch, planEvidenceUpsert, recoverInterruptedEvidenceBatch } from "../maintenance/v9-evidence-upsert";
 import { runSidecar, validateSidecar } from "../maintenance/validate-sidecar-candidate";
 import { createTempRepoTracker } from "./helpers/test-state";
 
@@ -77,6 +77,63 @@ describe("ordered evidence writes", () => {
     expect(shard().negativeReviews).toMatchObject([{ retired }]);
     expect(retire).toThrow(/Already retired/);
   });
+
+  it("preserves prior disclosed incidents across retired provider reviews and recovers interrupted batch journals", () => {
+    const root = fixture("incident-reviews");
+    const baseProvider = {
+      reviewId: "wormhole-v1",
+      reviewedAt,
+      reviewer: "author",
+      scope: {
+        kind: "provider",
+        providerKey: "wormhole",
+        surface: "guardian-set",
+        coveredRoutes: [{ assetId, routeId: "ethereum:0x1111111111111111111111111111111111111111" }],
+      },
+      conclusion: "no-known-incident",
+      windowStartSec: 1,
+      windowEndSec: 2,
+      providerIncidents: [{
+        incidentKey: "wormhole-2022",
+        class: "route-local-exploit",
+        surface: "guardian-set",
+        occurredAt: "2022-02-02",
+        exposureStartSec: 1643760000,
+        exposureEndSec: 1643846399,
+        affectedRoutes: [{ assetId, routeId: "solana:wormhole-route" }],
+        sourceUrls: [source.url],
+        exemptions: [],
+      }],
+      sources: [{ label: "Report", url: source.url, observedAt: reviewedAt, location: "page 1", excerpt: "Findings" }],
+      searchedSurfaces: ["issuer-status", "explorer-events", "incident-tracker"]
+        .map((kind) => ({ kind, url: source.url, finding: "Disclosed 1 incident" })),
+    };
+    planEvidenceBatch("negativeReviews", [baseProvider], root).apply();
+    planEvidenceBatch("negativeReviews", [{ reviewer: "reviewer", reviewedAt: "2026-01-02", reason: "Superseded" }], root, "wormhole-v1").apply();
+
+    const renewalDroppingIncident = {
+      ...baseProvider,
+      reviewId: "wormhole-v2",
+      conclusion: "no-known-incident",
+      providerIncidents: [],
+    };
+    expect(() => planEvidenceBatch("negativeReviews", [renewalDroppingIncident], root))
+      .toThrow(/drop a disclosed incident/);
+
+    // Simulate a crashed batch leaving a dead-PID staging lock, journal, and partial shard write
+    const globalPath = join(root, "incident-reviews/global.json");
+    const originalBytes = readFileSync(globalPath, "utf8");
+    const staging = join(root, ".incident-reviews.staging");
+    mkdirSync(staging, { recursive: true });
+    writeFileSync(join(staging, ".lock.json"), JSON.stringify({ pid: 999999999, startedAt: "2026-01-01T00:00:00.000Z" }));
+    writeFileSync(
+      join(root, ".incident-reviews.journal.json"),
+      JSON.stringify({ pid: 999999999, startedAt: "2026-01-01T00:00:00.000Z", entries: [{ path: globalPath, existed: true, original: originalBytes }] }),
+    );
+    writeFileSync(globalPath, '{"corrupted":true}\n');
+    expect(recoverInterruptedEvidenceBatch("negativeReviews", root)).toBe(true);
+    expect(readFileSync(globalPath, "utf8")).toBe(originalBytes);
+  });
 });
 
 describe("sidecar candidates", () => {
@@ -88,6 +145,7 @@ describe("sidecar candidates", () => {
     delete risk.bridgeRouteRisk;
     expect(validateSidecar("risk-review", risk).valid).toBe(true);
     expect(validateSidecar("risk-review", risk, true).valid).toBe(false);
+    expect(() => runSidecar(["--domain", "risk-review", "--file", "/nonexistent-pharos-sidecar.json"])).toThrow(/Read failed/);
   });
 
   it("rejects generated aggregate paths before parsing their contents", () => {

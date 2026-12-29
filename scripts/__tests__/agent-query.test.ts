@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -159,6 +159,99 @@ describe("agent:query coin", () => {
       expect(summaries.some((s) => s.startsWith("controls: +1 added"))).toBe(true);
       expect(summaries.some((s) => s.startsWith("executionCertificates: +1 added, ~1 modified"))).toBe(true);
       expect(summaries).toContain("authorityGraph updated (nodes: 1 -> 2, edges: 0 -> 1)");
+
+      // Rejects leading-dash / invalid git revisions cleanly without writing files
+      const badDash = diffCoinSemantic("demo-usd", "--output=escaped.txt", dir);
+      expect(badDash.readErrors.length).toBeGreaterThan(0);
+      expect(existsSync(join(dir, "escaped.txt"))).toBe(false);
+
+      // Detects same-address controls across chains, global.json provider coverage changes, and generic unindexed updates
+      writeFileSync(
+        join(dir, "shared/data/stablecoins/domains/mint-authority/demo-usd.json"),
+        JSON.stringify({
+          id: "demo-usd",
+          mintAuthority: {
+            controls: [
+              { chain: "ethereum", address: "0xabc", role: "minter", observedBlock: 100 },
+              { chain: "bsc", address: "0xabc", role: "minter", observedBlock: 200 },
+            ],
+          },
+        }),
+      );
+      mkdirSync(join(dir, "shared/data/safety-score-v9/incident-reviews"), { recursive: true });
+      writeFileSync(
+        join(dir, "shared/data/safety-score-v9/incident-reviews/global.json"),
+        JSON.stringify({
+          negativeReviews: [
+            { reviewId: "prov-1", scope: { kind: "provider", coveredRoutes: [{ assetId: "demo-usd" }] } },
+          ],
+        }),
+      );
+      git("add", ".");
+      git("commit", "-m", "multi-chain-and-global");
+
+      writeFileSync(
+        join(dir, "shared/data/stablecoins/domains/mint-authority/demo-usd.json"),
+        JSON.stringify({
+          id: "demo-usd",
+          mintAuthority: {
+            controls: [
+              { chain: "ethereum", address: "0xabc", role: "minter", observedBlock: 101 },
+              { chain: "bsc", address: "0xabc", role: "minter", observedBlock: 200 },
+            ],
+          },
+        }),
+      );
+      writeFileSync(
+        join(dir, "shared/data/safety-score-v9/incident-reviews/global.json"),
+        JSON.stringify({ negativeReviews: [] }),
+      );
+      git("add", ".");
+      git("commit", "-m", "edit-eth-and-drop-global");
+
+      const multiDiff = diffCoinSemantic("demo-usd", "HEAD~1..HEAD", dir);
+      expect(multiDiff.readErrors).toEqual([]);
+      expect(multiDiff.findings.some((f) => f.summary.includes("controls:") && f.summary.includes("ethereum|0xabc"))).toBe(true);
+      expect(multiDiff.findings.some((f) => f.path.endsWith("incident-reviews/global.json") && f.summary.includes("global provider coverage"))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reads real listingClassById, exact ledger token boundaries, and surfaces corrupt entity/global errors", async () => {
+    const usdt = await queryCoinDossier("usdt-tether", { section: "entity" });
+    expect(usdt.entity.listingDecision.status).toBe("ok");
+    expect(usdt.entity.listingDecision.entry).toMatchObject({ id: "usdt-tether", listingClass: "core-stablecoin" });
+
+    const dir = mkdtempSync(join(tmpdir(), "pharos-coin-errors-"));
+    try {
+      mkdirSync(join(dir, "shared/data/entities"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9/incident-reviews"), { recursive: true });
+      mkdirSync(join(dir, ".github/artifacts/safety-score-missing-data-reviewed-ledger"), { recursive: true });
+      writeFileSync(join(dir, "shared/data/entities/entities.json"), "{broken");
+      writeFileSync(join(dir, "shared/data/safety-score-v9/incident-reviews/global.json"), "{broken");
+      writeFileSync(
+        join(dir, "shared/data/safety-score-v9/incident-reviews/demo-usd.json"),
+        JSON.stringify({ negativeReviews: [{ reviewId: "r-old", retired: { reason: "retired" } }, { reviewId: "r-new" }] }),
+      );
+      writeFileSync(
+        join(dir, ".github/artifacts/safety-score-missing-data-reviewed-ledger/0000.json"),
+        JSON.stringify({
+          decisions: [
+            { claimGroupId: "gap:demo-usd-v2:route", decision: "defer" },
+            { claimGroupId: "gap:other-usd+demo-usd:shared", decision: "promote" },
+          ],
+        }),
+      );
+      const dossier = await queryCoinDossier("demo-usd", { rootDir: dir });
+      expect(dossier.entity.entitiesStatus).toBe("error");
+      expect(dossier.ledger.totalMatches).toBe(1);
+      expect(dossier.ledger.entries[0]?.claimGroupId).toBe("gap:other-usd+demo-usd:shared");
+      const inc = dossier.v9.shards.find((s) => s.family === "incident-reviews")!;
+      expect(inc.negativeReviewsCount).toBe(1);
+      expect(inc.retiredNegativeReviewsCount).toBe(1);
+      expect(inc.globalStatus).toBe("error");
+      expect(inc.globalMessage).toContain("read failed");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -179,14 +272,23 @@ describe("agent:query doc, methodology, depeg, adapter", () => {
     expect(extracted.section?.content).toContain("Smallest adequate check per area");
 
     expect(() => queryDocSection("../outside.md")).toThrow("outside repository");
+    expect(() => queryDocSection(".env.local#api-keys")).toThrow("Only Markdown");
   });
 
-  it("queries methodology metadata and single lane changelog shard", () => {
+  it("queries methodology metadata with ADR-3 decimal version ordering and explicit misses", () => {
     const result = queryMethodologyLane("safety-score");
     expect(result.lane.key).toBe("safety-score");
     expect(result.lane.methodologyAnchor).toBe("safety-scores-methodology");
     expect(result.currentVersion).toMatch(/^\d+\.\d+$/);
     expect(result.entries.length).toBeGreaterThan(0);
+
+    const yieldLane = queryMethodologyLane("yield");
+    expect(Number.parseFloat(yieldLane.currentVersion!)).toBeGreaterThanOrEqual(8.76);
+    const yieldV8 = queryMethodologyLane("yield", { version: "8.2" });
+    expect(yieldV8.currentVersion).toBe(yieldLane.currentVersion);
+    const miss = queryMethodologyLane("yield", { version: "99.99" });
+    expect(miss.versionNotFound).toBe(true);
+    expect(miss.entries).toEqual([]);
 
     const byAlias = queryMethodologyLane("psi");
     expect(byAlias.lane.key).toBe("stability-index");

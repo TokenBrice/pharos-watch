@@ -693,6 +693,7 @@
     {
       "id": "worker-auth-keys", "label": "API keys, request attribution and credentials", "risk": "high",
       "doc": "docs/api-endpoint-authoring.md#auth-and-lanes",
+      "checks": ["npm run test:critical-contracts","npm run check:frozen-invariants"],
       "sources": [
         "worker/src/lib/api-key-*.ts","worker/src/lib/auth.ts","worker/src/lib/idempotency.ts","worker/src/lib/rate-limit.ts",
         "worker/src/lib/runtime-credentials.ts","worker/src/lib/request-source-attribution.ts","worker/src/lib/email-sender.ts",

@@ -97,4 +97,30 @@ describe("curation-impact global.json reverse indexing", () => {
     expect(impact.registries[0]?.affected).toEqual(["coin-a"]);
     expect(impact.assets[0]?.changes[0]?.summary).toBe("evidence gap classifications (shared observations) updated");
   });
+
+  it("reverse-indexes unchanged global.json provider reviews referencing a changed shared observation", () => {
+    const globalPath = `${ROOT}incident-reviews/global.json`;
+    const unchangedReview = {
+      reviewId: "provider:wormhole:bridge",
+      scope: { kind: "provider", coveredRoutes: [{ assetId: "coin-p" }] },
+      sourceObservationIds: ["source:obs-shared"],
+    };
+    const before = new Map<string, unknown>([
+      [globalPath, {
+        negativeReviews: [unchangedReview],
+        sourceObservations: [{ id: "source:obs-shared", value: { excerpt: "v1" } }],
+        searchedSurfaceObservations: [],
+      }],
+    ]);
+    const after = new Map<string, unknown>([
+      [globalPath, {
+        negativeReviews: [unchangedReview],
+        sourceObservations: [{ id: "source:obs-shared", value: { excerpt: "v2" } }],
+        searchedSurfaceObservations: [],
+      }],
+    ]);
+
+    const impact = buildImpact(before, after, new Set([globalPath]), null);
+    expect(impact.assets.map((a) => a.id)).toEqual(["coin-p"]);
+  });
 });

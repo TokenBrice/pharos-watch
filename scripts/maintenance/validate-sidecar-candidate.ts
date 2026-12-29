@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import {
@@ -70,7 +70,8 @@ export function runSidecar(argv: string[]) {
   const generated = GENERATED_ARTIFACT_REGISTRY.flatMap(({ outputPaths }) => outputPaths)
     .filter((output: string) => output.startsWith("shared/data/") && output.endsWith(".json"))
     .map((output: string) => basename(output));
-  assertCliUsage(!generated.includes(basename(file)) && !generated.includes(basename(realpathSync(file))),
+  const resolvedBasename = existsSync(file) ? basename(realpathSync(file)) : null;
+  assertCliUsage(!generated.includes(basename(file)) && (resolvedBasename === null || !generated.includes(resolvedBasename)),
     `Generated aggregate: ${file}. Use an authored per-asset shard or a standalone candidate`);
   const report = validateSidecar(domain, readJson(file), values.merged === true);
   console.log(values.json ? JSON.stringify(report) : report.valid ? "Valid sidecar"

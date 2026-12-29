@@ -111,12 +111,17 @@ function upsert(shards: Shards, collection: Collection, input: unknown) {
     overlays: SafetyScoreV9MechanismReviewOverlaySchema,
   }[collection];
   schema.parse(row);
-  if (collection === "negativeReviews" && previous) {
-    if (previous.reviewId !== row.reviewId) throw new Error("Preserve the existing reviewId for a scope replacement");
+  if (collection === "negativeReviews") {
     const disclosed = z.array(z.object({ incidentKey: z.string() }));
     const keys = new Set(disclosed.parse(row.providerIncidents ?? []).map((item) => item.incidentKey));
-    if (disclosed.parse(previous.providerIncidents ?? []).some((item) => !keys.has(item.incidentKey))) {
-      throw new Error("Provider renewal would drop a disclosed incident");
+    if (previous && previous.reviewId !== row.reviewId) {
+      throw new Error("Preserve the existing reviewId for a scope replacement");
+    }
+    const matchingPrior = rows.filter((item) => identity(collection, item) === key);
+    for (const prior of matchingPrior) {
+      if (disclosed.parse(prior.providerIncidents ?? []).some((item) => !keys.has(item.incidentKey))) {
+        throw new Error("Provider renewal would drop a disclosed incident");
+      }
     }
   }
   if (collection === "entries" || collection === "negativeReviews") bindObservations(shards, asset, row);
@@ -168,11 +173,61 @@ function snapshot(directory: string) {
   return { files, hash: digest.digest("hex") };
 }
 
+interface EvidenceBatchJournal {
+  pid: number;
+  startedAt: string;
+  entries: Array<{ path: string; existed: boolean; original: string | null }>;
+}
+
+function isPidAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+export function recoverInterruptedEvidenceBatch(collection: Collection, root = V9_ROOT): boolean {
+  const name = collections[collection];
+  const staging = join(root, "." + name + ".staging");
+  const lockPath = join(staging, ".lock.json");
+  const journalPath = join(root, "." + name + ".journal.json");
+  if (!existsSync(staging) && !existsSync(journalPath)) return false;
+
+  if (existsSync(lockPath)) {
+    try {
+      const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { pid?: number };
+      if (typeof lock.pid === "number" && lock.pid !== process.pid && isPidAlive(lock.pid)) {
+        throw new Error(`Evidence batch lock for ${name} is actively held by PID ${lock.pid}`);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("actively held")) throw error;
+    }
+  }
+
+  if (existsSync(journalPath)) {
+    const journal = JSON.parse(readFileSync(journalPath, "utf8")) as EvidenceBatchJournal;
+    for (const entry of [...journal.entries].reverse()) {
+      if (!entry.existed) {
+        rmSync(entry.path, { force: true });
+      } else if (entry.original !== null) {
+        atomicWriteFileSync(entry.path, entry.original);
+      }
+    }
+    rmSync(journalPath, { force: true });
+  }
+  rmSync(staging, { recursive: true, force: true });
+  return true;
+}
+
 export function planEvidenceBatch(collection: Collection, inputs: unknown[], root = V9_ROOT, retireId?: string) {
   if (!inputs.length) throw new Error("Empty evidence batch");
   if (retireId !== undefined && (collection !== "negativeReviews" || inputs.length !== 1)) {
     throw new Error("Retire one negative review at a time");
   }
+  recoverInterruptedEvidenceBatch(collection, root);
   const name = collections[collection];
   const directory = join(root, name);
   const original = snapshot(directory);
@@ -193,11 +248,14 @@ export function planEvidenceBatch(collection: Collection, inputs: unknown[], roo
 
   function apply() {
     if (!writes.length) return;
-    // An exclusive staging directory serializes cooperating writers. Check the whole
-    // registry (including unchanged reference owners) before the first rename.
+    // Recover any stale dead-PID batch before acquiring the exclusive staging directory.
+    recoverInterruptedEvidenceBatch(collection, root);
     const staging = join(root, "." + name + ".staging");
+    const journalPath = join(root, "." + name + ".journal.json");
     mkdirSync(staging);
+    writeFileSync(join(staging, ".lock.json"), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { flag: "wx" });
     const published: string[] = [];
+    let journalWritten = false;
     try {
       const staged = writes.map(({ contents }, index) => {
         const path = join(staging, String(index));
@@ -205,19 +263,33 @@ export function planEvidenceBatch(collection: Collection, inputs: unknown[], roo
         return path;
       });
       if (snapshot(directory).hash !== original.hash) throw new Error(`Stale plan: ${name} changed. Replan before applying.`);
+      const journal: EvidenceBatchJournal = {
+        pid: process.pid,
+        startedAt: new Date().toISOString(),
+        entries: writes.map(({ path }) => ({
+          path,
+          existed: original.files.has(path),
+          original: original.files.get(path) ?? null,
+        })),
+      };
+      atomicWriteFileSync(journalPath, JSON.stringify(journal));
+      journalWritten = true;
       for (const [index, file] of writes.entries()) {
         renameSync(staged[index]!, file.path);
         published.push(file.path);
       }
+      rmSync(journalPath, { force: true });
+      journalWritten = false;
     } catch (error) {
       for (const path of published.reverse()) {
         const prior = original.files.get(path);
-        if (prior === undefined) rmSync(path);
+        if (prior === undefined) rmSync(path, { force: true });
         else atomicWriteFileSync(path, prior);
       }
+      if (journalWritten) rmSync(journalPath, { force: true });
       throw error;
     } finally {
-      rmSync(staging, { recursive: true });
+      rmSync(staging, { recursive: true, force: true });
     }
   }
   return { changes, writes, apply };

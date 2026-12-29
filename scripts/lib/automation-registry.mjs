@@ -668,7 +668,7 @@ export const DEPLOY_IMPACT_REGISTRY = {
     sharedExcludedPrefixes: WORKER_SHARED_EXCLUDED_PREFIXES,
   },
   workerRelease: {
-    excludedPaths: ["worker/migrations/MANIFEST.md"],
+    excludedPaths: ["worker/migrations/HISTORY.md", "worker/migrations/MANIFEST.md"],
     exactPaths: [
       "package-lock.json",
       "package.json",

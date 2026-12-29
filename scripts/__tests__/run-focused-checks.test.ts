@@ -30,7 +30,14 @@ describe("run-focused-checks routing & structural guard parity", () => {
   it("caches PR import graph on disk locally and strictly disables disk caching when CI=true", () => {
     const dir = mkdtempSync(join(tmpdir(), "pharos-graph-cache-"));
     try {
-      mkdirSync(join(dir, "src"), { recursive: true });
+      mkdirSync(join(dir, "src/test"), { recursive: true });
+      mkdirSync(join(dir, "scripts/test"), { recursive: true });
+      mkdirSync(join(dir, "worker/src/test-helpers"), { recursive: true });
+      writeFileSync(join(dir, "vitest.config.ts"), "export default {};\n");
+      writeFileSync(join(dir, "src/test/setup.ts"), "export {};\n");
+      writeFileSync(join(dir, "scripts/test/ensure-fresh-stablecoin-artifacts.ts"), "export default () => {};\n");
+      writeFileSync(join(dir, "scripts/test/prepare-latest-schema-sqlite-template.ts"), "export default () => {};\n");
+      writeFileSync(join(dir, "worker/src/test-helpers/setup-shared-isolation.ts"), "export {};\n");
       writeFileSync(join(dir, "src/util.ts"), "export const answer = 42;\n");
       writeFileSync(join(dir, "src/util.test.ts"), 'import { answer } from "./util";\nexport const ok = answer;\n');
 
@@ -61,6 +68,14 @@ describe("run-focused-checks routing & structural guard parity", () => {
       clearInMemoryPrImportGraphCache();
       const refreshed = loadPrImportGraph({ cwd: dir, env: {} });
       expect([...(refreshed.dependencies.get("src/util.test.ts") ?? [])].sort()).toEqual(["src/other.ts", "src/util.ts"]);
+
+      // Adding a brand-new test inside an intermediate directory invalidates both in-memory and disk cache
+      mkdirSync(join(dir, "worker/src/types"), { recursive: true });
+      const beforeNew = loadPrImportGraph({ cwd: dir, env: {} });
+      expect(beforeNew.testFiles).not.toContain("worker/src/types/compat.test.ts");
+      writeFileSync(join(dir, "worker/src/types/compat.test.ts"), "export const compat = true;\n");
+      const afterInMemory = loadPrImportGraph({ cwd: dir, env: {} });
+      expect(afterInMemory.testFiles).toContain("worker/src/types/compat.test.ts");
     } finally {
       clearInMemoryPrImportGraphCache();
       rmSync(dir, { recursive: true, force: true });

@@ -219,6 +219,12 @@ export function formatCompactRoute(
   const lines: string[] = [];
 
   lines.push(`Pharos route (${contract.source}, ${contract.changedFiles.length} file${contract.changedFiles.length === 1 ? "" : "s"}):`);
+  // Always print V9 digest status immediately after the header so compact output truncation never hides it.
+  lines.push(
+    contract.v9Digest.status === "rotates"
+      ? `V9 digest: rotates (${contract.v9Digest.matchedPaths.slice(0, 3).join(", ")}${contract.v9Digest.matchedPaths.length > 3 ? ` +${contract.v9Digest.matchedPaths.length - 3}` : ""})`
+      : "V9 digest: neutral",
+  );
 
   if (extras.symbolMatches && extras.symbolMatches.length > 0) {
     const preview = verbose ? extras.symbolMatches : extras.symbolMatches.slice(0, 6);
@@ -265,12 +271,6 @@ export function formatCompactRoute(
   if (contract.suggestedSkills.length > 0) {
     lines.push(`Skills: ${contract.suggestedSkills.join(", ")}`);
   }
-
-  lines.push(
-    contract.v9Digest.status === "rotates"
-      ? `V9 digest: rotates (${contract.v9Digest.matchedPaths.slice(0, 3).join(", ")}${contract.v9Digest.matchedPaths.length > 3 ? ` +${contract.v9Digest.matchedPaths.length - 3}` : ""})`
-      : "V9 digest: neutral",
-  );
 
   lines.push(`Deploy: pages=${contract.deploy.pagesImpact ? "yes" : "no"}, worker=${contract.deploy.workerImpact ? "yes" : "no"}`);
 
@@ -516,19 +516,12 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
       const { buildFocusedCheckPlan } = require("../maintenance/run-focused-checks.ts") as typeof FocusedChecks;
       const plan = buildFocusedCheckPlan(changedFiles);
       contract.checks = plan.checks.map((check) => check.command);
-      if (options.blastRadius) {
-        blastRadius = {
-          suiteCount: plan.testSuiteCount,
-          sampleSuites: [],
-          ...(plan.testSelectionFallback ? { fallback: plan.testSelectionFallback } : {}),
-        };
-      }
     } else {
       contract.checks = [focusedCommand];
     }
   }
 
-  if (options.blastRadius && !blastRadius && changedFiles.length > 0) {
+  if (options.blastRadius && changedFiles.length > 0) {
     blastRadius = computeBlastRadius(changedFiles);
   }
 

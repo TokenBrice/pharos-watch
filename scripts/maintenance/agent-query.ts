@@ -138,13 +138,17 @@ function formatCoinSectionLines(dossier: CoinDossier, section: CoinSection): str
     case "v9": {
       lines.push("## Safety Score V9 Evidence");
       for (const shard of dossier.v9.shards) {
+        const retiredPart = shard.retiredNegativeReviewsCount > 0 ? `, retiredNegReviews=${shard.retiredNegativeReviewsCount}` : "";
         const statusText = shard.shardStatus === "ok"
-          ? `entries=${shard.entriesCount}, incidents=${shard.incidentsCount}, negReviews=${shard.negativeReviewsCount}, overlays=${shard.overlaysCount}`
+          ? `entries=${shard.entriesCount}, incidents=${shard.incidentsCount}, negReviews=${shard.negativeReviewsCount}${retiredPart}, overlays=${shard.overlaysCount}`
           : shard.shardMessage!;
         lines.push(`- ${shard.family} (${shard.shardPath}): ${statusText}`);
+        if (shard.globalStatus !== "ok" && shard.globalMessage) {
+          lines.push(`  - Global shard (${shard.globalPath}): ${shard.globalMessage}`);
+        }
         if (shard.sampleIds.length > 0) lines.push(`  - IDs: ${shard.sampleIds.join(", ")}`);
         if (shard.providerReviews.length > 0) {
-          lines.push(`  - Provider reviews (${shard.globalPath}): ${shard.providerReviews.map((r) => `${r.reviewId} (${r.matchedRoutes} routes)`).join("; ")}`);
+          lines.push(`  - Provider reviews (${shard.globalPath}): ${shard.providerReviews.map((r) => `${r.reviewId}${r.retired ? " [retired]" : ""} (${r.matchedRoutes} routes)`).join("; ")}`);
         }
         const obs = shard.resolvedGlobalObservations;
         if (obs.sourceObservations > 0 || obs.searchedSurfaceObservations > 0 || obs.unresolvedSourceIds.length > 0 || obs.unresolvedSurfaceIds.length > 0) {
@@ -192,7 +196,9 @@ function formatCoinSectionLines(dossier: CoinDossier, section: CoinSection): str
           lines.push(`- Summary: ${JSON.stringify(dossier.shock.latestSummary)}`);
         }
       }
-      if (dossier.shock.targetEntry) {
+      if (dossier.shock.targetStatus === "error" && dossier.shock.targetMessage) {
+        lines.push(`- Target config: ${dossier.shock.targetMessage}`);
+      } else if (dossier.shock.targetEntry) {
         lines.push(`- Target config: ${JSON.stringify(dossier.shock.targetEntry)}`);
       }
       break;
@@ -200,7 +206,7 @@ function formatCoinSectionLines(dossier: CoinDossier, section: CoinSection): str
     case "entity": {
       lines.push("## Entities, Annotations & Summaries");
       lines.push(
-        `- Entities (${dossier.entity.entitiesPath}): ${dossier.entity.matchedEntities.length > 0 ? dossier.entity.matchedEntities.map((e) => `${e.id}${e.displayName ? ` (${e.displayName})` : ""}`).join(", ") : `no record matched for ${dossier.id}`}`,
+        `- Entities (${dossier.entity.entitiesPath}): ${dossier.entity.entitiesStatus !== "ok" ? dossier.entity.entitiesMessage! : dossier.entity.matchedEntities.length > 0 ? dossier.entity.matchedEntities.map((e) => `${e.id}${e.displayName ? ` (${e.displayName})` : ""}`).join(", ") : `no record matched for ${dossier.id}`}`,
       );
       lines.push(
         `- Annotations (${dossier.entity.annotations.path}): ${dossier.entity.annotations.status === "ok" ? `${dossier.entity.annotations.count} item(s)${dossier.entity.annotations.latestDates.length ? ` [${dossier.entity.annotations.latestDates.join(", ")}]` : ""}` : dossier.entity.annotations.message!}`,
@@ -249,7 +255,11 @@ export function formatCoinDiff(diff: CoinSemanticDiff): string {
     lines.push("## Read Errors", ...diff.readErrors.map((err) => `- ${err}`), "");
   }
   if (diff.findings.length === 0) {
-    lines.push("No semantic differences detected.");
+    lines.push(
+      diff.readErrors.length > 0
+        ? "Comparison incomplete due to read errors above."
+        : "No semantic differences detected.",
+    );
   } else {
     const byGroup = new Map<string, typeof diff.findings>();
     for (const f of diff.findings) {
@@ -306,6 +316,8 @@ export function formatMethodologyQuery(result: MethodologyQueryResult): string {
   ];
   if (result.readError) {
     lines.push(`Read error: ${result.readError}`);
+  } else if (result.versionNotFound && result.requestedVersion) {
+    lines.push(`no record for version ${result.requestedVersion} in ${result.lane.changelogDirectory}.`);
   } else if (result.entries.length === 0) {
     lines.push("No changelog entries found in selected shard.");
   } else {
@@ -400,7 +412,7 @@ export async function runAgentQuery(
       if (typeof values.diff === "string") {
         const diff = diffCoinSemantic(coinId, values.diff, rootDir);
         stdout.write(values.json === true ? `${JSON.stringify(diff, null, 2)}\n` : formatCoinDiff(diff));
-        return 0;
+        return diff.readErrors.length > 0 ? 1 : 0;
       }
       let section: CoinSection | undefined;
       if (typeof values.section === "string") {

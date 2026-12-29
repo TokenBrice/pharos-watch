@@ -424,6 +424,18 @@ function reverseIndexGlobalShard(
 
   const observationAffected = new Set<string>();
   if (changedObsIds.size > 0) {
+    // Also scan unchanged provider reviews inside global.json that reference changed shared observations.
+    for (const side of [left, right]) {
+      for (const key of ["entries", "incidents", "negativeReviews", "overlays"]) {
+        const list = side[key];
+        if (!Array.isArray(list)) continue;
+        for (const row of list) {
+          if (shardReferencesAnyObservationId(row, changedObsIds)) {
+            collectCoveredAssetIds(row, observationAffected);
+          }
+        }
+      }
+    }
     const prefix = `${SAFETY}/${family}/`;
     for (const snap of [before, after]) {
       for (const [shardPath, shardVal] of snap.entries()) {
