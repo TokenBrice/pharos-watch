@@ -3,7 +3,7 @@
 import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import YieldAnalysisClient, { YieldCoinWorkbench } from "@/components/stablecoin-detail/yield-analysis-client";
+import YieldAnalysisClient, { YieldCoinWorkbench } from "@/components/yield/yield-analysis-client";
 import { makeDeliveryOnlyYieldResponse, makeYieldDetailRanking, makeYieldDetailResponse } from "@/components/__tests__/yield-detail.test-support";
 import type { StablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
 import { formatChartDate } from "@shared/lib/format";

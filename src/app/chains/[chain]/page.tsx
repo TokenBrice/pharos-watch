@@ -18,7 +18,7 @@ import {
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { ShareButton } from "@/components/share-button";
 import { JsonLdScript } from "@/components/json-ld-script";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { ChainProfileClient } from "./client";
 import { ChainContractTable } from "./chain-contract-table";
 import {

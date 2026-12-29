@@ -1,4 +1,4 @@
-import { YieldCoinWorkbench } from "@/components/stablecoin-detail/yield-analysis-client";
+import { YieldCoinWorkbench } from "@/components/yield/yield-analysis-client";
 import { buildPageMetadata } from "@/lib/page-metadata";
 
 export const metadata = buildPageMetadata({

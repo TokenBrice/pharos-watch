@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
+import { DetailModuleCard } from "@/components/module-shell/module-title";
 import { MethodologyLabel } from "@/components/methodology-hint";
 import { ShareMeter } from "@/components/stablecoin-detail/threshold-gauge";
 import { useStablecoins } from "@/hooks/use-stablecoins";

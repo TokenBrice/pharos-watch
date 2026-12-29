@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computePegYAxis, ewma } from "./peg-chart-math";
+import { computePegYAxis, ewma } from "../peg-chart-math";
 
 describe("computePegYAxis", () => {
   it("floors the half-range at 50 bps for a quiet peg", () => {

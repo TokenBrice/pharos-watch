@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { useContagionGraphDrag } from "@/hooks/use-contagion-graph-drag";
+import { useContagionGraphDrag } from "../use-contagion-graph-drag";
 import { installSvgCoordinateShim } from "@/components/__tests__/contagion-graph-test-support";
 
 beforeAll(installSvgCoordinateShim);

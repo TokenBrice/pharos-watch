@@ -33,7 +33,7 @@ import { getLogoSrc } from "@/lib/logos";
 import { useYieldRankings } from "@/hooks/api-hooks";
 import { useLiveYieldRankings, useYieldCoinRankings } from "@/hooks/use-yield-source-clock";
 import type { YieldSourceDisplayClock } from "@/lib/yield-source-presentation";
-import { useYieldLeaderboardController } from "@/hooks/use-yield-leaderboard-controller";
+import { useYieldLeaderboardController } from "./use-yield-leaderboard-controller";
 import type { YieldTableSortKey } from "@/components/yield/yield-table-logic";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { isOpportunityDerivedSafety } from "@shared/lib/yield-opportunity-provenance";

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { cn } from "@/lib/utils";
 
 /**
@@ -84,6 +84,7 @@ export function ModuleDisclosure({
 }) {
   const [hasOpened, setHasOpened] = useState(defaultOpen);
   return (
+    // eslint-disable-next-line pharos/no-bare-details -- canonical ModuleDisclosure primitive wrapping native details
     <details
       id={id}
       data-module-fold=""

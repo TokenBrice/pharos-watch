@@ -35,7 +35,7 @@ vi.mock("@/components/methodology-hint", () => ({
   MethodologyTriggerButton: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock("@/hooks/use-chain-profile-data", () => ({
+vi.mock("./use-chain-profile-data", () => ({
   useChainProfileData: useChainProfileDataMock,
 }));
 

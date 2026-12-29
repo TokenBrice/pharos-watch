@@ -1,14 +1,13 @@
-import { RAIL_METRIC_MAX_SUB_METRICS } from "./detail-metric-model";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { resolveFactValueStyle } from "@/components/stablecoin-detail/fact-grid";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { resolveFactValueStyle } from "@/components/module-shell/fact-grid";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
   DETAIL_MODULE_TITLE_CLASS,
   SECTION_SCROLL_MT,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 
 /**
  * The rail-module shell: the card surface plus the one header row every detail
@@ -106,7 +105,11 @@ export interface RailMetricSubMetric {
   hint?: string;
 }
 
-export { RAIL_METRIC_MAX_SUB_METRICS };
+/**
+ * Sub-metric ceiling (plan §7): `METRIC_SPECS` carries at most three metrics
+ * per archetype, one of which is the headline.
+ */
+export const RAIL_METRIC_MAX_SUB_METRICS = 2;
 
 export interface RailMetricCardProps {
   /** Anchor id when this instance owns it (the in-flow twin below `xl`). */

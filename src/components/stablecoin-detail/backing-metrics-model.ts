@@ -1,5 +1,5 @@
+import { RAIL_METRIC_MAX_SUB_METRICS } from "@/components/module-shell/rail-card";
 import {
-  RAIL_METRIC_MAX_SUB_METRICS,
   getCollateralCoverageTone,
   type CollateralCoverageTone,
   type ThresholdGaugeMarker,

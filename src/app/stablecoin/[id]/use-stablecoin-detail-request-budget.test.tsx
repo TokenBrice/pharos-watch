@@ -6,7 +6,7 @@ import { act, render, renderHook, screen, waitFor } from "@testing-library/react
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { useStablecoinDetailViewModel } from "../use-stablecoin-detail-view-model";
+import { useStablecoinDetailViewModel } from "./use-stablecoin-detail-view-model";
 import { DISABLED_DETAIL_QUERY_CONTROLS } from "./use-stablecoin-detail-view-model.test-support";
 import { type ApiMeta, type StablecoinDetailSnapshot } from "@/lib/api";
 import { seedStablecoinDetailQueryCache } from "@/lib/detail-snapshot";

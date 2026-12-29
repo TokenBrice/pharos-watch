@@ -3,8 +3,8 @@
 import { Fragment, type ReactNode } from "react";
 import { IntentLink } from "@/components/intent-link";
 import { ChevronDown } from "lucide-react";
-import { MODULE_DISCLOSURE_SUMMARY_CLASS, ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { SourceLinkList, type SourceLink } from "@/components/stablecoin-detail/source-link-list";
+import { MODULE_DISCLOSURE_SUMMARY_CLASS, ModuleDisclosure } from "@/components/module-shell/module-disclosure";
+import { SourceLinkList, type SourceLink } from "@/components/module-shell/source-link-list";
 import { useShowWorkMode } from "@/hooks/use-show-work-mode";
 import { METHODOLOGY_CONTEXT, type MethodologyContextKey } from "@/lib/methodology-context";
 import { cn } from "@/lib/utils";

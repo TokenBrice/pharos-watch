@@ -11,7 +11,7 @@ import { IntentLink } from "@/components/intent-link";
 import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { ContractDeployments } from "@/components/stablecoin-detail/contract-deployments";
 import { StablecoinDetailLoadingShell } from "@/components/stablecoin-detail/loading-shell";
-import { StablecoinDetailIdentityProvider } from "@/components/stablecoin-detail/module-title";
+import { StablecoinDetailIdentityProvider } from "@/components/module-shell/module-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { createRegisteredApiPollingQueryOptions } from "@/hooks/api-hooks";
@@ -19,7 +19,7 @@ import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import {
   useStablecoinDetailViewModel,
   type StablecoinDetailSummary,
-} from "@/hooks/use-stablecoin-detail-view-model";
+} from "./use-stablecoin-detail-view-model";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
 import type { StablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
@@ -38,7 +38,7 @@ import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { DetailContent, type DetailStaticEvidence } from "./detail-content";
 import { FailureScenarioDossierLink } from "./detail-risk-context-sections";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { HistoryTabs } from "./detail-lazy-sections";
 
 function DetailLoadingShell({

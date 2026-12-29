@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { Check, CircleCheck, CircleDashed, Contrast, X, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule, type EvidenceModuleVariant } from "@/components/module-shell/evidence-module";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { StationLabel } from "@/components/stablecoin-detail/rail-station";
 import {
   formatCustodySharePct,

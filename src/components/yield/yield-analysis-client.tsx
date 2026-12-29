@@ -13,7 +13,7 @@ import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { isSpentDeadline, noticeAppliesToScope } from "@shared/lib/coin-state";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
-import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
+import { DetailSectionTitle } from "@/components/module-shell/section-title";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { PysBreakdown } from "@/components/yield/pys-breakdown";
 import { YieldSourceRiskCard } from "@/components/yield/yield-source-risk-card";

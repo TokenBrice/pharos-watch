@@ -2,50 +2,21 @@
 
 import { Children, Fragment, isValidElement, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, CircleDashed, CircleSlash, Hourglass } from "lucide-react";
-import { MODULE_FOLD_BAR_CLASS, MODULE_FOLD_RHYTHM_CLASS, ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { MODULE_FOLD_BAR_CLASS, MODULE_FOLD_RHYTHM_CLASS, ModuleDisclosure } from "@/components/module-shell/module-disclosure";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_BODY_CLASS,
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
   SECTION_SCROLL_MT,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
-import { readLocationHashId } from "@/lib/anchor-reveal";
-
-/**
- * DOM contract shared with `anchor-reveal.ts`:
- *
- * - Every `EvidenceModule` root is a `<section data-evidence-module="<layout>">`.
- * - A module that can fold below `md` also carries `data-expanded="true|false"`.
- *   The collapsed body is hidden by CSS keyed on that attribute (below `md`
- *   only), so flipping it reveals the body synchronously, before React
- *   re-renders. Modules that never fold carry no `data-expanded`.
- */
-const EVIDENCE_MODULE_SELECTOR = "[data-evidence-module]";
-const EXPANDED_ATTRIBUTE = "data-expanded";
-const EXPAND_EVENT = "pharos:evidence-module-expand";
+import { EVIDENCE_MODULE_EXPAND_EVENT, readLocationHashId } from "@/lib/anchor-reveal";
 
 /** Matches Tailwind's `md` breakpoint (48rem): the whole-module fold stops here. */
 const DESKTOP_QUERY = "(min-width: 768px)";
-
-/**
- * Expands the `EvidenceModule` that contains `target` (or is `target`). Call it
- * before scrolling to a hash target: below `md` the module may be folded, and
- * a target inside a `display: none` body has no position to scroll to.
- *
- * The reveal is synchronous (attribute flip); the event then syncs the
- * component's own state so its toggle keeps telling the truth. A no-op for
- * targets outside any module and for modules that never fold.
- */
-export function expandEvidenceModuleFor(target: HTMLElement | null): void {
-  const root = target?.closest<HTMLElement>(EVIDENCE_MODULE_SELECTOR);
-  if (!root || root.getAttribute(EXPANDED_ATTRIBUTE) !== "false") return;
-  root.setAttribute(EXPANDED_ATTRIBUTE, "true");
-  root.dispatchEvent(new Event(EXPAND_EVENT));
-}
 
 export type EvidenceModuleVariant = "module" | "tile" | "strip";
 
@@ -233,10 +204,10 @@ export function EvidenceModule({
     const expand = () => setOpen(true);
     openOnHashMatch();
     window.addEventListener("hashchange", openOnHashMatch);
-    root.addEventListener(EXPAND_EVENT, expand);
+    root.addEventListener(EVIDENCE_MODULE_EXPAND_EVENT, expand);
     return () => {
       window.removeEventListener("hashchange", openOnHashMatch);
-      root.removeEventListener(EXPAND_EVENT, expand);
+      root.removeEventListener(EVIDENCE_MODULE_EXPAND_EVENT, expand);
     };
   }, [collapsible]);
 

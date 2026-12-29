@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRssRoute, escapeXml, renderRss20, toRfc822 } from "./rss";
+import { createRssRoute, escapeXml, renderRss20, toRfc822 } from "../rss";
 
 describe("rss helpers", () => {
   it("escapes XML special characters", () => {

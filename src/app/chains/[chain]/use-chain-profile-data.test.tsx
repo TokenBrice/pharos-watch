@@ -4,17 +4,17 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChainsResponse } from "@shared/types/chains";
 import { RatioSchema } from "@shared/types/ratio";
-import { makeChain, makeCoin } from "./chain-profile-fixtures";
+import { makeChain, makeCoin } from "@/hooks/__tests__/chain-profile-fixtures";
 
 const { useChainDetailMock } = vi.hoisted(() => ({
   useChainDetailMock: vi.fn(),
 }));
 
-vi.mock("../api-hooks", () => ({
+vi.mock("@/hooks/api-hooks", () => ({
   useChainDetail: useChainDetailMock,
 }));
 
-import { useChainProfileData } from "../use-chain-profile-data";
+import { useChainProfileData } from "./use-chain-profile-data";
 
 const SNAPSHOT_SEC = 1_710_500_000;
 

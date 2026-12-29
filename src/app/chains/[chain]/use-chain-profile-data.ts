@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useChainDetail } from "./api-hooks";
+import { useChainDetail } from "@/hooks/api-hooks";
 
 export function useChainProfileData(chainId: string) {
   const chainsQuery = useChainDetail(chainId);

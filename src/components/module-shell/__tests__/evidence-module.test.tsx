@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
-import { EvidenceModule, EvidenceStateStrip, expandEvidenceModuleFor } from "../evidence-module";
+import { expandEvidenceModuleFor } from "@/lib/anchor-reveal";
+import { EvidenceModule, EvidenceStateStrip } from "../evidence-module";
 import { DetailModuleCard, StablecoinDetailIdentityProvider, StablecoinModuleTitle } from "../module-title";
 import { EvidenceFooter } from "../evidence-footer";
 import { ModuleDisclosure } from "../module-disclosure";
@@ -12,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryStateNotice } from "@/components/query-error-notice";
 import { DETAIL_MODULE_BODY_CLASS, DETAIL_MODULE_HEADER_CLASS, DETAIL_MODULE_SHELL_CLASS, DETAIL_MODULE_TITLE_CLASS } from "../section-title-class";
 import { RAIL_METRIC_MAX_SUB_METRICS, RailMetricCard } from "../rail-card";
-import { resolveThresholdGaugeDomain, ShareMeter, ThresholdGauge, thresholdGaugePosition } from "../threshold-gauge";
+import { resolveThresholdGaugeDomain, ShareMeter, ThresholdGauge, thresholdGaugePosition } from "@/components/stablecoin-detail/threshold-gauge";
 import { FactGrid } from "../fact-grid";
 
 const setHash = (hash: string) => act(() => { window.location.hash = hash; window.dispatchEvent(new Event("hashchange")); });

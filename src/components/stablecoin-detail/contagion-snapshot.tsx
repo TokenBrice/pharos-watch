@@ -10,7 +10,7 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import { CollateralUsageSection, ListedDependencyIdsContext } from "./collateral-usage-section";
 import { buildDetailDependencyContext, hasDependencyContextRows, type PublishedCollateralUsageEntry } from "./dependency-context-model";
 import { DependencySummary, OutsideGraphList, ScoredRoleList, UpstreamList } from "./dependency-context-details";
-import { ModuleDisclosure } from "./module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { DependencyContextShell } from "./dependency-context-shell";
 import { QueryStateNotice } from "@/components/query-error-notice";
 

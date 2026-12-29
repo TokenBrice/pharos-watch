@@ -29,17 +29,17 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/analytics", () => ({ trackFreshDataReady: mocks.trackFreshDataReady }));
 vi.mock("@/hooks/use-freshness-boundary", () => ({ useFreshnessBoundary: () => Date.now() }));
 vi.mock("@/lib/stablecoin-detail-view-model", () => ({ buildStablecoinDetailViewModel: mocks.buildStablecoinDetailViewModel }));
-vi.mock("../use-stablecoins", () => ({ useSupplyHistory: mocks.useSupplyHistory }));
-vi.mock("../api-hooks", () => ({
+vi.mock("@/hooks/use-stablecoins", () => ({ useSupplyHistory: mocks.useSupplyHistory }));
+vi.mock("@/hooks/api-hooks", () => ({
   useDexLiquidityCoin: mocks.useDexLiquidity, usePegSummaryCoin: mocks.usePegSummary, useRegisteredApiQuery: mocks.useRegisteredApiQuery,
   useReportCardsV9Detail: mocks.useReportCardsV9, useStressSignalDetail: mocks.useStressSignals, useYieldRankingsCoin: mocks.useYieldRankings,
   useRedemptionBackstopCoin: () => queryResult({ refetch: mocks.refetchRedemptionBackstops }), useDepegResolver: () => queryResult({}),
 }));
-vi.mock("../use-mint-burn-flows", () => ({ useMintBurnFlowsCoin: mocks.useMintBurnFlows }));
-vi.mock("../use-blacklist-events", () => ({ useBlacklistSummary: mocks.useBlacklistSummary }));
-vi.mock("../use-stablecoin-reserves", () => ({ useStablecoinReserves: mocks.useStablecoinReserves }));
+vi.mock("@/hooks/use-mint-burn-flows", () => ({ useMintBurnFlowsCoin: mocks.useMintBurnFlows }));
+vi.mock("@/hooks/use-blacklist-events", () => ({ useBlacklistSummary: mocks.useBlacklistSummary }));
+vi.mock("@/hooks/use-stablecoin-reserves", () => ({ useStablecoinReserves: mocks.useStablecoinReserves }));
 
-import { useStablecoinDetailViewModel } from "../use-stablecoin-detail-view-model";
+import { useStablecoinDetailViewModel } from "./use-stablecoin-detail-view-model";
 
 let queryClient: QueryClient;
 const renderHook = <T,>(cb: () => T) => renderHookWithProvider(cb, {

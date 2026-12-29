@@ -1,8 +1,8 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { DetailModuleCard } from "@/components/module-shell/module-title";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { MethodologyLabel } from "@/components/methodology-hint";
 import { BlacklistDetailStats } from "./blacklist-detail-stats";
 import { BlacklistDetailChart } from "./blacklist-detail-chart";

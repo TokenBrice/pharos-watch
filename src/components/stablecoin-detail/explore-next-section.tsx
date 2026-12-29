@@ -1,7 +1,7 @@
 import { IntentLink } from "@/components/intent-link";
 import { ArrowLeftRight, ArrowRight, Bell } from "lucide-react";
-import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { DetailSectionTitle } from "@/components/module-shell/section-title";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import { ExploreNextLink } from "@/components/stablecoin-detail/explore-next-link";
 import { GENERIC_NAME_WORDS } from "@/lib/stablecoin-profile-copy";
 import { StablecoinLogo } from "@/components/stablecoin-logo";

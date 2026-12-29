@@ -2,14 +2,14 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
-import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
+import { DetailSectionTitle } from "@/components/module-shell/section-title";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   DETAIL_MODULE_BODY_CLASS,
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import { cn } from "@/lib/utils";
 
 interface StablecoinDetailIdentity {

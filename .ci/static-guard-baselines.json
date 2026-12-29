@@ -810,15 +810,6 @@
           ]
         }
       },
-      "src/components/stablecoin-detail/module-disclosure.tsx": {
-        "no-bare-details": {
-          "count": 1,
-          "reason": "Existing disclosure markup pending shared component migration.",
-          "fingerprints": [
-            "02f8db31921c32343da7108d"
-          ]
-        }
-      },
       "src/components/status/lazy-details.tsx": {
         "no-bare-details": {
           "count": 1,

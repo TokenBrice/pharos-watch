@@ -15,7 +15,7 @@ import { FaqSection } from "@/components/faq-section";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
 import { ShareButton } from "@/components/share-button";
-import { ModuleDisclosure, MODULE_FOLD_RHYTHM_CLASS } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure, MODULE_FOLD_RHYTHM_CLASS } from "@/components/module-shell/module-disclosure";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import type { FaqItem } from "@/lib/faq";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";

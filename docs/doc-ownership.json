@@ -890,11 +890,16 @@
       "sources": ["worker/src/lib/og-*.ts","worker/src/api/og*.tsx","worker/src/api/og-*.ts"]
     },
     {
+      "id": "module-shell", "label": "Shared evidence-module and card shell primitives", "risk": "medium",
+      "doc": "docs/design-language.md#stablecoin-detail-module-contract",
+      "sources": ["src/components/module-shell/**"]
+    },
+    {
       "id": "stablecoin-detail", "label": "Stablecoin detail and live summary", "risk": "medium",
       "doc": "docs/stablecoin-detail-page.md",
       "sources": [
         "src/app/stablecoin/**","src/components/stablecoin-detail/**","src/lib/stablecoin-detail-*.ts",
-        "src/lib/stablecoin-live-summary-query.ts","src/hooks/use-stablecoin-detail*.ts","worker/src/api/stablecoin-detail.ts",
+        "src/lib/stablecoin-live-summary-query.ts","worker/src/api/stablecoin-detail.ts",
         "worker/src/api/stablecoin-detail/**","worker/src/api/stablecoin-live-summary.ts","functions/stablecoin/**"
       ]
     },

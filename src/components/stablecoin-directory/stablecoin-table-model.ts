@@ -26,7 +26,7 @@ import {
   type StablecoinTableSourceGenerations,
 } from "@/components/stablecoin-directory/stablecoin-table-logic";
 import { useElementWidth } from "@/hooks/use-element-width";
-import { useFittedColumns } from "@/hooks/use-fitted-columns";
+import { useFittedColumns } from "./use-fitted-columns";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import {
   DEFAULT_VISIBLE_COLUMNS,

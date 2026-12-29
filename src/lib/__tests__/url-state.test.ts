@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { decodeState, encodeState, type UrlStateSchema } from "./url-state";
+import { decodeState, encodeState, type UrlStateSchema } from "../url-state";
 
 interface SampleState {
   view: "table" | "grid";

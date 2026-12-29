@@ -19,6 +19,7 @@ import { SortableTableHead } from "@/components/sortable-table-head";
 import { TablePagination } from "@/components/table-pagination";
 import { TableSourceLink } from "@/components/table/client";
 import { TableToolbar } from "@/components/table-toolbar";
+import { ColumnVisibilityDropdown } from "@/components/stablecoin-directory/stablecoin-table-column-visibility";
 import type { ColumnId } from "@/hooks/use-preferences";
 
 type FrameProps = Omit<React.ComponentProps<typeof TableFrame>, "children">;
@@ -276,10 +277,24 @@ function Toolbar({ onExport, exportDisabled = false }: { onExport: () => void; e
   const [density, setDensity] = React.useState<"spacious" | "compact">("spacious");
   const [columns, setColumns] = React.useState<ColumnId[]>(["name", "price"]);
   const [search, setSearch] = React.useState("");
-  return <TableToolbar density={density} onDensityChange={setDensity}
-    visibleColumns={columns} onVisibleColumnsChange={setColumns}
-    onResetColumns={() => setColumns(["name", "price"])} defaultColumns={["name", "price"]}
-    onExport={onExport} exportDisabled={exportDisabled} searchValue={search} onSearchChange={setSearch} />;
+  return (
+    <TableToolbar
+      density={density}
+      onDensityChange={setDensity}
+      columnVisibilityControl={
+        <ColumnVisibilityDropdown
+          visibleColumns={columns}
+          setVisibleColumns={setColumns}
+          resetColumns={() => setColumns(["name", "price"])}
+          defaultColumns={["name", "price"]}
+        />
+      }
+      onExport={onExport}
+      exportDisabled={exportDisabled}
+      searchValue={search}
+      onSearchChange={setSearch}
+    />
+  );
 }
 
 describe("TableToolbar", () => {
@@ -316,12 +331,16 @@ describe("TableToolbar", () => {
       <TableToolbar
         density="compact"
         onDensityChange={vi.fn()}
-        visibleColumns={["rank", "name", "price", "mcap"]}
-        onVisibleColumnsChange={vi.fn()}
-        onResetColumns={vi.fn()}
-        defaultColumns={["rank", "name", "price", "mcap"]}
-        hiddenByFit={["price"]}
-        onShowAllColumns={onShowAllColumns}
+        columnVisibilityControl={
+          <ColumnVisibilityDropdown
+            visibleColumns={["rank", "name", "price", "mcap"]}
+            setVisibleColumns={vi.fn()}
+            resetColumns={vi.fn()}
+            defaultColumns={["rank", "name", "price", "mcap"]}
+            hiddenByFit={["price"]}
+            onShowAllColumns={onShowAllColumns}
+          />
+        }
         onExport={vi.fn()}
       />,
     );

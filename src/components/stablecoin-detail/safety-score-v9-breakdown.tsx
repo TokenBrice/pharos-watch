@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DisclosurePanel } from "@/components/disclosure-panel";
-import { ScorePill } from "@/components/stablecoin-detail/score-pill";
+import { ScorePill } from "@/components/module-shell/score-pill";
 import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
 import { SafetyScoreReasonList } from "@/components/stablecoin-detail/safety-score-reason-list";
 import { SAFETY_BREAKDOWN_ROW_TONE_TEXT_CLASSES } from "@shared/lib/classification";
