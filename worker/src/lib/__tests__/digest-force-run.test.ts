@@ -272,16 +272,19 @@ describe("enqueueDigestForceRun", () => {
     let advancedDuringStyleRead = false;
     vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
       const stmt = origPrepare(sql);
-      if (!advancedDuringStyleRead && sql.includes("FROM cache WHERE key IN")) {
+      if (sql.includes("FROM cache WHERE key = ?")) {
         const origBind = stmt.bind.bind(stmt);
         stmt.bind = (...args: unknown[]) => {
           const bound = origBind(...args);
-          const origAll = bound.all.bind(bound);
-          bound.all = async () => {
-            advancedDuringStyleRead = true;
-            vi.setSystemTime(baseMs + 1_010);
-            return origAll();
-          };
+          const key = String(args[0] ?? "");
+          if (!advancedDuringStyleRead && key.startsWith("digest:style-gate-mode:")) {
+            const origFirst = bound.first.bind(bound);
+            bound.first = async <T = Record<string, unknown>>(colName?: string) => {
+              advancedDuringStyleRead = true;
+              vi.setSystemTime(baseMs + 1_010);
+              return colName !== undefined ? origFirst<T>(colName) : origFirst<T>();
+            };
+          }
           return bound;
         };
       }
@@ -297,11 +300,106 @@ describe("enqueueDigestForceRun", () => {
       }),
       trustedAdmin: true,
     });
+    expect(advancedDuringStyleRead).toBe(true);
     expect(secondRes.status).toBe(202);
     expect(readStored(sqlite)).toMatchObject({
       kind: "weekly",
       requestedAt: baseSec,
       requestedAtMs: baseMs + 975,
+    });
+  });
+
+  it("preserves same-second Date.now() ordering when requestedAtMs is omitted and uses requestedAt * 1000 for other seconds", async () => {
+    vi.useFakeTimers();
+    const baseSec = 1_700_000_000;
+    const baseMs = baseSec * 1000;
+    const { db, sqlite } = fixtures.open();
+
+    vi.setSystemTime(baseMs + 900);
+    const first = await enqueueDigestForceRun(db, "daily", baseSec);
+    expect(first.status).toBe("confirmed");
+    expect(readStored(sqlite)?.requestedAtMs).toBe(baseMs + 900);
+
+    vi.setSystemTime(baseMs + 975);
+    const second = await enqueueDigestForceRun(db, "weekly", baseSec);
+    expect(second.status).toBe("confirmed");
+    expect(readStored(sqlite)?.requestedAtMs).toBe(baseMs + 975);
+
+    const nextSec = baseSec + 1;
+    const third = await enqueueDigestForceRun(db, "daily", nextSec);
+    expect(third.status).toBe("confirmed");
+    expect(readStored(sqlite)?.requestedAtMs).toBe(nextSec * 1000);
+  });
+
+  it("rejects invalid or inconsistent timestamps on enqueue and quarantines/replaces corrupt stored requestedAtMs", async () => {
+    vi.useFakeTimers();
+    const baseSec = 1_700_000_000;
+    vi.setSystemTime((baseSec + 10) * 1000);
+    const { db, sqlite } = fixtures.open();
+
+    await expect(enqueueDigestForceRun(db, "daily", -1)).rejects.toThrow(RangeError);
+    await expect(enqueueDigestForceRun(db, "daily", baseSec + 0.5)).rejects.toThrow(RangeError);
+    await expect(enqueueDigestForceRun(db, "daily", baseSec, { requestedAtMs: Number.NaN })).rejects.toThrow(RangeError);
+    await expect(enqueueDigestForceRun(db, "daily", baseSec, { requestedAtMs: -5 })).rejects.toThrow(RangeError);
+    await expect(enqueueDigestForceRun(db, "daily", baseSec, { requestedAtMs: baseSec * 1000 + 0.5 })).rejects.toThrow(RangeError);
+    await expect(
+      enqueueDigestForceRun(db, "daily", baseSec, { requestedAtMs: (baseSec + 86_400) * 1000 }),
+    ).rejects.toThrow(RangeError);
+
+    // Seed an inconsistent row (today's requestedAt with tomorrow's requestedAtMs).
+    const corruptRow = {
+      kind: "daily",
+      requestedAt: baseSec,
+      requestedAtMs: (baseSec + 86_400) * 1000,
+      requestId: "corrupt-future-ms",
+      attempts: 0,
+      nextAttemptAt: baseSec,
+      state: "pending",
+      lastError: null,
+    };
+    sqlite
+      .prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run(DIGEST_FORCE_RUN_CACHE_KEY, JSON.stringify(corruptRow), baseSec);
+
+    // Poller must quarantine via the malformed path rather than preserving the future requestedAtMs.
+    const pollResult = await processDigestForceRun(
+      {
+        db,
+        slotStartedAt: baseSec + 10,
+        runLeasedCron: async (_job: string, fn: (signal: AbortSignal) => Promise<unknown>) =>
+          fn(new AbortController().signal),
+      } as unknown as ScheduledRuntimeContext,
+      async () => ({ status: "ok", itemCount: 1 }),
+    );
+    expect(pollResult).toEqual({ kind: "malformed" });
+    const quarantined = readStored(sqlite);
+    expect(quarantined).toMatchObject({
+      requestId: "malformed-digest-request",
+      state: "dead_letter",
+      lastError: "malformed-payload",
+    });
+    expect(quarantined?.requestedAtMs).toBeUndefined();
+
+    // A valid trigger after quarantine succeeds instead of hitting 409.
+    vi.setSystemTime((baseSec + 15) * 1000 + 50);
+    const afterQuarantine = await enqueueDigestForceRun(db, "daily", baseSec + 15, {
+      requestedAtMs: (baseSec + 15) * 1000 + 50,
+    });
+    expect(afterQuarantine.status).toBe("confirmed");
+
+    // Even before poller cleanup, an inconsistent stored row must not block a valid trigger with superseded/409.
+    sqlite
+      .prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run(DIGEST_FORCE_RUN_CACHE_KEY, JSON.stringify(corruptRow), baseSec);
+    vi.setSystemTime((baseSec + 20) * 1000 + 123);
+    const recovery = await enqueueDigestForceRun(db, "daily", baseSec + 20, {
+      requestedAtMs: (baseSec + 20) * 1000 + 123,
+    });
+    expect(recovery.status).toBe("confirmed");
+    expect(readStored(sqlite)).toMatchObject({
+      requestId: recovery.requestId,
+      requestedAt: baseSec + 20,
+      requestedAtMs: (baseSec + 20) * 1000 + 123,
     });
   });
 });

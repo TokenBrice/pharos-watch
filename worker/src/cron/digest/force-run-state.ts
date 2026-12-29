@@ -3,7 +3,13 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { DigestKindSchema, type DigestKind } from "@shared/types/digest";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
-import { DIGEST_FORCE_RUN_CACHE_KEY, type DigestForceRunRequest, type DigestForceRunState } from "../../lib/digest-force-run";
+import {
+  DIGEST_FORCE_RUN_CACHE_KEY,
+  isValidDigestForceRunRequestedAt,
+  isValidDigestForceRunRequestedAtMs,
+  type DigestForceRunRequest,
+  type DigestForceRunState,
+} from "../../lib/digest-force-run";
 import { getCache, setCache } from "../../lib/db-cache";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { parseJsonObjectWithSchema } from "../../lib/json-parse";
@@ -45,17 +51,14 @@ function parseForceRunPayload(value: string): DigestForceRunRequest | null {
   const parsed = parseJsonObjectWithSchema(value, DigestForceRunPayloadSchema);
   if (!parsed) return null;
   const kind = DigestKindSchema.safeParse(parsed.kind === undefined ? "daily" : parsed.kind);
-  if (!kind.success || typeof parsed.requestedAt !== "number"
-    || !Number.isFinite(parsed.requestedAt)
+  if (!kind.success || !isValidDigestForceRunRequestedAt(parsed.requestedAt)
     || typeof parsed.requestId !== "string"
     || parsed.requestId.length === 0) {
     return null;
   }
   const requestedAtMs = parsed.requestedAtMs === undefined
     ? undefined
-    : typeof parsed.requestedAtMs === "number"
-      && Number.isSafeInteger(parsed.requestedAtMs)
-      && parsed.requestedAtMs >= 0
+    : isValidDigestForceRunRequestedAtMs(parsed.requestedAt, parsed.requestedAtMs)
       ? parsed.requestedAtMs
       : null;
   if (requestedAtMs === null) return null;
