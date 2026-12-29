@@ -210,6 +210,7 @@ describe("stablecoin catalog source helpers", () => {
 
     syncGeneratedPerCoinAsset({ rootDir });
     const bytes = readFileSync(generated, "utf8");
+    expect(bytes).toBe(JSON.stringify(JSON.parse(bytes)) + "\n");
     expect(readdirSync(resolve(rootDir, data)).sort()).toEqual(["coins", "coins.generated.json"]);
     expect(syncGeneratedPerCoinAsset({ rootDir }).changed).toBe(false);
     expect(syncGeneratedPerCoinAsset({ check: true, rootDir }).changed).toBe(false);

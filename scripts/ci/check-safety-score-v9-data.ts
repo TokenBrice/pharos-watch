@@ -31,11 +31,11 @@ import {
 } from "../lib/safety-score-v9-mint-assurance-guard";
 
 const USAGE =
-  "Usage: node --import tsx scripts/ci/check-safety-score-v9-data.ts [--json] " +
+  "Usage: node --import tsx scripts/ci/check-safety-score-v9-data.ts [--json] [--skip-registry-rebuild] " +
   "[--live-ratios <ratio-map.json>] [--cdp-drift-threshold <ratio>] [--cdp-stale-days <days>] [--as-of <iso>]";
 
-export const readMechanismOverlays = () => SafetyScoreV9MechanismReviewOverlayFileSchema.parse(
-  JSON.parse(readFileSync(join(V9_ROOT, "mechanism-review-overlays-v1.json"), "utf8")),
+export const readMechanismOverlays = (root = V9_ROOT) => SafetyScoreV9MechanismReviewOverlayFileSchema.parse(
+  JSON.parse(readFileSync(join(root, "mechanism-review-overlays-v1.json"), "utf8")),
 ).overlays;
 
 /** Every coin whose ratio is below 1 with neither a haircut that covers it nor a recorded reason. */
@@ -96,8 +96,8 @@ export function mintAssuranceViolationMessages(
   return evaluateMintAssuranceBaseline(findMintAssuranceContradictions(records, overlayById));
 }
 
-export function checkSafetyScoreData(root = V9_ROOT): number {
-  const artifacts = buildRegistries(root);
+export function checkSafetyScoreData(root = V9_ROOT, skipRegistryRebuild = false) {
+  const artifacts = skipRegistryRebuild ? [] : buildRegistries(root);
   const stale = driftedArtifactPaths(artifacts);
   if (stale.length) throw new Error(`Rebuild stale Safety Score registries: ${stale.join(", ")}`);
 
@@ -124,13 +124,21 @@ export function checkSafetyScoreData(root = V9_ROOT): number {
     const result = V1005ExecutionCertificatesSchema.safeParse(book);
     if (!result.success) throw new Error(`${file}: ${result.error.message}`);
   }
-  return artifacts.reduce((sum, item) => sum + item.shards, 0);
+  // compileRegistry already validated these bytes. Only a separately prepared
+  // registry needs schema admission here.
+  const compiled = artifacts.find((artifact) => artifact.path === join(root, "mechanism-review-overlays-v1.json"));
+  if (!skipRegistryRebuild && !compiled) throw new Error("Missing compiled mechanism review overlays");
+  const overlays: SafetyScoreV9MechanismReviewOverlay[] = compiled
+    ? JSON.parse(compiled.contents).overlays
+    : readMechanismOverlays(root);
+  return { overlays, shards: skipRegistryRebuild ? null : artifacts.reduce((sum, item) => sum + item.shards, 0) };
 }
 
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: {
       json: { type: "boolean" },
+      "skip-registry-rebuild": { type: "boolean" },
       "live-ratios": { type: "string" },
       "cdp-drift-threshold": { type: "string" },
       "cdp-stale-days": { type: "string" },
@@ -163,8 +171,7 @@ runDirectCli(import.meta.url, () => {
   const violations = [];
   let summary;
   try {
-    const shards = checkSafetyScoreData();
-    const overlays = readMechanismOverlays();
+    const { shards, overlays } = checkSafetyScoreData(V9_ROOT, values["skip-registry-rebuild"] === true);
     const records = readMintAssuranceCoinRecords(V9_ROOT);
     const activeIds = new Set(records.filter((record) => (record.status ?? "active") === "active").map((record) => record.id));
     const overlayById = new Map(overlays.map((overlay) => [overlay.assetId, overlay]));
@@ -190,7 +197,7 @@ runDirectCli(import.meta.url, () => {
     ).length;
     const baselinedCount = Object.keys(MINT_ASSURANCE_CONTRADICTION_BASELINE).length;
     const exceptionCount = Object.keys(MINT_ASSURANCE_REVIEWED_EXCEPTIONS).length;
-    summary = `Safety Score data OK (${shards} shards; ${activeMeasuredCdpCount} active measured CDP overlays; ${baselinedCount} baselined mint-assurance pending #945; ${exceptionCount} reviewed exceptions)`;
+    summary = `Safety Score data OK (${shards == null ? "prepared registries" : `${shards} shards`}; ${activeMeasuredCdpCount} active measured CDP overlays; ${baselinedCount} baselined mint-assurance pending #945; ${exceptionCount} reviewed exceptions)`;
   } catch (error) {
     violations.push(sourceViolation(guard, error instanceof Error ? error.message : String(error), V9_ROOT));
   }

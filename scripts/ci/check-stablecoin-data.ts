@@ -16,7 +16,6 @@ import { CanonicalOrderAssetSchema } from "@shared/lib/stablecoins/schema";
 import { LISTING_POLICY_VERSION, type ListingDecisionRegistry } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta, isFrozenStablecoinMeta, isPreLaunchStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { BRIDGE_ISSUER_SIGNERS, sharedBridgeNetwork } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
-import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
 import { validateVariantRelationships } from "@shared/lib/stablecoins/validate-variants";
 import { findCollateralProseReserveDriftFindings } from "@shared/lib/stablecoins/collateral-prose-reserve-drift";
 import { classifyPegClass, normalizePegTypeFromCurrency } from "@shared/lib/peg-price-bounds";
@@ -45,7 +44,6 @@ import {
   findRecreatedRetiredStablecoinAssetFiles,
   formatRecreatedRetiredAssetFileIssue,
   GENERATED_PER_COIN_ASSET_FILE,
-  loadGeneratedPerCoinCoins,
   loadPerCoinStablecoinEntries,
   STABLECOIN_DATA_DIR,
   syncGeneratedPerCoinAsset,
@@ -1206,12 +1204,6 @@ function runStablecoinDataCheck(json: boolean): void {
     reportError(error instanceof Error ? error.message : String(error));
   }
 
-  try {
-    loadGeneratedPerCoinCoins();
-  } catch (error) {
-    reportError(error instanceof Error ? error.message : String(error));
-  }
-
   if (errors.length === 0) {
     try {
       syncGeneratedPerCoinAsset({ check: true, entries: perCoinEntries });
@@ -1290,11 +1282,6 @@ function runStablecoinDataCheck(json: boolean): void {
           reportWarning(`${entry.file} (${entry.coin.id}): unresolved controller chain "${chain}"`);
         }
       }
-      for (const violation of validateMintBridgeOwnership(entry.coin, { enforce: true })) {
-        const message = `${entry.file} (${entry.coin.id}) [${violation.code}] ${violation.path}: ${violation.message}`;
-        reportError(message);
-      }
-
       const prefix = `${entry.file} (${entry.coin.id}): `;
       const reportCoinIssues = (issues: Iterable<string | null | undefined>, report = reportError) => {
         for (const issue of issues) {

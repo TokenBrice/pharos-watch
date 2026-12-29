@@ -29,6 +29,8 @@ export const SHOCK_RUNTIME_PATH = "shared/data/safety-score-v9/shock-coverage-ru
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const USAGE = `Usage: node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts [options]
 
+By default, build both the measurements and runtime projections from the same journals.
+
 Options:
   --check              Fail instead of writing when the registry is stale
   --json               Print machine-readable results

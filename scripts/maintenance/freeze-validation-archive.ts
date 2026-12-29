@@ -36,7 +36,7 @@ import {
   archiveObjectKey,
   decodeSafetyScoreCaptureArchiveObject,
 } from "../../worker/src/lib/safety-score-v9/capture-archive-contract";
-import { buildComplianceRegistryOutput } from "../build-data/build-client-registry.mjs";
+import { buildComplianceRegistryOutput } from "../build-data/build-client-registry.ts";
 import {
   CliUsageError,
   parseStrictCliArgs,

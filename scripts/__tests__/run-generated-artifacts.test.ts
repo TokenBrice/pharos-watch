@@ -380,9 +380,78 @@ describe("generated-artifact runner lifecycle selection", () => {
   });
 });
 
+describe("content-keyed bootstrap", () => {
+  it("requires matching imports, source glob membership, command, and output bytes", async () => {
+    const script = "scripts/maintenance/generate-stablecoin-per-coin-asset.ts";
+    const source = "shared/data/stablecoins/coins/a.json";
+    const output = "shared/data/stablecoins/coins.generated.json";
+    await withTempRepo("bootstrap-content", {
+      [script]: 'import "./helper";',
+      "scripts/maintenance/helper.ts": "export const n = 1",
+      [source]: "A",
+    }, async (cwd) => {
+      const child = vi.fn(async () => {
+        writeFileSync(join(cwd, output), "built");
+        return 0;
+      });
+      const invoke = async (env: Record<string, string | undefined> = {}, mode = "--bootstrap") => {
+        child.mockClear();
+        await runGeneratedArtifacts({ cwd, env: { NODE_ENV: "test", ...env }, argv: [mode, "--only=stablecoin-catalog", "--json"], log: vi.fn(), runCommandImpl: child });
+        return child.mock.calls.length;
+      };
+      const stamp = join(cwd, ".cache/generated-artifacts/stablecoin-catalog.stamp");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      utimesSync(join(cwd, source), 42, 42);
+      expect(await invoke()).toBe(0);
+      for (const [path, value] of [[source, "B"], [source + ".json", "C"], ["scripts/maintenance/helper.ts", "export const n = 2"], [output, "stale"]]) {
+        writeFileSync(join(cwd, path), value);
+        expect(await invoke()).toBe(1);
+        expect(await invoke()).toBe(0);
+      }
+      rmSync(join(cwd, output));
+      expect(await invoke()).toBe(1);
+      const catalog = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === "stablecoin-catalog")!;
+      const command = catalog.command;
+      try {
+        catalog.command += " --fixture";
+        expect(await invoke()).toBe(1);
+      } finally {
+        catalog.command = command;
+      }
+      expect(await invoke()).toBe(1);
+      for (const env of [{ CI: "true" }, { GITHUB_WORKFLOW_REF: "org/repo/.github/workflows/deploy-cloudflare.yml@refs/heads/main" }]) {
+        expect(await invoke(env)).toBe(1);
+      }
+      expect(await invoke({}, "--check")).toBe(1);
+      rmSync(stamp);
+      await invoke({ CI: "true" });
+      await invoke({}, "--check");
+      await invoke({ GITHUB_WORKFLOW: "Deploy to Cloudflare" });
+      expect(existsSync(stamp)).toBe(false);
+    });
+  });
+
+  it("reuses only digest-verified PR dependencies while preserving direct checks", async () => {
+    const run = async (digest: string, target: string) => {
+      const child = vi.fn(async (_command: string) => 0);
+      await runGeneratedArtifacts({
+        argv: ["--check", "--only=" + target, "--json"], log: vi.fn(), runCommandImpl: child,
+        env: { NODE_ENV: "test", CI: "true", GITHUB_EVENT_NAME: "pull_request", PHAROS_STABLECOIN_WORKSPACE_DIGEST: digest },
+      });
+      return child.mock.calls.map(([command]) => command);
+    };
+    const prepared = digest();
+    const direct = await run(prepared, "stablecoin-client-registry");
+    expect(direct).toEqual([expect.stringContaining("build-client-registry")]);
+    expect(await run("mismatch", "stablecoin-client-registry")).toHaveLength(2);
+    expect(await run(prepared, "safety-score-v9-evaluation-build")).not.toContain(direct[0]);
+  });
+});
+
 describe("evaluation manifest scheduling", () => {
   const id = "safety-score-v9-evaluation-build", only = `--only=${id}`;
-  it.each([["", 0, 10], ["--check", 0, 10], ["--dry-run", 0, 0], ["--check", 1, 9]] as const)(
+  it.each([["", 0, 9], ["--check", 0, 9], ["--dry-run", 0, 0], ["--check", 1, 8]] as const)(
     "forwards mode %s with prerequisite status %s", async (mode, failure, count) => {
       expect(pkg.scripts[`generate:${id}`]).toBe(`node --import tsx scripts/maintenance/run-generated-artifacts.ts ${only}`);
       const child = vi.fn(async (cmd: string) => {
@@ -391,6 +460,11 @@ describe("evaluation manifest scheduling", () => {
       });
       expect((await run([only, ...(mode ? [mode] : [])], child)).status).toBe(failure);
       expect(child).toHaveBeenCalledTimes(count);
+      if (count) {
+        const shockCommands = child.mock.calls.filter(([cmd]) => cmd.includes("shock-coverage-registry"));
+        expect(shockCommands).toHaveLength(1);
+        expect(shockCommands[0][0]).not.toMatch(/--(?:measurements|runtime)-only/);
+      }
       if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only", mode].filter(Boolean).join(" "));
       if (failure) expect(child.mock.calls.some(([cmd]) => cmd.includes("evaluation-build-manifest"))).toBe(false);
     },
@@ -568,7 +642,7 @@ describe("check-mode artifact selection", () => {
       projection, "depeg-event-search-data", "cemetery-dataset",
       "case-study-client-index", "llms-txt", "changelog-registry", "editorial-style",
       "social-preview-images", "compact-logos",
-      "safety-score-v9-shock-coverage-runtime", "safety-score-v9-custody-entities",
+      "curated-annotations", "safety-score-v9-custody-entities",
       "safety-score-v9-incident-runtime", "safety-score-v9-lane-emitter-descriptors",
       manifest,
     ];
@@ -803,7 +877,6 @@ it("keeps every bootstrap and compile-input generated output untracked and gitig
     "shared/data/safety-score-v9/mechanism-measurements/nested/fixture.summary.json",
   ])).toEqual(expect.arrayContaining([
     "safety-score-v9-shock-coverage-measurements",
-    "safety-score-v9-shock-coverage-runtime",
     "safety-score-v9-evaluation-build",
   ]));
   expect(selectChangedGeneratedArtifactIds(["shared/lib/math.ts"])).toEqual(expect.arrayContaining([

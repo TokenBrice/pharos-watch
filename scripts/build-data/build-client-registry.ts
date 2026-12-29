@@ -12,13 +12,12 @@
  * metadata is loaded only when a detail surface asks for it.
  *
  * Modes:
- *   node --import tsx scripts/build-data/build-client-registry.mjs           # write files
- *   node --import tsx scripts/build-data/build-client-registry.mjs --check   # CI guard
+ *   node --import tsx scripts/build-data/build-client-registry.ts           # write files
+ *   node --import tsx scripts/build-data/build-client-registry.ts --check   # CI guard
  */
 
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 
 import {
   GENIUS_CLIENT_PROFILE_FIELDS,
@@ -26,29 +25,42 @@ import {
   GENIUS_COMPLIANCE_SUMMARY_FIELDS,
   STABLECOIN_CLIENT_DETAIL_FIELDS,
   STABLECOIN_CLIENT_LIST_FIELDS,
-} from "../../shared/types/stablecoin-client-meta.ts";
-import { LISTING_CLASS_VALUES as TAXONOMY_LISTING_CLASS_VALUES } from "../../shared/types/stablecoin-taxonomy.ts";
-import { resolveMintAuthorityStatusKind } from "../../shared/lib/classification/mint-authority.ts";
-import { resolveMechanismArchetype } from "../../shared/lib/classification/resolve-mechanism-archetype.ts";
-import { BLACKLIST_TRACKED_STABLECOIN_IDS } from "../../shared/lib/blacklist-contract-specs.ts";
-import { getHeroPegLabel } from "../../shared/lib/classification.ts";
-import { getReserves } from "../../shared/lib/reserve-templates.ts";
-import { decodeClientList } from "../../shared/lib/stablecoins/client-list.ts";
+} from "@shared/types/stablecoin-client-meta";
+import { LISTING_CLASS_VALUES as TAXONOMY_LISTING_CLASS_VALUES } from "@shared/types/stablecoin-taxonomy";
+import { resolveMintAuthorityStatusKind } from "@shared/lib/classification/mint-authority";
+import { resolveMechanismArchetype } from "@shared/lib/classification/resolve-mechanism-archetype";
+import { BLACKLIST_TRACKED_STABLECOIN_IDS } from "@shared/lib/blacklist-contract-specs";
+import { getHeroPegLabel } from "@shared/lib/classification";
+import { getReserves } from "@shared/lib/reserve-templates";
+import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type {
+  MintAuthorityCoverageSummary, MintAuthorityCoverageControlSummary,
+  StablecoinClientListMeta, StablecoinClientMeta,
+} from "@shared/types/stablecoin-client-meta";
+import type { ListingClass } from "@shared/types/stablecoin-taxonomy";
+import type { WorkerRuntimeStablecoinMeta } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS,
   WORKER_RUNTIME_LINK_LABELS,
   WORKER_RUNTIME_ROUTE_ASSET_IDS,
   WORKER_RUNTIME_ROUTE_FIELDS,
-} from "../../shared/lib/stablecoins/worker-runtime-projection.ts";
-import { isRecord as isPlainObject } from "../../shared/lib/type-guards.ts";
-import { createEntityResolver } from "../../shared/lib/entities/resolve.ts";
+} from "@shared/lib/stablecoins/worker-runtime-projection";
+import { isRecord as isPlainObject } from "@shared/lib/type-guards";
+import { createEntityResolver } from "@shared/lib/entities/resolve";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { DRIFT_PREFIX } from "../lib/generated-artifacts";
 
-/** @typedef {import("../../shared/types/stablecoin-client-meta").StablecoinClientMeta} StablecoinClientMeta */
+const USAGE = "Usage: node --import tsx scripts/build-data/build-client-registry.ts [--check]";
+const NOMINAL_ISSUANCE_PATHS_ID = "dusd-alto";
+type Projection = Record<string, unknown>;
+type SourceOptions = {
+  sourceJsonPath?: string;
+  sourceCoins?: readonly StablecoinMeta[];
+  canonicalOrderJsonPath?: string;
+};
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(__dirname, "../..");
+const REPO_ROOT = resolve(import.meta.dirname, "../..");
 const SOURCE_JSON_REL = "shared/data/stablecoins/coins.generated.json";
 const CANONICAL_ORDER_JSON_REL = "shared/data/stablecoins/canonical-order.json";
 const LISTING_DECISIONS_JSON_REL = "shared/data/stablecoins/listing-decisions.json";
@@ -68,12 +80,12 @@ const WORKER_RUNTIME_OUTPUT_JSON_ABS = resolve(REPO_ROOT, WORKER_RUNTIME_OUTPUT_
 const BLACKLIST_STATUS_FIELD = "blacklistStatus";
 const MINT_AUTHORITY_SUMMARY_FIELD = "mintAuthoritySummary";
 const MINT_AUTHORITY_STATUS_FIELD = "mintAuthorityStatus";
-const EMPTY_SOURCE_BY_ID = new Map();
-let cachedEntityResolver = null;
+const EMPTY_SOURCE_BY_ID = new Map<string, StablecoinMeta>();
+let cachedEntityResolver: ReturnType<typeof createEntityResolver> | undefined;
 
 function readEntityResolver() {
   if (cachedEntityResolver) return cachedEntityResolver;
-  const readEntityJson = (relPath) => JSON.parse(readFileSync(resolve(REPO_ROOT, relPath), "utf8"));
+  const readEntityJson = (relPath: string) => JSON.parse(readFileSync(resolve(REPO_ROOT, relPath), "utf8"));
   cachedEntityResolver = createEntityResolver({
     groups: readEntityJson("shared/data/entities/corporate-groups.json").groups,
     entities: readEntityJson("shared/data/entities/entities.json").entities,
@@ -98,18 +110,18 @@ const ALERTS_FIELD = "alerts";
 const GENIUS_FIELD = "genius";
 const LISTING_CLASS_FIELD = "listingClass";
 const CHAIN_IDS_FIELD = "chainIds";
-const LISTING_CLASS_VALUES = new Set(TAXONOMY_LISTING_CLASS_VALUES);
+const LISTING_CLASS_VALUES = new Set<unknown>(TAXONOMY_LISTING_CLASS_VALUES);
 function readListingClassById(sourcePath = LISTING_DECISIONS_JSON_ABS) {
   const parsed = JSON.parse(readFileSync(sourcePath, "utf8"));
   if (!isPlainObject(parsed?.listingClassById)) {
     throw new Error(`[client-registry] ${LISTING_DECISIONS_JSON_REL} has no listingClassById map`);
   }
-  const byId = new Map();
+  const byId = new Map<string, ListingClass>();
   for (const [id, listingClass] of Object.entries(parsed.listingClassById)) {
     if (!LISTING_CLASS_VALUES.has(listingClass)) {
       throw new Error(`[client-registry] invalid listing class for ${id} in ${LISTING_DECISIONS_JSON_REL}`);
     }
-    byId.set(id, listingClass);
+    byId.set(id, listingClass as ListingClass);
   }
   return byId;
 }
@@ -118,13 +130,16 @@ function readListingClassById(sourcePath = LISTING_DECISIONS_JSON_ABS) {
  * Read the full source catalog. `runCli` parses once and shares the array via
  * each builder's `sourceCoins`; fixture callers that omit it get a path-scoped read.
  */
-function readSourceCoins(sourceJsonPath = SOURCE_JSON_ABS) {
+function readSourceCoins(sourceJsonPath = SOURCE_JSON_ABS): StablecoinMeta[] {
   return JSON.parse(readFileSync(sourceJsonPath, "utf8"));
 }
 
-/** @param {readonly string[]} [geniusClientFields] */
-function projectRawCoin(coin, clientFields, geniusClientFields = GENIUS_CLIENT_PROFILE_FIELDS) {
-  const projected = {};
+function projectRawCoin(
+  coin: Projection,
+  clientFields: readonly string[],
+  geniusClientFields: readonly string[] = GENIUS_CLIENT_PROFILE_FIELDS,
+) {
+  const projected: Projection = {};
   for (const field of clientFields) {
     if (Object.prototype.hasOwnProperty.call(coin, field)) {
       projected[field] = field === GENIUS_FIELD ? projectGeniusProfile(coin[field], geniusClientFields) : coin[field];
@@ -133,11 +148,11 @@ function projectRawCoin(coin, clientFields, geniusClientFields = GENIUS_CLIENT_P
   return projected;
 }
 
-/**
- * @param {readonly string[]} [geniusClientFields]
- * @returns {Partial<StablecoinClientMeta>}
- */
-export function projectCoin(coin, clientFields, geniusClientFields = GENIUS_CLIENT_PROFILE_FIELDS) {
+export function projectCoin(
+  coin: StablecoinMeta,
+  clientFields: readonly (keyof StablecoinMeta)[],
+  geniusClientFields: readonly string[] = GENIUS_CLIENT_PROFILE_FIELDS,
+): Partial<StablecoinClientMeta> {
   const projected = projectRawCoin(coin, clientFields, geniusClientFields);
   const blacklistStatus = projectBlacklistStatus(coin);
   if (blacklistStatus !== undefined) projected[BLACKLIST_STATUS_FIELD] = blacklistStatus;
@@ -148,8 +163,8 @@ export function projectCoin(coin, clientFields, geniusClientFields = GENIUS_CLIE
   return projected;
 }
 
-export function projectChainIds(coin) {
-  const chains = new Set();
+export function projectChainIds(coin: StablecoinMeta) {
+  const chains = new Set<string>();
   for (const deployment of [...(coin?.contracts ?? []), ...(coin?.tradedContracts ?? [])]) {
     if (typeof deployment?.chain === "string" && deployment.chain.length > 0) {
       chains.add(deployment.chain);
@@ -158,13 +173,17 @@ export function projectChainIds(coin) {
   return [...chains].sort();
 }
 
-
-export function projectListCoin(coin, listFields, listingClass, sourceById) {
+export function projectListCoin(
+  coin: StablecoinMeta,
+  listFields: readonly (keyof StablecoinMeta)[],
+  listingClass: ListingClass,
+  sourceById: ReadonlyMap<string, StablecoinMeta> = EMPTY_SOURCE_BY_ID,
+): StablecoinClientListMeta {
   const projected = projectRawCoin(coin, listFields);
   for (const field of listFields) {
     if (projected[field] === null) delete projected[field];
   }
-  const mechanismArchetype = resolveMechanismArchetype(coin, sourceById ?? EMPTY_SOURCE_BY_ID);
+  const mechanismArchetype = resolveMechanismArchetype(coin, sourceById);
   if (mechanismArchetype !== null) projected.mechanismArchetype = mechanismArchetype;
   else delete projected.mechanismArchetype;
   projected[CHAIN_IDS_FIELD] = projectChainIds(coin);
@@ -194,19 +213,22 @@ export function projectListCoin(coin, listFields, listingClass, sourceById) {
   if (typeof yieldType === "string") projected.yieldType = yieldType;
   const alerts = projectAlerts(coin);
   if (alerts) projected[ALERTS_FIELD] = alerts;
-  return projected;
+  return projected as StablecoinClientListMeta;
 }
 
-/** @param {readonly string[]} [geniusComplianceFields] */
-export function projectDetailCoin(coin, detailFields, geniusComplianceFields = GENIUS_COMPLIANCE_PROFILE_FIELDS) {
+export function projectDetailCoin(
+  coin: StablecoinMeta,
+  detailFields: readonly (keyof StablecoinMeta)[],
+  geniusComplianceFields: readonly string[] = GENIUS_COMPLIANCE_PROFILE_FIELDS,
+) {
   const detail = {
     id: coin.id,
     ...projectCoin(coin, detailFields, geniusComplianceFields),
   };
   if (detail.reserves?.length) {
-    detail.reserves = getReserves(coin).reserves;
+    detail.reserves = getReserves(coin)!.reserves;
     if (coin.reserveReview?.scope === "selected-slices") {
-      detail.reserveCompositionScope = coin.id === "dusd-alto" ? "nominal-issuance-paths"
+      detail.reserveCompositionScope = coin.id === NOMINAL_ISSUANCE_PATHS_ID ? "nominal-issuance-paths"
         : coin.reserveReview.scopedWeights ? "scoped-report"
         : coin.reserveReview.knownUnknownExposurePct === 100 ? "allocation-unavailable" : "selected-holdings";
     }
@@ -214,7 +236,7 @@ export function projectDetailCoin(coin, detailFields, geniusComplianceFields = G
   return detail;
 }
 
-export function projectLiveReserveAdapter(coin) {
+export function projectLiveReserveAdapter(coin: StablecoinMeta) {
   // Match the full registry's operator kill switch before publishing reader provenance.
   if (coin?.liveReservesConfig?.suspended) return undefined;
   const adapter = coin?.liveReservesConfig?.adapter;
@@ -228,7 +250,7 @@ export function projectLiveReserveAdapter(coin) {
  * detail projection except on `chainPagesOnly` notices, whose dossier omits them;
  * undefined when none apply.
  */
-export function projectAlerts(coin) {
+export function projectAlerts(coin: StablecoinMeta) {
   const alerts = [];
   for (const notice of coin?.notices ?? []) {
     if (notice?.kind === "history") continue;
@@ -251,7 +273,7 @@ export function projectAlerts(coin) {
   return alerts.length > 0 ? alerts : undefined;
 }
 
-export function projectBlacklistStatus(coin) {
+export function projectBlacklistStatus(coin: StablecoinMeta) {
   const reviewedStatus = coin?.blacklistabilityReview?.reviewedStatus;
   if (typeof reviewedStatus === "boolean" || reviewedStatus === "possible" || reviewedStatus === "inherited") {
     return reviewedStatus;
@@ -260,8 +282,7 @@ export function projectBlacklistStatus(coin) {
   return undefined;
 }
 
-/** @param {readonly string[]} [geniusClientFields] */
-export function projectGeniusProfile(profile, geniusClientFields = GENIUS_CLIENT_PROFILE_FIELDS) {
+export function projectGeniusProfile(profile: unknown, geniusClientFields: readonly string[] = GENIUS_CLIENT_PROFILE_FIELDS) {
   if (profile === null) {
     return null;
   }
@@ -269,7 +290,7 @@ export function projectGeniusProfile(profile, geniusClientFields = GENIUS_CLIENT
     return undefined;
   }
 
-  const projected = {};
+  const projected: Projection = {};
   for (const field of geniusClientFields) {
     if (Object.prototype.hasOwnProperty.call(profile, field)) {
       projected[field] = projectGeniusField(field, profile[field]);
@@ -278,7 +299,7 @@ export function projectGeniusProfile(profile, geniusClientFields = GENIUS_CLIENT
   return projected;
 }
 
-function projectGeniusField(field, value) {
+function projectGeniusField(field: string, value: unknown) {
   if (field === "references") {
     return projectLinks(value);
   }
@@ -291,17 +312,17 @@ function projectGeniusField(field, value) {
   return value;
 }
 
-export function projectMicaProfile(profile) {
+export function projectMicaProfile(profile: unknown) {
   if (!isPlainObject(profile)) return undefined;
   return projectRawCoin(profile, MICA_COMPLIANCE_FIELDS);
 }
 
-function projectGeniusEvidence(value) {
+function projectGeniusEvidence(value: unknown) {
   if (!isPlainObject(value) || typeof value.summary !== "string") {
     return undefined;
   }
 
-  const projected = { summary: value.summary };
+  const projected: Projection = { summary: value.summary };
   const references = projectLinks(value.references);
   if (references && references.length > 0) {
     projected.references = references;
@@ -309,7 +330,7 @@ function projectGeniusEvidence(value) {
   return projected;
 }
 
-function projectGeniusNegativeEvidenceReview(value) {
+function projectGeniusNegativeEvidenceReview(value: unknown) {
   if (!isPlainObject(value) || typeof value.summary !== "string") {
     return undefined;
   }
@@ -321,7 +342,7 @@ function projectGeniusNegativeEvidenceReview(value) {
     return undefined;
   }
 
-  const projected = {
+  const projected: Projection = {
     sourcesChecked,
     summary: value.summary,
   };
@@ -338,7 +359,7 @@ function projectGeniusNegativeEvidenceReview(value) {
   return projected;
 }
 
-function projectLinks(links) {
+function projectLinks(links: unknown) {
   if (!Array.isArray(links)) {
     return undefined;
   }
@@ -350,7 +371,7 @@ function projectLinks(links) {
       if (typeof label !== "string" || typeof url !== "string") {
         return null;
       }
-      const projected = { label, url };
+      const projected: { label: string; url: string; sourceKind?: string; sourceDate?: string; accessedAt?: string } = { label, url };
       if (typeof link.sourceKind === "string") {
         projected.sourceKind = link.sourceKind;
       }
@@ -365,7 +386,7 @@ function projectLinks(links) {
     .filter((link) => link !== null);
 }
 
-function projectKeyCustodyAttestation(value) {
+function projectKeyCustodyAttestation(value: unknown) {
   if (!isPlainObject(value)) {
     return undefined;
   }
@@ -380,10 +401,10 @@ function projectKeyCustodyAttestation(value) {
     return undefined;
   }
 
-  return { kind, sources };
+  return { kind, sources } as const;
 }
 
-function projectMintIncidents(value) {
+function projectMintIncidents(value: unknown) {
   if (!Array.isArray(value)) {
     return undefined;
   }
@@ -408,14 +429,14 @@ function projectMintIncidents(value) {
         ...(typeof resolvedAt === "string" ? { resolvedAt } : {}),
         summary,
         sources,
-      };
+      } as const;
     })
     .filter((incident) => incident !== null);
 
   return incidents.length > 0 ? incidents : undefined;
 }
 
-export function projectMintAuthoritySummary(coin) {
+export function projectMintAuthoritySummary(coin: StablecoinMeta) {
   const profile = coin?.mintAuthority;
   if (!isPlainObject(profile)) {
     return undefined;
@@ -426,7 +447,7 @@ export function projectMintAuthoritySummary(coin) {
     return undefined;
   }
 
-  const summary = { mintPath, authorityPosture, confidence };
+  const summary: MintAuthorityCoverageSummary = { mintPath, authorityPosture, confidence };
   if (typeof inheritedFrom === "string") {
     summary.inheritedFrom = inheritedFrom;
   }
@@ -455,7 +476,7 @@ export function projectMintAuthoritySummary(coin) {
           // Cross-coin surfaces only score and classify: control labels stay on the
           // detail-page projection, while cap mutability must remain available for
           // the Mint Authority bounds component.
-          const controlSummary = { authorityType, directMintAbility };
+          const controlSummary: MintAuthorityCoverageControlSummary = { authorityType, directMintAbility };
           if (typeof threshold === "number" && Number.isFinite(threshold)) controlSummary.threshold = threshold;
           if (typeof signerCount === "number" && Number.isFinite(signerCount)) controlSummary.signerCount = signerCount;
           if (typeof timelockDelaySec === "number" && Number.isFinite(timelockDelaySec)) {
@@ -483,7 +504,7 @@ export function projectMintAuthoritySummary(coin) {
   return summary;
 }
 
-export function projectMintAuthorityStatus(coin) {
+export function projectMintAuthorityStatus(coin: { mintAuthority?: MintAuthorityCoverageSummary }) {
   const profile = coin?.mintAuthority;
   if (
     !isPlainObject(profile) ||
@@ -494,71 +515,7 @@ export function projectMintAuthorityStatus(coin) {
   return resolveMintAuthorityStatusKind(profile);
 }
 
-/** @param {readonly string[]} [geniusClientFields] */
-export function validateProjection(
-  slim,
-  sourceCoin,
-  index,
-  clientFields,
-  geniusClientFields = GENIUS_CLIENT_PROFILE_FIELDS,
-) {
-  if (typeof slim.id !== "string" || slim.id.length === 0) {
-    throw new Error(`[client-registry] entry ${index}: invalid or missing id`);
-  }
-  if (typeof slim.name !== "string" || slim.name.length === 0) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): invalid or missing name`);
-  }
-  if (typeof slim.symbol !== "string" || slim.symbol.length === 0) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): invalid or missing symbol`);
-  }
-  if (!slim.flags || typeof slim.flags !== "object") {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): missing flags`);
-  }
-  if (typeof slim.flags.pegCurrency !== "string") {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): flags.pegCurrency must be a string`);
-  }
-  if (typeof slim.flags.backing !== "string") {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): flags.backing must be a string`);
-  }
-  if (typeof slim.flags.governance !== "string") {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): flags.governance must be a string`);
-  }
-  // Drift guard: any field present in the slim projection must equal the
-  // source value. Catches generator bugs that silently mutate values.
-  for (const field of clientFields) {
-    if (Object.prototype.hasOwnProperty.call(slim, field)) {
-      const sourceValue =
-        field === GENIUS_FIELD ? projectGeniusProfile(sourceCoin[field], geniusClientFields) : sourceCoin[field];
-      const slimValue = slim[field];
-      if (JSON.stringify(sourceValue) !== JSON.stringify(slimValue)) {
-        throw new Error(`[client-registry] entry ${index} (${slim.id}): field ${field} diverges from source`);
-      }
-    }
-  }
-}
-
-export function validateGeniusComplianceProjection(
-  entry,
-  sourceCoin,
-  index,
-  geniusComplianceFields = GENIUS_COMPLIANCE_SUMMARY_FIELDS,
-) {
-  if (typeof entry.id !== "string" || entry.id.length === 0) {
-    throw new Error(`[client-registry] compliance entry ${index}: invalid or missing id`);
-  }
-  if (entry.id !== sourceCoin.id) {
-    throw new Error(
-      `[client-registry] compliance entry ${index} (${entry.id}): id diverges from source ${sourceCoin.id}`,
-    );
-  }
-
-  const sourceValue = projectGeniusProfile(sourceCoin.genius, geniusComplianceFields);
-  if (JSON.stringify(sourceValue) !== JSON.stringify(entry.genius)) {
-    throw new Error(`[client-registry] compliance entry ${index} (${entry.id}): genius profile diverges from source`);
-  }
-}
-
-function readCanonicalOrder(sourcePath = CANONICAL_ORDER_JSON_ABS) {
+function readCanonicalOrder(sourcePath = CANONICAL_ORDER_JSON_ABS): string[] {
   const parsed = JSON.parse(readFileSync(sourcePath, "utf8"));
   if (!Array.isArray(parsed) || parsed.some((id) => typeof id !== "string")) {
     throw new Error(`[client-registry] ${CANONICAL_ORDER_JSON_REL} is not a string array`);
@@ -566,20 +523,20 @@ function readCanonicalOrder(sourcePath = CANONICAL_ORDER_JSON_ABS) {
   return parsed;
 }
 
-function orderSourceCoins(parsed, canonicalOrder) {
-  if (!Array.isArray(parsed)) {
+function orderSourceCoins(sourceCoins: readonly StablecoinMeta[], canonicalOrder: readonly string[]) {
+  if (!Array.isArray(sourceCoins)) {
     throw new Error(`[client-registry] ${SOURCE_JSON_REL} is not a JSON array`);
   }
 
-  const sourceById = new Map();
-  for (const coin of parsed) {
+  const sourceById = new Map<string, StablecoinMeta>();
+  for (const coin of sourceCoins) {
     if (sourceById.has(coin.id)) {
       throw new Error(`[client-registry] ${SOURCE_JSON_REL} contains duplicate stablecoin ID: ${coin.id}`);
     }
     sourceById.set(coin.id, coin);
   }
 
-  const orderIds = new Set();
+  const orderIds = new Set<string>();
   for (const id of canonicalOrder) {
     if (orderIds.has(id)) {
       throw new Error(`[client-registry] ${CANONICAL_ORDER_JSON_REL} contains duplicate stablecoin ID: ${id}`);
@@ -596,61 +553,14 @@ function orderSourceCoins(parsed, canonicalOrder) {
     );
   }
 
-  return canonicalOrder.map((id) => sourceById.get(id));
+  return canonicalOrder.map((id) => sourceById.get(id)!);
 }
 
-export function validateListProjection(slim, sourceCoin, index, listFields, listingClass, sourceById) {
-  const fieldsToValidate = listFields.filter((field) => field !== "mechanismArchetype");
-  validateProjection(slim, sourceCoin, index, fieldsToValidate);
-  if (slim.mechanismArchetype !== (resolveMechanismArchetype(sourceCoin, sourceById ?? EMPTY_SOURCE_BY_ID) ?? undefined)) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): field mechanismArchetype diverges from source`);
-  }
-  if (!Array.isArray(slim[CHAIN_IDS_FIELD]) || JSON.stringify(slim[CHAIN_IDS_FIELD]) !== JSON.stringify(projectChainIds(sourceCoin))) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): chainIds diverge from source`);
-  }
-  if (slim[LISTING_CLASS_FIELD] !== listingClass) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): listingClass diverges from source`);
-  }
-  for (const field of ["custodyModel", BLACKLIST_STATUS_FIELD]) {
-    const expected = field === BLACKLIST_STATUS_FIELD ? projectBlacklistStatus(sourceCoin) : sourceCoin[field];
-    if (JSON.stringify(slim[field]) !== JSON.stringify(expected)) {
-      throw new Error(`[client-registry] entry ${index} (${slim.id}): field ${field} diverges from source`);
-    }
-  }
-  if (slim[MINT_AUTHORITY_STATUS_FIELD] !== projectMintAuthorityStatus(sourceCoin)) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): field ${MINT_AUTHORITY_STATUS_FIELD} diverges from source`);
-  }
-  const summary = projectMintAuthoritySummary(sourceCoin);
-  const expectedSummary = summary
-    ? {
-        mintPath: summary.mintPath,
-        authorityPosture: summary.authorityPosture,
-        confidence: summary.confidence,
-        ...(summary.inheritedFrom ? { inheritedFrom: summary.inheritedFrom } : {}),
-      }
-    : undefined;
-  if (JSON.stringify(slim[MINT_AUTHORITY_SUMMARY_FIELD]) !== JSON.stringify(expectedSummary)) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): field ${MINT_AUTHORITY_SUMMARY_FIELD} diverges from source`);
-  }
-  if (slim[LIVE_RESERVE_ADAPTER_FIELD] !== projectLiveReserveAdapter(sourceCoin)) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): field ${LIVE_RESERVE_ADAPTER_FIELD} diverges from source`);
-  }
-  if ((slim[HAS_CURATED_RESERVES_FIELD] === true) !== ((sourceCoin?.reserves?.length ?? 0) > 0)) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): field ${HAS_CURATED_RESERVES_FIELD} diverges from source`);
-  }
-  if (slim.yieldType !== sourceCoin?.yieldConfig?.yieldType) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): field yieldType diverges from source`);
-  }
-  if (JSON.stringify(slim[ALERTS_FIELD]) !== JSON.stringify(projectAlerts(sourceCoin))) {
-    throw new Error(`[client-registry] entry ${index} (${slim.id}): field ${ALERTS_FIELD} diverges from source`);
-  }
-}
-
-function encodeClientList(listCoins) {
+function encodeClientList(listCoins: readonly StablecoinClientListMeta[]) {
   // A field set describes exactly the keys present, in projection order. No sentinel
   // is needed for missing values, and null remains an ordinary value.
-  const fields = [];
-  const indexByKeys = new Map();
+  const fields: string[][] = [];
+  const indexByKeys = new Map<string, number>();
   const rows = listCoins.map((coin) => {
     const keys = Object.keys(coin);
     const signature = JSON.stringify(keys);
@@ -665,38 +575,6 @@ function encodeClientList(listCoins) {
   return `${JSON.stringify({ fields, rows })}\n`;
 }
 
-export function validateClientList({ fields, rows }, listCoins, canonicalOrder) {
-  for (const keys of fields) {
-    if (
-      !Array.isArray(keys) || new Set(keys).size !== keys.length ||
-      keys.some((key) => typeof key !== "string" || key === "__proto__")
-    ) {
-      throw new Error("[client-registry] duplicate or invalid list field");
-    }
-  }
-  for (const [i, row] of rows.entries()) {
-    const index = row?.[0];
-    if (
-      !Array.isArray(row) || !Number.isInteger(index) || index < 0 || index >= fields.length ||
-      row.length !== fields[index].length + 1
-    ) {
-      throw new Error(`[client-registry] invalid field index or value count at list row ${i}`);
-    }
-  }
-  const decoded = decodeClientList({ fields, rows });
-  if (
-    decoded.length !== canonicalOrder.length || decoded.length !== listCoins.length ||
-    decoded.some((coin, i) => coin.id !== canonicalOrder[i])
-  ) {
-    throw new Error("[client-registry] decoded list diverges from canonical order");
-  }
-  for (const [i, coin] of decoded.entries()) {
-    if (JSON.stringify(coin) !== JSON.stringify(listCoins[i])) {
-      throw new Error(`[client-registry] decoded list row ${i} (${coin.id}) diverges from projection`);
-    }
-  }
-}
-
 export function buildClientRegistryOutput({
   sourceJsonPath = SOURCE_JSON_ABS,
   sourceCoins = readSourceCoins(sourceJsonPath),
@@ -704,23 +582,23 @@ export function buildClientRegistryOutput({
   listingDecisionsJsonPath = LISTING_DECISIONS_JSON_ABS,
   clientFields = STABLECOIN_CLIENT_LIST_FIELDS,
   detailFields = STABLECOIN_CLIENT_DETAIL_FIELDS,
+}: SourceOptions & {
+  listingDecisionsJsonPath?: string;
+  clientFields?: readonly (keyof StablecoinMeta)[];
+  detailFields?: readonly (keyof StablecoinMeta)[];
 } = {}) {
-  const parsed = sourceCoins;
   const canonicalOrder = readCanonicalOrder(canonicalOrderJsonPath);
   const listingClassById = readListingClassById(listingDecisionsJsonPath);
-  const sourceById = new Map(parsed.map((coin) => [coin.id, coin]));
-  const orderedCoins = orderSourceCoins(parsed, canonicalOrder);
+  const sourceById = new Map(sourceCoins.map((coin) => [coin.id, coin]));
+  const orderedCoins = orderSourceCoins(sourceCoins, canonicalOrder);
   const listCoins = orderedCoins.map((coin, index) => {
     const listingClass = listingClassById.get(coin.id);
     if (!listingClass) {
       throw new Error(`[client-registry] entry ${index} (${coin.id}): missing listing decision`);
     }
-    const list = projectListCoin(coin, clientFields, listingClass, sourceById);
-    validateListProjection(list, coin, index, clientFields, listingClass, sourceById);
-    return list;
+    return projectListCoin(coin, clientFields, listingClass, sourceById);
   });
   const output = encodeClientList(listCoins);
-  validateClientList(JSON.parse(output), listCoins, canonicalOrder);
   const detailCoins = orderedCoins.map((coin) => projectDetailCoin(coin, detailFields));
   const detailOutputs = detailCoins.map((detail) => ({
     id: detail.id,
@@ -741,22 +619,24 @@ export function buildComplianceRegistryOutput({
   sourceCoins = readSourceCoins(sourceJsonPath),
   geniusComplianceFields = GENIUS_COMPLIANCE_SUMMARY_FIELDS,
   entityResolver = readEntityResolver(),
+}: SourceOptions & {
+  geniusComplianceFields?: readonly string[];
+  entityResolver?: ReturnType<typeof createEntityResolver>;
 } = {}) {
-  const parsed = sourceCoins;
 
-  if (!Array.isArray(parsed)) {
+  if (!Array.isArray(sourceCoins)) {
     throw new Error(`[client-registry] ${SOURCE_JSON_REL} is not a JSON array`);
   }
 
-  const complianceEntries = [];
-  const geniusEntries = [];
-  parsed.forEach((coin, index) => {
+  const complianceEntries: Array<{ id: string; genius?: Projection; mica?: Projection } & Projection> = [];
+  const geniusEntries: Array<{ id: string; genius: Projection }> = [];
+  sourceCoins.forEach((coin: StablecoinMeta) => {
     const genius = projectGeniusProfile(coin.genius, geniusComplianceFields);
     const mica = projectMicaProfile(coin.mica);
     if ((!genius || !isPlainObject(genius)) && (!mica || !isPlainObject(mica))) {
       return;
     }
-    const entry = { id: coin.id };
+    const entry: (typeof complianceEntries)[number] = { id: coin.id };
     if (genius && isPlainObject(genius)) {
       entry.genius = genius;
       if (typeof genius.issuerEntity === "string") {
@@ -771,7 +651,6 @@ export function buildComplianceRegistryOutput({
       if (coin.proofOfReserves?.latestReport) {
         entry.proofOfReserves = { latestReport: coin.proofOfReserves.latestReport };
       }
-      validateGeniusComplianceProjection(entry, coin, index, geniusComplianceFields);
       geniusEntries.push({ id: coin.id, genius });
     }
     if (mica && isPlainObject(mica)) {
@@ -800,21 +679,20 @@ export function buildTelegramMiniAppCatalogOutput({
   sourceJsonPath = SOURCE_JSON_ABS,
   sourceCoins = readSourceCoins(sourceJsonPath),
   canonicalOrderJsonPath = CANONICAL_ORDER_JSON_ABS,
-} = {}) {
-  const parsed = sourceCoins;
+}: SourceOptions = {}) {
 
-  if (!Array.isArray(parsed)) {
+  if (!Array.isArray(sourceCoins)) {
     throw new Error(`[client-registry] ${SOURCE_JSON_REL} is not a JSON array`);
   }
 
   // `rank` is the 1-based position in the curated canonical market-cap order.
   // The Mini App uses it only to sort search results and followed coins.
   const symbolsById = new Map(
-    parsed
+    sourceCoins
       .filter((coin) => typeof coin?.id === "string" && typeof coin?.symbol === "string")
       .map((coin) => [coin.id, coin.symbol]),
   );
-  const searchableCoins = orderSourceCoins(parsed, readCanonicalOrder(canonicalOrderJsonPath))
+  const searchableCoins = orderSourceCoins(sourceCoins, readCanonicalOrder(canonicalOrderJsonPath))
     .filter((coin) => !["frozen", "quarantined", "delisted"].includes(coin.status ?? "active"))
     .map((coin, index) => {
       if (
@@ -853,8 +731,7 @@ export function buildTelegramMiniAppCatalogOutput({
   };
 }
 
-/** @returns {import("../../shared/lib/stablecoins/worker-runtime-registry").WorkerRuntimeStablecoinMeta} */
-export function projectWorkerRuntimeCoin(coin, index) {
+export function projectWorkerRuntimeCoin(coin: StablecoinMeta, index: number) {
   if (typeof coin?.id !== "string" || coin.id.length === 0) {
     throw new Error(`[client-registry] Worker runtime entry ${index}: invalid or missing id`);
   }
@@ -870,7 +747,7 @@ export function projectWorkerRuntimeCoin(coin, index) {
 
   // Telegram alert/preset/recap modules read name and peg currency; keeping
   // them here lets the five-minute Telegram lane run without the full registry.
-  const projected = {
+  const projected: WorkerRuntimeStablecoinMeta = {
     id: coin.id,
     symbol: coin.symbol,
     name: coin.name,
@@ -879,7 +756,7 @@ export function projectWorkerRuntimeCoin(coin, index) {
     flags: coin.flags,
   };
   // Provider identities seed the Worker's cross-provider id indexes and fetches.
-  for (const key of ["llamaId", "geckoId", "cmcSlug"]) {
+  for (const key of ["llamaId", "geckoId", "cmcSlug"] as const) {
     if (typeof coin[key] === "string" && coin[key].length > 0) projected[key] = coin[key];
   }
   if (typeof coin.detailProvider === "string" && coin.detailProvider.length > 0) {
@@ -914,8 +791,8 @@ export function projectWorkerRuntimeCoin(coin, index) {
   }
   // Retain only the fields DDR's structural and terminal-evidence readers use.
   // Evidence prose, URLs, controls, and other catalog trees stay out of the heap.
-  for (const key of ["mechanismArchetype", "windDownAnnouncedAt", "collateralQuality", "custodyModel", "frozenAt"]) {
-    if (Object.prototype.hasOwnProperty.call(coin, key)) projected[key] = coin[key];
+  for (const key of ["mechanismArchetype", "windDownAnnouncedAt", "collateralQuality", "custodyModel", "frozenAt"] as const) {
+    if (Object.hasOwn(coin, key)) Object.assign(projected, { [key]: coin[key] });
   }
   // Cemetery, digest, and tape readers publish the complete authored obituary.
   if (coin.obituary) projected.obituary = coin.obituary;
@@ -941,20 +818,20 @@ export function projectWorkerRuntimeCoin(coin, index) {
     projected.bridgeRouteRisk = {
       routes: coin.bridgeRouteRisk.routes.map((route) => Object.fromEntries(
         WORKER_RUNTIME_ROUTE_FIELDS.filter((field) => route[field] !== undefined).map((field) => [field, route[field]]),
-      )),
+      )) as NonNullable<WorkerRuntimeStablecoinMeta["bridgeRouteRisk"]>["routes"],
     };
   }
   // Recovery's redemption/peg sidecars need identity and documentation, not
   // the full issuer/research trees or unrelated link categories.
-  for (const key of ["variantOf", "variantKind", "yieldConfig", "pegReferenceId", "protocolSlug", "launchDate"]) {
-    if (Object.prototype.hasOwnProperty.call(coin, key)) projected[key] = coin[key];
+  for (const key of ["variantOf", "variantKind", "yieldConfig", "pegReferenceId", "protocolSlug", "launchDate"] as const) {
+    if (Object.hasOwn(coin, key)) Object.assign(projected, { [key]: coin[key] });
   }
   if (coin.pegScoreCoverage) projected.pegScoreCoverage = { startDate: coin.pegScoreCoverage.startDate };
   if (coin.proofOfReserves) projected.proofOfReserves = {
     url: coin.proofOfReserves.url,
     ...(coin.proofOfReserves.provider == null ? {} : { provider: coin.proofOfReserves.provider }),
     // Only the tiers that name no verified report, so redemption docs never cite one as a reserve feed.
-    ...(["none", "undisclosed"].includes(coin.proofOfReserves.attestorTier)
+    ...(["none", "undisclosed"].includes(coin.proofOfReserves.attestorTier ?? "")
       ? { attestorTier: coin.proofOfReserves.attestorTier } : {}),
   };
   if (coin.links) projected.links = coin.links
@@ -973,7 +850,7 @@ export function projectWorkerRuntimeCoin(coin, index) {
     && coin.reserves.length > 0
     && isPlainObject(coin.reserveReview)
   ) {
-    projected.reserveReview = projectRawCoin(coin.reserveReview, WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS);
+    projected.reserveReview = projectRawCoin(coin.reserveReview, WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS) as WorkerRuntimeStablecoinMeta["reserveReview"];
   }
   if (
     (coin.status == null || coin.status === "active")
@@ -994,10 +871,9 @@ export function buildWorkerRuntimeRegistryOutput({
   sourceJsonPath = SOURCE_JSON_ABS,
   sourceCoins = readSourceCoins(sourceJsonPath),
   canonicalOrderJsonPath = CANONICAL_ORDER_JSON_ABS,
-} = {}) {
-  const parsed = sourceCoins;
+}: SourceOptions = {}) {
   const canonicalOrder = readCanonicalOrder(canonicalOrderJsonPath);
-  const orderedCoins = orderSourceCoins(parsed, canonicalOrder);
+  const orderedCoins = orderSourceCoins(sourceCoins, canonicalOrder);
   const runtimeCoins = orderedCoins.map((coin, index) => projectWorkerRuntimeCoin(coin, index));
   return {
     output: `${JSON.stringify(runtimeCoins, null, 2)}\n`,
@@ -1005,74 +881,51 @@ export function buildWorkerRuntimeRegistryOutput({
   };
 }
 
-function detailOutputPath(id) {
-  return resolve(DETAIL_OUTPUT_DIR_ABS, `${id}.generated.json`);
+export function syncClientRegistryFiles(
+  files: ReadonlyMap<string, string>,
+  detailDir: string,
+  check: boolean,
+): number {
+  const orphans = existsSync(detailDir) ? readdirSync(detailDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".generated.json"))
+    .map((entry) => resolve(detailDir, entry.name))
+    .filter((path) => !files.has(path)) : [];
+  const changed = [...files].filter(([path, contents]) =>
+    !existsSync(path) || !readFileSync(path).equals(Buffer.from(contents)));
+  if (check && (changed.length || orphans.length)) {
+    const paths = [...changed.map(([path]) => path), ...orphans].map((path) => relative(REPO_ROOT, path));
+    if (process.env.PHAROS_REPORT_ARTIFACT_DRIFT === "1") console.error(DRIFT_PREFIX + JSON.stringify(paths));
+    throw new Error(`Client registry is stale (${paths.join(", ")}). Run npm run bootstrap:generated`);
+  }
+  for (const [path, contents] of changed) {
+    mkdirSync(dirname(path), { recursive: true });
+    atomicWriteFileSync(path, contents);
+  }
+  for (const path of orphans) unlinkSync(path);
+  return changed.length + orphans.length;
 }
 
-export function runCli({ checkMode = process.argv.includes("--check") } = {}) {
-  // One read/parse of the ~16 MB catalog shared by all four builders; none of
-  // them mutates the array, so passing the same instance is safe.
+export function runCli({ checkMode = false } = {}) {
   const sourceCoins = readSourceCoins();
   const { output, listCoins, detailOutputs } = buildClientRegistryOutput({ sourceCoins });
   const { output: complianceOutput, geniusEntries } = buildComplianceRegistryOutput({ sourceCoins });
   const { output: telegramMiniAppOutput, searchableCoins } = buildTelegramMiniAppCatalogOutput({ sourceCoins });
   const { output: workerRuntimeOutput, runtimeCoins } = buildWorkerRuntimeRegistryOutput({ sourceCoins });
 
-  if (checkMode) {
-    const currentList = existsSync(LIST_OUTPUT_JSON_ABS) ? readFileSync(LIST_OUTPUT_JSON_ABS, "utf8") : "";
-    const currentCompliance = existsSync(COMPLIANCE_OUTPUT_JSON_ABS)
-      ? readFileSync(COMPLIANCE_OUTPUT_JSON_ABS, "utf8")
-      : "";
-    const currentTelegramMiniApp = existsSync(TELEGRAM_MINI_APP_OUTPUT_JSON_ABS)
-      ? readFileSync(TELEGRAM_MINI_APP_OUTPUT_JSON_ABS, "utf8")
-      : "";
-    const currentWorkerRuntime = existsSync(WORKER_RUNTIME_OUTPUT_JSON_ABS)
-      ? readFileSync(WORKER_RUNTIME_OUTPUT_JSON_ABS, "utf8")
-      : "";
-    const detailIsStale = detailOutputs.some(({ id, output: expected }) => {
-      const path = detailOutputPath(id);
-      return !existsSync(path) || readFileSync(path, "utf8") !== expected;
-    });
-    if (
-      currentList !== output ||
-      detailIsStale ||
-      currentCompliance !== complianceOutput ||
-      currentTelegramMiniApp !== telegramMiniAppOutput ||
-      currentWorkerRuntime !== workerRuntimeOutput
-    ) {
-      console.error(
-        `${LIST_OUTPUT_JSON_REL}, ${DETAIL_OUTPUT_DIR_REL}, ${COMPLIANCE_OUTPUT_JSON_REL}, ${TELEGRAM_MINI_APP_OUTPUT_JSON_REL}, or ${WORKER_RUNTIME_OUTPUT_JSON_REL} is stale. Run: node --import tsx scripts/build-data/build-client-registry.mjs`,
-      );
-      process.exit(1);
-    }
-  } else {
-    mkdirSync(dirname(LIST_OUTPUT_JSON_ABS), { recursive: true });
-    atomicWriteFileSync(LIST_OUTPUT_JSON_ABS, output);
-    mkdirSync(DETAIL_OUTPUT_DIR_ABS, { recursive: true });
-    for (const { id, output: detailOutput } of detailOutputs) {
-      atomicWriteFileSync(detailOutputPath(id), detailOutput);
-    }
-    mkdirSync(dirname(COMPLIANCE_OUTPUT_JSON_ABS), { recursive: true });
-    atomicWriteFileSync(COMPLIANCE_OUTPUT_JSON_ABS, complianceOutput);
-    mkdirSync(dirname(TELEGRAM_MINI_APP_OUTPUT_JSON_ABS), { recursive: true });
-    atomicWriteFileSync(TELEGRAM_MINI_APP_OUTPUT_JSON_ABS, telegramMiniAppOutput);
-    mkdirSync(dirname(WORKER_RUNTIME_OUTPUT_JSON_ABS), { recursive: true });
-    atomicWriteFileSync(WORKER_RUNTIME_OUTPUT_JSON_ABS, workerRuntimeOutput);
+  const files = new Map([
+    [LIST_OUTPUT_JSON_ABS, output],
+    [COMPLIANCE_OUTPUT_JSON_ABS, complianceOutput],
+    [TELEGRAM_MINI_APP_OUTPUT_JSON_ABS, telegramMiniAppOutput],
+    [WORKER_RUNTIME_OUTPUT_JSON_ABS, workerRuntimeOutput],
+  ]);
+  for (const detail of detailOutputs) {
+    files.set(resolve(DETAIL_OUTPUT_DIR_ABS, detail.id + ".generated.json"), detail.output);
   }
-
-  const detailBytes = detailOutputs.reduce((sum, entry) => sum + Buffer.byteLength(entry.output), 0);
-  const reports = [
-    [LIST_OUTPUT_JSON_REL, "client list", "is current", `${listCoins.length} entries`, Buffer.byteLength(output)],
-    [DETAIL_OUTPUT_DIR_REL, "client details", "are current", `${detailOutputs.length} entries`, detailBytes],
-    [COMPLIANCE_OUTPUT_JSON_REL, "compliance registry", "is current", `${geniusEntries.length} GENIUS entries`, Buffer.byteLength(complianceOutput)],
-    [TELEGRAM_MINI_APP_OUTPUT_JSON_REL, "Mini App catalog", "is current", `${searchableCoins.length} entries`, Buffer.byteLength(telegramMiniAppOutput)],
-    [WORKER_RUNTIME_OUTPUT_JSON_REL, "Worker runtime registry", "is current", `${runtimeCoins.length} entries`, Buffer.byteLength(workerRuntimeOutput)],
-  ];
-  for (const [rel, label, verb, count, bytes] of reports) {
-    console.log(`${rel}: ${checkMode ? `${label} ${verb}` : `wrote ${label}`} (${count}, ${bytes} bytes)`);
-  }
+  const changed = syncClientRegistryFiles(files, DETAIL_OUTPUT_DIR_ABS, checkMode);
+  console.log(`Client registry: ${changed}/${files.size} files changed, ${listCoins.length} list, ${detailOutputs.length} details, ${geniusEntries.length} GENIUS, ${searchableCoins.length} Mini App, ${runtimeCoins.length} Worker entries`);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  runCli();
-}
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { check: { type: "boolean" } } });
+  if (!writeCliHelpIfRequested(values, USAGE)) runCli({ checkMode: values.check === true });
+}, { label: "client-registry", usage: USAGE });

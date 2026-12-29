@@ -51,7 +51,7 @@ export function buildLegacyStablecoinRedirects(
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const readJson = (path: string) => JSON.parse(readFileSync(resolve(REPO_ROOT, path), "utf8"));
   const redirects = buildLegacyStablecoinRedirects(
-    readJson("shared/data/stablecoins/coins.generated.json"),
+    readJson("shared/data/stablecoins/coins.worker-runtime.generated.json"),
     readJson("shared/data/stablecoins/legacy-route-redirects.json"),
     readFileSync(resolve(REPO_ROOT, "public/_redirects"), "utf8"),
   );

@@ -101,14 +101,16 @@ function extractOraclePairLabel(path: string | undefined): string | null {
   return `${left} / ${right}`;
 }
 
-export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntityRegistry {
+export function buildClientEntityRegistry(
+  root: string = REPO_ROOT,
+  sourceCoins = readJson(root, "shared/data/stablecoins/coins.generated.json") as readonly SourceCoinRecord[],
+): ClientEntityRegistry {
   const groupsFile = CorporateGroupsFileSchema.parse(readJson(root, "shared/data/entities/corporate-groups.json"));
   const entitiesFile = CanonicalEntitiesFileSchema.parse(readJson(root, "shared/data/entities/entities.json"));
   const aliasesFile = EntityAliasesFileSchema.parse(readJson(root, "shared/data/entities/aliases.json"));
   const dispositionsFile = NonEntityDispositionsFileSchema.parse(
     readJson(root, "shared/data/entities/non-entity-dispositions.json"),
   );
-  const sourceCoins = readJson(root, "shared/data/stablecoins/coins.generated.json") as SourceCoinRecord[];
 
   const resolver = createEntityResolver({
     groups: groupsFile.groups,
@@ -392,8 +394,8 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
   return ClientEntityRegistrySchema.parse(registry);
 }
 
-export function serializeClientEntityRegistry(root: string = REPO_ROOT): string {
-  return JSON.stringify(buildClientEntityRegistry(root), null, 2) + "\n";
+export function serializeClientEntityRegistry(root: string = REPO_ROOT, sourceCoins?: readonly SourceCoinRecord[]): string {
+  return JSON.stringify(buildClientEntityRegistry(root, sourceCoins), null, 2) + "\n";
 }
 
 function runCli(): void {

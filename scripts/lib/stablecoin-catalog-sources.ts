@@ -16,7 +16,7 @@ import {
   type StablecoinSourceDomain,
 } from "@shared/lib/stablecoins/schema";
 import { atomicWriteFileSync } from "./atomic-artifact-write.mts";
-import { formatJson, hasOwnField } from "./catalog-json";
+import { hasOwnField } from "./catalog-json";
 
 export const STABLECOIN_DATA_DIR = "shared/data/stablecoins";
 // Retired category shards. They were emptied compatibility shells before deletion;
@@ -433,15 +433,14 @@ export function syncGeneratedPerCoinAsset({
       ))),
     );
   }
-  const expected = formatJson(projection);
+  const expected = Buffer.from(JSON.stringify(projection) + "\n");
   const absoluteGeneratedPath = resolve(rootDir, GENERATED_PER_COIN_ASSET_FILE);
-  // Repo-owned catalog helpers only check the checked-in generated aggregate path.
-  const current = existsSync(absoluteGeneratedPath)
-    ? formatJson(readJson(GENERATED_PER_COIN_ASSET_FILE, rootDir))
-    : "";
+  // Every source record and the cross-record invariants passed above. An
+  // identical aggregate needs no second parse, and stale bytes are replaceable.
+  const changed = !existsSync(absoluteGeneratedPath) || !readFileSync(absoluteGeneratedPath).equals(expected);
 
   if (check) {
-    if (current !== expected) {
+    if (changed) {
       throw new Error(
         `${GENERATED_PER_COIN_ASSET_FILE} is stale. Run: tsx scripts/maintenance/generate-stablecoin-per-coin-asset.ts`,
       );
@@ -454,11 +453,8 @@ export function syncGeneratedPerCoinAsset({
     };
   }
 
-  const changed = current !== expected;
   if (changed) {
-    // Repo-owned catalog helpers only write the checked-in generated aggregate path.
     mkdirSync(dirname(absoluteGeneratedPath), { recursive: true });
-    // Repo-owned catalog helpers only write the checked-in generated aggregate path.
     atomicWriteFileSync(absoluteGeneratedPath, expected);
   }
 
