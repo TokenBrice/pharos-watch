@@ -1,3 +1,4 @@
+import { cloudflareGraphql, lookupPharosZone } from "../lib/cloudflare-api";
 import { z } from "zod";
 import { getEndpointDefinition } from "../../shared/lib/api-endpoints/definitions";
 import { findDynamicEndpointDescriptor } from "../../shared/lib/api-endpoints/dynamic";
@@ -9,7 +10,6 @@ export const HTTP_TELEMETRY_POLICY = {
   maxPaths: 1000, maxPathLength: 2048, routesPerQuery: 8, maxWindowMs: 86400000,
   defaultWindowMs: 900000, ingestionLagMs: 300000, requestTimeoutMs: 30000,
 } as const;
-const API_URL = "https://api.cloudflare.com/client/v4/graphql";
 const number = z.number().finite().nonnegative();
 const interval = z.number().finite().min(1).nullish().transform((value) => value ?? null);
 const pathRows = z.array(z.object({ dimensions: z.object({ clientRequestPath: z.string().min(1).max(HTTP_TELEMETRY_POLICY.maxPathLength) }) }));
@@ -131,14 +131,9 @@ export async function collectHttpTelemetry({ token, zoneId, window, apex = false
   const requestPaths = new Set<string>();
   const query = async (selection: string): Promise<Record<string, unknown>> => {
     report.source.queriesAttempted++;
-    let response: Response;
-    try {
-      response = await fetchImpl(API_URL, { method: "POST", redirect: "error", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ query: `query HttpTelemetry($zone: string!, $from: Time!, $to: Time!) { viewer { zones(filter: {zoneTag: $zone}) { zoneTag ${selection} } } }`, variables: { zone: zoneId, ...window } }), signal: AbortSignal.timeout(HTTP_TELEMETRY_POLICY.requestTimeoutMs) });
-    } catch { throw new Error("cloudflare-request-failed"); }
-    if (!response.ok) { await response.body?.cancel(); throw new Error(`cloudflare-http-${response.status}`); }
-    let decoded: unknown;
-    try { decoded = await response.json(); } catch { throw new Error("cloudflare-invalid-json"); }
+    const decoded = await cloudflareGraphql({ token, fetchImpl, timeoutMs: HTTP_TELEMETRY_POLICY.requestTimeoutMs },
+      `query HttpTelemetry($zone: string!, $from: Time!, $to: Time!) { viewer { zones(filter: {zoneTag: $zone}) { zoneTag ${selection} } } }`,
+      { zone: zoneId, ...window });
     const parsed = envelope.safeParse(decoded);
     if (!parsed.success) throw new Error("cloudflare-invalid-envelope");
     if (parsed.data.errors?.length) {
@@ -158,18 +153,7 @@ export async function collectHttpTelemetry({ token, zoneId, window, apex = false
   };
   try {
     if (!zoneId) {
-      let response: Response;
-      try {
-        response = await fetchImpl("https://api.cloudflare.com/client/v4/zones?name=pharos.watch&per_page=2", {
-          headers: { Authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(HTTP_TELEMETRY_POLICY.requestTimeoutMs),
-        });
-      } catch { throw new Error("zone-lookup-request-failed"); }
-      if (!response.ok) { await response.body?.cancel(); throw new Error(`zone-lookup-http-${response.status}`); }
-      let decoded: unknown;
-      try { decoded = await response.json(); } catch { throw new Error("zone-lookup-invalid-json"); }
-      const resolved = z.object({ success: z.literal(true), result: z.array(z.object({ id: z.string().regex(/^[a-f0-9]{32}$/i), name: z.literal("pharos.watch") })).length(1) }).safeParse(decoded);
-      if (!resolved.success) throw new Error("zone-lookup-unavailable");
-      zoneId = resolved.data.result[0].id;
+      zoneId = await lookupPharosZone({ token, fetchImpl, timeoutMs: HTTP_TELEMETRY_POLICY.requestTimeoutMs });
       report.source.zoneId = zoneId;
     }
     // Keep high-cardinality site assets outside API path discovery and pooled latency.

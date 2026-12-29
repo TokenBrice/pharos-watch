@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   BACKING_PROSE_LABELS,
@@ -58,13 +58,12 @@ import { STABLECOIN_TAXONOMY_HUB_ROUTES } from "../../src/lib/stablecoin-taxonom
 import { DEFINITIONS_PATH, getListedDefinitions } from "../../src/lib/definitions";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
 import { formatSafetyQualifierSuffix, formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment } from "../../src/lib/safety-grade-snapshot";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
+import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIGESTS_PATH = join(__dirname, "../../data/digests.json");
 const OUTPUT_PATH = join(__dirname, "../../public/llms.txt");
 const DIGEST_LIMIT = 20;
-const CHECK_MODE = process.argv.includes("--check");
 
 function absolute(path: string): string {
   return `${SITE_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;
@@ -449,16 +448,13 @@ export function renderLlmsTxt(): string {
   return lines.join("\n");
 }
 
-const isEntrypoint = Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (isEntrypoint) {
+runGeneratorCli(import.meta.url, () => {
   const output = renderLlmsTxt();
 
-  syncGeneratedArtifacts({
+  return {
     artifacts: [{ path: OUTPUT_PATH, contents: output }],
-    check: CHECK_MODE,
     staleMessage: "public/llms.txt is out of date. Run `npm run prebuild` and commit the generated file.",
     currentMessage: "public/llms.txt is current",
     writtenMessage: `Generated llms.txt for ${ACTIVE_STABLECOIN_LIST.length} active stablecoins and ${ACTIVE_TOKENIZED_FUND_LIST.length} tokenized funds`,
-  });
-}
+  };
+});

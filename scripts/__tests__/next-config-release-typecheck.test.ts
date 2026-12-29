@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import createNextConfig, {
+  BUILD_ID_CLIENT_DATA,
   BUILD_ID_EXCLUDED_PATHS,
   BUILD_ID_INPUT_DIRECTORIES,
   BUILD_ID_INPUT_FILES,
@@ -35,6 +36,10 @@ function hasClientDirective(source: string): boolean {
 function buildInputFixture(): string {
   const root = mkdtempSync(join(tmpdir(), "pharos-next-build-id-"));
   fixtures.push(root);
+  for (const path of BUILD_ID_CLIENT_DATA) {
+    if (path.endsWith(".detail")) mkdirSync(join(root, path), { recursive: true });
+    else writeFixtureFile(root, path, "client fixture");
+  }
   for (const directory of BUILD_ID_INPUT_DIRECTORIES) mkdirSync(join(root, directory), { recursive: true });
   for (const file of BUILD_ID_INPUT_FILES) writeFileSync(join(root, file), "fixture\n");
   return root;
@@ -190,12 +195,16 @@ describe("deterministic Next.js build ID", () => {
     writeFixtureFile(root, "src/data/blog/posts/article.md", "post\n");
     let prev = nextBuildId(root, {});
     writeExcludedPaths(root, "refreshed\n");
+    writeFixtureFile(root, "data/new-server-input.json", "private");
+    writeFixtureFile(root, "shared/data/new-server-input.json", "private");
     writeFixtureFile(root, "shared/data/methodology-changelogs/depeg-resolver/v1.json", "history\n");
     writeFixtureFile(root, "shared/lib/methodology-versions/tape.generated.json", "tape\n");
     for (const dir of ["src", "shared", "src/app"]) writeFixtureFile(root, `${dir}/AGENTS.md`, "instructions\n");
     expect(nextBuildId(root, {})).toBe(prev);
     for (const p of [
       "src/data/blog/posts/article.md",
+      "data/logos.json",
+      "shared/data/stablecoins/coins.client.detail/usdt-tether.generated.json",
       "shared/lib/methodology-versions/depeg-resolver.generated.ts",
       "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts",
       "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
@@ -227,11 +236,13 @@ describe("client bundle honors build-ID exclusions", () => {
     expect(clientModules.length).toBeGreaterThan(100);
     const { dependencies, unresolved } = buildClientDependencies(process.cwd(), clientModules);
     expect([unresolved, findExcludedClientImports(clientModules, dependencies), dependencies.has("src/lib/homepage-static-snapshot.ts")]).toEqual([[], [], false]);
-    expect(BUILD_ID_EXCLUDED_PATHS).toContain("shared/data/stablecoins/listing-decisions.json");
+    const clientData = [...dependencies.keys()].filter(path => /^(?:shared\/)?data\//.test(path))
+      .map(path => path.replace(/(coins\.client\.detail)\/.+$/, "$1"));
+    expect([...new Set(clientData)].sort()).toEqual(BUILD_ID_CLIENT_DATA);
     expect(dependencies.has("shared/data/stablecoins/listing-decisions.json")).toBe(false);
     expect(dependencies.has("shared/lib/stablecoins/listing-governance.ts")).toBe(false);
     expect([...dependencies.keys()].filter((f) => /process\.env\.SITE_SESSION_SIGNING_KEY\b/u.test(readFileSync(f, "utf8")))).toEqual([]);
-    expect([...dependencies.keys()].filter((f) => !BUILD_ID_INPUT_DIRECTORIES.some((d) => f.startsWith(`${d}/`)))).toEqual([]);
+    expect([...dependencies.keys()].filter((f) => !BUILD_ID_CLIENT_DATA.includes(f) && !BUILD_ID_INPUT_DIRECTORIES.some((d) => f.startsWith(`${d}/`)))).toEqual([]);
   });
 
   it("reports the import chain when a client module violates the boundary", () => {

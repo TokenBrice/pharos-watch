@@ -1,3 +1,4 @@
+import { selectD1Statement } from "../../scripts/lib/cloudflare-api.ts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 
 // Run the actual source handler against a SELECT-only D1 transport. Never persist status/self-check state.
@@ -43,17 +44,7 @@ export async function profileStatusRoute({ env = process.env, fetchImpl = fetch,
     if (!/^[a-f0-9]{32}$/i.test(account ?? "") || !/^[a-f0-9-]{36}$/i.test(database ?? "") || !token?.trim()) {
       throw new Error("Status profile requires CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID and CLOUDFLARE_API_TOKEN (D1 read)");
     }
-    query = async (sql, params) => {
-      const response = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${database}/query`, {
-        method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000),
-        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-        body: JSON.stringify({ sql, params }),
-      });
-      if (!response.ok) { await response.body?.cancel(); throw new Error("status-profile-d1-http-failed"); }
-      const body = await response.json();
-      if (body.success !== true || body.result?.length !== 1 || body.result[0].success !== true || !Array.isArray(body.result[0].results)) throw new Error("status-profile-d1-envelope-invalid");
-      return body.result[0];
-    };
+    query = (sql, params) => selectD1Statement({ accountId: account, databaseId: database, token, fetchImpl }, sql, params);
   }
   handler ??= (await import("../src/api/status.ts")).handleStatus;
   trackerFactory ??= (await import("../src/lib/d1-cost.ts")).createD1CostTracker;

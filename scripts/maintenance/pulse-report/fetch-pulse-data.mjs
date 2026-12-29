@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Repository Node >=24.16 <27 with installed workspace tsx; run with node --import tsx.
 // All peg-bucket amounts are already USD.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readEnvKey } from '../../lib/env-local.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseStrictCliArgs, requireCliString, runDirectCli } from '../../lib/cli-args.mjs';
 import { sumPegBucketsOrNull, getCirculatingRawOrNull, getPrevMonthRawOrNull } from '@shared/lib/supply.ts';
@@ -111,19 +111,7 @@ async function main() {
   if (values.help) { console.log('Usage: node --import tsx scripts/maintenance/pulse-report/fetch-pulse-data.mjs --out <dir> [--json]'); return; }
   const out = resolve(requireCliString(values.out, '--out'));
   const data = join(out, 'data');
-  const repo = fileURLToPath(new URL('../../../', import.meta.url));
-  let apiKey = process.env.PHAROS_API_KEY?.trim();
-  if (!apiKey) {
-    let text = '';
-    try { text = await readFile(join(repo, '.env.local'), 'utf8'); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const line = text.split(/\r?\n/).map((row) => row.trim().replace(/^export\s+/, '')).find((row) => row.startsWith('PHAROS_API_KEY='));
-    let value = (line?.slice('PHAROS_API_KEY='.length) ?? '').trim();
-    const quote = value[0];
-    if ((quote === '"' || quote === "'") && value.endsWith(quote) && value.length >= 2) value = value.slice(1, -1);
-    else value = value.split('#')[0];
-    apiKey = value.trim();
-  }
+  const apiKey = readEnvKey('PHAROS_API_KEY');
   if (!apiKey) throw new Error('Authentication: PHAROS_API_KEY is missing from environment and repo-root .env.local');
   await mkdir(data, { recursive: true });
   const save = (name, value) => writeFile(join(data, name), typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n');
@@ -135,14 +123,14 @@ async function main() {
       await sleep(Math.max(0, 510 - (Date.now() - lastRequest)));
       lastRequest = Date.now();
       requestCount++;
-      const response = await fetch(`https://api.pharos.watch${path}`, { headers: { 'X-API-Key': apiKey }, signal: AbortSignal.timeout(60000) });
+      const response = await fetch(`https://api.pharos.watch${path}`, { headers: { 'X-API-Key': apiKey }, redirect: 'error', signal: AbortSignal.timeout(60000) });
+      if (!response.ok) await response.body?.cancel();
       if (response.status === 401 || response.status === 403) throw new Error(`Authentication failed (${response.status}) for ${path}; check PHAROS_API_KEY`);
       if (response.status === 429) {
         const retry = response.headers.get('retry-after');
         const seconds = retry && Number.isFinite(Number(retry)) ? Number(retry) : null;
         const delay = seconds != null ? seconds * 1000 : Math.max(0, Date.parse(retry ?? '') - Date.now()) || 60000;
         issues.push(`${path}: HTTP 429; retry ${attempt + 1}, waiting ${delay}ms`);
-        await response.body?.cancel();
         if (attempt < 5) { await sleep(delay); continue; }
       }
       if (response.status === 404 && allow404) { issues.push(`${path}: HTTP 404; unavailable`); return null; }

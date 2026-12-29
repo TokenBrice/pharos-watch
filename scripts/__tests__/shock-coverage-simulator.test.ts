@@ -464,7 +464,7 @@ describe("measurement journals cannot manufacture state pins", () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it.each(["https://rpc.hyperliquid.xyz/evm", "https://rpc.hypurrscan.io"])("rejects latest-only %s despite a correct header", async url => {
-    const fetcher = vi.fn(async (_url: unknown, init?: RequestInit) => Response.json({ result:
+    const fetcher = vi.fn(async (_url: unknown, init?: RequestInit) => Response.json({ jsonrpc: "2.0", id: 1, result:
       JSON.parse(String(init?.body)).method === "eth_getBlockByNumber"
         ? { number: "0x64", hash: HASH, timestamp: "0x64" } : "0xdead" }));
     vi.stubGlobal("fetch", fetcher);
@@ -475,7 +475,7 @@ describe("measurement journals cannot manufacture state pins", () => {
   it("rejects mismatched fallback block in pinBlock", async () => {
     vi.stubGlobal("fetch", vi.fn(async (_u: unknown, i?: RequestInit) => {
       const { method, params } = JSON.parse(String(i?.body)) as { method: string; params: unknown[] };
-      return Response.json({ result: method === "eth_blockNumber" ? "0x64" : params[0] === "finalized" ? null : { number: "0x64", hash: HASH, timestamp: "0x64" } });
+      return Response.json({ jsonrpc: "2.0", id: 1, result: method === "eth_blockNumber" ? "0x64" : params[0] === "finalized" ? null : { number: "0x64", hash: HASH, timestamp: "0x64" } });
     }));
     await expect(pinBlock("https://ethereum.example")).rejects.toThrow("labelled as block 100");
   });

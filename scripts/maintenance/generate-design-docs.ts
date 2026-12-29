@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { markdownValue } from "../lib/markdown-report";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "postcss";
@@ -46,7 +47,7 @@ export function renderDesignDoc(doc: string, primitives: string, semantic: strin
       tables.push("", `### ${source}.css · \`${scope}\``, "", "| Token | CSS value |", "| --- | --- |");
       for (const [name, value] of tokens) {
         yaml.push(`      ${JSON.stringify(name)}: ${JSON.stringify(value)}`);
-        tables.push(`| \`${name}\` | \`${value.replaceAll("|", "\\|")}\` |`);
+        tables.push(`| \`${name}\` | \`${markdownValue(value)}\` |`);
       }
     }
   }

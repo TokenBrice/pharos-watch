@@ -22,7 +22,7 @@ vi.mock("playwright", () => ({
       newPage: async () => ({
         route: async () => {},
         goto: async () => {},
-        evaluate: async () => browserState.fontsLoaded,
+        evaluate: async () => browserState.fontsLoaded ? [] : ["Newsreader"],
         screenshot: async ({ path }: { path: string }) => {
           if (browserState.screenshotError) throw browserState.screenshotError;
           const { writeFileSync: write } = await import("node:fs");
@@ -107,7 +107,7 @@ describe("daily social build artifacts", () => {
 
     writeFileSync(snapshotPath, JSON.stringify(otherSnapshot));
     browserState.fontsLoaded = false;
-    await expect(main(["--input", snapshotPath, "--out", posterPath])).rejects.toThrow("Poster fonts failed to load");
+    await expect(main(["--input", snapshotPath, "--out", posterPath])).rejects.toThrow("Fonts failed to load");
 
     expect(readFileSync(posterPath)).toEqual(previousPoster);
     expect(readFileSync(digestPath, "utf8")).toBe(previousDigest);

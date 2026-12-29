@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { markdownValue } from "../lib/markdown-report.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { isRecord } from "../../shared/lib/type-guards.ts";
@@ -163,13 +164,11 @@ function readManifestFile(filePath: string): { manifest: PagesDomManifest | null
 export function sanitizeSummaryText(value: string, maxLength = 240): string {
   const flattened = value.replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim();
   const bounded = flattened.length > maxLength ? `${flattened.slice(0, Math.max(1, maxLength - 1))}…` : flattened;
-  return bounded
-    .replaceAll("\\", "\\\\")
+  return markdownValue(bounded)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll("`", "\\`")
-    .replaceAll("|", "\\|")
     .replaceAll("[", "\\[")
     .replaceAll("]", "\\]")
     .replaceAll("*", "\\*")

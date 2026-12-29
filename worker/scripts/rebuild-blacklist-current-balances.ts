@@ -217,7 +217,7 @@ async function fetchTronCurrentBalanceRowsInBatches(
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(15_000),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) { await res.body?.cancel(); throw new Error(`HTTP ${res.status}`); }
         return res.json() as Promise<Array<{ id: number; result?: string; error?: { message?: string } }>>;
       });
       const byId = new Map(response.map((item) => [item.id, item]));

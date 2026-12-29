@@ -30,6 +30,7 @@ import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources"
 import {
   DEFAULT_MAINTENANCE_API_BASE_URL,
   buildMaintenanceApiRequest,
+  requestMaintenanceJson,
 } from "../lib/maintenance-api";
 import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli } from "../lib/cli-args.mjs";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -87,18 +88,7 @@ const CandidateSchema = z.object({
 export type Candidate = z.infer<typeof CandidateSchema>;
 
 export async function fetchTapeJson(url: string, headers: Record<string, string>, timeoutMs = FETCH_TIMEOUT_MS): Promise<unknown> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { signal: controller.signal, headers });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error(`HTTP ${response.status}`);
-    }
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-  }
+  return (await requestMaintenanceJson(url, headers, timeoutMs)).body;
 }
 
 const TapePageSchema = z.object({

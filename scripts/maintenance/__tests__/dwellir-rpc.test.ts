@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { main } from "../dwellir-rpc.mjs";
 import { main as catalogAuditMain } from "../check-dwellir-catalog-drift";
 
+// Never resolve provider credentials from the operator's main checkout during tests.
+vi.mock("../../lib/env-local.ts", () => ({ readEnvKey: (name: string) => process.env[name]?.trim() }));
 vi.mock("tsx/esm/api", () => ({ register: vi.fn() }));
 vi.mock("node:timers/promises", () => ({ setTimeout: vi.fn(async () => undefined) }));
 vi.mock("node:fs/promises", () => ({ readFile: vi.fn(async () => "") }));

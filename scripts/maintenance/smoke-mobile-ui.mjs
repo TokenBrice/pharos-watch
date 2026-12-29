@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.meta.url);
 
@@ -11,13 +12,10 @@ import {
   captureFailureScreenshot,
   ensureHttpUrl,
   getBoundedWorkerCount,
-  runSmokeCli,
   isSameRouteUrl,
   launchChromiumBrowser,
   loadChromium,
   normalizeRouteList,
-  parseCliOptions,
-  smokeValue,
   parsePositiveInt,
   retrySmokeOperation,
 } from "../lib/smoke-runtime.mjs";
@@ -86,26 +84,46 @@ export function parseArgs(argv) {
     workers: process.env.SMOKE_MOBILE_UI_WORKERS ?? "",
   };
 
-  parseCliOptions(argv, {
-    "--url": smokeValue((value) => { args.url = value; }),
-    "--routes": smokeValue((value) => { args.routes = value; }),
-    "--all-routes": () => { args.allRoutes = true; },
-    "--axe": () => { args.axe = true; },
-    "--viewports": smokeValue((value) => { args.viewports = value; }),
-    "--themes": smokeValue((value) => { args.themes = value; }),
-    "--include-dark": () => { args.includeDark = true; },
-    "--include-tablet": () => { args.includeTablet = true; },
-    "--desktop-viewport": smokeValue((value) => { args.desktopViewport = value; }),
-    "--timeout-ms": smokeValue((value) => { args.timeoutMs = value; }),
-    "--wait-ms": smokeValue((value) => { args.waitMs = value; }),
-    "--skip-desktop": () => { args.skipDesktop = true; },
-    "--include-desktop": () => { args.skipDesktop = false; },
-    "--skip-touch": () => { args.skipTouch = true; },
-    "--strict-touch-targets": () => { args.strictTouchTargets = true; },
-    "--workers": smokeValue((value) => { args.workers = value; }),
-    "--failure-screenshot-dir": smokeValue((value) => { args.failureScreenshotDir = value; }),
+  const { values } = parseStrictCliArgs(argv, {
+    conflicts: [["skip-desktop", "include-desktop"]],
+    options: {
+      "url": { type: "string" },
+      "routes": { type: "string" },
+      "all-routes": { type: "boolean" },
+      "axe": { type: "boolean" },
+      "viewports": { type: "string" },
+      "themes": { type: "string" },
+      "include-dark": { type: "boolean" },
+      "include-tablet": { type: "boolean" },
+      "desktop-viewport": { type: "string" },
+      "timeout-ms": { type: "string" },
+      "wait-ms": { type: "string" },
+      "skip-desktop": { type: "boolean" },
+      "include-desktop": { type: "boolean" },
+      "skip-touch": { type: "boolean" },
+      "strict-touch-targets": { type: "boolean" },
+      "workers": { type: "string" },
+      "failure-screenshot-dir": { type: "string" },
+    },
   });
-
+  if (writeCliHelpIfRequested(values, "Usage: smoke-mobile-ui [--url value] [--routes value] [--all-routes] [--axe] [--viewports value] [--themes value] [--include-dark] [--include-tablet] [--desktop-viewport value] [--timeout-ms value] [--wait-ms value] [--skip-desktop] [--include-desktop] [--skip-touch] [--strict-touch-targets] [--workers value] [--failure-screenshot-dir value]")) return;
+  if (values["url"] !== undefined) args.url = values["url"];
+  if (values["routes"] !== undefined) args.routes = values["routes"];
+  if (values["all-routes"] !== undefined) args.allRoutes = true;
+  if (values["axe"] !== undefined) args.axe = true;
+  if (values["viewports"] !== undefined) args.viewports = values["viewports"];
+  if (values["themes"] !== undefined) args.themes = values["themes"];
+  if (values["include-dark"] !== undefined) args.includeDark = true;
+  if (values["include-tablet"] !== undefined) args.includeTablet = true;
+  if (values["desktop-viewport"] !== undefined) args.desktopViewport = values["desktop-viewport"];
+  if (values["timeout-ms"] !== undefined) args.timeoutMs = String(parseCliInteger(values["timeout-ms"], { name: "--timeout-ms", min: 1 }));
+  if (values["wait-ms"] !== undefined) args.waitMs = String(parseCliInteger(values["wait-ms"], { name: "--wait-ms", min: 0 }));
+  if (values["skip-desktop"] !== undefined) args.skipDesktop = true;
+  if (values["include-desktop"] !== undefined) args.skipDesktop = false;
+  if (values["skip-touch"] !== undefined) args.skipTouch = true;
+  if (values["strict-touch-targets"] !== undefined) args.strictTouchTargets = true;
+  if (values["workers"] !== undefined) args.workers = String(parseCliInteger(values["workers"], { name: "--workers", min: 1 }));
+  if (values["failure-screenshot-dir"] !== undefined) args.failureScreenshotDir = values["failure-screenshot-dir"];
   return args;
 }
 
@@ -898,6 +916,7 @@ async function createThemedContext(browser, url, sessionCookie, theme) {
 
 export async function run(argv = process.argv.slice(2)) {
   const rawArgs = parseArgs(argv);
+  if (!rawArgs) return;
   const url = ensureHttpUrl(rawArgs.url, "Missing URL. Pass --url http://localhost:3000 or set SMOKE_MOBILE_UI_URL.");
   const routes = parseRouteList(rawArgs.routes, DEFAULT_MOBILE_UI_ROUTES, { allRoutes: rawArgs.allRoutes });
   const parsedViewports = parseViewportList(rawArgs.viewports);
@@ -1035,4 +1054,4 @@ export async function run(argv = process.argv.slice(2)) {
   }
 }
 
-runSmokeCli(import.meta.url, process.argv[1], "mobile-ui-smoke", run);
+runDirectCli(import.meta.url, run, { label: "mobile-ui-smoke" });

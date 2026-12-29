@@ -6,7 +6,7 @@ import {
   selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract,
 } from "@shared/lib/onchain-supply-probe";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import type { Comparison, Finding, PublishedCoin, RegistryCoin } from "../maintenance/check-registry-drift";
+import type { Comparison, Finding, PublishedCoin, RegistryCoin } from "./registry-drift-types";
 import { parseSolanaMint, SOLANA_CLOCK } from "./registry-control-authorities";
 import { belowComparisonFloor, createDriftRpc, isCurrentObservation, matchesDriftChain, parseDriftBlock, publicOperators } from "./registry-control-drift";
 

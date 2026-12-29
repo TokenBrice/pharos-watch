@@ -219,7 +219,7 @@ async function callBotApi(
   method: string,
   payload: unknown,
 ): Promise<BotApiResponse> {
-  const response = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
+  const response = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, { redirect: "error", signal: AbortSignal.timeout(30_000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

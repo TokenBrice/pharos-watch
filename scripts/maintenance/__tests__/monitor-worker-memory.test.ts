@@ -43,7 +43,7 @@ function injectedFetch(handler: (query: string, variables: { s: string; f: strin
     expect(options?.redirect).toBe("error");
     const body = JSON.parse(String(options?.body));
     if (String(url).endsWith("/telemetry/query")) {
-      expect(url).toBe("https://api.cloudflare.com/client/v4/accounts/test-account/workers/observability/telemetry/query");
+      expect(url).toBe("https://api.cloudflare.com/client/v4/accounts/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/workers/observability/telemetry/query");
       expect(body).toMatchObject({ dry: true, view: "events", limit: 2000 });
       expect(body.parameters.filters).toEqual([
         { key: "$workers.scriptName", operation: "eq", type: "string", value: expect.any(String) },
@@ -67,7 +67,7 @@ function injectedFetch(handler: (query: string, variables: { s: string; f: strin
   });
 }
 const emptyFetch = () => injectedFetch(() => []);
-const collect = (input: Parameters<typeof collectWorkerMemory>[0]) => collectWorkerMemory({ from, to, now, token: "test-only-token", accountId: "test-account", wait: async () => {}, clock: () => now.getTime(), ...input });
+const collect = (input: Parameters<typeof collectWorkerMemory>[0]) => collectWorkerMemory({ from, to, now, token: "test-only-token", accountId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", wait: async () => {}, clock: () => now.getTime(), ...input });
 
 // Parse through the collector boundary so tests use the same nullable row shape.
 async function capture(rows: unknown[], scheduledRows: unknown[] = [scheduled], includeBroad = false) {

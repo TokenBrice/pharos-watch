@@ -18,7 +18,9 @@ import {
   venueRiskTierOf,
   venueRiskWeightedOf,
 } from "@shared/lib/yield-source-risk-registry";
-import { isDirectRun, loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { readEnvKey } from "../lib/env-local";
+import { fetchMaintenanceJson } from "../lib/maintenance-api";
 import type { YieldRanking, YieldRankingsResponse } from "@shared/types/yield";
 import { getUsycNavFreshness, getYieldSourceAgingThresholdMs, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 
@@ -30,14 +32,6 @@ export function getCalibrationConcentrationReason(
   const withConcentration = derivePysSourceRiskPenalty(input);
   const withoutConcentration = derivePysSourceRiskPenalty({ ...input, dependencyConcentrationSeverity: null });
   return withConcentration > withoutConcentration ? `concentration:${concentration.ecosystem}` : null;
-}
-
-function loadKey(): string {
-  if (process.env.PHAROS_API_KEY) return process.env.PHAROS_API_KEY;
-  loadRepoEnvLocal();
-  const key = process.env.PHAROS_API_KEY?.trim();
-  if (!key) throw new Error("PHAROS_API_KEY not found in env or .env.local");
-  return key;
 }
 
 const API = process.env.PHAROS_API_BASE ?? "https://api.pharos.watch";
@@ -64,9 +58,9 @@ export function resolveCalibrationSourceOverdue(
 }
 
 async function main(): Promise<void> {
-  const res = await fetch(`${API}/api/yield-rankings`, { headers: { "X-API-Key": loadKey() } });
-  if (!res.ok) throw new Error(`API ${res.status}`);
-  const body = (await res.json()) as YieldRankingsResponse;
+  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(values, "Usage: yield-venue-risk-calibration")) return;
+  const body = (await fetchMaintenanceJson("/api/yield-rankings", readEnvKey("PHAROS_API_KEY"), { baseUrl: API })).body as YieldRankingsResponse;
   const assessedAt = Math.floor(Date.now() / 1000);
   const rows = body.rankings;
   const scalingFactor = body.scalingFactor;
@@ -221,9 +215,4 @@ async function main(): Promise<void> {
   }
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main().catch((error) => {
-    console.error(error);
-    process.exit(1);
-  });
-}
+runDirectCli(import.meta.url, main);

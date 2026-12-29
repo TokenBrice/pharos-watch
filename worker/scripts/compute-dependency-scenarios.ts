@@ -1,3 +1,4 @@
+import { resolveD1DatabaseId, executeD1Statement, CloudflareD1Error } from "../../scripts/lib/cloudflare-api";
 import { bindBackfillSql } from "./lib/backfill-d1";
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -34,10 +35,9 @@ const DEPENDENCY_SCENARIOS_RETAINED_ARTIFACT_COUNT = 24;
 const DEPENDENCY_SCENARIO_ORPHAN_GRACE_SEC = 86_400;
 const DEPENDENCY_SCENARIO_CHUNK_PRUNE_LIMIT = 500;
 const DEPENDENCY_SCENARIO_PUBLICATION_DEADLINE_MS = 15 * 60_000;
-const D1_REST_QUERY_TIMEOUT_MS = 30_000;
 const D1_REST_MAX_ATTEMPTS = 4;
 const D1_REST_BASE_RETRY_DELAY_MS = 1_000;
-const D1_TRANSIENT_ERROR_RE = /overloaded|currently processing a long-running import|database is locked|sqlite_busy|too many requests|temporarily unavailable|internal error|timed? ?out|reset because its code was updated|try again/i;
+
 
 const PROVENANCE_FILENAME = "provenance.json";
 
@@ -120,30 +120,7 @@ export interface D1QueryStatementResult {
 /** Executes one parameterized D1 statement via REST /query (or a test SQLite executor). */
 export type DependencyScenarioD1Query = (sql: string, params?: readonly D1QueryParam[]) => Promise<D1QueryStatementResult[]>;
 
-export function resolveD1DatabaseId(
-  env: NodeJS.ProcessEnv = process.env,
-  wranglerTomlPath = resolve("worker/wrangler.toml"),
-): string {
-  const envId = env.CLOUDFLARE_D1_DATABASE_ID?.trim();
-  if (envId) {
-    if (!/^[0-9a-f-]{36}$/i.test(envId)) {
-      throw new Error("Invalid CLOUDFLARE_D1_DATABASE_ID");
-    }
-    return envId;
-  }
-  const config = readFileSync(wranglerTomlPath, "utf8");
-  const bindings = config.split(/^\[\[d1_databases\]\]\s*$/m).slice(1).map((section) => section.split(/^\[/m, 1)[0] ?? "");
-  const db = bindings.find((section) => /^binding\s*=\s*"DB"\s*$/m.test(section));
-  const id = db?.match(/^database_id\s*=\s*"([0-9a-f-]+)"\s*$/m)?.[1];
-  if (!id) throw new Error(`Could not resolve D1 DB database_id from ${wranglerTomlPath}`);
-  return id;
-}
-
-interface CloudflareD1Envelope {
-  success?: boolean;
-  errors?: Array<{ code?: number; message?: string }>;
-  result?: D1QueryStatementResult[];
-}
+export { resolveD1DatabaseId } from "../../scripts/lib/cloudflare-api";
 
 export function createCloudflareD1Query(options: {
   env?: NodeJS.ProcessEnv;
@@ -161,7 +138,6 @@ export function createCloudflareD1Query(options: {
     throw new Error("Dependency scenario D1 REST query requires CLOUDFLARE_ACCOUNT_ID (32 hex chars) and CLOUDFLARE_API_TOKEN");
   }
   const databaseId = resolveD1DatabaseId(env, options.wranglerTomlPath);
-  const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
   const maxAttempts = Math.max(1, options.maxAttempts ?? D1_REST_MAX_ATTEMPTS);
   const baseRetryDelayMs = Math.max(0, options.baseRetryDelayMs ?? D1_REST_BASE_RETRY_DELAY_MS);
 
@@ -173,42 +149,9 @@ export function createCloudflareD1Query(options: {
       let retryable = false;
       let lastError: Error;
       try {
-        const response = await fetchImpl(url, {
-          method: "POST",
-          redirect: "error",
-          signal: AbortSignal.timeout(D1_REST_QUERY_TIMEOUT_MS),
-          headers: {
-            Authorization: `Bearer ${apiToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(params.length > 0 ? { sql, params } : { sql }),
-        });
-        const text = await response.text();
-        let body: CloudflareD1Envelope | null = null;
-        try {
-          body = text ? JSON.parse(text) as CloudflareD1Envelope : null;
-        } catch {
-          body = null;
-        }
-        const errorDetail = body?.errors?.map((err) => `${err.code ?? ""}:${err.message ?? ""}`).filter(Boolean).join("; ")
-          || text.slice(0, 300);
-        if (!response.ok) {
-          retryable = response.status === 429 || response.status >= 500 || D1_TRANSIENT_ERROR_RE.test(errorDetail);
-          lastError = new Error(`D1 REST query HTTP ${response.status}: ${errorDetail}`);
-        } else if (
-          body?.success !== true
-          || !Array.isArray(body.result)
-          || body.result.length !== 1
-          || body.result[0]?.success !== true
-          || !Array.isArray(body.result[0]?.results)
-        ) {
-          retryable = D1_TRANSIENT_ERROR_RE.test(errorDetail);
-          lastError = new Error(`D1 REST query envelope invalid: ${errorDetail || "missing result"}`);
-        } else {
-          return body.result;
-        }
+        return [await executeD1Statement({ accountId, token: apiToken, databaseId, fetchImpl }, sql, params)];
       } catch (error) {
-        retryable = true;
+        retryable = error instanceof CloudflareD1Error && error.retryable;
         lastError = error instanceof Error ? error : new Error(String(error));
       }
 

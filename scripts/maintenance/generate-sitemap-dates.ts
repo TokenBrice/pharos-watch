@@ -17,9 +17,8 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
+import { runGeneratorCli, syncGeneratedArtifacts } from "../lib/generated-artifacts";
 import { assertFullGitHistory } from "../lib/git-history.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources";
 import {
   collectFailureScenarioPublicationDates,
@@ -642,11 +641,7 @@ export default sitemapDates;
   return dates;
 }
 
-function main(): void {
+runGeneratorCli(import.meta.url, check => {
   assertFullGitHistory("sitemap-dates");
-  generateSitemapDates({ check: process.argv.includes("--check") });
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main();
-}
+  generateSitemapDates({ check });
+});

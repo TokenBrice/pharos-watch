@@ -1,4 +1,4 @@
-import type { RegistryDriftCheck } from "../maintenance/check-registry-drift";
+import type { RegistryDriftCheck } from "./registry-drift-types";
 
 export interface RegistryDriftAcceptance {
   check: RegistryDriftCheck;

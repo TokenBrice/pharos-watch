@@ -1,3 +1,4 @@
+import { jsonRpcCall } from "../json-rpc-client";
 import { toFunctionSelector } from "viem";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { isTronRpcUrl, requiresHistoricalEvmState } from "@shared/lib/tron-rpc";
@@ -11,11 +12,6 @@ export interface PinnedBlock {
   selection: "finalized" | "latest-minus-10" | "operator-pinned";
 }
 
-interface JsonRpcResponse {
-  result?: unknown;
-  error?: { code?: number; message?: string };
-}
-
 async function rpcRequest(rpcUrl: string, method: string, params: unknown[]): Promise<unknown> {
   if (!supportsEvmRpcBlockSelectors(rpcUrl) && requiresHistoricalEvmState(method, params)) {
     throw new Error("historical-state-unsupported: RPC executes latest state regardless of block selector");
@@ -23,16 +19,7 @@ async function rpcRequest(rpcUrl: string, method: string, params: unknown[]): Pr
   if (isTronRpcUrl(rpcUrl) && requiresHistoricalEvmState(method, params)) {
     throw new Error("historical-state-unsupported: TRON constant calls execute latest state");
   }
-  const response = await fetch(rpcUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  if (!response.ok) throw new Error(`${method} returned HTTP ${response.status}`);
-  const json = (await response.json()) as JsonRpcResponse;
-  if (json.error) throw new Error(`${method} failed: ${json.error.message ?? JSON.stringify(json.error)}`);
-  if (json.result === undefined) throw new Error(`${method} returned no result`);
-  return json.result;
+  return jsonRpcCall(rpcUrl, method, params);
 }
 
 export function encodeWord(value: bigint): string {

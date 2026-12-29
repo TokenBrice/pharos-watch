@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { cloudflareGraphql, lookupPharosZone } from "../lib/cloudflare-api";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
@@ -57,8 +58,6 @@ function isNonNegativeDecimal(value: string): boolean {
     && /^\d+$/.test(value.slice(0, dot))
     && /^\d+$/.test(value.slice(dot + 1));
 }
-const CLOUDFLARE_GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
-const CLOUDFLARE_ZONE_LOOKUP_URL = "https://api.cloudflare.com/client/v4/zones?name=pharos.watch&per_page=2";
 const REQUEST_TIMEOUT_MS = 30_000;
 const INGESTION_LAG_MS = 300_000;
 
@@ -827,20 +826,7 @@ export async function collectCloudflareAiCrawlers({
   let zoneId = explicitZone ?? null;
   try {
     if (!zoneId) {
-      const zoneRes = await fetchImpl(CLOUDFLARE_ZONE_LOOKUP_URL, {
-        headers: { Authorization: `Bearer ${token}` },
-        redirect: "error",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-      if (!zoneRes.ok) {
-        await zoneRes.body?.cancel();
-        throw new Error(`zone-lookup-http-${zoneRes.status}`);
-      }
-      const resolved = z.object({
-        success: z.literal(true),
-        result: z.array(z.object({ id: z.string().regex(/^[a-f0-9]{32}$/i), name: z.literal("pharos.watch") })).length(1),
-      }).parse(await zoneRes.json());
-      zoneId = resolved.result[0].id;
+      zoneId = await lookupPharosZone({ token, fetchImpl, timeoutMs: REQUEST_TIMEOUT_MS });
     }
 
     const baseFilter = `datetime_geq: $from, datetime_lt: $to, clientRequestHTTPHost: "pharos.watch", requestSource: "eyeball"`;
@@ -852,23 +838,12 @@ export async function collectCloudflareAiCrawlers({
       `mdPath: httpRequestsAdaptiveGroups(limit: 1, filter: {${baseFilter}, clientRequestPath_like: "%/index.md"}) { count }`,
     ].join("\n");
 
-    const gqlRes = await fetchImpl(CLOUDFLARE_GRAPHQL_URL, {
-      method: "POST",
-      redirect: "error",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: `query GeoCrawlerTelemetry($zone: string!, $from: Time!, $to: Time!) {
+    const payload = await cloudflareGraphql({ token, fetchImpl, timeoutMs: REQUEST_TIMEOUT_MS },
+      `query GeoCrawlerTelemetry($zone: string!, $from: Time!, $to: Time!) {
           viewer { zones(filter: {zoneTag: $zone}) { zoneTag ${crawlerSelections}\n${markdownSelection} } }
         }`,
-        variables: { zone: zoneId, ...window },
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (!gqlRes.ok) {
-      await gqlRes.body?.cancel();
-      throw new Error(`cloudflare-http-${gqlRes.status}`);
-    }
-    const parsed = CfEnvelopeSchema.parse(await gqlRes.json());
+      { zone: zoneId, ...window });
+    const parsed = CfEnvelopeSchema.parse(payload);
     if (parsed.errors?.length) {
       const msg = parsed.errors.map((e) => e.message.replaceAll(token, "[redacted]")).join("; ");
       throw new Error(`cloudflare-graphql-errors: ${msg.slice(0, 300)}`);

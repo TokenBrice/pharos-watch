@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { markdownValue } from "../lib/markdown-report.ts";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -604,11 +605,7 @@ function summarizeAnalysis(evidence) {
 
 function markdownTable(rows, headers) {
   if (rows.length === 0) return "_None._";
-  const escapeCell = (value) =>
-    String(value ?? "")
-      .replace(/\\/g, "\\\\")
-      .replace(/\n/g, " ")
-      .replace(/\|/g, "\\|");
+  const escapeCell = markdownValue;
   return [
     `| ${headers.map((header) => escapeCell(header.label)).join(" | ")} |`,
     `| ${headers.map(() => "---").join(" | ")} |`,

@@ -1,3 +1,4 @@
+import { cloudflareGraphql, cloudflareTelemetry } from "../lib/cloudflare-api";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -606,72 +607,72 @@ export async function collectWorkerMemory({ from, to, token, accountId, now = ne
       if (!reason) {
         try {
           lastRequest = clock();
-          const response = await fetchImpl(logs ? `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId!)}/workers/observability/telemetry/query` : "https://api.cloudflare.com/client/v4/graphql", {
-            method: "POST", redirect: "error", signal: AbortSignal.timeout(Math.min(policy.requestTimeoutSec * 1000, Math.max(1, policy.collectionDeadlineSec * 1000 - (clock() - started)))),
-            headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-            body: JSON.stringify(logs ? { queryId: "pharos-capacity", dry: true, view: "events", limit: policy.telemetryRowLimit,
-              timeframe: { from: Date.parse(f), to: Date.parse(t) }, parameters: JSON.parse(query) } : { query, variables: { ...record.variables, a: accountId } }),
-          });
-          if (!response.ok) { await response.arrayBuffer(); reason = response.status === 401 || response.status === 403 ? (logs ? "cpu-source-permission-denied" : "analytics-auth-unavailable") : "analytics-http-unavailable"; }
-          else {
-            const payload = await response.json();
-            let logRows: ScheduledRow[] | undefined;
-            if (logs) {
-              const parsed = telemetrySchema.safeParse(payload);
-              if (!parsed.success) reason = "cpu-source-schema-invalid";
-              else if ((parsed.data.result.statistics?.abr_level ?? 1) > 1) reason = "cpu-source-query-sampled";
-              else {
-                const events = parsed.data.result.events.events;
-                if (events.some((event) => event.$workers.scriptName !== scriptName || !(event.$workers.event?.cron ?? event.$metadata.trigger)?.trim())) reason = "cpu-source-schema-invalid";
-                else logRows = events.map((event) => ({
-                  datetime: new Date(event.timestamp).toISOString(),
-                  scheduledDatetime: event.$workers.event?.scheduledTime === undefined ? null : new Date(event.$workers.event.scheduledTime).toISOString(),
-                  cron: event.$workers.event?.cron ?? event.$metadata.trigger!, status: event.$workers.outcome, cpuTimeUs: event.$workers.cpuTimeMs * 1000,
-                }));
-              }
+          const access = { token: token!, fetchImpl, timeoutMs: Math.min(policy.requestTimeoutSec * 1000,
+            Math.max(1, policy.collectionDeadlineSec * 1000 - (clock() - started))) };
+          const payload = logs
+            ? await cloudflareTelemetry(access, accountId!, { queryId: "pharos-capacity", dry: true, view: "events", limit: policy.telemetryRowLimit,
+              timeframe: { from: Date.parse(f), to: Date.parse(t) }, parameters: JSON.parse(query) })
+            : await cloudflareGraphql(access, query, { ...record.variables, a: accountId });
+          let logRows: ScheduledRow[] | undefined;
+          if (logs) {
+            const parsed = telemetrySchema.safeParse(payload);
+            if (!parsed.success) reason = "cpu-source-schema-invalid";
+            else if ((parsed.data.result.statistics?.abr_level ?? 1) > 1) reason = "cpu-source-query-sampled";
+            else {
+              const events = parsed.data.result.events.events;
+              if (events.some((event) => event.$workers.scriptName !== scriptName || !(event.$workers.event?.cron ?? event.$metadata.trigger)?.trim())) reason = "cpu-source-schema-invalid";
+              else logRows = events.map((event) => ({
+                datetime: new Date(event.timestamp).toISOString(),
+                scheduledDatetime: event.$workers.event?.scheduledTime === undefined ? null : new Date(event.$workers.event.scheduledTime).toISOString(),
+                cron: event.$workers.event?.cron ?? event.$metadata.trigger!, status: event.$workers.outcome, cpuTimeUs: event.$workers.cpuTimeMs * 1000,
+              }));
             }
-            if (Array.isArray(payload.errors) && payload.errors.length) reason = "analytics-graphql-error";
-            else if (!reason) {
-              const accounts = payload.data?.viewer?.accounts;
-              const raw: unknown[] | undefined = logs ? logRows : Array.isArray(accounts) && accounts.length === 1 ? accounts[0]?.[dataset] : undefined;
-              if (!Array.isArray(raw)) reason = "analytics-schema-invalid";
-              else {
-                record.returnedRows = raw.length;
-                if (raw.length >= (logs ? policy.telemetryRowLimit : policy.queryRowLimit) || (logs && payload.result.events.count > raw.length)) {
-                  const midpoint = Math.floor((Date.parse(f) + Date.parse(t)) / 2000) * 1000;
-                  if (Date.parse(t) - Date.parse(f) <= policy.minSliceSec * 1000 || midpoint <= Date.parse(f) || midpoint >= Date.parse(t)) reason = "analytics-result-cap";
+          }
+          if (Array.isArray(payload.errors) && payload.errors.length) reason = "analytics-graphql-error";
+          else if (!reason) {
+            const accounts = payload.data?.viewer?.accounts;
+            const raw: unknown[] | undefined = logs ? logRows : Array.isArray(accounts) && accounts.length === 1 ? accounts[0]?.[dataset] : undefined;
+            if (!Array.isArray(raw)) reason = "analytics-schema-invalid";
+            else {
+              record.returnedRows = raw.length;
+              if (raw.length >= (logs ? policy.telemetryRowLimit : policy.queryRowLimit) || (logs && payload.result.events.count > raw.length)) {
+                const midpoint = Math.floor((Date.parse(f) + Date.parse(t)) / 2000) * 1000;
+                if (Date.parse(t) - Date.parse(f) <= policy.minSliceSec * 1000 || midpoint <= Date.parse(f) || midpoint >= Date.parse(t)) reason = "analytics-result-cap";
+                else {
+                  record.result = "split";
+                  record.finishedAt = new Date(clock()).toISOString();
+                  await slice(f, new Date(midpoint).toISOString());
+                  await slice(new Date(midpoint).toISOString(), t);
+                  return;
+                }
+              } else {
+                const parsed = kind === "scheduled" ? z.array(scheduledSchema).safeParse(raw) : z.array(adaptiveSchema).safeParse(raw);
+                if (!parsed.success) reason = "analytics-schema-invalid";
+                else {
+                  const accepted = parsed.data.filter((row) => {
+                    const invocation = "datetime" in row ? row.datetime : row.dimensions.datetime;
+                    return kind === "role-day" || (invocation !== undefined && Date.parse(invocation) >= Date.parse(f) && Date.parse(invocation) < Date.parse(t));
+                  });
+                  if (parsed.data.some((row) => !("datetime" in row) && (row.dimensions.scriptName !== scriptName || (kind === "kills" && row.dimensions.status !== "exceededMemory") || (kind === "role-day" ? !row.dimensions.date : !row.dimensions.datetime || !row.dimensions.scriptVersion)))) reason = "analytics-schema-invalid";
                   else {
-                    record.result = "split";
-                    record.finishedAt = new Date(clock()).toISOString();
-                    await slice(f, new Date(midpoint).toISOString());
-                    await slice(new Date(midpoint).toISOString(), t);
-                    return;
-                  }
-                } else {
-                  const parsed = kind === "scheduled" ? z.array(scheduledSchema).safeParse(raw) : z.array(adaptiveSchema).safeParse(raw);
-                  if (!parsed.success) reason = "analytics-schema-invalid";
-                  else {
-                    const accepted = parsed.data.filter((row) => {
-                      const invocation = "datetime" in row ? row.datetime : row.dimensions.datetime;
-                      return kind === "role-day" || (invocation !== undefined && Date.parse(invocation) >= Date.parse(f) && Date.parse(invocation) < Date.parse(t));
-                    });
-                    if (parsed.data.some((row) => !("datetime" in row) && (row.dimensions.scriptName !== scriptName || (kind === "kills" && row.dimensions.status !== "exceededMemory") || (kind === "role-day" ? !row.dimensions.date : !row.dimensions.datetime || !row.dimensions.scriptVersion)))) reason = "analytics-schema-invalid";
-                    else {
-                      rows.push(...accepted);
-                      record.result = "available";
-                      if (kind !== "scheduled") {
-                        const adaptive = accepted as AdaptiveRow[];
-                        record.samplingIntervalUnknownRows = adaptive.filter((row) => row.avg.sampleInterval === null).length;
-                        record.samplingIntervalRange = intervalRange(adaptive);
-                        if (kind === "role-day") dailyRows.push({ from: f, to: t, rows: adaptive });
-                      }
+                    rows.push(...accepted);
+                    record.result = "available";
+                    if (kind !== "scheduled") {
+                      const adaptive = accepted as AdaptiveRow[];
+                      record.samplingIntervalUnknownRows = adaptive.filter((row) => row.avg.sampleInterval === null).length;
+                      record.samplingIntervalRange = intervalRange(adaptive);
+                      if (kind === "role-day") dailyRows.push({ from: f, to: t, rows: adaptive });
                     }
                   }
                 }
               }
             }
           }
-        } catch { reason = clock() - started >= policy.collectionDeadlineSec * 1000 ? "analytics-deadline" : "analytics-http-unavailable"; }
+        } catch (error) {
+          reason = error instanceof Error && /^cloudflare-http-(401|403)$/.test(error.message)
+            ? (logs ? "cpu-source-permission-denied" : "analytics-auth-unavailable")
+            : clock() - started >= policy.collectionDeadlineSec * 1000 ? "analytics-deadline" : "analytics-http-unavailable";
+        }
       }
       record.finishedAt = new Date(clock()).toISOString();
       if (logs && reason && !reason.startsWith("cpu-source-")) reason = "cpu-source-error";

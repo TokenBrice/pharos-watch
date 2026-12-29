@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { assert, ensureHttpUrl, runSmokeCli, parseCliOptions, smokeValue, parsePositiveInt, readEnvFirst, readPositiveIntEnv } from "../lib/smoke-runtime.mjs";
+import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { assert, ensureHttpUrl, readEnvFirst, readPositiveIntEnv } from "../lib/smoke-runtime.mjs";
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 const DEFAULT_API_URL = "http://api.pharos.watch/api/health?smoke=transport";
@@ -13,12 +14,17 @@ function parseArgs(argv) {
     timeoutMs: readPositiveIntEnv("SMOKE_TRANSPORT_TIMEOUT_MS", DEFAULT_TIMEOUT_MS),
   };
 
-  parseCliOptions(argv, {
-    "--api-url": smokeValue((value) => { args.apiUrl = value; }),
-    "--site-api-url": smokeValue((value) => { args.siteApiUrl = value; }),
-    "--timeout-ms": smokeValue((value) => { args.timeoutMs = parsePositiveInt(value, args.timeoutMs); }),
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      "api-url": { type: "string" },
+      "site-api-url": { type: "string" },
+      "timeout-ms": { type: "string" },
+    },
   });
-
+  if (writeCliHelpIfRequested(values, "Usage: smoke-transport [--api-url value] [--site-api-url value] [--timeout-ms value]")) return;
+  if (values["api-url"] !== undefined) args.apiUrl = values["api-url"];
+  if (values["site-api-url"] !== undefined) args.siteApiUrl = values["site-api-url"];
+  if (values["timeout-ms"] !== undefined) args.timeoutMs = parseCliInteger(values["timeout-ms"], { name: "--timeout-ms", min: 1 });
   return args;
 }
 
@@ -41,6 +47,7 @@ async function fetchRedirect(url, timeoutMs) {
     signal: AbortSignal.timeout(timeoutMs),
   });
 
+  await response.body?.cancel();
   return {
     status: response.status,
     location: response.headers.get("location") ?? "",
@@ -68,6 +75,7 @@ async function runCheck(label, rawUrl, timeoutMs) {
 
 async function run() {
   const args = parseArgs(process.argv.slice(2));
+  if (!args) return;
 
   await Promise.all([
     runCheck("api", args.apiUrl, args.timeoutMs),
@@ -77,4 +85,4 @@ async function run() {
   console.log("[smoke-transport] All checks passed.");
 }
 
-runSmokeCli(import.meta.url, process.argv[1], "smoke-transport", run);
+runDirectCli(import.meta.url, run, { label: "smoke-transport" });

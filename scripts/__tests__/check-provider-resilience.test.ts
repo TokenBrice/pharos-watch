@@ -10,6 +10,7 @@ import { PROVIDER_RESILIENCE_REGISTRY } from "../lib/provider-resilience-registr
 import { withTempRepo } from "./helpers/test-state";
 import {
   findFetchBodyTimeoutViolations,
+  scanFetchBodyTimeouts,
   main,
 } from "../ci/check-fetch-body-timeouts.ts";
 import { tmpdir } from "node:os";
@@ -203,6 +204,20 @@ describe("fetch body timeout guardrail", () => {
     ["omitted Promise.all slots", "const [, res] = await Promise.all([other(), fetchWithRetry(u)]);\nres.json();", ["res.json@1:2"]],
   ] as const)("detects %s", (_name, body, expected) => {
     expect(findFetchBodyTimeoutViolations(body).map((v) => `${v.variable}.${v.method}@${v.fetchLine}:${v.bodyLine}`)).toEqual(expected);
+  });
+
+  it("scans Node scripts, accepting only a deadline that survives the final options spread", () => {
+    const read = (init: string) => `export async function run() { const response = await fetch(url, ${init}); return response.json(); }`;
+    withTempRepo("fetch-deadlines", {
+      "scripts/lib/example.mjs": read("{}"),
+      "worker/scripts/example.ts": read("{ signal: AbortSignal.timeout(20), ...opts }"),
+      "scripts/safe.ts": read("{ ...opts, signal: AbortSignal.timeout(20) }"),
+      "worker/src/still-guarded.ts": read("{ signal: AbortSignal.timeout(20) }"),
+    }, cwd => {
+      expect(scanFetchBodyTimeouts({ cwd }).map(item => item.file).sort()).toEqual([
+        "scripts/lib/example.mjs", "worker/scripts/example.ts", "worker/src/still-guarded.ts",
+      ]);
+    });
   });
 
   it.each(["json", "text"])("detects %s reads through copied and reassigned alias chains", (method) => {

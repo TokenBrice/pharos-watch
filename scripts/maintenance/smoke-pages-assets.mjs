@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie, siteDataSessionHeaders } = await tsImport("../lib/site-session.ts", import.meta.url);
-const { SITE_ORIGIN } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
+const { SITE_ORIGIN, API_ORIGIN } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
 const { assertDatasetEdition, datasetEditionIdentity } =
   await tsImport("../../shared/lib/dataset-edition-storage.ts", import.meta.url);
 const { PUBLIC_DATASET_TOPICS } = await tsImport("../../shared/lib/api-endpoints/datasets.ts", import.meta.url);
@@ -24,40 +25,31 @@ import {
   chunkRoundRobin,
   ensureHttpUrl,
   loadRepoEnvLocal,
-  runSmokeCli,
   launchChromiumBrowser,
   loadChromium,
   readPositiveIntEnv,
   sleep,
 } from "../lib/smoke-runtime.mjs";
 
-loadRepoEnvLocal();
-
-const DEFAULT_URL = process.env.SMOKE_PAGES_ASSET_URL ?? "https://pharos.watch";
-const DEFAULT_MODE = process.env.SMOKE_PAGES_ASSET_MODE ?? "local";
 const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
 const DEFAULT_SETTLE_MS = 1000;
 const DEFAULT_LOCAL_WORKERS = 4;
 const DEFAULT_LIVE_WORKERS = 4;
 
 function parseArgs(argv) {
-  const args = { mode: DEFAULT_MODE, url: DEFAULT_URL };
-  for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index] === "--url") {
-      args.url = argv[index + 1] ?? "";
-      index += 1;
-    } else if (argv[index] === "--mode") {
-      args.mode = argv[index + 1] ?? "";
-      index += 1;
-    }
-  }
-  return args;
+  const { values } = parseStrictCliArgs(argv, { options: { url: { type: "string" }, mode: { type: "string" } } });
+  if (writeCliHelpIfRequested(values, "Usage: smoke-pages-assets [--url URL] [--mode local|live]")) return;
+  loadRepoEnvLocal();
+  return {
+    mode: values.mode ?? process.env.SMOKE_PAGES_ASSET_MODE ?? "local",
+    url: values.url ?? process.env.SMOKE_PAGES_ASSET_URL ?? "https://pharos.watch",
+  };
 }
 
 function ensureMode(value) {
   const mode = (value ?? "").trim().toLowerCase();
   if (mode === "local" || mode === "live") return mode;
-  throw new Error(`Invalid mode "${value}". Expected "local" or "live".`);
+  throw new CliUsageError(`Invalid mode "${value}". Expected "local" or "live".`);
 }
 
 
@@ -79,8 +71,9 @@ function getApiKey() {
 
 export async function fetchTopYieldIds(baseUrl, mode, rankingCount) {
   const rankingsUrl = resolveRankingsUrl(baseUrl, mode);
-  const apiKey = getApiKey();
+  const apiKey = new URL(rankingsUrl).origin === API_ORIGIN ? getApiKey() : undefined;
   const response = await fetch(rankingsUrl, {
+    signal: AbortSignal.timeout(DEFAULT_WAIT_TIMEOUT_MS), redirect: "error",
     headers: {
       Accept: "application/json",
       ...(new URL(rankingsUrl).pathname.startsWith("/_site-data/")
@@ -150,6 +143,7 @@ async function verifyReferencedScript(scriptUrl, expectedOrigin) {
   if (parsed.origin !== expectedOrigin) return;
 
   const response = await fetch(scriptUrl, {
+    signal: AbortSignal.timeout(DEFAULT_WAIT_TIMEOUT_MS),
     headers: { Accept: "application/javascript,text/javascript,*/*;q=0.1" },
   });
   const contentType = response.headers.get("content-type") ?? "";
@@ -164,6 +158,7 @@ async function verifyReferencedScript(scriptUrl, expectedOrigin) {
 export async function verifyDocument(routeInfo, baseUrl, mode, scriptChecks) {
   const routeUrl = new URL(routeInfo.route, baseUrl).toString();
   const response = await fetch(routeUrl, {
+    signal: AbortSignal.timeout(DEFAULT_WAIT_TIMEOUT_MS),
     headers: { Accept: "text/html,application/xhtml+xml" },
     redirect: "follow",
   });
@@ -317,6 +312,7 @@ async function verifyBrowserRoute(browser, routeInfo, baseUrl, warmCacheIds, wai
 
 export async function run() {
   const args = parseArgs(process.argv.slice(2));
+  if (!args) return;
   const baseUrl = ensureHttpUrl(args.url);
   const mode = ensureMode(args.mode);
   const rankingCount = readPositiveIntEnv("SMOKE_PAGES_ASSET_RANKING_COUNT", 25);
@@ -387,4 +383,4 @@ export async function run() {
   console.log("[smoke-pages-assets] All checks passed.");
 }
 
-runSmokeCli(import.meta.url, process.argv[1], "smoke-pages-assets", run);
+runDirectCli(import.meta.url, run, { label: "smoke-pages-assets" });

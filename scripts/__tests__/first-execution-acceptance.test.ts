@@ -756,7 +756,7 @@ describe("post-deploy first-execution monitor", () => {
       await collectPostDeployCloudflareEvidence(dir, undefined, [], {
         fetchImpl,
         nowSec,
-        env: { NODE_ENV: "test", CLOUDFLARE_ACCOUNT_ID: "acct-test", CLOUDFLARE_API_TOKEN: "tok-test" },
+        env: { NODE_ENV: "test", CLOUDFLARE_ACCOUNT_ID: "a".repeat(32), CLOUDFLARE_API_TOKEN: "tok-test" },
       });
       const preQueries = d1Queries.filter((q) => q.sql.includes("started_at < ?"));
       expect(preQueries.length).toBeGreaterThan(0);

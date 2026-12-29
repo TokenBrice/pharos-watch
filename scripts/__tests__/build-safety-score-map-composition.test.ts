@@ -1,19 +1,12 @@
+import { createHash } from "node:crypto";
+import { buildSvg } from "../lib/safety-map/svg";
+import { readMapTransportFreshness, assessMapSupplyFreshness } from "../lib/maintenance-api-freshness";
+import { summarizeMapCoins, summarizeSubgradeLanes } from "../lib/safety-map/summary";
 import { describe, expect, it } from "vitest";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { validateAnnotationScene } from "../lib/map-annotations";
-import {
-  annotationSceneForBands,
-  fitLayout,
-  publicationAnnotationRequests,
-  validateComposition,
-  type CompositionOrbit,
-  type CompositionRect,
-  bubblesOverlap,
-  compositionOrbitsFor,
-  GRAVEL_FLOORS,
-  R_MIN_A,
-  SafetyMapCapacityError,
-} from "../maintenance/build-safety-score-map";
+import { annotationSceneForBands, fitLayout, publicationAnnotationRequests, validateComposition, type CompositionOrbit, type CompositionRect, compositionOrbitsFor, SafetyMapCapacityError } from "../lib/safety-map/composition";
+import { knownMapSupply, bubblesOverlap, GRAVEL_FLOORS, R_MIN_A } from "../lib/safety-map/layout";
 
 type MapCoin = Parameters<typeof fitLayout>[0][number];
 const { coins: captured } = readGzipJsonFixture<{ coins: MapCoin[] }>(
@@ -149,4 +142,21 @@ describe("Safety Map captured-census capacity", () => {
     expect(failure).toBeInstanceOf(SafetyMapCapacityError);
     expect(failure).toMatchObject({ code: "layout-capacity-exhausted" });
   });
+});
+
+it.each([
+  ["daily", "49bf59795070b24795e3e19a3562423d98cd77a8ef76e08b69704655d0e5da73"],
+  ["monthly", "d679eae7fb94043ce93fd489dd1b63c3e1c8646c7da6aa167b2d1ac17b4e431a"],
+] as const)("preserves the pre-split %s census SVG byte for byte", (edition, expected) => {
+  const { bands, k, gravelFloor } = fitLayout(captured);
+  const asOfSec = 1_777_000_000;
+  const supplyFreshness = assessMapSupplyFreshness(readMapTransportFreshness(new Headers({ "X-Data-Updated-At": String(asOfSec) })), asOfSec);
+  const svg = buildSvg({
+    bands, logos: new Map(), brandMark: "fixture", psi: { score: 94, band: "BEDROCK", basis: "RAW", computedAt: asOfSec },
+    methodologyVersion: "9.0", gradedCount: captured.length, asOfSec, edition, issue: 7,
+    chartKey: { tiers: summarizeMapCoins(captured), totalMcap: knownMapSupply(captured),
+      floorMcapByTier: { a: (R_MIN_A / k) ** 2, other: (gravelFloor / k) ** 2 }, lanes: summarizeSubgradeLanes(captured) },
+    annotations: publicationAnnotationRequests(), publicationHealth: { status: "current", heldSinceSec: null }, supplyFreshness,
+  });
+  expect(createHash("sha256").update(svg).digest("hex")).toBe(expected);
 });

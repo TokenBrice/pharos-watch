@@ -188,7 +188,9 @@ it("uses read-only SQLite and rejects multiple statements", async () => {
 });
 
 it("rejects a failed D1 envelope without leaking provider details", async () => {
-  for (const key of ["ACCOUNT_ID", "D1_DATABASE_ID", "API_TOKEN"]) vi.stubEnv("CLOUDFLARE_" + key, "private");
+  vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
+  vi.stubEnv("CLOUDFLARE_D1_DATABASE_ID", "01234567-89ab-cdef-0123-456789abcdef");
+  vi.stubEnv("CLOUDFLARE_API_TOKEN", "private");
   vi.stubGlobal("fetch", async () => Response.json({ success: true, result: [{ success: false, error: "private" }] }));
   try {
     await expect(selectD1(D1_QUERIES["queue-backlog"])).rejects.toThrow(/^D1 query failed \(HTTP 200\)$/);
@@ -196,7 +198,7 @@ it("rejects a failed D1 envelope without leaking provider details", async () => 
 });
 
 it("resolves D1 database_id from worker/wrangler.toml when CLOUDFLARE_D1_DATABASE_ID is unset", async () => {
-  vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct-123");
+  vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
   vi.stubEnv("CLOUDFLARE_API_TOKEN", "tok-123");
   vi.stubEnv("CLOUDFLARE_D1_DATABASE_ID", "");
   const urls: string[] = [];
@@ -206,6 +208,6 @@ it("resolves D1 database_id from worker/wrangler.toml when CLOUDFLARE_D1_DATABAS
   });
   try {
     await expect(selectD1(D1_QUERIES["queue-backlog"])).resolves.toEqual([{ ok: 1 }]);
-    expect(urls[0]).toMatch(/\/accounts\/acct-123\/d1\/database\/[0-9a-f-]{36}\/query$/i);
+    expect(urls[0]).toMatch(/\/accounts\/a{32}\/d1\/database\/[0-9a-f-]{36}\/query$/i);
   } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
 });

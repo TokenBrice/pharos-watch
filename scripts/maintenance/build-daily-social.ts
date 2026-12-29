@@ -1,8 +1,8 @@
 /** Render a validated Pharos daily edition using local assets; never fetch or rank data. */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, extname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { firefox } from "playwright";
+import { fileURLToPath } from "node:url";
+import { renderSvgPng } from "../lib/browser-svg-render";
 import { DailySocialSnapshotSchema, buildDailySocialAltText, dailySocialRowLabel, formatDailySocialShare, formatDailySocialValue, type DailySocialSnapshot } from "@shared/lib/daily-social";
 import { escapeXml } from "../lib/og-svg.mts";
 import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -252,23 +252,8 @@ export async function main(argv: string[]): Promise<void> {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(tmpSvg, svg);
   writeFileSync(tmpHtml, `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:${BG}}svg{display:block}</style>${svg}`);
-  const browser = await firefox.launch({ headless: true });
-  try {
-    const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
-    // All poster resources must be embedded, including fonts and coin logos.
-    await page.route(/^https?:\/\//, (route) => route.abort());
-    await page.goto(pathToFileURL(tmpHtml).href, { waitUntil: "load" });
-    const fontsLoaded = await page.evaluate(async () => {
-      const fonts = ["24px 'Newsreader'", "24px 'Bricolage Grotesque'"];
-      await Promise.all(fonts.map((font) => document.fonts.load(font)));
-      await document.fonts.ready;
-      return fonts.every((font) => document.fonts.check(font));
-    });
-    if (!fontsLoaded) throw new Error("Poster fonts failed to load");
-    await page.screenshot({ path: tmpPng, clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT } });
-  } finally {
-    await browser.close();
-  }
+  await renderSvgPng({ htmlPath: tmpHtml, pngPath: tmpPng, width: WIDTH, height: HEIGHT, deviceScaleFactor: 1,
+    offline: true, fonts: ["24px 'Newsreader'", "24px 'Bricolage Grotesque'"] });
   writeFileSync(tmpAlt, `${buildDailySocialAltText(input)}\n`);
   writeFileSync(tmpDigest, `${snapshotDigest}\n`);
   renameSync(tmpSvg, `${base}.svg`);

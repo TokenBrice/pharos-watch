@@ -1,10 +1,11 @@
+import { fetchMaintenanceJson } from "./maintenance-api";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { formatCompactUsdWithOptions } from "@shared/lib/format";
 import { isRecord, numberValue, stringValue } from "@shared/lib/type-guards";
 import { markdownValue } from "./markdown-report";
-import { writeFileResolved } from "./cli-args.mjs";
+import { CliUsageError, parseCliInteger, parseStrictCliArgs, writeFileResolved } from "./cli-args.mjs";
 import { siteDataSessionHeaders } from "./site-session";
 
 export { isRecord, markdownValue, numberValue, stringValue };
@@ -51,14 +52,6 @@ export function sortByMarketCapOrRank<T extends { marketCapUsd: number | null; r
     }
     return left.rank - right.rank || left.coinId.localeCompare(right.coinId);
   });
-}
-
-export function toPositiveInt(value: string, option: string): number {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error(`${option} must be a positive integer`);
-  }
-  return parsed;
 }
 
 export function resolveSelectedStablecoins<T>(
@@ -116,9 +109,9 @@ export async function fetchJson(
   extraHeaders: Record<string, string> = {},
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
-  if (apiKey) headers["X-API-Key"] = apiKey;
+  if (apiKey) return (await fetchMaintenanceJson(url, apiKey, { fetchImpl })).body;
 
-  const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(30_000) });
+  const response = await fetchImpl(url, { headers, redirect: "error", signal: AbortSignal.timeout(30_000) });
   const body = await response.text();
   if (!response.ok) {
     throw new Error(`Failed to fetch ${url}: ${response.status} ${body.slice(0, 160)}`);
@@ -145,6 +138,7 @@ export function resolveGeneratedAt(options: { generatedAt: string | null }): str
 export type CoverageAuditReportFormat = "markdown" | "json";
 
 export interface CoverageAuditShellOptions {
+  helpText?: string;
   format: CoverageAuditReportFormat;
   reportPath: string | null;
 }
@@ -153,7 +147,6 @@ export interface CoverageAuditOptionDescriptor<T> {
   flag: string;
   kind: "boolean" | "value";
   missingMessage?: string;
-  allowMissingValue?: boolean;
   apply: (options: T, value?: string) => void;
 }
 
@@ -162,81 +155,52 @@ export interface CoverageAuditCliDescriptor<T extends CoverageAuditShellOptions>
   options?: readonly CoverageAuditOptionDescriptor<T>[];
   includeGeneratedAt?: boolean;
   generatedAtMissingMessage?: string;
-  allowMissingGeneratedAt?: boolean;
-  allowMissingReportPath?: boolean;
   includeMarkdown?: boolean;
   includeCheck?: boolean;
   usage?: () => string;
-  helpBehavior?: "exit" | "throw";
-  unknownArgumentMessage?: (arg: string) => string;
-  compat?: {
-    ignoreUnknownArguments?: boolean;
-  };
   validate?: (options: T) => void;
 }
 
 export function parseCoverageAuditCliArgs<T extends CoverageAuditShellOptions>(
   argv: readonly string[],
   descriptor: CoverageAuditCliDescriptor<T>,
-): T {
+): T & { helpText?: string } {
   const options = descriptor.createOptions();
-  const optionByFlag = new Map((descriptor.options ?? []).map((option) => [option.flag, option]));
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === "--json") {
-      options.format = "json";
-      continue;
+  const flags = new Map((descriptor.options ?? []).map(option => [option.flag.slice(2), option]));
+  const definitions: Record<string, { type: "boolean" | "string" }> = {
+    json: { type: "boolean" }, report: { type: "string" },
+  };
+  if (descriptor.includeMarkdown !== false) definitions.markdown = { type: "boolean" };
+  if (descriptor.includeCheck) definitions.check = { type: "boolean" };
+  if (descriptor.includeGeneratedAt) definitions["generated-at"] = { type: "string" };
+  for (const [name, option] of flags) definitions[name] = { type: option.kind === "value" ? "string" : "boolean" };
+
+  try {
+    const { values } = parseStrictCliArgs(argv, { options: definitions, conflicts: [["json", "markdown"]] });
+    if (values.help) {
+      const usage = Object.entries(definitions).map(([name, option]) => `[--${name}${option.type === "string" ? " <value>" : ""}]`).join(" ");
+      return { ...options, helpText: descriptor.usage?.() ?? `Usage: ${process.argv[1]} ${usage}` };
     }
-    if (descriptor.includeMarkdown !== false && arg === "--markdown") {
-      options.format = "markdown";
-      continue;
+    if (values.json) options.format = "json";
+    if (values.markdown) options.format = "markdown";
+    if (typeof values.report === "string") options.reportPath = values.report;
+    if (values.check) Object.assign(options, { check: true });
+    if (values["generated-at"]) Object.assign(options, { generatedAt: values["generated-at"] });
+    for (const [name, option] of flags) {
+      const value = values[name];
+      if (value !== undefined) option.apply(options, typeof value === "string" ? value : undefined);
     }
-    if (arg === "--report") {
-      const value = argv[index + 1];
-      if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
-      if (!value && !descriptor.allowMissingReportPath) throw new Error("--report requires a path");
-      options.reportPath = value ?? null;
-      if (value !== undefined) index += 1;
-      continue;
+    descriptor.validate?.(options);
+    return options;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const missing = message.startsWith("Unknown") ? undefined : message.match(/(?:Option |argument for )['"]--([a-z0-9-]+)/i)?.[1];
+    if (missing) {
+      const hint = missing === "generated-at" ? descriptor.generatedAtMissingMessage : flags.get(missing)?.missingMessage;
+      throw new CliUsageError(hint ?? `--${missing} requires a value`);
     }
-    if (descriptor.includeGeneratedAt && arg === "--generated-at") {
-      const value = argv[index + 1];
-      if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
-      if (!value && !descriptor.allowMissingGeneratedAt) {
-        throw new Error(descriptor.generatedAtMissingMessage ?? "--generated-at requires an ISO timestamp");
-      }
-      (options as T & { generatedAt: string | null }).generatedAt = value ?? null;
-      if (value !== undefined) index += 1;
-      continue;
-    }
-    if (descriptor.includeCheck && arg === "--check") {
-      (options as T & { check: boolean }).check = true;
-      continue;
-    }
-    if (descriptor.usage && (arg === "--help" || arg === "-h")) {
-      if (descriptor.helpBehavior === "throw") throw new Error("help");
-      process.stdout.write(`${descriptor.usage()}\n`);
-      process.exit(0);
-    }
-    const option = optionByFlag.get(arg);
-    if (!option) {
-      if (descriptor.compat?.ignoreUnknownArguments) continue;
-      throw new Error(descriptor.unknownArgumentMessage?.(arg) ?? `Unknown argument: ${arg}`);
-    }
-    if (option.kind === "boolean") {
-      option.apply(options);
-      continue;
-    }
-    const value = argv[index + 1];
-    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
-    if (!value && !option.allowMissingValue) {
-      throw new Error(option.missingMessage ?? `${arg} requires a value`);
-    }
-    option.apply(options, value);
-    if (value !== undefined) index += 1;
+    throw new CliUsageError(message);
   }
-  descriptor.validate?.(options);
-  return options;
 }
 
 export interface CoverageAuditRunDescriptor<TOptions extends CoverageAuditShellOptions, TAudit> {
@@ -257,6 +221,10 @@ export async function runCoverageAuditCli<TOptions extends CoverageAuditShellOpt
   descriptor: CoverageAuditRunDescriptor<TOptions, TAudit>,
 ): Promise<number> {
   const options = descriptor.parse(argv);
+  if (options.helpText) {
+    (descriptor.stdout ?? process.stdout).write(`${options.helpText}\n`);
+    return 0;
+  }
   const audit = await descriptor.build(options);
   const output = renderCoverageAuditReport(audit, options.format, descriptor.renderMarkdown);
   const stdout = descriptor.stdout ?? process.stdout;
@@ -305,72 +273,26 @@ export function createCandidateReportCliOptions({
   };
 }
 
-export function parseCandidateReportOption(
-  options: CandidateReportCliOptions,
-  argv: readonly string[],
-  index: number,
-  {
-    usage,
-  }: {
-    usage: () => string;
-  },
-): number | null {
-  const arg = argv[index];
-  if (arg === "--coin") {
-    const value = argv[index + 1];
-    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
-    if (!value) throw new Error("--coin requires a stablecoin ID");
-    options.coinIds.push(value);
-    return index + 1;
-  }
-  if (arg === "--limit") {
-    options.limit = toPositiveInt(argv[index + 1] ?? "", "--limit");
-    return index + 1;
-  }
-  if (arg === "--all") {
-    options.all = true;
-    return index;
-  }
-  if (arg === "--json") {
-    options.format = "json";
-    return index;
-  }
-  if (arg === "--markdown") {
-    options.format = "markdown";
-    return index;
-  }
-  if (arg === "--report") {
-    const value = argv[index + 1];
-    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
-    if (!value) throw new Error("--report requires a path");
-    options.reportPath = value;
-    return index + 1;
-  }
-  if (arg === "--stdout") {
-    options.stdout = true;
-    return index;
-  }
-  if (arg === "--generated-at") {
-    const value = argv[index + 1];
-    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
-    if (!value) throw new Error("--generated-at requires an ISO timestamp");
-    options.generatedAt = value;
-    return index + 1;
-  }
-  if (arg === "--help" || arg === "-h") {
-    process.stdout.write(`${usage()}\n`);
-    process.exit(0);
-  }
-  return null;
-}
-
-export function assertCandidateReportLimitChoice(
-  options: Pick<CandidateReportCliOptions, "all" | "limit">,
-  defaultLimit: number,
-): void {
-  if (options.all && options.limit !== defaultLimit) {
-    throw new Error("Choose either --all or --limit, not both.");
-  }
+export function parseCandidateReportArgs(argv: readonly string[], defaults: CandidateReportCliOptions) {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      coin: { type: "string", multiple: true }, limit: { type: "string" }, all: { type: "boolean" },
+      json: { type: "boolean" }, markdown: { type: "boolean" }, report: { type: "string" },
+      stdout: { type: "boolean" }, "generated-at": { type: "string" },
+    },
+    conflicts: [["json", "markdown"], ["all", "limit"]],
+  });
+  return {
+    ...defaults,
+    help: values.help === true,
+    coinIds: (values.coin as string[] | undefined) ?? [],
+    limit: values.limit ? parseCliInteger(values.limit, { name: "--limit", min: 1 }) : defaults.limit,
+    all: values.all === true,
+    format: values.json ? "json" as const : "markdown" as const,
+    reportPath: typeof values.report === "string" ? values.report : defaults.reportPath,
+    stdout: values.stdout === true,
+    generatedAt: typeof values["generated-at"] === "string" ? values["generated-at"] : null,
+  };
 }
 
 export function renderCoverageAuditReport<T>(

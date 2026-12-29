@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 
+import { API_ORIGIN } from "@shared/lib/runtime-origins";
+import { mapWithConcurrency } from "@shared/lib/concurrency";
+import { parseCliInteger, CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   assert,
   formatError,
-  runSmokeCli,
-  parseCliOptions,
-  smokeValue,
-  parseNonNegativeInt,
-  parsePositiveInt,
   readBooleanEnv,
   readEnvFirst,
   readNonNegativeIntEnv,
@@ -55,18 +53,33 @@ function parseArgs(argv) {
     retryDelayMs: readPositiveIntEnv("SMOKE_API_RETRY_DELAY_MS", DEFAULT_RETRY_DELAY_MS),
     scope: (process.env.SMOKE_API_SCOPE ?? "full").trim().toLowerCase() || "full",
   };
-  parseCliOptions(argv, {
-    "--base-url": smokeValue((value) => { args.baseUrl = value; }),
-    "--base": smokeValue((value) => { args.baseUrl = value; }),
-    "--timeout-ms": smokeValue((value) => { args.timeoutMs = parsePositiveInt(value, args.timeoutMs); }),
-    "--retry-count": smokeValue((value) => { args.retryCount = parseNonNegativeInt(value, args.retryCount); }),
-    "--retry-delay-ms": smokeValue((value) => { args.retryDelayMs = parsePositiveInt(value, args.retryDelayMs); }),
-    "--scope": smokeValue((value) => { args.scope = value.trim().toLowerCase(); }),
-    "--canary": () => { args.scope = "canary"; },
-    "--full": () => { args.scope = "full"; },
-    "--require-api-key": () => { args.requireApiKey = true; },
-    "--allow-unauthenticated": () => { args.requireApiKey = false; },
+  const { values } = parseStrictCliArgs(argv, {
+    conflicts: [["base", "base-url"], ["scope", "canary", "full"], ["require-api-key", "allow-unauthenticated"]],
+    options: {
+      "base-url": { type: "string" },
+      "base": { type: "string" },
+      "timeout-ms": { type: "string" },
+      "retry-count": { type: "string" },
+      "retry-delay-ms": { type: "string" },
+      "scope": { type: "string" },
+      "canary": { type: "boolean" },
+      "full": { type: "boolean" },
+      "require-api-key": { type: "boolean" },
+      "allow-unauthenticated": { type: "boolean" },
+    },
   });
+  if (writeCliHelpIfRequested(values, "Usage: smoke-api [--base-url URL | --base URL] [--timeout-ms N] [--retry-count N] [--retry-delay-ms N] " +
+    "[--scope full|canary | --canary | --full] [--require-api-key | --allow-unauthenticated]")) return;
+  if (values["base-url"] !== undefined) args.baseUrl = values["base-url"];
+  if (values["base"] !== undefined) args.baseUrl = values["base"];
+  if (values["timeout-ms"] !== undefined) args.timeoutMs = parseCliInteger(values["timeout-ms"], { name: "--timeout-ms", min: 1 });
+  if (values["retry-count"] !== undefined) args.retryCount = parseCliInteger(values["retry-count"], { name: "--retry-count", min: 0 });
+  if (values["retry-delay-ms"] !== undefined) args.retryDelayMs = parseCliInteger(values["retry-delay-ms"], { name: "--retry-delay-ms", min: 1 });
+  if (values["scope"] !== undefined) args.scope = values["scope"].trim().toLowerCase();
+  if (values["canary"] !== undefined) args.scope = "canary";
+  if (values["full"] !== undefined) args.scope = "full";
+  if (values["require-api-key"] !== undefined) args.requireApiKey = true;
+  if (values["allow-unauthenticated"] !== undefined) args.requireApiKey = false;
   return args;
 }
 
@@ -86,7 +99,7 @@ function ensureScope(input) {
   if (normalized === "full" || normalized === "canary") {
     return normalized;
   }
-  throw new Error(`Invalid smoke scope "${input}". Use "full" or "canary".`);
+  throw new CliUsageError(`Invalid smoke scope "${input}". Use "full" or "canary".`);
 }
 
 async function fetchJson(baseUrl, endpointPath, timeoutMs) {
@@ -97,7 +110,7 @@ async function fetchJson(baseUrl, endpointPath, timeoutMs) {
     headers.set("X-API-Key", smokeApiKey);
   }
   const res = await fetch(url, {
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.timeout(timeoutMs), redirect: "error",
     headers,
   });
 
@@ -492,6 +505,8 @@ export function assertPathCoverage(strictPaths, endpointAssertions, { allowExtra
 }
 
 async function run() {
+  const options = parseArgs(process.argv.slice(2));
+  if (!options) return;
   const {
     baseUrl: rawBaseUrl,
     requireApiKey,
@@ -499,8 +514,14 @@ async function run() {
     retryCount,
     retryDelayMs,
     scope: rawScope,
-  } = parseArgs(process.argv.slice(2));
+  } = options;
   const baseUrl = ensureBaseUrl(rawBaseUrl);
+  const target = new URL(baseUrl);
+  // run-worker-smoke supplies a dedicated local key for its loopback Worker.
+  const localWorker = target.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(target.hostname);
+  if (process.env.SMOKE_API_KEY?.trim() && target.origin !== API_ORIGIN && !localWorker) {
+    throw new CliUsageError("SMOKE_API_KEY requires the production API or a loopback Worker");
+  }
   const scope = ensureScope(rawScope);
   const strictPaths = resolveContractSmokePaths(scope);
   if (scope === "full") {
@@ -522,11 +543,11 @@ async function run() {
 
   // OG probes run before the API-key gate: the routes are public, so both
   // authenticated and unauthenticated smoke runs cover them.
-  for (const ogPath of OG_SMOKE_PATHS) {
+  await mapWithConcurrency(OG_SMOKE_PATHS, 3, async (ogPath) => {
     const ogResult = await fetchPngWithRetry(baseUrl, ogPath, timeoutMs, retryCount, retryDelayMs);
     const ogDetails = assertOgImageResult(ogPath, ogResult);
     console.log(`[smoke-api] OK ${ogPath} (${ogDetails})`);
-  }
+  });
   const redirect = await fetchPngWithRetry(baseUrl, OG_REDIRECT_SMOKE_PATH, timeoutMs, retryCount, retryDelayMs);
   console.log(`[smoke-api] OK ${OG_REDIRECT_SMOKE_PATH} (${assertOgRedirectResult(OG_REDIRECT_SMOKE_PATH, redirect)})`);
 
@@ -545,13 +566,13 @@ async function run() {
     return;
   }
 
-  for (const endpointPath of strictPaths) {
+  await mapWithConcurrency(strictPaths, 3, async (endpointPath) => {
     const result = await fetchJsonWithRetry(baseUrl, endpointPath, timeoutMs, retryCount, retryDelayMs);
     const details = ENDPOINT_ASSERTIONS[endpointPath](result);
     console.log(`[smoke-api] OK ${endpointPath} (${details})`);
-  }
+  });
 
   console.log("[smoke-api] All checks passed.");
 }
 
-runSmokeCli(import.meta.url, process.argv[1], "smoke-api", run);
+runDirectCli(import.meta.url, run, { label: "smoke-api" });

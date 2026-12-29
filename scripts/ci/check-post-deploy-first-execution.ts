@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { resolveD1DatabaseId, selectD1Statement } from "../lib/cloudflare-api.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -774,12 +775,10 @@ export async function collectPostDeployCloudflareEvidence(
   const workers = new Map(trackedWorkers([...Object.values(changesBySha).flat(), ...changedCronJobs(changedFiles), ...(issue?.jobs ?? [])]));
   const cronRuns: Partial<Record<Job, unknown>> = {};
   try {
-    const config = readFileSync("worker/wrangler.toml", "utf8");
-    const bindings = config.split(/^\[\[d1_databases\]\]\s*$/m).slice(1).map((section) => section.split(/^\[/m, 1)[0]);
-    const db = bindings.find((section) => /^binding\s*=\s*"DB"\s*$/m.test(section));
-    const id = db?.match(/^database_id\s*=\s*"([0-9a-f-]+)"\s*$/m)?.[1];
-    if (id) {
-      const account = encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID ?? "");
+    const id = resolveD1DatabaseId(env);
+    const accountId = env.CLOUDFLARE_ACCOUNT_ID;
+    const token = env.CLOUDFLARE_API_TOKEN;
+    if (id && accountId && token) {
       const query = async (
         job: Job,
         bound: number,
@@ -809,20 +808,11 @@ export async function collectPostDeployCloudflareEvidence(
                 : mode === "since-desc"
                   ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?"
                   : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at < ? AND c.duration_ms IS NOT NULL AND c.duration_ms >= 0 AND (c.started_at * 1000 + c.duration_ms) < (? * 1000) AND c.status IN ('ok', 'degraded', 'error', 'failed') ORDER BY c.started_at DESC, c.id DESC LIMIT ?");
-        const response = await fetchRead(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sql,
-            params: mode === "pre-deploy"
-              ? [job, String(bound), String(bound), String(limit)]
-              : [job, String(bound), String(limit)],
-          }),
-        });
-        const payload = await response.json();
-        if (!response.ok) return null;
-        const result = payload?.result?.[0];
-        return payload?.success === true && result?.success === true && Array.isArray(result.results) ? result.results : null;
+        const params = mode === "pre-deploy"
+          ? [job, String(bound), String(bound), String(limit)]
+          : [job, String(bound), String(limit)];
+        return (await selectD1Statement({ accountId, token, databaseId: id, fetchImpl: baseFetch }, sql, params)
+          .catch(() => null))?.results ?? null;
       };
       const readJobs = async (jobsOf: (worker: Worker) => Job[]) => {
         const reads = histories.flatMap(([worker, history]) => {

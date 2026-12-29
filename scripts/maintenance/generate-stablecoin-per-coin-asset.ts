@@ -1,8 +1,7 @@
+import { runGeneratorCli } from "../lib/generated-artifacts";
 import { syncGeneratedPerCoinAsset } from "../lib/stablecoin-catalog-sources";
 
-const check = process.argv.includes("--check");
-
-try {
+runGeneratorCli(import.meta.url, check => {
   const result = syncGeneratedPerCoinAsset({ check });
   if (check) {
     console.log(
@@ -14,10 +13,4 @@ try {
       `[stablecoin-catalog] ${result.generatedFile}: ${action} (${result.perCoinCount} per-coin source files)`,
     );
   }
-} catch (error) {
-  console.error(
-    "[stablecoin-catalog] failed:",
-    error instanceof Error ? error.message : String(error),
-  );
-  process.exit(1);
-}
+});

@@ -25,7 +25,7 @@
  * epitaph, obituary, sourceUrl, sourceLabel) by hand and reviews the diff.
  */
 import process from "node:process";
-import { buildMaintenanceApiRequest } from "../lib/maintenance-api";
+import { fetchMaintenanceJson, requestMaintenanceJson } from "../lib/maintenance-api";
 import { API_ORIGIN } from "@shared/lib/runtime-origins";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -192,27 +192,23 @@ export function buildSupplyHistorySnapshot(input: {
   };
 }
 
-function fetchFreezeApi(path: string): Promise<Response> {
+async function fetchFreezeApi(path: string): Promise<unknown> {
   const url = new URL(`${API_BASE}/${path}`);
-  const headers = url.origin === API_ORIGIN
-    ? buildMaintenanceApiRequest(url.href, process.env.PHAROS_API_KEY).headers
-    : { accept: "application/json" };
-  return fetch(url.href, { headers, redirect: "error", signal: AbortSignal.timeout(30_000) });
+  const result = url.origin === API_ORIGIN
+    ? await fetchMaintenanceJson(url.href, process.env.PHAROS_API_KEY)
+    : await requestMaintenanceJson(url.href, { accept: "application/json" }, 30_000);
+  return result.body;
 }
 
 async function fetchPeggedAssetRow(coinId: string): Promise<Record<string, unknown> & { id: string } | null> {
-  const res = await fetchFreezeApi("stablecoins");
-  if (!res.ok) throw new Error(`/api/stablecoins returned ${res.status}`);
-  const body = (await res.json()) as { peggedAssets?: Array<Record<string, unknown> & { id?: unknown }> };
+  const body = await fetchFreezeApi("stablecoins") as { peggedAssets?: Array<Record<string, unknown> & { id?: unknown }> };
   const row = (body.peggedAssets ?? []).find((a) => String(a.id) === coinId);
   if (!row) return null;
   return row as Record<string, unknown> & { id: string };
 }
 
 async function fetchSupplyHistory(coinId: string, query: string): Promise<SupplyHistoryPoint[]> {
-  const res = await fetchFreezeApi(`supply-history?stablecoin=${encodeURIComponent(coinId)}&${query}`);
-  if (!res.ok) throw new Error(`/api/supply-history returned ${res.status}`);
-  const body = (await res.json()) as SupplyHistoryPoint[] | { history?: SupplyHistoryPoint[] };
+  const body = await fetchFreezeApi(`supply-history?stablecoin=${encodeURIComponent(coinId)}&${query}`) as SupplyHistoryPoint[] | { history?: SupplyHistoryPoint[] };
   return Array.isArray(body) ? body : body.history ?? [];
 }
 

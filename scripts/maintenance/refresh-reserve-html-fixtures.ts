@@ -153,9 +153,10 @@ async function fetchFixture(target: HtmlFixtureRefreshTarget): Promise<string | 
         Accept: "text/html,application/xhtml+xml,*/*",
         ...(target.headers ?? {}),
       },
-      redirect: "follow",
+      redirect: "follow", signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) {
+      await res.body?.cancel();
       console.warn(`[refresh] ${target.name}: HTTP ${res.status} for ${target.url}`);
       return null;
     }

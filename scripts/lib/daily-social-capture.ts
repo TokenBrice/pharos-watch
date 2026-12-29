@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DailySocialSnapshotSchema, formatDailySocialValue, type DailySocialSnapshot, type DailySocialTopic } from "@shared/lib/daily-social";
 import { getCirculatingRawOrNull, getPrevWeekRawOrNull } from "@shared/lib/supply";
-import { isFreshnessWarningHeader } from "@shared/lib/warning-headers";
+import { fresh, socialSourceClock } from "./maintenance-api-freshness";
 import {
   StablecoinListResponseSchema,
   type StablecoinData
@@ -22,7 +22,8 @@ import { YieldRankingsResponseSchema, type YieldRankingsResponse } from "@shared
 import type { ReportCardsV9Response } from "@shared/types/report-cards-v9";
 import { ReportCardsV9ReaderResponseSchema } from "@shared/types/report-cards-v9-accepted";
 import { ReportCardGradeSchema } from "@shared/types/report-card-grade";
-import { buildMaintenanceApiRequest } from "./maintenance-api";
+import { fetchMaintenanceJson } from "./maintenance-api";
+import { readEnvKey } from "./env-local";
 import { classifyDepegClosure } from "@shared/lib/depeg-closure";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 
@@ -34,9 +35,6 @@ type Content = Pick<DailySocialSnapshot, "topic" | "title" | "subtitle" | "unit"
 const usd = (value: number) => formatDailySocialValue(value, "usd");
 function finish(base: Base, content: Content): DailySocialSnapshot {
   return DailySocialSnapshotSchema.parse({ schemaVersion: 1, highlights: [], source: "Pharos API", ...base, ...content });
-}
-function fresh(timestamp: number, now: number, maxAge = 7200): boolean {
-  return Number.isInteger(timestamp) && timestamp > 0 && timestamp <= now + 60 && now - timestamp <= maxAge;
 }
 export function eligibleSocialAssets(assets: readonly StablecoinData[], now: number): StablecoinData[] {
   return assets.filter((asset) => {
@@ -183,21 +181,10 @@ export function attachDailySocialGrades(snapshot: DailySocialSnapshot, data: Rep
 }
 
 export async function captureDailySocial(topic: DailySocialTopic, edition: DailySocialEdition, nowSec: number, fetcher: typeof fetch = fetch): Promise<DailySocialSnapshot> {
+  const apiKey = readEnvKey("PHAROS_API_KEY");
   const get = async (path: string, maxAge = 7200, historical = false): Promise<{ data: unknown; asOf: number }> => {
-    const request = buildMaintenanceApiRequest(path, process.env.PHAROS_API_KEY);
-    const response = await fetcher(request.url, { headers: request.headers, signal: AbortSignal.timeout(30_000) });
-    const data: unknown = await response.json();
-    if (!response.ok) throw new Error(`Pharos ${path.split("?")[0]} HTTP ${response.status}`);
-    const meta = z.object({ _meta: z.object({ updatedAt: z.number(), status: z.string() }).optional(), updatedAt: z.number().optional(), asOfSec: z.number().optional() }).passthrough().safeParse(data);
-    const ageHeader = response.headers.get("x-data-age");
-    const age = ageHeader !== null && /^\d+$/.test(ageHeader) ? Number(ageHeader) : null;
-    const edgeAgeHeader = response.headers.get("age");
-    const edgeAge = edgeAgeHeader !== null && /^\d+$/.test(edgeAgeHeader) ? Number(edgeAgeHeader) : 0;
-    const candidates = [...(meta.success ? [meta.data.asOfSec, meta.data._meta?.updatedAt, meta.data.updatedAt] : []), ...(age !== null ? [nowSec - age - edgeAge] : [])].filter((value): value is number => value !== undefined);
-    const asOf = candidates.length ? Math.min(...candidates) : 0;
-    const warning = response.headers.get("warning") ?? "";
-    if (!historical && (!fresh(asOf, nowSec, maxAge) || candidates.some((timestamp) => timestamp > nowSec + 60) || isFreshnessWarningHeader(warning) || /timestamp.*future/i.test(warning)
-      || (meta.success && meta.data._meta && meta.data._meta.status !== "fresh"))) throw new Error(`Stale or undated Pharos data: ${path.split("?")[0]}`);
+    const { body: data, headers } = await fetchMaintenanceJson(path, apiKey, { fetchImpl: fetcher });
+    const asOf = socialSourceClock(data, headers, path, nowSec, maxAge, historical);
     return { data, asOf };
   };
   const market = await get("/api/stablecoins");

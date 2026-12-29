@@ -229,7 +229,7 @@ async function fetchPreviousSitemapXml(previousSitemapUrl) {
       signal: AbortSignal.timeout(20_000),
       headers: { "Cache-Control": "no-cache", "User-Agent": "PharosSeoArchiveContinuity/1.0" },
     });
-    if (!response.ok) throw new Error(`returned ${response.status}`);
+    if (!response.ok) { await response.body?.cancel(); throw new Error(`returned ${response.status}`); }
     return { ok: true, xml: await response.text() };
   } catch (error) {
     return { ok: false, error };

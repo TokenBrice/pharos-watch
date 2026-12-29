@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { execFile } from "node:child_process";
+import { cloudflareKv } from "../lib/cloudflare-api.ts";
 import { createHash } from "node:crypto";
 import {
   appendFileSync,
@@ -11,8 +11,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { promisify } from "node:util";
 import {
   SAFETY_MAP_ALT_KEY,
   SAFETY_MAP_LATEST_KEY,
@@ -24,10 +22,9 @@ import {
   SAFETY_MAP_TEASER_MOBILE_WIDTH,
   safetyMapArchiveKey,
 } from "../../shared/lib/safety-map-artifacts.ts";
-import { parseStrictCliArgs, assertCliUsage, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, assertCliUsage, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { runShellCommand, type CommandImplementation } from "../lib/command-runner.mts";
 
-const execFileAsync = promisify(execFile);
 
 const USAGE = `Usage: npx tsx scripts/maintenance/publish-safety-score-map.ts <phase> [options]
 
@@ -101,110 +98,24 @@ function shellQuote(value: string): string {
   return `'${value.replaceAll("'", `'"'"'`)}'`;
 }
 
-function extractJson(raw: Buffer, opening: "[" | "{"): unknown {
-  const text = raw.toString("utf8");
-  const closing = opening === "[" ? "]" : "}";
-  const start = text.indexOf(opening);
-  const end = text.lastIndexOf(closing);
-  if (start < 0 || end < start) throw new Error(`output did not contain a JSON ${opening === "[" ? "array" : "object"}`);
-  return JSON.parse(text.slice(start, end + 1)) as unknown;
-}
-
 function requireObject(value: unknown, message: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error(message);
   return value as Record<string, unknown>;
 }
 
-export class WranglerSafetyMapKvAdapter implements SafetyMapKvAdapter {
-  private readonly namespaceId: string;
-  private readonly wranglerPath: string;
-
-  constructor(namespaceId: string, wranglerPath = resolve("node_modules/.bin/wrangler")) {
-    if (!namespaceId.trim()) throw new Error("KV_NAMESPACE_ID is required");
-    this.namespaceId = namespaceId;
-    this.wranglerPath = wranglerPath;
-  }
-
-  private async run(args: string[]): Promise<Buffer> {
-    try {
-      const { stdout } = await execFileAsync(this.wranglerPath, args, {
-        encoding: "buffer",
-        env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
-        maxBuffer: 32 * 1024 * 1024,
-      });
-      return Buffer.from(stdout);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      throw new Error(`wrangler ${args.slice(0, 4).join(" ")} failed: ${detail}`, { cause: error });
-    }
-  }
-
-  async list(prefix: string): Promise<string[]> {
-    const raw = await this.run(["kv", "key", "list", "--remote", `--namespace-id=${this.namespaceId}`, `--prefix=${prefix}`]);
-    let parsed: unknown;
-    try {
-      parsed = extractJson(raw, "[");
-    } catch (error) {
-      throw new Error(`Unreadable KV listing for ${prefix}; refusing to guess what is live.`, { cause: error });
-    }
-    if (!Array.isArray(parsed)) throw new Error(`Unreadable KV listing for ${prefix}; expected an array.`);
-    return parsed.flatMap((entry) => {
-      const name = typeof entry === "object" && entry !== null ? (entry as { name?: unknown }).name : null;
-      return typeof name === "string" ? [name] : [];
-    });
-  }
-
-  get(key: string, options: { text?: boolean } = {}): Promise<Buffer> {
-    return this.run([
-      "kv", "key", "get", "--remote", `--namespace-id=${this.namespaceId}`,
-      ...(options.text ? ["--text"] : []), key,
-    ]);
-  }
-
-  async put(key: string, path: string): Promise<void> {
-    await this.run(["kv", "key", "put", "--remote", `--namespace-id=${this.namespaceId}`, key, `--path=${path}`]);
-  }
-}
-
 type PlanReader = Pick<SafetyMapKvAdapter, "list" | "get">;
 
-// CI plans before npm ci. Keep the listing as the namespace probe: a
-// missing value after a successful listing must never authorize a write.
+function safetyMapKv(env: Readonly<Record<string, string | undefined>>, fetchImpl = fetch) {
+  return cloudflareKv({
+    accountId: env.CLOUDFLARE_ACCOUNT_ID ?? "", namespace: env.KV_NAMESPACE_ID ?? "",
+    token: env.CLOUDFLARE_API_TOKEN ?? "", fetchImpl, label: "Safety Map KV",
+  });
+}
+
+// CI plans before npm ci. A missing manifest after listing cannot authorize a write.
 export function createSafetyMapPlanReader(env: Readonly<Record<string, string | undefined>>, fetchImpl = fetch): PlanReader {
-  const { CLOUDFLARE_ACCOUNT_ID: account, KV_NAMESPACE_ID: namespace } = env;
-  const token = env.CLOUDFLARE_API_TOKEN?.trim();
-  if (!account || !namespace || !token || !/^[a-f0-9]{32}$/i.test(account) || !/^[a-f0-9]{32}$/i.test(namespace)) {
-    throw new Error("Safety Map planning requires a valid Cloudflare account, KV namespace and token.");
-  }
-  const base = `https://api.cloudflare.com/client/v4/accounts/${account}/storage/kv/namespaces/${namespace}`;
-  async function read(path: string): Promise<unknown> {
-    const response = await fetchImpl(base + path, {
-      headers: { Authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(30_000),
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error(`Safety Map KV read failed (HTTP ${response.status}).`);
-    }
-    return response.json();
-  }
-  return {
-    async list(prefix) {
-      const page = requireObject(await read(`/keys?prefix=${encodeURIComponent(prefix)}`), "Unreadable KV listing");
-      const info = requireObject(page.result_info, "Missing KV listing metadata");
-      if (page.success !== true || !Array.isArray(page.result) || info.cursor || (info.count != null && info.count !== page.result.length)) {
-        throw new Error("Incomplete or unreadable KV listing");
-      }
-      return page.result.map((item: unknown) => {
-        const { name } = requireObject(item, "Invalid KV key");
-        if (typeof name !== "string" || !name.startsWith(prefix)) throw new Error("Unexpected KV key");
-        return name;
-      });
-    },
-    async get(key) {
-      const manifest = requireObject(await read(`/values/${encodeURIComponent(key)}`), "Invalid KV manifest");
-      return Buffer.from(JSON.stringify(manifest));
-    },
-  };
+  const kv = safetyMapKv(env, fetchImpl);
+  return { list: kv.list, get: kv.get };
 }
 
 function readState(path: string): SafetyMapPublishState {
@@ -222,7 +133,7 @@ function utcDate(seconds: number): string {
 
 function parseManifest(raw: Buffer): Record<string, unknown> {
   try {
-    return requireObject(extractJson(raw, "{"), "manifest is not a JSON object");
+    return requireObject(JSON.parse(raw.toString("utf8")), "manifest is not a JSON object");
   } catch (error) {
     throw new Error(`${MANIFEST_KEY} exists but did not read back as JSON. Refusing to publish over an unknown state.`, { cause: error });
   }
@@ -250,7 +161,9 @@ export async function planSafetyMapPublication({
   const priorManifest = hadManifest ? parseManifest(await adapter.get(MANIFEST_KEY, { text: true })) : undefined;
 
   const today = utcDate(nowSec);
-  const ageSec = nowSec - Number(priorManifest?.asOfSec);
+  const asOf = priorManifest?.asOfSec;
+  const age = typeof asOf === "number" && Number.isSafeInteger(asOf) && asOf > 0
+    ? `${Math.round((nowSec - asOf) / 60)}m` : "unavailable";
   // `ensure` never re-renders a date that is already live: its dated PNG is the
   // URL the digest has embedded and CDNs cache as immutable. Only `force`
   // supersedes a same-day poster.
@@ -276,8 +189,8 @@ export async function planSafetyMapPublication({
 
   if (!hadManifest) io.stdout.write(`No existing ${MANIFEST_KEY} — treating this as the first publication.\n`);
   io.stdout.write(alreadyPublished
-    ? `Manifest for ${today} is already live (data ${Math.round(ageSec / 60)}m old) — ensure mode skips the re-render.\n`
-    : `Proceeding: manifest date=${priorManifest?.date ?? "none"}, today=${today}, event=${eventName}, mode=${mode}, data age=${Math.round(ageSec / 60)}m.\n`);
+    ? `Manifest for ${today} is already live (data age=${age}) — ensure mode skips the re-render.\n`
+    : `Proceeding: manifest date=${priorManifest?.date ?? "none"}, today=${today}, event=${eventName}, mode=${mode}, data age=${age}.\n`);
 
   if (!dryRun) writeState(statePath, state);
   io.writeOutput("already_published", alreadyPublished);
@@ -494,7 +407,8 @@ export function buildSafetyMapSummary(state: SafetyMapPublishState | null, jobSt
 }
 
 function defaultAdapter(): SafetyMapKvAdapter {
-  return new WranglerSafetyMapKvAdapter(process.env.KV_NAMESPACE_ID ?? "");
+  const kv = safetyMapKv(process.env);
+  return { list: kv.list, get: kv.get, put: (key, path) => kv.put(key, readFileSync(path)) };
 }
 
 export async function runSafetyMapPublicationCli(argv: readonly string[], io: PublicationIo = DEFAULT_IO): Promise<void> {
@@ -521,7 +435,7 @@ export async function runSafetyMapPublicationCli(argv: readonly string[], io: Pu
   if (phase === "plan") {
     const mode = values.mode;
     assertCliUsage(mode === "force" || mode === "ensure", "plan requires --mode=force or --mode=ensure");
-    const adapter = process.env.GITHUB_ACTIONS === "true" ? createSafetyMapPlanReader(process.env) : defaultAdapter();
+    const adapter = createSafetyMapPlanReader(process.env);
     await planSafetyMapPublication({ adapter, dryRun: values["dry-run"] === true, eventName: typeof values["event-name"] === "string" ? values["event-name"] : process.env.GITHUB_EVENT_NAME ?? "workflow_dispatch", mode, io, statePath });
   } else if (phase === "render") {
     await renderSafetyMapPublication({ io, outDir, planToken, statePath });
@@ -535,6 +449,4 @@ export async function runSafetyMapPublicationCli(argv: readonly string[], io: Pu
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  void runCliEntrypoint(() => runSafetyMapPublicationCli(process.argv.slice(2)), { label: "publish-safety-score-map", usage: USAGE });
-}
+runDirectCli(import.meta.url, () => runSafetyMapPublicationCli(process.argv.slice(2)), { label: "publish-safety-score-map", usage: USAGE });

@@ -9,8 +9,8 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import { createSourceChecker, unwrapTransparentExpression as unwrapExpression } from "../lib/ts-ast.mts";
 
 const USAGE = "Usage: npm run check:fetch-body-timeouts -- [--json]";
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
-const DEFAULT_ROOTS = ["worker/src", "functions", "shared/lib"];
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".mjs"]);
+const DEFAULT_ROOTS = ["worker/src", "functions", "shared/lib", "scripts", "worker/scripts"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
 const FETCH_NAMES = new Set(["fetch", "fetchWithRetry"]);
 const BODY_READERS = new Set(["json", "text", "arrayBuffer"]);
@@ -85,6 +85,35 @@ function collectFetchBodyTimeoutViolations(
     return FETCH_NAMES.has(node.text) ? node.text : undefined;
   }
 
+  // Node fetch keeps the signal attached through body consumption. Only admit
+  // an explicit timeout or the script retry helper that owns the entire deadline.
+  // Worker fetchWithRetry can finish its deadline at headers, so keep its rule.
+  function boundedScriptRequest(call: ts.CallExpression) {
+    if (!/^(?:worker\/)?scripts\//.test(file)) return false;
+    const callee = unwrapExpression(call.expression);
+    if (fetchName(callee) === "fetchWithRetry") {
+      const spec = checker.getSymbolAtLocation(callee)?.declarations?.find(ts.isImportSpecifier);
+      const declaration = spec?.parent.parent.parent;
+      return declaration && ts.isImportDeclaration(declaration) && ts.isStringLiteral(declaration.moduleSpecifier)
+        && declaration.moduleSpecifier.text.endsWith("/lib/sync-from-api");
+    }
+    const init = call.arguments[1];
+    if (!init || !ts.isObjectLiteralExpression(init)) return false;
+    for (const prop of [...init.properties].reverse()) {
+      if (ts.isSpreadAssignment(prop) || ts.isComputedPropertyName(prop.name)) return false;
+      if (prop.name.getText(sourceFile) !== "signal") continue;
+      if (!ts.isPropertyAssignment(prop)) return false;
+      const signal = prop.initializer;
+      const isTimeout = (node: ts.Expression) => ts.isCallExpression(node)
+        && node.expression.getText(sourceFile) === "AbortSignal.timeout";
+      if (isTimeout(signal)) return true;
+      if (!ts.isCallExpression(signal) || signal.expression.getText(sourceFile) !== "AbortSignal.any") return false;
+      const signals = signal.arguments[0];
+      return signals && ts.isArrayLiteralExpression(signals) && signals.elements.some(isTimeout);
+    }
+    return false;
+  }
+
   function unwrappedResponse(value: ts.Expression) {
     const expression = unwrapExpression(value);
     return ts.isAwaitExpression(expression) ? unwrapExpression(expression.expression) : expression;
@@ -106,7 +135,7 @@ function collectFetchBodyTimeoutViolations(
     }
     if (!expression || !ts.isCallExpression(expression)) return;
     const callee = fetchName(expression.expression);
-    if (!callee) return;
+    if (!callee || boundedScriptRequest(expression)) return;
     const line = sourceFile.getLineAndCharacterOfPosition(declaration.getStart(sourceFile)).line + 1;
     tracked.set(symbol, { name: name.text, line, fetchName: callee });
   }
@@ -176,7 +205,7 @@ function collectFetchBodyTimeoutViolations(
         const line = (target: ts.Node) => sourceFile.getLineAndCharacterOfPosition(target.getStart(sourceFile)).line + 1;
         if (candidate) {
           violations.push({ file, fetchLine: candidate.line, bodyLine: line(node), variable: candidate.name, ...(candidate.fetchName === "fetch" && { fetchName: "fetch" }), method });
-        } else if (ts.isCallExpression(receiver) && fetchName(receiver.expression)) {
+        } else if (ts.isCallExpression(receiver) && fetchName(receiver.expression) && !boundedScriptRequest(receiver)) {
           violations.push({ file, fetchLine: line(receiver), bodyLine: line(node), variable: receiver.expression.getText(sourceFile), fetchName: fetchName(receiver.expression), method });
         }
       }
@@ -193,7 +222,7 @@ export function findFetchBodyTimeoutViolations(
   file = "<source>",
 ): FetchBodyTimeoutViolation[] {
   const sourceFile = ts.createSourceFile("scan.ts", source, ts.ScriptTarget.Latest, true);
-  return collectFetchBodyTimeoutViolations(sourceFile, createSourceChecker([sourceFile]), file);
+  return collectFetchBodyTimeoutViolations(sourceFile, createSourceChecker([sourceFile], { allowJs: true }), file);
 }
 
 function scanFetchSites(cwd: string, roots: readonly string[], includeJson: boolean) {
@@ -210,11 +239,11 @@ function scanFetchSites(cwd: string, roots: readonly string[], includeJson: bool
     candidates.push({ file, sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true), fetch, json });
   }
   const modules = candidates.map(({ sourceFile }) => sourceFile).filter(ts.isExternalModule);
-  const moduleChecker = modules.length ? createSourceChecker(modules) : undefined;
+  const moduleChecker = modules.length ? createSourceChecker(modules, { allowJs: true }) : undefined;
   const timeouts: FetchBodyTimeoutViolation[] = [];
   const generics: UnvalidatedJsonGenericSite[] = [];
   for (const { sourceFile, file, fetch, json } of candidates) {
-    const checker = ts.isExternalModule(sourceFile) ? moduleChecker! : createSourceChecker([sourceFile]);
+    const checker = ts.isExternalModule(sourceFile) ? moduleChecker! : createSourceChecker([sourceFile], { allowJs: true });
     if (fetch) timeouts.push(...collectFetchBodyTimeoutViolations(sourceFile, checker, file));
     if (json) generics.push(...collectUnvalidatedJsonGenericSites(sourceFile, checker, file));
   }
