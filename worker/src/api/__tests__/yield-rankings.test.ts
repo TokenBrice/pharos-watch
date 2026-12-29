@@ -19,11 +19,10 @@ vi.mock("../../lib/safety-score-index", () => ({ loadActiveSafetyScoreIndex: mId
 
 import { handleYieldRankings as handle } from "../cache-handlers";
 import { buildYieldMethodology } from "../../cron/yield-sync/publication-generation";
-import { YIELD_RANKINGS_VERSION_KEY, YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
+import { admitYieldPublication, YIELD_RANKINGS_VERSION_KEY, YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
 import { handleYieldRankingsCoin } from "../yield-rankings-cache";
-import { admitYieldPublication } from "../yield-rankings-cache-freshness";
 import { applyReviewedYieldHolds } from "../yield-rankings-cache-read";
 import { isReviewedPublishedYieldSourceExcluded } from "../../lib/yield-config/yield-opportunity-exclusions";
 import { MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
@@ -66,7 +65,7 @@ const baseRow = mkRank({
 });
 const basePay: YieldRankingsResponse = {
   rankings: [baseRow], riskFreeRate: 4.13, benchmarks: { USD: baseBench }, scalingFactor: 8, medianApy: 3.55, updatedAt: V748_AT, publication: pub(V748_AT),
-  provenance: { selectionMethod: "confidence-weighted", benchmark: baseBench, benchmarks: { USD: baseBench }, dlPools: { mode: "dex-cache", updatedAt: V748_AT - 240, ageSeconds: 240, poolCount: 842, fallbackMode: null }, safetySnapshot: { kind: "degraded", coverageRatio: 0.8464, coveredCount: 109, trackedCount: 129, reason: null, publishedAt: V748_AT } },
+  provenance: { selectionMethod: "confidence-weighted", benchmark: baseBench, benchmarks: { USD: baseBench }, safetySnapshot: { kind: "degraded", coverageRatio: 0.8464, coveredCount: 109, trackedCount: 129, reason: null, publishedAt: V748_AT } },
 };
 const ratedRow = (ex: Record<string, unknown> = {}) => ({ ...baseRow, id: "rated-coin", symbol: "RATE", name: "Rated Coin", ...ex }) as YieldRanking;
 const basePys = (safetyScore: number, sourceRiskPenalty: number) => computePYS({ apy30d: baseRow.apy30d, safetyScore, apyVarianceScore: varScore(baseRow.yieldStability), scalingFactor: basePay.scalingFactor, benchmarkRate: baseRow.benchmarkRate ?? null, sourceRiskPenalty });
@@ -118,7 +117,7 @@ describe("handleYieldRankings", () => {
         mkRank({ id: "orphan-coin", symbol: "ORPH", name: "Orphan Coin", ...flatApy(9.9), yieldSource: "Source C", yieldType: "lending-vault", dataSource: "defillama", sourceTvlUsd: 100_000, pharosYieldScore: 99, safetyScore: 99, safetyGrade: "A+", yieldToRisk: 1, excessYield: 5, yieldStability: 1, apyVariance30d: 0, apyMin30d: 9.9, apyMax30d: 9.9, provenance: null }),
       ],
       riskFreeRate: 4.25, scalingFactor: 8, medianApy: 4.2, updatedAt: at, publication: pub(at),
-      provenance: { selectionMethod: "confidence-weighted", benchmark: { rate: 4.25, recordDate: "2026-03-12", fetchedAt: at, ageSeconds: 30, source: "fred", isFallback: false, fallbackMode: null }, dlPools: { mode: "dex-cache", updatedAt: at, ageSeconds: 30, poolCount: 10, fallbackMode: null }, safetySnapshot: { kind: "ok", coverageRatio: 0.5, coveredCount: 1, trackedCount: 2, reason: null, source: "safety-score-v9-publication", publicationGenerationId: `report-cards:v9:${at}`, methodologyVersion: V9_VER, publishedAt: at } },
+      provenance: { selectionMethod: "confidence-weighted", benchmark: { rate: 4.25, recordDate: "2026-03-12", fetchedAt: at, ageSeconds: 30, source: "fred", isFallback: false, fallbackMode: null }, safetySnapshot: { kind: "ok", coverageRatio: 0.5, coveredCount: 1, trackedCount: 2, reason: null, source: "safety-score-v9-publication", publicationGenerationId: `report-cards:v9:${at}`, methodologyVersion: V9_VER, publishedAt: at } },
     }, at);
     const res = await handle(db), body = await readJson<YieldRankingsResponse & { _meta: { ageSeconds: number } }>(res, 200);
     expect(body.rankings.map((r) => r.id)).toEqual(["rated-coin", "nr-coin", "orphan-coin"]);
@@ -437,17 +436,25 @@ describe("handleYieldRankings", () => {
     }
   });
 
-  it("expires a clockless DeFiLlama score on the original batch clock", async () => {
+  it.each(["defillama", "defillama-auto"] as const)("reads historical %s without scoring by the retired batch clock", async (dataSource) => {
     const at = nowS();
-    const db = dbWith([mkRank({ id: "rated-coin", dataSource: "defillama", yieldType: "lending-vault", warningSignals: ["data-freshness-unknown"], sourceRisk: { sourceAgeSeconds: null }, provenance: mkProv({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }) })], { methodology: buildYieldMethodology(at), provenance: { ...basePay.provenance!, dlPools: { ...basePay.provenance!.dlPools!, updatedAt: at - 6 * 3600 + 30 } } }, at);
-    const urls = [new URL("https://api.pharos.watch/api/yield-rankings"), new URL("https://api.pharos.watch/api/yield-rankings?projection=summary")];
-    const stored = await Promise.all(urls.map((u) => handle(db, u)));
-    vi.stubGlobal("caches", { default: { match: vi.fn(async (k: Request) => stored[urls.findIndex((u) => u.href === k.url)]) } });
-    for (const r of stored) { expect(r.headers.get("Cache-Control")).toBe("public, s-maxage=30, max-age=30"); expect((await r.clone().json() as YieldRankingsResponse).rankings[0].pharosYieldScore).toEqual(expect.any(Number)); }
-    for (const s of [29, 30]) { vi.setSystemTime((at + s) * 1000); for (const [i, u] of urls.entries()) expect(await readEdgeCache({ cacheKey: new Request(u), skipCache: false })).toBe(s === 29 ? stored[i] : null); }
-    const bnd = await handle(db); expectNoStore(bnd);
-    expect((await readJson<YieldRankingsResponse>(bnd, 200)).rankings[0]).toMatchObject({ pharosYieldScore: expect.any(Number), pysNullReason: null, warningSignals: expect.arrayContaining(["data-freshness-unknown"]), provenance: { sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown", scoreQualification: "partial" }, sourceRisk: { sourceAgeSeconds: null } });
-    vi.setSystemTime((at + 31) * 1000); expect((await getJson(db)).rankings[0]).toMatchObject({ pharosYieldScore: null, pysNullReason: "source-stale" });
+    const db = dbWith([mkRank({
+      id: "rated-coin", dataSource, yieldType: "lending-vault", warningSignals: ["data-freshness-unknown"],
+      sourceRisk: { sourceAgeSeconds: null },
+      provenance: mkProv({ sourceKey: `${dataSource}:legacy`, sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }),
+    })], {
+      methodology: buildYieldMethodology(at),
+      provenance: { ...basePay.provenance!, hasDlPoolRows: true,
+        dlPools: { mode: "dex-cache", updatedAt: at, ageSeconds: 0, poolCount: 1, fallbackMode: null } },
+    }, at);
+    for (const suffix of ["", "?projection=summary"]) {
+      const body = await getJson(db, new URL("https://api.pharos.watch/api/yield-rankings" + suffix));
+      expect(body.rankings[0]).toMatchObject({
+        dataSource, pharosYieldScore: null, pysNullReason: "source-freshness-unknown",
+      });
+      expect(body.provenance).not.toHaveProperty("dlPools");
+      expect(body.provenance).not.toHaveProperty("hasDlPoolRows");
+    }
   });
 
   it("advances legacy source ages without an observation timestamp", async () => {
@@ -639,7 +646,7 @@ describe("yield rankings pipeline-gap rank attribution", () => {
         mkRank({ id: "peer-coin", symbol: "PEER", name: "Peer Coin", currentApy: 6.5, apy7d: 6.4, apy30d: 6.3, apyBase: 6.3, yieldSource: "Source B", sourceTvlUsd: 2e6, pharosYieldScore: 10, safetyScore: 40, safetyGrade: "NR", publishedRank: 2, provenance: poolProv("pool-b", at, { benchmarkRecordDate: "2026-03-12" }) }),
       ],
       riskFreeRate: 4.25, benchmarks: { USD: bm }, scalingFactor: 8, medianApy: 4.2, updatedAt: at, publication: pub(at),
-      provenance: { selectionMethod: "confidence-weighted", benchmark: bm, benchmarks: { USD: bm }, dlPools: { mode: "dex-cache", updatedAt: at, ageSeconds: 30, poolCount: 10, fallbackMode: null }, safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 2, trackedCount: 2, reason: null, source: "safety-score-v9-publication", safetyScoreIdentity: id, publicationGenerationId: id.publicationGenerationId, methodologyVersion: id.methodologyVersion, publishedAt: at } },
+      provenance: { selectionMethod: "confidence-weighted", benchmark: bm, benchmarks: { USD: bm }, safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 2, trackedCount: 2, reason: null, source: "safety-score-v9-publication", safetyScoreIdentity: id, publicationGenerationId: id.publicationGenerationId, methodologyVersion: id.methodologyVersion, publishedAt: at } },
     } satisfies YieldRankingsResponse, at);
     const index = idxSrc([["rated-coin", 0, "NR"], ["peer-coin", 60, "B"]], id, NOW);
     if (index.kind !== "v9") throw new Error("Missing live test index");

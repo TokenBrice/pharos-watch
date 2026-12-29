@@ -1,19 +1,47 @@
+import { makeAltYieldSource, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
+import type { YieldDeploymentPlace, YieldRanking } from "@shared/types/yield";
+
 export function yieldCacheRow(key: string, updatedAt: number, payload: unknown) {
   return { key, updated_at: updatedAt, value: JSON.stringify(payload) };
 }
 
-export function healthyYieldProvenance(now: number, coveredCount: number, overrides: Record<string, unknown> = {}) {
+export function publishedRankings(updatedAt: number) {
   return {
-    safetySnapshot: { coverageRatio: 1, coveredCount, trackedCount: coveredCount, reason: null },
+    updatedAt, riskFreeRate: 4, scalingFactor: 8, medianApy: null,
+    publication: { generationId: `yield-${updatedAt}`, status: "published", schemaVersion: 1, updatedAt, cutoffAt: updatedAt },
+  };
+}
+
+export function publishedRankingsRow(updatedAt: number, payload: {
+  rankings: Partial<YieldRanking>[];
+  updatedAt?: number;
+  benchmarks?: Record<string, unknown>;
+  provenance?: Record<string, unknown>;
+}) {
+  return yieldCacheRow("yield-rankings", updatedAt, {
+    ...publishedRankings(updatedAt), ...payload, rankings: payload.rankings.map(makeYieldRanking),
+  });
+}
+
+export function healthyYieldProvenance(now: number, coveredCount: number, overrides: {
+  safetySnapshot?: Record<string, unknown>;
+  benchmark?: Record<string, unknown>;
+  benchmarks?: Record<string, unknown>;
+} = {}) {
+  return {
+    selectionMethod: "confidence-weighted",
+    safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount, trackedCount: coveredCount, reason: null, ...overrides.safetySnapshot },
     benchmark: {
+      rate: 4,
       fetchedAt: now - 3600,
       ageSeconds: 3600,
       recordDate: new Date(now * 1000).toISOString().slice(0, 10),
       source: "tbill-cache",
       isFallback: false,
       fallbackMode: null,
+      ...overrides.benchmark,
     },
-    ...overrides,
+    benchmarks: overrides.benchmarks,
   };
 }
 
@@ -51,7 +79,7 @@ interface LiveShapeRow {
   dataSource: string;
   apyBase: number | null;
   apyReward: number | null;
-  deploymentPlace: string | null;
+  deploymentPlace: YieldDeploymentPlace | null;
   hasDepth: boolean;
   hasRewardShare: boolean;
   isBest: boolean;
@@ -131,11 +159,11 @@ function liveShapeSourceRisk(row: LiveShapeRow) {
  * alternates ride on the first ranking, mirroring the published payload where an
  * alt row carries `dataSource` and `sourceRisk` but no APY split.
  */
-export function liveShapeRankings(rows: LiveShapeRow[]) {
+export function liveShapeRankings(rows: LiveShapeRow[]): Partial<YieldRanking>[] {
   const bestRows = rows.filter((row) => row.isBest);
   const altSources = rows
     .filter((row) => !row.isBest)
-    .map((row, index) => ({
+    .map((row, index) => makeAltYieldSource({
       sourceKey: `alt-${index}`,
       dataSource: row.dataSource,
       sourceRisk: liveShapeSourceRisk(row),

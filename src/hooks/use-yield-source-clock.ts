@@ -11,7 +11,7 @@ import {
   type YieldSourceClockInput,
   type YieldSourceDisplayClock,
 } from "@/lib/yield-source-presentation";
-import type { YieldRankingsCoinResponse, YieldRankingsResponse, YieldSourceInputMeta } from "@shared/types/yield";
+import type { YieldRankingsCoinResponse, YieldRankingsResponse } from "@shared/types/yield";
 
 export { useLiveYieldRankings } from "@/hooks/use-live-yield-rankings";
 
@@ -36,14 +36,13 @@ export function useYieldSourceClock(
 /** Age delivery-based scores on the source clock while the response is cached. */
 export function useYieldDeliveryScores<Row extends YieldWorkbenchRanking>(
   rows: Row[] | undefined,
-  pools: YieldSourceInputMeta | undefined,
   sources: readonly YieldSourceClockInput[],
   assessedAt: number | null,
   dataUpdatedAt: number,
   fullCohort = true,
   cohortValidUntil?: number,
 ) {
-  const delivery = useYieldDeliveryWindow(rows, pools, assessedAt, cohortValidUntil);
+  const delivery = useYieldDeliveryWindow(rows, assessedAt, cohortValidUntil);
   const sourceClock = useYieldSourceClock(sources, assessedAt, delivery.expiresAtMs);
   const rankings = useProjectedYieldRankings(rows, delivery, sourceClock.nowMs, dataUpdatedAt, fullCohort);
   return { rankings, sourceClock };
@@ -62,7 +61,7 @@ export function useYieldCoinRankings(
   const assessedAt = resolveYieldSourceAssessedAt(response?._meta ?? responseMeta, dataUpdatedAt);
   const scoped = response?.projection !== undefined ? response : undefined;
   const { rankings, sourceClock } = useYieldDeliveryScores(
-    response?.rankings, response?.provenance?.dlPools, sources, assessedAt, dataUpdatedAt,
+    response?.rankings, sources, assessedAt, dataUpdatedAt,
     !scoped, scoped?.cohortValidUntil,
   );
   const agedData = useMemo(

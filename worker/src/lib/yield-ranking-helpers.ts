@@ -3,7 +3,6 @@ import { computePYSFromComponents, computePysComponents, PYS_APY_SANITY_MAX, typ
 import type { YieldEvidenceClass, YieldPysNullReason } from "@shared/types/yield";
 import type { YieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
 import { assessYieldEvidence } from "@shared/lib/yield-evidence";
-import { isFiniteNumber } from "@shared/lib/type-guards";
 import {
   CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS,
   CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS,
@@ -178,12 +177,6 @@ export function scoreYieldPys(input: PysNullReasonInput & { nullReason: YieldPys
     pharosYieldScore: pysNullReason == null && Number.isFinite(computedScore) ? computedScore : null,
     pysNullReason,
   };
-}
-
-export { isDefiLlamaDataSource } from "@shared/lib/yield-pool-dependencies";
-
-export function readDefiLlamaBatchTimestamp(value: unknown, nowSec = Infinity): number | null {
-  return isFiniteNumber(value) && value > 0 && value <= nowSec ? value : null;
 }
 
 export function getRankingStaleThresholdMs(dataSource: string, sourceKey?: string | null): number {

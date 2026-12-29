@@ -50,13 +50,9 @@ export function dexLiquidityDegradedReason(params: {
   const rejectionReason = params.analysis.sourceCoverage?.poolRejectionCoverage?.reason;
   if (rejectionReason) return rejectionReason;
   if (!params.analysis.previousCoverageBaselineAvailable) return "previous-coverage-baseline-unavailable";
-  // Cross-basis near misses remain visible in diagnostics. Only the hard
-  // stops span the cutover, or a level shift could prevent a clean native run.
-  if (!params.analysis.sourceCoverage?.guardReference) {
-    if (params.analysis.nearCoverageGuard) return "near-coverage-guard";
-    if (params.analysis.nearValueGuard) return "near-value-guard";
-    if (params.analysis.nearMajorCoverageGuard) return "near-major-coverage-guard";
-  }
+  if (params.analysis.nearCoverageGuard) return "near-coverage-guard";
+  if (params.analysis.nearValueGuard) return "near-value-guard";
+  if (params.analysis.nearMajorCoverageGuard) return "near-major-coverage-guard";
   if (params.persistence.orphanCleanupFailed) return "orphan-cleanup-failed";
   if (params.persistence.retention?.error != null || params.dexPriceDiagnostics?.retention?.error != null) {
     return "retention-prune-failed";

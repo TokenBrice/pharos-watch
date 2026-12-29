@@ -1,17 +1,14 @@
 import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
 import {
-  YieldPublicationMetadataSchema,
   YIELD_BENCHMARK_KEY_VALUES,
   type YieldRanking,
   type YieldRankingsResponse,
 } from "@shared/types/yield";
-import { isRecord, numberValue as finiteNumber } from "@shared/lib/type-guards";
+import { numberValue as finiteNumber } from "@shared/lib/type-guards";
 import {
   getRankingStaleThresholdMs,
   getRankingAgingThresholdMs,
   getComparisonAnchorStaleThresholdMs,
-  isDefiLlamaDataSource,
-  readDefiLlamaBatchTimestamp,
 } from "../lib/yield-ranking-helpers";
 import {
   benchmarkRecordObservedAtSeconds,
@@ -26,29 +23,11 @@ import { type ActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import { resolveYieldBenchmarkDependencies } from "../lib/yield-config/yield-benchmark-dependencies";
 import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "@shared/lib/status-thresholds";
 
-/** Only an admitted publication can lend its cache row clock to a response. */
-export function admitYieldPublication(payload: unknown, rowUpdatedAt: number | undefined) {
-  if (!isRecord(payload) || rowUpdatedAt == null || !Number.isSafeInteger(rowUpdatedAt)
-    || rowUpdatedAt <= 0 || payload.updatedAt !== rowUpdatedAt) return null;
-  const publication = YieldPublicationMetadataSchema.safeParse(payload.publication).data;
-  if (!publication?.generationId?.trim() || publication.status !== "published" || publication.schemaVersion !== 1
-    || publication.updatedAt !== rowUpdatedAt || publication.cutoffAt == null || publication.cutoffAt <= 0) return null;
-  return publication;
-}
-
-export function getDefiLlamaDeliveryAt(payload: Pick<YieldRankingsResponse, "methodology" | "provenance">, now?: number): number | null {
-  const pools = payload.provenance?.dlPools;
-  // A retained pre-v8.58 publication still follows its original score eligibility.
-  return Number(payload.methodology?.version) >= 8.58 && pools?.mode !== "unavailable"
-    ? readDefiLlamaBatchTimestamp(pools?.updatedAt, now) : null;
-}
-
-/** The clock that bounds a row whose provider publishes no observation time. */
-export function getRowDeliveryAt(row: Pick<YieldRanking, "dataSource" | "provenance">, poolDeliveryAt: number | null, now?: number): number | null {
-  if (isDefiLlamaDataSource(row.dataSource)) return poolDeliveryAt;
-  // Publications before v8.76 carry no fetch time here and stay unscored.
-  return isClocklessProviderSource(row.provenance?.sourceKey)
-    ? readDefiLlamaBatchTimestamp(row.provenance?.sourceFetchedAt, now) : null;
+/** Only clockless protocol quotes can use their own fetch time in place of an observation. */
+export function getRowDeliveryAt(row: Pick<YieldRanking, "dataSource" | "provenance">, now = Infinity): number | null {
+  if (row.dataSource !== "protocol-api" || !isClocklessProviderSource(row.provenance?.sourceKey)) return null;
+  const fetchedAt = finiteNumber(row.provenance?.sourceFetchedAt);
+  return fetchedAt != null && fetchedAt > 0 && fetchedAt <= now ? fetchedAt : null;
 }
 
 export function resolvePublishedBenchmarks(payload: YieldRankingsResponse) {
@@ -98,14 +77,10 @@ export function ageYieldRankings(payload: YieldRankingsResponse, publishedAt: nu
     ...payload,
     benchmarks,
     provenance: payload.provenance ? {
-      ...payload.provenance,
+      selectionMethod: payload.provenance.selectionMethod,
+      safetySnapshot: payload.provenance.safetySnapshot,
+      liveSafetyHydration: payload.provenance.liveSafetyHydration,
       benchmark: ageBenchmark(payload.provenance.benchmark),
-      ...(payload.provenance.dlPools ? {
-        dlPools: {
-          ...payload.provenance.dlPools,
-          ageSeconds: age(payload.provenance.dlPools.updatedAt, null),
-        },
-      } : {}),
       ...(benchmarks ? { benchmarks } : {}),
     } : payload.provenance,
     rankings: payload.rankings.map((row) => {
@@ -159,7 +134,6 @@ export function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publish
   const origin = (observedAt: number | null | undefined, age: number | null | undefined) =>
     finiteNumber(observedAt) ?? (finiteNumber(age) != null ? publishedAt - Math.max(0, age!) : null);
   const benchmarks = resolvePublishedBenchmarks(payload);
-  const poolDeliveryAt = getDefiLlamaDeliveryAt(payload);
   for (const row of payload.rankings) {
     const sourceKey = row.provenance?.sourceKey;
     if (unwrapLinkedVariantSourceKey(sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey) {
@@ -181,7 +155,7 @@ export function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publish
         boundary(`source-aging:${row.id}`, source, getRankingAgingThresholdMs(row.dataSource, sourceKey) / 1000);
         const staleBudget = getRankingStaleThresholdMs(row.dataSource, sourceKey) / 1000;
         boundary(`source-stale:${row.id}`, source, staleBudget);
-        const deliveryAt = source == null ? getRowDeliveryAt(row, poolDeliveryAt) : null;
+        const deliveryAt = source == null ? getRowDeliveryAt(row) : null;
         if (deliveryAt != null) {
           boundary(`delivery-stale:${row.id}`, deliveryAt, staleBudget);
           transitionAt(`delivery-admission:${row.id}`, Math.ceil(deliveryAt));

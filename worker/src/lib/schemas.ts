@@ -164,24 +164,16 @@ const DexSubgraphFailuresSchema = z.array(z.object({
 export const DexLiquiditySourceModeSchema = z.enum(["native", "full", "yields-absent", "direct-only"]);
 
 /** Bounded carry across degraded runs, including outages longer than the cron history window. */
-const DexLiquidityGuardTotalsSchema = z.object({
+export const DexLiquidityCleanReferenceSchema = z.object({
   generationId: z.string().min(1),
   coverage: z.number().int().positive(),
+  ratedCoverage: z.number().int().positive(),
   globalTvl: z.number().positive(),
   topTen: z.array(z.object({
     stablecoin_id: z.string().min(1),
     total_tvl_usd: z.number().positive(),
     effective_tvl_usd: z.number().nonnegative(),
   })).length(10).refine((rows) => new Set(rows.map((row) => row.stablecoin_id)).size === 10),
-});
-
-// A pre-cutover reference can enforce the ordinary hard stops only.
-export const DexLiquidityGuardReferenceSchema = DexLiquidityGuardTotalsSchema.extend({
-  methodologyVersion: z.string().regex(/^\d+\.\d+$/),
-});
-
-export const DexLiquidityCleanReferenceSchema = DexLiquidityGuardTotalsSchema.extend({
-  ratedCoverage: z.number().int().positive(),
   watchlistTvl: z.record(z.string(), z.number().positive()),
 });
 
@@ -229,7 +221,6 @@ export const DexLiquidityCronMetadataSchema = z.object({
   sourceCoverage: z
     .object({
       cleanReference: DexLiquidityCleanReferenceSchema.optional(),
-      guardReference: DexLiquidityGuardReferenceSchema.optional(),
       cleanChainTvl: z.object({
         generationId: z.string().trim().min(1),
         tvl: z.record(z.string().min(1), z.number().nonnegative()).refine((values) => Object.keys(values).length > 0),

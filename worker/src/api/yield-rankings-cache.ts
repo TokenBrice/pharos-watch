@@ -11,6 +11,7 @@ import { loadActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../lib/yield-config/yield-opportunity-exclusions";
 import { readCoinProjectionId } from "../lib/api-coin-projection";
 import {
+  admitYieldPublication,
   readYieldRankingsCache,
   readYieldRankingsCoinCache,
   readYieldCoinCohort,
@@ -20,11 +21,10 @@ import {
   releaseYieldCoinCohort,
   YIELD_COHORT_LAST_EXPIRY_CACHE_KEY,
 } from "../lib/yield-rankings-coin-cache";
-import { admitYieldPublication, ageYieldRankings, resolveYieldCohortExpiry } from "./yield-rankings-cache-freshness";
+import { ageYieldRankings, resolveYieldCohortExpiry } from "./yield-rankings-cache-freshness";
 import { hydrateYieldPayload } from "./yield-rankings-cache-hydration";
 import { buildYieldRankingsResponse, applyReviewedYieldHolds } from "./yield-rankings-cache-read";
 
-export { admitYieldPublication } from "./yield-rankings-cache-freshness";
 export { handleYieldRankings } from "./yield-rankings-cache-read";
 
 const lastRecordedYieldCohortExpiryByDb = new WeakMap<D1Database, number>();

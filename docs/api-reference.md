@@ -224,7 +224,7 @@ Yield source freshness is separate from publication freshness. Unknown observati
 
 Clockless Pendle and Beefy rows can carry PYS through their source delivery budget (48 hours for Pendle, six hours for Beefy) using each row's `provenance.sourceFetchedAt` while preserving null observation clocks and the `data-freshness-unknown` warning. Rankings recheck delivery clocks at serve time, and browser and edge cache lifetimes for delivery-based scores end by the delivery deadline. Coin responses also expire by the full cohort's next evidence deadline.
 
-`provenance.dlPools` and `provenance.hasDlPoolRows` are legacy optional fields retained for backward compatibility with historical cached payloads and are no longer emitted on new publications; the reference-rates strip no longer renders a pool-input freshness pill. If a legacy cached payload includes `provenance.dlPools`, full, summary, and coin rankings still recompute `provenance.dlPools.ageSeconds` from its original `updatedAt` without renewing that clock.
+The schema accepts legacy `provenance.dlPools` and `provenance.hasDlPoolRows` fields in historical cached payloads. New publications and hydrated full, summary, and coin responses omit both fields. The reference-rates strip no longer shows pool-input freshness.
 
 Yield history may include a top-level `warning` explaining publication-cutoff fallback. A point with unreadable stored warnings returns `warningSignals: []` with `warningSignalsStatus: "unreadable"`; that marker is not a clean warning assessment. Each point's `pysReproducibility` is `exact`, `not-scored`, `legacy-partial`, or `invalid`: only `exact` affirms reproduction from the publish-time input snapshot, while legacy/absent evidence and invalid snapshots remain explicit.
 

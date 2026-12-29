@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { YieldCoinCohortSchema, type YieldCoinCohort } from "@shared/types/yield";
+import { isRecord } from "@shared/lib/type-guards";
+import { YieldCoinCohortSchema, YieldPublicationMetadataSchema, type YieldCoinCohort } from "@shared/types/yield";
 import { runFencedBestEffort } from "./db";
 import { getCache, MATCHING_CACHE_VERSION_KEY_SQL } from "./db-cache";
 import { parseJsonObjectWithSchema } from "./json-parse";
@@ -9,6 +10,16 @@ export const YIELD_RANKINGS_READ_KEYS = [YIELD_RANKINGS_VERSION_KEY, "yield-rank
 
 export function readYieldRankingsCache(db: D1Database) {
   return getCache(db, "yield-rankings", undefined, YIELD_RANKINGS_VERSION_KEY);
+}
+
+/** Only an admitted publication can lend its cache row clock to a response. */
+export function admitYieldPublication(payload: unknown, rowUpdatedAt: number | undefined) {
+  if (!isRecord(payload) || rowUpdatedAt == null || !Number.isSafeInteger(rowUpdatedAt)
+    || rowUpdatedAt <= 0 || payload.updatedAt !== rowUpdatedAt) return null;
+  const publication = YieldPublicationMetadataSchema.safeParse(payload.publication).data;
+  if (!publication?.generationId?.trim() || publication.status !== "published" || publication.schemaVersion !== 1
+    || publication.updatedAt !== rowUpdatedAt || publication.cutoffAt == null || publication.cutoffAt <= 0) return null;
+  return publication;
 }
 
 const COHORT_CACHE_KEY = "yield-rankings:coin-cohort:v3";

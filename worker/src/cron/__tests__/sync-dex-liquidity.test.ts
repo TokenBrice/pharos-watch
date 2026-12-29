@@ -161,6 +161,37 @@ const guardDb = (tables: Array<MockTableConfig & { alsoMatch?: string }>, ov: Re
   }, ...ov,
 });
 
+function publishedGuardDb(rejection: string) {
+  const at = nowS() - 3600;
+  const rows = [...fx.current.scores.scores.keys()].map((stablecoin_id) => ({
+    stablecoin_id, total_tvl_usd: 10, effective_tvl_usd: 10, coverage_class: "primary", liquidity_score: 80,
+    generation_id: "accepted", methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
+  }));
+  // Keep the latest clean reference intact. Older runs independently exercise
+  // the trailing median guards without tripping the native publication floors.
+  const history = [0, 1, 2, 3].map((i) => ({
+    started_at: at - i * 3600, status: "ok", metadata: js({
+      sourceMode: "native", methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION,
+      persistence: { skipped: false, generationId: i === 0 ? "accepted" : `earlier-${i}` },
+      sourceCoverage: {
+        dlProtocolsAvailable: true, retainedPoolCountBySourceFamily: { direct_api: 1 },
+        currentCoverage: i > 0 && rejection === "coverage" ? 100 : rows.length,
+        currentGlobalTvl: i > 0 && rejection === "value" ? 1e9 : 100,
+      },
+    }),
+  }));
+  return guardDb([
+    coverageCount(rows.length),
+    matchFirst("SELECT total_tvl_usd, updated_at", {
+      total_tvl_usd: 100, updated_at: at, publication_generation_id: "accepted", methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
+    }),
+    ...coverageRows(rows),
+    { match: "FROM cron_runs", rows: history },
+    { match: "SELECT stablecoin_id, pool_count", rows: rows.slice(0, 5) },
+    { match: "FROM dex_liquidity_run_rows r", rows },
+  ]);
+}
+
 async function runCycle(database: D1Database = db, gk: string | null = GK, sig?: AbortSignal, cgKey?: string | null, rpcs?: Map<string, ChainRpcConfig>, prog?: CronProgressReporter, opts?: { publishShadowTargets?: boolean }): Promise<CronResult> {
   await stageFn(database, gk, sig, cgKey, rpcs, prog); return consumeStageFn(database, sig, prog, undefined, opts);
 }
@@ -308,9 +339,16 @@ describe("dex liquidity scoring stage cycle", () => {
     let cat = "accepted-targets"; vm(pubTargets).mockImplementationOnce(async () => { cat = "candidate-targets"; });
     if (rej === "critical-source") fx.current.primary.dlProtocolsAvailable = false;
     if (rej === "persistence") vm(persistScores).mockRejectedValueOnce(new Error("liquidity publication failed"));
-    const gdb = guardDb([{ match: "SELECT coverage_class, COUNT(*) as cnt", rows: [] }, coverageCount(rej === "coverage" ? 100 : 1), globalLiquidity({ total_tvl_usd: rej === "value" ? 1e9 : 100, updated_at: 1_777_556_412 }),...coverageRows(), { match: "FROM cron_runs", rows: [] }, { match: "WHERE stablecoin_id IN", rows: [] }, emptyProtocolRows()]);
-    if (rej === "critical-source") expect((await runCycle(gdb, GK)).status).toBe("degraded");
-    else await expect(runCycle(gdb, GK)).rejects.toThrow(rej === "persistence" ? "liquidity publication failed" : "coverage guard tripped");
+    const gdb = publishedGuardDb(rej);
+    if (rej === "critical-source") {
+      const result = await runCycle(gdb, GK);
+      expect(result.status).toBe("degraded");
+      expect(readMeta(result).persistence.skippedReason).toBe("defillama-protocols-unavailable");
+    } else {
+      const error = rej === "persistence" ? "liquidity publication failed"
+        : rej === "value" ? "value coverage guard tripped" : "coverage guard tripped: current=";
+      await expect(runCycle(gdb, GK)).rejects.toThrow(error);
+    }
     expect(cat).toBe("accepted-targets"); expect(pubTargets).not.toHaveBeenCalled(); fx.reset(); expect((await runCycle()).status).toBe("ok"); expect(cat).toBe("candidate-targets"); expect(pubTargets).toHaveBeenCalledOnce(); expect(vm(pubTargets).mock.invocationCallOrder[0]).toBeGreaterThan(vm(persistScores).mock.invocationCallOrder.slice(-1)[0]!);
   });
 
@@ -433,7 +471,7 @@ describe("dex liquidity scoring stage cycle", () => {
       globalLiquidity({ total_tvl_usd: 100 }),
       ...coverageRows([{ stablecoin_id: USDC, total_tvl_usd: 100 }]),
       emptyProtocolRows(),
-      { match: "SELECT started_at, status, metadata", alsoMatch: "cron_runs", rows: [{ started_at: 1, status: "ok", metadata: js({ methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, stagedPoolsMerged: 10, stagedPoolsSkipped: 0, sourceCoverage: { dlYieldsAvailable: true, dlProtocolsAvailable: true, currentGlobalTvl: 100, priceObservationCoins: 5, measuredBalanceCoveragePct: 0.5, weakCoverageCoins: 0, qualityDriftCandidates: [{ flag: "price-observation-drop", consecutiveRuns: 1, baselineValue: 5, observedValue: 1 }, { flag: "measured-balance-drop", consecutiveRuns: 1, baselineValue: 0.5, observedValue: 0 }, { flag: "watchlist-pool-drop:usdc-circle", consecutiveRuns: 1, baselineValue: 5, observedValue: 1 }] } }) }] },
+      { match: "SELECT started_at, status, metadata", alsoMatch: "cron_runs", rows: [{ started_at: 1, status: "ok", metadata: js({ methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, stagedPoolsMerged: 10, stagedPoolsSkipped: 0, sourceMode: "native", sourceCoverage: { dlProtocolsAvailable: true, currentGlobalTvl: 100, priceObservationCoins: 5, measuredBalanceCoveragePct: 0.5, weakCoverageCoins: 0, qualityDriftCandidates: [{ flag: "price-observation-drop", consecutiveRuns: 1, baselineValue: 5, observedValue: 1 }, { flag: "measured-balance-drop", consecutiveRuns: 1, baselineValue: 0.5, observedValue: 0 }, { flag: "watchlist-pool-drop:usdc-circle", consecutiveRuns: 1, baselineValue: 5, observedValue: 1 }] } }) }] },
       { match: "WHERE stablecoin_id IN", rows: [{ stablecoin_id: USDC, pool_count: 5, coverage_confidence: 0.9, total_tvl_usd: 100, balance_measured_tvl_usd: 50 }] },
     ], { batch: db.batch, exec: db.exec, dump: db.dump });
     const m = readMeta(await runCycle(driftDb, GK)); expect(m.sourceCoverage).toMatchObject({ qualityDriftSeverity: "high", coinsWithoutMeasuredBalances: 1, coinsGtOnly: 1, coinsCrawlerOnly: 1, coinsPriceOnlyNoMeasuredLiquidity: 1 });
@@ -636,7 +674,7 @@ describe("dex liquidity stage same-hour recovery", () => {
       h.sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
         VALUES ('sync-dex-liquidity', ?, 1000, 'ok', ?)`).run(previousAt, js({
           methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, persistence: { skipped: false, generationId: "clean" },
-          sourceCoverage: { dlYieldsAvailable: true, dlProtocolsAvailable: true, currentGlobalTvl: 1e6 },
+          sourceMode: "native", sourceCoverage: { dlProtocolsAvailable: true, currentGlobalTvl: 1e6 },
         }));
       for (const id of [...ids, "__global__"]) {
         const tvl = id === "__global__" ? 1e6 : 1e5;

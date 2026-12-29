@@ -185,7 +185,6 @@ const CIRCUIT_PROVIDER_BY_KEY: Readonly<Record<string, string>> = {
   "defillama-stablecoins": "defillama",
   "defillama-stablecoin-detail": "defillama",
   "defillama-coins": "defillama",
-  "defillama-yields": "defillama",
   "defillama-protocols": "defillama",
   "defillama-protocol-detail": "defillama",
   "alchemy": "alchemy",

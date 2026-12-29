@@ -50,7 +50,7 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v17 (7.68): older captures carry pool values priced by the pool's own spot price.
 // v18 (7.69): older captures miss the held 24h zero of rows that list only a week, and its clock.
 // v19 (7.74): older captures carry Aero pools without native 24h volume or its window clock.
-// v20: explicit source mode gates emergency publication. v19 can derive it from the availability flag.
+// v20 captures record the emergency source mode. Replay derives it for v19 from the availability flag.
 // v21 (7.76): only native and discovered inventory may enter live publication.
 // Replay validates v19/v20 with the original minimum even after the provider retires.
 const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 21;

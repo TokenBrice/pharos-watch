@@ -1,5 +1,5 @@
 import { MATCHING_CACHE_VERSION_KEY_SQL } from "../db-cache";
-import { YIELD_RANKINGS_READ_KEYS, YIELD_RANKINGS_VERSION_KEY } from "../yield-rankings-coin-cache";
+import { admitYieldPublication, YIELD_RANKINGS_READ_KEYS, YIELD_RANKINGS_VERSION_KEY } from "../yield-rankings-coin-cache";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import {
   getCacheRatioThresholds,
@@ -19,7 +19,7 @@ import {
 import {
   YIELD_BENCHMARK_KEY_VALUES,
   type YieldBenchmarkKey,
-  YieldCoverageAuditRankingsSchema,
+  YieldRankingsResponseSchema,
 } from "@shared/types/yield";
 import type {
   CronStatusDetail,
@@ -54,7 +54,7 @@ import {
 } from "@shared/lib/yield-benchmark-freshness";
 import { assessFreshnessTimestamp } from "../api-freshness-age";
 import { isClocklessProviderSource } from "@shared/lib/yield-source-cadence";
-import { isDefiLlamaDataSource } from "../yield-ranking-helpers";
+import { isDefiLlamaDataSource } from "@shared/lib/yield-pool-dependencies";
 
 const YIELD_RUNBOOK_URL = "https://github.com/TokenBrice/pharos-watch/blob/main/docs/runbooks/yield-health.md";
 const YIELD_RANKINGS_CACHE_KEY = "yield-rankings";
@@ -1004,14 +1004,15 @@ export async function loadYieldHealthSummary(
   const byKey = new Map((rows.results ?? []).map((row) => [row.key, row]));
 
   const rankingsRow = byKey.get(YIELD_RANKINGS_VERSION_KEY) ?? byKey.get(YIELD_RANKINGS_CACHE_KEY) ?? null;
-  const rankingsPayload = safeJsonObjectParse(
+  const rankingUpdatedAt = rankingsRow?.updated_at ?? null;
+  const parsed = YieldRankingsResponseSchema.safeParse(safeJsonObjectParse(
     rankingsRow?.value ?? null,
     `yield-health:cache:${YIELD_RANKINGS_CACHE_KEY}`,
-  );
-  const rankings = rankingsPayload && YieldCoverageAuditRankingsSchema.safeParse(rankingsPayload).success
-    && Array.isArray(rankingsPayload.rankings) ? rankingsPayload.rankings : null;
+  ));
+  const rankingsPayload = parsed.success && admitYieldPublication(parsed.data, rankingUpdatedAt ?? undefined)
+    ? parsed.data : null;
+  const rankings = rankingsPayload?.rankings ?? null;
   const rankingUnavailableReason = !rankingsRow ? "rankings-missing" : rankings == null ? "rankings-malformed" : null;
-  const rankingUpdatedAt = rankingsRow?.updated_at ?? getNumber(rankingsPayload?.updatedAt);
   const rankingAgeSec = ageSeconds(now, rankingUpdatedAt);
   const rankingStatus = rankings == null
     ? "stale"
@@ -1054,10 +1055,7 @@ export async function loadYieldHealthSummary(
     STATUS_YIELD_HEALTH_THRESHOLDS.coverageAuditMaxAgeSec,
     { missingIs: "unknown", degradedAfterOne: true },
   );
-  const isNonDlAudit = coverageAuditPayload?.mode === "non-dl";
-  const dlPoolChecksSkipped = isNonDlAudit || coverageAuditPayload?.dlPoolChecksSkipped === true;
-  const poolFallback = getString(getObject(coverageAuditPayload?.poolMeta)?.fallbackMode);
-  const poolFailure = !isNonDlAudit && dlPoolChecksSkipped && poolFallback !== "disabled";
+  const dlPoolChecksSkipped = coverageAuditPayload?.mode === "non-dl" || coverageAuditPayload?.dlPoolChecksSkipped === true;
   const coverageAuditCounts = buildCoverageAuditCounts(coverageAuditPayload);
   const reviewSummary = getObject(coverageAuditPayload?.operatorReviewSummary);
   const visibleHeadlineGapCount = getNumber(reviewSummary?.visibleHeadlineGapCount);
@@ -1084,7 +1082,7 @@ export async function loadYieldHealthSummary(
     (headlineGapCount ?? 0) > COVERAGE_AUDIT_QUEUE_BUDGET.headlineGaps ||
     (recommendationCandidateCount ?? 0) > COVERAGE_AUDIT_QUEUE_BUDGET.recommendationCandidates;
   const coverageAuditStatus: YieldHealthFieldStatus =
-    (queueOverBudget || poolFailure) && coverageAuditFreshness === "healthy" ? "degraded" : coverageAuditFreshness;
+    queueOverBudget && coverageAuditFreshness === "healthy" ? "degraded" : coverageAuditFreshness;
   const coverageAuditQueue = buildCoverageAuditQueue(coverageAuditPayload);
   const comparisonAnchorFreshness = buildComparisonAnchorFreshnessSummary(crons);
   const liveSafetyHydration = await buildLiveSafetyHydration(db, now, safetySnapshot, rankingUpdatedAt);
@@ -1136,7 +1134,7 @@ export async function loadYieldHealthSummary(
       maxAgeSec: STATUS_YIELD_HEALTH_THRESHOLDS.coverageAuditMaxAgeSec,
       status: coverageAuditStatus,
       dlPoolChecksSkipped,
-      unavailableReason: coverageAuditUnavailableReason ?? (poolFailure ? `dl-pools:${poolFallback ?? "unavailable"}` : null),
+      unavailableReason: coverageAuditUnavailableReason,
       headlineGapCount,
       recommendationCandidateCount,
       queueBudget: COVERAGE_AUDIT_QUEUE_BUDGET,

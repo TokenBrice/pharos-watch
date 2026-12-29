@@ -5,12 +5,7 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEX_VOLUME_COVERAGE_MIN, resolveVolumeActivityComponent } from "@shared/lib/dex-volume-availability";
 import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "../../lib/dex-cron-constants";
-import {
-  DexLiquidityCleanReferenceSchema,
-  DexLiquidityGuardReferenceSchema,
-  type DexLiquidityCronMetadata,
-  type DexLiquidityProtocolTvlQuarantine,
-} from "../../lib/schemas";
+import { DexLiquidityCleanReferenceSchema, type DexLiquidityCronMetadata, type DexLiquidityProtocolTvlQuarantine } from "../../lib/schemas";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
 import type { DexPriceObs, FullScoreResult, GlobalAgg, LiquidityMetrics } from "./types";
 import { round4 } from "@shared/lib/math";
@@ -146,18 +141,13 @@ function computeMajorCoverageGuardTvl(totalTvl: number, effectiveTvl: number | n
   return totalTvl;
 }
 
-function hasCriticalDlSourceFailure(metadata: DexLiquidityCronMetadata): boolean {
-  const failed = new Set([...(metadata.failedSources ?? []), ...(metadata.sourceCoverage.sourceDegradedFamilies ?? [])]);
-  return failed.has("defillama-yields") || failed.has("defillama-protocols");
-}
-
 function isSourceCompleteMetadata(metadata: DexLiquidityCronMetadata): boolean {
   return (
     metadata.quality?.degraded !== true &&
-    (metadata.sourceMode === "native" ||
-      ((metadata.sourceMode ?? "full") === "full" && metadata.sourceCoverage.dlYieldsAvailable === true)) &&
+    metadata.sourceMode === "native" &&
     metadata.sourceCoverage.dlProtocolsAvailable === true &&
-    !hasCriticalDlSourceFailure(metadata) &&
+    !metadata.failedSources?.includes("defillama-protocols") &&
+    !metadata.sourceCoverage.sourceDegradedFamilies?.includes("defillama-protocols") &&
     isFinitePositive(metadata.sourceCoverage.currentGlobalTvl)
   );
 }
@@ -232,7 +222,7 @@ async function readSettledChainTvl(
     ? history.find((row) => row.metadata.persistence?.generationId === published.publication_generation_id)
     : undefined;
   let heldReason: ChainTvlBaselineHeldReason | null = !matching ? "previous-run-missing"
-    : matching.metadata.sourceMode !== "native" || !isCleanPublication(matching) ? "previous-run-degraded" : null;
+    : !isCleanPublication(matching) ? "previous-run-degraded" : null;
   let detail: unknown = published.publication_generation_id ?? null;
   const tvl = heldReason ? null : parsePreviousChainTvl(published.chain_tvl_json);
   if (tvl && published.publication_generation_id) {
@@ -253,7 +243,7 @@ async function readSettledChainTvl(
               json_extract(metadata, '$.persistence.generationId') AS generation_id
        FROM cron_runs WHERE status = 'ok' AND id IN (SELECT value FROM json_each(?))
        ORDER BY started_at DESC, id DESC`,
-    ).bind(JSON.stringify(history.filter((row) => row.metadata.sourceMode === "native" && isCleanPublication(row)).map((row) => row.id)))
+    ).bind(JSON.stringify(history.filter(isCleanPublication).map((row) => row.id)))
       .all<{ settled_chain_tvl: string | null; generation_id: string | null }>();
     for (const row of carried.results) {
       const settled = parsePreviousChainTvl(row.settled_chain_tvl);
@@ -376,7 +366,6 @@ export interface DexLiquidityPostScoreAnalysis {
   hardCoverageGuard: boolean;
   sourceCoverage: {
     cleanReference?: DexLiquidityCronMetadata["sourceCoverage"]["cleanReference"];
-    guardReference?: DexLiquidityCronMetadata["sourceCoverage"]["guardReference"];
     publicationFloorFailures: string[];
     ratedCoverage: number;
     activityCoverage: number | null;
@@ -770,18 +759,15 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const persistedSourceIncomplete = persistedRun != null
     ? !isSourceCompleteMetadata(persistedRun.metadata) : !!generationId;
   const needsCleanHistory = persistedSourceIncomplete || persistedRun?.status === "degraded";
-  const sourceCompleteRuns = parsedPreviousCronRows.filter(isCleanPublication);
-  const currentBasisRuns = sourceCompleteRuns.filter((row) => isCurrentTvlBasis(row.metadata.methodologyVersion));
-  // The table may already be native after a degraded publish. Only a clean
-  // run can retire the previous basis from the coverage and value windows.
-  const guardRuns = currentBasisRuns.length > 0 ? currentBasisRuns : sourceCompleteRuns;
+  const currentBasisRuns = parsedPreviousCronRows.filter((row) =>
+    isCleanPublication(row) && isCurrentTvlBasis(row.metadata.methodologyVersion));
 
   const ratedCoverage = [...params.scoreResults.values()].filter((row) => isFiniteNonNegative(row.score)).length;
   const priorRatedCoverage = previousCoinTvlRows.filter((row) => isFiniteNonNegative(row.liquidity_score)).length;
   const priorWatchlist = Object.fromEntries(previousWatchlistRows.map((row) => [row.stablecoin_id, row.total_tvl_usd]));
   const exactGeneration = !!generationId && !!persistedRun?.metadata.methodologyVersion &&
     persistedRun.metadata.methodologyVersion === previousGlobalRow.methodology_version;
-  const matchingGeneration = exactGeneration && previousOnCurrentBasis;
+  const matchingGeneration = exactGeneration && previousOnCurrentBasis && persistedRun.metadata.sourceMode === "native";
   const freshReferenceReadable = matchingGeneration && !needsCleanHistory &&
     isFinitePositive(previousCoverageRow?.cnt) &&
     isFinitePositive(persistedGlobalTvl) && previousTopCoverageRows?.length === 10 &&
@@ -794,7 +780,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
     DRIFT_WATCHLIST.every((id) => isFinitePositive(priorWatchlist[id]));
   // Read the previous clean generation once, then carry its exact cohort and denominators unchanged.
   // Never adopt today's candidate before the publication outcome is known.
-  const priorReference = exactGeneration && needsCleanHistory
+  const priorReference = matchingGeneration && needsCleanHistory
     ? persistedRun.metadata.sourceCoverage.cleanReference : undefined;
   const carriedReference = priorReference?.generationId !== generationId ? priorReference : undefined;
   const cleanReference = freshReferenceReadable
@@ -802,58 +788,24 @@ export async function analyzeDexLiquidityPostScoring(params: {
         generationId, coverage: previousCoverageRow.cnt, ratedCoverage: priorRatedCoverage,
         globalTvl: persistedGlobalTvl, topTen: previousTopCoverageRows, watchlistTvl: priorWatchlist,
       }).data
-    : matchingGeneration ? carriedReference : undefined;
-  // A historical outage may already have outlived all clean cron rows. Stamp
-  // that reference with its original basis once, never with the carrier's.
-  const priorGuard = exactGeneration && needsCleanHistory
-    ? persistedRun.metadata.sourceCoverage.guardReference : undefined;
-  const carriedGuard = priorGuard && priorGuard.generationId !== generationId &&
-    !isCurrentTvlBasis(priorGuard.methodologyVersion) ? priorGuard : undefined;
-  const recoveredRun = guardRuns[0];
-  const crossBasis = !cleanReference && currentBasisRuns.length === 0;
-  const priorTotals = cleanReference ?? (crossBasis ? carriedGuard ?? carriedReference : undefined);
+    : carriedReference;
   const referenceTopTen = needsCleanHistory
-    ? priorTotals?.topTen ?? await recoverCleanTopTen(params.db, recoveredRun, activeIdsJson)
+    ? carriedReference?.topTen ?? await recoverCleanTopTen(params.db, currentBasisRuns[0], activeIdsJson)
     : previousTopCoverageRows;
-  let guardReference: DexLiquidityCronMetadata["sourceCoverage"]["guardReference"];
-  if (crossBasis) {
-    if (carriedGuard) {
-      guardReference = carriedGuard;
-    } else if (carriedReference) {
-      guardReference = DexLiquidityGuardReferenceSchema.safeParse({
-        ...carriedReference, methodologyVersion: persistedRun?.metadata.methodologyVersion,
-      }).data;
-    } else {
-      // The retained cohort and the totals must come from the same publication.
-      const recovered = needsCleanHistory ? recoveredRun?.metadata : undefined;
-      guardReference = DexLiquidityGuardReferenceSchema.safeParse({
-        generationId: recovered ? recovered.persistence?.generationId : generationId,
-        methodologyVersion: recovered ? recovered.methodologyVersion : previousGlobalRow?.methodology_version,
-        coverage: recovered ? recovered.sourceCoverage.currentCoverage : previousCoverageRow?.cnt,
-        globalTvl: recovered ? recovered.sourceCoverage.currentGlobalTvl : persistedGlobalTvl,
-        topTen: referenceTopTen,
-      }).data;
-    }
-  }
-  const totalsReference = cleanReference ?? guardReference;
-  // A same-basis clean generation must enable every relative floor. Never
-  // mistake missing watchlist or rated-coin evidence for the first native run.
-  const nativeReferenceUnavailable = !cleanReference && (
-    (matchingGeneration && !needsCleanHistory) ||
-    currentBasisRuns.some((run) => run.metadata.sourceMode === "native") ||
-    (priorPublication && previousOnCurrentBasis && !guardReference &&
-      (baselineReadFailures.includes("watchlist-read-failed") || baselineReadFailures.includes("coin-tvl-read-failed")))
-  );
+
+  // A clean native generation must enable every relative floor. Missing rated
+  // or watchlist evidence cannot turn an existing publication into bootstrap.
+  const nativeReferenceUnavailable = !cleanReference && priorPublication;
 
   // Compare observed coverage on the price-only ticker policy. The current
   // published rows can be normalized exactly from their scored source mix;
   // old ticker-bearing cron counts cannot, so don't mix those policy epochs
   // into the trailing window. Real non-ticker losses still use the same gates.
   const coverageBaselineWindow = [
-    ...(needsCleanHistory ? (totalsReference ? [totalsReference.coverage] : [])
+    ...(needsCleanHistory ? (cleanReference ? [cleanReference.coverage] : [])
       : previousCoverageRow != null && (!priorPublication || isFinitePositive(previousCoverageRow.cnt))
         ? [previousCoverageRow.cnt] : []),
-    ...guardRuns
+    ...currentBasisRuns
       .filter((row) =>
         isFinitePositive(row.metadata.sourceCoverage.currentCoverage) &&
         row.metadata.sourceCoverage.retainedPoolCountBySourceFamily != null &&
@@ -871,10 +823,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
     previousCoverage != null && previousCoverage >= 10 && currentCoverage < Math.floor(previousCoverage * 0.8);
 
   const trailingSourceCompleteGlobalTvl = medianOfRecentRuns(
-    guardRuns
-      .map((row) => restatePreV768Tvl(
-        row.metadata.sourceCoverage.currentGlobalTvl!, row.metadata.methodologyVersion, V768_GLOBAL_TVL_RATIO,
-      )),
+    currentBasisRuns.map((row) => row.metadata.sourceCoverage.currentGlobalTvl!),
   );
   const valueBaseline = selectValueBaseline({
     // Keep the table guard diagnostic when the SQL read succeeded but its metadata was inconclusive.
@@ -884,15 +833,14 @@ export async function analyzeDexLiquidityPostScoring(params: {
       ? restatePreV768Tvl(persistedGlobalTvl, previousGlobalRow?.methodology_version, V768_GLOBAL_TVL_RATIO) : null,
     persistedSourceIncomplete,
     trailingSourceCompleteGlobalTvl: globalRead.status === "fulfilled" && historyRead.status === "fulfilled"
-      ? trailingSourceCompleteGlobalTvl ?? cleanReference?.globalTvl ??
-        (guardReference ? restatePreV768Tvl(guardReference.globalTvl, guardReference.methodologyVersion, V768_GLOBAL_TVL_RATIO) : null) : null,
+      ? trailingSourceCompleteGlobalTvl ?? cleanReference?.globalTvl ?? null : null,
   });
   const previousGlobalTvl = valueBaseline.previousGlobalTvl;
   // Only a genuinely empty installation may bootstrap. Once a publication
   // exists, exhausted or unreadable history must hold the generation.
   const requiredBaselineUnavailable = [coverageRead, globalRead, historyRead].some((read) => read.status === "rejected") ||
     nativeReferenceUnavailable ||
-    (!totalsReference && (topTenRead.status === "rejected" || !topTenRead.value.success)) ||
+    (!cleanReference && (topTenRead.status === "rejected" || !topTenRead.value.success)) ||
     (needsCleanHistory && !referenceTopTen) ||
     (priorPublication && (coverageBaseline == null || !isFinitePositive(previousGlobalTvl)));
   const minExpectedGlobalTvl = valueBaseline.minExpectedGlobalTvl;
@@ -901,10 +849,8 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const hardValueGuard =
     previousGlobalTvl != null && previousGlobalTvl >= 10_000_000 && currentGlobalTvl < previousGlobalTvl * 0.6;
 
-  const topTenBasis = needsCleanHistory ? guardReference?.methodologyVersion ?? LIQUIDITY_METHODOLOGY_VERSION
-    : previousGlobalRow?.methodology_version;
-  const restateTopTen = (tvlUsd: number) => previousGlobalRow == null ? tvlUsd
-    : restatePreV768Tvl(tvlUsd, topTenBasis, V768_TOP_TEN_TVL_RATIO);
+  const restateTopTen = (tvlUsd: number) => needsCleanHistory || previousGlobalRow == null ? tvlUsd
+    : restatePreV768Tvl(tvlUsd, previousGlobalRow.methodology_version, V768_TOP_TEN_TVL_RATIO);
   const previousTop10CoveredTvl = referenceTopTen?.reduce(
     (sum, row) => sum + restateTopTen(row.total_tvl_usd),
     0,
@@ -1175,8 +1121,6 @@ export async function analyzeDexLiquidityPostScoring(params: {
     publicationFloorFailures.push("registry-evidence-missing");
   }
   if (!isPositiveCount(params.directPoolsAccepted) || !liveDirectEvidence) publicationFloorFailures.push("direct-evidence-missing");
-  // The first native publication cannot have a same-basis reference. The
-  // ordinary coverage, global and top-ten guards above still span the cutover.
   if (!isPositiveCount(ratedCoverage) || (cleanReference && ratedCoverage < cleanReference.ratedCoverage * 0.9)) {
     publicationFloorFailures.push("rated-coverage");
   }
@@ -1233,7 +1177,6 @@ export async function analyzeDexLiquidityPostScoring(params: {
     hardMajorCoverageGuard,
     sourceCoverage: {
       cleanReference,
-      guardReference,
       publicationFloorFailures,
       ratedCoverage,
       activityCoverage: activity?.volumeCoverage ?? null,
