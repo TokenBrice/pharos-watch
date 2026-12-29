@@ -4,7 +4,8 @@ import { LOW_VOLUME_CG_FALLBACK_IDS, runCoingeckoLowVolumePass } from "../enrich
 import { fetchCoingeckoSimplePrices as fetchPrices } from "../../../lib/coingecko-simple-price";
 import { shouldAttemptFetch, recordOutcomeSafe } from "../../../lib/circuit-breaker";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { isRetiredQuote, restoreMissingTrackedAssets } from "../shared";
+import { isRetiredQuote } from "../price-metadata";
+import { restoreMissingTrackedAssets } from "../supply-restore";
 import { makePeggedAsset } from "./_fixtures";
 
 vi.mock("../../../lib/coingecko-simple-price", async (importOriginal) => ({

@@ -1034,6 +1034,7 @@ function assemblePublishedStablecoinsSyncResult(params: {
   compactAttemptLedger?: boolean;
   depegPipelineSucceeded: boolean;
   extraQualityReasons?: string[];
+  trailingQualityReasons?: string[];
   extraQualityFields?: Record<string, unknown>;
   extraMetadata: Record<string, unknown>;
 }): CronResult {
@@ -1049,6 +1050,7 @@ function assemblePublishedStablecoinsSyncResult(params: {
     compactAttemptLedger,
     depegPipelineSucceeded,
     extraQualityReasons = [],
+    trailingQualityReasons = [],
     extraQualityFields,
     extraMetadata,
   } = params;
@@ -1092,6 +1094,7 @@ function assemblePublishedStablecoinsSyncResult(params: {
     ...extraQualityReasons,
     ...depegObservation.reasons,
     ...(preferredNativeSupply ? [preferredNativeSupply.reason] : []),
+    ...trailingQualityReasons,
     ...(openDepegContinuityUnavailable ? ["open-depeg-continuity-unavailable"] : []),
   ];
   const trackedCoverage = trackedCoverageMetadata(input.trackedCoverage);
@@ -1300,6 +1303,8 @@ export function buildStablecoinsSyncResult(input: CommonPublishedSyncInput & {
     extraQualityReasons: [
       ...(supplyQuarantined ? ["supply-chain-dropout-quarantine"] : []),
       ...(input.supplyChainGuardStateMissing ? ["supply-chain-guard-state-missing"] : []),
+    ],
+    trailingQualityReasons: [
       ...(input.missingLegsNotStarted?.length ? ["supply-missing-leg-not-started"] : []),
     ],
     extraQualityFields: {

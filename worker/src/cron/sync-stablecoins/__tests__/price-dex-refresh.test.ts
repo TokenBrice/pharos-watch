@@ -19,7 +19,7 @@ import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-regist
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import * as shared from "../shared";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import * as supplyRestore from "../supply-restore";
 import * as progress from "../enrich-prices-progress";
 import * as dex from "../enrich-prices-dexscreener-pass";
@@ -75,7 +75,7 @@ const publishPrice = (asset: PeggedAsset, syncStartSec: number, extra?: Partial<
 const cg = (id: string, symbol: string, at: number) => ({ ...primary(id, symbol), priceSyncedAt: at, priceObservedAt: at, consensusSources: ["coingecko"], agreeSources: ["coingecko"] });
 const originalMark = { price: 1, priceSource: "coingecko", priceConfidence: "single-source", consensusSources: ["coingecko"], agreeSources: ["coingecko"] };
 function expectUnchecked(asset: PeggedAsset) { const row = serialized(asset); expect(row).toMatchObject(originalMark); expect(row).not.toHaveProperty("priceChecks"); }
-const serialized = (asset: PeggedAsset) => shared.normalizeStablecoinsPayload({ peggedAssets: [asset] }, asset.priceSyncedAt!).peggedAssets[0];
+const serialized = (asset: PeggedAsset) => normalizeStablecoinsPayload({ peggedAssets: [asset] }, asset.priceSyncedAt!).peggedAssets[0];
 beforeEach(() => { ({ db } = fixtures.open()); vi.spyOn(shortLived, "runShortLivedPriceRefresh").mockResolvedValue({ contractRefresh: refreshStats(), jupiterRefresh: refreshStats(), observations: [] }); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); fixtures.closeAll(); });
 function prepareRefresh(...assets: PeggedAsset[]) {

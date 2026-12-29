@@ -73,7 +73,8 @@ import {
 } from "../supply-gap-reconciliation";
 import { fetchCuratedAggregateOnChainMcap } from "../supplemental-assets/onchain-supply";
 import { fillMissingSupplyHistory } from "../phase-helpers";
-import { loadPreviousStablecoinsById, normalizeStablecoinsPayload, restoreMissingTrackedAssets } from "../shared";
+import { loadPreviousStablecoinsById, restoreMissingTrackedAssets } from "../supply-restore";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import { makeChainLeg } from "@shared/test-utils/stablecoin";
 
 const fixtures = setupSqliteFixtures(afterEach);

@@ -15,7 +15,7 @@ import {
   type ProtocolPriceOverride,
 } from "../pricing";
 import type { PeggedAsset, PrimaryPriceResult } from "../enrich-prices";
-import { normalizeStablecoinsPayload } from "../shared";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import { makePeggedAsset, makePrimaryPriceResultFixture } from "./_fixtures";
 
 function makePrimaryPriceResult(overrides: Partial<PrimaryPriceResult> = {}): PrimaryPriceResult {

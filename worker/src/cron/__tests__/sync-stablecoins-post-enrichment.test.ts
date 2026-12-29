@@ -4,7 +4,7 @@ import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { normalizeStablecoinsPayload } from "../sync-stablecoins/shared";
+import { normalizeStablecoinsPayload } from "../sync-stablecoins/payload-normalize";
 import {
   loadPriceCorroborationObservations,
   writePriceCorroborationObservations,

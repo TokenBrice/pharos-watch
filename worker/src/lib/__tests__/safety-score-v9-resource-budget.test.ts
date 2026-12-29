@@ -130,7 +130,13 @@ describe.skipIf(process.env.PHAROS_V9_RESOURCE_LANE !== "1")("Safety Score V9 co
   });
 
   it.skipIf(SKIP_CONTAGION)("excludes broad schema barrels and sync-cron helpers from publication", () => {
-    for (const path of ["shared/types/market.ts", "worker/src/cron/sync-stablecoins/shared.ts"]) {
+    for (const path of [
+      "shared/types/market.ts",
+      "worker/src/cron/sync-stablecoins/supply-restore.ts",
+      "worker/src/cron/sync-stablecoins/payload-normalize.ts",
+      "worker/src/cron/sync-stablecoins/fx-loader.ts",
+      "worker/src/cron/sync-stablecoins/price-metadata.ts",
+    ]) {
       expect(bundledInputs.some((i) => i === path || i.endsWith(`/${path}`)), path).toBe(false);
     }
   });

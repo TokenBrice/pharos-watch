@@ -26,6 +26,7 @@ import { admitV9Capture } from "./input-admission";
 import { SAFETY_SCORE_V9_PEG_PROVENANCE_SEED_CACHE_KEY } from "./peg-provenance";
 import { throwIfAborted } from "../abort";
 import { executeAtomicBatch } from "../db";
+import { buildInClause } from "../d1-primitives";
 import { getCaches } from "../db-cache";
 import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
 import { runVerifiedCas } from "../fenced-atomic-publish";
@@ -995,11 +996,12 @@ async function escalateQuarantineEpoch(input: {
     fence: epochFence,
   };
   // Pruning, replacement and epoch advancement must commit together for retries.
+  const immutableSlotIn = buildInClause(immutableSlots.map((slot) => slot.index));
   const statements = [
     input.db.prepare(
       `DELETE FROM v9_eval_chunks
         WHERE run_id = ?
-          AND NOT (chunk_kind = 'run_context' AND chunk_index IN (?, ?))
+          AND NOT (chunk_kind = 'run_context' AND chunk_index IN (${immutableSlotIn.sql}))
           AND EXISTS (
             SELECT 1 FROM v9_eval_runs
              WHERE run_id = ?
@@ -1012,7 +1014,7 @@ async function escalateQuarantineEpoch(input: {
           )`,
     ).bind(
       input.run.run_id,
-      ...immutableSlots.map((slot) => slot.index),
+      ...immutableSlotIn.binds,
       input.run.run_id,
       input.run.execution_generation,
       input.run.quarantine_epoch,

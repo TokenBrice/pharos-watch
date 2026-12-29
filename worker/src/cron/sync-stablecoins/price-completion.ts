@@ -23,7 +23,11 @@ import {
   type PeggedAsset,
   type PrimaryPriceResult,
 } from "./enrich-prices";
-import { applyProtocolPriceOverrides, type ValidationContextResolver } from "./pricing";
+import {
+  applyProtocolPriceOverrides,
+  type AppliedAuthoritativeOverride,
+  type ValidationContextResolver,
+} from "./pricing";
 import { reportStablecoinsStage, returnIfAborted } from "./runtime";
 import {
   isAbortResult,
@@ -111,6 +115,8 @@ export async function completePrices(
       priceCache: ctx.priceCache,
     },
   );
+  const appliedAuthoritativeOverrides = new Map<string, AppliedAuthoritativeOverride>();
+  const deferredNominalOverrides = new Map<string, AppliedAuthoritativeOverride>();
   const admittedOverrides = applyProtocolPriceOverrides({
     assets: ctx.assets,
     overrides: authoritativeOverrides,
@@ -119,6 +125,8 @@ export async function completePrices(
     validationReferences: ctx.validationReferences,
     syncStartSec: ctx.syncStartSec,
     authoritativeOverrideStats,
+    appliedOverrides: appliedAuthoritativeOverrides,
+    deferredNominalOverrides,
   });
 
   let enrichStats: EnrichmentStats | null = null;
@@ -162,6 +170,8 @@ export async function completePrices(
     hiveVetoPrice: ctx.hiveVetoPrice,
     initialAuthoritativeOverrideFetchedCount: authoritativeOverrides.size,
     initialAuthoritativeOverrideAdmittedCount: admittedOverrides,
+    appliedAuthoritativeOverrides,
+    deferredNominalOverrides,
   }, policy.abortStagePrefix);
   if (isAbortResult(priceCompletion)) return priceCompletion;
 

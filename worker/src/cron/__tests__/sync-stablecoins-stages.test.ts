@@ -3,7 +3,7 @@ import * as replayCache from "../../lib/price-cache";
 import * as evmRpc from "../../lib/evm-rpc";
 import { encodeUint256 } from "../../lib/evm-selectors";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { loadReplayPriceCacheForTrustedContinuity as loadReplay, restoreMissingTrackedAssets } from "../sync-stablecoins/shared";
+import { loadReplayPriceCacheForTrustedContinuity as loadReplay, restoreMissingTrackedAssets } from "../sync-stablecoins/supply-restore";
 import { writeVaultRateCache } from "../../lib/authoritative-price-sources/rate-cache";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { resetCircuitBreakerStateForTests } from "../../lib/circuit-breaker";
@@ -172,7 +172,7 @@ describe("sync-stablecoins stage helpers", () => {
     expect("priceCacheEntries" in result ? result.metadata.authoritativeOverrideCounts : null).toEqual({
       fetched: 1,
       admitted: 1,
-      repaired: 1,
+      repaired: 0,
       finalWinning: 1,
     });
     expect(pricingStageMocks.fetchAuthoritativeLivePriceOverrides).toHaveBeenCalledTimes(2);

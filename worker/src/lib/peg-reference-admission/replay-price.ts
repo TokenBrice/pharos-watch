@@ -1,7 +1,7 @@
 import { getPriceCacheMaxAgeSec, isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
 import { HOUR_SECONDS } from "@shared/lib/time-constants";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { isContractNavOnlyPrice, isContractNavSource } from "../authoritative-price-sources/lorenzo-nav";
+import { isContractNavOnlyPrice, isContractNavSource } from "../authoritative-price-sources/route-capabilities";
 import { protocolParProvider } from "../authoritative-price-sources/protocol-par";
 import { priceCacheObservationClock, type PriceCacheEntry } from "../price-cache";
 

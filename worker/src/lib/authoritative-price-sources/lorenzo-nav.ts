@@ -18,7 +18,6 @@ import {
   type PriceSourceProvider,
 } from "./helpers";
 
-export { isContractNavOnlyPrice, isContractNavSource } from "./route-capabilities";
 const USD1_WORLD_LIBERTY_FINANCIAL_ID = "usd1-world-liberty-financial";
 
 /**

@@ -46,7 +46,7 @@ import { isSameSupplyPerimeter, isAmbiguousSupplyPerimeterDay } from "@shared/li
 import { assessReplayPrice, REPLAY_PRICE_CACHE_TTL_SEC } from "../lib/peg-reference-admission/replay-price";
 import {
   chainlinkNavAgeForAsset, hasExpiredLowVolumePrice, isRetiredQuote, validateAssetPricingSourceFreshness,
-} from "./sync-stablecoins/shared";
+} from "./sync-stablecoins/price-metadata";
 import { NATIVE_EVENT_QUOTE_CACHE_PREFIX } from "../lib/native-peg-quote-cache";
 import { isRecord } from "@shared/lib/type-guards";
 
@@ -331,8 +331,13 @@ export async function computeAndStoreStabilityIndex(
     }
   }
 
-  const replayCandidates = new Set((activeDepegs.results ?? []).filter((row) => !isNativePegEvent(row))
-    .map((row) => canonicalizePsiStablecoinId(row.stablecoin_id)).filter((id) => !priceById.has(id)));
+  const replayCandidates = new Set((activeDepegs.results ?? [])
+    .filter((row) =>
+      !isNativePegEvent(row)
+      && !hasPeerDeviationReceipt(row)
+      && (row.quote_mode == null || row.quote_mode === "usd"))
+    .map((row) => canonicalizePsiStablecoinId(row.stablecoin_id))
+    .filter((id) => CORE_PSI_ELIGIBLE_IDS.has(id) && !priceById.has(id)));
   const { replayPriceById, replayPolicyDisagreements } = await loadPsiReplayPrices(db, now, replayCandidates);
 
   // Read DEWS stress signals (from previous 15-min cycle) for stress breadth

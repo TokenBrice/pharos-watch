@@ -242,6 +242,7 @@ async function readDeployment(
   });
   const paused = pauseStage.values["redemption-paused"];
   if (paused == null) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} redemption pause check failed`);
+  if (paused) ctx?.recordRedemptionHoldConstraint?.({ blocked: true });
 
   const assetStage = await executeMulticallObservationPlan({
     adapterKey: ADAPTER_KEY,

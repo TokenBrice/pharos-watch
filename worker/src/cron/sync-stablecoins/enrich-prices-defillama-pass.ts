@@ -138,6 +138,7 @@ async function fetchPriceMapByIds(
   let batch = "";
   let batchRawIds: string[] = [];
   let failed = false;
+  let terminalFailure = false;
   let attempted = 0;
   let successful = 0;
   for (const id of new Set(ids)) {
@@ -173,11 +174,13 @@ async function fetchPriceMapByIds(
     } catch {
       throwIfAborted(signal);
       failed = true;
+      terminalFailure = true;
       break;
     }
     throwIfAborted(signal);
     if (!result?.response.ok) {
       failed = true;
+      terminalFailure = true;
       break;
     }
     let parsed: ReturnType<typeof parseDefiLlamaPriceMap>;
@@ -186,6 +189,7 @@ async function fetchPriceMapByIds(
     } catch {
       logWorkerEventArgs("handler", "error", `[enrich-prices] Failed to parse JSON from ${source}: ${result.response.status}`);
       failed = true;
+      terminalFailure = true;
       break;
     }
     for (const [id, quote] of parsed.prices) prices.set(id, quote);
@@ -220,7 +224,7 @@ async function fetchPriceMapByIds(
     db,
     circuitSource: CIRCUIT_SOURCE.DL_COINS,
     attempted,
-    successful,
+    successful: terminalFailure ? 0 : successful,
   });
   return { prices, failed, diagnostics, completedCoinIds };
 }

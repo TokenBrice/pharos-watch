@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
-import { mergeSupplementalLastKnownGood } from "../sync-stablecoins/shared";
+import { mergeSupplementalLastKnownGood } from "../sync-stablecoins/supply-restore";
 import {
   buildZephyrProtocolPeggedAsset,
   buildZephyrZsdPeggedAsset,

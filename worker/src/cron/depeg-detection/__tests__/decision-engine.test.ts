@@ -17,7 +17,7 @@ import { buildPrimaryConsensusResults } from "../../sync-stablecoins/enrich-pric
 import { createEmptyPrimaryConsensusQuoteMaps } from "../../sync-stablecoins/enrich-prices-primary-provider-collection";
 import type { PeggedAsset, PrimaryPriceResult } from "../../sync-stablecoins/enrich-prices-shared";
 import { applyConsensusResults, createValidationContextResolver } from "../../sync-stablecoins/pricing";
-import { normalizeStablecoinsPayload } from "../../sync-stablecoins/shared";
+import { normalizeStablecoinsPayload } from "../../sync-stablecoins/payload-normalize";
 import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";

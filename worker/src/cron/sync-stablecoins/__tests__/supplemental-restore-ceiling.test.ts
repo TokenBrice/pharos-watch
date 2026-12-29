@@ -10,16 +10,8 @@ import {
   SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC,
 } from "@shared/lib/supply";
 import type { PeggedAsset } from "../enrich-prices-shared";
-import {
-  loadPreviousStablecoinsById,
-  mergeSupplementalLastKnownGood,
-  normalizeStablecoinsPayload,
-  restoreCuratedAggregateChainPartition,
-  restoreMissingTrackedAssets,
-  restorePreferredNativeSupply,
-  reviewedOnchainSupplyHoldFields,
-  withholdUnclockedCarriedSupply,
-} from "../shared";
+import { loadPreviousStablecoinsById, mergeSupplementalLastKnownGood, restoreCuratedAggregateChainPartition, restoreMissingTrackedAssets, restorePreferredNativeSupply, reviewedOnchainSupplyHoldFields, withholdUnclockedCarriedSupply } from "../supply-restore";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS, getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
 
 const NOW_SEC = 1_780_000_000;

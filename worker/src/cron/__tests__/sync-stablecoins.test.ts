@@ -19,7 +19,7 @@ import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
 import { syncStablecoins } from "../sync-stablecoins";
 
 const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - 20_000;
-import { stampPriceMetadata } from "../sync-stablecoins/shared";
+import { stampPriceMetadata } from "../sync-stablecoins/price-metadata";
 import { enrichMissingPrices, fetchPrimaryPrices } from "../sync-stablecoins/enrich-prices";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";

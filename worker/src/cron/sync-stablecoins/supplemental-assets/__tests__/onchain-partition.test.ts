@@ -92,7 +92,7 @@ vi.mock("@shared/lib/onchain-supply-probe", async (importOriginal) => {
 
 import { fetchFiatCoinGeckoTokens as fetchFiatTokens, FIAT_CG_METAS, ONCHAIN_PARTITION_STAGE_BUDGET_MS } from "../fiat-cg";
 import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition } from "../onchain-supply";
-import { mergeSupplementalLastKnownGood, restoreCuratedAggregateChainPartition, restoreMissingTrackedAssets } from "../../shared";
+import { mergeSupplementalLastKnownGood, restoreCuratedAggregateChainPartition, restoreMissingTrackedAssets } from "../../supply-restore";
 
 function partitionDivergence(metadata: Record<string, unknown>) {
   return { event: "onchain-partition-divergence", metadata };

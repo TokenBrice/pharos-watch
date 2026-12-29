@@ -7,7 +7,8 @@ import {
 import { validatePrimaryPriceCandidate } from "../../../lib/price-publish-policy";
 import type { PeggedAsset } from "../enrich-prices";
 import { makePeggedAsset } from "./_fixtures";
-import { clearPriceMetadata, normalizeStablecoinsPayload, stampPriceMetadata } from "../shared";
+import { clearPriceMetadata, stampPriceMetadata } from "../price-metadata";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 
 vi.mock("../../../lib/price-publish-policy", () => ({
   validatePrimaryPriceCandidate: vi.fn(),

@@ -9,7 +9,7 @@ import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { MIN_VALID_ASSET_COUNT } from "../../../lib/stablecoin-intake-policy";
 import type { PeggedAsset } from "../enrich-prices-shared";
 import { makePeggedAsset } from "./_fixtures";
-import * as shared from "../shared";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import * as fxLoader from "../fx-loader";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
@@ -93,7 +93,7 @@ function seedPrevious(sqlite: ReturnType<typeof fixtures.open>["sqlite"], previo
 }
 
 const publish = (asset: PeggedAsset, now: number) =>
-  shared.normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets[0];
+  normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets[0];
 
 const nativeSupply = { primary: 100, supplemental: 200, expected: 200, source: "onchain-total-supply", observedAt: NOW };
 const listSupply = { source: "defillama", observedAt: 1_776_999_940 };

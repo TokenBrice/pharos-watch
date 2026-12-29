@@ -249,7 +249,7 @@ export function executeMulticallObservationPlan<
     ...(onDecodeError ? { onDecodeError } : {}),
     read: async (calls) => {
       const results = await (read ? read(calls) : fetchOnchainMulticall3({ ...multicallOptions, calls }));
-      if (!results && multicallErrorMessage) throw new ReserveAdapterError("network", multicallErrorMessage);
+      if (!results && multicallErrorMessage) throw new Error(multicallErrorMessage);
       return results;
     },
   });

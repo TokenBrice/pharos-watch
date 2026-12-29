@@ -243,10 +243,17 @@ export async function deriveDetectionPegRates(
   detectionFxState?: FxRateState | null,
   decisionAtSec?: number,
 ) {
-  const variableWeight = assets.find((asset) => requiresDatedEntitlement(asset.id));
-  const datedMeta = variableWeight && observationPegMeta(variableWeight, metaById.get(variableWeight.id));
-  const selectedMeta = variableWeight && datedMeta ? new Map(metaById).set(variableWeight.id, datedMeta) : metaById;
-  const eligible = assets.filter((asset) => (!requiresDatedEntitlement(asset.id) || datedMeta != null) &&
+  let selectedMeta: ReadonlyMap<string, WorkerStablecoinMetaView> = metaById;
+  const resolvedDatedIds = new Set<string>();
+  for (const asset of assets) {
+    if (!requiresDatedEntitlement(asset.id)) continue;
+    const datedMeta = observationPegMeta(asset, metaById.get(asset.id));
+    if (!datedMeta) continue;
+    if (selectedMeta === metaById) selectedMeta = new Map(metaById);
+    (selectedMeta as Map<string, WorkerStablecoinMetaView>).set(asset.id, datedMeta);
+    resolvedDatedIds.add(asset.id);
+  }
+  const eligible = assets.filter((asset) => (!requiresDatedEntitlement(asset.id) || resolvedDatedIds.has(asset.id)) &&
     !metaById.get(asset.id)?.flags.navToken && !hasIncompatibleParityPrice(asset));
   const hasScheduledPeg = eligible.some((asset) => getReferenceMarket(metaById.get(asset.id)?.flags.pegCurrency) != null);
   const fxState = detectionFxState === undefined && hasScheduledPeg ? await loadFxRateState(db) : detectionFxState ?? null;

@@ -6,7 +6,7 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import type { StablecoinMeta as Meta } from "@shared/types/stablecoin-meta-schemas";
 import { safetyScoreV9ChainAllocation } from "../../lib/safety-score-v9/supply-attribution";
 import { snapshotChainSupply } from "../snapshot-chain-supply";
-import { mergeSupplementalLastKnownGood, restorePreferredNativeSupply } from "../sync-stablecoins/shared";
+import { mergeSupplementalLastKnownGood, restorePreferredNativeSupply } from "../sync-stablecoins/supply-restore";
 
 const RULES: Record<string, (meta: Meta) => unknown> = {
   plan: ({ id }) => probe.REVIEWED_ONCHAIN_SUPPLY_PLANS[id], hold: ({ id }) => probe.getOnchainSupplyHoldReason(id), mcap: probe.prefersOnChainSupplyMcap,

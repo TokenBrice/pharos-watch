@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { savePriceCache, getPriceCache } from "../../../lib/price-cache";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { createValidationContextResolver, applyConsensusResults, buildPreviousTrustedPriceLookup, prevalidatePrices } from "../pricing";
+import { createValidationContextResolver, applyConsensusResults, applyProtocolPriceOverrides, buildPreviousTrustedPriceLookup, prevalidatePrices, type AppliedAuthoritativeOverride } from "../pricing";
 import { runSharedPriceCompletion } from "../post-enrichment";
 import type { PeggedAsset, PrimaryPriceResult } from "../enrich-prices";
 import { createAuthoritativeLivePriceOverrideStats as createStats } from "../../../lib/authoritative-price-sources";
@@ -10,7 +10,7 @@ import { loadOpenConfirmedDepegs } from "../../../lib/open-confirmed-depegs";
 import { MAX_OPEN_DEPEG_EVENTS } from "../../../lib/depeg-threshold-policy";
 import { classifyPrimaryDepegTrust } from "../../../lib/depeg-trust-policy";
 import { writePriceCorroborationObservations } from "../price-corroboration-observations";
-import { normalizeStablecoinsPayload } from "../shared";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 
 
 const authoritativeMocks = vi.hoisted(() => ({
@@ -85,6 +85,133 @@ describe("runSharedPriceCompletion authoritative repair", () => {
       initialAuthoritativeOverrideAdmittedCount: 1,
     }, "");
     expect(result).toMatchObject({
+      authoritativeOverrideCount: 1,
+      authoritativeOverrideCounts: { fetched: 1, admitted: 1, repaired: 0, finalWinning: 1 },
+    });
+  });
+
+  it("does not count a rejected stale override as finalWinning even when the asset holds a fresh same-price quote", async () => {
+    const now = 1_800_000_000;
+    const asset: PeggedAsset = {
+      id: "susde-ethena",
+      name: "Staked USDe",
+      symbol: "sUSDe",
+      pegType: "peggedUSD",
+      price: 1.15,
+      priceSource: "protocol-redeem",
+      priceSelectedSource: "protocol-redeem",
+      priceConfidence: "high",
+      priceObservedAt: now - 30,
+      priceObservedAtMode: "upstream",
+      priceUpdatedAt: now - 30,
+      priceSyncedAt: now,
+      agreeSources: ["protocol-redeem"],
+      consensusSources: ["protocol-redeem"],
+    };
+    const staleOverride = {
+      price: 1.15,
+      source: "protocol-redeem",
+      confidence: "high" as const,
+      observedAt: now - 20_000,
+      observedAtMode: "upstream" as const,
+    };
+    const initialOverrides = new Map([[asset.id, staleOverride]]);
+    const stats = createStats();
+    const contexts = createValidationContextResolver();
+    const appliedOverrides = new Map<string, AppliedAuthoritativeOverride>();
+    const admitted = applyProtocolPriceOverrides({
+      assets: [asset],
+      overrides: initialOverrides,
+      validationContexts: contexts,
+      syncStartSec: now,
+      assessmentAtSec: now,
+      authoritativeOverrideStats: stats,
+      appliedOverrides,
+    });
+    expect(admitted).toBe(0);
+    expect(appliedOverrides.size).toBe(0);
+
+    const result = await runSharedPriceCompletion({
+      assets: [asset],
+      db: mockD1([]),
+      syncStartSec: now,
+      validationContexts: contexts,
+      authoritativeOverrides: initialOverrides,
+      authoritativeOverrideStats: stats,
+      priceCache: new Map(),
+      initialAuthoritativeOverrideFetchedCount: 1,
+      initialAuthoritativeOverrideAdmittedCount: admitted,
+      appliedAuthoritativeOverrides: appliedOverrides,
+    }, "");
+    expect(result).toMatchObject({
+      authoritativeOverrideCount: 0,
+      authoritativeOverrideCounts: { fetched: 1, admitted: 0, repaired: 0, finalWinning: 0 },
+    });
+  });
+
+  it("distinguishes unchanged pass-2 reapplications from genuine repairs and keeps pass-1 winners on rejected repairs", async () => {
+    const now = 1_800_000_000;
+    const asset: PeggedAsset = { id: "wm-m0", name: "Wrapped M", symbol: "wM", pegType: "peggedUSD", price: null };
+    const pass1Override = {
+      price: 0.9998,
+      source: "protocol-redeem",
+      confidence: "high" as const,
+      observedAt: now - 20,
+      observedAtMode: "upstream" as const,
+    };
+    const initialOverrides = new Map([[asset.id, pass1Override]]);
+    const contexts = createValidationContextResolver();
+    const stats = createStats();
+    const appliedOverrides = new Map<string, AppliedAuthoritativeOverride>();
+    const admitted = applyProtocolPriceOverrides({
+      assets: [asset],
+      overrides: initialOverrides,
+      validationContexts: contexts,
+      syncStartSec: now,
+      assessmentAtSec: now,
+      authoritativeOverrideStats: stats,
+      appliedOverrides,
+    });
+    expect(admitted).toBe(1);
+
+    // Unchanged pass-2 reapplication should not count as a genuine repair.
+    authoritativeMocks.fetch.mockResolvedValueOnce(new Map([[asset.id, { ...pass1Override }]]));
+    const unchanged = await runSharedPriceCompletion({
+      assets: [asset],
+      db: mockD1([]),
+      syncStartSec: now,
+      validationContexts: contexts,
+      authoritativeOverrides: initialOverrides,
+      authoritativeOverrideStats: stats,
+      priceCache: new Map(),
+      initialAuthoritativeOverrideFetchedCount: 1,
+      initialAuthoritativeOverrideAdmittedCount: admitted,
+      appliedAuthoritativeOverrides: appliedOverrides,
+    }, "");
+    expect(unchanged).toMatchObject({
+      authoritativeOverrideCount: 1,
+      authoritativeOverrideCounts: { fetched: 1, admitted: 1, repaired: 0, finalWinning: 1 },
+    });
+
+    // A stale pass-2 repair is rejected and preserves pass-1's winning identity.
+    authoritativeMocks.fetch.mockResolvedValueOnce(new Map([[asset.id, {
+      ...pass1Override,
+      price: 1.0001,
+      observedAt: now - 20_000,
+    }]]));
+    const rejectedRepair = await runSharedPriceCompletion({
+      assets: [asset],
+      db: mockD1([]),
+      syncStartSec: now,
+      validationContexts: contexts,
+      authoritativeOverrides: initialOverrides,
+      authoritativeOverrideStats: stats,
+      priceCache: new Map(),
+      initialAuthoritativeOverrideFetchedCount: 1,
+      initialAuthoritativeOverrideAdmittedCount: admitted,
+      appliedAuthoritativeOverrides: appliedOverrides,
+    }, "");
+    expect(rejectedRepair).toMatchObject({
       authoritativeOverrideCount: 1,
       authoritativeOverrideCounts: { fetched: 1, admitted: 1, repaired: 0, finalWinning: 1 },
     });

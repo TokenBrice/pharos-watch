@@ -304,6 +304,21 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
     accounting: firstStage.values[`pair:${index}:accounting`],
   }));
 
+  if (redemptionHandlerAddress) {
+    const values = firstStage.values;
+    const price = values["reusd-oracle-price"];
+    const threshold = values["permissionless-price-threshold"];
+    const guardBlocks = values["guard-enabled"] === true
+      && price != null
+      && threshold != null
+      && price >= threshold;
+    const allZeroRedeemableDebt = pairs.length > 0
+      && pairs.every(({ index }) => values[`pair:${index}:max-redeemable-debt`] === 0n);
+    if (guardBlocks || allZeroRedeemableDebt) {
+      ctx?.recordRedemptionHoldConstraint?.({ blocked: true });
+    }
+  }
+
   const secondStage = await executeMulticallObservationPlan({
     adapterKey: "resupply-pairs",
     ...callOptions,

@@ -13,7 +13,7 @@ import { TOTAL_SUPPLY_SELECTOR } from "../../../../lib/evm-selectors";
 import { CURATED_ONCHAIN_SUPPLY_EXCLUSIONS } from "../../../../lib/onchain-supply-exclusions";
 import { publicKeyBytes } from "../../../../lib/solana-whirlpool/program-address";
 import { SOLANA_TOKEN_2022_PROGRAM, SOLANA_TOKEN_PROGRAM, type SolanaAccount } from "../../../../lib/solana-observation";
-import { restorePreferredNativeSupply } from "../../shared";
+import { restorePreferredNativeSupply } from "../../supply-restore";
 
 const fetchEearnSuiSupplyMock = vi.hoisted(() => vi.fn());
 vi.mock("../sui-vault-supply", () => ({ fetchEearnSuiSupply: fetchEearnSuiSupplyMock }));

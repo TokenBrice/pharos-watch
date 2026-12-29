@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import * as enrichment from "../enrich-prices";
-import * as shared from "../shared";
+import { stampPriceMetadata } from "../price-metadata";
 import * as supplyRestore from "../supply-restore";
 import * as dlPass from "../enrich-prices-defillama-pass";
 import * as cmcPass from "../enrich-prices-cmc-pass";
@@ -154,7 +154,7 @@ describe("hourly price corroboration", () => {
       .mockResolvedValueOnce({ resolved: 0, failures: [], diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 429, ok: false, success: false, errorClass: "rate-limited" }] })
       .mockImplementationOnce(async ([asset]) => {
         asset.price = hourly.price;
-        shared.stampPriceMetadata(asset, hourly.source, "fallback", null, "unknown", [hourly.source], undefined, slot);
+        stampPriceMetadata(asset, hourly.source, "fallback", null, "unknown", [hourly.source], undefined, slot);
         return { resolved: 1, failures: [], targetOutcomes: [{ assetId: hourly.id, chain: hourly.chain, target: hourly.target, candidateAt: slot, result: "resolved", recentActivity: hourly.recentActivity }] };
       });
     const addressSpy = vi.spyOn(addressProviders, "collectAddressPriceProviderQuotes").mockResolvedValue({
@@ -196,7 +196,7 @@ describe("hourly price corroboration", () => {
       vi.spyOn(jupiterPass, "runJupiterPass").mockResolvedValue({ resolved: 0, failures: [] }),
       vi.spyOn(dexPass, "runDexScreenerPass").mockImplementationOnce(async ([asset]) => {
         asset.price = 0.999;
-        shared.stampPriceMetadata(asset, "dexscreener-exact", "fallback", null, "unknown", ["dexscreener-exact"], undefined, slot);
+        stampPriceMetadata(asset, "dexscreener-exact", "fallback", null, "unknown", ["dexscreener-exact"], undefined, slot);
         return {
           resolved: 1,
           failures: [],

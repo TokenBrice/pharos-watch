@@ -74,6 +74,7 @@ interface PsiMetadata {
   degradedComponents?: string[];
   quality: { reasons: string[] };
   universeCoverage?: { expected: number; admittedSupply: number; status: string };
+  replayPolicyDisagreements?: number | null;
 }
 
 function makeStabilityAsset(overrides: Partial<StablecoinData> = {}): StablecoinData {
@@ -1301,6 +1302,29 @@ describe("computeAndStoreStabilityIndex", () => {
     const db = makeDb({ depegRows: [] });
     const result = await computeStatus(db, "ok");
     expect(metadataOf(result).trendUnavailableIds).toEqual([]);
+  });
+
+  it("excludes out-of-universe and peer-only open events from replayPolicyDisagreements", async () => {
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
+    const now = nowSecs();
+    nextCache(cacheOk([makeStabilityAsset(), makeUnpricedFalconAsset()], now));
+    const db = makeDb({
+      depegRows: [depegRow("non-psi-shadow-coin", now - 3600)],
+    });
+    // Also insert a peer-only open event for a core PSI asset (cannot use USD replay).
+    db.sqlite.prepare(
+      `INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source, pending_reason, peer_basis_json)
+       VALUES (?, ?, 'peggedUSD', 'below', -300, ?, 0.97, 1, 'live', 'low-confidence+peer-relative', '{}')`,
+    ).run("usdf-falcon", "USDf", now - 3600);
+    // Both have 1,000s-old CoinGecko cache rows (> publication TTL 900s, < PSI 6h budget).
+    for (const assetId of ["non-psi-shadow-coin", "usdf-falcon"]) {
+      db.sqlite.prepare(
+        `INSERT INTO price_cache (asset_id, price, updated_at, source, confidence, observed_at, observed_at_mode, synced_at)
+         VALUES (?, 0.97, ?, 'coingecko', 'single-source', ?, 'upstream', ?)`,
+      ).run(assetId, now - 1000, now - 1000, now - 1000);
+    }
+    const result = await computeStatus(db, "ok");
+    expect(metadataOf(result).replayPolicyDisagreements).toBe(0);
   });
 
   afterEach(() => {
