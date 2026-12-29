@@ -42,8 +42,52 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     expect(authoritativeMocks.fetch).toHaveBeenCalledOnce();
     expect(authoritativeMocks.fetch).toHaveBeenCalledWith([asset], undefined, undefined, expect.objectContaining({ localRepairOnly: true, chainRpcs }));
     expect(asset).toMatchObject({ price: 0.9998, priceSource: "protocol-redeem", priceConfidence: "high" });
-    expect(result).toMatchObject({ authoritativeOverrideCount: 1 });
+    expect(result).toMatchObject({
+      authoritativeOverrideCount: 1,
+      authoritativeOverrideCounts: { fetched: 0, admitted: 0, repaired: 1, finalWinning: 1 },
+    });
     expect(initialOverrides.size).toBe(0);
+  });
+
+  it("preserves first-pass override counts when pass-2 local repair finds no additional overrides", async () => {
+    const asset: PeggedAsset = {
+      id: "susde-ethena",
+      name: "Staked USDe",
+      symbol: "sUSDe",
+      pegType: "peggedUSD",
+      price: 1.15,
+      priceSource: "protocol-redeem",
+      priceSelectedSource: "protocol-redeem",
+      priceConfidence: "high",
+      priceObservedAt: 1_799_999_970,
+      priceObservedAtMode: "upstream",
+      priceUpdatedAt: 1_799_999_970,
+      priceSyncedAt: 1_800_000_000,
+      agreeSources: ["protocol-redeem"],
+      consensusSources: ["protocol-redeem"],
+    };
+    const initialOverrides = new Map([[asset.id, {
+      price: 1.15,
+      source: "protocol-redeem",
+      confidence: "high" as const,
+      observedAt: 1_799_999_970,
+      observedAtMode: "upstream" as const,
+    }]]);
+    const result = await runSharedPriceCompletion({
+      assets: [asset],
+      db: mockD1([]),
+      syncStartSec: 1_800_000_000,
+      validationContexts: createValidationContextResolver(),
+      authoritativeOverrides: initialOverrides,
+      authoritativeOverrideStats: createStats(),
+      priceCache: new Map(),
+      initialAuthoritativeOverrideFetchedCount: 1,
+      initialAuthoritativeOverrideAdmittedCount: 1,
+    }, "");
+    expect(result).toMatchObject({
+      authoritativeOverrideCount: 1,
+      authoritativeOverrideCounts: { fetched: 1, admitted: 1, repaired: 0, finalWinning: 1 },
+    });
   });
 
   it("reuses the loaded replay snapshot without another D1 price-cache read", async () => {

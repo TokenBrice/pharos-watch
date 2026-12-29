@@ -4,7 +4,7 @@ import type { StablecoinData } from "@shared/types/supply";
 import type { FiatPremiumEvidence } from "../../lib/price-publish-policy";
 import type { UpstreamKeysBySource } from "../../lib/price-consensus";
 import type { PeggedAsset } from "../../lib/pegged-asset";
-import { stampPriceMetadata } from "./shared";
+import { stampPriceMetadata } from "./price-metadata";
 
 export type { PeggedAsset } from "../../lib/pegged-asset";
 

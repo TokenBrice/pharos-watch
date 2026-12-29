@@ -20,6 +20,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import * as shared from "../shared";
+import * as supplyRestore from "../supply-restore";
 import * as progress from "../enrich-prices-progress";
 import * as dex from "../enrich-prices-dexscreener-pass";
 import * as lifecycle from "../../../lib/pricing-provider-lifecycle";
@@ -97,7 +98,7 @@ function resolveOnly(id: string, price: number, observedAt?: number): typeof dex
 }
 const waitForAbort = (signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
 const stallBatch = (fetch: ReturnType<typeof prepareRefresh>) => new Promise<AbortSignal>(started => { fetch.mockImplementationOnce((_a, _f, _d, signal) => { started(signal!); return waitForAbort(signal!); }); });
-const setPublished = (...assets: PeggedAsset[]) => vi.spyOn(shared, "loadPreviousStablecoinsById").mockResolvedValue({ previousAssetsById: new Map(assets.map((asset) => [asset.id, asset])), cacheState: { state: "ok" } });
+const setPublished = (...assets: PeggedAsset[]) => vi.spyOn(supplyRestore, "loadPreviousStablecoinsById").mockResolvedValue({ previousAssetsById: new Map(assets.map((asset) => [asset.id, asset])), cacheState: { state: "ok" } });
 
 describe("DEX refresh continuity", () => {
   it("keeps a reviewed secondary route and rejects an unknown hint", () => {

@@ -2,15 +2,15 @@ import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters }
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
+import { AUTHORITATIVE_MAX_BLOCK_AGE_SEC, PROTOCOL_REDEEM_SOURCE } from "./constants";
 import {
   buildParentDerivedLiveOverride,
-  PROTOCOL_REDEEM_SOURCE,
   resolveTrustedOverrideParent,
   type CurrentPriceOverride,
   type LivePriceContext,
   type PriceSourceProvider,
 } from "./helpers";
-import { ETHEREUM_HEX_WORD, fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
+import { EVM_HEX_WORD, fetchCanonicalPinnedEvmState } from "./pinned-evm-runtime";
 
 const M_M0_ID = "m-m0";
 const MUSD_METAMASK_ID = "musd-metamask";
@@ -30,7 +30,6 @@ const REVIEWED_CODE_HASHES = [
   [MUSD_IMPL, "0x32fed3ef38d418d661265618d7d254c8e1e535828002cb173d8bcd0976764930"],
 ] as const;
 const MIN_MUSD_SUPPLY_RAW = 1_000_000n * 10n ** 6n;
-const MAX_BLOCK_AGE_SEC = 5 * 60;
 
 const ABI = parseAbi([
   "function mToken() view returns (address)",
@@ -78,10 +77,10 @@ async function fetchM0ExtensionPrice(
   );
   if (!parent) return null;
 
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     context,
     reviewedCodeHashes: REVIEWED_CODE_HASHES,
-    maxBlockAgeSec: MAX_BLOCK_AGE_SEC,
+    maxBlockAgeSec: AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
     buildCalls: (block, call) => [
       { method: "eth_getStorageAt", params: [SWAP_FACILITY, IMPL_SLOT, block] },
       { method: "eth_getStorageAt", params: [MUSD, IMPL_SLOT, block] },
@@ -104,7 +103,7 @@ async function fetchM0ExtensionPrice(
   if (!pinned) return null;
 
   const words = pinned.callResults;
-  if (!words.every((word): word is `0x${string}` => typeof word === "string" && ETHEREUM_HEX_WORD.test(word))) {
+  if (!words.every((word): word is `0x${string}` => typeof word === "string" && EVM_HEX_WORD.test(word))) {
     return reject("state-invalid");
   }
 

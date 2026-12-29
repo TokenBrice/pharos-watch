@@ -3,7 +3,7 @@ import { decodeAbiParameters, encodeAbiParameters, parseAbiParameters, toFunctio
 import { CIRCUIT_SOURCE } from "../constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../dex-cron-constants";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEvmState } from "./pinned-evm-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 
 const USDU = "0xe4ca6596d2c28014c6f89964f57838e0be9f369b";
@@ -45,7 +45,7 @@ export async function fetchUsduUniswapV3Price(context: LivePriceContext, signal?
   if (maxAgeSec == null || age < 0 || age >= maxAgeSec) return reject("parent-age");
   // Direct eth_call preserves QuoterV2 callback/sender semantics. V3 pool balances
   // are real token inventory (including fees), never virtual sqrtPrice/L reserves.
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     mode: "number",
     context, signal, reject,
     maxBlockAgeSec: maxAgeSec,

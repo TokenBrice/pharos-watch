@@ -12,22 +12,25 @@ import { idleCdoTrancheProvider } from "./idle-cdo-tranche";
 import { lorenzoUnitNavProvider } from "./lorenzo-nav";
 import { m0ExtensionProvider } from "./m0-extension";
 import {
-  buildCachedRateLiveOverride,
-  buildParentDerivedLiveOverride,
+  AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
   CACHED_VAULT_RATE_SOURCE,
-  decodeUint256WordBigInt,
-  defineRegistryErc4626NavVault,
-  encodeUint256,
   ERC4626_NAV_MAX_RATIO,
   ERC4626_NAV_MIN_RATIO,
   ETHEREUM_CHAIN,
+  PROTOCOL_REDEEM_SOURCE,
+  USDC_CIRCLE_ID,
+} from "./constants";
+import { ratioToNumber } from "../bigint-ratio";
+import {
+  buildCachedRateLiveOverride,
+  buildParentDerivedLiveOverride,
+  decodeUint256WordBigInt,
+  defineRegistryErc4626NavVault,
+  encodeUint256,
   fetchVaultAssetsPerShareViaSelector,
   isValidatedLivePriceNoQuote,
-  PROTOCOL_REDEEM_SOURCE,
-  ratioToNumber,
   resolveTrustedOverrideParent,
   resolveVaultAssetsPerShareWithCache,
-  USDC_CIRCLE_ID,
   VALIDATED_LIVE_PRICE_NO_QUOTE,
   type CurrentPriceOverride,
   type Erc4626NavVaultConfig,
@@ -225,7 +228,7 @@ const VAULT_BATCH = {
   // Both block-metadata reads count toward this ceiling. "latest" is atomic only inside one aggregate.
   maxCallsPerAggregate: 100,
   futureToleranceSec: 60,
-  maxBlockAgeSec: 5 * 60,
+  maxBlockAgeSec: AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
 } as const;
 const GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR = "0x0f28c97d";
 const GET_BLOCK_NUMBER_SELECTOR = "0x42cbb15c";

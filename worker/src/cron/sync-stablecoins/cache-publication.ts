@@ -30,18 +30,17 @@ import { savePriceCache, type PriceCacheWriteEntry } from "../../lib/price-cache
 import { readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
 import { CHAIN_DROPOUT_STATE_KEY } from "./chain-dropout-guard";
 import { returnIfAborted } from "./runtime";
+import { validateAssetPricingSourceFreshness } from "./price-metadata";
+import { reviewedOnchainSupplyHoldFields, type StablecoinsPayload } from "./supply-restore";
+import type { StablecoinsFxSelection } from "./fx-loader";
 import {
   getStablecoinsCacheAgeSec,
   normalizeStablecoinsPayload,
-  reviewedOnchainSupplyHoldFields,
   StablecoinListResponseSchema,
   summarizeValidationIssues,
-  validateAssetPricingSourceFreshness,
   writeInvalidStablecoinsDiagnostic,
   type CronResult,
-  type StablecoinsPayload,
-  type StablecoinsFxSelection,
-} from "./shared";
+} from "./payload-normalize";
 
 /** One post-enrichment row withheld from publication because it failed the published row schema. */
 export interface PublicationQuarantinedAsset {

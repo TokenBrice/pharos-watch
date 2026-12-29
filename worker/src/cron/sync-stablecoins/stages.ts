@@ -1,24 +1,18 @@
-import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { PriceCacheEntry } from "../../lib/price-cache";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { BinanceFetchSession } from "../../lib/cex-tickers";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import { createEmptyGtProbeStats } from "../../lib/geckoterminal-price-probe-stats";
-import { loadOpenConfirmedDepegs, summarizeOpenDepegContinuity } from "../../lib/open-confirmed-depegs";
+import { loadOpenConfirmedDepegs } from "../../lib/open-confirmed-depegs";
 import {
   applyConsensusResults,
-  applyProtocolPriceOverrides,
   buildDlListPrices,
   buildPreviousTrustedPriceLookup,
   createValidationContextResolver,
   prevalidatePrices,
 } from "./pricing";
 import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
-import {
-  createAuthoritativeLivePriceOverrideStats,
-  fetchAuthoritativeLivePriceOverrides,
-} from "../../lib/authoritative-price-sources";
 import {
   fetchPrimaryPrices,
   hasMissingPrice,
@@ -30,11 +24,9 @@ import {
 } from "./runtime";
 import {
   loadReplayPriceCacheForTrustedContinuity,
-} from "./shared";
-import {
-  isAbortResult,
-  runSharedPriceCompletion,
-} from "./post-enrichment";
+} from "./supply-restore";
+import { isAbortResult } from "./post-enrichment";
+import { completePrices } from "./price-completion";
 
 
 interface StablecoinsPricingStageOptions {
@@ -148,105 +140,54 @@ export async function runStablecoinsPricingStage(
     validationReferences: options.validationReferences,
     logLabel: "Pre-rejected bad price",
   });
-  const authoritativeOverrideStats = createAuthoritativeLivePriceOverrideStats();
-  await reportStablecoinsStage(options.reportProgress, "price-enrichment-overrides", "Fetching protocol-backed price overrides", {
-    itemsDone: primaryPricedCount,
-    itemsTotal: options.assets.length,
-    metadata: {
-      subphase: "authoritative-overrides",
-      gtProbe: {
-        inlineDisabled: gtProbe.stats.inlineDisabled,
-        isolationReason: gtProbe.stats.isolationReason,
+  const completion = await completePrices(
+    {
+      chainRpcs: options.chainRpcs,
+      assets: options.assets,
+      db: options.db,
+      syncStartSec: options.syncStartSec,
+      signal: options.signal,
+      reportProgress: options.reportProgress,
+      fxFallbackRates: options.fxFallbackRates,
+      validationReferences: options.validationReferences,
+      validationContexts,
+      previousAssetsById: options.previousAssetsById,
+      previousTrustedPrices,
+      openConfirmedDepegs,
+      previousMissingGenerationsById: options.previousMissingGenerationsById,
+      priceCache: replayPriceCache,
+      primaryPriceResults,
+      preConsensusAmmQuotesByCoinId,
+      chainlinkMarketQuotesByCoinId,
+      vetoedQuoteAssetIds,
+      rejectedCgReasons,
+      hiveVetoPrice,
+    },
+    {
+      abortStagePrefix: "",
+      validationProgressStage: "price-validation",
+      validationProgressMessage: "Validated stablecoin prices",
+      logSummary: true,
+      beforeOverridesProgress: {
+        stage: "price-enrichment-overrides",
+        message: "Fetching protocol-backed price overrides",
+        itemsDone: primaryPricedCount,
+        metadata: {
+          subphase: "authoritative-overrides",
+          gtProbe: {
+            inlineDisabled: gtProbe.stats.inlineDisabled,
+            isolationReason: gtProbe.stats.isolationReason,
+          },
+        },
       },
     },
-  });
-  const authoritativeOverrides = await fetchAuthoritativeLivePriceOverrides(
-    options.assets,
-    options.signal,
-    options.validationReferences,
-    {
-      db: options.db,
-      stats: authoritativeOverrideStats,
-      chainRpcs: options.chainRpcs,
-      previousMissingGenerationsById: options.previousMissingGenerationsById,
-      previousAssetsById: options.previousAssetsById,
-      priceCache: replayPriceCache,
-    },
   );
-  applyProtocolPriceOverrides({
-    assets: options.assets,
-    overrides: authoritativeOverrides,
-    previousTrustedPrices,
-    validationContexts,
-    validationReferences: options.validationReferences,
-    syncStartSec: options.syncStartSec,
-    authoritativeOverrideStats,
-  });
-
-  const priceCompletion = await runSharedPriceCompletion({
-    chainRpcs: options.chainRpcs,
-    assets: options.assets,
-    db: options.db,
-    syncStartSec: options.syncStartSec,
-    signal: options.signal,
-    fxFallbackRates: options.fxFallbackRates,
-    validationReferences: options.validationReferences,
-    validationContexts,
-    primaryPriceResults,
-    preConsensusAmmQuotesByCoinId,
-    chainlinkMarketQuotesByCoinId,
-    vetoedQuoteAssetIds,
-    previousTrustedPrices,
-    openConfirmedDepegs: openConfirmedDepegs.byId,
-    authoritativeOverrides,
-    authoritativeOverrideStats,
-    previousMissingGenerationsById: options.previousMissingGenerationsById,
-    priceCache: replayPriceCache,
-    rejectedCgReasons,
-    hiveVetoPrice,
-  }, "");
-  if (isAbortResult(priceCompletion)) return priceCompletion;
-  const { priceCacheEntries, ...metadata } = priceCompletion;
-  const openDepegContinuity = summarizeOpenDepegContinuity(
-    openConfirmedDepegs,
-    options.assets
-      .filter((asset) => !hasMissingPrice(asset) && asset.pricePublicationReason === "open-confirmed-depeg-continuity")
-      .map((asset) => asset.id),
-  );
-  const {
-    authoritativeOverrideCount, rejectedCount, cachedFallbackCount,
-    priceObservationEffectiveness,
-  } = metadata;
-
-  if (authoritativeOverrideCount > 0) {
-    logWorkerEventArgs("handler", "info",
-      `[sync-stablecoins] Applied ${authoritativeOverrideCount} protocol-backed price override${authoritativeOverrideCount === 1 ? "" : "s"}`,
-    );
-  }
-  if (rejectedCount > 0) {
-    logWorkerEventArgs("handler", "info", `[sync-stablecoins] Rejected ${rejectedCount} unreasonable prices`);
-  }
-  if (cachedFallbackCount > 0) {
-    logWorkerEventArgs("handler", "info", `[sync-stablecoins] Applied ${cachedFallbackCount} cached fallback prices`);
-  }
-  await reportStablecoinsStage(options.reportProgress, "price-validation", "Validated stablecoin prices", {
-    itemsDone: options.assets.length - options.assets.filter(hasMissingPrice).length,
-    itemsTotal: options.assets.length,
-    metadata: {
-      authoritativeOverrides: authoritativeOverrideCount,
-      authoritativeOverrideStats,
-      rejectedPrices: rejectedCount,
-      cachedFallbackPrices: cachedFallbackCount,
-      priceObservationEffectiveness,
-      openDepegContinuity,
-    },
-  });
+  if (isAbortResult(completion)) return completion;
+  const { priceCacheEntries, ...metadata } = completion;
 
   return {
     metadata: {
       ...metadata,
-      openDepegContinuity,
-      enrichStats: null,
       priceValidationStats: validationStats,
       rejectedSevereQuotes,
       gtProbe,

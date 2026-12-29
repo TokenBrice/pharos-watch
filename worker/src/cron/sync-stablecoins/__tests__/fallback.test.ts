@@ -92,11 +92,15 @@ const subPhaseMocks = vi.hoisted(() => ({
   queueTrackedAdditionsNotice: vi.fn(async () => undefined),
 }));
 
-vi.mock("../shared", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../shared")>()),
+vi.mock("../supply-restore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../supply-restore")>()),
   loadPreviousStablecoinsById: subPhaseMocks.loadPreviousStablecoinsById,
-  loadFreshFxRates: subPhaseMocks.loadFreshFxRates,
   loadReplayPriceCacheForTrustedContinuity: subPhaseMocks.loadReplayPriceCacheForTrustedContinuity,
+}));
+
+vi.mock("../fx-loader", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../fx-loader")>()),
+  loadFreshFxRates: subPhaseMocks.loadFreshFxRates,
 }));
 
 vi.mock("../pricing", async (importOriginal) => ({

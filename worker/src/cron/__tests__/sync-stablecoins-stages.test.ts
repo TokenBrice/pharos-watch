@@ -169,6 +169,12 @@ describe("sync-stablecoins stage helpers", () => {
     });
 
     expect("priceCacheEntries" in result ? result.metadata.authoritativeOverrideCount : null).toBe(1);
+    expect("priceCacheEntries" in result ? result.metadata.authoritativeOverrideCounts : null).toEqual({
+      fetched: 1,
+      admitted: 1,
+      repaired: 1,
+      finalWinning: 1,
+    });
     expect(pricingStageMocks.fetchAuthoritativeLivePriceOverrides).toHaveBeenCalledTimes(2);
     for (const call of pricingStageMocks.fetchAuthoritativeLivePriceOverrides.mock.calls) {
       expect(call[3].chainRpcs).toBe(chainRpcs);

@@ -18,7 +18,8 @@ import {
   isCoingeckoOnchainAddressEnabled,
   type AddressPriceProviderRuntimeConfig,
 } from "../../lib/address-price-providers";
-import { clearPriceMetadata, isContractRefreshSource, loadPreviousStablecoinsById } from "./shared";
+import { clearPriceMetadata, isContractRefreshSource } from "./price-metadata";
+import { loadPreviousStablecoinsById } from "./supply-restore";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import { buildDexScreenerTargets, runDexScreenerPass, type DexScreenerBatchTarget } from "./enrich-prices-dexscreener-pass";
 import {

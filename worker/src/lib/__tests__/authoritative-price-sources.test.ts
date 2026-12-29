@@ -28,8 +28,15 @@ import {
   AUTHORITATIVE_LIVE_CANDIDATE_TIMEOUT_MS,
   type AuthoritativeLivePriceCandidate,
   createAuthoritativeLivePriceOverrideStats as createStats,
+  hasAuthoritativePriceRoute,
   prioritizeAuthoritativeLivePriceCandidates,
+  usesVaultRateLedger,
 } from "../authoritative-price-sources";
+import {
+  hasAuthoritativePriceRoute as leafHasAuthoritativePriceRoute,
+  usesVaultRateLedger as leafUsesVaultRateLedger,
+} from "../authoritative-price-sources/route-capabilities";
+import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { m0ExtensionProvider } from "../authoritative-price-sources/m0-extension";
 import { lorenzoUnitNavProvider } from "../authoritative-price-sources/lorenzo-nav";
 import { applyProtocolPriceOverrides, createValidationContextResolver } from "../../cron/sync-stablecoins/pricing";
@@ -626,5 +633,13 @@ describe("authoritative-price-sources", () => {
     };
     expect(run(ordinaryPrice)).toBe(1);
     expect(run(0.2)).toBe(0);
+  });
+
+  it("keeps zero-adapter route-capabilities.ts in exact parity with AUTHORITATIVE_PRICE_PROVIDERS", () => {
+    const ids = [...WORKER_TRACKED_STABLECOINS.map((coin) => coin.id), "untracked-synthetic-coin"];
+    for (const id of ids) {
+      expect(leafHasAuthoritativePriceRoute(id), `hasAuthoritativePriceRoute(${id})`).toBe(hasAuthoritativePriceRoute(id));
+      expect(leafUsesVaultRateLedger(id), `usesVaultRateLedger(${id})`).toBe(usesVaultRateLedger(id));
+    }
   });
 });

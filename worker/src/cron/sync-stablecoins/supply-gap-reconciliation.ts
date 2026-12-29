@@ -21,7 +21,7 @@ import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshne
 import type { PeggedAsset } from "./enrich-prices";
 import { fetchCuratedAggregateOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
 import { toPositiveFiniteNumber } from "./supplemental-assets/shared";
-import { isSupplyObservationWithinRestoreCeiling, nextGapFillCarry, supplyObservationClock } from "./shared";
+import { isSupplyObservationWithinRestoreCeiling, nextGapFillCarry, supplyObservationClock } from "./supply-restore";
 import { reviewedGapFillDecision } from "./supply-gap-reviewed-pairs";
 
 /**

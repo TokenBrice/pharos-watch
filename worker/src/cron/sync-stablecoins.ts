@@ -1,4 +1,4 @@
-import type { CronResult } from "./sync-stablecoins/shared";
+import type { CronResult } from "../lib/cron-logger";
 import type { OnchainPartitionSummary } from "@shared/types/status/cron";
 import { mergeAbortSignals } from "@shared/lib/abort-signals";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";

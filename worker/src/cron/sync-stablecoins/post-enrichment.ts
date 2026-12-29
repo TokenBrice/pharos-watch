@@ -29,9 +29,12 @@ import { WORKER_ACTIVE_META_BY_ID, WORKER_FROZEN_IDS } from "@shared/lib/stablec
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
-  usesVaultRateLedger,
 } from "../../lib/authoritative-price-sources";
-import { isContractNavOnlyPrice, isContractNavSource } from "../../lib/authoritative-price-sources/lorenzo-nav";
+import {
+  isContractNavOnlyPrice,
+  isContractNavSource,
+  usesVaultRateLedger,
+} from "../../lib/authoritative-price-sources/route-capabilities";
 import { priceCacheObservationClock, type PriceCacheEntry, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { detectDepegEvents } from "../detect-depegs";
 import { confirmPendingDepegs } from "../confirm-pending-depegs";
@@ -71,8 +74,8 @@ import {
   isRetiredQuote,
   validateAssetPricingSourceFreshness,
   withholdMarketPricesFromContractNavCoins,
-  type CronResult,
-} from "./shared";
+} from "./price-metadata";
+import type { CronResult } from "./payload-normalize";
 import {
   applyAcceptedPriceCandidate,
   applyProtocolPriceOverrides,
@@ -119,12 +122,22 @@ export interface PriceValidationResult {
   priceCacheEntries: PriceCacheWriteEntry[];
 }
 
+export interface AuthoritativeOverrideCounts {
+  fetched: number;
+  admitted: number;
+  repaired: number;
+  finalWinning: number;
+}
+
 export interface SharedPriceCompletionInput extends PostEnrichmentInput {
   previousMissingGenerationsById?: ReadonlyMap<string, number>;
+  initialAuthoritativeOverrideFetchedCount?: number;
+  initialAuthoritativeOverrideAdmittedCount?: number;
 }
 
 export interface SharedPriceCompletionResult extends PriceValidationResult {
   authoritativeOverrideCount: number;
+  authoritativeOverrideCounts?: AuthoritativeOverrideCounts;
   authoritativeOverrideStats: AuthoritativeLivePriceOverrideStats;
 }
 
@@ -577,6 +590,32 @@ export async function runPostEnrichmentPricePipeline(
   };
 }
 
+function countWinningAuthoritativeOverrides(
+  assets: readonly PeggedAsset[],
+  authoritativeOverrides: ReadonlyMap<string, ProtocolPriceOverride>,
+): number {
+  let winning = 0;
+  for (const asset of assets) {
+    if (asset.frozen || WORKER_FROZEN_IDS.has(asset.id)) continue;
+    const override = authoritativeOverrides.get(asset.id);
+    if (!override) continue;
+    const currentPrice = asset.price;
+    if (
+      asset.priceSource !== override.source ||
+      typeof currentPrice !== "number" ||
+      !Number.isFinite(currentPrice) ||
+      currentPrice <= 0
+    ) {
+      continue;
+    }
+    const tolerance = Math.max(1e-12, Math.abs(override.price) * 1e-9);
+    if (Math.abs(currentPrice - override.price) <= tolerance) {
+      winning++;
+    }
+  }
+  return winning;
+}
+
 export async function runSharedPriceCompletion(
   input: SharedPriceCompletionInput,
   abortStagePrefix: string,
@@ -598,7 +637,7 @@ export async function runSharedPriceCompletion(
   for (const [assetId, override] of postFallbackLocalOverrides) {
     authoritativeOverrides.set(assetId, override);
   }
-  const authoritativeOverrideCount = applyProtocolPriceOverrides({
+  const repaired = applyProtocolPriceOverrides({
     assets: input.assets,
     overrides: postFallbackLocalOverrides,
     previousTrustedPrices: input.previousTrustedPrices,
@@ -617,8 +656,17 @@ export async function runSharedPriceCompletion(
   if (isAbortResult(priceResult)) return priceResult;
   settleNominalPriceReferences(input.assets, input.syncStartSec, input.validationReferences);
 
+  const finalWinning = countWinningAuthoritativeOverrides(input.assets, authoritativeOverrides);
+  const authoritativeOverrideCounts: AuthoritativeOverrideCounts = {
+    fetched: input.initialAuthoritativeOverrideFetchedCount ?? input.authoritativeOverrides.size,
+    admitted: input.initialAuthoritativeOverrideAdmittedCount ?? 0,
+    repaired,
+    finalWinning,
+  };
+
   return {
-    authoritativeOverrideCount,
+    authoritativeOverrideCount: finalWinning,
+    authoritativeOverrideCounts,
     authoritativeOverrideStats,
     ...priceResult,
   };

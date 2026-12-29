@@ -20,7 +20,7 @@ import { readNativeChainPartition } from "../pegged-asset";
 import { ChainPartitionProvenanceSchema, type StablecoinData } from "@shared/types/supply";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { DepegEvent, PegSummaryCoin } from "@shared/types/peg";
-import { PROTOCOL_REDEEM_SOURCE } from "../authoritative-price-sources/helpers";
+import { PROTOCOL_REDEEM_SOURCE } from "../authoritative-price-sources/constants";
 import { summarizeCollateralDriftFromLiveReserveMap } from "../collateral-drift";
 import type { StablecoinsCacheLoadResult } from "../stablecoins-cache";
 import { derivePegAnalyticsSnapshot } from "../peg-analytics";

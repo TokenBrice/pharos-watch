@@ -9,16 +9,10 @@ import {
   type AddressPriceProviderRuntimeConfig,
   type AddressPriceQuote,
 } from "../../lib/address-price-providers";
-import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
 import { enrichMissingPrices, hasMissingPrice, type EnrichmentStats } from "./enrich-prices";
-import { loadFxRatesForPriceBounds } from "./enrich-prices-progress";
-import { runDlContractPasses } from "./enrich-prices-defillama-pass";
-import { runCmcPass } from "./enrich-prices-cmc-pass";
-import { runJupiterPass } from "./enrich-prices-jupiter-pass";
-import { runDexScreenerPass } from "./enrich-prices-dexscreener-pass";
-import { runCoingeckoLowVolumePass } from "./enrich-prices-coingecko-low-volume-pass";
 import type { PeggedAsset } from "./enrich-prices-shared";
-import { clearPriceMetadata, loadPreviousStablecoinsById, stampPriceMetadata } from "./shared";
+import { clearPriceMetadata, stampPriceMetadata } from "./price-metadata";
+import { loadPreviousStablecoinsById } from "./supply-restore";
 import {
   filterStageablePriceObservations,
   writePriceCorroborationObservations,
@@ -167,7 +161,6 @@ export async function runPriceCorroboration(params: {
   const dexTargets = new Map<string, Pick<PriceCorroborationObservation, "chain" | "target" | "recentActivity">>();
   const shared = params.sharedDexRefresh;
 
-  let fallbackStats: EnrichmentStats;
   if (shared) {
     // Pre-apply already-resolved :09 refresh receipts so hourly passes skip them and
     // never call DL-contract, Jupiter, or DexScreener a second time for covered assets.
@@ -192,85 +185,37 @@ export async function runPriceCorroboration(params: {
         dexTargets.set(obs.id, { chain: obs.chain, target: obs.target, recentActivity: obs.recentActivity });
       }
     }
-    const fxRates = await loadFxRatesForPriceBounds(params.db);
-    const totalMissing = fallbackProbes.filter(hasMissingPrice).length;
-    const failedPasses: string[] = [];
-    const providerDiagnostics: PricingProviderAttemptDiagnostic[] = [];
-    let pass1 = 0;
-    let pass1b = 0;
-    let passCmc = 0;
-    let passJupiter = 0;
-    let passDex = 0;
-    let passCgLowVolume = 0;
+  }
 
-    const uncoveredContracts = fallbackProbes.filter((probe) => hasMissingPrice(probe) && !shared.coveredContractIds?.has(probe.id));
-    if (uncoveredContracts.length > 0) {
-      const dlRes = await runDlContractPasses(uncoveredContracts, fxRates, params.signal, params.db);
-      pass1 = dlRes.pass1;
-      pass1b = dlRes.pass1b;
-      failedPasses.push(...dlRes.failures);
-      if (dlRes.diagnostics) providerDiagnostics.push(...dlRes.diagnostics);
-    }
-    const cmcRes = await runCmcPass(fallbackProbes, params.cmcApiKey, fxRates, params.db, params.signal, originalMissingPriceIds);
-    passCmc = cmcRes.resolved;
-    failedPasses.push(...cmcRes.failures);
-    if (cmcRes.diagnostics) providerDiagnostics.push(...cmcRes.diagnostics);
-
-    const uncoveredJupiter = fallbackProbes.filter((probe) => hasMissingPrice(probe) && !shared.coveredJupiterIds?.has(probe.id));
-    if (uncoveredJupiter.length > 0) {
-      const jupRes = await runJupiterPass(uncoveredJupiter, fxRates, params.db, params.signal, params.jupiterApiKey, params.chainRpcs);
-      passJupiter = jupRes.resolved;
-      failedPasses.push(...jupRes.failures);
-      if (jupRes.diagnostics) providerDiagnostics.push(...jupRes.diagnostics);
-    }
-    const uncoveredDex = fallbackProbes.filter((probe) => hasMissingPrice(probe) && !shared.coveredDexScreenerIds?.has(probe.id));
-    if (uncoveredDex.length > 0) {
-      const dexRes = await runDexScreenerPass(uncoveredDex, fxRates, params.db, params.signal, undefined, undefined, originalMissingPriceIds);
-      passDex = dexRes.resolved;
-      failedPasses.push(...dexRes.failures);
-      if (dexRes.diagnostics) providerDiagnostics.push(...dexRes.diagnostics);
-      for (const outcome of dexRes.targetOutcomes ?? []) {
+  const fallbackStats: EnrichmentStats = await enrichMissingPrices(fallbackProbes, {
+    cmcApiKey: params.cmcApiKey,
+    db: params.db,
+    signal: params.signal,
+    jupiterApiKey: params.jupiterApiKey,
+    coingeckoApiKey: params.coingeckoApiKey,
+    originalMissingPriceIds,
+    chainRpcs: params.chainRpcs,
+    ...(shared
+      ? {
+          coveredIds: {
+            contracts: shared.coveredContractIds,
+            jupiter: shared.coveredJupiterIds,
+            dexScreener: shared.coveredDexScreenerIds,
+          },
+        }
+      : {}),
+    onDexScreenerTargets: (outcomes) => {
+      for (const outcome of outcomes) {
         if (outcome.result === "resolved") {
-          dexTargets.set(outcome.assetId, { chain: outcome.chain, target: outcome.target, recentActivity: outcome.recentActivity });
+          dexTargets.set(outcome.assetId, {
+            chain: outcome.chain,
+            target: outcome.target,
+            recentActivity: outcome.recentActivity,
+          });
         }
       }
-    }
-    const cgLvRes = await runCoingeckoLowVolumePass(fallbackProbes, params.coingeckoApiKey, fxRates, params.db, params.signal);
-    passCgLowVolume = cgLvRes.resolved;
-    failedPasses.push(...cgLvRes.failures);
-    if (cgLvRes.diagnostics) providerDiagnostics.push(...cgLvRes.diagnostics);
-
-    fallbackStats = {
-      totalMissing,
-      pass1,
-      pass1b,
-      passCmc,
-      passJupiter,
-      passDex,
-      passCgLowVolume,
-      finalMissing: fallbackProbes.filter(hasMissingPrice).length,
-      failedPasses,
-      providerDiagnostics,
-    };
-  } else {
-    fallbackStats = await enrichMissingPrices(
-      fallbackProbes,
-      params.cmcApiKey,
-      params.db,
-      params.signal,
-      params.jupiterApiKey,
-      params.coingeckoApiKey,
-      undefined,
-      undefined,
-      originalMissingPriceIds,
-      params.chainRpcs,
-      (outcomes) => {
-        for (const outcome of outcomes) {
-          if (outcome.result === "resolved") dexTargets.set(outcome.assetId, { chain: outcome.chain, target: outcome.target, recentActivity: outcome.recentActivity });
-        }
-      },
-    );
-  }
+    },
+  });
 
   const addressProviderEnabled = isCoingeckoOnchainAddressEnabled(params.addressProvider);
   const addressQuotes = new Map<string, AddressPriceQuote[]>();

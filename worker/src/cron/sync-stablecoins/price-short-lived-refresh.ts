@@ -12,7 +12,7 @@ import { SOLANA_MINT_BY_ID, type EnrichPassResult } from "./enrich-prices-pass-c
 import type { PeggedAsset } from "./enrich-prices-shared";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import { jupiterCheckDeployment, STAGING_TO_NEXT_PUBLICATION_SEC, type JupiterPriceCheck, type PriceCorroborationObservation } from "./price-corroboration-observations";
-import { canRecoverUndatedListPrice, clearPriceMetadata, isContractRefreshSource } from "./shared";
+import { canRecoverUndatedListPrice, clearPriceMetadata, isContractRefreshSource } from "./price-metadata";
 
 // Each existing fallback pass is serial and gets a bounded slot envelope.
 // Quote admission, source clocks, request caps and circuit ownership stay in the passes.

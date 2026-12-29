@@ -11,7 +11,7 @@ import {
   type PriceValidationReferences,
 } from "../../lib/price-validation";
 import { isFrozenAsset, recordRejectedQuote, type RejectedSevereQuote, type PeggedAsset, type PrimaryPriceResult } from "./enrich-prices-shared";
-import { assetPriceObservationClock, clearPriceMetadata, stampPriceMetadata, validateAssetPricingSourceFreshness } from "./shared";
+import { assetPriceObservationClock, clearPriceMetadata, stampPriceMetadata, validateAssetPricingSourceFreshness } from "./price-metadata";
 import { classifyPrimaryDepegTrust } from "../../lib/depeg-trust-policy";
 import { getPricingSourceRegistryEntry, isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { mentoBrokerProvider } from "../../lib/authoritative-price-sources/mento-broker";
@@ -30,6 +30,7 @@ import {
 } from "../../lib/price-publish-policy";
 import type { OpenConfirmedDepegReference } from "../../lib/open-confirmed-depegs";
 import { projectPriceDerivation, type AuthoritativeLivePriceOverrideStats, type CurrentPriceOverride } from "../../lib/authoritative-price-sources";
+import { MAX_AUTHORITATIVE_ASSET_ATTEMPTS } from "../../lib/authoritative-price-sources/constants";
 import {
   getRegistryLivePriceDiagnosticTarget,
   type NominalFxProvenance,
@@ -38,8 +39,6 @@ import {
   appendPricingAssetAttempts,
   createPricingAssetAttempt,
 } from "../../lib/pricing-provider-diagnostics";
-
-const MAX_AUTHORITATIVE_PUBLICATION_ASSET_ATTEMPTS = 512;
 
 export function recordProtocolPriceOverridePublicationRejection(input: {
   asset: PeggedAsset;
@@ -70,7 +69,7 @@ export function recordProtocolPriceOverridePublicationRejection(input: {
         observedAt: override.observedAt ?? null,
       }),
     ],
-    MAX_AUTHORITATIVE_PUBLICATION_ASSET_ATTEMPTS,
+    MAX_AUTHORITATIVE_ASSET_ATTEMPTS,
   );
 }
 

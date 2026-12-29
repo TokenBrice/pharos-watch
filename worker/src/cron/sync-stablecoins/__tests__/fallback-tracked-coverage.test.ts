@@ -20,7 +20,7 @@ import { parseStablecoinsCapabilities } from "../../../handlers/scheduled/contex
 import { snapshotSupply } from "../../snapshot-supply";
 import * as enrichment from "../enrich-prices";
 import * as post from "../post-enrichment";
-import * as shared from "../shared";
+import * as fxLoader from "../fx-loader";
 import * as onchain from "../supplemental-assets/onchain-supply";
 import { validateAndWriteStablecoinsCache } from "../cache-publication";
 import { syncViaCoingeckoFallback } from "../fallback";
@@ -224,7 +224,7 @@ describe("DefiLlama outage publication with a complete previous publication", ()
     // Only DefiLlama is down: native supply in other currencies still needs a fresh FX reference per peg.
     const byPeg = <T>(value: (meta: (typeof ACTIVE_STABLECOINS)[number]) => T) =>
       Object.fromEntries(ACTIVE_STABLECOINS.map((meta) => [pegTypeFromCurrency(meta.flags.pegCurrency)!, value(meta)]));
-    vi.spyOn(shared, "loadFreshFxRates").mockResolvedValue({ detectionFxState: null, validationReferences: {
+    vi.spyOn(fxLoader, "loadFreshFxRates").mockResolvedValue({ detectionFxState: null, validationReferences: {
       rates: byPeg(feedPrice), type: "fresh", updatedAt: MAIN_SEC,
       typeByPeg: byPeg(() => "fresh"), updatedAtByPeg: byPeg(() => MAIN_SEC), sourceModeByPeg: byPeg(() => "live"),
     } });

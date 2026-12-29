@@ -63,7 +63,7 @@ describe("enrichMissingPrices", () => {
       makePeggedAsset({ id: "missing-usd", name: "Missing USD", symbol: "mUSD", price: 0 }),
     ];
 
-    const stats = await enrichMissingPrices(assets, undefined, db);
+    const stats = await enrichMissingPrices(assets, { db });
 
     expect(stats.totalMissing).toBe(1);
     expect(stats.finalMissing).toBe(1);
@@ -242,7 +242,7 @@ describe("enrichMissingPrices", () => {
       },
     ]);
 
-    const stats = await enrichMissingPrices(assets, "test-cmc-key");
+    const stats = await enrichMissingPrices(assets, { cmcApiKey: "test-cmc-key" });
 
     expect(stats.pass1).toBe(0);
     expect(stats.passCmc).toBe(1);
@@ -270,7 +270,7 @@ describe("enrichMissingPrices", () => {
       ]) },
     ]);
 
-    const stats = await enrichMissingPrices(assets, "test-cmc-key");
+    const stats = await enrichMissingPrices(assets, { cmcApiKey: "test-cmc-key" });
 
     expect(stats.passCmc).toBe(1);
     expect(stats.finalMissing).toBe(0);
@@ -376,7 +376,7 @@ describe("enrichMissingPrices", () => {
       },
     ]);
 
-    const stats = await enrichMissingPrices(assets, undefined, db);
+    const stats = await enrichMissingPrices(assets, { db });
 
     expect(stats.passDex).toBe(1);
     expect(assets[0].price).toBe(0.0005);
@@ -475,7 +475,7 @@ describe("bounded DefiLlama contract batches", () => {
 
   it("fails an all-invalid batch but still merges a later healthy batch", async () => {
     const allowed = vi.spyOn(circuitBreaker, "shouldAttemptFetch").mockResolvedValue(true);
-    const outcome = vi.spyOn(circuitBreaker, "recordOutcome").mockResolvedValue({} as circuitBreaker.CircuitOutcomeRecord);
+    const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe").mockResolvedValue({} as circuitBreaker.CircuitOutcomeRecord);
     try {
       const assets = cohort(500);
       let calls = 0;
@@ -507,7 +507,7 @@ describe("bounded DefiLlama contract batches", () => {
 
   it("fails the pass and the DL_COINS circuit for a 200 envelope without a coins member", async () => {
     const allowed = vi.spyOn(circuitBreaker, "shouldAttemptFetch").mockResolvedValue(true);
-    const outcome = vi.spyOn(circuitBreaker, "recordOutcome").mockResolvedValue({} as circuitBreaker.CircuitOutcomeRecord);
+    const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe").mockResolvedValue({} as circuitBreaker.CircuitOutcomeRecord);
     try {
       installFetch(() => Response.json({ error: "unavailable" }));
       const assets = cohort(1);
@@ -525,7 +525,7 @@ describe("bounded DefiLlama contract batches", () => {
 
   it("does not count local budget exhaustion as a provider failure", async () => {
     const allowed = vi.spyOn(circuitBreaker, "shouldAttemptFetch").mockResolvedValue(true);
-    const outcome = vi.spyOn(circuitBreaker, "recordOutcome");
+    const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe");
     try {
       installFetch(quoteResponse);
       const result = await runDlContractPasses(cohort(2_000), undefined, undefined, makeEnrichPricesDb([]));

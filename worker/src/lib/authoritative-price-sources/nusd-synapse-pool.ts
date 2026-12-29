@@ -2,17 +2,16 @@ import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters }
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
+import { AUTHORITATIVE_MAX_BLOCK_AGE_SEC, PROTOCOL_REDEEM_SOURCE, USDC_CIRCLE_ID } from "./constants";
 import {
-  PROTOCOL_REDEEM_SOURCE,
   quoteUsdcPrice,
   resolveTrustedOverrideParent,
   selectOldestObservedClock,
-  USDC_CIRCLE_ID,
   type CurrentPriceOverride,
   type LivePriceContext,
   type PriceSourceProvider,
 } from "./helpers";
-import { ETHEREUM_HEX_BYTES, ETHEREUM_HEX_WORD, fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
+import { EVM_HEX_BYTES, EVM_HEX_WORD, fetchCanonicalPinnedEvmState } from "./pinned-evm-runtime";
 
 const NUSD_ID = "nusd-nexus";
 const NEXUS_POOL = "0x1116898dda4015ed8ddefb84b6e8bc24528af2d8";
@@ -35,7 +34,6 @@ const SMALL_NUSD = 1;
 const DEPTH_NUSD = 1_000;
 const MIN_USDC_RESERVE_RAW = 10_000n * 10n ** 6n;
 const MAX_QUOTE_IMPACT_RATIO = 0.05;
-const MAX_BLOCK_AGE_SEC = 5 * 60;
 
 const ABI = parseAbi([
   "function paused() view returns (bool)",
@@ -80,10 +78,10 @@ async function fetchNusdSynapsePoolPrice(
   );
   if (!parent) return null;
 
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     context,
     reviewedCodeHashes: REVIEWED_CODE_HASHES,
-    maxBlockAgeSec: MAX_BLOCK_AGE_SEC,
+    maxBlockAgeSec: AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
     buildCalls: (_block, call) => [
       call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "paused" })),
       call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "swapStorage" })),
@@ -108,7 +106,7 @@ async function fetchNusdSynapsePoolPrice(
   const calls = pinned.callResults;
   if (
     !calls.every((value, i): value is `0x${string}` =>
-      typeof value === "string" && (i === 1 ? ETHEREUM_HEX_BYTES.test(value) && value.length >= 2 + 7 * 64 : ETHEREUM_HEX_WORD.test(value)),
+      typeof value === "string" && (i === 1 ? EVM_HEX_BYTES.test(value) && value.length >= 2 + 7 * 64 : EVM_HEX_WORD.test(value)),
     )
   ) return reject("state-invalid");
 

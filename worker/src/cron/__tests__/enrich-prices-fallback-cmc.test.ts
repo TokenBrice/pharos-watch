@@ -326,7 +326,7 @@ describe("enrichMissingPrices", () => {
       cmcCoin("gatechain-token", "GUSD", 0.998),
     ]);
 
-    const stats = await enrichMissingPrices(assets, "test-cmc-key", db);
+    const stats = await enrichMissingPrices(assets, { cmcApiKey: "test-cmc-key", db });
 
     // Both should be priced correctly via slug, not clobbered by symbol collision
     expect(assets[0].price).toBe(1.0001);

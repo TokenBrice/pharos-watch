@@ -19,7 +19,7 @@ import { logWorkerEvent } from "../../lib/structured-log";
 import { fetchErc20TotalSupply } from "../reserve-adapters/onchain";
 import { fetchSolanaTokenSupply } from "../../lib/chain-observation";
 import { getPegReferencePriceUsd } from "./supply-gap-reconciliation";
-import { supplyObservationClock } from "./shared";
+import { supplyObservationClock } from "./supply-restore";
 import { pendingCarriedSupplyBaselines, type PeggedAsset } from "../../lib/pegged-asset";
 import { REVIEWED_CHAIN_SUPPLY_COLLAPSES } from "./chain-dropout-seed";
 import { fetchCuratedAggregateOnChainMcap, fetchListedChainSupplyUsd, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";

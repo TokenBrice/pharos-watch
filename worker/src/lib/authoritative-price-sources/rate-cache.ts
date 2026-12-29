@@ -1,6 +1,7 @@
 import { logWorkerEventArgs } from "../structured-log";
 import { isMissingTableError } from "../db";
-import { CACHED_VAULT_RATE_MAX_AGE_SEC, type CachedVaultRate } from "./helpers";
+import { CACHED_VAULT_RATE_MAX_AGE_SEC } from "./constants";
+import type { CachedVaultRate } from "./helpers";
 
 const PRUNE_AFTER_SEC = 7 * 24 * 60 * 60;
 

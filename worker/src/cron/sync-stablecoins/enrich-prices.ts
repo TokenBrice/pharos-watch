@@ -2,7 +2,7 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
 import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
 import { hasMissingPrice, isFrozenAsset, type PeggedAsset } from "./enrich-prices-shared";
-import { runEnrichmentPasses } from "./enrich-prices-fallback";
+import { runEnrichmentPasses, type EnrichmentPassCoveredIds } from "./enrich-prices-fallback";
 import type { DexScreenerTargetOutcome } from "./enrich-prices-dexscreener-pass";
 import {
   loadFxRatesForPriceBounds,
@@ -13,6 +13,7 @@ import {
 export { fetchPrimaryPrices } from "./enrich-prices-primary";
 export type { PeggedAsset, PrimaryPriceResult } from "./enrich-prices-shared";
 export { applyResolvedPrice, hasMissingPrice } from "./enrich-prices-shared";
+export type { EnrichmentPassCoveredIds } from "./enrich-prices-fallback";
 
 export interface EnrichmentStats {
   totalMissing: number;
@@ -27,19 +28,37 @@ export interface EnrichmentStats {
   providerDiagnostics?: PricingProviderAttemptDiagnostic[];
 }
 
+export interface EnrichMissingPricesOptions {
+  cmcApiKey?: string;
+  db?: D1Database;
+  signal?: AbortSignal;
+  jupiterApiKey?: string | null;
+  coingeckoApiKey?: string | null;
+  onProgress?: EnrichmentProgressReporter;
+  previousMissingGenerationsById?: ReadonlyMap<string, number>;
+  originalMissingPriceIds?: ReadonlySet<string>;
+  chainRpcs?: Map<string, ChainRpcConfig>;
+  coveredIds?: EnrichmentPassCoveredIds;
+  onDexScreenerTargets?: (outcomes: readonly DexScreenerTargetOutcome[]) => void;
+}
+
 export async function enrichMissingPrices(
   allAssets: PeggedAsset[],
-  cmcApiKey?: string,
-  db?: D1Database,
-  signal?: AbortSignal,
-  jupiterApiKey?: string | null,
-  coingeckoApiKey?: string | null,
-  onProgress?: EnrichmentProgressReporter,
-  previousMissingGenerationsById?: ReadonlyMap<string, number>,
-  originalMissingPriceIds?: ReadonlySet<string>,
-  chainRpcs?: Map<string, ChainRpcConfig>,
-  onDexScreenerTargets?: (outcomes: readonly DexScreenerTargetOutcome[]) => void,
+  options: EnrichMissingPricesOptions = {},
 ): Promise<EnrichmentStats> {
+  const {
+    cmcApiKey,
+    db,
+    signal,
+    jupiterApiKey,
+    coingeckoApiKey,
+    onProgress,
+    previousMissingGenerationsById,
+    originalMissingPriceIds,
+    chainRpcs,
+    coveredIds,
+    onDexScreenerTargets,
+  } = options;
   throwIfAborted(signal);
   const assets = allAssets.filter((asset) => !isFrozenAsset(asset));
   const totalMissing = assets.filter(hasMissingPrice).length;
@@ -73,6 +92,7 @@ export async function enrichMissingPrices(
     previousMissingGenerationsById,
     originalMissingPriceIds,
     chainRpcs,
+    coveredIds,
     onDexScreenerTargets,
     onProgress: async (progress) => {
       await onProgress?.({

@@ -26,7 +26,7 @@ describe("enrichMissingPrices", () => {
       progressEvents.push(event);
     };
 
-    const stats = await enrichMissingPrices(assets, undefined, undefined, undefined, null, null, onProgress);
+    const stats = await enrichMissingPrices(assets, { jupiterApiKey: null, coingeckoApiKey: null, onProgress });
 
     expect(stats).toEqual({
       totalMissing: 0,

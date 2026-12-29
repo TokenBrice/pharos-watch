@@ -1,9 +1,9 @@
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { isLowVolumeReviewExpired } from "./shared";
+import { isLowVolumeReviewExpired } from "./price-metadata";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { evaluateCoingeckoMicroVolumeOutlier, fetchCoingeckoSimplePrices } from "../../lib/coingecko-simple-price";
-import { recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { isProviderCircuitAllowed, recordProviderOutcomeSafe } from "../../lib/pricing-provider-lifecycle";
 import { isSuccessfulOutcome } from "../../lib/fetcher-result";
 import { buildPriceValidationContext, type PriceValidationReferences } from "../../lib/price-validation";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -98,7 +98,18 @@ export async function runCoingeckoLowVolumePass(
     return { resolved, failures };
   }
 
-  if (db && !(await shouldAttemptFetch(db, CIRCUIT_SOURCE.CG_PRICES))) {
+  const allowed = await isProviderCircuitAllowed({
+    db,
+    circuitSource: CIRCUIT_SOURCE.CG_PRICES,
+    diagnostic: {
+      source: "coingecko",
+      stage: "fallback",
+      endpoint: COINGECKO_LOW_VOLUME_SOURCE,
+      candidateCount: candidates.length,
+    },
+    errorMessage: "CoinGecko prices circuit open",
+  });
+  if (!allowed) {
     return { resolved, failures };
   }
 
@@ -111,9 +122,12 @@ export async function runCoingeckoLowVolumePass(
     { sourceKey: COINGECKO_LOW_VOLUME_SOURCE },
   );
 
-  if (db) {
-    await recordOutcomeSafe(db, CIRCUIT_SOURCE.CG_PRICES, isSuccessfulOutcome(outcome));
-  }
+  await recordProviderOutcomeSafe({
+    db,
+    circuitSource: CIRCUIT_SOURCE.CG_PRICES,
+    attempted: 1,
+    successful: isSuccessfulOutcome(outcome) ? 1 : 0,
+  });
   if (outcome.kind === "upstream-error") {
     failures.push(COINGECKO_LOW_VOLUME_SOURCE);
   }

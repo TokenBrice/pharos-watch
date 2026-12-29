@@ -3,8 +3,8 @@ import {
   createDegradedSyncResult,
   isSevereStalenessOverlapRepresentative,
   SEVERE_PRICE_STALENESS_RATIO,
-  type PreviousStablecoinsCacheState,
-} from "./shared";
+} from "./payload-normalize";
+import type { PreviousStablecoinsCacheState } from "./supply-restore";
 import { detectPriceStaleness } from "./phase-helpers";
 import { reportCronProgress } from "../../lib/cron-progress";
 import { toErrorMessage } from "@shared/lib/error-utils";
