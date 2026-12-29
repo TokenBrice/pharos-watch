@@ -355,6 +355,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     semantics: "Fixed evidence-accounting discriminator (`limiting-fact-cause-v2`) governing this responsibility trace.",
     totalFactCount: "Total count of causal evidence-fact tuples present in `facts`.",
     facts: "Compact 7-element causal fact tuples recording reason code, path, source gap, owner, criticality, cause, and gap refs.",
+    factPathPrefixes: "Optional interned string prefix table referenced by numeric index from compact paths inside `facts`.",
     summaries: "Per-responsibility summary rows in canonical owner order reconciling fact, critical, and documentation counts.",
     documentation: "Optional additive T2 summary isolating documentation-classified non-critical facts and reason counts.",
   },

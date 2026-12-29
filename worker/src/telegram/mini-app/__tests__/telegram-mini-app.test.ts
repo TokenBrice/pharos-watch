@@ -796,7 +796,7 @@ describe("handleTelegramMiniAppMutation", () => {
     if (scenario === "concurrent-edit") {
       await expectMutationOk(db, patchUsdc({ alertTypes: { safety: true }, safetyMode: "upgrade-only" }), { initData, versioned: true });
     } else {
-      undo.expectedFingerprint = "preview-v1-1-deadbeef";
+      undo.expectedFingerprint = `undo-v1-1-${"0".repeat(64)}`;
     }
     const beforeRows = subscriptions(sqlite);
     const beforePrefs = sqlite.prepare("SELECT * FROM telegram_subscribers WHERE chat_id = '42'").get();
@@ -805,6 +805,23 @@ describe("handleTelegramMiniAppMutation", () => {
     expect(await rejected.json()).toMatchObject({ code: "stale-bulk-preview" });
     expect(subscriptions(sqlite)).toEqual(beforeRows);
     expect(sqlite.prepare("SELECT * FROM telegram_subscribers WHERE chat_id = '42'").get()).toEqual(beforePrefs);
+  });
+
+  it("rejects retired unkeyed preview-v1 undo tokens at schema validation with no database access", async () => {
+    const db = makeMiniAppDb();
+    const res = await postMutate(
+      db,
+      {
+        kind: "undo-bulk-watchlist",
+        restoreDirectRows: [],
+        removeStablecoinIds: ["usdc-circle"],
+        expectedPreferenceGeneration: 1,
+        expectedFingerprint: "preview-v1-1-deadbeef",
+      },
+      { versioned: true },
+    );
+    expect(await readJson(res, 400)).toMatchObject({ code: "validation-error" });
+    expect(db.getHistory()).toEqual([]);
   });
 
   it("returns only mutable state and revision for a routine versioned mutation", async () => {

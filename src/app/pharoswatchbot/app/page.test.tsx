@@ -25,7 +25,7 @@ type ContextRequest = { kind: string; stablecoinIds?: string[] };
 type RenderOpts = { context?: (request: ContextRequest) => ResLike; state?: TelegramMiniAppState; launch?: Partial<MiniAppWebApp>; startParam?: string; fetchImpl?: MockFn };
 
 const BOT = "https://t.me/PharosWatchBot", INIT = "signed-init-data", NOW = 1_800_000_000;
-const USDC = "usdc-circle", USDT = "usdt-tether", USD0 = "usd0-usual", C_USDC = `coin_${USDC}`, FP = "preview-v1-12-deadbeef";
+const USDC = "usdc-circle", USDT = "usdt-tether", USD0 = "usd0-usual", C_USDC = `coin_${USDC}`, FP = `undo-v1-${NOW + 60}-${"a".repeat(64)}`;
 const H_ON = "Alerts on", H_EDIT = "Editing paused", L_REOPEN = "Reopen to edit", L_RESUME = "Resume alerts", L_PAUSE = "Pause alerts";
 const L_SEARCH = "Search stablecoins", L_ADD = "Add coins", L_SET = "Settings", L_PRESET = "Follow a preset", L_TOP25 = "USD Top 25";
 const L_CANT = "Couldn't confirm this change.", L_USDC_S = "USDC Safety Score", L_ALL_S = "All stablecoins Safety Score", L_USDC_R = "USDC Reserve drift";
@@ -821,7 +821,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     freezeNow();
     const main = nativeBtn();
     const mutable = mutableState({ viewer: { mutationAuthExpiresAt: NOW + 120 }, directStateProof: { preferenceGeneration: 4, directFingerprint: "direct-v1-10-deadbeef" } });
-    const applied = { ...mkSnap(mutable, NOW + 90), bulkResult: { adds: [USDT], removes: [], unchanged: [], sourceImpact: [] }, undo: { expectedPreferenceGeneration: 5, expectedFingerprint: "preview-v1-5-abcdef12", restoreDirectRows: [], removeStablecoinIds: [USDT] } };
+    const applied = { ...mkSnap(mutable, NOW + 90), bulkResult: { adds: [USDT], removes: [], unchanged: [], sourceImpact: [] }, undo: { expectedPreferenceGeneration: 5, expectedFingerprint: `undo-v1-${NOW + 150}-${"b".repeat(64)}`, restoreDirectRows: [], removeStablecoinIds: [USDT] } };
     const session = contextSession(mutable, () => coinsCtx([]), () => ok(applied));
     const m = renderMiniApp({ ...session, launch: { MainButton: main, openTelegramLink: vi.fn() } });
     await tick(20);

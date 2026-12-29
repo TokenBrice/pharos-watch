@@ -652,6 +652,8 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
       "Controlling V9 evidence cause code (`A`, `B`, `C`, `U`, or `D`), or null for a cleanly included component.",
     scoringDisposition:
       "Scoring disposition (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
+    effectiveScoringWeight:
+      "Effective scoring weight (0-1); zero for excluded or not-applicable diagnostics, one for active control components.",
     binding:
       "True when this component binds the minimum-component Control pillar evaluation.",
     posture:

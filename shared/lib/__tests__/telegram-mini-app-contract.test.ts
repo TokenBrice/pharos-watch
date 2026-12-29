@@ -43,9 +43,11 @@ const { catalog: _catalog, ...mutableState } = makeMiniAppState({
   health: { lastSuccessfulDeliveryAt: null, lastSuccessfulReplyAt: null },
 });
 
+const VALID_UNDO_FP = `undo-v1-1800000060-${"a".repeat(64)}`;
+
 const operations: TelegramMiniAppOperation[] = [
   { kind: "apply-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: ["dai-makerdao"], expectedPreferenceGeneration: 4, expectedDirectFingerprint: "direct-v1-12-deadbeef" },
-  { kind: "undo-bulk-watchlist", restoreDirectRows: [{ stablecoinId: "dai-makerdao", alertDews: true, alertDepeg: true, alertSafety: false, alertLaunch: false, alertReserve: false, overrideDews: true, overrideDepeg: true, overrideSafety: false, overrideLaunch: false, overrideReserve: false, dewsMinBand: null, safetyMode: null, depegWorseningBpsStep: null }], removeStablecoinIds: ["usdc-circle"], expectedPreferenceGeneration: 5, expectedFingerprint: "preview-v1-12-deadbeef" },
+  { kind: "undo-bulk-watchlist", restoreDirectRows: [{ stablecoinId: "dai-makerdao", alertDews: true, alertDepeg: true, alertSafety: false, alertLaunch: false, alertReserve: false, overrideDews: true, overrideDepeg: true, overrideSafety: false, overrideLaunch: false, overrideReserve: false, dewsMinBand: null, safetyMode: null, depegWorseningBpsStep: null }], removeStablecoinIds: ["usdc-circle"], expectedPreferenceGeneration: 5, expectedFingerprint: VALID_UNDO_FP },
   { kind: "recommended-setup", presetId: "usd-top25", alertTypes: ["dews", "depeg"] },
   { kind: "set-global", alertType: "reserve", enabled: true },
   { kind: "set-global-depeg-step", depegStepBps: 500 },
@@ -226,13 +228,13 @@ describe("Telegram Mini App shared contract", () => {
       },
       undo: {
         expectedPreferenceGeneration: 5,
-        expectedFingerprint: "preview-v1-12-deadbeef",
+        expectedFingerprint: VALID_UNDO_FP,
         restoreDirectRows: [],
         removeStablecoinIds: ["usdc-circle"],
       },
     };
     expect(TelegramMiniAppSnapshotSchema.safeParse(snapshotWithUndo).success).toBe(true);
-    for (const fingerprint of [undefined, "preview-v1-12-nothex00"]) {
+    for (const fingerprint of [undefined, "preview-v1-12-deadbeef", "preview-v1-12-nothex00", `undo-v1-12-${"g".repeat(64)}`]) {
       expect(TelegramMiniAppSnapshotSchema.safeParse({
         ...snapshotWithUndo,
         undo: { ...snapshotWithUndo.undo, expectedFingerprint: fingerprint },
@@ -266,7 +268,9 @@ describe("Telegram Mini App shared contract", () => {
   it("rejects absent and malformed apply and undo fingerprints", () => {
     for (const [kind, key, malformed] of [
       ["apply-bulk-watchlist", "expectedDirectFingerprint", "direct-v1-12-nothex00"],
+      ["undo-bulk-watchlist", "expectedFingerprint", "preview-v1-12-deadbeef"],
       ["undo-bulk-watchlist", "expectedFingerprint", "preview-v1-12-nothex00"],
+      ["undo-bulk-watchlist", "expectedFingerprint", `undo-v1-12-${"g".repeat(64)}`],
     ] as const) {
       const operation = operations.find((entry) => entry.kind === kind)!;
       expect(OperationSchema.safeParse(operation).success).toBe(true);

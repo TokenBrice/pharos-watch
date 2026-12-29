@@ -18,6 +18,7 @@ import {
 import {
   applyOpenApiFieldDictionary,
   applyOpenApiFieldDictionaryWithAudit,
+  OPENAPI_DESCRIPTION_MIN_LENGTH,
   type OpenApiFieldDictionaryAudit,
 } from "../lib/openapi-field-dictionary";
 import {
@@ -317,6 +318,12 @@ function assertArrayItemsAreDocumented(name: string, value: unknown, path = name
 }
 
 const AUTO_HASHED_COMPONENT_PATTERN = /(?:^Shared_.*_h[0-9a-f]{12}$|_h[0-9a-f]{12}$)/;
+const RESERVED_OPENAPI_SCHEMA_NAMES = new Set(["JsonValue", "__shared", "SharedComponents"]);
+
+function isCompleteOpenApiDescription(description: string): boolean {
+  const trimmed = description.trim();
+  return trimmed.length >= OPENAPI_DESCRIPTION_MIN_LENGTH && trimmed.endsWith(".");
+}
 
 function assertReadableComponentName(name: string): void {
   if (AUTO_HASHED_COMPONENT_PATTERN.test(name) || name.startsWith("Shared_")) {
@@ -357,6 +364,9 @@ function registerResponseSchemas(
   const sortedEntries = Object.entries(allSchemas).sort(([left], [right]) => compareCodeUnits(left, right));
   const seenSchemas = new Map<z.ZodType, string>();
   for (const [name, schema] of sortedEntries) {
+    if (RESERVED_OPENAPI_SCHEMA_NAMES.has(name)) {
+      throw new Error(`OpenAPI schema name "${name}" is reserved for a hand-authored or internal component schema`);
+    }
     assertReadableComponentName(name);
     const existingName = seenSchemas.get(schema);
     if (existingName !== undefined) {
@@ -392,7 +402,9 @@ function buildRawOpenApiResponseSchemas(
       const outputSchema = outputJsonSchemas.get(zodSchema);
       if (outputSchema) Object.assign(jsonSchema, outputSchema);
       const description = z.globalRegistry.get(zodSchema)?.description;
-      if (description !== undefined) jsonSchema.description = description;
+      if (description !== undefined && isCompleteOpenApiDescription(description)) {
+        jsonSchema.description = description;
+      }
     },
   });
 

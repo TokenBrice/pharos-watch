@@ -138,7 +138,7 @@ const BulkDirectRowSchema = z.object({
 }).strict();
 
 const DirectFingerprintSchema = z.string().regex(/^direct-v1-[0-9]+-[0-9a-f]{8}$/);
-const UndoFingerprintSchema = z.string().regex(/^(?:undo-v1-[0-9]+-[0-9a-f]{64}|preview-v1-[0-9]+-[0-9a-f]{8})$/);
+const UndoFingerprintSchema = z.string().regex(/^undo-v1-[0-9]+-[0-9a-f]{64}$/);
 
 const TelegramMiniAppDirectStateProofSchema = z.object({
   preferenceGeneration: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),

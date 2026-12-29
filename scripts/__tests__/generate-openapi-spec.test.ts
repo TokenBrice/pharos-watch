@@ -345,6 +345,17 @@ describe("OpenAPI field dictionary ratchet and header drift parity", () => {
     expect(Object.keys(SHARED_DEF_FIELD_DESCRIPTIONS)).toEqual([]);
     expect(() => buildOpenApiResponseSchemas({ Shared_foo_h0123456789ab: z.object({ a: z.string() }) })).toThrow(/stable human-readable identifier/);
     expect(() => buildOpenApiResponseSchemas({ DigestRiskSignal: z.object({ a: z.string() }) })).toThrow(/name collision/);
+    expect(() => buildOpenApiResponseSchemas({ JsonValue: z.object({ a: z.string() }) })).toThrow(/reserved/i);
+
+    const terseFallback = buildOpenApiResponseSchemas({
+      TerseNoteResponse: z.object({
+        aggregationDisposition: z.string().describe("Defaults to included"),
+        explicitNote: z.string().describe("Explicit full-sentence Zod description."),
+      }),
+    }).TerseNoteResponse as { properties: Record<string, { description?: string }> };
+    expect(terseFallback.properties.aggregationDisposition.description).toContain("Pillar aggregation disposition");
+    expect(terseFallback.properties.explicitNote.description).toBe("Explicit full-sentence Zod description.");
+    expect(openApiRaw).not.toMatch(/"description": "(?:Defaults to |Absent means |No interned |Documentation-classed )/);
 
     const mb = (schemas.HealthResponse as { properties: { mintBurn: { properties: Record<string, { description?: string }> } } }).properties.mintBurn.properties;
     expect(mb.latestEventTs.description).toContain("Deprecated (30-day notice started 2026-12-22");

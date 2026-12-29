@@ -498,6 +498,10 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Evidence-gap cause taxonomy code (`A`, `B`, `C`, `U`, or `D`) when evidence limits this component, or null.",
     scoringDisposition:
       "How the component entered Backing aggregation (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
+    effectiveScoringWeight:
+      "Normalized weight (0-1) applied to this component in Backing evaluation; defaults to 0 when excluded.",
+    wholeAssetWeight:
+      "Share (0-1) of total asset backing represented by this slice before re-weighting, or null when unavailable.",
     weightedContribution:
       "Product of `score` and `effectiveScoringWeight` (0-100) contributed to the evaluated Backing score.",
     observationState:
@@ -652,6 +656,12 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Diagnostic messages or reconciliation warnings recorded for this control authority.",
     executionPaths:
       "Enumerated contract execution paths reachable by this authority (target, entrypoints, activation, reach, capabilities).",
+    minimumCryptographicSignatures:
+      "Minimum cryptographic signatures required to exercise this control path; omitted when unresolved.",
+    executionScopeComplete:
+      "True when enumerated execution paths cover the complete callable scope of this control; omitted when unresolved.",
+    moduleImpact:
+      "Evaluated impact classification of attached multisig or governance modules; omitted when unresolved.",
   },
 
   SafetyScoreV9ScoreAdjustment: {
@@ -686,6 +696,8 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Evidence-gap cause taxonomy code (`A`, `B`, `C`, `U`, or `D`) when evidence limits this component, or null.",
     scoringDisposition:
       "How the component entered route scoring (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
+    effectiveScoringWeight:
+      "Normalized weight (0-1) actually applied to this component after exclusions; defaults to 0 when excluded.",
     weight:
       "Policy-configured base weight (0-1) assigned to this Exit route component before exclusions.",
     weightedContribution:
@@ -739,6 +751,10 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Machine-readable explanation when Safety Score context is degraded or unmatched, or null when identified.",
     identity:
       "Pinned Safety Score publication identity bound to `safetyGrade` and `safetyScore`, or null when unavailable.",
+    supplyChange7dPct:
+      "Trailing 7-day circulating supply change in percentage points (0-100 scale, not a 0-1 ratio), or null when unavailable.",
+    supplyChange30dPct:
+      "Trailing 30-day circulating supply change in percentage points (0-100 scale, not a 0-1 ratio), or null when unavailable.",
     mintSurge:
       "True when abnormal mint expansion occurred into the depeg break, or null when supply coverage is missing.",
   },
@@ -786,6 +802,8 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Evidence-gap cause taxonomy code (`A`, `B`, `C`, `U`, or `D`) limiting this group, or null.",
     scoringDisposition:
       "How the group entered Backing evaluation (`included`, `excluded-pipeline`, `excluded-uncurated`, `bounded-uncertainty`, `measured-adverse`, or `not-applicable`).",
+    effectiveScoringWeight:
+      "Normalized weight (0-1) applied to this Backing sub-group; defaults to 0 when excluded.",
   },
 
   SafetyScoreV9SerialDependency: {

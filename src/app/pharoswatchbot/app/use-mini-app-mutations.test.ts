@@ -34,7 +34,7 @@ const calls = (m: { mock: { calls: unknown[] } }) => m.mock.calls.length;
 const sentOps = (): TelegramMiniAppOperation[] => postSnap.mock.calls.map((c) => c[1].operation);
 const setCoin = (patch: Record<string, unknown>, stablecoinId = USDC_ID) => ({ kind: "set-coin", stablecoinId, patch } as TelegramMiniAppOperation);
 const at = (alertTypes: Record<string, boolean>, stablecoinId = USDC_ID) => setCoin({ alertTypes }, stablecoinId);
-const bulkUndo = (g: number, removeStablecoinIds: string[]) => ({ expectedPreferenceGeneration: g, expectedFingerprint: `preview-v1-${g}-abcdef12`, restoreDirectRows: [], removeStablecoinIds });
+const bulkUndo = (g: number, removeStablecoinIds: string[]) => ({ expectedPreferenceGeneration: g, expectedFingerprint: `undo-v1-${g}-${"a".repeat(64)}`, restoreDirectRows: [], removeStablecoinIds });
 const overridesOf = (p: Record<string, boolean> = {}) => ({ dews: true, depeg: true, safety: false, launch: false, reserve: false, freeze: false, ...p });
 const viewerState = (viewer: Partial<TelegramMiniAppState["viewer"]>): TelegramMiniAppState => ({ ...baseState, viewer: { ...baseState.viewer, ...viewer } });
 const defer = () => Promise.withResolvers<TelegramMiniAppClientSnapshot>();
