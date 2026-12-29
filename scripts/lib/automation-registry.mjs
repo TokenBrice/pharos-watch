@@ -15,7 +15,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const PUBLIC_DOC_SOURCE_FILES = createRequire(import.meta.url)("../../shared/lib/public-doc-manifest.json");
 const GLOB_CHAR_RE = /[*?[{]/;
 
-const CLOSURE_MODULE_EXTENSIONS = [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"];
+const CLOSURE_MODULE_EXTENSIONS = [".mjs", ".js", ".cjs", ".mts", ".ts", ".cts", ".jsx", ".tsx", ".json"];
 const CLOSURE_PARSE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
 const CLOSURE_LOCAL_ALIASES = [
   ["@", "src"],
@@ -235,7 +235,7 @@ function extractRuntimeImportSpecifiers(source) {
   };
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
-    if (token === "require" && tokens[i - 1] !== "." && tokens[i + 1] === "(") {
+    if (token === "require" && tokens[i + 1] === "(") {
       if (quoted(tokens[i + 2]) && tokens[i + 3] === ")") {
         specifiers.add(decode(tokens[i + 2]));
       } else if (templated(tokens[i + 2]) && tokens[i + 3] === ")") {
@@ -452,15 +452,14 @@ export function resolveScriptImportClosure(
         ...CLOSURE_MODULE_EXTENSIONS.map((ext) => `${absolute}${ext}`),
         ...CLOSURE_MODULE_EXTENSIONS.map((ext) => join(absolute, `index${ext}`)),
       ];
-      let resolvedFile = null;
+      const resolvedFiles = [];
       for (const candidate of new Set(candidates)) {
         if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-          resolvedFile = relative(cwd, candidate).replaceAll("\\", "/");
-          break;
+          resolvedFiles.push(relative(cwd, candidate).replaceAll("\\", "/"));
         }
       }
-      if (resolvedFile) {
-        pending.push(resolvedFile);
+      if (resolvedFiles.length > 0) {
+        for (const resolvedFile of resolvedFiles) pending.push(resolvedFile);
       } else {
         const normalizedBase = base.replaceAll("\\", "/");
         const leafMatch = [

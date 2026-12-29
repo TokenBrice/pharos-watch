@@ -432,6 +432,63 @@ describe("content-keyed bootstrap", () => {
     });
   });
 
+  it("tracks member require() and ambiguous sibling extensions, and declines caching on dynamic or missing-leaf edges", async () => {
+    const script = "scripts/maintenance/generate-stablecoin-per-coin-asset.ts";
+    const source = "shared/data/stablecoins/coins/a.json";
+    const output = "shared/data/stablecoins/coins.generated.json";
+    const stampRel = ".cache/generated-artifacts/stablecoin-catalog.stamp";
+    await withTempRepo("bootstrap-require-edges", {
+      [script]: 'module.require("./dep.cjs"); require("./ambig");',
+      "scripts/maintenance/dep.cjs": "module.exports = 1;",
+      "scripts/maintenance/ambig.js": "module.exports = 1;",
+      "scripts/maintenance/ambig.mjs": "export default 1;",
+      [source]: "A",
+    }, async (cwd) => {
+      const child = vi.fn(async () => {
+        writeFileSync(join(cwd, output), "built");
+        return 0;
+      });
+      const invoke = async () => {
+        child.mockClear();
+        await runGeneratedArtifacts({ cwd, env: { NODE_ENV: "test" }, argv: ["--bootstrap", "--only=stablecoin-catalog", "--json"], log: vi.fn(), runCommandImpl: child });
+        return child.mock.calls.length;
+      };
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      writeFileSync(join(cwd, "scripts/maintenance/dep.cjs"), "module.exports = 2;");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      writeFileSync(join(cwd, "scripts/maintenance/ambig.js"), "module.exports = 2;");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      writeFileSync(join(cwd, "scripts/maintenance/ambig.mjs"), "export default 2;");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+    });
+    for (const [label, scriptSource] of [
+      ["dynamic-require", 'const name = "./dep"; require(name);'],
+      ["missing-leaf", 'import "../../shared/data/stablecoins/coins.worker-runtime.generated.json";'],
+    ] as const) {
+      await withTempRepo(`bootstrap-decline-${label}`, {
+        [script]: scriptSource,
+        [source]: "A",
+      }, async (cwd) => {
+        const child = vi.fn(async () => {
+          writeFileSync(join(cwd, output), "built");
+          return 0;
+        });
+        const invoke = async () => {
+          child.mockClear();
+          await runGeneratedArtifacts({ cwd, env: { NODE_ENV: "test" }, argv: ["--bootstrap", "--only=stablecoin-catalog", "--json"], log: vi.fn(), runCommandImpl: child });
+          return child.mock.calls.length;
+        };
+        expect(await invoke()).toBe(1);
+        expect(await invoke()).toBe(1);
+        expect(existsSync(join(cwd, stampRel))).toBe(false);
+      });
+    }
+  });
+
   it("reuses only digest-verified PR dependencies while preserving direct checks", async () => {
     const run = async (digest: string, target: string) => {
       const child = vi.fn(async (_command: string) => 0);
