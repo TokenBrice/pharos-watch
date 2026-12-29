@@ -212,7 +212,9 @@ const PAGES_ARTIFACT_LANE_SCRIPTS = [
   "scripts/maintenance/mark-export-scripts.ts",
   // Loaded as a `new Worker(new URL(...))` module, so not an import edge.
   "scripts/maintenance/critical-css-worker.mjs",
+  "scripts/maintenance/mark-export-scripts-worker.mjs",
   "scripts/lib/social-preview-worker.mjs",
+  "scripts/lib/social-preview-worker-runtime.ts",
 ] as const;
 /**
  * Workflow and registry edits that redefine what the lane builds or runs. The

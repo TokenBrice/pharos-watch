@@ -4,7 +4,7 @@ import type { BlacklistStablecoin } from "../types/blacklist";
  * Pure declarative blacklist-tracker contract specs upstream of generated
  * stablecoin registries.
  *
- * Build-time generators (such as `scripts/build-data/build-client-registry.mjs`)
+ * Build-time generators (such as `scripts/build-data/build-client-registry.ts`)
  * import `BLACKLIST_TRACKED_STABLECOIN_IDS` from this module without pulling in
  * `coins.worker-runtime.generated.json` or Worker ABI/RPC helpers, avoiding a
  * bootstrap cycle on clean checkouts. `worker/src/lib/blacklist-contracts.ts`
