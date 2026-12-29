@@ -57,7 +57,7 @@ describe("PR dataset integrity runner", () => {
   it.each([false, true])("threads CLI and execution units: integrityOnly=%s", async (integrityOnly) => {
     const units = buildGeneratedArtifactExecutionUnits({ check: true, integrityOnly, only: ["public-datasets"] });
     const runCommandImpl = vi.fn(async (_command: string) => 0);
-    await runGeneratedArtifacts({ argv: ["--check", "--only=public-datasets", ...(integrityOnly ? ["--integrity-only"] : [])], log: () => {}, runCommandImpl });
+    await runGeneratedArtifacts({ argv: ["--check", "--only=public-datasets", ...(integrityOnly ? ["--integrity-only"] : [])], env: { NODE_ENV: "test" }, log: () => {}, runCommandImpl });
     expect(runCommandImpl.mock.calls.map(([command]) => command)).toEqual(units.flatMap(({ commands }) => commands));
     expect(units.find(({ id }) => id === "public-datasets")?.commands)
       .toEqual([`node --import tsx scripts/maintenance/generate-public-datasets.ts --check${integrityOnly ? " --integrity-only" : ""}`]);
@@ -68,7 +68,7 @@ describe("PR dataset integrity runner", () => {
     expect(units.find(({ id }) => id === "public-datasets")?.commands)
       .toEqual(["node --import tsx scripts/maintenance/generate-public-datasets.ts --check --require-fresh"]);
     const runCommandImpl = vi.fn(async (_command: string) => 0);
-    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets"], log: () => {}, runCommandImpl });
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets"], env: { NODE_ENV: "test" }, log: () => {}, runCommandImpl });
     expect(runCommandImpl.mock.calls.map(([command]) => command))
       .toEqual(units.flatMap(({ commands }) => commands));
     const log = vi.fn();
@@ -76,7 +76,7 @@ describe("PR dataset integrity runner", () => {
       command.includes("generate-public-datasets.ts")
         ? { status: 1, aborted: false, output: "Public dataset mirrors failed validation\n" }
         : 0);
-    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets", "--json"], log, runCommandImpl: failRun });
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets", "--json"], env: { NODE_ENV: "test" }, log, runCommandImpl: failRun });
     expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
       status: 1,
       failures: [{ id: "public-datasets", checkCommand: "npm run check:generated-artifacts -- --only=public-datasets --require-fresh" }],
@@ -981,14 +981,14 @@ it("reports exact drift, repairs and rechecks, preserving runtime failures", asy
   const argv = ["--check", "--only=runbook-index", "--fix", "--json"];
   const child = vi.fn().mockResolvedValueOnce({ status: 1, aborted: false, output: 'PHAROS_ARTIFACT_DRIFT=["docs/README.md"]' })
     .mockResolvedValue(0);
-  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(0);
+  expect((await runGeneratedArtifacts({ argv, env: { NODE_ENV: "test" }, log, runCommandImpl: child })).status).toBe(0);
   expect(child.mock.calls.map(([cmd]) => cmd.includes("--check"))).toEqual([true, false, true]);
   expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ repaired: true, drifted: [{
     id: "runbook-index", paths: ["docs/README.md"], checkCommand: "npm run check:generated-artifacts -- --only=runbook-index",
     repairCommand: "npm run generated:write -- --only=runbook-index",
   }] });
   child.mockReset().mockResolvedValue(1);
-  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(1);
+  expect((await runGeneratedArtifacts({ argv, env: { NODE_ENV: "test" }, log, runCommandImpl: child })).status).toBe(1);
   expect(child).toHaveBeenCalledTimes(1);
 });
 
