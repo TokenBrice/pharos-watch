@@ -51,6 +51,59 @@ import {
   replayLaneIncidentCertificates,
   type SafetyScoreV9ReplayLaneScreening,
 } from "../src/lib/safety-score-v9/publication-replay-capture";
+import {
+  admitSafetyScoreV9ReplayView,
+  registerSafetyScoreV9ReplayReproducer,
+  SafetyScoreV9ReplayArtifactEnvelopeSchema,
+  SafetyScoreV9ReplayCardProjectionSchema,
+  SafetyScoreV9ReplayProjectionSchema,
+  type AdmittedSafetyScoreV9ReplayView,
+  type SafetyScoreV9ReplayCardProjection,
+  type SafetyScoreV9ReplayProjection,
+} from "./lib/safety-score-v9-replay-validation";
+
+export {
+  admitSafetyScoreV9ReplayView,
+  SafetyScoreV9ReplayArtifactEnvelopeSchema,
+  SafetyScoreV9ReplayCardProjectionSchema,
+  SafetyScoreV9ReplayProjectionSchema,
+  type AdmittedSafetyScoreV9ReplayView,
+  type SafetyScoreV9ReplayCardProjection,
+  type SafetyScoreV9ReplayProjection,
+};
+
+const VERIFIED_REGISTRY_SNAPSHOT_BRAND = Symbol("SafetyScoreV9VerifiedRegistrySnapshot");
+
+/** Invocation-local verified snapshot handle so one CLI run hashes the catalog once. */
+export interface VerifiedSafetyScoreV9RegistrySnapshot {
+  readonly [VERIFIED_REGISTRY_SNAPSHOT_BRAND]: true;
+  readonly snapshot: SafetyScoreV9RegistrySnapshot;
+}
+
+export function verifyRegistrySnapshotOnce(
+  snapshot: SafetyScoreV9RegistrySnapshot,
+): VerifiedSafetyScoreV9RegistrySnapshot {
+  return Object.freeze({
+    [VERIFIED_REGISTRY_SNAPSHOT_BRAND]: true as const,
+    snapshot: verifyRegistrySnapshot(snapshot),
+  });
+}
+
+function resolveVerifiedRegistrySnapshot(
+  snapshot: SafetyScoreV9RegistrySnapshot,
+  verified?: VerifiedSafetyScoreV9RegistrySnapshot,
+): SafetyScoreV9RegistrySnapshot {
+  if (
+    verified !== undefined &&
+    typeof verified === "object" &&
+    verified !== null &&
+    verified[VERIFIED_REGISTRY_SNAPSHOT_BRAND] === true &&
+    verified.snapshot === snapshot
+  ) {
+    return verified.snapshot;
+  }
+  return verifyRegistrySnapshot(snapshot);
+}
 export interface SafetyScoreV9FutureDatedReview {
   assetId: string;
   field:
@@ -296,13 +349,17 @@ function isFixedInputCacheEnvelope(value: unknown): boolean {
 export async function parseSafetyScoreV9ReplayFixedInput(
   value: unknown,
   registrySnapshot?: SafetyScoreV9RegistrySnapshot,
+  options?: { verifiedRegistrySnapshot?: VerifiedSafetyScoreV9RegistrySnapshot },
 ): Promise<SafetyScoreV9CompilerInput> {
-  const navAssetIds = registrySnapshot ? registryNavAssetIds(verifyRegistrySnapshot(registrySnapshot)) : undefined;
+  const verifiedSnapshot = registrySnapshot
+    ? resolveVerifiedRegistrySnapshot(registrySnapshot, options?.verifiedRegistrySnapshot)
+    : undefined;
+  const navAssetIds = verifiedSnapshot ? registryNavAssetIds(verifiedSnapshot) : undefined;
   const input = isFixedInputCacheEnvelope(value)
     ? await parseSafetyScoreV9InputCacheValue(value, navAssetIds)
     : normalizeSafetyScoreV9CompilerInput(value, navAssetIds);
-  if (registrySnapshot && input.registryFingerprint !== registrySnapshot.fingerprint) {
-    throw new Error(`Capture registry fingerprint ${input.registryFingerprint} does not match supplied snapshot ${registrySnapshot.fingerprint}`);
+  if (verifiedSnapshot && input.registryFingerprint !== verifiedSnapshot.fingerprint) {
+    throw new Error(`Capture registry fingerprint ${input.registryFingerprint} does not match supplied snapshot ${verifiedSnapshot.fingerprint}`);
   }
   return input;
 }
@@ -411,17 +468,21 @@ export function buildSafetyScoreV9ReplayArtifact(input: {
   releaseCandidateId?: string;
   allowRegistryMismatch?: boolean;
   registrySnapshot?: SafetyScoreV9RegistrySnapshot;
+  verifiedRegistrySnapshot?: VerifiedSafetyScoreV9RegistrySnapshot;
   transferMaterialityGeneration?: SafetyScoreV9TransferMaterialityGeneration | null;
   sourceAdmissionBaseline?: SafetyScoreV9AcceptedPublicationBaseline | null;
   replayScenario?: AssetAdmissionScenario;
   /** Captured lane witnesses; absent means the capture could not record them. */
   laneScreening?: SafetyScoreV9ReplayLaneScreening | null;
 }): SafetyScoreV9ReplayArtifact {
-  const { sourceAdmissionBaseline, laneScreening, replayScenario, ...candidateInput } = input;
+  const { sourceAdmissionBaseline, laneScreening, replayScenario, verifiedRegistrySnapshot, ...candidateInput } = input;
   if (input.registrySnapshot && (!input.fixedInput || typeof input.fixedInput !== "object" ||
     !("registryFingerprint" in input.fixedInput) || input.fixedInput.registryFingerprint !== input.registrySnapshot.fingerprint)) {
     throw new Error("Capture registry fingerprint does not match supplied snapshot");
   }
+  const verifiedSnapshot = input.registrySnapshot
+    ? resolveVerifiedRegistrySnapshot(input.registrySnapshot, verifiedRegistrySnapshot)
+    : undefined;
   const pipeline = buildSafetyScoreV9Candidate({
     ...candidateInput,
     rederiveRetainedReserveCompositionAdmission: true,
@@ -436,11 +497,11 @@ export function buildSafetyScoreV9ReplayArtifact(input: {
       routes: projectExpiredMeasuredExitRoutes(input.fixedInput as SafetyScoreV9CompilerInput),
       acceptedPublication: sourceAdmissionBaseline,
     } }),
-    ...(input.registrySnapshot ? {
+    ...(verifiedSnapshot ? {
       registry: {
-        metaById: new Map(verifyRegistrySnapshot(input.registrySnapshot).activeStablecoins.map((coin) => [coin.id, coin])),
-        registryFingerprint: input.registrySnapshot.fingerprint,
-        reviewedTransferFacts: new Map(input.registrySnapshot.transferReviews.map((review) => [review.assetId, review])),
+        metaById: new Map(verifiedSnapshot.activeStablecoins.map((coin) => [coin.id, coin])),
+        registryFingerprint: verifiedSnapshot.fingerprint,
+        reviewedTransferFacts: new Map(verifiedSnapshot.transferReviews.map((review) => [review.assetId, review])),
       },
     } : {}),
   }, replayScenario?.kind);
@@ -525,20 +586,28 @@ export async function runSafetyScoreV9ReplayCli(argv: readonly string[]): Promis
     : values["allow-registry-mismatch"] === true ? undefined : embedded;
   assertCliUsage(admitAssetIds.length === 0 || (!acceptedCapture && registrySnapshot === undefined),
     "--admit-asset requires base inputs and the local registry. Use a prepare-time export with --normalized-only");
+  assertCliUsage(
+    !(values["rederive-current-redemption"] === true &&
+      (acceptedCapture || embedded !== undefined || values["registry-ref"] !== undefined)),
+    "--rederive-current-redemption cannot be combined with accepted captures or capture-time registry modes",
+  );
+  let verifiedEmbedded: VerifiedSafetyScoreV9RegistrySnapshot | undefined;
   if (embedded) {
-    verifyRegistrySnapshot(embedded);
+    verifiedEmbedded = verifyRegistrySnapshotOnce(embedded);
     if (registrySnapshot && (registrySnapshot.fingerprint !== embedded.fingerprint ||
       registrySnapshot.transferReviewsDigest !== embedded.transferReviewsDigest)) {
       throw new Error("Embedded registry and --registry-ref disagree");
     }
   }
+  const verifiedRegistrySnapshot = registrySnapshot
+    ? (registrySnapshot === embedded && verifiedEmbedded
+      ? verifiedEmbedded
+      : verifyRegistrySnapshotOnce(registrySnapshot))
+    : undefined;
   const capturedInput = await parseSafetyScoreV9ReplayFixedInput(
-    capture.kind === "safety-score-v9-registry-capture" || acceptedCapture ? capture.fixedInput : raw, registrySnapshot,
-  );
-  assertCliUsage(
-    !(values["rederive-current-redemption"] === true &&
-      (acceptedCapture || embedded !== undefined || values["registry-ref"] !== undefined)),
-    "--rederive-current-redemption cannot be combined with accepted captures or capture-time registry modes",
+    capture.kind === "safety-score-v9-registry-capture" || acceptedCapture ? capture.fixedInput : raw,
+    registrySnapshot,
+    verifiedRegistrySnapshot ? { verifiedRegistrySnapshot } : undefined,
   );
   const admission = admitAssetIds.length > 0 ? buildAssetAdmissionScenario(
     capturedInput,
@@ -559,6 +628,7 @@ export async function runSafetyScoreV9ReplayCli(argv: readonly string[]): Promis
   const artifact = buildSafetyScoreV9ReplayArtifact({
     fixedInput,
     registrySnapshot,
+    ...(verifiedRegistrySnapshot ? { verifiedRegistrySnapshot } : {}),
     replayScenario: admission?.replayScenario,
     ...(acceptedCapture ? { transferMaterialityGeneration: capture.transferMaterialityGeneration === null ? null : parseSafetyScoreV9TransferMaterialityGeneration(capture.transferMaterialityGeneration) } : {}),
     ...(acceptedCapture && capture.sourceAdmissionBaseline !== undefined
@@ -580,6 +650,11 @@ export async function runSafetyScoreV9ReplayCli(argv: readonly string[]): Promis
   writeFileSync(values.output, serializeSafetyScoreV9ReplayArtifact(artifact), "utf8");
   if (audit) console.log(stableJsonStringifyV1({ publicationGenerationId, ...audit }));
 }
+
+registerSafetyScoreV9ReplayReproducer({
+  buildSafetyScoreV9ReplayArtifact,
+  verifyRegistrySnapshotOnce,
+});
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   void runCliEntrypoint(() => runSafetyScoreV9ReplayCli(process.argv.slice(2)), {

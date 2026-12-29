@@ -13,6 +13,7 @@ import {
   deriveBaseCriticalOwnership,
   deriveCriticalOwnership,
   EXECUTABLE_TEST_PROJECTS,
+  findUnresetMutableSupportImports,
   hasModuleScopeMutableState,
   isSrcNodeTestEligible,
   isWorkerSharedTestEligible,
@@ -326,7 +327,41 @@ describe("worker-shared eligibility", () => {
     ]);
   });
 
-  it("classifies only __tests__ files under the worker/src/{cron,lib} tranche", () => {
+  it("detects unreset mutable, mock-registering, and missing aliased support imports (@shared/test-utils/* and @/test-utils/*)", () => {
+    const cwd = fixture();
+    const sharedUtils = suiteWriter(cwd, "shared/test-utils");
+    const srcUtils = suiteWriter(cwd, "src/test-utils");
+    const libTests = suiteWriter(cwd, lib);
+    const srcTests = suiteWriter(cwd, "src/lib/__tests__");
+    sharedUtils("stateful.ts", "let counter = 0;\nexport const next = () => ++counter;\n");
+    sharedUtils("clean.ts", "export const label = 'clean';\n");
+    sharedUtils("mocking.ts", 'vi.mock("@shared/lib/stablecoins/registry", () => ({}));\n');
+    srcUtils("stateful-ui.ts", "const cache = new Map<string, string>();\nexport const set = (k: string, v: string) => cache.set(k, v);\n");
+    srcUtils("clean-ui.ts", "export const UI_LABEL = 'ok';\n");
+
+    libTests("aliased-stateful.test.ts", 'import { next } from "@shared/test-utils/stateful";\nvoid next;\n');
+    libTests("aliased-mocking.test.ts", 'import "@shared/test-utils/mocking";\n');
+    libTests("aliased-missing.test.ts", 'import { x } from "@shared/test-utils/does-not-exist";\nvoid x;\n');
+    libTests("aliased-clean.test.ts", 'import { label } from "@shared/test-utils/clean";\nvoid label;\n');
+    srcTests("aliased-src-stateful.test.ts", 'import { set } from "@/test-utils/stateful-ui";\nvoid set;\n');
+    srcTests("aliased-src-missing.test.ts", 'import { x } from "@/test-utils/missing-ui";\nvoid x;\n');
+    srcTests("aliased-src-clean.test.ts", 'import { UI_LABEL } from "@/test-utils/clean-ui";\nvoid UI_LABEL;\n');
+
+    expect(findUnresetMutableSupportImports(
+      `${lib}/aliased-stateful.test.ts`,
+      'import { next } from "@shared/test-utils/stateful";\n',
+      cwd,
+    )).toEqual(["shared/test-utils/stateful.ts"]);
+    expect(findUnresetMutableSupportImports(
+      "src/lib/__tests__/aliased-src-stateful.test.ts",
+      'import { set } from "@/test-utils/stateful-ui";\n',
+      cwd,
+    )).toEqual(["src/test-utils/stateful-ui.ts"]);
+    expect(collectWorkerSharedTestFiles(cwd)).toEqual([`${lib}/aliased-clean.test.ts`]);
+    expect(collectSrcNodeTestFiles(cwd)).toEqual(["src/lib/__tests__/aliased-src-clean.test.ts"]);
+  });
+
+  it("classifies only __tests__ files under the worker/src/{api,cron,handlers,lib,telegram} tranche", () => {
     const cwd = fixture();
     const clean = 'import { it } from "vitest";\nit("x", () => {});\n';
     const cronTests = suiteWriter(cwd, adapters);
@@ -336,13 +371,19 @@ describe("worker-shared eligibility", () => {
     const libTests = suiteWriter(cwd, lib);
     libTests("clean.test.ts", clean);
     libTests("clean.nightly.test.ts", clean);
-    for (const outside of ["worker/src/other", "worker/src/handlers", "worker/src/routes"]) {
+    for (const promoted of ["worker/src/api", "worker/src/handlers/http", "worker/src/telegram/store"]) {
+      suiteWriter(cwd, `${promoted}/__tests__`)("clean.test.ts", clean);
+    }
+    for (const outside of ["worker/src/other", "worker/src/routes", "worker/scripts"]) {
       suiteWriter(cwd, `${outside}/__tests__`)("clean.test.ts", 'import { it } from "vitest";\n');
     }
 
     expect(collectWorkerSharedTestFiles(cwd)).toEqual([
+      "worker/src/api/__tests__/clean.test.ts",
       `${adapters}/clean.test.ts`,
+      "worker/src/handlers/http/__tests__/clean.test.ts",
       `${lib}/clean.test.ts`,
+      "worker/src/telegram/store/__tests__/clean.test.ts",
     ]);
   });
 
@@ -357,34 +398,39 @@ describe("worker-shared eligibility", () => {
 });
 
 describe("src-node non-isolated classification", () => {
-  it("admits pure .ts src suites and excludes DOM, vi.mock, env-write, tsx, and stateful suites", () => {
+  it("admits pure-Node .ts and .tsx src suites (including react-dom/server) and excludes DOM, react-dom/client, vi.mock, env-write, and stateful suites", () => {
     const cwd = fixture();
     const write = (rel: string, body: string) => {
       mkdirSync(join(cwd, rel.split("/").slice(0, -1).join("/")), { recursive: true });
       writeFileSync(join(cwd, rel), body);
     };
     const pureSource = 'import { describe, expect, it } from "vitest";\ndescribe("p", () => { it("ok", () => { expect(1).toBe(1); }); });\n';
+    const pureServerTsxSource = 'import { renderToStaticMarkup } from "react-dom/server";\nimport { expect, it } from "vitest";\nit("ssr", () => { expect(renderToStaticMarkup(<span>ok</span>)).toContain("ok"); });\n';
     // Split the pragma token so Vitest does not switch this test file itself to jsdom.
     const jsdomSource = `// @vitest-${"environment"} jsdom\nimport { it } from "vitest";\n`;
+    const reactDomClientSource = 'import { createRoot } from "react-dom/client";\nvoid createRoot;\n';
     const windowSource = 'import { it } from "vitest";\nit("w", () => { window.matchMedia(""); });\n';
     const mockSource = 'import { vi } from "vitest";\nvi.mock("./x");\n';
     const envSource = 'process.env.FOO = "bar";\n';
     const fakeTimerSource = 'import { vi } from "vitest";\nvi.useFakeTimers();\n';
     const stateSupportSource = 'let counter = 0;\nexport const inc = () => ++counter;\n';
     write("src/lib/__tests__/pure.test.ts", pureSource);
+    write("src/components/__tests__/ssr.test.tsx", pureServerTsxSource);
     write("src/lib/__tests__/with-dom.test.ts", jsdomSource);
+    write("src/components/__tests__/with-client.test.tsx", reactDomClientSource);
     write("src/lib/__tests__/with-window.test.ts", windowSource);
     write("src/lib/__tests__/with-mock.test.ts", mockSource);
     write("src/lib/__tests__/with-env.test.ts", envSource);
     write("src/lib/__tests__/with-timers.test.ts", fakeTimerSource);
     write("src/lib/__tests__/state.test-support.ts", stateSupportSource);
     write("src/lib/__tests__/with-state.test.ts", 'import { inc } from "./state.test-support";\nvoid inc;\n');
-    write("src/components/__tests__/ui.test.tsx", 'export const x = 1;\n');
     write("src/lib/__tests__/sweep.nightly.test.ts", 'import { it } from "vitest";\n');
 
     expect(isSrcNodeTestEligible(pureSource)).toBe(true);
+    expect(isSrcNodeTestEligible(pureServerTsxSource)).toBe(true);
     for (const [label, source] of [
       ["jsdom", jsdomSource],
+      ["react-dom/client", reactDomClientSource],
       ["window", windowSource],
       ["vi.mock", mockSource],
       ["process.env", envSource],
@@ -392,7 +438,10 @@ describe("src-node non-isolated classification", () => {
     ] as const) {
       expect(isSrcNodeTestEligible(source), label).toBe(false);
     }
-    expect(collectSrcNodeTestFiles(cwd)).toEqual(["src/lib/__tests__/pure.test.ts"]);
+    expect(collectSrcNodeTestFiles(cwd)).toEqual([
+      "src/components/__tests__/ssr.test.tsx",
+      "src/lib/__tests__/pure.test.ts",
+    ]);
   });
 
   it("registers src-node in EXECUTABLE_TEST_PROJECTS with single-project ownership", () => {

@@ -52,14 +52,14 @@ const isolationDependentNodeTests = ISOLATED_NODE_TESTS;
 // suite on a thread worker; the rest of worker/ retains process isolation.
 const threadBackedWorkerTests = THREADED_WORKER_TESTS;
 
-// Non-isolated worker project: `worker/src/{cron,lib}` files that
-// `critical-ownership.mts` classifies as state-safe share one module cache per
-// fork; everything else stays in the isolated `worker` project.
+// Non-isolated worker project: `worker/src/{api,cron,handlers,lib,telegram}`
+// files that `critical-ownership.mts` classifies as state-safe share one module
+// cache per fork; everything else stays in the isolated `worker` project.
 const workerSharedTests = [...WORKER_SHARED_TEST_FILES];
 
-// Non-isolated pure `.ts` `src/` project: suites without DOM/jsdom, hoisted
-// mocks, or unrestored globals share one Node worker cache without loading
-// `src/test/setup.ts` (Testing Library).
+// Non-isolated pure-Node `.ts`/`.tsx` `src/` project: suites without DOM/jsdom,
+// hoisted mocks, or unrestored globals share one Node worker cache without
+// loading `src/test/setup.ts` (Testing Library).
 const srcNodeTests = [...SRC_NODE_TEST_FILES];
 
 // Inline projects share transforms and runtime defaults explicitly. Extending

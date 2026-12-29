@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { V9GradeSchema } from "@shared/types/safety-score-v9";
 import { V9RatingStatusSchema } from "@shared/types/safety-score-v9-causes";
 import { CompiledV9FactSetV3Schema } from "@shared/types/safety-score-v9-facts";
@@ -9,9 +10,9 @@ import { computeV9ResultDigest, projectCompactV9ScoreTrace } from "@shared/lib/s
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { deriveNativeV9BaseInputGenerationId, NativeSafetyScoreV9InputSchema } from "../../src/lib/safety-score-v9/native-input";
 import { ReportCardsFixedInputSchema } from "../../src/lib/report-cards-fixed-input";
-import { buildSafetyScoreV9ReplayArtifact, type SafetyScoreV9ReplayArtifact } from "../replay-safety-score-v9";
+import type { SafetyScoreV9ReplayArtifact, VerifiedSafetyScoreV9RegistrySnapshot } from "../replay-safety-score-v9";
 import { AcceptedPublicationBaselineSchema } from "../../src/lib/safety-score-v9/publication-assessment";
-import { verifyRegistrySnapshot, type SafetyScoreV9RegistrySnapshot } from "./safety-score-v9-registry";
+import type { SafetyScoreV9RegistrySnapshot } from "./safety-score-v9-registry";
 import type { V9ProductionScoreTrace } from "@shared/lib/safety-score-v9/score";
 import { sha256Hex } from "@shared/lib/sha256";
 import type { SafetyScoreV9TransferMaterialityGeneration } from "../../src/lib/safety-score-v9/transfer-materiality";
@@ -44,7 +45,7 @@ const HistoricalSafetyScoreV9IdentityV1Codec = z.object({
   }),
 });
 
-const CardProjectionSchema = z.object({
+export const SafetyScoreV9ReplayCardProjectionSchema = z.object({
   id: z.string().min(1).refine(id => id.trim() === id && id.length > 0, "canonical nonempty asset ID"),
   score: z.number().finite().min(0).max(100).nullable(),
   grade: V9GradeSchema.nullable(),
@@ -57,6 +58,66 @@ const CardProjectionSchema = z.object({
     ctx.addIssue({ code: "custom", message: "inconsistent score/grade/rating status" });
   }
 });
+
+export type SafetyScoreV9ReplayCardProjection = z.infer<typeof SafetyScoreV9ReplayCardProjectionSchema>;
+
+export const SafetyScoreV9ReplayProjectionSchema = z.object({
+  pipeline: z.object({
+    candidate: z.object({
+      cards: z.array(SafetyScoreV9ReplayCardProjectionSchema),
+    }).loose(),
+  }).loose(),
+}).loose();
+
+export type SafetyScoreV9ReplayProjection = z.infer<typeof SafetyScoreV9ReplayProjectionSchema>;
+
+export const SafetyScoreV9ReplayArtifactEnvelopeSchema = z.object({
+  schemaVersion: z.literal(1),
+  kind: z.literal("safety-score-v9-candidate-replay"),
+  lifecycle: z.literal("active"),
+  releaseAuthorization: z.object({ authorized: z.literal(false), reason: z.literal("v9-replay-only") }),
+  pipeline: z.object({
+    ...HistoricalSafetyScoreV9IdentityV1Codec.shape,
+    fixedInput: z.object({
+      schemaVersion: z.union([z.literal(3), z.literal(4)]),
+      activeAssetIds: z.array(z.string()), clockSec: z.number().int().nonnegative(),
+    }).loose(),
+    extension: z.object({ schemaVersion: z.number().int() }).loose(),
+    compiledFacts: CompiledV9FactSetV3Schema,
+    evaluatedSet: z.object({
+      assets: z.array(z.object({
+        assetId: z.string(), trace: z.object({ assetId: z.string() }).loose(),
+      }).loose()),
+    }).loose(),
+    candidate: z.object({
+      publishedAtSec: z.number().int().nonnegative(), cards: z.array(SafetyScoreV9ReplayCardProjectionSchema),
+    }).loose(),
+  }).loose(),
+}).loose();
+
+const ADMITTED_REPLAY_VIEW_BRAND = Symbol("SafetyScoreV9AdmittedReplayView");
+
+/**
+ * Invocation-local validated replay view. Reader CLIs admit each input JSON
+ * once into this frozen view and pass it through diff, mover, categorization,
+ * and monotonicity passes without re-running full schema + digest checks.
+ */
+export interface AdmittedSafetyScoreV9ReplayView<T = unknown> {
+  readonly [ADMITTED_REPLAY_VIEW_BRAND]: true;
+  readonly artifact: T;
+  readonly cards: readonly SafetyScoreV9ReplayCardProjection[];
+  readonly cardsById: ReadonlyMap<string, SafetyScoreV9ReplayCardProjection>;
+  readonly isFullReplayArtifact: boolean;
+}
+
+export function isAdmittedSafetyScoreV9ReplayView(value: unknown): value is AdmittedSafetyScoreV9ReplayView {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    ADMITTED_REPLAY_VIEW_BRAND in value &&
+    (value as Record<PropertyKey, unknown>)[ADMITTED_REPLAY_VIEW_BRAND] === true
+  );
+}
 
 /** One rating-status inference for every projection consumer; an omitted status follows the grade. */
 export function inferV9RatingStatus(card: { grade: string | null; ratingStatus?: "rated" | "not-rated" | "pipeline-gap" }): "rated" | "not-rated" | "pipeline-gap" {
@@ -87,41 +148,47 @@ function projectLegacyTrace(trace: V9ProductionScoreTrace) {
   };
 }
 
-/** Lightweight live projections are structurally checked, never compiled. */
-export function validateReplayCardProjection(value: unknown) {
-  const parsed = z.object({ pipeline: z.object({ candidate: z.object({ cards: z.array(CardProjectionSchema) }).loose() }).loose() }).loose().parse(value);
-  uniqueIds(parsed.pipeline.candidate.cards.map(card => card.id), "candidate cards");
-  if (value && typeof value === "object" && ("kind" in value || "schemaVersion" in value)) {
-    validateSafetyScoreV9ReplayIntegrity(value);
+/** Admit a replay artifact or lightweight projection once into an invocation-local validated view. */
+export function admitSafetyScoreV9ReplayView<T = unknown>(
+  value: T | AdmittedSafetyScoreV9ReplayView<T>,
+): AdmittedSafetyScoreV9ReplayView<T> {
+  if (isAdmittedSafetyScoreV9ReplayView(value)) {
+    return value as AdmittedSafetyScoreV9ReplayView<T>;
   }
+  const isFullReplayArtifact = Boolean(value && typeof value === "object" && ("kind" in value || "schemaVersion" in value));
+  const cards = isFullReplayArtifact
+    ? validateSafetyScoreV9ReplayIntegrityAndExtractCards(value)
+    : (() => {
+        const parsed = SafetyScoreV9ReplayProjectionSchema.parse(value);
+        uniqueIds(parsed.pipeline.candidate.cards.map(card => card.id), "candidate cards");
+        return parsed.pipeline.candidate.cards;
+      })();
+  const cardsById = new Map<string, SafetyScoreV9ReplayCardProjection>();
+  for (const card of cards) cardsById.set(card.id, card);
+  return Object.freeze({
+    [ADMITTED_REPLAY_VIEW_BRAND]: true as const,
+    artifact: value,
+    cards,
+    cardsById,
+    isFullReplayArtifact,
+  });
+}
+
+/** Lightweight live projections are structurally checked, never compiled. */
+export function validateReplayCardProjection(value: unknown): SafetyScoreV9ReplayCardProjection[] {
+  if (isAdmittedSafetyScoreV9ReplayView(value)) {
+    return [...value.cards];
+  }
+  if (value && typeof value === "object" && ("kind" in value || "schemaVersion" in value)) {
+    return validateSafetyScoreV9ReplayIntegrityAndExtractCards(value);
+  }
+  const parsed = SafetyScoreV9ReplayProjectionSchema.parse(value);
+  uniqueIds(parsed.pipeline.candidate.cards.map(card => card.id), "candidate cards");
   return parsed.pipeline.candidate.cards;
 }
 
-/** Pure artifact validation: no current policy/build pin and no compiler execution. */
-export function validateSafetyScoreV9ReplayIntegrity(value: unknown): asserts value is SafetyScoreV9ReplayArtifact {
-  const envelope = z.object({
-    schemaVersion: z.literal(1),
-    kind: z.literal("safety-score-v9-candidate-replay"),
-    lifecycle: z.literal("active"),
-    releaseAuthorization: z.object({ authorized: z.literal(false), reason: z.literal("v9-replay-only") }),
-    pipeline: z.object({
-      ...HistoricalSafetyScoreV9IdentityV1Codec.shape,
-      fixedInput: z.object({
-        schemaVersion: z.union([z.literal(3), z.literal(4)]),
-        activeAssetIds: z.array(z.string()), clockSec: z.number().int().nonnegative(),
-      }).loose(),
-      extension: z.object({ schemaVersion: z.number().int() }).loose(),
-      compiledFacts: CompiledV9FactSetV3Schema,
-      evaluatedSet: z.object({
-        assets: z.array(z.object({
-          assetId: z.string(), trace: z.object({ assetId: z.string() }).loose(),
-        }).loose()),
-      }).loose(),
-      candidate: z.object({
-        publishedAtSec: z.number().int().nonnegative(), cards: z.array(CardProjectionSchema),
-      }).loose(),
-    }).loose(),
-  }).loose().parse(value);
+function validateSafetyScoreV9ReplayIntegrityAndExtractCards(value: unknown): SafetyScoreV9ReplayCardProjection[] {
+  const envelope = SafetyScoreV9ReplayArtifactEnvelopeSchema.parse(value);
   const p = value as SafetyScoreV9ReplayArtifact;
   const pipeline = p.pipeline;
   if (p.laneScreening != null) parseSafetyScoreV9ReplayLaneScreening(p.laneScreening);
@@ -199,6 +266,49 @@ export function validateSafetyScoreV9ReplayIntegrity(value: unknown): asserts va
     }
     same([trace.baseInputGenerationId, trace.factSetDigest, trace.policyId, trace.policyDigest, trace.evaluationBuildDigest, trace.asOfSec], [base, facts, identity.policyId, identity.policyDigest, identity.evaluationBuildDigest, pipeline.fixedInput.clockSec], `trace bindings ${card.id}`);
   }
+  return envelope.pipeline.candidate.cards;
+}
+
+/** Pure artifact validation: no current policy/build pin and no compiler execution. */
+export function validateSafetyScoreV9ReplayIntegrity(value: unknown): asserts value is SafetyScoreV9ReplayArtifact {
+  validateSafetyScoreV9ReplayIntegrityAndExtractCards(value);
+}
+
+interface ReplayReproducerBridge {
+  buildSafetyScoreV9ReplayArtifact: (input: {
+    fixedInput: unknown;
+    extension?: unknown;
+    publishedAtSec: number;
+    releaseCandidateId?: string;
+    registrySnapshot?: SafetyScoreV9RegistrySnapshot;
+    verifiedRegistrySnapshot?: VerifiedSafetyScoreV9RegistrySnapshot;
+    transferMaterialityGeneration?: SafetyScoreV9TransferMaterialityGeneration | null;
+    sourceAdmissionBaseline?: ReturnType<typeof AcceptedPublicationBaselineSchema.nullable>["_output"];
+    laneScreening?: ReturnType<typeof parseSafetyScoreV9ReplayLaneScreening> | null;
+  }) => SafetyScoreV9ReplayArtifact;
+  verifyRegistrySnapshotOnce: (snapshot: SafetyScoreV9RegistrySnapshot) => VerifiedSafetyScoreV9RegistrySnapshot;
+}
+
+let registeredReproducer: ReplayReproducerBridge | null = null;
+
+/**
+ * Writer modules register their live evaluator hooks here so reader CLIs
+ * (`diff`, `movers`, `anchor-gate`) can import this module without eagerly
+ * loading the 174-module evaluator or the full stablecoin catalog.
+ */
+export function registerSafetyScoreV9ReplayReproducer(reproducer: ReplayReproducerBridge): void {
+  registeredReproducer = reproducer;
+}
+
+function resolveReplayReproducer(): ReplayReproducerBridge {
+  if (registeredReproducer) return registeredReproducer;
+  const requireHere = createRequire(import.meta.url);
+  const replayModule = requireHere("../replay-safety-score-v9") as ReplayReproducerBridge;
+  registeredReproducer = {
+    buildSafetyScoreV9ReplayArtifact: replayModule.buildSafetyScoreV9ReplayArtifact,
+    verifyRegistrySnapshotOnce: replayModule.verifyRegistrySnapshotOnce,
+  };
+  return registeredReproducer;
 }
 
 export interface ReplayReproductionContext {
@@ -219,8 +329,10 @@ export function reproduceSafetyScoreV9Replay(value: unknown, context: ReplayRepr
     context.transferMaterialityGeneration === undefined) throw new Error("Missing intended-revision reproduction context");
   same(execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), context.sourceRevision, "source revision");
   same([value.pipeline.candidateIdentity.policyId, value.pipeline.candidateIdentity.policyDigest, value.pipeline.candidateIdentity.evaluationBuildDigest, value.pipeline.candidate.publishedAtSec], [context.policyId, context.policyDigest, context.evaluationBuildDigest, context.publishedAtSec], "intended policy/build/clock");
-  same(value.pipeline.fixedInput.registryFingerprint, verifyRegistrySnapshot(context.registrySnapshot).fingerprint, "intended registry");
-  const rebuilt = buildSafetyScoreV9ReplayArtifact({ fixedInput: value.pipeline.fixedInput, extension: value.pipeline.extension, publishedAtSec: context.publishedAtSec, registrySnapshot: context.registrySnapshot, transferMaterialityGeneration: context.transferMaterialityGeneration, ...(ReleaseCandidateIdSchema.safeParse(value.pipeline.candidate.candidateId).success ? { releaseCandidateId: value.pipeline.candidate.candidateId } : {}),
+  const { buildSafetyScoreV9ReplayArtifact, verifyRegistrySnapshotOnce } = resolveReplayReproducer();
+  const verifiedSnapshot = verifyRegistrySnapshotOnce(context.registrySnapshot);
+  same(value.pipeline.fixedInput.registryFingerprint, verifiedSnapshot.snapshot.fingerprint, "intended registry");
+  const rebuilt = buildSafetyScoreV9ReplayArtifact({ fixedInput: value.pipeline.fixedInput, extension: value.pipeline.extension, publishedAtSec: context.publishedAtSec, registrySnapshot: context.registrySnapshot, verifiedRegistrySnapshot: verifiedSnapshot, transferMaterialityGeneration: context.transferMaterialityGeneration, ...(ReleaseCandidateIdSchema.safeParse(value.pipeline.candidate.candidateId).success ? { releaseCandidateId: value.pipeline.candidate.candidateId } : {}),
     ...(value.sourceAdmissionBaseline === undefined ? {} : { sourceAdmissionBaseline: AcceptedPublicationBaselineSchema.nullable().parse(value.sourceAdmissionBaseline) }),
     ...(value.laneScreening === undefined ? {} : { laneScreening: value.laneScreening === null ? null : parseSafetyScoreV9ReplayLaneScreening(value.laneScreening) }) });
   same(rebuilt.pipeline, value.pipeline, "intended-revision reproduction");

@@ -4,7 +4,12 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { readRecord } from "@shared/lib/type-guards";
-import { inferV9RatingStatus, validateReplayCardProjection } from "./lib/safety-score-v9-replay-validation";
+import {
+  admitSafetyScoreV9ReplayView,
+  inferV9RatingStatus,
+  isAdmittedSafetyScoreV9ReplayView,
+  type AdmittedSafetyScoreV9ReplayView,
+} from "./lib/safety-score-v9-replay-validation";
 import {
   assertCliUsage,
   CliUsageError,
@@ -90,61 +95,90 @@ export interface ReplayDiffEntry {
 export type ReplayChangeCategory = "unknown-credit-raises" | "cap-removal" | "reserve-admission" |
   "route-selection" | "cause-classification" | "availability" | "schema";
 
-/** Diagnostic attribution only: categories do not assert independent marginal point effects. */
-export function categorizeReplayChanges(baseline: unknown, candidate: unknown): Record<ReplayChangeCategory, ReplayDiffEntry[]> {
-  validateReplayCardProjection(baseline);
-  validateReplayCardProjection(candidate);
-  const categories: Record<ReplayChangeCategory, ReplayDiffEntry[]> = {
+function createEmptyChangeCategories(): Record<ReplayChangeCategory, ReplayDiffEntry[]> {
+  return {
     "unknown-credit-raises": [], "cap-removal": [], "reserve-admission": [],
     "route-selection": [], "cause-classification": [], availability: [], schema: [],
   };
-  const inspect = (a: unknown, b: unknown, path: string, assetId: string | null, uncertain = false): void => {
-    if (stableJsonStringifyV1(a) === stableJsonStringifyV1(b)) return;
-    const entry = { assetId, path, baseline: a, candidate: b };
-    const field = path.slice(path.lastIndexOf(".") + 1);
-    if (field === "schemaVersion") categories.schema.push(entry);
-    if (/^(ratingStatus|partialEvidence|aggregationDisposition|pipelineGapCount|pipelineGapIds)$/u.test(field)) categories.availability.push(entry);
-    if (/^(cause|causeProof|causeScope|causeGapIds|causeGapRefs|localCauseGaps|foreignCauseGapRefs|foreignCauseGaps|evidenceResponsibility|limitedEvidenceCauses|scoringDisposition)$/u.test(field)) categories["cause-classification"].push(entry);
-    if (/^(bindingCap|caps)$/u.test(field) && ((b === null && a !== null) ||
-      (Array.isArray(a) && Array.isArray(b) && a.some(cap => !b.some(next => next.kind === cap.kind && next.source === cap.source))))) {
-      categories["cap-removal"].push(entry);
+}
+
+function inspectReplayChangeCategories(
+  categories: Record<ReplayChangeCategory, ReplayDiffEntry[]>,
+  a: unknown,
+  b: unknown,
+  path: string,
+  assetId: string | null,
+  uncertain = false,
+): void {
+  if (stableJsonStringifyV1(a) === stableJsonStringifyV1(b)) return;
+  const entry = { assetId, path, baseline: a, candidate: b };
+  const field = path.slice(path.lastIndexOf(".") + 1);
+  if (field === "schemaVersion") categories.schema.push(entry);
+  if (/^(ratingStatus|partialEvidence|aggregationDisposition|pipelineGapCount|pipelineGapIds)$/u.test(field)) categories.availability.push(entry);
+  if (/^(cause|causeProof|causeScope|causeGapIds|causeGapRefs|localCauseGaps|foreignCauseGapRefs|foreignCauseGaps|evidenceResponsibility|limitedEvidenceCauses|scoringDisposition)$/u.test(field)) categories["cause-classification"].push(entry);
+  if (/^(bindingCap|caps)$/u.test(field) && ((b === null && a !== null) ||
+    (Array.isArray(a) && Array.isArray(b) && a.some(cap => !b.some(next => next.kind === cap.kind && next.source === cap.source))))) {
+    categories["cap-removal"].push(entry);
+  }
+  if (/^(primaryRoute|backupRoute|primaryRouteKey|backupRouteKey|selectedRoutes|diversificationBonus)$/u.test(field)) categories["route-selection"].push(entry);
+  if (/reserveExposures|reserveResidual|reserveEnvelope|admittedReserve|wholeAssetWeight/u.test(path)) {
+    if (field === "reserveExposures" || field === "reserveResidual" || field === "reserveEnvelope" || field === "wholeAssetWeight") categories["reserve-admission"].push(entry);
+  }
+  if (uncertain && /^(score|quality|factor)$/u.test(field) && typeof a === "number" && typeof b === "number" && b > a) {
+    categories["unknown-credit-raises"].push(entry);
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return;
+    const keyField = ["componentKey", "exposureKey", "routeKey", "key", "assetId", "gapId"].find(key =>
+      [...a, ...b].length > 0 && [...a, ...b].every(row => row !== null && typeof row === "object" && typeof row[key] === "string"));
+    if (keyField) {
+      const before = new Map(a.map(row => [row[keyField], row]));
+      const after = new Map(b.map(row => [row[keyField], row]));
+      for (const key of [...new Set([...before.keys(), ...after.keys()])].sort()) inspectReplayChangeCategories(categories, before.get(key), after.get(key), `${path}[${key}]`, assetId, uncertain);
+    } else if ([...a, ...b].every(row => row !== null && typeof row === "object")) {
+      for (let index = 0; index < Math.max(a.length, b.length); index++) inspectReplayChangeCategories(categories, a[index], b[index], `${path}[${index}]`, assetId, uncertain);
     }
-    if (/^(primaryRoute|backupRoute|primaryRouteKey|backupRouteKey|selectedRoutes|diversificationBonus)$/u.test(field)) categories["route-selection"].push(entry);
-    if (/reserveExposures|reserveResidual|reserveEnvelope|admittedReserve|wholeAssetWeight/u.test(path)) {
-      if (field === "reserveExposures" || field === "reserveResidual" || field === "reserveEnvelope" || field === "wholeAssetWeight") categories["reserve-admission"].push(entry);
+    return;
+  }
+  if (a !== null && b !== null && typeof a === "object" && typeof b === "object") {
+    const left = a as Record<string, unknown>, right = b as Record<string, unknown>;
+    const unknown = uncertain || ["missing", "bounded-unknown", "unsupported", "stale"].includes(String(left.observationState)) ||
+      /(?:^|-)unknown$/u.test(String(left.posture)) || left.posture === "bounded-unknown" || left.cause === "C" || left.cause === "U";
+    for (const key of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()) {
+      if (!VOLATILE_KEYS.has(key) && !VERSION_ACTIVATION_KEYS.has(key)) inspectReplayChangeCategories(categories, left[key], right[key], `${path}.${key}`, assetId, unknown);
     }
-    if (uncertain && /^(score|quality|factor)$/u.test(field) && typeof a === "number" && typeof b === "number" && b > a) {
-      categories["unknown-credit-raises"].push(entry);
-    }
-    if (Array.isArray(a) || Array.isArray(b)) {
-      if (!Array.isArray(a) || !Array.isArray(b)) return;
-      const keyField = ["componentKey", "exposureKey", "routeKey", "key", "assetId", "gapId"].find(key =>
-        [...a, ...b].length > 0 && [...a, ...b].every(row => row !== null && typeof row === "object" && typeof row[key] === "string"));
-      if (keyField) {
-        const before = new Map(a.map(row => [row[keyField], row]));
-        const after = new Map(b.map(row => [row[keyField], row]));
-        for (const key of [...new Set([...before.keys(), ...after.keys()])].sort()) inspect(before.get(key), after.get(key), `${path}[${key}]`, assetId, uncertain);
-      } else if ([...a, ...b].every(row => row !== null && typeof row === "object")) {
-        for (let index = 0; index < Math.max(a.length, b.length); index++) inspect(a[index], b[index], `${path}[${index}]`, assetId, uncertain);
-      }
-      return;
-    }
-    if (a !== null && b !== null && typeof a === "object" && typeof b === "object") {
-      const left = a as Record<string, unknown>, right = b as Record<string, unknown>;
-      const unknown = uncertain || ["missing", "bounded-unknown", "unsupported", "stale"].includes(String(left.observationState)) ||
-        /(?:^|-)unknown$/u.test(String(left.posture)) || left.posture === "bounded-unknown" || left.cause === "C" || left.cause === "U";
-      for (const key of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()) {
-        if (!VOLATILE_KEYS.has(key) && !VERSION_ACTIVATION_KEYS.has(key)) inspect(left[key], right[key], `${path}.${key}`, assetId, unknown);
-      }
-    }
-  };
-  const cardsA = resolvePath(baseline, CARD_ARRAY_PATH), cardsB = resolvePath(candidate, CARD_ARRAY_PATH);
+  }
+}
+
+/** Diagnostic attribution for a single already-validated card pair without re-validating envelopes. */
+export function categorizeValidatedReplayCardChanges(
+  assetId: string,
+  baselineCard: unknown,
+  candidateCard: unknown,
+): Record<ReplayChangeCategory, ReplayDiffEntry[]> {
+  const categories = createEmptyChangeCategories();
+  inspectReplayChangeCategories(categories, baselineCard, candidateCard, `cards[${assetId}]`, assetId);
+  return categories;
+}
+
+/** Diagnostic attribution only: categories do not assert independent marginal point effects. */
+export function categorizeReplayChanges(
+  baseline: unknown | AdmittedSafetyScoreV9ReplayView,
+  candidate: unknown | AdmittedSafetyScoreV9ReplayView,
+): Record<ReplayChangeCategory, ReplayDiffEntry[]> {
+  const baselineView = admitSafetyScoreV9ReplayView(baseline);
+  const candidateView = admitSafetyScoreV9ReplayView(candidate);
+  const categories = createEmptyChangeCategories();
+  const cardsA = resolvePath(baselineView.artifact, CARD_ARRAY_PATH);
+  const cardsB = resolvePath(candidateView.artifact, CARD_ARRAY_PATH);
   if (Array.isArray(cardsA) && Array.isArray(cardsB)) {
     const before = new Map(cardsA.map(card => [String(card.id), card]));
     const after = new Map(cardsB.map(card => [String(card.id), card]));
-    for (const id of [...new Set([...before.keys(), ...after.keys()])].sort()) inspect(before.get(id), after.get(id), `cards[${id}]`, id);
+    for (const id of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+      inspectReplayChangeCategories(categories, before.get(id), after.get(id), `cards[${id}]`, id);
+    }
   }
-  inspect(stripCards(baseline), stripCards(candidate), "$", null);
+  inspectReplayChangeCategories(categories, stripCards(baselineView.artifact), stripCards(candidateView.artifact), "$", null);
   return categories;
 }
 
@@ -227,16 +261,30 @@ function assertNonEmptyProjection(label: string, cards: readonly unknown[]): voi
   if (cards.length === 0) throw new Error(`Empty ${label} projection: no admitted cards`);
 }
 
+/** Compare a single already-validated card pair after dropping volatile keys. */
+export function diffValidatedReplayCards(
+  assetId: string,
+  baselineCard: unknown,
+  candidateCard: unknown,
+): ReplayDiffEntry[] {
+  const entries: ReplayDiffEntry[] = [];
+  walkDiff(assetId, `cards[${assetId}]`, stripVolatile(baselineCard), stripVolatile(candidateCard), entries);
+  return entries;
+}
+
 /**
  * Compare two `safety-score-v9-candidate-replay` artifacts after dropping the
  * volatile identity/timestamp family. Per-asset cards are matched by id so a
  * reordered or resized card array reports real drift instead of an index shift.
  */
-export function diffReplayArtifacts(baseline: unknown, candidate: unknown): ReplayDiffResult {
-  validateReplayCardProjection(baseline);
-  validateReplayCardProjection(candidate);
-  const a = stripVolatile(baseline);
-  const b = stripVolatile(candidate);
+export function diffReplayArtifacts(
+  baseline: unknown | AdmittedSafetyScoreV9ReplayView,
+  candidate: unknown | AdmittedSafetyScoreV9ReplayView,
+): ReplayDiffResult {
+  const baselineView = admitSafetyScoreV9ReplayView(baseline);
+  const candidateView = admitSafetyScoreV9ReplayView(candidate);
+  const a = stripVolatile(baselineView.artifact);
+  const b = stripVolatile(candidateView.artifact);
   const cardsA = resolvePath(a, CARD_ARRAY_PATH);
   const cardsB = resolvePath(b, CARD_ARRAY_PATH);
   const entries: ReplayDiffEntry[] = [];
@@ -258,9 +306,9 @@ export function diffReplayArtifacts(baseline: unknown, candidate: unknown): Repl
  * directly instead of copying a multi-megabyte tree through `stripVolatile`.
  */
 export function extractCardGrades(
-  artifactValue: unknown,
+  artifactValue: unknown | AdmittedSafetyScoreV9ReplayView,
 ): Map<string, { grade: string | null; score: number | null; ratingStatus: "rated" | "not-rated" | "pipeline-gap" }> {
-  const cards = validateReplayCardProjection(artifactValue);
+  const { cards } = admitSafetyScoreV9ReplayView(artifactValue);
   const out = new Map<string, { grade: string | null; score: number | null; ratingStatus: "rated" | "not-rated" | "pipeline-gap" }>();
   for (const card of cards) {
     const row = card as Record<string, unknown>;
@@ -421,11 +469,13 @@ function isUnknownComponentItem(item: Record<string, unknown>): boolean {
  * mismatch or missing evaluation traces so `--assert-monotone` fails closed.
  */
 export function assertMatchingFixedInput(
-  beforeArtifact: unknown,
-  afterArtifact: unknown,
+  beforeArtifact: unknown | AdmittedSafetyScoreV9ReplayView,
+  afterArtifact: unknown | AdmittedSafetyScoreV9ReplayView,
 ): { baseInputGenerationId: string; clockSec: number } {
-  const beforePipeline = readRecord(readRecord(beforeArtifact)?.pipeline);
-  const afterPipeline = readRecord(readRecord(afterArtifact)?.pipeline);
+  const beforeRaw = isAdmittedSafetyScoreV9ReplayView(beforeArtifact) ? beforeArtifact.artifact : beforeArtifact;
+  const afterRaw = isAdmittedSafetyScoreV9ReplayView(afterArtifact) ? afterArtifact.artifact : afterArtifact;
+  const beforePipeline = readRecord(readRecord(beforeRaw)?.pipeline);
+  const afterPipeline = readRecord(readRecord(afterRaw)?.pipeline);
   const beforeFixed = readRecord(beforePipeline?.fixedInput);
   const afterFixed = readRecord(afterPipeline?.fixedInput);
   if (!beforeFixed || !afterFixed) {
@@ -744,15 +794,17 @@ function extractUpstreamIds(evalAsset: Record<string, unknown>): string[] {
  * elevation coupled to scoped evidence weakening in that rising channel.
  */
 export function detectMonotonicityViolations(
-  beforeArtifact: unknown,
-  afterArtifact: unknown,
+  beforeArtifact: unknown | AdmittedSafetyScoreV9ReplayView,
+  afterArtifact: unknown | AdmittedSafetyScoreV9ReplayView,
 ): { violations: MonotonicityViolation[]; checkedAssetCount: number; clockSec: number } {
   const { clockSec } = assertMatchingFixedInput(beforeArtifact, afterArtifact);
+  const beforeView = admitSafetyScoreV9ReplayView(beforeArtifact);
+  const afterView = admitSafetyScoreV9ReplayView(afterArtifact);
 
-  const beforeGrades = extractCardGrades(beforeArtifact);
-  const afterGrades = extractCardGrades(afterArtifact);
-  const beforePipeline = readRecord(readRecord(beforeArtifact)?.pipeline)!;
-  const afterPipeline = readRecord(readRecord(afterArtifact)?.pipeline)!;
+  const beforeGrades = extractCardGrades(beforeView);
+  const afterGrades = extractCardGrades(afterView);
+  const beforePipeline = readRecord(readRecord(beforeView.artifact)?.pipeline)!;
+  const afterPipeline = readRecord(readRecord(afterView.artifact)?.pipeline)!;
   const beforeEvalById = indexEvaluatedAssets(readRecord(beforePipeline.evaluatedSet)?.assets);
   const afterEvalById = indexEvaluatedAssets(readRecord(afterPipeline.evaluatedSet)?.assets);
   const beforeFactById = indexEvaluatedAssets(readRecord(beforePipeline.compiledFacts)?.assets);
@@ -1112,11 +1164,11 @@ export async function runSafetyScoreV9DiffCli(argv: readonly string[]): Promise<
   assertCliUsage(typeof values.baseline === "string", "--baseline is required");
   assertCliUsage(typeof values.candidate === "string", "--candidate is required");
 
-  const baseline = readJson(String(values.baseline));
-  const candidate = readJson(String(values.candidate));
+  const baseline = admitSafetyScoreV9ReplayView(readJson(String(values.baseline)));
+  const candidate = admitSafetyScoreV9ReplayView(readJson(String(values.candidate)));
   if (values["assert-empty"] === true || values["assert-grade-stable"] === true) {
-    assertNonEmptyProjection("baseline", validateReplayCardProjection(baseline));
-    assertNonEmptyProjection("candidate", validateReplayCardProjection(candidate));
+    assertNonEmptyProjection("baseline", baseline.cards);
+    assertNonEmptyProjection("candidate", candidate.cards);
   }
   const diff = diffReplayArtifacts(baseline, candidate);
 

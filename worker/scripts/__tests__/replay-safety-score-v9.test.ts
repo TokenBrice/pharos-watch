@@ -14,16 +14,19 @@ import { buildNativeV9InputCacheEntry, computeNativeDexLiquidityPayloadFingerpri
 import { createNativeSafetyScoreV9CohortInput } from "../../src/lib/__tests__/fixtures/safety-score-v9-full-registry-input";
 import { buildReportCardsFixedInputCacheEntry } from "../../src/test-helpers/report-cards-fixed-input";
 import {
+  admitSafetyScoreV9ReplayView,
   findFutureDatedCuratedReviews,
   buildSafetyScoreV9ReplayArtifact,
   parseSafetyScoreV9PublishedAtSec,
   parseSafetyScoreV9ReplayFixedInput,
   resolveSafetyScoreV9ReplayInput,
   runSafetyScoreV9ReplayCli as runReplay,
+  SafetyScoreV9ReplayProjectionSchema,
   serializeSafetyScoreV9ReplayArtifact,
   rederiveUndisclosedFeeObservations,
   type SafetyScoreV9ReplayArtifact,
 } from "../replay-safety-score-v9";
+import { CliUsageError } from "../../../scripts/lib/cli-args.mjs";
 import { createR2MeasurementsClient } from "../../../scripts/lib/r2-measurements-client";
 import { generateV9MissingDataRegistry } from "../../../scripts/maintenance/generate-safety-score-v9-missing-data-registry";
 import { v9TestClockSec } from "../../src/test-helpers/v9-fixed-input";
@@ -85,21 +88,38 @@ function cohortSnapshot(assetIds: readonly string[]) {
   return { ...local, ...rows, fingerprint: registrySnapshotFingerprint(rows) };
 }
 
+let cachedExactFixedInput: ReturnType<typeof createReplayFixedInput> | undefined;
 function exactFixedInput() {
-  return createReplayFixedInput(CLOCK_SEC, { sourceGeneration: "report-cards:fixture:v9-replay", registryRevision: "registry:fixture" });
+  cachedExactFixedInput ??= createReplayFixedInput(CLOCK_SEC, { sourceGeneration: "report-cards:fixture:v9-replay", registryRevision: "registry:fixture" });
+  return structuredClone(cachedExactFixedInput);
 }
 
-// The CLIs are exercised in-process elsewhere; these spawns keep the real
-// entrypoint guard, argv wiring and usage exit code under PR-time proof.
+// Keep one real CLI smoke spawn to prove entrypoint guard, argv wiring and exit
+// code 2; exercise sibling CLI usage errors in-process without extra tsx boots.
 describe("operator CLI entrypoints", () => {
-  it.each([
-    ["worker/scripts/replay-safety-score-v9.ts", ["--input", "missing.json", "--output", "out.json"], "--published-at is required"],
-    ["worker/scripts/capture-report-cards-fixed-input.ts", ["--not-a-flag"], "Unknown option"],
-    ["worker/scripts/build-safety-score-v9-admission-receipt.ts", ["--verify", "receipt.json", "--asset", "usdc-circle"], "--verify and --asset cannot be used together"],
-  ] as const)("exits 2 with a usage error from the real %s entrypoint", (script, args, message) => {
-    const result = spawnSync(process.execPath, ["--import", "tsx", script, ...args], { cwd: resolve(import.meta.dirname, "../../.."), encoding: "utf8", timeout: 30_000 });
+  it("exits 2 with a usage error from the real worker/scripts/replay-safety-score-v9.ts entrypoint", () => {
+    const result = spawnSync(process.execPath, ["--import", "tsx", "worker/scripts/replay-safety-score-v9.ts", "--input", "missing.json", "--output", "out.json"], { cwd: resolve(import.meta.dirname, "../../.."), encoding: "utf8", timeout: 30_000 });
     expect(result.status, result.stderr).toBe(2);
-    expect(result.stderr).toContain(message);
+    expect(result.stderr).toContain("--published-at is required");
+  });
+
+  it("rejects invalid CLI options in-process with CliUsageError for capture and admission CLIs", async () => {
+    await expect(runReportCardsFixedInputCaptureCli(["--not-a-flag"])).rejects.toSatisfy(
+      (err: unknown) => err instanceof CliUsageError && err.message.includes("Unknown option"),
+    );
+    await expect(runSafetyScoreV9AdmissionReceiptCli(["--verify", "receipt.json", "--asset", "usdc-circle"])).rejects.toSatisfy(
+      (err: unknown) => err instanceof CliUsageError && err.message.includes("--verify and --asset cannot be used together"),
+    );
+  });
+
+  it("exports the typed replay-reader schema and single-admission view beside the writer", () => {
+    const artifact = buildSafetyScoreV9ReplayArtifact({ fixedInput: exactFixedInput(), publishedAtSec: PUBLISHED_AT_SEC });
+    const parsed = SafetyScoreV9ReplayProjectionSchema.parse(artifact);
+    expect(parsed.pipeline.candidate.cards.map((card) => card.id)).toEqual(["usdc-circle"]);
+    const admitted = admitSafetyScoreV9ReplayView(artifact);
+    expect(admitted.isFullReplayArtifact).toBe(true);
+    expect(admitted.cardsById.get("usdc-circle")?.id).toBe("usdc-circle");
+    expect(admitSafetyScoreV9ReplayView(admitted)).toBe(admitted);
   });
 });
 

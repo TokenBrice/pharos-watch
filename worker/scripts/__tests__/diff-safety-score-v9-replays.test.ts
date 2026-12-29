@@ -187,6 +187,7 @@ describe("runSafetyScoreV9DiffCli", () => {
     const optedIn = { ...card, reserveCompositionAdmission: { reasons: ["report-confidence-unverified"] } };
     const [replay, wire] = writeArtifacts([optedIn], [card]);
     writeFileSync(replay!, JSON.stringify({ ...artifact([optedIn]), sourceAdmissionBaseline: null }));
+    const projectedBySnippet = new Map<string, string>();
     for (const [section, expected] of [
       ["Full local-registry mover comparison", card],
       ["Neutral release: pre-cutover comparison", card],
@@ -198,8 +199,13 @@ describe("runSafetyScoreV9DiffCli", () => {
       }
       const input = procedure?.match(/<<'NODE'\n([\s\S]*?)\n *NODE$/m)?.[1];
       expect(input, section).toBeDefined();
-      const projected = `${wire}.projected`;
-      execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-", replay!, projected], { cwd: root, input });
+      const normalizedSnippet = input!.split("\n").map((line) => line.trim()).join("\n");
+      let projected = projectedBySnippet.get(normalizedSnippet);
+      if (projected === undefined) {
+        projected = `${wire}.${projectedBySnippet.size}.projected`;
+        execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-", replay!, projected], { cwd: root, input });
+        projectedBySnippet.set(normalizedSnippet, projected);
+      }
       const args = ["--baseline", projected, "--candidate", wire!, "--assert-empty"];
       writeFileSync(wire!, JSON.stringify(artifact([expected])));
       expect(await runCli(args), section).toBe(0);

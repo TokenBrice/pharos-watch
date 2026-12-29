@@ -1,6 +1,8 @@
+import { DatabaseSync } from "node:sqlite";
 import { createReportCardEvidenceJournalV1 } from "@shared/lib/report-card-evidence-journal";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY } from "@shared/types/report-cards-v9-materialization";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
@@ -47,8 +49,116 @@ import {
 
 const COHORT_IDS = ["usdc-circle", "usds-sky", "susds-sky", "buidl-blackrock"] as const;
 const COHORT_INPUT = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, FULL_REGISTRY_CLOCK_SEC + 16 * 60));
+const FRESH_COHORT_INPUT = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, COHORT_INPUT.clockSec + 5_400));
 let cachedSeed: ReturnType<typeof prepareV9SeedPayload> | null = null;
+let cachedFreshSeed: ReturnType<typeof prepareV9SeedPayload> | null = null;
 const seedDb = (db: D1Database) => (cachedSeed ??= prepareV9SeedPayload(COHORT_INPUT)).then((p) => seedPreparedV9Db(db, p));
+
+// Immutable serialized SQLite checkpoints built lazily once per suite. Each
+// test deserializes its own independent :memory: DatabaseSync copy, preserving
+// zero cross-test state mutation while avoiding repeated Seed + Eval passes.
+interface SqliteCheckpoint<TMeta = undefined> {
+  readonly bytes: Uint8Array;
+  readonly meta: TMeta;
+}
+
+const openCheckpointDbs = new Set<DatabaseSync>();
+function cloneCheckpoint<TMeta>(checkpoint: SqliteCheckpoint<TMeta>) {
+  const sqlite = new DatabaseSync(":memory:");
+  openCheckpointDbs.add(sqlite);
+  try {
+    sqlite.deserialize(checkpoint.bytes);
+    return { sqlite, db: createSqliteD1(sqlite), meta: structuredClone(checkpoint.meta) };
+  } catch (error) {
+    sqlite.close();
+    openCheckpointDbs.delete(sqlite);
+    throw error;
+  }
+}
+
+let seededCheckpointPromise: Promise<SqliteCheckpoint> | null = null;
+function getSeededCheckpoint(): Promise<SqliteCheckpoint> {
+  return (seededCheckpointPromise ??= (async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      await seedDb(db);
+      return { bytes: sqlite.serialize(), meta: undefined };
+    } finally {
+      sqlite.close();
+    }
+  })());
+}
+
+async function openSeededFixture() {
+  const { db, sqlite } = cloneCheckpoint(await getSeededCheckpoint());
+  return { db, sqlite };
+}
+
+let postSeed3960CheckpointPromise: Promise<SqliteCheckpoint<V9ContinuationMessage>> | null = null;
+function getPostSeed3960Checkpoint(): Promise<SqliteCheckpoint<V9ContinuationMessage>> {
+  return (postSeed3960CheckpointPromise ??= (async () => {
+    const { db, sqlite } = cloneCheckpoint(await getSeededCheckpoint());
+    openCheckpointDbs.delete(sqlite);
+    const spy = vi.spyOn(Date, "now").mockReturnValue((COHORT_INPUT.updatedAt + 3_960) * 1_000);
+    try {
+      const { first } = await seedRun(db, 4);
+      return { bytes: sqlite.serialize(), meta: structuredClone(first) };
+    } finally {
+      spy.mockRestore();
+      sqlite.close();
+    }
+  })());
+}
+
+let postEvalCommit3960CheckpointPromise: Promise<SqliteCheckpoint<V9ContinuationMessage>> | null = null;
+function getPostEvalCommit3960Checkpoint(): Promise<SqliteCheckpoint<V9ContinuationMessage>> {
+  return (postEvalCommit3960CheckpointPromise ??= (async () => {
+    const { db, sqlite, meta: first } = cloneCheckpoint(await getPostSeed3960Checkpoint());
+    openCheckpointDbs.delete(sqlite);
+    const spy = vi.spyOn(Date, "now").mockReturnValue((COHORT_INPUT.updatedAt + 3_960) * 1_000);
+    try {
+      const commit = await advanceToCommit(db, first);
+      return { bytes: sqlite.serialize(), meta: structuredClone(commit) };
+    } finally {
+      spy.mockRestore();
+      sqlite.close();
+    }
+  })());
+}
+
+let postEvalCommit0CheckpointPromise: Promise<SqliteCheckpoint<V9ContinuationMessage>> | null = null;
+function getPostEvalCommit0Checkpoint(): Promise<SqliteCheckpoint<V9ContinuationMessage>> {
+  return (postEvalCommit0CheckpointPromise ??= (async () => {
+    const { db, sqlite } = cloneCheckpoint(await getSeededCheckpoint());
+    openCheckpointDbs.delete(sqlite);
+    const spy = vi.spyOn(Date, "now").mockReturnValue(COHORT_INPUT.updatedAt * 1_000);
+    try {
+      const commit = await advanceToCommit(db, (await seedRun(db, COHORT_IDS.length, "test:post-eval-0")).first);
+      return { bytes: sqlite.serialize(), meta: structuredClone(commit) };
+    } finally {
+      spy.mockRestore();
+      sqlite.close();
+    }
+  })());
+}
+
+async function openPostSeedAt3960() {
+  const { db, sqlite, meta: first } = cloneCheckpoint(await getPostSeed3960Checkpoint());
+  atAge(3_960);
+  return { db, sqlite, first };
+}
+
+async function openReadyCommit() {
+  const { db, sqlite, meta: commit } = cloneCheckpoint(await getPostEvalCommit3960Checkpoint());
+  atAge(3_960);
+  return { db, sqlite, commit };
+}
+
+async function openReadyCommitAt0() {
+  const { db, sqlite, meta: commit } = cloneCheckpoint(await getPostEvalCommit0Checkpoint());
+  atAge(0);
+  return { db, sqlite, commit };
+}
 
 async function seedRun(db: D1Database, maxChunkAssets = 2, sourceInvocationId = "test:seed", deferPublicMaterialization = true) {
   let first: V9ContinuationMessage | undefined;
@@ -73,17 +183,10 @@ async function advanceToCommit(db: D1Database, message: V9ContinuationMessage) {
   return message;
 }
 
-async function readyCommit(db: D1Database) {
-  atAge(3_960);
-  await seedDb(db);
-  return advanceToCommit(db, (await seedRun(db, 4)).first);
-}
-
 async function prepareFresh(db: D1Database) {
-  const input = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, COHORT_INPUT.clockSec + 5_400));
-  await seedPreparedV9Db(db, await prepareV9SeedPayload(input));
+  await seedPreparedV9Db(db, await (cachedFreshSeed ??= prepareV9SeedPayload(FRESH_COHORT_INPUT)));
   atAge(5_760);
-  return input;
+  return FRESH_COHORT_INPUT;
 }
 
 async function secondChance(db: D1Database, publicationGenerationId: string | null = null) {
@@ -134,7 +237,15 @@ async function readCommitEvidence(db: D1Database, runId: string) {
 const seedFence = { executionGeneration: 1, expectedQuarantineEpoch: 0 };
 const fixtures = createLatestSchemaFixtureTracker();
 beforeEach(() => { atAge(0); });
-afterEach(() => { fixtures.closeAll(); coverageFloor.minRateableAssets = 3; vi.restoreAllMocks(); });
+afterEach(() => {
+  fixtures.closeAll();
+  for (const sqlite of openCheckpointDbs) {
+    if (sqlite.isOpen) sqlite.close();
+    openCheckpointDbs.delete(sqlite);
+  }
+  coverageFloor.minRateableAssets = 3;
+  vi.restoreAllMocks();
+});
 
 async function confirmSelection(db: D1Database, message: V9ContinuationMessage) {
   expect(message?.stage).toBe("materialize");
@@ -152,11 +263,9 @@ const queueOptions = () => ({
 
 describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   it.each(["eval", "commit"])("retries an unreadable DEX generation during %s without losing the capture", async (stage) => {
-    const { db } = fixtures.open();
-    atAge(3_960);
-    await seedDb(db);
-    const { first } = await seedRun(db, 4);
-    const message = stage === "eval" ? first : await advanceToCommit(db, first);
+    const { db, message } = stage === "eval"
+      ? await openPostSeedAt3960().then(({ db, first }) => ({ db, message: first }))
+      : await openReadyCommit().then(({ db, commit }) => ({ db, message: commit }));
     const prepare = db.prepare.bind(db);
     const spy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
       if (sql.includes("FROM dex_liquidity")) throw new Error("Network connection lost");
@@ -172,8 +281,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it.each([4_500, 4_501])("rechecks a lagging capture after %i seconds before Queue Commit", async (age) => {
-    const { db, sqlite } = fixtures.open();
-    const commit = await readyCommit(db);
+    const { db, sqlite, commit } = await openReadyCommit();
     sqlite.prepare("UPDATE cache SET updated_at = ? WHERE key = 'stablecoins'").run(COHORT_INPUT.updatedAt + 900);
     atAge(age);
     const delivery = await deliver(db, commit);
@@ -189,10 +297,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it("resumes the latest stablecoins generation beyond the lag allowance, but rejects DEX drift", async () => {
-    const { db, sqlite } = fixtures.open();
-    atAge(3_960);
-    await seedDb(db);
-    const { first } = await seedRun(db, 4);
+    const { db, sqlite, first } = await openPostSeedAt3960();
     atAge(5_760);
     const { next } = await secondChance(db);
     expect(next).toMatchObject({ runId: first.runId, stage: "commit" });
@@ -202,10 +307,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it("discards a still-fresh Eval when the exact capture changes", async () => {
-    const { db } = fixtures.open();
-    atAge(3_960);
-    await seedDb(db);
-    const { first } = await seedRun(db, 4);
+    const { db, first } = await openPostSeedAt3960();
     const replacement = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, COHORT_INPUT.clockSec + 900));
     await seedPreparedV9Db(db, await prepareV9SeedPayload(replacement));
     const { next } = await secondChance(db);
@@ -216,8 +318,8 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it("leaves failed :38 materialization for its own generation when :52 elects fresh compute", async () => {
-    const { db } = fixtures.open();
-    const pending = (await deliver(db, await readyCommit(db))).sent[0]!;
+    const { db, commit: ready } = await openReadyCommit();
+    const pending = (await deliver(db, ready)).sent[0]!;
     const old = (await loadV9EvalRun(db, pending.runId))!.publication_generation_id;
     atAge(4_920);
     vi.spyOn(materialization, "materializeV9AcceptedPublication").mockRejectedValueOnce(new Error("staging failed"));
@@ -235,11 +337,8 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it("replaces a lost :22 Commit with the :46 capture at :52", async () => {
-    const { db, sqlite } = fixtures.open();
-    atAge(3_960);
-    await seedDb(db);
+    const { db, sqlite, commit: lost } = await openReadyCommit();
     sqlite.prepare("UPDATE cache SET updated_at = ? WHERE key = 'stablecoins'").run(COHORT_INPUT.updatedAt + 3_600);
-    const lost = await advanceToCommit(db, (await seedRun(db, 4)).first);
     const fresh = await prepareFresh(db);
     const { next } = await secondChance(db);
     expect(next?.stage).toBe("eval");
@@ -254,8 +353,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it.each(["takeover", "lost-ack"] as const)("settles the exact acceptance batch after %s", async (fault) => {
-    const { db, sqlite } = fixtures.open();
-    const commit = await readyCommit(db);
+    const { db, sqlite, commit } = await openReadyCommit();
     const snapshot = () => sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
     const prior = snapshot();
     const fired = injectCommitFault(db, commit.runId, fault);
@@ -310,8 +408,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it("matches monolithic publication across cross-chunk upstreams, cleans N6 rollback, recovers N3 crash, records N4 evidence, and checks SCC partitioning", async () => {
-    const [mono, chunk] = [fixtures.open(), fixtures.open()];
-    await Promise.all([seedDb(mono.db), seedDb(chunk.db)]);
+    const [mono, chunk] = await Promise.all([openSeededFixture(), openSeededFixture()]);
 
     const nowSec = Math.floor(Date.now() / 1_000);
     expect(await cleanupAbandonedV9EvalRunsOnOffMode(mono.db, nowSec, nowSec * 1_000)).toEqual({ abortedRunIds: [], reconciledExecutions: 0 });
@@ -387,8 +484,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   }, 45_000);
 
   it("recovers an inline commit after acceptance when completing the run fails", async () => {
-    const { db } = fixtures.open();
-    await seedDb(db);
+    const { db } = await openSeededFixture();
     const { first } = await seedRun(db, COHORT_IDS.length, "test:inline", false);
     const commit = (await deliver(db, first)).sent[0]!;
     expect(commit.stage).toBe("commit");
@@ -406,10 +502,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it("budgets a Commit archive put handed to waitUntil beside the next Queue send", async () => {
-    const { db } = fixtures.open();
-    await seedDb(db);
-    const { first } = await seedRun(db, COHORT_IDS.length, "test:archive-handoff");
-    const commit = (await deliver(db, first)).sent[0]!;
+    const { db, commit } = await openReadyCommitAt0();
     let open = 0, openAtSend = 0, release = () => {};
     const put = () => { open++; return new Promise((done) => { release = () => { open--; done({}); }; }); };
     // Shrink only the local wait so the unresolved put is handed off.
@@ -423,8 +516,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   });
 
   it("handles R8 quarantine escalation, N5 failed/evicted reclaim, held cron_runs, and duplicate/stale rejection", async () => {
-    const f = fixtures.open();
-    await seedDb(f.db);
+    const f = await openSeededFixture();
     const { first } = await seedRun(f.db, 2, "test:seed:q-n5");
 
     let msg: V9ContinuationMessage | undefined = first;
@@ -469,8 +561,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   }, 45_000);
 
   it("enforces B1 drift, N1/N2 fencing and missing-blob abort, N3 baseline-drift, N4 :52 R3 inline commit, Nit 2 guard, chunk integrity, and stale sweep", async () => {
-    const f = fixtures.open();
-    await seedDb(f.db);
+    const f = await openSeededFixture();
     // deferPublicMaterialization=false covers the inline published-materialized commit branch.
     const { first: msg } = await seedRun(f.db, 2, "test:fence", false);
 
@@ -492,10 +583,8 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect(resumeCommit.productivity?.publications?.[0]?.publishedAt).toBe(COHORT_INPUT.clockSec);
     expect((await loadV9EvalRun(f.db, msg.runId))?.state).toBe("completed");
 
-    const fDrift = fixtures.open();
-    await seedDb(fDrift.db);
-    const { first: driftRun } = await seedRun(fDrift.db, 4, "test:n3:drift");
-    expect((await deliver(fDrift.db, driftRun)).sent[0]?.stage).toBe("commit");
+    const fDrift = await openReadyCommitAt0();
+    const driftRun = fDrift.commit;
     await fDrift.db.prepare("UPDATE v9_eval_runs SET accepted_baseline_generation_id = 'stale-pinned-gen' WHERE run_id = ?").bind(driftRun.runId).run();
     const drifted = await computeSafetyScoreV9(fDrift.db, undefined, undefined, {
       queueMode: "on", isSecondChance: true, slotStartedAt: COHORT_INPUT.clockSec + 1_900,
@@ -543,8 +632,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   }, 45_000);
 
   it("persists failed publication attempt on caller and deadline timeouts during queue seed and rejects incomplete staged blobs", async () => {
-    const fCaller = fixtures.open();
-    await seedDb(fCaller.db);
+    const fCaller = await openSeededFixture();
     const ac = new AbortController();
     vi.spyOn(supplyAttrGen, "applySafetyScoreV9SupplyAttributionGeneration").mockImplementationOnce(() => {
       const err = new DOMException("Caller timeout", "TimeoutError");
@@ -567,8 +655,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       },
     });
 
-    const fDeadline = fixtures.open();
-    await seedDb(fDeadline.db);
+    const fDeadline = await openSeededFixture();
     const baseMs = Date.now();
     const deadlineMs = baseMs + 5_000;
     const callerAc = new AbortController();
@@ -596,8 +683,8 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       },
     });
 
-    const fBad = fixtures.open();
-    const commitMsg = await readyCommit(fBad.db);
+    const fBad = await openReadyCommit();
+    const commitMsg = fBad.commit;
     const run = (await loadV9EvalRun(fBad.db, commitMsg.runId))!;
     const badSummary = {
       chunkIndex: 0,
@@ -642,8 +729,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
   }, 45_000);
 
   it("writes the private evaluatorCommitSha provenance sidecar across monolithic and queue publications while keeping public/D1 wire payloads clean", async () => {
-    const [mono, chunk] = [fixtures.open(), fixtures.open()];
-    await Promise.all([seedDb(mono.db), seedDb(chunk.db)]);
+    const [mono, chunk] = await Promise.all([openSeededFixture(), openReadyCommitAt0()]);
     const commitSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
     const workerTag = `sha-${commitSha}`;
 
@@ -652,8 +738,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       deferPublicMaterialization: false,
       workerMetadata: { ...V9_QUEUE_TEST_WORKER_META, tag: workerTag },
     });
-    const commit = await advanceToCommit(chunk.db, (await seedRun(chunk.db, COHORT_IDS.length, "test:commit-sha")).first);
-    const committed = await deliver(chunk.db, commit, { workerTag });
+    const committed = await deliver(chunk.db, chunk.commit, { workerTag });
     expect(committed.acked).toBe(true);
     await confirmSelection(chunk.db, committed.sent[0]!);
 

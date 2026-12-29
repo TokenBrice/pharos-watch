@@ -17,15 +17,21 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { CliUsageError, parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 import {
   categorizeReplayChanges,
+  categorizeValidatedReplayCardChanges,
   detectMonotonicityViolations,
-  diffReplayArtifacts,
+  diffValidatedReplayCards,
   MonotonicityWitnessCodeSchema,
   type MonotonicityViolation,
   type MonotonicityWitnessCode,
   type ReplayChangeCategory,
   type ReplayDiffEntry,
 } from "./diff-safety-score-v9-replays";
-import { inferV9RatingStatus, validateReplayCardProjection } from "./lib/safety-score-v9-replay-validation";
+import {
+  admitSafetyScoreV9ReplayView,
+  inferV9RatingStatus,
+  validateReplayCardProjection,
+  type AdmittedSafetyScoreV9ReplayView,
+} from "./lib/safety-score-v9-replay-validation";
 import { z } from "zod";
 import { V9_QUALITY_PILLARS } from "@shared/types/safety-score-v9-quality-pillars";
 import { V9GradeSchema } from "@shared/types/safety-score-v9";
@@ -119,8 +125,9 @@ export interface Mover {
   declared: ManifestEntry | null;
 }
 
-function readCards(parsed: unknown): Map<string, ReplayCard> {
-  return new Map(validateReplayCardProjection(parsed).map(card => [card.id, card as ReplayCard]));
+function readCards(parsed: unknown | AdmittedSafetyScoreV9ReplayView): Map<string, ReplayCard> {
+  const view = admitSafetyScoreV9ReplayView(parsed);
+  return new Map(view.cards.map(card => [card.id, card as ReplayCard]));
 }
 
 export function parseMoverManifest(value: unknown): Manifest {
@@ -248,16 +255,11 @@ export function evaluateMultiCaptureMonotonicityGate(
   };
 }
 
-export function collectMovers(
-  before: Map<string, ReplayCard>,
-  after: Map<string, ReplayCard>,
+function collectMoversFromValidatedMaps(
+  before: ReadonlyMap<string, ReplayCard>,
+  after: ReadonlyMap<string, ReplayCard>,
   manifest: Manifest | null,
 ): { movers: Mover[]; appeared: string[]; disappeared: string[] } {
-  if (manifest !== null) manifest = parseMoverManifest(manifest);
-  for (const cards of [before, after]) {
-    validateReplayCardProjection({ pipeline: { candidate: { cards: [...cards.values()] } } });
-    for (const [id, card] of cards) if (id !== card.id) throw new Error(`Card map key differs from ID: ${id}`);
-  }
   const declaredById = new Map((manifest?.movers ?? []).map((m) => [m.id, m]));
   const movers: Mover[] = [];
   for (const [id, a] of after) {
@@ -268,11 +270,11 @@ export function collectMovers(
     const ratingStatusBefore = inferV9RatingStatus(b);
     const ratingStatusAfter = inferV9RatingStatus(a);
     const ratingStatusChanged = ratingStatusBefore !== ratingStatusAfter;
-    const baseline = { pipeline: { candidate: { cards: [b] } } };
-    const candidate = { pipeline: { candidate: { cards: [a] } } };
-    const changes = diffReplayArtifacts(baseline, candidate).entries;
+    const changes = diffValidatedReplayCards(id, b, a);
     if (changes.length === 0) continue;
-    const categories = Object.fromEntries(Object.entries(categorizeReplayChanges(baseline, candidate)).filter(([, entries]) => entries.length > 0));
+    const categories = Object.fromEntries(
+      Object.entries(categorizeValidatedReplayCardChanges(id, b, a)).filter(([, entries]) => entries.length > 0),
+    );
     const pillarDeltas: Record<string, number | null> = {};
     // Older projections can include additional named pillars.
     const pillars = new Set([...V9_QUALITY_PILLARS, ...Object.keys(b.pillars ?? {}), ...Object.keys(a.pillars ?? {})]);
@@ -316,12 +318,29 @@ export function collectMovers(
   };
 }
 
+export function collectMovers(
+  before: Map<string, ReplayCard>,
+  after: Map<string, ReplayCard>,
+  manifest: Manifest | null,
+): { movers: Mover[]; appeared: string[]; disappeared: string[] } {
+  if (manifest !== null) manifest = parseMoverManifest(manifest);
+  for (const cards of [before, after]) {
+    validateReplayCardProjection({ pipeline: { candidate: { cards: [...cards.values()] } } });
+    for (const [id, card] of cards) if (id !== card.id) throw new Error(`Card map key differs from ID: ${id}`);
+  }
+  return collectMoversFromValidatedMaps(before, after, manifest);
+}
+
 /** Compare each capture independently. A missing card is distinct from a pipeline gap (null). */
-export function reconcileReplayArtifacts(beforeArtifact: unknown, afterArtifact: unknown, manifest: Manifest | null) {
+export function reconcileReplayArtifacts(
+  beforeArtifact: unknown | AdmittedSafetyScoreV9ReplayView,
+  afterArtifact: unknown | AdmittedSafetyScoreV9ReplayView,
+  manifest: Manifest | null,
+) {
   const before = readCards(beforeArtifact);
   const after = readCards(afterArtifact);
   if (manifest) manifest = parseMoverManifest(manifest);
-  const { movers, appeared, disappeared } = collectMovers(before, after, manifest);
+  const { movers, appeared, disappeared } = collectMoversFromValidatedMaps(before, after, manifest);
   const unchangedScoreIds = [...before.values()].filter((card) =>
     card.score !== null && card.score === after.get(card.id)?.score && card.grade === after.get(card.id)?.grade,
   ).map((card) => card.id);
@@ -385,15 +404,15 @@ export async function runMoverCli(argv: string[]): Promise<void> {
   const assertMonotone = values["assert-monotone"] === true || values["assert-declared"] === true;
   const pairRuns = beforePaths.map((beforePath, index) => {
     const afterPath = afterPaths[index]!;
-    const beforeArtifact: unknown = JSON.parse(readFileSync(beforePath, "utf8"));
-    const afterArtifact: unknown = JSON.parse(readFileSync(afterPath, "utf8"));
+    const beforeView = admitSafetyScoreV9ReplayView(JSON.parse(readFileSync(beforePath, "utf8")));
+    const afterView = admitSafetyScoreV9ReplayView(JSON.parse(readFileSync(afterPath, "utf8")));
     const monotonicityResult = assertMonotone
-      ? detectMonotonicityViolations(beforeArtifact, afterArtifact)
+      ? detectMonotonicityViolations(beforeView, afterView)
       : null;
-    const artifactCategories = categorizeReplayChanges(beforeArtifact, afterArtifact);
+    const artifactCategories = categorizeReplayChanges(beforeView, afterView);
     return {
       beforePath, afterPath, monotonicityResult, artifactCategories,
-      ...reconcileReplayArtifacts(beforeArtifact, afterArtifact, manifest),
+      ...reconcileReplayArtifacts(beforeView, afterView, manifest),
     };
   });
 

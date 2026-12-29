@@ -96,6 +96,7 @@ import {
   detectMonotonicityViolations,
   type MonotonicityViolation,
 } from "./diff-safety-score-v9-replays";
+import { admitSafetyScoreV9ReplayView } from "./lib/safety-score-v9-replay-validation";
 
 const USAGE = `Usage: npm run safety-score-v9:check-monotonicity -- [options]
 
@@ -450,16 +451,16 @@ function summarizeSweep(
   afterPipeline: Awaited<ReturnType<typeof buildSafetyScoreV9Candidate>>,
   options: { advisory?: boolean; sameFixedInput?: boolean } = {},
 ): SweepOutcome {
-  const beforeArtifact = { pipeline: beforePipeline };
+  const beforeArtifact = admitSafetyScoreV9ReplayView({ pipeline: beforePipeline });
   // Input-mutation sweeps derive a new base-input generation id for the
   // perturbed input. The monotonicity precondition still compares the exact
   // same scoring clock/fixed-input identity; the detector itself reads only the
   // evaluated facts/traces, not the fixed-input bytes.
-  const afterArtifact = {
+  const afterArtifact = admitSafetyScoreV9ReplayView({
     pipeline: options.sameFixedInput === false
       ? { ...afterPipeline, fixedInput: beforePipeline.fixedInput }
       : afterPipeline,
-  };
+  });
   const { violations, checkedAssetCount } = detectMonotonicityViolations(beforeArtifact, afterArtifact);
   const beforeById = new Map(beforePipeline.evaluatedSet.assets.map((asset) => [asset.assetId, asset]));
   const outcome: SweepOutcome = {
