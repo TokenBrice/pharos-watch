@@ -11,20 +11,31 @@ import { readFileSync } from "node:fs";
 import { URL as NodeUrl } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
+import { evmRpcUrlsForCalls } from "../../lib/evm-rpc";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
-import { COMPOUND_V3_COMETS } from "../../lib/yield-config/family-registry";
+import { COMPOUND_V3_COMETS, HYPERLEND_POOL } from "../../lib/yield-config/family-registry";
 import { fetchHiveHbdSavingsSource } from "../yield-sync/sources-optional-hbd";
 import { fetchJpmorganJltxxSource } from "../yield-sync/sources-optional-nav";
+import { deploymentFor } from "../yield-sync/optional-source-runtime";
 import { fetchAaveV3SupplyRates, type AaveV3RateTarget } from "../yield-sync/sources-aave-v3";
 import { fetchCompoundV3SupplyRates } from "../yield-sync/sources-compound-v3";
 
 const COMPOUND_GET_UTILIZATION = "0x7eb71131";
 const COMPOUND_GET_SUPPLY_RATE = "0xd955759d";
+const COMPOUND_BASE_TOKEN = "0xc55dae63";
 const ERC20_TOTAL_SUPPLY = "0x18160ddd";
 const AAVE_GET_RESERVE_DATA = "0x35ea6a75";
 const SECONDS_PER_YEAR = 31_536_000;
 const FAMILY_BUDGET_MS = 30_000;
+
+const COMET_BASE_TOKEN_BY_ADDRESS = new Map<string, string>(
+  COMPOUND_V3_COMETS.map((comet) => [
+    comet.comet.toLowerCase(),
+    deploymentFor(comet.stablecoinId, comet.chain)!.address.toLowerCase(),
+  ]),
+);
 
 const ATOKEN_ADDRESS = "0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c";
 const RAY_FIVE_PERCENT = 50_000_000_000_000_000_000_000_000n;
@@ -45,18 +56,63 @@ function buildAaveReserveDataHex(): string {
   return `0x${words.join("")}`;
 }
 
+function decodeAggregate3Calls(hex: string): Array<{ target: string; callData: string }> {
+  const body = hex.slice(10); // strip 0x82ad56cb
+  const arrayStart = parseInt(body.slice(0, 64), 16) * 2;
+  const count = parseInt(body.slice(arrayStart, arrayStart + 64), 16);
+  const itemsBase = arrayStart + 64;
+  const out: Array<{ target: string; callData: string }> = [];
+  for (let i = 0; i < count; i += 1) {
+    const relOffset = parseInt(body.slice(itemsBase + i * 64, itemsBase + (i + 1) * 64), 16) * 2;
+    const elemStart = itemsBase + relOffset;
+    const target = `0x${body.slice(elemStart + 24, elemStart + 64).toLowerCase()}`;
+    const dataOffset = parseInt(body.slice(elemStart + 128, elemStart + 192), 16) * 2;
+    const dataLen = parseInt(body.slice(elemStart + dataOffset, elemStart + dataOffset + 64), 16);
+    const dataHex = body.slice(elemStart + dataOffset + 64, elemStart + dataOffset + 64 + dataLen * 2);
+    out.push({ target, callData: `0x${dataHex}` });
+  }
+  return out;
+}
+
+function encodeAggregate3Return(returnDatas: readonly string[]): string {
+  const count = returnDatas.length;
+  let offsetBytes = count * 32;
+  const offsets: string[] = [];
+  const tuples: string[] = [];
+  for (const raw of returnDatas) {
+    offsets.push(uint256Word(BigInt(offsetBytes)));
+    const stripped = raw.startsWith("0x") ? raw.slice(2) : raw;
+    const byteLen = stripped.length / 2;
+    const padded = stripped.padEnd(Math.ceil(stripped.length / 64) * 64, "0");
+    const tuple = uint256Word(1n) + uint256Word(64n) + uint256Word(BigInt(byteLen)) + padded;
+    tuples.push(tuple);
+    offsetBytes += tuple.length / 2;
+  }
+  return `0x${uint256Word(32n)}${uint256Word(BigInt(count))}${offsets.join("")}${tuples.join("")}`;
+}
+
 const headTime = Math.floor(Date.now() / 1000) - 12;
-function rpcResponse(init: RequestInit | undefined, resolve: (data: string) => string, timestamp = headTime) {
+function rpcResponse(
+  init: RequestInit | undefined,
+  resolve: (callData: string, target?: string) => string,
+  timestamp = headTime,
+) {
   const { method, params } = JSON.parse(String(init?.body));
+  const callData: string | undefined = params?.[0]?.data;
+  const target: string | undefined = typeof params?.[0]?.to === "string" ? params[0].to.toLowerCase() : undefined;
   const result = method === "eth_getBlockByNumber"
     ? { number: "0x2a", timestamp: "0x" + timestamp.toString(16), hash: "0x" + "ab".repeat(32) }
-    : params[1] === "0x2a" ? resolve(params[0].data) : null;
+    : params[1] === "0x2a" && callData
+      ? (callData.startsWith("0x82ad56cb")
+        ? encodeAggregate3Return(decodeAggregate3Calls(callData).map((call) => resolve(call.callData, call.target)))
+        : resolve(callData, target))
+      : null;
   return jsonResponse({ jsonrpc: "2.0", id: 1, result });
 }
 
 function installRpcFetchStub(params: {
   hangUrls: readonly string[];
-  resolveResult: (callData: string) => string;
+  resolveResult: (callData: string, target?: string) => string;
 }): { calls: string[]; callsByUrl: Map<string, number> } {
   const calls: string[] = [];
   const callsByUrl = new Map<string, number>();
@@ -110,9 +166,13 @@ async function settleWithinBudget<T>(
   return { value: await tracked, elapsedMs: Date.now() - startedAt };
 }
 
-function resolveCompoundResult(callData: string): string {
+function resolveCompoundResult(callData: string, target?: string): string {
   if (callData.startsWith(COMPOUND_GET_UTILIZATION)) return rpcResultHex(100_000_000_000_000_000n);
   if (callData.startsWith(COMPOUND_GET_SUPPLY_RATE)) return rpcResultHex(10_000_000_000n);
+  if (callData.startsWith(COMPOUND_BASE_TOKEN)) {
+    const baseToken = target ? COMET_BASE_TOKEN_BY_ADDRESS.get(target.toLowerCase()) : undefined;
+    return baseToken ? `0x${baseToken.replace(/^0x/, "").padStart(64, "0")}` : rpcResultHex(0n);
+  }
   return rpcResultHex(1_000_000_000_000n);
 }
 
@@ -241,22 +301,23 @@ describe("optional RPC family endpoint pacing", () => {
   });
 
   it("fails over to the alternate endpoint when the first endpoint stalls, and still probes every other target", async () => {
+    const chains = ["ethereum", "base", "arbitrum", "optimism"];
     const { calls, callsByUrl } = installRpcFetchStub({
-      // Target 0 (ethereum:USDC, even rotation seed) tries the fallback URL first.
+      // Chain 0 (ethereum, even rotation seed) tries the fallback URL first.
       hangUrls: ["https://fallback.ethereum.example.com"],
       resolveResult: resolveCompoundResult,
     });
     const { value: { results, telemetry }, elapsedMs } = await settleWithinBudget(
       fetchCompoundV3SupplyRates(
-        [...COMPOUND_V3_COMETS], undefined, makeChainRpcs(["ethereum", "base", "arbitrum"]),
+        [...COMPOUND_V3_COMETS], undefined, makeChainRpcs(chains),
         new Map(COMPOUND_V3_COMETS.map(({ stablecoinId }) => [stablecoinId, priceEvidence()])),
       ),
       FAMILY_BUDGET_MS,
     );
 
-    expect(results).toHaveLength(4);
-    expect(telemetry.attemptedCount).toBe(4);
-    expect(telemetry.resolvedTargetCount).toBe(4);
+    expect(results).toHaveLength(COMPOUND_V3_COMETS.length);
+    expect(telemetry.attemptedCount).toBe(COMPOUND_V3_COMETS.length);
+    expect(telemetry.resolvedTargetCount).toBe(COMPOUND_V3_COMETS.length);
     expect(telemetry.missingTargetCount).toBe(0);
     expect(telemetry.budgetExhausted).toBe(false);
     // Failover precedes any retry: the stalled endpoint is followed by the
@@ -266,13 +327,13 @@ describe("optional RPC family endpoint pacing", () => {
     expect(ethereumCalls[1]).toBe("https://rpc.ethereum.example.com");
     expect((callsByUrl.get("https://rpc.ethereum.example.com") ?? 0))
       .toBeGreaterThanOrEqual(callsByUrl.get("https://fallback.ethereum.example.com") ?? 0);
-    expect(callsByUrl.has("https://fallback.base.example.com")).toBe(true);
-    expect(callsByUrl.has("https://rpc.arbitrum.example.com")).toBe(true);
+    expect(callsByUrl.has("https://rpc.base.example.com")).toBe(true);
+    expect(callsByUrl.has("https://fallback.arbitrum.example.com")).toBe(true);
     expect(elapsedMs).toBeLessThan(FAMILY_BUDGET_MS);
   });
 
   it("caps a stalled target at its share of the family budget so the remaining targets are still attempted", async () => {
-    const chains = ["ethereum", "base", "arbitrum"];
+    const chains = ["ethereum", "base", "arbitrum", "optimism"];
     const { callsByUrl } = installRpcFetchStub({
       hangUrls: chains.flatMap((chain) => [
         `https://rpc.${chain}.example.com`,
@@ -286,13 +347,13 @@ describe("optional RPC family endpoint pacing", () => {
     );
 
     expect(results).toEqual([]);
-    // Every target was probed; no single stalled target consumed the budget.
-    expect(telemetry.attemptedCount).toBe(4);
-    expect(telemetry.missingTargetCount).toBe(4);
+    // Every target was probed; no single stalled chain consumed the budget.
+    expect(telemetry.attemptedCount).toBe(COMPOUND_V3_COMETS.length);
+    expect(telemetry.missingTargetCount).toBe(COMPOUND_V3_COMETS.length);
     const stallMisses =
       (telemetry.missingReasonCounts["block-header-unavailable"] ?? 0)
       + (telemetry.missingReasonCounts["budget-exhausted"] ?? 0);
-    expect(stallMisses).toBe(4);
+    expect(stallMisses).toBe(COMPOUND_V3_COMETS.length);
     expect(elapsedMs).toBeLessThanOrEqual(FAMILY_BUDGET_MS + 1_000);
     for (const calls of callsByUrl.values()) {
       expect(calls).toBeGreaterThan(0);
@@ -338,5 +399,48 @@ describe("optional RPC family endpoint pacing", () => {
     expect(results).toHaveLength(1);
     expect(results[0]!.apy).toBeCloseTo(expectedApy, 6);
     expect(results[0]!.sourceTvlUsd).toBe(1_000_000);
+  });
+
+  it("routes HyperLend numbered-block Multicall3 calls over pin-capable HYPEREVM_HISTORY_RPC_URL (unmocked evm-rpc)", async () => {
+    const eligibleUrls = evmRpcUrlsForCalls(
+      HYPERLEND_POOL.chain,
+      [{ method: "eth_call", params: [{ to: HYPERLEND_POOL.poolAddress, data: AAVE_GET_RESERVE_DATA }, "0x2a"] }],
+      { extraRpcUrls: [...HYPERLEND_POOL.extraRpcUrls], observedHeadBlock: 42 },
+    );
+    expect(eligibleUrls).toEqual([HYPEREVM_HISTORY_RPC_URL]);
+
+    const seen: Array<{ url: string; method: string; blockTag: unknown }> = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const { method, params } = JSON.parse(String(init?.body));
+      seen.push({ url, method, blockTag: method === "eth_call" ? params[1] : params[0] });
+      return rpcResponse(init, resolveAaveResult);
+    });
+
+    const hyperTarget: AaveV3RateTarget = {
+      stablecoinId: "usde-ethena",
+      symbol: "USDe",
+      chain: "hyperevm",
+      assetAddress: "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+      assetDecimals: 18,
+      poolVenue: HYPERLEND_POOL,
+      usdPriceEvidence: priceEvidence(),
+    };
+    const { value: { results, telemetry } } = await settleWithinBudget(
+      fetchAaveV3SupplyRates([hyperTarget], undefined, new Map()),
+      FAMILY_BUDGET_MS,
+    );
+
+    expect(telemetry.missingTargetCount).toBe(0);
+    expect(telemetry.failedChains).toEqual([]);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      stablecoinId: "usde-ethena",
+      chain: "hyperevm",
+      poolVenue: HYPERLEND_POOL,
+      sourceObservedAt: headTime,
+    });
+    expect(seen.every((req) => req.url === HYPEREVM_HISTORY_RPC_URL)).toBe(true);
+    expect(seen.filter((req) => req.method === "eth_call").map((req) => req.blockTag)).toEqual(["0x2a", "0x2a"]);
   });
 });

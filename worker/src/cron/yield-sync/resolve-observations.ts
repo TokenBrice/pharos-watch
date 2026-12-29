@@ -1,4 +1,4 @@
-import { THIRTY_DAYS_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, THIRTY_DAYS_SECONDS } from "@shared/lib/time-constants";
 import type { OnChainRateValue } from "./sources-onchain-rates";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
@@ -187,6 +187,53 @@ export async function loadTier1PrevRateRows(
   return tier1PrevRateRows;
 }
 
+/**
+ * Selects the latest published same-source on-chain anchor at or before each
+ * business-day Chainlink NAV report's own 7-day observation cutoff (by
+ * `COALESCE(source_observed_at, recorded_at)` rather than ingestion time).
+ */
+async function loadChainlinkNavPrevRateRows(
+  db: D1Database,
+  requests: ReadonlyArray<{ id: string; key: string; minRecordedAt: number; maxObservedAt: number }>,
+  signal?: AbortSignal,
+): Promise<Map<string, { exchangeRate: number | null; recordedAt: number }>> {
+  const rowsById = new Map<string, { exchangeRate: number | null; recordedAt: number }>();
+  if (requests.length === 0) return rowsById;
+
+  const result = await runWithOverloadRetry(() => db
+    .prepare(
+      `SELECT /* pharos:yield-sync:chainlink-nav-previous-rate */
+         h.stablecoin_id, h.source_key, h.exchange_rate, COALESCE(h.source_observed_at, h.recorded_at) AS recorded_at
+       FROM json_each(?) AS req
+       JOIN yield_history h ON h.rowid = (
+         SELECT h2.rowid
+           FROM yield_history h2
+          WHERE h2.stablecoin_id = json_extract(req.value, '$.id')
+            AND h2.source_key = json_extract(req.value, '$.key')
+            AND h2.data_source = 'onchain'
+            AND h2.exchange_rate > 0
+            AND (h2.publication_generation_id IS NULL OR h2.publication_state = 'published')
+            AND h2.recorded_at >= CAST(json_extract(req.value, '$.minRecordedAt') AS INTEGER)
+            AND COALESCE(h2.source_observed_at, h2.recorded_at) <= CAST(json_extract(req.value, '$.maxObservedAt') AS INTEGER)
+          ORDER BY COALESCE(h2.source_observed_at, h2.recorded_at) DESC, h2.recorded_at DESC, h2.rowid DESC
+          LIMIT 1
+       )`,
+    )
+    .bind(JSON.stringify(requests))
+    .all<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }>(),
+    3, signal, { waitOutResourceWindow: true });
+
+  for (const row of result.results ?? []) {
+    if (rowsById.has(row.stablecoin_id)) continue;
+    if (row.source_key !== buildOnChainSourceKey(row.stablecoin_id)) continue;
+    rowsById.set(row.stablecoin_id, {
+      exchangeRate: row.exchange_rate,
+      recordedAt: row.recorded_at,
+    });
+  }
+  return rowsById;
+}
+
 export async function resolveTrackedYieldSources(params: {
   db: D1Database;
   startSec: number;
@@ -231,18 +278,30 @@ export async function resolveTrackedYieldSources(params: {
       dispatch.push(meta);
     }
   }
-  // Dormant: no id is enabled, so this resolves to an empty map without a request.
+  // Read operator-approved Chainlink NAV feeds (`CHAINLINK_NAV_YIELD_ENABLED_IDS`)
+  // in one Multicall3 batch per chain.
   const navReads = await fetchChainlinkNavReads({
     nowSec: params.startSec, signal: params.signal, chainRpcs: params.chainRpcs,
   });
   const tier1CandidateIds: string[] = [];
+  const navBusinessDayRequests: Array<{ id: string; key: string; minRecordedAt: number; maxObservedAt: number }> = [];
   for (const meta of dispatch) {
-    const navRead = navReads.get(meta.id);
-    if ((onChainRateConfigById.has(meta.id) && params.onChainRates.has(meta.id)) || (navRead && !navRead.previousEpoch)) {
+    if (onChainRateConfigById.has(meta.id) && params.onChainRates.has(meta.id)) {
       tier1CandidateIds.push(meta.id);
+      continue;
+    }
+    const navRead = holders.has(meta.id) && !onChainRateConfigById.has(meta.id) ? navReads.get(meta.id) : undefined;
+    if (navRead && !navRead.previousEpoch) {
+      navBusinessDayRequests.push({
+        id: meta.id,
+        key: buildOnChainSourceKey(meta.id),
+        minRecordedAt: Math.max(0, params.startSec - THIRTY_DAYS_SECONDS),
+        maxObservedAt: navRead.sourceObservedAt - 7 * DAY_SECONDS,
+      });
     }
   }
   const tier1PrevRateRows = await loadTier1PrevRateRows(params.db, tier1CandidateIds, params.sevenDaysAgoSec, params.signal);
+  const chainlinkNavPrevRateRows = await loadChainlinkNavPrevRateRows(params.db, navBusinessDayRequests, params.signal);
 
   for (const meta of dispatch) {
     if (params.signal?.aborted) {
@@ -344,8 +403,23 @@ export async function resolveTrackedYieldSources(params: {
 
     const navRead = holder && !rateConfig ? navReads.get(id) : undefined;
     if (navRead) {
-      const previousRate = navRead.previousEpoch ?? tier1PrevRateRows.get(id);
-      tier1PrevRates.set(id, previousRate?.exchangeRate ?? null);
+      const sourceKey = buildOnChainSourceKey(id);
+      let previousRate: { exchangeRate: number | null; recordedAt: number } | undefined;
+      if (navRead.previousEpoch) {
+        previousRate = navRead.previousEpoch;
+        tier1PrevRates.set(id, previousRate.exchangeRate);
+      } else {
+        const prevRow = chainlinkNavPrevRateRows.get(id);
+        // Mirror rateConfig: an expired business-day NAV anchor (>14d) cannot yield a
+        // publishable return, so treat it as absent and reseed this run's fresh NAV.
+        previousRate = prevRow != null
+          && prevRow.recordedAt <= navRead.sourceObservedAt - 7 * DAY_SECONDS
+          && Math.trunc(params.startSec - prevRow.recordedAt) * 1000
+            <= getComparisonAnchorStaleThresholdMs("onchain", sourceKey)
+          ? prevRow
+          : undefined;
+        tier1PrevRates.set(id, prevRow?.exchangeRate ?? null);
+      }
       const { source, rejection } = deriveOnChainRateObservation({
         id,
         symbol,
@@ -357,7 +431,18 @@ export async function resolveTrackedYieldSources(params: {
         returnDenomination: navRead.returnDenomination,
       });
       if (source) {
-        resolved.push({ id, symbol, yield: { ...source, venueProtocol: navRead.venueProtocol } });
+        const returnWindowDays = navRead.previousEpoch && source.observationKind !== "anchor-only"
+          ? Math.round((navRead.sourceObservedAt - navRead.previousEpoch.recordedAt) / DAY_SECONDS)
+          : undefined;
+        resolved.push({
+          id,
+          symbol,
+          yield: {
+            ...source,
+            ...(returnWindowDays != null ? { returnWindowDays } : {}),
+            venueProtocol: navRead.venueProtocol,
+          },
+        });
         if (source.observationKind !== "anchor-only") hasAnySource = true;
       }
       if (rejection) envelopeRejections.push(rejection);

@@ -585,6 +585,13 @@ function sumKnown(values: Array<number | null>): number | null {
   return hasKnownValue ? total : null;
 }
 
+const NON_DL_COVERAGE_AUDIT_COUNT_FIELDS = [
+  ["manifestMissingCount", "manifestMissingIds"],
+  ["yieldBearingMissingFromRankingsCount", "yieldBearingMissingFromRankings"],
+  ["venueRiskConfigMissingCount", "venueRiskConfigMissing"],
+  ["staleVenueRiskScoreCount", "staleVenueRiskScores"],
+] as const;
+
 const DL_POOL_AUDIT_COUNT_FIELDS = [
   ["unmatchedHighTvlPoolCount", "unmatchedHighTvlPools"],
   ["missingProtocolCount", "missingProtocols"],
@@ -595,18 +602,16 @@ const DL_POOL_AUDIT_COUNT_FIELDS = [
 ] as const;
 
 const COVERAGE_AUDIT_COUNT_FIELDS = [
+  ...NON_DL_COVERAGE_AUDIT_COUNT_FIELDS,
   ...DL_POOL_AUDIT_COUNT_FIELDS,
-  ["manifestMissingCount", "manifestMissingIds"],
-  ["yieldBearingMissingFromRankingsCount", "yieldBearingMissingFromRankings"],
-  ["venueRiskConfigMissingCount", "venueRiskConfigMissing"],
-  ["staleVenueRiskScoreCount", "staleVenueRiskScores"],
 ] as const;
 
 type CoverageAuditCountKey = typeof COVERAGE_AUDIT_COUNT_FIELDS[number][0];
 type CoverageAuditCounts = Record<CoverageAuditCountKey, number | null>;
 
 function skippedPoolCount(payload: Record<string, unknown> | null, key: CoverageAuditCountKey): boolean {
-  return payload?.dlPoolChecksSkipped === true && DL_POOL_AUDIT_COUNT_FIELDS.some(([field]) => field === key);
+  return (payload?.dlPoolChecksSkipped === true || payload?.mode === "non-dl")
+    && DL_POOL_AUDIT_COUNT_FIELDS.some(([field]) => field === key);
 }
 
 function buildCoverageAuditCounts(payload: Record<string, unknown> | null): CoverageAuditCounts {
@@ -618,16 +623,50 @@ function buildCoverageAuditCounts(payload: Record<string, unknown> | null): Cove
   ) as CoverageAuditCounts;
 }
 
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function hasValidCoverageAuditFieldPair(
+  payload: Record<string, unknown>,
+  countKey: string,
+  arrayKey: string,
+  required: boolean,
+): boolean {
+  const count = payload[countKey];
+  const rows = payload[arrayKey];
+  const typesValid = (count == null || isNonNegativeSafeInteger(count))
+    && (rows == null || Array.isArray(rows));
+  return typesValid && (!required || count != null || Array.isArray(rows));
+}
+
+function hasValidNonDlSupplementalInventory(value: unknown): boolean {
+  const inventory = getObject(value);
+  return inventory != null
+    && isNonNegativeSafeInteger(inventory.healthyCount)
+    && Array.isArray(inventory.findings);
+}
+
 function hasCoverageAuditEvidence(payload: Record<string, unknown> | null): boolean {
   if (payload == null) return false;
-  return COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) => {
-    if (skippedPoolCount(payload, countKey)) return true;
-    const count = payload[countKey];
-    const rows = payload[arrayKey];
-    return (count == null || (typeof count === "number" && Number.isSafeInteger(count) && count >= 0))
-      && (rows == null || Array.isArray(rows))
-      && (count != null || Array.isArray(rows));
-  });
+  if (payload.mode === "non-dl") {
+    // Non-DL coverage audits intentionally omit or null DL-only count/array pairs (ADR-28:
+    // unavailable DL counts remain null rather than zero). Admit them via their
+    // required non-DL evidence while still rejecting malformed optional DL fields.
+    return NON_DL_COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
+      hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, true),
+    )
+      && DL_POOL_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
+        hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, false),
+      )
+      && hasValidNonDlSupplementalInventory(payload.supplementalInventory)
+      && Array.isArray(payload.anchorHygiene)
+      && Array.isArray(payload.lifecycleReviews);
+  }
+  if (payload.mode != null && payload.mode !== "dl") return false;
+  return COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
+    hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, !skippedPoolCount(payload, countKey)),
+  );
 }
 
 function sanitizeQueueItem(value: unknown): YieldCoverageAuditQueueItem | null {
@@ -779,10 +818,10 @@ function buildSupplementalHealth(
       && typeof payload.updatedAt === "number" && Number.isFinite(payload.updatedAt)
       && typeof payload.sourceCount === "number" && Number.isSafeInteger(payload.sourceCount) && payload.sourceCount >= 0
       && Array.isArray(payload.data) && payload.sourceCount === payload.data.length
-      ? parseYieldSupplementalSourcesCache(value, row.updated_at, now)
+      ? parseYieldSupplementalSourcesCache(value, row.updated_at, now, family)
       : null;
-    const payloadValid = parsed != null && parsed.candidates.length === payload?.sourceCount;
-    const sourceCount = payloadValid ? parsed.sourceCount : null;
+    const payloadValid = parsed != null;
+    const sourceCount = payloadValid ? parsed.candidates.length : null;
     const unavailableReason = !row ? "supplemental-missing" : !payloadValid ? "supplemental-malformed" : null;
     const degraded = degradedFamilySet.has(family);
     // Share the producer's per-family budget; retained reuse never advances its marker.

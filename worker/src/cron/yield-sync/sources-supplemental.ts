@@ -28,9 +28,10 @@ import {
 } from "../../lib/dex-liquidity-token-resolution";
 import {
   COMPOUND_V3_COMETS,
+  HYPERLEND_POOL,
   MORPHO_V2_VAULTS,
-  AAVE_V3_PINNED_RESERVES,
   SOMNIALEND_RESERVE,
+  SPARKLEND_POOL,
   activeSupplementalFamilies,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
@@ -69,8 +70,6 @@ import {
 } from "./cache";
 
 const AAVE_SUPPORTED_CHAINS = new Set(["ethereum", "arbitrum", "base"]);
-const AAVE_TARGETS_PER_RUN = 6;
-const AAVE_TARGET_ROTATION_INTERVAL_SEC = 4 * 60 * 60;
 const AAVE_ORDINARY_MISS_RATIO_LIMIT = 0.5;
 
 
@@ -318,10 +317,12 @@ function rpcFamilyFetchEndedDegraded(
 }
 
 /**
- * Aave probes a bounded rotating target window. An ordinary isolated miss can
- * replace the family cache when a strict majority of probes resolved, while
- * budget exhaustion, a wholly unresolved RPC run, or a miss ratio of 50% or
- * more retains the previous snapshot.
+ * Aave probes the full active stablecoin inventory across Aave V3, SparkLend, and
+ * HyperLend. An isolated per-reserve miss can replace the family cache when a
+ * strict majority of BOTH total probes and active Pass-2 reserves resolve and no
+ * chain suffered a whole-chain outage; wholesale Pass-2 failure, a whole-chain
+ * outage, budget exhaustion, zero resolution, or >=50% misses retains the previous
+ * snapshot instead of overwriting the cache with an incomplete/empty set.
  */
 function aaveFamilyFetchEndedDegraded(
   status: SupplementalSourceFamilyStatus,
@@ -329,7 +330,14 @@ function aaveFamilyFetchEndedDegraded(
 ): boolean {
   if (status === "failed" || !telemetry) return status === "failed";
   if (telemetry.budgetExhausted) return true;
+  if ((telemetry.failedChains?.length ?? 0) > 0) return true;
   if (telemetry.targetCount > 0 && telemetry.resolvedTargetCount === 0) return true;
+  if (
+    (telemetry.activeTargetCount ?? 0) > 0
+    && (telemetry.activeMissingTargetCount ?? 0) / telemetry.activeTargetCount! >= AAVE_ORDINARY_MISS_RATIO_LIMIT
+  ) {
+    return true;
+  }
   return telemetry.targetCount > 0
     && telemetry.missingTargetCount / telemetry.targetCount >= AAVE_ORDINARY_MISS_RATIO_LIMIT;
 }
@@ -369,41 +377,58 @@ function getTrackedContractAddress(stablecoinId: string, chain: string): string 
   return contract?.address ?? null;
 }
 
-function buildAaveTargets(startSec: number): AaveV3RateTarget[] {
+function buildAaveTargets(includeHyperLend: boolean): AaveV3RateTarget[] {
   const targets: AaveV3RateTarget[] = [];
+  const seen = new Set<string>();
 
   for (const meta of WORKER_ACTIVE_STABLECOINS) {
     for (const contract of meta.contracts ?? []) {
-      if (
-        AAVE_SUPPORTED_CHAINS.has(contract.chain) &&
-        isFixedDecimalDeployment(contract) &&
-        contract.address &&
-        !targets.some((target) => target.stablecoinId === meta.id && target.chain === contract.chain)
-      ) {
-        targets.push({
-          stablecoinId: meta.id,
-          symbol: meta.symbol,
-          chain: contract.chain,
-          assetAddress: contract.address,
-          assetDecimals: contract.decimals,
-        });
+      if (!isFixedDecimalDeployment(contract) || !contract.address) continue;
+      if (AAVE_SUPPORTED_CHAINS.has(contract.chain)) {
+        const aaveKey = `aave:${meta.id}:${contract.chain}`;
+        if (!seen.has(aaveKey)) {
+          seen.add(aaveKey);
+          targets.push({
+            stablecoinId: meta.id,
+            symbol: meta.symbol,
+            chain: contract.chain,
+            assetAddress: contract.address,
+            assetDecimals: contract.decimals,
+          });
+        }
+      }
+      if (contract.chain === SPARKLEND_POOL.chain) {
+        const sparkKey = `spark:${meta.id}:${contract.chain}`;
+        if (!seen.has(sparkKey)) {
+          seen.add(sparkKey);
+          targets.push({
+            stablecoinId: meta.id,
+            symbol: meta.symbol,
+            chain: contract.chain,
+            assetAddress: contract.address,
+            assetDecimals: contract.decimals,
+            poolVenue: SPARKLEND_POOL,
+          });
+        }
+      }
+      if (includeHyperLend && contract.chain === HYPERLEND_POOL.chain) {
+        const hyperKey = `hyperlend:${meta.id}:${contract.chain}`;
+        if (!seen.has(hyperKey)) {
+          seen.add(hyperKey);
+          targets.push({
+            stablecoinId: meta.id,
+            symbol: meta.symbol,
+            chain: contract.chain,
+            assetAddress: contract.address,
+            assetDecimals: contract.decimals,
+            poolVenue: HYPERLEND_POOL,
+          });
+        }
       }
     }
   }
 
-  const pinned = targets.filter((target) => AAVE_V3_PINNED_RESERVES.some((reserve) =>
-    reserve.stablecoinId === target.stablecoinId
-    && reserve.chain === target.chain
-    && reserve.assetAddress === target.assetAddress.toLowerCase(),
-  ));
-  const rotating = targets.filter((target) => !pinned.includes(target));
-  const rotatingCount = Math.min(AAVE_TARGETS_PER_RUN - pinned.length, rotating.length);
-  const rotation = Math.floor(startSec / AAVE_TARGET_ROTATION_INTERVAL_SEC);
-  const start = (rotation * rotatingCount) % rotating.length;
-  return [
-    ...pinned,
-    ...Array.from({ length: rotatingCount }, (_, index) => rotating[(start + index) % rotating.length]!),
-  ];
+  return targets;
 }
 
 function buildAaveSourceKey(stablecoinId: string, chain: string, assetAddress: string | null): string {
@@ -472,7 +497,7 @@ async function runRateLimitedSupplementalFamily(
     }
   }
   const row = rows.get(familyKey);
-  const retained = row ? parseYieldSupplementalSourcesCache(row.value, row.updatedAt, startSec) : null;
+  const retained = row ? parseYieldSupplementalSourcesCache(row.value, row.updatedAt, startSec, family) : null;
   let backoff = parseYieldSupplementalFamilyBackoff(family, rows.get(backoffKey)?.value, startSec);
   const fetchCadenceSec = SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].fetchCadenceSec;
   const notDue = fetchCadenceSec != null && retained != null && retained.ageSeconds < fetchCadenceSec;
@@ -606,7 +631,7 @@ async function runCompoundFamily(
     candidates.push({
       symbol: result.symbol,
       chain: result.chain,
-      address: getTrackedContractAddress(result.stablecoinId, result.chain),
+      address: result.baseTokenAddress ?? getTrackedContractAddress(result.stablecoinId, result.chain),
       yield: result.yield,
     });
   }
@@ -630,7 +655,11 @@ async function runAaveFamily(
   const prices = await loadYieldPriceEvidence(context, undefined, { useGenerationClock: false });
   const includeSomnia = prices.has(SOMNIALEND_RESERVE.stablecoinId)
     && WORKER_ACTIVE_STABLECOINS.some((meta) => meta.id === SOMNIALEND_RESERVE.stablecoinId);
-  const targets = buildAaveTargets(context.startSec).map((target) => ({
+  const includeHyperLend = WORKER_ACTIVE_STABLECOINS.some((meta) =>
+    prices.has(meta.id)
+    && (meta.contracts ?? []).some((contract) => contract.chain === HYPERLEND_POOL.chain && isFixedDecimalDeployment(contract) && contract.address),
+  );
+  const targets = buildAaveTargets(includeHyperLend).map((target) => ({
     ...target,
     usdPriceEvidence: prices.get(target.stablecoinId),
   }));
@@ -675,8 +704,9 @@ async function runAaveFamily(
   const { telemetry } = value;
 
   const candidates: ResolvedYieldCandidate[] = [];
-  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd, venue, sourceObservedAt } of results) {
+  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd, venue, poolVenue, sourceObservedAt } of results) {
     if (apy <= 0 || sourceObservedAt == null) continue;
+    const resolvedVenue = venue ?? poolVenue;
     candidates.push({
       stablecoinId,
       symbol,
@@ -690,10 +720,10 @@ async function runAaveFamily(
         sourceTvlUsd,
         dataSource: "protocol-api",
         exchangeRate: null,
-        sourceKey: venue ? `${venue.sourceKeyPrefix}${chain}:${assetAddress.toLowerCase()}`
+        sourceKey: resolvedVenue ? `${resolvedVenue.sourceKeyPrefix}${chain}:${assetAddress.toLowerCase()}`
           : buildAaveSourceKey(stablecoinId, chain, assetAddress),
-        yieldSource: `${venue?.projectLabel ?? "Aave v3"} (${chain})`,
-        ...(venue ? { venueProtocol: venue.venueProtocol } : {}),
+        yieldSource: `${resolvedVenue?.projectLabel ?? "Aave v3"} (${chain})`,
+        ...(resolvedVenue ? { venueProtocol: resolvedVenue.venueProtocol } : {}),
         yieldType: "lending-opportunity",
         sourceObservedAt,
         comparisonAnchorObservedAt: null,

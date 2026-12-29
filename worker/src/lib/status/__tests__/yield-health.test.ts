@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeAltYieldSource } from "@shared/test-utils/yield-ranking-fixtures";
 import { loadYieldHealthSummary } from "../yield-health";
+import { runNonDlYieldCoverageAudit } from "../../../cron/yield-coverage-audit";
+import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import type { CronRunStatus, CronStatusDetail } from "@shared/types/status";
 import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
 import { SafetyScoreV9PublicationIdentitySchema } from "@shared/types/safety-score-publication";
@@ -15,9 +18,11 @@ import {
   type SupplementalFamilyCacheResult,
 } from "../../../cron/yield-sync/cache";
 import {
+  COMPOUND_V3_COMETS,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
 } from "../../yield-config/family-registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   emptyYieldAudit,
   healthyYieldProvenance,
@@ -30,23 +35,47 @@ import {
 const NOW = 1_777_000_000;
 const familyCount = SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length;
 
-function supplementalPayload(updatedAt: number, sourceCount = 0) {
+function supplementalPayload(
+  updatedAt: number,
+  sourceCount = 0,
+  family?: SupplementalSourceFamilyKey,
+) {
   return {
     version: 1, updatedAt, source: "sync-yield-supplemental", sourceCount,
-    data: Array.from({ length: sourceCount }, (_, index) => ({
-      symbol: `fixture-${index}`,
-      yield: {
-        sourceKey: `fixture-${index}`, currentApy: 1, apyBase: null, apyReward: null,
-        sourcePool: null, sourceTvlUsd: null, dataSource: "protocol-api", exchangeRate: null,
-        sourceObservedAt: updatedAt, comparisonAnchorObservedAt: updatedAt,
-      },
-    })),
+    data: Array.from({ length: sourceCount }, (_, index) => {
+      if (family === "compoundV3") {
+        const comet = COMPOUND_V3_COMETS[index]!;
+        const address = WORKER_TRACKED_META_BY_ID.get(comet.stablecoinId)?.contracts?.find(
+          (contract) => contract.chain.toLowerCase() === comet.chain.toLowerCase(),
+        )?.address ?? null;
+        return {
+          stablecoinId: comet.stablecoinId,
+          symbol: comet.symbol,
+          chain: comet.chain,
+          address,
+          yield: {
+            sourceKey: `protocol-api:compound-v3-supply:${comet.chain}:${comet.comet.toLowerCase()}`,
+            currentApy: 1, apyBase: 1, apyReward: null,
+            sourcePool: comet.comet, sourceTvlUsd: 10_000_000, dataSource: "protocol-api", exchangeRate: null,
+            sourceObservedAt: updatedAt, comparisonAnchorObservedAt: updatedAt,
+          },
+        };
+      }
+      return {
+        symbol: `fixture-${index}`,
+        yield: {
+          sourceKey: `fixture-${index}`, currentApy: 1, apyBase: null, apyReward: null,
+          sourcePool: null, sourceTvlUsd: null, dataSource: "protocol-api", exchangeRate: null,
+          sourceObservedAt: updatedAt, comparisonAnchorObservedAt: updatedAt,
+        },
+      };
+    }),
   };
 }
 
 function supplementalFamilyRows(updatedAt: number, sourceCount = 0) {
   return SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => yieldCacheRow(
-    `yield:supplemental-sources:v1:${family}`, updatedAt, supplementalPayload(updatedAt, sourceCount),
+    `yield:supplemental-sources:v1:${family}`, updatedAt, supplementalPayload(updatedAt, sourceCount, family),
   ));
 }
 
@@ -695,7 +724,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
     const replacementMorphoRow = yieldCacheRow(getYieldSupplementalFamilyCacheKey("morpho"), NOW - 120, supplementalPayload(NOW - 120, 3));
     const siblingFamilyRows = SUPPLEMENTAL_SOURCE_FAMILY_KEYS
       .filter((family) => family !== "morpho")
-      .map((family) => yieldCacheRow(getYieldSupplementalFamilyCacheKey(family), NOW - 1800, supplementalPayload(NOW - 1800, 3)));
+      .map((family) => yieldCacheRow(getYieldSupplementalFamilyCacheKey(family), NOW - 1800, supplementalPayload(NOW - 1800, 3, family)));
     const familyCacheResults = Object.fromEntries(
       SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => [family, "published"]),
     ) as Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>;
@@ -759,5 +788,96 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
     expect(summary.benchmarkRegistry.status).toBe("healthy");
     expect(summary.benchmarkRegistry.usedBenchmarkCount).toBe(1);
     expect(summary.benchmarkRegistry.unusedBenchmarkKeys?.map((entry) => entry.key)).toEqual(["GBP"]);
+  });
+
+  it("admits a mode=non-dl coverage audit round-tripped through SQLite while keeping unavailable DL counts null", async () => {
+    vi.useFakeTimers();
+    const nowSec = NOW;
+    vi.setSystemTime(nowSec * 1000);
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const insertCache = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+      const rankingsPayload = {
+        updatedAt: nowSec - 120,
+        rankings: ACTIVE_YIELD_BEARING_STABLECOINS.map((coin) => ({
+          id: coin.id,
+          dataSource: "onchain",
+          sourceTvlUsd: 20_000_000,
+          sourceRisk: {
+            venueProtocol: "ethena",
+            sourceRiskScore: 10,
+            sourceRiskPenalty: 1.0,
+            sourceDepthRatio: 0.2,
+            rewardShare: 0,
+            sourceAgeSeconds: 120,
+            observationCount30d: 20,
+            venueRiskTier: "low",
+          },
+          provenance: {
+            sourceKey: `onchain:${coin.id}`,
+            sourceObservedAt: nowSec - 120,
+            comparisonAnchorObservedAt: nowSec - 28 * 86_400,
+          },
+        })),
+        provenance: healthyYieldProvenance(nowSec, ACTIVE_YIELD_BEARING_STABLECOINS.length),
+      };
+      insertCache.run("yield-rankings", JSON.stringify(rankingsPayload), nowSec - 120);
+
+      const familyHashes: Partial<Record<SupplementalSourceFamilyKey, string>> = {};
+      const familyCacheResults = {} as Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>;
+      for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
+        const value = JSON.stringify(supplementalPayload(nowSec - 60, 4, family));
+        insertCache.run(getYieldSupplementalFamilyCacheKey(family), value, nowSec - 60);
+        familyHashes[family] = supplementalFamilySnapshotHash({ value, updatedAt: nowSec - 60 });
+        familyCacheResults[family] = "published";
+      }
+      insertCache.run(
+        getYieldSupplementalRunOutcomeCacheKey(),
+        buildYieldSupplementalRunOutcome(familyCacheResults, [], nowSec - 60, {}, familyHashes),
+        nowSec - 60,
+      );
+
+      const auditResult = await runNonDlYieldCoverageAudit({
+        db,
+        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: "disabled" },
+        unavailablePoolIds: new Set(),
+      });
+      expect(auditResult.status).toBe("ok");
+
+      const summary = await loadYieldHealthSummary(db, nowSec, { "sync-yield-data": cron("ok", 60) });
+      expect(summary.coverageAudit.unavailableReason).toBeNull();
+      expect(summary.coverageAudit.status).toBe("healthy");
+      expect(summary.coverageAudit.manifestMissingCount).toBe(0);
+      expect(summary.coverageAudit.yieldBearingMissingFromRankingsCount).toBe(0);
+      expect(summary.coverageAudit.venueRiskConfigMissingCount).toBe(0);
+      expect(typeof summary.coverageAudit.staleVenueRiskScoreCount).toBe("number");
+      // ADR-28: DL-only counts stay null when DL pools were not audited, never fabricated as 0.
+      expect(summary.coverageAudit.unmatchedHighTvlPoolCount).toBeNull();
+      expect(summary.coverageAudit.missingProtocolCount).toBeNull();
+      expect(summary.coverageAudit.nativeExactPoolRecommendationCount).toBeNull();
+      expect(summary.coverageAudit.sourceFamilyAdapterRecommendationCount).toBeNull();
+      expect(summary.coverageAudit.lendingAllowlistRecommendationCount).toBeNull();
+      expect(summary.coverageAudit.staleAutoLendingOverrideCount).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      sqlite.close();
+    }
+  });
+
+  it("rejects malformed mode=non-dl or unknown-mode coverage audit payloads as coverage-audit-malformed", async () => {
+    for (const payload of [
+      { mode: "non-dl", manifestMissingIds: [], yieldBearingMissingFromRankings: [], venueRiskConfigMissing: [], staleVenueRiskScores: [] },
+      { mode: "non-dl", manifestMissingIds: [], yieldBearingMissingFromRankings: [], venueRiskConfigMissing: [], staleVenueRiskScores: [], supplementalInventory: { healthyCount: 0, findings: [] }, anchorHygiene: [], lifecycleReviews: [], unmatchedHighTvlPoolCount: "bad" },
+      { mode: "bogus", ...emptyYieldAudit() },
+    ]) {
+      const summary = await loadHealth([
+        yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+        yieldCacheRow("yield-coverage-audit", NOW, payload),
+      ], null);
+      expect(summary.coverageAudit).toMatchObject({
+        status: "unknown",
+        unavailableReason: "coverage-audit-malformed",
+      });
+    }
   });
 });

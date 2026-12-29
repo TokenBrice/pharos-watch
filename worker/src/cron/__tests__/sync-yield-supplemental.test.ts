@@ -672,6 +672,55 @@ describe("syncYieldSupplemental", () => {
     },
   );
 
+  it.each(["retired-only", "mixed-with-retired"] as const)(
+    "does not prove catch-up satisfaction when compoundV3 cache holds a %s 0xA5ED candidate",
+    async (mode) => {
+      const now = Math.floor(Date.now() / 1000);
+      const updatedAt = now - 3600;
+      const rows = new Map(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((f) => [familyKey(f), familyRow(updatedAt)]));
+      const retiredCandidate = {
+        symbol: "USDC",
+        chain: "arbitrum",
+        address: "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+        yield: {
+          currentApy: 5.1,
+          apyBase: 5.1,
+          apyReward: null,
+          sourcePool: "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA",
+          sourceTvlUsd: 25_000_000,
+          dataSource: "protocol-api" as const,
+          exchangeRate: null,
+          sourceKey: "protocol-api:compound-v3-supply:arbitrum:0xa5edbdd9646f8dff606d7448e414884c7d905dca",
+          sourceObservedAt: updatedAt,
+          comparisonAnchorObservedAt: null,
+        },
+      };
+      const nativeCandidate = {
+        ...retiredCandidate,
+        yield: {
+          ...retiredCandidate.yield,
+          sourcePool: "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf",
+          sourceKey: "protocol-api:compound-v3-supply:arbitrum:0x9c4ec768c28520b50860ea7a15bd7213a9ff58bf",
+        },
+      };
+      const data = mode === "retired-only" ? [retiredCandidate] : [retiredCandidate, nativeCandidate];
+      rows.set(familyKey("compoundV3"), {
+        value: JSON.stringify({
+          version: 1,
+          updatedAt,
+          source: "sync-yield-supplemental",
+          sourceCount: data.length,
+          data,
+        }),
+        updatedAt,
+      });
+      vi.mocked(getCaches).mockResolvedValue(rows);
+      const { meta } = await runSync({ catchUpMinMarkerAgeSec: 4 * 3600 });
+      expect(Object.keys(meta.sourceCoverage.sourceFamilySummaries)).toEqual(["compoundV3"]);
+      expect(isProvenSatisfiedNeutralSkipReason(meta.reason)).toBe(false);
+    },
+  );
+
   it("propagates failed catch-up readback instead of proving output exists", async () => {
     vi.mocked(getCaches).mockRejectedValueOnce(new Error("D1 unavailable"));
     await expect(runSync({ catchUpMinMarkerAgeSec: 4 * 3600 })).rejects.toThrow("D1 unavailable");

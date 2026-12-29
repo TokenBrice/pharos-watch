@@ -148,7 +148,7 @@ async function loadSupplementalCatchUpEvidence(
     newestMarkerSec = newestMarkerSec == null ? row.updatedAt : Math.max(newestMarkerSec, row.updatedAt);
     // A daily family must not consume every catch-up opportunity between fetches.
     const cadenceSec = Math.max(maxAgeSec, SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].fetchCadenceSec ?? 0);
-    const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, nowSec);
+    const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, nowSec, family);
     if (!parsed || parsed.updatedAt !== row.updatedAt || parsed.ageSeconds >= cadenceSec
       || parsed.sourceCount !== parsed.candidates.length) continue;
     const payload = SupplementalFamilyCacheEnvelopeSchema.parse(JSON.parse(row.value) as unknown);
@@ -279,7 +279,7 @@ export async function syncYieldSupplemental(
   if (retainedFamilyRows) {
     for (const family of families) {
       const row = retainedFamilyRows.get(getYieldSupplementalFamilyCacheKey(family));
-      const parsed = row ? parseYieldSupplementalSourcesCache(row.value, row.updatedAt, startSec) : null;
+      const parsed = row ? parseYieldSupplementalSourcesCache(row.value, row.updatedAt, startSec, family) : null;
       if (parsed) previousFamilyCounts.set(family, parsed.candidates.length);
     }
   }

@@ -376,7 +376,12 @@ async function loadYieldSupplementalCandidates(
     latestFamilyRowUpdatedAt = Math.max(latestFamilyRowUpdatedAt ?? 0, cachedFamily.updatedAt);
     const requiredFamily = requiredFamilyKeys.has(family);
     if (requiredFamily) requiredFamilyCacheRows += 1;
-    const parsedFamily = parseYieldSupplementalSourcesCache(cachedFamily.value, cachedFamily.updatedAt, startSec);
+    const parsedFamily = parseYieldSupplementalSourcesCache(
+      cachedFamily.value,
+      cachedFamily.updatedAt,
+      startSec,
+      family,
+    );
     if (!parsedFamily) {
       invalidFamilyCacheRows += 1;
       if (requiredFamily) degradedRequiredFamilyCaches += 1;
@@ -384,18 +389,6 @@ async function loadYieldSupplementalCandidates(
     }
     if (parsedFamily.ageSeconds > getSupplementalFamilyStaleThresholdSec(family)) {
       staleFamilyCacheRows += 1;
-      if (requiredFamily) degradedRequiredFamilyCaches += 1;
-      continue;
-    }
-    // A snapshot from which no stored row survives read validation is
-    // unavailable evidence, not a clean family that merely lost some rows
-    // (R2): the same row is `supplemental-malformed` on /status and cannot
-    // prove catch-up. Read validation quarantines rows individually, so a
-    // family that still has valid rows publishes those (R8).
-    const noSurvivingCandidate = parsedFamily.candidates.length === 0
-      && (parsedFamily.rejectedCount > 0 || parsedFamily.sourceCount > 0);
-    if (noSurvivingCandidate) {
-      invalidFamilyCacheRows += 1;
       if (requiredFamily) degradedRequiredFamilyCaches += 1;
       continue;
     }

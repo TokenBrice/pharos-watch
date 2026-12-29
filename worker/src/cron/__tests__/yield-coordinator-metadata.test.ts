@@ -82,6 +82,46 @@ describe("buildComparisonAnchorFreshnessMeta", () => {
     });
     expect(meta.staleAnchorExamples.map((row) => row.stablecoinId)).toEqual(["stale"]);
   });
+
+  it("flags monthly-epoch spacing violations (<15d or >45d) via isComparisonAnchorStale even within 90d anchor age", () => {
+    const DAY = 86_400;
+    const meta = buildComparisonAnchorFreshnessMeta({
+      startSec: START_SEC,
+      evaluatedSources: [
+        // Healthy monthly-epoch: day 27 post-settlement, 28d spacing (55d total age <= 90d)
+        makeEvaluatedSource({
+          id: "aa-falconx-mev-capital",
+          symbol: "AA_falconxUSDC",
+          sourceKey: "onchain:aa-falconx-mev-capital",
+          sourceObservedAt: START_SEC - 27 * DAY,
+          comparisonAnchorObservedAt: START_SEC - 55 * DAY,
+        }),
+        // Too-short spacing (13d < 15d) despite 40d total age <= 90d
+        makeEvaluatedSource({
+          id: "mglo-midas-fasanara",
+          symbol: "mGLO",
+          sourceKey: "onchain:mglo-midas-fasanara",
+          sourceObservedAt: START_SEC - 27 * DAY,
+          comparisonAnchorObservedAt: START_SEC - 40 * DAY,
+        }),
+        // Too-wide spacing (50d > 45d) despite 60d total age <= 90d
+        makeEvaluatedSource({
+          id: "mglobal-midas-fasanara",
+          symbol: "mGLOBAL",
+          sourceKey: "onchain:mglobal-midas-fasanara",
+          sourceObservedAt: START_SEC - 10 * DAY,
+          comparisonAnchorObservedAt: START_SEC - 60 * DAY,
+        }),
+      ],
+    });
+
+    expect(meta.anchoredRowCount).toBe(3);
+    expect(meta.staleAnchorCount).toBe(2);
+    expect(meta.staleAnchorExamples.map((row) => row.stablecoinId).sort()).toEqual([
+      "mglo-midas-fasanara",
+      "mglobal-midas-fasanara",
+    ]);
+  });
 });
 
 describe("buildYieldSafetySnapshotMeta", () => {

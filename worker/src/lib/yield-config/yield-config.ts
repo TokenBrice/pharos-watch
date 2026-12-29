@@ -3,6 +3,10 @@ import { buildYieldAdapterManifest } from "./yield-config-registry";
 import { AUTO_LENDING_POOL_MAP } from "./yield-config-lending-protocols";
 import { YIELD_POOL_MAP } from "./yield-config-pools";
 import {
+  CHAINLINK_NAV_YIELD_CONFIGS,
+  CHAINLINK_NAV_YIELD_ENABLED_IDS,
+} from "./chainlink-nav";
+import {
   DIRECT_PROTOCOL_API_STRATEGIES,
   INTENTIONAL_GAP_REASONS,
   ON_CHAIN_RATE_CONFIGS,
@@ -22,6 +26,8 @@ export const YIELD_ADAPTER_MANIFEST = buildYieldAdapterManifest({
   variantMap: YIELD_VARIANT_MAP,
   poolMap: YIELD_POOL_MAP,
   onChainRateConfigs: ON_CHAIN_RATE_CONFIGS,
+  chainlinkNavConfigs: CHAINLINK_NAV_YIELD_CONFIGS,
+  chainlinkNavEnabledIds: CHAINLINK_NAV_YIELD_ENABLED_IDS,
   directProtocolApiStrategies: DIRECT_PROTOCOL_API_STRATEGIES,
   priceDerivedFallbackIds: PRICE_DERIVED_FALLBACK_IDS,
   rateDerivedConfigs: RATE_DERIVED_CONFIGS,

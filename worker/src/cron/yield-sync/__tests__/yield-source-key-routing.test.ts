@@ -87,6 +87,8 @@ describe("yield source-key routing table", () => {
     { sourceKey: "protocol-api:vaults-fyi:base:0x777", venueProtocol: "vaults-fyi", family: null, chain: "base" },
     { sourceKey: "protocol-api:compound-v3-supply:ethereum:0x555", venueProtocol: "compound-v3", family: "compoundV3", chain: "ethereum" },
     { sourceKey: "somnialend-onchain:somnia:0x123", venueProtocol: "somnialend", family: "aaveV3", chain: "somnia" },
+    { sourceKey: "sparklend-onchain:ethereum:0x123", venueProtocol: "sparklend", family: "aaveV3", chain: "ethereum" },
+    { sourceKey: "hyperlend-onchain:hyperevm:0x123", venueProtocol: "hyperlend-pooled", family: "aaveV3", chain: "hyperevm" },
     { sourceKey: "aave-v3-onchain:base:0x666", venueProtocol: "aave-v3", family: "aaveV3", chain: "base" },
     { sourceKey: "royco-dawn:ethereum:tranche-1", venueProtocol: "royco-dawn", family: "roycoDawn", chain: "ethereum" },
     // B29: standalone first-party readers — no chain segment, no supplemental family.
@@ -103,6 +105,9 @@ describe("yield source-key routing table", () => {
     sourceRow("onchain:lusd-liquity", "liquity-v1"),
     sourceRow("onchain:bold-liquity", "liquity-v2"),
     sourceRow("onchain:bd-basedollar", "base-dollar"),
+    sourceRow("onchain:earnusd-lido", "mellow-core"),
+    sourceRow("onchain:aa-falconx-mev-capital", "pareto-credit"),
+    sourceRow("onchain:usdm-monetrix", "monetrix-usdm"),
   ];
 
   it.each(cases)(

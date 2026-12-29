@@ -24,8 +24,8 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import {
   qualifyYieldEvidence,
   classifyYieldSourceAgeTier,
-  getComparisonAnchorStaleThresholdMs,
   getRankingStaleThresholdMs,
+  isComparisonAnchorStale,
   isDefiLlamaDataSource,
   readDefiLlamaBatchTimestamp,
 } from "../../lib/yield-ranking-helpers";
@@ -180,8 +180,13 @@ function assessYieldQuote(
   const transportOverdue = y.dataSource !== "rate-derived" && transportKnown
     && transportAgeSeconds * 1000 > getRankingStaleThresholdMs(y.dataSource, sourceKey);
   const comparisonAnchorAgeSeconds = computeSourceAgeSeconds(input.startSec, y.comparisonAnchorObservedAt);
-  const staleComparisonAnchor = comparisonAnchorAgeSeconds != null && comparisonAnchorAgeSeconds * 1000 >
-    getComparisonAnchorStaleThresholdMs(y.dataSource, sourceKey);
+  const staleComparisonAnchor = isComparisonAnchorStale({
+    dataSource: y.dataSource,
+    sourceKey,
+    comparisonAnchorAgeSeconds,
+    sourceObservedAt,
+    comparisonAnchorObservedAt: y.comparisonAnchorObservedAt ?? null,
+  });
   const ageTier = classifyYieldSourceAgeTier({
     dataSource: y.dataSource, sourceKey, sourceAgeSeconds, sourceObservedAt, nowSec: input.startSec,
     productFreshness,

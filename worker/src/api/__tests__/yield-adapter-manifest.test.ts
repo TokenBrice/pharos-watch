@@ -5,7 +5,11 @@ import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-prof
 import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 import { YIELD_ADAPTER_MANIFEST } from "../../lib/yield-config/yield-config";
-import { RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
+import {
+  CHAINLINK_NAV_YIELD_CONFIGS,
+  CHAINLINK_NAV_YIELD_ENABLED_IDS,
+  RATE_DERIVED_CONFIGS,
+} from "../../lib/yield-config/yield-config-rate-sources";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import {
@@ -161,5 +165,31 @@ describe("handleYieldAdapterManifest", () => {
         ),
       ).toBe(false);
     }
+  });
+
+  it("advertises enabled on-chain NAV strategies for all nine CHAINLINK_NAV_YIELD_ENABLED_IDS coins", async () => {
+    const res = await handleYieldAdapterManifest();
+    const body = (await res.json()) as YieldAdapterManifestResponse;
+
+    expect(CHAINLINK_NAV_YIELD_ENABLED_IDS.size).toBe(9);
+    for (const id of CHAINLINK_NAV_YIELD_ENABLED_IDS) {
+      const config = CHAINLINK_NAV_YIELD_CONFIGS.find((entry) => entry.stablecoinId === id)!;
+      const onchainEntry = body.entries.find(
+        (entry) => entry.stablecoinId === id && entry.family === "onchain" && entry.sourceKey === `onchain:${id}`,
+      );
+      expect(onchainEntry, id).toMatchObject({
+        family: "onchain",
+        sourceKey: `onchain:${id}`,
+        lifecycle: "active",
+        project: config.venueProtocol,
+        chain: id === "mglo-midas-fasanara" ? "base" : "ethereum",
+      });
+    }
+
+    // eutbl-spiko advertises BOTH its enabled Chainlink NAV strategy and its EUR rate-derived fallback.
+    const eutblStrategies = body.entries.filter((entry) => entry.stablecoinId === "eutbl-spiko");
+    expect(eutblStrategies.map((entry) => entry.sourceKey)).toEqual(
+      expect.arrayContaining(["onchain:eutbl-spiko", "rate-derived"]),
+    );
   });
 });

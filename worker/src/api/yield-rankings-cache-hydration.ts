@@ -20,7 +20,7 @@ import {
   qualifyYieldEvidence,
   scoreYieldPys,
   getRankingStaleThresholdMs,
-  getComparisonAnchorStaleThresholdMs,
+  isComparisonAnchorStale,
   resolveEvidenceNullReason,
   type YieldSourceAgeTier,
 } from "../lib/yield-ranking-helpers";
@@ -81,7 +81,13 @@ function resolveHydratedCalculationMode(row: YieldRanking): YieldCalculationMode
 function resolveHydratedSourceFreshness(row: YieldRanking, ageTier: YieldSourceAgeTier, deliveryStale: boolean): "fresh" | "stale" | "unknown" {
   const anchorAge = finiteNumber(row.provenance?.comparisonAnchorAgeSeconds);
   const anchorClockRejected = row.provenance?.comparisonAnchorObservedAt != null && anchorAge == null;
-  const staleAnchor = anchorAge != null && anchorAge * 1000 > getComparisonAnchorStaleThresholdMs(row.dataSource, row.provenance?.sourceKey);
+  const staleAnchor = isComparisonAnchorStale({
+    dataSource: row.dataSource,
+    sourceKey: row.provenance?.sourceKey,
+    comparisonAnchorAgeSeconds: anchorAge,
+    sourceObservedAt: finiteNumber(row.provenance?.sourceObservedAt),
+    comparisonAnchorObservedAt: finiteNumber(row.provenance?.comparisonAnchorObservedAt),
+  });
   // Retain independently degraded product-input evidence; elapsed time can
   // make a source worse, never rehabilitate a rejected observation.
   if (deliveryStale || staleAnchor || ageTier === "stale" || row.provenance?.sourceFreshness === "stale" || row.warningSignals.includes("data-stale")) return "stale";

@@ -274,6 +274,64 @@ describe("parseYieldSupplementalSourcesCache", () => {
 
     expect(parseYieldSupplementalSourcesCache(raw, nowSec, nowSec)).toBeNull();
   });
+
+  it("rejects nonempty snapshots with zero surviving Compound V3 candidates while preserving valid siblings", () => {
+    const retiredComet = "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA";
+    const nativeComet = "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf";
+    const nativeArbUsdc = "0xaf88d065e77c8cc2239327c5edb3a432268e5831";
+    const retiredRow = {
+      symbol: "USDC",
+      chain: "arbitrum",
+      address: nativeArbUsdc,
+      yield: {
+        ...supplementalYield(`protocol-api:compound-v3-supply:arbitrum:${retiredComet.toLowerCase()}`),
+        sourcePool: retiredComet,
+      },
+    };
+    const nativeRow = {
+      symbol: "USDC",
+      chain: "arbitrum",
+      address: nativeArbUsdc,
+      yield: {
+        ...supplementalYield(`protocol-api:compound-v3-supply:arbitrum:${nativeComet.toLowerCase()}`),
+        sourcePool: nativeComet,
+      },
+    };
+
+    const retiredOnlyRaw = JSON.stringify({
+      version: 1,
+      updatedAt: nowSec,
+      source: "sync-yield-supplemental",
+      sourceCount: 1,
+      data: [retiredRow],
+    });
+    expect(parseYieldSupplementalSourcesCache(retiredOnlyRaw, nowSec, nowSec, "compoundV3")).toBeNull();
+
+    const mixedRaw = JSON.stringify({
+      version: 1,
+      updatedAt: nowSec,
+      source: "sync-yield-supplemental",
+      sourceCount: 2,
+      data: [retiredRow, nativeRow],
+    });
+    const parsedMixed = parseYieldSupplementalSourcesCache(mixedRaw, nowSec, nowSec, "compoundV3");
+    expect(parsedMixed?.candidates.map((candidate) => candidate.yield.sourceKey)).toEqual([nativeRow.yield.sourceKey]);
+    expect(parsedMixed?.rejectedCount).toBe(1);
+    expect(parsedMixed?.sourceCount).toBe(2);
+
+    const emptyRaw = JSON.stringify({
+      version: 1,
+      updatedAt: nowSec,
+      source: "sync-yield-supplemental",
+      sourceCount: 0,
+      data: [],
+    });
+    expect(parseYieldSupplementalSourcesCache(emptyRaw, nowSec, nowSec, "compoundV3")).toMatchObject({
+      candidates: [],
+      sourceCount: 0,
+      rejectedCount: 0,
+    });
+  });
 });
 
 // Mirrors the module-private constants in state.ts.

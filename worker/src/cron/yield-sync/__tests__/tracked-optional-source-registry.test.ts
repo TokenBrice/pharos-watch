@@ -76,7 +76,7 @@ describe("tracked optional source registry coverage", () => {
     }
   });
 
-  it.each(["enosys", "hermetica"] as const)("gates standalone %s before dispatch", async (key) => {
+  it.each(["enosys", "hermetica", "monetrix"] as const)("gates standalone %s before dispatch", async (key) => {
     const reader = STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY.find((entry) => entry.sourceKey === OPTIONAL_YIELD_SOURCES[key].sourceKey)!;
     const staking = vi.spyOn(native, "fetchHermeticaStakingSource");
     // Empty chainRpcs exercises production dispatch where Flare uses its reviewed keyless fallback.

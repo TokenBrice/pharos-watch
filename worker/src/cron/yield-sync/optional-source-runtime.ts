@@ -161,6 +161,12 @@ export interface OptionalRpcFamilyTelemetry {
   resolvedTargetCount: number;
   emittedCount: number;
   missingTargetCount: number;
+  /** Active reserves that entered Pass-2 TVL valuation (tracked separately from inactive zero-rate probes). */
+  activeTargetCount?: number;
+  /** Active reserves whose Pass-2 TVL or USD valuation failed. */
+  activeMissingTargetCount?: number;
+  /** Chains that suffered a whole-chain Pass-1 or wholesale Pass-2 failure. */
+  failedChains?: string[];
   missingByChain: Record<string, number>;
   missingReasonCounts: Record<string, number>;
   missingTargets: string[];

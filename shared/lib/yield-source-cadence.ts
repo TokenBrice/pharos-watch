@@ -2,7 +2,7 @@ import { REVIEWED_BUSINESS_CALENDARS } from "../data/business-calendars/reviewed
 import { localDateInIanaTimezone, nextIanaLocalHourDueAt } from "./iana-local-time";
 import { isMorphoNetYieldSourceKey, MORPHO_NET_YIELD_SOURCE_PREFIX, unwrapLinkedVariantSourceKey, ZEPHYR_YIELD_HISTORY_POLICY } from "./yield-source-history";
 import { CRON_INTERVALS } from "./cron-jobs";
-import { DAY_MS, HOUR_SECONDS, SECONDS_PER_MINUTE } from "./time-constants";
+import { DAY_MS, DAY_SECONDS, HOUR_SECONDS, SECONDS_PER_MINUTE } from "./time-constants";
 
 function defineMorphoNetSource(stablecoinId: string, vaultAddress: string, corroboratingPoolId: string, yieldSource: string, order: number) {
   const label = `${yieldSource} net APY`;
@@ -161,6 +161,32 @@ export const OPTIONAL_YIELD_SOURCES = {
     timeoutLabel: "Hive HBD savings source",
     slowNav: false,
   },
+  earnusd: {
+    stablecoinId: "earnusd-lido",
+    sourceKey: "onchain:earnusd-lido",
+    manifestLabel: "Lido earnUSD Mellow Oracle",
+    yieldSource: "Lido earnUSD (Mellow vault)",
+    yieldType: "nav-appreciation",
+    venueProtocol: "mellow-core",
+    standalone: false,
+    dispatchOrder: 17,
+    routeOrder: 18,
+    timeoutLabel: "Lido earnUSD Mellow Oracle",
+    slowNav: true,
+  },
+  falconx: {
+    stablecoinId: "aa-falconx-mev-capital",
+    sourceKey: "onchain:aa-falconx-mev-capital",
+    manifestLabel: "IdleCDO FalconX AA tranche virtualPrice",
+    yieldSource: "Pareto Credit (AA FalconX USDC)",
+    yieldType: "lending-vault",
+    venueProtocol: "pareto-credit",
+    standalone: false,
+    dispatchOrder: 18,
+    routeOrder: 19,
+    timeoutLabel: "IdleCDO FalconX AA tranche",
+    slowNav: true,
+  },
   metalX: {
     stablecoinId: "xmd-metal-dollar",
     sourceKey: "onchain:xmd-metal-dollar",
@@ -187,6 +213,19 @@ export const OPTIONAL_YIELD_SOURCES = {
     timeoutLabel: "Hermetica sUSDh staking",
     slowNav: false,
   },
+  monetrix: {
+    stablecoinId: "usdm-monetrix",
+    sourceKey: "onchain:usdm-monetrix",
+    manifestLabel: "Monetrix staking (sUSDM)",
+    yieldSource: "Monetrix staking (sUSDM)",
+    yieldType: "lending-opportunity",
+    venueProtocol: "monetrix-usdm",
+    standalone: true,
+    dispatchOrder: 32,
+    routeOrder: 32,
+    timeoutLabel: "Monetrix sUSDM staking",
+    slowNav: false,
+  },
   ...MORPHO_NET_YIELD_SOURCES,
 } as const;
 
@@ -205,21 +244,32 @@ export const OPTIONAL_YIELD_SOURCES = {
  */
 export const PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS = DAY_MS;
 
-/** On-chain Chainlink NAV feeds updated on business days (DEC-20261225-5 D23 shadow freshness prep). */
+/** On-chain Chainlink NAV feeds updated on business days (#2936 activation). */
 export const CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS: ReadonlySet<string> = new Set([
   "onchain:eutbl-spiko",
   "onchain:jaaa-janus-henderson-anemoy",
   "onchain:jtrsy-anemoy",
   "onchain:mf-one-midas",
   "onchain:tbill-openeden",
+  "onchain:ustb-superstate",
   "onchain:ustbl-spiko",
 ]);
 
-/** On-chain Chainlink NAV feeds settling on monthly epochs (~29d). */
+/** On-chain NAV / virtualPrice feeds settling on monthly epochs (~28.5-30d). */
 export const CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS: ReadonlySet<string> = new Set([
+  "onchain:aa-falconx-mev-capital",
   "onchain:mglo-midas-fasanara",
   "onchain:mglobal-midas-fasanara",
 ]);
+
+/** Valid spacing between two consecutive monthly-epoch settlements (15-45d). */
+export const MONTHLY_EPOCH_MIN_SPACING_SEC = 15 * DAY_SECONDS;
+export const MONTHLY_EPOCH_MAX_SPACING_SEC = 45 * DAY_SECONDS;
+
+export function isMonthlyEpochYieldSource(dataSource: string, sourceKey?: string | null): boolean {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  return dataSource === "onchain" && baseKey != null && CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey);
+}
 
 export const SLOW_NAV_SOURCE_KEYS: ReadonlySet<string> = new Set([
   ...Object.values(OPTIONAL_YIELD_SOURCES).filter((source) => source.slowNav).map((source) => source.sourceKey),
@@ -267,7 +317,13 @@ export function getUsycNavFreshness(
 
 export function isSupplementalOnchainSource(sourceKey: string | null | undefined): boolean {
   const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
-  return baseKey?.startsWith("aave-v3-onchain:") === true || baseKey?.startsWith("compound-v3:") === true;
+  return (
+    baseKey?.startsWith("aave-v3-onchain:") === true
+    || baseKey?.startsWith("sparklend-onchain:") === true
+    || baseKey?.startsWith("hyperlend-onchain:") === true
+    || baseKey?.startsWith("somnialend-onchain:") === true
+    || baseKey?.startsWith("compound-v3:") === true
+  );
 }
 
 export { isClocklessProviderSource } from "./yield-source-history";
@@ -283,7 +339,7 @@ export function getYieldSourceAgingThresholdMs(
 
 export function getYieldSourceProducerCadenceMs(dataSource: string, sourceKey?: string | null): number {
   const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
-  if (dataSource === "onchain" && baseKey != null && CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey)) {
+  if (isMonthlyEpochYieldSource(dataSource, sourceKey)) {
     return 30 * DAY_MS;
   }
   if (

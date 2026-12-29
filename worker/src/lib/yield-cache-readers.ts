@@ -28,6 +28,8 @@ import {
   type ParsedYieldBenchmarkRegistry,
 } from "./yield-config/benchmarks";
 import {
+  isAdmittedCompoundV3Candidate,
+  isCompoundV3SupplementalCandidate,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
 } from "./yield-config/family-registry";
@@ -362,6 +364,7 @@ interface ParsedYieldSupplementalSourcesCache {
 
 function isResolvedYieldCandidate(value: unknown, nowSec: number): value is ResolvedYieldCandidate {
   if (!isRecord(value)) return false;
+  if (!isNullableStringValue(value.stablecoinId)) return false;
   if (typeof value.symbol !== "string" || value.symbol.trim() === "") return false;
   if (value.chain != null && typeof value.chain !== "string") return false;
   if (value.address != null && typeof value.address !== "string") return false;
@@ -389,12 +392,14 @@ function isResolvedYieldCandidate(value: unknown, nowSec: number): value is Reso
   if (!isObservedAt(candidateYield.comparisonAnchorObservedAt, nowSec)) return false;
   if (candidateYield.yieldSource != null && typeof candidateYield.yieldSource !== "string") return false;
   if (candidateYield.project != null && typeof candidateYield.project !== "string") return false;
+  if (!isNullableStringValue(candidateYield.chain)) return false;
   return true;
 }
 
 function filterValidSupplementalCandidates(
   rows: unknown[],
   nowSec: number,
+  family?: SupplementalSourceFamilyKey,
 ): { candidates: ResolvedYieldCandidate[]; rejectedCount: number; rejectedExamples: string[] } {
   const candidates: ResolvedYieldCandidate[] = [];
   const rejected: unknown[] = [];
@@ -408,11 +413,17 @@ function filterValidSupplementalCandidates(
         ...("currentApyV2" in row.yield ? { currentApy: currentApyV2 } : {}),
       } };
     }
-    if (isResolvedYieldCandidate(candidate, nowSec)) {
-      candidates.push(candidate);
-    } else {
+    if (!isResolvedYieldCandidate(candidate, nowSec)) {
       rejected.push(row);
+      continue;
     }
+    const requiresCompoundV3Admission = family === "compoundV3"
+      || isCompoundV3SupplementalCandidate(candidate.yield.sourceKey);
+    if (requiresCompoundV3Admission && !isAdmittedCompoundV3Candidate(candidate)) {
+      rejected.push(row);
+      continue;
+    }
+    candidates.push(candidate);
   }
   const rejectedExamples = summarizeInvalidRows(rejected, (row, index) => {
     if (isRecord(row) && isRecord(row.yield) && typeof row.yield.sourceKey === "string") {
@@ -422,7 +433,7 @@ function filterValidSupplementalCandidates(
   });
   if (rejected.length > 0) {
     logWorkerEventArgs("handler", "warn",
-      `[yield-sync] Dropped ${rejected.length} invalid supplemental yield source rows: ${rejectedExamples.join(", ")}`,
+      `[yield-sync] Dropped ${rejected.length} invalid or unadmitted supplemental yield source rows: ${rejectedExamples.join(", ")}`,
     );
   }
   return { candidates, rejectedCount: rejected.length, rejectedExamples };
@@ -432,6 +443,7 @@ export function parseYieldSupplementalSourcesCache(
   raw: string,
   cacheUpdatedAt: number,
   nowSec = Math.floor(Date.now() / 1000),
+  family?: SupplementalSourceFamilyKey,
 ): ParsedYieldSupplementalSourcesCache | null {
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -442,18 +454,30 @@ export function parseYieldSupplementalSourcesCache(
       return null;
     }
     if (isRecord(parsed) && Array.isArray(parsed.data)) {
-      const { candidates, rejectedCount } = filterValidSupplementalCandidates(parsed.data, nowSec);
+      const { candidates, rejectedCount } = filterValidSupplementalCandidates(parsed.data, nowSec, family);
       const updatedAt = parseCachePayloadUpdatedAt(parsed.updatedAtV2 ?? parsed.updatedAt, cacheUpdatedAt, nowSec);
       const ageSeconds = updatedAt == null ? null : assessFreshnessTimestamp(nowSec, updatedAt).ageSeconds;
       if (updatedAt == null || ageSeconds == null) {
         logWorkerEventArgs("handler", "warn", "[yield-sync] Rejected supplemental sources cache with future updatedAt");
         return null;
       }
+      const sourceCount = toNonNegativeInteger(parsed.sourceCount) || candidates.length;
+      // A nonempty snapshot from which no row survives schema and family
+      // admission is unavailable evidence, not a clean family that merely lost
+      // some rows (R2). Legitimately empty snapshots (`sourceCount === 0` and
+      // `data: []`) stay valid, and partial snapshots keep surviving siblings (R8).
+      if (candidates.length === 0 && (rejectedCount > 0 || sourceCount > 0)) {
+        logWorkerEventArgs("handler", "warn",
+          `[yield-sync] Rejected supplemental sources cache with zero surviving candidates`
+          + `${family ? ` (${family})` : ""} (declared=${sourceCount}, rejected=${rejectedCount})`,
+        );
+        return null;
+      }
       return {
         candidates,
         updatedAt,
         ageSeconds,
-        sourceCount: toNonNegativeInteger(parsed.sourceCount) || candidates.length,
+        sourceCount,
         rejectedCount,
       };
     }

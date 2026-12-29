@@ -6,13 +6,24 @@ import type {
 } from "@shared/types/yield";
 import { buildOnChainSourceKey } from "../yield-utils";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS } from "@shared/lib/yield-source-cadence";
 import { findReviewedYieldSourceExclusion } from "./yield-opportunity-exclusions";
 
-// These share prices move only when a monthly epoch settles, so a price window
-// can miss a settlement and publish a return near zero, or catch one and
-// overstate it. Their return needs a source that spans whole epochs.
-const EPOCH_SETTLED_NAV_IDS = new Set(["aa-falconx-mev-capital"]);
+// These share prices move only when a monthly epoch settles, so a 7-45d price
+// window can miss a settlement and publish a return near zero, or catch one and
+// overstate it. Derive directly from the monthly-epoch source registry so every
+// monthly-epoch asset (`aa-falconx`, `mglo`, `mglobal`, etc.) is excluded.
+const EPOCH_SETTLED_NAV_IDS: ReadonlySet<string> = new Set(
+  [...CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS]
+    .filter((sourceKey) => sourceKey.startsWith("onchain:"))
+    .map((sourceKey) => sourceKey.slice("onchain:".length)),
+);
 
+/**
+ * USD NAV/lending-vault tokens whose `price-derived` lane is eligible without
+ * DeFiLlama (e.g. Operator-approved #2936 disposition for `onyc-onre`, plus
+ * `earnusd-lido` fallback during on-chain anchor maturation).
+ */
 export function isPriceDerivedYieldEligible(stablecoinId: string, intentionalGapReason?: string): boolean {
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const yieldType = meta?.yieldConfig?.yieldType;
@@ -73,6 +84,19 @@ export interface RateDerivedConfig {
   benchmarkOverrideKey?: YieldBenchmarkKey;
 }
 
+export interface ChainlinkNavYieldConfig {
+  stablecoinId: string;
+  /**
+   * `business-day` feeds compare with the stored rate at least 7 days old.
+   * `monthly-epoch` feeds move about once a month, so a 7-day window would read
+   * 0% for three weeks and then a month's income in one; they compare the
+   * latest settled round with the one before it.
+   */
+  cadence: "business-day" | "monthly-epoch";
+  returnDenomination?: string;
+  venueProtocol: string;
+}
+
 
 export type YieldStrategyKind =
   | "native-pool"
@@ -95,6 +119,9 @@ export const NON_HOLDER_YIELD_SOURCES = {
   "deterministic-onchain:usg-tangent": "standalone-opportunity",
   "deterministic-onchain:deuro-deuro": "standalone-opportunity",
   "deterministic-onchain:usdu-unitas": "standalone-opportunity",
+  "deterministic-onchain:usdp-parallel": "standalone-opportunity",
+  "deterministic-onchain:invusd-inverse-finance": "standalone-opportunity",
+  "deterministic-onchain:xaut-tether": "standalone-opportunity",
 } as const satisfies Record<`${YieldStrategyKind}:${string}`, "standalone-opportunity">;
 
 export function isStandaloneYieldOpportunity(id: string, kind: "deterministic-onchain" | "variant-pool"): boolean {
@@ -120,6 +147,11 @@ export interface YieldAdapterManifestEntry {
   variant?: YieldVariant;
   nativePoolId?: string;
   onChainRate?: OnChainRateConfig;
+  chainlinkNav?: {
+    cadence: "business-day" | "monthly-epoch";
+    venueProtocol: string;
+    chain: string | null;
+  };
   priceDerivedFallback?: boolean;
   rateDerived?: RateDerivedConfig;
   autoLendingPoolId?: string;
@@ -131,6 +163,8 @@ export function buildYieldAdapterManifest(args: {
   variantMap: Record<string, YieldVariant>;
   poolMap: Record<string, string>;
   onChainRateConfigs: OnChainRateConfig[];
+  chainlinkNavConfigs?: readonly ChainlinkNavYieldConfig[];
+  chainlinkNavEnabledIds?: ReadonlySet<string>;
   directProtocolApiStrategies: Record<string, { label: string; sourceKey: string }>;
   priceDerivedFallbackIds: Set<string>;
   rateDerivedConfigs: RateDerivedConfig[];
@@ -143,11 +177,25 @@ export function buildYieldAdapterManifest(args: {
    */
   adapterLifecycle: Record<string, YieldAdapterLifecycleEntry>;
 }): YieldAdapterManifestEntry[] {
+  const enabledChainlinkNavById = new Map(
+    (args.chainlinkNavConfigs ?? [])
+      .filter((config) => args.chainlinkNavEnabledIds?.has(config.stablecoinId))
+      .map((config) => [config.stablecoinId, config] as const),
+  );
   return args.yieldBearingIds
     .map((stablecoinId) => {
       const variant = args.variantMap[stablecoinId];
       const nativePoolId = args.poolMap[stablecoinId];
       const onChainRate = args.onChainRateConfigs.find((config) => config.stablecoinId === stablecoinId);
+      const chainlinkNavConfig = !onChainRate ? enabledChainlinkNavById.get(stablecoinId) : undefined;
+      const primaryReserveInput = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.liveReservesConfig?.inputs.primary;
+      const chainlinkNav = chainlinkNavConfig
+        ? {
+            cadence: chainlinkNavConfig.cadence,
+            venueProtocol: chainlinkNavConfig.venueProtocol,
+            chain: primaryReserveInput?.kind === "onchain-evm" ? primaryReserveInput.chain : null,
+          }
+        : undefined;
       const directProtocolApi = args.directProtocolApiStrategies[stablecoinId];
       const rateDerived = args.rateDerivedConfigs.find((config) => config.stablecoinId === stablecoinId);
       const autoLendingPoolId = args.autoLendingPoolMap[stablecoinId];
@@ -177,6 +225,15 @@ export function buildYieldAdapterManifest(args: {
         strategies.push({
           kind: "deterministic-onchain",
           label: "On-chain exchange-rate reader",
+          sourceKey: buildOnChainSourceKey(stablecoinId),
+          priority: 30,
+        });
+      } else if (chainlinkNav) {
+        strategies.push({
+          kind: "deterministic-onchain",
+          label: chainlinkNav.cadence === "monthly-epoch"
+            ? "Chainlink NAV oracle (monthly epoch)"
+            : "Chainlink NAV oracle (business-day)",
           sourceKey: buildOnChainSourceKey(stablecoinId),
           priority: 30,
         });
@@ -243,6 +300,7 @@ export function buildYieldAdapterManifest(args: {
         variant,
         nativePoolId,
         onChainRate,
+        chainlinkNav,
         priceDerivedFallback: priceDerivedEligible || undefined,
         rateDerived,
         autoLendingPoolId,

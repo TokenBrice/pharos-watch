@@ -338,6 +338,14 @@ export const YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: Readonly<Record<string, string
   "asusdf-astherus": "aster-usdf",
   "dusd-dialectic": "makina",
   "witry-brix": "brix",
+  // #2936 Yield Intelligence independence: direct on-chain readers and linked-variant
+  // projections retain reviewed venue attribution without DeFiLlama project slugs.
+  "usd3-3jane": "3jane-lending",
+  "srusd-reservoir": "reservoir-protocol",
+  "ousd-origin-protocol": "origin-dollar",
+  "usdo-openeden": "openeden-usdo",
+  "svzchf-frankencoin": "frankencoin",
+  "earnusd-lido": "mellow-core",
 };
 
 function isYieldRiskConfigProtocol(value: string): value is YieldRiskConfigProtocol {

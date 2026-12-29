@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
+import { supplementalFamilySnapshotHash } from "../../lib/yield-cache-readers";
+import { COMPOUND_V3_COMETS } from "../../lib/yield-config/family-registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 
 const lifecycleFixture = vi.hoisted(() => ({
   coins: undefined as Array<{ id: string; symbol: string }> | undefined,
@@ -38,25 +42,32 @@ vi.mock("../yield-sync/sources-dl", async (importOriginal) => {
 });
 vi.mock("../../lib/db-cache", () => ({
   getCache: vi.fn(),
+  getCaches: vi.fn(async () => new Map()),
   setCache: vi.fn(),
 }));
 vi.mock("../../lib/safety-scores", () => ({
   computeSafetyScoresSnapshot: vi.fn(),
 }));
 
-import { getCache, setCache } from "../../lib/db-cache";
+import { getCache, getCaches, setCache } from "../../lib/db-cache";
 import { computeSafetyScoresSnapshot } from "../../lib/safety-scores";
 import { logCronEvent } from "../../lib/cron-logger";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 import {
   auditExplicitYieldPools,
+  auditLifecycleReviews,
+  auditManifestAndRankingCompleteness,
+  auditOnchainAnchorHygiene,
+  auditSupplementalInventory,
   buildCoverageAuditOperatorQueue,
+  buildNonDlCoverageAuditSummary,
   identifyCoverageGaps,
   identifyDeadCuratedPins,
   identifyStaleAutoLendingOverrides,
   isHighConfidenceProtocolCategory,
 } from "../yield-coverage-audit/detectors";
 import {
+  runNonDlYieldCoverageAudit,
   runYieldCoverageAudit,
   summarizeAdapterLifecycle,
 } from "../yield-coverage-audit";
@@ -101,6 +112,7 @@ const freshZeroRow = () => ({ value: '[{"id":"x","slug":"x","circulating":{"pegg
 
 const mockLoadDlStablecoinPools = vi.mocked(loadDlStablecoinPools);
 const mockGetCache = vi.mocked(getCache);
+const mockGetCaches = vi.mocked(getCaches);
 const mockSetCache = vi.mocked(setCache);
 const mockComputeSafetyScoresSnapshot = vi.mocked(computeSafetyScoresSnapshot);
 
@@ -270,11 +282,12 @@ describe("runYieldCoverageAudit", () => {
       mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode,
     } });
     mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow() });
+    mockGetCaches.mockResolvedValueOnce(new Map());
     mockSafetySnapshot();
-    const result = await runYieldCoverageAudit(mockD1(), undefined, undefined, disabled);
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]), undefined, undefined, disabled);
     expect(result.status).toBe(disabled ? "ok" : "degraded");
     expect(metadataOf(result)).toMatchObject({ dlPoolChecksSkipped: true, advisoryReasons: ["dl-pool-checks-skipped"],
-      reason: disabled ? "coverage-audit-completed" : `dl-pools:${fallbackMode}` });
+      reason: disabled ? "non-dl-coverage-audit-completed" : `dl-pools:${fallbackMode}` });
     const report = publishedReport();
     expect(report).toMatchObject({ dlPoolChecksSkipped: true, deadCuratedPinCount: null, totalDlPools: null,
       staleAutoLendingOverrideCount: null, ineligibleExplicitPoolCount: null, unmatchedHighTvlPoolCount: null,
@@ -1054,5 +1067,583 @@ describe("summarizeAdapterLifecycle", () => {
     );
 
     expect(buckets.reviewDueAdapters).toEqual([]);
+  });
+});
+
+describe("non-DL coverage audit detectors (#2936)", () => {
+  const nowSec = Math.floor(Date.parse("2026-12-29T12:00:00Z") / 1000);
+
+  it("suppresses DL-only missing-pool floods when dlSnapshotAvailable is false", () => {
+    expect(identifyDeadCuratedPins([], { dlSnapshotAvailable: false })).toEqual([]);
+    expect(identifyStaleAutoLendingOverrides([], { dlSnapshotAvailable: false })).toEqual([]);
+    expect(auditExplicitYieldPools([], new Map(), new Set(), undefined, { dlSnapshotAvailable: false })).toEqual({
+      eligible: new Set(),
+      failures: [],
+    });
+  });
+
+  it("audits supplemental family inventory for missing, stale, empty, and degraded snapshots", () => {
+    const audit = auditSupplementalInventory(
+      {
+        morpho: { updatedAt: nowSec - 600, candidateCount: 15, degraded: false },
+        pendle: { updatedAt: nowSec - 50 * 3600, candidateCount: 4, degraded: false }, // > 48h stale
+        yearnKong: { updatedAt: nowSec - 600, candidateCount: 0, degraded: false }, // empty
+        beefy: { updatedAt: nowSec - 600, candidateCount: 8, degraded: true }, // degraded
+        compoundV3: { updatedAt: nowSec - 600, candidateCount: 9, degraded: false },
+        // aaveV3 intentionally omitted -> missing-snapshot
+      },
+      nowSec,
+      ["morpho", "pendle", "yearnKong", "beefy", "compoundV3", "aaveV3"],
+    );
+
+    expect(audit.healthyCount).toBe(2);
+    expect(audit.findings).toEqual([
+      expect.objectContaining({ family: "pendle", reasons: ["stale-snapshot"] }),
+      expect.objectContaining({ family: "yearnKong", reasons: ["empty-inventory"] }),
+      expect.objectContaining({ family: "beefy", reasons: ["degraded-family"] }),
+      expect.objectContaining({ family: "aaveV3", reasons: ["missing-snapshot"] }),
+    ]);
+  });
+
+  it("audits manifest/ranking completeness, anchor hygiene, lifecycle reviews, and venue risk without DL pools", () => {
+    const summary = buildNonDlCoverageAuditSummary({
+      nowSec,
+      supplementalSnapshots: new Map([
+        ["morpho", { updatedAt: nowSec - 60, candidateCount: 10 }],
+        ["pendle", { updatedAt: nowSec - 60, candidateCount: 5 }],
+        ["yearnKong", { updatedAt: nowSec - 60, candidateCount: 4 }],
+        ["beefy", { updatedAt: nowSec - 60, candidateCount: 3 }],
+        ["compoundV3", { updatedAt: nowSec - 60, candidateCount: 9 }],
+        ["aaveV3", { updatedAt: nowSec - 60, candidateCount: 40 }],
+      ]),
+      activeYieldBearingIds: ["covered-ok", "missing-ranking", "missing-manifest", "gap-coin"],
+      manifestEntries: [
+        { stablecoinId: "covered-ok", status: "covered" },
+        { stablecoinId: "missing-ranking", status: "covered" },
+        { stablecoinId: "gap-coin", status: "intentional-gap" },
+      ],
+      publishedStablecoinIds: new Set(["covered-ok"]),
+      publishedVenueRows: [
+        { stablecoinId: "covered-ok", venueProtocol: "unreviewed-venue", sourceKey: "onchain:covered-ok", sourceTvlUsd: 12_000_000 },
+      ],
+      anchorRows: [
+        // Healthy standard on-chain row (1h old, 7d anchor)
+        {
+          stablecoinId: "covered-ok",
+          sourceKey: "onchain:covered-ok",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 3600,
+          comparisonAnchorObservedAt: nowSec - 7 * 86_400,
+        },
+        // Healthy monthly-epoch FalconX row (27d settled, 28d epoch spacing -> 55d total age within 90d bound)
+        {
+          stablecoinId: "aa-falconx-mev-capital",
+          sourceKey: "onchain:aa-falconx-mev-capital",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 27 * 86_400,
+          comparisonAnchorObservedAt: nowSec - 55 * 86_400,
+        },
+        // Healthy direct-read on-chain rows without anchors (Liquity, Metal X, scrvUSD) must NOT flag stuck-anchor-only
+        {
+          stablecoinId: "bold-liquity",
+          sourceKey: "onchain:bold-liquity",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 600,
+          comparisonAnchorObservedAt: null,
+          firstObservedAt: nowSec - 60 * 86_400,
+        },
+        {
+          stablecoinId: "xmd-metal-dollar",
+          sourceKey: "onchain:xmd-metal-dollar",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 600,
+          comparisonAnchorObservedAt: null,
+          firstObservedAt: nowSec - 30 * 86_400,
+        },
+        {
+          stablecoinId: "scrvusd-curve",
+          sourceKey: "onchain:scrvusd-curve:scrvusd-current-rate",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 600,
+          comparisonAnchorObservedAt: null,
+          firstObservedAt: nowSec - 45 * 86_400,
+        },
+        // Healthy monthly-epoch anchor-only seed at day 25 (within 45d monthly maturation grace)
+        {
+          stablecoinId: "mglo-midas-fasanara",
+          sourceKey: "onchain:mglo-midas-fasanara",
+          dataSource: "onchain",
+          observationKind: "anchor-only",
+          sourceObservedAt: nowSec - 25 * 86_400,
+          comparisonAnchorObservedAt: null,
+          firstObservedAt: nowSec - 25 * 86_400,
+        },
+        // Invalid monthly-epoch spacing (13d < 15d) -> flagged as stale-comparison-anchor
+        {
+          stablecoinId: "mglobal-midas-fasanara",
+          sourceKey: "onchain:mglobal-midas-fasanara",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 27 * 86_400,
+          comparisonAnchorObservedAt: nowSec - 40 * 86_400,
+        },
+        // Stuck anchor-only row past 8d grace + stale observation
+        {
+          stablecoinId: "stuck-coin",
+          sourceKey: "onchain:stuck-coin",
+          dataSource: "onchain",
+          observationKind: "anchor-only",
+          sourceObservedAt: nowSec - 10 * 3600,
+          comparisonAnchorObservedAt: null,
+          firstObservedAt: nowSec - 10 * 86_400,
+        },
+        // Stale comparison anchor (>14d for standard on-chain)
+        {
+          stablecoinId: "old-anchor",
+          sourceKey: "onchain:old-anchor",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 600,
+          comparisonAnchorObservedAt: nowSec - 20 * 86_400,
+        },
+      ],
+      lifecycleRegistry: {
+        "due-coin": {
+          lifecycle: "intentional-gap",
+          reason: { code: "issuer-distributed-yield", since: "2026-10-01", nextReviewAt: "2026-12-20" },
+        },
+        "future-coin": {
+          lifecycle: "intentional-gap",
+          reason: { code: "issuer-distributed-yield", since: "2026-12-29", nextReviewAt: "2027-03-29" },
+        },
+      },
+      includeOpportunityExclusions: false,
+    });
+
+    expect(summary.supplementalInventory.findings).toEqual([]);
+    expect(summary.manifestAndRanking).toEqual({
+      activeYieldBearingCount: 4,
+      manifestCoveredCount: 2,
+      intentionalGapIds: ["gap-coin"],
+      manifestMissingIds: ["missing-manifest"],
+      yieldBearingMissingFromRankings: ["missing-ranking"],
+    });
+    expect(summary.anchorHygiene).toEqual([
+      expect.objectContaining({ stablecoinId: "mglobal-midas-fasanara", reasons: ["stale-comparison-anchor"] }),
+      expect.objectContaining({ stablecoinId: "old-anchor", reasons: ["stale-comparison-anchor"] }),
+      expect.objectContaining({ stablecoinId: "stuck-coin", reasons: ["stale-source-observation", "stuck-anchor-only"] }),
+    ]);
+    expect(summary.lifecycleReviews).toEqual([
+      expect.objectContaining({ id: "due-coin", reason: "review-due", overdueDays: 9 }),
+    ]);
+    expect(summary.venueRiskConfigMissing).toHaveLength(1);
+    expect(summary.venueRiskConfigMissing[0]!.project).toBe("unreviewed-venue");
+    expect(summary.operatorQueue.headlineGaps.map((item) => item.kind)).toEqual([
+      "manifest-missing",
+      "ranking-missing",
+    ]);
+    expect(summary.operatorQueue.recommendationCandidates.some((item) => item.kind === "venue-risk-config-missing")).toBe(true);
+  });
+
+  it("exposes standalone manifest/anchor/lifecycle helpers cleanly", () => {
+    expect(auditManifestAndRankingCompleteness({
+      manifestEntries: [{ stablecoinId: "a", status: "covered" }],
+      publishedStablecoinIds: new Set(["a"]),
+      activeYieldBearingIds: ["a"],
+    }).yieldBearingMissingFromRankings).toEqual([]);
+    expect(auditOnchainAnchorHygiene([], nowSec)).toEqual([]);
+    expect(auditLifecycleReviews(nowSec * 1000, {
+      lifecycleRegistry: {
+        bad: { lifecycle: "quarantined", reason: { code: "broken", since: "2026-01-01", nextReviewAt: "2026-02-29" } },
+      },
+      includeOpportunityExclusions: false,
+    })).toEqual([expect.objectContaining({ id: "bad", reason: "invalid-review-date" })]);
+    // Monthly-epoch anchor-only past 45d grace IS flagged.
+    expect(auditOnchainAnchorHygiene([{
+      stablecoinId: "aa-falconx-mev-capital",
+      sourceKey: "onchain:aa-falconx-mev-capital",
+      dataSource: "onchain",
+      observationKind: "anchor-only",
+      sourceObservedAt: nowSec - 10 * 86_400,
+      comparisonAnchorObservedAt: null,
+      firstObservedAt: nowSec - 46 * 86_400,
+    }], nowSec)).toEqual([
+      expect.objectContaining({ stablecoinId: "aa-falconx-mev-capital", reasons: ["stuck-anchor-only"] }),
+    ]);
+  });
+
+  it("persists a complete non-DL coverage audit report end-to-end when DeFiLlama pools are empty", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowSec * 1000);
+    lifecycleFixture.coins = [{ id: "susde-ethena", symbol: "sUSDe" }, { id: "sbold-k3-capital", symbol: "sBOLD" }];
+    mockLoadDlStablecoinPools.mockResolvedValue({
+      pools: [],
+      meta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
+    });
+    const familySnapshot = (updatedAt: number, count: number) => ({
+      updatedAt,
+      value: JSON.stringify({
+        version: 1,
+        updatedAt,
+        source: "sync-yield-supplemental",
+        sourceCount: count,
+        data: Array.from({ length: count }, (_, idx) => ({
+          symbol: "USDC",
+          chain: "ethereum",
+          yield: {
+            currentApy: 4.5,
+            apyBase: 4.5,
+            apyReward: null,
+            sourcePool: `0x${idx}`,
+            sourceTvlUsd: 1_000_000,
+            dataSource: "protocol-api",
+            exchangeRate: null,
+            sourceKey: `protocol-api:beefy:ethereum:0x${idx}`,
+          },
+        })),
+      }),
+    });
+    mockCaches({
+      "yield-rankings": {
+        updatedAt: nowSec - 120,
+        value: JSON.stringify({
+          rankings: [
+            {
+              id: "susde-ethena",
+              dataSource: "onchain",
+              sourceTvlUsd: 500_000_000,
+              sourceRisk: { venueProtocol: "ethena" },
+              provenance: {
+                sourceKey: "onchain:susde-ethena",
+                sourceObservedAt: nowSec - 300,
+                comparisonAnchorObservedAt: nowSec - 7 * 86_400,
+              },
+            },
+            {
+              id: "bold-liquity",
+              dataSource: "onchain",
+              sourceTvlUsd: 25_000_000,
+              sourceRisk: { venueProtocol: "liquity-v2" },
+              provenance: {
+                sourceKey: "onchain:bold-liquity",
+                sourceObservedAt: nowSec - 300,
+                comparisonAnchorObservedAt: null,
+              },
+            },
+          ],
+        }),
+      },
+    });
+    const compoundSnapshot = (updatedAt: number, count: number) => ({
+      updatedAt,
+      value: JSON.stringify({
+        version: 1,
+        updatedAt,
+        source: "sync-yield-supplemental",
+        sourceCount: count,
+        data: COMPOUND_V3_COMETS.slice(0, count).map((comet) => ({
+          stablecoinId: comet.stablecoinId,
+          symbol: comet.symbol,
+          chain: comet.chain,
+          address: WORKER_TRACKED_META_BY_ID.get(comet.stablecoinId)?.contracts?.find(
+            (contract) => contract.chain.toLowerCase() === comet.chain.toLowerCase(),
+          )?.address ?? null,
+          yield: {
+            currentApy: 4.5,
+            apyBase: 4.5,
+            apyReward: null,
+            sourcePool: comet.comet,
+            sourceTvlUsd: 10_000_000,
+            dataSource: "protocol-api",
+            exchangeRate: null,
+            sourceKey: `protocol-api:compound-v3-supply:${comet.chain}:${comet.comet.toLowerCase()}`,
+          },
+        })),
+      }),
+    });
+    const morphoSnap = familySnapshot(nowSec - 60, 12);
+    const pendleSnap = familySnapshot(nowSec - 60, 8);
+    const yearnSnap = familySnapshot(nowSec - 60, 6);
+    const beefySnap = familySnapshot(nowSec - 60, 5);
+    const compoundSnap = compoundSnapshot(nowSec - 60, 8);
+    mockGetCaches.mockResolvedValueOnce(new Map([
+      ["yield:supplemental-sources:v1:morpho", morphoSnap],
+      ["yield:supplemental-sources:v1:pendle", pendleSnap],
+      ["yield:supplemental-sources:v1:yearnKong", yearnSnap],
+      ["yield:supplemental-sources:v1:beefy", beefySnap],
+      ["yield:supplemental-sources:v1:compoundV3", compoundSnap],
+      ["yield:supplemental-source-run:v1", {
+        updatedAt: nowSec - 60,
+        value: JSON.stringify({
+          version: 1,
+          checkedAt: nowSec - 60,
+          degradedFamilies: ["beefy"],
+          familyCacheResults: { beefy: "retained-previous" },
+          familySnapshotHashes: {
+            morpho: supplementalFamilySnapshotHash(morphoSnap),
+            pendle: supplementalFamilySnapshotHash(pendleSnap),
+            yearnKong: supplementalFamilySnapshotHash(yearnSnap),
+            beefy: supplementalFamilySnapshotHash(beefySnap),
+            compoundV3: supplementalFamilySnapshotHash(compoundSnap),
+            aaveV3: supplementalFamilySnapshotHash(null),
+          },
+        }),
+      }],
+      // Omit aaveV3 snapshot to verify supplementalInventory reports missing-snapshot in the persisted report.
+    ]));
+
+    const db = mockD1([{ match: "onchain-seed-streaks", rows: [] }]);
+    const result = await runYieldCoverageAudit(db, undefined, undefined, true);
+    expect(result.status).toBe("ok");
+    expect(metadataOf(result)).toMatchObject({
+      reason: "non-dl-coverage-audit-completed",
+      mode: "non-dl",
+      dlPoolChecksSkipped: true,
+      totalDlPools: null,
+      supplementalFindingCount: 2,
+      anchorHygieneFindingCount: 0,
+      supplementalUnknownOutcomeFamilies: [],
+    });
+    expect(mockSetCache).toHaveBeenCalledWith(db, "yield-coverage-audit", expect.stringContaining('"mode":"non-dl"'));
+    const report = publishedReport();
+    expect(report).toMatchObject({
+      mode: "non-dl",
+      dlPoolChecksSkipped: true,
+      totalDlPools: null,
+      yieldBearingMissingFromRankings: [],
+      anchorHygiene: [],
+      supplementalUnknownOutcomeFamilies: [],
+    });
+    expect(report.supplementalInventory.findings).toEqual([
+      expect.objectContaining({ family: "beefy", reasons: ["degraded-family"] }),
+      expect.objectContaining({ family: "aaveV3", reasons: ["missing-snapshot"] }),
+    ]);
+  });
+
+  it("does not flag a refreshed or hash-unbound supplemental family as degraded in non-DL audits", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowSec * 1000);
+    lifecycleFixture.coins = [{ id: "susde-ethena", symbol: "sUSDe" }];
+    mockLoadDlStablecoinPools.mockResolvedValue({
+      pools: [],
+      meta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
+    });
+    const familySnapshot = (updatedAt: number, count: number) => ({
+      updatedAt,
+      value: JSON.stringify({
+        version: 1,
+        updatedAt,
+        source: "sync-yield-supplemental",
+        sourceCount: count,
+        data: Array.from({ length: count }, (_, idx) => ({
+          symbol: "USDC",
+          chain: "ethereum",
+          yield: {
+            currentApy: 4.5,
+            apyBase: 4.5,
+            apyReward: null,
+            sourcePool: `0x${idx}`,
+            sourceTvlUsd: 1_000_000,
+            dataSource: "protocol-api",
+            exchangeRate: null,
+            sourceKey: `protocol-api:beefy:ethereum:0x${idx}`,
+          },
+        })),
+      }),
+    });
+    const compoundSnapshot = (updatedAt: number, count: number) => ({
+      updatedAt,
+      value: JSON.stringify({
+        version: 1,
+        updatedAt,
+        source: "sync-yield-supplemental",
+        sourceCount: count,
+        data: COMPOUND_V3_COMETS.slice(0, count).map((comet) => ({
+          stablecoinId: comet.stablecoinId,
+          symbol: comet.symbol,
+          chain: comet.chain,
+          address: WORKER_TRACKED_META_BY_ID.get(comet.stablecoinId)?.contracts?.find(
+            (contract) => contract.chain.toLowerCase() === comet.chain.toLowerCase(),
+          )?.address ?? null,
+          yield: {
+            currentApy: 4.5,
+            apyBase: 4.5,
+            apyReward: null,
+            sourcePool: comet.comet,
+            sourceTvlUsd: 10_000_000,
+            dataSource: "protocol-api",
+            exchangeRate: null,
+            sourceKey: `protocol-api:compound-v3-supply:${comet.chain}:${comet.comet.toLowerCase()}`,
+          },
+        })),
+      }),
+    });
+    const morphoSnap = familySnapshot(nowSec - 60, 12);
+    const pendleSnap = familySnapshot(nowSec - 60, 8);
+    const yearnSnap = familySnapshot(nowSec - 60, 6);
+    const oldBeefySnap = familySnapshot(nowSec - 3600, 5);
+    const refreshedBeefySnap = familySnapshot(nowSec - 30, 7);
+    const compoundSnap = compoundSnapshot(nowSec - 60, 8);
+    const aaveSnap = familySnapshot(nowSec - 60, 10);
+
+    mockCaches({
+      "yield-rankings": {
+        updatedAt: nowSec - 120,
+        value: JSON.stringify({
+          rankings: [{
+            id: "susde-ethena",
+            dataSource: "onchain",
+            sourceTvlUsd: 500_000_000,
+            sourceRisk: { venueProtocol: "ethena" },
+            provenance: {
+              sourceKey: "onchain:susde-ethena",
+              sourceObservedAt: nowSec - 300,
+              comparisonAnchorObservedAt: nowSec - 7 * 86_400,
+            },
+          }],
+        }),
+      },
+    });
+    mockGetCaches.mockResolvedValueOnce(new Map([
+      ["yield:supplemental-sources:v1:morpho", morphoSnap],
+      ["yield:supplemental-sources:v1:pendle", pendleSnap],
+      ["yield:supplemental-sources:v1:yearnKong", yearnSnap],
+      ["yield:supplemental-sources:v1:beefy", refreshedBeefySnap],
+      ["yield:supplemental-sources:v1:compoundV3", compoundSnap],
+      ["yield:supplemental-sources:v1:aaveV3", aaveSnap],
+      ["yield:supplemental-source-run:v1", {
+        updatedAt: nowSec - 600,
+        value: JSON.stringify({
+          version: 1,
+          checkedAt: nowSec - 600,
+          // beefy hash is stale (refreshed since degraded run); aaveV3 hash is missing (legacy unbound).
+          degradedFamilies: ["beefy", "aaveV3"],
+          familyCacheResults: { beefy: "retained-previous", aaveV3: "retained-previous" },
+          familySnapshotHashes: {
+            morpho: supplementalFamilySnapshotHash(morphoSnap),
+            pendle: supplementalFamilySnapshotHash(pendleSnap),
+            yearnKong: supplementalFamilySnapshotHash(yearnSnap),
+            beefy: supplementalFamilySnapshotHash(oldBeefySnap),
+            compoundV3: supplementalFamilySnapshotHash(compoundSnap),
+          },
+        }),
+      }],
+    ]));
+
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]), undefined, undefined, true);
+    expect(result.status).toBe("ok");
+    const report = publishedReport();
+    expect(report.supplementalInventory.findings).toEqual([]);
+    expect(report.supplementalUnknownOutcomeFamilies).toEqual(["beefy", "aaveV3"]);
+  });
+
+  it("loads published anchor-only seed streaks from yield_history + yield_history_daily for stuck USTB, monthly expiry, reseeding, and direct reads", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowSec * 1000);
+    lifecycleFixture.coins = [];
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const D = 86_400;
+      const insertRaw = sqlite.prepare(
+        `INSERT INTO yield_history (
+          stablecoin_id, source_key, recorded_at, source_observed_at, is_best,
+          apy, apy_base, apy_reward, exchange_rate, data_source, publication_state
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'onchain', 'published')`,
+      );
+      const insertDaily = sqlite.prepare(
+        `INSERT INTO yield_history_daily (
+          stablecoin_id, source_key, snapshot_date, recorded_at, source_observed_at, is_best,
+          apy, apy_base, apy_reward, exchange_rate, data_source, publication_state
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'onchain', 'published')`,
+      );
+
+      // 1. 13 consecutive stuck USTB seeds in yield_history (never in yield-rankings) -> flagged stuck-anchor-only!
+      for (let day = 13; day >= 1; day -= 1) {
+        const ts = nowSec - day * D;
+        insertRaw.run("ustb-superstate", "onchain:ustb-superstate", ts, ts, 0, 0, null, null, 11.35 + (13 - day) * 0.001);
+      }
+
+      // 2a. Monthly-epoch expiry spanning yield_history_daily (day -46) + yield_history (day -10) -> flagged stuck-anchor-only!
+      const falconStart = nowSec - 46 * D;
+      insertDaily.run(
+        "aa-falconx-mev-capital", "onchain:aa-falconx-mev-capital",
+        Math.floor(falconStart / D) * D, falconStart, falconStart, 0, 0, null, null, 1.121,
+      );
+      insertRaw.run("aa-falconx-mev-capital", "onchain:aa-falconx-mev-capital", nowSec - 10 * D, nowSec - 10 * D, 0, 0, null, null, 1.129);
+
+      // 2b. Monthly-epoch within 45d grace (day -25) -> healthy, NOT flagged!
+      insertRaw.run("mglo-midas-fasanara", "onchain:mglo-midas-fasanara", nowSec - 25 * D, nowSec - 25 * D, 0, 0, null, null, 1.022);
+
+      // 3a. Healthy reseed: old bootstrap seed (day -40) -> matured full row (day -20) -> fresh reseed (days -2, -1) -> NOT flagged!
+      const oldSeed = nowSec - 40 * D;
+      insertDaily.run(
+        "jtrsy-anemoy", "onchain:jtrsy-anemoy",
+        Math.floor(oldSeed / D) * D, oldSeed, oldSeed, 0, 0, null, null, 1.01,
+      );
+      insertRaw.run("jtrsy-anemoy", "onchain:jtrsy-anemoy", nowSec - 20 * D, nowSec - 20 * D, 1, 4.3, 4.3, null, 1.02);
+      insertRaw.run("jtrsy-anemoy", "onchain:jtrsy-anemoy", nowSec - 2 * D, nowSec - 2 * D, 0, 0, null, null, 1.025);
+      insertRaw.run("jtrsy-anemoy", "onchain:jtrsy-anemoy", nowSec - 1 * D, nowSec - 1 * D, 0, 0, null, null, 1.026);
+
+      // 3b. Stuck reseed: matured full row (day -25) -> reseed stuck from day -9 through day -1 -> flagged stuck-anchor-only!
+      insertRaw.run("tbill-openeden", "onchain:tbill-openeden", nowSec - 25 * D, nowSec - 25 * D, 1, 4.5, 4.5, null, 1.05);
+      insertRaw.run("tbill-openeden", "onchain:tbill-openeden", nowSec - 9 * D, nowSec - 9 * D, 0, 0, null, null, 1.055);
+      insertRaw.run("tbill-openeden", "onchain:tbill-openeden", nowSec - 1 * D, nowSec - 1 * D, 0, 0, null, null, 1.056);
+
+      // 4. Direct-read onchain source (exchange_rate = NULL, apy_base = 5.2) in yield_history + rankings -> NEVER flagged!
+      insertRaw.run("bold-liquity", "onchain:bold-liquity", nowSec - 20 * D, nowSec - 20 * D, 1, 5.2, 5.2, null, null);
+      insertRaw.run("bold-liquity", "onchain:bold-liquity", nowSec - 300, nowSec - 300, 1, 5.2, 5.2, null, null);
+
+      mockCaches({
+        "yield-rankings": {
+          updatedAt: nowSec - 120,
+          value: JSON.stringify({
+            rankings: [{
+              id: "bold-liquity",
+              dataSource: "onchain",
+              sourceTvlUsd: 25_000_000,
+              sourceRisk: { venueProtocol: "liquity-v2" },
+              provenance: {
+                sourceKey: "onchain:bold-liquity",
+                sourceObservedAt: nowSec - 300,
+                comparisonAnchorObservedAt: null,
+              },
+            }],
+          }),
+        },
+      });
+      mockGetCaches.mockResolvedValueOnce(new Map());
+
+      const result = await runNonDlYieldCoverageAudit({
+        db,
+        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
+        unavailablePoolIds: new Set(),
+      });
+      expect(result.status).toBe("ok");
+      const report = publishedReport();
+      expect(report.anchorHygiene).toEqual([
+        expect.objectContaining({
+          stablecoinId: "aa-falconx-mev-capital",
+          sourceKey: "onchain:aa-falconx-mev-capital",
+          reasons: ["stuck-anchor-only"],
+        }),
+        expect.objectContaining({
+          stablecoinId: "tbill-openeden",
+          sourceKey: "onchain:tbill-openeden",
+          reasons: ["stuck-anchor-only"],
+        }),
+        expect.objectContaining({
+          stablecoinId: "ustb-superstate",
+          sourceKey: "onchain:ustb-superstate",
+          reasons: ["stuck-anchor-only"],
+        }),
+      ]);
+    } finally {
+      sqlite.close();
+    }
   });
 });
