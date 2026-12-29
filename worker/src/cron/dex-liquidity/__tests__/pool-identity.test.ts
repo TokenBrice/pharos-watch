@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  attachReviewedQuoterV2SourcePoolIdentities,
+  withReviewedQuoterV2SourcePoolIdentity,
   buildDexPriceObservationIdentity,
   buildConcentratedFeeTierPairKey,
   buildPoolIdentity,
@@ -8,6 +8,7 @@ import {
   clearKnownPoolIdentityIndex,
   countPoolIdentityKeys,
   createKnownPoolIdentityIndex,
+  createPrimaryPoolObservationIndex,
   getIdentityDedupReason,
   createConcentratedFeeTierIndex,
   matchConcentratedFeeTier,
@@ -28,11 +29,22 @@ describe("reviewed shadow QuoterV2 source aliases", () => {
       underlyingTokens: policy.poolTokens.map((token) => token.address).reverse(),
       tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%",
     } as LlamaPool;
-    attachReviewedQuoterV2SourcePoolIdentities([pool]);
-    expect(pool).toMatchObject({ pool: policy.poolAddress, tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%" });
+    const resolved = withReviewedQuoterV2SourcePoolIdentity(pool);
+    expect(resolved).toMatchObject({ pool: policy.poolAddress, tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%" });
+    expect(pool.pool).toBe(policy.defillamaPoolId);
   });
 
   const REVIEWED_ALIAS = QUOTER_V2_REVIEWED_SHADOW_POOLS[0], [ALIAS_TOKEN] = REVIEWED_ALIAS.poolTokens.map((token) => token.address as string);
+  it("invalidates the provider UUID and the physical pool independently for a rejected alias", () => {
+    const { chain, protocol: project, poolAddress, defillamaPoolId: pool } = REVIEWED_ALIAS;
+    const row = { chain, project, pool } as LlamaPool;
+    const index = createPrimaryPoolObservationIndex();
+    const provider = index.observe(row);
+    index.invalidate(row, poolAddress);
+    expect(index.conflicts(provider)).toBe(true);
+    expect(index.conflicts(index.observe({ ...row, pool: poolAddress }))).toBe(true);
+  });
+
   it.each([
     { pool: "unreviewed-provider-uuid" }, { chain: "ethereum" }, { project: "pancakeswap" }, { underlyingTokens: null },
     { underlyingTokens: ["0x0000000000000000000000000000000000000001", REVIEWED_ALIAS.poolTokens[1]!.address] }, { underlyingTokens: [ALIAS_TOKEN, ALIAS_TOKEN] },
@@ -43,9 +55,7 @@ describe("reviewed shadow QuoterV2 source aliases", () => {
       pool: REVIEWED_ALIAS.defillamaPoolId, chain: REVIEWED_ALIAS.chain, project: REVIEWED_ALIAS.protocol,
       underlyingTokens: REVIEWED_ALIAS.poolTokens.map((token) => token.address), tvlUsd: 123_456, ...overrides,
     } as LlamaPool;
-    const original = { ...pool };
-    attachReviewedQuoterV2SourcePoolIdentities([pool]);
-    expect(pool).toEqual(original);
+    expect(withReviewedQuoterV2SourcePoolIdentity(pool)).toBe(pool);
   });
 
   it("keeps opaque provider deployments distinct without claiming exact physical identity", () => {

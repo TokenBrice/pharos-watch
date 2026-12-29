@@ -46,7 +46,7 @@ function canonicalDlPoolId(id: string): string {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id.toLowerCase() : id;
 }
 
-function canonicalDlPoolRow<T extends { pool?: unknown }>(row: T): T {
+export function canonicalDlPoolRow<T extends { pool?: unknown }>(row: T): T {
   if (typeof row.pool !== "string") return row;
   const pool = canonicalDlPoolId(row.pool);
   return pool === row.pool ? row : { ...row, pool };
@@ -257,6 +257,8 @@ export function parseDlStablecoinPoolsCache(
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (isRecord(parsed) && Array.isArray(parsed.data)) {
+      // Legacy compact caches omitted the count. A declared count must describe the whole batch.
+      if (parsed.poolCount !== undefined && parsed.poolCount !== parsed.data.length) return null;
       const updatedAt = readDefiLlamaBatchTimestamp(parsed.updatedAt, nowSec);
       if (updatedAt == null) {
         logWorkerEventArgs("handler", "warn", "[yield-sync] Rejected DL pools cache with missing or invalid batch timestamp");

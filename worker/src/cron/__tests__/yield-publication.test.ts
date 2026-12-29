@@ -8,6 +8,7 @@ import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin
 import { YIELD_HISTORY_RAW_DAYS } from "@shared/lib/yield-history-policy";
 import { computePYS } from "@shared/lib/yield-scoring";
 import {
+  YieldRankingsResponseSchema,
   YIELD_BENCHMARK_KEY_CURRENCY,
   YIELD_PYS_INPUTS_AT_PUBLISH_SCHEMA_VERSION,
   type YieldPysInputsAtPublish,
@@ -20,6 +21,8 @@ import { D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 
 import { type EvaluatedYieldSource } from "../yield-sync/evaluation";
 import { buildYieldRankingsPayloadFromEvaluatedSources } from "../yield-sync/publication-rankings";
+import { buildYieldDegradationReasons } from "../yield-sync/health-policy";
+import { ageYieldRankings } from "../../api/yield-rankings-cache-freshness";
 import { buildYieldSourceProvenance } from "../yield-sync/publication-decisions";
 import { loadPreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
 import { cleanupFalseLinkedVariantSourceSwitches } from "../yield-sync/history-repair";
@@ -846,6 +849,71 @@ describe("publishYieldCoordinatorResults", () => {
       generationId: JSON.parse(String(rankings?.binds[1])).publication.generationId,
       updatedAt: startSec,
     });
+  });
+
+  it("recognizes a dependency when only a retained alternate uses DL pools", () => {
+    const primary = makeEvaluatedSource({ dataSource: "onchain", sourceKey: "onchain:test-coin", sourceObservedAt: startSec });
+    const alternate = makeEvaluatedSource({ dataSource: "defillama-auto", sourceKey: "defillama:auto" });
+    const benchmark = makeBenchmarkMeta({ fetchedAt: startSec });
+    const preview = previewArtifacts({
+      evaluatedSources: [primary, alternate], bestSourceKeyByCoin: byKey([primary]), riskFreeRate: benchmark.rate,
+      riskFreeRateMeta: benchmark, riskFreeRates: makeBenchmarkRegistry(benchmark), medianApy: 4.5, startSec,
+    });
+    expect(preview.previewRankingsPayload.rankings[0]).toMatchObject({
+      dataSource: "onchain", altSources: [{ dataSource: "defillama-auto" }],
+    });
+    expect(preview.publishedRowsUseDlPools).toBe(true);
+  });
+
+  it.each([
+    ["disabled", "onchain", "defillama-auto", true],
+    ["http-410", "onchain", "defillama-auto", false],
+    ["http-402", "unknown", "onchain", false],
+    ["http-402", "onchain", "unknown", false],
+    ["http-402", "DefiLlama", "protocol-api", false],
+    ["http-402", "onchain", "DefiLlama", false],
+    ["http-402", "rate-derived", "price-derived", true],
+  ] as const)("preserves Pages compatibility and gates cleanup for %s with prior %s and %s", async (fallbackMode, dataSource, alternate, advisory) => {
+    const db = makePublicationDb();
+    const source = makeEvaluatedSource({ dataSource: "onchain", sourceKey: "onchain:test-coin", sourceObservedAt: startSec });
+    const dlPoolsMeta = { ...makeYieldSourceMeta(), mode: "unavailable" as const, fallbackMode, poolCount: 0 };
+    const previousYieldPublicationSnapshot = {
+      status: "ok" as const, malformed: false,
+      rankings: [{ id: source.id, dataSource, altSources: [{ dataSource: alternate }] }],
+    };
+    const benchmark = makeBenchmarkMeta({ fetchedAt: startSec });
+    const { previewRankingsPayload, publicationViews, acceptedSources, publishedRowsUseDlPools } = buildPreviewYieldRankingsArtifacts({
+      evaluatedSources: [source], bestSourceKeyByCoin: byKey([source]), riskFreeRate: benchmark.rate,
+      riskFreeRateMeta: benchmark, riskFreeRates: makeBenchmarkRegistry(benchmark), medianApy: 4.5, startSec,
+      dlPoolsMeta, safetySnapshot: makeSafetySnapshotMeta(),
+    });
+    expect(publishedRowsUseDlPools).toBe(false);
+    const legacyPagesSchema = YieldRankingsResponseSchema.extend({
+      provenance: YieldRankingsResponseSchema.shape.provenance.unwrap().unwrap().required({ dlPools: true }),
+    });
+    for (const payload of [previewRankingsPayload, ageYieldRankings(previewRankingsPayload, startSec, startSec + 60)]) {
+      expect(legacyPagesSchema.parse(JSON.parse(JSON.stringify(payload))).provenance.dlPools)
+        .toMatchObject({ mode: "unavailable", fallbackMode });
+    }
+    const advisoryReasons: string[] = [];
+    const degradationReasons = buildYieldDegradationReasons({
+      safetyCoverageRatio: 1, defaultBenchmarkMeta: benchmark, selectedSources: [source],
+      publishedRowsUseDlPools, dlPoolsMeta, advisoryReasons, previousYieldPublicationSnapshot,
+      supplementalMeta: { mode: "cache", updatedAt: startSec, ageSeconds: 0, sourceCount: 1,
+        fallbackMode: null, degradedFamilies: [] },
+      stablecoinSupplyMapState: "ok", allDeterministicFailed: false, maskedAllDeterministicFailure: false,
+      onChainSkippedDueToCooldown: false, onChainAlternativeCoverageMissingIds: [], previousTvlRowsTruncated: false,
+    });
+    const reason = `dl-pools:${fallbackMode}`;
+    expect(advisoryReasons).toEqual(advisory ? [reason] : []);
+    const result = await publishYieldCoordinatorResults({
+      ...makePublishParams({ db, degradationReasons, previousYieldPublicationSnapshot }),
+      previewRankingsPayload, publicationViews, evaluatedSources: acceptedSources,
+    });
+    expect(result).toMatchObject({ ok: true, cacheWriteSkipped: false,
+      degradationReasons: advisory ? [] : [reason] });
+    expect(db.getHistory().some(isHandoffDelete)).toBe(advisory);
+    expect(db.getHistory().some(hasSql("pharos:yield-sync:stale-yield-data-delete"))).toBe(advisory);
   });
 
   it("keeps held publication cleanup suppressed without a quality degradation", async () => {

@@ -1,3 +1,4 @@
+import { usesDefiLlamaPools } from "./yield-pool-dependencies";
 import type { YieldRanking, YieldRankingsResponse } from "../types/yield";
 import {
   YIELD_RANKING_SUMMARY_ALT_SOURCE_LIMIT,
@@ -104,7 +105,9 @@ export function projectYieldRankingsSummary(
     medianApy: payload.medianApy,
     updatedAt: payload.updatedAt,
     _meta: payload._meta,
-    provenance: payload.provenance,
+    provenance: payload.provenance && {
+      ...payload.provenance, hasDlPoolRows: usesDefiLlamaPools(payload.rankings),
+    },
     warnings: payload.warnings,
     publication: payload.publication,
     methodology: payload.methodology,

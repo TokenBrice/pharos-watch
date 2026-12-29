@@ -9,6 +9,7 @@ import {MissingDexLiquidityScoringStageError as MissingStageError, DEX_LIQUIDITY
 } from "../scoring-stage";
 import type { SourcePoolGraph, PoolEntry } from "../types";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
+import { MIN_DL_YIELDS_DISTINCT_POOLS } from "../../../lib/dl-yields-policy";
 import archivedSolidly from "./fixtures/solidly-v2-2026-10-05-archive.json";
 import * as measuredExecutionJoin from "../../measured-execution/join";
 import { computeStablecoinScores } from "../scoring";
@@ -56,7 +57,7 @@ function sourceState(): SourceState {return {
     stablecoinPriceById: new Map([["major", 1.0001], ["minor", 0.9998]]), primaryPriceById: new Map([["major", 1.0001], ["minor", 0.9998], ["soft-only", 0.92]]),
     stablecoinMcapById: new Map([["major", 100_000_000_000], ["minor", 5_000_000]]), protocolTvlCaps: new Map([["curve", 25_000_000_000], ["uniswap", 15_000_000_000]]),
     priceObservations: new Map([["major", [{ price: 1.0001, tvl: 2_000_000, chain: "Ethereum", protocol: "curve" }]], ["minor", []]]),
-    dlYieldsAvailable: true, dlProtocolsAvailable: true, primaryRawPoolCount: 12_345, failedSources: [], criticalSourceFailures: [],
+    sourceMode: "full", dlYieldsAvailable: true, dlProtocolsAvailable: true, primaryRawPoolCount: 12_345, failedSources: [], criticalSourceFailures: [],
     fallbackSignals: ["fixture-fallback"], directApiSourceSummary: { circuitEvents: [], sourceWarnings: ["fixture warning"], pagination: [] },};}
 function poolState(totalPools = 7_402): PoolState {const pools = Array.from({ length: totalPools }, (_, index) => makePool(index)), majorCount = Math.min(6_181, totalPools); const metrics = new Map<string, SourcePoolGraph>([["major", populateMetric(initSourcePoolGraph("major", "MAJOR"), pools.slice(0, majorCount))], ["minor", populateMetric(initSourcePoolGraph("minor", "MINOR"), pools.slice(majorCount))],]);
   return {registryEvaluatedAtSec: 1_087, graphApiKeyConfigured: true,
@@ -183,6 +184,61 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
         WHERE generation_id = ? AND chunk_index = 0`,
     ).run(`"schemaVersion":${current}`, `"schemaVersion":${legacy}`, bytesRemoved, stored.generationId).changes).toBe(1);
     harness.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET payload_bytes = payload_bytes - ? WHERE generation_id = ?").run(bytesRemoved, stored.generationId); await expect(loadAt(harness.db, sourceSlotStartedAt, 20_360)).rejects.toThrow(`Unsupported DEX liquidity scoring stage payload version ${legacy}`);});
+  it.each([19, 20])("rejects missing or malformed source evidence in v%i headers", (schemaVersion) => {
+    const [line, ...rest] = encode(sourceState(), poolState(0))[0]!.payload.split("\n");
+    for (const invalid of [
+      { criticalSourceFailures: {} }, { criticalSourceFailures: [null] }, { criticalSourceFailures: undefined },
+      { dlProtocolsAvailable: undefined }, { dlProtocolsAvailable: "yes" }, { dlProtocolsAvailable: false },
+      { dlYieldsAvailable: 1 }, { failedSources: undefined }, { failedSources: [null] },
+      { primaryRawPoolCount: 0 }, { primaryRawPoolCount: -1 }, { primaryRawPoolCount: "1000" },
+      { failedSources: ["defillama-yields"] }, { criticalSourceFailures: ["defillama-yields"] },
+      { dlYieldsDisabled: true }, { sourceModeReason: "disabled" },
+      { primaryRawPoolCount: MIN_DL_YIELDS_DISTINCT_POOLS - 1 },
+      { sourceModeReason: "http-410" }, { sourceModeReason: "short-payload" },
+      { sourceModeReason: "no-usable-tracked-pools" }, { sourceModeReason: "error:TypeError" },
+      { fallbackSignals: ["fixture-fallback", "dl-yields-unavailable"] },
+      { fallbackSignals: "dl-yields-unavailable" }, { fallbackSignals: [null] },
+      { primaryRawPoolCount: 0, failedSources: ["defillama-yields"], dlYieldsAvailable: true },
+    ]) {
+      const header = JSON.parse(line!);
+      header.schemaVersion = schemaVersion;
+      Object.assign(header.source, invalid);
+      expect(() => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source");
+    }
+    for (const invalid of [
+      { registryRowsRead: "3" }, { stagedMergedCount: undefined }, { stagedMergedCount: -2 },
+      { directApiIntegration: { acceptedByProtocolChain: { a: -1, b: 2 } } },
+    ]) {
+      const header = JSON.parse(line!);
+      header.schemaVersion = schemaVersion;
+      Object.assign(header.pool, invalid);
+      expect(() => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source counts");
+    }
+  });
+
+  it.each(["full", "yields-absent", "direct-only"] as const)("round trips v20 %s and derives legacy v19 mode", (sourceMode) => {
+    const full = sourceMode === "full";
+    const source = { ...sourceState(), sourceMode, dlYieldsAvailable: full,
+      primaryRawPoolCount: full ? MIN_DL_YIELDS_DISTINCT_POOLS : 0,
+      sourceModeReason: full ? undefined : sourceMode === "direct-only" ? "disabled" : "http-410",
+      fallbackSignals: full ? ["fixture-fallback"] : ["dl-yields-unavailable"],
+    };
+    const chunks = encode(source, poolState(0));
+    expect(decode(chunks).sourceState.sourceMode).toBe(sourceMode);
+    const [line, ...rest] = chunks[0]!.payload.split("\n");
+    const header = JSON.parse(line!);
+    expect(header.schemaVersion).toBe(20);
+    delete header.source.sourceMode;
+    const read = () => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))]);
+    expect(read).toThrow("invalid source mode");
+    header.schemaVersion = 19;
+    header.source.criticalSourceFailures = source.dlYieldsAvailable
+      ? ["defillama-protocols"] : ["defillama-yields", "defillama-protocols"];
+    expect(read().sourceState).toMatchObject({
+      sourceMode: source.dlYieldsAvailable ? "full" : "yields-absent", criticalSourceFailures: ["defillama-protocols"],
+    });
+  });
+
   it("rejects missing chunks, unknown records and lanes, and non-finite values", async () => {const harness = openDatabase(), stored = await persistAt(harness.db, 20_000); harness.sqlite.prepare("DELETE FROM dex_liquidity_scoring_stage_chunks WHERE generation_id = ? AND chunk_index = 0").run(stored.generationId);
     await expect(loadAt(harness.db, 20_000, 20_360)).rejects.toThrow("missing chunk"); const base = encode(sourceState(), poolState(0)); expect(base).toHaveLength(1); expect(() => decode([withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "garbage" })}`)])).toThrow("unknown record kind");
     expect(() => decode([withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "target", lane: "bogus", key: "bad", target: { bad: true } })}`)])).toThrow("unknown target lane"); const [header, ...rest] = base[0]!.payload.split("\n"), legacyHeader = JSON.parse(header!);

@@ -2,7 +2,8 @@ import { z } from "zod";
 import { chunkArray } from "@shared/lib/collections";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import { getChainRpc, registryRpcEndpoints, type ChainRpcConfig } from "../../lib/chain-registry";
+import { getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
+import { getChainRpc, type ChainRpcConfig } from "../../lib/chain-registry";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { ETHERSCAN_V2_BASE } from "../../lib/constants";
 import {
@@ -25,7 +26,7 @@ import {
   deploymentFor,
   observedUsdPrice,
   rateHeadWindow,
-  resolveRpcUrls,
+  resolveYieldRpcEndpoints,
   yieldTokenTvlUsd,
   type YieldPriceEvidence,
   type YieldPriceMap,
@@ -156,12 +157,31 @@ const ExplorerHead = z.object({
   result: z.object({ number: BlockQuantity, timestamp: BlockQuantity.refine((n) => n > 0), hash: z.string().regex(/^0x[0-9a-f]{64}$/i) }),
 });
 
+/** Read the head and the pinned calls in the same order. Base's public sequencer can lead Alchemy. */
+export function orderedRateEndpoints(rpc: ChainRpcConfig | undefined) {
+  const endpoints = resolveYieldRpcEndpoints(rpc, {
+    order: rpc?.chainId === "base" || rpc?.chainId === "stable" ? "primary-first" : "fallback-first",
+  });
+  if (rpc?.chainId === "base") {
+    const url = getSecondaryFallbackRpcUrl("base");
+    const firstPublic = endpoints.findIndex((endpoint) => endpoint.operator === "public");
+    if (url && firstPublic >= 0) {
+      const index = endpoints.findIndex((endpoint) => endpoint.url === url);
+      const fallback = index >= 0 ? endpoints.splice(index, 1)[0]! : {
+        url, operator: "public" as const, keyed: false, position: "registry" as const,
+        stateHistory: "unknown" as const, logsHistory: "none" as const,
+      };
+      endpoints.splice(firstPublic, 0, fallback);
+    }
+  }
+  return endpoints;
+}
+
 async function fetchRateHead(chain: string, rpc: ChainRpcConfig | undefined, apiKey: string | null | undefined, budget: RateBudget) {
   const options = requestOptions(budget);
   if (!options) return null;
   if (rpc) {
-    const urls = resolveRpcUrls(rpc);
-    const endpoints = urls.flatMap((url) => registryRpcEndpoints(rpc).filter((candidate) => candidate.url === url));
+    const endpoints = orderedRateEndpoints(rpc);
     const head = await fetchEvmBlockHeaderAtTag(chain, "latest", {
       ...rateHeadWindow(STALE_THRESHOLD_MS),
       ...options, chainRpcs: new Map([[chain, { ...rpc, endpoints }]]), excludeSupplementalRpc: true,
@@ -194,10 +214,7 @@ async function readRateBatch(
   const block = head.number;
   for (const read of reads) read.sourceObservedAt = head.timestamp;
   const chain = reads[0].config.chain;
-  const routes = resolveRpcUrls(rpc).map((url) => ({
-    endpoint: registryRpcEndpoints(rpc).find((item) => item.url === url),
-    single: false,
-  }));
+  const routes = orderedRateEndpoints(rpc).map((endpoint) => ({ endpoint, single: false }));
   const evmChainId = CHAIN_META[chain]?.evmChainId;
   // A zero rate is a failed read; zero `totalAssets` is an empty vault.
   const unresolved = (read: RpcWord) => read.raw == null || (read.raw === 0n && read.data !== ERC4626_TOTAL_ASSETS_SELECTOR);
@@ -213,7 +230,7 @@ async function readRateBatch(
         const batch = await fetchEvmRpcBatchDetailed(chain, pending.map(({ config, data }) => ({
           method: "eth_call", params: [{ to: config.contract, data }, toBlockTag(block)],
         })), { ...options, chainRpcs, excludeSupplementalRpc: true });
-        if (batch) {
+        if (batch && batch.errors.length !== pending.length) {
           for (const [index, read] of pending.entries()) {
             const result = batch.results[index];
             if (isHexBytes(result)) read.raw = parseUint256Hex(result) ?? read.raw;

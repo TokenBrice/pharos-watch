@@ -28,7 +28,7 @@ import * as safetyScoreActiveSourceModule from "../../lib/safety-score-active-so
 import * as safetyScoresModule from "../../lib/safety-scores";
 import * as yieldPools from "../../lib/yield-config/yield-config-pools";
 import { cacheRow, dlPoolsCacheRow, installYieldCacheReader } from "./yield-cache.test-support";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
+import { completeDlYieldFeed, makeDlYieldPool } from "./yield-resolve.test-support";
 import type * as YieldHelpers from "../yield-helpers";
 import type { YieldRankingsResponse } from "@shared/types/yield";
 
@@ -36,9 +36,9 @@ const mockSdaiYieldPool = () => mockFetch([
   {
     match: "yields.llama.fi",
     body: {
-      data: [
+      data: completeDlYieldFeed([
         makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-      ],
+      ]),
     },
   },
 ]);
@@ -77,9 +77,9 @@ function pruneDb(rows: [string, string, number][]) {
     VALUES (?, ?, 'T', 5, 5, 5, 'T', 'lending-vault', 'defillama', ?)`);
   for (const row of rows) insert.run(...row);
   mockHealthyRiskFreeRateCache();
-  mockFetch([{ match: "yields.llama.fi", body: { data: [
+  mockFetch([{ match: "yields.llama.fi", body: { data: completeDlYieldFeed([
     makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-  ] } }]);
+  ]) } }]);
   return fixture;
 }
 
@@ -238,9 +238,9 @@ describe("syncYieldData", () => {
       {
         match: "yields.llama.fi",
         body: {
-          data: [
+          data: completeDlYieldFeed([
             makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 9, apyBase: 1, apyReward: 8, apyMean30d: 3 }),
-          ],
+          ]),
         },
       },
     ]);

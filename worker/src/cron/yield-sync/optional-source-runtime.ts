@@ -4,7 +4,8 @@ import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { StablecoinData } from "@shared/types/supply";
 import { finiteDecimalNumberFromBigInt } from "../../lib/bigint";
-import { registryRpcEndpoints, type ChainRpcConfig } from "../../lib/chain-registry";
+import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
+import { registryRpcEndpoints, type ChainRpcConfig, type RpcEndpoint } from "../../lib/chain-registry";
 import { USER_AGENT } from "../../lib/constants";
 import { fetchEvmBlockHeaderAtTag, type EvmBlockHeader } from "../../lib/evm-rpc";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
@@ -17,31 +18,28 @@ import type { ResolvedYield, ResolvedYieldCandidate } from "./types";
 
 export { numberValue as getFiniteNumber } from "@shared/lib/type-guards";
 
-/**
- * Build a deduped list of incumbent registry RPC URLs. Dwellir is excluded
- * independently of placement; supplemental-aware EVM transports own its routing.
- * @param order  'fallback-first' (default) | 'primary-first' | 'rotate'
- * @param seed   Rotation index used when order='rotate' (even → fallback-first, odd → primary-first)
- */
-export function resolveRpcUrls(
-  rpc: ChainRpcConfig | undefined,
-  options: { order?: "fallback-first" | "primary-first" | "rotate"; seed?: number } = {},
-): string[] {
+type YieldRpcOrder = { order?: "fallback-first" | "primary-first" | "rotate"; seed?: number };
+
+/** Dwellir needs its own transport. Keep Stable's state-only supply routes out of archive and log inventories. */
+export function resolveYieldRpcEndpoints(rpc: ChainRpcConfig | undefined, options: YieldRpcOrder = {}): RpcEndpoint[] {
   if (!rpc) return [];
-  const { order = "fallback-first", seed = 0 } = options;
-  const [primaryUrl, fallbackUrl] = registryRpcEndpoints(rpc)
-    .filter((endpoint) => endpoint.operator !== "dwellir").map((endpoint) => endpoint.url);
-  const primary = primaryUrl || null;
-  const fallback = fallbackUrl || null;
-  let ordered: (string | null)[];
-  if (order === "primary-first") {
-    ordered = [primary, fallback];
-  } else if (order === "rotate") {
-    ordered = seed % 2 === 0 ? [fallback, primary] : [primary, fallback];
-  } else {
-    ordered = [fallback, primary];
+  const endpoints = registryRpcEndpoints(rpc).filter((endpoint) => endpoint.operator !== "dwellir" && endpoint.url);
+  if (rpc.chainId === "stable" && endpoints.length === 0) {
+    const { rpcUrl, fallbackRpcUrl } = SUPPLY_RPC_DEFAULTS.stable;
+    for (const url of [rpcUrl, fallbackRpcUrl]) {
+      // Numeric head pins require a numbered state read. Public retention is unverified.
+      endpoints.push({ url, operator: "public", keyed: false, position: "registry", stateHistory: "unknown", logsHistory: "none" });
+    }
   }
-  return Array.from(new Set(ordered.filter((url): url is string => url !== null)));
+  const { order = "fallback-first", seed = 0 } = options;
+  if (endpoints.length > 1 && (order === "fallback-first" || (order === "rotate" && seed % 2 === 0))) {
+    [endpoints[0], endpoints[1]] = [endpoints[1]!, endpoints[0]!];
+  }
+  return endpoints.filter((endpoint, i) => endpoints.findIndex((other) => other.url === endpoint.url) === i);
+}
+
+export function resolveRpcUrls(rpc: ChainRpcConfig | undefined, options?: YieldRpcOrder): string[] {
+  return resolveYieldRpcEndpoints(rpc, options).map((endpoint) => endpoint.url);
 }
 
 export function createOptionalSourceBudget(

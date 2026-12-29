@@ -276,6 +276,25 @@ describe("coverage detector pre-cap cohorts", () => {
 });
 
 describe("runYieldCoverageAudit", () => {
+  it.each(["http-410", "disabled", "direct-fetch-short"])("publishes independent checks when DL pools are unavailable (%s)", async (fallbackMode) => {
+    const disabled = fallbackMode === "disabled";
+    mockLoadDlStablecoinPools.mockResolvedValue({ pools: [], meta: {
+      mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode,
+    } });
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow() });
+    mockGetCaches.mockResolvedValueOnce(new Map());
+    mockSafetySnapshot();
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]), undefined, undefined, disabled);
+    expect(result.status).toBe(disabled ? "ok" : "degraded");
+    expect(metadataOf(result)).toMatchObject({ dlPoolChecksSkipped: true, advisoryReasons: ["dl-pool-checks-skipped"],
+      reason: disabled ? "non-dl-coverage-audit-completed" : `dl-pools:${fallbackMode}` });
+    const report = publishedReport();
+    expect(report).toMatchObject({ dlPoolChecksSkipped: true, deadCuratedPinCount: null, totalDlPools: null,
+      staleAutoLendingOverrideCount: null, ineligibleExplicitPoolCount: null, unmatchedHighTvlPoolCount: null,
+      venueRiskConfigMissingCount: expect.any(Number), staleVenueRiskScoreCount: expect.any(Number) });
+    expect(report.yieldBearingMissingFromRankings.length).toBeGreaterThan(0);
+  });
+
   it.each([
     ["missing", null, 0],
     ["malformed", "{", 0],
@@ -1379,12 +1398,13 @@ describe("non-DL coverage audit detectors (#2936)", () => {
     ]));
 
     const db = mockD1([{ match: "onchain-seed-streaks", rows: [] }]);
-    const result = await runYieldCoverageAudit(db);
+    const result = await runYieldCoverageAudit(db, undefined, undefined, true);
     expect(result.status).toBe("ok");
     expect(metadataOf(result)).toMatchObject({
       reason: "non-dl-coverage-audit-completed",
       mode: "non-dl",
-      totalDlPools: 0,
+      dlPoolChecksSkipped: true,
+      totalDlPools: null,
       supplementalFindingCount: 2,
       anchorHygieneFindingCount: 0,
       supplementalUnknownOutcomeFamilies: [],
@@ -1393,7 +1413,8 @@ describe("non-DL coverage audit detectors (#2936)", () => {
     const report = publishedReport();
     expect(report).toMatchObject({
       mode: "non-dl",
-      totalDlPools: 0,
+      dlPoolChecksSkipped: true,
+      totalDlPools: null,
       yieldBearingMissingFromRankings: [],
       anchorHygiene: [],
       supplementalUnknownOutcomeFamilies: [],
@@ -1514,7 +1535,7 @@ describe("non-DL coverage audit detectors (#2936)", () => {
       }],
     ]));
 
-    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]));
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]), undefined, undefined, true);
     expect(result.status).toBe("ok");
     const report = publishedReport();
     expect(report.supplementalInventory.findings).toEqual([]);

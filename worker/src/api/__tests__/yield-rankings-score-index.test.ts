@@ -366,7 +366,7 @@ describe("rankings score-index hydration", () => {
     const deadline = NOW + 30;
     payload.methodology = buildYieldMethodology(NOW);
     const pool = source === "defillama";
-    if (pool) payload.provenance!.dlPools.updatedAt = deadline - 6 * 3600;
+    if (pool) payload.provenance!.dlPools!.updatedAt = deadline - 6 * 3600;
     payload.rankings[0] = { ...payload.rankings[0], dataSource: pool ? "defillama" : "protocol-api", yieldType: "lending-vault",
       provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown",
         ...(pool ? {} : { sourceKey: source, sourceFetchedAt: deadline - 48 * 3600 }) }) };

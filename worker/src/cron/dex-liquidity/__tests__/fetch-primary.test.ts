@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../../lib/circuit-breaker", () => ({ shouldAttemptFetch: vi.fn(async () => true), recordOutcome: vi.fn(async () => {}) }));
 vi.mock("../../../lib/fetch-retry", () => ({ fetchJsonWithRetry: vi.fn(async () => ({ response: new Response("{}", { status: 200 }), body: {} })) }));
 vi.mock("../../../lib/db-cache", () => ({ setCache: vi.fn(async () => {}), getCache: vi.fn(async () => null) }));
-vi.mock("../../../lib/structured-log", () => ({ logWorkerEvent: vi.fn() }));
+vi.mock("../../../lib/structured-log", () => ({ logWorkerEvent: vi.fn(), logWorkerEventArgs: vi.fn() }));
 vi.mock("../../../lib/dl-yield-pools-cache", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../lib/dl-yield-pools-cache")>()), buildDlStablecoinPoolsCache: vi.fn(() => ({})) }));
 
 import { shouldAttemptFetch, recordOutcome } from "../../../lib/circuit-breaker";
@@ -43,6 +43,7 @@ const runCurveLookups = (payloads: Array<CurveApiPayload | null>, sym = new Map(
 const FAKE_DL_POOLS = Array.from({ length: 1001 }, (_, i) => ({
   pool: `pool-${i}`, chain: "ethereum", project: "aave-v3", symbol: `USDC-${i}`,
   tvlUsd: 100000, apy: 5, apyBase: 5, apyReward: 0, stablecoin: true, exposure: "single", underlyingTokens: null,
+  ...(i === 1000 ? { exposure: "multi", project: "uniswap-v3" } : {}),
 }));
 
 const PRIMARY_POOL_LOOKUPS = {
@@ -156,10 +157,10 @@ describe("fetchDataSources", () => {
     expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "curve-liquidity-api", false);
   });
 
-  it("returns null when both DL and Curve fail (catastrophic)", async () => {
+  it("keeps independent sources eligible when both DL and Curve fail", async () => {
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(null);
-    expect(await fetchPrimary()).toBeNull();
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
+    expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
+    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false, { fence: { kind: "closed-era" } });
   });
 
   it.each<[string, () => unknown]>([
@@ -212,7 +213,7 @@ describe("fetchDataSources", () => {
     const result = await fetchPrimary({ chainAddressToId: new Map([[`monad:${t0}`, "eurw-newrails"], [`monad:${t1}`, "usdc-circle"]]), symbolToChainScopedIds: new Map() });
     expect(result?.pools).toEqual([expect.objectContaining({ pool: eurwPool, tvlUsd: 100_000, poolMeta: "0.01%" })]);
     expect(result?.dlYieldsAvailable).toBe(true);
-    expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false);
+    expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, { fence: { kind: "closed-era" } });
     if (protocols === null || !Array.isArray(protocols)) expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-protocols", false);
     expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: "pool-0", tvlUsd: 100_000 })]));
     expect(vi.mocked(buildDlStablecoinPoolsCache)).not.toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: eurwPool })]));
@@ -295,7 +296,7 @@ describe("fetchDataSources", () => {
 
   it("enforces injectivity, cache binding, malformed/empty retention, rotation, caps, 429 and deadline", async () => {
     const { ray } = DEFILLAMA_DEX_CAPTURES, t = [hex("1"), hex("2")], a = hex("a");
-    const rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`, prots = ["raydium-amm", "pancakeswap-amm", "uniswap-v3"].map((slug) => ({ slug, category: "Dexs" }));
+    const rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`, prots = ["raydium-amm", "pancakeswap-amm", "uniswap-v3", "curve-dex"].map((slug) => ({ slug, category: "Dexs" }));
     const lk = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([[`ethereum:${t[0]}`, "usdc-circle"], [`solana:${ray.underlyingTokens[1]}`, "usdc-circle"], [`bsc:${t[0]}`, "usdc-circle"]]) };
     const mkN = (pool: string, o: Partial<LlamaPool> = {}) => ({ ...FAKE_DL_POOLS[0], ...ray, pool, exposure: "multi", ...o });
     const mkC = (pool: string, tvlUsd = 1e5) => ({ ...FAKE_DL_POOLS[0], pool, chain: "Ethereum", project: "curve-dex", symbol: "A-B", exposure: "multi", underlyingTokens: t, tvlUsd });
@@ -371,8 +372,10 @@ describe("fetchDataSources", () => {
     mockRaw([mkN("abort")], () => { caller.abort(new Error("caller stopped")); throw new TypeError("reset"); });
     await expect(fetchDataSources(null, makeNoopD1(), lk, caller.signal)).rejects.toThrow("caller stopped");
     setC({ [CK]: { warm: { poolAddress: a, chain: "ethereum", tokens: t.join(":") } } });
-    mockRaw([mkC("warm"), mkN("nc")], (o) => { o?.onResponse?.(new Response(null, { status: 402 })); return null; });
-    expect(await fetchPrimary(lk)).toMatchObject({ curveIdentityAttachment: { status: "ok" }, poolIdentityFailedProjects: [], poolIdentity: { refusal: 1, rateLimitedStatus: 402, deferred: 1 } });
+    for (const status of [402, 410]) {
+      mockRaw([mkC("warm"), mkN("nc")], (o) => { o?.onResponse?.(new Response(null, { status })); return null; });
+      expect(await fetchPrimary(lk)).toMatchObject({ curveIdentityAttachment: { status: "ok" }, poolIdentityFailedProjects: [], poolIdentity: { refusal: 1, rateLimitedStatus: status, deferred: 1 } });
+    }
     mockRaw([...Array.from({ length: 10 }, (_, i) => mkC(`r${i}`)), mkN("nc")], (o) => { const res = new Response("", { status: 429 }); o?.onResponse?.(res); return { response: res, body: null }; });
     const rl = await fetchPrimary(lk), rlHits = hits();
     expect([rlHits.includes("nc"), rlHits.length <= 4, rl!.poolIdentityFailedProjects]).toEqual([false, true, []]);
@@ -415,10 +418,213 @@ describe("fetchDataSources", () => {
     ]).toEqual([true, 96, true, [200, 200], true, [4, 4, 4], true]);
   });
 
-  it.each([null, { data: null }, { data: {} }])("keeps malformed transport envelopes source-wide (%j)", async (body) => {
+  it.each([402, 410, "transport", "disabled"] as const)("isolates %s, skips identity reads and preserves the last cache", async (failure) => {
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async (input, _options, _attempts, opts) => {
+      const url = new URL(input);
+      if (url.hostname === "yields.llama.fi") {
+        if (typeof failure !== "number") throw new Error("transport");
+        opts?.onResponse?.(new Response(null, { status: failure }));
+        return null;
+      }
+      return { response: new Response(), body: url.pathname === "/protocols" ? [{ slug: "curve", category: "Dexs" }] : EMPTY_CURVE };
+    });
+    const result = await fetchDataSources(null, makeNoopD1(), PRIMARY_POOL_LOOKUPS, undefined, failure === "disabled");
+    expect(result).toMatchObject({ dlProtocolsAvailable: true, dlYieldsAvailable: false, pools: [], curveFailedChains: [] });
+    expect(result.curveIdentityAttachment).toBeUndefined();
+    const urls = vi.mocked(fetchJsonWithRetry).mock.calls.map(([url]) => new URL(url));
+    expect(urls.filter((url) => url.hostname === "yields.llama.fi").map((url) => url.pathname))
+      .toEqual(failure === "disabled" ? [] : ["/pools"]);
+    expect(vi.mocked(setCache).mock.calls.some(([, key]) => key === "dl-stablecoin-pools")).toBe(false);
+    expect(getCache).not.toHaveBeenCalled();
+    if (typeof failure === "number") {
+      expect(result.dlYieldsFailureReason).toBe(`http-${failure}`);
+      expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false,
+        { openImmediately: true, cooldownSec: 86_400, fence: { kind: "closed-era" } });
+    }
+  });
+
+  it("propagates cancellation during the Yields request without caching or charging the breaker", async () => {
+    const controller = new AbortController();
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async (input) => {
+      if (new URL(input).hostname === "yields.llama.fi") {
+        controller.abort(new Error("stop stage"));
+        throw new TypeError("interrupted");
+      }
+      return null;
+    });
+    await expect(fetchDataSources(null, makeNoopD1(), PRIMARY_POOL_LOOKUPS, controller.signal)).rejects.toThrow("stop stage");
+    expect(recordOutcome).not.toHaveBeenCalled();
+    expect(setCache).not.toHaveBeenCalled();
+  });
+
+  it.each(["null TVL", "untracked", "single exposure", "invalid volume", "below floor"])(
+    "withholds full mode and the cache on 1,000 identity-valid rows with %s", async (failure) => {
+      const data = FAKE_DL_POOLS.slice(0, 1_000).map((row) => ({
+        ...row, exposure: failure === "single exposure" ? "single" : "multi",
+        symbol: failure === "untracked" ? "ETH-BTC" : "USDC-USDT",
+        tvlUsd: failure === "null TVL" ? null : failure === "below floor" ? 10 : 100_000,
+        volumeUsd1d: failure === "invalid volume" ? -1 : 1,
+      }));
+      mockPrimaryFeeds({ yieldsBody: { data } });
+      expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
+      expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, { fence: { kind: "closed-era" } });
+      expect(setCache).not.toHaveBeenCalledWith(expect.anything(), "dl-stablecoin-pools", expect.anything(), expect.anything());
+    },
+  );
+
+  it.each(["nulls", "duplicates", "invalid volumes"])("withholds the cache and full mode when a tracked DEX row is padded with %s", async (kind) => {
+    const dex = FAKE_DL_POOLS.at(-1)!;
+    const padding = Array.from({ length: 999 }, (_, i) => kind === "nulls" ? null
+      : kind === "duplicates" ? { ...dex } : { ...FAKE_DL_POOLS[i], volumeUsd1d: -1 });
+    mockPrimaryFeeds({ yieldsBody: { data: [dex, ...padding] } });
+    expect(await fetchPrimary()).toMatchObject({
+      dlYieldsAvailable: false, pools: [], rawPoolCount: 0, poolRejections: [], dlYieldsFailureReason: "short-payload",
+    });
+    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, expect.anything());
+    expect(setCache).not.toHaveBeenCalledWith(expect.anything(), "dl-stablecoin-pools", expect.anything(), expect.anything());
+  });
+
+  it.each(["nulls", "duplicates"])("keeps a good cache when one Yield row and one DEX row are padded with %s", async (kind) => {
+    const yieldRow = FAKE_DL_POOLS[0]!;
+    const data = [yieldRow, FAKE_DL_POOLS.at(-1), ...Array(998).fill(kind === "nulls" ? null : yieldRow)];
+    mockPrimaryFeeds({ yieldsBody: { data } });
+    expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: false, pools: [] });
+    expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+  });
+
+  it.each([{ tvlUsd: 200_000 }, { volumeUsd1d: 50_000 }])("quarantines the only DEX pool before breaker success and cache write (%j)", async (change) => {
+    const dex = FAKE_DL_POOLS.at(-1)!;
+    const data = [...FAKE_DL_POOLS, { ...dex, ...change }];
+    mockPrimaryFeeds({ yieldsBody: { data }, protocols: [{ category: "Dexs", slug: dex.project }] });
+    expect(await fetchPrimary()).toMatchObject({
+      pools: [], dlYieldsAvailable: false, dlProtocolsAvailable: true, dlYieldsFailureReason: "no-usable-tracked-pools",
+      rawPoolCount: 0, poolRejections: [],
+    });
+    expect(vi.mocked(recordOutcome).mock.calls.filter(([, key]) => key === CIRCUIT_SOURCE.DL_YIELDS)
+      .map(([, , ok]) => ok)).toEqual([false]);
+    expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+    expect(getCache).not.toHaveBeenCalled();
+  });
+
+  it("discards tracked rejections if settling an otherwise usable Yields payload fails", async () => {
+    const invalid = { ...FAKE_DL_POOLS.at(-1)!, pool: "bad-volume", volumeUsd1d: -1 };
+    mockPrimaryFeeds({ yieldsBody: { data: [...FAKE_DL_POOLS, invalid] } });
+    vi.mocked(recordOutcome).mockRejectedValueOnce(new Error("settlement failed"));
+    expect(await fetchPrimary()).toMatchObject({
+      dlYieldsAvailable: false, dlYieldsFailureReason: "error:Error", pools: [], rawPoolCount: 0, poolRejections: [],
+    });
+    expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+  });
+
+  it("counts invalid and conflicting untracked pools only in the census diagnostics", async () => {
+    const pair = { ...FAKE_DL_POOLS.at(-1)!, pool: "weth-wbtc", symbol: "WETH-WBTC", stablecoin: false };
+    const data = [
+      ...FAKE_DL_POOLS, { ...pair, pool: "bad-volume", volumeUsd1d: -1 },
+      { ...pair, pool: undefined }, pair, { ...pair, volumeUsd1d: 10_000 },
+    ];
+    mockPrimaryFeeds({ yieldsBody: { data } });
+    const result = await fetchPrimary();
+    expect(result.dlYieldsAvailable).toBe(true);
+    expect(result.pools).toEqual(FAKE_DL_POOLS);
+    expect(result.poolRejections).toEqual([]);
+    expect(logWorkerEvent).toHaveBeenCalledWith(expect.objectContaining({
+      event: "defillama-yields-loaded",
+      metadata: { rawPoolCount: data.length, distinctPoolCount: FAKE_DL_POOLS.length, rejectedUntrackedCount: 4 },
+    }));
+  });
+
+  it.each(["valid-first", "invalid-first"])("quarantines both twins when one has invalid volume (%s)", async (order) => {
+    const valid = { ...FAKE_DL_POOLS.at(-1)!, pool: "duplicate", volumeUsd1d: 10_000 };
+    const invalid = { ...valid, volumeUsd1d: -1 };
+    const twins = order === "valid-first" ? [valid, invalid] : [invalid, valid];
+    mockPrimaryFeeds({ yieldsBody: { data: [...FAKE_DL_POOLS, ...twins] } });
+    const result = await fetchPrimary();
+    expect(result.dlYieldsAvailable).toBe(true);
+    expect(result.pools).toEqual(FAKE_DL_POOLS);
+    expect(result.poolRejections).toMatchObject([
+      { reason: "invalid-pool-volume", count: 1, poolIds: [valid.pool], attributionUnavailable: false },
+      { reason: "conflicting-pool-observations", count: 1, poolIds: [valid.pool], attributionUnavailable: false },
+    ]);
+  });
+
+  it.each(["valid-first", "invalid-first"] as const)(
+    "blocks full mode, breaker success, and cache write when the sole tracked DEX twin has a malformed symbol and bad volume (%s)",
+    async (order) => {
+      const valid = { ...FAKE_DL_POOLS.at(-1)!, pool: "sole-dex-uuid", volumeUsd1d: 10_000 };
+      const malformedTwin = { ...valid, symbol: null, volumeUsd1d: -1 } as unknown as LlamaPool;
+      const twins = order === "valid-first" ? [valid, malformedTwin] : [malformedTwin, valid];
+      const padding = FAKE_DL_POOLS.slice(0, -1);
+      mockPrimaryFeeds({ yieldsBody: { data: [...padding, ...twins] } });
+      const result = await fetchPrimary();
+      expect(result).toMatchObject({
+        dlYieldsAvailable: false,
+        dlYieldsFailureReason: "no-usable-tracked-pools",
+        pools: [],
+        poolRejections: [],
+      });
+      expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true);
+      expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["valid-first", "invalid-first"] as const)(
+    "quarantines a physical-address twin even when project and symbol are missing on the malformed duplicate (%s)",
+    async (order) => {
+      const valid = { ...FAKE_DL_POOLS.at(-1)!, pool: hex("9"), volumeUsd1d: 10_000 };
+      const malformedTwin = { chain: valid.chain, pool: valid.pool, project: null, symbol: null, volumeUsd1d: -1 } as unknown as LlamaPool;
+      const twins = order === "valid-first" ? [valid, malformedTwin] : [malformedTwin, valid];
+      const padding = FAKE_DL_POOLS.slice(0, -1);
+      mockPrimaryFeeds({ yieldsBody: { data: [...padding, ...twins] } });
+      const result = await fetchPrimary();
+      expect(result).toMatchObject({
+        dlYieldsAvailable: false,
+        dlYieldsFailureReason: "no-usable-tracked-pools",
+        pools: [],
+        poolRejections: [],
+      });
+      expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true);
+      expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+    },
+  );
+
+  it("excludes a valid untracked twin from the distinct floor when its duplicate has invalid volume", async () => {
+    const pair = { ...FAKE_DL_POOLS.at(-1)!, pool: "untracked", symbol: "WETH-WBTC", stablecoin: false };
+    const data = [...FAKE_DL_POOLS.slice(2), pair, { ...pair, volumeUsd7d: -1 }];
+    mockPrimaryFeeds({ yieldsBody: { data } });
+    expect(await fetchPrimary()).toMatchObject({
+      dlYieldsAvailable: false, dlYieldsFailureReason: "short-payload", pools: [], poolRejections: [],
+    });
+  });
+
+  it("retains only the independent DEX pool after conflicts and identical repeats", async () => {
+    const dex = FAKE_DL_POOLS.at(-1)!;
+    const survivor = { ...dex, pool: "independent" };
+    mockPrimaryFeeds({ yieldsBody: { data: [...FAKE_DL_POOLS, survivor, { ...dex, tvlUsd: 300_000 }, { ...survivor }] } });
+    const result = await fetchPrimary();
+    expect(result.dlYieldsAvailable).toBe(true);
+    expect(result.pools.filter((row) => row.exposure === "multi")).toEqual([survivor]);
+    expect(result.poolRejections).toMatchObject([{ reason: "conflicting-pool-observations", count: 2 }]);
+  });
+
+  it("retains the Yield cache when tracked DEX pools survive but every relevant Yield row fails", async () => {
+    const data = FAKE_DL_POOLS.map((row, i) => i === 0 ? { ...row, tvlUsd: null }
+      : { ...row, project: "uniswap-v3", exposure: "multi" });
+    mockPrimaryFeeds({ yieldsBody: { data } });
+    expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: true });
+    expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+  });
+
+  it("isolates an entirely invalid pool census and transport errors on Curve", async () => {
+    mockPrimaryFeeds({ yieldsBody: { data: Array(1000).fill(null) }, curve: async () => { throw new Error("offline"); } });
+    expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: false, curveFailedChains: [...CURVE_CHAINS] });
+    expect(vi.mocked(setCache).mock.calls.some(([, key]) => key === "dl-stablecoin-pools")).toBe(false);
+  });
+
+  it.each([null, { data: null }, { data: {} }, { data: [FAKE_DL_POOLS[0]] }])("keeps malformed transport envelopes source-wide (%j)", async (body) => {
     mockPrimaryFeeds({ yieldsBody: body, curve: () => null });
-    expect(await fetchPrimary()).toBeNull();
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false);
+    expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
+    expect(vi.mocked(setCache).mock.calls.some(([, key]) => key === "dl-stablecoin-pools")).toBe(false);
+    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, { fence: { kind: "closed-era" } });
   });
 
   it.each(["symbol", "underlyingTokens", "null-row"] as const)("quarantines malformed %s while retaining healthy tracked pools and attributed quality deficits", async (field) => {
@@ -429,7 +635,7 @@ describe("fetchDataSources", () => {
       pools: FAKE_DL_POOLS.slice(1), rawPoolCount: FAKE_DL_POOLS.length, dlYieldsAvailable: true,
       poolRejections: [{ reason: "invalid-pool-identity", count: 1, poolIds: [field === "null-row" ? "unknown" : "pool-0"], tvlUsd: field === "null-row" ? 0 : FAKE_DL_POOLS[0].tvlUsd }],
     });
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true);
+    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, true, { fence: { kind: "closed-era" } });
     expect(vi.mocked(logWorkerEvent)).toHaveBeenCalledWith(expect.objectContaining({
       event: "defillama-pools-quarantined",
       metadata: { reason: "invalid-pool-identity", rejectedPoolCount: 1, poolIds: [field === "null-row" ? "unknown" : "pool-0"] },

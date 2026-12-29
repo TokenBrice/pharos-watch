@@ -39,6 +39,7 @@ import { parseObjectMetadata } from "../../lib/json-metadata";
 import { loadExactDexPublicationGeneration } from "../../lib/report-cards-snapshot";
 import type { CronResult } from "../../lib/cron-logger";
 import { tryParseJson } from "../../lib/json-parse";
+import { dlYieldsDisabled } from "../../lib/dl-yields-policy";
 import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
 
@@ -190,6 +191,7 @@ export function buildHalfHourlyChartsSlotGroups(runtime: ScheduledRuntimeContext
                 (runtime.scheduledTimeMs ?? runtime.slotStartedAt * 1_000)
                 + DEX_SCORING_STAGE_READY_WAIT_MS,
               stageRecovery: {
+                dlYieldsDisabled: dlYieldsDisabled(runtime.env.DL_YIELDS_DISABLED),
                 graphApiKey: runtime.env.GRAPH_API_KEY ?? null,
                 coingeckoApiKey: runtime.coingeckoApiKey,
                 chainRpcs: runtime.chainRpcs,

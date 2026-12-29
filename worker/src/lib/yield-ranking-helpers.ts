@@ -180,9 +180,7 @@ export function scoreYieldPys(input: PysNullReasonInput & { nullReason: YieldPys
   };
 }
 
-export function isDefiLlamaDataSource(dataSource: string): boolean {
-  return dataSource === "defillama" || dataSource === "defillama-auto";
-}
+export { isDefiLlamaDataSource } from "@shared/lib/yield-pool-dependencies";
 
 export function readDefiLlamaBatchTimestamp(value: unknown, nowSec = Infinity): number | null {
   return isFiniteNumber(value) && value > 0 && value <= nowSec ? value : null;

@@ -21,6 +21,7 @@ export function buildRouteContext<const Deps extends readonly EndpointDependency
     request: config.request,
     representationUrl: config.representationUrl,
     trustedAdmin: config.trustedAdmin,
+    ...(config.trustedAdmin && config.env.DL_YIELDS_DISABLED ? { dlYieldsDisabled: config.env.DL_YIELDS_DISABLED } : {}),
     ...(config.env.PUBLIC_SNAPSHOT_ARCHIVE
       ? { publicSnapshotArchiveBucket: config.env.PUBLIC_SNAPSHOT_ARCHIVE }
       : {}),

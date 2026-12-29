@@ -24,6 +24,7 @@ export interface RouteContext {
   requestLane?: "public-api" | "site-api" | null;
   apiKey?: AuthenticatedApiKey | null;
   publicSnapshotArchiveBucket?: R2Bucket;
+  dlYieldsDisabled?: string;
   /** Set by in-process probers so canonical operator audit is skipped. */
   internalProbe?: InternalRouteProbe;
 }

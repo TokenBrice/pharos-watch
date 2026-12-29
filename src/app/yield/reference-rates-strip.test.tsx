@@ -85,6 +85,24 @@ describe("ReferenceRatesStrip", () => {
     expect(screen.getByRole("tooltip").textContent).toBe("DEX-sync cached DeFiLlama pools.");
   });
 
+  it.each(["dex-cache", "direct-fetch"] as const)("hides unused stale %s inputs", (mode) => {
+    render(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows={false}
+      poolInputMeta={{ ...poolInputMeta, mode, updatedAt: FAKE_NOW / 1000 - 50_000 }} />);
+    expect(screen.queryByText(/Pool input/)).toBeNull();
+  });
+
+  it("hides unused unavailable inputs and keeps stale provider evidence visible for dependent rows", () => {
+    const input = { ...poolInputMeta, mode: "unavailable" as const, updatedAt: FAKE_NOW / 1000 - 50_000 };
+    const { rerender } = render(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows={false} poolInputMeta={input} />);
+    expect(screen.queryByText(/Pool input/)).toBeNull();
+    rerender(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows />);
+    expect(screen.queryByText(/Pool input/)).toBeNull();
+    rerender(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows poolInputMeta={input} />);
+    expect(screen.getByText(/Pool input age/).className).toContain("state-warn");
+    rerender(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows poolInputMeta={{ ...input, mode: "dex-cache" }} />);
+    expect(screen.getByText(/Pool input age/).className).toContain("state-warn");
+  });
+
   it("tints pool input at its public crossing without a new payload", async () => {
     render(<ReferenceRatesStrip poolInputMeta={{ ...poolInputMeta, ageSeconds: 240, updatedAt: FAKE_NOW / 1000 - 43_199 }} />);
     const age = screen.getByText("Pool input age 4m");

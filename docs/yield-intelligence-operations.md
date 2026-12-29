@@ -248,6 +248,16 @@ Continuity gaps do not prove lost observations: source inactivity may explain th
 
 ## Failure Semantics
 
+A 402 or 410 on the free Yields pool feed immediately opens the shared DEX and Yield breaker for 24 hours. The original cache clock still bounds cached rows. Set `DL_YIELDS_DISABLED=true` or `1` on both Worker roles to bypass the cache and network reads, including manual audits. Remove it to resume ordinary cache and breaker handling. The separate Protocols index stays enabled.
+
+The shared breaker admits one probe at expiry. Late outcomes cannot shorten a cutoff. A direct fetch requires at least 1,000 distinct validated pools before relevance filtering and at least one relevant Yield row. Duplicate observations count once and conflicting identities count zero. A short or unusable feed cannot establish that a pin disappeared.
+
+Pool loss is advisory when explicitly disabled or when both the current and previous readable rankings are independent of DeFiLlama, including alternates. Every prior primary and alternate must have a recognized independent label (`onchain`, `protocol-api`, `price-derived` or `rate-derived`) to establish independence. An unexpected outage with missing, unknown or pool-dependent labels suppresses destructive cleanup. Publishers still send `provenance.dlPools` for older Pages bundles, including `mode: "unavailable"` and `fallbackMode: "disabled"` when disabled. The summary computes `provenance.hasDlPoolRows` before capping alternates.
+
+An audit with `dlPoolChecksSkipped` still evaluates the manifest, published venues, lifecycle and ranking gaps. Unmeasured pool counts are null. Unexpected loss publishes those independent results with degraded status and a `dl-pools:` reason. Explicit disablement stays advisory.
+
+Base rate reads pin the head and call contracts in the same provider order, starting with keyed Alchemy when available, then PublicNode and the Base public endpoint. Failed batches retry through other providers before serial calls. Stable uses the two public supply RPCs for near-head yield reads only. Hermetica staking reads the Stacks contract independently of any pool variant.
+
 [Persistence and Publication](#persistence-and-publication) owns applied/unapplied results, atomic generation/sentinel writes, admission, safety hydration bounds, and cleanup eligibility. Missing history yields an immature or NR result without fabrication; failed source resolution omits rows rather than inventing APY; unreadable persisted warnings stay `warningSignalsStatus: "unreadable"`; monthly coverage audits defer on unavailable or malformed rankings/supply while preserving prior reports. For diagnosis:
 
 - Start with the [shared read-only status/cron checks](./runbooks/yield-health.md#first-checks). Read `metadata.quality.reasons` / `advisoryReasons` separately from `metadata.reason` and inspect the latest concrete cache/dependency reason, not a generic degraded streak.

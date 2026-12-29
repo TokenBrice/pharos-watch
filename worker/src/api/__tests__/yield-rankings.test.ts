@@ -437,7 +437,7 @@ describe("handleYieldRankings", () => {
 
   it("expires a clockless DeFiLlama score on the original batch clock", async () => {
     const at = nowS();
-    const db = dbWith([mkRank({ id: "rated-coin", dataSource: "defillama", yieldType: "lending-vault", warningSignals: ["data-freshness-unknown"], sourceRisk: { sourceAgeSeconds: null }, provenance: mkProv({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }) })], { methodology: buildYieldMethodology(at), provenance: { ...basePay.provenance!, dlPools: { ...basePay.provenance!.dlPools, updatedAt: at - 6 * 3600 + 30 } } }, at);
+    const db = dbWith([mkRank({ id: "rated-coin", dataSource: "defillama", yieldType: "lending-vault", warningSignals: ["data-freshness-unknown"], sourceRisk: { sourceAgeSeconds: null }, provenance: mkProv({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }) })], { methodology: buildYieldMethodology(at), provenance: { ...basePay.provenance!, dlPools: { ...basePay.provenance!.dlPools!, updatedAt: at - 6 * 3600 + 30 } } }, at);
     const urls = [new URL("https://api.pharos.watch/api/yield-rankings"), new URL("https://api.pharos.watch/api/yield-rankings?projection=summary")];
     const stored = await Promise.all(urls.map((u) => handle(db, u)));
     vi.stubGlobal("caches", { default: { match: vi.fn(async (k: Request) => stored[urls.findIndex((u) => u.href === k.url)]) } });

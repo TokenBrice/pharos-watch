@@ -226,6 +226,20 @@ describe("loadYieldHealthSummary", () => {
     },
   );
 
+  it.each(["disabled", "direct-fetch-short"])("keeps skipped pool checks unavailable on %s", async (fallbackMode) => {
+    const summary = await loadHealth([yieldCacheRow("yield-coverage-audit", NOW, emptyYieldAudit({
+      dlPoolChecksSkipped: true, poolMeta: { fallbackMode }, manifestMissingCount: 2, venueRiskConfigMissingCount: 3,
+      unmatchedHighTvlPoolCount: null, unmatchedHighTvlPools: [], staleAutoLendingOverrideCount: 0,
+    }))]);
+    expect(summary.coverageAudit).toMatchObject({
+      status: fallbackMode === "disabled" ? "healthy" : "degraded",
+      dlPoolChecksSkipped: true, unmatchedHighTvlPoolCount: null, missingProtocolCount: null,
+      staleAutoLendingOverrideCount: null, nativeExactPoolRecommendationCount: null,
+      sourceFamilyAdapterRecommendationCount: null, lendingAllowlistRecommendationCount: null,
+      venueRiskConfigMissingCount: 3, manifestMissingCount: 2, staleVenueRiskScoreCount: 0,
+    });
+  });
+
   it("admits valid empty ranking, family and audit evidence as healthy", async () => {
     const summary = await summarizeRankings({ rankings: [] }, { rankingAge: 0, familyAge: 0, auditAge: 0, run: null });
     expect(summary).toMatchObject({
@@ -825,7 +839,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
 
       const auditResult = await runNonDlYieldCoverageAudit({
         db,
-        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
+        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: "disabled" },
         unavailablePoolIds: new Set(),
       });
       expect(auditResult.status).toBe("ok");

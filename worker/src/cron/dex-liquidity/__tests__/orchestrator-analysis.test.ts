@@ -4,9 +4,11 @@ import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { makeCompleteVolumeAvailability, onCurrentTvlBasis } from "../../__tests__/dex-liquidity-persistence.test-support";
 import { matchFirst, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { analyzeDexLiquidityPostScoring } from "../orchestrator-analysis";
-import { REVIEWED_CHAIN_TVL_DISPOSITIONS, type DexLiquidityDriftCandidate } from "../orchestrator-drift";
+import { DRIFT_WATCHLIST, REVIEWED_CHAIN_TVL_DISPOSITIONS, type DexLiquidityDriftCandidate } from "../orchestrator-drift";
 import { buildDexLiquidityPublicationGenerationId } from "../persistence";
-import type { FullScoreResult, GlobalAgg } from "../types";
+import type { FullScoreResult, GlobalAgg, SourcePoolGraph } from "../types";
+import { mergeStagedPools } from "../staging-merge";
+import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { assessPoolRejectionCoverage, buildPoolRejectionMetadata, processPoolMetrics, scopePoolRejections } from "../process-pools";
 import { rebuildMetricsFromPools } from "../scoring-helpers";
 import { makePool } from "./scoring-test-builders";
@@ -169,6 +171,178 @@ function cliffAnalysisDb(previousTvl: number, candidates: DexLiquidityDriftCandi
 
 const analyze = (overrides: Parameters<typeof makeAnalysisInput>[0]) => analyzeDexLiquidityPostScoring(makeAnalysisInput(overrides));
 
+describe("emergency publication", () => {
+  const ids = [...DRIFT_WATCHLIST, "a", "b", "c", "d", "e"];
+  const now = Math.floor(Date.now() / 1000);
+  const measured = { tvlMeasured: true, synthetic: false, decayed: false };
+  function input(prior?: Awaited<ReturnType<typeof analyze>>["sourceCoverage"], missingBaseline = false,
+    options: { failClasses?: boolean; missingCohorts?: boolean; operationalFailure?: boolean } = {}) {
+    const generation = prior ? "emergency" : "clean";
+    const top = (options.missingCohorts ? [] : ids).map((stablecoin_id) => ({
+      stablecoin_id, total_tvl_usd: prior ? 85 : 100, effective_tvl_usd: 80,
+    }));
+    const db = missingBaseline ? mockAnalysisDb() : mockAnalysisDb([
+      ...(options.failClasses ? [{ match: "GROUP BY coverage_class", rows: [], throwError: new Error("optional") }] : []),
+      { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt: 10 } },
+      { match: "SELECT total_tvl_usd, updated_at", rows: [], first: {
+        total_tvl_usd: prior ? 850 : 1000, updated_at: now - 3600, publication_generation_id: generation,
+      } },
+      { match: "ORDER BY total_tvl_usd DESC", rows: top },
+      { match: "SELECT stablecoin_id, pool_count", rows: top.slice(0, 5) },
+      { match: "FROM dex_liquidity_run_rows r", rows: top.map((row, i) => ({
+        ...row, generation_id: generation, liquidity_score: prior && i === 9 ? null : 70, coverage_class: "primary",
+      })) },
+      { match: "SELECT started_at, status, metadata", rows: [{ started_at: now - 3600, status: prior ? "degraded" : "ok",
+        metadata: JSON.stringify({ sourceMode: prior && !options.operationalFailure ? "yields-absent" : "full",
+          degradedReason: options.operationalFailure ? "retention-prune-failed" : undefined,
+          sourceCoverage: prior ?? { dlYieldsAvailable: true, dlProtocolsAvailable: true, currentGlobalTvl: 1000 },
+          persistence: { skipped: false, generationId: generation } }) }] },
+    ]);
+    const volumeAvailability = makeCompleteVolumeAvailability(10, 70);
+    volumeAvailability["24h"] = { ...volumeAvailability["24h"], completeness: "partial", volumeCoverage: 0.5 };
+    return {
+      db, dlYieldsAvailable: false, sourceSlotStartedAt: now - 300, registryRowsRead: 1, stagedMergedCount: 1,
+      directPoolsAccepted: 1, globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: 850, volumeAvailability },
+      retainedPoolsByStablecoin: new Map([[ids[0]!, [
+        makePool({ source: "cg_onchain", extra: { measurement: measured } }),
+        makePool({ source: "direct_api", liveDirectApi: true, extra: { measurement: { tvlMeasured: true, synthetic: false } } }),
+      ]]]),
+      scoreResults: new Map(ids.map((id, i) => [id, { ...BASE_SCORE_RESULT, tvl: i === 0 ? 60 : i === 1 ? 110 : 85,
+        score: i === 9 ? null : 80 }])),
+    };
+  }
+
+  it.each([false, true])("holds a non-bootstrap publication without a clean window (operational=%s)", async (operationalFailure) => {
+    const prior = (await analyze(input())).sourceCoverage;
+    delete prior.cleanReference;
+    if (operationalFailure) prior.dlYieldsAvailable = true;
+    const candidate = input(prior, false, { operationalFailure });
+    const result = await analyze({ ...candidate, dlYieldsAvailable: true, scoreResults: new Map(),
+      globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: 1 } });
+    expect(result.requiredBaselineUnavailable).toBe(true);
+    expect(result.previousCoverage).not.toBe(0);
+    if (operationalFailure) expect(result.previousGlobalTvl).toBe(850);
+  });
+
+  it.each([[10, 10], [9, 10], [0, 10], [10, 11]])("cannot replace a clean $100M top ten with a disjoint $100M cohort (%i of %i retained)", async (retained, coverage) => {
+    const fixtures = createLatestSchemaFixtureTracker();
+    const { sqlite, db } = fixtures.open();
+    try {
+      const original = ACTIVE_STABLECOINS.slice(0, 10);
+      const replacement = ACTIVE_STABLECOINS.slice(10, 20);
+      for (const [generationId, at] of [["clean", now - 7200], ["degraded", now - 3600]] as const) {
+        sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+          (generation_id, started_at, state, expected_row_count, created_at) VALUES (?, ?, 'published', 11, ?)`)
+          .run(generationId, at, at);
+        const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: true, currentGlobalTvl: 1e8, currentCoverage: coverage }));
+        sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
+          VALUES ('sync-dex-liquidity', ?, 100, 'ok', ?)`).run(at, JSON.stringify({
+            ...metadata, quality: { degraded: generationId === "degraded" }, persistence: { skipped: false, generationId },
+          }));
+      }
+      const insert = sqlite.prepare(`INSERT INTO dex_liquidity_run_rows
+        (generation_id, stablecoin_id, symbol, total_tvl_usd, effective_tvl_usd, coverage_class, updated_at)
+        VALUES ('clean', ?, 'USD', 10000000, 10000000, 'primary', ?)`);
+      for (const { id } of original.slice(0, retained)) insert.run(id, now - 7200);
+      const publish = sqlite.prepare(`INSERT INTO dex_liquidity
+        (stablecoin_id, symbol, total_tvl_usd, effective_tvl_usd, coverage_class, updated_at, publication_state, publication_generation_id)
+        VALUES (?, 'USD', ?, ?, 'primary', ?, 'published', 'degraded')`);
+      publish.run("__global__", 1e8, 1e8, now - 3600);
+      for (const { id } of original) publish.run(id, 1e7, 1e7, now - 3600);
+      const result = await analyze({
+        db, dlYieldsAvailable: true, globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: 1e8 },
+        scoreResults: new Map(replacement.map(({ id }) => [id, { ...BASE_SCORE_RESULT, tvl: 1e7, effectiveTvl: 1e7 }])),
+      });
+      const recovered = retained === coverage;
+      expect(result).toMatchObject({
+        previousGlobalTvl: 1e8, previousCoverage: coverage, hardValueGuard: false, hardCoverageGuard: false,
+        requiredBaselineUnavailable: !recovered, hardMajorCoverageGuard: recovered,
+        previousTop10GuardTvl: recovered ? 1e8 : null, currentTop10GuardTvl: recovered ? 0 : null,
+      });
+    } finally {
+      fixtures.closeAll();
+    }
+  });
+
+  it("keeps optional class telemetry and later incomplete cohorts out of the clean reference decision", async () => {
+    const first = await analyze(input(undefined, false, { failClasses: true }));
+    expect(first.sourceCoverage.emergencyFloorFailures).toEqual([]);
+    const next = await analyze(input(first.sourceCoverage, false, { missingCohorts: true }));
+    expect(next.sourceCoverage.emergencyFloorFailures).toEqual([]);
+    expect(next.sourceCoverage.cleanReference).toEqual(first.sourceCoverage.cleanReference);
+  });
+
+  it.each(["unreviewed", "constructor", "gecko_terminal"])("checks raw registry source %s through merge and emergency admission", async (source) => {
+    const fixtures = createLatestSchemaFixtureTracker();
+    const { sqlite, db } = fixtures.open();
+    try {
+      sqlite.prepare(`INSERT INTO dex_pool_registry
+        (pool_id, stablecoin_id, source, chain, protocol, dex_id, symbol, tvl_usd, volume_24h,
+         pool_type, price_usd, discovered_at, refreshed_at)
+        VALUES ('ethereum:0x0000000000000000000000000000000000000abc', ?, ?, 'ethereum',
+          'uniswap-v3', 'uniswap-v3', 'USDC/USDT', 100000, 50000, 'gt-concentrated', 1, ?, ?)`)
+        .run(ids[0]!, source, now - 86400, now);
+      const metrics = new Map<string, SourcePoolGraph>();
+      const merged = await mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), now, new Map());
+      const candidate = input();
+      const pools = candidate.retainedPoolsByStablecoin.get(ids[0]!)!;
+      pools.splice(0, 1, ...(metrics.get(ids[0]!)?.pools ?? []));
+      const result = await analyze({ ...candidate, registryRowsRead: merged.registryRowsRead, stagedMergedCount: merged.mergedCount });
+      const reviewed = source === "gecko_terminal";
+      expect(merged.registryRowsRead).toBe(1);
+      expect(merged.mergedCount).toBe(reviewed ? 1 : 0);
+      expect(merged.skipDimensions.map(({ reason }) => reason)).toEqual(reviewed ? [] : ["unknown_source"]);
+      expect(result.sourceCoverage.emergencyFloorFailures).toEqual(reviewed ? [] : ["registry-evidence-missing"]);
+    } finally {
+      fixtures.closeAll();
+    }
+  });
+
+  it.each(["remembered", "unknown", "unmeasured", "ticker", "missing count", "no Protocols"])(
+    "rejects insufficient independent evidence (%s)", async (kind) => {
+      const candidate = input();
+      const pools = candidate.retainedPoolsByStablecoin.get(ids[0]!)!;
+      if (kind === "remembered") pools[1] = makePool({ source: "direct_api", extra: { measurement: measured } });
+      if (kind === "unknown") Object.assign(pools[0]!, { source: "unreviewed" });
+      if (kind === "unmeasured") pools[0] = makePool({ source: "cg_onchain" });
+      if (kind === "ticker") pools[0]!.source = "cg_tickers";
+      if (kind === "missing count") candidate.stagedMergedCount = NaN;
+      const result = await analyze({ ...candidate, dlProtocolsAvailable: kind !== "no Protocols" });
+      expect(result.sourceCoverage.emergencyFloorFailures).toContain(kind === "remembered" ? "direct-evidence-missing"
+        : kind === "no Protocols" ? "dl-protocols-unavailable" : "registry-evidence-missing");
+    },
+  );
+
+  it("accepts each exact floor and preserves the clean cohort beyond the history window", async () => {
+    const first = await analyze(input());
+    expect(first.sourceCoverage).toMatchObject({
+      ratedCoverage: 9, emergencyFloorFailures: [], cleanReference: { generationId: "clean", ratedCoverage: 10, globalTvl: 1000 },
+    });
+    const second = input(first.sourceCoverage);
+    second.globalAgg.totalTvl = 849;
+    second.scoreResults.get(ids[2]!)!.score = null;
+    second.scoreResults.get(ids[0]!)!.tvl = 59;
+    const analysis = await analyze(second);
+    expect(analysis.sourceCoverage.cleanReference).toEqual(first.sourceCoverage.cleanReference);
+    expect(analysis.previousGlobalTvl).toBe(1000);
+    expect(analysis.previousTop10GuardTvl).toBe(1000);
+    expect(analysis.sourceCoverage.emergencyFloorFailures).toEqual([
+      "rated-coverage", "global-tvl", "top-ten-tvl", "watchlist-tvl:usdc-circle",
+    ]);
+  });
+
+  it.each([
+    "registry-evidence-missing", "direct-evidence-missing", "stage-stale", "activity-coverage", "clean-baseline-unavailable",
+  ])("holds publication on %s", async (failure) => {
+    const candidate = input(undefined, failure === "clean-baseline-unavailable");
+    if (failure === "stage-stale") candidate.sourceSlotStartedAt = now - 3301;
+    if (failure === "registry-evidence-missing") candidate.registryRowsRead = 0;
+    if (failure === "direct-evidence-missing") candidate.directPoolsAccepted = 0;
+    if (failure === "activity-coverage") candidate.globalAgg.volumeAvailability["24h"].volumeCoverage = 0.499;
+    expect((await analyze(candidate)).sourceCoverage.emergencyFloorFailures).toContain(failure);
+  });
+});
+
 describe("analyzeDexLiquidityPostScoring", () => {
   it.each([
     [null, true], ["{", true], ["{}", true], ["failed", true], ["partial", true],
@@ -290,7 +464,7 @@ describe("analyzeDexLiquidityPostScoring", () => {
       const prepare = db.prepare.bind(db);
       return vi.spyOn(db, "prepare").mockImplementation((sql) => { if (sql.includes(fragment)) throw new Error("read failed"); return prepare(sql); });
     };
-    return { run, failReads, close: () => fixtures.closeAll() };
+    return { run, failReads, sqlite, close: () => fixtures.closeAll() };
   }
 
   it("alerts on a loss after a deferred run and keeps it open through inflated runs", async () => {
@@ -343,15 +517,97 @@ describe("analyzeDexLiquidityPostScoring", () => {
     }
   });
 
+  it.each(["missing", "degraded", "incomplete", "unmatched"])("refuses a %s publishing run for settled TVL", async (kind) => {
+    const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: kind !== "incomplete", currentGlobalTvl: 1e8 }));
+    metadata.persistence = { generationId: kind === "unmatched" ? "other" : "prior", skipped: false };
+    const result = await analyze({ db: mockAnalysisDb([
+      matchFirst("SELECT total_tvl_usd, updated_at", { total_tvl_usd: 1e8, updated_at: 20,
+        chain_tvl_json: '{"base":100000000}', publication_generation_id: "prior" }),
+      matchFirst("$.poolIdentity.deferred", { id: 1, status: kind === "degraded" ? "degraded" : "ok", deferred_type: "integer", deferred: 0 }),
+      matchRows("SELECT started_at, status, metadata", kind === "missing" ? [] :
+        [{ id: 1, started_at: 20, status: "ok", metadata: JSON.stringify(metadata) }]),
+    ]) });
+    expect(result.sourceCoverage.chainTvlBaselineHeldReason).toBe(
+      kind === "missing" || kind === "unmatched" ? "previous-run-missing" : "previous-run-degraded");
+  });
+
+  it("cannot recover an emergency run's own TVL through the carried fallback", async () => {
+    const { run, sqlite, close } = chainTvlRuns();
+    try {
+      await run(2e7);
+      await run(3e7);
+      sqlite.exec(`UPDATE cron_runs SET status = 'degraded',
+        metadata = json_set(metadata, '$.sourceMode', 'yields-absent', '$.sourceCoverage.dlYieldsAvailable', json('false'))
+        WHERE id = (SELECT MAX(id) FROM cron_runs)`);
+      expect(await run(1e7)).toMatchObject({ held: "previous-run-degraded", candidates: [[2e7, 1e7, 1]] });
+    } finally {
+      close();
+    }
+  });
+
+  it.each([
+    ["yields-absent", false], ["quality", false], ["yields-absent", true],
+  ] as const)("preserves the clean generation after 13 %s publications (deferred read fails %s)", async (kind, failDeferred) => {
+    const { run, failReads, sqlite, close } = chainTvlRuns();
+    try {
+      await run(2e7);
+      for (let i = 0; i < 13; i++) {
+        await run(3e7 + i);
+        sqlite.prepare(`UPDATE cron_runs SET status = 'degraded',
+          metadata = json_set(metadata, '$.sourceMode', ?, '$.sourceCoverage.dlYieldsAvailable', json(?),
+            '$.quality.degraded', json('true'))
+          WHERE id = (SELECT MAX(id) FROM cron_runs)`).run(kind === "quality" ? "full" : kind, String(kind === "quality"));
+      }
+      const latest = sqlite.prepare(`SELECT json_extract(metadata, '$.sourceCoverage.cleanChainTvl') AS snapshot
+        FROM cron_runs ORDER BY id DESC LIMIT 1`);
+      const clean = { generationId: "g1700003600", tvl: { base: 2e7 } };
+      expect(JSON.parse(String(latest.get()?.snapshot))).toEqual(clean);
+      if (failDeferred) {
+        // A newer run in validated history does not own the published global row.
+        sqlite.exec(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
+          SELECT job, started_at + 1, duration_ms, status, json_set(metadata,
+            '$.persistence.generationId', 'other', '$.sourceCoverage.cleanChainTvl.generationId', 'other-clean',
+            '$.sourceCoverage.cleanChainTvl.tvl.base', 40000000)
+          FROM cron_runs ORDER BY id DESC LIMIT 1`);
+      }
+      const failure = failDeferred ? failReads("AS deferred_type") : null;
+      expect(await run(1e7)).toMatchObject({
+        held: failure ? "previous-run-pool-identity-read-failed" : "previous-run-degraded", candidates: [[2e7, 1e7, 1]],
+      });
+      expect(JSON.parse(String(latest.get()?.snapshot))).toEqual(clean);
+      expect(await run(1e7)).toMatchObject({ flags: ["chain-tvl-drop:base"], candidates: [[2e7, 1e7, 2]] });
+      failure?.mockRestore();
+    } finally {
+      close();
+    }
+  });
+
   it("keeps the settled baseline across failed baseline reads", async () => {
-    const { run, failReads, close } = chainTvlRuns();
+    const { run, failReads, sqlite, close } = chainTvlRuns();
     try {
       await run(2e7);
       await run(3e7, "191");
+      // Legacy runs have no generation-bound snapshot, so the clean-history read is still required.
+      sqlite.exec("UPDATE cron_runs SET metadata = json_remove(metadata, '$.sourceCoverage.cleanChainTvl')");
       const settledRead = failReads("$.sourceCoverage.settledChainTvl");
       expect(await run(3e7, "191")).toMatchObject({ held: "settled-chain-tvl-read-failed", candidates: [] });
       settledRead.mockRestore();
-      failReads("$.poolIdentity.deferred");
+      failReads("AS deferred_type");
+      expect(await run(1e7)).toMatchObject({ held: "previous-run-pool-identity-read-failed", candidates: [[2e7, 1e7, 1]] });
+    } finally {
+      close();
+    }
+  });
+
+  it("refuses a self-referencing chain snapshot and its own legacy candidate on an identity read failure", async () => {
+    const { run, failReads, sqlite, close } = chainTvlRuns();
+    try {
+      await run(2e7);
+      await run(3e7);
+      sqlite.exec(`UPDATE cron_runs SET metadata = json_set(metadata,
+        '$.sourceCoverage.cleanChainTvl.generationId', json_extract(metadata, '$.persistence.generationId'),
+        '$.sourceCoverage.cleanChainTvl.tvl.base', 30000000) WHERE id = (SELECT MAX(id) FROM cron_runs)`);
+      failReads("AS deferred_type");
       expect(await run(1e7)).toMatchObject({ held: "previous-run-pool-identity-read-failed", candidates: [[2e7, 1e7, 1]] });
     } finally {
       close();
@@ -779,13 +1035,14 @@ describe("analyzeDexLiquidityPostScoring", () => {
       scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: values(CURRENT)[1]! * share, effectiveTvl: values(CURRENT)[1]! * share }]]),
     }), db: mockAnalysisDb([
       matchFirst("SELECT total_tvl_usd, updated_at", { total_tvl_usd: values(published)[0], methodology_version: published, chain_tvl_json: '{"ethereum":2e9}', updated_at: 1, publication_generation_id: "previous" }),
-      matchFirst("$.poolIdentity.deferred", { deferred_type: "integer", deferred: 0 }, { allowUnused: true }),
+      matchFirst("$.poolIdentity.deferred", { status: "ok", id: 1, deferred_type: "integer", deferred: 0 }, { allowUnused: true }),
       { match: "ORDER BY total_tvl_usd DESC", rows: [{ stablecoin_id: "usdt-tether", total_tvl_usd: values(published)[1], effective_tvl_usd: values(published)[1] }] },
       matchRows("FROM cron_runs", runs.map((methodologyVersion) => {
         const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: true, currentGlobalTvl: values(methodologyVersion)[0]!, currentCoverage: 1,
           stagedPoolsMerged: 0, stagedPoolsSkipped: 0, priceObservationCoins: 0, measuredBalanceCoveragePct: 0, weakCoverageCoins: 0 }));
         metadata.sourceCoverage.retainedPoolCountBySourceFamily = { cg_onchain: 7_298 };
-        return { started_at: 1, status: "ok", metadata: JSON.stringify({ ...metadata, methodologyVersion }) };
+        metadata.persistence = { generationId: "previous", skipped: false };
+        return { id: 1, started_at: 1, status: "ok", metadata: JSON.stringify({ ...metadata, methodologyVersion }) };
       })),
     ]) });
     expect([analysis.hardValueGuard, analysis.nearValueGuard, analysis.hardMajorCoverageGuard, analysis.nearMajorCoverageGuard]).toEqual(Array(4).fill(tripped));

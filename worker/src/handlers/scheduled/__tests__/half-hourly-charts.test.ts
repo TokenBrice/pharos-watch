@@ -177,6 +177,7 @@ async function expectScoringStageRun(scheduledRuntime: ScheduledRuntimeContext) 
       publishShadowTargets: false,
       stageReadyDeadlineMs: scheduledRuntime.scheduledTimeMs! + 90_000,
       stageRecovery: {
+        dlYieldsDisabled: false,
         graphApiKey: null,
         coingeckoApiKey: scheduledRuntime.coingeckoApiKey,
         chainRpcs: scheduledRuntime.chainRpcs,

@@ -6,6 +6,8 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import { isRecord } from "@shared/lib/type-guards";
+import { DexLiquiditySourceModeSchema } from "../../lib/schemas";
+import { MIN_DL_YIELDS_DISTINCT_POOLS } from "../../lib/dl-yields-policy";
 import { executeAtomicBatch } from "../../lib/db";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
@@ -50,7 +52,8 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v17 (7.68): older captures carry pool values priced by the pool's own spot price.
 // v18 (7.69): older captures miss the held 24h zero of rows that list only a week, and its clock.
 // v19 (7.74): older captures carry Aero pools without native 24h volume or its window clock.
-const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 19;
+// v20: explicit source mode gates emergency publication. v19 can derive it from the availability flag.
+const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 20;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 /** The deepest pools suffice for probe planning and keep a metric record far below the chunk cap. */
@@ -125,7 +128,7 @@ type ScoringStageRecord =
       pricingTargetsTransported?: true;
       pricingObservedPoolIds?: string[];
       pricingCarryDisabled?: true;
-      schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
+      schemaVersion: 19 | typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
       // Optional fields for pricing-only catalog sync, added within v18.
@@ -344,6 +347,8 @@ function* iterateScoringStageRecords(
   let priceObservations: Map<string, (DexPriceObs | undefined)[]> | null = sourceState.priceObservations;
   const source: SourceHeader = {
     validationReferences: sourceState.validationReferences,
+    sourceMode: sourceState.sourceMode,
+    sourceModeReason: sourceState.sourceModeReason,
     dlYieldsAvailable: sourceState.dlYieldsAvailable,
     dlProtocolsAvailable: sourceState.dlProtocolsAvailable,
     primaryRawPoolCount: sourceState.primaryRawPoolCount,
@@ -640,7 +645,7 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       if (decoder.sourceHeader || decoder.poolHeader) {
         throw new Error("DEX liquidity scoring stage contains duplicate header records");
       }
-      if (record.schemaVersion !== DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION) {
+      if (record.schemaVersion !== 19 && record.schemaVersion !== DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION) {
         if (!Number.isSafeInteger(record.schemaVersion) || record.schemaVersion <= 0) {
           throw new Error("DEX liquidity scoring stage contains an invalid payload version");
         }
@@ -648,6 +653,42 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       }
       if (!isRecord(record.source) || !isRecord(record.pool)) {
         throw new Error("DEX liquidity scoring stage contains an invalid header");
+      }
+      if (!Array.isArray(record.source.criticalSourceFailures) ||
+          record.source.criticalSourceFailures.some((id) => typeof id !== "string" || !id.trim()) ||
+          !Array.isArray(record.source.failedSources) ||
+          record.source.failedSources.some((id) => typeof id !== "string" || !id.trim()) ||
+          !Array.isArray(record.source.fallbackSignals) ||
+          record.source.fallbackSignals.some((signal) => typeof signal !== "string" || !signal.trim()) ||
+          typeof record.source.dlYieldsAvailable !== "boolean" || typeof record.source.dlProtocolsAvailable !== "boolean" ||
+          !Number.isSafeInteger(record.source.primaryRawPoolCount) || record.source.primaryRawPoolCount < 0 ||
+          (record.source.dlYieldsAvailable && (
+            record.source.primaryRawPoolCount < MIN_DL_YIELDS_DISTINCT_POOLS ||
+            record.source.failedSources.includes("defillama-yields") ||
+            record.source.criticalSourceFailures.includes("defillama-yields") ||
+            record.source.fallbackSignals.includes("dl-yields-unavailable") ||
+            ("dlYieldsDisabled" in record.source && record.source.dlYieldsDisabled !== false) ||
+            // The producer sets this field only from dlYieldsFailureReason.
+            record.source.sourceModeReason !== undefined
+          )) ||
+          (record.source.dlProtocolsAvailable !== true && !record.source.criticalSourceFailures.includes("defillama-protocols"))) {
+        throw new Error("DEX liquidity scoring stage contains invalid source evidence");
+      }
+      const accepted = record.pool.directApiIntegration?.acceptedByProtocolChain;
+      if (!isRecord(accepted) || Object.values(accepted).some((count) => !Number.isSafeInteger(count) || count < 0) ||
+          !Number.isSafeInteger(record.pool.stagedMergedCount) || record.pool.stagedMergedCount < 0 ||
+          (record.pool.registryRowsRead !== undefined &&
+            (!Number.isSafeInteger(record.pool.registryRowsRead) || record.pool.registryRowsRead < 0))) {
+        throw new Error("DEX liquidity scoring stage contains invalid source counts");
+      }
+      if (record.schemaVersion === 19) {
+        record.source.sourceMode = record.source.dlYieldsAvailable ? "full" : "yields-absent";
+        record.source.criticalSourceFailures = record.source.criticalSourceFailures.filter((id) => id !== "defillama-yields");
+      }
+      if (!DexLiquiditySourceModeSchema.safeParse(record.source.sourceMode).success ||
+        (record.source.sourceMode === "full") !== record.source.dlYieldsAvailable ||
+        (record.source.sourceModeReason !== undefined && typeof record.source.sourceModeReason !== "string")) {
+        throw new Error("DEX liquidity scoring stage contains an invalid source mode");
       }
       assertTimestamp("registryEvaluatedAtSec", record.pool.registryEvaluatedAtSec);
       const rejectedAssets = record.pool.closureValuationRejectedAssetIds;

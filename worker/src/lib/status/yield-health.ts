@@ -592,7 +592,7 @@ const NON_DL_COVERAGE_AUDIT_COUNT_FIELDS = [
   ["staleVenueRiskScoreCount", "staleVenueRiskScores"],
 ] as const;
 
-const DL_ONLY_COVERAGE_AUDIT_COUNT_FIELDS = [
+const DL_POOL_AUDIT_COUNT_FIELDS = [
   ["unmatchedHighTvlPoolCount", "unmatchedHighTvlPools"],
   ["missingProtocolCount", "missingProtocols"],
   ["nativeExactPoolRecommendationCount", "nativeExactPoolRecommendations"],
@@ -603,17 +603,22 @@ const DL_ONLY_COVERAGE_AUDIT_COUNT_FIELDS = [
 
 const COVERAGE_AUDIT_COUNT_FIELDS = [
   ...NON_DL_COVERAGE_AUDIT_COUNT_FIELDS,
-  ...DL_ONLY_COVERAGE_AUDIT_COUNT_FIELDS,
+  ...DL_POOL_AUDIT_COUNT_FIELDS,
 ] as const;
 
 type CoverageAuditCountKey = typeof COVERAGE_AUDIT_COUNT_FIELDS[number][0];
 type CoverageAuditCounts = Record<CoverageAuditCountKey, number | null>;
 
+function skippedPoolCount(payload: Record<string, unknown> | null, key: CoverageAuditCountKey): boolean {
+  return (payload?.dlPoolChecksSkipped === true || payload?.mode === "non-dl")
+    && DL_POOL_AUDIT_COUNT_FIELDS.some(([field]) => field === key);
+}
+
 function buildCoverageAuditCounts(payload: Record<string, unknown> | null): CoverageAuditCounts {
   return Object.fromEntries(
     COVERAGE_AUDIT_COUNT_FIELDS.map(([countKey, arrayKey]) => [
       countKey,
-      getCount(payload, countKey, arrayKey),
+      skippedPoolCount(payload, countKey) ? null : getCount(payload, countKey, arrayKey),
     ]),
   ) as CoverageAuditCounts;
 }
@@ -645,13 +650,13 @@ function hasValidNonDlSupplementalInventory(value: unknown): boolean {
 function hasCoverageAuditEvidence(payload: Record<string, unknown> | null): boolean {
   if (payload == null) return false;
   if (payload.mode === "non-dl") {
-    // Non-DL coverage audits intentionally omit DL-only count/array pairs (ADR-28:
+    // Non-DL coverage audits intentionally omit or null DL-only count/array pairs (ADR-28:
     // unavailable DL counts remain null rather than zero). Admit them via their
     // required non-DL evidence while still rejecting malformed optional DL fields.
     return NON_DL_COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
       hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, true),
     )
-      && DL_ONLY_COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
+      && DL_POOL_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
         hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, false),
       )
       && hasValidNonDlSupplementalInventory(payload.supplementalInventory)
@@ -660,7 +665,7 @@ function hasCoverageAuditEvidence(payload: Record<string, unknown> | null): bool
   }
   if (payload.mode != null && payload.mode !== "dl") return false;
   return COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
-    hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, true),
+    hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, !skippedPoolCount(payload, countKey)),
   );
 }
 
@@ -1049,6 +1054,9 @@ export async function loadYieldHealthSummary(
     STATUS_YIELD_HEALTH_THRESHOLDS.coverageAuditMaxAgeSec,
     { missingIs: "unknown", degradedAfterOne: true },
   );
+  const dlPoolChecksSkipped = coverageAuditPayload?.dlPoolChecksSkipped === true;
+  const poolFallback = getString(getObject(coverageAuditPayload?.poolMeta)?.fallbackMode);
+  const poolFailure = dlPoolChecksSkipped && poolFallback !== "disabled";
   const coverageAuditCounts = buildCoverageAuditCounts(coverageAuditPayload);
   const reviewSummary = getObject(coverageAuditPayload?.operatorReviewSummary);
   const visibleHeadlineGapCount = getNumber(reviewSummary?.visibleHeadlineGapCount);
@@ -1075,7 +1083,7 @@ export async function loadYieldHealthSummary(
     (headlineGapCount ?? 0) > COVERAGE_AUDIT_QUEUE_BUDGET.headlineGaps ||
     (recommendationCandidateCount ?? 0) > COVERAGE_AUDIT_QUEUE_BUDGET.recommendationCandidates;
   const coverageAuditStatus: YieldHealthFieldStatus =
-    queueOverBudget && coverageAuditFreshness === "healthy" ? "degraded" : coverageAuditFreshness;
+    (queueOverBudget || poolFailure) && coverageAuditFreshness === "healthy" ? "degraded" : coverageAuditFreshness;
   const coverageAuditQueue = buildCoverageAuditQueue(coverageAuditPayload);
   const comparisonAnchorFreshness = buildComparisonAnchorFreshnessSummary(crons);
   const liveSafetyHydration = await buildLiveSafetyHydration(db, now, safetySnapshot, rankingUpdatedAt);
@@ -1126,7 +1134,8 @@ export async function loadYieldHealthSummary(
       timestampReason: assessFreshnessTimestamp(now, coverageAuditUpdatedAt).reason,
       maxAgeSec: STATUS_YIELD_HEALTH_THRESHOLDS.coverageAuditMaxAgeSec,
       status: coverageAuditStatus,
-      unavailableReason: coverageAuditUnavailableReason,
+      dlPoolChecksSkipped,
+      unavailableReason: coverageAuditUnavailableReason ?? (poolFailure ? `dl-pools:${poolFallback ?? "unavailable"}` : null),
       headlineGapCount,
       recommendationCandidateCount,
       queueBudget: COVERAGE_AUDIT_QUEUE_BUDGET,
