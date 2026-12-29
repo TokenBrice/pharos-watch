@@ -1,5 +1,6 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { parseTrailingFeePips } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
   computePoolPairQuality,
   computePoolQualityContribution,
@@ -8,6 +9,7 @@ import {
 } from "./pool-helpers";
 import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
 import type { CurvePoolEntry, LiquidityFallbackCounters, SourcePoolGraph } from "./types";
+import type { NativeScoringPool } from "./native-scoring-pools";
 import type { CurveBasePoolOverlapEvidence } from "./process-pool-protocol-enrichment";
 import type {
   PoolExecutionCapability,
@@ -23,9 +25,10 @@ export function accumulatePoolMetrics(
   capability: PoolExecutionCapability,
   stablecoinId: string,
   fallbackCounters?: LiquidityFallbackCounters,
-): void {
+  native?: NativeScoringPool,
+): boolean {
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
-  if (!meta) return;
+  if (!meta) return false;
   const { pool, poolSymbols, protocol, chainNorm } = identity;
   const curveData: (CurvePoolEntry & CurveBasePoolOverlapEvidence) | undefined = enrichment.curveData;
   const {
@@ -71,8 +74,8 @@ export function accumulatePoolMetrics(
     pairQuality,
   );
 
-
-  const poolPrice = curveData?.tokenPrices[stablecoinId];
+  // Keep a matched Curve mark on its Yields pool without promoting it to a direct quote.
+  const poolPrice = curveData?.tokenPrices[stablecoinId] ?? native?.pricesById?.[stablecoinId];
   // Preserve the native physical identity after a proven address/unique-token join.
   // A two-token discovery row cannot dedupe a three-token Curve fingerprint.
   const exactCurveAddress = enrichment.curveAddressMatch ? curveData?.poolAddress : undefined;
@@ -84,21 +87,35 @@ export function accumulatePoolMetrics(
     exactCurveAddress != null && (rowPoolAddress == null || rowPoolAddress === canonicalEvmAddress(exactCurveAddress));
   const reviewedLock = exactReviewedCurveJoin ? curveData?.permanentLiquidity : undefined;
   const curveBasePoolOverlap = exactReviewedCurveJoin ? curveData?.curveBasePoolOverlap : undefined;
+  const reserves = exactReviewedCurveJoin && enrichment.hasMeasuredBalance && curveData?.censusReservesConfirmed
+    ? curveData.executionCoins : undefined;
+  const reserveUsd = reserves && reserves.length >= 2 &&
+    reserves.every(({ balance, usdPrice }) => Number.isFinite(balance) && balance >= 0 && Number.isFinite(usdPrice) && usdPrice > 0)
+    ? reserves.reduce((sum, coin) => sum + coin.balance * coin.usdPrice, 0) : null;
+  const feeTierPips = native?.feePips ?? parseTrailingFeePips(pool.poolMeta);
   metric.pools.push({
     poolId,
     candidateFingerprint: buildPoolFingerprint(chainNorm, pool.project, pool.underlyingTokens ?? []) ?? undefined,
     project: protocol,
     chain: chainNorm,
     tvlUsd: rawContribTvl,
+    ...(native?.reserveVerified || reserveUsd != null && Number.isFinite(reserveUsd) && rawContribTvl > 0 && rawContribTvl <= reserveUsd
+      ? { reserveVerified: true as const } : {}),
+    ...(feeTierPips != null ? { feeTierPips } : {}),
+    ...(native?.protocol === "uniswap-v3"
+      ? { nativeV3Tokens: [native.tokens[0]!.address, native.tokens[1]!.address] as const } : {}),
     ...(curveBasePoolOverlap ? { curveBasePoolOverlap } : {}),
     symbol: pool.symbol,
     volumeUsd1d,
     volumeUsd7d,
-    volumeReading: { volume24hUsd: volumeUsd1d, volume7dUsd: volumeUsd7d, observedAtSec: volumeObservedAtSec },
+    volumeReading: native?.volumeReading ?? { volume24hUsd: volumeUsd1d, volume7dUsd: volumeUsd7d, observedAtSec: volumeObservedAtSec },
     poolType: resolvedPoolType,
-    source: "dl",
-    ...(poolPrice != null ? { price: poolPrice } : {}),
-    ...(poolPrice != null ? { priceObservedAt: curveData?.priceObservedAt ?? null } : {}),
+    source: native ? "direct_api" : "dl",
+    ...(poolPrice != null ? {
+      price: poolPrice,
+      priceObservedAt: curveData?.priceObservedAt ?? native?.indexedAtSec ?? null,
+      ...(native ? { priceSource: "direct_api" as const } : {}),
+    } : {}),
     extra: {
       ...(curveData
         ? {
@@ -130,4 +147,5 @@ export function accumulatePoolMetrics(
       },
     },
   });
+  return true;
 }

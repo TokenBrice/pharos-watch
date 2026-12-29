@@ -35,6 +35,7 @@ import {
   isBelowFloorReading,
   needsCgPoolValue,
   type CgPoolValuer,
+  createCgPoolValues,
   type CgPoolValues,
 } from "./coingecko-pool-value";
 import { DISCOVERY_STAGE_TIMEOUT_MS, type CrawlStageContext, knownPoolIdKey, toStagedPool } from "./staged-pool";
@@ -137,6 +138,7 @@ interface CgOnchainPoolAdmissionInput {
   coherence: PoolPriceCoherenceAdmissionGate;
   /** The pool's entry in `CgPoolValues`; turnover uses the lower reserve. */
   valueUsd: number | null | undefined;
+  reserveVerified?: boolean;
 }
 
 /** Why the CG onchain admission policy refused a pool row, in gate order. */
@@ -170,6 +172,7 @@ export function admitCgOnchainPool({
   context,
   coherence,
   valueUsd,
+  reserveVerified,
 }: CgOnchainPoolAdmissionInput): CgOnchainPoolAdmission {
   if (isBlockedDexId(parsed.dexId)) return { reason: "blocked-dex" };
   if (isSharedExchangeBalance(chain, parsed.dexId)) return { reason: "shared-exchange-balance" };
@@ -199,7 +202,7 @@ export function admitCgOnchainPool({
   const retired = bounded < CG_ONCHAIN_MIN_RESERVE_USD;
   if (!retired && exceedsPoolTurnoverLimit(bounded, volume24h)) return { reason: "turnover-ceiling" };
   return {
-    pool: buildCgStagedPool({ pool, parsed, poolId, chain, context }, {
+    pool: buildCgStagedPool({ pool, parsed, poolId, chain, context, reserveVerified: reserveVerified && valueUsd != null }, {
       tvlUsd: bounded,
       volume24h: retired ? null : volume24h,
       priceUsd: !retired && hasUsablePrice ? priceRaw : null,
@@ -208,7 +211,7 @@ export function admitCgOnchainPool({
 }
 
 export function buildCgStagedPool(
-  { pool, parsed, poolId, chain, context }: Pick<CgOnchainPoolAdmissionInput, "pool" | "parsed" | "poolId" | "chain" | "context">,
+  { pool, parsed, poolId, chain, context, reserveVerified }: Pick<CgOnchainPoolAdmissionInput, "reserveVerified" | "pool" | "parsed" | "poolId" | "chain" | "context">,
   reading: Pick<StagedPool, "tvlUsd" | "volume24h" | "priceUsd">,
 ): StagedPool {
   const { qualityMultiplier, poolType, feePercentage, lockedLiquidityPct, balanceRatio } = classifyCgPool(
@@ -233,7 +236,10 @@ export function buildCgStagedPool(
     quoteSymbol: null,
     lockedLiqPct: lockedLiquidityPct,
     rawJson: reading.tvlUsd != null && (reading.tvlUsd >= CG_POOL_VALUE_MIN_RESERVE_USD || reading.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD)
-      ? JSON.stringify({ identityReviewVersion: CG_POOL_REVIEW_VERSION }) : null,
+      ? JSON.stringify({
+          identityReviewVersion: CG_POOL_REVIEW_VERSION,
+          ...(reserveVerified && reading.tvlUsd > 0 ? { reserveVerified: true, reserveVerifiedTvlUsd: reading.tvlUsd } : {}),
+        }) : null,
     ...reading,
   });
 }
@@ -253,7 +259,7 @@ async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, t
   valuePools: CgPoolValuer;
   dependencies: CoinGeckoPoolsStageDependencies;
 }): Promise<CgPoolValues> {
-  const values = new Map<string, number | null>();
+  const values = createCgPoolValues();
   const listings = new Map<string, ParsedPool>();
   const batches: string[][] = [];
   for (const pool of pools) {
@@ -300,7 +306,10 @@ async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, t
     const bounded = await valuePools(chain, [...large.values()].map(({ pool }) => pool), context.signal, context.deadlineMs);
     for (const [address, { reserve }] of large) {
       const value = bounded.get(address);
-      if (value != null) values.set(address, Math.min(value, reserve));
+      if (value != null) {
+        values.set(address, Math.min(value, reserve));
+        if (bounded.reserveVerified?.has(address)) values.reserveVerified.add(address);
+      }
     }
   }
 
@@ -430,6 +439,7 @@ export async function crawlCoinGeckoPoolsStage({
           context,
           coherence: coherenceRejections,
           valueUsd: values?.get(parsed.poolAddress),
+          reserveVerified: values?.reserveVerified?.has(parsed.poolAddress),
         });
         if (!("pool" in admission)) {
           const refused = values?.get(parsed.poolAddress) === null || admission.reason === "value-unavailable";

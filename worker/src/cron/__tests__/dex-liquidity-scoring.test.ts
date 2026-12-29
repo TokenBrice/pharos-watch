@@ -81,6 +81,20 @@ describe("dex-liquidity scoring", () => {
     fixtures.closeAll();
   });
 
+  it.each(["full", "yields-absent", "direct-only"] as const)("uses the %s volume thresholds at final scoring", async (sourceMode) => {
+    const pools = withReadings([
+      makePool({ poolId: "ethereum:quiet", tvlUsd: 25e6, volumeUsd1d: 500 }),
+      makePool({ poolId: "ethereum:verified", source: "direct_api", reserveVerified: true, tvlUsd: 25e6, volumeUsd1d: 500 }),
+      makePool({ poolId: "ethereum:large", source: "direct_api", reserveVerified: true, tvlUsd: 75e6, volumeUsd1d: 20_000 }),
+      makePool({ poolId: "ethereum:above", tvlUsd: 100e6 + 1, volumeUsd1d: 20_000 }),
+    ]);
+    const scored = await computeStablecoinScores(
+      makeQueryDb(), new Map([graphFor("usdc-circle", "USDC", pools)]), new Map(), undefined, SCORING_CLOCK_SEC,
+      undefined, undefined, undefined, "none", undefined, undefined, undefined, undefined, undefined, { sourceMode },
+    );
+    expect(scored.globalAgg.totalTvl).toBe(sourceMode === "full" ? 125e6 : 25e6);
+  });
+
   it("preserves gross Fluid inventory and volumes while scoring only usable swaps", async () => {
     const address = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c";
     const clock = { poolAddress: address, checkedAtSec: SCORING_CLOCK_SEC - 10, maxAgeSec: 3600 };
@@ -432,8 +446,8 @@ describe("dex-liquidity scoring", () => {
 
   it.each([true, false])("keeps global retained TVL coherent above protocol caps (complete volume: %s)", async (complete) => {
     const [ethereum, base] = withReadings([
-      makePool({ poolId: "ethereum:trusted", project: "curve", chain: "ethereum", tvlUsd: 80_000_000, source: "dl" }),
-      makePool({ poolId: "base:trusted", project: "curve", chain: "base", tvlUsd: 80_000_000, source: "direct_api" }),
+      makePool({ poolId: "ethereum:trusted", project: "curve", chain: "ethereum", tvlUsd: 40_000_000, source: "dl" }),
+      makePool({ poolId: "base:trusted", project: "curve", chain: "base", tvlUsd: 40_000_000, source: "direct_api", reserveVerified: true }),
     ]);
     if (!complete) base!.volumeReading = undefined;
     const usdcPools = [ethereum!, base!, ...withReadings([
@@ -444,19 +458,19 @@ describe("dex-liquidity scoring", () => {
     const result = await computeStablecoinScores(
       makeQueryDb(),
       new Map([graphFor("usdc-circle", "USDC", usdcPools), graphFor("usdt-tether", "USDT", [{ ...ethereum! }])]),
-      new Map([["curve", 100_000_000]]), undefined, SCORING_CLOCK_SEC,
+      new Map([["curve", 50_000_000]]), undefined, SCORING_CLOCK_SEC,
     );
 
     expect(result.globalAgg).toMatchObject({
-      totalTvl: 160_000_000, totalVol24h: complete ? 2_000_000 : null, poolCount: 2, chainCount: 2,
-      protocolTvl: { curve: 160_000_000 }, chainTvl: { ethereum: 80_000_000, base: 80_000_000 },
+      totalTvl: 80_000_000, totalVol24h: complete ? 2_000_000 : null, poolCount: 2, chainCount: 2,
+      protocolTvl: { curve: 80_000_000 }, chainTvl: { ethereum: 40_000_000, base: 40_000_000 },
     });
     expect(result.globalAgg.volumeAvailability["24h"]).toMatchObject({
-      retainedTvlUsd: 160_000_000, admittedTvlUsd: complete ? 160_000_000 : 80_000_000,
+      retainedTvlUsd: 80_000_000, admittedTvlUsd: complete ? 80_000_000 : 40_000_000,
       partialGrossUsd: complete ? 2_000_000 : 1_000_000, volumeCoverage: complete ? 1 : 0.5,
     });
-    expect(result.retainedPoolsByStablecoin.get("usdc-circle")?.map((p) => p.tvlUsd)).toEqual([80_000_000, 80_000_000]);
-    expect(result.diagnostics.globalProtocolOverCapUsd).toBe(60_000_000);
+    expect(result.retainedPoolsByStablecoin.get("usdc-circle")?.map((p) => p.tvlUsd)).toEqual([40_000_000, 40_000_000]);
+    expect(result.diagnostics.globalProtocolOverCapUsd).toBe(30_000_000);
     expect(result.diagnostics.protocolTvlQuarantine.tvlUsd).toBe(0);
     expect(result.diagnostics.fallbackCounters).toMatchObject({
       retainedExclusionBlockedDex: 1, retainedExclusionLargePoolLowVolume: 1,

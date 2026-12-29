@@ -89,6 +89,11 @@ export function addSecondaryPoolContribution(
       : pool.feeTierBps;
 
 
+  const volume7dUsd =
+    pool.volume7dUsd != null && Number.isFinite(pool.volume7dUsd) && pool.volume7dUsd >= 0
+      ? pool.volume7dUsd
+      : null;
+
   const poolEntry: PoolEntry = {
     poolId: incomingPoolId,
     project: protocol,
@@ -97,15 +102,18 @@ export function addSecondaryPoolContribution(
     ...(pool.curveBasePoolOverlap ? { curveBasePoolOverlap: pool.curveBasePoolOverlap } : {}),
     symbol: pool.symbol,
     volumeUsd1d: pool.volume24hUsd,
-    volumeUsd7d: pool.volume7dUsd ?? null,
+    volumeUsd7d: volume7dUsd,
     volumeReading: {
       volume24hUsd: pool.volume24hUsd,
-      volume7dUsd: pool.volume7dUsd ?? null,
+      volume7dUsd,
       observedAtSec: pool.volumeObservedAtSec ?? null,
-      ...(pool.volumeDeadPoolSignature ? { deadPoolSignature: true } : {}),
+      ...(pool.volume7dObservedAtSec !== undefined ? { volume7dObservedAtSec: pool.volume7dObservedAtSec } : {}),
+      ...(pool.volume24hSource ? { volume24hSource: pool.volume24hSource } : {}),
+      ...(pool.volumeDeadPoolSignature && (volume7dUsd ?? 0) <= 0 ? { deadPoolSignature: true } : {}),
     },
     poolType: pool.poolType,
     source: pool.sourceFamily,
+    ...(pool.reserveVerified ? { reserveVerified: true as const } : {}),
     ...(pool.price > 0 ? { price: pool.price } : {}),
     ...(pool.price > 0 ? { priceObservedAt: pool.priceObservedAt ?? null } : {}),
     ...(pool.priceCounterparty ? { priceCounterparty: pool.priceCounterparty } : {}),

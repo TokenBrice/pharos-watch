@@ -294,7 +294,10 @@ describe("registry read-consumption clock", () => {
   });
 
   it("screens zero-trade outliers, preserving a healthy refresh", async () => {
-    const { metrics, result } = await merge([registryRow(1), registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000 })]);
+    const { metrics, result } = await merge([
+      registryRow(1, { raw_json: JSON.stringify({ identityReviewVersion: "cg-pool-v1", reserveVerified: true, reserveVerifiedTvlUsd: 17_459_718.7567 }) }),
+      registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000 }),
+    ]);
     expect(result.registryEvaluatedAtSec).toBe(READ_CLOCK);
     expect(result.mergedCount).toBe(2);
     expect(result.priceObservations.get("usdc-circle")?.map((o) => o.poolKey)).toEqual([poolId(2)]);

@@ -152,19 +152,38 @@ describe("fetchFluidPools", () => {
 describe("fetchRaydiumPools", () => {
   afterEach(() => { mockFetch = createFetchMock([], { requireMatch: true }); });
 
-  it("fetches concentrated and standard pools, maps to solana, and nulls zero prices", async () => {
+  it("fetches concentrated and standard pools, maps to solana, extracts week.volume, and nulls zero prices", async () => {
     mockFetch
       .mockResolvedValueOnce(raydiumPage([
-        makeRaydiumPool({ id: "poolAddr1", price: 0.9999, tvl: 42_000_000, mintAmountA: 20_000_000, mintAmountB: 22_000_000, day: { volume: 2_000_000 } }),
-        makeRaydiumPool({ id: "zeroPrice", price: 0 }),
+        makeRaydiumPool({ id: "poolAddr1", price: 0.9999, tvl: 42_000_000, mintAmountA: 20_000_000, mintAmountB: 22_000_000, day: { volume: 2_000_000 }, week: { volume: 14_500_000 } }),
+        makeRaydiumPool({ id: "zeroPrice", price: 0, week: { volume: 0 } }),
       ]))
-      .mockResolvedValueOnce(raydiumPage([makeRaydiumPool({ type: "Standard", id: "stdPool", price: 1.0001, feeRate: 0.0025 })]));
+      .mockResolvedValueOnce(raydiumPage([makeRaydiumPool({ type: "Standard", id: "stdPool", price: 1.0001, feeRate: 0.0025, week: { volume: -5 } })]));
     const pools = await fetchRaydiumPools();
     expect(pools.pools).toHaveLength(3);
-    expect(pools.pools[0]).toMatchObject({ source: "raydium", chain: "solana", poolType: "raydium-clmm", tvlUsd: 42_000_000, balances: [20_000_000, 22_000_000] });
+    expect(pools.pools[0]).toMatchObject({ source: "raydium", chain: "solana", poolType: "raydium-clmm", tvlUsd: 42_000_000, volume7dUsd: 14_500_000, balances: [20_000_000, 22_000_000] });
     expect(pools.pools[0].price).toBeCloseTo(0.9999);
     expect(pools.pools[1].price).toBeNull();
-    expect(pools.pools[2]).toMatchObject({ chain: "solana", poolType: "raydium-amm", balancesNormalized: true });
+    expect(pools.pools[1].volume7dUsd).toBe(0);
+    expect(pools.pools[2]).toMatchObject({ chain: "solana", poolType: "raydium-amm", volume7dUsd: null, balancesNormalized: true });
+  });
+
+  it("validates day and week independently and retains pools with missing day and valid week.volume", async () => {
+    const missingDay = makeRaydiumPool({ id: "missingDayPool", tvl: 2_500_000, week: { volume: 9_500_000 } });
+    delete (missingDay as Record<string, unknown>).day;
+    const nullDay = makeRaydiumPool({ id: "nullDayPool", tvl: 1_500_000, day: null, week: { volume: 3_250_000 } });
+    const badWeek = makeRaydiumPool({ id: "badWeekPool", tvl: 1_000_000, day: { volume: 125_000 }, week: "malformed" });
+    mockFetch
+      .mockResolvedValueOnce(raydiumPage([missingDay, nullDay, badWeek]))
+      .mockResolvedValueOnce(raydiumPage([]));
+    const result = await fetchRaydiumPools();
+    expect(result.ok).toBe(true);
+    expect(result.degraded).toBe(false);
+    expect(result.pools).toMatchObject([
+      { poolAddress: "missingDayPool", volume24hUsd: null, volume7dUsd: 9_500_000 },
+      { poolAddress: "nullDayPool", volume24hUsd: null, volume7dUsd: 3_250_000 },
+      { poolAddress: "badWeekPool", volume24hUsd: 125_000, volume7dUsd: null },
+    ]);
   });
 
   it.each([

@@ -45,7 +45,7 @@ import {
   runPinnedBlockCapture,
 } from "../../lib/evm-multicall-capture";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { retainedPoolVolumeSanityRejection } from "../../lib/dex-market-primitives/pool-volume-sanity";
+import { retainedPoolVolumeSanityRejection, type PoolVolumeMode } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import {
   classifyPoolCurveNavIntegrityFailure,
@@ -55,6 +55,7 @@ import {
   isCurveNavSpotQuoteCandidateShape,
   isTrackedNavTokenId,
   isDeadPool,
+  isPoolReserveVerified,
   normalizeCurveNavScoringRejectionReason,
   projectRetainedPoolPrice,
   type CurveNavQuoteRejectionRecord,
@@ -1147,12 +1148,12 @@ function admittedPoolVolume24hUsd(pool: PoolEntry, volumeClock: DexVolumeClock):
   return status === "measured" && typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ? volume : null;
 }
 
-function isEligibleRetainedPoolForNavQuote(pool: PoolEntry, volume24hUsd: number | null): boolean {
+function isEligibleRetainedPoolForNavQuote(pool: PoolEntry, volume24hUsd: number | null, mode?: PoolVolumeMode): boolean {
   if (
     isBlockedDexId(pool.project) ||
     !Number.isFinite(pool.tvlUsd) ||
     pool.tvlUsd <= 0 ||
-    retainedPoolVolumeSanityRejection(pool.tvlUsd, volume24hUsd) != null ||
+    retainedPoolVolumeSanityRejection(pool.tvlUsd, volume24hUsd, { mode, reserveVerified: isPoolReserveVerified(pool) }) != null ||
     isDeadPool({ tvlUsd: pool.tvlUsd, volumeUsd1d: volume24hUsd, volumeReading: pool.volumeReading })
   ) {
     return false;
@@ -1213,6 +1214,7 @@ function findVerifiedClockedCorroborators(input: {
   pools: readonly PoolEntry[];
   sourceGenerationId: string;
   volumeClock: DexVolumeClock;
+  mode?: PoolVolumeMode;
   nowSec: number;
 }): Array<{ poolId: string; tvlUsd: number }> {
   const seen = new Set<string>();
@@ -1233,7 +1235,7 @@ function findVerifiedClockedCorroborators(input: {
     }
     const candidateVol = admittedPoolVolume24hUsd(candidate, input.volumeClock);
     if (
-      !isEligibleRetainedPoolForNavQuote(candidate, candidateVol) ||
+      !isEligibleRetainedPoolForNavQuote(candidate, candidateVol, input.mode) ||
       candidateVol == null ||
       candidateVol < CURVE_NAV_SPOT_QUOTE_POLICY.corroboratorMinVolume24hUsd
     ) {
@@ -1283,6 +1285,7 @@ export function admitCurveStableswapNgNavCandidates(input: {
   poolsByStablecoin: ReadonlyMap<string, readonly PoolEntry[]>;
   nowSec: number;
   volumeClock: DexVolumeClock;
+  mode?: PoolVolumeMode;
 }): CurveNavCandidateAdmissionResult {
   const result: CurveNavCandidateAdmissionResult = {
     admittedPools: 0,
@@ -1384,7 +1387,7 @@ export function admitCurveStableswapNgNavCandidates(input: {
       }
 
       const admittedVol = admittedPoolVolume24hUsd(pool, input.volumeClock) ?? candidate.volume24hUsd;
-      if (!isEligibleRetainedPoolForNavQuote(pool, admittedVol)) {
+      if (!isEligibleRetainedPoolForNavQuote(pool, admittedVol, input.mode)) {
         recordRejection(stablecoinId, pool.poolId, pool.chain, "pool-ineligible", "pool-ineligible");
         continue;
       }
@@ -1417,6 +1420,7 @@ export function admitCurveStableswapNgNavCandidates(input: {
         pools,
         sourceGenerationId: candidate.sourceGenerationId,
         volumeClock: input.volumeClock,
+        mode: input.mode,
         nowSec: input.nowSec,
       });
       const combinedTvlUsd = supportUsd + corroborators.reduce((sum, entry) => sum + entry.tvlUsd, 0);
@@ -1470,6 +1474,7 @@ export function refreshCurveStableswapNgNavPrices(input: {
   sourceGenerationId: string;
   stablecoinPriceById: DexValuationPrices | undefined;
   registryEvaluatedAtSec?: number;
+  mode?: PoolVolumeMode;
   nowSec: number;
   stageOnly?: boolean;
 }): CurveNavSpotQuoteSummary {
@@ -1546,7 +1551,7 @@ export function refreshCurveStableswapNgNavPrices(input: {
       }
 
       const admittedVol = admittedPoolVolume24hUsd(pool, volumeClock);
-      if (!isEligibleRetainedPoolForNavQuote(pool, admittedVol)) {
+      if (!isEligibleRetainedPoolForNavQuote(pool, admittedVol, input.mode)) {
         reject(pool, "pool-ineligible");
         continue;
       }
@@ -1661,6 +1666,7 @@ export function refreshCurveStableswapNgNavPrices(input: {
       poolsByStablecoin,
       nowSec: input.nowSec,
       volumeClock,
+      mode: input.mode,
     });
     summary.admittedPools = admitted.admittedPools;
     summary.admittedSoleVenue = admitted.admittedSoleVenue;

@@ -11,6 +11,7 @@ import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtim
 import { CURVE_LITE_DEPLOYMENTS, CURVE_NATIVE_DISCOVERY_CHAINS } from "@shared/lib/dex-deployment-coverage";
 import type { LiquidityPoolSourceFamily } from "@shared/types/dex-liquidity";
 import { DEX_SUBGRAPH_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
+import { CG_ONCHAIN_MIN_RESERVE_USD } from "../../lib/coingecko-onchain";
 
 export const DEFILLAMA_YIELDS_URL = "https://yields.llama.fi/pools";
 export const DEFILLAMA_PROTOCOLS_URL = "https://api.llama.fi/protocols";
@@ -23,14 +24,58 @@ export const CURVE_CHAINS = [...CURVE_NATIVE_DISCOVERY_CHAINS] as const;
  * which is also the key the join writes into the Curve pool map.
  */
 export const CURVE_API_CHAIN_PATHS: Record<string, string> = { gnosis: "xdai" };
-export function curvePoolsApiUrl(chain: string): string {
+export function curveApiOrigin(chain: string): string {
   // Taiko and Plasma are served by API Core alongside the reviewed Lite deployments.
-  const origin = chain === "taiko" || chain === "plasma" || CURVE_LITE_DEPLOYMENTS.has(chain)
+  return chain === "taiko" || chain === "plasma" || CURVE_LITE_DEPLOYMENTS.has(chain)
     ? "https://api-core.curve.finance"
     : "https://api.curve.finance";
-  return `${origin}/v1/getPools/all/${CURVE_API_CHAIN_PATHS[chain] ?? chain}`;
+}
+
+export function curvePoolsApiUrl(chain: string): string {
+  return `${curveApiOrigin(chain)}/v1/getPools/all/${CURVE_API_CHAIN_PATHS[chain] ?? chain}`;
 }
 export const DEX_LIQUIDITY_POOL_MIN_TVL_USD = 10_000;
+export type BelowFloorReserveMap = Map<string, number>;
+export type ReadonlyBelowFloorReserveMap = ReadonlyMap<string, number>;
+
+export function recordBelowFloorReserve(
+  map: BelowFloorReserveMap | undefined,
+  key: string,
+  measuredLiveTvlUsd: number,
+): void {
+  if (
+    !map ||
+    !Number.isFinite(measuredLiveTvlUsd) ||
+    measuredLiveTvlUsd < 0 ||
+    measuredLiveTvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD
+  ) {
+    return;
+  }
+  const existing = map.get(key);
+  map.set(key, existing == null ? measuredLiveTvlUsd : Math.max(existing, measuredLiveTvlUsd));
+}
+
+/**
+ * Conclusive live reserves below the $1K staged floor veto every staged claim.
+ * Conclusive live reserves in [$1K, $10K) sit between the staged and direct
+ * census floors, so they veto inflated >=$10K (or null) claims without deleting
+ * honest <$10K fallback pools.
+ */
+export function isPoolBelowReserveFloor(
+  poolTvlUsd: number | null | undefined,
+  measuredLiveTvlUsd: number | undefined,
+): boolean {
+  if (
+    measuredLiveTvlUsd == null ||
+    !Number.isFinite(measuredLiveTvlUsd) ||
+    measuredLiveTvlUsd < 0 ||
+    measuredLiveTvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD
+  ) {
+    return false;
+  }
+  if (measuredLiveTvlUsd < CG_ONCHAIN_MIN_RESERVE_USD) return true;
+  return poolTvlUsd == null || !Number.isFinite(poolTvlUsd) || poolTvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD;
+}
 /**
  * Layer-2 TVL coherence bound for single-row UUID Curve joins on fingerprints
  * that also have a below-floor physical sibling (`#2260`). Live drift across
@@ -151,7 +196,8 @@ export const buildUniV3PoolQuery = (skip: number, trackedCurrencies?: readonly s
     token1 { id symbol decimals }
     feeTier
     totalValueLockedUSD
-    volumeUSD
+    createdAtTimestamp
+    liquidity
     token0Price
     token1Price
     totalValueLockedToken0
@@ -190,6 +236,8 @@ export const buildUniV3MessariPoolQuery = (skip: number, trackedCurrencies?: rea
     id
     inputTokens { id symbol decimals }
     inputTokenBalances
+    totalLiquidity
+    createdTimestamp
     fees { feeType feePercentage }
     tick
     totalValueLockedUSD
@@ -198,9 +246,9 @@ export const buildUniV3MessariPoolQuery = (skip: number, trackedCurrencies?: rea
 }`;
 
 /**
- * Identity-only sources reviewed against immutable PoolKey/on-chain evidence.
+ * Sources reviewed against immutable PoolKey/on-chain evidence.
  * Ethereum's fork exposes immutable `fee: Int`; Arbitrum's Uniswap-source deployment
- * retains the native `feeTier: BigInt` schema. Neither supplies scored TVL.
+ * retains the native `feeTier: BigInt` schema. Exact lookups remain identity-only.
  * Repository slugs survive structured-log URL redaction.
  */
 export const UNISWAP_V4_SOURCE_PROVENANCE = {
@@ -269,10 +317,14 @@ export const buildUniswapV4PoolQuery = (skip: number, chain: string): string => 
     tickSpacing
     hooks
     liquidity
+    createdAtTimestamp
+    totalValueLockedToken0
+    totalValueLockedToken1
     totalValueLockedUSD
     token0Price
     token1Price
   }
+  _meta { block { timestamp } }
 }`;
 
 /** Retained physical identities are independent of the indexer's USD accounting. */

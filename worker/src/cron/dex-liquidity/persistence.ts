@@ -89,6 +89,9 @@ export function buildStoredTopPoolsJson(
       liveDirectApi: _liveDirectApi,
       volumeReading: _volumeReading,
       verifiedMeasuredPhysicalPoolId: _verifiedMeasuredPhysicalPoolId,
+      reserveVerified: _reserveVerified,
+      feeTierPips: _feeTierPips,
+      nativeV3Tokens: _nativeV3Tokens,
       price,
       ...pool
     } = entry;
@@ -276,6 +279,7 @@ const UPSTREAM_FAILURE_ROUTE_SCOPE: Readonly<Record<string, { protocols: readonl
   "meteora-api": { protocols: ["meteora"], fixedChain: "solana" },
   "raydium-api": { protocols: ["raydium"], fixedChain: "solana" },
   "orca-api": { protocols: ["orca"], fixedChain: "solana" },
+  "ton-dex-api": { protocols: ["stonfi", "dedust"], fixedChain: "ton" },
   "aerodrome-slipstream-api": { protocols: ["aerodrome"], fixedChain: "base" },
   // Aero reads only the merged protocol's factories, never legacy Aerodrome or Velodrome pools.
   "aero-slipstream-api": { protocols: ["aero"] },

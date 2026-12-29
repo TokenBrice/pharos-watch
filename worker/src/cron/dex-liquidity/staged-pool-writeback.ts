@@ -7,7 +7,7 @@ import { isValidStagedPoolId } from "../dex-discovery/persistence";
 import { DIRECT_POOL_REVIEW_VERSION, REVIEWED_DIRECT_POOL_TYPE_PATTERN, type StagedPool } from "../dex-discovery/types";
 import { getQualityMultiplier } from "./pool-helpers";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { isTrustworthyExactPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
+import { canonicalNativePoolId, isTrustworthyExactPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
   checkedAeroWindowEnd,
   checkedCurveOverlap,
@@ -15,6 +15,7 @@ import {
   checkedRegistryClock,
   isAeroNativeWriteback,
   isCurveWriteback,
+  isNativeScoringWriteback,
   isPancakeV3Writeback,
 } from "./registry-writeback-evidence";
 import type { SourcePoolGraph } from "./types";
@@ -72,7 +73,8 @@ export interface StagedPoolWriteback {
  */
 export function buildStagedPoolWriteback(
   metrics: Map<string, SourcePoolGraph>,
-  nowSec: number,
+  syncStartSec: number,
+  postReadSec = syncStartSec,
 ): StagedPoolWriteback {
   const pools: StagedPool[] = [];
   const seen = new Set<string>();
@@ -95,7 +97,9 @@ export function buildStagedPoolWriteback(
       // The merge reads these rows back through the same split, so a row is only
       // worth writing when the unscoped part is a trustworthy exact id and the
       // scoped form matches the persisted `chain:id` shape.
-      if (!isTrustworthyExactPoolId(addressOrId, entry.project) || !isValidStagedPoolId(poolId)) {
+      const chain = canonicalExitRouteChain(entry.chain);
+      const nativeId = canonicalNativePoolId(chain, entry.project, addressOrId);
+      if ((nativeId == null && !isTrustworthyExactPoolId(addressOrId, entry.project)) || !isValidStagedPoolId(poolId)) {
         skippedUntrustedIds++;
         continue;
       }
@@ -104,27 +108,53 @@ export function buildStagedPoolWriteback(
       seen.add(dedupeKey);
 
       const rowIdentity = { source: entry.source, protocol: entry.project, dexId: entry.project, poolType: entry.poolType };
+      const native = isNativeScoringWriteback(rowIdentity);
+      // Native prices and bulk volumes can arrive mid-run. Their original
+      // upstream clocks may precede the registry SELECT, never follow it.
+      const nowSec = native ? postReadSec : syncStartSec;
       const isCurve = isCurveWriteback(rowIdentity);
       const isPancakeV3 = isPancakeV3Writeback(rowIdentity);
-      const chain = canonicalExitRouteChain(entry.chain);
       const curvePriceObservedAtSec = isCurve ? checkedRegistryClock(entry.priceObservedAt, nowSec) : null;
       const curveBasePoolOverlap = isCurve ? checkedCurveOverlap(chain, poolId, entry.tvlUsd, entry.curveBasePoolOverlap) : undefined;
+      const foreignDirectVolume =
+        entry.source === "direct_api" &&
+        entry.volumeReading?.volume24hSource != null &&
+        entry.volumeReading.volume24hSource !== "direct_api";
+      const directOwnClock = foreignDirectVolume
+        ? entry.volumeReading?.directReading?.observedAtSec ?? null
+        : entry.volumeReading?.observedAtSec;
+      const directOwnVolume24h = foreignDirectVolume
+        ? entry.volumeReading?.directReading?.volume24hUsd ?? null
+        : entry.volumeUsd1d;
       const pancakeV3VolumeWindowEndSec = isPancakeV3
-        ? checkedPancakeWindowEnd(entry.volumeReading?.observedAtSec, nowSec)
+        ? checkedPancakeWindowEnd(directOwnClock, nowSec)
         : null;
       const isAeroNative = isAeroNativeWriteback(rowIdentity);
       const aeroVolumeWindowEndSec = isAeroNative
-        ? checkedAeroWindowEnd(entry.volumeReading?.observedAtSec, nowSec)
+        ? checkedAeroWindowEnd(directOwnClock, nowSec)
         : null;
-      const measuredPrice =
-        (!isCurve || curvePriceObservedAtSec != null) &&
-        (entry.priceSource ?? entry.source) !== "direct_api" &&
+      const nativeVolumeObservedAtSec = native ? checkedRegistryClock(directOwnClock, nowSec) : null;
+      const nativePriceObservedAtSec = native && entry.project === "uniswap-v3" && entry.reserveVerified &&
+        entry.priceSource === "direct_api" ? checkedRegistryClock(entry.priceObservedAt, nowSec) : null;
+      const priceClock = isCurve ? curvePriceObservedAtSec : nativePriceObservedAtSec;
+      const needsClock = isCurve || native || (entry.priceSource ?? entry.source) === "direct_api";
+      const measuredPrice = (!needsClock || priceClock != null) &&
         entry.extra?.measurement?.priceMeasured === true ? entry.price : undefined;
       const priceUsd = measuredPrice != null && Number.isFinite(measuredPrice) && measuredPrice > 0 ? measuredPrice : null;
+      const pancakeVolume24h = foreignDirectVolume
+        ? entry.volumeReading?.directReading?.volume24hUsd ?? null
+        : entry.volumeReading?.volume24hUsd ?? null;
       const volume24h = isPancakeV3
-        ? pancakeV3VolumeWindowEndSec != null ? entry.volumeReading?.volume24hUsd ?? null : null
-        : isAeroNative && aeroVolumeWindowEndSec == null ? null : entry.volumeUsd1d;
+        ? pancakeV3VolumeWindowEndSec != null ? pancakeVolume24h : null
+        : (isAeroNative && aeroVolumeWindowEndSec == null) || (native && nativeVolumeObservedAtSec == null)
+          ? null : directOwnVolume24h;
+      const pair = native && entry.project === "uniswap-v3" ? entry.nativeV3Tokens : undefined;
       const rawEvidence = {
+        ...(pair && entry.feeTierPips != null ? { feeTierPips: entry.feeTierPips } : {}),
+        ...(volume24h != null && nativeVolumeObservedAtSec != null ? { nativeVolumeObservedAtSec } : {}),
+        ...(priceUsd != null && nativePriceObservedAtSec != null ? { nativePriceObservedAtSec } : {}),
+        ...(entry.reserveVerified === true && (isCurve || entry.source === "direct_api")
+          ? { reserveVerified: true, reserveVerifiedTvlUsd: entry.tvlUsd } : {}),
         ...(priceUsd != null && curvePriceObservedAtSec != null ? { curvePriceObservedAtSec } : {}),
         ...(curveBasePoolOverlap ? { curveBasePoolOverlap } : {}),
         ...(volume24h != null && pancakeV3VolumeWindowEndSec != null ? { pancakeV3VolumeWindowEndSec } : {}),
@@ -149,10 +179,8 @@ export function buildStagedPoolWriteback(
         // Same stability rule the direct-API identity builder applies: a live
         // entry only ever encodes stability in its pool type.
         isStable: entry.poolType.includes("stable") || entry.poolType.includes("fluid"),
-        // The live lanes carry no token-address inventory on the retained entry;
-        // an unproven guess here would poison cross-source derived identity.
-        baseToken: null,
-        quoteToken: null,
+        baseToken: pair?.[0] ?? null,
+        quoteToken: pair?.[1] ?? null,
         quoteSymbol: null,
         priceUsd,
         lockedLiqPct: entry.extra?.lockedLiquidityPct ?? null,

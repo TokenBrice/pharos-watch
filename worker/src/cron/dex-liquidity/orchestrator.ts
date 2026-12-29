@@ -1,5 +1,6 @@
 import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { z } from "zod";
+import { accumulateNativeScoringPools, prepareNativeScoringPools, type NativePoolCandidate } from "./native-scoring-pools";
 import { attachFluidSwapStatuses } from "./fluid-swap-status";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -11,7 +12,7 @@ import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences
 import { DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
-import type { LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
+import type { CurvePoolEntry, LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
 import type { CurveNavQuoteRejectionRecord } from "./scoring-helpers";
 import { boundedWindowWait, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { createD1CostTracker } from "../../lib/d1-cost";
@@ -54,6 +55,7 @@ import {
 } from "./scoring";
 import { buildDexLiquidityPublicationGenerationId, persistScores, writeHistoricalSnapshots } from "./persistence";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
+import type { BelowFloorReserveMap } from "./constants";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { canonicalExitRouteAssetKey, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { isPreferredDirectApiPool } from "../../lib/dex-api-pool-shaping";
@@ -589,6 +591,8 @@ type DexLiquidityPersistence = NonNullable<Awaited<ReturnType<typeof persistScor
 type DexLiquidityHistoricalSnapshot = NonNullable<Awaited<ReturnType<typeof writeHistoricalSnapshots>>>;
 
 interface DexLiquiditySourceState {
+  nativeCandidates: NativePoolCandidate[];
+  belowFloorKeys: BelowFloorReserveMap;
   validationReferences: Awaited<ReturnType<typeof loadPriceValidationReferences>>;
   stablecoinPriceById: Awaited<ReturnType<typeof loadTrackedStablecoinMaps>>["stablecoinPriceById"];
   primaryPriceById: TrackedStablecoinMaps["primaryPriceById"];
@@ -643,6 +647,11 @@ interface DexLiquidityPersistenceState {
   historicalSnapshot: DexLiquidityHistoricalSnapshot;
 }
 
+function liquiditySourceMode(dataSources: DexLiquidityDataSources): DexLiquidityScoringSourceState["sourceMode"] {
+  return dataSources.dlYieldsAvailable ? "full"
+    : dataSources.dlYieldsFailureReason === "disabled" ? "direct-only" : "yields-absent";
+}
+
 function buildDexLiquidityScoringSourceState(
   sourceState: DexLiquiditySourceState,
 ): DexLiquidityScoringSourceState {
@@ -654,8 +663,7 @@ function buildDexLiquidityScoringSourceState(
     stablecoinMcapById: sourceState.stablecoinMcapById,
     protocolTvlCaps: sourceState.dataSources.protocolTvlCaps,
     priceObservations: sourceState.priceObservations,
-    sourceMode: sourceState.dataSources.dlYieldsAvailable ? "full"
-      : sourceState.dataSources.dlYieldsFailureReason === "disabled" ? "direct-only" : "yields-absent",
+    sourceMode: liquiditySourceMode(sourceState.dataSources),
     sourceModeReason: sourceState.dataSources.dlYieldsFailureReason,
     dlYieldsAvailable: sourceState.dataSources.dlYieldsAvailable,
     dlProtocolsAvailable: sourceState.dataSources.dlProtocolsAvailable,
@@ -755,6 +763,8 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   const lookups = buildSymbolLookups();
 
   const directApiFetchers = buildDexDirectApiFetchers({
+    // Yields availability is learned later. The scoring pass applies the final mode.
+    mode: ctx.dlYieldsDisabled ? "direct-only" : "full",
     db: ctx.db,
     graphApiKey: ctx.graphApiKey,
     chainAddressToId: lookups.chainAddressToId,
@@ -929,6 +939,8 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     curveBelowFloorTwinFingerprints,
     curveIncompleteCensusChains,
     priceObservations,
+    nativeCandidates: curveCandidates,
+    belowFloorKeys: curveBelowFloorKeys,
   } = await buildCurveLookups(
     dataSources.curvePayloads,
     lookups.symbolToIds,
@@ -1016,7 +1028,15 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   mergeDexPriceObservationMap(priceObservations, subgraphEnrichment.uniV3PriceObs);
   logWorkerEventArgs("handler", "info", `[dex-liquidity] Total: ${priceObservations.size} coins with price observations across all sources`);
 
+  // Snapshot reconciliation mutates only the execution maps. Keep fresh census
+  // candidates separate, and leave the live Yields comparison graph unchanged.
+  const nativeCandidates = dataSources.dlYieldsAvailable ? [] : [
+    ...curveCandidates ?? [], ...subgraphEnrichment.nativeCandidates ?? [],
+  ];
+  subgraphEnrichment.nativeCandidates = [];
   return {
+    nativeCandidates,
+    belowFloorKeys: curveBelowFloorKeys ?? new Map<string, number>(),
     validationReferences,
     stablecoinPriceById,
     primaryPriceById,
@@ -1133,8 +1153,8 @@ async function buildDexLiquidityPoolState(
   const knownPoolIndex = buildKnownPoolAddresses(
     preferredPrimaryPools,
     sourceState.dataSources.dexProjects,
-    sourceState.curvePoolMap,
-    sourceState.subgraphEnrichment.uniV3PoolFees,
+    sourceState.dataSources.dlYieldsAvailable ? sourceState.curvePoolMap : new Map<string, CurvePoolEntry>(),
+    sourceState.dataSources.dlYieldsAvailable ? sourceState.subgraphEnrichment.uniV3PoolFees : new Map<string, number>(),
   );
 
   const { metrics, rejections, concentratedFeeTiers } = processPoolMetrics({
@@ -1161,6 +1181,29 @@ async function buildDexLiquidityPoolState(
     fallbackCounters: ctx.fallbackCounters,
     pricingOnly: sourceState.pricingOnly,
   });
+  const { belowFloorKeys } = sourceState;
+  const mode = liquiditySourceMode(sourceState.dataSources);
+  let nativeAccepted: Record<string, number> = {};
+  if (sourceState.nativeCandidates.length) {
+    // Optional reads drain after all source families and share one wall-clock
+    // allowance, preserving the existing tail for refresh, Tempo and persistence.
+    const deadlineMs = Math.min(ctx.runDeadlineMs ?? Infinity,
+      priceRefreshDeadlines(ctx.readinessDeadlineMs, ctx.deadline).refresh - 45_000);
+    const pools = await prepareNativeScoringPools({
+      candidates: sourceState.nativeCandidates, db: ctx.db, chainAddressToId: sourceState.lookups.chainAddressToId,
+      stablecoinPriceById: sourceState.stablecoinPriceById, signal: ctx.signal,
+      deadlineMs, graphApiKey: ctx.graphApiKey, belowFloorKeys,
+    });
+    sourceState.nativeCandidates = [];
+    nativeAccepted = accumulateNativeScoringPools({
+      pools, metrics, known: knownPoolIndex, fees: concentratedFeeTiers,
+      chainAddressToId: sourceState.lookups.chainAddressToId,
+      symbolToChainScopedIds: sourceState.lookups.symbolToChainScopedIds,
+      stablecoinPriceById: sourceState.stablecoinPriceById,
+      measuredTargetCapturedAt: ctx.syncStartSec, validationReferences: sourceState.validationReferences,
+      pricingOnly: sourceState.pricingOnly, fallbackCounters: ctx.fallbackCounters,
+    });
+  }
   const poolRejections = scopePoolRejections(
     [...sourceState.dataSources.poolRejections, ...rejections], sourceState.dataSources.dexProjects,
     sourceState.dataSources.nonDexProjects,
@@ -1185,6 +1228,7 @@ async function buildDexLiquidityPoolState(
   const directApiIntegration = await integrateDirectApiLiquidityPhase({
     db: ctx.db,
     directApiPools: sourceState.directApiPools,
+    belowFloorKeys,
     knownPoolIndex,
     contractMetaByChainAddress: sourceState.lookups.contractMetaByChainAddress,
     metrics,
@@ -1208,6 +1252,10 @@ async function buildDexLiquidityPoolState(
     fallbackCounters: ctx.fallbackCounters,
     volumeObservedAtSec: ctx.syncStartSec,
   });
+  for (const [key, count] of Object.entries(nativeAccepted)) {
+    const counts = directApiIntegration.acceptedByProtocolChain;
+    counts[key] = (counts[key] ?? 0) + count;
+  }
   logDirectApiSourceSummary(directApiIntegration, sourceState.directApiPhase.circuitEvents);
 
   // The compact direct pool list is no longer needed after integration.
@@ -1227,10 +1275,8 @@ async function buildDexLiquidityPoolState(
   attachFluidSwapStatuses(metrics, fluidIndex);
   // Remembered direct rows have full confidence for their first 24 hours.
   // Mark live evidence on the actual row before any registry rows enter the graph.
-  if (!sourceState.dataSources.dlYieldsAvailable) {
-    for (const metric of metrics.values()) {
-      for (const pool of metric.pools) if (pool.source === "direct_api") pool.liveDirectApi = true;
-    }
+  for (const metric of metrics.values()) {
+    for (const pool of metric.pools) if (pool.source === "direct_api") pool.liveDirectApi = true;
   }
   const staged = await mergeStagedPools(
     ctx.db,
@@ -1244,6 +1290,8 @@ async function buildDexLiquidityPoolState(
     ctx.signal,
     sourceState.priceObservations,
     concentratedFeeTiers,
+    undefined,
+    { mode, belowFloorKeys },
   );
   const { stagedWriteback, observedThisRun } = staged;
   // Staging can add registry-only Fluid pools after live quote capture.
@@ -1389,6 +1437,7 @@ async function buildDexLiquidityPoolState(
   const reserveTempoBudget = hasTempoPathUsdCandidate(metrics);
   const priceRefreshStartedAtMs = Date.now();
   const refreshSummary = await refreshPoolPrices({
+    mode,
     db: ctx.db, metrics, priceObservations: sourceState.priceObservations, observedThisRun,
     protocolTvlCaps: sourceState.dataSources.protocolTvlCaps, registryEvaluatedAtSec: staged.registryEvaluatedAtSec,
     primaryPrices: sourceState.primaryPriceById ?? sourceState.stablecoinPriceById,
@@ -1409,6 +1458,7 @@ async function buildDexLiquidityPoolState(
       chainRpcs: ctx.chainRpcs, signal: ctx.signal, nowSec: Math.floor(Date.now() / 1000),
       deadlineMs: priceRefreshDeadlines(ctx.readinessDeadlineMs, ctx.deadline, { reserveTempoBudget }).tempo }),
     curveNav: refreshCurveStableswapNgNavPrices({
+      mode,
       metrics,
       capturedPools: curveStableswapNgCaptures,
       sourceGenerationId: `dex-liquidity-scoring-stage:${ctx.sourceSlotStartedAt ?? ctx.syncStartSec}`,
@@ -1544,6 +1594,7 @@ async function scoreDexLiquidityPoolState(
     poolState.closureValuationAssessedAtSec,
     // The reference a current target would use, else the coin's own observed price: such quotes assume the peg.
     new Map([...(sourceState.primaryPriceById ?? []), ...sourceState.stablecoinPriceById]),
+    { sourceMode: sourceState.sourceMode },
   );
   if (sourceState.curveNavStageRejections?.length) {
     const merged = diagnostics.curveNavRejectionsByStablecoin ?? new Map<string, CurveNavQuoteRejectionRecord[]>();

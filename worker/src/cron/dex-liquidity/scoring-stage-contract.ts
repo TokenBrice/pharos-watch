@@ -71,6 +71,8 @@ export interface DexLiquidityScoringSourceState {
 }
 
 export interface DexLiquidityPoolState {
+  /** v1 identifies overlays per window. Only then does an omitted family mean the row's own source. */
+  volumeProvenanceVersion?: 1;
   /** Optional for pre-pricing stages. Never used as measured scoring input. */
   aeroPricing?: {
     targets: Map<string, DexMeasuredExecutionTarget>;

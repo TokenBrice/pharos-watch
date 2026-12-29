@@ -6,7 +6,24 @@ import { AERO_WINDOW_END_MAX_LEAD_SEC, type StagedPool } from "../dex-discovery/
 import type { PoolEntry } from "./types";
 
 export function isCurveWriteback(row: Pick<StagedPool, "source" | "protocol" | "dexId">): boolean {
-  return row.source === "dl" && (row.protocol === "curve" || row.dexId === "curve");
+  return (row.source === "dl" || row.source === "direct_api") && (row.protocol === "curve" || row.dexId === "curve");
+}
+
+export function isNativeScoringWriteback(row: Pick<StagedPool, "source" | "protocol" | "dexId">): boolean {
+  return row.source === "direct_api" && (isCurveWriteback(row) || row.protocol === "uniswap-v3" || row.protocol === "uniswap-v4");
+}
+
+export function hasVerifiedRegistryReserves(pool: StagedPool): boolean {
+  if (pool.source !== "direct_api" && pool.source !== "cg_onchain" && !isCurveWriteback(pool)) return false;
+  const evidence = parseJsonObject(pool.rawJson);
+  return evidence?.reserveVerified === true && pool.tvlUsd != null && pool.tvlUsd > 0 &&
+    evidence.reserveVerifiedTvlUsd === pool.tvlUsd;
+}
+
+export function getNativeV3FeePips(row: StagedPool): number | null {
+  if (row.source !== "direct_api" || row.protocol !== "uniswap-v3" || !row.baseToken || !row.quoteToken) return null;
+  const pips = parseJsonObject(row.rawJson)?.feeTierPips;
+  return typeof pips === "number" && Number.isInteger(pips) && pips >= 1 && pips <= 100_000 ? pips : null;
 }
 
 export function isPancakeV3Writeback(row: Pick<StagedPool, "source" | "poolType">): boolean {
@@ -59,6 +76,10 @@ export function getRegistryPriceObservedAt(row: StagedPool): number | null {
   if (isCurveWriteback(row)) {
     return checkedRegistryClock(parseJsonObject(row.rawJson)?.curvePriceObservedAtSec, row.refreshedAt);
   }
+  if (isNativeScoringWriteback(row)) {
+    return row.protocol === "uniswap-v3" && hasVerifiedRegistryReserves(row)
+      ? checkedRegistryClock(parseJsonObject(row.rawJson)?.nativePriceObservedAtSec, row.refreshedAt) : null;
+  }
   return row.source === "horizon" ? getHorizonValuationAt(row.rawJson, row.refreshedAt) : row.refreshedAt;
 }
 
@@ -67,7 +88,12 @@ export function getHorizonValuationAt(raw: string | null, readAt: number): numbe
   return valuation?.kind === "market" ? checkedRegistryClock(valuation.observedAtSec, readAt) : null;
 }
 
-export function getRegistryVolumeObservedAt(row: StagedPool): number | null {
+export function getRegistryVolumeObservedAt(
+  row: Pick<StagedPool, "source" | "protocol" | "dexId" | "poolType" | "rawJson" | "refreshedAt">,
+): number | null {
+  if (isNativeScoringWriteback(row)) {
+    return checkedRegistryClock(parseJsonObject(row.rawJson)?.nativeVolumeObservedAtSec, row.refreshedAt);
+  }
   if (isAeroNativeWriteback(row)) {
     return checkedAeroWindowEnd(parseJsonObject(row.rawJson)?.aeroVolumeWindowEndSec, row.refreshedAt);
   }

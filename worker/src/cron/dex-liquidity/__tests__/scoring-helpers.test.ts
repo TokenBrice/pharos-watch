@@ -564,10 +564,47 @@ describe("filterRetainedPools", () => {
     ["still drops large pools with measured low volume", makePool({ poolId: "ethereum:0xmeasured", tvlUsd: 150_000_000, volumeUsd1d: 0, extra: { measurement: { tvlMeasured: true, volumeMeasured: true } } })],
   ])("%s", (_label, p) => { expect(filterRetainedPools([p])).toHaveLength(0); });
 
+  it("applies the two-tier volume guard ($50M global, $10M unverified) based on reserve verification", () => {
+    const verifiedDirect = makePool({ poolId: "base:0xdirect", source: "direct_api", reserveVerified: true, tvlUsd: 25_000_000, volumeUsd1d: 1_500 });
+    const verifiedCurve = makePool({
+      poolId: "ethereum:0xcurve",
+      reserveVerified: true,
+      project: "curve",
+      source: "dl",
+      tvlUsd: 35_000_000,
+      volumeUsd1d: 0,
+      extra: { amplificationCoefficient: 500, measurement: { balanceMeasured: true } },
+    });
+    expect(filterRetainedPools([
+      { ...verifiedDirect, reserveVerified: undefined }, { ...verifiedCurve, reserveVerified: undefined },
+      { ...verifiedDirect, source: "dexscreener" }, { ...verifiedDirect, source: "gecko_terminal" },
+    ], undefined, undefined, "direct-only")).toEqual([]);
+    const verifiedCg = makePool({ poolId: "ethereum:0xcgverified", source: "cg_onchain", reserveVerified: true, tvlUsd: 45_000_000, volumeUsd1d: 2_000 });
+    const unverifiedPhantom = makePool({ poolId: "ton:EQPhantomDedust", project: "dedust", source: "gecko_terminal", tvlUsd: 90_400_000, volumeUsd1d: 0 });
+    const unverifiedMid = makePool({ poolId: "ethereum:0xunverified", source: "dl", tvlUsd: 12_000_000, volumeUsd1d: 5_000 });
+    const unverifiedActive = makePool({ poolId: "ethereum:0xunverified-ok", source: "dl", tvlUsd: 12_000_000, volumeUsd1d: 10_000 });
+    const verifiedAboveGlobal = makePool({ poolId: "ethereum:0xbig-quiet", source: "direct_api", tvlUsd: 55_000_000, volumeUsd1d: 40_000 });
+
+    const counters = initLiquidityFallbackCounters();
+    const kept = filterRetainedPools(
+      [verifiedDirect, verifiedCurve, verifiedCg, unverifiedPhantom, unverifiedMid, unverifiedActive, verifiedAboveGlobal],
+      counters, undefined, "yields-absent",
+    );
+    expect(filterRetainedPools([unverifiedPhantom, unverifiedMid, verifiedAboveGlobal], undefined, undefined, "full"))
+      .toHaveLength(3);
+    expect(kept.map((p) => p.poolId)).toEqual([
+      "base:0xdirect",
+      "ethereum:0xcurve",
+      "ethereum:0xcgverified",
+      "ethereum:0xunverified-ok",
+    ]);
+    expect(counters.retainedExclusionLargePoolLowVolume).toBe(3);
+  });
+
   describe("dead-pool floor (v6.92)", () => {
     const NOW = 1_800_000_000, clock = { asOfSec: NOW, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC };
-    const pool = (poolId: string, tvlUsd: number, r: { volume24hUsd: number | null; ageSec?: number; signed?: boolean }) => {
-      const entry = makePool({ poolId, tvlUsd, volumeUsd1d: r.volume24hUsd });
+    const pool = (poolId: string, tvlUsd: number, r: { volume24hUsd: number | null; ageSec?: number; signed?: boolean }, source: PoolEntry["source"] = "dl") => {
+      const entry = makePool({ poolId, tvlUsd, volumeUsd1d: r.volume24hUsd, source });
       entry.volumeReading = { volume24hUsd: r.volume24hUsd, volume7dUsd: null, observedAtSec: NOW - (r.ageSec ?? 3_600), ...(r.signed ? { deadPoolSignature: true as const } : {}) };
       return entry;
     };
@@ -575,7 +612,7 @@ describe("filterRetainedPools", () => {
     it("drops a signed in-window zero from exactly the $1M threshold and keeps everything else", () => {
       const pools = [
         pool("ethereum:0xat", DEX_DEAD_POOL_TVL_MIN_USD, { volume24hUsd: 0, signed: true }),
-        pool("ethereum:0xabove", 23_667_525, { volume24hUsd: 0, signed: true }),
+        { ...pool("ethereum:0xabove", 23_667_525, { volume24hUsd: 0, signed: true }, "direct_api"), reserveVerified: true as const },
         pool("ethereum:0xbelow", DEX_DEAD_POOL_TVL_MIN_USD - 0.01, { volume24hUsd: 0, signed: true }),
         pool("ethereum:0xunsigned", 5_000_000, { volume24hUsd: 0 }),
         pool("ethereum:0xmissing", 5_000_000, { volume24hUsd: null, signed: true }),
@@ -588,9 +625,9 @@ describe("filterRetainedPools", () => {
       expect(tally).toEqual({ poolCount: 2, tvlUsd: DEX_DEAD_POOL_TVL_MIN_USD + 23_667_525 });
     });
 
-    it("leaves a signed zero above $100M to the large-pool floor", () => {
+    it("leaves a signed zero above $50M to the large-pool floor", () => {
       const counters = initLiquidityFallbackCounters(), tally = { poolCount: 0, tvlUsd: 0 };
-      const pools = [pool("polygon:0xubs", 100_337_203, { volume24hUsd: 0, signed: true })];
+      const pools = [pool("polygon:0xubs", 100_337_203, { volume24hUsd: 0, signed: true }, "direct_api")];
       applyPoolVolumeEligibility(pools, clock);
       expect(filterRetainedPools(pools, counters, tally)).toHaveLength(0);
       expect([counters.retainedExclusionLargePoolLowVolume, tally.poolCount]).toEqual([1, 0]);

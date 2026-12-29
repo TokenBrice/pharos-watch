@@ -1,5 +1,6 @@
 import { validPricingIdentity } from "../measured-execution/registry";
 import { buildMeasuredPoolDirectionKey } from "../measured-execution/inventory";
+import { LiquidityPoolSourceFamilySchema } from "@shared/types/dex-liquidity";
 import { DexRetiredSolidlyLegacyModelSchema } from "@shared/types/dex-execution-legacy";
 import {
   DexMeasuredExecutionTargetSchema,
@@ -243,6 +244,7 @@ interface StageChunkRow {
 }
 
 interface ScoringStageDecoder {
+  payloadVersion?: number;
   sourceHeader: EncodedSourceHeader | null;
   poolHeader: PoolHeader | null;
   stablecoinMcapById: Map<string, number>;
@@ -316,6 +318,19 @@ function requirePoolVolumeReading(value: unknown): void {
   requireFiniteNumberOrNull(value.volume7dUsd, "pool 7d volume reading");
   requireFiniteNumberOrNull(value.observedAtSec, "pool volume observation clock");
   if (value.volume7dObservedAtSec !== undefined) requireFiniteNumberOrNull(value.volume7dObservedAtSec, "pool 7d volume observation clock");
+  for (const family of [value.volume24hSource, value.volume7dSource]) {
+    if (family !== undefined && !LiquidityPoolSourceFamilySchema.safeParse(family).success) {
+      throw new Error("DEX liquidity scoring stage contains an invalid volume source");
+    }
+  }
+  if (value.directReading !== undefined) {
+    const own = value.directReading;
+    if (!isRecord(own)) throw new Error("DEX liquidity scoring stage contains an invalid direct volume reading");
+    requireFiniteNumberOrNull(own.volume24hUsd, "direct 24h volume");
+    requireFiniteNumberOrNull(own.volume7dUsd, "direct 7d volume");
+    requireFiniteNumberOrNull(own.observedAtSec, "direct volume clock");
+    if (own.volume7dObservedAtSec !== undefined) requireFiniteNumberOrNull(own.volume7dObservedAtSec, "direct 7d volume clock");
+  }
   if (value.deadPoolSignature !== undefined && value.deadPoolSignature !== true) {
     throw new Error("DEX liquidity scoring stage contains an invalid pool dead-pool signature");
   }
@@ -330,7 +345,7 @@ function buildPoolHeader(poolState: DexLiquidityPoolState): PoolHeader {
     slipstreamMeasuredExecutionTargets: _slipstreamMeasuredExecutionTargets,
     ...pool
   } = poolState;
-  return pool;
+  return { ...pool, volumeProvenanceVersion: 1 };
 }
 
 function* iterateScoringStageRecords(
@@ -639,6 +654,9 @@ function createScoringStageDecoder(): ScoringStageDecoder {
 }
 
 function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringStageRecord): void {
+  if (record.kind !== "header" && decoder.sourceHeader == null) {
+    throw new Error("DEX liquidity scoring stage requires a validated header before data records");
+  }
   decoder.recordCount++;
   switch (record.kind) {
     case "header":
@@ -682,6 +700,7 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
         throw new Error("DEX liquidity scoring stage contains invalid source counts");
       }
       if (record.schemaVersion === 19) {
+        delete record.pool.volumeProvenanceVersion;
         record.source.sourceMode = record.source.dlYieldsAvailable ? "full" : "yields-absent";
         record.source.criticalSourceFailures = record.source.criticalSourceFailures.filter((id) => id !== "defillama-yields");
       }
@@ -716,6 +735,7 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       if (record.pricingCarryDisabled !== undefined && record.pricingCarryDisabled !== true) {
         throw new Error("DEX liquidity scoring stage contains invalid pricing carry flag");
       }
+      decoder.payloadVersion = record.schemaVersion;
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
       decoder.pricingTargetsTransported = record.pricingTargetsTransported;
@@ -855,6 +875,12 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       ) {
         throw new Error("DEX liquidity scoring stage contains an invalid pool");
       }
+      if (decoder.payloadVersion === 19) {
+        // Legacy records predate the reserve proof and cannot attest it.
+        delete record.pool.reserveVerified;
+      } else if (record.pool.reserveVerified !== undefined && record.pool.reserveVerified !== true) {
+        throw new Error("DEX liquidity scoring stage contains invalid reserveVerified evidence");
+      }
       requireFiniteNumber(record.pool.tvlUsd, "pool TVL");
       requireFiniteNumberOrNull(record.pool.volumeUsd1d, "pool 24h volume");
       requirePoolVolumeReading(record.pool.volumeReading);
@@ -993,6 +1019,11 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
 } {
   if (!decoder.sourceHeader || !decoder.poolHeader) {
     throw new Error("DEX liquidity scoring stage is missing its header record");
+  }
+  if (decoder.payloadVersion === 19) {
+    for (const graph of decoder.metrics.values()) {
+      for (const pool of graph.pools) delete pool.reserveVerified;
+    }
   }
   const legacyRejectionScopes = decoder.poolHeader.poolRejections?.some((row) => row.scope == null);
   const poolRejections = (decoder.poolHeader.poolRejections ?? []).map((row) => row.scope == null

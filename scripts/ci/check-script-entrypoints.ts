@@ -84,6 +84,9 @@ export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScri
   "scripts/maintenance/refresh-independent-assurance-reports.ts": {
     permanentReason: "Recurring operator CLI to refresh independent assurance report captures.",
   },
+  "scripts/maintenance/replay-dex-without-dl.ts": {
+    permanentReason: "Read-only operator replay CLI comparing DEX liquidity scoring with and without DefiLlama.",
+  },
   "worker/scripts/audit-mint-burn-conservation-admission.ts": {
     permanentReason: "Recurring operator audit for mint/burn conservation admission.",
   },

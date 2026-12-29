@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { STAGED_POOL_FRESH_HOURS } from "../dex-discovery/types";
+import { parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
+import type { NativePoolCandidate } from "./native-scoring-pools";
+import type { UniV3ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
@@ -46,6 +50,10 @@ type UniV3SubgraphPool = {
   token1: { id: string; symbol: string; decimals: string };
   feeTier: string;
   totalValueLockedUSD: string;
+  totalValueLockedToken0?: string;
+  totalValueLockedToken1?: string;
+  createdAtTimestamp?: unknown;
+  liquidity?: string;
   token0Price: string;
   token1Price: string;
 };
@@ -62,6 +70,8 @@ const UniV3MessariSubgraphPoolSchema = z.object({
     feeType: z.string(),
     feePercentage: z.union([z.string(), z.number()]).nullable().optional(),
   })).nullable().optional(),
+  totalLiquidity: z.string().optional(),
+  createdTimestamp: z.unknown().optional(),
   tick: z.union([z.string(), z.number()]).nullable().optional(),
   totalValueLockedUSD: z.union([z.string(), z.number()]).nullable().optional(),
 });
@@ -74,13 +84,16 @@ const UniswapV4SubgraphPoolSchema = z.object({
   tickSpacing: z.union([z.string(), z.number()]),
   hooks: z.string(),
   liquidity: z.string(),
+  createdAtTimestamp: z.unknown().optional(),
+  totalValueLockedToken0: z.string().optional(),
+  totalValueLockedToken1: z.string().optional(),
   totalValueLockedUSD: z.string(),
   token0Price: z.string(),
   token1Price: z.string(),
 });
 type UniswapV4SubgraphPool = z.infer<typeof UniswapV4SubgraphPoolSchema>;
 
-const UNIV3_EXECUTION_ONLY_CHAINS = new Set(["bsc"]);
+const UNISWAP_EXECUTION_ONLY_CHAINS = new Set(["bsc"]);
 const UNIV3_MAX_ABS_TICK = 887_272;
 
 function parseSubgraphInteger(value: unknown): number {
@@ -97,6 +110,44 @@ function readSubgraphBlockTimestamp(data: unknown, receivedAtSec: number): numbe
   const meta = (data as { _meta?: { block?: { timestamp?: unknown } | null } | null } | null | undefined)?._meta;
   const timestamp = parseSubgraphInteger(meta?.block?.timestamp);
   return timestamp > 0 && timestamp <= receivedAtSec ? timestamp : null;
+}
+
+// A broad page can supply inventory independently of the execution snapshots.
+// V4's fork IDs are untrusted until the ordered PoolKey hashes back to the ID.
+function nativeUniPool(
+  pool: UniV3SubgraphPool | UniswapV4SubgraphPool,
+  target: UniV3ExecutionCandidate | UniswapV4ExecutionCandidate,
+  indexedAtSec: number | null,
+  tracked?: ReadonlyMap<string, string>,
+): NativePoolCandidate | null {
+  const { chain, tokens, feePips, tvlUsd } = target;
+  const [currency0, currency1] = tokens.map((token) => canonicalEvmAddress(token.address));
+  const activeLiquidity = pool.liquidity;
+  const left = parseStrictFiniteDecimal(pool.totalValueLockedToken0);
+  const right = parseStrictFiniteDecimal(pool.totalValueLockedToken1);
+  if (!currency0 || !currency1 || currency0 >= currency1 || !indexedAtSec ||
+      UNISWAP_EXECUTION_ONLY_CHAINS.has(chain) ||
+      Date.now() / 1000 - indexedAtSec > STAGED_POOL_FRESH_HOURS * 3600 ||
+      (tracked && !tracked.has(`${chain}:${currency0}`) && !tracked.has(`${chain}:${currency1}`)) ||
+      typeof activeLiquidity !== "string" || !/^\d{1,39}$/.test(activeLiquidity) ||
+      BigInt(activeLiquidity) <= 0n || BigInt(activeLiquidity) >= (1n << 128n) ||
+      left == null || left < 0 || right == null || right < 0 || left + right <= 0 ||
+      tvlUsd < UNIV3_POOL_MIN_TVL_USD || target.carriedFromSnapshot) return null;
+  const created = parseSubgraphInteger(pool.createdAtTimestamp);
+  const common = {
+    chain, tokens, balances: [left, right], tvlUsd, activeLiquidity, feePips, indexedAtSec,
+    creationTs: created > 0 && created <= indexedAtSec ? created : null,
+  };
+  if ("poolId" in target) {
+    if (computeUniswapV4PoolId({
+      currency0: currency0 as `0x${string}`, currency1: currency1 as `0x${string}`, feePips,
+      tickSpacing: target.tickSpacing, hookAddress: target.hookAddress,
+    }) !== target.poolId) return null;
+    return { ...common, physicalId: target.poolId, protocol: "uniswap-v4", target };
+  }
+  const physicalId = canonicalEvmAddress(target.poolAddress, { allowZero: false });
+  return physicalId && feePips > 0 && feePips < 1_000_000
+    ? { ...common, physicalId, protocol: "uniswap-v3", target } : null;
 }
 
 function parseRawTokenAmount(raw: unknown, decimals: number): number {
@@ -165,6 +216,10 @@ function normalizeMessariUniV3Pool(raw: unknown): UniV3SubgraphPool | null {
     token1: { id: token1.id, symbol: token1.symbol, decimals: String(token1Decimals) },
     feeTier: String(feePips),
     totalValueLockedUSD: String(tvl),
+    totalValueLockedToken0: String(parseRawTokenAmount(pool.inputTokenBalances?.[0], token0Decimals)),
+    totalValueLockedToken1: String(parseRawTokenAmount(pool.inputTokenBalances?.[1], token1Decimals)),
+    liquidity: pool.totalLiquidity,
+    createdAtTimestamp: pool.createdTimestamp,
     token0Price: String(1 / token1PerToken0),
     token1Price: String(token1PerToken0),
   };
@@ -190,7 +245,8 @@ export async function fetchUniV3Data(
     currencies.push(address);
     trackedCurrenciesByChain.set(chain, currencies);
   }
-  return runSubgraphFamily<UniV3SubgraphPool | null, UniV3Lookups>({
+  const nativeCandidates: NativePoolCandidate[] = [];
+  const family = await runSubgraphFamily<UniV3SubgraphPool | null, UniV3Lookups>({
     graphApiKey,
     signal,
     subgraphs: UNIV3_SUBGRAPHS,
@@ -226,11 +282,14 @@ export async function fetchUniV3Data(
           return Array.isArray(pools) ? pools.map((pool: unknown) => normalizeMessariUniV3Pool(pool)) : undefined;
         },
         mapEntity: (pool) => {
-          if (!pool) return [];
-          const feeTier = parseInt(pool.feeTier, 10);
+          if (!pool || typeof pool.id !== "string" || typeof pool.token0?.id !== "string" ||
+              typeof pool.token1?.id !== "string" || typeof pool.token0.symbol !== "string" ||
+              typeof pool.token1.symbol !== "string") return [];
+          const feeTier = parseSubgraphInteger(pool.feeTier);
           if (isNaN(feeTier)) return [];
-          const tvl = parseFloat(pool.totalValueLockedUSD);
-          const executionOnly = UNIV3_EXECUTION_ONLY_CHAINS.has(chain);
+          const tvl = parseStrictFiniteDecimal(pool.totalValueLockedUSD) ?? Number.NaN;
+          const executionOnly = UNISWAP_EXECUTION_ONLY_CHAINS.has(chain);
+          let nativeRow: NativePoolCandidate | null = null;
 
           if (!executionOnly) {
             lookups.uniV3PoolFees.set(`${chain}:${pool.id.toLowerCase()}`, feeTier);
@@ -243,10 +302,10 @@ export async function fetchUniV3Data(
             }
           }
 
-          const token0Decimals = Number.parseInt(pool.token0.decimals, 10);
-          const token1Decimals = Number.parseInt(pool.token1.decimals, 10);
-          const token0Price = parseFloat(pool.token0Price);
-          const token1Price = parseFloat(pool.token1Price);
+          const token0Decimals = parseSubgraphInteger(pool.token0.decimals);
+          const token1Decimals = parseSubgraphInteger(pool.token1.decimals);
+          const token0Price = parseStrictFiniteDecimal(pool.token0Price) ?? Number.NaN;
+          const token1Price = parseStrictFiniteDecimal(pool.token1Price) ?? Number.NaN;
           const executionKey = buildUniV3ExecutionCandidateKey(chain, [pool.token0.id, pool.token1.id], feeTier);
           if (
             executionKey &&
@@ -264,7 +323,7 @@ export async function fetchUniV3Data(
             token1Price > 0
           ) {
             const candidates = lookups.uniV3ExecutionCandidates.get(executionKey) ?? [];
-            candidates.push({
+            const target: UniV3ExecutionCandidate = {
               chain,
               poolAddress: pool.id,
               feePips: feeTier,
@@ -275,7 +334,12 @@ export async function fetchUniV3Data(
                 { address: pool.token0.id, symbol: pool.token0.symbol, decimals: token0Decimals },
                 { address: pool.token1.id, symbol: pool.token1.symbol, decimals: token1Decimals },
               ],
-            });
+            };
+            candidates.push(target);
+            if (!executionOnly) {
+              nativeRow = nativeUniPool(pool, target, pageObservedAt, chainAddressToId);
+              if (nativeRow) nativeCandidates.push(nativeRow);
+            }
             lookups.uniV3ExecutionCandidates.set(executionKey, candidates);
           }
 
@@ -317,6 +381,7 @@ export async function fetchUniV3Data(
             );
             if (resolved.status !== "matched" || !resolved.stablecoinId) continue;
             if (!isPlausibleDexObservationPrice(resolved.stablecoinId, usdPrice, references)) continue;
+            if (nativeRow) (nativeRow.pricesById ??= {})[resolved.stablecoinId] = usdPrice;
             mapped.push({
               stablecoinId: resolved.stablecoinId,
               obs: {
@@ -344,12 +409,15 @@ export async function fetchUniV3Data(
     buildFinalSummary: (lookups) =>
       `[dex-liquidity] Collected ${lookups.uniV3PriceObs.size} coins with Uni V3 price observations`,
   });
+  family.nativeCandidates = nativeCandidates.filter(({ chain }) => !family.failedChains.includes(chain));
+  return family;
 }
 
 export async function fetchUniswapV4Data(
   graphApiKey: string | null,
   exactPoolIdsByChain: ReadonlyMap<string, readonly string[]>,
   signal?: AbortSignal,
+  tracked?: ReadonlyMap<string, string>,
 ): Promise<SubgraphFamilyResult<UniswapV4Lookups> & {
   /**
    * Exact pool ids whose batch the subgraph answered this run (present or
@@ -357,6 +425,8 @@ export async function fetchUniswapV4Data(
    */
   exactAnsweredPoolIdsByChain: Map<string, Set<string>>;
 }> {
+  const nativeCandidates: NativePoolCandidate[] = [];
+  const clocks = new Map<string, number | null>();
   const family = await runSubgraphFamily<UniswapV4SubgraphPool, UniswapV4Lookups>({
     graphApiKey,
     signal,
@@ -375,8 +445,10 @@ export async function fetchUniswapV4Data(
       pageSize: UNISWAP_V4_POOL_PAGE_SIZE,
       maxPages: UNISWAP_V4_POOL_MAX_PAGES,
       signal: combinedSignal,
-      extractEntities: (data) =>
-        (data as { pools?: UniswapV4SubgraphPool[] } | undefined)?.pools,
+      extractEntities: (data) => {
+        clocks.set(chain, readSubgraphBlockTimestamp(data, Math.floor(Date.now() / 1000)));
+        return (data as { pools?: UniswapV4SubgraphPool[] } | undefined)?.pools;
+      },
       mapEntity: (pool) => {
         const candidate = normalizeExactUniswapV4Pool(chain, pool);
         if (candidate && candidate.tvlUsd > 0) {
@@ -385,10 +457,11 @@ export async function fetchUniswapV4Data(
           )!;
           const candidates = lookups.uniswapV4ExecutionCandidates.get(executionKey) ?? [];
           candidates.push(candidate);
+          const row = nativeUniPool(pool, candidate, clocks.get(chain) ?? null, tracked);
+          if (row) nativeCandidates.push(row);
           lookups.uniswapV4ExecutionCandidates.set(executionKey, candidates);
         }
-        // V4 contributes execution identity only; retained-pool pricing remains
-        // sourced from the established DEX-liquidity price surface.
+        // V4 reserve evidence never establishes a price observation.
         return [];
       },
     }),
@@ -398,6 +471,7 @@ export async function fetchUniswapV4Data(
     buildFinalSummary: (lookups) =>
       `[dex-liquidity] Collected ${lookups.uniswapV4ExecutionCandidates.size} Uniswap V4 execution candidate keys`,
   });
+  family.nativeCandidates = nativeCandidates.filter(({ chain }) => !family.failedChains.includes(chain));
   const result = { ...family, exactAnsweredPoolIdsByChain: new Map<string, Set<string>>() };
   if (!graphApiKey) return result;
   for (const [chain, source] of Object.entries(UNISWAP_V4_SOURCE_PROVENANCE)) {
@@ -572,6 +646,9 @@ export async function fetchUniswapV4Data(
       result.uniswapV4ExecutionCandidates.set(key, candidates);
     }
   }
+  // An exact reread can revoke a broad identity, but cannot create inventory.
+  const current = new Set([...result.uniswapV4ExecutionCandidates.values()].flat().map((pool) => `${pool.chain}:${pool.poolId}`));
+  result.nativeCandidates = result.nativeCandidates?.filter((row) => current.has(`${row.chain}:${row.physicalId}`));
   return result;
 }
 

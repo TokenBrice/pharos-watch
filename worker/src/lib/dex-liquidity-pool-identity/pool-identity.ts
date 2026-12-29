@@ -1,3 +1,4 @@
+import { canonicalTonAddress } from "./ton-address";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
 import { isRecord } from "@shared/lib/type-guards";
@@ -188,10 +189,13 @@ function isUniswapV4PoolId(poolId: string, protocol?: string | null): boolean {
 }
 
 /** Exact non-EVM-address ids, in the one spelling every source is compared in. */
-function canonicalNativePoolId(chain: string, protocol: string, poolId: string): string | null {
+export function canonicalNativePoolId(chain: string, protocol: string, poolId: string): string | null {
   if (chain === "sui") return /^0x[a-f0-9]{64}$/i.test(poolId) ? suiObjectId(poolId) : null;
   // DefiLlama publishes TON addresses lowercased.
-  if (chain === "ton") return /^[\w-]{48}$/.test(poolId) ? poolId.toLowerCase() : null;
+  if (chain === "ton") {
+    const friendly = canonicalTonAddress(poolId) ?? poolId;
+    return /^[\w-]{48}$/.test(friendly) ? friendly.toLowerCase() : null;
+  }
   if (chain === "near") return /^refv1-\d+$/.test(poolId) ? poolId : null;
   if (normalizeProtocol(protocol) === "ekubo") return /^0x[a-f0-9]{40}-0x[a-f0-9]{64}$/i.test(poolId) ? poolId.toLowerCase() : null;
   return null;
@@ -563,10 +567,13 @@ export function buildConcentratedFeeTierPairKey(chain: string, protocol: string,
 export function registerConcentratedFeeTier(
   index: ConcentratedFeeTierIndex,
   stablecoinId: string,
-  pool: Pick<LlamaPool, "chain" | "project" | "pool" | "poolMeta" | "underlyingTokens">,
+  pool: Pick<LlamaPool, "chain" | "project" | "pool" | "poolMeta" | "underlyingTokens"> & { feePips?: number | null },
 ): void {
   const pairKey = buildConcentratedFeeTierPairKey(pool.chain, pool.project, pool.underlyingTokens ?? []);
-  const feePips = parseTrailingFeePips(pool.poolMeta);
+  const feePips =
+    typeof pool.feePips === "number" && Number.isInteger(pool.feePips) && pool.feePips >= 1 && pool.feePips <= 100_000
+      ? pool.feePips
+      : parseTrailingFeePips(pool.poolMeta);
   if (pairKey == null || feePips == null) return;
   const { exactPoolKey } = buildPoolIdentity({ chain: pool.chain, protocol: pool.project, poolAddressOrId: pool.pool, tokenAddresses: [] });
   const tiers = index.byCoinPair.get(`${stablecoinId}|${pairKey}`) ?? new Map<number, (string | null)[]>();

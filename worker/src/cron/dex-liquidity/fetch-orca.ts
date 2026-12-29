@@ -58,7 +58,7 @@ interface OrcaPool {
   tokenB: { address: string; symbol: string; decimals: number };
   tokenBalanceA: string;
   tokenBalanceB: string;
-  stats: { "24h"?: { volume?: string } };
+  stats: { "24h"?: { volume?: string }; "7d"?: { volume?: string | null } };
 }
 
 interface OrcaResponse {
@@ -207,6 +207,7 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
       break;
     }
 
+    const observedAtSec = Math.floor(Date.now() / 1000);
     let pageHasEligiblePool = false;
     let malformedRows = 0;
     for (const rawPool of json.data) {
@@ -223,6 +224,8 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
       const price = parseStrictFiniteDecimal(pool.price) ?? NaN;
       const volumeText = pool.stats?.["24h"]?.volume;
       const volume = parseStrictFiniteDecimal(volumeText) ?? NaN;
+      const volume7dText = pool.stats?.["7d"]?.volume;
+      const volume7d = parseStrictFiniteDecimal(volume7dText) ?? NaN;
       const balA = parseStrictFiniteDecimal(pool.tokenBalanceA) ?? NaN;
       const balB = parseStrictFiniteDecimal(pool.tokenBalanceB) ?? NaN;
       const decimalsValid = Number.isInteger(pool.tokenA.decimals) &&
@@ -252,6 +255,8 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
         tvlUsd,
         // An absent or malformed 24h stat is no observation, never a measured zero.
         volume24hUsd: Number.isFinite(volume) && volume >= 0 ? volume : null,
+        volume7dUsd: Number.isFinite(volume7d) && volume7d >= 0 ? volume7d : null,
+        volume7dObservedAtSec: Number.isFinite(volume7d) && volume7d >= 0 ? observedAtSec : null,
         // Orca feeRate is in hundredths of a basis point (100 = 1bp = 0.0001)
         feeRate: Number.isFinite(pool.feeRate) ? pool.feeRate / 1_000_000 : null,
         balances,

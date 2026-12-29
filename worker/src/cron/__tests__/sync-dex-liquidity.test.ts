@@ -30,7 +30,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 const fx = vi.hoisted(() => {
   const primary = (o: Record<string, unknown> = {}) => ({ pools: [], rawPoolCount: o.dlYieldsAvailable === false ? 0 : 1_000, poolRejections: [] as PoolProcessingRejection[], dexProjects: new Set<string>(), protocolTvlCaps: new Map<string, number>(), curvePayloads: [], curveFailedChains: [], graphApiKey: "graph-key", dlYieldsAvailable: true, dlProtocolsAvailable: true, ...o });
-  const stagedPools = () => ({ registryEvaluatedAtSec: Math.floor(Date.now() / 1e3), mergedCount: 0, skippedCount: 0, skippedByExactIdentityCount: 0, skippedByUniqueDerivedIdentityCount: 0, skippedByOptionalWildcardIdentityCount: 0, skippedByAuthoritativeProtocolCount: 0, skipDimensions: [], priceObservations: new Map(), registryRowsRead: 0, registryMultiSourcePools: 0, registryFamilyBySource: {}, deadPoolUnindexedChainSkips: {}, untrackedCounterpartyPoolKeys: new Set<string>() });
+  const stagedPools = () => ({ registryEvaluatedAtSec: Math.floor(Date.now() / 1e3), mergedCount: 0, siblingVolumeHandoffs: 0, skippedCount: 0, skippedByExactIdentityCount: 0, skippedByUniqueDerivedIdentityCount: 0, skippedByOptionalWildcardIdentityCount: 0, skippedByAuthoritativeProtocolCount: 0, skipDimensions: [], priceObservations: new Map(), registryRowsRead: 0, registryMultiSourcePools: 0, registryFamilyBySource: {}, deadPoolUnindexedChainSkips: {}, untrackedCounterpartyPoolKeys: new Set<string>() });
   const diagnostics = (e: Record<string, unknown> = {}) => ({ protocolTvlQuarantine: { reason: "fallback-protocol-tvl-exceeds-headroom", poolCount: 0, protocolCount: 0, tvlUsd: 0 }, globalProtocolOverCapUsd: 0, measuredTargetFunnel: { stageOrigin: "scheduled", groups: [], groupsOmitted: 0, sourceFailures: [], sourceFailuresOmitted: 0 }, routeRemovalEvidence: new Map(), ...e });
   const scored = (e: Record<string, unknown> = {}) => ({ scoredMetrics: new Map(), measuredTargetInventory: { mode: "active", active: [], shadow: [] }, scores: new Map([["usdt-tether", { coverageClass: "primary", tvl: 0 }]]), globalAgg: { totalTvl: 0 }, retainedPoolsByStablecoin: new Map(), tvlStabilityMap: new Map(), diagnostics: diagnostics({ fallbackCounters: { tvlDepthMcapFallback: 2, retainedExclusionBlockedDex: 1 } }), ...e });
   const create = (o: Record<string, unknown> = {}) => ({
@@ -81,7 +81,11 @@ vi.mock("../dex-liquidity/fetch-pancakeswap", async (io) => ({ ...(await io<type
 vi.mock("../dex-liquidity/fetch-slipstream", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-slipstream")>()), fetchSlipstreamPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-aero", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-aero")>()), fetchAeroSlipstreamPools: vi.fn(async () => directRes()), fetchAeroBasicPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-uniswap-v3-bsc", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-uniswap-v3-bsc")>()), fetchUniswapV3BscShadowPools: vi.fn(async () => directRes()) }));
-vi.mock("../dex-liquidity/independent-pool-value", () => ({ capDirectApiPoolValues: vi.fn(async () => {}), createIndependentTokenPriceMemo: () => ({ dirty: false }), flushIndependentTokenPriceMemo: vi.fn(async () => {}) }));
+vi.mock("../dex-liquidity/fetch-ton-dex", () => ({ fetchTonDexPools: vi.fn(async () => directRes()) }));
+vi.mock("../dex-liquidity/independent-pool-value", async (io) => ({
+  ...(await io<typeof import("../dex-liquidity/independent-pool-value")>()),
+  capDirectApiPoolValues: vi.fn(async () => {}), flushIndependentTokenPriceMemo: vi.fn(async () => {}),
+}));
 vi.mock("../../lib/stablecoins-cache", async () => ({ ...(await vi.importActual<typeof import("../../lib/stablecoins-cache")>("../../lib/stablecoins-cache")), loadStablecoinsCache: vi.fn(async () => fx.current.stablecoinsCache) }));
 vi.mock("../../lib/dex-api-pool-shaping", async () => ({ ...(await vi.importActual<typeof import("../../lib/dex-api-pool-shaping")>("../../lib/dex-api-pool-shaping")), convertToGtNewPools: vi.fn(() => new Map()), extractPriceObservations: vi.fn(() => new Map()) }));
 
@@ -110,6 +114,8 @@ import { logCronRun } from "../../lib/cron-logger";
 import { persistScores, writeHistoricalSnapshots as writeHist } from "../dex-liquidity/persistence";
 import { publishDexPriceChallengerSnapshots as pubChall } from "../dex-liquidity/challenger-publish";
 import { buildSymbolLookups } from "../dex-liquidity/pool-helpers";
+import * as nativeVolume from "../dex-liquidity/native-pool-volume";
+import { decodeDexLiquidityScoringStageChunks } from "../dex-liquidity/scoring-stage";
 import { processPoolMetrics as procMetrics } from "../dex-liquidity/process-pools";
 import { mergeStagedPools as mergeStaged } from "../dex-liquidity/staging-merge";
 import * as regPersist from "../dex-discovery/persistence";
@@ -163,6 +169,44 @@ function marks(updatedAt: number, ...peggedAssets: ReturnType<typeof mkCoin>[]) 
 describe("dex liquidity scoring stage cycle", () => {
   beforeEach(() => {
     vi.clearAllMocks(); fx.reset(); vm(convGt).mockReturnValue(new Map()); vm(extObs).mockReturnValue(new Map()); vm(loadGenId).mockResolvedValue(null);
+  });
+
+  it.each(["full", "yields-absent", "direct-only"] as const)("stages native Curve exactly once only without Yields (%s)", async (mode) => {
+    const primary = await vi.importActual<typeof import("../dex-liquidity/fetch-primary")>("../dex-liquidity/fetch-primary");
+    const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
+    const lookups = buildSymbolLookups();
+    const address = "0x1111111111111111111111111111111111111111";
+    const pool = {
+      address, amplificationCoefficient: "500", usdTotal: 100_000, registryId: "factory-stable-ng",
+      coins: apiPool({ balances: null }).tokens.map((token) => ({
+        ...token, decimals: "6", poolBalance: "50000000000", usdPrice: 1,
+      })),
+    };
+    vm(fetchSrcs).mockResolvedValueOnce(fx.primary(mode === "full" ? {} : {
+      dlYieldsAvailable: false, dlYieldsFailureReason: mode === "direct-only" ? "disabled" : "http-402",
+    }));
+    marks(nowS(), mkCoin(USDC, "USDC"), mkCoin(USDT, "USDT"));
+    vm(buildCurve).mockResolvedValueOnce(await primary.buildCurveLookups(
+      [{ success: true, generatedTimeMs: Date.now(), data: { poolData: [pool] } }], lookups.symbolToIds, lookups.symbolToChainScopedIds, lookups.chainAddressToId,
+    ));
+    vm(procMetrics).mockImplementationOnce(real.processPoolMetrics);
+    const volume = vi.spyOn(nativeVolume, "populateNativeVolume").mockResolvedValue(undefined);
+    try {
+      await stageSrc();
+      const decoded = decodeDexLiquidityScoringStageChunks(stageBuf.chunks);
+      expect(decoded.sourceState.sourceMode).toBe(mode);
+      expect(vm(mergeStaged).mock.lastCall?.[12]?.mode).toBe(mode);
+      expect(decoded.poolState.directApiIntegration.acceptedByProtocolChain["curve:ethereum"] ?? 0)
+        .toBe(mode === "full" ? 0 : 1);
+      expect(volume).toHaveBeenCalledTimes(mode === "full" ? 0 : 1);
+      for (const id of [USDC, USDT]) {
+        const rows = decoded.poolState.metrics.get(id)?.pools ?? [];
+        expect(rows).toHaveLength(mode === "full" ? 0 : 1);
+        if (mode !== "full") expect(rows[0]).toMatchObject({
+          source: "direct_api", poolId: `ethereum:${address}`, liveDirectApi: true, reserveVerified: true,
+        });
+      }
+    } finally { volume.mockRestore(); }
   });
 
   it("drains independent CL captures before staging", async () => {
@@ -621,8 +665,26 @@ describe("dex liquidity stage same-hour recovery", () => {
       }
       marks(nowS(), mkCoin(USDC, "USDC"), mkCoin(USDT, "USDT"));
       const shaping = await vi.importActual<typeof import("../../lib/dex-api-pool-shaping")>("../../lib/dex-api-pool-shaping");
-      vm(convGt).mockImplementationOnce(shaping.convertToGtNewPools);
-      vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ balances: [5e4, 5e4] })]));
+      if (sourceMode === "direct-only") {
+        // Only native pools are live. One Curve address credited to both coins counts once.
+        const primary = await vi.importActual<typeof import("../dex-liquidity/fetch-primary")>("../dex-liquidity/fetch-primary");
+        const lookups = buildSymbolLookups();
+        const row = {
+          address: "0x1111111111111111111111111111111111111111", amplificationCoefficient: "500",
+          usdTotal: 100_000, registryId: "factory-stable-ng",
+          coins: apiPool({ balances: null }).tokens.map((token) => ({
+            ...token, decimals: "6", poolBalance: "50000000000", usdPrice: 1,
+          })),
+        };
+        vm(buildCurve).mockResolvedValueOnce(await primary.buildCurveLookups(
+          [{ success: true, generatedTimeMs: Date.now(), data: { poolData: [row] } }],
+          lookups.symbolToIds, lookups.symbolToChainScopedIds, lookups.chainAddressToId,
+        ));
+        vi.spyOn(nativeVolume, "populateNativeVolume").mockResolvedValueOnce(undefined);
+      } else {
+        vm(convGt).mockImplementationOnce(shaping.convertToGtNewPools);
+        vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ balances: [5e4, 5e4] })]));
+      }
       const volumeAvailability = makeCompleteVolumeAvailability(10, 70);
       if (!passes) volumeAvailability["24h"] = { ...volumeAvailability["24h"], completeness: "partial", volumeCoverage: 0.49 };
       fx.reset({
@@ -656,6 +718,9 @@ describe("dex liquidity stage same-hour recovery", () => {
           .toEqual([{ publication_generation_id: "clean", updated_at: previousAt }]);
         for (const fn of [persistScores, pubTargets, compPrices, pubChall, writeHist, markConsumed]) expect(fn).not.toHaveBeenCalled();
         return;
+      }
+      if (sourceMode === "direct-only") {
+        expect(metadata.directApiSourceSummary.acceptedByProtocolChain).toMatchObject({ "curve:ethereum": 1, "fluid:ethereum": 0 });
       }
       expect(metadata).toMatchObject({ sourceMode, reason: "yields-absent-emergency-publish", rowsWritten: 10,
         sourceCoverage: { emergencyFloorFailures: [], cleanReference: { generationId: "clean" } } });

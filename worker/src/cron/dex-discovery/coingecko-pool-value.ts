@@ -101,7 +101,13 @@ async function readHeldBalances(
 
 export type CgPoolHeldBalances = ReadonlyMap<string, readonly [number, number]>;
 /** A null value withholds the pool. Only pools outside the valuation policy may be absent. */
-export type CgPoolValues = ReadonlyMap<string, number | null>;
+export type CgPoolValues = ReadonlyMap<string, number | null> & {
+  readonly reserveVerified?: ReadonlySet<string>;
+};
+
+export function createCgPoolValues() {
+  return Object.assign(new Map<string, number | null>(), { reserveVerified: new Set<string>() });
+}
 export type CgPoolValuer = ((
   chain: string,
   pools: readonly CgPool[],
@@ -208,7 +214,7 @@ export function createCgPoolValuer(
   };
 
   const valuer: CgPoolValuer = async (chain, pools, signal, deadlineMs) => {
-    const values = new Map<string, number | null>();
+    const values = createCgPoolValues();
     const legsByPool = new Map<string, { tvlUsd: number; publishedUsd: number; legs: PoolValueLeg[]; keys: string[] }>();
     const large = pools.flatMap((pool) => {
       const parsed = parseCgPool(pool, chain);
@@ -255,7 +261,9 @@ export function createCgPoolValuer(
       const value = Math.min(tvlUsd, capPoolValueUsd(publishedUsd, legs, prices));
       // A cap of zero with nonempty, entirely unpriced legs cannot prove a drain.
       const valued = value > 0 || legs.every(({ amount }) => amount === 0);
-      values.set(address, valued && keys.every((key) => prices.has(key)) ? value : null);
+      const accepted = valued && keys.every((key) => prices.has(key));
+      values.set(address, accepted ? value : null);
+      if (accepted && value > 0 && Number.isFinite(value)) values.reserveVerified.add(address);
     }
     return values;
   };

@@ -764,6 +764,7 @@ describe("dex-liquidity persistence", () => {
     }));
     const dormant = makePool({
       poolId: "base:aero-dormant",
+      reserveVerified: true,
       project: "aerodrome-slipstream",
       chain: "base",
       poolType: "aerodrome-slipstream",

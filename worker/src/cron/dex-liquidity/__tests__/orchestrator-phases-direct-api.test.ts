@@ -4,15 +4,17 @@ import { makeDexApiFetchResult } from "../../../lib/dex-api-pool-shaping";
 import { buildDexDirectApiFetchers, integrateDirectApiLiquidityPhase, type DirectApiCensusScope } from "../orchestrator-phases/direct-api";
 import { fetchDirectApiFixture } from "../../__tests__/dex-liquidity-direct-api.test-support";
 import { buildAuthoritativeStagedPoolConfirmationIndex as buildPoolIndex } from "../orchestrator-phases/authoritative";
-import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
+import { buildPrimaryPoolKey, createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { buildKnownPoolAddresses } from "../fetch-primary";
 import { initSourcePoolGraph } from "../pool-helpers";
+import { buildStagedPoolWriteback } from "../staged-pool-writeback";
 import { buildChainAddressKey } from "../../../lib/dex-liquidity-token-resolution";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { computeDexPrices } from "../dex-price-publisher";
 import { filterRetainedPools, projectRetainedPoolPrice } from "../scoring-helpers";
 import { readPublicPriceRows, seedStagedDexGeneration } from "./scoring-test-support";
 import { hasRegisteredDexExecutionTargetOutput } from "../execution-target-registry";
+import { capDirectApiPoolValues } from "../independent-pool-value";
 import { buildUniV3ExecutionCandidateKey } from "../../measured-execution/inventory";
 
 const SOLANA_POOL_ADDRESS = "11111111111111111111111111111112";
@@ -73,11 +75,165 @@ describe("integrateDirectApiLiquidityPhase", () => {
     expect([fluidPhase.pools.length, fluidPhase.measuredExecutionPools.length]).toEqual([1, 1]);
   });
 
+  it("retains verified Orca reserves over a larger DL duplicate and fills only its missing week", async () => {
+    const knownPoolIndex = createKnownPoolIdentityIndex();
+    knownPoolIndex.exactKeys.add(SOLANA_POOL_KEY);
+    const graph = initSourcePoolGraph("usdc-circle", "USDC");
+    graph.pools.push({ poolId: SOLANA_POOL_KEY, project: "orca", chain: "solana", tvlUsd: 80e6,
+      symbol: "USDT-USDC", volumeUsd1d: 500, volumeReading: { volume24hUsd: 500, volume7dUsd: null,
+        observedAtSec: 100 }, poolType: "orca-whirlpool", source: "dl" });
+    const pool = makeSolanaDirectPool({ source: "orca", poolType: "orca-whirlpool", tvlUsd: 25e6, balances: [12.5e6, 12.5e6],
+      volume24hUsd: 1000, volume7dUsd: 8000 });
+    const unread = { ...pool, balances: null, reserveVerified: true as const, reservesConclusivelyValued: true as const, conclusiveReserveUsd: 500 };
+    await capDirectApiPoolValues(makeNoopD1(), [pool, unread], {
+      chainAddressToId: new Map([["solana:UsdcMint", "usdc-circle"]]), symbolToChainScopedIds: new Map(),
+    }, new Map([["usdc-circle", 1]]));
+    expect(unread.reserveVerified).toBeUndefined();
+    expect(unread.reservesConclusivelyValued).toBeUndefined();
+    expect(unread.conclusiveReserveUsd).toBeUndefined();
+    expect(pool.reserveVerified).toBe(true);
+    // A tracked side backing half the published TVL skips the independent quote request.
+    expect(pool.reservesConclusivelyValued).toBeUndefined();
+    const metrics = new Map([["usdc-circle", graph]]);
+    await runDirectApiScenario({ knownPoolIndex, metrics, directApiPools: [pool], volumeObservedAtSec: 200 });
+    expect(filterRetainedPools(graph.pools)).toMatchObject([{ tvlUsd: 25e6, source: "direct_api", reserveVerified: true,
+      volumeReading: {
+        volume24hUsd: 500,
+        volume7dUsd: 8000,
+        observedAtSec: 100,
+        volume7dObservedAtSec: 200,
+        volume24hSource: "dl",
+        directReading: { volume24hUsd: 1000, volume7dUsd: 8000, observedAtSec: 200 },
+      } }]);
+    // Writeback must emit the direct pool's own 24h reading ($1000), never DL's $500.
+    const writeback = buildStagedPoolWriteback(metrics, 200);
+    expect(writeback.pools.find((row) => row.stablecoinId === "usdc-circle")).toMatchObject({
+      source: "direct_api", poolId: SOLANA_POOL_KEY, volume24h: 1000,
+    });
+  });
+
+  it("never relabels DL 24h volume as direct on a $60M Orca replacement lacking a native day reading", async () => {
+    const knownPoolIndex = createKnownPoolIdentityIndex();
+    knownPoolIndex.exactKeys.add(SOLANA_POOL_KEY);
+    const graph = initSourcePoolGraph("usdc-circle", "USDC");
+    graph.pools.push({
+      poolId: SOLANA_POOL_KEY, project: "orca", chain: "solana", tvlUsd: 60e6,
+      symbol: "USDT-USDC", volumeUsd1d: 60_000,
+      volumeReading: { volume24hUsd: 60_000, volume7dUsd: null, observedAtSec: 100 },
+      poolType: "orca-whirlpool", source: "dl",
+    });
+    const directOrca = makeSolanaDirectPool({
+      source: "orca", poolType: "orca-whirlpool", tvlUsd: 60e6, balances: [30e6, 30e6],
+      volume24hUsd: null, volume7dUsd: 420_000, reserveVerified: true,
+    });
+    const metrics = new Map([["usdc-circle", graph]]);
+    await runDirectApiScenario({ knownPoolIndex, metrics, directApiPools: [directOrca], volumeObservedAtSec: 200 });
+    expect(graph.pools).toMatchObject([{
+      poolId: SOLANA_POOL_KEY,
+      source: "direct_api",
+      tvlUsd: 60e6,
+      reserveVerified: true,
+      volumeUsd1d: 60_000,
+      volumeReading: {
+        volume24hUsd: 60_000,
+        volume7dUsd: 420_000,
+        observedAtSec: 100,
+        volume7dObservedAtSec: 200,
+        volume24hSource: "dl",
+        directReading: { volume24hUsd: null, volume7dUsd: 420_000, observedAtSec: 200 },
+      },
+    }]);
+    // Direct writeback excludes DL's $60K day so dex_pool_registry never receives DL volume as direct.
+    const writeback = buildStagedPoolWriteback(metrics, 200);
+    expect(writeback.pools.find((row) => row.stablecoinId === "usdc-circle")).toMatchObject({
+      source: "direct_api",
+      poolId: SOLANA_POOL_KEY,
+      tvlUsd: 60e6,
+      volume24h: null,
+    });
+  });
+
+  it("matches lowercased TON DL duplicates against mixed-case friendly DeDust direct pools and retains friendly writeback", async () => {
+    const dedustFriendly = "EQA-X_yo3fzzbDbJ_0bzFWKqtRuZFIRa1sJsveZJ1YpViO3r";
+    const usdtTon = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs";
+    const tonNative = "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c";
+    const dlPoolId = buildPrimaryPoolKey("ton", dedustFriendly, "dedust");
+    expect(dlPoolId).toBe(`ton:${dedustFriendly.toLowerCase()}`);
+
+    const knownPoolIndex = createKnownPoolIdentityIndex();
+    knownPoolIndex.exactKeys.add(dlPoolId);
+    const graph = initSourcePoolGraph("usdt-tether", "USDT");
+    graph.pools.push({
+      poolId: dlPoolId,
+      project: "dedust",
+      chain: "ton",
+      tvlUsd: 80e6,
+      symbol: "TON-USDT",
+      volumeUsd1d: 500,
+      volumeReading: { volume24hUsd: 500, volume7dUsd: null, observedAtSec: 100 },
+      poolType: "generic",
+      source: "dl",
+    });
+
+    const dedustDirect: DexApiPool = {
+      source: "dedust",
+      chain: "ton",
+      poolAddress: dedustFriendly,
+      poolType: "generic",
+      tokens: [
+        { address: tonNative, symbol: "TON", decimals: 9, priceUsd: 2 },
+        { address: usdtTon, symbol: "USDT", decimals: 6, priceUsd: 1 },
+      ],
+      price: 2,
+      tvlUsd: 25e6,
+      volume24hUsd: null,
+      feeRate: 0.001,
+      balances: [6.25e6, 12.5e6],
+      balancesNormalized: true,
+      reserveVerified: true,
+    };
+
+    const metrics = new Map([["usdt-tether", graph]]);
+    await runDirectApiScenario({
+      knownPoolIndex,
+      metrics,
+      directApiPools: [dedustDirect],
+      chainAddressToId: new Map([[`ton:${usdtTon}`, "usdt-tether"]]),
+      stablecoinPriceById: new Map([["usdt-tether", 1]]),
+      volumeObservedAtSec: 200,
+    });
+
+    expect(filterRetainedPools(graph.pools)).toMatchObject([{
+      poolId: `ton:${dedustFriendly}`,
+      source: "direct_api",
+      project: "dedust",
+      chain: "ton",
+      tvlUsd: 25e6,
+      reserveVerified: true,
+      volumeReading: {
+        volume24hUsd: 500,
+        volume7dUsd: null,
+        observedAtSec: 100,
+        volume24hSource: "dl",
+        directReading: { volume24hUsd: null, volume7dUsd: null, observedAtSec: 200 },
+      },
+    }]);
+
+    const writeback = buildStagedPoolWriteback(metrics, 200);
+    expect(writeback.skippedUntrustedIds).toBe(0);
+    expect(writeback.pools).toMatchObject([{
+      poolId: `ton:${dedustFriendly}`,
+      source: "direct_api",
+      tvlUsd: 25e6,
+      volume24h: null,
+    }]);
+  });
+
   it("enriches an exact primary duplicate with supported execution evidence without double counting", async () => {
     const knownPoolIndex = createKnownPoolIdentityIndex(), usdcMetrics = initSourcePoolGraph("usdc-circle", "USDC"); knownPoolIndex.exactKeys.add(SOLANA_POOL_KEY);
-    usdcMetrics.pools.push({ poolId: SOLANA_POOL_KEY, project: "raydium", chain: "Solana", tvlUsd: 4_000_000, symbol: "USDT-USDC", volumeUsd1d: null, volumeReading: { volume24hUsd: null, volume7dUsd: 238.24268, observedAtSec: 1_797_984_632 }, poolType: "raydium-amm", source: "dl" }); const metrics = new Map([["usdc-circle", usdcMetrics]]), priceObservations = new Map();
+    usdcMetrics.pools.push({ poolId: SOLANA_POOL_KEY, project: "raydium", chain: "Solana", tvlUsd: 4_000_000, symbol: "USDT-USDC", volumeUsd1d: null, volumeReading: { volume24hUsd: null, volume7dUsd: 238.24268, observedAtSec: 1_797_984_632, volume7dObservedAtSec: 1_797_984_612 }, poolType: "raydium-amm", source: "dl" }); const metrics = new Map([["usdc-circle", usdcMetrics]]), priceObservations = new Map();
     const result = await runDirectApiScenario({ knownPoolIndex, metrics, priceObservations }); expect([result.directApiDedupSkippedByAddress, usdcMetrics.pools.map((p) => [p.source, p.tvlUsd]), metrics.get("usdt-tether")?.pools.map((p) => [p.source, p.tvlUsd])]).toEqual([1, [["dl", 4_000_000]], [["direct_api", 4_000_000]]]);
-    expect(usdcMetrics.pools[0]?.volumeReading).toMatchObject({ volume24hUsd: 100_000, volume7dUsd: 238.24268 }); expect(usdcMetrics.pools[0]?.extra?.ammExecutionModel).toMatchObject({ invariant: "constant-product", trackedTokenIndex: 0 });
+    expect(usdcMetrics.pools[0]?.volumeReading).toMatchObject({ volume24hUsd: 100_000, volume7dUsd: 238.24268, volume7dObservedAtSec: 1_797_984_612 }); expect(usdcMetrics.pools[0]?.extra?.ammExecutionModel).toMatchObject({ invariant: "constant-product", trackedTokenIndex: 0 });
     expect(priceObservations.get("usdc-circle")).toEqual([expect.objectContaining({ price: 1, tvl: 4_000_000, poolKey: SOLANA_POOL_KEY, identityConfidence: "exact", sourceFamily: "direct_api" })]);
   });
 
@@ -173,6 +329,7 @@ describe("direct API census scope declarations", () => {
     { name: "Orca", censusScope: "exhaustive", stop: "four-page budget; contiguous exhausted run only" },
     { name: "Aerodrome Slipstream", censusScope: "bounded-sample", stop: "tracked priceable reserve extract" },
     { name: "Uniswap V3 BSC shadow", censusScope: "bounded-sample", stop: "bounded staged exact-pool recovery" },
+    { name: "TON DEX", censusScope: "bounded-sample", stop: "tracked TON jetton STON.fi + streamed DeDust extract" },
   ];
   const fetchers = buildDexDirectApiFetchers({ db: makeNoopD1(), graphApiKey: null, chainAddressToId: new Map(), symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map() });
 

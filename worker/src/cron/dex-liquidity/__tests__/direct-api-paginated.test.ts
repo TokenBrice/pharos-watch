@@ -22,7 +22,17 @@ function stringPageOptions(
 const mockHost = (match: string) => (route: { body: unknown } | { outcomes: MockFetchOutcome[] }) =>
   mockFetch([{ match, ...route }], { requireMatch: true });
 const mockPages = mockHost("api.example.com");
-const mockMeteora = mockHost("api.meteora.ag");
+const mockMeteora = (
+  dlmmRoute: { body: unknown } | { outcomes: MockFetchOutcome[] },
+  dammV2Route: { body: unknown } | { outcomes: MockFetchOutcome[] } = { body: { pages: 1, current_page: 1, data: [] } },
+) =>
+  mockFetch(
+    [
+      { match: "dlmm.datapi.meteora.ag/pools", ...dlmmRoute },
+      { match: "damm-v2.datapi.meteora.ag/pools", ...dammV2Route },
+    ],
+    { requireMatch: true },
+  );
 const runPages = (overrides: Partial<PaginatedFetchOptions<string>>) => runPaginatedDirectApiFetch(stringPageOptions(overrides));
 
 function nonOkStreamingResponse(status = 503): { response: Response; cancel: ReturnType<typeof vi.fn> } {
@@ -332,51 +342,92 @@ describe("fetchMeteoraPools", () => {
     expect(result.pools[0].feeRate).toBeCloseTo(0.00012);
   });
 
-  it("requests the honoured page_size and stops on the provider's own last page", async () => {
-    const fetchMock = mockFetch([{
-      match: "dlmm.datapi.meteora.ag/pools",
-      body: {
-        total: 126_167,
-        pages: 1,
-        current_page: 1,
-        page_size: 500,
-        data: Array.from({ length: 500 }, (_, index) => validMeteoraPool(index)),
+  it("requests the honoured page_size with TVL filter/sort and stops on each provider's own last page", async () => {
+    const fetchMock = mockFetch([
+      {
+        match: "dlmm.datapi.meteora.ag/pools",
+        body: {
+          total: 126_167,
+          pages: 1,
+          current_page: 1,
+          page_size: 500,
+          data: Array.from({ length: 500 }, (_, index) => validMeteoraPool(index)),
+        },
       },
-    }], { requireMatch: true });
+      {
+        match: "damm-v2.datapi.meteora.ag/pools",
+        body: {
+          total: 472,
+          pages: 1,
+          current_page: 1,
+          page_size: 500,
+          data: [
+            {
+              ...validMeteoraPool(9001, "So111", "USDC111"),
+              pool_config: { base_fee_pct: 0.04, concentrated_liquidity: true },
+            },
+            {
+              ...validMeteoraPool(9002, "So111", "USDT111"),
+              pool_config: { base_fee_pct: 0.25, concentrated_liquidity: false },
+            },
+          ],
+        },
+      },
+    ], { requireMatch: true });
 
     const result = await fetchMeteoraPools();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.getHistory()[0]?.url).toBe("https://dlmm.datapi.meteora.ag/pools?page=1&page_size=500");
-    expect(result.pools).toHaveLength(500);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.getHistory().map((entry) => decodeURIComponent(entry.url))).toEqual([
+      "https://dlmm.datapi.meteora.ag/pools?page=1&page_size=500&filter_by=tvl>=10000&sort_by=tvl:desc",
+      "https://damm-v2.datapi.meteora.ag/pools?page=1&page_size=500&filter_by=tvl>=10000&sort_by=tvl:desc",
+    ]);
+    expect(result.pools).toHaveLength(502);
+    expect(result.pools.find((p) => p.poolAddress === "Pool9001")?.poolType).toBe("meteora-damm-v2");
+    expect(result.pools.find((p) => p.poolAddress === "Pool9002")?.poolType).toBe("meteora-damm-v2");
     expect(result.degraded).toBe(false);
+    expect(result.pagination).toEqual({
+      state: "complete",
+      headRefreshed: true,
+      pagesFetched: 2,
+      cursor: null,
+      cycleCompleted: true,
+    });
   });
 
-  it("reports bounded pagination when more pages remain", async () => {
-    const page = (currentPage: number) => ({
+  it("caps DLMM at 2 pages plus 1 serial DAMM v2 page (3 pages total) and reports partial pagination when more pages remain", async () => {
+    const page = (currentPage: number, offset = 0) => ({
       body: {
         pages: 127,
         current_page: currentPage,
-        data: Array.from({ length: 500 }, (_, index) => validMeteoraPool(currentPage * 1000 + index)),
+        data: Array.from({ length: 500 }, (_, index) => validMeteoraPool(offset + currentPage * 1000 + index)),
       },
     });
-    mockFetch([{
-      match: "dlmm.datapi.meteora.ag/pools",
-      outcomes: [page(1), page(2), page(3)],
-    }], { requireMatch: true });
+    const fetchMock = mockFetch([
+      {
+        match: "dlmm.datapi.meteora.ag/pools",
+        outcomes: [page(1, 0), page(2, 0)],
+      },
+      {
+        match: "damm-v2.datapi.meteora.ag/pools",
+        outcomes: [page(1, 100_000)],
+      },
+    ], { requireMatch: true });
 
     const result = await fetchMeteoraPools();
 
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(result.pools).toHaveLength(1500);
     expect(result.errors).toEqual([]);
     expect(result.warnings).toEqual([]);
-    expect(result.pagination).toEqual({ state: "partial", headRefreshed: true, pagesFetched: 3, cursor: "4", cycleCompleted: false });
+    expect(result.pagination).toEqual({ state: "partial", headRefreshed: true, pagesFetched: 3, cursor: "3", cycleCompleted: false });
   });
 
-  it("returns a degraded result when Meteora returns invalid JSON", async () => {
-    mockMeteora({
-      outcomes: [{ body: "{bad-json" }],
-    });
+  it("returns a degraded result when both Meteora endpoints return invalid JSON", async () => {
+    mockMeteora(
+      { outcomes: [{ body: "{bad-json" }] },
+      { outcomes: [{ body: "{bad-json" }] },
+    );
 
     const result = await fetchMeteoraPools();
 
@@ -386,13 +437,29 @@ describe("fetchMeteoraPools", () => {
     expect(result.errors[0]).toContain("invalid JSON");
   });
 
+  it("preserves DLMM pools and degrades when DAMM v2 fails", async () => {
+    mockMeteora(
+      { body: { pages: 1, current_page: 1, data: [validMeteoraPool(111, "So111", "USDC111")] } },
+      { outcomes: [{ body: "damm down", status: 503 }] },
+    );
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.ok).toBe(true);
+    expect(result.degraded).toBe(true);
+    expect(result.pools).toHaveLength(1);
+    expect(result.pools[0]?.poolAddress).toBe("Pool111");
+    expect(result.errors[0]).toContain("meteora-damm-v2");
+  });
+
   it.each([
     ["null", "non-object JSON root"],
     [JSON.stringify({ pages: 1, current_page: 1, data: {} }), "malformed body"],
   ])("rejects malformed Meteora body %s", async (body, error) => {
-    mockMeteora({
-      outcomes: [{ body }],
-    });
+    mockMeteora(
+      { outcomes: [{ body }] },
+      { outcomes: [{ body }] },
+    );
 
     const result = await fetchMeteoraPools();
 
@@ -420,7 +487,7 @@ describe("fetchMeteoraPools", () => {
     expect(result.pools).toHaveLength(1);
     expect(result.pools[0].poolAddress).toBe("Pool111");
     expect(result.errors).toEqual([]);
-    expect(result.warnings).toContain("page 1 skipped 1 malformed pool rows");
+    expect(result.warnings).toContain("meteora page 1 skipped 1 malformed pool rows");
   });
 
   it("keeps malformed-row notes as warnings but degrades when a later page fails", async () => {
@@ -438,7 +505,7 @@ describe("fetchMeteoraPools", () => {
     expect(result.ok).toBe(true);
     expect(result.degraded).toBe(true);
     expect(result.pools).toHaveLength(499);
-    expect(result.warnings).toContain("page 1 skipped 1 malformed pool rows");
+    expect(result.warnings).toContain("meteora page 1 skipped 1 malformed pool rows");
     expect(result.errors[0]).toContain("returned 503");
   });
 

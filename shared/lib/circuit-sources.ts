@@ -74,6 +74,7 @@ export const CIRCUIT_SOURCE_REGISTRY = {
   RAYDIUM_API: { key: "raydium-api", scope: "source-wide" },
   ORCA_API: { key: "orca-api", scope: "source-wide" },
   METEORA_API: { key: "meteora-api", scope: "source-wide" },
+  TON_DEX_API: { key: "ton-dex-api", scope: "source-wide" },
   PANCAKESWAP_API: { key: "pancakeswap-api", scope: "source-wide" },
   AERODROME_SLIPSTREAM_API: { key: "aerodrome-slipstream-api", scope: "source-wide" },
   AERO_SLIPSTREAM_API: { key: "aero-slipstream-api", scope: "source-wide" },

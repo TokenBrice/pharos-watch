@@ -32,6 +32,12 @@ const valueNear = (pools: readonly CgPool[]) => createCgPoolValuer(
 )("near", pools);
 
 describe("cgPoolComposition", () => {
+  it("proves only concrete reserves and excludes null balances and multi-asset pass-throughs", async () => {
+    const values = await valueNear([...VIEWS, nearPool("refv1-22", USDC_E, USDC, "25000000", [null, null]),
+      nearPool("refv1-23", USDC_E, USDC, "25000000", ["12500000", "12500000"])]);
+    expect(values.reserveVerified).toEqual(new Set(["refv1-23"]));
+  });
+
   it("does not read a Ref Finance pair view's balances as a two-token pool", async () => {
     expect(VIEWS.map((view) => cgPoolComposition(view, "near"))).toEqual(["multi", "multi", "multi"]);
     expect(Object.fromEntries(await valueNear(VIEWS))).toEqual({

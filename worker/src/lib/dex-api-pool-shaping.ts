@@ -152,6 +152,7 @@ export function normalizeDexApiPoolsForMerge(pools: DexApiPool[]): DexApiPoolNor
       tvlUsd,
       // Absent/invalid provider volume stays null: no observation, never a measured zero.
       volume24hUsd: toNonNegativeFiniteNumberOrNull(pool.volume24hUsd),
+      ...(pool.volume7dUsd !== undefined ? { volume7dUsd: toNonNegativeFiniteNumberOrNull(pool.volume7dUsd) } : {}),
       feeRate: toNonNegativeFiniteNumberOrNull(pool.feeRate),
       balances,
       ...(tokenVolumes24h ? { tokenVolumes24h } : { tokenVolumes24h: null }),
@@ -548,6 +549,7 @@ export function convertToGtNewPools(
       validationReferences,
       trackedStablecoinPrices,
     );
+    const volume7dUsd = toNonNegativeFiniteNumberOrNull(pool.volume7dUsd);
     // A stated window end is kept as is: its source can be read after the run
     // clock, and scoring judges it at the later registry clock. Aero volume is a
     // pinned onchain window, so the run clock never stands in for a missing end.
@@ -594,7 +596,12 @@ export function convertToGtNewPools(
         dexId: pool.source,
         name: `${pool.source}:${symbolStr}`,
         tvlUsd: pool.tvlUsd,
+        ...(pool.reserveVerified && pool.balances && pool.balancesNormalized !== false ? { reserveVerified: true as const } : {}),
         volume24hUsd,
+        ...(volume7dUsd != null ? {
+          volume7dUsd,
+          volume7dObservedAtSec: pool.volume7dObservedAtSec === undefined ? readingClock : pool.volume7dObservedAtSec,
+        } : {}),
         ...(readingClock !== undefined ? { volumeObservedAtSec: readingClock } : {}),
         qualityMultiplier,
         maturityDays: 30,

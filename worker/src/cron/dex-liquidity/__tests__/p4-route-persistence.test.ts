@@ -642,10 +642,10 @@ describe("dex-liquidity route evidence selection", () => {
   });
 
   it("leaves retained Solana and Tron pools ungated as shaped evidence after the native-lane removal", async () => {
-    const result = await scoreOne("usdt-tether", "USDT", [
+    const result = await scoreOne("usdt-tether", "USDT", withReadings([
       poolEntry({ poolId: "TFGDbUyP8xez44C76fin3bn3Ss6jugoUwJ", project: "sunswap-v2", chain: "Tron", tvlUsd: 92_000_000, symbol: "USDT-WTRX", volumeUsd1d: 700_000, volumeUsd7d: 4_900_000, poolType: "sunswap-v2" }),
       poolEntry({ poolId: "solana:Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", project: "orca", chain: "Solana", tvlUsd: 5_000_000, symbol: "USDT-USDC", volumeUsd1d: 400_000, volumeUsd7d: 2_800_000, poolType: "orca-whirlpool", source: "direct_api" }),
-    ], { nowSec: 1_752_560_000 });
+    ]), { nowSec: SCORING_CLOCK_SEC });
     const retained = result.retainedPoolsByStablecoin.get("usdt-tether") ?? [];
     const routeResult = result.scores.get("usdt-tether") as RouteScoreView | undefined;
 

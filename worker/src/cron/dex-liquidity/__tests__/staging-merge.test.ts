@@ -57,9 +57,9 @@ const makeOrderbookRow = (overrides: Partial<StagedPoolRow> = {}): StagedPoolRow
 });
 async function runMerge(
   rows: unknown[] | (() => Promise<{ results: unknown[] }>),
-  opts: { metrics?: Map<string, SourcePoolGraph>; prices?: Map<string, DexPriceObs[]>; known?: KnownPoolIdentityIndex; now?: number; tracked?: Map<string, string>; auth?: AuthoritativeStagedPoolConfirmationIndex; counters?: ReturnType<typeof initLiquidityFallbackCounters>; tiers?: ConcentratedFeeTierIndex } = {},
+  opts: { metrics?: Map<string, SourcePoolGraph>; prices?: Map<string, DexPriceObs[]>; known?: KnownPoolIdentityIndex; now?: number; tracked?: Map<string, string>; auth?: AuthoritativeStagedPoolConfirmationIndex; counters?: ReturnType<typeof initLiquidityFallbackCounters>; tiers?: ConcentratedFeeTierIndex; options?: Parameters<typeof mergeStagedPools>[12] } = {},
 ) {
-  const metrics = opts.metrics ?? new Map<string, SourcePoolGraph>(), known = opts.known ?? makeKnownPoolIndex(); const result = await mergeStagedPools(createMockDb(rows), metrics, known, opts.now ?? NOW, opts.tracked ?? new Map(), undefined, opts.auth, opts.counters, undefined, opts.prices, opts.tiers); return { result, metrics, known, usdtPrices: result.priceObservations.get(USDT_ID), usdt: metrics.get(USDT_ID) };
+  const metrics = opts.metrics ?? new Map<string, SourcePoolGraph>(), known = opts.known ?? makeKnownPoolIndex(); const result = await mergeStagedPools(createMockDb(rows), metrics, known, opts.now ?? NOW, opts.tracked ?? new Map(), undefined, opts.auth, opts.counters, undefined, opts.prices, opts.tiers, undefined, opts.options); return { result, metrics, known, usdtPrices: result.priceObservations.get(USDT_ID), usdt: metrics.get(USDT_ID) };
 }
 const noIdentitySkips = (mergedCount: number) => ({ mergedCount, skippedCount: 0, skippedByExactIdentityCount: 0, skippedByUniqueDerivedIdentityCount: 0 });
 const missingConfirmation = (protocol: string, chain: string) => ({ reason: "authoritative_confirmation_missing", protocol, chain, count: 1 });
@@ -79,7 +79,12 @@ describe("mergeStagedPools", () => {
       for (const source of ["cg_onchain", "gecko_terminal"] as const) {
         const { usdtPrices, usdt } = await runMerge([staged({ source, price_usd: null, volume_24h: volume, balance_ratio: 0, fee_tier: 5.5, refreshed_at: now }), staged({ source: "dexscreener", price_usd: 0.998, tvl_usd: 8e4, volume_24h: null, refreshed_at: now - 3600 })], { now }); const pool = usdt!.pools[0];
         expect(pool).toMatchObject({ source, price: 0.998, priceObservedAt: now - 3600, priceSource: "dexscreener", priceEvidenceTvlUsd: 8e4, volumeReading: { volume24hUsd: volume, observedAtSec: volume == null ? null : now }, extra: { balanceRatio: 0, measurement: { tvlMeasured: true, volumeMeasured: volume != null, balanceMeasured: true, maturityMeasured: false, priceMeasured: true, synthetic: false, decayed: false } } });
-        expect([pool.extra?.feeTier, usdtPrices]).toEqual([source === "cg_onchain" ? 6 : undefined, [expect.objectContaining({ price: 0.998, observedAt: now - 3600, sourceFamily: "dexscreener" })]]); outputs.push({ ...pool, source: undefined, extra: { ...pool.extra, feeTier: undefined } });
+        expect([pool.extra?.feeTier, pool.reserveVerified, usdtPrices]).toEqual([
+          source === "cg_onchain" ? 6 : undefined,
+          undefined,
+          [expect.objectContaining({ price: 0.998, observedAt: now - 3600, sourceFamily: "dexscreener" })],
+        ]);
+        outputs.push({ ...pool, source: undefined, reserveVerified: undefined, extra: { ...pool.extra, feeTier: undefined } });
       }
       expect(outputs[0]).toEqual(outputs[1]);
       expect(log.mock.calls.map(([, e]) => e)).toEqual([
@@ -207,6 +212,28 @@ describe("mergeStagedPools", () => {
     expect([read(USDT_ID), read("usd1-world-liberty-financial"), read("uusd-anything-labs"), read(USDC_ID)]).toEqual([[["cg-cl-1bp", 1, 5_755_802, 1]], [["gt-concentrated", undefined, 5_755_802, 1]], [["cg-amm", undefined, 2_390_499, 0.3]], [["cg-cl-1bp", 1, 6_560_684, 1]]]);
   });
 
+  it.each([false, true])("vetoes validated DexScreener Curve pair aliases before value, price or volume (replay=%s)", async (replay) => {
+    const poolId = `ethereum:${EXACT_ADDR}`;
+    const row = staged({ pool_id: `${poolId}-${BASE_TOKEN}-${QUOTE_TOKEN}`, source: "dexscreener",
+      protocol: "curve", dex_id: "curve", base_token: QUOTE_TOKEN, quote_token: BASE_TOKEN, tvl_usd: 200_000,
+      volume_24h: 20_000, price_usd: 1 });
+    const options = { belowFloorKeys: new Map([[poolId, 600]]), admit: replay ? () => true : undefined };
+    const { result, metrics } = await runMerge([row], { options });
+    expect(result).toMatchObject({ mergedCount: 0, skippedCount: 1, skipDimensions: [{ reason: "below_reserve_floor" }] });
+    expect(metrics.size).toBe(0);
+    expect(result.priceObservations.size).toBe(0);
+    const live = { ...makePoolEntry(poolId), volumeUsd1d: null, volumeReading: volumeReading(null, null) };
+    await runMerge([row], { options, metrics: new Map([[USDT_ID, { stablecoinId: USDT_ID, symbol: "USDT", pools: [live] }]]) });
+    expect(live.volumeReading.volume24hUsd).toBeNull();
+    expect((await runMerge([{ ...row, quote_token: NEW_ADDR }], { options })).result.mergedCount).toBe(1);
+    // Live reserves in [$1k, $10k) still veto >=$10k claims, while preserving honest <$10k fallback rows.
+    const smallFallback = staged({ pool_id: poolId, source: "cg_onchain", protocol: "curve", dex_id: "curve", tvl_usd: 6_150, volume_24h: 900, price_usd: 1 });
+    const midFloor = { belowFloorKeys: new Map([[poolId, 6_150]]), admit: replay ? () => true : undefined };
+    expect((await runMerge([row], { options: midFloor })).result.mergedCount).toBe(0);
+    expect((await runMerge([smallFallback], { options: midFloor })).result.mergedCount).toBe(1);
+    expect((await runMerge([smallFallback], { options })).result.mergedCount).toBe(0);
+  });
+
   it("stops counting every older row of a pool once CoinGecko reads it below the floor", async () => {
     const drained = `robinhood:${EXACT_ADDR}`, refilled = `robinhood:${NEW_ADDR}`, old = NOW - 48 * 3600; const row = (pool_id: string, source: StagedPoolRow["source"], tvl_usd: number, refreshed_at: number, stablecoin_id = USDC_ID) => staged({ pool_id, chain: "robinhood", source, tvl_usd, refreshed_at, stablecoin_id, price_usd: null });
     const prior = [USDC_ID, USDT_ID].map((id) => row(drained, "dl", 5e6, NOW - 1, id)); const kept = await runMerge([...prior, { ...row(drained, "cg_onchain", 123, NOW), raw_json: null }]);
@@ -220,20 +247,117 @@ describe("mergeStagedPools", () => {
     expect(aged.metric.totalTvlUsd).toBeCloseTo(1e5 * stagedPoolConfidence(STAGED_POOL_PRICE_MAX_AGE_HOURS + 1), 6); expect([aged.metric.topPools[0]?.price ?? 0, aged.result.priceObservations.get(USDT_ID)]).toEqual([0, undefined]); expect(aged.metric.topPools[0]?.extra?.measurement).toMatchObject({ priceMeasured: false, decayed: true });
   });
 
-  it("judges the large-pool volume floor on observed TVL, so no aging row decays past it", async () => {
-    const row = (n: number, tvl_usd: number, volume_24h: number | null, ageHours: number) => staged({ pool_id: `ethereum:${address(n)}`, source: "dexscreener", tvl_usd, volume_24h, refreshed_at: NOW - ageHours * 3600 });
-    // Low, never-read and expired readings fail at $2B observed ($38M decayed); an in-window $50K or a $100M pool does not.
-    const { result, usdt } = await runMerge([row(1, 2e9, 0.02, 330), row(2, 2e9, null, 330), row(3, 2e9, 6e4, 330), row(4, 117e6, 0.07, 71), row(5, 117e6, 5e4, 71), row(6, 1e8, null, 330)]);
-    expect(usdt!.pools.map((p) => p.poolId)).toEqual([5, 6].map((n) => `ethereum:${address(n)}`));
-    expect(result).toMatchObject({ mergedCount: 2, skippedCount: 4, skipDimensions: [{ reason: "large_pool_low_volume", protocol: "uniswap-v3", chain: "ethereum", count: 4 }] });
+  it("rejects generic review markers, stale proof values, and direct rows without proof", async () => {
+    const rows = [
+      { source: "cg_onchain" as const, raw_json: JSON.stringify({ identityReviewVersion: "cg-pool-v1" }) },
+      { source: "direct_api" as const, raw_json: null },
+      { source: "direct_api" as const, raw_json: JSON.stringify({ reserveVerified: true, reserveVerifiedTvlUsd: 1e6 }) },
+      { source: "gecko_terminal" as const, raw_json: JSON.stringify({ reserveVerified: true, reserveVerifiedTvlUsd: 25e6 }) },
+    ].map((entry, i) => staged({ ...entry, pool_id: `ethereum:${address(i + 1)}`, tvl_usd: 25e6, volume_24h: 500 }));
+    expect((await runMerge([...rows], { options: { mode: "full" } })).result.mergedCount).toBe(4);
+    expect((await runMerge(rows, { options: { mode: "direct-only" } })).result.mergedCount).toBe(0);
+  });
+
+  it("judges the two-tier large-pool volume floor on observed TVL, so no aging row decays past it", async () => {
+    const row = (n: number, tvl_usd: number, volume_24h: number | null, ageHours: number, extra: Partial<StagedPoolRow> = {}) =>
+      staged({ pool_id: `ethereum:${address(n)}`, source: "dexscreener", tvl_usd, volume_24h, refreshed_at: NOW - ageHours * 3600, ...extra });
+    const cgReviewed = (tvl: number) => ({ source: "cg_onchain" as const, raw_json: JSON.stringify({
+      identityReviewVersion: "cg-pool-v1", reserveVerified: true, reserveVerifiedTvlUsd: tvl,
+    }) });
+    // Unverified dexscreener rows face the $10M / $10K tier (and $50M / $50K global floor),
+    // while reserve-verified cg-pool-v1 rows remain on the $50M / $50K global floor.
+    const { result, usdt } = await runMerge([
+      row(1, 2e9, 0.02, 330),
+      row(2, 2e9, null, 330),
+      row(3, 2e9, 6e4, 330),
+      row(4, 117e6, 0.07, 71),
+      row(5, 117e6, 5e4, 71),
+      row(6, 5e7, null, 330, cgReviewed(5e7)), // reserve-verified at exact $50M global boundary passes
+      row(7, 90.4e6, 120, 2, { chain: "ton", pool_id: "ton:EQPhantomDedustPepeUsdt", protocol: "dedust", dex_id: "dedust" }), // unverified $90.4M DeDust phantom rejected
+      row(8, 25e6, 500, 2, cgReviewed(25e6)), // legitimate quiet reserve-verified pool passes with 0 false positives
+      row(9, 25e6, 500, 2), // unverified $25M pool with $500 volume rejected by $10M/$10K tier
+      row(10, 9.9e6, null, 330), // sub-$10M unverified passes
+    ], { options: { mode: "yields-absent" } });
+    expect(usdt!.pools.map((p) => p.poolId).sort()).toEqual([
+      `ethereum:${address(5)}`,
+      `ethereum:${address(6)}`,
+      `ethereum:${address(8)}`,
+      `ethereum:${address(10)}`,
+    ].sort());
+    expect(result).toMatchObject({
+      mergedCount: 4,
+      skippedCount: 6,
+      skipDimensions: expect.arrayContaining([
+        { reason: "large_pool_low_volume", protocol: "uniswap-v3", chain: "ethereum", count: 5 },
+        { reason: "large_pool_low_volume", protocol: "dedust", chain: "ton", count: 1 },
+      ]),
+    });
+    // Reserve-verified staged rows carry `reserveVerified: true` so downstream filterRetainedPools keeps them too.
+    expect(usdt!.pools.find((p) => p.poolId === `ethereum:${address(8)}`)?.reserveVerified).toBe(true);
+    expect(filterRetainedPools(usdt!.pools, undefined, undefined, "yields-absent").map((p) => p.poolId).sort()).toEqual([
+      `ethereum:${address(5)}`,
+      `ethereum:${address(6)}`,
+      `ethereum:${address(8)}`,
+      `ethereum:${address(10)}`,
+    ].sort());
   });
 
   it("stages no price from a fresh pool the large-pool volume floor rejects", async () => {
-    const row = (n: number, tvl_usd: number, volume_24h: number | null) => staged({ pool_id: `ethereum:${address(n)}`, source: "dexscreener", tvl_usd, volume_24h, price_usd: 1, refreshed_at: NOW - 3600 });
-    const { result, usdt, usdtPrices } = await runMerge([row(1, 2e9, 0.02), row(2, 117e6, null), row(3, 117e6, 5e4), row(4, 1e8, 0.02)]);
+    const row = (n: number, tvl_usd: number, volume_24h: number | null, extra: Partial<StagedPoolRow> = {}) =>
+      staged({ pool_id: `ethereum:${address(n)}`, source: "dexscreener", tvl_usd, volume_24h, price_usd: 1, refreshed_at: NOW - 3600, ...extra });
+    const { result, usdt, usdtPrices } = await runMerge([
+      row(1, 2e9, 0.02),
+      row(2, 117e6, null),
+      row(3, 117e6, 5e4),
+      row(4, 25e6, 10_000),
+      row(5, 25e6, 9_999),
+    ], { options: { mode: "yields-absent" } });
     const kept = [3, 4].map((n) => `ethereum:${address(n)}`);
     expect([usdt!.pools.map((p) => p.poolId), usdtPrices?.map((o) => o.poolKey)]).toEqual([kept, kept]);
-    expect(result.skipDimensions).toEqual([expect.objectContaining({ reason: "large_pool_low_volume", count: 2 })]);
+    expect(result.skipDimensions).toEqual([expect.objectContaining({ reason: "large_pool_low_volume", count: 3 })]);
+  });
+
+  it("allows positive daily volume backfill from GT/CG onto native DeDust direct_api pools with null 24h volume", async () => {
+    const dedustPoolId = "ton:EQA-X_yo3fzzbDbJ_0bzFWKqtRuZFIRa1sJsveZJ1YpViO3r";
+    const metric = initSourcePoolGraph(USDT_ID, "USDT");
+    const liveDedust = makePool({
+      poolId: dedustPoolId,
+      project: "dedust",
+      chain: "ton",
+      tvlUsd: 3_500_000,
+      volumeUsd1d: null,
+      volumeUsd7d: null,
+      volumeReading: { volume24hUsd: null, volume7dUsd: 2_500_000, observedAtSec: NOW, volume7dObservedAtSec: NOW - 60 },
+      poolType: "dedust-stable",
+      source: "direct_api",
+    });
+    metric.pools.push(liveDedust);
+    const counters = initLiquidityFallbackCounters();
+    await runMerge(
+      [
+        staged({
+          pool_id: dedustPoolId,
+          stablecoin_id: USDT_ID,
+          source: "gecko_terminal",
+          chain: "ton",
+          protocol: "dedust",
+          dex_id: "dedust",
+          symbol: "USDT / TON",
+          tvl_usd: 3_400_000,
+          volume_24h: 420_000,
+          refreshed_at: NOW - 3600,
+        }),
+      ],
+      { metrics: new Map([[USDT_ID, metric]]), known: createKnownPoolIdentityIndex(), now: NOW, counters },
+    );
+    expect(counters.stagedLiveVolumeBackfill).toBe(1);
+    expect(liveDedust.volumeReading).toEqual({
+      volume24hUsd: 420_000,
+      volume24hSource: "gecko_terminal",
+      volume7dUsd: 2_500_000,
+      observedAtSec: NOW - 3600,
+      volume7dObservedAtSec: NOW - 60,
+    });
   });
 
   it.each([[0, 1, []], [1, 0, [{ reason: "large_pool_low_volume", protocol: "uniswap-v3", chain: "ethereum", count: 1 }]]])(
@@ -445,6 +569,17 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
     expect([signedPools(metrics.get(USDC_ID)!), result.deadPoolUnindexedChainSkips]).toEqual([[baseKey(11)], { hydration: { poolCount: 2, tvlUsd: 7e6 }, moonriver: { poolCount: 1, tvlUsd: 5e6 } }]);
   });
 
+  it("never signs a trade-verified daily zero on a direct pool with weekly activity", async () => {
+    const metric = initSourcePoolGraph(USDC_ID, "USDC");
+    const live = makePool({ poolId: baseKey(8), project: "aerodrome", chain: "base", tvlUsd: 2e6, volumeUsd1d: null,
+      volumeReading: { volume24hUsd: null, volume7dUsd: 123, observedAtSec: DEAD_NOW }, source: "direct_api" });
+    metric.pools.push(live);
+    await runMerge([cgZeroRow(8, { dex_id: "aerodrome-slipstream", protocol: "aerodrome", tvl_usd: 2e6 })],
+      { metrics: new Map([[USDC_ID, metric]]), known: createKnownPoolIdentityIndex(), now: DEAD_NOW, tracked: makeTracked() });
+    expect(live.volumeReading?.volume24hUsd).toBe(0);
+    expect(live.volumeReading?.deadPoolSignature).toBeUndefined();
+  });
+
   it("hands a live pool without volume the trade-verified zero of the registry view it dedup-skips", async () => {
     const slipstream = baseKey(8), quiet = baseKey(9), metric = initSourcePoolGraph(USDC_ID, "USDC"); const live = makePool({ poolId: slipstream, project: "aerodrome", chain: "base", tvlUsd: 23_667_525, volumeUsd1d: null, volumeUsd7d: null, volumeReading: volumeReading(null, null), poolType: "aerodrome-slipstream-100bp", source: "direct_api", price: 1 });
     const measured = makePool({ poolId: quiet, project: "aerodrome", chain: "base", tvlUsd: 2e6, volumeUsd1d: 4e4, volumeReading: volumeReading(4e4, DEAD_NOW), source: "direct_api" }); const week = { volume24hUsd: null, volume7dUsd: 238.24, observedAtSec: DEAD_NOW };
@@ -456,10 +591,29 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
       ...[[6 * 3600, 0], [DEX_VOLUME_OBSERVATION_MAX_AGE_SEC + 1, 0], [6 * 3600, 65e5]].map(([age, volume_24h], i) => staged({ ...slip, chain: "solana", protocol: "orca", dex_id: "orca", pool_type: "orca-whirlpool", raw_json: null, pool_id: weekPools[i]!.poolId, tvl_usd: 119_835, volume_24h, refreshed_at: DEAD_NOW - age! })),
     ], { metrics: new Map([[USDC_ID, metric]]), known: createKnownPoolIdentityIndex(), now: DEAD_NOW, tracked: makeTracked(), counters });
     expect([result.skippedByExactIdentityCount, counters.stagedLiveVolumeBackfill, weekPools.map((p) => p.volumeReading), live.volumeReading, measured.volumeReading, result.priceObservations.get(USDC_ID)?.map((o) => o.poolKey), scoreRetained(metric)]).toEqual([
-      5, 2, [{ ...week, volume24hUsd: 0, observedAtSec: DEAD_NOW - 6 * 3600, volume7dObservedAtSec: DEAD_NOW }, week, week],
-      { volume24hUsd: 0, volume7dUsd: null, observedAtSec: DEAD_NOW - 4 * 3600, deadPoolSignature: true },
+      5, 2, [{ ...week, volume24hUsd: 0, volume24hSource: "direct_api", observedAtSec: DEAD_NOW - 6 * 3600, volume7dObservedAtSec: DEAD_NOW }, week, week],
+      { volume24hUsd: 0, volume24hSource: "cg_onchain", volume7dUsd: null, observedAtSec: DEAD_NOW - 4 * 3600, deadPoolSignature: true },
       { volume24hUsd: 4e4, volume7dUsd: null, observedAtSec: DEAD_NOW }, [quiet], [quiet, ...weekPools.map((p) => p.poolId)],
     ]);
+  });
+
+  it("isolates a sibling's zero during replay from its price, dead-pool signature and inventory", async () => {
+    const live = makePool({ poolId: baseKey(20), project: "curve", chain: "base", source: "direct_api",
+      tvlUsd: 500_000, volumeUsd1d: null, volumeReading: volumeReading(null, null) });
+    const graph = initSourcePoolGraph(USDC_ID, "USDC");
+    graph.pools.push(live);
+    const metrics = new Map([[USDC_ID, graph]]);
+    const db = createMockDb([
+      cgZeroRow(20, { stablecoin_id: USDT_ID, base_token: USDT, quote_token: "0xuntracked", price_usd: 1 }),
+      cgZeroRow(21, { stablecoin_id: USDT_ID, volume_24h: 50_000 }),
+    ]);
+    const result = await mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), DEAD_NOW, makeTracked(),
+      undefined, undefined, undefined, undefined, undefined, undefined, DEAD_NOW, { admit: () => false });
+    expect(result).toMatchObject({ mergedCount: 0, siblingVolumeHandoffs: 1 });
+    expect(result.priceObservations.size).toBe(0);
+    expect(metrics.has(USDT_ID)).toBe(false);
+    expect(live.volumeReading?.volume24hUsd).toBe(0);
+    expect(live.volumeReading?.deadPoolSignature).toBeUndefined();
   });
 
   it("shares physical-pool volume across coins but no Solana CoinGecko zero, skips expired backfills, and queues unread pools under their own spelling", async () => {
@@ -471,7 +625,7 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
       cgZeroRow(23, { stablecoin_id: USDT_ID, pool_id: solana, chain: "solana" }),
       cgZeroRow(21, { stablecoin_id: USDC_ID, volume_24h: 5_000, refreshed_at: DEAD_NOW - DEX_VOLUME_OBSERVATION_MAX_AGE_SEC - 60 }),
     ], { metrics: new Map([[USDC_ID, usdcM], [USDT_ID, usdtM]]), known: createKnownPoolIdentityIndex(), now: DEAD_NOW, tracked: makeTracked(), counters });
-    const expected = { volume24hUsd: 12_500, volume7dUsd: null, observedAtSec: DEAD_NOW - 3 * 3600 }; expect([usdtS.volumeReading, usdcS.volumeReading, usdcStale.volumeReading, counters.stagedLiveVolumeBackfill]).toEqual([expected, expected, volumeReading(null, null), 2]);
+    const expected = { volume24hUsd: 12_500, volume24hSource: "cg_onchain", volume7dUsd: null, observedAtSec: DEAD_NOW - 3 * 3600 }; expect([usdtS.volumeReading, usdcS.volumeReading, usdcStale.volumeReading, counters.stagedLiveVolumeBackfill]).toEqual([expected, expected, volumeReading(null, null), 2]);
     expect(result.unreadVolumeCandidates).toEqual([
       { poolId: miss, chain: "base", stablecoinIds: [USDC_ID], tvlUsd: 9e5, observedAt: DEAD_NOW },
       { poolId: solana, chain: "solana", stablecoinIds: [USDC_ID], tvlUsd: 4e5, observedAt: DEAD_NOW },
@@ -500,6 +654,27 @@ describe("buildStagedPoolWriteback", () => {
   afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); }); const makeWritebackPoolEntry = (overrides: Partial<PoolEntry> = {}): PoolEntry => ({ poolId: `ethereum:${CURVE_POOL}`, project: "curve", chain: "Ethereum", tvlUsd: 1e6, symbol: "USDC / USDT", volumeUsd1d: 25e4, poolType: "curve-stableswap-high-a", source: "dl", extra: {}, ...overrides });
   const openReplay = (replayAt: number) => { const f = fixtures.open(); setClock(replayAt); return f; }; const replayPools = (db: D1Database, metrics: Map<string, SourcePoolGraph>, replayAt: number) => mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), replayAt, new Map());
   const makeMetrics = (id: string, pools: PoolEntry[]): SourcePoolGraph => { const m = initSourcePoolGraph(id, "USDC"); m.pools.push(...pools); return m; }; const usdcMetrics = (...pools: PoolEntry[]) => new Map([[USDC_ID, makeMetrics(USDC_ID, pools)]]);
+  it("retains a TVL-bound reserve proof through registry cleanup and replay", async () => {
+    const replayAt = NOW + 48 * 3600;
+    const { db } = openReplay(replayAt);
+    const live = makeWritebackPoolEntry({ source: "direct_api", project: "orca", poolType: "orca-whirlpool",
+      chain: "solana", poolId: "solana:11111111111111111111111111111112", tvlUsd: 25e6,
+      volumeUsd1d: 500, reserveVerified: true });
+    const row = writebackAtNow(usdcMetrics(live)).pools[0]!;
+    expect(JSON.parse(row.rawJson!)).toMatchObject({ reserveVerified: true, reserveVerifiedTvlUsd: 25e6 });
+    await upsertStagedPools(db, [{ ...row, rawJson: JSON.stringify({ ...JSON.parse(row.rawJson!), junk: true }) }]);
+    expect((await cleanupStaging(db, replayAt)).error).toBeNull();
+    const metrics = new Map<string, SourcePoolGraph>();
+    await replayPools(db, metrics, replayAt);
+    expect(metrics.get(USDC_ID)?.pools[0]?.reserveVerified).toBe(true);
+  });
+
+  it.each(["stonfi", "dedust"])("writes back a friendly TON %s address", (project) => {
+    const poolId = "ton:EQA-X_yo3fzzbDbJ_0bzFWKqtRuZFIRa1sJsveZJ1YpViO3r";
+    const entry = makeWritebackPoolEntry({ chain: "ton", poolId, project, poolType: "generic", source: "direct_api" });
+    expect(writebackAtNow(usdcMetrics(entry))).toMatchObject({ skippedUntrustedIds: 0, pools: [{ poolId, chain: "ton" }] });
+  });
+
   const toStagedPoolRow = (p: StagedPool): StagedPoolRow => staged({
     pool_id: p.poolId, stablecoin_id: p.stablecoinId, source: p.source, chain: p.chain, protocol: p.protocol, dex_id: p.dexId,
     symbol: p.symbol, tvl_usd: p.tvlUsd, volume_24h: p.volume24h, quality_multiplier: p.qualityMultiplier, pool_type: p.poolType,
@@ -558,7 +733,7 @@ describe("buildStagedPoolWriteback", () => {
     const refreshedAt = NOW + 600, replayAt = refreshedAt + 5 * 3600, { db } = openReplay(replayAt), altAt = replayAt - 20 * 3600; const obs = makeWritebackPoolEntry({ project: "pancakeswap", poolType: "pancakeswap-v3-5bp", source: "direct_api", volumeReading: volumeReading(25e4, windowEnd) });
     const [row] = buildStagedPoolWriteback(usdcMetrics(obs), refreshedAt).pools; expect(row!.volume24h).toBe(windowEnd == null ? null : 25e4); await upsertStagedPools(db, [legacy ? { ...row!, volume24h: 25e4 } : row!, ...(useAlternate ? [{ ...row!, source: "cg_onchain" as const, volume24h: 9e4, refreshedAt: altAt, rawJson: null }] : [])]); expect((await cleanupStaging(db, replayAt)).error).toBeNull();
     const unread = { ...obs, volumeUsd1d: null, volumeReading: volumeReading(null, null) }, metrics = usdcMetrics(unread); const replay = await replayPools(db, metrics, replayAt);
-    expect([replay.skippedByExactIdentityCount, metrics.get(USDC_ID)?.pools, unread.tvlUsd, unread.volumeReading]).toEqual([1, [unread], obs.tvlUsd, { volume24hUsd: useAlternate ? 9e4 : legacy ? null : 25e4, volume7dUsd: null, observedAtSec: useAlternate ? altAt : windowEnd }]);
+    expect([replay.skippedByExactIdentityCount, metrics.get(USDC_ID)?.pools, unread.tvlUsd, unread.volumeReading]).toEqual([1, [unread], obs.tvlUsd, { ...(useAlternate ? { volume24hSource: "cg_onchain" } : {}), volume24hUsd: useAlternate ? 9e4 : legacy ? null : 25e4, volume7dUsd: null, observedAtSec: useAlternate ? altAt : windowEnd }]);
   });
 
   it.each([[72, "measured"], [73, "stale"], [null, "missing"]] as const)("keeps the native Aero window end through cleanup and replay (%s h old: %s)", async (ageHours, status) => {
@@ -582,8 +757,46 @@ describe("buildStagedPoolWriteback", () => {
     const byId = new Map((metrics.get("usdrf-realfi")?.pools ?? []).map((p) => [p.poolId, p])); expect([byId.get("cardano:062ed6")?.volumeReading, byId.get("cardano:legacy01")?.volumeReading]).toEqual([{ volume24hUsd: 6_557.4, volume7dUsd: null, observedAtSec: windowEnd }, { volume24hUsd: null, volume7dUsd: null, observedAtSec: null }]);
   });
 
-  it("nets decayed registry metapool LP claims against a live Curve base pool", async () => {
-    const basePoolKey = "ethereum:0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", replayAt = NOW + 48 * 3600, { db } = openReplay(replayAt); const meta = makeWritebackPoolEntry({ poolId: "ethereum:0xed279fdd11ca84beef15af5d39bb4d4bee23f0ca", symbol: "LUSD/3CRV", tvlUsd: 129e5, curveBasePoolOverlap: { basePoolKey, lpLegTvlUsd: 86e5 } });
+  it("validates native Curve clocks after the read and keeps original times through cleanup", async () => {
+    const read = NOW + 180;
+    const { db } = openReplay(read);
+    const live = makeWritebackPoolEntry({ source: "direct_api", reserveVerified: true,
+      price: 0.999, priceSource: "direct_api", priceObservedAt: NOW + 60,
+      extra: { measurement: { priceMeasured: true } }, volumeReading: volumeReading(25e4, NOW + 120) });
+    const merged = await mergeStagedPools(db, usdcMetrics(live), createKnownPoolIdentityIndex(), NOW, new Map());
+    const row = merged.stagedWriteback.pools[0]!;
+    expect(row).toMatchObject({ refreshedAt: read, volume24h: 25e4, priceUsd: 0.999 });
+    const future = { ...live, priceObservedAt: read + 1, volumeReading: volumeReading(1, read + 1) };
+    expect(buildStagedPoolWriteback(usdcMetrics(future), NOW, read).pools[0]).toMatchObject({ priceUsd: null, volume24h: null });
+    await upsertStagedPools(db, [row]);
+    const later = read + 5 * 3600;
+    expect((await cleanupStaging(db, later)).error).toBeNull();
+    const metrics = new Map<string, SourcePoolGraph>();
+    await replayPools(db, metrics, later);
+    expect(metrics.get(USDC_ID)?.pools[0]).toMatchObject({
+      price: 0.999, priceObservedAt: NOW + 60, volumeReading: { observedAtSec: NOW + 120 },
+    });
+  });
+
+  it("keeps indexed direct V3 price and volume clocks through registry cleanup", async () => {
+    const replayAt = NOW + 5 * 3600;
+    const { db } = openReplay(replayAt);
+    const live = makeWritebackPoolEntry({
+      project: "uniswap-v3", source: "direct_api", poolType: "uniswap-v3-1bp", reserveVerified: true,
+      price: 0.999, priceSource: "direct_api", priceObservedAt: NOW - 90,
+      extra: { measurement: { priceMeasured: true } }, volumeReading: volumeReading(25e4, NOW - 3600),
+    });
+    await upsertStagedPools(db, writebackAtNow(usdcMetrics(live)).pools);
+    expect((await cleanupStaging(db, replayAt)).error).toBeNull();
+    const out = new Map<string, SourcePoolGraph>();
+    await replayPools(db, out, replayAt);
+    expect(out.get(USDC_ID)?.pools[0]).toMatchObject({
+      price: 0.999, priceObservedAt: NOW - 90, reserveVerified: true, volumeReading: { observedAtSec: NOW - 3600 },
+    });
+  });
+
+  it.each(["direct_api", "dl"] as const)("nets decayed %s metapool LP claims against a live Curve base pool", async (source) => {
+    const basePoolKey = "ethereum:0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", replayAt = NOW + 48 * 3600, { db } = openReplay(replayAt); const meta = makeWritebackPoolEntry({ source, reserveVerified: true, volumeReading: volumeReading(25e4, NOW), poolId: "ethereum:0xed279fdd11ca84beef15af5d39bb4d4bee23f0ca", symbol: "LUSD/3CRV", tvlUsd: 129e5, curveBasePoolOverlap: { basePoolKey, lpLegTvlUsd: 86e5 } });
     const stored = buildStagedPoolWriteback(new Map([["lusd-liquity", makeMetrics("lusd-liquity", [meta])]]), NOW).pools[0]!; await upsertStagedPools(db, [{ ...stored, rawJson: JSON.stringify({ ...JSON.parse(stored.rawJson!), feedPayload: [1, 2, 3] }) }]);
     expect(await cleanupStaging(db, replayAt)).toMatchObject({ rawJsonClearedRows: 1, error: null }); const base = makeWritebackPoolEntry({ poolId: basePoolKey, tvlUsd: 2e7 }), metrics = usdcMetrics(base);
     expect((await replayPools(db, metrics, replayAt)).mergedCount).toBe(1); const retained = metrics.get("lusd-liquity")!.pools[0]!, conf = stagedPoolConfidence(48), protocols: Record<string, number> = {}, chains: Record<string, number> = {}, seen = new Map<string, GlobalPoolAggregateEntry>();
@@ -591,14 +804,14 @@ describe("buildStagedPoolWriteback", () => {
   });
 
   it("keeps direct inventory without redating a live or legacy direct price", async () => {
-    setClock(NOW); const live = makeWritebackPoolEntry({ source: "direct_api", price: 1, priceObservedAt: NOW - 60, extra: { measurement: { tvlMeasured: true, priceMeasured: true } } }), [row] = writebackAtNow(usdcMetrics(live)).pools;
+    setClock(NOW); const live = makeWritebackPoolEntry({ project: "orca", poolType: "orca-whirlpool", source: "direct_api", price: 1, priceObservedAt: NOW - 60, extra: { measurement: { tvlMeasured: true, priceMeasured: true } } }), [row] = writebackAtNow(usdcMetrics(live)).pools;
     expect(row).toMatchObject({ priceUsd: null, tvlUsd: live.tvlUsd }); const out = new Map<string, SourcePoolGraph>(), { result } = await runMerge([{ ...toStagedPoolRow(row!), price_usd: 1 }], { metrics: out }); expect([out.get(USDC_ID)?.pools[0]?.tvlUsd, out.get(USDC_ID)?.pools[0]?.price, result.priceObservations.has(USDC_ID)]).toEqual([live.tvlUsd, undefined, false]);
   });
 
   it.each(["dl", "direct_api"] as const)("preserves measured balance, locks, and canonical pair quality when remembering %s pools", async (source) => {
     setClock(NOW + 3600); const results: LiquidityMetrics[] = [];
     for (const symbol of ["USDC / USDT", "USDC-USDT", "3pool"]) {
-      const wb = writebackAtNow(usdcMetrics(makeWritebackPoolEntry({ source, symbol, poolType: "curve-stableswap", extra: { balanceRatio: 0.2, lockedLiquidityPct: 80 } }))); const { result: merged, metrics } = await runMerge(wb.pools.map(toStagedPoolRow), { now: NOW + 3600 }), m = scorePoolGraph(metrics.get(USDC_ID)!);
+      const wb = writebackAtNow(usdcMetrics(makeWritebackPoolEntry({ source, symbol, volumeReading: volumeReading(25e4, NOW), poolType: "curve-stableswap", extra: { balanceRatio: 0.2, lockedLiquidityPct: 80 } }))); const { result: merged, metrics } = await runMerge(wb.pools.map(toStagedPoolRow), { now: NOW + 3600 }), m = scorePoolGraph(metrics.get(USDC_ID)!);
       expect([merged.mergedCount, wb.pools[0]!.qualityMultiplier, m.qualityAdjustedTvl, m.effectiveTvl, m.totalTvlForBalance, m.lockedLiqWeightedSum / m.totalTvlForLocked]).toEqual([1, 0.85, 76_026, 76_026, 1e6, 0.8]);
       expect(m.topPools[0]).toMatchObject({ source, symbol, extra: { balanceRatio: 0.2, lockedLiquidityPct: 80, pairQuality: 1, qualityAdjustedTvl: 76_026, effectiveTvl: 76_026, measurement: { balanceMeasured: true, decayed: false } } });
       m.volumeAvailability = summarizeRetainedPoolVolume(m.topPools.map((p) => ({ reading: p.volumeReading, tvlUsd: p.tvlUsd })), { asOfSec: NOW + 3600, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC }).volumeAvailability; results.push(m);

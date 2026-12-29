@@ -70,7 +70,7 @@ export function admitAndResolvePoolIdentity(
   context: PoolProcessingContext,
   pool: LlamaPool,
   enforceDexProjectFilter: boolean,
-): ResolvedPoolIdentity | null {
+): ResolvedPoolIdentity<LlamaPool> | null {
   requirePoolIdentity(pool);
   requirePoolValues(pool);
   if (!isDexPoolCandidate(pool, enforceDexProjectFilter ? context.dexProjects : undefined)) return null;

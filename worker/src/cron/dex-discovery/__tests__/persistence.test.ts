@@ -379,6 +379,79 @@ describe("discovery persistence D1 retry coverage", () => {
     },
   );
 
+  it("preserves exact fractional reserveVerifiedTvlUsd across repeated cleanups and rejects string tokens", async () => {
+    const { sqlite, db } = fixtures.open();
+    const now = 1_710_000_000;
+    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const refreshedAt = now - 5 * 3600;
+    const fractionalTvl = 25000000.427413225;
+    await upsertStagedPools(db, [
+      stagedPool({
+        stablecoinId: "usdt-tether",
+        source: "cg_onchain",
+        chain: "base",
+        protocol: "uniswap-v3",
+        poolType: "cg-cl-1bp",
+        poolId: "base:0x2222222222222222222222222222222222222222",
+        tvlUsd: fractionalTvl,
+        volume24h: 500,
+        priceUsd: null,
+        discoveredAt: refreshedAt - 3600,
+        refreshedAt,
+        rawJson: JSON.stringify({
+          identityReviewVersion: CG_POOL_REVIEW_VERSION,
+          reserveVerified: true,
+          reserveVerifiedTvlUsd: fractionalTvl,
+          junk: "prune-me",
+        }),
+      }),
+      stagedPool({
+        stablecoinId: "usdt-tether",
+        source: "direct_api",
+        chain: "solana",
+        protocol: "orca",
+        poolType: "orca-whirlpool",
+        poolId: "solana:11111111111111111111111111111112",
+        tvlUsd: fractionalTvl,
+        volume24h: 500,
+        priceUsd: null,
+        discoveredAt: refreshedAt - 3600,
+        refreshedAt,
+        rawJson: JSON.stringify({
+          reserveVerified: true,
+          reserveVerifiedTvlUsd: String(fractionalTvl),
+        }),
+      }),
+    ]);
+
+    const first = await cleanupStaging(db, now);
+    expect(first).toMatchObject({ rawJsonClearedRows: 2, oldestRawJsonRemainingAt: null, error: null });
+    const cgRowAfterFirst = sqlite
+      .prepare("SELECT raw_json FROM dex_pool_registry WHERE source = 'cg_onchain'")
+      .get() as { raw_json: string | null };
+    expect(cgRowAfterFirst.raw_json).toBe(
+      `{"identityReviewVersion":"${CG_POOL_REVIEW_VERSION}","reserveVerified":true,"reserveVerifiedTvlUsd":25000000.427413225}`,
+    );
+    const directStringRow = sqlite
+      .prepare("SELECT raw_json FROM dex_pool_registry WHERE source = 'direct_api'")
+      .get() as { raw_json: string | null };
+    expect(directStringRow.raw_json).toBeNull();
+
+    // A second cleanup must keep the fractional proof intact (0 rows rewritten, proof still valid).
+    const second = await cleanupStaging(db, now);
+    expect(second).toMatchObject({ rawJsonClearedRows: 0, oldestRawJsonRemainingAt: null, error: null });
+    const cgRowAfterSecond = sqlite
+      .prepare("SELECT raw_json FROM dex_pool_registry WHERE source = 'cg_onchain'")
+      .get() as { raw_json: string | null };
+    expect(cgRowAfterSecond.raw_json).toBe(cgRowAfterFirst.raw_json);
+
+    const metrics = new Map();
+    const merged = await mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), now, new Map(),
+      undefined, undefined, undefined, undefined, undefined, undefined, now, { mode: "yields-absent" });
+    expect(merged.mergedCount).toBe(1);
+    expect(metrics.get("usdt-tether")?.pools[0]?.reserveVerified).toBe(true);
+  });
+
   it("reports staging cleanup errors without throwing", async () => {
     const db = makeNoopD1({
       prepare: () => ({
