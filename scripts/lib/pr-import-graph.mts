@@ -132,7 +132,7 @@ export const GENERATED_LEAF_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeaf?: boolean; outputPaths: readonly string[] }>)
     .filter((artifact) => artifact.importLeaf === true)
     .flatMap((artifact) => artifact.outputPaths)
-    .filter((path) => !/[*?[{]/.test(path) && !path.endsWith(".d.ts") && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
+    .filter((path) => !/[*?[{]/.test(path) && !/\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(path) && GENERATED_LEAF_EXTENSIONS.has(extname(path)))
     .map(normalizeOwnershipPath),
 );
 

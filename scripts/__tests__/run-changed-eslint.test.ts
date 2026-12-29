@@ -34,11 +34,9 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     expect([...TYPED_LINT_PATTERNS]).toEqual(readTypedLintPatterns());
   });
 
-  it("identifies leaf non-imported roots and ignores test/declaration files", () => {
+  it("identifies architecture-enforced leaf roots and ignores test/declaration files", () => {
     for (const leaf of [
       "src/app/page.tsx",
-      "src/components/header.tsx",
-      "scripts/ci/check-unused-code.ts",
       "worker/src/lib/__tests__/auth.test.ts",
       "src/lib/utils.test.ts",
       "shared/lib/supply.spec.ts",
@@ -47,6 +45,8 @@ describe("run-changed-eslint typed-lint narrowing", () => {
       expect(isLeafNonImportedTypedLintRoot(leaf), leaf).toBe(true);
     }
     for (const nonLeaf of [
+      "src/components/header.tsx",
+      "scripts/ci/check-unused-code.ts",
       "shared/types/status.ts",
       "shared/lib/supply.ts",
       "src/lib/api.ts",
@@ -58,30 +58,32 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     }
   });
 
-  it("short-circuits leaf non-imported roots without invoking ESLint", async () => {
+  it("short-circuits unimported component/script and leaf edits without invoking ESLint, while catching imported components", async () => {
     const cwd = createTempWorkspace({
       "src/app/page.tsx": "export default function Page() { return null; }\n",
+      "src/components/header.tsx": "export const Header = () => null;\n",
       "src/components/badge.tsx": "export const Badge = () => null;\n",
       "scripts/ci/helper.ts": "export const helper = 1;\n",
       "worker/src/lib/__tests__/auth.test.ts": "export const t = 1;\n",
       "src/lib/consumer.ts": 'import { Badge } from "@/components/badge";\nexport { Badge };\n',
     });
 
-    const leafChanges = [
+    const unimportedChanges = [
       "src/app/page.tsx",
-      "src/components/badge.tsx",
+      "src/components/header.tsx",
       "scripts/ci/helper.ts",
       "worker/src/lib/__tests__/auth.test.ts",
     ];
-    expect(selectTypedLintFiles(leafChanges, { exists: () => true })).toEqual([]);
-    await expect(selectTypedLintWithImporters(leafChanges, cwd)).resolves.toEqual([]);
+    expect(selectTypedLintFiles(unimportedChanges, { exists: () => true })).toEqual([]);
+    await expect(selectTypedLintWithImporters(unimportedChanges, cwd)).resolves.toEqual([]);
+    await expect(selectTypedLintWithImporters(["src/components/badge.tsx"], cwd)).resolves.toEqual(["src/lib/consumer.ts"]);
 
     const runCommand = vi.fn(async () => ({ status: 0, aborted: false }));
     const prevCwd = process.cwd();
     process.chdir(cwd);
     try {
       const code = await runChangedEslint({
-        argv: ["--typed", ...leafChanges.flatMap((file) => ["--file", file])],
+        argv: ["--typed", ...unimportedChanges.flatMap((file) => ["--file", file])],
         runCommand,
       });
       expect(code).toBe(0);

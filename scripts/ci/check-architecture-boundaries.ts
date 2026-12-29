@@ -11,6 +11,7 @@ import { createSourceChecker, getScriptKind, parseSourceFile } from "../lib/ts-a
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "../lib/homepage-copy-policy.mjs";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
+import { assertBootstrapArtifactsPresent } from "../lib/missing-artifact-preflight.mts";
 
 const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
@@ -32,6 +33,7 @@ const NETWORK_PACKAGES = /^(?:node:)?(?:https?|http2|net|tls|dgram)$|^(?:undici|
 const NETWORK_GLOBALS: Record<string, true> = { fetch: true, XMLHttpRequest: true, WebSocket: true, EventSource: true };
 const GLOBAL_OBJECTS: Record<string, true> = { globalThis: true, window: true, self: true, global: true };
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const DECLARATION_FILE_PATTERN = /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/;
 const TELEGRAM_IMPLEMENTATION = /^worker\/src\/(?:telegram\/|cron\/telegram\/)/;
 /** The materialization reader must stay on the cheap projection path; the full
  * publication parser is reserved for the publication writer. */
@@ -209,7 +211,7 @@ class DependencyGraph {
       result.errors.push("missing module");
       return result;
     }
-    if (!SOURCE_EXTENSIONS.has(extname(file))) return result;
+    if (!SOURCE_EXTENSIONS.has(extname(file)) || DECLARATION_FILE_PATTERN.test(file)) return result;
     // Reachability policies erase types; the public-surface policy inspects
     // authored syntax so type imports cannot bypass the feature's API.
     const original = parseSourceFile(absolute);
@@ -538,6 +540,7 @@ const USAGE = "Usage: npm run check:architecture-boundaries -- [--json]";
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
+  assertBootstrapArtifactsPresent("check:architecture-boundaries");
   const violations = checkArchitectureBoundaries().map((issue) => {
     const [rule, ...parts] = issue.split(": ");
     return sourceViolation(rule, parts.join(": "), "scripts/ci/check-architecture-boundaries.ts");

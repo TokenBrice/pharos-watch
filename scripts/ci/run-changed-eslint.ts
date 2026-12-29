@@ -13,8 +13,6 @@ const LINTABLE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/;
 const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
 const TYPED_LINT_LEAF_ROOT_GLOBS = [
   "src/app/**",
-  "src/components/**",
-  "scripts/**",
 ] as const;
 
 export function isTypedLintIgnored(file: string): boolean {
@@ -23,6 +21,13 @@ export function isTypedLintIgnored(file: string): boolean {
 
 export function isLeafNonImportedTypedLintRoot(file: string): boolean {
   return isTypedLintIgnored(file) || TYPED_LINT_LEAF_ROOT_GLOBS.some((glob) => matchesGlob(file, glob));
+}
+
+function sourceImportToken(file: string): string | null {
+  const base = file.slice(file.lastIndexOf("/") + 1);
+  const dtsIndex = base.indexOf(".d.");
+  const stem = dtsIndex >= 0 ? base.slice(0, dtsIndex) : base.replace(/\.[cm]?[jt]sx?$/, "");
+  return !stem || stem === "index" ? null : stem;
 }
 
 interface SelectLintableFilesOptions {
@@ -68,8 +73,11 @@ export function selectTypedLintFiles(
 
 // The test graph erases type-only edges. Use the same resolver with TypeScript's
 // lightweight scanner so a changed interface also selects its direct consumers.
-// Leaf non-imported roots (`src/app/**`, `src/components/**`, `scripts/**`, and
-// test/ignored files) short-circuit before scanning or booting ESLint.
+// Architecture-enforced leaf roots (`src/app/**`) and test/ignored files
+// short-circuit before scanning. For other files (including `src/components/**`
+// and `scripts/**`), prefilter candidate typed-lint sources by filename stem so
+// unimported edits avoid loading TypeScript or ESLint while genuine importers
+// are never skipped.
 // A broad fan-out falls back to the two separate nightly programs, never a
 // truncated set of importers.
 export async function selectTypedLintWithImporters(
@@ -84,14 +92,22 @@ export async function selectTypedLintWithImporters(
     selectLintableFiles(changedFiles, { exists }).filter((file) => !isLeafNonImportedTypedLintRoot(file)),
   );
   if (!sources.size) return [...selected];
-  const [{ default: ts }, { resolveModuleSpecifier }] = await Promise.all([
-    import("typescript"), import("../lib/pr-import-graph.mts"),
-  ]);
-  let added = 0;
+  const tokens = [...sources].map(sourceImportToken);
+  const canPrefilter = tokens.every((token): token is string => token !== null);
+  const candidateFiles: Array<{ file: string; text: string }> = [];
   for (const path of globSync(patterns, { cwd, exclude: TYPED_LINT_IGNORES })) {
     const file = path.split(sep).join("/");
     if (selected.has(file)) continue;
     const text = readFileSync(resolve(cwd, file), "utf8");
+    if (canPrefilter && !tokens.some((token) => text.includes(token))) continue;
+    candidateFiles.push({ file, text });
+  }
+  if (!candidateFiles.length) return [...selected];
+  const [{ default: ts }, { resolveModuleSpecifier }] = await Promise.all([
+    import("typescript"), import("../lib/pr-import-graph.mts"),
+  ]);
+  let added = 0;
+  for (const { file, text } of candidateFiles) {
     const imports = ts.preProcessFile(text, true, true).importedFiles;
     if (imports.some(({ fileName }) => {
       const target = resolveModuleSpecifier(fileName, file, { cwd });

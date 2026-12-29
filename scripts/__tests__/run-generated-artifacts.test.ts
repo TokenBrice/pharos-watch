@@ -303,7 +303,7 @@ describe("generated artifact lifecycle", () => {
     expect(leafArtifacts.map((artifact) => artifact.id)).not.toContain("changelog-registry");
     for (const artifact of leafArtifacts) {
       for (const outputPath of artifact.outputPaths) {
-        if (/[*?[{]/.test(outputPath) || outputPath.endsWith(".d.ts")) continue;
+        if (/[*?[{]/.test(outputPath) || /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(outputPath)) continue;
         if (!/\.(?:[cm]?[jt]sx?|json)$/.test(outputPath)) continue;
         expect(GENERATED_LEAF_OUTPUTS.has(outputPath), `${artifact.id}: ${outputPath}`).toBe(true);
         if (outputPath.endsWith(".json")) continue;

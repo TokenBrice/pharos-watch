@@ -322,12 +322,12 @@ it("summarizes failures across static pools and keeps focused success logs quiet
   expect(await runPrStaticChecks({ ...options, changedFiles: [file], argv: ["--base=HEAD"] })).toBe(1);
   vi.unstubAllEnvs();
   expect(readJson(root, "leaves.json")).toContainEqual(expect.objectContaining({
-    id: "check:doc-sync", exitCode: 1, errorLines: ["Error: first | cause"],
+    id: "check:doc-sync", exitCode: 1, durationMs: expect.any(Number), errorLines: ["Error: first | cause"],
   }));
   const summary = readText(root, "summary");
-  expect(summary).toContain("leaf | status | command | firstError");
+  expect(summary).toContain("leaf | status | durationMs | command | firstError");
   expect(summary).toContain("lint:changed | failed");
-  expect(summary).toContain("check:doc-sync | failed | npm run check:doc-sync | Error: first \\| cause");
+  expect(summary).toMatch(/check:doc-sync \| failed \| \d+ \| npm run check:doc-sync \| Error: first \\\| cause/);
   stderr.write.mockClear();
   expect(await runFocusedChecks({ ...options, argv: ["--file", file] })).toBe(1);
   expect(outputOf(stdout)).not.toContain("noisy success");
