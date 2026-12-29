@@ -146,7 +146,7 @@ const TELEGRAM_LAYERS: Readonly<Record<string, readonly string[]>> = {
   commands: ["common", "store", "presentation", "delivery", "settings", "ops"],
   callbacks: ["common", "store", "presentation", "delivery", "settings", "ops"],
   webhook: ["common", "store", "presentation", "delivery", "settings", "ops", "commands", "callbacks"],
-  "cron-telegram": ["common", "store", "delivery"],
+  "cron/telegram": ["common", "store", "delivery"],
 };
 const DIGEST_LAYERS: Readonly<Record<string, readonly string[]>> = {
   editorial: [],
@@ -158,7 +158,7 @@ const DIGEST_LAYERS: Readonly<Record<string, readonly string[]>> = {
 function telegramLayer(file: string): string | undefined {
   // Only the outbox sends messages. Formatting must not pull in the Bot API.
   if (file === "worker/src/telegram/digest/digest-outbox.ts") return "digest/digest-outbox";
-  if (file.startsWith("worker/src/cron/telegram/")) return "cron-telegram";
+  if (file.startsWith("worker/src/cron/telegram/")) return "cron/telegram";
   return /^worker\/src\/telegram\/([^/]+)\//.exec(file)?.[1]
     ?? (file.startsWith("worker/src/telegram/") ? "(root)" : undefined);
 }
@@ -382,11 +382,32 @@ class DependencyGraph {
         || ts.isSetAccessorDeclaration(parent) || ts.isEnumMember(parent)) && parent.name === node) return true;
       if (ts.isPropertyAccessExpression(parent) && parent.name === node) return true;
       if (ts.isImportSpecifier(parent) && (parent.propertyName === node || parent.name === node)) return true;
-      if (ts.isExportSpecifier(parent) && (parent.propertyName === node || (parent.propertyName !== undefined && parent.name === node))) return true;
+      if (ts.isExportSpecifier(parent)) {
+        const isReexport = ts.isNamedExports(parent.parent)
+          && ts.isExportDeclaration(parent.parent.parent)
+          && parent.parent.parent.moduleSpecifier !== undefined;
+        if (isReexport) return true;
+        return parent.propertyName !== undefined && parent.name === node;
+      }
       if (ts.isBindingElement(parent) && parent.propertyName === node) return true;
       if ((ts.isImportClause(parent) || ts.isNamespaceImport(parent)) && parent.name === node) return true;
       if (ts.isTypeReferenceNode(parent) || ts.isTypeQueryNode(parent) || ts.isQualifiedName(parent)) return true;
       return false;
+    };
+    const isExportedVarDecl = (decl: ts.VariableDeclaration): boolean => {
+      const stmt = decl.parent?.parent;
+      return ts.isVariableStatement(stmt)
+        && Boolean(stmt.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword));
+    };
+    const isTrackedModuleDestructure = (decl: ts.VariableDeclaration): boolean => {
+      if (!ts.isObjectBindingPattern(decl.name) || isExportedVarDecl(decl)) return false;
+      return decl.name.elements.every((element) => {
+        if (element.dotDotDotToken) return false;
+        const prop = element.propertyName && ts.isIdentifier(element.propertyName)
+          ? element.propertyName.text
+          : ts.isIdentifier(element.name) ? element.name.text : undefined;
+        return (prop === "createRequire" || prop === "Module") && ts.isIdentifier(element.name);
+      });
     };
     const collectRequireLoaders = (node: ts.Node) => {
       if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)
@@ -396,32 +417,41 @@ class DependencyGraph {
         if (bindings && ts.isNamespaceImport(bindings)) moduleNamespaceNames.add(bindings.name.text);
         if (bindings && ts.isNamedImports(bindings)) {
           for (const element of bindings.elements) {
-            if ((element.propertyName?.text ?? element.name.text) === "createRequire") {
-              createRequireNames.add(element.name.text);
-            }
+            const exported = element.propertyName?.text ?? element.name.text;
+            if (exported === "createRequire") createRequireNames.add(element.name.text);
+            if (exported === "Module") moduleNamespaceNames.add(element.name.text);
           }
         }
       }
       if (ts.isVariableDeclaration(node) && node.initializer) {
-        if (isModuleRequireCall(node.initializer)) {
+        const init = ts.isParenthesizedExpression(node.initializer) ? node.initializer.expression : node.initializer;
+        const isModuleSource = isModuleRequireCall(init)
+          || (ts.isIdentifier(init) && moduleNamespaceNames.has(init.text));
+        if (isModuleSource) {
           if (ts.isIdentifier(node.name)) moduleNamespaceNames.add(node.name.text);
           if (ts.isObjectBindingPattern(node.name)) {
             for (const element of node.name.elements) {
+              if (element.dotDotDotToken) continue;
               const prop = element.propertyName && ts.isIdentifier(element.propertyName)
                 ? element.propertyName.text
                 : ts.isIdentifier(element.name) ? element.name.text : undefined;
               if (prop === "createRequire" && ts.isIdentifier(element.name)) createRequireNames.add(element.name.text);
+              if (prop === "Module" && ts.isIdentifier(element.name)) moduleNamespaceNames.add(element.name.text);
             }
           }
-        } else if (isCreateRequireExpression(node.initializer) && ts.isIdentifier(node.name)) {
+        } else if (isCreateRequireExpression(init) && ts.isIdentifier(node.name)) {
           createRequireNames.add(node.name.text);
-        } else if (isCreateRequireCall(node.initializer) && ts.isIdentifier(node.name)) {
+        } else if (isCreateRequireCall(init) && ts.isIdentifier(node.name)) {
           requireLoaderNames.add(node.name.text);
         }
       }
       ts.forEachChild(node, collectRequireLoaders);
     };
-    collectRequireLoaders(source);
+    let prevSize = -1;
+    while (createRequireNames.size + moduleNamespaceNames.size + requireLoaderNames.size !== prevSize) {
+      prevSize = createRequireNames.size + moduleNamespaceNames.size + requireLoaderNames.size;
+      collectRequireLoaders(source);
+    }
 
     const recordDynamicArgument = (argument: ts.Expression | undefined) => {
       if (argument && ts.isStringLiteralLike(argument)) add(argument.text);
@@ -455,8 +485,18 @@ class DependencyGraph {
         } else if (requireLoaderNames.has(node.text) && !isCallCallee && !isDeclName) {
           result.errors.push("non-literal executable dependency (escaped require)");
         } else if (createRequireNames.has(node.text) && !isCallCallee && !isDeclName
-          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node && ts.isIdentifier(node.parent.name))) {
+          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node
+            && ts.isIdentifier(node.parent.name) && !isExportedVarDecl(node.parent))) {
           result.errors.push("non-literal executable dependency (escaped createRequire)");
+        } else if (moduleNamespaceNames.has(node.text) && !isDeclName) {
+          const parent = node.parent;
+          const isCreateRequireAccess = (ts.isPropertyAccessExpression(parent) && parent.expression === node && parent.name.text === "createRequire")
+            || (ts.isElementAccessExpression(parent) && parent.expression === node && ts.isStringLiteralLike(parent.argumentExpression) && parent.argumentExpression.text === "createRequire");
+          const isTrackedInit = ts.isVariableDeclaration(parent) && parent.initializer === node && !isExportedVarDecl(parent)
+            && (ts.isIdentifier(parent.name) || isTrackedModuleDestructure(parent));
+          if (!isCreateRequireAccess && !isTrackedInit) {
+            result.errors.push("non-literal executable dependency (escaped createRequire)");
+          }
         }
       }
       if (ts.isCallExpression(node)) {
@@ -465,7 +505,8 @@ class DependencyGraph {
           || isCreateRequireCall(node.expression)) {
           recordDynamicArgument(node.arguments[0]);
         } else if (isCreateRequireExpression(node.expression)
-          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node && ts.isIdentifier(node.parent.name))
+          && !(ts.isVariableDeclaration(node.parent) && node.parent.initializer === node
+            && ts.isIdentifier(node.parent.name) && !isExportedVarDecl(node.parent))
           && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) {
           result.errors.push("non-literal executable dependency (escaped createRequire)");
         }
@@ -546,55 +587,161 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
       const layers = telegram ? TELEGRAM_LAYERS : DIGEST_LAYERS;
       const layerOf = telegram ? telegramLayer : digestLayer;
-      const visited = new Set<string>();
-      const stack: string[] = [];
-      const visit = (file: string, originLayer: string, originPath: readonly string[]): void => {
-        const cycle = stack.indexOf(file);
-        if (cycle >= 0) {
-          const cyclePath = [...stack.slice(cycle), file];
-          if (cyclePath.some((member) => layerOf(member) !== undefined)) {
-            violations.add(`${rule}: ${cyclePath.join(" -> ")}: dependency cycle`);
-          }
-          return;
-        }
-        const ownLayer = layerOf(file);
-        const visitKey = ownLayer || file.startsWith("worker/src/") ? `${file}\0${originLayer}` : file;
-        if (visited.has(visitKey)) return;
-        if (ownLayer && !Object.hasOwn(layers, ownLayer)) {
-          violations.add(`${rule}: ${file}: unknown layer`);
-          return;
-        }
-        if (ownLayer && originPath.length > 0 && ownLayer !== originLayer && !layers[originLayer].includes(ownLayer)) {
-          violations.add(`${rule}: ${[...originPath, file].join(" -> ")}: forbidden dependency`);
-          return;
-        }
-        visited.add(visitKey);
-        stack.push(file);
-        const nextLayer = ownLayer ?? originLayer;
-        const nextOriginPath = ownLayer ? [file] : [...originPath, file];
-        for (const dependency of authoredDependencies(rule, file)) {
-          if (dependency.startsWith("package:")) continue;
-          if (telegram && file.startsWith("worker/src/telegram/") && dependency.startsWith("worker/src/cron/")) {
-            violations.add(`${rule}: ${file} -> ${dependency}: forbidden dependency`);
-            continue;
-          }
-          if (!telegram && nextLayer === "editorial" && dependency.startsWith("worker/src/cron/")
-            && digestLayer(dependency) !== "editorial") {
-            violations.add(`${rule}: ${[...nextOriginPath, dependency].join(" -> ")}: forbidden dependency`);
-            continue;
-          }
-          visit(dependency, nextLayer, nextOriginPath);
-        }
-        stack.pop();
-      };
+
+      // 1. Collect the full reachable local authored graph once for both
+      //    order-independent SCC cycle detection and helper-aware layer checks.
+      const adj = new Map<string, string[]>();
+      const reverseAdj = new Map<string, string[]>();
+      const queue: string[] = [];
       for (const file of entries) {
         const ownLayer = layerOf(file);
-        if (!ownLayer) continue;
-        if (!Object.hasOwn(layers, ownLayer)) {
+        if (ownLayer && !Object.hasOwn(layers, ownLayer)) {
           violations.add(`${rule}: ${file}: unknown layer`);
           continue;
         }
-        visit(file, ownLayer, []);
+        if (!adj.has(file)) {
+          adj.set(file, []);
+          queue.push(file);
+        }
+      }
+      for (let cursor = 0; cursor < queue.length; cursor++) {
+        const file = queue[cursor]!;
+        const deps = authoredDependencies(rule, file).filter((dep) => !dep.startsWith("package:"));
+        adj.set(file, deps);
+        for (const dep of deps) {
+          const incoming = reverseAdj.get(dep);
+          if (incoming) incoming.push(file);
+          else reverseAdj.set(dep, [file]);
+          if (!adj.has(dep)) {
+            adj.set(dep, []);
+            queue.push(dep);
+          }
+        }
+      }
+
+      // 2. Order-independent Tarjan SCC cycle detection: any SCC with a cycle
+      //    that includes at least one layered file is reported regardless of
+      //    traversal order or intervening unclassified helpers.
+      const indexByNode = new Map<string, number>();
+      const lowLinkByNode = new Map<string, number>();
+      const onStack = new Set<string>();
+      const tarjanStack: string[] = [];
+      let nextIndex = 0;
+      const strongConnect = (node: string): void => {
+        indexByNode.set(node, nextIndex);
+        lowLinkByNode.set(node, nextIndex);
+        nextIndex++;
+        tarjanStack.push(node);
+        onStack.add(node);
+        for (const dep of adj.get(node) ?? []) {
+          if (!indexByNode.has(dep)) {
+            strongConnect(dep);
+            lowLinkByNode.set(node, Math.min(lowLinkByNode.get(node)!, lowLinkByNode.get(dep)!));
+          } else if (onStack.has(dep)) {
+            lowLinkByNode.set(node, Math.min(lowLinkByNode.get(node)!, indexByNode.get(dep)!));
+          }
+        }
+        if (lowLinkByNode.get(node) === indexByNode.get(node)) {
+          const component: string[] = [];
+          while (true) {
+            const member = tarjanStack.pop()!;
+            onStack.delete(member);
+            component.push(member);
+            if (member === node) break;
+          }
+          const hasCycle = component.length > 1 || (adj.get(component[0]!)?.includes(component[0]!) ?? false);
+          if (hasCycle && component.some((member) => layerOf(member) !== undefined)) {
+            const members = new Set(component);
+            const start = component.filter((member) => layerOf(member) !== undefined).sort()[0]!;
+            // Reconstruct one deterministic directed cycle path inside the SCC.
+            const parent = new Map<string, string>();
+            const bfs: string[] = [start];
+            let end: string | null = null;
+            for (let i = 0; i < bfs.length && !end; i++) {
+              const cur = bfs[i]!;
+              for (const dep of adj.get(cur) ?? []) {
+                if (!members.has(dep)) continue;
+                if (dep === start) {
+                  end = cur;
+                  break;
+                }
+                if (!parent.has(dep)) {
+                  parent.set(dep, cur);
+                  bfs.push(dep);
+                }
+              }
+            }
+            const cyclePath: string[] = [start];
+            if (end) {
+              const rev: string[] = [start];
+              for (let cur: string | undefined = end; cur && cur !== start; cur = parent.get(cur)) rev.push(cur);
+              rev.push(start);
+              cyclePath.splice(0, cyclePath.length, ...rev.reverse());
+            }
+            violations.add(`${rule}: ${cyclePath.join(" -> ")}: dependency cycle`);
+          }
+        }
+      };
+      for (const node of [...adj.keys()].sort()) {
+        if (!indexByNode.has(node)) strongConnect(node);
+      }
+
+      // 3. Reverse-BFS from all worker/src nodes so layer reachability skips
+      //    pure shared/** leaf subgraphs in O(1) while still catching any
+      //    violation that routes through a non-worker helper back into worker/.
+      const reachesWorkerSrc = new Set<string>();
+      const workerSeed: string[] = [];
+      for (const node of adj.keys()) {
+        if (node.startsWith("worker/src/")) {
+          reachesWorkerSrc.add(node);
+          workerSeed.push(node);
+        }
+      }
+      for (let i = 0; i < workerSeed.length; i++) {
+        for (const prev of reverseAdj.get(workerSeed[i]!) ?? []) {
+          if (!reachesWorkerSrc.has(prev)) {
+            reachesWorkerSrc.add(prev);
+            workerSeed.push(prev);
+          }
+        }
+      }
+
+      // 4. Carry origin layer through every unclassified helper (keyed per
+      //    originLayer) so indirect upward imports and helper bypasses cannot
+      //    hide behind previously visited layers.
+      const helperVisited = new Set<string>();
+      for (const entry of entries) {
+        const originLayer = layerOf(entry);
+        if (!originLayer || !Object.hasOwn(layers, originLayer)) continue;
+        const walkQueue: Array<{ node: string; path: string[] }> = [{ node: entry, path: [entry] }];
+        for (let i = 0; i < walkQueue.length; i++) {
+          const { node, path } = walkQueue[i]!;
+          for (const dep of adj.get(node) ?? []) {
+            if (telegram && originLayer !== "cron/telegram" && dep.startsWith("worker/src/cron/")) {
+              violations.add(`${rule}: ${[...path, dep].join(" -> ")}: forbidden dependency`);
+              continue;
+            }
+            if (!telegram && originLayer === "editorial" && dep.startsWith("worker/src/cron/")
+              && digestLayer(dep) !== "editorial") {
+              violations.add(`${rule}: ${[...path, dep].join(" -> ")}: forbidden dependency`);
+              continue;
+            }
+            const depLayer = layerOf(dep);
+            if (depLayer) {
+              if (!Object.hasOwn(layers, depLayer)) {
+                violations.add(`${rule}: ${dep}: unknown layer`);
+              } else if (depLayer !== originLayer && !layers[originLayer].includes(depLayer)) {
+                violations.add(`${rule}: ${[...path, dep].join(" -> ")}: forbidden dependency`);
+              }
+              continue;
+            }
+            if (!reachesWorkerSrc.has(dep)) continue;
+            const visitKey = `${dep}\0${originLayer}`;
+            if (helperVisited.has(visitKey) || path.includes(dep)) continue;
+            helperVisited.add(visitKey);
+            walkQueue.push({ node: dep, path: [...path, dep] });
+          }
+        }
       }
     } else if (rule === "reserve-network") {
       // Existing adapters may use the vetted EVM RPC transport as well as the
@@ -622,7 +769,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       walk(rule, DEFINITION_ENTRIES, (file) => /^package:zod(?:\/|$)/.test(file)
         || file.startsWith("shared/data/safety-score-v9/") || /^shared\/types\/(?:safety-score-v9|report-cards-v9)/.test(file));
     } else if (rule === "telegram-public-surface") {
-      const entries = sources("worker/src").filter((file) => !file.startsWith("worker/src/test-helpers/"));
+      const entries = sources("worker/src", true).filter((file) => !file.startsWith("worker/src/test-helpers/"));
       if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
       const observed = new Set<string>();
       for (const file of entries) {

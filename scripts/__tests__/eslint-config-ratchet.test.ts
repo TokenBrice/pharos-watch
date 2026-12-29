@@ -152,6 +152,8 @@ describe("ESLint config ratchets", () => {
     ...probes("pharos/no-math-random", component, [["random", "Math.random();", 1]]),
     ...probes("pharos/require-polling-window", "src/hooks/use-fixture.ts", [
       ["raw times", "useQuery({staleTime: 30_000, refetchInterval: 60 * 1000});", 2],
+      ["colocated app hook raw times", "useQuery({staleTime: 30_000, refetchInterval: 60 * 1000});", 2, "src/app/chains/[chain]/use-fixture.ts"],
+      ["colocated component hook raw times", "useQuery({staleTime: 30_000, refetchInterval: 60 * 1000});", 2, "src/components/yield/use-fixture.ts"],
       ["derived", "useQuery({...getPollingWindow(interval)});", 0],
     ]),
     ...probes("pharos/no-nullable-supply-zero-fallback", "src/lib/a.ts", [

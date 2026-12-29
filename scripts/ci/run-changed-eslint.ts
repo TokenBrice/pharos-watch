@@ -17,9 +17,10 @@ import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 const MAX_TYPED_IMPORTERS = 100;
 const LINTABLE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/;
 const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
-const TYPED_LINT_LEAF_ROOT_GLOBS = [
-  "src/app/**",
-] as const;
+// Non-test route modules under `src/app/**` can now be imported by colocated
+// `src/app/**/use-*.{ts,tsx}` typed-lint hooks, so only test/mock trees remain
+// architecture-enforced non-imported leaves here.
+const TYPED_LINT_LEAF_ROOT_GLOBS = [] as const;
 
 export function isTypedLintIgnored(file: string): boolean {
   return TYPED_LINT_IGNORES.some((glob) => matchesGlob(file, glob));

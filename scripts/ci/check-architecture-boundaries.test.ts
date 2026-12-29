@@ -569,4 +569,60 @@ describe("Worker dependency layers", () => {
       "worker-scripts-no-cron: worker/scripts/load.ts -> worker/src/cron/task.ts: forbidden dependency",
     ]));
   });
+
+  it("closes indirect cron/helper bypasses, order-independent SCC cycles, Module.createRequire, renamed local exports, cron-telegram folder collision, and telegram-public-surface .d.ts", () => {
+    // 1. Telegram common -> unclassified handler helper -> cron/task, plus cron-telegram folder collision.
+    const tg = fixture();
+    writeText(tg, "worker/src/telegram/common/a.ts", 'export { run } from "../../handlers/helper";');
+    writeText(tg, "worker/src/handlers/helper.ts", 'export { task } from "../cron/task";');
+    writeText(tg, "worker/src/cron/task.ts", "export const task = 1;");
+    writeText(tg, "worker/src/telegram/cron-telegram/fake.ts", "export const fake = 1;");
+    expect(checkArchitectureBoundaries(tg, ["telegram-layers"])).toEqual(expect.arrayContaining([
+      "telegram-layers: worker/src/telegram/common/a.ts -> worker/src/handlers/helper.ts -> worker/src/cron/task.ts: forbidden dependency",
+      "telegram-layers: worker/src/telegram/cron-telegram/fake.ts: unknown layer",
+    ]));
+
+    // 2. Order-independent SCC cycle when unlayered helper cycle J<->H is visited before digest/z -> J.
+    const scc = fixture();
+    writeText(scc, "worker/src/cron/digest/a.ts", 'import "../../h";');
+    writeText(scc, "worker/src/h.ts", 'import "./j"; import "./cron/digest/z";');
+    writeText(scc, "worker/src/j.ts", 'import "./h";');
+    writeText(scc, "worker/src/cron/digest/z.ts", 'import "../../j";');
+    expect(checkArchitectureBoundaries(scc, ["digest-layers"])).toEqual([
+      expect.stringContaining(": dependency cycle"),
+    ]);
+
+    // 3. Shared non-worker helper visited by daily-digest first still blocks editorial -> helper -> cron/task.
+    const ed = fixture();
+    writeText(ed, "worker/src/cron/daily-digest/a.ts", 'import "../../../helper";');
+    writeText(ed, "worker/src/cron/digest/editorial/e.ts", 'import "../../../../helper";');
+    writeText(ed, "worker/helper.ts", 'import "./src/cron/other";');
+    writeText(ed, "worker/src/cron/other.ts", "export const other = 1;");
+    expect(checkArchitectureBoundaries(ed, ["digest-layers"])).toEqual(expect.arrayContaining([
+      "digest-layers: worker/src/cron/digest/editorial/e.ts -> worker/helper.ts -> worker/src/cron/other.ts: forbidden dependency",
+    ]));
+
+    // 4. Module.createRequire, namespace destructuring, escaped module namespace, and renamed local exports.
+    const mod = fixture();
+    writeText(mod, "worker/src/cron/task.ts", "export const task = 1;");
+    writeText(mod, "worker/scripts/a.ts", 'import { Module } from "node:module"; const req = Module.createRequire(import.meta.url); req("../src/cron/task");');
+    writeText(mod, "worker/scripts/b.ts", 'import * as m from "node:module"; const { createRequire } = m; const req = createRequire(import.meta.url); req("../src/cron/task");');
+    writeText(mod, "worker/scripts/c.ts", 'import * as m from "node:module"; export const leak = m;');
+    writeText(mod, "worker/scripts/d.ts", 'import { createRequire } from "node:module"; const req = createRequire(import.meta.url); export { req as loader };');
+    writeText(mod, "worker/scripts/e.ts", "export { require as r };");
+    expect(checkArchitectureBoundaries(mod, ["worker-scripts-no-cron"])).toEqual(expect.arrayContaining([
+      "worker-scripts-no-cron: worker/scripts/a.ts -> worker/src/cron/task.ts: forbidden dependency",
+      "worker-scripts-no-cron: worker/scripts/b.ts -> worker/src/cron/task.ts: forbidden dependency",
+      "worker-scripts-no-cron: worker/scripts/c.ts: non-literal executable dependency (escaped createRequire)",
+      "worker-scripts-no-cron: worker/scripts/d.ts: non-literal executable dependency (escaped require)",
+      "worker-scripts-no-cron: worker/scripts/e.ts: non-literal executable dependency (escaped require)",
+    ]));
+
+    // 5. telegram-public-surface checks authored .d.ts declarations too.
+    const pub = fixture();
+    writeText(pub, "worker/src/telegram/webhook/private.ts", "export type Secret = string;");
+    writeText(pub, "worker/src/lib/ambient.d.ts", 'import type { Secret } from "../telegram/webhook/private"; export type S = Secret;');
+    expectViolation(pub, "telegram-public-surface",
+      "telegram-public-surface: worker/src/lib/ambient.d.ts -> worker/src/telegram/webhook/private.ts: forbidden dependency");
+  });
 });
