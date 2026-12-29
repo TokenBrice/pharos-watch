@@ -197,6 +197,7 @@ describe("deterministic Next.js build ID", () => {
     writeExcludedPaths(root, "refreshed\n");
     writeFixtureFile(root, "data/new-server-input.json", "private");
     writeFixtureFile(root, "shared/data/new-server-input.json", "private");
+    writeFixtureFile(root, "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts", "server-only\n");
     writeFixtureFile(root, "shared/data/methodology-changelogs/depeg-resolver/v1.json", "history\n");
     writeFixtureFile(root, "shared/lib/methodology-versions/tape.generated.json", "tape\n");
     for (const dir of ["src", "shared", "src/app"]) writeFixtureFile(root, `${dir}/AGENTS.md`, "instructions\n");
@@ -206,7 +207,6 @@ describe("deterministic Next.js build ID", () => {
       "data/logos.json",
       "shared/data/stablecoins/coins.client.detail/usdt-tether.generated.json",
       "shared/lib/methodology-versions/depeg-resolver.generated.ts",
-      "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts",
       "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
     ]) {
       writeFixtureFile(root, p, "client\n");
