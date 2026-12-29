@@ -42,11 +42,29 @@ function parseQuarantineState(raw: string | undefined): Record<string, unknown> 
   }
 }
 
+/** Extract bounded distinct observation IDs, seeding legacy single-observation rows conservatively. */
+function readRecordedObservations(state: Record<string, unknown> | null): number[] {
+  if (!state) return [];
+  const seen = new Set<number>();
+  if (Array.isArray(state.observations)) {
+    for (const item of state.observations) {
+      if (typeof item === "number" && Number.isSafeInteger(item)) {
+        seen.add(item);
+      }
+    }
+  }
+  if (typeof state.observation === "number" && Number.isSafeInteger(state.observation)) {
+    seen.add(state.observation);
+  }
+  return [...seen].slice(-DECODE_RETRY_LIMIT);
+}
+
 /**
  * Record a decode failure using compare-and-swap against the exact prior value
- * (and insert-if-absent for first observations). On conflict or ambiguous D1
- * retry, re-read and recompute so a delayed retry can never overwrite a newer
- * attempt count or erase a durable quarantine receipt.
+ * (and insert-if-absent for first observations) while tracking the bounded set
+ * of distinct observation IDs until exhaustion. On conflict or ambiguous D1
+ * retry, re-read and recompute against the full observation set so a delayed
+ * retry can neither double-count itself nor erase a durable quarantine receipt.
  *
  * Failures propagate so neither scanner can advance without a durable receipt.
  */
@@ -72,16 +90,31 @@ export async function recordLogDecodeFailure(
     );
     const state = parseQuarantineState(prior?.value);
     const previous = typeof state?.attempts === "number" && Number.isSafeInteger(state.attempts) ? state.attempts : 0;
+    const recordedObservations = readRecordedObservations(state);
     if (state?.quarantined === true && (!options.isDurable || options.isDurable(state))) {
       return { quarantined: true, attempts: previous, disposition: "decode-retry-exhausted" } as const;
     }
+    const alreadyRecorded = recordedObservations.includes(observation);
+    // A delayed retry for an observation already persisted in the set must not
+    // double-count itself or overwrite a newer concurrent observation's state.
+    if (alreadyRecorded && state?.quarantined !== true) {
+      return {
+        attempts: Math.max(previous, recordedObservations.length),
+        quarantined: false,
+        disposition: "decode-retry",
+      } as const;
+    }
+    const observations = alreadyRecorded
+      ? recordedObservations
+      : [...recordedObservations, observation].slice(-DECODE_RETRY_LIMIT);
     // Upgrade legacy mint/burn receipts with their block hour without losing the verdict.
-    const attempts = state?.quarantined === true ? Math.max(previous, DECODE_RETRY_LIMIT)
-      : previous + (state?.observation === observation ? 0 : 1);
+    const attempts = state?.quarantined === true
+      ? Math.max(previous, DECODE_RETRY_LIMIT)
+      : Math.max(previous, recordedObservations.length) + 1;
     const quarantined = attempts >= DECODE_RETRY_LIMIT;
     const result = { attempts, quarantined, disposition: quarantined ? "decode-retry-exhausted" : "decode-retry" } as const;
     const value = JSON.stringify({
-      ...result, observation, reason: options.reason(quarantined), ...options.block,
+      ...result, observation, observations, reason: options.reason(quarantined), ...options.block,
       evidence: retained.fields, evidenceTruncated: retained.truncated,
     });
 

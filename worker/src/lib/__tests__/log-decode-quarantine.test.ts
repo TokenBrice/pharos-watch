@@ -119,4 +119,67 @@ describe("recordLogDecodeFailure", () => {
     ) as { attempts: number; observation: number };
     expect(stored).toMatchObject({ attempts: 2, observation: 20 });
   });
+
+  it("does not double-count a lost first-insert response after a second observation updates the row", async () => {
+    vi.useFakeTimers();
+    const { sqlite } = fixtures.open();
+    const key = "mint-burn:decode-quarantine:test:3";
+    const baseDb = createSqliteD1(sqlite);
+
+    // Writer A commits attempt 1 (observation 100) via INSERT OR IGNORE, then
+    // loses its response while Writer B writes attempt 2 (observation 200).
+    let writerAIntercepted = false;
+    const lostFirstInsertDb: D1Database = {
+      ...baseDb,
+      prepare(sql: string) {
+        const stmt = baseDb.prepare(sql);
+        if (!sql.includes("INSERT OR IGNORE INTO cache")) return stmt;
+        const bind = stmt.bind.bind(stmt);
+        return {
+          ...stmt,
+          bind(...args: unknown[]) {
+            const bound = bind(...args);
+            const run = bound.run.bind(bound);
+            return {
+              ...bound,
+              async run() {
+                const res = await run();
+                if (!writerAIntercepted && Number(res.meta?.changes ?? 0) === 1) {
+                  writerAIntercepted = true;
+                  const second = await recordLogDecodeFailure(baseDb, key, { logIndex: "0x3" }, 200, {
+                    updatedAt: 1001,
+                    reason: (q) => (q ? "quarantined" : "retry"),
+                  });
+                  expect(second).toEqual({ attempts: 2, quarantined: false, disposition: "decode-retry" });
+                  throw new Error("D1 DB is overloaded");
+                }
+                return res;
+              },
+            };
+          },
+        } as D1PreparedStatement;
+      },
+    } as D1Database;
+
+    const pendingA = recordLogDecodeFailure(lostFirstInsertDb, key, { logIndex: "0x3" }, 100, {
+      updatedAt: 1000,
+      reason: (q) => (q ? "quarantined" : "retry"),
+    });
+    await vi.runAllTimersAsync();
+    const resultA = await pendingA;
+
+    // Only two distinct scans (100, 200) have occurred — must NOT quarantine prematurely.
+    expect(resultA).toEqual({ attempts: 2, quarantined: false, disposition: "decode-retry" });
+    const afterAB = JSON.parse(
+      String((sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(key) as { value: string }).value),
+    ) as { attempts: number; quarantined: boolean; observations: number[] };
+    expect(afterAB).toMatchObject({ attempts: 2, quarantined: false, observations: [100, 200] });
+
+    // A third distinct observation (300) reaches the quarantine limit.
+    const resultC = await recordLogDecodeFailure(baseDb, key, { logIndex: "0x3" }, 300, {
+      updatedAt: 1002,
+      reason: (q) => (q ? "quarantined" : "retry"),
+    });
+    expect(resultC).toEqual({ attempts: 3, quarantined: true, disposition: "decode-retry-exhausted" });
+  });
 });

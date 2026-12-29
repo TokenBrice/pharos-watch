@@ -1541,18 +1541,53 @@ describe("daily digest generation", () => {
       vi.clearAllMocks(); expect((await invoke(taken)).metadata).toContain("tweet: skipped: already-sent"); expectIdle(postTw);
     });
 
-    it("continues Telegram after a Twitter marker failure and distinguishes pre-send vs post-send ledger dispositions", async () => {
+    it("continues Telegram after a Twitter marker failure and distinguishes recoverable pre-send vs unrecoverable/post-send ledger dispositions", async () => {
       const { classifyDigestFailure } = await import("../digest/force-run-state");
-      // Pre-send claim failure (before postDigestTweet is ever called) stays retryable.
-      const preSendDb = scenDb([{ match: "INSERT OR IGNORE INTO cache", rows: [], throwError: new Error("twitter marker down") }]);
-      const preSendRes = await invoke(preSendDb);
+      // One-shot initial queue insert failure recovers by persisting a queued marker -> retryable/transient.
+      const oneShotDb = scenDb([]);
+      const origOneShotPrepare = oneShotDb.prepare.bind(oneShotDb);
+      let insertFails = 1;
+      vi.spyOn(oneShotDb, "prepare").mockImplementation((sql: string) => {
+        const stmt = origOneShotPrepare(sql);
+        if (!sql.includes("INSERT OR IGNORE INTO cache")) return stmt;
+        const bind = stmt.bind.bind(stmt);
+        return {
+          ...stmt,
+          bind(...args: unknown[]) {
+            const bound = bind(...args);
+            const run = bound.run.bind(bound);
+            return {
+              ...bound,
+              async run() {
+                if (insertFails > 0) {
+                  insertFails -= 1;
+                  throw new Error("one-shot twitter marker error");
+                }
+                return run();
+              },
+            };
+          },
+        } as D1PreparedStatement;
+      });
+      const preSendRes = await invoke(oneShotDb);
       expect(preSendRes.metadata).toContain("twitter-send-marker-write");
       expect(JSON.parse(preSendRes.metadata ?? "{}")).toMatchObject({
         channels: { twitter: { disposition: "retryable" } },
       });
       expect(classifyDigestFailure(preSendRes.metadata)).toBe("transient");
       expectIdle(postTw);
-      expectOnce(enqTg); expectOnce(delTg); expect(insBinds(preSendDb as MockD1Database)).toBeDefined();
+      expectOnce(enqTg); expectOnce(delTg); expect(insBinds(oneShotDb as MockD1Database)).toBeDefined();
+
+      // Persistent queue insert failure leaves no durable retry marker -> fails closed as terminal-unsent/permanent.
+      vi.clearAllMocks();
+      const persistentDb = scenDb([{ match: "INSERT OR IGNORE INTO cache", rows: [], throwError: new Error("twitter marker down") }]);
+      const persistentRes = await invoke(persistentDb);
+      expect(persistentRes.metadata).toContain("twitter-send-marker-write");
+      expect(JSON.parse(persistentRes.metadata ?? "{}")).toMatchObject({
+        channels: { twitter: { disposition: "terminal-unsent" } },
+      });
+      expect(classifyDigestFailure(persistentRes.metadata)).toBe("permanent");
+      expectIdle(postTw);
 
       // Post-send sent-state persistence failure stays terminal-unsent / permanent.
       vi.clearAllMocks();
