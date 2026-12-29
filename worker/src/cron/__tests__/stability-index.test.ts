@@ -1,3 +1,4 @@
+import { assessReplayPrice } from "../../lib/peg-reference-admission/replay-price";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import type { StablecoinData } from "@shared/types/supply";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -1000,6 +1001,19 @@ describe("computeAndStoreStabilityIndex", () => {
     expect(snapshot.contributors[0]?.bps).toBe(-4587);
   });
 
+  it.each([21_599, 21_600])("keeps the strict PSI six-hour boundary at age %i despite publication freshness", async (age) => {
+    const now = nowSecs();
+    nextCache(cacheOk([makeUnpricedFalconAsset()], now));
+    const db = makeDb({
+      depegRows: [depegRow("usdf-falcon", now - 3_600)],
+      priceCacheRows: [{ asset_id: "usdf-falcon", price: 0.5413, updated_at: now - age }],
+    });
+    db.sqlite.prepare("UPDATE price_cache SET source = 'coingecko' WHERE asset_id = 'usdf-falcon'").run();
+    const { result, snapshot } = await runWithSnapshot(db);
+    expect(metadataOf(result)).toMatchObject({ replayPolicyDisagreements: age < 21_600 ? 1 : 0 });
+    expect(snapshot.replayPriceFallbackCount).toBe(age < 21_600 ? 1 : 0);
+  });
+
   it("maps legacy PSI depeg ids onto the canonical live cache asset", async () => {
     const nowSec = nowSecs();
     nextCache(cacheOk([
@@ -1293,5 +1307,20 @@ describe("computeAndStoreStabilityIndex", () => {
     fixtures.closeAll();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+});
+
+describe("replay cache policies", () => {
+  it.each([
+    ["usdf-falcon", "coingecko", 899, false, null],
+    ["usdf-falcon", "coingecko", 900, false, "source-clock"],
+    ["usdf-falcon", "coingecko", 60, true, "retired-quote"],
+    ["usdf-falcon", "defillama-list", 60, false, "missing-upstream"],
+    ["susd1plus-lorenzo", "protocol-redeem", 60, false, "nav-evidence"],
+  ] as const)("compares %s %s at age %i with retirement %s", (id, source, age, retired, reason) => {
+    const now = nowSecs();
+    const row = { source, price: 0.98, updatedAt: now - age };
+    expect(assessReplayPrice(id, row, now, { consumer: "psi" })).toBeNull();
+    expect(assessReplayPrice(id, row, now, { consumer: "publication", retired })).toBe(reason);
   });
 });

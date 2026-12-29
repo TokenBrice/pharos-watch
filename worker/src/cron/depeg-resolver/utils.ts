@@ -12,7 +12,7 @@ import {
   type WorkerRuntimeStablecoinMeta,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isTerminalStablecoinStatus } from "@shared/lib/stablecoin-lifecycle";
-import type { DdrCanonicalIncident, DdrCanonicalIncidentInput, DdrDirection } from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident, DdrCanonicalIncidentEventInput, DdrIncidentDirection } from "../../lib/depeg-resolver-incident-store";
 import type { DdrEventDbRow, DdrStructuralContext } from "./types";
 
 type DdrRegistryMeta = Pick<WorkerRuntimeStablecoinMeta,
@@ -133,7 +133,7 @@ export function allocateDdrRunId(slot: string, runAt: number): string {
 
 
 
-function toDirection(value: string): DdrDirection {
+function toDirection(value: string): DdrIncidentDirection {
   return value === "above" ? "above" : "below";
 }
 
@@ -161,7 +161,7 @@ function buildRegistrySnapshot(meta: DdrRegistryMeta | undefined): Record<string
   };
 }
 
-export function toCanonicalIncidentInput(row: DdrEventDbRow): DdrCanonicalIncidentInput {
+export function toCanonicalIncidentInput(row: DdrEventDbRow): DdrCanonicalIncidentEventInput {
   const meta = TRACKED_META_BY_ID.get(row.stablecoin_id);
   return {
     eventId: row.id,
@@ -179,7 +179,7 @@ export function toCanonicalIncidentInput(row: DdrEventDbRow): DdrCanonicalIncide
   };
 }
 
-export function fallbackIncidentForEvent(row: DdrEventDbRow): DdrCanonicalIncident {
+export function fallbackIncidentForEvent(row: DdrEventDbRow): DdrResolverIncident {
   return {
     incidentKey: `unresolved:${row.id}`,
     eventId: row.id,

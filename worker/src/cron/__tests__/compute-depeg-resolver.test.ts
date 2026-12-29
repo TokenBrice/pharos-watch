@@ -2,7 +2,8 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { attachDdrPublicRowHash, computeDdrPublicRowHash } from "@shared/lib/depeg-resolver/public-contract";
 import type { DdrRow } from "@shared/types/depeg-resolver";
 import { matchCacheLookup, matchRows, mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
-import type { DdrCanonicalIncident, DdrSealedPublicPrediction } from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../lib/depeg-resolver-incident-store";
+import type { DdrSealedPublicPrediction } from "../../lib/depeg-resolver-publication-store";
 import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import { DDR_SNAPSHOT_CACHE_GENERATION } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { buildDdrResponse, buildDiagnosticSnapshot } from "../depeg-resolver/public-projection";
@@ -10,12 +11,12 @@ import { sealEligibleLocks, writePublicationBeforeCache } from "../depeg-resolve
 import { DEFAULT_DDR_V2_STORE_CONTRACTS } from "../depeg-resolver/storage-adapters";
 import { ensureIncident, insertOpenEvent, sealPublicFixture, withSqliteD1 } from "../../lib/__tests__/depeg-resolver-ddrv2-store.test-support";
 import type { DdrEventDbRow } from "../depeg-resolver/types";
-import { computeDepegResolver, type DdrV2StoreContracts } from "../compute-depeg-resolver";
+import { computeDepegResolver, type DdrStoreOverrides } from "../compute-depeg-resolver";
 import { confirmedCronOutputAt } from "../../lib/cron-output";
 import { loadDepegResolverSnapshot } from "../../lib/depeg-resolver-snapshot-cache";
 import { buildDewsStablecoinIdsDigest } from "../../lib/dews-publication-pointer";
 import {
-  makeDdrCanonicalIncident, makeDdrPublicationManifest, makeDdrResolverRow, makeDdrSealedPublicPrediction,
+  emptyLockMetadata, makeDdrCanonicalIncident, makeDdrPublicationManifest, makeDdrResolverRow, makeDdrSealedPublicPrediction,
 } from "./depeg-public-projection.test-support";
 
 const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, rows });
@@ -48,7 +49,7 @@ describe("computeDepegResolver", () => {
     });
   }
 
-  function canonicalIncident(overrides: Partial<DdrCanonicalIncident> = {}): DdrCanonicalIncident {
+  function canonicalIncident(overrides: Partial<DdrResolverIncident> = {}): DdrResolverIncident {
     return makeDdrCanonicalIncident(resolverRow(), {
       incidentKey: "ddr2:readiness0000000000000000000000", eligibleAt: NOW_SEC,
       rolloutActiveAtEnablement: false, ...overrides,
@@ -56,7 +57,7 @@ describe("computeDepegResolver", () => {
   }
 
   function sealedFromInput(
-    input: Parameters<DdrV2StoreContracts["sealPublicPrediction"]>[1],
+    input: Parameters<DdrStoreOverrides["sealPublicPrediction"]>[1],
     outcomeKind: DdrSealedPublicPrediction["outcomeKind"],
     id = 700,
   ): DdrSealedPublicPrediction {
@@ -81,7 +82,7 @@ describe("computeDepegResolver", () => {
   });
 
   /** One healthy quarter-hour run; `overrides` names only what a case varies (`ddrRunId: undefined` allocates one). */
-  function runResolver(db: D1Database, storeContracts: DdrV2StoreContracts, overrides: Partial<Parameters<typeof computeDepegResolver>[0] & object> = {}) {
+  function runResolver(db: D1Database, storeContracts: DdrStoreOverrides, overrides: Partial<Parameters<typeof computeDepegResolver>[0] & object> = {}) {
     return computeDepegResolver({
       db, ddrRunId: TEST_RUN_ID, runAt: NOW_SEC, slot: "quarter-hour",
       stablecoinsCacheSafe: true, depegPipelineHealthy: true, storeContracts, ...overrides,
@@ -143,7 +144,7 @@ describe("computeDepegResolver", () => {
       incidentKey, outcomeKind: "no_call", eligibleAt: NOW_SEC - 3_600, lockedAt: NOW_SEC,
       eventAgeAtLockSec: 90_000, lockTiming: "late_freeze", sealedPayload: { kind: "no_call", prediction: {} },
     });
-    const stores: DdrV2StoreContracts = {
+    const stores: DdrStoreOverrides = {
       closeRecoveredPreLockIncidents: vi.fn(async () => 0),
       ensureCanonicalIncidents: vi.fn(async (_db, inputs) => [{
         incidentKey, eventId: 42, currentEventId: 42, stablecoinId: "lane-b-test", pegCurrency: "USD", direction: "below" as const,
@@ -158,14 +159,14 @@ describe("computeDepegResolver", () => {
         lockTiming: input.lockTiming, sealedPayload: input.sealedPayload,
       })),
       loadSealedPublicPredictions: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([sealed]),
-      loadFirstPublicationMembership: vi.fn(async (): Promise<Awaited<ReturnType<DdrV2StoreContracts["loadFirstPublicationMembership"]>>> => []),
-      loadPredictionErrata: vi.fn(async (): Promise<Awaited<ReturnType<NonNullable<DdrV2StoreContracts["loadPredictionErrata"]>>>> => []),
+      loadFirstPublicationMembership: vi.fn(async (): Promise<Awaited<ReturnType<DdrStoreOverrides["loadFirstPublicationMembership"]>>> => []),
+      loadPredictionErrata: vi.fn(async (): Promise<Awaited<ReturnType<NonNullable<DdrStoreOverrides["loadPredictionErrata"]>>>> => []),
       writePublicationManifest: vi.fn(async () => makeDdrPublicationManifest({ publishedAt: NOW_SEC })),
     };
     return { sealed, stores };
   }
 
-  function wireHashedNoCallSeal(stores: DdrV2StoreContracts, sealed: DdrSealedPublicPrediction) {
+  function wireHashedNoCallSeal(stores: DdrStoreOverrides, sealed: DdrSealedPublicPrediction) {
     let created: DdrSealedPublicPrediction | null = null;
     let createdRowHash: string | null = null;
     stores.sealPublicNoCall = vi.fn(async (_db, input) => {
@@ -187,7 +188,7 @@ describe("computeDepegResolver", () => {
   });
 
   const lockRun = () => ({ confirmationTimingUnknownEventIds: new Set<number>(), nowSec: NOW_SEC, ddrRunId: TEST_RUN_ID, runAt: NOW_SEC });
-  const singleIncident = (row: DdrRow, incident: DdrCanonicalIncident) => ({
+  const singleIncident = (row: DdrRow, incident: DdrResolverIncident) => ({
     rows: [row], activeEventById: new Map([[42, activeEvent({ started_at: row.startedAt })]]), incidentsByEventId: new Map([[42, incident]]),
   });
   const predictionStores = (incidentKey: string) => ({
@@ -305,7 +306,6 @@ describe("computeDepegResolver", () => {
       queryRows("INSERT INTO cache"),
     ]);
     const { stores } = storesFor();
-    delete stores.closeRecoveredPreLockIncidents;
     const result = await computeDepegResolver({ db, storeContracts: stores });
     expect(result.itemCount).toBe(0);
     expect(meta(result).v2PreLockIncidentsClosed).toBe(0);
@@ -527,7 +527,7 @@ describe("computeDepegResolver", () => {
       stores, db: resolverDb([queryRows("FROM depeg_resolver_prediction_lock_state")]), sealed, errata: [], ddrRunId: "ddr:accounting:bounded", nowSec,
       snapshot: buildDiagnosticSnapshot({ rows: [], lineage: null, nowSec }),
       incidentsByEventId: new Map(sealed.map((row) => [row.eventId, canonicalIncident({
-        incidentKey: row.incidentKey, lockState: { eligibleAt: row.eligibleAt, deferralCount: 0, lastDeferralReason: null, lastState: "frozen" },
+        incidentKey: row.incidentKey, lockState: { ...emptyLockMetadata, eligibleAt: row.eligibleAt, deferralCount: 0, lastDeferralReason: null, lastState: "frozen" },
       })])),
       firstPublication: sealed.map((row, index) => ({
         publicPredictionId: row.id, incidentKey: row.incidentKey, snapshotToken: "prior",

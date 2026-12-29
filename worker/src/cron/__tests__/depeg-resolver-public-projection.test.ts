@@ -1,3 +1,4 @@
+import { newestErratumFirst } from "@shared/lib/depeg-resolver/errata";
 import { describe, expect, it } from "vitest";
 import { DDR_SNAPSHOT_CACHE_GENERATION } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import {
@@ -10,11 +11,8 @@ import {
   computeDdrPublicRowHash,
   validateDdrPublicCacheContract,
 } from "@shared/lib/depeg-resolver/public-contract";
-import type {
-  DdrCanonicalIncident,
-  DdrFirstPublicationMembership,
-  DdrSealedPublicPrediction,
-} from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../lib/depeg-resolver-incident-store";
+import type { DdrFirstPublication, DdrSealedPublicPrediction } from "../../lib/depeg-resolver-publication-store";
 import {
   buildDdrResponse,
   buildDiagnosticSnapshot,
@@ -68,13 +66,13 @@ describe("depeg-resolver public projection", () => {
     });
   }
 
-  function canonicalIncident(row: DdrRow, overrides: Partial<DdrCanonicalIncident> = {}): DdrCanonicalIncident {
+  function canonicalIncident(row: DdrRow, overrides: Partial<DdrResolverIncident> = {}): DdrResolverIncident {
     return makeDdrCanonicalIncident(row, { eligibleAt: row.startedAt + DAY_SEC, ...overrides });
   }
 
   function sealedPrediction(
     row: DdrRow,
-    incident: DdrCanonicalIncident,
+    incident: DdrResolverIncident,
     id: number,
     overrides: Partial<DdrSealedPublicPrediction> = {},
   ): DdrSealedPublicPrediction {
@@ -141,8 +139,8 @@ describe("depeg-resolver public projection", () => {
 
   function firstPublication(
     sealed: DdrSealedPublicPrediction,
-    overrides: Partial<DdrFirstPublicationMembership> = {},
-  ): DdrFirstPublicationMembership {
+    overrides: Partial<DdrFirstPublication> = {},
+  ): DdrFirstPublication {
     return {
       publicPredictionId: sealed.id,
       incidentKey: sealed.incidentKey,
@@ -287,7 +285,7 @@ describe("depeg-resolver public projection", () => {
 
   function projectSealed(
     row: DdrRow,
-    incident: DdrCanonicalIncident,
+    incident: DdrResolverIncident,
     sealed: DdrSealedPublicPrediction,
     publication = firstPublication(sealed),
   ) {
@@ -297,6 +295,29 @@ describe("depeg-resolver public projection", () => {
       lineage: LINEAGE, nowSec: NOW_SEC,
     });
   }
+
+  it("orders corrections by time then id and deduplicates membership across both lookups", () => {
+    const row = resolverRow({ eventId: 9 });
+    const incident = canonicalIncident(row);
+    const sealed = sealedPrediction(row, incident, 9);
+    const correction = erratumFor(sealed);
+    const errata = [correction, { ...correction, id: 101, createdAt: correction.createdAt - 1 }, { ...correction, id: 100 }];
+    const ordered = [...errata].sort(newestErratumFirst);
+    expect(ordered.map(({ id }) => id)).toEqual([100, 99, 101]);
+    const response = buildDdrResponse({
+      candidateRows: [row], incidentsByEventId: new Map([[row.eventId, incident]]),
+      sealed: [sealed], firstPublication: [firstPublication(sealed)], manifest: null,
+      errata, lineage: LINEAGE, nowSec: NOW_SEC,
+    });
+    expect(response.rows[0].prediction).toMatchObject({ latestErratum: ordered[0], errataHistory: ordered, errataCount: 3 });
+  });
+
+  it("keeps the overlay fresh exactly at the frozen median", () => {
+    const row = resolverRow({ eventId: 9 });
+    const incident = canonicalIncident(row);
+    const sealed = sealedPrediction(row, incident, 9, { lockedAt: NOW_SEC - 3600 });
+    expect(projectSealed(row, incident, sealed).rows[0].live).toMatchObject({ stale: false, degradedReason: null });
+  });
 
   it("flags a frozen prediction whose median duration has been outlived as stale", () => {
     const row = resolverRow({ eventId: 9 });

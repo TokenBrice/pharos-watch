@@ -1,3 +1,4 @@
+import { newestErratumFirst } from "@shared/lib/depeg-resolver/errata";
 import {
   reviewDdrrV2Rows,
   type DdrrV2CoverageInput,
@@ -16,12 +17,9 @@ import {
   type DdrrResponse,
 } from "@shared/types/depeg-resolver-review";
 import { writeDepegResolverReviewSnapshot } from "../lib/depeg-resolver-review-snapshot-cache";
-import type {
-  DdrCanonicalIncident,
-  DdrFirstPublicationMembership,
-  DdrSealedPublicPrediction,
-  DdrV2StoreContracts,
-} from "./depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../lib/depeg-resolver-incident-store";
+import type { DdrFirstPublication, DdrSealedPublicPrediction } from "../lib/depeg-resolver-publication-store";
+import type { DdrStoreOverrides } from "./depeg-resolver/storage-adapters";
 import { firstPublicationByPredictionId } from "./depeg-resolver/storage-adapters";
 import { throwIfAborted } from "../lib/abort";
 import {
@@ -40,8 +38,8 @@ const DDRR_AUTO_REPAIR_CREATED_BY = [
 const DDRR_LINEAGE_READ_DEGRADED_REASON = "incident-lineage-read-failed";
 
 export interface DdrrV2ReviewSource {
-  incidents: DdrCanonicalIncident[];
-  firstPublication: DdrFirstPublicationMembership[];
+  incidents: DdrResolverIncident[];
+  firstPublication: DdrFirstPublication[];
   sealedPublicPredictions: DdrSealedPublicPrediction[];
   errata: DdrPredictionErratum[];
   nowSec: number;
@@ -50,7 +48,7 @@ export interface DdrrV2ReviewSource {
 }
 
 export interface ComputeDepegResolverReviewOptions {
-  storeContracts: DdrV2StoreContracts;
+  storeContracts: DdrStoreOverrides;
   v2ReviewBuilder?: ((source: DdrrV2ReviewSource, signal?: AbortSignal) => Promise<DdrrResponse>) | null;
 }
 
@@ -161,11 +159,10 @@ function latestErrataByPredictionId(
   rows: readonly DdrPredictionErratum[],
 ): Map<number, { latest: DdrPredictionErratum; history: DdrPredictionErratum[] }> {
   const out = new Map<number, { latest: DdrPredictionErratum; history: DdrPredictionErratum[] }>();
-  for (const erratum of rows) {
-    const publicPredictionId = erratum.publicPredictionId;
-    const current = out.get(publicPredictionId);
-    const history = [...(current?.history ?? []), erratum].sort((left, right) => right.createdAt - left.createdAt || right.id - left.id);
-    out.set(publicPredictionId, { latest: history[0], history });
+  for (const erratum of [...rows].sort(newestErratumFirst)) {
+    const current = out.get(erratum.publicPredictionId);
+    if (current) current.history.push(erratum);
+    else out.set(erratum.publicPredictionId, { latest: erratum, history: [erratum] });
   }
   return out;
 }
@@ -204,8 +201,8 @@ function noCallAssessmentFields(payload: Record<string, unknown>) {
 
 function assessmentFromSeal(
   sealed: DdrSealedPublicPrediction,
-  incident: DdrCanonicalIncident,
-  publication: DdrFirstPublicationMembership,
+  incident: DdrResolverIncident,
+  publication: DdrFirstPublication,
   lineage?: DdrrLineage,
 ): DdrrAssessment | null {
   const payload = (readRecord(sealed.sealedPayload) ?? {});
@@ -382,12 +379,10 @@ async function buildDdrV2ReviewSnapshot(
     predictionPolicyVersion: DDR_PREDICTION_POLICY_VERSION,
   });
   throwIfAborted(signal);
-  const errata = stores.loadPredictionErrata
-    ? await stores.loadPredictionErrata(db, {
-        incidentKeys,
-        publicPredictionIds: sealedPublicPredictions.map((prediction) => prediction.id),
-      })
-    : [];
+  const errata = await stores.loadPredictionErrata(db, {
+    incidentKeys,
+    publicPredictionIds: sealedPublicPredictions.map((prediction) => prediction.id),
+  });
   throwIfAborted(signal);
 
   const source: DdrrV2ReviewSource = {

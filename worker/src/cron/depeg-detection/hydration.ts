@@ -29,7 +29,7 @@ import {
   OPEN_DEPEG_EVENTS_HYDRATION_SELECT,
   type HydratedOpenEventRawRow,
 } from "./escalation";
-import { deriveDetectionPegRates } from "./reference-policy";
+import { deriveDetectionPegRates } from "../../lib/peg-reference-admission/reference-policy";
 import { persistActiveNativeEventQuotes } from "../../lib/native-peg-quote-cache";
 
 // The pagers use unary +id to favor the open-event partial index over a historical rowid walk.

@@ -1,10 +1,10 @@
+import { resolveAssetCommodityOunces } from "../peg-reference-admission/commodity";
 import { DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
 import { getMintBurnPressureUnavailableReason } from "../mint-burn-scoring";
 import { z } from "zod";
 import { getCirculatingRawOrNull, getPrevDayRawOrNull, getPrevWeekRawOrNull } from "@shared/lib/supply";
 import { DEWS_ELIGIBLE_STABLECOINS } from "@shared/lib/psi-eligible";
 import { getPegReference, isReferenceParityPrice, normalizePegType } from "@shared/lib/peg-rates";
-import { getCommodityOuncesAtQuote } from "@shared/lib/commodity-median";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { getReferenceMarket, getReferenceMarketClosureStart, getLegacyReferenceClosureStart } from "@shared/lib/reference-market-hours";
@@ -207,8 +207,9 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
         pegRateContributorCount,
       });
     const hasEntitlement = market === "metal" && asset.commodityEntitlement !== undefined;
-    const ouncesAt = (quoteObservedAtSec: number | null) => getCommodityOuncesAtQuote(meta.commodityOunces,
-      scheduled || hasEntitlement ? { assetId: meta.id, commodityEntitlement: asset.commodityEntitlement, quoteObservedAtSec } : undefined);
+    const commodity = scheduled || hasEntitlement ? { id: meta.id, commodityEntitlement: asset.commodityEntitlement } : undefined;
+    const ouncesAt = (quoteObservedAtSec: number | null) =>
+      resolveAssetCommodityOunces(commodity, meta.commodityOunces, quoteObservedAtSec);
     const pegRefFor = (ounces: number | null) => pegReferenceTrusted && pegType != null && ounces != null
       ? getPegReference(pegType, scheduled && selected ? { [pegType]: selected.usdPerUnit } : pegRates, ounces) : null;
     const parityPrice = isReferenceParityPrice(asset) ? asset.price ?? null : null;

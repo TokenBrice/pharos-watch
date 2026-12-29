@@ -1,15 +1,20 @@
+import type { ComputeDepegResolverV2Options, NormalizedComputeDepegResolverOptions } from "./types";
+import { allocateDdrRunId } from "./utils";
 import {
   attachDdrPublicRowHash,
   computeDdrPublicRowHash,
 } from "@shared/lib/depeg-resolver/public-contract";
 import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver-constants";
-import {
-  type DdrCanonicalIncidentInput,
-  type DdrFirstPublicationMembership,
-  type DdrSealedPublicPrediction,
-  type DdrSealInput,
-  type DdrV2StoreContracts,
-} from "../depeg-resolver-v2-contracts";
+import type { DdrRow } from "@shared/types/depeg-resolver";
+import type {
+  DdrCanonicalIncidentEventInput, DdrResolverIncident, EnsureCanonicalIncidentsOptions,
+  LoadCanonicalIncidentsFilters, DdrIncidentDirection,
+} from "../../lib/depeg-resolver-incident-store";
+import type { DdrLockAuditAction, RecordLockDeferralInput } from "../../lib/depeg-resolver-lock-opportunity-store";
+import type {
+  DdrFirstPublication, DdrSealedPublicPrediction, DdrSealedPayload, DdrSealMetadata,
+  WritePublicationManifestInput, LoadSealedPublicPredictionsFilters,
+} from "../../lib/depeg-resolver-publication-store";
 import {
   closeRecoveredPreLockIncidents as closeRecoveredPreLockIncidentsStore,
   ensureCanonicalIncidents as ensureCanonicalIncidentsStore,
@@ -29,6 +34,15 @@ import {
   loadPredictionErrata as loadPredictionErrataStore,
 } from "../../lib/depeg-resolver-errata-store";
 
+export interface DdrSealInput extends DdrSealMetadata {
+  identity: { stablecoinId: string; pegCurrency: string; direction: DdrIncidentDirection; startedAt: number };
+  runId: string;
+  row: DdrRow;
+  sealedPayload: DdrSealedPayload;
+}
+
+export type DdrLockOpportunityInput = RecordLockDeferralInput & { action: DdrLockAuditAction };
+
 export function sealedByIncident(rows: readonly DdrSealedPublicPrediction[]): Map<string, DdrSealedPublicPrediction> {
   const out = new Map<string, DdrSealedPublicPrediction>();
   for (const row of rows) out.set(row.incidentKey, row);
@@ -36,12 +50,12 @@ export function sealedByIncident(rows: readonly DdrSealedPublicPrediction[]): Ma
 }
 
 export function firstPublicationByPredictionId(
-  rows: readonly DdrFirstPublicationMembership[],
-): Map<number, DdrFirstPublicationMembership> {
+  rows: readonly DdrFirstPublication[],
+): Map<number, DdrFirstPublication> {
   return new Map(rows.map((row) => [row.publicPredictionId, row]));
 }
 
-function normalizeIncidentSourceFingerprint(input: DdrCanonicalIncidentInput): DdrCanonicalIncidentInput {
+function normalizeIncidentSourceFingerprint(input: DdrCanonicalIncidentEventInput): DdrCanonicalIncidentEventInput {
   const sourceFingerprint = input.sourceFingerprint?.trim().toLowerCase();
   return {
     ...input,
@@ -50,98 +64,82 @@ function normalizeIncidentSourceFingerprint(input: DdrCanonicalIncidentInput): D
 }
 
 function toStoreSealInput(input: DdrSealInput): StoreDdrPublicAssessmentSealInput {
-  const iqrSec = input.row.duration.iqrSec ?? null;
-  const rowHash = computeDdrPublicRowHash(input.sealedPayload);
+  const { identity, row, sealedPayload, ...metadata } = input;
+  const rowHash = computeDdrPublicRowHash(sealedPayload);
   return {
-    incidentKey: input.incidentKey,
-    eventId: input.eventId,
-    stablecoinId: input.identity.stablecoinId,
-    symbol: input.row.symbol,
-    name: input.row.name,
-    pegCurrency: input.identity.pegCurrency,
-    governance: input.row.governance,
-    direction: input.identity.direction,
-    startedAt: input.identity.startedAt,
+    ...metadata,
+    ...identity,
+    ...lockMetadata(input),
+    symbol: row.symbol,
+    name: row.name,
+    governance: row.governance,
     assessedAt: input.lockedAt,
     eventAgeSec: input.eventAgeAtLockSec,
-    methodologyVersion: input.methodologyVersion,
-    methodologyVersionLabel: input.methodologyVersionLabel,
-    resolutionRubricVersion: input.resolutionRubricVersion,
-    durationModelVersion: input.durationModelVersion,
-    incidentGroupingVersion: input.incidentGroupingVersion,
-    supportRulesVersion: input.supportRulesVersion,
-    resolutionTier: input.row.resolution.tier,
-    durationSuppressed: input.row.duration.suppressed,
-    durationSuppressedReason: input.row.duration.suppressedReason ?? null,
-    medianRemainingSec: input.row.duration.medianSec ?? null,
-    iqrLowRemainingSec: iqrSec?.[0] ?? null,
-    iqrHighRemainingSec: iqrSec?.[1] ?? null,
-    stratum: input.row.duration.stratum ?? null,
-    horizons: input.row.duration.horizons,
-    factors: input.row.resolution.factors,
-    sealedPayload: attachDdrPublicRowHash(input.sealedPayload, rowHash),
+    resolutionTier: row.resolution.tier,
+    durationSuppressed: row.duration.suppressed,
+    durationSuppressedReason: row.duration.suppressedReason ?? null,
+    medianRemainingSec: row.duration.medianSec ?? null,
+    iqrLowRemainingSec: row.duration.iqrSec?.[0] ?? null,
+    iqrHighRemainingSec: row.duration.iqrSec?.[1] ?? null,
+    stratum: row.duration.stratum ?? null,
+    horizons: row.duration.horizons,
+    factors: row.resolution.factors,
+    sealedPayload: attachDdrPublicRowHash(sealedPayload, rowHash),
     rowHash,
-    predictionPolicyVersion: input.predictionPolicyVersion,
-    policyDelaySec: input.policyDelaySec,
-    eligibleAt: input.eligibleAt,
-    lockedAt: input.lockedAt,
-    eventAgeAtLockSec: input.eventAgeAtLockSec,
-    lockTiming: input.lockTiming,
+    createdAt: input.lockedAt,
+    healthStatus: "healthy",
+  };
+}
+
+function lockMetadata(input: DdrSealInput | DdrLockOpportunityInput) {
+  return {
     lockTrigger: input.lockTrigger ?? null,
     forecastReadinessScore: input.forecastReadinessScore ?? null,
     forecastReadinessVersion: input.forecastReadinessVersion ?? null,
     readinessThreshold: input.readinessThreshold ?? null,
     backstopAt: input.backstopAt ?? null,
     backstopDelaySec: input.backstopDelaySec ?? null,
-    createdAt: input.lockedAt,
-    runId: input.runId,
-    healthStatus: "healthy",
   };
 }
 
-export const DEFAULT_DDR_V2_STORE_CONTRACTS: DdrV2StoreContracts = {
-  async closeRecoveredPreLockIncidents(db, input) {
+export const DEFAULT_DDR_V2_STORE_CONTRACTS = {
+  closeRecoveredPreLockIncidents(db: D1Database, input: { nowSec: number }) {
     return closeRecoveredPreLockIncidentsStore(db, input.nowSec);
   },
-  ensureCanonicalIncidents(db, events, options) {
+  ensureCanonicalIncidents(
+    db: D1Database, events: DdrCanonicalIncidentEventInput[], options: EnsureCanonicalIncidentsOptions,
+  ): Promise<DdrResolverIncident[]> {
     return ensureCanonicalIncidentsStore(db, events.map(normalizeIncidentSourceFingerprint), {
       ...options,
       createdBy: "ddr-worker",
     });
   },
-  loadCanonicalIncidents(db, filters) {
+  loadCanonicalIncidents(db: D1Database, filters: LoadCanonicalIncidentsFilters): Promise<DdrResolverIncident[]> {
     return loadCanonicalIncidentsStore(db, {
       ...filters,
       policyDelaySec: filters.policyDelaySec ?? DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC,
     });
   },
-  recordLockDeferral(db, input) {
-    const record = {
-      ...input,
-      createdAt: input.runAt,
-      lockTrigger: input.lockTrigger ?? null,
-      forecastReadinessScore: input.forecastReadinessScore ?? null,
-      forecastReadinessVersion: input.forecastReadinessVersion ?? null,
-      readinessThreshold: input.readinessThreshold ?? null,
-      backstopAt: input.backstopAt ?? null,
-      backstopDelaySec: input.backstopDelaySec ?? null,
-    };
+  recordLockDeferral(db: D1Database, input: DdrLockOpportunityInput) {
+    const record = { ...input, createdAt: input.runAt, ...lockMetadata(input) };
     return input.action === "deferred"
       ? recordLockDeferralStore(db, record)
       : recordLockOpportunityStore(db, record);
   },
-  sealPublicPrediction(db, input) {
+  sealPublicPrediction(db: D1Database, input: DdrSealInput) {
     return sealPublicPredictionStore(db, toStoreSealInput(input));
   },
-  sealPublicNoCall(db, input) {
+  sealPublicNoCall(db: D1Database, input: DdrSealInput) {
     return sealPublicNoCallStore(db, {
       ...toStoreSealInput(input),
       resolutionTier: "insufficient_signal",
     });
   },
   loadSealedPublicPredictions: loadSealedPublicPredictionsStore,
-  loadFirstPublicationMembership: loadFirstPublicationMembershipStore,
-  writePublicationManifest(db, input) {
+  loadFirstPublicationMembership(db: D1Database, filters: LoadSealedPublicPredictionsFilters): Promise<DdrFirstPublication[]> {
+    return loadFirstPublicationMembershipStore(db, filters);
+  },
+  writePublicationManifest(db: D1Database, input: WritePublicationManifestInput) {
     return writePublicationManifestStore(db, {
       ...input,
       createdAt: input.publishedAt,
@@ -150,3 +148,26 @@ export const DEFAULT_DDR_V2_STORE_CONTRACTS: DdrV2StoreContracts = {
   },
   loadPredictionErrata: loadPredictionErrataStore,
 };
+
+export type DdrStoreOverrides = typeof DEFAULT_DDR_V2_STORE_CONTRACTS;
+
+export function normalizeComputeOptions(
+  input: D1Database | ComputeDepegResolverV2Options,
+  signal?: AbortSignal,
+): NormalizedComputeDepegResolverOptions {
+  const options: ComputeDepegResolverV2Options = "db" in input ? input : { db: input };
+  const runAt = options.runAt ?? Math.floor(Date.now() / 1000);
+  const slot = options.slot ?? "quarter-hour";
+  return {
+    db: options.db,
+    signal: options.signal ?? signal,
+    ddrRunId: options.ddrRunId ?? allocateDdrRunId(slot, runAt),
+    runAt,
+    slot,
+    stablecoinsCacheSafe: options.stablecoinsCacheSafe ?? true,
+    depegPipelineHealthy: options.depegPipelineHealthy ?? true,
+    storeContracts: options.storeContracts
+      ? { ...DEFAULT_DDR_V2_STORE_CONTRACTS, ...options.storeContracts }
+      : DEFAULT_DDR_V2_STORE_CONTRACTS,
+  };
+}

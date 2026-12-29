@@ -48,9 +48,30 @@ const sealedPredictionMetaSchema = DdrPredictionMetaSchema.partial().extend({
 });
 export type DdrPublicPredictionLockTiming = "on_time" | "late_confirmation" | "late_freeze" | "deferred";
 
-export interface DdrPublicAssessmentSealInput {
+export interface DdrSealMetadata {
   incidentKey: string;
   eventId: number;
+  methodologyVersion: string;
+  methodologyVersionLabel: string;
+  resolutionRubricVersion: string;
+  durationModelVersion: string;
+  incidentGroupingVersion: string;
+  supportRulesVersion: string;
+  predictionPolicyVersion: string;
+  policyDelaySec: number;
+  eligibleAt: number;
+  lockedAt: number;
+  eventAgeAtLockSec: number;
+  lockTiming: DdrPublicPredictionLockTiming;
+  lockTrigger?: DdrLockTrigger | null;
+  forecastReadinessScore?: number | null;
+  forecastReadinessVersion?: string | null;
+  readinessThreshold?: number | null;
+  backstopAt?: number | null;
+  backstopDelaySec?: number | null;
+}
+
+export interface DdrPublicAssessmentSealInput extends DdrSealMetadata {
   stablecoinId: string;
   symbol: string;
   name: string;
@@ -60,12 +81,6 @@ export interface DdrPublicAssessmentSealInput {
   startedAt: number;
   assessedAt: number;
   eventAgeSec: number;
-  methodologyVersion: string;
-  methodologyVersionLabel: string;
-  resolutionRubricVersion: string;
-  durationModelVersion: string;
-  incidentGroupingVersion: string;
-  supportRulesVersion: string;
   resolutionTier: string;
   durationSuppressed: boolean;
   durationSuppressedReason?: string | null;
@@ -77,21 +92,9 @@ export interface DdrPublicAssessmentSealInput {
   factors?: unknown[];
   sealedPayload: unknown;
   rowHash: string;
-  predictionPolicyVersion: string;
-  policyDelaySec: number;
-  eligibleAt: number;
-  lockedAt: number;
-  eventAgeAtLockSec: number;
-  lockTiming: DdrPublicPredictionLockTiming;
   createdAt: number;
   runId?: string | null;
   healthStatus?: DdrLockHealthStatus;
-  lockTrigger?: DdrLockTrigger | null;
-  forecastReadinessScore?: number | null;
-  forecastReadinessVersion?: string | null;
-  readinessThreshold?: number | null;
-  backstopAt?: number | null;
-  backstopDelaySec?: number | null;
 }
 
 type DdrSealedPayloadBase = Omit<DdrV2PredictionRow, "kind" | "prediction" | "frozen"> & {
@@ -173,13 +176,17 @@ export interface DdrPublicationManifest {
   validatorVersion: string;
 }
 
-export interface DdrFirstPublicationMembership {
+/** Membership can be projected before the store allocates its sequence and finalization clock. */
+export interface DdrFirstPublication {
   publicPredictionId: number;
   incidentKey: string;
   snapshotToken: string;
-  snapshotSequence: number;
   snapshotGeneration: number;
   publishedAt: number;
+}
+
+export interface DdrFirstPublicationMembership extends DdrFirstPublication {
+  snapshotSequence: number;
   finalizedAt: number;
 }
 

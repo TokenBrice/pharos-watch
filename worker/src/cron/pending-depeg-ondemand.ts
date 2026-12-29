@@ -23,7 +23,7 @@ import { POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { pricesAgreeWithinBps } from "../lib/price-divergence";
 import type { PreConsensusAmmQuote } from "../lib/primary-price-collector";
 import type { WithheldSevereQuote } from "../lib/price-publish-policy";
-import { independenceKey, isIndependentVenue } from "./depeg-detection/reference-policy";
+import { independenceKey, isIndependentVenue } from "../lib/peg-reference-admission/reference-policy";
 import { isDexMeasuredExecutionTargetScoreEligible } from "./measured-execution/admission";
 import { loadActivePriceTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC } from "./measured-execution/persistence";
 import { PRICE_PROBE_MAX_AGE_SEC, probePriceRoutes, reversePriceProbeTarget, type PriceQuote } from "./measured-execution/price-probes";

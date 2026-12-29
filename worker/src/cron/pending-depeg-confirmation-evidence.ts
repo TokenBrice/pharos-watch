@@ -1,4 +1,4 @@
-import { getClockedTradedNativeQuote, independenceKey, isIndependentDexObservation, isIndependentVenue, knownPoolVenue } from "./depeg-detection/reference-policy";
+import { getClockedTradedNativeQuote, independenceKey, isIndependentDexObservation, isIndependentVenue, knownPoolVenue } from "../lib/peg-reference-admission/reference-policy";
 import { selectIndependentChallengerPools } from "../lib/dex-liquidity-price-lineage";
 import { normalizePegType } from "@shared/lib/peg-rates";
 import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_FRESHNESS_SEC, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
@@ -18,9 +18,8 @@ import {
 } from "../lib/depeg-helpers";
 import {
   chooseIndependentOffchainDepegConfirmer,
-  getDexAggregateRejectionReason,
+  assessDexPriceRow,
   isFreshDexPoolObservation,
-  isTrustedDexPriceRow,
   type OffchainDepegConfirmerKey,
 } from "../lib/depeg-trust-policy";
 import {
@@ -408,14 +407,15 @@ export async function collectConfirmationEvidence(
   const preOnset = snapshot?.aggregateObservedAt != null && snapshot.aggregateObservedAt < voteFloorAt;
   if (preOnset) addSource(evidence.unavailableSources, "dex:pre-onset");
   const dexRow = snapshot;
+  const trust = dexRow && assessDexPriceRow(dexRow, now, "depeg");
   if (!isNativeOrigin && dexRow != null && dexRow.source_total_tvl >= DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD &&
-      (!isTrustedDexPriceRow(dexRow, now, "depeg") || getDexAggregateRejectionReason(dexRow, now, "depeg") != null)) {
+      (!trust?.publicationTrusted || !trust.affirmative)) {
     evidence.dexRowUnreadableAtFloor = true;
   }
   if (isNativeOrigin) {
     addSource(evidence.unavailableSources, "dex:usd-native-origin");
-  } else if (dexRow != null && isTrustedDexPriceRow(dexRow, now, "depeg")) {
-    const aggregateRejectionReason = getDexAggregateRejectionReason(dexRow, now, "depeg") ??
+  } else if (dexRow != null && trust?.publicationTrusted) {
+    const aggregateRejectionReason = trust.reason ??
       (!isIndependentDexConfirmer(dexRow) ? "independence-unverified" : null) ??
       (allowsUsdObservation && !allowsUsdObservation(dexRow.dex_price_usd, dexRow.aggregateObservedAt, DEX_FRESHNESS_SEC)
         ? "reference-observation-unadmitted" : null);

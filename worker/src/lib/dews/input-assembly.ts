@@ -4,7 +4,7 @@ import { derivePegRates } from "@shared/lib/peg-rates";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { buildSupplyObservationProvenance, classifySupplyCoverage } from "@shared/lib/supply-provenance";
-import { hasComparableSupplyPerimeter, hasNativeSupplyEvidence, isMissingNativeSupplyColumn, isComparableNativeSupplySource, readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "./native-quantity";
+import { hasComparableSupplyPerimeter, hasNativeSupplyEvidence, isMissingNativeSupplyColumn, isComparableNativeSupplySource, readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "../supply-history/native-quantity";
 import type { StablecoinData } from "@shared/types/supply";
 import { assessFreshnessTimestamp } from "../api-freshness-age";
 import { CRON_TIMEOUT_MS } from "../cron-timeouts";

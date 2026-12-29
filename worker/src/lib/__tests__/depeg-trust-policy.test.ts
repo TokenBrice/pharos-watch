@@ -4,6 +4,7 @@ import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../dex-liquidity-curve-policy";
 import { makeClockedCurveNavPayload } from "../../api/__tests__/p4-route-response.test-support";
 import {
+  assessDexPriceRow,
   chooseIndependentOffchainDepegConfirmer as chooseConf,
   classifyPrimaryDepegTrust as classify,
   getDexAggregateObservedAt as getAggAt,
@@ -171,5 +172,31 @@ describe("depeg confirmation source families", () => {
   it("keeps only fresh primary families independent from a native CoinGecko quote", () => {
     expect([...freshInd({ price: 1.15, priceSource: "defillama-list+coingecko", priceConfidence: "high", priceObservedAt: N - 60, agreeSources: ["defillama-list", "coingecko"] }, N, "coingecko")]).toEqual(["defillama"]);
     expect([...freshInd({ price: 1.15, priceSource: "coingecko", priceConfidence: "single-source", priceObservedAt: N - 60, agreeSources: ["coingecko"] }, N, "coingecko")]).toEqual([]);
+  });
+});
+
+describe("DEX publication veto and affirmative admission", () => {
+  it.each(["ui", "depeg"] as const)("keeps clock and TVL boundaries distinct for %s", (tier) => {
+    const { maxAgeSec, minTvlUsd } = dexPol(tier);
+    const fresh = { updated_at: N - 1, source_total_tvl: minTvlUsd, aggregateObservedAt: N - 1 };
+    for (const [patch, publicationTrusted, reason] of [
+      [{}, true, null],
+      [{ updated_at: 0 }, false, "publication-invalid"],
+      [{ updated_at: N + 1 }, false, "publication-future"],
+      [{ updated_at: N - maxAgeSec, source_total_tvl: -1 }, false, "publication-stale"],
+      [{ source_total_tvl: NaN }, false, "tvl-invalid"],
+      [{ source_total_tvl: minTvlUsd - 1 }, false, "insufficient-tvl"],
+      [{ aggregateObservedAt: null }, true, "aggregate-clock-unavailable"],
+      [{ aggregateObservedAt: 0 }, true, "aggregate-clock-invalid"],
+      [{ aggregateObservedAt: N + 1 }, true, "aggregate-clock-future"],
+      [{ aggregateObservedAt: N - maxAgeSec }, true, "aggregate-clock-stale"],
+      [{ aggregateClockReason: "aggregate-clock-invalid" }, true, "aggregate-clock-invalid"],
+    ] as const) {
+      const row = { ...fresh, ...patch };
+      expect(assessDexPriceRow(row, N, tier)).toEqual({ publicationTrusted, affirmative: reason === null, reason });
+      expect(isTrustDex(row, N, tier)).toBe(publicationTrusted);
+      expect(isAffDex(row, N, tier)).toBe(reason === null);
+      expect(getAggRej(row, N, tier)).toBe(reason);
+    }
   });
 });

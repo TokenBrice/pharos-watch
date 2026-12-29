@@ -9,6 +9,7 @@
  * fallback only for legacy rows that predate reliable reasons.
  */
 
+import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "../depeg-config";
 import { median } from "../stats";
 import { classifyDepegClosure, isDepegRecovery } from "../depeg-closure";
 import type { DepegDirection } from "../../types/peg";
@@ -21,7 +22,6 @@ import {
   type DdrStructuralClass,
 } from "./strata";
 
-const MERGE_GAP_SEC = 6 * 3600;
 const DURATION_LABEL_MERGE_GAP_SEC = 24 * 3600;
 // Quarantine targets the pathological flap tail only (corpus counts sit at
 // 765/412/382/334/215, then a gap to 151); ordinary high-frequency coins stay
@@ -160,7 +160,7 @@ export function groupIncidents(
       }
       // An open fragment keeps the incident open; otherwise check the gap.
       const prevEnd = cur.endedAt;
-      const contiguous = prevEnd == null || ev.startedAt - prevEnd < MERGE_GAP_SEC;
+      const contiguous = prevEnd == null || ev.startedAt - prevEnd < DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC;
       if (contiguous) {
         if (Math.abs(ev.peakDeviationBps) > Math.abs(cur.worstBps)) cur.worstBps = ev.peakDeviationBps;
         mergeIncidentBoundary(cur, ev.endedAt, recoveredEvent(ev));

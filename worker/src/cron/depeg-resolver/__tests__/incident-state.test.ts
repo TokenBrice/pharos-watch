@@ -10,9 +10,11 @@ import {
   loadPendingPromotionConfirmationTimes,
   recordSystemHealthDeferrals,
 } from "../incident-state";
+import { emptyLockMetadata } from "../../__tests__/depeg-public-projection.test-support";
 import { toStructural } from "../utils";
 import { makeEventRow, makeIncident, mockResolverD1 } from "./depeg-resolver.test-support";
-import type { DdrCanonicalIncident, DdrV2StoreContracts } from "../../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../../lib/depeg-resolver-incident-store";
+import type { DdrStoreOverrides } from "../storage-adapters";
 
 
 describe("toStructural", () => {
@@ -53,7 +55,7 @@ describe("toStructural", () => {
 describe("ensureCanonicalIncidentsForEvents", () => {
   it("excludes quarantined events instead of assigning fallback pseudo-incidents", async () => {
     const events = [makeEventRow({ id: 1 }), makeEventRow({ id: 2, stablecoin_id: "lusd-liquity", symbol: "LUSD" })];
-    const ensureCanonicalIncidents: DdrV2StoreContracts["ensureCanonicalIncidents"] =
+    const ensureCanonicalIncidents: DdrStoreOverrides["ensureCanonicalIncidents"] =
       async (_db, inputs, options) => {
         // Event 2 needs an explicit repair migration; event 1 links cleanly.
         options.onRepairRequired?.(2, "overlaps nearby canonical incident; explicit repair required");
@@ -84,7 +86,7 @@ describe("ensureCanonicalIncidentsForEvents", () => {
           },
         ];
       };
-    const stores = { ensureCanonicalIncidents } as DdrV2StoreContracts;
+    const stores = { ensureCanonicalIncidents } as DdrStoreOverrides;
 
     const { byEventId, quarantined } = await ensureCanonicalIncidentsForEvents(
       stores,
@@ -112,7 +114,7 @@ describe("ensureCanonicalIncidentsForEvents", () => {
     const healthy = makeIncident({ eventId: 3, currentEventId: 3, incidentKey: "ddr2:healthy" });
     const stores = {
       ensureCanonicalIncidents: vi.fn(async () => [makeIncident(mismatch), healthy]),
-    } as unknown as DdrV2StoreContracts;
+    } as unknown as DdrStoreOverrides;
     const result = await ensureCanonicalIncidentsForEvents(
       stores,
       {} as D1Database,
@@ -137,7 +139,7 @@ describe("ensureCanonicalIncidentsForEvents", () => {
     });
     const stores = {
       ensureCanonicalIncidents: vi.fn(async () => [incident]),
-    } as unknown as DdrV2StoreContracts;
+    } as unknown as DdrStoreOverrides;
     const result = await ensureCanonicalIncidentsForEvents(
       stores,
       {} as D1Database,
@@ -157,11 +159,11 @@ describe("ensureCanonicalIncidentsForEvents", () => {
   it("leaves an existing immutable public exposure outside the new-lock quarantine", async () => {
     const incident = makeIncident({
       pegCurrency: "EUR",
-      lockState: { lastState: "frozen", eligibleAt: 1_750_000_000, deferralCount: 0, lastDeferralReason: null },
+      lockState: { ...emptyLockMetadata, lastState: "frozen", eligibleAt: 1_750_000_000, deferralCount: 0, lastDeferralReason: null },
     });
     const stores = {
       ensureCanonicalIncidents: vi.fn(async () => [incident]),
-    } as unknown as DdrV2StoreContracts;
+    } as unknown as DdrStoreOverrides;
     const result = await ensureCanonicalIncidentsForEvents(
       stores,
       {} as D1Database,
@@ -236,7 +238,7 @@ describe("applyConfirmationTimes", () => {
   it("reseats both alias keys to a single shared updated reference", () => {
     // The incident is aliased under eventId=1 and currentEventId=2.
     const incident = makeIncident({ eventId: 1, currentEventId: 2 });
-    const incidentsByEventId = new Map<number, DdrCanonicalIncident>([
+    const incidentsByEventId = new Map<number, DdrResolverIncident>([
       [1, incident],
       [2, incident],
     ]);
@@ -252,7 +254,7 @@ describe("applyConfirmationTimes", () => {
   });
 
   it("ignores confirmations for events with no loaded incident", () => {
-    const incidentsByEventId = new Map<number, DdrCanonicalIncident>();
+    const incidentsByEventId = new Map<number, DdrResolverIncident>();
     applyConfirmationTimes(incidentsByEventId, new Map([[99, 1_750_500_000]]));
     expect(incidentsByEventId.size).toBe(0);
   });
@@ -267,15 +269,15 @@ describe("recordSystemHealthDeferrals", () => {
       ...sealedStates.map((_, index) => makeEventRow({ id: 2 + index })),
       makeEventRow({ id: 10 }),
     ];
-    const incidentsByEventId = new Map<number, DdrCanonicalIncident>([
+    const incidentsByEventId = new Map<number, DdrResolverIncident>([
       [1, makeIncident()],
-      ...sealedStates.map((lastState, index): [number, DdrCanonicalIncident] => [
+      ...sealedStates.map((lastState, index): [number, DdrResolverIncident] => [
         2 + index,
         makeIncident({
           incidentKey: `ddr2:test-incident-${2 + index}`,
           eventId: 2 + index,
           currentEventId: 2 + index,
-          lockState: { eligibleAt: 1_750_000_000, deferralCount: 0, lastDeferralReason: null, lastState },
+          lockState: { ...emptyLockMetadata, eligibleAt: 1_750_000_000, deferralCount: 0, lastDeferralReason: null, lastState },
         }),
       ]),
       [
@@ -284,12 +286,12 @@ describe("recordSystemHealthDeferrals", () => {
           incidentKey: "ddr2:test-incident-10",
           eventId: 10,
           currentEventId: 10,
-          lockState: { eligibleAt: 1_750_000_000, deferralCount: 1, lastDeferralReason: null, lastState: "lock_deferred" },
+          lockState: { ...emptyLockMetadata, eligibleAt: 1_750_000_000, deferralCount: 1, lastDeferralReason: null, lastState: "lock_deferred" },
         }),
       ],
     ]);
     const recordLockDeferral = vi.fn(async () => undefined);
-    const stores = { recordLockDeferral } as unknown as DdrV2StoreContracts;
+    const stores = { recordLockDeferral } as unknown as DdrStoreOverrides;
 
     const count = await recordSystemHealthDeferrals({
       stores,

@@ -23,7 +23,7 @@ import * as dex from "../../../lib/depeg-helpers";
 import { pool, referenceState, tradedPair } from "./reference-fixtures";
 import { resolveDirectRecovery, resolvePeakUpdateCommand } from "../native-quote-policy";
 import { persistDepegCommands } from "../persistence";
-import { deriveDetectionPegRates } from "../reference-policy";
+import { deriveDetectionPegRates } from "../../../lib/peg-reference-admission/reference-policy";
 import { FxSyncRunState } from "../../sync-fx-rates-helpers";
 import { isValidFxRate } from "../../../lib/fx-config";
 import { ensureCanonicalIncidents } from "../../../lib/depeg-resolver-incident-store";

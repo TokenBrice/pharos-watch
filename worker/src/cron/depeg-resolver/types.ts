@@ -1,6 +1,6 @@
 import type { DdrResponse, DdrRow } from "@shared/types/depeg-resolver";
 import type { DdrActiveEventInput } from "@shared/lib/depeg-resolver";
-import type { DdrV2StoreContracts } from "../depeg-resolver-v2-contracts";
+import type { DdrStoreOverrides } from "./storage-adapters";
 
 /** Admitted publication projection, owned by one resolver run. Null means unavailable. */
 export type DdrStructuralContext = ReadonlyMap<string, {
@@ -16,7 +16,7 @@ export interface ComputeDepegResolverV2Options {
   slot?: string;
   stablecoinsCacheSafe?: boolean;
   depegPipelineHealthy?: boolean;
-  storeContracts?: DdrV2StoreContracts;
+  storeContracts?: Partial<DdrStoreOverrides>;
 }
 
 export type NormalizedComputeDepegResolverOptions =
@@ -26,7 +26,7 @@ export type NormalizedComputeDepegResolverOptions =
       "db" | "ddrRunId" | "runAt" | "slot" | "stablecoinsCacheSafe" | "depegPipelineHealthy"
     >
   > &
-  Pick<ComputeDepegResolverV2Options, "signal"> & { storeContracts: DdrV2StoreContracts };
+  Pick<ComputeDepegResolverV2Options, "signal"> & { storeContracts: DdrStoreOverrides };
 
 export interface DdrEventDbRow {
   id: number;

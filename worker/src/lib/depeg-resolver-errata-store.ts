@@ -1,3 +1,4 @@
+import { newestErratumFirst } from "@shared/lib/depeg-resolver/errata";
 import { runChunkedInRead } from "./db";
 
 import type { DdrPredictionErratum, DdrPredictionErratumReason } from "@shared/types/depeg-resolver";
@@ -78,5 +79,5 @@ export async function loadPredictionErrata(
     );
     for (const row of rows) byId.set(row.id, row);
   }
-  return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt || b.id - a.id);
+  return [...byId.values()].sort(newestErratumFirst);
 }

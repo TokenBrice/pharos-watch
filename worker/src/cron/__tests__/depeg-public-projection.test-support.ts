@@ -7,11 +7,8 @@ import {
   type DdrRow,
 } from "@shared/types/depeg-resolver";
 import { readRecord } from "@shared/lib/type-guards";
-import type {
-  DdrCanonicalIncident,
-  DdrPublicationManifest,
-  DdrSealedPublicPrediction,
-} from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../lib/depeg-resolver-incident-store";
+import type { DdrPublicationManifest, DdrSealedPublicPrediction } from "../../lib/depeg-resolver-publication-store";
 
 interface ResolverRowOptions {
   defaultAgeSec?: number;
@@ -87,10 +84,15 @@ export function makeDdrResolverRow(
   };
 }
 
+export const emptyLockMetadata = {
+  lockTrigger: null, forecastReadinessScore: null, forecastReadinessVersion: null,
+  readinessThreshold: null, backstopAt: null, backstopDelaySec: null,
+};
+
 export function makeDdrCanonicalIncident(
   row: DdrRow,
-  overrides: Partial<DdrCanonicalIncident> = {},
-): DdrCanonicalIncident {
+  overrides: Partial<DdrResolverIncident> = {},
+): DdrResolverIncident {
   return {
     incidentKey: `ddr2:projection-${row.eventId}`,
     eventId: row.eventId,

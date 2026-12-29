@@ -1,3 +1,4 @@
+import { newestErratumFirst } from "@shared/lib/depeg-resolver/errata";
 import { z } from "zod";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -156,7 +157,7 @@ function errataByPredictionId(rows: readonly DdrPredictionErratum[]): Map<number
     if (existing) existing.push(row);
     else out.set(row.publicPredictionId, [row]);
   }
-  for (const history of out.values()) history.sort((left, right) => right.createdAt - left.createdAt || right.id - left.id);
+  for (const history of out.values()) history.sort(newestErratumFirst);
   return out;
 }
 

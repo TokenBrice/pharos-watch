@@ -1,4 +1,4 @@
-import { isDailyStockObservation } from "../../src/lib/dews/native-quantity";
+import { isDailyStockObservation } from "../../src/lib/supply-history/native-quantity";
 import { logWorkerEventArgs } from "../../src/lib/structured-log";
 import {
   SUPPLY_HISTORY_INSERT_MISSING_SQL,

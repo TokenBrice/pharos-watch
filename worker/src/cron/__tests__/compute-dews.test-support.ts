@@ -3,7 +3,7 @@ import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { MINT_BURN_WRITER_EPOCH } from "../../lib/mint-burn-pipeline/scan-coverage";
 import * as publishedMintBurn from "../../lib/mint-burn-published-gauge";
-import type { NativeSupplyHistoryRow } from "../../lib/dews/native-quantity";
+import type { NativeSupplyHistoryRow } from "../../lib/supply-history/native-quantity";
 import { buildHistoryKey } from "../yield-sync/history-evidence";
 import { buildYieldRankingsPayloadFromEvaluatedSources } from "../yield-sync/publication-rankings";
 import {

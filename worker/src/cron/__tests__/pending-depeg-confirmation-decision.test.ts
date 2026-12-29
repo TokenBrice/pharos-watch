@@ -19,7 +19,7 @@ import type {
 } from "../pending-depeg-confirmation";
 import { buildConfirmationPlan } from "../pending-depeg-confirmation";
 import { hydrateDepegDetection } from "../depeg-detection/hydration";
-import { attachDetectionReferenceContext } from "../depeg-detection/reference-policy";
+import { attachDetectionReferenceContext } from "../../lib/peg-reference-admission/reference-policy";
 import { persistDepegCommands } from "../depeg-detection/persistence";
 import { decideDepegAsset } from "../depeg-detection/decision-engine";
 import { referenceState, tradedPair } from "../depeg-detection/__tests__/reference-fixtures";

@@ -17,7 +17,7 @@ import { findAsOfSnapshot, MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC } from "@shared/lib/
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { fuzzyDateRange } from "@shared/lib/classification/resolve-implementation-launch-date";
 import { classifySupplyCoverage, parseSupplyObservationProvenance, type SupplyCoverage } from "@shared/lib/supply-provenance";
-import { isComparableNativeSupplySource } from "./dews/native-quantity";
+import { isComparableNativeSupplySource } from "./supply-history/native-quantity";
 
 export interface PsiHistoricalMembershipEntry {
   launchFrom: number;

@@ -1,3 +1,4 @@
+import { requiresDatedEntitlement, resolveAssetCommodityOunces } from "../lib/peg-reference-admission/commodity";
 import { z } from "zod";
 import { getPublishedLegacyPegReference } from "@shared/lib/current-peg-observations";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -8,10 +9,9 @@ import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-clos
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SEVERITY_BPS, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { CORE_PSI_ELIGIBLE_IDS, PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { derivePegRates, getPegReference, isReferenceParityPrice, normalizePegType } from "@shared/lib/peg-rates";
-import { getCommodityOuncesAtQuote } from "@shared/lib/commodity-median";
 import { getLegacyReferenceClosureStart, getReferenceMarket, getReferenceMarketClosureStart, getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import { deriveAuthoritativePegSignal } from "./authoritative-peg-signal";
-import { assessDetectionReference, assessIndependentPeerMove, attachDetectionReferenceContext, sourceObservationClock } from "./depeg-detection/reference-policy";
+import { assessDetectionReference, assessIndependentPeerMove, attachDetectionReferenceContext, sourceObservationClock } from "../lib/peg-reference-admission/reference-policy";
 import { admittedDeviationBps, evaluateReferenceAdmission } from "@shared/lib/reference-admission";
 import { getPublishedReferenceEvidence, readAdmittedNativeEventObservation } from "../lib/psi-reference";
 import { asRawDeviationBps, type ReferenceAdmission } from "@shared/types/reference-admission";
@@ -20,7 +20,7 @@ import { round1 } from "@shared/lib/math";
 import { DEWS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import type { CronResult } from "../lib/cron-logger";
 import { createCronResult } from "../lib/cron-result";
-import { getPriceCache } from "../lib/price-cache";
+import { getPriceCache, priceCacheObservationClock } from "../lib/price-cache";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import {
   buildPsiStressWeights, computePsiStressBreadth, includePsiEventDeviation,
@@ -43,8 +43,10 @@ import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disp
 import { getDepegRecoveryThresholdBps, getDepegThresholdBps } from "../lib/depeg-threshold-policy";
 import { POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { isSameSupplyPerimeter, isAmbiguousSupplyPerimeterDay } from "@shared/lib/supply-perimeter-changes";
-import { isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
-import { protocolParProvider } from "../lib/authoritative-price-sources/protocol-par";
+import { assessReplayPrice, REPLAY_PRICE_CACHE_TTL_SEC } from "../lib/peg-reference-admission/replay-price";
+import {
+  chainlinkNavAgeForAsset, hasExpiredLowVolumePrice, isRetiredQuote, validateAssetPricingSourceFreshness,
+} from "./sync-stablecoins/shared";
 import { NATIVE_EVENT_QUOTE_CACHE_PREFIX } from "../lib/native-peg-quote-cache";
 import { isRecord } from "@shared/lib/type-guards";
 
@@ -65,7 +67,6 @@ type PsiActiveDepegRow = NativeEventPriceEvidence & {
   disposition?: string | null;
 };
 
-const REPLAY_PRICE_CACHE_TTL_SEC = 6 * 60 * 60;
 const DEWS_STRESS_MAX_AGE_SEC = DEWS_GENERATION_CONSUMER_MAX_AGE_SEC;
 
 interface PsiEventContribution {
@@ -104,6 +105,49 @@ async function loadPreClosureContributorBps(
     logWorkerEventArgs("handler", "warn", "[stability-index] pre-closure sample unreadable:", error);
     return null;
   }
+}
+
+/** Only open, USD-priced events without a usable current quote can consume a cached fallback. */
+async function loadPsiReplayPrices(db: D1Database, now: number, replayCandidates: ReadonlySet<string>) {
+  let replayPolicyDisagreements: number | null = 0;
+  const replayPriceById = new Map<string, { price: number; observedAt: number | null }>();
+  try {
+    const replayPriceCache = await getPriceCache(db);
+    for (const [assetId, cached] of replayPriceCache) {
+      const psiReason = assessReplayPrice(assetId, cached, now, { consumer: "psi" });
+      if (!psiReason) {
+        replayPriceById.set(assetId, { price: cached.price,
+          observedAt: cached.hasExplicitClocks && cached.observedAtMode === "upstream" ? cached.observedAt ?? null : null });
+      }
+      if (!replayCandidates.has(assetId)) continue;
+      try {
+        const publicationReason = assessReplayPrice(assetId, cached, now, {
+          consumer: "publication",
+          retired: isRetiredQuote(assetId, cached.source, now) || hasExpiredLowVolumePrice({
+            id: assetId, priceSource: cached.source ?? undefined,
+            agreeSources: cached.agreeSources, consensusSources: cached.consensusSources,
+          }, now),
+          chainlinkNavFresh: cached.source === "chainlink-nav" && chainlinkNavAgeForAsset(assetId) !== undefined
+            ? validateAssetPricingSourceFreshness(assetId, {
+              source: cached.source, observedAt: priceCacheObservationClock(cached),
+              observedAtMode: cached.observedAtMode, nowSec: now, requireObservedAt: true,
+            }).accepted : undefined,
+        });
+        if ((psiReason == null) !== (publicationReason == null)) {
+          if (replayPolicyDisagreements != null) replayPolicyDisagreements++;
+          logWorkerEventArgs("handler", "info", "[stability-index] replay price policy disagreement",
+            { assetId, psi: psiReason ?? "admitted", publication: publicationReason ?? "admitted" });
+        }
+      } catch (error) {
+        replayPolicyDisagreements = null;
+        logWorkerEventArgs("handler", "warn", "[stability-index] replay comparison unavailable", assetId, error);
+      }
+    }
+  } catch (error) {
+    replayPolicyDisagreements = null;
+    logWorkerEventArgs("handler", "warn", "[stability-index] replay price cache unavailable; open-depeg fallback disabled:", error);
+  }
+  return { replayPriceById, replayPolicyDisagreements };
 }
 
 export async function computeAndStoreStabilityIndex(
@@ -282,38 +326,14 @@ export async function computeAndStoreStabilityIndex(
         isReferenceParityPrice(coin) && coin.price != null && typeof coin.price === "number" && coin.price > 0) {
       const upstreamObservedAt = sourceObservationClock(coin);
       priceById.set(coin.id, { price: coin.price, upstreamObservedAt,
-        observedAt: (perObservation && !legacyFxPegById.has(coin.id)) || coin.id === "xagm-matrixdock"
+        observedAt: (perObservation && !legacyFxPegById.has(coin.id)) || requiresDatedEntitlement(coin.id)
           ? upstreamObservedAt : coin.priceObservedAt ?? null });
     }
   }
 
-  // Keep already-open depegs in PSI when the current stablecoins snapshot temporarily
-  // lacks a usable price but we still have a recent replay-safe positive cached price.
-  const replayPriceById = new Map<string, { price: number; observedAt: number | null }>();
-  try {
-    const replayPriceCache = await getPriceCache(db);
-    for (const [assetId, cached] of replayPriceCache) {
-      // The cache does not preserve parity-unit proof for these assets.
-      if (assetId === "xofm-mento" || assetId === "susd-solayer") continue;
-      // Replay fallback uses only replay-safe cached values; a nominal par
-      // reference is not an observed price and cannot turn an open depeg into
-      // measured calm. Legacy `protocol-redeem` par rows carry no mode.
-      if (!isReplaySafePriceSource(cached.source) || cached.observedAtMode === "nominal_reference") continue;
-      if (cached.source === "protocol-redeem" && protocolParProvider.matches(assetId)) continue;
-      if (
-        cached.price != null &&
-        Number.isFinite(cached.price) &&
-        cached.price > 0 &&
-        Number.isFinite(cached.updatedAt) &&
-        cached.updatedAt <= now &&
-        now - cached.updatedAt < REPLAY_PRICE_CACHE_TTL_SEC
-      ) {
-        replayPriceById.set(assetId, { price: cached.price, observedAt: cached.hasExplicitClocks && cached.observedAtMode === "upstream" ? cached.observedAt ?? null : null });
-      }
-    }
-  } catch (error) {
-    logWorkerEventArgs("handler", "warn", "[stability-index] replay price cache unavailable; open-depeg fallback disabled:", error);
-  }
+  const replayCandidates = new Set((activeDepegs.results ?? []).filter((row) => !isNativePegEvent(row))
+    .map((row) => canonicalizePsiStablecoinId(row.stablecoin_id)).filter((id) => !priceById.has(id)));
+  const { replayPriceById, replayPolicyDisagreements } = await loadPsiReplayPrices(db, now, replayCandidates);
 
   // Read DEWS stress signals (from previous 15-min cycle) for stress breadth
   let dewsRows: { stablecoin_id: string; band: string }[] = [];
@@ -474,7 +494,7 @@ export async function computeAndStoreStabilityIndex(
     const market = getReferenceMarket(meta?.flags.pegCurrency);
     const session = market == null ? null : getReferenceSessionState(market, now);
     const currentPrice = priceById.get(coinId);
-    const dynamicWeight = coinId === "xagm-matrixdock";
+    const dynamicWeight = requiresDatedEntitlement(coinId);
     const commodityEntitlement = dynamicWeight ? tracked.find((asset) => asset.id === coinId)?.commodityEntitlement : undefined;
     const replayPrice = replayPriceById.get(coinId);
     const usdQuote = currentPrice ?? replayPrice;
@@ -510,7 +530,9 @@ export async function computeAndStoreStabilityIndex(
         legacy && market != null) : null;
       const quoteUnit = { assetId: coinId, commodityEntitlement,
         quoteObservedAtSec: native ? nativeQuote?.observedAt : usdQuote?.observedAt };
-      const eventReference = native ? getCommodityOuncesAtQuote(event.peg_reference, quoteUnit) : event.peg_reference;
+      const eventReference = native
+        ? resolveAssetCommodityOunces({ id: coinId, commodityEntitlement }, event.peg_reference, quoteUnit.quoteObservedAtSec)
+        : event.peg_reference;
       if (legacy) {
         const price = native ? nativeQuote?.value : usdQuote?.price;
         let deviation;
@@ -797,6 +819,7 @@ export async function computeAndStoreStabilityIndex(
       dewsRowsRead,
       dewsMaxAgeSec: DEWS_STRESS_MAX_AGE_SEC,
       replayPriceFallbackCount,
+      replayPolicyDisagreements,
       openDepegsWithoutPrice,
       degradedComponents,
     },

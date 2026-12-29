@@ -10,6 +10,7 @@ import { isRecord } from "@shared/lib/type-guards";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   DEWS_MAX_AGE_SEC,
+  incidentWindows,
   DEX_LIQUIDITY_MAX_AGE_SEC,
   DAY,
   REDEMPTION_BACKSTOP_MAX_AGE_SEC,
@@ -28,7 +29,6 @@ import { fallbackStructural, toStructural } from "./utils";
 const DDR_BANK_RUN_SUPPLY_SIGNAL_THRESHOLD = 65;
 const DDR_BLACKLIST_SURGE_SIGNAL_THRESHOLD = 55;
 const MINT_SURGE_NET_INFLOW_PCT = 20;
-const MINT_SURGE_WINDOW_SEC = 7 * DAY;
 
 function supplyAt<Snapshot extends { date: number }>(snapshots: Snapshot[], ts: number): Snapshot | null {
   let latest: Snapshot | null = null;
@@ -82,9 +82,9 @@ export function deriveMintSurge(
     if (onset == null || !Number.isFinite(onset) || onset <= 0) {
       return { mintSurge: null, mintSurgeCoverage: "unavailable" };
     }
-    const end = Math.floor(startedAt / 3600) * 3600;
+    const { mintStart, mintEnd } = incidentWindows(startedAt);
     const windowedRows = hourlyRows.filter(
-      (row) => row.hourTs >= end - MINT_SURGE_WINDOW_SEC && row.hourTs < end,
+      (row) => row.hourTs >= mintStart && row.hourTs < mintEnd,
     );
     if (windowedRows.some((row) => !Number.isFinite(row.netFlowUsd))) {
       return { mintSurge: null, mintSurgeCoverage: "unavailable" };
@@ -134,8 +134,9 @@ export function buildSupplyContext(
       mintSurgeCoverage: "unavailable" as const,
     };
   }
-  const { pct: change7dPct, covered } = supplyChange(snapshots, startedAt, startedAt - 7 * DAY);
-  const { pct: change30dPct } = supplyChange(snapshots, evaluatedAt, evaluatedAt - 30 * DAY);
+  const targets = incidentWindows(startedAt, evaluatedAt);
+  const { pct: change7dPct, covered } = supplyChange(snapshots, targets.onset, targets.weekBaseline);
+  const { pct: change30dPct } = supplyChange(snapshots, targets.current, targets.monthBaseline);
   return {
     covered,
     change7dPct,
@@ -166,7 +167,7 @@ function dewsSignalAtLeast(
 }
 
 /** Latest admitted supply snapshot no older than the dislocation-sizing budget; otherwise unavailable. */
-const DDR_DISLOCATION_SUPPLY_MAX_AGE_SEC = 3 * 86400;
+const DDR_DISLOCATION_SUPPLY_MAX_AGE_SEC = 3 * DAY;
 
 function latestCirculatingUsd(snapshots: readonly DdrSupplySnapshot[], nowSec: number): number | null {
   let latest: DdrSupplySnapshot | null = null;

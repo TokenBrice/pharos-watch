@@ -1,3 +1,5 @@
+import { admitsUsdQuote, resolveDepegBasis } from "../lib/peg-reference-admission/basis";
+import { requiresDatedEntitlement, resolveAssetCommodityOunces } from "../lib/peg-reference-admission/commodity";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { pricesAgreeWithinBps } from "../lib/price-divergence";
@@ -18,8 +20,7 @@ import { logWorkerEventArgs } from "../lib/structured-log";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { getPegReference, normalizePegType, type PegRateSource } from "@shared/lib/peg-rates";
 import { getLegacyReferenceClosureStart, getReferenceMarket, getReferenceSessionState } from "@shared/lib/reference-market-hours";
-import { getCommodityOuncesAtQuote } from "@shared/lib/commodity-median";
-import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentVenue, retainedDexObservation, sourceObservationClock } from "./depeg-detection/reference-policy";
+import { canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentVenue, retainedDexObservation, sourceObservationClock } from "../lib/peg-reference-admission/reference-policy";
 import { normalizePegTypeFromCurrency } from "@shared/lib/peg-price-bounds";
 import { getDepegRecoveryThresholdBps, getDepegThresholdBps } from "../lib/depeg-threshold-policy";
 import {
@@ -141,7 +142,7 @@ export interface ConfirmationPlanInput {
   nativePegQuote: NativePegQuote | undefined;
   openSet: ReadonlySet<string>;
   challengerPools?: DexPoolChallenger[];
-  referenceContext?: import("./depeg-detection/reference-policy").DetectionReferenceContext;
+  referenceContext?: import("../lib/peg-reference-admission/reference-policy").DetectionReferenceContext;
   now: number;
 }
 
@@ -206,7 +207,7 @@ export interface ConfirmationEvidenceInput extends ConfirmationPlanReady {
   unreadableChallengerCoins?: ReadonlySet<string>;
   /** Quotes the affirmative loaders excluded, judged by the sustained-onset veto alone. */
   excludedDexQuotes?: ReadonlyMap<string, DexVetoQuote[]>;
-  inRunPrimary?: import("./depeg-detection/reference-policy").PrimaryQuoteLegs;
+  inRunPrimary?: import("../lib/peg-reference-admission/reference-policy").PrimaryQuoteLegs;
   cexAllowed: boolean;
   cexPrices: Map<string, number> | null;
   coingeckoAllowed: boolean;
@@ -398,48 +399,48 @@ function expectsNativePegQuote(meta: ReturnType<typeof PSI_ELIGIBLE_META_BY_ID.g
   );
 }
 
+type PlanFacts = Omit<ConfirmationPlanInput, "db">;
+type FinalOutcome = {
+  kind: "outcome";
+  state: PendingDepegState;
+  outcome: PendingOutcome;
+  evidence: PendingOutcomeEvidence;
+  reason: string;
+  diagnostic?: { level: "info" | "warn"; message: string };
+};
+type StopPlan = FinalOutcome | Extract<ConfirmationPlan, { kind: "wait" }>;
+
 function unavailableReferencePlan(
-  db: D1Database, row: PendingDepegRow, state: PendingDepegState, now: number, reason: string,
-): ConfirmationPlan {
+  row: PendingDepegRow, state: PendingDepegState, now: number, reason: string,
+): StopPlan {
   const age = now - row.first_seen_at;
   const unavailableSources = [`reference:${reason}`];
   const extreme = isExtremeMovePending(state.reason);
   const limit = getPendingExpiryLimitSec({ primarySameDirectionDepegged: false, isExtremeMove: extreme,
     unavailableSources, circuitOpenSources: [] });
-  if (age > limit) return { kind: "mutate", statements: buildOutcomeAndDeleteStmts(
-    db, row, state, extreme ? "unconfirmed-severe" : "expired", now,
-    { unavailableSources }, `expired-after:${age}s;limit:${limit}s`,
-  ) };
-  return { kind: "wait", reason: "peg-reference-unavailable" };
+  if (age > limit) return {
+    kind: "outcome", state, outcome: extreme ? "unconfirmed-severe" : "expired",
+    evidence: { unavailableSources }, reason: `expired-after:${age}s;limit:${limit}s`,
+  };
+  return { kind: "wait", reason: "peg-reference-unavailable" } as const;
 }
 
-export function buildConfirmationPlan(input: ConfirmationPlanInput): ConfirmationPlan {
-  const {
-    db,
-    row,
-    pendingState: seenState,
-    asset: suppliedAsset,
-    meta: suppliedMeta,
-    pegRates,
-    pegRateSources,
-    pegRateCounts,
-    nativePegQuote: inputNativePegQuote,
-    openSet,
-    now,
-  } = input;
+// 1. Order observations and identify the onset, including legacy receipt clocks.
+function prepareObservations(input: PlanFacts) {
+  const { row, pendingState: seenState, asset: suppliedAsset, meta: suppliedMeta,
+    pegRates, pegRateSources, pegRateCounts, nativePegQuote: inputNativePegQuote, openSet, now } = input;
   const age = now - seenState.firstSeenAt;
   const registryMeta = suppliedMeta ?? PSI_ELIGIBLE_META_BY_ID.get(row.stablecoin_id);
   const registryPeg = normalizePegTypeFromCurrency(registryMeta?.flags.pegCurrency);
   if (!registryPeg || normalizePegType(row.peg_type) !== registryPeg ||
       (suppliedAsset && normalizePegType(suppliedAsset.pegType) !== registryPeg)) {
-    return unavailableReferencePlan(db, row, seenState, now, "unsupported-peg");
+    return unavailableReferencePlan(row, seenState, now, "unsupported-peg");
   }
-  const silverEntitlementRequired = row.stablecoin_id === "xagm-matrixdock";
+  const silverEntitlementRequired = requiresDatedEntitlement(row.stablecoin_id);
   const meta = suppliedAsset ? observationPegMeta(suppliedAsset, registryMeta) : registryMeta;
+  const commodity = { id: row.stablecoin_id, commodityEntitlement: suppliedAsset?.commodityEntitlement };
   const hasSecondaryQuoteUnit = (observedAt: number | null | undefined) =>
-    !silverEntitlementRequired || getCommodityOuncesAtQuote(meta?.commodityOunces, {
-      assetId: row.stablecoin_id, commodityEntitlement: suppliedAsset?.commodityEntitlement, quoteObservedAtSec: observedAt,
-    }) != null;
+    !silverEntitlementRequired || resolveAssetCommodityOunces(commodity, meta?.commodityOunces, observedAt) != null;
   const suppliedNativePegQuote = silverEntitlementRequired ? undefined : inputNativePegQuote;
   const incompatibleParity = suppliedAsset != null && hasIncompatibleParityPrice(suppliedAsset);
   const pendingReceipt = readPendingObservationReceipt(row.peer_basis_json);
@@ -489,8 +490,8 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
       ? isAuthoritativeDepegPegReference({
         pegCurrency: meta.flags.pegCurrency,
         pegType,
-        pegRateSource: pegType ? pegRateSources[pegType] : undefined,
-        pegRateContributorCount: pegType ? pegRateCounts[pegType] : undefined,
+        pegRateSource: pegRateSources[pegType],
+        pegRateContributorCount: pegRateCounts[pegType],
       })
       : false;
   const refreshedPegRef =
@@ -501,7 +502,6 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const onsetNativeVenue = isNativeOrigin && onset?.basis === "native-peg" && onset.observedAt === pendingState.firstSeenAt
     ? independenceKey(onset.venue) : "";
   const isPeerRelative = onset?.basis === "peer-relative" || parsePendingReason(pendingState.reason).has("peer-relative");
-  const outcomeState = pendingState;
   const legacyOnset = onsetMatches && onset.basis === "benchmark" && onset.referenceAdmission == null;
   const legacyClosureMismatch = market != null && legacyOnset &&
     getLegacyReferenceClosureStart(market, pendingState.firstSeenAt) !== getLegacyReferenceClosureStart(market, seenState.firstSeenAt);
@@ -515,61 +515,63 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
       ? seenState.firstSeenAt : pendingState.firstSeenAt;
   const voteFloorAt = Math.max(pendingState.firstSeenAt, eventStartedAt);
 
-  if (openSet.has(row.stablecoin_id)) {
-    return { kind: "mutate", statements: buildOutcomeAndDeleteStmts(
-      db, row, outcomeState, "superseded", now, {}, "open-event-already-exists",
-    ) };
-  }
-  if (row.last_live_event_end_at != null && row.last_live_event_end_at > seenState.firstSeenAt) {
-    return { kind: "mutate", statements: buildOutcomeAndDeleteStmts(
-      db, row, outcomeState, "superseded", now, {}, "live-event-ended-after-pending-discovery",
-    ) };
-  }
-
   const peerWritesEnabled = canPersistPeerEvents(input);
+  const superseded = openSet.has(row.stablecoin_id) ? "open-event-already-exists"
+    : row.last_live_event_end_at != null && row.last_live_event_end_at > seenState.firstSeenAt
+      ? "live-event-ended-after-pending-discovery" : null;
+  if (superseded) return {
+    kind: "outcome", state: pendingState, outcome: "superseded", evidence: {}, reason: superseded,
+  } satisfies FinalOutcome;
   if (!peerWritesEnabled && (isPeerRelative || latest?.basis === "peer-relative" || pendingReceipt?.peak?.basis === "peer-relative")) {
-    return { kind: "mutate", statements: buildOutcomeAndDeleteStmts(
-      db, row, outcomeState, "rejected", now, {}, "peer-event-rollback-incompatible",
-    ) };
+    return { kind: "outcome", state: pendingState, outcome: "rejected", evidence: {},
+      reason: "peer-event-rollback-incompatible" } satisfies FinalOutcome;
   }
+  return {
+    kind: "observations" as const, age, pendingState, asset, meta, pegType, pendingReceipt, onset, latest,
+    onsetMatches, latestMatches, onsetSourceKeys, pendingSourceKeys, isNativeOrigin, isPeerRelative,
+    retained, native, nativePegQuote, onsetNativeVenue, refreshedPegReferenceIsAuthoritative, refreshedPegRef,
+    eventStartedAt, voteFloorAt, peerWritesEnabled, incompatibleParity, silverEntitlementRequired, hasSecondaryQuoteUnit,
+  };
+}
 
-  const defaultThreshold = getDepegThresholdBps(pegType ?? row.peg_type);
-  const recoveryThreshold = getDepegRecoveryThresholdBps(pegType ?? row.peg_type);
+type Observations = Extract<ReturnType<typeof prepareObservations>, { kind: "observations" }>;
+
+// 2. Admit the benchmark, peer or native basis before counting witnesses.
+function admitConfirmationBasis(input: PlanFacts, observations: Observations) {
+  const { row, pendingState: seenState, asset: suppliedAsset, pegRates, pegRateSources, now } = input;
+  const { pendingState, asset, meta, pegType, onset, latest, isNativeOrigin, isPeerRelative,
+    native, nativePegQuote, onsetNativeVenue, refreshedPegReferenceIsAuthoritative, refreshedPegRef,
+    voteFloorAt, peerWritesEnabled, incompatibleParity, silverEntitlementRequired, hasSecondaryQuoteUnit } = observations;
+  const defaultThreshold = getDepegThresholdBps(pegType);
+  const recoveryThreshold = getDepegRecoveryThresholdBps(pegType);
   const currentMove = asset?.price == null ? null : deriveDepegSignal(asset.price, refreshedPegRef);
   const legacyPending = !isNativeOrigin && !isPeerRelative && !silverEntitlementRequired &&
     !onset?.referenceAdmission && !latest?.referenceAdmission && Number.isFinite(row.peg_reference) && row.peg_reference > 0
     ? { discoveredAt: seenState.firstSeenAt, pegReference: row.peg_reference } : undefined;
-  const reference = meta ? assessDetectionReference({ asset, meta, pegRates, pegRateSources, now, signal: currentMove,
-    quoteObservedAt: asset?.price == null ? null : undefined,
-    legacyPending, referenceContext: input.referenceContext }) : null;
-  const usableNative = native && native.quote.updatedAt >= voteFloorAt && (reference == null || native.quote.updatedAt >= reference.boundary) ? native : null;
-  const independentNative = usableNative && isIndependentVenue(asset, usableNative.venue) &&
-    (!isNativeOrigin || onsetNativeVenue !== "") ? usableNative : null;
-  const benchmark = benchmarkAdmission(reference, currentMove, independentNative, defaultThreshold);
-  const directAdmitted = benchmark != null && !incompatibleParity && (!silverEntitlementRequired || (!!suppliedAsset && !!meta));
+  const basis = resolveDepegBasis({
+    asset, meta, pegRates, pegRateSources, now, signal: currentMove, native,
+    quoteObservedAt: asset?.price == null ? null : undefined, legacyPending, referenceContext: input.referenceContext,
+    floorAt: voteFloorAt, nativeOriginVenue: isNativeOrigin ? onsetNativeVenue : undefined,
+    threshold: defaultThreshold, recoveryThreshold,
+    directEligible: !incompatibleParity && (!silverEntitlementRequired || (!!suppliedAsset && !!meta)),
+    peerEligible: isNativeOrigin || peerWritesEnabled, preferPeer: isPeerRelative,
+    pools: input.challengerPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL &&
+      pool.observedAt != null && pool.observedAt >= voteFloorAt && hasSecondaryQuoteUnit(pool.observedAt)),
+  });
+  const { reference, benchmark, directAdmitted, peerMove } = basis;
   // An open-session reference can be paired with a secondary quote's own clock.
   const pairSecondaryQuote = suppliedAsset?.price == null && !silverEntitlementRequired && !isNativeOrigin &&
     !isPeerRelative && Number.isFinite(refreshedPegRef) && reference?.closed === false &&
     reference.verdict.reason === "quote-clock-unavailable" &&
     now - seenState.lastSeenAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
     now - pendingState.lastSeenAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC;
-  const clockedNative = getClockedTradedNativeQuote(nativePegQuote, now, Math.max(voteFloorAt, reference?.boundary ?? 0));
+  const clockedNative = getClockedTradedNativeQuote(nativePegQuote, now, basis.observationBoundary);
   const nativeVenue = independenceKey(clockedNative?.derivation?.lineage.venue);
   const repeatedNativeSignal = clockedNative ? deriveDepegSignal(clockedNative.price, 1) : null;
   const observedDistinctNative = isNativeOrigin && onsetNativeVenue && nativeVenue && nativeVenue !== onsetNativeVenue &&
     clockedNative != null && clockedNative.updatedAt > pendingState.firstSeenAt &&
     repeatedNativeSignal?.direction === pendingState.direction && signalCrossesThreshold(repeatedNativeSignal, defaultThreshold)
     ? clockedNative : null;
-  const peerEligiblePools = input.challengerPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL &&
-    pool.observedAt != null && pool.observedAt >= voteFloorAt);
-  const peerMove = reference && asset && (isNativeOrigin || peerWritesEnabled) && (isPeerRelative || !directAdmitted)
-    ? assessIndependentPeerMove({ reference, asset,
-      native: isNativeOrigin && (!onsetNativeVenue || usableNative?.venue === onsetNativeVenue) ? null : usableNative,
-      pools: silverEntitlementRequired
-        ? peerEligiblePools?.filter((pool) => hasSecondaryQuoteUnit(pool.observedAt)) : peerEligiblePools,
-      excludedVenue: onsetNativeVenue || undefined,
-      threshold: defaultThreshold, recoveryThreshold, now })
-    : null;
   const nativeBasis = isNativeOrigin && clockedNative != null;
   // A severe episode that was still observed at the close can confirm during the
   // closure. Missing evidence alone must not expire it before the market reopens.
@@ -577,13 +579,13 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     pendingState.lastSeenAt >= reference.boundary - DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
     Math.abs(pendingState.peakSeenBps) >= DEPEG_SEVERITY_BPS.severe;
   if (!peerMove && !directAdmitted && !nativeBasis && !pairSecondaryQuote) {
-    if (reference?.legacyClosureHeld) return { kind: "wait", reason: "reference-market-closed", legacyClosure: true };
+    if (reference?.legacyClosureHeld) return { kind: "wait", reason: "reference-market-closed", legacyClosure: true } as const;
     if (reference?.closureHeld && currentMove != null && reference.band != null && currentMove.absRawBps < reference.band &&
       (preserveUntilReopen || (Math.abs(pendingState.peakSeenBps) < reference.band && !isExtremeMovePending(pendingState.reason)))) {
-      return { kind: "wait", reason: "reference-market-closed" };
+      return { kind: "wait", reason: "reference-market-closed" } as const;
     }
-    if (preserveUntilReopen) return { kind: "wait", reason: "peg-reference-unavailable" };
-    return unavailableReferencePlan(db, row, outcomeState, now, reference?.verdict.reason ?? "no-reference");
+    if (preserveUntilReopen) return { kind: "wait", reason: "peg-reference-unavailable" } as const;
+    return unavailableReferencePlan(row, pendingState, now, reference?.verdict.reason ?? "no-reference");
   }
 
   const pegReference = isNativeOrigin ? 1 : peerMove?.pegReference ??
@@ -600,23 +602,40 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
 
   if (!Number.isFinite(pegReference) || pegReference <= 0) {
     if (asset && meta && !refreshedPegReferenceIsAuthoritative) {
-      return { kind: "wait", reason: "peg-reference-unavailable" };
+      return { kind: "wait", reason: "peg-reference-unavailable" } as const;
     }
-    logWorkerEventArgs("handler", "warn", `[depeg-confirm] Deleted pending for ${row.symbol}: invalid peg_reference=${row.peg_reference}`);
     return {
-      kind: "mutate",
-      statements: buildOutcomeAndDeleteStmts(
-        db,
-        row,
-        outcomeState,
-        "rejected",
-        now,
-        {},
-        `invalid-peg-reference:${row.peg_reference}`,
-      ),
-    };
+      kind: "outcome", state: pendingState, outcome: "rejected", evidence: {},
+      reason: `invalid-peg-reference:${row.peg_reference}`,
+      diagnostic: { level: "warn", message: `[depeg-confirm] Deleted pending for ${row.symbol}: invalid peg_reference=${row.peg_reference}` },
+    } satisfies FinalOutcome;
   }
 
+  const allowsUsdObservation: ConfirmationPlanReady["allowsUsdObservation"] =
+    (reference && meta) || silverEntitlementRequired ? (price, observedAt, quoteMaxAgeSec) => {
+      if (pairSecondaryQuote && (observedAt == null || observedAt < pendingState.lastSeenAt ||
+        now - observedAt > DEPEG_PENDING_MIN_AGE_SEC)) return false;
+      return admitsUsdQuote({ asset, meta, pegRates, pegRateSources, now, referenceContext: input.referenceContext,
+        basis, threshold: defaultThreshold, pegReference, hasQuoteUnit: hasSecondaryQuoteUnit(observedAt),
+      }, price, observedAt, quoteMaxAgeSec);
+    } : undefined;
+  return {
+    kind: "admitted" as const, defaultThreshold, recoveryThreshold, threshold, pegReference, directAdmitted,
+    independentBasis, pairSecondaryQuote, clockedNative, repeatedNativeSignal, nativeVenue, observedDistinctNative,
+    peerMove, peerConfirmation, promotionState, preserveUntilReopen, allowsUsdObservation,
+  };
+}
+
+type AdmittedBasis = Extract<ReturnType<typeof admitConfirmationBasis>, { kind: "admitted" }>;
+
+// 3. Classify primary and native votes and require independent support for implausible samples.
+function classifyWitnesses(input: PlanFacts, observations: Observations, admitted: AdmittedBasis) {
+  const { row, now } = input;
+  const { asset, meta, pendingState, pegType, retained, voteFloorAt, isNativeOrigin, isPeerRelative,
+    onsetNativeVenue, nativePegQuote, refreshedPegReferenceIsAuthoritative, refreshedPegRef, pendingReceipt } = observations;
+  const { defaultThreshold, recoveryThreshold, threshold, pegReference, directAdmitted,
+    independentBasis, pairSecondaryQuote, clockedNative, repeatedNativeSignal, nativeVenue, observedDistinctNative,
+    peerMove, peerConfirmation } = admitted;
   const primaryEvidence = asset && independentPrimaryTrustInput(asset);
   const primaryTrust = primaryEvidence ? classifyPrimaryDepegTrust(primaryEvidence, now) : "unusable";
   const currentNativeQuote = !pairSecondaryQuote && clockedNative && (clockedNative.updatedAt >= pendingState.lastSeenAt ||
@@ -744,6 +763,27 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     addSource(unavailableSources, buildNativeConfirmationKey(meta?.flags.pegCurrency));
   }
 
+  return {
+    primaryTrust, primaryClock, orderedQuoteAt, currentPrimaryStatus, currentPrimarySignal, primarySameDirectionDepegged,
+    primaryConfirmationSources, nativeSignal, admittedNativePegQuote, nativeQuoteImplausibility, nativeSourceKey,
+    authoritativePrice, independentConfirmation, distinctNative, nativePegStillDepegged, nativePegRecovered,
+    confirmingSources, opposingSources, unavailableSources, circuitOpenSources, hardOpposingSources,
+  };
+}
+
+// 4. Apply temporal and single-source gates, then plan recovery or further evidence collection.
+function finishConfirmationPlan(
+  input: PlanFacts, observations: Observations, admitted: AdmittedBasis, witnesses: ReturnType<typeof classifyWitnesses>,
+): ConfirmationPlanReady | StopPlan {
+  const { row, now, pendingState: seenState, asset: suppliedAsset } = input;
+  const { age, pendingState, asset, meta, pegType, pendingReceipt, onsetMatches, latestMatches, onsetSourceKeys,
+    pendingSourceKeys, isNativeOrigin, isPeerRelative, retained, nativePegQuote, eventStartedAt, voteFloorAt } = observations;
+  const { threshold, recoveryThreshold, pegReference, directAdmitted, independentBasis, peerMove, promotionState,
+    preserveUntilReopen, allowsUsdObservation } = admitted;
+  const { primaryTrust, primaryClock, orderedQuoteAt, currentPrimaryStatus, currentPrimarySignal, primarySameDirectionDepegged,
+    primaryConfirmationSources, nativeSignal, admittedNativePegQuote, nativeQuoteImplausibility, nativeSourceKey,
+    authoritativePrice, independentConfirmation, distinctNative, nativePegStillDepegged, nativePegRecovered,
+    confirmingSources, opposingSources, unavailableSources, circuitOpenSources, hardOpposingSources } = witnesses;
   const peerClock = peerMove ? sourceObservationClock(asset) : null;
   const latestIndependentClock = distinctNative?.updatedAt ?? (isNativeOrigin ? null : peerClock);
   const latestClock = latestIndependentClock != null && latestIndependentClock >= pendingState.lastSeenAt &&
@@ -765,7 +805,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     now - latestClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     (latestClock !== pendingState.lastSeenAt || Math.abs(pendingState.lastSeenBps) >= threshold) &&
     (!independentBasis || primarySameDirectionDepegged || distinctNative != null);
-  const sustainedThreshold = getDepegSustainedSingleSourceThresholdBps(pegType ?? row.peg_type);
+  const sustainedThreshold = getDepegSustainedSingleSourceThresholdBps(pegType);
   const sustainedSupply = getCirculatingRawOrNull(asset);
   const sustainedSingleSourcePrice =
     asset != null && asset.price != null && Number.isFinite(asset.price) && asset.price > 0
@@ -812,42 +852,21 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
 
   const executionSlotOnly = age < DEPEG_PENDING_SLOT_MIN_SEC ||
     (age < DEPEG_PENDING_MIN_AGE_SEC && !temporalSameDirectionConfirmed);
-  if (executionSlotOnly && !input.recordExecutionSlot) return { kind: "wait", reason: "too-young" };
+  if (executionSlotOnly && !input.recordExecutionSlot) return { kind: "wait", reason: "too-young" } as const;
 
-  if (!executionSlotOnly && nativePegRecovered) {
-    logWorkerEventArgs("handler", "info",
-      `[depeg-confirm] Cleared pending for ${row.symbol}: ${nativePegQuote?.pegCurrency ?? meta?.flags.pegCurrency ?? "native"} quote recovered to ${nativeSignal?.absBps ?? "n/a"}bps`,
-    );
+  const primaryRecovered = currentPrimaryStatus === "recover" && !nativePegStillDepegged &&
+    !(isNativeOrigin && nativeQuoteImplausibility != null);
+  if (!executionSlotOnly && (nativePegRecovered || primaryRecovered)) {
+    const opposing = [...opposingSources];
+    if (!nativePegRecovered) addSource(opposing, "primary:authoritative");
+    const message = nativePegRecovered
+      ? `[depeg-confirm] Cleared pending for ${row.symbol}: ${nativePegQuote?.pegCurrency ?? meta?.flags.pegCurrency ?? "native"} quote recovered to ${nativeSignal?.absBps ?? "n/a"}bps`
+      : `[depeg-confirm] Cleared pending for ${row.symbol}: authoritative primary recovered to ${currentPrimarySignal?.absBps ?? "n/a"}bps`;
     return {
-      kind: "mutate",
-      statements: buildOutcomeAndDeleteStmts(
-        db,
-        row,
-        outcomeState,
-        "recovered",
-        now,
-        { confirmingSources, opposingSources, unavailableSources, circuitOpenSources },
-        "native-peg-recovered",
-      ),
-    };
-  }
-
-  if (!executionSlotOnly && currentPrimaryStatus === "recover" && !nativePegStillDepegged && !(isNativeOrigin && nativeQuoteImplausibility != null)) {
-    addSource(opposingSources, "primary:authoritative");
-    logWorkerEventArgs("handler", "info",
-      `[depeg-confirm] Cleared pending for ${row.symbol}: authoritative primary recovered to ${currentPrimarySignal?.absBps ?? "n/a"}bps`,
-    );
-    return {
-      kind: "mutate",
-      statements: buildOutcomeAndDeleteStmts(
-        db,
-        row,
-        outcomeState,
-        "recovered",
-        now,
-        { confirmingSources, opposingSources, unavailableSources, circuitOpenSources },
-        "authoritative-primary-recovered",
-      ),
+      kind: "outcome", state: pendingState, outcome: "recovered",
+      evidence: { confirmingSources, opposingSources: opposing, unavailableSources, circuitOpenSources },
+      reason: nativePegRecovered ? "native-peg-recovered" : "authoritative-primary-recovered",
+      diagnostic: { level: "info", message },
     };
   }
 
@@ -855,7 +874,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     kind: "ready",
     row,
     pendingState: promotionState,
-    outcomeState: promotionState === pendingState ? outcomeState : promotionState,
+    outcomeState: promotionState,
     asset,
     meta,
     pegReference,
@@ -868,16 +887,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     ...(executionSlotOnly && { executionSlotOnly }),
     hasPendingOnsetSourceKeys: onsetSourceKeys.length > 0,
     pendingSourceKeys: pendingSourceKeys.size > 0 ? pendingSourceKeys : undefined,
-    allowsUsdObservation: (reference && meta) || silverEntitlementRequired ? (price, observedAt, quoteMaxAgeSec) => {
-      if (peerMove || !hasSecondaryQuoteUnit(observedAt)) return false;
-      if (pairSecondaryQuote && (observedAt == null || observedAt < pendingState.lastSeenAt ||
-        now - observedAt > DEPEG_PENDING_MIN_AGE_SEC)) return false;
-      if (!reference || !meta) return true;
-      const signal = deriveDepegSignal(price, pegReference);
-      const read = assessDetectionReference({ asset, meta, pegRates, pegRateSources, now,
-        signal, quoteObservedAt: observedAt ?? null, quoteMaxAgeSec, cohort: reference.peer, referenceContext: input.referenceContext });
-      return benchmarkAdmission(read, signal, independentNative, defaultThreshold) != null;
-    } : undefined,
+    allowsUsdObservation,
     nativeSignal,
     nativePegQuote: admittedNativePegQuote,
     nativeQuoteImplausibility,
@@ -916,4 +926,21 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
       poolConfirmations: [],
     },
   };
+}
+
+function decideConfirmation(input: PlanFacts): ConfirmationPlanReady | StopPlan {
+  const observations = prepareObservations(input);
+  if (observations.kind !== "observations") return observations;
+  const admitted = admitConfirmationBasis(input, observations);
+  if (admitted.kind !== "admitted") return admitted;
+  return finishConfirmationPlan(input, observations, admitted, classifyWitnesses(input, observations, admitted));
+}
+
+export function buildConfirmationPlan({ db, ...input }: ConfirmationPlanInput): ConfirmationPlan {
+  const plan = decideConfirmation(input);
+  if (plan.kind !== "outcome") return plan;
+  if (plan.diagnostic) logWorkerEventArgs("handler", plan.diagnostic.level, plan.diagnostic.message);
+  return { kind: "mutate", statements: buildOutcomeAndDeleteStmts(
+    db, input.row, plan.state, plan.outcome, input.now, plan.evidence, plan.reason,
+  ) };
 }

@@ -15,7 +15,7 @@ import {
   NON_INTERNAL_DIGEST_SQL_FILTER,
   NON_WEEKLY_DIGEST_SQL_FILTER,
 } from "../../lib/digest-sql-filters";
-import { isMissingNativeSupplyColumn } from "../../lib/dews/native-quantity";
+import { isMissingNativeSupplyColumn } from "../../lib/supply-history/native-quantity";
 
 /** Published daily editions only: blocked and internal rows never reached readers. */
 const PUBLISHED_DAILY_DIGEST_SQL =
