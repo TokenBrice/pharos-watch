@@ -422,7 +422,7 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   }
   if (
     sharedGuardInfra
-    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts|missing-artifact-preflight\.mts))/)
+    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|methodology-content|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/|methodology\/sections\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts|missing-artifact-preflight\.mts))/)
     || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
   ) {
     selected.push({ name: "check:editorial-content" });

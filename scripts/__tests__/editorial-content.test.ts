@@ -11,7 +11,11 @@ import type { CaseStudy, MethodologyChangelogDetailBlock, SummaryHref } from "@s
 import { buildPrStaticCheckPlan, STRUCTURAL_CHECKS } from "../maintenance/run-pr-static-checks";
 import { validateMethodologyVersion } from "../lib/editorial-content";
 import { buildMethodologyVersionArtifacts } from "../build-data/generate-methodology-versions";
-import { checkEditorialContent, editorialPolicyMonotonicityIssues } from "../ci/check-editorial-content";
+import {
+  checkEditorialContent,
+  collectMethodologyDiaryViolations,
+  editorialPolicyMonotonicityIssues,
+} from "../ci/check-editorial-content";
 import * as geo from "../maintenance/run-geo-citation-benchmark";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
@@ -297,6 +301,64 @@ describe("authored editorial JSON", () => {
     ]) {
       expect(buildPrStaticCheckPlan([path], { group: "guards" }).commands.map((command) => command.name), path).toContain("check:editorial-content");
     }
+  });
+
+  it("ratchets methodology R1 patch-diary mentions shrink-only across content and sections", () => {
+    expect(collectMethodologyDiaryViolations()).toEqual([]);
+
+    withTempRepo("pharos-methodology-r1-missing", { "README.md": "ok\n" }, (dir) => {
+      expect(collectMethodologyDiaryViolations(dir, {})).toEqual([
+        expect.stringContaining("[methodology-r1-diary] Required methodology prose scan target is missing"),
+      ]);
+    });
+
+    const baseFiles = {
+      "src/lib/methodology-content/sample.ts": [
+        `export const SAMPLE = {`,
+        `  id: "sample-v1.0",`,
+        `  href: "/methodology/scoring-changelog/archive/v9/#scoring-v9-1",`,
+        `  text: "Grandfathered rule from v4.2 stays allowed.",`,
+        `};`,
+      ].join("\n"),
+      "src/app/methodology/sections/sample-section.tsx": [
+        `export function SampleSection() {`,
+        `  return <section id="sample-v2.0"><a href="/docs/v3.0">Current rule since v5.1.</a></section>;`,
+        `}`,
+      ].join("\n"),
+      "src/app/methodology/sections/sample-section.test.tsx": `export const ignored = "Since v9.9 test fixture";\n`,
+    };
+    const baseline = {
+      "src/lib/methodology-content/sample.ts": ["v4.2"],
+      "src/app/methodology/sections/sample-section.tsx": ["since v5.1"],
+    };
+
+    withTempRepo("pharos-methodology-r1", baseFiles, (dir) => {
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([]);
+
+      // Adding a new diary mention in either directory fails.
+      writeFileSync(
+        join(dir, "src/lib/methodology-content/sample.ts"),
+        `${baseFiles["src/lib/methodology-content/sample.ts"]}\nexport const NEW = "Since v7.99 adds a diary note.";\n`,
+      );
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/methodology-content/sample.ts: [methodology-r1-diary] New version diary mention "since v7.99"'),
+      ]);
+
+      // Duplicating an existing grandfathered token also fails (multiset check).
+      writeFileSync(
+        join(dir, "src/lib/methodology-content/sample.ts"),
+        `${baseFiles["src/lib/methodology-content/sample.ts"]}\nexport const DUP = "Another v4.2 mention.";\n`,
+      );
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/methodology-content/sample.ts: [methodology-r1-diary] New version diary mention "v4.2"'),
+      ]);
+
+      // Removing a grandfathered mention requires shrinking the baseline.
+      writeFileSync(join(dir, "src/lib/methodology-content/sample.ts"), `export const SAMPLE = "Current rule without version prefix.";\n`);
+      expect(collectMethodologyDiaryViolations(dir, baseline)).toEqual([
+        expect.stringContaining('src/lib/methodology-content/sample.ts: [stale-methodology-r1-allowance] Remove retired diary baseline entry "v4.2"'),
+      ]);
+    });
   });
 
   it("validates weekly metadata without normalizing authored values", () => {

@@ -23,17 +23,26 @@ import { getPressureShiftState } from "@shared/lib/mint-burn-signals";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { QUALITY_WEIGHT, CHAIN_ENVIRONMENT_WEIGHT, CONCENTRATION_WEIGHT, PEG_STABILITY_WEIGHT, BACKING_DIVERSITY_WEIGHT } from "@shared/lib/chains/health";
 import { PYS_BENCHMARK_SPREAD_WEIGHT, PYS_RISK_PENALTY_EXPONENT, PYS_RISK_PENALTY_FLOOR, PYS_SUSTAINABILITY_FLOOR, PYS_MAX_SOURCE_RISK_PENALTY, PYS_APY_SANITY_MAX } from "@shared/lib/yield-scoring";
-import { DEFINITIONS } from "@/lib/definitions";
+import { DEFINITIONS, DEFINITIONS_SECTION_ID } from "@/lib/definitions";
+import {
+  LIFECYCLE_PHASES_SECTION_ANCHOR,
+  METHODOLOGY_SECTION_ANCHORS,
+  METHODOLOGY_SECTION_IDS,
+  METHODOLOGY_SECTIONS as ANCHOR_METHODOLOGY_SECTIONS,
+} from "@/lib/methodology-anchors";
 import {
   DEPEG_RESOLVER_SECTION_CONTENT,
-  METHODOLOGY_SECTION_ROSTER,
+  LIFECYCLE_PHASES_SECTION_CONTENT,
   LIQUIDITY_SECTION_CONTENT,
+  METHODOLOGY_SECTION_ROSTER,
+  METHODOLOGY_SECTIONS,
   MINT_BURN_FLOW_SECTION_CONTENT,
   PEGSCORE_DEWS_SECTION_CONTENT,
   PRICING_PIPELINE_SECTION_CONTENT,
   SAFETY_SCORES_SECTION_CONTENT,
   STABILITY_INDEX_SECTION_CONTENT,
 } from "@/lib/methodology-content";
+import { collectMethodologyDiaryViolations } from "../../../scripts/ci/check-editorial-content";
 import { METHODOLOGY_HISTORY_ARCHIVES, methodologyHistoryAnchor } from "@shared/lib/methodology-versions/archives";
 import { SAFETY_GRADE_SCALE_TIERS } from "@/app/methodology/sections/core/safety-scores-overview";
 import { KRAKEN_MARKETS } from "@shared/lib/pricing-provider-config";
@@ -456,6 +465,28 @@ describe("MethodologyPage", () => {
     const safety = root.querySelector("#safety-scores-methodology")!;
     expect(safety.querySelector('a[href="/methodology/scoring-changelog/archive/v8/#scoring-v8-17"]')).not.toBeNull();
     expect(safety.textContent).not.toContain("V8.17 Decentralization Scoring");
+  });
+
+  it("keeps zero-prose methodology anchors aligned with the section roster and enforces the R1 diary ratchet", () => {
+    expect(METHODOLOGY_SECTION_IDS.definitions).toBe(DEFINITIONS_SECTION_ID);
+    expect(LIFECYCLE_PHASES_SECTION_ANCHOR.id).toBe(LIFECYCLE_PHASES_SECTION_CONTENT.id);
+    expect(LIFECYCLE_PHASES_SECTION_ANCHOR.title).toBe(LIFECYCLE_PHASES_SECTION_CONTENT.title);
+    expect(ANCHOR_METHODOLOGY_SECTIONS).toEqual(METHODOLOGY_SECTIONS);
+    expect(METHODOLOGY_SECTION_ANCHORS.map(({ key, id, label, markdown }) => ({ key, id, label, markdown }))).toEqual(
+      METHODOLOGY_SECTION_ROSTER.map(({ key, section, label, markdown }) => ({
+        key,
+        id: section.id,
+        label,
+        markdown,
+      })),
+    );
+    for (const entry of METHODOLOGY_SECTION_ROSTER) {
+      if ("title" in entry.section) {
+        const anchor = METHODOLOGY_SECTION_ANCHORS.find((item) => item.key === entry.key);
+        expect(anchor?.title, entry.key).toBe(entry.section.title);
+      }
+    }
+    expect(collectMethodologyDiaryViolations()).toEqual([]);
   });
 
 });

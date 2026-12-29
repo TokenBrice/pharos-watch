@@ -8,7 +8,7 @@ import { CemeterySectionHeader } from "@/components/cemetery/cemetery-section-he
 import { CASE_STUDY_CLIENT_BY_CEMETERY_ID, type CaseStudyClientSummary } from "@/lib/case-study-client-index";
 import type { CemeteryStats } from "@/lib/cemetery-stats";
 import { MECHANISM_EXPLAINER_TITLES } from "@/lib/mechanism-explainer-registry";
-import { LIFECYCLE_PHASES_SECTION_CONTENT } from "@/lib/methodology-content";
+import { LIFECYCLE_PHASES_SECTION_ANCHOR } from "@/lib/methodology-anchors";
 
 /** One case study linked to a cemetery record; built server-side by `buildCemeteryCaseStudyLinks`. */
 export interface CemeteryCaseStudyLink {
@@ -52,7 +52,7 @@ const CEMETERY_PRIMARY_CAUSE_RULE =
 const HOLDER_CONVERTED_ID = "busd-binance-usd-2023-02";
 const HOLDER_REDEMPTION_IDS = ["fei-fei-usd-2022-08", "eurt-euro-tether-2024-11"] as const;
 
-const LIFECYCLE_HREF = `/methodology/#${LIFECYCLE_PHASES_SECTION_CONTENT.id}`;
+const LIFECYCLE_HREF = LIFECYCLE_PHASES_SECTION_ANCHOR.href;
 const COLUMN_CLASS = "min-w-0 space-y-3 px-4 py-4 md:px-5 md:py-5";
 const COLUMN_TITLE_CLASS = "text-sm font-semibold text-foreground";
 const LIST_CLASS = "space-y-2 text-sm leading-relaxed text-muted-foreground";
@@ -190,7 +190,7 @@ export function CemeteryContext({ stats, caseStudies }: CemeteryContextProps) {
             <p className="pharos-meta">
               Phases are defined in{" "}
               <Link href={LIFECYCLE_HREF} className="pharos-prose-link">
-                {LIFECYCLE_PHASES_SECTION_CONTENT.title}
+                {LIFECYCLE_PHASES_SECTION_ANCHOR.title}
               </Link>
               .
             </p>

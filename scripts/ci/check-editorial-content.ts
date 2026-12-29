@@ -150,6 +150,171 @@ export async function scanSelectorEditorialSource(file: string, source: string):
   return findings;
 }
 
+const METHODOLOGY_R1_REQUIRED_TARGETS = [
+  "src/lib/methodology-content",
+  "src/app/methodology/sections",
+] as const;
+const METHODOLOGY_R1_CORPUS_GLOBS = [
+  "src/lib/methodology-content/**/*.{ts,tsx}",
+  "src/app/methodology/sections/**/*.{ts,tsx}",
+] as const;
+const METHODOLOGY_R1_PATTERN = /\b(?:since )?v\d+\.\d+\b/gi;
+const METHODOLOGY_R1_NON_PROSE_ATTRS = new Set(["href", "id", "data-table-id", "data-testid"]);
+
+// Shrink only. Grandfathered `vX.Y` / `since vX.Y` diary mentions in
+// methodology prose (`src/lib/methodology-content/` and
+// `src/app/methodology/sections/`). State current rules and link to structured
+// changelog archives instead of adding new chronological patch diaries.
+const LEGACY_METHODOLOGY_DIARY_MENTIONS: Readonly<Record<string, readonly string[]>> = {
+  "src/app/methodology/sections/core-sections-pricing.tsx": [
+    "since v6.47", "since v6.80", "since v6.83", "v6.52", "v6.52", "v6.55",
+    "v6.64", "v6.66", "v6.67", "v6.68", "v6.69", "v6.81",
+  ],
+  "src/app/methodology/sections/core/liquidity-overview.tsx": [
+    "since v6.93", "since v7.60", "since v7.70", "v6.95", "v7.51", "v7.51",
+    "v7.56", "v7.58", "v7.59", "v7.61", "v7.62", "v7.63", "v7.64", "v7.65",
+    "v7.66", "v7.67", "v7.68", "v7.71", "v7.74", "v7.75",
+  ],
+  "src/app/methodology/sections/core/liquidity-pool-matching-details.tsx": [
+    "since v6.9", "since v6.93", "since v7.4", "since v7.54", "since v7.55",
+    "since v7.56", "since v7.64", "since v7.75", "v6.0", "v6.2", "v6.3",
+    "v6.44", "v6.9", "v6.9", "v6.93", "v7.3", "v7.56", "v7.62",
+  ],
+  "src/app/methodology/sections/core/liquidity-technical-details.tsx": ["v6.97"],
+  "src/app/methodology/sections/core/mint-burn-flow-section.tsx": ["since v6.27", "v6.22", "v6.41"],
+  "src/app/methodology/sections/core/redemption-backstop-section.tsx": ["since v4.71", "v4.49", "v4.5"],
+  "src/app/methodology/sections/core/safety-scores-technical-details.tsx": ["v8.17"],
+  "src/app/methodology/sections/core/stability-index-section.tsx": ["v3.67", "v3.68", "v3.69", "v3.71"],
+  "src/app/methodology/sections/monitoring/chain-health-section.tsx": ["v1.91"],
+  "src/app/methodology/sections/monitoring/pegscore-dews-overview.tsx": ["since v6.41"],
+  "src/app/methodology/sections/monitoring/pegscore-dews-technical-details.tsx": ["v6.56"],
+  "src/app/methodology/sections/monitoring/yield-intelligence-section.tsx": ["v8.31", "v8.43"],
+  "src/lib/methodology-content/blacklist.ts": ["v4.3"],
+  "src/lib/methodology-content/chain-health.ts": ["v1.91"],
+  "src/lib/methodology-content/depeg-resolver.ts": ["v4.7"],
+  "src/lib/methodology-content/liquidity.ts": [
+    "since v6.0", "since v7.53", "since v7.54", "since v7.54", "since v7.55",
+    "since v7.56", "since v7.61", "since v7.63", "since v7.70", "since v7.73",
+    "v6.44", "v6.93", "v6.95", "v6.96", "v7.1", "v7.1", "v7.2", "v7.2",
+    "v7.4", "v7.51", "v7.52", "v7.56", "v7.56", "v7.58", "v7.64", "v7.65",
+    "v7.66", "v7.67", "v7.68", "v7.71", "v7.74", "v7.75",
+  ],
+  "src/lib/methodology-content/mint-authority.ts": ["v9.1"],
+  "src/lib/methodology-content/mint-burn.ts": [
+    "v6.24", "v6.26", "v6.27", "v6.29", "v6.30", "v6.31", "v6.31", "v6.32",
+    "v6.33", "v6.34", "v6.35", "v6.36", "v6.38", "v6.38", "v6.39", "v6.40",
+    "v6.41", "v6.42", "v6.43", "v6.44", "v6.53", "v6.54", "v6.55", "v6.56",
+  ],
+  "src/lib/methodology-content/pegscore-dews.ts": [
+    "v6.33", "v6.34", "v6.41", "v6.41", "v6.45", "v6.49", "v6.55", "v6.56",
+    "v6.57", "v6.59", "v6.60",
+  ],
+  "src/lib/methodology-content/pricing.ts": ["v6.72"],
+  "src/lib/methodology-content/redemption.ts": [
+    "since v4.39", "since v4.4", "since v4.42", "since v4.44", "since v4.72",
+    "v1.2", "v4.48", "v4.49", "v4.5", "v4.51", "v4.58", "v4.59", "v4.60",
+    "v4.61", "v4.62", "v4.63", "v4.64", "v4.65", "v4.66", "v4.68", "v4.69",
+    "v4.70", "v4.71",
+  ],
+  "src/lib/methodology-content/safety/exit-and-morpho.ts": ["v1.1"],
+  "src/lib/methodology-content/safety/index.ts": ["v8.17"],
+  "src/lib/methodology-content/safety/publication-and-admission.ts": ["v8.17"],
+  "src/lib/methodology-content/stability.ts": ["v3.67", "v3.68", "v3.69", "v3.71"],
+  "src/lib/methodology-content/yield.ts": [
+    "v8.48", "v8.49", "v8.51", "v8.52", "v8.53", "v8.63", "v8.68", "v8.69",
+    "v8.71", "v8.72", "v8.73", "v8.74", "v8.75", "v8.76",
+  ],
+};
+
+export function scanMethodologyDiaryTokens(file: string, source: string): string[] {
+  const sourceFile = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const tokens: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
+    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && (node.name.text === "href" || node.name.text === "id")) {
+      return;
+    }
+    if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) && METHODOLOGY_R1_NON_PROSE_ATTRS.has(node.name.text)) {
+      return;
+    }
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      for (const match of node.text.replace(/\s+/g, " ").matchAll(METHODOLOGY_R1_PATTERN)) {
+        tokens.push(match[0].toLowerCase());
+      }
+    } else if (ts.isJsxText(node)) {
+      for (const match of node.getText(sourceFile).replace(/\s+/g, " ").matchAll(METHODOLOGY_R1_PATTERN)) {
+        tokens.push(match[0].toLowerCase());
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return tokens;
+}
+
+export function collectMethodologyDiaryViolations(
+  repoRoot = process.cwd(),
+  baseline: Readonly<Record<string, readonly string[]>> = LEGACY_METHODOLOGY_DIARY_MENTIONS,
+): string[] {
+  for (const target of METHODOLOGY_R1_REQUIRED_TARGETS) {
+    if (!existsSync(join(repoRoot, target))) {
+      return [`${target}: [methodology-r1-diary] Required methodology prose scan target is missing`];
+    }
+  }
+  const files = [...new Set(globSync([...METHODOLOGY_R1_CORPUS_GLOBS], { cwd: repoRoot }))]
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => !file.split("/").some((part) => part.startsWith(".") || part === "__tests__"))
+    .filter((file) => !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file))
+    .sort();
+  const remaining = new Map<string, string[]>(
+    Object.entries(baseline).map(([file, tokens]) => [file, [...tokens]]),
+  );
+  const issues: string[] = [];
+  for (const file of files) {
+    const allowed = remaining.get(file);
+    for (const token of scanMethodologyDiaryTokens(file, readFileSync(join(repoRoot, file), "utf8"))) {
+      const idx = allowed ? allowed.indexOf(token) : -1;
+      if (idx >= 0) {
+        allowed!.splice(idx, 1);
+      } else {
+        issues.push(
+          `${file}: [methodology-r1-diary] New version diary mention "${token}" (state the current rule and link to the structured changelog archive instead)`,
+        );
+      }
+    }
+  }
+  for (const [file, tokens] of remaining.entries()) {
+    for (const token of tokens) {
+      issues.push(`${file}: [stale-methodology-r1-allowance] Remove retired diary baseline entry "${token}"`);
+    }
+  }
+  return issues;
+}
+
+function parseLegacyMethodologyDiaryMap(source: string): Record<string, string[]> | null {
+  const sf = ts.createSourceFile("check-editorial-content.ts", source, ts.ScriptTarget.Latest, true);
+  const expr = findConstInitializer(sf, "LEGACY_METHODOLOGY_DIARY_MENTIONS");
+  if (!expr || !ts.isObjectLiteralExpression(expr)) return null;
+  const out: Record<string, string[]> = {};
+  for (const prop of expr.properties) {
+    if (!ts.isPropertyAssignment(prop)) continue;
+    const key = propertyKeyName(prop.name);
+    const val = unwrapExpression(prop.initializer);
+    if (!key || !ts.isArrayLiteralExpression(val)) continue;
+    out[key] = val.elements.flatMap((el) => {
+      const unwrapped = unwrapExpression(el);
+      return ts.isStringLiteralLike(unwrapped) ? [unwrapped.text] : [];
+    });
+  }
+  return out;
+}
+
 /**
  * Active coin notices are urgent Pharos prose: hard `notice`-register findings
  * fail the gate, advisory ones stay authoring feedback. Archived and stub
@@ -708,6 +873,17 @@ function proseGuard(issues: string[], scanEditorialText: EditorialStyleModule["s
           if (!prior.includes(`"${fingerprint}"`)) issues.push(`[new-editorial-allowance] Remove ${fingerprint}`);
         }
       }
+      const priorDiary = parseLegacyMethodologyDiaryMap(prior);
+      if (priorDiary) {
+        for (const [file, tokens] of Object.entries(LEGACY_METHODOLOGY_DIARY_MENTIONS)) {
+          const priorTokens = [...(priorDiary[file] ?? [])];
+          for (const token of tokens) {
+            const idx = priorTokens.indexOf(token);
+            if (idx >= 0) priorTokens.splice(idx, 1);
+            else issues.push(`${file}: [new-methodology-r1-allowance] Remove added diary baseline entry "${token}"`);
+          }
+        }
+      }
       issues.push(...editorialPolicyMonotonicityIssues(repoRoot, base));
     }
     for (const fingerprint of remaining) issues.push(`[stale-editorial-allowance] Remove ${fingerprint}`);
@@ -800,6 +976,7 @@ export async function checkEditorialContent(repoRoot = process.cwd()): Promise<s
   } catch (error) {
     issues.push(error instanceof Error ? error.message : String(error));
   }
+  issues.push(...collectMethodologyDiaryViolations(repoRoot));
   return issues;
 }
 
