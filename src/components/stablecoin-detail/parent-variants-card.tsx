@@ -1,9 +1,9 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
+import { ShowAllToggle } from "@/components/module-shell/disclosure-toggles";
 import type { StablecoinClientMeta } from "@shared/lib/stablecoins/client-registry";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import { DependencyRow, ListedDependencyIdsContext, variantKindLabel } from "./collateral-usage-section";
 
 // Matches the Used-by preview so the two Dependency context columns stay

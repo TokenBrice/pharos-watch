@@ -1,12 +1,8 @@
 import type { TelegramWebhookUpdate, TelegramWebhookUpdateWithChatMember } from "./telegram-webhook-shared";
-import { parseCommand } from "./telegram-webhook-parsing";
+import { parseCommand } from "../common/parsing";
 import { classifyTelegramLogError, logTelegramEvent } from "../common/log";
-import {
-  CALLBACK_HANDLERS,
-  type CallbackAction,
-  type ParsedCallbackData,
-  type TelegramCallbackQuery,
-} from "../callbacks";
+import { CALLBACK_HANDLERS, type CallbackAction, type ParsedCallbackData } from "../callbacks";
+import type { TelegramCallbackQuery } from "../common/types";
 import { isKnownCallbackAction, parseCallbackData } from "../callbacks/_shared";
 import { handleSetupCallback } from "../callbacks/setup";
 import { handleSettingsInlineCallback } from "../callbacks/settings";
@@ -14,12 +10,12 @@ import { COMMAND_HANDLERS, replyToUnknownCommand, type WebhookCommandContext } f
 import {
   isChannelChatType,
   isGroupChatType,
-} from "./telegram-webhook-auth";
+} from "../common/chat";
 import {
   UNKNOWN_COMMAND_ACTION_DETAIL,
   recordTelegramUsageEvent,
 } from "../store/usage-analytics";
-import { sendAuditedTelegramReply } from "./telegram-webhook-replies";
+import { sendAuditedTelegramReply } from "../delivery/replies";
 import { answerCallbackQuery } from "../delivery/telegram";
 import {
   callbackActionDetail,

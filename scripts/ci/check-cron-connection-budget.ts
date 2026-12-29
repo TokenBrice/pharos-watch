@@ -4,6 +4,7 @@ import {
   CRON_GROWTH_HEADROOM_POLICY,
   CRON_SCHEDULES,
   RESERVE_CONTINUATION_CONNECTION_BUDGET,
+  deriveCronSlotConnectionBudget,
 } from "@shared/lib/cron-jobs";
 import { V9_CONTINUATION_CONNECTION_BUDGET } from "@shared/lib/v9-continuation-budget";
 import { SCHEDULED_SLOT_PLANS, type ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
@@ -83,15 +84,8 @@ export function evaluateCronConnectionBudget(input: {
 
   const entriesByJob = new Map<string, CronConnectionBudgetEntryForCheck[]>();
   for (const def of entries) {
-    const normalized = {
-      job: def.job,
-      maxConnections: def.maxConnections,
-      connectionGroup: def.connectionGroup ?? def.job,
-      scheduleKey: def.scheduleKey,
-      statusTracked: def.statusTracked,
-    };
     const jobEntries = entriesByJob.get(def.job) ?? [];
-    jobEntries.push(normalized);
+    jobEntries.push(def);
     entriesByJob.set(def.job, jobEntries);
   }
 
@@ -118,45 +112,20 @@ export function evaluateCronConnectionBudget(input: {
     return null;
   }
 
-  function evaluateChain(scheduleKey: string, chainKey: string, jobs: readonly string[]): {
-    chain: CronConnectionChainReport;
-    entries: CronConnectionBudgetEntryForCheck[];
-  } {
-    const chainEntries = jobs
-      .map((job) => resolveEntry(scheduleKey, job))
-      .filter((entry): entry is CronConnectionBudgetEntryForCheck => entry != null);
-    return {
-      chain: {
-        chainKey,
-        jobs: chainEntries.map(formatJob),
-        peak: chainEntries.reduce((peak, job) => Math.max(peak, job.maxConnections), 0),
-      },
-      entries: chainEntries,
-    };
-  }
-
   for (const [scheduleKey, plan] of Object.entries(slotPlans)) {
-    const chainResults = plan.jobChains.map((chain, index) =>
-      evaluateChain(scheduleKey, `chain-${index + 1}`, chain),
-    );
-    const budgetOnlyResult = plan.budgetOnlyJobs && plan.budgetOnlyJobs.length > 0
-      ? evaluateChain(scheduleKey, "budget-only", plan.budgetOnlyJobs)
-      : null;
-    const jobs = [
-      ...chainResults.flatMap((result) => result.entries),
-      ...(budgetOnlyResult?.entries ?? []),
-    ];
+    const slot = deriveCronSlotConnectionBudget(scheduleKey, plan, (job) => resolveEntry(scheduleKey, job));
+    const jobs: CronConnectionBudgetEntryForCheck[] = [];
     const groups = new Map<string, CronConnectionGroupReport>();
-    for (const job of jobs) {
-      const groupKey = job.connectionGroup ?? job.job;
-      const group = groups.get(groupKey) ?? { peak: 0, jobs: [] };
-      group.peak = Math.max(group.peak, job.maxConnections);
-      group.jobs.push(formatJob(job));
-      groups.set(groupKey, group);
+    function reportChain(chain: (typeof slot.chains)[number]): CronConnectionChainReport {
+      const { connectionGroup, entries, peak } = chain;
+      const names = entries.map(formatJob);
+      groups.set(connectionGroup, { peak, jobs: names });
+      jobs.push(...entries.map((entry) => ({ ...entry, connectionGroup })));
+      return { chainKey: chain.chainKey, jobs: names, peak };
     }
-    const chains = chainResults.map((result) => result.chain);
-    const budgetOnlyChain = budgetOnlyResult?.chain ?? null;
-    const parallelConnections = chains.reduce((sum, chain) => sum + chain.peak, 0);
+    const chains = slot.chains.map(reportChain);
+    const budgetOnlyChain = slot.budgetOnlyChain ? reportChain(slot.budgetOnlyChain) : null;
+    const { parallelConnections } = slot;
     const sendConnections = Math.max(
       RESERVE_CONTINUATION_CONNECTION_BUDGET.producerScheduleKeys.some((key) => key === scheduleKey)
         ? RESERVE_CONTINUATION_CONNECTION_BUDGET.postSettlementSendConnections : 0,

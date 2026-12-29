@@ -8,7 +8,7 @@ import { DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT } from "./depeg-constants";
 import type {
   DepegObservationCensus,
   DepegObservationGapReason,
-} from "../cron/depeg-detection/types";
+} from "./depeg-detection-types";
 
 /**
  * The stablecoins sync run owns the detection pass, so its `cron_runs` row

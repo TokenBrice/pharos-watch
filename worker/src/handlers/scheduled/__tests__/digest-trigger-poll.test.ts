@@ -28,7 +28,7 @@ vi.mock("../../../lib/db-cache", async (importOriginal) => {
 vi.mock("../../../lib/budget-surface-telemetry", () => ({
   recordBudgetSurfaceTelemetry: vi.fn(async () => {}),
 }));
-vi.mock("../../../telegram/outbox/digest-outbox", () => ({
+vi.mock("../../../telegram/digest/digest-outbox", () => ({
   drainTelegramDigestOutbox: vi.fn(),
 }));
 
@@ -37,7 +37,7 @@ import { resolveDigestSafetyMap } from "../../../lib/digest-safety-map";
 import { getCache } from "../../../lib/db-cache";
 import { recordBudgetSurfaceTelemetry } from "../../../lib/budget-surface-telemetry";
 import { buildTelegramCreds, buildTwitterCreds } from "../../../lib/runtime-credentials";
-import { drainTelegramDigestOutbox, type TelegramDigestOutboxDrainSummary } from "../../../telegram/outbox/digest-outbox";
+import { drainTelegramDigestOutbox, type TelegramDigestOutboxDrainSummary } from "../../../telegram/digest/digest-outbox";
 import { runDigestTriggerPollSlot as runPoll } from "../digest-trigger-poll";
 import { generateWeeklyRecap } from "../../../cron/weekly-recap";
 

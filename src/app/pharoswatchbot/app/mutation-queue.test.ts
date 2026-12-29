@@ -14,9 +14,9 @@ describe("Mini App mutation queue", () => {
     expect(diffQueuedTarget(on, baseState)).toEqual(coin({ alertTypes: { depeg: true }, depegStepBps: null }));
   });
 
-  it("honors v10 aliases and explicit off while preserving untouched tuning", () => {
+  it("honors explicit off and plain alertTypes flags while preserving untouched tuning", () => {
     const target = mergeCoalescibleTarget(null, coin({
-      freeze: true, reserve: true, launch: true, alertTypes: { reserve: false, dews: true },
+      alertTypes: { freeze: true, reserve: false, dews: true, launch: true },
     }));
     expect(toDisplayQueuedOperation(target)).toEqual(coin({
       alertTypes: { dews: true, freeze: true, reserve: false, launch: true },
@@ -24,10 +24,10 @@ describe("Mini App mutation queue", () => {
   });
 
   it("preserves waiter ownership and rejects cross-entity edits", () => {
-    const lane = { phase: "inflight" as const, epoch: 3, operation: coin({ reserve: true }), waiters: [] };
+    const lane = { phase: "inflight" as const, epoch: 3, operation: coin({ alertTypes: { reserve: true } }), waiters: [] };
     const waiter = () => undefined;
-    const queued = queueMutation(lane, coin({ freeze: true }), waiter)!;
-    expect(queueMutation(queued, { ...coin({ reserve: true }), stablecoinId: "other" }, waiter)).toBeNull();
+    const queued = queueMutation(lane, coin({ alertTypes: { freeze: true } }), waiter)!;
+    expect(queueMutation(queued, { ...coin({ alertTypes: { reserve: true } }), stablecoinId: "other" }, waiter)).toBeNull();
     expect(queued.queuedWaiters).toEqual([waiter]);
     expect(lane).not.toHaveProperty("queued");
   });

@@ -6,15 +6,15 @@ import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
-import { MODULE_FOLD_RHYTHM_CLASS, ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { MODULE_FOLD_RHYTHM_CLASS, ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { useIsMobile } from "@/hooks/use-is-mobile";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_BODY_CLASS,
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -37,8 +37,8 @@ import { formatPercent } from "@shared/lib/format";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import type { YieldRankChangeAttribution } from "@shared/types/yield-evidence-schemas";
 import { MethodologyLabel } from "@/components/methodology-hint";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { FrozenDataNote } from "@/components/stablecoin-detail/frozen-data-note";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { FrozenDataNote } from "@/components/module-shell/frozen-data-note";
 import { useYieldDetailSectionModel } from "@/components/yield/yield-detail-section-model";
 import { YieldHistoryChart } from "@/components/yield/yield-history-chart";
 import { YieldDetailSectionAltSources } from "@/components/yield/yield-detail-section-alt-sources";

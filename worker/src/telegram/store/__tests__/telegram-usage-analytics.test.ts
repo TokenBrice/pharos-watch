@@ -9,7 +9,7 @@ import {
 } from "../usage-analytics";
 import { recordTelegramDeliveryOutcomes, recordTelegramReplyOutcome } from "../usage-analytics-writes";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { publishTelegramPulseSnapshot } from "../../webhook/telegram-pulse";
+import { publishTelegramPulseSnapshot } from "../../ops/telegram-pulse";
 import { cachedPulse, pulseCacheTables } from "../../webhook/__tests__/telegram-pulse.test-support.ts";
 
 const fixtures = createLatestSchemaFixtureTracker();

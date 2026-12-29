@@ -10,7 +10,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { useSceneLayout } from "@/components/scene/use-scene-layout";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { formatCompactUsd, formatSignedPercent } from "@shared/lib/format";
 import { buildHarborScene, isHarborChainVessel, stepHarborBerth, type HarborSceneInput, type HarborVessel } from "@shared/lib/harbor-scene";
 import { buildHarborGeometry, type HarborBerthGeometry } from "@shared/lib/harbor-scene-geometry";

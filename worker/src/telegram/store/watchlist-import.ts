@@ -5,12 +5,7 @@ import { buildInClause, D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import {
-  type WatchlistDirectState,
-  type WatchlistPresetState,
-  type WatchlistState,
-} from "../mini-app/watchlist-state";
-import type { PresetSubscriptionRow, SubscriptionRow } from "../webhook/telegram-webhook-shared";
+import type { PresetSubscriptionRow, SubscriptionRow, WatchlistDirectState, WatchlistPresetState, WatchlistState } from "./types";
 import { unixNow, prepareTelegramFirstFollowStatements } from "./subscribers";
 
 interface PortableSubscriptionRow extends SubscriptionRow {

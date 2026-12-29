@@ -15,7 +15,7 @@ import { buildPriceValidationContext, getReferencePriceForContext } from "../../
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import { CoinGeckoSimplePriceEntrySchema, CoinGeckoSimplePriceSchema } from "../../lib/upstream-schemas";
 import { DEX_LIQUIDITY_POOL_MIN_TVL_USD } from "../dex-liquidity/constants";
-import { passesUsdVolumeSourcePreflight } from "../dex-liquidity/pool-volume-sanity";
+import { passesUsdVolumeSourcePreflight } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import { fetchDexDiscoveryJsonEndpoint } from "./fetch-json-endpoint";
 import { type CrawlStageContext, toStagedPool } from "./staged-pool";

@@ -1,7 +1,7 @@
 import { DEPEG_LIFECYCLE_FLAGS_CACHE_KEY as FLAGS_KEY } from "../../lib/depeg-lifecycle";
 import { recordOutcomeSafe as recOut, shouldAttemptFetch as shouldFetch } from "../../lib/circuit-breaker";
 import { runTelegramDigestDeliveryWithPermit as runTgPermit } from "../digest/telegram-transport";
-import { deliverTelegramDigestEdition as delTg, enqueueTelegramDigestEdition as enqTg } from "../../telegram/outbox/digest-outbox";
+import { deliverTelegramDigestEdition as delTg, enqueueTelegramDigestEdition as enqTg } from "../../telegram/digest/digest-outbox";
 import { prepareTelegramDigestAppendices as prepApp } from "../../telegram/digest/digest-appendices";
 import { resolveDigestSafetyMap as resMap } from "../../lib/digest-safety-map";
 import { postDigestTweet as postTw } from "../../lib/twitter";
@@ -35,11 +35,11 @@ vi.mock("../../lib/fetch-retry", digestMock("mockDailyDigestFetchRetryModule"));
 vi.mock("../../lib/twitter", () => ({ postDigestTweet: vi.fn(), postDigestLinkReply: vi.fn() }));
 vi.mock("../../lib/digest-safety-map", async (orig) => (await import("./daily-digest.test-support")).mockDigestSafetyMapModule(await orig<typeof import("../../lib/digest-safety-map")>()));
 vi.mock("../../telegram/digest/digest-appendices", digestMock("mockDailyDigestAppendicesModule"));
-vi.mock("../../telegram/outbox/digest-outbox", digestMock("mockDailyDigestOutboxModule"));
+vi.mock("../../telegram/digest/digest-outbox", digestMock("mockDailyDigestOutboxModule"));
 vi.mock("../digest/telegram-transport", async (orig) => (await import("./daily-digest.test-support")).mockTelegramDigestTransportModule(await orig<typeof import("../digest/telegram-transport")>()));
 vi.mock("../../lib/circuit-breaker", digestMock("mockDailyDigestCircuitBreakerModule"));
 
-import { buildRecentDigestMeta } from "../daily-digest/runtime-helpers";
+import { buildRecentDigestMeta } from "../digest/editorial/runtime-helpers";
 import { buildUserPrompt as prompt } from "../daily-digest/prompt";
 import type { CanonicalSafetyGradeRow, CollectorContext } from "../daily-digest/collectors-shared";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
@@ -47,18 +47,19 @@ import { buildDailyDigestInput as buildIn, buildDigestSafetyMapCapture as buildM
 import { insertDigestRecord } from "../digest/platform";
 import { DAILY_EXEMPLAR, SYSTEM_PROMPT } from "../daily-digest/prompt/policy";
 import { classifyRegime as regime, DIGEST_WRITING_REGISTER } from "../daily-digest/prompt/regime";
-import { ALLOWED_TONES, hasBlockingDigestQualityIssues as hasBlock, parseDigestModelResponse as parseRes, validateDigestModelOutput as valOut, type DigestValidationProfile, type ParsedDigestResponse } from "../daily-digest/response";
+import { hasBlockingDigestQualityIssues as hasBlock, validateDigestModelOutput as valOut, type DigestValidationProfile } from "../digest/editorial/validate";
+import { ALLOWED_TONES, parseDigestModelResponse as parseRes, type ParsedDigestResponse } from "../digest/editorial/parse";
 import { collectActiveDepegs as colDepegs, collectLiquidityShifts as colLiq, collectMintBurnFlows as colMb, collectResolvedDepegs as colResDepegs, collectNativeSupplyMovers as colMovers } from "../daily-digest/collectors-market";
 import { collectDewsStress as colDews, collectGradeTransitions as colGrades, collectSafetyScores as colSafe, collectYieldAnomalies as colYield } from "../daily-digest/collectors-risk";
 import { collectCrossDayTrends as colTrends, collectHistoricalContext as colHist, collectPsiContributors as colPsi, collectTotalMcapAth as colAth } from "../daily-digest/collectors-history";
 import { buildDigestIntelligence as buildIntel, parseStoredDigestInput } from "../daily-digest/digest-intelligence";
-import { buildEditorialCandidates as buildCands } from "../daily-digest/editorial-candidates";
+import { buildEditorialCandidates as buildCands } from "../digest/editorial/editorial-candidates";
 import { buildForwardLookOutcomes as buildOut, buildNextTriggers as buildTrig } from "../daily-digest/digest-next-triggers";
 import { buildEditorialPrompt, scanEditorialText } from "@shared/lib/editorial-style";
 import { getPsiBandStreak } from "@shared/lib/psi-view-model";
 import type { DigestInputData } from "@shared/types/digest";
 import { loadActiveSafetyScoreCohort as loadSafe } from "../../lib/safety-score-active-source";
-import { REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES } from "../digest-input-quality";
+import { REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES } from "../digest/editorial/digest-input-quality";
 import { loadStablecoinsCache as loadCache } from "../../lib/stablecoins-cache";
 import { BASE_DIGEST_INPUT as BASE, BASE_SAFETY_CONTEXT as BASE_SAFE, canonicalSafetySource as safeSrc, currentPegObservation as pegObs, makeCollectorCtx as mkCtx, makeDailyDigestScenario as mkScen, makeDigestRow as mkRow, makePublishedDewsTables as dewsTbl, missingPublishedGaugeTable as noGaugeTbl, PUBLISHED_GAUGE_SCORE as G_SCORE, publishedGaugePayload as gPay, publishedGaugeTable as gTbl, VALID_CAPTURE_MAP_SUMMARY as MAP_SUM, ANTHROPIC_OK_TEXT as OK_TXT, getInsertDigestBinds as insBinds, makeRefusalResponse as mkRefusal, makeStreamResponse as mkStream, styleGateModeTables as gateTbl, VALID_DAILY_EXTENDED as OK_EXT, withClauseDash as withDash, type DailyDigestScenario, makeResumeDigestDb as mkResDb } from "./daily-digest.test-support";
 

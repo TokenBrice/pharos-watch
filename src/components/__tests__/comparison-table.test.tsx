@@ -9,6 +9,7 @@ import type { ComparisonCoinEntry } from "@/lib/compare-derive";
 import { computeRecentPegStats } from "@shared/lib/peg-score";
 import { makeReportCardsV9Card, makeReportCardsV9Pillars, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { loadClientStablecoinDetail } from "@shared/lib/stablecoins/client-detail";
+import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -115,6 +116,15 @@ function metricRow(html: string, label: string): string | undefined {
 }
 
 describe("ComparisonTable", () => {
+  it("shows the same multisig label before and after loading control details", async () => {
+    const meta = CLIENT_ACTIVE_STABLECOINS.find((coin) => coin.mintAuthorityStatus === "multisig-mint")!;
+    const coin = { ...makeCoin(meta.id, meta.symbol), meta };
+    const before = metricRow(renderCoins(coin), "Mint authority");
+    expect(before).toContain("Multisig mint");
+    const detail = (await loadClientStablecoinDetail(meta.id))!;
+    expect(metricRow(renderCoins({ ...coin, meta: detail }), "Mint authority")).toEqual(before);
+  });
+
   it.each([2, 3, 5])("keeps the last of %i assets in the matrix and hints when sideways scrolling is needed", (count) => {
     const coins = Array.from({ length: count }, (_, i) => makeCoin(`coin-${i}`, `TST${i}`));
     const last = coins[count - 1];

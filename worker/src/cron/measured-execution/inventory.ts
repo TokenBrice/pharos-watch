@@ -7,10 +7,9 @@ import {
 } from "@shared/types/measured-execution";
 import { SolanaDexNativeTargetSchema, type SolanaDexNativeTarget, type SolanaDexShadowTarget } from "@shared/types/solana-dex-bank";
 import { buildPriceValidationContext, type PriceValidationReferences } from "../../lib/price-validation";
-import type { DexApiPool, DexApiPricingOnlyInvalidation, FluidPoolTokenMeta } from "../../lib/dex-api-types";
+import type { DexApiPool, DexApiPricingOnlyInvalidation, FluidPoolTokenMeta, FluidSwapStatusIndex } from "../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
-import type { FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
 import {
   getAdmittedDexMarketMark,
   getClosedReferenceDexValuation,
@@ -40,13 +39,13 @@ import { getCurveFiatMarketAssetId, hasIndependentCurveFiatMarkProvenance } from
 // token-resolution -> types) flagged by check:shared-cycles.
 const buildChainAddressKey = canonicalExitRouteAssetKey;
 
-export type { SlipstreamExecutionCandidate, UniV3ExecutionCandidate } from "./candidate-types";
-export type { UniswapV4ExecutionCandidate } from "./candidate-types";
+export type { SlipstreamExecutionCandidate, UniV3ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
+export type { UniswapV4ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import type {
   SlipstreamExecutionCandidate,
   UniswapV4ExecutionCandidate,
   UniV3ExecutionCandidate,
-} from "./candidate-types";
+} from "../../lib/dex-market-primitives/candidate-types";
 import {
   UNISWAP_V4_ADAPTER_PROFILE_ID,
   UNISWAP_V4_HOOK_FREE_ADDRESS,

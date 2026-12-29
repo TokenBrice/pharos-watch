@@ -12,7 +12,7 @@ import { attachDefiLlamaCurvePoolIdentities } from "../dex-liquidity/defillama-c
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { assessPoolRejectionCoverage, processPoolMetrics, scopePoolRejections } from "../dex-liquidity/process-pools";
 import { dexLiquidityDegradedReason } from "../dex-liquidity/orchestrator-metadata";
-import { buildPoolFingerprint } from "../dex-liquidity/pool-normalization";
+import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
 import { accumulateGlobalAggregate, rebuildMetricsFromPools, summarizeRetainedPoolVolume, type GlobalPoolAggregateEntry } from "../dex-liquidity/scoring-helpers";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { convertToGtNewPools as convertToGtNewPoolsImpl, extractPriceObservations as extractPriceObservationsImpl, DIRECT_API_POOL_MIN_TVL_USD, DIRECT_API_PRICE_MIN_TVL_USD, hydrateDirectApiPoolMetadata, normalizeDexApiPoolsForMerge } from "../../lib/dex-api-pool-shaping";

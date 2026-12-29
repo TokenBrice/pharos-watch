@@ -1,6 +1,6 @@
 import { executeAtomicBatch } from "../../lib/db";
 import { isDepegStepValue } from "@shared/lib/telegram-alert-vocabulary";
-import { prepareCoinSettingStatements } from "../webhook/telegram-webhook-settings-mutations";
+import { prepareCoinSettingStatements } from "../settings/settings-mutations";
 import {
   callbackUsername,
   hasExactParts,

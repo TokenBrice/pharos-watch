@@ -2,7 +2,7 @@ import type { DigestInputData, DigestRiskSignal } from "@shared/types/digest";
 import { getDepegMarketImpactScore, isCriticalDepegRisk } from "@shared/lib/digest-risk";
 import { isRecord } from "@shared/lib/type-guards";
 
-// Keep in sync with ACTIVE_DEPEGS_DEGRADED_SOURCE in worker/src/cron/digest-input-quality.ts
+// Keep in sync with ACTIVE_DEPEGS_DEGRADED_SOURCE in worker/src/cron/digest/editorial/digest-input-quality.ts
 // (worker/src/api cannot import from worker/src/cron).
 const ACTIVE_DEPEGS_DEGRADED_SOURCE = "active-depegs-query";
 

@@ -1,7 +1,7 @@
 import { admitFluidSwapStatus } from "@shared/lib/fluid-swap-status";
 import { poolSwapsUsable } from "./fluid-swap-status";
 import { directUsdVenueKeys, getDexGroupLineage, getDexObservationLineage, readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
-import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
+import { retainedPoolVolumeSanityRejection } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import type { CurveBasePoolOverlapEvidence } from "./process-pool-protocol-enrichment";
 import {
   CURVE_NAV_SPOT_QUOTE_POLICY,

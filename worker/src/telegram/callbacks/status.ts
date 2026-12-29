@@ -1,8 +1,8 @@
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { isGroupChatType } from "../webhook/telegram-webhook-auth";
-import { sendAuditedTelegramReply } from "../webhook/telegram-webhook-replies";
-import { buildCoinStatusKeyboard, buildStatusMessage } from "../webhook/telegram-webhook-messages";
-import { loadCoinDirectFollowState, loadStatusForCoin } from "../webhook/telegram-webhook-status";
+import { isGroupChatType } from "../common/chat";
+import { sendAuditedTelegramReply } from "../delivery/replies";
+import { buildCoinStatusKeyboard, buildStatusMessage } from "../presentation/messages";
+import { loadCoinDirectFollowState, loadStatusForCoin } from "../presentation/status";
 import { callbackChatType, runReadOnlyCoinCallback, type CallbackHandler } from "./_shared";
 
 /** `status:<id>` (and the retired `why:`/`coverage:` buttons) send the coin's status card. */

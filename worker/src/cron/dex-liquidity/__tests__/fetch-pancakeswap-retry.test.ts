@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchPancakeSwapPools } from "../fetch-pancakeswap";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { acknowledgeDexSourcePagination } from "../source-pagination-state";
+import { acknowledgeDexSourcePagination } from "../../../lib/dex-market-primitives/source-pagination-state";
 
 const ETHEREUM_SUBGRAPH_ID = "CJYGNhb7RvnhfBDjqpRnD3oxgyhibzc7fkAMa38YV3oS";
 const BASE_SUBGRAPH_ID = "BHWNsedAHtmTCzXxCCDfhPmm6iN9rxUhoRHdHKyujic3";

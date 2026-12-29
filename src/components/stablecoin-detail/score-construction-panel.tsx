@@ -1,7 +1,7 @@
 "use client";
 
 import { ScanSearch } from "lucide-react";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { SafetyScoreReasonList } from "@/components/stablecoin-detail/safety-score-reason-list";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import { buildScoreWaterfall, type ScoreWaterfallStep } from "@/lib/safety-score-v9-waterfall";

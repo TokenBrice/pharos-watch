@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { matchCacheLookup, mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeYieldRanking, makeYieldProvenance } from "@shared/test-utils/yield-ranking-fixtures";
-import { buildStatusMessage } from "../telegram-webhook-messages";
-import { loadStatusForCoin } from "../telegram-webhook-status";
+import { buildStatusMessage } from "../../presentation/messages";
+import { loadStatusForCoin } from "../../presentation/status";
 import { buildDewsStablecoinIdsDigest } from "../../../lib/dews-publication-pointer";
 import {
   makeWorkerReportCardsV9Response,

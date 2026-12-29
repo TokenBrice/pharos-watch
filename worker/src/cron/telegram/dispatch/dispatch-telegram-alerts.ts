@@ -7,7 +7,7 @@ import { isD1ResourceWindowError } from "../../../lib/d1-overload-retry";
 import { executeAtomicBatch } from "../../../lib/db";
 import { prepareCacheUpsert } from "../../../lib/db-cache";
 import { TELEGRAM_DISPATCH_SOFT_DEADLINE_MS } from "../../../telegram/common/constants";
-import { readTelegramPendingCapacitySnapshot } from "../../../telegram/outbox/pending-capacity";
+import { readTelegramPendingCapacitySnapshot } from "../../../telegram/delivery/pending-capacity";
 import { buildTelegramJobStatements } from "../../../telegram/delivery/jobs";
 import { drainTelegramDeliveries } from "../../../telegram/delivery/job-drain";
 import {

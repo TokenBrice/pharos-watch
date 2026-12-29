@@ -4,7 +4,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { readCacheWithPolicy, writeCacheWithPolicy, type CachePolicy, type PolicyCacheRead } from "../../lib/db-cache";
 import { logWorkerEvent } from "../../lib/structured-log";
-import type { UniV3ExecutionCandidate } from "../measured-execution/candidate-types";
+import type { UniV3ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import { buildUniV3ExecutionCandidateKey } from "../measured-execution/inventory";
 import { UNIV3_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "./constants";
 

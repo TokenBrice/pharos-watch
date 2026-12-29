@@ -16,7 +16,7 @@ import { formatChartDate, formatCurrency } from "@shared/lib/format";
 import { PharosChartTooltip, TooltipLabel } from "@/components/pharos-chart-tooltip";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { QueryErrorNotice } from "@/components/query-error-notice";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { MARKET_PERIMETER_MARKERS } from "@shared/lib/supply-perimeter-changes";
 import { admitSupplyBuckets } from "@shared/lib/supply";

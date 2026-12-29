@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { applyCoinSetting } from "../../webhook/telegram-webhook-settings-mutations";
+import { applyCoinSetting } from "../../settings/settings-mutations";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
   handleCallbackQuery,

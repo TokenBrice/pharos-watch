@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { UniswapV4ExecutionCandidate } from "../measured-execution/candidate-types";
+import type { UniswapV4ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import { buildUniswapV4ExecutionCandidateKey } from "../measured-execution/inventory";
 import { UNISWAP_V4_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "./constants";
 import {

@@ -6,7 +6,7 @@ import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { createTelegramFetchSpy } from "../../../test-helpers/__shared/telegram";
 import type { WebhookCommandContext } from "../context";
 import { handleForget } from "../forget";
-import { coinIdHash } from "../../callbacks/pick";
+import { coinIdHash } from "../../presentation/pick";
 import { resolveTicker } from "../../common/alerts-parser";
 import { handleList } from "../list";
 import { handlePause } from "../pause";

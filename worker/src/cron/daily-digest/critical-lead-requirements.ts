@@ -1,9 +1,9 @@
 import type { DigestInputData } from "@shared/types/digest";
 import { isCriticalDepegRisk } from "@shared/lib/digest-risk";
 import { computeLeadStreak, decideCriticalLeadSeverity } from "@shared/lib/digest-lead-policy";
-import type { DigestLeadRequirement } from "./lead-requirements";
-import { comparableDepegs } from "./digest-evidence";
-import { activeDepegEditorialCandidateId } from "./editorial-candidates";
+import type { DigestLeadRequirement } from "../digest/editorial/lead-requirements";
+import { comparableDepegs } from "../digest/editorial/digest-evidence";
+import { activeDepegEditorialCandidateId } from "../digest/editorial/editorial-candidates";
 
 function severityBpsOf(depeg: DigestInputData["topDepegs"][number]): number {
   return depeg.currentBps ?? depeg.bps;

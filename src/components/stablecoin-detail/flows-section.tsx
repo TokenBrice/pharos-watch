@@ -1,7 +1,7 @@
 "use client";
 
 import { FlowEventFeed } from "@/components/mint-burn/flow-event-feed";
-import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
+import { DetailModuleCard } from "@/components/module-shell/module-title";
 import { FlowSummaryCard } from "@/components/mint-burn/flow-summary-card";
 import { MethodologyLabel } from "@/components/methodology-hint";
 

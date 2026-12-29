@@ -7,7 +7,7 @@ import { ChartPie, Unlink } from "lucide-react";
 import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { AccessPosturePanel } from "@/components/stablecoin-detail/access-posture-panel";
 import { CustodyModule } from "@/components/stablecoin-detail/custody-card";
-import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-module";
+import { EvidenceStateStrip } from "@/components/module-shell/evidence-module";
 import { FailureScenarioPreviewCard } from "@/components/stablecoin-detail/failure-scenario/failure-scenario-preview-card";
 import type { FailureScenarioSelection } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
 import type { FailureScenarioPreview } from "@/components/stablecoin-detail/failure-scenario/scenario-preview";
@@ -20,7 +20,7 @@ import type {
 } from "@/components/stablecoin-detail/safety-score-v9-breakdown";
 import { SectionBanner } from "@/components/stablecoin-detail/section-banner";
 import { TokenizedFundPanel } from "@/components/stablecoin-detail/tokenized-fund-panel";
-import { DETAIL_MODULE_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { DETAIL_MODULE_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { IntentLink } from "@/components/intent-link";
 import { LazySection } from "@/components/lazy-section";
 import { Button } from "@/components/ui/button";

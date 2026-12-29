@@ -12,13 +12,13 @@ import { resolveRateLimitDelayMs } from "../../lib/fetch-retry";
 import {
   buildDirectApiRequestSignal,
 } from "./direct-api-policy";
-import { isDexApiRecord, parseStrictFiniteDecimal } from "./direct-api-json";
+import { isDexApiRecord, parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   readDexSourcePaginationState,
   type PaginatedDexApiFetchResult,
   type PendingDexSourcePaginationUpdate,
-} from "./source-pagination-state";
+} from "../../lib/dex-market-primitives/source-pagination-state";
 
 const ORCA_API = "https://api.orca.so/v2/solana/pools";
 /**

@@ -6,8 +6,8 @@ import {
   tryBcbSelic,
   tryBcbSelicAnnualized,
   type BcbSelicRelayPayload,
-} from "../src/cron/tbill-sources/bcb";
-import type { BenchmarkResponseDiagnostic } from "../src/cron/tbill-sources/shared";
+} from "../src/lib/tbill-sources/bcb";
+import type { BenchmarkResponseDiagnostic } from "../src/lib/tbill-sources/benchmark";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 import { createWorkerD1Client, sqlString } from "./lib/remote-d1";
 

@@ -23,7 +23,7 @@ import type { ResolvedCoin } from "../common/alerts-parser";
 import type {
   ParsedSetCommand,
   SubscriptionRow,
-} from "../webhook/telegram-webhook-shared";
+} from "./types";
 import {
   prepareUpsertSubscriberRow,
   preparePreferenceGenerationBump,
@@ -34,7 +34,7 @@ import {
 import {
   appendTelegramOperationStatements,
   type TelegramOperationBatchOptions,
-} from "../delivery/operation-batch";
+} from "./operation-batch";
 
 
 export interface BuiltSubscriptionUpsert {
@@ -454,9 +454,6 @@ function validateCompoundCoinEditPatch(patch: CoinPatch): boolean {
   if (patch.safetyMode !== undefined && patch.safetyMode !== null && !isTelegramSafetyMode(patch.safetyMode)) {
     return false;
   }
-  if (patch.launch !== undefined && typeof patch.launch !== "boolean") return false;
-  if (patch.reserve !== undefined && typeof patch.reserve !== "boolean") return false;
-  if (patch.freeze !== undefined && typeof patch.freeze !== "boolean") return false;
   return true;
 }
 

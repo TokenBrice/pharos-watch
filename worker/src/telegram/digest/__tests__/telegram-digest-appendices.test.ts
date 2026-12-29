@@ -1,4 +1,4 @@
-import { buildTelegramMessage } from "../../../telegram/delivery/telegram";
+import { buildTelegramMessage } from "../digest-message";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockWorkerRuntimeRegistry } from "../../../test-helpers/cron/index";
 

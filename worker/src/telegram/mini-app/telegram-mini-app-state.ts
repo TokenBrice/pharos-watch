@@ -33,7 +33,7 @@ import type {
   PresetSubscriptionRow,
   SubscriberRow,
   SubscriptionRow,
-} from "../webhook/telegram-webhook-shared";
+} from "../store/types";
 
 interface LoadTelegramMiniAppStateOptions {
   nowSec: number;

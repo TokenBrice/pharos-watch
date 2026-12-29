@@ -195,7 +195,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Daily and weekly digest Telegram delivery.",
     files: [
       "worker/src/telegram/delivery/telegram.ts",
-      "worker/src/telegram/outbox/digest-outbox.ts",
+      "worker/src/telegram/digest/digest-outbox.ts",
       "worker/src/cron/digest/platform.ts",
       "worker/src/cron/daily-digest.ts",
       "worker/src/cron/digest/telegram-transport.ts",
@@ -204,7 +204,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     ],
     tests: [
       "worker/src/telegram/delivery/__tests__/telegram.test.ts",
-      "worker/src/telegram/outbox/__tests__/telegram-digest-outbox.test.ts",
+      "worker/src/telegram/digest/__tests__/telegram-digest-outbox.test.ts",
       "worker/src/cron/__tests__/daily-digest.test.ts",
       "worker/src/cron/digest/__tests__/platform.test.ts",
       "worker/src/cron/__tests__/weekly-recap.test.ts",
@@ -489,7 +489,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     files: [
       "worker/src/cron/dex-liquidity/direct-api-paginated.ts",
       "worker/src/cron/dex-liquidity/direct-api-policy.ts",
-      "worker/src/cron/dex-liquidity/direct-api-json.ts",
+      "worker/src/lib/dex-market-primitives/direct-api-json.ts",
       "worker/src/cron/dex-liquidity/fetch-fluid.ts",
       "worker/src/cron/dex-liquidity/fetch-pancakeswap.ts",
       "worker/src/cron/dex-liquidity/fetch-meteora.ts",

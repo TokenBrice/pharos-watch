@@ -62,7 +62,7 @@ import { buildFxReferenceClosureMarks, getClosedReferenceDexValuation } from "..
 import { CURVE_CHAINS, CURVE_IDENTITY_OUTAGE_HOLD_MAX_AGE_SEC } from "./constants";
 import { loadLatestPublishedDexGenerationSummary } from "./dex-scoring-stage-store";
 import { POOL_CHALLENGE_MIN_TVL } from "../../lib/price-depeg-voting-policy";
-import { buildDirectApiPoolIdentity } from "./direct-source-helpers";
+import { buildDirectApiPoolIdentity } from "../../lib/dex-market-primitives/direct-source-helpers";
 import {
   buildAuthoritativeStagedPoolConfirmationIndex,
   filterPrimaryPoolsByAuthoritativeOrcaCensus,
@@ -125,7 +125,7 @@ import type {
   DexLiquidityScoringSourceState,
 } from "./scoring-stage-contract";
 import { createDexProgressReporter, type DexProgressReporter } from "./orchestrator-progress";
-import { acknowledgeDexSourcePagination, type PendingDexSourcePaginationUpdate } from "./source-pagination-state";
+import { acknowledgeDexSourcePagination, type PendingDexSourcePaginationUpdate } from "../../lib/dex-market-primitives/source-pagination-state";
 import { boundMeasuredTargetFunnelGroups, boundTelemetryEntries } from "./route-telemetry";
 import { consumeDexLiquidityStage, type DexLiquidityStageConsumerOptions, type DexLiquidityStageLifecycle } from "./lifecycle/consume";
 import { DEX_D1_COST_EXCLUSIONS } from "./lifecycle/d1-cost";

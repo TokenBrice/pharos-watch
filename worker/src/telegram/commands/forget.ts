@@ -1,8 +1,8 @@
 import { TELEGRAM_BOT_USERNAME } from "@shared/lib/telegram-bot-registration";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
 import { unixNow } from "../store/subscribers";
-import { cmdForChat } from "../webhook/telegram-webhook-messages";
+import { cmdForChat } from "../presentation/messages";
 import type { WebhookCommandHandler } from "./context";
 import { BULK_CONFIRM_TTL_SEC } from "./action-runner";
 

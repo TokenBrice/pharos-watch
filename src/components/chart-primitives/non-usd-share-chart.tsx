@@ -12,7 +12,7 @@ import {
   type StackedAreaSeries,
 } from "@/components/chart-primitives/focused-stacked-area-card";
 import type { ChartDataTableColumn } from "@/components/chart-primitives/data-table";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { computeChartYDomain } from "@/lib/chart-utils";
 import { formatPercentTick } from "@/lib/chart-ticks";
 import { MARKET_PERIMETER_MARKERS } from "@shared/lib/supply-perimeter-changes";

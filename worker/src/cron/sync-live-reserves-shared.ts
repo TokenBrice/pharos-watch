@@ -52,16 +52,7 @@ export interface LiveReserveQueueCounts {
   attemptedCoins: number;
 }
 
-/** Private checkpoint evidence; counts exclude matched feed acknowledgements. */
-export interface LiveReserveCohortGrading {
-  itemsDone: number;
-  complete: boolean;
-  synced: number;
-  failed: number;
-  persistenceFailed: number;
-  circuitSkipped: number;
-  attemptedCoins: number;
-}
+export type { LiveReserveCohortGrading } from "../lib/live-reserves/types";
 
 export function mergeBreakerOutcome(outcomes: Map<string, boolean>, key: string, outcome: boolean | undefined) {
   if (outcome !== undefined && outcomes.get(key) !== false) outcomes.set(key, outcome);

@@ -16,7 +16,7 @@ import { DEADLINE_HORIZON_DAYS, daysUntilIsoDate, isSpentDeadline, noticeApplies
 import { formatDeviationBps, formatShortDate } from "@shared/lib/format";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import type { CoinNotice, StablecoinLink } from "@shared/types/stablecoin-meta-primitives";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";

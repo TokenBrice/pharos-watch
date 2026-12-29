@@ -5,7 +5,7 @@ import { TELEGRAM_PRESET_IDS, type TelegramPresetId } from "./telegram-presets";
  * Telegram Mini App deep-link payload registry.
  *
  * Runtime-neutral (no Worker/D1 or browser-only imports). Consumed by:
- *   - `worker/src/telegram/webhook/telegram-webhook-parsing.ts` — to validate `?start=` payloads.
+ *   - `worker/src/telegram/common/parsing.ts` — to validate `?start=` payloads.
  *   - The Mini App client at `src/app/pharoswatchbot/app/client.tsx` — to map
  *     `?startapp=` payloads to a starting view.
  *

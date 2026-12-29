@@ -4,14 +4,14 @@ import type {
   DigestEditorialAudit,
   DigestInputData,
 } from "@shared/types/digest";
-import { buildStoryClusters, selectMomentumCandidates } from "./editorial-candidates";
-import type { DigestLeadRequirement } from "./lead-requirements";
+import { buildStoryClusters, selectMomentumCandidates } from "../digest/editorial/editorial-candidates";
+import type { DigestLeadRequirement } from "../digest/editorial/lead-requirements";
 import { buildCalmNarrativeFrame } from "./digest-calm-frame";
 import { buildChangeSummary } from "./digest-change-summary";
 import { buildForwardLookOutcomes, buildNextTriggers } from "./digest-next-triggers";
 import { buildRiskTape } from "./digest-risk-tape";
-import { normalizeStringArray, unique } from "./digest-intelligence-utils";
-import type { DigestEvidence } from "./digest-evidence";
+import { normalizeStringArray, unique } from "../digest/editorial/digest-intelligence-utils";
+import type { DigestEvidence } from "../digest/editorial/digest-evidence";
 
 interface DigestMetaLike {
   leadSignalId?: unknown;

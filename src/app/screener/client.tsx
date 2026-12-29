@@ -51,6 +51,7 @@ import { isIncludedInArchetype } from "@shared/lib/stablecoins/mechanism-members
 import { resolveCustodyModel } from "@shared/lib/report-card-policy";
 import {
   resolveMintAuthorityScoreDisplay,
+  resolveMintAuthorityStatusFromMeta,
 } from "@/lib/mint-authority-display";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { MINT_AUTHORITY_SCORE_FILTER_CONFIG, MINT_AUTHORITY_STATUS_CONFIG } from "@shared/lib/classification";
@@ -363,7 +364,7 @@ export function ScreenerClient({
         safetyBindingCapReason: suppressFundSafety ? null : (safety?.bindingCapReason ?? null),
         custodyModel,
         blacklistable,
-        mintAuthority: meta.mintAuthorityStatus ?? "unknown",
+        mintAuthority: resolveMintAuthorityStatusFromMeta(meta).kind,
         mintAuthorityScore: mintAuthorityScore?.score ?? null,
         mintAuthorityScoreBand: mintAuthorityScore?.bandKey ?? null,
         mintAuthorityScoreLabel: mintAuthorityScore?.scoreLabel ?? null,

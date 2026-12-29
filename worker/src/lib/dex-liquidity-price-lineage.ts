@@ -17,12 +17,9 @@ import { CURVE_POOL_CONFIGS, type CurvePoolConfig } from "@shared/lib/curve-pool
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
-import type { DexPriceObs } from "../cron/dex-liquidity/types";
+import type { DexObservationLineage, DexPriceLineage, DexPriceObs } from "./dex-market-primitives/types";
 
-export interface DexPriceLineage {
-  pricePoolKeys?: readonly string[];
-  upstreamKeys?: readonly string[];
-}
+export type { DexPriceLineage };
 
 type ChallengerLineage = DexPriceLineage & {
   observedAt?: number | null;
@@ -74,12 +71,6 @@ export function readDexPriceLineage(value: unknown): DexPriceLineage {
     }
   }
   return { ...(pools ? { pricePoolKeys: pools } : {}), ...(upstream ? { upstreamKeys: upstream } : {}) };
-}
-
-export interface DexObservationLineage {
-  upstreamKeys: string[];
-  providerFamily: string | null;
-  venueFamily: string | null;
 }
 
 export const CURVE_USDC_USD_VENUE_KEY = "venue:bitstamp";

@@ -13,7 +13,7 @@ import {
   isDexExecutionProfileAdmittedForScoring,
 } from "@shared/lib/p4-exit-route-capability-policy";
 import { initSourcePoolGraph } from "../pool-helpers";
-import { buildPoolFingerprint } from "../pool-normalization";
+import { buildPoolFingerprint } from "../../../lib/dex-market-primitives/pool-normalization";
 import { getDexGroupLineage } from "../../../lib/dex-liquidity-price-lineage";
 import { projectRetainedPoolPrice } from "../scoring-helpers";
 import {

@@ -4,7 +4,7 @@ import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEX_VOLUME_COVERAGE_MIN, resolveVolumeActivityComponent } from "@shared/lib/dex-volume-availability";
-import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "./scoring-stage-contract";
+import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "../../lib/dex-cron-constants";
 import { DexLiquidityCleanReferenceSchema, type DexLiquidityCronMetadata, type DexLiquidityProtocolTvlQuarantine } from "../../lib/schemas";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
 import type { DexPriceObs, FullScoreResult, GlobalAgg, LiquidityMetrics, PoolIdentitySummary } from "./types";

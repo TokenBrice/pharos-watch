@@ -16,7 +16,7 @@ import type { FaqItem } from "@/lib/faq";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { ChainTypeBadge } from "@/components/chain-type-badge";
 import { ShareButton } from "@/components/share-button";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { ChainsFaq, ChainsLeaderboardClient } from "./client";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { getChainDirectoryEntries, type ChainDirectoryEntry } from "./static-chain-content";

@@ -10,9 +10,9 @@ import { fetchSolanaAccountBatch } from "../../../lib/chain-observation";
 import { buildNativeDexExecutionTarget } from "../../measured-execution/inventory";
 import { buildNativeDexGenerationId, captureNativeDexPublisherFence, publishNativeDexGeneration, pruneNativeDexGenerations } from "../../measured-execution/native-generation-store";
 import { loadTrackedStablecoinMaps } from "../orchestrator-phases/lookups";
-import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../source-pagination-state";
+import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../../../lib/dex-market-primitives/source-pagination-state";
 import { decodeWhirlpool, fetchWhirlpoolSnapshot, ORCA_WHIRLPOOL_PROGRAM_ID, quoteWhirlpoolExactIn } from "../../../lib/solana-whirlpool/whirlpool-quote";
-import { decodeRaydiumPool, fetchRaydiumSnapshot, RAYDIUM_CLMM_PROGRAM_ID, quoteRaydiumExactIn } from "./raydium-clmm-quote";
+import { decodeRaydiumPool, fetchRaydiumSnapshot, RAYDIUM_CLMM_PROGRAM_ID, quoteRaydiumExactIn } from "../../../lib/dex-market-primitives/raydium-clmm-quote";
 
 const MAX_POOLS = 4;
 const MAX_RETAINED_CANDIDATES = 64;

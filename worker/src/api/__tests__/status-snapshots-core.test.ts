@@ -41,7 +41,7 @@ import {
   fixtureDependencyHealthModule,
   fixtureCRON_INTERVALS,
 } from "./status.test-support";
-import { TELEGRAM_PENDING_CAPACITY_SQL } from "../../telegram/outbox/pending-capacity";
+import { TELEGRAM_PENDING_CAPACITY_SQL } from "../../telegram/delivery/pending-capacity";
 
 
 const rawSnapshotQuery = (rows: MockTableConfig["rows"]) => queryBinds("FROM cache WHERE key = ?", [STATUS_RAW_SNAPSHOT_CACHE_KEY], rows);

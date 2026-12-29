@@ -1,42 +1,42 @@
 /**
- * OpenAPI field descriptions for SharedComponents.$defs — Shard 1/4.
+ * OpenAPI field descriptions for named OpenAPI component schemas — Shard 1/4.
  *
  * Grounded in owning Zod schemas under `shared/types/` and aligned with
  * `scripts/lib/openapi-field-dictionary/index.ts` resolution precedence:
  *   1. Exact dotted path (`SHARED_DEFS_PATH_PART_1` -> `SCHEMA_PATH_DESCRIPTIONS`)
- *   2. Shared-def local property (`SHARED_DEFS_PART_1` -> `SHARED_DEF_FIELD_DESCRIPTIONS`)
+ *   2. Component-local property (`SHARED_DEFS_PART_1` -> `SCHEMA_FIELD_DESCRIPTIONS`)
  */
 
 export const SHARED_DEFS_PATH_PART_1: Record<string, string> = {
-  // Shared_array_hcebe7102d345 (`ReserveBoundedFactOutputSchema`) nested-path disambiguations
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.scope.kind":
+  // ReserveBoundedFact (`ReserveBoundedFactOutputSchema`) nested-path disambiguations
+  "ReserveBoundedFact.scope.kind":
     "Granularity discriminator for the bounded-fact scope (`reserve-envelope`, `exposure`, or `sub-instrument`).",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.scope.instrumentId":
+  "ReserveBoundedFact.scope.instrumentId":
     "Identifier of the specific sub-instrument within the referenced reserve exposure targeted by this fact.",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.scope.coverageAsOfSec":
+  "ReserveBoundedFact.scope.coverageAsOfSec":
     "Unix-second (UTC) snapshot timestamp for `scope.coveredShare`, matching the fact `asOfSec`.",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.provenance.kind":
+  "ReserveBoundedFact.provenance.kind":
     "Provenance mode (`reviewed-research` for analyst-verified terms or `producer-observation` for automated telemetry).",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.maximumTerm.unit":
+  "ReserveBoundedFact.maximumTerm.unit":
     "Calendar unit (`days` or `calendar-months`) for the contractual maximum maturity term.",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.allocations.maximumTerm":
+  "ReserveBoundedFact.allocations.maximumTerm":
     "Maximum permitted maturity term (`value` and `unit`) for this eligible asset class, or null when uncapped.",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.allocations.maximumTerm.unit":
+  "ReserveBoundedFact.allocations.maximumTerm.unit":
     "Calendar unit (`days` or `calendar-months`) for this eligible asset class's maximum maturity term.",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.instruments.denomination":
+  "ReserveBoundedFact.instruments.denomination":
     "Currency or unit denomination of this holding's `grossMarkedValue`, matching the parent fact `denomination`.",
-  "SharedComponents.$defs.Shared_array_hcebe7102d345.businessDayTerms.stages.businessDays":
+  "ReserveBoundedFact.businessDayTerms.stages.businessDays":
     "Non-negative integer business days allocated to this sequential realization or payment stage.",
 
-  // Shared_Union_hf2ac9d6bcb05 (`SafetyScoreV9BreakdownsSchema`) pillar-specific component lists
-  "SharedComponents.$defs.Shared_Union_hf2ac9d6bcb05.backing.components":
+  // SafetyScoreV9Breakdowns (`SafetyScoreV9BreakdownsSchema`) pillar-specific component lists
+  "SafetyScoreV9Breakdowns.backing.components":
     "Sorted Backing pillar reserve-exposure, residual, concentration, and mechanism scoring components.",
-  "SharedComponents.$defs.Shared_Union_hf2ac9d6bcb05.control.components":
+  "SafetyScoreV9Breakdowns.control.components":
     "Sorted Control pillar authority components (`mint`, `oracle`, `bridge`, `inventory`) scored by binding minimum.",
 };
 
 export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
-  Shared_array_hcebe7102d345: {
+  ReserveBoundedFact: {
     factKey: "Stable unique key identifying this bounded reserve fact within the reserve snapshot.",
     scope: "Target coverage scope of the bounded fact (`reserve-envelope`, `exposure`, or `sub-instrument`).",
     coveredShare: "Fraction (0-1) of the reserve exposure represented by the targeted sub-instrument, or null when unmeasured.",
@@ -96,11 +96,10 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     name: "Human-readable name of an individual sequential settlement stage within `businessDayTerms.stages`.",
   },
 
-  Shared_Union_hf2ac9d6bcb05: {
+  SafetyScoreV9Breakdowns: {
     backing: "Detailed Backing pillar breakdown covering evaluated and published scores, adjustments, sub-groups, and components.",
     evaluatedScore: "Pillar score (0-100) before pillar-level adjustments, or null when excluded or unavailable.",
     publishedScore: "Published pillar score (0-100) after pillar-level adjustments, or null when excluded or unavailable.",
-    aggregationDisposition: "Pillar aggregation disposition (`included`, `excluded-a-b`, or `unavailable`); defaults to `included`.",
     aggregationWeight: "Effective weight (0-1) assigned to this pillar in composite quality aggregation; 0 when excluded.",
     adjustments: "Ordered pillar-level score adjustments reconciling `evaluatedScore` to `publishedScore`.",
     groups: "Canonical Backing sub-groups (`reserves` and `mechanism`) summarizing weighted component scores.",
@@ -115,7 +114,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     controlDetails: "Deduplicated control-authority records referenced by index from `control.components[].controlDetailRefs`.",
   },
 
-  Shared_account_accruedMethod_adapter_hd3179bdf3428: {
+  LenderBookMorphoMarket: {
     account: "Canonical lowercased EVM address (`0x` + 40 hex) of the lender vault or adapter account holding the Morpho position.",
     adapter: "Canonical lowercased EVM address of the VaultV2 adapter contract holding the position, or null for direct vaults.",
     morpho: "Canonical lowercased EVM address of the Morpho Blue core singleton contract read at the pinned block.",
@@ -139,7 +138,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     collateralMode: "Market collateralization mode (`collateralized` when `collateralToken` is non-zero, or `unsecured`).",
   },
 
-  Shared_admittedCount_admittedPairs_disabledCount_haf78a80d5428: {
+  MintBurnPublication: {
     evaluatedAt: "Unix-second (UTC) timestamp when mint/burn leg admission and publication readiness were evaluated.",
     requiredBaselineSec: "Minimum continuous scanned baseline history in seconds required before a mint/burn leg is admitted.",
     legsScope: "Present as `non-admitted` when `legs` omits admitted entries and reports only pending or disabled legs.",
@@ -159,16 +158,11 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     frontierAgeSec: "Elapsed age in seconds between `evaluatedAt` and this leg's latest scanned block frontier, or null.",
   },
 
-  Shared_completeness_confidence_deploymentRefs_hb668e37f9ac9: {
+  ReserveStandingStructureObservation: {
     scopeId: "Stable identifier naming the reviewed reserve-coverage scope for this standing-structure observation.",
-    liabilityBookKey: "Canonical liability book key identifying the token obligations covered by this reserve scope.",
-    deploymentRefs: "Normalized B4 economic deployment keys covered by this standing-structure reserve observation.",
     confidence: "Reviewer confidence classification (`verified` or `unknown`) for this standing-structure observation.",
     sources: "Primary-source URLs with fetch timestamps and SHA-256 digests substantiating this reserve observation.",
-    reviewedAtSec: "Unix-second (UTC) timestamp when a human reviewer last verified this reserve observation.",
-    expiresAtSec: "Unix-second (UTC) timestamp after which this standing-structure review expires and must be renewed.",
     sourceGeneration: "Generation identifier of the upstream source artifact or review bundle behind this observation.",
-    sourceSha256: "Lowercase 64-character SHA-256 hex digest of the underlying source artifact.",
     completeness: "Scope coverage completeness classification (`complete`, `partial`, or `unknown`).",
     obligations: "Enumerated liability-book obligation entries recording inclusion disposition (`included`, `omitted`, `unresolved`) and reason.",
     kind: "Fixed discriminator (`standing-structure`) identifying a static legal/structural reserve observation without a balance snapshot.",
@@ -176,7 +170,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     instrumentKey: "Canonical identifier of the governing legal or financial instrument defining the standing reserve structure.",
   },
 
-  Shared_Union_heacc1eb1b769: {
+  ExitRouteScope: {
     kind: "Exit-route scope discriminator (`chain-contract`, `venue`, `issuer`, or `protocol`).",
     chain: "Canonical Pharos blockchain slug where the smart contract, pool, or protocol exit route operates.",
     contractOrPoolId: "On-chain contract address or canonical DEX pool identifier for a `chain-contract` exit route.",
@@ -185,7 +179,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     issuerId: "Canonical issuer identifier for a direct `issuer`-scoped primary redemption route.",
   },
 
-  Shared_array_h837c530d34b4: {
+  SafetyScoreV9DeploymentRiskAdjustment: {
     signalKey: "Canonical key identifying the deployment-risk signal that triggered this score adjustment.",
     sourceSignalKeys: "Unique sorted underlying signal keys aggregated into this deployment-risk adjustment.",
     riskEventKey: "Identifier of the shared failure or risk event modeled by this deployment adjustment.",
@@ -200,14 +194,12 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     reason: "Human-readable explanation of the deployment risk exposure and any authority-overlap handling.",
   },
 
-  Shared_blockHash_blockNumber_blockTimestamp_h9fbaedaecee0: {
+  SolidlyPoolExecutionState: {
     variant: "Solidly-v2 DEX fork variant (`aerodrome` or `velodrome`) whose exact pool state was captured.",
     stable: "Fixed `true` flag confirming the pool uses the Solidly stable-pair (`x^3*y + y^3*x`) invariant.",
     reserve0: "Positive raw integer reserve balance of token 0 in smallest base units at the pinned block.",
     reserve1: "Positive raw integer reserve balance of token 1 in smallest base units at the pinned block.",
     fee: "Non-negative integer pool swap fee in basis points (`0..9999`, where `feeRate = fee / 10000`).",
-    blockHash: "32-byte hex EVM block hash (`0x` + 64 hex) pinning the captured Solidly pool state.",
-    blockTimestamp: "Unix-second (UTC) block timestamp of the pinned EVM block where pool reserves were read.",
     factoryAddress: "EVM contract address (`0x` + 40 hex) of the Aerodrome or Velodrome pool factory.",
     poolAddress: "EVM contract address (`0x` + 40 hex) of the captured Solidly stable pool.",
     verifiedQuoteCount: "Number of on-chain quote verification checks that passed against the local Solidly simulator.",
@@ -215,7 +207,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     capacityChecks: "Optional per-notional binary-search execution proofs verifying executable USD capacity within cost bounds.",
   },
 
-  Shared_assessmentId_createdAt_createdBy_h35c119c18a8c: {
+  DdrPredictionErratum: {
     id: "Primary database identifier of this DDR prediction erratum record.",
     state: "Fixed lifecycle marker (`invalidated`) indicating the referenced frozen DDR prediction was invalidated.",
     publicPredictionId: "Identifier of the invalidated frozen `public_prediction` record.",
@@ -229,7 +221,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     createdBy: "Identifier of the operator or automated workflow that recorded the erratum.",
   },
 
-  Shared_correctCount_durationScoredCount_invalidatedCount_h259d4f9ad03a: {
+  DdrrStablecoinSummary: {
     reviewedRowCount: "Total DDRR reviewed rows for this stablecoin across forecasts, no-calls, coverage, and invalidations.",
     reviewedForecastCount: "Count of frozen DDR predictions reviewed for this stablecoin.",
     scoredCount: "Count of reviewed DDR forecasts for this stablecoin with a scored directional verdict.",
@@ -243,7 +235,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     medianAbsoluteDurationErrorSec: "Median absolute error in seconds between predicted and actual remaining duration, or null when unscored.",
   },
 
-  Shared_capacityProfileConfidence_dailyLimitUsd_eventualUsd_h789da77ac95e: {
+  RedemptionCapacityProfile: {
     immediateUsd: "Estimated immediately redeemable capacity in USD available without waiting for a daily reset or queue, or null.",
     dailyLimitUsd: "Estimated 24-hour redemption capacity cap in USD, or null when uncapped or unobserved.",
     queuedUsd: "Estimated redemption capacity in USD accessible through a withdrawal queue, or null when unqueued or unobserved.",
@@ -256,7 +248,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     exitRouteObservations: "Same-notional redemption exit-route observations embedded in this capacity profile.",
   },
 
-  Shared_classId_code_controlRef_hf04989edce11: {
+  SafetyScoreV9IssuanceDiagnosticExemplar: {
     code: "Machine-readable V9 issuance-process diagnostic code naming the failed or unresolved governance/operational gate.",
     gate: "Issuance-process evaluation gate identifier (`shared`, `D29`, `D30`, `D32`, `H0`, `H1`, `H2`, `H3`, or `H4`).",
     controlRef: "Canonical deployment reference (`chain:address` or B4 key) of the affected control contract, or null.",
@@ -268,7 +260,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     evidenceRefCount: "Total count of supporting evidence references before exemplar truncation (0 iff `evidenceRefIds` is empty).",
   },
 
-  Shared_generation_kind_observation_h89343c70e005: {
+  SelectedPegReferenceDirect: {
     kind: "Selected peg-reference source class (`fx` for live FX feed or `fallback` for carried/fallback reference).",
     generation: "Producer generation identifier of the FX or fallback reference snapshot selected for this peg.",
     observation: "Underlying FX reference rate observation (`pegKey`, `usdPerUnit`, `source`, `cadence`, and clocks).",
@@ -280,8 +272,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     repricing: "Optional session-open repricing metadata comparing the pre-close reference against the first in-session tick.",
   },
 
-  Shared_array_hd00ba99cced1: {
-    upstreamAssetId: "Canonical Pharos ID of the upstream reserve or collateral asset in this dependency basket.",
+  SafetyScoreV9BasketDependency: {
     weight: "Normalized basket exposure weight (0-1 fraction) of this upstream asset within the dependent asset's reserves.",
     score: "Upstream asset Backing-pillar or effective score (0-100) entering the basket calculation, or null when unavailable.",
     collateralParentScore: "Premium-free whole-card Safety Score (0-100) of the upstream collateral parent, distinct from Backing-only `score`.",
@@ -291,7 +282,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     provenance: "Source, evidence date, and optional custodian/intermediary provenance backing this basket dependency edge.",
   },
 
-  Shared_coinCount_eventCount_incidentCount_hc516ee517fef: {
+  DdrLineage: {
     trainingWindow: "Empirical historical depeg training interval (`start` and `end` in Unix seconds UTC) used by DDR.",
     start: "Inclusive start timestamp in Unix seconds (UTC) of the DDR historical training window.",
     end: "Inclusive end timestamp in Unix seconds (UTC) of the DDR historical training window.",
@@ -302,7 +293,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     trainingRowsTruncated: "True when the database query hit its row cap and truncated historical DDR training rows.",
   },
 
-  Shared_Union_h8ead548ff953: {
+  V9OpenEvidence: {
     semantics: "Fixed counting-semantics discriminator (`open-question-v1`) governing this open-evidence summary.",
     totals: "Publication-wide question and obligation counts partitioned across `open`, `issuer`, and `documentation` buckets.",
     owners: "Headline `open`-bucket question and obligation counts broken down by evidence responsibility owner (and `mixed`).",
@@ -312,7 +303,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     byCard: "Sorted per-card open-evidence and documentation obligation tallies; omitted cards carry zero obligations.",
   },
 
-  Shared_capacityEvidenceQuality_feeEvidenceQuality_holderCohortBreadth_hadc9405f732e: {
+  RedemptionConfidenceDetails: {
     capacityEvidenceQuality: "Sub-score (0-100) rating reliability and directness of the redemption capacity evidence.",
     feeEvidenceQuality: "Sub-score (0-100) rating precision and verification quality of the redemption fee evidence.",
     routeStatusFreshness: "Sub-score (0-100) rating recency of the operational route-status verification.",
@@ -322,7 +313,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     reasons: "Human-readable diagnostic notes explaining confidence deductions or caveats in this redemption model.",
   },
 
-  Shared_detail_id_label_h991dcd02f657: {
+  DigestForwardLookOutcome: {
     id: "Unique identifier of this evaluated forward-look outcome record.",
     triggerId: "Identifier of the prior digest `nextTriggers` entry whose condition was evaluated.",
     label: "Concise reader-facing title summarizing the monitored condition or threshold.",
@@ -332,7 +323,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     sourceDate: "UTC calendar date (`YYYY-MM-DD`) of the prior edition that originally published the trigger, or null.",
   },
 
-  Shared_freezeExposure_freezeLookthrough_governance_h8e7743c296ce: {
+  SafetyScoreV9AccessPosture: {
     transfer: "Token transfer restriction posture (`permissionless`, `restrictable`, `permissioned`, or `unknown`).",
     freezeExposure: "Balance-freeze exposure classification (`none-known`, `upstream`, `direct`, `possible`, or `unknown`).",
     primaryExit: "Primary redemption access posture (`permissionless`, `eligibility-gated`, `issuer-discretionary`, `none`, `undisclosed`, or `unknown`).",
@@ -343,16 +334,15 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     freezeLookthrough: "Optional diagnostic lookthrough quantifying upstream reserve freeze reach across holdings, or null.",
   },
 
-  Shared_array_h17a0332731d0: {
+  SafetyScoreV9DependencyCoverageEntry: {
     upstreamLabel: "Human-readable name of the upstream reserve or dependency entity from the source disclosure.",
-    upstreamAssetId: "Canonical Pharos stablecoin ID of the upstream asset, or null when `identityVerified` is false or untracked.",
     share: "Exposed reserve share (0-1 fraction) attributable to this upstream entity, or null when unquantified.",
     reason: "Explanation of why this upstream dependency is unmapped, partially verified, or excluded from scoring.",
     sourceAsOf: "Date or timestamp string indicating when the underlying dependency disclosure was reported, or null.",
     identityVerified: "True when the upstream entity was conclusively matched to a canonical tracked Pharos asset ID.",
   },
 
-  Shared_burnCompleteness_completeness_mintCompleteness_hdf47f3a67893: {
+  MintBurnClassification: {
     completeness: "Overall mint/burn event classification completeness for this window (`complete`, `partial`, or `unknown`).",
     mintCompleteness: "Classification completeness for mint events in this window (`complete`, `partial`, or `unknown`).",
     burnCompleteness: "Classification completeness for burn events in this window (`complete`, `partial`, or `unknown`).",
@@ -361,7 +351,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     unavailableReason: "Cause of withheld classified flow metrics (`classification-unresolved` or `classification-unknown`), or null when complete.",
   },
 
-  Shared_documentation_factPathPrefixes_facts_h13d6f45a43a2: {
+  SafetyScoreV9EvidenceResponsibility: {
     semantics: "Fixed evidence-accounting discriminator (`limiting-fact-cause-v2`) governing this responsibility trace.",
     totalFactCount: "Total count of causal evidence-fact tuples present in `facts`.",
     facts: "Compact 7-element causal fact tuples recording reason code, path, source gap, owner, criticality, cause, and gap refs.",
@@ -370,7 +360,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     documentation: "Optional additive T2 summary isolating documentation-classified non-critical facts and reason counts.",
   },
 
-  Shared_array_h446e52b5f828: {
+  SafetyScoreV9NrReason: {
     code: "Canonical Safety Score V9 reason code naming the gap, exclusion, or condition causing `NR` or withhold.",
     message: "Human-readable explanation of the condition that prevented full rating of the asset.",
     field: "Exact input or card field path implicated by this `NR` reason, or null when asset-wide.",
@@ -378,7 +368,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     causes: "V9 evidence cause codes (`C` issuer nondisclosure, `U` unresearched, or `D` measured adverse) behind this reason.",
   },
 
-  Shared_basis_current_dayAgo_hbbe2077355cf: {
+  DigestSupplyQuantityEvidence: {
     basis: "Fixed quantity-basis marker (`native-quantity`) indicating supply deltas were computed in native token units.",
     current: "Latest native-unit circulating supply checkpoint (`quantity` and Unix-second UTC `observedAt`).",
     weekAgo: "Prior-week native-unit circulating supply checkpoint (`quantity` and Unix-second UTC `observedAt`).",
@@ -386,7 +376,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     valuationObservedAt: "Unix-second (UTC) observation timestamp of `valuationPriceUsd` used to value native supply deltas.",
   },
 
-  Shared_burnCompleteness_completeness_mintCompleteness_h55af73ca7b96: {
+  MintBurnValuation: {
     completeness: "Overall USD valuation completeness for this flow window (`complete`, `partial`, or `unknown`).",
     mintCompleteness: "USD valuation completeness for counted mint events (`complete`, `partial`, or `unknown`).",
     burnCompleteness: "USD valuation completeness for counted effective burn events (`complete`, `partial`, or `unknown`).",
@@ -394,7 +384,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     unpricedBurnEventCount: "Count of effective burn events lacking a USD valuation in hours with recorded coverage.",
   },
 
-  Shared_detail_id_label_h5692aceab480: {
+  DigestRiskTapeItem: {
     id: "Stable identifier for this daily digest risk-tape metric slot.",
     label: "Concise display label naming the headline risk or market metric on the risk tape.",
     value: "Formatted metric reading shown on the digest risk tape (e.g. score, percentage, or USD figure).",
@@ -402,7 +392,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     detail: "Optional short context string clarifying the delta, threshold, or caveat behind `value`.",
   },
 
-  Shared_binding_kind_limit_h8ce32fb62f02: {
+  SafetyScoreV9Cap: {
     kind: "Specific Safety Score V9 cap rule identifier (e.g. active-depeg severity or wrapper parent cap).",
     limit: "Maximum Safety Score ceiling (0-100) imposed by this cap rule.",
     source: "Policy source category that triggered the cap (`active-depeg`, `parent`, `track-record`, `realized-holder-loss`, or `speculative-credit`).",
@@ -410,7 +400,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     binding: "True when this cap actively constrained the asset's published Safety Score.",
   },
 
-  Shared_basket_cycleBlocked_reasonCodes_hbb1a06955ef8: {
+  SafetyScoreV9CardDependencies: {
     serial: "Sorted serial/wrapper upstream dependencies whose scores directly cap or transmit into this asset.",
     basket: "Sorted reserve-basket upstream dependencies weighted by reserve exposure share.",
     roles: "Optional sorted economic-role dependency edges targeting specific pillars (`exit` or `control`).",
@@ -418,160 +408,157 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     reasonCodes: "Unique sorted Safety Score V9 reason codes generated while resolving this asset's dependencies.",
   },
 
-  Shared_array_hc49ee061edea: {
+  V9OpenEvidenceReason: {
     code: "Canonical Safety Score V9 reason code grouped in the publication-level open-evidence summary.",
     bucket: "Disjoint open-evidence bucket (`documentation`, `issuer`, or `open`) counted by this reason row.",
     questions: "Count of unique open-evidence questions in `bucket` attributed to this reason `code`.",
     obligations: "Count of distinct evidence obligations in `bucket` attributed to this reason `code`.",
   },
 
-  Shared_candidateId_factSetDigest_resultDigest_h618451346663: {
+  ReportCardsV9PublicationSource: {
     candidateId: "Identifier of the Safety Score V9 publication candidate promoted into this accepted snapshot.",
     factSetDigest: "Lowercase 64-character SHA-256 hex digest of the compiled V9 input fact set.",
     resultDigest: "Lowercase 64-character SHA-256 hex digest of the deterministic V9 evaluation result payload.",
     sourceGenerations: "Map of upstream producer lane names (e.g. `dex`, `reserves`, `peg`) to consumed generation IDs.",
   },
 
-  Shared_endpoint_evidenceId_maximumCompletionSec_h66497ddcd863: {
+  ExitExecutionSettlement: {
     endpoint: "Settlement destination or final payout rail identifier certified by the execution certificate.",
     maximumCompletionSec: "Proven upper bound on settlement completion latency in non-negative integer seconds, or null if unproven.",
     evidenceId: "Identifier of the reviewed evidence record establishing the settlement endpoint and completion bound.",
     scope: "Optional marker (`executed-input-only`) clarifying that settlement certification covers only executed input.",
   },
 
-  Shared_delta_kind_scoreAfter_h16b9812fdaac: {
+  SafetyScoreV9PillarAdjustment: {
     kind: "Pillar adjustment stage (`unresolved-deployment-share`, `operational-resilience-credit`, or `dependency-limit`).",
     scoreBefore: "Pillar score (0-100) immediately before applying this adjustment stage.",
     scoreAfter: "Pillar score (0-100) immediately after applying this adjustment stage.",
     delta: "Signed score change in points (-100 to +100) equal to `scoreAfter - scoreBefore`.",
   },
 
-  Shared_assets_newestReviewedAtSec_oldestReviewedAtSec_h0fe46b3b76d2: {
+  V9OpenEvidenceIssuerSummary: {
     questions: "Total count of issuer-nondisclosure (`C`) questions across the Safety Score V9 publication.",
     assets: "Count of distinct tracked assets carrying at least one issuer-nondisclosure (`C`) question.",
     oldestReviewedAtSec: "Earliest Unix-second (UTC) issuer-nondisclosure review timestamp across the publication, or null if none.",
     newestReviewedAtSec: "Latest Unix-second (UTC) issuer-nondisclosure review timestamp across the publication, or null if none.",
   },
 
-  Shared_blockHash_blockNumber_blockTimestamp_hf084ffc817e8: {
-    blockHash: "32-byte hex EVM block hash (`0x` + 64 hex) pinning the AMM execution state capture.",
-    blockTimestamp: "Unix-second (UTC) timestamp of the pinned EVM block for the AMM execution capture.",
+  DexAmmExecutionEvidence: {
     inputReference: "Pinned USD reference price, source ID, and observation timestamp for the swapped input asset.",
     outputReference: "Pinned USD reference price, source ID, and observation timestamp for the received output asset.",
   },
 
-  Shared_knownAmountUsd_totalEvents_unavailableAmountEvents_h306e9b20327b: {
+  DigestBlacklistSummary: {
     totalEvents: "Total unsuppressed on-chain blacklist or freeze events recorded during the closed UTC day.",
     knownAmountUsd: "Aggregate USD value across `valuedEvents`, or null when no event amount could be priced.",
     valuedEvents: "Count of blacklist events on the UTC day whose affected token amount was priced in USD.",
     unavailableAmountEvents: "Count of blacklist events on the UTC day whose USD amount was unavailable rather than zero.",
   },
 
-  Shared_Union_h9bb2302f5554: {
+  DexPriceCheck: {
     agrees: "True when the TVL-weighted DEX reference price agrees with the primary price within tolerance.",
     sourcePools: "Number of admitted DEX liquidity pools contributing to the DEX price cross-check.",
     sourceTvl: "Total TVL in USD across the DEX pools contributing to the DEX price cross-check.",
   },
 
-  Shared_Union_hf48270966ae9: {
+  SafetyScoreV9ExitDiversification: {
     routeKey: "Canonical key identifying the secondary independent exit route granting the diversification bonus.",
     routeLabel: "Human-readable label of the secondary independent exit route granting the diversification bonus.",
     bonus: "Additive Exit Capacity pillar score bonus (0-100 points) credited for independent route diversification.",
   },
 
-  Shared_array_ha8b508f7e310: {
+  YieldRankingsWarning: {
     code: "Machine-readable warning code identifying a yield rankings degradation or coverage caveat.",
     message: "Human-readable explanation of the active yield rankings warning.",
     reasons: "Optional list of granular sub-reason codes detailing the underlying causes of the warning.",
   },
 
-  Shared_assetId_capIndices_deploymentAdjustmentIndices_h6ba6cd5ae176: {
+  SafetyScoreV9CommonModePricedEffect: {
     assetId: "Canonical Pharos ID of the common-mode group member whose card carries these priced effects.",
     capIndices: "Unique sorted zero-based indices into the member card's `caps` array linked to this common-mode group.",
     deploymentAdjustmentIndices: "Unique sorted zero-based indices into the member card's `scoreTrace.deploymentRisk.adjustments` array.",
   },
 
-  Shared_cutoffAt_generationId_schemaVersion_h0722d21da37b: {
+  YieldPublicationMetadata: {
     generationId: "Opaque identifier of the yield publication generation served by this response, or null when unavailable.",
     cutoffAt: "Unix-second (UTC) ingestion cutoff timestamp bounding observations admitted to this generation, or null.",
     status: "Publication lifecycle state of the yield generation (`staged`, `published`, or `failed`), or null.",
   },
 
-  Shared_hash_number_timestamp_hac98a664d8fc: {
+  ExitExecutionPinnedBlock: {
     number: "Non-negative integer on-chain block height at which the exit execution attempt was simulated.",
     hash: "Block hash string identifying the exact pinned chain block for the execution attempt.",
     timestamp: "Unix-second (UTC) block timestamp of the pinned block for the execution attempt.",
   },
 
-  Shared_pegAdjustedScore_qualityScore_score_h266836dec030: {
+  SafetyScoreV9LegacyAliases: {
     qualityScore: "Fixed compatibility mapping (`weighted-pillar-mean`) documenting the legacy `qualityScore` card alias.",
     pegAdjustedScore: "Fixed compatibility mapping (`post-deployment-pre-cap-score`) documenting the legacy `pegAdjustedScore` alias.",
     score: "Fixed compatibility mapping (`post-cap-public-score`) documenting the legacy top-level `score` card field.",
   },
 
-  Shared_aggregationDisposition_pricedUnknown_score_h017c58cf9f19: {
+  V9EvidencePillar: {
     score: "Projected Safety Score V9 pillar score (0-100), or null when excluded or unavailable.",
-    aggregationDisposition: "Pillar aggregation disposition (`included`, `excluded-a-b`, or `unavailable`); omitted defaults to `included`.",
     pricedUnknown: "Present when an excluded/unavailable pillar entered aggregation at a policy bounded-uncertainty score.",
   },
 
-  Shared_firstInSessionObservedAtSec_preCloseUsdPerUnit_sessionOpenedAtSec_hd4791e4e63b7: {
+  FxRepricing: {
     source: "FX reference provider supplying the session-open repricing quote (matches the parent observation provider).",
     preCloseUsdPerUnit: "Last USD-per-unit reference rate observed prior to market close before the new session opened, or null.",
     firstInSessionObservedAtSec: "Unix-second (UTC) timestamp of the first FX observation recorded after `sessionOpenedAtSec`.",
   },
 
-  Shared_ageSeconds_freshBudgetSec_generationId_h6ae1f23b08de: {
+  ChainsFreshnessDependency: {
     generationId: "Accepted generation identifier of this upstream dependency snapshot, or null when unversioned or unavailable.",
     status: "Independent freshness verdict of this dependency (`fresh`, `degraded`, `stale`, or `unavailable`).",
     reason: "Machine-readable cause explaining a non-fresh or unavailable dependency status, or null when fresh.",
   },
 
-  Shared_array_hde4806adb970: {
+  V9OpenEvidenceDocumentationReason: {
     reason: "Documentation-class reason code (`no-scoring-path`, `unknown-scores-as-no-credit`, `unscored-diagnostic`, `coverage-label`, `immaterial-deployment`, or `reserve-dust`).",
     datums: "Count of documentation-classified evidence datums carrying this exact reason code.",
   },
 
-  Shared_backing_control_exit_h27ac35653406: {
+  V9EvidencePillars: {
     backing: "Compact Backing pillar score, aggregation disposition, and optional priced-unknown metadata.",
     exit: "Compact Exit Capacity pillar score, aggregation disposition, and optional priced-unknown metadata.",
     control: "Compact Control pillar score, aggregation disposition, and optional priced-unknown metadata.",
   },
 
-  Shared_cause_score_h2821952fca6f: {
+  V9PillarPricedUnknown: {
     cause: "Evidence cause code (`C` issuer nondisclosure or `U` unresearched) governing this priced-unknown pillar.",
     score: "Policy bounded-uncertainty score (0-100) substituted for the unknown pillar during composite aggregation.",
   },
 
-  Shared_dexMaxAgeSec_dexObservedAtSec_h790610d4ea43: {
+  SafetyScoreV9PillarFreshness: {
     dexMaxAgeSec: "Maximum permitted DEX observation age in non-negative integer seconds for Exit pillar freshness.",
     dexObservedAtSec: "Per-card DEX observation timestamps in Unix seconds (UTC) aligned by index to `cards`; null when unobserved.",
   },
 
-  Shared_kind_valueUsd_h4321600c0358: {
+  MintBurnSignedNetBound: {
     kind: "Direction of the proven one-sided net-flow bound (`lower` for net >= `valueUsd`, `upper` for net <= `valueUsd`).",
     valueUsd: "Signed USD boundary value proving a lower or upper bound on a withheld partially valued net flow.",
   },
 
-  Shared_rootIds_selection_h5eff13182f0c: {
+  DependencyScenarioCohort: {
     rootIds: "Canonical Pharos IDs (up to 15) of root stablecoins selected for systemic contagion stress scenarios.",
     selection: "Identifier or rule label describing how `rootIds` were selected for this scenario cohort.",
   },
 
-  Shared_acceptedPublicationGenerationId_ageSec_budgetSec_h8c961a1db9c0: {
+  DependencyScenariosFreshness: {
     status: "Scenario artifact freshness verdict (`current`, `earlier-generation`, `stale`, or `unavailable`).",
     reason: "Machine-readable explanation when `status` is not `current`, or null when `status` is `current`.",
   },
 
-  Shared_compositionAsOfSec_maxAgeSec_h662b7492aabf: {
+  V9ReserveCompositionAge: {
     compositionAsOfSec: "Unix-second (UTC) as-of timestamp of the reserve composition rejected for exceeding `maxAgeSec`.",
   },
 
-  Shared_baseInputGenerationId_evaluationBuildDigest_methodologyVersion_h05e0fb9af471: {
+  SafetyScoreV9PublicationIdentity: {
     model: "Safety Score model discriminator (`v9`) identifying an active V9 publication identity.",
   },
 
-  Shared_unsupportedReasons_h5dcef4561628: {
+  RedemptionExitRouteObservationCoverage: {
     unsupportedReasons: "Map of machine-readable capability-gate rejection reason codes to counts of unsupported DEX pools.",
   },
 };

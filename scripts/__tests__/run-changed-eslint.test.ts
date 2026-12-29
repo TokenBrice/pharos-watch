@@ -35,9 +35,8 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     expect([...TYPED_LINT_PATTERNS]).toEqual(readTypedLintPatterns());
   });
 
-  it("identifies architecture-enforced leaf roots while keeping declarations and generated modules in importer scope", () => {
+  it("identifies test/mock leaf roots while keeping src/app, components, declarations, and generated modules in importer scope", () => {
     for (const leaf of [
-      "src/app/page.tsx",
       "worker/src/lib/__tests__/auth.test.ts",
       "src/lib/utils.test.ts",
       "shared/lib/supply.spec.ts",
@@ -46,6 +45,8 @@ describe("run-changed-eslint typed-lint narrowing", () => {
       expect(isLeafNonImportedTypedLintRoot(leaf), leaf).toBe(true);
     }
     for (const nonLeaf of [
+      "src/app/page.tsx",
+      "src/app/pharoswatchbot/app/mini-app-api.ts",
       "shared/data/stablecoins/coins.generated.d.json.ts",
       "shared/lib/editorial-style.generated.ts",
       "src/components/header.tsx",
@@ -61,9 +62,11 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     }
   });
 
-  it("short-circuits unimported component/script and leaf edits without invoking ESLint, while catching imported components", async () => {
+  it("short-circuits unimported route/component/script and test edits while catching app and component hook importers", async () => {
     const cwd = createTempWorkspace({
       "src/app/page.tsx": "export default function Page() { return null; }\n",
+      "src/app/pharoswatchbot/app/mini-app-api.ts": "export const fetchMiniApp = () => 1;\n",
+      "src/app/pharoswatchbot/app/use-mini-app-context.ts": 'import { fetchMiniApp } from "./mini-app-api";\nexport const useMiniAppContext = () => fetchMiniApp();\n',
       "src/components/header.tsx": "export const Header = () => null;\n",
       "src/components/badge.tsx": "export const Badge = () => null;\n",
       "scripts/ci/helper.ts": "export const helper = 1;\n",
@@ -80,6 +83,8 @@ describe("run-changed-eslint typed-lint narrowing", () => {
     expect(selectTypedLintFiles(unimportedChanges, { exists: () => true })).toEqual([]);
     await expect(selectTypedLintWithImporters(unimportedChanges, cwd)).resolves.toEqual([]);
     await expect(selectTypedLintWithImporters(["src/components/badge.tsx"], cwd)).resolves.toEqual(["src/lib/consumer.ts"]);
+    await expect(selectTypedLintWithImporters(["src/app/pharoswatchbot/app/mini-app-api.ts"], cwd))
+      .resolves.toEqual(["src/app/pharoswatchbot/app/use-mini-app-context.ts"]);
 
     const runCommand = vi.fn(async () => ({ status: 0, aborted: false }));
     const prevCwd = process.cwd();

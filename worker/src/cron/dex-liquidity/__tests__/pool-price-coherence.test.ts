@@ -6,7 +6,7 @@ import {
   createPoolPriceCoherenceAdmissionGate,
   evaluatePoolPriceCoherence,
   type PoolPriceCoherenceLegs,
-} from "../pool-price-coherence";
+} from "../../../lib/dex-market-primitives/pool-price-coherence";
 
 // Live GeckoTerminal captures from the Noon USN feedback (2026-09-22/23):
 // the Sophon pools published USD prices for both legs while every pair-ratio

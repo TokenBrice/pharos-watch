@@ -5,8 +5,8 @@ import {
   buildManageAlertsKeyboard,
   cmdForChat,
   followsNothing,
-} from "../webhook/telegram-webhook-messages";
-import { buildOnboardingKeyboard } from "../webhook/telegram-webhook-setup";
+} from "../presentation/messages";
+import { buildOnboardingKeyboard } from "../settings/setup";
 import { loadTelegramChatHealthDiagnostics } from "../store/usage-analytics";
 import { replyWithOptionalMiniApp, type WebhookCommandHandler } from "./context";
 

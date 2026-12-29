@@ -10,7 +10,7 @@ import {
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DeadStablecoin } from "@shared/types/cemetery";
 import { getCache, setCache } from "../../lib/db-cache";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 
 const CEMETERY_SNAPSHOT_CACHE_KEY = "telegram:cemetery-snapshot";
 const CEMETERY_FOOTER_INDEX_CACHE_KEY = "telegram:cemetery-footer-index";

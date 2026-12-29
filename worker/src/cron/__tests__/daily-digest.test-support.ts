@@ -14,7 +14,7 @@ import type { DigestInputData, DigestSafetyContext } from "@shared/types/digest"
 import type {
   EnqueueTelegramDigestEditionResult,
   TelegramDigestDeliveryResult,
-} from "../../telegram/outbox/digest-outbox";
+} from "../../telegram/digest/digest-outbox";
 import { buildDewsStablecoinIdsDigest } from "../../lib/dews-publication-pointer";
 import {
   makeWorkerReportCardsV9Response,

@@ -19,7 +19,7 @@ import { SEVERITY_LABEL, SEVERITY_TEXT_CLASS } from "@shared/lib/classification/
 import { THREAT_BAND_LABELS, isThreatBand } from "@shared/lib/classification";
 import { formatCompactUsd, formatDuration } from "@shared/lib/format";
 import { TAPE_EVENT_SEVERITY_VALUES, type TapeEvent, type TapeEventSeverity } from "@shared/types/tape-event";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface TapeForCoinTeaserProps {

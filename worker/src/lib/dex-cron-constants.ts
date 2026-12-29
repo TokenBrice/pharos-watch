@@ -1,6 +1,9 @@
 import { CRON_INTERVALS, DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
 
 
+/** A scoring stage older than this at consumption is stale; it also bounds the stage valuation clock. */
+export const DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC = 55 * 60;
+
 /** Minimum per-pool liquidity required for a DEX price observation to be stored. */
 export const DEX_PRICE_OBSERVATION_MIN_TVL_USD = 50_000;
 

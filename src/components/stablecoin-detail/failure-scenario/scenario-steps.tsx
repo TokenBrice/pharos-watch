@@ -3,7 +3,7 @@ import { ArrowUp, ExternalLink } from "lucide-react";
 import { DisclosureChevron, DisclosurePanel } from "@/components/disclosure-panel";
 import type { FailureScenarioStage } from "@shared/types/failure-scenarios";
 import { formatAddress } from "@shared/lib/format";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { cn } from "@/lib/utils";
 import {
   CitationLinks,

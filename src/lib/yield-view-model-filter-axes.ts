@@ -11,7 +11,7 @@ import {
   type YieldWatchlistFilter,
 } from "@/lib/yield-view-config";
 
-// Thin compatibility re-export for sibling-owned `src/components/stablecoin-detail/yield-analysis-client.tsx`.
+// Thin compatibility re-export for sibling-owned `src/components/yield/yield-analysis-client.tsx`.
 
 /**
  * Policy 2.0 tokenized funds are not graded on the Safety Score scale. When a

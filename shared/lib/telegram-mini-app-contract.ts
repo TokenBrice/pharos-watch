@@ -11,7 +11,7 @@ import { TELEGRAM_PRESET_IDS } from "./telegram-presets";
 
 export type { TelegramAlertType, TelegramDewsBand, TelegramDepegStepBps } from "./telegram-alert-vocabulary";
 
-export const TELEGRAM_MINI_APP_CONTRACT_VERSION = "10";
+export const TELEGRAM_MINI_APP_CONTRACT_VERSION = "11";
 export const TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM = "mini_app_contract";
 export const TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM = "mini_app_catalog";
 export { TELEGRAM_MINI_APP_CATALOG_VERSION };
@@ -86,9 +86,6 @@ const CoinPatchSchema = z
     dewsMinBand: TelegramDewsBandSchema.nullable().optional(),
     depegStepBps: NullableDepegStepSchema.optional(),
     safetyMode: TelegramSafetyModeSchema.nullable().optional(),
-    launch: z.boolean().optional(),
-    reserve: z.boolean().optional(),
-    freeze: z.boolean().optional(),
   })
   .strict()
   .refine((patch) => Object.keys(patch).length > 0, {
@@ -141,7 +138,7 @@ const BulkDirectRowSchema = z.object({
 }).strict();
 
 const DirectFingerprintSchema = z.string().regex(/^direct-v1-[0-9]+-[0-9a-f]{8}$/);
-const UndoFingerprintSchema = z.string().regex(/^(?:undo-v1-[0-9]+-[0-9a-f]{64}|preview-v1-[0-9]+-[0-9a-f]{8})$/);
+const UndoFingerprintSchema = z.string().regex(/^undo-v1-[0-9]+-[0-9a-f]{64}$/);
 
 const TelegramMiniAppDirectStateProofSchema = z.object({
   preferenceGeneration: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
@@ -156,14 +153,6 @@ const BulkWatchlistUndoSchema = z.object({
 }).strict();
 
 export const TelegramMiniAppOperationSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("preview-bulk-watchlist") })
-    .merge(BulkWatchlistSelectionSchema)
-    .strict(),
-  z.object({
-    kind: z.literal("confirm-bulk-watchlist"),
-    expectedPreferenceGeneration: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-    previewFingerprint: z.string().regex(/^preview-v1-[0-9]+-[0-9a-f]{8}$/),
-  }).merge(BulkWatchlistSelectionSchema).strict(),
   z.object({
     kind: z.literal("apply-bulk-watchlist"),
     expectedPreferenceGeneration: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
@@ -285,7 +274,7 @@ export const TelegramMiniAppOperationSchema = z.discriminatedUnion("kind", [
 export type TelegramMiniAppOperation = z.infer<typeof TelegramMiniAppOperationSchema>;
 export type TelegramMiniAppBulkWatchlistOperation = Extract<
   TelegramMiniAppOperation,
-  { kind: "preview-bulk-watchlist" | "confirm-bulk-watchlist" | "apply-bulk-watchlist" | "undo-bulk-watchlist" }
+  { kind: "apply-bulk-watchlist" | "undo-bulk-watchlist" }
 >;
 export type TelegramSnoozeDurationToken = z.infer<typeof SnoozeDurationTokenSchema>;
 const VersionCapabilitySchema = z.object({

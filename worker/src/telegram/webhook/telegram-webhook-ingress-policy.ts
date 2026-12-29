@@ -5,7 +5,7 @@ import {
   type TelegramCommandPolicy,
 } from "../commands/definitions";
 import { TELEGRAM_BOT_USERNAME } from "@shared/lib/telegram-bot-registration";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { CHAT_COMMAND_FLOOD_LIMIT, CHAT_COMMAND_FLOOD_WINDOW_SEC } from "../common/constants";
 import { classifyTelegramLogError, logTelegramEvent } from "../common/log";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
@@ -14,9 +14,9 @@ import {
   formatAdministratorMentions,
   getCachedChatAdministrators,
   resolveGroupAdminStatus,
-} from "./telegram-webhook-auth";
-import { parseStartPayload } from "./telegram-webhook-parsing";
-import { isSettingsWriteSubAction } from "./telegram-webhook-settings-shared";
+} from "../ops/group-admin";
+import { parseStartPayload } from "../common/parsing";
+import { isSettingsWriteSubAction } from "../settings/settings-shared";
 import { recordTelegramChatCommandFlood } from "../store/processed-updates";
 
 export type ReplyFn = (message: string) => Promise<void>;

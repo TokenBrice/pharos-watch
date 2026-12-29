@@ -124,7 +124,7 @@ describe("buildCoverageMatrixModel", () => {
   it("builds the pure coverage matrix model from query snapshots", () => {
     const model = matrix({ ...market([USDC, 1_000, high]), ...usdcCoverage() });
     expect(model.rows).toHaveLength(1);
-    expect(model.rows[0]).toMatchObject({ id: USDC, marketCapUsd: 1_000, statuses: { dependency: { kind: "resolved-none", available: true }, mintAuthority: { kind: "issuer-or-backend-mint", available: true } } });
+    expect(model.rows[0]).toMatchObject({ id: USDC, marketCapUsd: 1_000, statuses: { dependency: { kind: "resolved-none", available: true }, mintAuthority: { kind: trackedMeta(USDC).mintAuthorityStatus, available: true } } });
     expectSingleDepth(model, 3);
     expect(model.pricingSources).toEqual([{ name: "CoinGecko", count: 1 }, { name: "DefiLlama", count: 1 }, { name: "Pyth", count: 1 }]);
     expect([model.unavailableFeatures, model.isInitialDataLoading, model.isStablecoinDataUnavailable, model.dataAsOfMs, model.staleQueries.every((q) => q.hasData)]).toEqual([[], false, false, 7_000, true]);

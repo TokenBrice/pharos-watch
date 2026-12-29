@@ -23,7 +23,7 @@ import {
   readWriteWatchdogState,
 } from "./operator-alert-policy";
 import { dailyTwitterMarkerKey, readTwitterLedgerDelivered, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
-import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
+import { isWatchdogCriticalDigestDegradedSource } from "./digest/editorial/digest-input-quality";
 import { SAFETY_MAP_READY_AFTER_SEC } from "./safety-map-producer-kick";
 
 const DIGEST_WATCHDOG_STATE_KEY = "digest-publication-watchdog:state:v1";

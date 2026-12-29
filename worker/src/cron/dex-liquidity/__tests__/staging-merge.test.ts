@@ -7,7 +7,7 @@ import { mergeStagedPools, type StagedPoolRow } from "../staging-merge";
 import { buildKnownPoolAddresses } from "../fetch-primary";
 import { accumulateGlobalAggregate, applyPoolVolumeEligibility, filterRetainedPools, netGlobalCurveBaseLpOverlap, summarizeRetainedPoolVolume, type GlobalPoolAggregateEntry } from "../scoring-helpers";
 import { computeLiquidityScore, initLiquidityFallbackCounters, initSourcePoolGraph } from "../pool-helpers";
-import { buildPoolFingerprint } from "../pool-normalization";
+import { buildPoolFingerprint } from "../../../lib/dex-market-primitives/pool-normalization";
 import { buildStagedPoolWriteback } from "../staged-pool-writeback";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import type { DexPriceObs, GtNewPool, LiquidityMetrics, PoolEntry, SourcePoolGraph } from "../types";

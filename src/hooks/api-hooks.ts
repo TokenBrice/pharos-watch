@@ -333,7 +333,7 @@ export const useStabilityIndexFullHistory = bindRegisteredApiQuery(
 );
 
 // Public /pharoswatchbot telemetry contract. Keep rendered fields and
-// docs/telegram-alerts.md in sync with worker/src/telegram/webhook/telegram-pulse.ts.
+// docs/telegram-alerts.md in sync with worker/src/telegram/ops/telegram-pulse.ts.
 export const useTelegramPulse = bindRegisteredApiQuery(HEALTH_API_QUERY_DESCRIPTORS.telegramPulse);
 export const useUsdsStatus = bindRegisteredApiQuery(HEALTH_API_QUERY_DESCRIPTORS.usdsStatus);
 

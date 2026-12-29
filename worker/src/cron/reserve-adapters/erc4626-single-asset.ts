@@ -66,16 +66,12 @@ import {
   observeExecutableRedemptionRoute,
 } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../../lib/live-reserves/deployed-exposure";
 import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "@shared/types/date-primitives";
 
 const YEARN_V3_IS_SHUTDOWN_SELECTOR = "0xbf86d690";
 /** A reviewed `unheldSliceName` explains only a small gap (percent of totalAssets()); a larger one is not what was reviewed. */
 const UNHELD_SLICE_NAME_MAX_PCT = 0.1;
-/** Standing-structure review horizon for ERC-4626 `deployedExposure` attributions (90 days). */
-export const DEPLOYED_EXPOSURE_MAX_AGE_SEC =
-  V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.standingStructureMaxAgeSec;
-
 type Erc4626DeployedExposure = NonNullable<LiveReserveAdapterParamsByKey["erc4626-single-asset"]["deployedExposure"]>;
 
 function evaluateDeployedExposure(

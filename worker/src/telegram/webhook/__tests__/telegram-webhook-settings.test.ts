@@ -9,12 +9,12 @@ import {
   telegramApiCalls,
   telegramCallBody,
 } from "../../../test-helpers/__shared/telegram";
-import type { PresetSubscriptionRow, SubscriptionRow } from "../telegram-webhook-shared";
+import type { PresetSubscriptionRow, SubscriptionRow } from "../../store/types";
 
 const {
   handleSettingsCallback,
   handleSettingsCommand,
-} = await import("../telegram-webhook-settings");
+} = await import("../../settings/settings");
 const {
   buildCoinKeyboard,
   buildGlobalKeyboard,
@@ -23,7 +23,7 @@ const {
   buildHomeMessage,
   buildPresetKeyboard,
   buildPresetUnfollowConfirmKeyboard,
-} = await import("../telegram-webhook-settings-render");
+} = await import("../../settings/settings-render");
 
 const { fetchSpy, reset: resetTelegramFetchSpy } = createTelegramFetchSpy();
 const fixtures = setupSqliteFixtures(afterEach);

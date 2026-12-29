@@ -1,4 +1,4 @@
-import { exceedsPoolTurnoverLimit } from "../dex-liquidity/pool-volume-sanity";
+import { exceedsPoolTurnoverLimit } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
@@ -9,7 +9,7 @@ import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { dsRateLimit, fetchDsTokenPairsWithStatus, getDsTrackedTokenPriceUsd, type DsPair } from "../../lib/dexscreener";
 import { logWorkerEvent } from "../../lib/structured-log";
-import { getGtDexQuality } from "../dex-liquidity/pool-normalization";
+import { getGtDexQuality } from "../../lib/dex-market-primitives/pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolvePairViewPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";

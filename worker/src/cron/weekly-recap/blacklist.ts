@@ -9,7 +9,7 @@ import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { throwIfAborted } from "../../lib/abort";
 import { tryParseJson } from "../../lib/json-parse";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { includeActiveTrackedIds } from "../shared/exclude-frozen";
+import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 
 export const WEEKLY_BLACKLIST_QUERY_UNAVAILABLE = "weekly-blacklist-activity-query";
 export { BLACKLIST_EVENT_COVERAGE_KEY };

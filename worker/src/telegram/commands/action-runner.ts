@@ -7,7 +7,7 @@ import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
 import { TELEGRAM_ALERT_FAMILY_SHORT_LABELS } from "@shared/lib/telegram-alert-families";
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
 import {
   resolveTicker,
@@ -20,7 +20,7 @@ import {
   resolveTelegramPresetTargets,
   type TelegramPresetId,
 } from "../common/presets";
-import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "../store/subscription-eligibility";
+import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "../common/eligibility";
 import {
   buildManageAlertsKeyboard,
   buildMiniAppOnlyKeyboard,
@@ -33,12 +33,13 @@ import {
   buildUnsubscribeNoopMessage,
   buildUnsubscribeSuccessMessage,
   formatDepegStepPercent,
-} from "../webhook/telegram-webhook-messages";
+} from "../presentation/messages";
 import { applySubscribeIntent, applyUnsubscribeIntent } from "../store/presets";
 import { loadSubscriptionsByIds } from "../store/subscriptions";
 import { dedupeCoins } from "../common/coin-dedupe";
 import { BULK_CONFIRM_PREVIEW_LIMIT } from "../common/constants";
-import { buildPickKeyboard, encodeSubscribeTypes, type DepegStepChoice, type PickAction } from "../callbacks/pick";
+import { buildPickKeyboard, type PickAction } from "../presentation/pick";
+import { encodeSubscribeTypes, type DepegStepChoice } from "../common/button-data";
 import type { WebhookCommandContext } from "./context";
 
 /** Stateless confirm prompts stay valid this long after they are sent. */

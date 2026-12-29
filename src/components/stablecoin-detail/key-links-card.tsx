@@ -3,9 +3,9 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { ExternalLink, Globe } from "lucide-react";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { RailCard } from "@/components/stablecoin-detail/rail-card";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
+import { RailCard } from "@/components/module-shell/rail-card";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { cn } from "@/lib/utils";
 import { getProofOfReservesLabel, lacksVerifiedReserveReport } from "@shared/lib/classification";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";

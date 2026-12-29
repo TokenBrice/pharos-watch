@@ -7,7 +7,7 @@ import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { createCronResult } from "../lib/cron-result";
 import { batchExecute, keyPrefixRange } from "../lib/db";
 import { RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT } from "../lib/bounded-prune";
-import { deleteCappedGroup } from "./shared/capped-delete";
+import { deleteCappedGroup } from "../lib/capped-delete";
 
 const DETAIL_KEY_PREFIX = "detail:";
 

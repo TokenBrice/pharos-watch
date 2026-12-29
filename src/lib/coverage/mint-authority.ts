@@ -1,4 +1,3 @@
-import type { MintAuthorityCoverageSummary } from "@shared/types/stablecoin-client-meta";
 import type { CoverageBreakdownItem, CoverageRow, CoverageStatus } from "@/lib/coverage-types";
 import {
   breakdownItem,
@@ -11,7 +10,8 @@ import {
 } from "./shared";
 import {
   resolveMintAuthorityScoreDisplay,
-  resolveMintAuthorityStatus,
+  resolveMintAuthorityStatusFromMeta,
+  type MintAuthorityStatusMeta,
   type PublishedMintComponent,
 } from "@/lib/mint-authority-display";
 import { MINT_AUTHORITY_SCORE_FILTER_CONFIG, MINT_AUTHORITY_SCORE_FILTER_VALUES, MINT_AUTHORITY_STATUS_CONFIG } from "@shared/lib/classification";
@@ -30,11 +30,11 @@ import { MINT_AUTHORITY_SCORE_FILTER_CONFIG, MINT_AUTHORITY_SCORE_FILTER_VALUES,
  * query-backed feature already does.
  */
 function resolveMintAuthority(
-  summary?: MintAuthorityCoverageSummary | null,
+  meta?: MintAuthorityStatusMeta | null,
   publishedMint?: PublishedMintComponent | null,
   scoreDataAvailable = true,
 ): CoverageStatus {
-  const status = resolveMintAuthorityStatus(summary);
+  const status = resolveMintAuthorityStatusFromMeta(meta);
   if (!scoreDataAvailable) {
     return { ...createPresetStatus(status), score: null, scoreBand: DATA_UNAVAILABLE_KIND };
   }

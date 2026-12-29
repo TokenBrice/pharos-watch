@@ -1,4 +1,5 @@
-import { escapeHtml, type InlineKeyboardButton } from "../delivery/telegram";
+import type { InlineKeyboardButton } from "../common/types";
+import { escapeHtml } from "../common/html";
 import { PAUSE_SENTINEL_TS, isPausedSentinel } from "@shared/lib/telegram-delivery-policy";
 import { SNOOZE_SECONDS } from "../common/constants";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
@@ -6,7 +7,7 @@ import {
   buildManageAlertsKeyboard,
   cmdForChat,
   formatSnoozeDuration,
-} from "../webhook/telegram-webhook-messages";
+} from "../presentation/messages";
 import { clearAlertSnooze, setSubscriberSnooze } from "../store/snooze";
 import { loadSubscriberByChat, unixNow } from "../store/subscribers";
 import { replyWithOptionalMiniApp, type WebhookCommandHandler } from "./context";

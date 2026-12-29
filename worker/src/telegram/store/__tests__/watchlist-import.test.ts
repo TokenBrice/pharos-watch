@@ -1,10 +1,11 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { emptyWatchlistDirectState, type WatchlistDirectState } from "../../mini-app/watchlist-state";
+import { emptyWatchlistDirectState } from "../../mini-app/watchlist-state";
+import type { WatchlistDirectState } from "../types";
 import { applyWatchlistDirectPatch, loadWatchlistPortableState } from "../watchlist-import";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { isSubscribableCoin } from "../subscription-eligibility";
+import { isSubscribableCoin } from "../../common/eligibility";
 
 const NOW = 1_783_680_000;
 

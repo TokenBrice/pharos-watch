@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
+import { ShowAllToggle } from "@/components/module-shell/disclosure-toggles";
 import { HistorySwitcherSlot } from "./history-switcher-slot";
-import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
+import { DetailModuleCard } from "@/components/module-shell/module-title";
 import { ModuleFreshnessStamp, useModuleDataHealth } from "@/components/stablecoin-detail/module-data-health";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";

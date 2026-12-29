@@ -1,4 +1,4 @@
-import { includeActiveTrackedIds } from "../../shared/exclude-frozen";
+import { includeActiveTrackedIds } from "../../../lib/exclude-frozen";
 import { publishBlacklistEventCoverage } from "../coverage";
 import { collectWeeklyBlacklistPeriods } from "../../weekly-recap/blacklist";
 import type { DatabaseSync } from "node:sqlite";

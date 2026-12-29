@@ -1,4 +1,4 @@
-import { exceedsPoolTurnoverLimit } from "../dex-liquidity/pool-volume-sanity";
+import { exceedsPoolTurnoverLimit } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { getDexDiscoveryProviders, getGeckoTerminalDiscoveryNetwork } from "@shared/lib/dex-deployment-coverage";
@@ -21,14 +21,14 @@ import {
   type CgPoolsByAddressResult,
 } from "../../lib/coingecko-onchain";
 import { RATE_LIMITS } from "../../lib/rate-limit";
-import { classifyCgPool, parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
-import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
+import { classifyCgPool, parseCgPool } from "../../lib/dex-market-primitives/coingecko-onchain-shared";
+import type { ParsedPool } from "../../lib/dex-market-primitives/geckoterminal-shared";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import {
   createPoolPriceCoherenceAdmissionGate,
   type PoolPriceCoherenceAdmissionGate,
-} from "../dex-liquidity/pool-price-coherence";
+} from "../../lib/dex-market-primitives/pool-price-coherence";
 import {
   CG_POOL_VALUE_MIN_RESERVE_USD,
   cgPoolComposition,

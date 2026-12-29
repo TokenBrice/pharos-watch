@@ -233,9 +233,8 @@ describe("Telegram Mini App bulk watchlist lifecycle", () => {
       kind: "set-coin",
       stablecoinId: "usdc-circle",
       patch: {
-        alertTypes: { safety: false, launch: false, reserve: false },
+        alertTypes: { safety: false, launch: false, reserve: false, freeze: true },
         dewsMinBand: "DANGER",
-        freeze: true,
       },
     })).resolves.toBeUndefined();
     expect(sqlite.prepare("SELECT alert_safety, alert_launch, alert_reserve, alert_freeze, dews_min_band FROM telegram_subscriptions WHERE chat_id = ? AND stablecoin_id = 'usdc-circle'").get(AUTH.userId))

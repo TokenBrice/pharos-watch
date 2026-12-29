@@ -3,7 +3,7 @@ import { formatObservedPrice, resolveCurrentDeviation, resolveDisplayPegReferenc
 import type { StablecoinTableRowVariant } from "@/components/stablecoin-directory/stablecoin-table-row-types";
 import type { V9SafetyTableRow } from "@/lib/safety-score-v9-consumers";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
-import { resolveMintAuthorityScoreDisplay, resolveMintAuthorityStatus } from "@/lib/mint-authority-display";
+import { resolveMintAuthorityScoreDisplay, resolveMintAuthorityStatusFromMeta } from "@/lib/mint-authority-display";
 import { deviationColorClass } from "@/lib/severity-colors";
 import { CLIENT_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { isTokenizedFundListingClass } from "@shared/lib/stablecoins/listing-class";
@@ -61,7 +61,7 @@ export function buildStablecoinTableRowModel({
     variantDisplay: meta?.variantKind ? getVariantDisplay(meta.variantKind) : null,
     variantContext: meta?.variantKind ? getVariantAccessibleLabel(meta.variantKind) : null,
     blacklistStatus: getResolvedBlacklistStatus(coin.id),
-    mintAuthorityStatus: resolveMintAuthorityStatus(meta?.mintAuthoritySummary),
+    mintAuthorityStatus: resolveMintAuthorityStatusFromMeta(meta),
     mintAuthorityScore: resolveMintAuthorityScoreDisplay(reportCards?.[coin.id]?.mint),
     change24h: getSupplyChangePercent(coin, "day"),
     change7d: getSupplyChangePercent(coin, "week"),

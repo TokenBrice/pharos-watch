@@ -3,7 +3,7 @@ import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { convertToGtNewPools } from "../../lib/dex-api-pool-shaping";
 import type { PriceValidationReferences } from "../../lib/price-validation";
-import { isDexApiRecord } from "./direct-api-json";
+import { isDexApiRecord } from "../../lib/dex-market-primitives/direct-api-json";
 import { runPaginatedDirectApiFetch } from "./direct-api-paginated";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import type { SourcePoolGraph, SymbolLookups } from "./types";

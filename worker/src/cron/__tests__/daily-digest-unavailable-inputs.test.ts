@@ -4,9 +4,9 @@ import { DigestSnapshotResponseSchema, type DigestInputData } from "@shared/type
 import { BASE_DIGEST_INPUT, BASE_SAFETY_CONTEXT, makeCollectorCtx, makePublishedDewsTables, publishedGaugePayload, publishedGaugeTable } from "./daily-digest.test-support";
 import { classifyRegime } from "../daily-digest/prompt/regime";
 import { buildRiskTape } from "../daily-digest/digest-risk-tape";
-import { rollupDigestInputs } from "../daily-digest/collectors-shared";
+import { rollupDigestInputs } from "../weekly-recap/rollup";
 import { buildUserPrompt } from "../daily-digest/prompt";
-import { buildEditorialCandidates } from "../daily-digest/editorial-candidates";
+import { buildEditorialCandidates } from "../digest/editorial/editorial-candidates";
 import { collectActiveDepegs, collectBlacklistActivity, collectMintBurnFlows, collectResolvedDepegs } from "../daily-digest/collectors-market";
 import { collectDewsStress } from "../daily-digest/collectors-risk";
 import { resolveDailyDigestEditionNumber } from "../digest/publish";

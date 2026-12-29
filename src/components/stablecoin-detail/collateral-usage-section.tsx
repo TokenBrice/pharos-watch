@@ -4,7 +4,7 @@ import { createContext, useMemo, useState } from "react";
 import Link from "next/link";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
-import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
+import { ShowAllToggle } from "@/components/module-shell/disclosure-toggles";
 import { logosById } from "@/lib/logos";
 import { formatCompactUsd } from "@shared/lib/format";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -12,7 +12,7 @@ import { getVariantAccessibleLabel } from "@shared/lib/variant-display";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
 import type { VariantKind } from "@shared/types/stablecoin-taxonomy";
 import { DEPENDENCY_RELATIONSHIP_LABELS } from "@shared/lib/classification";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import { formatDependencyShare, type PublishedCollateralUsageEntry } from "./dependency-context-model";
 
 /**

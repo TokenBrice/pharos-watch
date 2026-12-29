@@ -3,12 +3,12 @@
 import type { ReactNode } from "react";
 import { CircleDashed, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { EvidenceFooter, FooterStamp } from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule } from "@/components/stablecoin-detail/evidence-module";
-import { resolveFactValueStyle } from "@/components/stablecoin-detail/fact-grid";
-import { RailMetricCard, type RailMetricSubMetric } from "@/components/stablecoin-detail/rail-card";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
-import { SourceLinkList } from "@/components/stablecoin-detail/source-link-list";
+import { EvidenceFooter, FooterStamp } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule } from "@/components/module-shell/evidence-module";
+import { resolveFactValueStyle } from "@/components/module-shell/fact-grid";
+import { RailMetricCard, type RailMetricSubMetric } from "@/components/module-shell/rail-card";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
+import { SourceLinkList } from "@/components/module-shell/source-link-list";
 import { ShareMeter, ThresholdGauge } from "@/components/stablecoin-detail/threshold-gauge";
 import type { MechanismBackingNote } from "@/lib/mechanism-backing";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";

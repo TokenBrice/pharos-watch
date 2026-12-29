@@ -14,7 +14,9 @@ import type {
 } from "../../lib/depeg-helpers";
 import type { NativePegQuote } from "../../lib/native-peg-quotes";
 import type { PendingDepegUpsertParams } from "../../lib/depeg-pending";
-import type { AuthoritativePegSignalRejectionReason } from "../authoritative-peg-signal";
+import type { DepegObservationCensus, DepegObservationGapReason } from "../../lib/depeg-detection-types";
+
+export type { DepegObservationCensus, DepegObservationGapReason };
 
 export type DepegStageResult =
   | { status: "completed" }
@@ -22,49 +24,12 @@ export type DepegStageResult =
 
 export type DepegHoldReason = Extract<DepegStageResult, { status: "held" }>["reason"];
 
-/** First failing gate that kept an eligible asset from being observed this run. */
-export type DepegObservationGapReason =
-  | "asset-absent"
-  | "primary-unusable"
-  | "supply-unavailable"
-  | AuthoritativePegSignalRejectionReason
-  | "native-quote-unavailable"
-  | "native-quote-implausible"
-  | "reference-market-closed";
-
 export type DepegObservationOutcome =
   | { kind: "observed" }
   | { kind: "below-floor" }
   | { kind: "unavailable"; reason: DepegObservationGapReason };
 
 export { DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT } from "../../lib/depeg-constants";
-
-/**
- * Coverage receipt over the non-NAV PSI-eligible universe (historical members
- * only when they supply a row), counted before the live-event supply floor.
- * Diagnostic only.
- */
-export interface DepegObservationCensus {
-  deadBandNotices?: DepegDeadBandReceipt[];
-  deadBandNoticesShownCount?: number;
-  deadBandNoticesOmittedCount?: number;
-  scope: "psi-non-nav-before-supply-floor";
-  evaluatedAt: number;
-  eligibleCount: number;
-  observedCount: number;
-  unavailableCount: number;
-  belowFloorCount: number;
-  reasonCounts: Partial<Record<DepegObservationGapReason, number>>;
-  /** Source facts only; acknowledgements are resolved by operator canaries. */
-  unavailableAssets?: {
-    id: string;
-    reason: DepegObservationGapReason;
-    reviewedNominalReference: boolean;
-    observedNonParityProtocolRedeem?: true;
-  }[];
-  unavailableIdsTruncated?: boolean;
-  unavailableIdsDropped?: boolean;
-}
 
 /** Why a sync run has no census: detection held, failed or was cancelled. */
 export type DepegObservationUnavailableReason = DepegHoldReason | "depeg-detection-error" | "aborted";

@@ -2,7 +2,7 @@ import { projectV9CompactPartialEvidence, projectV9EvidencePillars } from "@shar
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DigestInputData, DigestRedemptionBackstopContext } from "@shared/types/digest";
 import { round1 } from "@shared/lib/math";
-import { yieldExposureRank } from "./yield-exposure";
+import { yieldExposureRank } from "../digest/editorial/yield-exposure";
 import { selectInvestmentWarningSignals } from "@shared/lib/yield-warning-signals";
 import { getCirculatingRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";

@@ -5,7 +5,7 @@ import {
   type CappedDeleteResult,
   type CappedPruneStatement,
   runCappedPruneFamily,
-} from "../../shared/capped-delete";
+} from "../../../lib/capped-delete";
 import { RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT } from "../../../lib/bounded-prune";
 import { keyPrefixRange } from "../../../lib/db";
 import { toErrorMessage } from "@shared/lib/error-utils";
