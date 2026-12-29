@@ -496,18 +496,6 @@ describe("seeded data-migration replay", () => {
       rmSync(tempDir, { recursive: true, force: true });
     }
   });
-
-  // Nightly tier: PR coverage retained by the tiny-fixture annotation/DML cases
-  // in this file and `npm run check:migrations` (the same validateWorkerMigrations
-  // on worker-changing PRs).
-  it("replays every active reviewed data migration against the repository fixtures", { tags: ["nightly"], timeout: 60_000 }, async () => {
-    // Replays every migration against its row fixtures; the budget covers the
-    // replay, not assertions, and stays above the default under shard load.
-    const result = await validateWorkerMigrations();
-    expect(result.dataMigrationFixtureCheckedCount).toBe(
-      parseDataMigrationManifestRows(readFileSync("worker/migrations/MANIFEST.md", "utf8")).length,
-    );
-  });
 });
 
 describe("native database-open failure", () => {
