@@ -90,7 +90,7 @@ import {
   projectV9PublicationAssetFacts,
   quarantineAffectedAssetIds,
 } from "./candidate";
-import { compileSafetyScoreV9AssetSlice, planSafetyScoreV9FactSet } from "./fact-set";
+import { compileSafetyScoreV9AssetSlice, planSafetyScoreV9FactSet, type V9QuarantineLogger } from "./fact-set";
 import { createSafetyScoreV9BaselineExtensionSource, type BuildSafetyScoreV9BaselineExtensionOptions } from "./extension";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import type {
@@ -817,6 +817,7 @@ export async function assembleV9ChunkedCandidate(input: {
 }
 
 interface V9ChunkCompilerInput {
+  logQuarantine?: V9QuarantineLogger;
   fixedInput: Readonly<SafetyScoreV9CompilerInput>;
   extensionOptions: BuildSafetyScoreV9BaselineExtensionOptions;
   evaluationFailures: ReadonlyMap<string, string>;
@@ -841,6 +842,7 @@ export function planV9ChunkedEvaluation(input: V9ChunkCompilerInput & {
       const ids = planningUpstreamAssetIds(facts);
       if (ids.length > 0) upstreams.set(asset.assetId, ids);
     },
+    input.logQuarantine,
   );
   const assets = [...planningById.values()];
   const dependencyPlan = buildV9DependencyEvaluationPlan({ activeAssetIds: factSet.activeAssetIds, assets });
@@ -879,6 +881,7 @@ export function* compileV9ChunkAssets(input: V9ChunkCompilerInput & {
   const source = createSafetyScoreV9BaselineExtensionSource(input.fixedInput, extensionOptions);
   for (const { facts } of compileSafetyScoreV9AssetSlice(
     input.fixedInput, source, input.factSetHeader, input.assetIds, input.evaluationFailures, input.verifiedEmptyExitByAssetId,
+    input.logQuarantine,
   )) {
     const id = facts.assetId;
     yield {

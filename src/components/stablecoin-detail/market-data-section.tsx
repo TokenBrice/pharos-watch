@@ -27,6 +27,7 @@ import { deriveDataHealth, isPublicWarning, type DataHealthInfo } from "@/lib/da
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { deviationColorClass } from "@/lib/severity-colors";
 import { formatBps } from "@shared/lib/format";
+import { PEG_LABELS_SHORT } from "@shared/lib/classification/pegs";
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
 
 const TIME_RANGE_OPTIONS: TimeRangeOption[] = ["7d", "30d", "90d", "1y", "all"];
@@ -161,7 +162,8 @@ function MarketDataSectionBody({
   // publish, so their USD price is charted and their deviation is stated for the
   // live quote.
   const deviationCharted = pegCurrency === "USD";
-  const pegName = getPegTaxonomyByCurrency(pegCurrency ?? undefined)?.presentation.shortLabel ?? pegCurrency;
+  const peg = getPegTaxonomyByCurrency(pegCurrency ?? undefined);
+  const pegName = peg ? PEG_LABELS_SHORT[peg.currency] : pegCurrency;
 
   // Brush domain matches the active controlled range, not the entire supply
   // history — brushing inside "30d" lets you focus a few days. A history

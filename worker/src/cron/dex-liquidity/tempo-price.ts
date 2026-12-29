@@ -1,4 +1,5 @@
-import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { decodeAbiParameters, encodeFunctionData, parseAbi } from "viem/utils";

@@ -1,5 +1,5 @@
 import { CRON_SCHEDULE_CADENCES } from "./cron-cadences";
-import { FluidSwapStatusSchema, FluidSwapUnknownReasonSchema, type FluidSwapStatus } from "../types/dex-liquidity";
+import { FluidSwapStatusSchema, FluidSwapUnknownReasonSchema, type FluidSwapStatus } from "../types/fluid-swap-status";
 
 export const FLUID_SWAP_STATUS_MAX_AGE_SEC = CRON_SCHEDULE_CADENCES.halfHourlyOffset.intervalSec;
 

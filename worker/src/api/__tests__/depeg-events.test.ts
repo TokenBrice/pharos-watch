@@ -18,7 +18,7 @@ import { makeDepegRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleDepegEvents } from "../depeg-events";
 import { makeClockedCurveNavPayload, expectNoStore, queryRows } from "./p4-route-response.test-support";
-import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {

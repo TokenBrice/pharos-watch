@@ -1,6 +1,5 @@
 import { economicPartitionInventoryDigest, chainSplitRowsSha256, economicProviderClockGap } from "@shared/lib/safety-score-v9/economic-partition";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
-import { SUPPLY_ATTRIBUTION_RPC_URLS } from "@shared/lib/chain-rpc-registry";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
 import { isEvmAddress } from "@shared/lib/evm-address";
 import { WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC } from "@shared/lib/safety-score-v9-supply-attribution-journal";
@@ -86,7 +85,6 @@ export interface CentrifugeEvmDeploymentIdentity {
   runtimeCodeSha256: string;
   controllerAddress: string;
   safeBlockLag: number;
-  extraRpcUrls?: readonly string[];
 }
 
 export interface CentrifugeSolanaDeploymentIdentity {
@@ -321,7 +319,6 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
         "390adf7418ac002dcb256005648f81dced42b36976d93d0007112fe75b17ea0b",
       controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 24,
-      extraRpcUrls: SUPPLY_ATTRIBUTION_RPC_URLS.plume,
     },
     "bsc:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b": {
       runtime: "evm",
@@ -338,7 +335,6 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
         "48d61022deeca312150f0a1fcf585e5e0fcb55d0e6c620c1880a7bcccd56173f",
       controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 10,
-      extraRpcUrls: SUPPLY_ATTRIBUTION_RPC_URLS.monad,
     },
     // Runtime pin 22124683; pool/share-class and transport binding pin 22133080 (jtrsy-pharos-route-20261104).
     "pharos:0xc18e6f730896971a79d748e8dea61067a9bc6040": {
@@ -348,7 +344,6 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
         "a0dcca3d830ffd0f877005e7018f67f691629ab600bb65809818057c0a76b3a6",
       controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: PHAROS_REVIEWED_DEPLOYMENT_MIN_BLOCK_LAG,
-      extraRpcUrls: SUPPLY_ATTRIBUTION_RPC_URLS.pharos,
     },
     "solana:JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj": {
       runtime: "solana",

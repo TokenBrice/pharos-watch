@@ -2,7 +2,7 @@ import { z } from "zod";
 import { base64ToBytes, bytesToBase64 } from "@shared/lib/base64";
 import { Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { sha256Hex } from "@shared/lib/sha256";
-import { parseJson } from "./json-parse";
+import { parseJson } from "@shared/lib/json-parse";
 import { gunzipTextBounded, gzipCanonicalJson } from "./canonical-json-gzip";
 
 export const REPORT_CARDS_FIXED_INPUT_CACHE_KEY = "report-cards:fixed-input:exact";

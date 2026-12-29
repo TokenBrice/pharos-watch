@@ -1,5 +1,5 @@
 import type { StablecoinData, SupplyRestoreMode } from "../types/supply";
-import { CRON_INTERVALS } from "./cron-jobs";
+import { V9_EVIDENCE_PRODUCER_INTERVAL_SEC } from "./cron-cadences";
 import { bucketUnixSecondsToUtcDay } from "./time-buckets";
 
 export type SupplyChangeBaselines = NonNullable<StablecoinData["supplyChangeBaselines"]>;
@@ -11,7 +11,7 @@ export function isOnchainSupplyPartitionExcluded(assetId: string): boolean {
 }
 
 /** Maximum lead before UTC midnight / snapshot cache age accepted for a daily supply close (2 × sync-stablecoins interval). */
-export const SUPPLY_SNAPSHOT_MAX_AGE_SEC = 2 * CRON_INTERVALS["sync-stablecoins"];
+export const SUPPLY_SNAPSHOT_MAX_AGE_SEC = 2 * V9_EVIDENCE_PRODUCER_INTERVAL_SEC["sync-stablecoins"];
 
 /** A directly reported USD cap carries its stock clock. A separate valuation must belong to that UTC date or fall within the midnight-lead snapshot window. */
 export function hasDatedUsdValuation(

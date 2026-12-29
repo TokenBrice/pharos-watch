@@ -2,7 +2,7 @@ import { z } from "zod";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
 import { MAX_OPEN_DEPEG_EVENTS } from "./depeg-threshold-policy";
-import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { readDexPriceLineage, type DexPriceLineage } from "./dex-liquidity-price-lineage";
 export { readDexPriceLineage, type DexPriceLineage } from "./dex-liquidity-price-lineage";
 import { PegReferenceHoldSchema, type PegScoreEvent } from "@shared/lib/peg-utils";

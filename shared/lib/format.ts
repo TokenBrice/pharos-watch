@@ -279,20 +279,7 @@ export function formatEventDate(timestamp: number): string {
   });
 }
 
-/**
- * Calendar-day formatters. `utc: true` pins the calendar day to UTC, which is
- * required whenever the source is a day-precision value (an ISO `YYYY-MM-DD`
- * string or a UTC-midnight timestamp) — formatting those in local time shifts
- * the rendered day by one west of Greenwich.
- */
-export function formatShortDate(date: Date, options: { utc?: boolean } = {}): string {
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    ...(options.utc ? { timeZone: "UTC" } : {}),
-  });
-}
+export { formatShortDate, formatUtcDayLabel } from "./utc-date-format";
 
 /** Long-form month variant of `formatShortDate` ("August 9, 2026"). */
 export function formatLongDate(date: Date, options: { utc?: boolean } = {}): string {
@@ -317,11 +304,6 @@ export function formatProseList(items: readonly string[], options: { oxford?: bo
   if (items.length === 1) return items[0];
   if (items.length === 2) return `${items[0]} and ${items[1]}`;
   return `${items.slice(0, -1).join(", ")}${oxford ? "," : ""} and ${items[items.length - 1]}`;
-}
-
-/** Named idiom for the off-by-one-proof day label ("Aug 9, 2026", always UTC). */
-export function formatUtcDayLabel(date: Date): string {
-  return formatShortDate(date, { utc: true });
 }
 
 /**

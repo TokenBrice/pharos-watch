@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { parseJson as parseCapturedJson } from "@shared/lib/json-parse";
 import {
   parseJson,
   parseJsonObject,
@@ -12,6 +13,17 @@ describe("json parse helpers", () => {
   it("parses valid JSON and preserves JSON null values", () => {
     expect(parseJson(JSON.stringify({ ok: true }))).toEqual({ ok: true, value: { ok: true } });
     expect(tryParseJson("null")).toBeNull();
+  });
+
+  it("keeps diagnostics outside the captured JSON result and skips missing values", () => {
+    const onFailure = vi.fn();
+    const options = { context: "fixture", onFailure };
+    expect(parseJson(null, options)).toStrictEqual({ ok: false, message: "missing JSON value" });
+    expect(onFailure).not.toHaveBeenCalled();
+    const malformed = parseCapturedJson("{");
+    expect(malformed.ok).toBe(false);
+    expect(parseJson("{", options)).toStrictEqual(malformed);
+    expect(onFailure).toHaveBeenCalledExactlyOnceWith({ context: "fixture", message: expect.any(String) });
   });
 
   it("returns fallback arrays while filtering non-string entries", () => {

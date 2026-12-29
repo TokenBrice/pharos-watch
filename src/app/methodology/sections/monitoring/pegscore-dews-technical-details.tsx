@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DEPEG_THRESHOLD_BPS, DEPEG_THRESHOLD_BPS_NON_USD } from "@shared/lib/depeg-config";
 import {
   DEPEG_LONG_RUNNING_AGE_DAYS,
   DEPEG_RECOVERY_THRESHOLD_RATIO,
@@ -7,9 +8,7 @@ import {
   DEPEG_REESCALATION_MIN_STEP_BPS,
   DEPEG_REESCALATION_STEP_RATIO,
   DEPEG_REESCALATION_WINDOW_DAYS,
-  DEPEG_THRESHOLD_BPS,
-  DEPEG_THRESHOLD_BPS_NON_USD,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import {
   DEWS_SIGNAL_DESCRIPTIONS,
   DEWS_SIGNAL_LABELS,

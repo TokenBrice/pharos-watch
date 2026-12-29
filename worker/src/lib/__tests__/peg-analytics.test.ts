@@ -10,7 +10,7 @@ import { loadStablecoinsCache } from "../stablecoins-cache";
 import { ensureCanonicalIncidents } from "../depeg-resolver-incident-store";
 import { sealPublicFixture, type SqliteD1 } from "./depeg-resolver-ddrv2-store.test-support";
 import { classifyOpenIncidentTier } from "@shared/lib/active-depegs";
-import { DEPEG_REESCALATION_WINDOW_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_REESCALATION_WINDOW_SEC } from "@shared/lib/depeg-operational-config";
 import { MAX_OPEN_DEPEG_EVENTS } from "../depeg-threshold-policy";
 import type * as PegScoreModule from "@shared/lib/peg-score";
 

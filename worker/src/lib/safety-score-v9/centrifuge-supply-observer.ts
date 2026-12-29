@@ -1,3 +1,4 @@
+import { SUPPLY_ATTRIBUTION_RPC_URLS } from "@shared/lib/chain-rpc-registry";
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import type { ReviewedDeploymentSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
 import type { ChainRpcConfig } from "../chain-registry";
@@ -75,7 +76,8 @@ async function observeCentrifugeEvmDeployment(
       return identity?.runtime === "evm" ? identity : undefined;
     },
     safeBlockLag: (identity) => identity.safeBlockLag,
-    extraRpcUrls: (identity) => identity.extraRpcUrls,
+    extraRpcUrls: (_identity, chain) =>
+      chain === "plume" || chain === "monad" || chain === "pharos" ? SUPPLY_ATTRIBUTION_RPC_URLS[chain] : undefined,
     // The Spoke's authority over the token has two links, and both must hold at the pinned block.
     protocolCalls: (identity) => [
       { label: "registrar-ward", target: contractAddress, ward: identity.controllerAddress },

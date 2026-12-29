@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PEG_CURRENCY_VALUES } from "../../types/core";
-import { PEG_METADATA } from "../classification/pegs";
+import { PEG_LABELS_SHORT, PEG_METADATA } from "../classification/pegs";
 import {
   PEG_CURRENCY_SYMBOLS,
   PEG_FX_RATE_BOUNDS,
@@ -22,7 +22,7 @@ describe("peg taxonomy", () => {
       expect(entry.currency).toBe(currency);
       expect(entry.symbol.length).toBeGreaterThan(0);
       expect(entry.heroChipLabel).toBe(`${currency}-Pegged`);
-      expect(entry.presentation).toBe(PEG_METADATA[currency]);
+      expect(PEG_LABELS_SHORT[entry.currency]).toBe(PEG_METADATA[currency].shortLabel);
       expect(PEG_CURRENCY_SYMBOLS[currency]).toBe(entry.symbol);
       expect(PEG_HERO_CHIP_LABELS[currency]).toBe(entry.heroChipLabel);
     }

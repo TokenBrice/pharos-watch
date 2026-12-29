@@ -41,9 +41,8 @@ import {
 } from "./oracle-risk";
 import { hasSourceLinks, hasText, validateMintAuthorityProfile } from "./stablecoin-meta-mint-authority-refinements";
 import { HttpUrlSchema } from "./validators";
+import { DeploymentIdSchema, DeploymentRefsSchema } from "./deployment-primitives";
 import {
-  DeploymentIdSchema,
-  DeploymentRefsSchema,
   PositiveIntegerSchema,
   ReviewDateSchema,
   StablecoinLinkSchema,

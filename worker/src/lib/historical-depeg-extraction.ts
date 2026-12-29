@@ -1,9 +1,5 @@
-import {
-  DEPEG_CONFIRMATION_SUPPLY_THRESHOLD,
-  DEPEG_EVENT_MIN_SUPPLY_USD,
-  DEPEG_EXTREME_MOVE_BPS,
-  DEPEG_SEVERITY_BPS,
-} from "@shared/lib/depeg-config";
+import { DEPEG_EXTREME_MOVE_BPS, DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
+import { DEPEG_CONFIRMATION_SUPPLY_THRESHOLD, DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-operational-config";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { admitSupplyBuckets } from "@shared/lib/supply";
 import { findAsOfSnapshot, MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC } from "@shared/lib/rate-series";

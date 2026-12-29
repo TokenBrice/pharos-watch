@@ -15,7 +15,7 @@ import { isValidReserveCompositionFiling } from "../safety-score-v9/reserve-admi
 import { findSummaryBudgetViolations } from "../summary-budget";
 import { CemeteryAuthoredDeathDateSchema } from "./cemetery-schema";
 import { parseWithSchema } from "./parse-asset";
-import { CustodyProfileSchema, ReserveReviewSchema } from "../../types/stablecoin-meta-primitives";
+import { CustodyProfileSchema, ReserveReviewSchema } from "../../types/stablecoin-meta-sections";
 import { StablecoinMetaStructuralSchema, StablecoinObituarySchema } from "../../types/stablecoin-meta-schemas";
 import {
   BridgeRouteRiskProfileSchema,

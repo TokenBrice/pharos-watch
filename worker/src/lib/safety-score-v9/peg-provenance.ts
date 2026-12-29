@@ -19,7 +19,7 @@ import {
   type SafetyScoreV9InputIdentity,
 } from "@shared/types/safety-score-publication";
 import { z } from "zod";
-import { parseJson } from "../json-parse";
+import { parseJson } from "@shared/lib/json-parse";
 
 const EVENT_SET_DIGEST_DOMAIN = "safety-score-v9.peg-provenance.event-set.v1";
 const SUMMARY_DIGEST_DOMAIN = "safety-score-v9.peg-provenance.summary.v1";

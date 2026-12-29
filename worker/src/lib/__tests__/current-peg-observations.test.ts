@@ -1,5 +1,5 @@
 import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { describe, expect, it } from "vitest";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { makeClockedCurveNavPayload } from "../../api/__tests__/p4-route-response.test-support";

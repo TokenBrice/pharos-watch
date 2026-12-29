@@ -9,7 +9,7 @@ import { admitDirectMetalBenchmark, getPegReferenceEvidence, hasCurrentPegAdmiss
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "@shared/lib/exit-route-scoring";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { isDexExitPayoutConversion, resolvedExitRouteOutputAssetKeys } from "@shared/lib/exit-route-output";
-import { isDexExitRouteCoverageComplete } from "@shared/lib/p4-exit-route-capacity";
+import { isDexExitRouteCoverageComplete } from "@shared/lib/p4-exit-route-capability-policy";
 import {
   getRedemptionBackstopConfig,
   resolveMoreConservativeRedemptionSettlement,

@@ -15,7 +15,7 @@ import {
 } from "@shared/lib/safety-score-v9/evaluate-set";
 import { testedExitInput, type V9ExitHolderEligibility } from "@shared/lib/safety-score-v9/exit";
 import { isHeldExitExecutionCertificate } from "@shared/lib/safety-score-v9/exit-execution";
-import { DEX_ROUTE_SOURCE_CAPABILITIES } from "@shared/lib/p4-exit-route-capacity";
+import { DEX_ROUTE_SOURCE_CAPABILITIES } from "@shared/lib/p4-exit-route-capability-policy";
 import {
   assertV9ValidatedPolicyEnvelope,
   loadV9CandidateMethodologyPolicy,
@@ -47,6 +47,7 @@ import type {
 import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
 import type { z } from "zod";
 import {
+  type V9QuarantineLogger,
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
   compileSafetyScoreV9FactSetFromExtensionSource,
   materializeSafetyScoreV9FactSetExtension,
@@ -90,6 +91,7 @@ import {
 export const RESERVE_COMPOSITION_ADMISSION_ACTIVATION_SEC: number | null = 1795161600;
 
 export interface BuildSafetyScoreV9CandidateInput {
+  logQuarantine?: V9QuarantineLogger;
   fixedInput: unknown;
   publishedAtSec: number;
   extension?: unknown;
@@ -906,10 +908,10 @@ function buildSafetyScoreV9CandidatePipeline(
     ReturnType<typeof compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension> |
     ReturnType<typeof compileSafetyScoreV9FactSetFromExtensionSource> =>
     extensionSource !== null
-      ? compileSafetyScoreV9FactSetFromExtensionSource(fixedInput!, extensionSource, failures, verifiedEmptyExitByAssetId)
+      ? compileSafetyScoreV9FactSetFromExtensionSource(fixedInput!, extensionSource, failures, verifiedEmptyExitByAssetId, input.logQuarantine)
       : input.liveWithheldCompilation === undefined
       ? compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
-        fixedInput!, extension, failures, !retainIntermediates, { verifiedEmptyExitByAssetId, metaById: extensionOptions.metaById },
+        fixedInput!, extension, failures, !retainIntermediates, { verifiedEmptyExitByAssetId, metaById: extensionOptions.metaById, logQuarantine: input.logQuarantine },
       )
       : input.liveWithheldCompilation.source.compile(
         fixedInput!, extension, input.liveWithheldCompilation.assetId, failures, !retainIntermediates,

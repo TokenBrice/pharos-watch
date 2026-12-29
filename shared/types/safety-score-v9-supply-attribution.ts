@@ -1,13 +1,13 @@
 import { z } from "zod";
-import candidatePolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import { BaseInputGenerationIdSchema, CanonicalChainIdSchema, CanonicalTextSchema, NonNegativeFiniteSchema, Sha256Schema, StrictIsoDateSchema, UnixSecondsSchema, uniqueKeyedCollectionSchema } from "./safety-schema-primitives";
 import { CHAIN_META } from "./chain-identity";
-import { NativeBankDenomSchema } from "./stablecoin-meta-primitives";
+import { NativeBankDenomSchema } from "./deployment-primitives";
 import { L2MessengerPendingReadSchema, L2MessengerPendingProofSchema } from "./safety-score-v9-l2-messenger-pending";
 import { BridgeRouteRiskTierSchema } from "./bridge-risk";
 
-const vocabulary = candidatePolicy.semantic.supplyAttribution;
-function vocabularySchema(values: string[]) { return z.enum(values as [string, ...string[]]); }
+const vocabulary = V9_POLICY_CONTRACT.supplyAttribution;
+function vocabularySchema(values: readonly string[]) { return z.enum(values as readonly [string, ...string[]]); }
 const EconomicSupplyAmountBasisSchema = vocabularySchema(vocabulary.amountBases);
 const EconomicSupplyHoldingKindSchema = vocabularySchema(vocabulary.holdingKinds);
 const EconomicSupplyAccountingFamilySchema = vocabularySchema(vocabulary.accountingFamilies);

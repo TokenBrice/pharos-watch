@@ -5,7 +5,7 @@ import {
   DEPEG_LONG_RUNNING_AGE_SEC,
   DEPEG_REESCALATION_WINDOW_SEC,
   getDepegRecoveryThresholdBpsForPegCurrency,
-} from "./depeg-config";
+} from "./depeg-operational-config";
 import { hasCurrentTrustedCoverage } from "./peg-utils";
 
 /**

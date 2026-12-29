@@ -4,7 +4,7 @@ import { useId } from "react";
 import { ArrowDown } from "lucide-react";
 import { ActiveDepegAlert } from "@/components/coin-notice";
 import { DDR_VERDICT_CLASSES, DEPEG_LIVE_PING_CLASS, OPEN_INCIDENT_TIER_BADGES } from "@shared/lib/classification";
-import { DEPEG_LONG_RUNNING_AGE_DAYS } from "@shared/lib/depeg-config";
+import { DEPEG_LONG_RUNNING_AGE_DAYS } from "@shared/lib/depeg-operational-config";
 import { formatDeviationBps } from "@shared/lib/format";
 import { isResolverBookAvailable, resolveResolverRowIncidentTier } from "@/components/depeg/depeg-resolver-book-summary";
 import {

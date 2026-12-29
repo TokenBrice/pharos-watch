@@ -1,5 +1,4 @@
 import { PEG_CURRENCY_VALUES, type PegCurrency } from "../types/core";
-import { PEG_METADATA } from "./classification/pegs";
 
 export type PegClass = "usd" | "fiat_fx" | "commodity" | "nav" | "variable" | "unknown";
 export type PegPriceBounds = readonly [min: number, max: number];
@@ -18,7 +17,6 @@ interface PegTaxonomyFacts {
 export interface PegTaxonomyEntry extends PegTaxonomyFacts {
   currency: PegCurrency;
   heroChipLabel: `${PegCurrency}-Pegged`;
-  presentation: (typeof PEG_METADATA)[PegCurrency];
 }
 
 const PEG_TAXONOMY_FACTS = {
@@ -71,7 +69,6 @@ export const PEG_TAXONOMY = Object.fromEntries(
       currency,
       ...PEG_TAXONOMY_FACTS[currency],
       heroChipLabel: `${currency}-Pegged`,
-      presentation: PEG_METADATA[currency],
     },
   ]),
 ) as unknown as Readonly<Record<PegCurrency, PegTaxonomyEntry>>;

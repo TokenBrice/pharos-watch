@@ -1,4 +1,4 @@
-import { DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-operational-config";
 import { DatabaseSync } from "node:sqlite";
 
 import type { PendingDepegRow } from "../lib/depeg-pending";

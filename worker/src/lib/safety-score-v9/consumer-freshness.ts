@@ -1,5 +1,5 @@
 import type { ReportCardsV9Response } from "@shared/types/report-cards-v9";
-import { SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC } from "@shared/lib/cron-jobs";
+import { SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC } from "@shared/lib/cron-cadences";
 import { assessSafetyScoreAcceptedEvidence } from "@shared/lib/safety-score-publication";
 
 /**

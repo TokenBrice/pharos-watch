@@ -25,7 +25,7 @@ import { formatChartDate, formatDuration, formatBps, formatCurrency, formatUtcDa
 import { formatPegOccupancy } from "@shared/lib/peg-format";
 import { hasUnverifiedDepegPeak } from "@/lib/depeg-event-config";
 import { formatEventPrice, getDepegEventClosurePresentation, hasUnverifiedAnalyticRecovery } from "@/lib/depeg-event-display";
-import { DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-config";
+import { DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-operational-config";
 import { deviationColorClass } from "@/lib/severity-colors";
 import { CLIENT_TRACKED_STABLECOINS as TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { computePegStability } from "@/lib/peg-stability";

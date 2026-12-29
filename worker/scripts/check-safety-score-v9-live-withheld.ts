@@ -1,3 +1,4 @@
+import { logWorkerEvent } from "../src/lib/structured-log";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -373,6 +374,7 @@ export function buildCounterfactualPipeline(
     extension = original;
   }
   return buildSafetyScoreV9Candidate({
+    logQuarantine: logWorkerEvent,
     fixedInput,
     extension,
     publishedAtSec: replay.pipeline.candidate.publishedAtSec,
@@ -445,7 +447,7 @@ export function buildLiveWithheldCounterfactualReport(
     options.onProgress?.(`live-withheld-counterfactual: start asset=${assetId} completed=${completedCount} elapsedMs=${Math.round(assetStartedAt - startedAt)}`);
     normalizedInput ??= normalizeSafetyScoreV9CompilerInput(fixedInput);
     if (replay.pipeline.extension !== undefined) {
-      compilation ??= createSafetyScoreV9LiveWithheldCompilation(normalizedInput, replay.pipeline.extension, metaById);
+      compilation ??= createSafetyScoreV9LiveWithheldCompilation(normalizedInput, replay.pipeline.extension, metaById, logWorkerEvent);
     }
     let counterfactual: SafetyScoreV9CandidatePipelineResult;
     try {

@@ -1,5 +1,5 @@
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import { DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "@shared/lib/depeg-operational-config";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import type { DepegEvent } from "@shared/types/peg";
 

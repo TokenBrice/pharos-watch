@@ -4,7 +4,7 @@ import { Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { getCache } from "../lib/db-cache";
 import { sha256Hex } from "../lib/hash";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { DEPEG_EVENTS_SITE_API_MAX_LIMIT } from "@shared/lib/api-endpoints/queries";
 import { logWorkerEventArgs } from "../lib/structured-log";

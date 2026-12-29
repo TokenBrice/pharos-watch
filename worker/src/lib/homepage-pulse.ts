@@ -14,7 +14,7 @@ import {
   type FreezeStatusBucketKey,
 } from "@shared/lib/classification/freeze";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
-import { DEPEG_LONG_RUNNING_AGE_SEC, DEPEG_REESCALATION_WINDOW_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_LONG_RUNNING_AGE_SEC, DEPEG_REESCALATION_WINDOW_SEC } from "@shared/lib/depeg-operational-config";
 import { readDeviationProjection, relativeBps } from "@shared/lib/depeg-signals";
 import { computeFreezableSummary } from "@shared/lib/freezewatch/freezable-summary";
 import { aggregateCoinFlows24h } from "@shared/lib/mint-burn-coin-helpers";

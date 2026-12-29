@@ -1,12 +1,11 @@
+import { isKinesisWrapperSupplyId } from "./kinesis-wrapper-supply";
 import {
   CORE_STABLECOIN_AGGREGATE_UNIVERSE,
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
 } from "../types/aggregate-universe-constants";
 
-export function isKinesisWrapperSupplyId(id: string): boolean {
-  return id === "kau-kinesis" || id === "kag-kinesis";
-}
+export { isKinesisWrapperSupplyId };
 
 const UTC_SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 

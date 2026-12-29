@@ -564,6 +564,13 @@ function assignDependencyPhases(registry) {
   for (const artifact of registry) phaseOf(artifact.id);
 }
 
+// The cold catalog and sitemap read this checked-in leaf before any generated
+// inputs exist. Catalog test setup must never rewrite it and mask drift.
+const TRACKED_V9_POLICY_CONTRACT = {
+  outputPath: "shared/types/v9-policy-contract.ts",
+  reason: "Reads the committed schema vocabulary. The v9-policy-contract drift check verifies it independently.",
+};
+
 export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "methodology-versions",
@@ -612,6 +619,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "stablecoin-catalog",
+    importExceptions: [TRACKED_V9_POLICY_CONTRACT],
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
     command: "node --import tsx scripts/maintenance/generate-stablecoin-per-coin-asset.ts",
@@ -651,6 +659,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "sitemap-dates",
+    importExceptions: [TRACKED_V9_POLICY_CONTRACT],
     buildLifecycle: "compile-input",
     command: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts",
     checkable: false,
@@ -736,7 +745,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/maintenance/generate-openapi-spec.ts",
     bootstrap: true,
     importLeaf: true,
-    dependsOn: ["methodology-versions"],
+    dependsOn: ["methodology-versions", "v9-policy-contract"],
     outputPaths: ["public/openapi.json"],
     script: "scripts/maintenance/generate-openapi-spec.ts",
     dynamicSourcePaths: {
@@ -853,6 +862,28 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ],
   }),
   generatedArtifact({
+    id: "v9-policy-contract",
+    importLeaf: true,
+    buildLifecycle: "maintenance-only",
+    command: "node --import tsx scripts/build-data/generate-v9-policy-contract.ts",
+    dependsOn: [],
+    outputPaths: ["shared/types/v9-policy-contract.ts"],
+    script: "scripts/build-data/generate-v9-policy-contract.ts",
+    sourcePaths: ["shared/data/safety-score-v9/methodology-policy-candidate-v1.json"],
+  }),
+  generatedArtifact({
+    id: "curated-multichain-supply-ids",
+    importLeaf: true,
+    buildLifecycle: "maintenance-only",
+    command: "node --import tsx scripts/build-data/generate-curated-multichain-supply-ids.ts",
+    dependsOn: ["stablecoin-catalog"],
+    outputPaths: ["shared/lib/curated-multichain-supply-ids.ts"],
+    script: "scripts/build-data/generate-curated-multichain-supply-ids.ts",
+    dynamicSourcePaths: {
+      explicitPaths: ["shared/data/stablecoins/coins/**", "shared/data/stablecoins/domains/**"],
+    },
+  }),
+  generatedArtifact({
     id: "safety-score-v9-evaluation-inputs",
     buildLifecycle: "maintenance-only",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --inputs-only",
@@ -939,6 +970,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "stablecoin-client-registry",
+    importExceptions: [TRACKED_V9_POLICY_CONTRACT],
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
     command: "node --import tsx scripts/build-data/build-client-registry.ts",
@@ -1036,6 +1068,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["safety-score-v9-sharded-registries"],
+    importExceptions: [TRACKED_V9_POLICY_CONTRACT],
     outputPaths: ["shared/data/safety-score-v9/incident-runtime-v1.generated.json"],
     script: "scripts/build-data/generate-safety-score-v9-incident-runtime.ts",
     sourcePaths: [
@@ -1114,7 +1147,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "stablecoin-detail-snapshots",
-    importExceptions: [{
+    importExceptions: [TRACKED_V9_POLICY_CONTRACT, {
       outputPath: "src/lib/datasets/public-dataset-current.ts",
       reason: "Reads the committed dataset module; release refresh owns live acquisition before this phase.",
     }],
@@ -1191,7 +1224,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     integrityCheckCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check --integrity-only",
     freshCheckCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check --require-fresh",
     command: "node --import tsx scripts/maintenance/generate-public-datasets.ts",
-    dependsOn: ["methodology-versions", "report-card-registry-fingerprint"],
+    dependsOn: ["methodology-versions", "report-card-registry-fingerprint", "v9-policy-contract"],
     outputPaths: ["public/_redirects", "public/datasets/**", "src/lib/datasets/public-dataset-current.ts"],
     script: "scripts/maintenance/generate-public-datasets.ts",
     sourcePaths: ["data/depeg-events/**", "scripts/lib/atomic-artifact-write.mts", "scripts/lib/depeg-ledger-capture.ts", "scripts/lib/public-dataset-artifacts.ts", "scripts/lib/public-dataset-projections.ts", "scripts/lib/retired-public-routes.mjs", "shared/data/stablecoins/listing-decisions.json", "shared/lib/api-endpoints/datasets.ts", "shared/lib/stablecoins/listing-governance.ts", "shared/lib/stablecoins/registry.ts"],
@@ -1206,7 +1239,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ciDriftCheck: false,
     bootstrap: true,
     command: "node --import tsx scripts/maintenance/generate-llms-txt.ts",
-    dependsOn: ["methodology-versions", "report-card-registry-fingerprint", "stablecoin-client-projections", "stablecoin-client-registry"],
+    dependsOn: ["methodology-versions", "report-card-registry-fingerprint", "stablecoin-client-projections", "stablecoin-client-registry", "v9-policy-contract"],
     outputPaths: ["public/llms.txt"],
     script: "scripts/maintenance/generate-llms-txt.ts",
     sourcePaths: [
@@ -1267,7 +1300,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     buildLifecycle: "maintenance-only",
     command: "node --import tsx scripts/maintenance/generate-cron-doc-view.ts",
     outputPaths: ["docs/worker-infrastructure.md"],
-    dependsOn: ["wrangler-cron-triggers"],
+    dependsOn: ["wrangler-cron-triggers", "v9-policy-contract"],
     script: "scripts/maintenance/generate-cron-doc-view.ts",
     sourcePaths: [
       "shared/lib/cron-jobs.ts",
@@ -1330,6 +1363,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/cron-jobs.ts",
       "shared/lib/data-surface-descriptors.ts",
       "shared/lib/depeg-config.ts",
+      "shared/lib/depeg-operational-config.ts",
       "shared/lib/dex-quality-multipliers.ts",
       "shared/lib/dews-config.ts",
       "shared/lib/exit-route-scoring.ts",
@@ -1396,7 +1430,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/maintenance/build-og-evergreen.ts",
     bootstrap: true,
     importLeaf: true,
-    dependsOn: ["methodology-versions", "stablecoin-catalog", "stablecoin-client-registry", "stablecoin-client-projections", "case-study-client-index", "changelog-registry", "og-cemetery", "entity-client-registry", "loan-collateral-exposure-index"],
+    dependsOn: ["methodology-versions", "stablecoin-catalog", "stablecoin-client-registry", "stablecoin-client-projections", "case-study-client-index", "changelog-registry", "og-cemetery", "entity-client-registry", "loan-collateral-exposure-index", "v9-policy-contract"],
     // PNGs render into the ignored public/og/v2/ build product (like out/): bootstrap never
     // writes it, so it is neither transported nor snapshotted by replay restoration.
     outputPaths: ["src/generated/social-preview-images.json"],

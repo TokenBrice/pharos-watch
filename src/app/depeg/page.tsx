@@ -15,14 +15,13 @@ import { createClientFeaturePage } from "@/lib/client-feature-page";
 import { buildPublicDatasetMirrorJsonLd } from "@/lib/analytics-dataset-json-ld";
 import { safeJsonLd } from "@/lib/json-ld";
 import type { FaqItem } from "@/lib/faq";
+import { DEPEG_THRESHOLD_BPS, DEPEG_THRESHOLD_BPS_NON_USD } from "@shared/lib/depeg-config";
 import {
   DEPEG_LONG_RUNNING_AGE_DAYS,
   DEPEG_PENDING_MIN_AGE_SEC,
   DEPEG_REESCALATION_CONFIRM_MIN_AGE_SEC,
   DEPEG_REESCALATION_WINDOW_DAYS,
-  DEPEG_THRESHOLD_BPS,
-  DEPEG_THRESHOLD_BPS_NON_USD,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { DEWS_SIGNAL_WEIGHTS } from "@shared/lib/dews-config";

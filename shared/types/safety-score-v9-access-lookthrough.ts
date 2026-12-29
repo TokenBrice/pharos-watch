@@ -1,14 +1,14 @@
 import { z } from "zod";
-import policy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import { CanonicalChainIdSchema, CanonicalTextSchema, FractionSchema, UnixSecondsSchema, uniqueKeyedCollectionSchema, reviewedAssetCollectionEnvelopeSchema } from "./safety-schema-primitives";
 import { canonicalArrayBy, canonicalTextArray, V9EvidenceResponsibilitySchema, V9FactStatusV2Schema } from "./safety-score-v9-fact-primitives";
 import { CanonicalFailureDomainsSchema } from "./safety-score-v9-fact-input-primitives";
 
-const vocabulary = policy.semantic.accessLookthrough;
-const V9AccessEdgeKindSchema = z.enum(vocabulary.edgeKinds as [string, ...string[]]);
-const V9AccessCoverageStateSchema = z.enum(vocabulary.coverageStates as [string, ...string[]]);
-const V9AccessAuthorityCapabilitySchema = z.enum(vocabulary.authorityCapabilities as [string, ...string[]]);
-const V9AccessUnresolvedReasonSchema = z.enum(vocabulary.unresolvedReasons as [string, ...string[]]);
+const vocabulary = V9_POLICY_CONTRACT.accessLookthrough;
+const V9AccessEdgeKindSchema = z.enum(vocabulary.edgeKinds as readonly [string, ...string[]]);
+const V9AccessCoverageStateSchema = z.enum(vocabulary.coverageStates as readonly [string, ...string[]]);
+const V9AccessAuthorityCapabilitySchema = z.enum(vocabulary.authorityCapabilities as readonly [string, ...string[]]);
+const V9AccessUnresolvedReasonSchema = z.enum(vocabulary.unresolvedReasons as readonly [string, ...string[]]);
 export const V9AccessLookthroughPolicySchema = z.object({
   edgeKinds: z.array(V9AccessEdgeKindSchema), coverageStates: z.array(V9AccessCoverageStateSchema),
   authorityCapabilities: z.array(V9AccessAuthorityCapabilitySchema), unresolvedReasons: z.array(V9AccessUnresolvedReasonSchema),

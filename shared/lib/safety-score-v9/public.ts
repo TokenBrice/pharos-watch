@@ -43,7 +43,7 @@ import { projectV9CompactPartialEvidence, type V9EvidenceCause, type V9PartialEv
 import { projectExitExecutionCertificate } from "./exit-execution";
 import { V9_PUBLIC_EVIDENCE_RESPONSIBILITIES as RESPONSIBILITIES } from "../../types/safety-score-v9-vocabulary";
 import { countV9EvidenceObligations } from "../../types/safety-score-v9-public-evidence-facts";
-import { formatUtcDayLabel } from "../format";
+import { formatUtcDayLabel } from "../utc-date-format";
 import { round4 } from "../math";
 import type { V9DependencyEconomicRole } from "../../types/dependency-types";
 import type { V9AccessPostureResult } from "./access-posture";

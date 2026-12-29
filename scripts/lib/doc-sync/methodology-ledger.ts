@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import * as chainHealth from "@shared/lib/chains/health";
 import * as depegConfig from "@shared/lib/depeg-config";
+import * as depegOperationalConfig from "@shared/lib/depeg-operational-config";
 import { HORIZON_SECONDS } from "@shared/lib/depeg-resolver/duration";
 import { DDR_HASH_DOMAINS } from "@shared/lib/depeg-resolver/hash";
 import * as dewsConfig from "@shared/lib/dews-config";
@@ -76,7 +77,7 @@ const LANE_POLICY_INPUTS: Readonly<Record<MethodologyLaneKey, () => unknown>> = 
     reconciliation: MINT_BURN_RECONCILIATION_POLICY,
   }),
   "mint-authority": () => V9_CANDIDATE_POLICY_V1.policy.semantic.control,
-  "depeg-dews": () => ({ depeg: dataExports(depegConfig), dews: dataExports(dewsConfig) }),
+  "depeg-dews": () => ({ depeg: dataExports({ ...depegConfig, ...depegOperationalConfig }), dews: dataExports(dewsConfig) }),
   "depeg-resolver": () => ({ horizons: HORIZON_SECONDS, hashDomains: DDR_HASH_DOMAINS }),
   yield: () => ({
     scoring: dataExports(yieldScoring),

@@ -1,6 +1,18 @@
 import { admitsUsdQuote, resolveDepegBasis } from "../../lib/peg-reference-admission/basis";
 import { requiresDatedEntitlement } from "../../lib/peg-reference-admission/commodity";
-import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC, DEPEG_CONFIRMATION_SUPPLY_THRESHOLD, DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_EXTREME_MOVE_BPS, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, getDepegSustainedSingleSourceThresholdBps } from "@shared/lib/depeg-config";
+import { DEPEG_EXTREME_MOVE_BPS, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import {
+  DEX_PROTOCOL_SOURCE_FRESHNESS_SEC,
+  DEX_FRESHNESS_SEC,
+  DEPEG_CONFIRMATION_SUPPLY_THRESHOLD,
+  DEPEG_DEX_PROTOCOL_CORROBORATION_MIN,
+  DEPEG_EVENT_MIN_SUPPLY_USD,
+  DEPEG_PENDING_MIN_AGE_SEC,
+  DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC,
+  DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD,
+  DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD,
+  getDepegSustainedSingleSourceThresholdBps,
+} from "@shared/lib/depeg-operational-config";
 import type { DepegPrimaryTrust } from "@shared/types/price";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";

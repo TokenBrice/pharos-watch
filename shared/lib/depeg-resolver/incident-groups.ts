@@ -9,7 +9,7 @@
  * fallback only for legacy rows that predate reliable reasons.
  */
 
-import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "../depeg-config";
+import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "../depeg-operational-config";
 import { median } from "../stats";
 import { classifyDepegClosure, isDepegRecovery } from "../depeg-closure";
 import type { DepegDirection } from "../../types/peg";

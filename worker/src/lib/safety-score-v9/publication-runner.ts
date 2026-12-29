@@ -383,6 +383,7 @@ export async function runSafetyScoreV9Publication(
       laneCertificateWarnings,
     } = await loadReviewedLaneCertificatesForClock(input.db, fixedInput.clockSec, publicationSignal);
     const pipeline = buildSafetyScoreV9PublicationFromOwnedInput({
+      logQuarantine: logWorkerEvent,
       fixedInputOwner: preparedInput.owner,
       publishedAtSec: fixedInput.clockSec,
       transferMaterialityGeneration: input.transferMaterialityGeneration ?? null,

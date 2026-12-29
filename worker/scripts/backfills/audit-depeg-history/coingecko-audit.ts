@@ -1,4 +1,4 @@
-import { DEPEG_SECONDARY_THRESHOLD_RATIO } from "@shared/lib/depeg-config";
+import { DEPEG_SECONDARY_THRESHOLD_RATIO } from "@shared/lib/depeg-operational-config";
 import type { DepegAuditVerdict } from "@shared/types/depeg-audit";
 import type { DepegEventDisposition, DepegEventQuoteDomain } from "@shared/types/peg";
 import { isDdrIneligibleAuditVerdict } from "@shared/lib/depeg-audit";

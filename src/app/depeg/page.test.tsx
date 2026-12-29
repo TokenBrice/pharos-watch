@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-operational-config";
 import { SiteSessionRequiredError } from "@/lib/api";
 import { METHODOLOGY_CONTEXT } from "@/lib/methodology-context";
 import { DepegClient } from "./client";

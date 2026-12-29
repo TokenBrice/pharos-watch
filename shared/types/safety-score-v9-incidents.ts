@@ -18,7 +18,7 @@ import { issue,
   UnixSecondsSchema,
 } from "./safety-schema-primitives";
 
-import { DeploymentIdSchema } from "./stablecoin-meta-primitives";
+import { DeploymentIdSchema } from "./deployment-primitives";
 import {
   BRIDGE_ROUTE_PROVIDER_KEY_VALUES,
   BRIDGE_ROUTE_PROVIDER_SURFACE_VALUES,

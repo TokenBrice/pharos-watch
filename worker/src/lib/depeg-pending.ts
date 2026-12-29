@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { ReferenceAdmissionSchema, type ReferenceAdmission } from "@shared/types/reference-admission";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
-import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, getDepegSustainedSingleSourceThresholdBps } from "@shared/lib/depeg-config";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import {
+  DEPEG_PENDING_EXPIRY_SEC,
+  DEPEG_PENDING_EXTENDED_EXPIRY_SEC,
+  DEPEG_PENDING_SEVERE_EXPIRY_SEC,
+  DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC,
+  getDepegSustainedSingleSourceThresholdBps,
+} from "@shared/lib/depeg-operational-config";
 import { coerceDepegDirection, deriveDepegSignal, pickMoreSevereBps, signalCrossesThreshold, type DepegDirection } from "@shared/lib/depeg-signals";
 import { MIN_PEER_MEDIAN_CONTRIBUTORS } from "@shared/lib/peg-reference-trust";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";

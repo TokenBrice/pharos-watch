@@ -7,13 +7,15 @@ import { baseLiveReserveConfigSchema, LiveReserveInputSchemaByKind } from "./liv
 import { LIVE_RESERVE_ADAPTER_KEYS } from "./live-reserve-core";
 import { BridgeRouteRiskProfileSchema, MintAuthorityProfileSchema, OracleRiskProfileSchema } from "./stablecoin-meta-control-schemas";
 import { BlacklistabilityReviewSchema, GeniusProfileSchema, JurisdictionSchema, MicaProfileSchema } from "./stablecoin-meta-compliance-schemas";
+import { ContractDeploymentSchema } from "./deployment-primitives";
+import { MechanismArchetypeReviewSchema, ParentBackingInheritanceSchema, StablecoinLinkSchema } from "./stablecoin-meta-primitives";
 import {
-  CoinNoticeSchema, ContractDeploymentSchema, CustodyProfileSchema, DateHistoryEntrySchema,
+  CoinNoticeSchema, CustodyProfileSchema, DateHistoryEntrySchema,
   DependencyReviewSchema, DependencyWeightSchema, FeaturedContentSchema, FuzzyDateSchema,
-  LaunchMilestoneSchema, MechanismArchetypeReviewSchema, ParentBackingInheritanceSchema,
-  ProofOfReservesSchema, ReserveReviewSchema, StablecoinFlagsSchema, StablecoinIdentifiersSchema, StablecoinLinkSchema,
+  LaunchMilestoneSchema,
+  ProofOfReservesSchema, ReserveReviewSchema, StablecoinFlagsSchema, StablecoinIdentifiersSchema,
   StablecoinMetaEnumSchemas, YieldConfigSchema,
-} from "./stablecoin-meta-primitives";
+} from "./stablecoin-meta-sections";
 
 // Adapter-specific inputs, params and policy are admitted by the lib schema.
 const LiveReserveInputSchema = /* @__PURE__ */ (() => z.union(Object.values(LiveReserveInputSchemaByKind)))();

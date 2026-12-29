@@ -1,5 +1,5 @@
 import { z } from "zod";
-import rawPolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import { StrictIsoDateSchema, Sha256Schema, FractionSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 import { V9FactStatusV2Schema } from "./safety-score-v9-fact-primitives";
 import { RedemptionBusinessDayTermsSchema } from "./redemption";
@@ -25,7 +25,7 @@ const base = {
   publisher: text, sourceUrls: z.array(z.string().url()).min(1), assertion: text, contentDigest: Sha256Schema,
   provenance,
 };
-const assetClass = z.enum(Object.keys(rawPolicy.semantic.backing.reserve.assetClassQuality) as Array<keyof typeof rawPolicy.semantic.backing.reserve.assetClassQuality>);
+const assetClass = z.enum(V9_POLICY_CONTRACT.reserveAssetClasses);
 const grossCoverage = { coveredGrossValue: z.number().finite().nonnegative().nullable(), totalGrossValue: z.number().finite().positive().nullable(), coverageAsOfSec: seconds };
 /** Shape-preserving wire contract; runtime refinements and ordering follow below. */
 export const ReserveBoundedFactOutputSchema = z.discriminatedUnion("kind", [

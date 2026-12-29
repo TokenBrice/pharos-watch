@@ -1,7 +1,7 @@
 import { CRON_INTERVALS } from "./cron-jobs";
 import { CRON_SCHEDULE_CADENCES } from "./cron-cadences";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "./depeg-closure";
-import { DEX_FRESHNESS_SEC, DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "./depeg-config";
+import { DEX_FRESHNESS_SEC, DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "./depeg-operational-config";
 import type { ActivePriceCoverageGap, ActivePriceCoverageHealth, StablecoinPublicationHealth, PublicationSurfaceHealth, StatusHealthOrUnknown, StatusHealthValue } from "../types/status";
 import type { z } from "zod";
 import type { FreshnessStatusSchema } from "@pharos/contracts/api-meta";

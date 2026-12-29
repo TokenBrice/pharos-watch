@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "./structured-log";
-import { toErrorMessage } from "@shared/lib/error-utils";
+import { parseJson as parseJsonValue, type JsonParseResult } from "@shared/lib/json-parse";
 import type { ZodType } from "zod";
 
 export interface JsonParseFailure {
@@ -7,9 +7,7 @@ export interface JsonParseFailure {
   message: string;
 }
 
-export type JsonParseResult =
-  | { ok: true; value: unknown }
-  | { ok: false; message: string };
+export type { JsonParseResult };
 
 interface JsonParseOptions {
   context?: string;
@@ -36,18 +34,9 @@ export function parseJson(
   value: string | null | undefined,
   contextOrOptions?: string | JsonParseOptions,
 ): JsonParseResult {
-  if (value == null) {
-    return { ok: false, message: "missing JSON value" };
-  }
-
-  const options = resolveOptions(contextOrOptions);
-  try {
-    return { ok: true, value: JSON.parse(value) as unknown };
-  } catch (error) {
-    const message = toErrorMessage(error);
-    recordFailure(options, message);
-    return { ok: false, message };
-  }
+  const result = parseJsonValue(value);
+  if (!result.ok && value != null) recordFailure(resolveOptions(contextOrOptions), result.message);
+  return result;
 }
 
 export function tryParseJson(

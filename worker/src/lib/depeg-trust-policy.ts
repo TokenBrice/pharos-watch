@@ -1,4 +1,9 @@
-import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import {
+  DEX_FRESHNESS_SEC,
+  DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD,
+  DEX_PROTOCOL_SOURCE_FRESHNESS_SEC,
+} from "@shared/lib/depeg-operational-config";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { getPrimaryPriceAgeSec, getPrimaryTrustSources, type PrimaryPriceTrustInput } from "@shared/lib/depeg-primary-trust";

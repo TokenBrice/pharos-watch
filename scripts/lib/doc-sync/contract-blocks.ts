@@ -11,17 +11,19 @@ import { getPublicProducerGraceBudget, MINT_BURN_PUBLIC_FRESHNESS_DEGRADED_RATIO
 import { THREAT_BAND_HEX } from "@shared/lib/classification";
 import { CEMETERY_RECORDED_AT_DESCRIPTION } from "@shared/lib/cemetery-merged";
 import {
-  DEPEG_CONFIRMATION_SUPPLY_THRESHOLD,
   DEPEG_EXTREME_MOVE_BPS,
-  DEPEG_PENDING_EXPIRY_SEC,
-  DEPEG_PENDING_MIN_AGE_SEC,
   DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
-  DEPEG_SECONDARY_THRESHOLD_RATIO,
   DEPEG_THRESHOLD_BPS,
   DEPEG_THRESHOLD_BPS_NON_USD,
+} from "@shared/lib/depeg-config";
+import {
+  DEPEG_CONFIRMATION_SUPPLY_THRESHOLD,
+  DEPEG_PENDING_EXPIRY_SEC,
+  DEPEG_PENDING_MIN_AGE_SEC,
+  DEPEG_SECONDARY_THRESHOLD_RATIO,
   DEX_FRESHNESS_SEC,
   DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { DEWS_SIGNAL_WEIGHTS, DEWS_THREAT_BANDS } from "@shared/lib/dews-config";
 import {
   DURABILITY_COMPONENT_WEIGHTS,

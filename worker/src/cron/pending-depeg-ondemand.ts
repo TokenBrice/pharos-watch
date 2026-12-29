@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
-import { DEPEG_PENDING_SLOT_MIN_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_SLOT_MIN_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { classifyDirectionalSignal, deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { EXECUTION_SOURCES, matchesExecutionToken } from "../lib/price-execution-sources";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";

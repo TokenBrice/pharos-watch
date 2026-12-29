@@ -1,7 +1,7 @@
 import { V9_QUALITY_PILLARS, type V9QualityPillar } from "./safety-score-v9-quality-pillars";
 import { z } from "zod";
 import { issue } from "./safety-schema-primitives";
-import methodologyPolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import { ExitExecutionPublicCertificateSchema, ExitRouteFamilySchema, ExitRouteCapacityEvidenceTierSchema, PhysicalToUsdTraceSchema } from "./exit-route";
 import { RedemptionCapacityScoringHorizonSchema, RedemptionRouteSuspensionSchema } from "./redemption";
 import { V9ReasonCodeSchema } from "./safety-score-v9";
@@ -548,7 +548,7 @@ function refineControlBreakdown(breakdown: z.infer<typeof SafetyScoreV9ControlBr
   // Retained pre-R4 cards record the raw minimum; new cards clamp the pillar
   // at 90 while keeping their component diagnostics unchanged.
   if (!numbersAgree(minimum, breakdown.evaluatedScore) &&
-      !numbersAgree(minimum === null ? null : Math.min(methodologyPolicy.semantic.control.authorityLadder.immutableNoPower, minimum), breakdown.evaluatedScore)) {
+      !numbersAgree(minimum === null ? null : Math.min(V9_POLICY_CONTRACT.immutableNoPower, minimum), breakdown.evaluatedScore)) {
     issue(ctx, ["components"], "V9 binding controls must reconcile the raw or 90-clamped evaluated score");
   }
 }
@@ -666,7 +666,7 @@ export function computeV9UnknownPricedWeightShare(
         // No-route covered-share Exit=(1-z)*50: verified pool-less supply is
         // measured zero, not unknown-priced weight. Pipeline-A gaps price at U.
         const cause = exit.limitedEvidenceCauses.includes("C") ? "C" : "U";
-        share += weight * Math.min(1, (exit.evaluatedScore ?? 0) / methodologyPolicy.semantic.unknownQuality.exit[cause]);
+        share += weight * Math.min(1, (exit.evaluatedScore ?? 0) / V9_POLICY_CONTRACT.unknownExitQuality[cause]);
       }
     } else {
       let minimum = Infinity;

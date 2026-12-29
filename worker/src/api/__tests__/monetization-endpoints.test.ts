@@ -45,7 +45,7 @@ import { handleRiskCheck } from "../risk-check";
 import { buildDdrBlock, buildLiquidityBlock, buildPegBlock } from "../risk-check-assembly";
 import { summarizeRiskCheckFreshness } from "../risk-check-dependencies";
 import { resolveRoute } from "../../router";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { makeClockedCurveNavPayload, queryRows } from "./p4-route-response.test-support";
 
 const API = "https://api.pharos.watch/api";

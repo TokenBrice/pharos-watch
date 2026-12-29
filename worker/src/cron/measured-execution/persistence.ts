@@ -7,7 +7,7 @@ import {
 } from "@shared/types/measured-execution";
 import { CIRCUIT_SOURCE } from "@shared/lib/circuit-sources";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { readRecord } from "@shared/lib/type-guards";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isMetaquoterProfile, validPricingIdentity } from "./registry";

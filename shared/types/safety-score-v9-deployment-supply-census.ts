@@ -1,5 +1,5 @@
 import { z } from "zod";
-import candidatePolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import {
   BaseInputGenerationIdSchema,
   CanonicalChainIdSchema,
@@ -8,7 +8,7 @@ import {
   Sha256Schema,
   UnixSecondsSchema,
 } from "./safety-schema-primitives";
-import { DeploymentIdSchema } from "./stablecoin-meta-primitives";
+import { DeploymentIdSchema } from "./deployment-primitives";
 
 /**
  * v10.38 deployment supply census (`deployment-supply-census-v1`, WS6 / 4a).
@@ -23,10 +23,9 @@ import { DeploymentIdSchema } from "./stablecoin-meta-primitives";
 export const SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MODEL = "deployment-supply-census-v1" as const;
 const V9_DEPLOYMENT_SUPPLY_CENSUS_REJECTION_PREFIX = "census-rejected:" as const;
 
-const censusPolicy = candidatePolicy.semantic.supplyAttribution.deploymentSupplyCensus;
 // Tolerance is a policy constant, never the packet's own claim: a captured
 // packet must restate the admitted values exactly.
-const supplyPolicy = candidatePolicy.semantic.supplyAttribution;
+const supplyPolicy = V9_POLICY_CONTRACT.supplyAttribution;
 // Float-conversion floor for the raw-units x reference-price identity; the
 // policy relative tolerance still governs conservation sums.
 const CENSUS_ARITHMETIC_RELATIVE_TOLERANCE = 1e-9;
@@ -90,8 +89,7 @@ export function deploymentSupplyCensusRejectionCode(
  * and the store and the consumer both read it here instead of restating it.
  */
 export function deploymentSupplyCensusMaxAgeSec(): number {
-  return supplyPolicy.chainSupplyMaxAgeBySource.maxAgeSecBySource[
-    SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MODEL];
+  return supplyPolicy.censusMaxAgeSec;
 }
 
 const CensusTokenAddressSchema = z.string().min(1).max(128);
@@ -234,11 +232,11 @@ export const SafetyScoreV9DeploymentSupplyCensusSchema = z
     observedAtSec: UnixSecondsSchema,
     deployments: z
       .array(V9DeploymentSupplyCensusRowSchema)
-      .max(censusPolicy.maxDeploymentsPerAsset),
+      .max(supplyPolicy.maxDeploymentsPerAsset),
     conservation: V9DeploymentSupplyCensusConservationSchema,
     rejected: z
       .array(V9DeploymentSupplyCensusRejectionSchema)
-      .max(censusPolicy.maxDeploymentsPerAsset),
+      .max(supplyPolicy.maxDeploymentsPerAsset),
   })
   .superRefine((packet, ctx) => {
     const routeIds = new Set<string>();

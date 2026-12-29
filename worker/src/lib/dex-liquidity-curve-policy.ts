@@ -1,4 +1,4 @@
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 
 export const CURVE_NAV_SPOT_QUOTE_POLICY_ID = "curve-stableswap-ng-nav-spot" as const;
 
