@@ -28,7 +28,7 @@ Use `parseStrictCliArgs`, effect-free `--help` and `runDirectCli` from [cli-args
 
 ### Offline validation CLIs
 
-Preserve source clocks in `audit:source-independence` and `backtest:stress-signals`. See [offline measurement](./testing.md#v9-resource-lane). For `verify:failure-scenarios` match record IDs, chain and pinned block hashes before fallback.
+Preserve source clocks in `audit:source-independence` and `backtest:stress-signals`. See [offline measurement](./testing-harnesses.md#v9-resource-lane). For `verify:failure-scenarios` match record IDs, chain and pinned block hashes before fallback.
 
 ### Safety Score movement ledger
 
@@ -96,7 +96,7 @@ Prebuild defaults to offline snapshots. Production fetches once after the Worker
 
 ### PR And Release Gates
 
-[CI](./testing.md#ci-pipeline) owns readiness. Run owning tests, type checks and changed lint. See [drift recovery](./testing.md#generated-artifact-failure-playbook) and [deployment](./deployment-process.md#ci-deploy-sequence). Docs, tests and policy cannot establish reachability for `check:script-entrypoints`.
+[CI](./testing-ci-pipeline.md#ci-pipeline) owns readiness. Run owning tests, type checks and changed lint. See [drift recovery](./testing.md#generated-artifact-failure-playbook) and [deployment](./deployment-process.md#ci-deploy-sequence). Docs, tests and policy cannot establish reachability for `check:script-entrypoints`.
 
 ### Web Vitals Analysis
 

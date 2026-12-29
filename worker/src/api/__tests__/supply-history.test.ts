@@ -4,10 +4,26 @@ import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
 import { makeChainGapGuard } from "@shared/test-utils/stablecoin";
-import { makeSupplyRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleSupplyHistory } from "../supply-history";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+
+type SupplyRow = {
+  stablecoin_id: string;
+  snapshot_date: number;
+  circulating_usd: number;
+  price: number | null;
+};
+
+function makeSupplyRow(overrides: Partial<SupplyRow> = {}): SupplyRow {
+  return {
+    stablecoin_id: "usdt-tether",
+    snapshot_date: Math.floor(Date.now() / 1000) - 86400,
+    circulating_usd: 100_000_000,
+    price: 1,
+    ...overrides,
+  };
+}
 
 const fixtures = createLatestSchemaFixtureTracker();
 

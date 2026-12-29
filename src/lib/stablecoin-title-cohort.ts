@@ -7,7 +7,7 @@ import treatmentIds from "./stablecoin-title-cohort.json";
  * `shared/data/stablecoins/canonical-order.json` as of commit a23e4ced8. The
  * list is frozen in `stablecoin-title-cohort.json` so later catalog insertions
  * or reorders cannot reshuffle the arms mid-test; ids added afterwards are
- * control. See `docs/stablecoin-detail-page.md#metadata`.
+ * control. See `docs/stablecoin-detail-seo-and-variants.md#metadata`.
  *
  * Adopt the treatment sitewide with `"treatment"`, revert with `"control"`.
  */

@@ -15,7 +15,7 @@
 ## Batching And Order
 
 1. Parallel worktree lanes, then few release PRs, one commit per lane.
-2. First: red nightly, reviews or waivers expiring before next session, slow PR tests ([test-corpus](../../../../docs/testing.md#test-corpus-budget)), secret-scan policy entries later PRs need ([CI guardrails](../../../../docs/security-governance.md#ci-guardrails)).
+2. First: red nightly, reviews or waivers expiring before next session, slow PR tests ([test-corpus](../../../../docs/testing-guards-and-lint.md#test-corpus-budget)), secret-scan policy entries later PRs need ([CI guardrails](../../../../docs/security-governance.md#ci-guardrails)).
 3. Lanes sharing a generated artifact or methodology version share one regeneration and bump, or serialize ([ADR-3](../../../../docs/architecture.md#adr-3)).
 4. `design-first`: at most 1–2 bounded designs per pass, approved by the Operator (`domain`) or cross-model review (`engineering`), then `Build-ready: <memo>` on the issue; multi-PR architecture gets its own session.
 5. Data lanes wait for the scoring or schema change they need.

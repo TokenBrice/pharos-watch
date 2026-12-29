@@ -78,7 +78,7 @@ export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScri
   },
   "scripts/maintenance/qualify-worker-memory.mjs": {
     reviewBy: "2027-06-30",
-    reason: "Offline heavy-worker memory qualification diagnostic (docs/testing.md).",
+    reason: "Offline heavy-worker memory qualification diagnostic (docs/testing-harnesses.md).",
   },
   "scripts/maintenance/refresh-independent-assurance-reports.ts": {
     permanentReason: "Recurring operator CLI to refresh independent assurance report captures.",

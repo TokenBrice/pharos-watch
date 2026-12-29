@@ -22,7 +22,7 @@ Year/month/quarter/half-year/day targets describe inclusive UTC periods and expi
 
 ## Launch Follow Action
 
-Per-user launch alerts are retired. The header action is `Follow @pharoswatch` (`PreLaunchAlertAction`), an external link to the Telegram channel whose digest lists the stablecoins Pharos starts tracking. No body callout. [Pre-launch detail pages](./stablecoin-detail-page.md#pre-launch-detail-variant) carry the same action; this section owns the shared contract.
+Per-user launch alerts are retired. The header action is `Follow @pharoswatch` (`PreLaunchAlertAction`), an external link to the Telegram channel whose digest lists the stablecoins Pharos starts tracking. No body callout. [Pre-launch detail pages](./stablecoin-detail-seo-and-variants.md#pre-launch-detail-variant) carry the same action; this section owns the shared contract.
 
 ## Share Card
 

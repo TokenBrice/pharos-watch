@@ -123,7 +123,7 @@ Read enum values from `shared/types/stablecoin-meta-schemas.ts`, `shared/types/c
 
 These optional fields drive the hero verdict, mechanism schematic and attestor badge. Optionality is not a waiver; apply Phase 3.5.
 
-- **`oneLiner`** (≤160 chars, also the meta description): issuer, backing and redemption in present tense; synthetics name hedge and yield source; frozen coins use past tense and the event. Drifting amounts trigger a generic metadata fallback ([Metadata](../stablecoin-detail-page.md#metadata)).
+- **`oneLiner`** (≤160 chars, also the meta description): issuer, backing and redemption in present tense; synthetics name hedge and yield source; frozen coins use past tense and the event. Drifting amounts trigger a generic metadata fallback ([Metadata](../stablecoin-detail-seo-and-variants.md#metadata)).
 - **`brand`** (≤20 chars): the searched issuer short name, only when `name` omits it or is too long.
 - **`mechanismArchetype`**: `fiat-cash` (centralized cash and short bills; Mento-class FX inventory is `shared-reserve`, per [Native mechanism families](../classification.md#native-mechanism-families)), `tbill`, `cdp`, `synthetic-delta-neutral`, `algorithmic` (reflexive peg, independent of backing), `rwa-credit-fund` (apply [listing-class precedence](../listing-policy.md#listing-classes) separately) or `commodity-claim`. Variants usually inherit.
 - **`proofOfReserves`**: `attestorTier` (`big4`, `regional`, `niche`, `self`, `none` when no attestation was established, `undisclosed` when unnamed or unretrievable; omit only without any attestor concept), `cadence`, free-text `attestorJurisdiction` and `attestorLicense`, and an optional `latestReport` whose refinements reject impossible dates and unreconciled liability scopes.

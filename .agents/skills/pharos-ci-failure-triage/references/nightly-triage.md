@@ -1,6 +1,6 @@
 # Nightly red triage
 
-`.github/workflows/nightly-validation.yml` owns the job list; its final `nightly-red` job names every job it needs. [Scheduled validation](../../../../docs/testing.md#scheduled-validation) owns the issue lifecycle and [Nightly test tier](../../../../docs/testing.md#nightly-test-tier) the tier rules. The workflow file wins over this page.
+`.github/workflows/nightly-validation.yml` owns the job list; its final `nightly-red` job names every job it needs. [Scheduled validation](../../../../docs/testing-ci-pipeline.md#scheduled-validation) owns the issue lifecycle and [Nightly test tier](../../../../docs/testing-ci-pipeline.md#nightly-test-tier) the tier rules. The workflow file wins over this page.
 
 ## Collect
 
@@ -20,7 +20,7 @@ A green PR does not establish full nightly coverage. Selected PRs run narrower V
 | Shared-state leak | `npm test -- --project worker-shared --sequence.shuffle --sequence.seed=<run id>` then `npm test -- --project worker-shared --isolate`. Red shuffled and green isolated is leaked state, not a regression: fix the leak or enrol the file in `WORKER_SHARED_ISOLATED_OVERRIDES` (`scripts/lib/critical-ownership.mts`). The non-isolated `node` project leaks the same way (`npm test -- --project node --isolate` to confirm); `ISOLATED_NODE_TESTS` in that file is its exception list. |
 | Test-plan parity | `npm run check:test-plan-parity -- --commits=5` |
 | V9 resource | `npm run test:v9-resource` |
-| Lighthouse | Read the retained `lighthouse-*` artifact first. Run `PHAROS_LIGHTHOUSE_ENFORCE=1 npm run check:pages-artifact` and confirm `release-snapshot` provenance for a replay with trusted retained release data. Ratcheted routes and floors are in [Performance guardrails](../../../../docs/testing.md#performance-guardrails). |
+| Lighthouse | Read the retained `lighthouse-*` artifact first. Run `PHAROS_LIGHTHOUSE_ENFORCE=1 npm run check:pages-artifact` and confirm `release-snapshot` provenance for a replay with trusted retained release data. Ratcheted routes and floors are in [Performance guardrails](../../../../docs/testing-ci-pipeline.md#performance-guardrails). |
 
 A red leaf is an incident to fix, never a reason to demote it to another tier or loosen its floor.
 

@@ -1,7 +1,6 @@
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { describe, it, expect, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { makeDexLiquidityHistoryRow as mkRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleDexLiquidityHistory, handleDexLiquidityChartHistory } from "../dex-liquidity-history";
 import { DEX_TVL_NULL_EFFECTIVE_SEC as NULL_SEC } from "../../lib/dex-liquidity-response";
@@ -10,6 +9,33 @@ import { DexLiquidityHistoryResponseSchema as Schema } from "@shared/types/dex-l
 import canonicalIds from "@shared/data/stablecoins/canonical-order.json";
 import { sha256Hex } from "@shared/lib/sha256";
 import { matchReviewedDexHistoryDisposition as matchDisp, type ReviewedDexHistoryDisposition } from "../../data/dex-liquidity/reviewed-history-dispositions";
+
+type DexLiquidityHistoryRow = {
+  stablecoin_id: string;
+  total_tvl_usd: number;
+  total_volume_24h_usd: number;
+  liquidity_score: number | null;
+  snapshot_date: number;
+  coverage_class: string | null;
+  coverage_confidence: number | null;
+  methodology_version: string;
+  exit_route_summary_json?: string | null;
+};
+
+function mkRow(overrides: Partial<DexLiquidityHistoryRow> = {}): DexLiquidityHistoryRow {
+  return {
+    stablecoin_id: "usdt-tether",
+    total_tvl_usd: 500_000_000,
+    total_volume_24h_usd: 10_000_000,
+    liquidity_score: 85,
+    snapshot_date: Math.floor(Date.now() / 1000) - 86400,
+    coverage_class: "primary",
+    coverage_confidence: 1,
+    methodology_version: "3.2",
+    exit_route_summary_json: null,
+    ...overrides,
+  };
+}
 
 /** Reads a registry entry through the production matcher: a wrong fingerprint still names its entry. */
 const entryFor = (date: number): ReviewedDexHistoryDisposition => {

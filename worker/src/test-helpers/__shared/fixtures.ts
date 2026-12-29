@@ -65,45 +65,6 @@ type DepegRow = {
   close_reason?: string | null;
 };
 
-type SupplyRow = {
-  stablecoin_id: string;
-  snapshot_date: number;
-  circulating_usd: number;
-  price: number | null;
-};
-
-type YieldHistoryRow = {
-  stablecoin_id: string;
-  source_key: string;
-  recorded_at: number;
-  is_best: number;
-  apy: number;
-  apy_base: number | null;
-  apy_reward: number | null;
-  exchange_rate: number | null;
-  source_tvl_usd: number | null;
-  data_source: string;
-  warning_signals?: string | null;
-  yield_source?: string | null;
-  yield_type?: string | null;
-  pys_at_publish?: number | null;
-  safety_at_publish?: number | null;
-  variance_at_publish?: number | null;
-  pys_inputs_at_publish?: string | null;
-};
-
-type DexLiquidityHistoryRow = {
-  stablecoin_id: string;
-  total_tvl_usd: number;
-  total_volume_24h_usd: number;
-  liquidity_score: number | null;
-  snapshot_date: number;
-  coverage_class: string | null;
-  coverage_confidence: number | null;
-  methodology_version: string;
-  exit_route_summary_json?: string | null;
-};
-
 type DigestRow = {
   id: number;
   digest_text: string;
@@ -261,16 +222,6 @@ export function makeDepegRow(overrides: Partial<DepegRow> = {}): DepegRow {
   return { ...defaults, ...overrides };
 }
 
-export function makeSupplyRow(overrides: Partial<SupplyRow> = {}): SupplyRow {
-  const defaults: SupplyRow = {
-    stablecoin_id: "usdt-tether",
-    snapshot_date: Math.floor(Date.now() / 1000) - 86400,
-    circulating_usd: 100_000_000,
-    price: 1,
-  };
-  return { ...defaults, ...overrides };
-}
-
 export function makeMintBurnRow(overrides: Partial<MintBurnRow> = {}): MintBurnRowFixture {
   const direction = overrides.direction ?? "mint";
   const defaults: MintBurnRow = {
@@ -330,40 +281,6 @@ export function makeDexLiquidityRow(overrides: Partial<DexLiquidityRow> = {}): D
     methodology_version: "3.2",
   };
   return { ...defaults, ...overrides } as DexLiquidityFixtureRow;
-}
-
-export function makeYieldHistoryRow(overrides: Partial<YieldHistoryRow> = {}): YieldHistoryRow {
-  const defaults: YieldHistoryRow = {
-    stablecoin_id: "usdt-tether",
-    source_key: "aave-v3:usdt",
-    recorded_at: Math.floor(Date.now() / 1000) - 3600,
-    is_best: 1,
-    apy: 5.2,
-    apy_base: 4,
-    apy_reward: 1.2,
-    exchange_rate: 1.05,
-    source_tvl_usd: 50_000_000,
-    data_source: "defillama",
-    warning_signals: "[]",
-    yield_source: "Aave v3",
-    yield_type: "lending-opportunity",
-  };
-  return { ...defaults, ...overrides };
-}
-
-export function makeDexLiquidityHistoryRow(overrides: Partial<DexLiquidityHistoryRow> = {}): DexLiquidityHistoryRow {
-  const defaults: DexLiquidityHistoryRow = {
-    stablecoin_id: "usdt-tether",
-    total_tvl_usd: 500_000_000,
-    total_volume_24h_usd: 10_000_000,
-    liquidity_score: 85,
-    snapshot_date: Math.floor(Date.now() / 1000) - 86400,
-    coverage_class: "primary",
-    coverage_confidence: 1,
-    methodology_version: "3.2",
-    exit_route_summary_json: null,
-  };
-  return { ...defaults, ...overrides };
 }
 
 export function makeDigestRow(overrides: Partial<DigestRow> = {}): DigestRow {

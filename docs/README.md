@@ -29,7 +29,7 @@ Public and internal material can share a source file only when the public text r
 
 Use [AGENTS.md](../AGENTS.md) and the nearest scoped `AGENTS.md` for repository rules, and the [Audiences](#audiences) table above to locate documentation. Optional `npm run agent:route -- --file <path>` lists matching checks, declared tests, and runbooks.
 
-Route-specific contracts use descriptive filenames such as `homepage.md`, `*-page.md`, `stablecoin-detail-page.md`, and `status-dashboard.md`. Find the owning route doc from Agent Start Here or with:
+Route-specific contracts use descriptive filenames such as `homepage.md`, `*-page.md`, `stablecoin-detail-page.md` (with `stablecoin-detail-*.md` companions), and `status-dashboard.md`. Find the owning route doc from Agent Start Here or with:
 
 ```bash
 rg -n '/route-name/|src/app/route-name' docs
@@ -44,6 +44,7 @@ rg -n '/route-name/|src/app/route-name' docs
 - [pricing-pipeline.md](./pricing-pipeline.md), [supply-snapshot.md](./supply-snapshot.md), [stability-index.md](./stability-index.md), [depeg-detection.md](./depeg-detection.md), and [blacklist-tracker.md](./blacklist-tracker.md) - authoritative data-pipeline feature contracts; [data-flow-map.md](./data-flow-map.md) remains the routing diagram
 - [design-language.md](./design-language.md#context) - design context and reusable UI rules; [design-tokens.md](./design-tokens.md) owns implementation tokens
 - [live-reserves.md](./live-reserves.md#registry-defined-adapter-classes) and [yield-intelligence.md](./yield-intelligence.md#engineering-contract) - reserve evidence admission and yield publication contracts
+- [testing.md](./testing.md) - testing and linting hub (with companions [testing-ci-pipeline.md](./testing-ci-pipeline.md), [testing-harnesses.md](./testing-harnesses.md), and [testing-guards-and-lint.md](./testing-guards-and-lint.md))
 
 ## Stale Output Diagnosis
 

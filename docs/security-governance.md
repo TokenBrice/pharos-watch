@@ -49,7 +49,7 @@ For committed local readiness, use `node --import tsx scripts/ci/run-gitleaks.ts
 
 `--range` reads a renamed file in full under its new path, and a binary file as text. `--tree` checks combined-diff resolution lines and whole binary results from merge commits in `base..head` under their file paths (paths Gitleaks skips are read without one); CI also checks GitHub's synthetic PR merge commit. `GITLEAKS_FULL_HISTORY=1` makes `--range` cover all commits and merges. The local mode proves the requested committed range, not an uncreated synthetic merge or uncommitted edits. Outputs stay redacted. Exits: `0` clean, `1` findings, `2` invalid arguments or unavailable scan/setup prerequisites. Tooling can call `runLocalTrustedGitleaks({ baseSha, headSha, repoRoot })` from `scripts/ci/run-gitleaks.ts`, which returns `{ ok, exitCode, summary }`.
 
-The PR secrets job snapshots the trusted base scanner and policy before candidate checkout, so candidate code cannot influence it. [PR outcomes and transport](./testing.md#pr-outcomes-and-transport) owns the scan sequence and required outcomes.
+The PR secrets job snapshots the trusted base scanner and policy before candidate checkout, so candidate code cannot influence it. [PR outcomes and transport](./testing-ci-pipeline.md#pr-outcomes-and-transport) owns the scan sequence and required outcomes.
 
 A parity caller with a synthetic merge can pass `mergeSha`. Only the checkout used for merge-resolution scanning changes: the range stays `baseSha..headSha`, and candidate scanner/helpers/policy still come from `headSha`. The merge commit must exist in the supplied repository; the range is not scanned again.
 

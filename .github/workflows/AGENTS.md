@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Read [deployment order](../../docs/deployment-process.md#ci-deploy-sequence) and [CI](../../docs/testing.md#ci-pipeline). For releases also read [core rules](../../docs/deployment-process.md#core-rules) and the affected stage.
+Read [deployment order](../../docs/deployment-process.md#ci-deploy-sequence) and [CI](../../docs/testing-ci-pipeline.md#ci-pipeline). For releases also read [core rules](../../docs/deployment-process.md#core-rules) and the affected stage.
 
 ## Pull requests
 
