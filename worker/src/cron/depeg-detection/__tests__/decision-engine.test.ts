@@ -19,7 +19,7 @@ import type { PeggedAsset, PrimaryPriceResult } from "../../sync-stablecoins/enr
 import { applyConsensusResults, createValidationContextResolver } from "../../sync-stablecoins/pricing";
 import { normalizeStablecoinsPayload } from "../../sync-stablecoins/payload-normalize";
 import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
-import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
+import { admittedDepegRecoveryAt } from "../../../lib/depeg-admission";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";
 import type { DepegDetectionRow } from "../types";
 import { assessDetectionReference, attachDetectionReferenceContext as attachReference, canPersistPeerEvents, detectionPrice, getTradedNativeEvidence, independentPrimaryTrustInput, sourceObservationClock } from "../../../lib/peg-reference-admission/reference-policy";

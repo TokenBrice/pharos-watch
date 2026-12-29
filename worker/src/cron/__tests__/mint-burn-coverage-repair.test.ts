@@ -1,7 +1,7 @@
 import { handleMintBurnFlows } from "../../api/mint-burn-flows";
 import { MintBurnPerCoinResponseSchema } from "@shared/types/mint-burn";
 import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards-v9";
-import { buildAggregateQueryParams, buildCoinSummaries, fetchAggregateData } from "../../lib/mint-burn-pipeline/flow-aggregate";
+import { buildAggregateQueryParams, buildCoinSummaries, fetchAggregateData } from "../../lib/flow-aggregate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";

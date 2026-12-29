@@ -4,7 +4,7 @@ import { makePendingBlacklistRow } from "./balance.test-support";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { getBlacklistConfigsForSymbolAndChain } from "../../../lib/blacklist-contracts";
-import { parseEvmLogsWithCoverage } from "../evm-source";
+import { parseEvmLogsWithCoverage } from "../../../lib/blacklist/evm-log-parser";
 import { parseTronEvent } from "../tron-source";
 import { buildBlacklistActiveRecords } from "@shared/lib/blacklist-active-records";
 import { mapBlacklistEventRow } from "../../../lib/blacklist-api";

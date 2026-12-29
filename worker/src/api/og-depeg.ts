@@ -18,7 +18,7 @@ import {
 import { buildSocialDepegBriefingElement } from "@shared/lib/social-card/templates";
 import { loadStablecoinsCache } from "../lib/stablecoins-cache";
 import { renderPng, socialCardMeasurer } from "../lib/og-render";
-import { admittedDepegRecoveryAt } from "../lib/tape-projectors/depeg";
+import { admittedDepegRecoveryAt } from "../lib/depeg-admission";
 import {
   isValidOptionalEscalationTimestamp,
   linkedOpenIncidentJsonFragment,

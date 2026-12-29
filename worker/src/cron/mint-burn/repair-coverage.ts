@@ -9,7 +9,7 @@ import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { setCacheIfNewer } from "../../lib/db-cache";
 import { COVERAGE_REPAIR_MAX_BLOCKS, loadMintBurnSupplyProofRepairCursor, mintBurnSupplyProofRepairCursorKey } from "./repair-supply-proofs";
 import { MINT_BURN_PENDING_RUNTIME_BUDGET_MS, MINT_BURN_REQUEST_RESERVE, type runMintBurnConfigPhase } from "./run-configs";
-import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
+import { mintBurnRetainedHourlyFloor } from "../../lib/mint-burn-retention-config";
 import { MINT_BURN_RETRY_BOUNDARY_REQUESTS, mintBurnScanRequestFloor } from "./scan-with-retry";
 import { createMintBurnConfigSummary, syncMintBurnConfig, type MintBurnConfigSummary } from "./sync-config";
 
@@ -40,10 +40,6 @@ export interface MintBurnCoverageGap {
   fromBlock: number;
   toBlock: number;
   backward?: boolean;
-}
-
-export function mintBurnRetainedHourlyFloor(now: number): number {
-  return Math.ceil((now - MINT_BURN_EVENT_RETENTION_SEC) / 3600) * 3600;
 }
 
 /** The replay floor is a whole raw-retained hour, not the 95-day hourly retention.

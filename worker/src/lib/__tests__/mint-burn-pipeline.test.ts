@@ -50,13 +50,14 @@ vi.mock("../mint-burn-bridge-classifier", () => ({
 import { getAlchemyTransactionContextBatchMany as fetchContexts } from "../alchemy-logs";
 import { classifyBridgeAwareBurnRows } from "../mint-burn-bridge-classifier";
 import { classifyBridgeBurnRows } from "../mint-burn-pipeline/classification";
+import { shouldQuarantineDecodeFailure } from "../mint-burn-pipeline/scan-policy";
 import { parseMintBurnLogs } from "../mint-burn-pipeline/parse";
-import { applySupplyExcludedProtocolInternalFlows } from "../mint-burn-pipeline/reviewed-protocol-flows";
 import { CURATED_ONCHAIN_SUPPLY_EXCLUSIONS } from "../onchain-supply-exclusions";
 import {
   collectAffectedHours,
   insertMintBurnRows,
   persistMintBurnRows,
+  applySupplyExcludedProtocolInternalFlows,
   recalcAffectedHours,
   updateEventClassifications,
 } from "../mint-burn-pipeline/persistence";
@@ -65,8 +66,7 @@ import {
   readMintBurnSyncStateBatch,
   upsertMintBurnSyncState,
 } from "../mint-burn-pipeline/sync-state";
-import { sweepRecentRoundtrips } from "../mint-burn-pipeline/roundtrip-sweep";
-import { reconcileAtomicRoundtripGroups } from "../mint-burn-pipeline/roundtrip-detection";
+import { reconcileAtomicRoundtripGroups, sweepRecentRoundtrips } from "../mint-burn-pipeline/roundtrip-detection";
 import type { MintBurnAffectedHour, MintBurnRow } from "../mint-burn-pipeline/types";
 import { MINT_BURN_CONFIGS, type MintBurnEventDef } from "../mint-burn-contracts";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
@@ -126,6 +126,42 @@ const classifyRows = (rows: MintBurnRow[]) => classifyBridgeBurnRows(
 describe("mint-burn shared pipeline modules", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("retries overloaded receipt reads and writes without counting the same observation twice", async () => {
+    const { db, sqlite } = fixtures.open();
+    const log: AlchemyLogEntry = {
+      address: "0xa", blockNumber: "0x1", blockHash: "0xb", transactionHash: "0xc",
+      transactionIndex: "0x0", logIndex: "0x1", topics: [], data: "0x", removed: false,
+    };
+    const prepare = db.prepare.bind(db);
+    const failOnce = new Set(["SELECT", "INSERT"]);
+    const spy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
+      if (failOnce.delete(sql.split(" ")[0])) throw new Error("D1 DB is overloaded");
+      return prepare(sql);
+    });
+    vi.useFakeTimers();
+    try {
+      const first = shouldQuarantineDecodeFailure(db, "test", log, 100, 90);
+      await vi.runAllTimersAsync();
+      expect(await first).toMatchObject({ attempts: 1, quarantined: false });
+      expect(spy).toHaveBeenCalledTimes(4);
+      expect(await shouldQuarantineDecodeFailure(db, "test", log, 100, 90)).toMatchObject({ attempts: 1 });
+      expect(await shouldQuarantineDecodeFailure(db, "test", log, 101, 90)).toMatchObject({ attempts: 2 });
+      expect(await shouldQuarantineDecodeFailure(db, "test", log, 102, 90)).toMatchObject({ attempts: 3, quarantined: true });
+      expect(sqlite.prepare("SELECT json_extract(value, '$.blockTimestamp') AS ts FROM cache WHERE key = ?")
+        .get("mint-burn:decode-retry:test:0x1:0xc:0x1")).toEqual({ ts: 90 });
+    } finally {
+      spy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("fails a stamped hourly rebuild if the epoch ledger is missing", async () => {
+    const { db, sqlite } = fixtures.open();
+    sqlite.exec("DROP TABLE mint_burn_writer_epoch_hours");
+    await expect(recalcAffectedHours(db, collectAffectedHours([makeRow()]), { materializationRevision: "required" }))
+      .rejects.toThrow(/mint_burn_writer_epoch_hours/);
   });
 
   it("inserts a receipt-aware OUSD event on the fresh baseline schema", async () => {

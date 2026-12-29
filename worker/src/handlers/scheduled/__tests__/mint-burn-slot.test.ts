@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => ({
   refreshAggregateMintBurnFlowCache: vi.fn(),
 }));
 
-vi.mock("../../../cron/sync-mint-burn", () => ({ syncMintBurn: mocks.syncMintBurn }));
-vi.mock("../../../lib/mint-burn-pipeline/flow-aggregate", () => ({
+vi.mock("../../../cron/mint-burn/run", () => ({ syncMintBurn: mocks.syncMintBurn }));
+vi.mock("../../../lib/flow-aggregate", () => ({
   refreshAggregateMintBurnFlowCache: mocks.refreshAggregateMintBurnFlowCache,
 }));
 vi.mock("../../../lib/circuit-breaker", () => ({

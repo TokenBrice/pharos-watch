@@ -1,3 +1,4 @@
+import type { AlchemyTopicFilter } from "./alchemy-logs";
 import type { MintBurnContractConfig, MintBurnEventDef } from "./mint-burn-contracts-types";
 
 export function mintBurnConfigKey(config: MintBurnContractConfig): string {
@@ -14,4 +15,16 @@ export function isCanonicalTransferPair(events: readonly MintBurnEventDef[]): bo
       event.signature === "Transfer(address,address,uint256)" && event.topicHash.toLowerCase() === MINT_BURN_TRANSFER_TOPIC &&
       event.amountEncoding === "transfer-value" && event.dataSlot == null && event.counterpartyEncoding == null &&
       event.filterTopic?.index === (direction === "mint" ? 1 : 2) && event.filterTopic.value.toLowerCase() === ZERO_ADDRESS_PADDED));
+}
+
+/**
+ * Topic filters for one event def's eth_getLogs call. Shared by the config scan and the
+ * conservation admission CLI so both build identical production filters.
+ */
+export function eventDefTopicFilters(eventDef: { topicHash: string; filterTopic?: { index: number; value: string } }): AlchemyTopicFilter[] {
+  const topics: AlchemyTopicFilter[] = [{ index: 0, value: eventDef.topicHash }];
+  if (eventDef.filterTopic) {
+    topics.push({ index: eventDef.filterTopic.index, value: eventDef.filterTopic.value });
+  }
+  return topics;
 }

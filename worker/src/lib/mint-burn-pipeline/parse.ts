@@ -3,7 +3,7 @@ import { buildExplorerUrl } from "@shared/lib/explorer";
 import { decodeAddress, decodeUint256AtSlotOrNull, readDataWord } from "../evm-logs";
 import type { MintBurnContractConfig, MintBurnEventDef } from "../mint-burn-contracts";
 import { requiresReviewedSupplyBurnProof } from "../mint-burn-conservation";
-import { resolveMintBurnEventPrice } from "./context";
+import { resolveEventTimePrice } from "../event-time-price";
 import type { MintBurnPriceContext, MintBurnRow } from "./types";
 
 const PARSE_PRICE_SOURCE_BY_EVIDENCE = {
@@ -81,7 +81,7 @@ export function parseMintBurnLogs(
       counterparty = counterpartyTopic ? decodeAddress(counterpartyTopic) : null;
     }
 
-    const eventPrice = resolveMintBurnEventPrice(config.stablecoinId, timestamp, priceContext);
+    const eventPrice = resolveEventTimePrice(config.stablecoinId, timestamp, priceContext);
     const amountUsd = eventPrice ? amount * eventPrice.price : null;
 
     const rawAmount = BigInt(readDataWord(log.data, slot)!);

@@ -1,4 +1,4 @@
-import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../../lib/mint-burn-pipeline/constants";
+import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../../lib/mint-burn-health-config";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { normalizeStringSet } from "../../lib/normalizers";
 import type { MintBurnLane } from "../../lib/mint-burn-pipeline/types";

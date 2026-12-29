@@ -1,3 +1,4 @@
+import { TRONGRID_ORIGIN, admitTronGridRequest, tronGridHeaders } from "../trongrid-client";
 import { z } from "zod";
 import { logWorkerEventArgs } from "../structured-log";
 import type { ContractEventConfig } from "../blacklist-contracts";
@@ -6,12 +7,11 @@ import { encodeBalanceOfCallData } from "../evm-selectors";
 import {
   type SubrequestBudget,
   type RateLimitedFetch,
-  admitSubrequest,
   budgetExhausted,
 } from "../evm-logs";
 import { fetchEtherscanProxyHex, fetchEvmUint256AtBlock, fetchJsonRpcHexAtUrl, parseUint256Hex,
   type RecentFinalizedRpcPin } from "../evm-rpc";
-import { getChainRpc, registryRpcEndpoints, type ChainRpcConfig } from "../chain-registry";
+import { getChainRpc, resolveArchiveRpcTargets, type ChainRpcConfig } from "../chain-registry";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import {
@@ -19,7 +19,6 @@ import {
   tronBase58ToHex,
   tronHexAddressToBase58,
 } from "../tron-address";
-import { DRPC_NETWORK } from "@shared/lib/drpc";
 
 interface EvmBalanceOptions {
   deadlineMs?: number;
@@ -79,30 +78,18 @@ async function fetchBalanceViaChainRpc(
   signal: AbortSignal | undefined,
   chainRpcs: Map<string, ChainRpcConfig> | undefined,
   options: EvmBalanceOptions,
-  drpcUrl: string | null,
+  drpcApiKey: string | null,
 ): Promise<bigint | null> {
   const rpc = chainRpcs && getChainRpc(chainRpcs, chainId);
   const data = encodeBalanceOfCallData(address);
   const blockTag = blockNumberOrTag === "latest" ? "latest" : "0x" + blockNumberOrTag.toString(16);
-  // Prefer non-Dwellir registry incumbents first; fall back to Dwellir archive
-  // endpoints for Dwellir-only chains and when incumbents prune historical state.
-  const endpoints = registryRpcEndpoints(rpc);
-  const incumbentUrls = endpoints
-    .filter((endpoint) => endpoint.operator !== "dwellir")
-    .map((endpoint) => endpoint.url);
-  const dwellirArchiveUrls = endpoints
-    .filter((endpoint) => endpoint.operator === "dwellir" && endpoint.stateHistory === "archive" && !endpoint.routingDisabled)
-    .map((endpoint) => endpoint.url);
-  const urls = new Set([drpcUrl, ...incumbentUrls, ...dwellirArchiveUrls]);
-
-  for (const rpcUrl of urls) {
-    if (rpcUrl == null) continue;
+  for (const { url: rpcUrl, provider } of resolveArchiveRpcTargets(chainId, rpc, drpcApiKey)) {
     throwIfAborted(signal);
     const remainingMs = options.deadlineMs == null ? 10_000 : options.deadlineMs - Date.now();
     if (budgetExhausted(budget) || remainingMs <= 0) return null;
     try {
       budget.count++;
-      options.onProviderAttempt?.(rpcUrl === drpcUrl ? "drpc" : "chain_rpc");
+      options.onProviderAttempt?.(provider);
       const result = await fetchJsonRpcHexAtUrl(
         rpcUrl,
         "eth_call",
@@ -154,8 +141,6 @@ export async function fetchEvmTokenBalanceRaw(
   }
 
   // Transport fallback is shared; the caller retains historical/snapshot evidence semantics.
-  const network = DRPC_NETWORK[config.chain.chainId];
-  const drpcUrl = drpcApiKey && network ? `https://lb.drpc.org/ogrpc?network=${network}&dkey=${drpcApiKey}` : null;
   const rpcAmount = await fetchBalanceViaChainRpc(
     config.chain.chainId,
     config.contractAddress,
@@ -165,7 +150,7 @@ export async function fetchEvmTokenBalanceRaw(
     signal,
     chainRpcs,
     options,
-    drpcUrl,
+    drpcApiKey,
   );
   if (rpcAmount != null) return rpcAmount;
 
@@ -224,17 +209,14 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
   const contractHex = await tronBase58ToHex(config.contractAddress);
   if (!accountHex || !contractHex) return null;
 
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  if (apiKey) headers["TRON-PRO-API-KEY"] = apiKey;
+  const headers = tronGridHeaders(apiKey, true);
 
   const data = encodeBalanceOfCallData(accountHex);
 
   try {
     const json = await rateLimit(async () => {
       const result = await fetchJsonWithRetry<unknown>(
-        "https://api.trongrid.io/jsonrpc",
+        `${TRONGRID_ORIGIN}/jsonrpc`,
         {
           method: "POST",
           headers,
@@ -246,7 +228,7 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
             params: [{ to: contractHex, data }, "latest"],
           }),
         },
-        undefined, { deadlineMs, beforeRequest: () => admitSubrequest(budget) },
+        undefined, { deadlineMs, beforeRequest: () => admitTronGridRequest(budget, deadlineMs) },
       );
       if (!result?.response.ok) return null;
       const envelope = TronJsonRpcResultSchema.safeParse(result.body);
@@ -288,16 +270,15 @@ export async function fetchTronTokenCurrentBalance(
   if (deadlineMs != null && Date.now() >= deadlineMs) return null;
 
   const accountAddress = (await tronHexAddressToBase58(address)) ?? address;
-  const headers: Record<string, string> = {};
-  if (apiKey) headers["TRON-PRO-API-KEY"] = apiKey;
+  const headers = tronGridHeaders(apiKey);
 
   try {
     if (budgetExhausted(budget)) return null;
     const json = await rateLimit(async () => {
       const result = await fetchJsonWithRetry<unknown>(
-        `https://api.trongrid.io/v1/accounts/${accountAddress}`,
+        `${TRONGRID_ORIGIN}/v1/accounts/${accountAddress}`,
         { headers, signal },
-        undefined, { deadlineMs, beforeRequest: () => admitSubrequest(budget) },
+        undefined, { deadlineMs, beforeRequest: () => admitTronGridRequest(budget, deadlineMs) },
       );
       if (!result?.response.ok) return null;
       const account = TronAccountResponseSchema.safeParse(result.body);

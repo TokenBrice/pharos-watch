@@ -17,7 +17,7 @@ import { NATIVE_EVENT_QUOTE_CACHE_PREFIX } from "../../lib/native-peg-quote-cach
 import { WORKER_FROZEN_IDS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { hasUsableCurrentPrice } from "../../lib/current-peg-observations";
 import { classifyDepegLifecycle } from "../../lib/depeg-lifecycle";
-import { admittedDepegRecoveryAt } from "../../lib/tape-projectors/depeg";
+import { admittedDepegRecoveryAt } from "../../lib/depeg-admission";
 import {
   effectiveStartedAtSql, EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, PROJECTED_DEPEG_PEAK_SQL,
   readProjectedDepegPeak, readPublicDepegPeakBasis, type DepegPeakBasisRow,

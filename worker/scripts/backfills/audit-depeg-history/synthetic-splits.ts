@@ -5,7 +5,7 @@ import { formatDuration, formatPrice } from "@shared/lib/format";
 import { DEPEG_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { severityForDepegOpened } from "../../../src/lib/tape-event-helpers";
-import { admittedDepegRecoveryAt } from "../../../src/lib/tape-projectors/depeg";
+import { admittedDepegRecoveryAt } from "../../../src/lib/depeg-admission";
 import { addAffectedDays, getDeviationSignal } from "./shared";
 
 const SYNTHETIC_SPLIT_MAX_GAP_SEC = 30 * 60;

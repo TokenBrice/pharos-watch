@@ -185,10 +185,6 @@ export function mintBurnScanCoverageStatements(db: D1Database, proof: MintBurnSc
 
 export const MINT_BURN_WRITER_EPOCH = "holder-accounting-v2";
 
-export function isMintBurnWriterEpochSchemaMissing(error: unknown): boolean {
-  return error instanceof Error && /no such table: (?:main\.)?mint_burn_writer_epoch_(?:coverage|hours)\b/i.test(error.message);
-}
-
 /** A separate ledger keeps ordinary scan proof readable by rollback Workers. */
 export async function commitMintBurnMaterializedCoverage(
   db: D1Database,
@@ -197,9 +193,8 @@ export async function commitMintBurnMaterializedCoverage(
   after: D1PreparedStatement[] = [],
 ): Promise<void> {
   const scan = mintBurnScanCoverageStatements(db, proof);
-  const legacy = [...before, ...scan, ...after];
   const coinId = proof.materializedStablecoinId;
-  if (coinId == null) { await db.batch(legacy); return; }
+  if (coinId == null) { await db.batch([...before, ...scan, ...after]); return; }
   const match = `config_key = ? AND config_fingerprint = ? AND chain_id = ? AND writer_epoch = ?
     AND from_block <= ? AND to_block >= ?`;
   const identity = [proof.configKey, proof.configFingerprint, proof.chainId, MINT_BURN_WRITER_EPOCH,
@@ -238,13 +233,7 @@ export async function commitMintBurnMaterializedCoverage(
       AND hour_ts IN (SELECT value FROM json_each(?)) AND NOT (${unsettled})`)
     .bind(MINT_BURN_WRITER_EPOCH, coinId, proof.chainId, materialization.revision,
       JSON.stringify(materialization.hours), ...guardBinds)] : [];
-  try {
-    await db.batch([...before, ...scan, epoch, compact, ...certifyHours, ...after]);
-  } catch (error) {
-    // D1 rolls back the whole batch against a pre-migration database.
-    if (!isMintBurnWriterEpochSchemaMissing(error)) throw error;
-    await db.batch(legacy);
-  }
+  await db.batch([...before, ...scan, epoch, compact, ...certifyHours, ...after]);
 }
 
 // Adjacent blocks can share a timestamp. A later scan beginning at midnight does

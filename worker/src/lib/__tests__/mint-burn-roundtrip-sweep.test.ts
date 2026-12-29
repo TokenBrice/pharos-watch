@@ -1,11 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
-import { sweepRecentRoundtrips } from "../mint-burn-pipeline/roundtrip-sweep";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { rebuildMintBurnMaterializationHours } from "../mint-burn-pipeline/materialization-debt";
 import { insertMintBurnRows } from "../mint-burn-pipeline/persistence";
-import { reconcileAtomicRoundtripGroups } from "../mint-burn-pipeline/roundtrip-detection";
+import { reconcileAtomicRoundtripGroups, sweepRecentRoundtrips } from "../mint-burn-pipeline/roundtrip-detection";
 import { makeMintBurnRow } from "../../test-helpers/__shared/fixtures";
 import type { MintBurnRow } from "../mint-burn-pipeline/types";
 

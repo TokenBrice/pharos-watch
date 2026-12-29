@@ -35,7 +35,7 @@ import { detectDepegEvents } from "../detect-depegs";
 import { applyConsensusResults, createValidationContextResolver } from "../sync-stablecoins/pricing";
 import { getTokenReferenceUsdPrice } from "../../lib/dex-api-token-pricing";
 import { classifyPrimaryDepegTrust } from "@shared/lib/depeg-primary-trust";
-import { admittedDepegRecoveryAt } from "../../lib/tape-projectors/depeg";
+import { admittedDepegRecoveryAt } from "../../lib/depeg-admission";
 import { confirmPendingDepegs } from "../confirm-pending-depegs";
 import { decideDepegAsset } from "../depeg-detection/decision-engine";
 import { buildUpsertPendingDepegStmt } from "../../lib/depeg-pending";

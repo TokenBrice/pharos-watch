@@ -1,3 +1,4 @@
+import { DRPC_NETWORK } from "@shared/lib/drpc";
 import { ALCHEMY_RPC_NAMES, CHAIN_META, DRPC_NETWORK_NAMES } from "@shared/types/chain-identity";
 import { DWELLIR_CHAINS, dwellirRpcUrl, type DwellirChainEntry } from "@shared/lib/dwellir-chains";
 import {
@@ -521,4 +522,35 @@ export function logScanRpcEndpoints(config: ChainRpcConfig | undefined): readonl
   const dwellirIndex = endpoints.findIndex(endpoint => endpoint.operator === "dwellir");
   if (dwellirIndex > 0) endpoints.unshift(...endpoints.splice(dwellirIndex, 1));
   return endpoints;
+}
+
+/** Historical balance attempts prefer dRPC, incumbents, then archive Dwellir.
+ * Log walks may also use full-log Dwellir routes without archive state, last.
+ * A batch proof needs both capabilities on the same admitted route. */
+export function resolveArchiveRpcTargets(
+  chainId: string, rpc: ChainRpcConfig | undefined, drpcApiKey?: string | null, mode: "balance" | "logs" = "balance",
+) {
+  const network = DRPC_NETWORK[chainId];
+  const drpcUrl = drpcApiKey && network ? drpcRpcUrl(network, drpcApiKey) : null;
+  const registry = registryRpcEndpoints(rpc);
+  const endpoints = mode === "logs" ? logScanRpcEndpoints(rpc) : registry;
+  const incumbents = endpoints.filter((endpoint) => endpoint.operator !== "dwellir");
+  const dwellir = endpoints.filter((endpoint) => endpoint.operator === "dwellir");
+  const ordered = [
+    ...incumbents,
+    ...dwellir.filter((endpoint) => endpoint.stateHistory === "archive"),
+    ...(mode === "logs" ? dwellir.filter((endpoint) => endpoint.stateHistory !== "archive") : []),
+  ];
+  const targets: { url: string; provider: "drpc" | "chain_rpc"; endpoint?: RpcEndpoint; canBatch: boolean }[] = [];
+  if (drpcUrl) targets.push({ url: drpcUrl, provider: "drpc", canBatch: false });
+  for (const endpoint of ordered) {
+    const { url, operator } = endpoint;
+    if (targets.some((target) => target.url === url)) continue;
+    // dRPC's free plan only permits three calls. A bracket proof needs four.
+    const canBatch = mode === "logs" && !endpoint.noBatch && operator !== "drpc"
+      && !new URL(url).hostname.endsWith(".drpc.org")
+      && (operator === "dwellir" ? endpoint.stateHistory === "archive" : registry.some((entry) => entry.url === url));
+    targets.push({ url, provider: "chain_rpc", endpoint, canBatch });
+  }
+  return targets;
 }

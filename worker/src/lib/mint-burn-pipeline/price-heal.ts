@@ -2,14 +2,13 @@ import { getCache, setCache } from "../db-cache";
 import { parseJsonObject } from "../json-parse";
 import { chunkArray, executeAtomicBatch } from "../db";
 import { MINT_BURN_HOURLY_BUCKET_COLUMNS_SQL } from "../mint-burn-hourly-valuation";
-import { executeMintBurnMaintenanceMutations } from "./materialization-debt";
-import { mintBurnHourlyBucketAggregatesSql } from "./hourly-aggregates";
-import { isMintBurnWriterEpochSchemaMissing, MINT_BURN_WRITER_EPOCH, mintBurnHourRevisionSql } from "./scan-coverage";
+import { executeMintBurnMaintenanceMutations, mintBurnHourlyBucketAggregatesSql } from "./materialization-debt";
+import { MINT_BURN_WRITER_EPOCH, mintBurnHourRevisionSql } from "./scan-coverage";
 import {
-  hasMintBurnEventPriceEvidenceSince,
-  loadMintBurnPriceContextBatch,
-  resolveMintBurnEventPrice,
-} from "./context";
+  hasEventTimePriceEvidenceSince,
+  loadEventTimePriceContextBatch,
+  resolveEventTimePrice,
+} from "../event-time-price";
 import type { MintBurnAffectedHour } from "./types";
 
 const HEAL_PRICE_SOURCE_BY_EVIDENCE = {
@@ -59,18 +58,12 @@ async function healVerifiedHours(db: D1Database, healable: HealableEvent[]): Pro
     if (group) group.push(entry);
     else groups.set(key, [entry]);
   }
-  let verified;
-  try {
-    verified = (await db.prepare(`SELECT candidate.value AS key, stamp.revision
+  const verified = (await db.prepare(`SELECT candidate.value AS key, stamp.revision
       FROM json_each(?) candidate JOIN mint_burn_writer_epoch_hours stamp
         ON (stamp.stablecoin_id, stamp.chain_id, stamp.hour_ts) =
            (json_extract(candidate.value, '$[0]'), json_extract(candidate.value, '$[1]'), json_extract(candidate.value, '$[2]'))
       WHERE ${mintBurnHourRevisionSql("stamp")}`)
       .bind(JSON.stringify([...groups.keys()])).all<{ key: string; revision: string }>()).results;
-  } catch (error) {
-    if (!isMintBurnWriterEpochSchemaMissing(error)) throw error;
-    return new Set();
-  }
 
   const aggregates = `SELECT ${mintBurnHourlyBucketAggregatesSql()} FROM mint_burn_events
     WHERE stablecoin_id = ? AND chain_id = ? AND timestamp >= ? AND timestamp < ?`;
@@ -151,7 +144,7 @@ export async function getNullPriceBacklog(
 
 /**
  * Find recent mint_burn_events with NULL amount_usd, value them with the same
- * event-time admission parse uses (`resolveMintBurnEventPrice`: a snapshot or
+ * event-time admission parse uses (`resolveEventTimePrice`: a snapshot or
  * replay-safe, plausible `price_cache` observation observed within ±24h of the
  * event), and update. Coins with no evidence that could value any event in the
  * lookback are skipped before the 500-row budget is applied, so their
@@ -175,9 +168,9 @@ export async function healNullPrices(
     return { healed: 0, affectedHours: new Map() };
   }
 
-  const priceContext = await loadMintBurnPriceContextBatch(db, candidateCoins, undefined, cutoff);
+  const priceContext = await loadEventTimePriceContextBatch(db, candidateCoins, undefined, cutoff);
   const healableCoins = candidateCoins.filter((stablecoinId) =>
-    hasMintBurnEventPriceEvidenceSince(stablecoinId, cutoff, priceContext));
+    hasEventTimePriceEvidenceSince(stablecoinId, cutoff, priceContext));
   if (healableCoins.length === 0) {
     return { healed: 0, affectedHours: new Map() };
   }
@@ -205,7 +198,7 @@ export async function healNullPrices(
 
   const healable: HealableEvent[] = [];
   for (const event of nullEvents) {
-    const resolution = resolveMintBurnEventPrice(event.stablecoin_id, event.timestamp, priceContext);
+    const resolution = resolveEventTimePrice(event.stablecoin_id, event.timestamp, priceContext);
     if (!resolution) continue;
     healable.push({
       event,

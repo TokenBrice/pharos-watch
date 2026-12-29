@@ -13,7 +13,7 @@ import { isGrandfatheredMintBurnConfig } from "../../lib/mint-burn-publication";
 import { loadMintBurnChainContexts } from "../mint-burn/chain-context";
 import { syncMintBurnConfig, type SyncMintBurnConfigInput } from "../mint-burn/sync-config";
 import { runMintBurnConfigPhase } from "../mint-burn/run-configs";
-import { syncMintBurn } from "../sync-mint-burn";
+import { syncMintBurn } from "../mint-burn/run";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 import * as circuit from "../../lib/circuit-breaker";
 import { withRpcRequestObserver, type RpcRequestScope } from "../../lib/rpc-request-observer";

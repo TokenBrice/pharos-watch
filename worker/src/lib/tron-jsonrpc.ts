@@ -1,3 +1,4 @@
+import { TRONGRID_ORIGIN, admitTronGridRequest, tronGridHeaders } from "./trongrid-client";
 import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { isRecord as record } from "@shared/lib/type-guards";
 import {
@@ -109,8 +110,7 @@ export class TronJsonRpcReader {
           const attemptDeadlineMs = Math.min(options.deadlineMs, Date.now() + timeoutMs);
           const consumeAttemptBudget = (): boolean => {
             if (attempted) return true;
-            if (options.budget.count >= options.budget.limit) return false;
-            options.budget.count++;
+            if (!admitTronGridRequest(options.budget)) return false;
             this.calls[provider]++;
             attempted = true;
             return true;
@@ -119,8 +119,8 @@ export class TronJsonRpcReader {
             ? await options.dwellirNative!.readJson<unknown>(
               "tron", path, options.signal, undefined, body, timeoutMs, consumeAttemptBudget, attemptDeadlineMs,
             )
-            : await jsonRequestExecutor.post<unknown>(`https://api.trongrid.io${path}`, body, options.signal, timeoutMs, {
-                headers: options.trongridApiKey ? { "TRON-PRO-API-KEY": options.trongridApiKey } : {},
+            : await jsonRequestExecutor.post<unknown>(`${TRONGRID_ORIGIN}${path}`, body, options.signal, timeoutMs, {
+                headers: tronGridHeaders(options.trongridApiKey),
                 redirect: "manual", maxRetries: 0,
                 maxResponseBytes: tronRpcResponseByteLimit(path, body),
                 deadlineMs: attemptDeadlineMs,

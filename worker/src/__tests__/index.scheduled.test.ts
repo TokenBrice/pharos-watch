@@ -179,7 +179,7 @@ const cronMocks = vi.hoisted(() => ({
 vi.mock("../cron/sync-stablecoins", () => ({ syncStablecoins: cronMocks.syncStablecoins }));
 vi.mock("../cron/sync-stablecoin-charts", () => ({ syncStablecoinCharts: cronMocks.syncStablecoinCharts }));
 vi.mock("../cron/sync-blacklist", () => ({ syncBlacklist: cronMocks.syncBlacklist }));
-vi.mock("../cron/sync-mint-burn", () => ({ syncMintBurn: cronMocks.syncMintBurn }));
+vi.mock("../cron/mint-burn/run", () => ({ syncMintBurn: cronMocks.syncMintBurn }));
 vi.mock("../cron/dex-discovery/orchestrator", () => ({ syncDexDiscovery: cronMocks.syncDexDiscovery }));
 vi.mock("../cron/sync-fx-rates", () => ({ syncFxRates: cronMocks.syncFxRates }));
 vi.mock("../cron/stability-index", () => ({ computeAndStoreStabilityIndex: cronMocks.computeAndStoreStabilityIndex }));
@@ -311,7 +311,7 @@ vi.mock("../cron/mint-burn-growth-watchdog", () => ({
 }));
 vi.mock("../cron/cron-duration-watchdog", () => ({ runCronDurationWatchdog: cronMocks.runCronDurationWatchdog }));
 vi.mock("../cron/yield-coverage-audit", () => ({ runYieldCoverageAudit: cronMocks.runYieldCoverageAudit }));
-vi.mock("../lib/mint-burn-pipeline/flow-aggregate", () => ({
+vi.mock("../lib/flow-aggregate", () => ({
   refreshAggregateMintBurnFlowCache: cronMocks.refreshAggregateMintBurnFlowCache,
 }));
 

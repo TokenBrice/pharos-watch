@@ -1,7 +1,7 @@
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { classifyDepegClosure, isDepegRecovery } from "@shared/lib/depeg-closure";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
-import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
+import { admittedDepegRecoveryAt } from "../../../lib/depeg-admission";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { crossesTelegramDepegWorseningStep } from "@shared/lib/telegram-delivery-policy";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";

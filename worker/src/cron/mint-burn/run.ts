@@ -10,7 +10,7 @@ import {
 } from "../../lib/mint-burn-publication";
 import { createBudget } from "../../lib/evm-logs";
 import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../../lib/mint-burn-contracts";
-import { loadMintBurnPriceContextBatch } from "../../lib/mint-burn-pipeline/context";
+import { loadEventTimePriceContextBatch } from "../../lib/event-time-price";
 import type { MintBurnAffectedHour, MintBurnLane, SyncMintBurnStatus } from "../../lib/mint-burn-pipeline/types";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { ensureMintBurnSyncStateRows, readMintBurnSyncStateBatch } from "../../lib/mint-burn-pipeline/sync-state";
@@ -311,7 +311,7 @@ export class MintBurnRun {
       ...tronOptions,
     });
     const scannedStablecoinIds = [...new Set(configs.map((config) => config.stablecoinId))];
-    const priceContext = await loadMintBurnPriceContextBatch(
+    const priceContext = await loadEventTimePriceContextBatch(
       db,
       scannedStablecoinIds,
       D1_SAFE_IN_CLAUSE_BIND_LIMIT,
@@ -335,7 +335,7 @@ export class MintBurnRun {
         if (diagnosticOnlyIds.length > 0) {
           // Daily supply reconciliation values receipts only at `runTimestamp` (`now`),
           // so diagnostic-only coins do not need a multi-year `supply_history` scan.
-          const diagnosticPrices = await loadMintBurnPriceContextBatch(
+          const diagnosticPrices = await loadEventTimePriceContextBatch(
             db,
             diagnosticOnlyIds,
             D1_SAFE_IN_CLAUSE_BIND_LIMIT,
@@ -645,4 +645,12 @@ export class MintBurnRun {
     }
     return { phaseResult, recalcFailed, recalcError, pendingMaterializationFailures, scanDurationsMs: { repairs: repairsMs, publish: publishMs } };
   }
+}
+
+export async function syncMintBurn(
+  db: D1Database,
+  alchemyApiKey: string | null,
+  options: SyncMintBurnOptions = {},
+): Promise<{ itemCount: number; metadata: string; status?: SyncMintBurnStatus; error?: string }> {
+  return new MintBurnRun(db, alchemyApiKey, options).execute();
 }

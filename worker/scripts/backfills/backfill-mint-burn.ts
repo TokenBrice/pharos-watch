@@ -10,10 +10,10 @@ import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import { assertActiveStablecoin } from "../../src/lib/frozen-guards";
 import { classifyBridgeBurnRows } from "../../src/lib/mint-burn-pipeline/classification";
 import { fetchMintBurnLogs, getMintBurnFinalizedHead, mintBurnAlchemyEndpoint } from "../../src/lib/mint-burn-pipeline/rpc";
-import { loadMintBurnPriceContextBatch } from "../../src/lib/mint-burn-pipeline/context";
+import { loadEventTimePriceContextBatch } from "../../src/lib/event-time-price";
 import { parseMintBurnLogs } from "../../src/lib/mint-burn-pipeline/parse";
 import { DECODE_QUARANTINE_REASON, shouldQuarantineDecodeFailure } from "../../src/lib/mint-burn-pipeline/scan-policy";
-import { mintBurnRetainedHourlyFloor } from "../../src/cron/mint-burn/repair-coverage";
+import { mintBurnRetainedHourlyFloor } from "../../src/lib/mint-burn-retention-config";
 import {
   persistMintBurnRows,
   recalcAffectedHours,
@@ -213,7 +213,7 @@ export async function handleBackfillMintBurn({
     }
 
     const chunkSize = Math.max(1, Math.min(chunkSizeParam, chunkMax));
-    const priceContext = await loadMintBurnPriceContextBatch(db, [config.stablecoinId]);
+    const priceContext = await loadEventTimePriceContextBatch(db, [config.stablecoinId]);
     const localTimestampCache = new Map<string, number>();
 
     let cursor = fromBlock;

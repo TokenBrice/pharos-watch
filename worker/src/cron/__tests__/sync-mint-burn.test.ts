@@ -82,7 +82,7 @@ vi.mock("../../lib/mint-burn-contracts", async () => {
   };
 });
 
-import { syncMintBurn } from "../sync-mint-burn";
+import { syncMintBurn } from "../mint-burn/run";
 import { MintBurnRun } from "../mint-burn/run";
 import { getMintBurnFinalizedHead, mintBurnAlchemyEndpoint } from "../../lib/mint-burn-pipeline/rpc";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
@@ -92,7 +92,7 @@ import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { batchExecute } from "../../lib/db";
 import { recalcAffectedHours } from "../../lib/mint-burn-pipeline/persistence";
 import { getNullPriceBacklog } from "../../lib/mint-burn-pipeline/price-heal";
-import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-sweep";
+import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-detection";
 import {
   fetchAlchemyLogs,
   getAlchemyTransactionContextBatchMany,

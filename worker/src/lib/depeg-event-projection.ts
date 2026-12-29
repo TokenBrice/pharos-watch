@@ -9,7 +9,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/brz-unverified-peak-event-ids";
 import { reviewedDepegDisputeEvidenceSql, reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { mergeDepegIntervals } from "@shared/lib/peg-utils";
-import { admittedDepegRecoveryAt } from "./tape-projectors/depeg";
+import { admittedDepegRecoveryAt } from "./depeg-admission";
 import { readPendingObservationReceipt, type DepegObservationReceipt } from "./depeg-pending";
 import { isNativeOriginPending, isPairedDepegPeak, readDepegAdmittedCoverage, readDepegPeakQuote, readDepegProvenanceJson, type DepegRow, rowToDepegEvent } from "./depeg-helpers";
 import { buildInClause } from "./d1-primitives";

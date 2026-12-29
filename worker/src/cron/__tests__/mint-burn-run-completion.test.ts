@@ -9,7 +9,7 @@ import type { MintBurnPublication } from "@shared/types/mint-burn";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { setMintBurnRunState } from "../mint-burn/run-state";
 import { getNullPriceBacklog, healNullPrices } from "../../lib/mint-burn-pipeline/price-heal";
-import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-sweep";
+import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-detection";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import {
@@ -20,7 +20,7 @@ import {
 const fixtures = setupSqliteFixtures(afterEach);
 vi.mock("../mint-burn/run-state", () => ({ setMintBurnRunState: vi.fn() }));
 vi.mock("../../lib/mint-burn-pipeline/price-heal", () => ({ getNullPriceBacklog: vi.fn(), healNullPrices: vi.fn() }));
-vi.mock("../../lib/mint-burn-pipeline/roundtrip-sweep", () => ({ sweepRecentRoundtrips: vi.fn() }));
+vi.mock("../../lib/mint-burn-pipeline/roundtrip-detection", () => ({ sweepRecentRoundtrips: vi.fn() }));
 
 function buildRunInput(overrides: { apiErrors?: number; signal?: AbortSignal } = {}): CompleteMintBurnRunInput {
   return {
