@@ -573,16 +573,21 @@ describe("deploy-cloudflare parallel acceptance and dependency-free canaries", (
     await expect(verifyDeployQueues(env, async () => Response.json({
       success: true, errors: [{ code: 1000, message: "partial failure" }], result: names.map(queue_name => ({ queue_name })),
     }))).rejects.toThrow("Cloudflare queue list unavailable");
+    await expect(verifyDeployQueues(env, async () => Response.json({
+      success: true, errors: [], result: names.map(queue_name => ({ queue_name })),
+    }))).rejects.toThrow(/missing required pagination metadata/);
     for (const badInfo of [
-      { total_pages: 2, count: 4, total_count: 5 },
-      { page: 2, total_pages: 1, count: 4, total_count: 4 },
-      { page: 1, total_pages: 1, count: 4, total_count: 2 },
-      { total_pages: "2" },
+      {},
+      { page: 1, per_page: 1, total_pages: 1, count: 4, total_count: 4 },
+      { page: 1, per_page: 500, total_pages: 2, count: 4, total_count: 5 },
+      { page: 2, per_page: 500, total_pages: 1, count: 4, total_count: 4 },
+      { page: 1, per_page: 500, total_pages: 1, count: 4, total_count: 2 },
+      { page: 1, per_page: 500, total_pages: "2", count: 4, total_count: 4 },
       "not-an-object",
     ]) {
       await expect(verifyDeployQueues(env, async () => Response.json({
         success: true, errors: [], result: names.map(queue_name => ({ queue_name })), result_info: badInfo,
-      }))).rejects.toThrow(/truncated|inconsistent|malformed/);
+      }))).rejects.toThrow(/truncated|inconsistent|malformed|missing/);
     }
     await expect(verifyDeployQueues(env, async () => { throw new Error("Authorization: Bearer secret-token"); }))
       .rejects.toThrow(/^Cloudflare queue list request failed$/);

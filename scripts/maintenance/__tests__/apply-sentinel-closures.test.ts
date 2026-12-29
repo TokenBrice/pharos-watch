@@ -631,6 +631,8 @@ describe("sentinel closure applier", () => {
       "agents/sweep/missing-data-registry.json",
       "docs/no-such-file.md",
       "docs/README.md",
+      "shared/data/safety-score-v9/AGENTS.md",
+      ".github/artifacts/safety-score-missing-data-reviewed-ledger/0000.json",
       "scripts/maintenance/run-curation-expiry-sweep.ts",
       "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
       "scripts/maintenance/apply-sentinel-closures.ts",
@@ -645,6 +647,9 @@ describe("sentinel closure applier", () => {
     const exactDigest = sha256Hex(registryBytes(registry));
     expect(
       apply(ledger, registry, artifact, undefined, `captures/sweeps/2026-10-28/missing-data-registry.json.gz sha256:${exactDigest}`).booked,
+    ).toHaveLength(1);
+    expect(
+      apply(ledger, registry, artifact, undefined, "shared/data/safety-score-v9/mechanism-measurements/alusd-alchemix/2026-07-27-block-25627228.summary.json").booked,
     ).toHaveLength(1);
     const booked = apply(ledger, registry, artifact, undefined, "https://github.com/TokenBrice/pharos-watch/actions/runs/42");
     expect(booked.booked).toHaveLength(1);

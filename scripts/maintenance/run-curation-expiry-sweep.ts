@@ -178,12 +178,13 @@ export const DEFAULT_COMMAND_RUNNER: CommandRunner = ({
 
     const startGroupPoll = (escalated: boolean) => {
       if (groupPollTimer) return;
+      // Keep the group poll referenced through escalation and settlement so a
+      // standalone Node process cannot exit early while descendants remain live.
       groupPollTimer = setInterval(() => {
         if ((childClosed || escalated) && !isProcessGroupAlive(child.pid)) {
           finish(timedOut ? 124 : 1);
         }
       }, GROUP_POLL_INTERVAL_MS);
-      groupPollTimer.unref();
     };
 
     const stopChildGroup = (isTimeout: boolean) => {
@@ -208,9 +209,7 @@ export const DEFAULT_COMMAND_RUNNER: CommandRunner = ({
           pipeTimer = setTimeout(() => {
             finish(timedOut ? 124 : 1);
           }, POST_KILL_PIPE_SETTLE_MS);
-          pipeTimer.unref();
         }, killGraceMs);
-        killTimer.unref();
       }
     };
 

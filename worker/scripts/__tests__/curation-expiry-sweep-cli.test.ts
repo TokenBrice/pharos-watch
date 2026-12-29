@@ -684,23 +684,36 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(timed.status).toBe(124);
     expect(elapsedMs).toBeLessThan(3_000);
 
-    // Even when the direct shell exits on SIGTERM and a descendant redirected stdio & ignored SIGTERM,
-    // SIGKILL escalation stays active until the whole process group is dead before resolving.
+    // Even in a standalone Node subprocess with no other active handles, keep
+    // cleanup timers referenced until SIGKILL completes and the promise resolves.
     const pidDir = tempDir();
     const pidFile = join(pidDir, "descendant.pid");
-    const termIgnored = await DEFAULT_COMMAND_RUNNER({
-      command: "sh",
-      args: ["-c", `(trap '' TERM; exec sleep 30) </dev/null >/dev/null 2>&1 & echo $! > "${pidFile}"; exec sleep 30`],
-      cwd: pidDir,
-      env: process.env,
-      timeoutMs: 120,
-      killGraceMs: 150,
-    });
-    expect(termIgnored.timedOut).toBe(true);
-    expect(termIgnored.status).toBe(124);
+    const standalone = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        "tsx",
+        "--input-type=module",
+        "-e",
+        `import { DEFAULT_COMMAND_RUNNER } from "./scripts/maintenance/run-curation-expiry-sweep.ts";
+const res = await DEFAULT_COMMAND_RUNNER({
+  command: "sh",
+  args: ["-c", "(trap '' TERM; exec sleep 30) </dev/null >/dev/null 2>&1 & echo $! > \\"$PID_FILE\\"; exec sleep 30"],
+  cwd: process.env.PID_DIR,
+  env: process.env,
+  timeoutMs: 120,
+  killGraceMs: 150,
+});
+process.stdout.write(JSON.stringify({ status: res.status, timedOut: res.timedOut }));`,
+      ],
+      { cwd: root, env: { ...process.env, PID_FILE: pidFile, PID_DIR: pidDir }, encoding: "utf8", timeout: 10_000 },
+    );
+    expect(standalone.stderr).toBe("");
+    expect(standalone.status).toBe(0);
+    expect(JSON.parse(standalone.stdout.trim())).toEqual({ status: 124, timedOut: true });
     const descendantPid = Number(readFileSync(pidFile, "utf8").trim());
     expect(Number.isInteger(descendantPid) && descendantPid > 0).toBe(true);
-    expect(() => process.kill(descendantPid, 0)).toThrow();
+    expect(() => process.kill(descendantPid, 0)).toThrow(expect.objectContaining({ code: "ESRCH" }));
 
     const dir = tempDir();
     const sweepDir = join(dir, "agents/sweep");

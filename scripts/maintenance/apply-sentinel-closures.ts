@@ -548,9 +548,9 @@ export interface ApplySentinelClosuresInput {
   runId?: string;
 }
 
-const ALLOWED_SWEEP_ARTIFACT_PREFIXES = [
-  ".github/artifacts/",
-  "shared/data/safety-score-v9/",
+const ALLOWED_SWEEP_ARTIFACT_PATTERNS = [
+  /^shared\/data\/safety-score-v9\/mechanism-measurements\/[^\s]+\.summary\.json$/,
+  /^\.github\/artifacts\/safety-score-sweeps\/[^\s]+\.json$/,
 ] as const;
 const R2_KEY_STANDALONE_RE = /^(?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+$/;
 const SHA256_TAG_RE = /^sha256:([0-9a-f]{64})$/i;
@@ -600,20 +600,20 @@ function validateClosureEvidenceRef(evidenceRef: string | undefined, registryFin
     }
     return `${key} sha256:${registryFingerprint}`;
   }
-  // 3. Standalone git-tracked sweep evidence artifact under committed evidence directories only (never tool/code/doc files).
+  // 3. Standalone git-tracked recognized sweep/measurement JSON artifact only (never docs, AGENTS.md, or tool sources).
   if (
     !/\s/.test(trimmed) &&
     !trimmed.includes("\\") &&
     !trimmed.split("/").includes("..") &&
     posix.normalize(trimmed) === trimmed &&
-    ALLOWED_SWEEP_ARTIFACT_PREFIXES.some((prefix) => trimmed.startsWith(prefix)) &&
+    ALLOWED_SWEEP_ARTIFACT_PATTERNS.some((pattern) => pattern.test(trimmed)) &&
     getTrackedRepoFiles().has(trimmed)
   ) {
     return trimmed;
   }
   throw new SentinelApplyError(
     "closure-evidence-not-durable",
-    `evidenceRef ${JSON.stringify(trimmed)} must be a standalone HTTPS URL, an R2 registry key (paired with ${registryFingerprint}), or a git-tracked sweep artifact under ${ALLOWED_SWEEP_ARTIFACT_PREFIXES.join(" or ")}`,
+    `evidenceRef ${JSON.stringify(trimmed)} must be a standalone HTTPS URL, an R2 registry key (paired with ${registryFingerprint}), or a git-tracked sweep/measurement JSON artifact`,
   );
 }
 

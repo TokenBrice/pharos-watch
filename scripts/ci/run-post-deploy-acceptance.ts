@@ -63,38 +63,37 @@ export async function verifyDeployQueues(env: NodeJS.ProcessEnv, request = fetch
   if (!successfulReceipt(payload) || !Array.isArray(payload.result)) {
     throw new Error("Cloudflare queue list unavailable");
   }
-  if ("result_info" in payload && payload.result_info !== undefined) {
-    const resultInfo = payload.result_info;
-    if (!isRecord(resultInfo)) {
-      throw new Error("Cloudflare queue list returned malformed pagination metadata");
+  const resultInfo = payload.result_info;
+  if (!isRecord(resultInfo)) {
+    throw new Error("Cloudflare queue list missing required pagination metadata");
+  }
+  const readRequiredInt = (field: string): number => {
+    const value = resultInfo[field];
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+      throw new Error(`Cloudflare queue list returned missing or malformed result_info.${field}`);
     }
-    const readOptionalInt = (field: string): number | undefined => {
-      const value = resultInfo[field];
-      if (value === undefined) return undefined;
-      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-        throw new Error(`Cloudflare queue list returned malformed result_info.${field}`);
-      }
-      return value;
-    };
-    const page = readOptionalInt("page");
-    const totalPages = readOptionalInt("total_pages");
-    const count = readOptionalInt("count");
-    const totalCount = readOptionalInt("total_count");
-    readOptionalInt("per_page");
-    const rawCursor = resultInfo.cursor;
-    if (rawCursor !== undefined && rawCursor !== null && typeof rawCursor !== "string") {
-      throw new Error("Cloudflare queue list returned malformed result_info.cursor");
-    }
-    const cursor = typeof rawCursor === "string" ? rawCursor.trim() : "";
-    if (
-      (page !== undefined && page !== 1)
-      || (totalPages !== undefined && totalPages !== 1)
-      || (totalCount !== undefined && totalCount !== payload.result.length)
-      || (count !== undefined && count !== payload.result.length)
-      || cursor.length > 0
-    ) {
-      throw new Error("Cloudflare queue list was truncated or inconsistent across pages");
-    }
+    return value;
+  };
+  const page = readRequiredInt("page");
+  const perPage = readRequiredInt("per_page");
+  const totalPages = readRequiredInt("total_pages");
+  const count = readRequiredInt("count");
+  const totalCount = readRequiredInt("total_count");
+  const rawCursor = resultInfo.cursor;
+  if (rawCursor !== undefined && rawCursor !== null && typeof rawCursor !== "string") {
+    throw new Error("Cloudflare queue list returned malformed result_info.cursor");
+  }
+  const cursor = typeof rawCursor === "string" ? rawCursor.trim() : "";
+  const validSinglePage = payload.result.length === 0 ? totalPages <= 1 : totalPages === 1;
+  if (
+    page !== 1
+    || !validSinglePage
+    || perPage < payload.result.length
+    || totalCount !== payload.result.length
+    || count !== payload.result.length
+    || cursor.length > 0
+  ) {
+    throw new Error("Cloudflare queue list was truncated or inconsistent across pages");
   }
   const names = new Set(payload.result.filter(isRecord).map(row => row.queue_name));
   const missing = required.filter(name => !names.has(name));
