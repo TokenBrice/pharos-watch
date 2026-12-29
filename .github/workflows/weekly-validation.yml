@@ -22,6 +22,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         id: workspace
         with:
+          bootstrap-only: "stablecoin-client-registry"
           node-modules-cache: "true"
       # Full-lockfile scope includes dev/build dependencies. The verifier is
       # fail-closed and accepts only an unexpired, exact registry entry.
@@ -81,10 +82,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-history: "true"
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - run: npm run coverage:critical
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -110,10 +113,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-history: "true"
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -140,6 +145,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - name: Run the classified worker-shared files isolated
         env:
@@ -157,10 +163,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          filter: blob:none
       - uses: $/.github/actions/setup-workspace
         id: workspace
         with:
-          bootstrap-history: "true"
           node-modules-cache: "true"
           install-playwright-firefox: "true"
       - name: Run the Safety Map full-render suite
@@ -208,6 +214,7 @@ jobs:
           fetch-depth: 1
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-only: "stablecoin-catalog"
           node-modules-cache: "false"
       - name: Compare Cloudflare account state
         env:
@@ -237,6 +244,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-only: "stablecoin-catalog"
           node-modules-cache: "false"
       - name: Capture production dependency coverage
         env:

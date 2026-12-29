@@ -10,6 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
   NO_COLOR: "1"
 
 permissions:
@@ -135,6 +137,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
         id: setup-workspace
         with:
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - name: Classify PR changes
         id: classify
@@ -357,6 +360,16 @@ jobs:
           name: lane-result-${{ matrix.lane }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}.json
           path: ${{ runner.temp }}/lane-result-${{ matrix.lane }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}.json
           overwrite: true
+          retention-days: 7
+          if-no-files-found: warn
+      # Compact failure reports can truncate passing leaves. Retain the full guard timings.
+      - name: Upload static guard timings
+        if: ${{ always() && matrix.lane == 'static-guards' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-guards-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/static-results.json
           retention-days: 7
           if-no-files-found: warn
       - name: Upload V9 resource results

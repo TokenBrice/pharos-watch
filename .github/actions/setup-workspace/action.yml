@@ -56,9 +56,13 @@ inputs:
     required: false
     default: "false"
   bootstrap-generated:
-    description: Whether to materialize bootstrap-safe generated projections after npm ci.
+    description: Materialize all bootstrap-safe projections after dependency setup.
     required: false
-    default: "true"
+    default: "false"
+  bootstrap-only:
+    description: Comma-separated bootstrap artifact IDs and their dependencies. Overrides bootstrap-generated when nonempty.
+    required: false
+    default: ""
   bootstrap-history:
     description: >-
       Whether to materialize the git-history-derived projections (sitemap-dates,
@@ -91,6 +95,9 @@ outputs:
   static-cache-key:
     description: Restore key for a designated workflow writer to save after validation.
     value: ${{ steps.static-cache.outputs.cache-primary-key }}
+  test-typecheck-cache-key:
+    description: Separate key for the nightly writer after both test typechecks pass.
+    value: ${{ steps.test-typecheck-cache.outputs.cache-primary-key }}
 
 runs:
   using: composite
@@ -150,6 +157,7 @@ runs:
       shell: bash
       env:
         RAW_NODE_VERSION: ${{ steps.node-version.outputs.version }}
+        TYPECHECK_HASH: ${{ inputs.static-cache == 'true' && hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'tsconfig.test-typecheck.json', 'tsconfig.base.json', 'tsconfig.guards.json', 'shared/contracts/tsconfig.json', 'worker/tsconfig.json', 'worker/tsconfig.tests.json') || '' }}
       run: |
         raw_node_version="${RAW_NODE_VERSION}"
         node_key="${raw_node_version}"
@@ -160,6 +168,7 @@ runs:
 
         node_key="${node_key//[^A-Za-z0-9_.-]/-}"
         echo "node-key=${node_key}" >> "${GITHUB_OUTPUT}"
+        echo "typecheck-key=${RUNNER_OS}-${node_key}-${TYPECHECK_HASH}" >> "${GITHUB_OUTPUT}"
 
     - if: ${{ inputs.static-cache == 'true' }}
       id: static-cache
@@ -167,14 +176,25 @@ runs:
       with:
         path: |
           .cache/eslint
-          .cache/tsbuildinfo
+          .cache/tsbuildinfo/typecheck.tsbuildinfo
+          .cache/tsbuildinfo/worker.tsbuildinfo
           *.tsbuildinfo
           worker/*.tsbuildinfo
-        key: static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'tsconfig.base.json', 'tsconfig.guards.json', 'shared/contracts/tsconfig.json', 'worker/tsconfig.json') }}-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: static-cache-${{ steps.cache-key.outputs.typecheck-key }}-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
-          static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'tsconfig.base.json', 'tsconfig.guards.json', 'shared/contracts/tsconfig.json', 'worker/tsconfig.json') }}-${{ github.job }}-
-          static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'tsconfig.base.json', 'tsconfig.guards.json', 'shared/contracts/tsconfig.json', 'worker/tsconfig.json') }}-
-          static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-
+          static-cache-${{ steps.cache-key.outputs.typecheck-key }}-${{ github.job }}-
+          static-cache-${{ steps.cache-key.outputs.typecheck-key }}-
+
+    - if: ${{ inputs.static-cache == 'true' }}
+      id: test-typecheck-cache
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: |
+          .cache/tsbuildinfo/test-typecheck.tsbuildinfo
+          .cache/tsbuildinfo/worker-tests.tsbuildinfo
+        key: test-typecheck-${{ steps.cache-key.outputs.typecheck-key }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          test-typecheck-${{ steps.cache-key.outputs.typecheck-key }}-
 
     - if: ${{ inputs.browser-cache == 'true' }}
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -249,13 +269,20 @@ runs:
           echo "ready=false" >> "${GITHUB_OUTPUT}"
         fi
 
-    - if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true' && inputs.bootstrap-history == 'true' }}
+    - if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true' && inputs.bootstrap-only == '' && inputs.bootstrap-history == 'true' }}
       shell: bash
       run: npm run bootstrap:generated:all
 
-    - if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true' && inputs.bootstrap-history != 'true' }}
+    - if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true' && inputs.bootstrap-only == '' && inputs.bootstrap-history != 'true' }}
       shell: bash
       run: npm run bootstrap:generated
+
+    - name: Bootstrap selected artifacts
+      if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-only != '' }}
+      shell: bash
+      env:
+        BOOTSTRAP_ONLY: ${{ inputs.bootstrap-only }}
+      run: npm run bootstrap:generated -- --only "$BOOTSTRAP_ONLY"
 
     - name: Package required workspace
       id: package-workspace
@@ -291,7 +318,7 @@ runs:
         fi
         if [ -f .tmp/pr-test-plan.json ]; then paths+=(.tmp/pr-test-plan.json); fi
         # zstd is preinstalled on ubuntu-latest: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#tools
-        tar -I 'zstd -T0 -3' -cf "${RUNNER_TEMP}/pharos-workspace/workspace.tar.zst" "${paths[@]}"
+        tar -I 'zstd -T0 -3' --exclude='.cache/generated-artifacts' -cf "${RUNNER_TEMP}/pharos-workspace/workspace.tar.zst" "${paths[@]}"
 
     - if: ${{ inputs.workspace-artifact == 'publish' }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

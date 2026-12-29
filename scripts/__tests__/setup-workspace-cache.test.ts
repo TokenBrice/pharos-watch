@@ -22,13 +22,32 @@ const { inputs, outputs, runs: { steps } } = z.object({
   .parse(readYaml(".github/actions/setup-workspace/action.yml"));
 
 describe("setup-workspace caches", () => {
+  it("defaults to no generation and passes selected artifact IDs as one argument", () => {
+    expect(inputs["bootstrap-generated"].default).toBe("false");
+    expect(inputs["bootstrap-only"].default).toBe("");
+    const selected = steps.find((step) => step.env.BOOTSTRAP_ONLY)!;
+    expect(selected.if).toBe("${{ inputs.install-deps == 'true' && inputs.bootstrap-only != '' }}");
+    expect(selected.env.BOOTSTRAP_ONLY).toBe("${{ inputs.bootstrap-only }}");
+    const probe = spawnSync("bash", ["-ec", `npm() { printf '%s\\n' "$@"; }\n${selected.run}`], {
+      env: { ...process.env, BOOTSTRAP_ONLY: "stablecoin-catalog,editorial-style" }, encoding: "utf8",
+    });
+    expect(probe.status).toBe(0);
+    expect(probe.stdout.trim().split("\n")).toEqual(["run", "bootstrap:generated", "--", "--only", "stablecoin-catalog,editorial-style"]);
+    for (const step of steps.filter((step) => step.run?.startsWith("npm run bootstrap:generated") && step !== selected)) {
+      expect(step.if).toContain("inputs.bootstrap-only == ''");
+      expect(step.if).toContain("inputs.bootstrap-generated == 'true'");
+    }
+  });
+
   it("orders bootstrap and restore before workspace publication without tracked-output guard", () => {
     const names = steps.map((s) => s.name);
     const pack = names.indexOf("Package required workspace");
     expect(pack).toBeGreaterThan(-1);
+    expect(steps[pack].run).toContain("--exclude='.cache/generated-artifacts'");
     for (const input of [
       steps.findIndex((s) => s.run === "npm run bootstrap:generated:all"),
       steps.findIndex((s) => s.run === "npm run bootstrap:generated"),
+      steps.findIndex((s) => s.env.BOOTSTRAP_ONLY),
       steps.findIndex((s) => s.run?.startsWith("tar --zstd -xf")),
     ]) {
       expect(input).toBeGreaterThan(-1);
@@ -130,7 +149,9 @@ describe("setup-workspace caches", () => {
     expect(setupNodeSteps).toHaveLength(1);
     expect(setupNodeSteps[0]?.with["node-version"]).toBe("${{ steps.node-version.outputs.version }}");
 
-    expect(inputs["node-modules-cache"].default).toBe("false");
+    for (const input of ["node-modules-cache", "browser-cache", "static-cache"]) {
+      expect(inputs[input].default).toBe("false");
+    }
     const restore = steps.find((step) => step.id === "node-modules-cache")!;
     expect(restore.uses).toMatch(/^actions\/cache\/restore@[0-9a-f]{40}$/);
     expect(restore.if).toBe("${{ inputs.install-deps == 'true' && inputs.node-modules-cache == 'true' }}");
@@ -208,13 +229,40 @@ describe("setup-workspace caches", () => {
     expect(nightly[save - 1].run).toBe("npm run typecheck:worker");
     expect(nightly[save + 1].run).toBe("npm run lint:typed");
     expect(nightly[save].if).toContain("!cancelled()");
+    expect(nightly[save].if).toContain("github.ref == 'refs/heads/main'");
     expect(nightly[save]["continue-on-error"]).toBeUndefined();
     expect(nightly[save].with.key).toBe("${{ steps.workspace.outputs.static-cache-key }}");
     const paths = steps.find((step) => step.id === "static-cache")!.with.path;
-    expect(paths).toBe(".cache/eslint\n.cache/tsbuildinfo\n*.tsbuildinfo\nworker/*.tsbuildinfo\n");
+    expect(paths).toBe(".cache/eslint\n.cache/tsbuildinfo/typecheck.tsbuildinfo\n.cache/tsbuildinfo/worker.tsbuildinfo\n*.tsbuildinfo\nworker/*.tsbuildinfo\n");
     expect(nightly[save].with.path).toBe(paths);
     expect(steps.filter((step) => step.uses?.startsWith("actions/cache/save@")).map((step) => step.name))
       .toEqual(["Save installed dependencies"]);
   });
 
+  it("restores separate test state and saves only after both nightly test compilers pass on main", () => {
+    const workflow = z.object({ jobs: z.record(z.string(), z.object({ steps: z.array(stepSchema) })) })
+      .parse(readYaml(".github/workflows/nightly-validation.yml"));
+    const nightly = workflow.jobs["full-static"].steps;
+    const testIndex = nightly.findIndex((step) => step.run === "npm run typecheck:tests");
+    expect(testIndex).toBeGreaterThan(-1);
+    const save = nightly[testIndex + 1];
+    expect(save.uses).toMatch(/^actions\/cache\/save@/);
+    expect(save.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
+    expect(save.if).toContain(`steps.${nightly[testIndex].id}.outcome == 'success'`);
+    expect(save.with.key).toBe("${{ steps.workspace.outputs.test-typecheck-cache-key }}");
+    const restore = steps.find((step) => step.id === "test-typecheck-cache")!;
+    expect(restore.uses).toMatch(/^actions\/cache\/restore@/);
+    expect(restore.if).toBe("${{ inputs.static-cache == 'true' }}");
+    expect(outputs["test-typecheck-cache-key"].value).toBe("${{ steps.test-typecheck-cache.outputs.cache-primary-key }}");
+    expect(save.with.path).toBe(restore.with.path);
+    expect(restore.with.path).toBe(".cache/tsbuildinfo/test-typecheck.tsbuildinfo\n.cache/tsbuildinfo/worker-tests.tsbuildinfo\n");
+    const key = steps.find((step) => step.id === "cache-key")!;
+    for (const config of ["tsconfig.test-typecheck.json", "worker/tsconfig.tests.json"]) {
+      expect(key.env.TYPECHECK_HASH).toContain(`'${config}'`);
+    }
+    for (const cache of [restore, steps.find((step) => step.id === "static-cache")!]) {
+      expect(cache.with.key).toContain("steps.cache-key.outputs.typecheck-key");
+      expect(cache.with["restore-keys"]).toContain("steps.cache-key.outputs.typecheck-key");
+    }
+  });
 });

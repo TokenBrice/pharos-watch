@@ -26,6 +26,7 @@ jobs:
         id: workspace
         with:
           bootstrap-history: "true"
+          bootstrap-generated: "true"
           node-modules-cache: "true"
           static-cache: "true"
       - name: Run Python maintenance tests
@@ -41,12 +42,13 @@ jobs:
         id: typecheck-worker
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
       - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        if: ${{ !cancelled() && steps.lint.outcome == 'success' && steps.typecheck.outcome == 'success' && steps.typecheck-worker.outcome == 'success' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lint.outcome == 'success' && steps.typecheck.outcome == 'success' && steps.typecheck-worker.outcome == 'success' }}
         with:
           # Cache versions include the ordered paths from setup-workspace's restore step.
           path: |
             .cache/eslint
-            .cache/tsbuildinfo
+            .cache/tsbuildinfo/typecheck.tsbuildinfo
+            .cache/tsbuildinfo/worker.tsbuildinfo
             *.tsbuildinfo
             worker/*.tsbuildinfo
           key: ${{ steps.workspace.outputs.static-cache-key }}
@@ -56,6 +58,15 @@ jobs:
       - run: npm run typecheck:tests
         id: typecheck-tests
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+      # typecheck:tests runs root and Worker sequentially and succeeds only if both pass.
+      - name: Save validated test compiler state
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.typecheck-tests.outcome == 'success' }}
+        with:
+          path: |
+            .cache/tsbuildinfo/test-typecheck.tsbuildinfo
+            .cache/tsbuildinfo/worker-tests.tsbuildinfo
+          key: ${{ steps.workspace.outputs.test-typecheck-cache-key }}
       - name: Resolve the static-guard ratchet base
         # A schedule has no PR base, so the static-guard baseline ratchet compares
         # main against its first parent. Full history (fetch-depth: 0) makes
@@ -145,9 +156,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          filter: blob:none
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-history: "true"
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - name: Run the full suite shard with JSON timings
         env:
@@ -228,6 +241,7 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-history: "true"
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - run: npm run check:test-plan-parity -- --commits=5
 
@@ -241,6 +255,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - name: Verify isolated public runtime
         id: public-runtime
@@ -267,6 +282,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - run: npm run test:v9-resource
       - name: Retain V9 resource results
@@ -291,6 +307,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         with:
+          bootstrap-only: "safety-score-v9-evaluation-build,report-card-registry-fingerprint"
           node-modules-cache: "true"
       - run: npm run safety-score-v9:check-monotonicity
 
@@ -308,9 +325,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          filter: blob:none
       - uses: $/.github/actions/setup-workspace
         with:
           bootstrap-history: "true"
+          bootstrap-generated: "true"
           node-modules-cache: "true"
       - name: Acquire trusted retained release data
         # The token is confined to this acquisition step; the build step below
