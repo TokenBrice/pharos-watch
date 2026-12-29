@@ -4,7 +4,6 @@ import { createHash } from "node:crypto";
 import { existsSync, globSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
-import { collectModuleSpecifiers, resolveModulePattern, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
 import { stablecoinWorkspaceDigest } from "../test/ensure-fresh-stablecoin-artifacts";
 import {
   createExecutionUnit,
@@ -13,7 +12,12 @@ import {
   runSpawnCommand,
   type CommandImplementation,
 } from "../lib/command-runner.mts";
-import { buildGeneratedArtifactPhases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import {
+  buildGeneratedArtifactPhases,
+  GENERATED_ARTIFACT_REGISTRY,
+  resolveScriptImportClosure,
+  selectCheckableArtifactIds,
+} from "../lib/automation-registry.mjs";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
 import { collectChangedFiles, collectGitPaths, collectStagedFiles } from "../lib/changed-files.mts";
 import { DRIFT_PREFIX } from "../lib/generated-artifacts";
@@ -133,28 +137,15 @@ function digestPaths(cwd: string, paths: Iterable<string>): string {
 function bootstrapInputDigest(cwd: string, artifact: GeneratedArtifactDefinition, command: string) {
   const paths = new Set(["package.json", "package-lock.json", "tsconfig.json", "tsconfig.base.json"]);
   if (!artifact.script) return null;
-  const pending = [artifact.script];
-  while (pending.length) {
-    const file = pending.pop()!;
-    if (paths.has(file)) continue;
-    paths.add(file);
-    if (!/\.[cm]?[jt]sx?$/.test(file)) continue;
-    const source = readFileSync(resolve(cwd, file), "utf8");
-    // Dynamic/CJS requires or template-interpolated imports bypass static module discovery: fail closed.
-    if (/\brequire\s*\(/.test(source) || /`[^`]*\$\{[^`]*\b(?:import|require)\b/.test(source)) return null;
-    const imports = collectModuleSpecifiers(source);
-    if (imports.unterminated) return null;
-    for (const specifier of imports.specifiers) {
-      const dependency = resolveModuleSpecifier(specifier, file, { cwd });
-      if (dependency.kind === "unresolved") return null;
-      if (dependency.kind === "file") pending.push(dependency.file);
-    }
-    for (const pattern of imports.patterns) {
-      const expansion = resolveModulePattern(pattern, file, { cwd });
-      if (expansion.unresolved) return null;
-      pending.push(...expansion.files);
-    }
-  }
+  // Reuse the single tokenized runtime-import scanner (handles CJS require(),
+  // comments between require and '(', and nested template interpolations) and
+  // decline caching whenever any edge is unresolved or dynamic.
+  const closure = resolveScriptImportClosure([artifact.script], {
+    cwd,
+    allowMissingGeneratedLeaves: false,
+  });
+  if (closure.unresolved.length > 0) return null;
+  for (const file of closure.files) paths.add(file);
   for (const path of artifact.sourcePaths ?? []) {
     if (!OUTPUT_GLOB_PATTERN.test(path)) paths.add(path);
     else for (const match of globSync(path, { cwd })) {

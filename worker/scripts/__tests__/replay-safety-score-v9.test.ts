@@ -1050,6 +1050,7 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
     rawProjection.pipeline.candidate.cards[0]!.score = -1;
     expect(admitted.cards[0]!.score).toBe(82);
     expect(admitted.cardsById.get("usdc-circle")!.score).toBe(82);
-    expect(() => (admitted.cardsById as Map<string, unknown>).clear()).toThrow(TypeError);
+    expect(() => Map.prototype.clear.call(admitted.cardsById)).toThrow(TypeError);
+    expect(admitted.cardsById.size).toBe(1);
   });
 });

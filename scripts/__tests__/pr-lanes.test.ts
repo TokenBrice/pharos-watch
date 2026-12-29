@@ -360,17 +360,38 @@ describe("PR lane manifest", () => {
     }
     expect(requiresIncidentReviewKeysCheck(["worker/src/lib/safety-score-v9/extension-bridge.ts"])).toBe(true);
     expect(requiresIncidentReviewKeysCheck(["shared/types/exit-route-identity.ts"])).toBe(true);
+
+    // Unbootstrapped checkout (missing gitignored generated leaves): docs-only and unrelated edits stay false.
+    const untrackedLeaves = new Set(
+      (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ bootstrap?: boolean; ciDriftCheck?: boolean; outputPaths?: readonly string[] }>)
+        .filter((artifact) => artifact.bootstrap === true && artifact.ciDriftCheck === false)
+        .flatMap((artifact) => artifact.outputPaths ?? []),
+    );
+    const unbootstrappedFs = {
+      existsSync: (target: string) =>
+        ![...untrackedLeaves].some((rel) => target.replaceAll("\\", "/").endsWith(`/${rel}`)) && existsSync(target),
+      readFileSync,
+      realpathSync: (target: string) => target,
+      statSync,
+    } as unknown as NonNullable<Parameters<typeof requiresIncidentReviewKeysCheck>[1]>["fs"];
+    expect(requiresIncidentReviewKeysCheck(["docs/testing.md"], { fs: unbootstrappedFs })).toBe(false);
+    expect(requiresIncidentReviewKeysCheck(["src/components/header.tsx"], { fs: unbootstrappedFs })).toBe(false);
+    expect(requiresIncidentReviewKeysCheck(["worker/src/lib/safety-score-v9/extension-bridge.ts"], { fs: unbootstrappedFs })).toBe(true);
   });
 
   it("prechecks docs_only before setup-workspace and classifies after setup-workspace in pull-request-checks.yml", () => {
     const workflow = parseYaml(readFileSync(resolve(REPO_ROOT, ".github/workflows/pull-request-checks.yml"), "utf8"));
-    const steps = workflow.jobs.prepare.steps as Array<{ id?: string; uses?: string; run?: string }>;
+    const steps = workflow.jobs.prepare.steps as Array<{ id?: string; name?: string; uses?: string; run?: string }>;
     const precheckIdx = steps.findIndex((s) => s.id === "precheck");
     const setupIdx = steps.findIndex((s) => s.id === "setup-workspace");
     const classifyIdx = steps.findIndex((s) => s.id === "classify");
+    const fallbackBootstrapIdx = steps.findIndex((s) => s.name === "Ensure full bootstrap on precheck/classify divergence");
+    const planChecksIdx = steps.findIndex((s) => s.id === "test-corpus-budget");
     expect(precheckIdx).toBeGreaterThan(-1);
     expect(setupIdx).toBeGreaterThan(precheckIdx);
     expect(classifyIdx).toBeGreaterThan(setupIdx);
+    expect(fallbackBootstrapIdx).toBeGreaterThan(classifyIdx);
+    expect(fallbackBootstrapIdx).toBeLessThan(planChecksIdx);
 
     withTempRepo("pr-precheck-docs", {}, (dir) => {
       const ghOut = join(dir, "github-output");

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
 import { resolveScriptImportClosure, selectCheckableArtifactIds } from "./automation-registry.mjs";
-import { isMalformedRepoPath, normalizeRepoPath } from "./deploy-impact.mts";
+import { hasOnlyInternalDocsImpact, isMalformedRepoPath, normalizeRepoPath } from "./deploy-impact.mts";
 
 const require = createRequire(import.meta.url);
 
@@ -104,17 +104,20 @@ const INCIDENT_REVIEW_KEYS_DATA_PREFIXES = [
 
 let cachedIncidentReviewKeysClosure: { files: ReadonlySet<string>; unresolved: readonly string[] } | null = null;
 
-function getIncidentReviewKeysClosure(): { files: ReadonlySet<string>; unresolved: readonly string[] } {
-  if (cachedIncidentReviewKeysClosure) return cachedIncidentReviewKeysClosure;
+function getIncidentReviewKeysClosure(
+  options?: Parameters<typeof resolveScriptImportClosure>[1],
+): { files: ReadonlySet<string>; unresolved: readonly string[] } {
+  if (!options && cachedIncidentReviewKeysClosure) return cachedIncidentReviewKeysClosure;
   const closure = resolveScriptImportClosure([
     "scripts/ci/check-incident-review-keys.ts",
     "worker/scripts/lib/bridge-control-keys.mjs",
-  ]);
-  cachedIncidentReviewKeysClosure = {
+  ], options);
+  const result = {
     files: new Set([...INCIDENT_REVIEW_KEYS_EXTRA_EXACT_PATHS, ...closure.files]),
     unresolved: closure.unresolved,
   };
-  return cachedIncidentReviewKeysClosure;
+  if (!options) cachedIncidentReviewKeysClosure = result;
+  return result;
 }
 
 const NEW_ASSET_EVIDENCE_PACKET_EXACT_PATHS = new Set([
@@ -132,18 +135,24 @@ const NEW_ASSET_EVIDENCE_PACKET_PREFIXES = [
 
 /**
  * PR path gate for `check:incident-review-keys`. Nightly remains unconditional.
- * Derives runtime code dependencies from `resolveScriptImportClosure` and pairs
- * them with the checker's data prefixes. Fails closed on empty/malformed diffs
- * or any unresolved import edge.
+ * Derives runtime code dependencies from `resolveScriptImportClosure` (treating
+ * registered `importLeaf: true` outputs as resolved leaves on unbootstrapped
+ * checkouts) and pairs them with the checker's data prefixes. Pure internal
+ * docs edits never trigger the gate; empty/malformed diffs or unresolved
+ * non-docs edges fail closed.
  */
-export function requiresIncidentReviewKeysCheck(changedFiles: readonly string[]): boolean {
+export function requiresIncidentReviewKeysCheck(
+  changedFiles: readonly string[],
+  options?: Parameters<typeof resolveScriptImportClosure>[1],
+): boolean {
   if (changedFiles.length === 0) return true;
-  const closure = getIncidentReviewKeysClosure();
-  if (closure.unresolved.length > 0) return true;
+  const closure = getIncidentReviewKeysClosure(options);
   return changedFiles.some((rawFile) => {
     const file = normalizeRepoPath(rawFile);
     if (isMalformedRepoPath(file)) return true;
-    return closure.files.has(file)
+    if (hasOnlyInternalDocsImpact([file])) return false;
+    return closure.unresolved.length > 0
+      || closure.files.has(file)
       || INCIDENT_REVIEW_KEYS_DATA_PREFIXES.some((prefix) => file.startsWith(prefix));
   });
 }

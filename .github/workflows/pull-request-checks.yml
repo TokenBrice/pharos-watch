@@ -173,6 +173,9 @@ jobs:
           DEPLOY_EVENT_NAME: push
           DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --classify
+      - name: Ensure full bootstrap on precheck/classify divergence
+        if: ${{ steps.precheck.outputs.docs_only == 'true' && (steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true') }}
+        run: npm run bootstrap:generated
       - name: Plan PR tests and run prepare checks
         # Run the planner and prepare checks concurrently. Live PR labels fetched
         # pre-setup let reruns pick up post-open `new-asset-gate-override`.
@@ -326,9 +329,6 @@ jobs:
           overwrite: true
           retention-days: 7
           if-no-files-found: warn
-      - name: Ensure full bootstrap before publishing workspace
-        if: ${{ steps.precheck.outputs.docs_only == 'true' && (steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true') }}
-        run: npm run bootstrap:generated
       - name: Materialize history-derived artifacts when required
         id: bootstrap-history
         if: ${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}

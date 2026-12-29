@@ -110,16 +110,36 @@ function deepFreeze<T>(value: T): T {
 }
 
 function freezeReadonlyMap<K, V>(entries: Iterable<readonly [K, V]>): ReadonlyMap<K, V> {
-  const map = new Map<K, V>(entries);
-  const reject = (): never => {
-    throw new TypeError("Admitted replay view cardsById map is read-only");
-  };
-  Object.defineProperties(map, {
-    set: { value: reject },
-    delete: { value: reject },
-    clear: { value: reject },
+  const inner = new Map<K, V>(entries);
+  const facade: ReadonlyMap<K, V> = Object.freeze({
+    get size() {
+      return inner.size;
+    },
+    get(key: K) {
+      return inner.get(key);
+    },
+    has(key: K) {
+      return inner.has(key);
+    },
+    entries() {
+      return inner.entries();
+    },
+    keys() {
+      return inner.keys();
+    },
+    values() {
+      return inner.values();
+    },
+    forEach(callbackfn: (value: V, key: K, map: ReadonlyMap<K, V>) => void, thisArg?: unknown) {
+      inner.forEach((value, key) => {
+        callbackfn.call(thisArg, value, key, facade);
+      });
+    },
+    [Symbol.iterator]() {
+      return inner[Symbol.iterator]();
+    },
   });
-  return Object.freeze(map);
+  return facade;
 }
 
 /**

@@ -220,13 +220,15 @@ function extractRuntimeImportSpecifiers(source) {
   };
   const declarationSource = (start) => {
     for (let cursor = start + 1; cursor < tokens.length && tokens[cursor] !== ";"; cursor++) {
-      if (tokens[cursor] === "from") {
-        if (quoted(tokens[cursor + 1])) specifiers.add(decode(tokens[cursor + 1]));
-        else if (templated(tokens[cursor + 1])) {
-          const body = decode(tokens[cursor + 1]);
-          if (body.includes("${")) dynamic.push(`from \`${body}\``);
-          else specifiers.add(body);
-        }
+      if (tokens[cursor] !== "from") continue;
+      if (quoted(tokens[cursor + 1])) {
+        specifiers.add(decode(tokens[cursor + 1]));
+        return;
+      }
+      if (templated(tokens[cursor + 1])) {
+        const body = decode(tokens[cursor + 1]);
+        if (body.includes("${")) dynamic.push(`from \`${body}\``);
+        else specifiers.add(body);
         return;
       }
     }
@@ -340,17 +342,44 @@ function stripSpecifierQuery(specifier) {
   return cutoff === undefined ? specifier : specifier.slice(0, cutoff);
 }
 
+let cachedGeneratedLeafOutputs = null;
+
+function getKnownGeneratedLeafOutputs() {
+  if (cachedGeneratedLeafOutputs) return cachedGeneratedLeafOutputs;
+  try {
+    if (typeof GENERATED_ARTIFACT_REGISTRY === "undefined" || !Array.isArray(GENERATED_ARTIFACT_REGISTRY)) {
+      return new Set();
+    }
+    cachedGeneratedLeafOutputs = new Set(
+      GENERATED_ARTIFACT_REGISTRY
+        .filter((artifact) => artifact.importLeaf === true)
+        .flatMap((artifact) => artifact.outputPaths ?? [])
+        .map((path) => path.replaceAll("\\", "/")),
+    );
+    return cachedGeneratedLeafOutputs;
+  } catch {
+    return new Set();
+  }
+}
+
 /**
  * Forward-resolve the runtime module import closure from repository-relative
  * `roots` without requiring `node_modules`. Any missing root, unreadable file,
  * unterminated literal, dynamic import, or unresolved local specifier is
- * returned in `unresolved` so callers can fail closed.
+ * returned in `unresolved` so callers can fail closed. When
+ * `allowMissingGeneratedLeaves` is true (default), missing paths declared
+ * `importLeaf: true` in `GENERATED_ARTIFACT_REGISTRY` resolve as zero-edge
+ * leaves so unbootstrapped checkouts do not falsely fail closed.
  *
  * @param {readonly string[]} roots
- * @param {{ cwd?: string, fs?: typeof defaultClosureFs }} [options]
+ * @param {{ cwd?: string, fs?: typeof defaultClosureFs, allowMissingGeneratedLeaves?: boolean }} [options]
  * @returns {{ files: string[], unresolved: string[] }}
  */
-export function resolveScriptImportClosure(roots, { cwd = REPO_ROOT, fs = defaultClosureFs } = {}) {
+export function resolveScriptImportClosure(
+  roots,
+  { cwd = REPO_ROOT, fs = defaultClosureFs, allowMissingGeneratedLeaves = true } = {},
+) {
+  const knownGeneratedLeaves = allowMissingGeneratedLeaves ? getKnownGeneratedLeafOutputs() : new Set();
   const files = new Set();
   const unresolved = new Map();
   const pending = [];
@@ -433,7 +462,16 @@ export function resolveScriptImportClosure(roots, { cwd = REPO_ROOT, fs = defaul
       if (resolvedFile) {
         pending.push(resolvedFile);
       } else {
-        unresolved.set(`${file}\u0000${rawSpecifier}`, `${file} imports ${rawSpecifier}, which does not resolve to a file`);
+        const normalizedBase = base.replaceAll("\\", "/");
+        const leafMatch = [
+          normalizedBase,
+          ...CLOSURE_MODULE_EXTENSIONS.map((ext) => `${normalizedBase}${ext}`),
+        ].find((candidate) => knownGeneratedLeaves.has(candidate));
+        if (leafMatch) {
+          files.add(leafMatch);
+        } else {
+          unresolved.set(`${file}\u0000${rawSpecifier}`, `${file} imports ${rawSpecifier}, which does not resolve to a file`);
+        }
       }
     }
   }

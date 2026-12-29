@@ -986,6 +986,26 @@ it("resolves literal require(), flags dynamic require/template imports, and disa
   expect(interpolatedImport.unresolved).toEqual([]);
   expect(interpolatedImport.files).toEqual(["a.ts", "dep.ts"]);
 
+  const fromBinding = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({
+      "a.ts": 'import { from } from "./dep.ts"; export { from };',
+      "dep.ts": "export const from = 1;",
+    }),
+  });
+  expect(fromBinding.unresolved).toEqual([]);
+  expect(fromBinding.files).toEqual(["a.ts", "dep.ts"]);
+
+  const commentedReq = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({
+      "a.ts": 'const d = require /* local */ ("./dep.ts"); export { d };',
+      "dep.ts": "export const x = 1;",
+    }),
+  });
+  expect(commentedReq.unresolved).toEqual([]);
+  expect(commentedReq.files).toEqual(["a.ts", "dep.ts"]);
+
   for (const id of ["safety-score-v9-evaluation-build", "editorial-style"]) {
     const entry = GENERATED_ARTIFACT_REGISTRY.find((artifact) => artifact.id === id) as { stampCacheable?: boolean } | undefined;
     expect(entry?.stampCacheable, id).toBe(false);
