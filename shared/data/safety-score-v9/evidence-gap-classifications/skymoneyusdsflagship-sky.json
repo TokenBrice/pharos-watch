@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 150,
       "id": "uw-skymoneyusdsflagship-sky-83246f8846758da6",
       "assetId": "skymoneyusdsflagship-sky",
       "scope": {
@@ -33,7 +32,6 @@
       "rationale": "The reviewed gap concerns the entire deployed Morpho lender-claim slice, separately from immediate idle underlying. Issuer FAQs, governing terms section 1.9, product risks, Morpho withdrawal/audit documentation and exact vault/adapter source disclose liquidity-dependent ordinary withdrawal and separate force-deallocation, but publish no full-slice realization horizon or maximum repayment/withdrawal completion time. Complete pinned adapter census shows live lending exposure; idle balance cannot establish immediate liquidity for the deployed lender claims. Conditional current balances are not a time guarantee."
     },
     {
-      "_order": 1014,
       "id": "uw-skymoneyusdsflagship-sky-d5c96690c4a9d6b3",
       "assetId": "skymoneyusdsflagship-sky",
       "scope": {
@@ -66,19 +64,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1066,
-      "id": "source:e40d36072db6ed170769b5be",
-      "value": {
-        "url": "https://sky.money/vaults",
-        "observedAt": "2026-10-05T12:27:56Z",
-        "datumAsOf": null,
-        "location": "Who curates the vaults?",
-        "excerpt": "Allocation operates within published parameters and is subject to a timelock.",
-        "assertion": "Curator parameter process is disclosed, not offchain custody/signing independence of the Flagship Safe."
-      }
-    },
-    {
-      "_order": 1067,
       "id": "source:8edd8e2352e57c5824b1177f",
       "value": {
         "url": "https://docs.sky.money/legal/skybase-international/terms-of-use",
@@ -90,7 +75,6 @@
       }
     },
     {
-      "_order": 1068,
       "id": "source:cfb93e9115d4bdec56204524",
       "value": {
         "url": "https://sky.money/blog/what-are-sky-vaults",
@@ -100,16 +84,25 @@
         "excerpt": "Five vaults are live today: USDS Flagship, USDT Savings, and Risk Capital vaults for USDS, USDC, and USDT.",
         "assertion": "Flagship identity/strategy disclosure supplies no administrative Safe key policy."
       }
+    },
+    {
+      "id": "source:e40d36072db6ed170769b5be",
+      "value": {
+        "url": "https://sky.money/vaults",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Who curates the vaults?",
+        "excerpt": "Allocation operates within published parameters and is subject to a timelock.",
+        "assertion": "Curator parameter process is disclosed, not offchain custody/signing independence of the Flagship Safe."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 449,
       "id": "surface:4d0a4dd5d921c9413395cd60",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe15fcc81118895b67b6647bbd393182df44e11e0"
     },
     {
-      "_order": 450,
       "id": "surface:b41e78bc13f8b7a2454b8992",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf94be39e8863183ff41194b5923627c90a34039d"
     }

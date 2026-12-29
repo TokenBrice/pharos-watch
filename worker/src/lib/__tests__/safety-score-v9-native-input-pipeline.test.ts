@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
+import { computeLiveReserveConfigFingerprint, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
 import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import {
@@ -20,7 +20,6 @@ import {
   type LenderMarketObservation,
 } from "@shared/types/safety-score-v9-lender-book";
 import { LiveReserveSnapshotMetadataSchema } from "@shared/types/live-reserves";
-import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "@shared/types/live-reserve-adapter-declarations";
 import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import { mockD1 } from "@shared/test-utils/mock-d1";
@@ -124,7 +123,8 @@ function ethereumAddress(id: string) {
 }
 
 function vaultParams(id: string) {
-  return LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS["erc4626-single-asset"].paramsSchema.parse(
+  return parseLiveReserveAdapterParams(
+    "erc4626-single-asset",
     ACTIVE_META_BY_ID.get(id)!.liveReservesConfig!.params);
 }
 

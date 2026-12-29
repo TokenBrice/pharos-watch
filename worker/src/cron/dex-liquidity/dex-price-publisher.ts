@@ -3,7 +3,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { resolveChainId } from "@shared/types/chain-identity";
 import { weightedMedian } from "@shared/lib/stats";
 import { relativeBps } from "@shared/lib/depeg-signals";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { runFencedBestEffort } from "../../lib/db";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex-cron-constants";

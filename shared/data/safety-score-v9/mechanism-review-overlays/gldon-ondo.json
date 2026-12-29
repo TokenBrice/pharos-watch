@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 359,
       "assetId": "gldon-ondo",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-10-03",

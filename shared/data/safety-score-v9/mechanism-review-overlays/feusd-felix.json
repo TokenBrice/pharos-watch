@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 3,
       "assetId": "feusd-felix",
       "archetype": "cdp",
       "reviewedAt": "2026-07-14",

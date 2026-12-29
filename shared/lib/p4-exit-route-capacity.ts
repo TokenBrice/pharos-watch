@@ -1,6 +1,5 @@
 /** Public compatibility facade for the P4 exit-route compiler. */
 export {
-  DEX_ROUTE_SOURCE_CAPABILITIES,
   isDexExitRouteCoverageComplete,
   isDexExitRouteCoverageWithinRouteBudget,
 } from "./p4-exit-route-capability-policy";

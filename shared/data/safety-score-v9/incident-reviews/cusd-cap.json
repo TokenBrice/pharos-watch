@@ -2,43 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 215,
-      "reviewId": "i29xaumb-cusd-cap-9ada98c3c4324b914e86-20261011",
-      "assetId": "cusd-cap",
-      "scope": {
-        "kind": "control",
-        "routeId": "megaeth:0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-        "controlIds": [
-          "cusd-ethereum-oft-lockbox-timelock",
-          "cusd-megaeth-oft-timelock"
-        ]
-      },
-      "reviewedAt": "2026-10-11T06:16:16Z",
-      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
-      "windowStartSec": 1767034034,
-      "windowEndSec": 1791699376,
-      "conclusion": "no-known-incident",
-      "searchedSurfacesRefs": [
-        "surface:74c3a65faa6d7ff8e84509d3",
-        "surface:373346d973ce054c3bab1a2b",
-        "surface:e3d4f1fbbfb8f2dcbb6c3f8f",
-        "surface:2a9134dcfff332677a8a17c6",
-        "surface:41528addd47653069fc52d52"
-      ],
-      "sourcesRefs": [
-        "source:e7d1dd0514772fdd9c45a9bc",
-        "source:aea9eb57934bcfe04e7f1a00",
-        "source:a85623547f635c9cc37300eb",
-        "source:b1a670213ea77941cba74fa4",
-        "source:69c3237b10554ec8f864b1c6",
-        "source:a247c2bf166289911706d423",
-        "source:3f8d689ba9ebc5421142268a",
-        "source:037de04741c3559ac5773f96",
-        "source:fcb9ee34a1e0ee9c35e4cb39"
-      ]
-    },
-    {
-      "_order": 915,
       "reviewId": "ctldrift-cusd-cap-tempo-20261224",
       "assetId": "cusd-cap",
       "scope": {
@@ -74,7 +37,41 @@
       ]
     },
     {
-      "_order": 936,
+      "reviewId": "i29xaumb-cusd-cap-9ada98c3c4324b914e86-20261011",
+      "assetId": "cusd-cap",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+        "controlIds": [
+          "cusd-ethereum-oft-lockbox-timelock",
+          "cusd-megaeth-oft-timelock"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:16:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
+      "windowStartSec": 1767034034,
+      "windowEndSec": 1791699376,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:74c3a65faa6d7ff8e84509d3",
+        "surface:373346d973ce054c3bab1a2b",
+        "surface:e3d4f1fbbfb8f2dcbb6c3f8f",
+        "surface:2a9134dcfff332677a8a17c6",
+        "surface:41528addd47653069fc52d52"
+      ],
+      "sourcesRefs": [
+        "source:e7d1dd0514772fdd9c45a9bc",
+        "source:aea9eb57934bcfe04e7f1a00",
+        "source:a85623547f635c9cc37300eb",
+        "source:b1a670213ea77941cba74fa4",
+        "source:69c3237b10554ec8f864b1c6",
+        "source:a247c2bf166289911706d423",
+        "source:3f8d689ba9ebc5421142268a",
+        "source:037de04741c3559ac5773f96",
+        "source:fcb9ee34a1e0ee9c35e4cb39"
+      ]
+    },
+    {
       "reviewId": "r3rest-cusd-cap-katana-20261224",
       "assetId": "cusd-cap",
       "scope": {
@@ -111,84 +108,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 990,
-      "id": "source:e7d1dd0514772fdd9c45a9bc",
-      "value": {
-        "label": "Full independent tracker search",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-10-11T05:53:02.843631Z",
-        "location": "1299rows / all-field issuer, asset, rail and chain scan",
-        "excerpt": "cUSD, LayerZero names0matches; Cap string matches Midas Capital/Rari Capital/Seascape/Llamascape, not Cap cUSD. MegaETH-only lead is not attributed to this token. Exact terms/counts retained."
-      }
-    },
-    {
-      "_order": 991,
-      "id": "source:aea9eb57934bcfe04e7f1a00",
-      "value": {
-        "label": "Exact Ethereum OFT lockbox verified implementation ABI",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5ed9f8095e8c559aa07ae0e7dc748894b825f80e",
-        "observedAt": "2026-10-11T06:00:06.455947Z",
-        "location": "OFTLockboxUpgradeable / inherited ABI",
-        "excerpt": "Verified OFTLockboxUpgradeable inherits OFTAdapterUpgradeable/UUPSUpgradeable and exposes no pause/freeze/suspension/operational-rate-limit getter/event. This is the route lockbox, not Cap native Vault pauseProtocol."
-      }
-    },
-    {
-      "_order": 992,
-      "id": "source:a85623547f635c9cc37300eb",
-      "value": {
-        "label": "LayerZero primary KelpDAO incident exclusion",
-        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
-        "observedAt": "2026-10-11T01:46:06Z",
-        "location": "May20 final report / affected scope",
-        "excerpt": "KelpDAO rsETH single-DVN attack; explicitly no other OApps/channels/transactions compromised. This specific exclusion is not lifetime cUSD safety or configuration/quorum evidence."
-      }
-    },
-    {
-      "_order": 993,
-      "id": "source:b1a670213ea77941cba74fa4",
-      "value": {
-        "label": "Exact cUSD MegaETH bounded displayed event API",
-        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc/logs",
-        "observedAt": "2026-10-11T06:00:06.455614Z",
-        "location": "default descending50-eventpage",
-        "excerpt": "Decoded labels on returned page: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; bounded page, no lifetime absence."
-      }
-    },
-    {
-      "_order": 994,
-      "id": "source:69c3237b10554ec8f864b1c6",
-      "value": {
-        "label": "Exact verified MegaETH OFT implementation ABI",
-        "url": "https://megaeth.blockscout.com/api/v2/smart-contracts/0x3b2bf0834130878e0568b8047061a77e234ef37b",
-        "observedAt": "2026-10-11T06:00:06.455807Z",
-        "location": "L2TokenUpgradeable / inherited ABI",
-        "excerpt": "Verified L2TokenUpgradeable inherits OFTUpgradeable/ERC20PermitUpgradeable/UUPSUpgradeable; no pause/isPaused/frozen/suspension/operational-rate-limit getter or corresponding emergency event. No nonexistent getter is represented as false; UUPS owner mutability remains."
-      }
-    },
-    {
-      "_order": 995,
-      "id": "source:a247c2bf166289911706d423",
-      "value": {
-        "label": "Exact cUSD MegaETH creation",
-        "url": "https://megaeth.blockscout.com/api/v2/transactions/0x1816e526f123e2aafc591484a64324d22121516a5618516321b626132f0f1f85",
-        "observedAt": "2026-10-11T01:46:06Z",
-        "location": "successful deployCreate3 creation transaction / block4237023",
-        "excerpt": "Creation on2025-12-29T18:47:14Z; issuer launch article metadata does not replace exact creation."
-      }
-    },
-    {
-      "_order": 996,
-      "id": "source:3f8d689ba9ebc5421142268a",
-      "value": {
-        "label": "Independent Rekt feed and targeted lookup",
-        "url": "https://rekt.news/",
-        "observedAt": "2026-10-11T01:46:06Z",
-        "location": "current feed and indexed issuer/asset searches",
-        "excerpt": "Bounded retrieved feed and targeted indexed lookup found no exact Cap cUSD/MegaETH OFT incident. Rekt indexing is not a complete archive absence proof."
-      }
-    },
-    {
-      "_order": 997,
       "id": "source:037de04741c3559ac5773f96",
       "value": {
         "label": "Issuer current announcements",
@@ -199,106 +118,6 @@
       }
     },
     {
-      "_order": 998,
-      "id": "source:fcb9ee34a1e0ee9c35e4cb39",
-      "value": {
-        "label": "Issuer cUSD MegaETH bridge launch",
-        "url": "https://www.cap.app/blog/cap-launches-on-megaeth",
-        "observedAt": "2026-10-11T01:46:06Z",
-        "location": "MegaETH announcement / LayerZero OFTs",
-        "excerpt": "Issuer describes cUSD/stcUSD OFT transfer rail; no exact bridge incident disclosed in retrieved announcement. BodyJan5vsSep18metadata is not first-activity evidence."
-      }
-    },
-    {
-      "_order": 5002,
-      "id": "source:624a72570adff73fd5d07a8d",
-      "value": {
-        "label": "Tempo state at block 55452900",
-        "url": "https://rpc.tempo.xyz",
-        "observedAt": "2026-12-24T17:53:03Z",
-        "location": "Block 55452900, hash 0xb645578eacfb6a6cd035447ad52576cecd847de8c91d766b09aa0b58e9a68a37; same values on a second operator",
-        "excerpt": "Token paused() false; Ethereum peer set both ways; 3 of 3 verifiers with 15 confirmations; adapter owner is the one-day timelock; Endpoint delegate is still the 3-of-5 Cap Safe. A timelock operation scheduled 2026-12-03 would move the delegate to the timelock and had not run."
-      }
-    },
-    {
-      "_order": 5003,
-      "id": "source:ef42f652ba47f5813d6d8cde",
-      "value": {
-        "label": "Second Tempo operator",
-        "url": "https://tempo.drpc.org",
-        "observedAt": "2026-12-24T17:53:03Z",
-        "location": "Block 55452900 and four key event blocks",
-        "excerpt": "Confirms the pinned state and the event blocks used for the peer halt and the verifier change."
-      }
-    },
-    {
-      "_order": 5004,
-      "id": "source:5822441bbb2e710772f19167",
-      "value": {
-        "label": "Peer halt transaction",
-        "url": "https://explore.tempo.xyz/tx/0xc30a5ae8d7dbbe041392dc34431d5ca3480d515a665b8d42124197c0e9fe1f5d",
-        "observedAt": "2026-12-24T17:53:03Z",
-        "location": "Block 15480876, 2026-04-18T22:21:16Z",
-        "excerpt": "The Cap Safe set every adapter peer to zero on the evening of the KelpDAO attack. No Cap statement giving the reason was found; the timing suggests a precaution."
-      }
-    },
-    {
-      "_order": 5005,
-      "id": "source:b17c78e6de55ac27e781c1f3",
-      "value": {
-        "label": "Peer restoration transaction",
-        "url": "https://explore.tempo.xyz/tx/0xa7d6e37bf952752fef949786d911980ada8fc2acaee1d35e978a294b1a5a60ef",
-        "observedAt": "2026-12-24T17:53:03Z",
-        "location": "Block 17157550, 2026-04-28T13:38:43Z",
-        "excerpt": "Peers restored one day after the verifier set grew from 2 of 2 (Twinstake, LayerZero Labs) to 3 of 3 (adding Canary) at block 16988839."
-      }
-    },
-    {
-      "_order": 5006,
-      "id": "source:b1f64d0e7096e2345eb86412",
-      "value": {
-        "label": "Ethereum lockbox verifier history",
-        "url": "https://etherscan.io/address/0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd",
-        "observedAt": "2026-12-24T17:23:35Z",
-        "location": "Archive reads at blocks 24642238, 24906613, 24979165, 25136305 and 26701700 on two operators",
-        "excerpt": "Toward Tempo: 2 of 2 (LayerZero Labs, Twinstake) in March and on 18 April, 3 of 3 with Canary from 28 April. LayerZero Labs was never the only verifier at any sampled block."
-      }
-    },
-    {
-      "_order": 5007,
-      "id": "source:d699a730a270b14022758a3b",
-      "value": {
-        "label": "DefiLlama hacks list",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-12-24T17:39:54Z",
-        "location": "1,441 rows, all fields",
-        "excerpt": "No row concerns Cap or cUSD."
-      }
-    },
-    {
-      "_order": 5008,
-      "id": "source:76d7bc1de1c5822785052526",
-      "value": {
-        "label": "Rekt leaderboard",
-        "url": "https://rekt.news/leaderboard",
-        "observedAt": "2026-12-24T18:09:43Z",
-        "location": "339 titles",
-        "excerpt": "No title concerns Cap or cUSD."
-      }
-    },
-    {
-      "_order": 5010,
-      "id": "source:689d8a08dc36b9afdc0cb262",
-      "value": {
-        "label": "Cap blog",
-        "url": "https://www.cap.app/blog",
-        "observedAt": "2026-12-24T17:59:15Z",
-        "location": "Blog index and linked posts",
-        "excerpt": "No Tempo or cUSD bridge incident notice found."
-      }
-    },
-    {
-      "_order": 5026,
       "id": "source:12c0d0861808515aeb981396",
       "value": {
         "label": "Katana state at block 51402235",
@@ -309,18 +128,16 @@
       }
     },
     {
-      "_order": 5027,
-      "id": "source:9f6747a42f707413250fb78c",
+      "id": "source:32acfe7dc99d84c4cc8f45bb",
       "value": {
-        "label": "Second Katana operator",
-        "url": "https://katana.drpc.org",
+        "label": "Cap blog",
+        "url": "https://www.cap.app/blog",
         "observedAt": "2026-12-24T21:32:51Z",
-        "location": "Block 51402235 and seven earlier blocks",
-        "excerpt": "Confirms the pinned state and the verifier settings at every sampled block."
+        "location": "Blog index and five linked posts",
+        "excerpt": "No Katana or cUSD bridge incident notice found."
       }
     },
     {
-      "_order": 5028,
       "id": "source:39dc75952cf3f9a3c8abd969",
       "value": {
         "label": "Peer halt transaction",
@@ -331,29 +148,16 @@
       }
     },
     {
-      "_order": 5029,
-      "id": "source:9df654d8ec1910c2a6ee8a48",
+      "id": "source:3f8d689ba9ebc5421142268a",
       "value": {
-        "label": "Peer restoration transaction",
-        "url": "https://katanascan.com/tx/0x5decf26b94b6a46a0760765e3a503e978981130377454ee377efea40491e8b93",
-        "observedAt": "2026-12-24T21:32:51Z",
-        "location": "Block 34386297, 2026-06-10T22:05:08Z",
-        "excerpt": "The Ethereum peer was restored, and peers for MegaETH and Tempo were set for the first time. The receive library then required 3 of 3 verifiers."
+        "label": "Independent Rekt feed and targeted lookup",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "current feed and indexed issuer/asset searches",
+        "excerpt": "Bounded retrieved feed and targeted indexed lookup found no exact Cap cUSD/MegaETH OFT incident. Rekt indexing is not a complete archive absence proof."
       }
     },
     {
-      "_order": 5030,
-      "id": "source:a03c8dbaa07442ca4dd90d91",
-      "value": {
-        "label": "DefiLlama hacks list",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-12-24T21:04:11Z",
-        "location": "1,441 rows, all fields",
-        "excerpt": "No row concerns Cap, cUSD or Katana."
-      }
-    },
-    {
-      "_order": 5031,
       "id": "source:57fc70a62c7be3aee064176a",
       "value": {
         "label": "Rekt leaderboard",
@@ -364,7 +168,56 @@
       }
     },
     {
-      "_order": 5032,
+      "id": "source:5822441bbb2e710772f19167",
+      "value": {
+        "label": "Peer halt transaction",
+        "url": "https://explore.tempo.xyz/tx/0xc30a5ae8d7dbbe041392dc34431d5ca3480d515a665b8d42124197c0e9fe1f5d",
+        "observedAt": "2026-12-24T17:53:03Z",
+        "location": "Block 15480876, 2026-04-18T22:21:16Z",
+        "excerpt": "The Cap Safe set every adapter peer to zero on the evening of the KelpDAO attack. No Cap statement giving the reason was found; the timing suggests a precaution."
+      }
+    },
+    {
+      "id": "source:624a72570adff73fd5d07a8d",
+      "value": {
+        "label": "Tempo state at block 55452900",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-12-24T17:53:03Z",
+        "location": "Block 55452900, hash 0xb645578eacfb6a6cd035447ad52576cecd847de8c91d766b09aa0b58e9a68a37; same values on a second operator",
+        "excerpt": "Token paused() false; Ethereum peer set both ways; 3 of 3 verifiers with 15 confirmations; adapter owner is the one-day timelock; Endpoint delegate is still the 3-of-5 Cap Safe. A timelock operation scheduled 2026-12-03 would move the delegate to the timelock and had not run."
+      }
+    },
+    {
+      "id": "source:689d8a08dc36b9afdc0cb262",
+      "value": {
+        "label": "Cap blog",
+        "url": "https://www.cap.app/blog",
+        "observedAt": "2026-12-24T17:59:15Z",
+        "location": "Blog index and linked posts",
+        "excerpt": "No Tempo or cUSD bridge incident notice found."
+      }
+    },
+    {
+      "id": "source:69c3237b10554ec8f864b1c6",
+      "value": {
+        "label": "Exact verified MegaETH OFT implementation ABI",
+        "url": "https://megaeth.blockscout.com/api/v2/smart-contracts/0x3b2bf0834130878e0568b8047061a77e234ef37b",
+        "observedAt": "2026-10-11T06:00:06.455807Z",
+        "location": "L2TokenUpgradeable / inherited ABI",
+        "excerpt": "Verified L2TokenUpgradeable inherits OFTUpgradeable/ERC20PermitUpgradeable/UUPSUpgradeable; no pause/isPaused/frozen/suspension/operational-rate-limit getter or corresponding emergency event. No nonexistent getter is represented as false; UUPS owner mutability remains."
+      }
+    },
+    {
+      "id": "source:76d7bc1de1c5822785052526",
+      "value": {
+        "label": "Rekt leaderboard",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-24T18:09:43Z",
+        "location": "339 titles",
+        "excerpt": "No title concerns Cap or cUSD."
+      }
+    },
+    {
       "id": "source:7e7c859dc263457790ed82e4",
       "value": {
         "label": "LayerZero KelpDAO incident report",
@@ -375,119 +228,138 @@
       }
     },
     {
-      "_order": 5033,
-      "id": "source:32acfe7dc99d84c4cc8f45bb",
+      "id": "source:9df654d8ec1910c2a6ee8a48",
       "value": {
-        "label": "Cap blog",
-        "url": "https://www.cap.app/blog",
+        "label": "Peer restoration transaction",
+        "url": "https://katanascan.com/tx/0x5decf26b94b6a46a0760765e3a503e978981130377454ee377efea40491e8b93",
         "observedAt": "2026-12-24T21:32:51Z",
-        "location": "Blog index and five linked posts",
-        "excerpt": "No Katana or cUSD bridge incident notice found."
+        "location": "Block 34386297, 2026-06-10T22:05:08Z",
+        "excerpt": "The Ethereum peer was restored, and peers for MegaETH and Tempo were set for the first time. The receive library then required 3 of 3 verifiers."
+      }
+    },
+    {
+      "id": "source:9f6747a42f707413250fb78c",
+      "value": {
+        "label": "Second Katana operator",
+        "url": "https://katana.drpc.org",
+        "observedAt": "2026-12-24T21:32:51Z",
+        "location": "Block 51402235 and seven earlier blocks",
+        "excerpt": "Confirms the pinned state and the verifier settings at every sampled block."
+      }
+    },
+    {
+      "id": "source:a03c8dbaa07442ca4dd90d91",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T21:04:11Z",
+        "location": "1,441 rows, all fields",
+        "excerpt": "No row concerns Cap, cUSD or Katana."
+      }
+    },
+    {
+      "id": "source:a247c2bf166289911706d423",
+      "value": {
+        "label": "Exact cUSD MegaETH creation",
+        "url": "https://megaeth.blockscout.com/api/v2/transactions/0x1816e526f123e2aafc591484a64324d22121516a5618516321b626132f0f1f85",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "successful deployCreate3 creation transaction / block4237023",
+        "excerpt": "Creation on2025-12-29T18:47:14Z; issuer launch article metadata does not replace exact creation."
+      }
+    },
+    {
+      "id": "source:a85623547f635c9cc37300eb",
+      "value": {
+        "label": "LayerZero primary KelpDAO incident exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "May20 final report / affected scope",
+        "excerpt": "KelpDAO rsETH single-DVN attack; explicitly no other OApps/channels/transactions compromised. This specific exclusion is not lifetime cUSD safety or configuration/quorum evidence."
+      }
+    },
+    {
+      "id": "source:aea9eb57934bcfe04e7f1a00",
+      "value": {
+        "label": "Exact Ethereum OFT lockbox verified implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5ed9f8095e8c559aa07ae0e7dc748894b825f80e",
+        "observedAt": "2026-10-11T06:00:06.455947Z",
+        "location": "OFTLockboxUpgradeable / inherited ABI",
+        "excerpt": "Verified OFTLockboxUpgradeable inherits OFTAdapterUpgradeable/UUPSUpgradeable and exposes no pause/freeze/suspension/operational-rate-limit getter/event. This is the route lockbox, not Cap native Vault pauseProtocol."
+      }
+    },
+    {
+      "id": "source:b17c78e6de55ac27e781c1f3",
+      "value": {
+        "label": "Peer restoration transaction",
+        "url": "https://explore.tempo.xyz/tx/0xa7d6e37bf952752fef949786d911980ada8fc2acaee1d35e978a294b1a5a60ef",
+        "observedAt": "2026-12-24T17:53:03Z",
+        "location": "Block 17157550, 2026-04-28T13:38:43Z",
+        "excerpt": "Peers restored one day after the verifier set grew from 2 of 2 (Twinstake, LayerZero Labs) to 3 of 3 (adding Canary) at block 16988839."
+      }
+    },
+    {
+      "id": "source:b1a670213ea77941cba74fa4",
+      "value": {
+        "label": "Exact cUSD MegaETH bounded displayed event API",
+        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc/logs",
+        "observedAt": "2026-10-11T06:00:06.455614Z",
+        "location": "default descending50-eventpage",
+        "excerpt": "Decoded labels on returned page: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; bounded page, no lifetime absence."
+      }
+    },
+    {
+      "id": "source:b1f64d0e7096e2345eb86412",
+      "value": {
+        "label": "Ethereum lockbox verifier history",
+        "url": "https://etherscan.io/address/0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd",
+        "observedAt": "2026-12-24T17:23:35Z",
+        "location": "Archive reads at blocks 24642238, 24906613, 24979165, 25136305 and 26701700 on two operators",
+        "excerpt": "Toward Tempo: 2 of 2 (LayerZero Labs, Twinstake) in March and on 18 April, 3 of 3 with Canary from 28 April. LayerZero Labs was never the only verifier at any sampled block."
+      }
+    },
+    {
+      "id": "source:d699a730a270b14022758a3b",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T17:39:54Z",
+        "location": "1,441 rows, all fields",
+        "excerpt": "No row concerns Cap or cUSD."
+      }
+    },
+    {
+      "id": "source:e7d1dd0514772fdd9c45a9bc",
+      "value": {
+        "label": "Full independent tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:53:02.843631Z",
+        "location": "1299rows / all-field issuer, asset, rail and chain scan",
+        "excerpt": "cUSD, LayerZero names0matches; Cap string matches Midas Capital/Rari Capital/Seascape/Llamascape, not Cap cUSD. MegaETH-only lead is not attributed to this token. Exact terms/counts retained."
+      }
+    },
+    {
+      "id": "source:ef42f652ba47f5813d6d8cde",
+      "value": {
+        "label": "Second Tempo operator",
+        "url": "https://tempo.drpc.org",
+        "observedAt": "2026-12-24T17:53:03Z",
+        "location": "Block 55452900 and four key event blocks",
+        "excerpt": "Confirms the pinned state and the event blocks used for the peer halt and the verifier change."
+      }
+    },
+    {
+      "id": "source:fcb9ee34a1e0ee9c35e4cb39",
+      "value": {
+        "label": "Issuer cUSD MegaETH bridge launch",
+        "url": "https://www.cap.app/blog/cap-launches-on-megaeth",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "MegaETH announcement / LayerZero OFTs",
+        "excerpt": "Issuer describes cUSD/stcUSD OFT transfer rail; no exact bridge incident disclosed in retrieved announcement. BodyJan5vsSep18metadata is not first-activity evidence."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 522,
-      "id": "surface:74c3a65faa6d7ff8e84509d3",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://www.cap.app/blog",
-        "finding": "Consulted current issuer announcements, exact MegaETH launch and investor updates with cUSD/MegaETH/bridge terms; no known exact-control incident or current suspension identified. Bounded issuer history, not lifetime proof."
-      }
-    },
-    {
-      "_order": 523,
-      "id": "surface:373346d973ce054c3bab1a2b",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc/logs",
-        "finding": "Exact cUSD token50displayed decoded Transfer/Approval rows; pagination remains. Current exact verified OFT and Ethereum lockbox ABIs expose no emergency paused/frozen/operational-rate-limit getter/event; no nonexistent getter called/inferred false. Native Vault pause not substituted."
-      }
-    },
-    {
-      "_order": 524,
-      "id": "surface:e3d4f1fbbfb8f2dcbb6c3f8f",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "All1299rows/allfields searched issuer/asset/rail and chain terms; Cap-name collisions reviewed, not this protocol. Generic MegaETH rows not automatically attributed."
-      }
-    },
-    {
-      "_order": 525,
-      "id": "surface:2a9134dcfff332677a8a17c6",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://rekt.news/",
-        "finding": "Current feed and targeted exact issuer/asset indexed query reviewed, with bounded non-discovery rather than complete archive absence."
-      }
-    },
-    {
-      "_order": 526,
-      "id": "surface:41528addd47653069fc52d52",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
-        "finding": "Known KelpDAO rsETH rail incident explicitly excludes other OApps/channels/transactions. No known exact cUSD OFT incident found in consulted primary disclosures; no authority/quorum credit."
-      }
-    },
-    {
-      "_order": 2690,
-      "id": "surface:37d7117daaeb99a0fffd65b4",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://www.cap.app/blog",
-        "finding": "Blog index and posts searched for cUSD, Tempo, LayerZero and bridge terms. No incident or bridge notice for Tempo found, and no explanation of the April 2026 peer halt. The index may not be a complete archive."
-      }
-    },
-    {
-      "_order": 2691,
-      "id": "surface:75199f0305e99ca480b32535",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://rpc.tempo.xyz",
-        "finding": "Every log of the token, its adapter and the owner timelock from creation through block 55452900 was read. 155 mints match 155 bridge receipts and 134 burns match 134 sends, transaction by transaction, and mints minus burns equal the supply of 50,909.59284 cUSD. The token never emitted a pause. The adapter peers were cleared at block 15480876 (2026-04-18T22:21:16Z) and restored at block 17157550 (2026-04-28T13:38:43Z); nothing was sent or received in between."
-      }
-    },
-    {
-      "_order": 2692,
-      "id": "surface:10e371ac54ba12f8da953c32",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "All 1,441 rows and all fields searched for Cap, cUSD, Tempo and LayerZero on 2026-12-24. No row concerns Cap or cUSD."
-      }
-    },
-    {
-      "_order": 2693,
-      "id": "surface:b16bbe1d27b01ec1ee67a30a",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://rekt.news/leaderboard",
-        "finding": "All 339 listed titles checked. None concerns Cap or cUSD. A leaderboard is not a complete archive."
-      }
-    },
-    {
-      "_order": 2727,
-      "id": "surface:9a7c73cd2433a70108a0d02f",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://www.cap.app/blog",
-        "finding": "All 12 listed posts checked by title, and the Q1, Q2 and Q3 2026 investor updates, the V2 post and the veto multisig post read for Katana, bridge, LayerZero and pause terms. No incident or bridge notice for Katana found, and no explanation of the April 2026 peer halt. The index may not be a complete archive."
-      }
-    },
-    {
-      "_order": 2728,
-      "id": "surface:49e91e58cc56f3cb588c73e2",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://rpc.katana.network",
-        "finding": "Every log of the token from its creation at block 28120541 through block 51402235 was read. Mints of 212.612163 cUSD match bridge receipts and burns of 210.198 match sends, and the difference equals the supply of 2.414163. The token emitted no pause and has no paused() function. The Ethereum peer, the only one set until then, was cleared at block 29808078 (2026-04-18T22:21:29Z) and restored at block 34386297 (2026-06-10T22:05:08Z), when peers for MegaETH and Tempo were set for the first time; nothing was sent or received in between."
-      }
-    },
-    {
-      "_order": 2730,
       "id": "surface:0cf29c7428df3e25c1568c55",
       "value": {
         "kind": "incident-tracker",
@@ -496,7 +368,6 @@
       }
     },
     {
-      "_order": 2731,
       "id": "surface:0fe5b6f6173d016d1445fa97",
       "value": {
         "kind": "incident-tracker",
@@ -505,12 +376,99 @@
       }
     },
     {
-      "_order": 2738,
+      "id": "surface:10e371ac54ba12f8da953c32",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 rows and all fields searched for Cap, cUSD, Tempo and LayerZero on 2026-12-24. No row concerns Cap or cUSD."
+      }
+    },
+    {
+      "id": "surface:2a9134dcfff332677a8a17c6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Current feed and targeted exact issuer/asset indexed query reviewed, with bounded non-discovery rather than complete archive absence."
+      }
+    },
+    {
+      "id": "surface:373346d973ce054c3bab1a2b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc/logs",
+        "finding": "Exact cUSD token50displayed decoded Transfer/Approval rows; pagination remains. Current exact verified OFT and Ethereum lockbox ABIs expose no emergency paused/frozen/operational-rate-limit getter/event; no nonexistent getter called/inferred false. Native Vault pause not substituted."
+      }
+    },
+    {
+      "id": "surface:37d7117daaeb99a0fffd65b4",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.cap.app/blog",
+        "finding": "Blog index and posts searched for cUSD, Tempo, LayerZero and bridge terms. No incident or bridge notice for Tempo found, and no explanation of the April 2026 peer halt. The index may not be a complete archive."
+      }
+    },
+    {
+      "id": "surface:41528addd47653069fc52d52",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Known KelpDAO rsETH rail incident explicitly excludes other OApps/channels/transactions. No known exact cUSD OFT incident found in consulted primary disclosures; no authority/quorum credit."
+      }
+    },
+    {
+      "id": "surface:49e91e58cc56f3cb588c73e2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.katana.network",
+        "finding": "Every log of the token from its creation at block 28120541 through block 51402235 was read. Mints of 212.612163 cUSD match bridge receipts and burns of 210.198 match sends, and the difference equals the supply of 2.414163. The token emitted no pause and has no paused() function. The Ethereum peer, the only one set until then, was cleared at block 29808078 (2026-04-18T22:21:29Z) and restored at block 34386297 (2026-06-10T22:05:08Z), when peers for MegaETH and Tempo were set for the first time; nothing was sent or received in between."
+      }
+    },
+    {
       "id": "surface:57344754aa1860f6fa532954",
       "value": {
         "kind": "incident-tracker",
         "url": "https://api.llama.fi/hacks",
         "finding": "All 1,441 rows and all fields searched for Cap, cUSD, Katana and LayerZero on 2026-12-24. No row concerns Cap, cUSD or Katana. The rows that mention LayerZero, among them Kelp and The Sandbox, concern other tokens."
+      }
+    },
+    {
+      "id": "surface:74c3a65faa6d7ff8e84509d3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.cap.app/blog",
+        "finding": "Consulted current issuer announcements, exact MegaETH launch and investor updates with cUSD/MegaETH/bridge terms; no known exact-control incident or current suspension identified. Bounded issuer history, not lifetime proof."
+      }
+    },
+    {
+      "id": "surface:75199f0305e99ca480b32535",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Every log of the token, its adapter and the owner timelock from creation through block 55452900 was read. 155 mints match 155 bridge receipts and 134 burns match 134 sends, transaction by transaction, and mints minus burns equal the supply of 50,909.59284 cUSD. The token never emitted a pause. The adapter peers were cleared at block 15480876 (2026-04-18T22:21:16Z) and restored at block 17157550 (2026-04-28T13:38:43Z); nothing was sent or received in between."
+      }
+    },
+    {
+      "id": "surface:9a7c73cd2433a70108a0d02f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.cap.app/blog",
+        "finding": "All 12 listed posts checked by title, and the Q1, Q2 and Q3 2026 investor updates, the V2 post and the veto multisig post read for Katana, bridge, LayerZero and pause terms. No incident or bridge notice for Katana found, and no explanation of the April 2026 peer halt. The index may not be a complete archive."
+      }
+    },
+    {
+      "id": "surface:b16bbe1d27b01ec1ee67a30a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "All 339 listed titles checked. None concerns Cap or cUSD. A leaderboard is not a complete archive."
+      }
+    },
+    {
+      "id": "surface:e3d4f1fbbfb8f2dcbb6c3f8f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1299rows/allfields searched issuer/asset/rail and chain terms; Cap-name collisions reviewed, not this protocol. Generic MegaETH rows not automatically attributed."
       }
     }
   ]

@@ -1,68 +1,6 @@
 {
   "entries": [
     {
-      "_order": 138,
-      "id": "uw-wusd-worldwide-f3f059c5de612f83",
-      "assetId": "wusd-worldwide",
-      "scope": {
-        "componentKey": "reserve-composition",
-        "exposureId": null,
-        "factorKey": null,
-        "pillar": "backing",
-        "requiredDatum": "reserve-composition",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:57:55Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
-      "sourcesRefs": [
-        "source:36aa1800f354591ac6b863e4",
-        "source:52d61fb204781487b2c131ad"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:ac88dfb8159ab4eb9f27f575",
-        "surface:3fe852016be989645b0baf70",
-        "surface:f718a939d2a9d0e519be7050",
-        "surface:871ba7979706cfaa0f23fd0c",
-        "surface:e72c4961108be4a6eaec5c77",
-        "surface:fe8c40decaeecdd3f4fb1c1b",
-        "surface:7a721c032aed1f4eb718006e"
-      ],
-      "rationale": "Exact dated whole-reserve composition, current category weights and instruments are not disclosed. The policy publishes possible allocation ranges and planned attestation reporting, not a current measured book. The linked CertiK audit covers Solidity security, not reserves or liabilities. No percentages or fresh composition date are invented."
-    },
-    {
-      "_order": 139,
-      "id": "uw-wusd-worldwide-e7dfb3189dc6f936",
-      "assetId": "wusd-worldwide",
-      "scope": {
-        "componentKey": "economic-control:mint",
-        "exposureId": null,
-        "factorKey": "reconciliation",
-        "pillar": "control",
-        "requiredDatum": "reconciliation",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:57:55Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
-      "sourcesRefs": [
-        "source:98b3247499f577648c19040e",
-        "source:16c82fc480f4a272e1242985"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:ac88dfb8159ab4eb9f27f575",
-        "surface:871ba7979706cfaa0f23fd0c",
-        "surface:e72c4961108be4a6eaec5c77",
-        "surface:f718a939d2a9d0e519be7050",
-        "surface:ac0068557737de0205cce764",
-        "surface:fe8c40decaeecdd3f4fb1c1b"
-      ],
-      "rationale": "The exact performed whole-supply mint/burn-to-reserve reconciliation and cadence across all chain liabilities is undisclosed. Whitepaper describes future proof processes and transparency promises regular attestations, but no dated liability/backing report or actual cadence was found. Mint APIs and contract-security audits establish neither financial reconciliation nor its absence; explicit unknown is retained."
-    },
-    {
-      "_order": 140,
       "id": "uw-wusd-worldwide-05a3960a6add7f70",
       "assetId": "wusd-worldwide",
       "scope": {
@@ -93,7 +31,65 @@
       "rationale": "The exact all-in same-notional fiat-redemption cost, including bank payout charges or a usable maximum, is not disclosed. Zero platform conversion is already correctly documented in the existing config; gas is explicitly payable, and sandbox transactionFee=0 examples are not a live fee schedule. No formula or quote for the missing total cost was found; do not replace existing documented-variable terms with fictitious all-in zero."
     },
     {
-      "_order": 2082,
+      "id": "uw-wusd-worldwide-e7dfb3189dc6f936",
+      "assetId": "wusd-worldwide",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:98b3247499f577648c19040e",
+        "source:16c82fc480f4a272e1242985"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ac88dfb8159ab4eb9f27f575",
+        "surface:871ba7979706cfaa0f23fd0c",
+        "surface:e72c4961108be4a6eaec5c77",
+        "surface:f718a939d2a9d0e519be7050",
+        "surface:ac0068557737de0205cce764",
+        "surface:fe8c40decaeecdd3f4fb1c1b"
+      ],
+      "rationale": "The exact performed whole-supply mint/burn-to-reserve reconciliation and cadence across all chain liabilities is undisclosed. Whitepaper describes future proof processes and transparency promises regular attestations, but no dated liability/backing report or actual cadence was found. Mint APIs and contract-security audits establish neither financial reconciliation nor its absence; explicit unknown is retained."
+    },
+    {
+      "id": "uw-wusd-worldwide-f3f059c5de612f83",
+      "assetId": "wusd-worldwide",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:36aa1800f354591ac6b863e4",
+        "source:52d61fb204781487b2c131ad"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ac88dfb8159ab4eb9f27f575",
+        "surface:3fe852016be989645b0baf70",
+        "surface:f718a939d2a9d0e519be7050",
+        "surface:871ba7979706cfaa0f23fd0c",
+        "surface:e72c4961108be4a6eaec5c77",
+        "surface:fe8c40decaeecdd3f4fb1c1b",
+        "surface:7a721c032aed1f4eb718006e"
+      ],
+      "rationale": "Exact dated whole-reserve composition, current category weights and instruments are not disclosed. The policy publishes possible allocation ranges and planned attestation reporting, not a current measured book. The linked CertiK audit covers Solidity security, not reserves or liabilities. No percentages or fresh composition date are invented."
+    },
+    {
       "id": "xnd-20261106-wusd-worldwide-capacity",
       "assetId": "wusd-worldwide",
       "scope": {
@@ -123,43 +119,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 177,
-      "id": "source:36aa1800f354591ac6b863e4",
-      "value": {
-        "url": "https://developer.wspn.io/5768563m0",
-        "observedAt": "2026-10-03T22:56:30Z",
-        "datumAsOf": null,
-        "location": "Reserves Management",
-        "excerpt": "A possible allocation for the fiat-based stablecoin issuer could be 70-80% in cash",
-        "assertion": "Policy ranges are not a dated measured whole-reserve composition."
-      }
-    },
-    {
-      "_order": 178,
-      "id": "source:52d61fb204781487b2c131ad",
-      "value": {
-        "url": "https://wspn.io/transparency/",
-        "observedAt": "2026-10-03T22:56:30Z",
-        "datumAsOf": null,
-        "location": "Reserve Transparency",
-        "excerpt": "we are committed to providing regular attestations from independent, reputable auditors",
-        "assertion": "Rendered public documents link only whitepaper, terms, risks and a contract-security audit; no dated reserve holdings report."
-      }
-    },
-    {
-      "_order": 179,
-      "id": "source:98b3247499f577648c19040e",
-      "value": {
-        "url": "https://assets.wspn.io/docs/Whitepaper_Worldwide_Stablecoin_Payment_Network.pdf",
-        "observedAt": "2026-10-03T22:56:30Z",
-        "datumAsOf": null,
-        "location": "Proof of Reserves Process, p18",
-        "excerpt": "The balance will be published on the WSPN website and audited by professional third-party and independent auditors.",
-        "assertion": "Prospective reserve/supply comparison, not an observed whole-supply reconciliation with actual cadence."
-      }
-    },
-    {
-      "_order": 180,
       "id": "source:16c82fc480f4a272e1242985",
       "value": {
         "url": "https://wspn.io/transparency/",
@@ -171,19 +130,6 @@
       }
     },
     {
-      "_order": 181,
-      "id": "source:6e985b17d8fdef89f0fbcb8a",
-      "value": {
-        "url": "https://developer.wspn.io/5768563m0",
-        "observedAt": "2026-10-03T22:56:30Z",
-        "datumAsOf": null,
-        "location": "How to Access WUSD",
-        "excerpt": "to readily convert USD to and from WUSD at no additional cost.",
-        "assertion": "Issuer platform conversion fee is zero; this does not quantify network and external bank charges."
-      }
-    },
-    {
-      "_order": 182,
       "id": "source:3592c9286c5eda995087f89f",
       "value": {
         "url": "https://developer.wspn.io/5778215m0",
@@ -195,7 +141,50 @@
       }
     },
     {
-      "_order": 2854,
+      "id": "source:36aa1800f354591ac6b863e4",
+      "value": {
+        "url": "https://developer.wspn.io/5768563m0",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "Reserves Management",
+        "excerpt": "A possible allocation for the fiat-based stablecoin issuer could be 70-80% in cash",
+        "assertion": "Policy ranges are not a dated measured whole-reserve composition."
+      }
+    },
+    {
+      "id": "source:52d61fb204781487b2c131ad",
+      "value": {
+        "url": "https://wspn.io/transparency/",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "Reserve Transparency",
+        "excerpt": "we are committed to providing regular attestations from independent, reputable auditors",
+        "assertion": "Rendered public documents link only whitepaper, terms, risks and a contract-security audit; no dated reserve holdings report."
+      }
+    },
+    {
+      "id": "source:6e985b17d8fdef89f0fbcb8a",
+      "value": {
+        "url": "https://developer.wspn.io/5768563m0",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "How to Access WUSD",
+        "excerpt": "to readily convert USD to and from WUSD at no additional cost.",
+        "assertion": "Issuer platform conversion fee is zero; this does not quantify network and external bank charges."
+      }
+    },
+    {
+      "id": "source:98b3247499f577648c19040e",
+      "value": {
+        "url": "https://assets.wspn.io/docs/Whitepaper_Worldwide_Stablecoin_Payment_Network.pdf",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "Proof of Reserves Process, p18",
+        "excerpt": "The balance will be published on the WSPN website and audited by professional third-party and independent auditors.",
+        "assertion": "Prospective reserve/supply comparison, not an observed whole-supply reconciliation with actual cadence."
+      }
+    },
+    {
       "id": "source:bb4128a308255f65b3d0f8f0",
       "value": {
         "url": "https://developer.wspn.io/5778215m0",
@@ -207,7 +196,6 @@
       }
     },
     {
-      "_order": 2855,
       "id": "source:ffafeed65eed196bc91c31de",
       "value": {
         "url": "https://developer.wspn.io/6223538m0",
@@ -221,59 +209,48 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 406,
-      "id": "surface:ac88dfb8159ab4eb9f27f575",
-      "value": "https://wspn.io/transparency/"
+      "id": "surface:2af6c8a6e21cd1b248378ebc",
+      "value": "https://developer.wspn.io/248514702e0"
     },
     {
-      "_order": 407,
       "id": "surface:3fe852016be989645b0baf70",
       "value": "https://wspn.io/"
     },
     {
-      "_order": 408,
-      "id": "surface:f718a939d2a9d0e519be7050",
-      "value": "https://developer.wspn.io/5768563m0"
-    },
-    {
-      "_order": 409,
-      "id": "surface:871ba7979706cfaa0f23fd0c",
-      "value": "https://assets.wspn.io/docs/Whitepaper_Worldwide_Stablecoin_Payment_Network.pdf"
-    },
-    {
-      "_order": 410,
-      "id": "surface:e72c4961108be4a6eaec5c77",
-      "value": "https://assets.wspn.io/docs/WSPN_Term%20of%20Use.pdf"
-    },
-    {
-      "_order": 411,
-      "id": "surface:fe8c40decaeecdd3f4fb1c1b",
-      "value": "https://assets.wspn.io/docs/Certik_Smart_Contract_Audit_Report.pdf"
-    },
-    {
-      "_order": 412,
-      "id": "surface:7a721c032aed1f4eb718006e",
-      "value": "https://assets.wspn.io/docs/WSPN_Risk_Disclosure_Statement_.pdf"
-    },
-    {
-      "_order": 413,
-      "id": "surface:ac0068557737de0205cce764",
-      "value": "https://developer.wspn.io/5778215m0"
-    },
-    {
-      "_order": 414,
-      "id": "surface:abc5929e7af7b029076f7047",
-      "value": "https://developer.wspn.io/6223538m0"
-    },
-    {
-      "_order": 415,
       "id": "surface:70ba26ee398420d2491cb46f",
       "value": "https://developer.wspn.io/248521347e0"
     },
     {
-      "_order": 3566,
-      "id": "surface:2af6c8a6e21cd1b248378ebc",
-      "value": "https://developer.wspn.io/248514702e0"
+      "id": "surface:7a721c032aed1f4eb718006e",
+      "value": "https://assets.wspn.io/docs/WSPN_Risk_Disclosure_Statement_.pdf"
+    },
+    {
+      "id": "surface:871ba7979706cfaa0f23fd0c",
+      "value": "https://assets.wspn.io/docs/Whitepaper_Worldwide_Stablecoin_Payment_Network.pdf"
+    },
+    {
+      "id": "surface:abc5929e7af7b029076f7047",
+      "value": "https://developer.wspn.io/6223538m0"
+    },
+    {
+      "id": "surface:ac0068557737de0205cce764",
+      "value": "https://developer.wspn.io/5778215m0"
+    },
+    {
+      "id": "surface:ac88dfb8159ab4eb9f27f575",
+      "value": "https://wspn.io/transparency/"
+    },
+    {
+      "id": "surface:e72c4961108be4a6eaec5c77",
+      "value": "https://assets.wspn.io/docs/WSPN_Term%20of%20Use.pdf"
+    },
+    {
+      "id": "surface:f718a939d2a9d0e519be7050",
+      "value": "https://developer.wspn.io/5768563m0"
+    },
+    {
+      "id": "surface:fe8c40decaeecdd3f4fb1c1b",
+      "value": "https://assets.wspn.io/docs/Certik_Smart_Contract_Audit_Report.pdf"
     }
   ]
 }

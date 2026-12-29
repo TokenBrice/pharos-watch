@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 59,
       "incidentId": "zephyr-2025-supply-integrity-reconciliation",
       "assetId": "zsd-zephyr-protocol",
       "domain": "control",

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
@@ -24,14 +25,21 @@ import { createTempRepoTracker } from "./helpers/test-state";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const EVALUATOR_ENTRY = "shared/lib/safety-score-v9/evaluate-set.ts";
+const REDEMPTION_DIR = "shared/lib/redemption-backstop-configs";
+const REDEMPTION_ENTRY = `${REDEMPTION_DIR}/index.ts`;
+const REDEMPTION_NOTES = `${REDEMPTION_DIR}/notes.ts`;
 const CANDIDATE_ENTRY = "worker/src/lib/safety-score-v9/candidate.ts";
 const LANE_CATALOG_ENTRY = "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts";
 const buildV9EvaluationBuildManifest = (root: string) => buildManifest(root, V9_SCORE_EVALUATOR_SOURCE_PATHS);
 const roots = createTempRepoTracker("pharos-v9-build-manifest");
 afterEach(() => roots.cleanup());
 // JSON data members hash their canonical parse, so fixtures must be valid JSON.
-const fixtureBytes = (path: string, label: string) =>
-  path.endsWith(".json") ? `${JSON.stringify({ path, label })}\n` : `${label} ${path}\n`;
+function fixtureBytes(path: string, label: string): string {
+  if (path === REDEMPTION_ENTRY) {
+    return "export const REDEMPTION_BACKSTOP_CONFIG_MANIFEST = []; export const REDEMPTION_BACKSTOP_CONFIGS = {};";
+  }
+  return path.endsWith(".json") ? `${JSON.stringify({ path, label })}\n` : `${label} ${path}\n`;
+}
 
 function fixtureRoot(): string {
   const root = roots.makeRoot();
@@ -117,6 +125,8 @@ describe("Safety Score v9 evaluation-build manifest", () => {
       "worker/src/lib/full-stablecoin-catalog.ts",
     ])].sort();
     expect(paths).toEqual(expected);
+    expect(paths).not.toContain(REDEMPTION_NOTES);
+    expect(selectChangedGeneratedArtifactIds([REDEMPTION_NOTES])).not.toContain("safety-score-v9-evaluation-build");
     expect(actual).toEqual(V9_SCORE_EVALUATOR_SOURCE_PATHS);
     expect(paths.some((path) => path.startsWith("shared/data/entities/"))).toBe(false);
     expect(new Set(paths).size).toBe(paths.length);
@@ -158,10 +168,122 @@ describe("Safety Score v9 evaluation-build manifest", () => {
       "worker/src/lib/cron-logger.ts",
       "shared/lib/scheduled-runner-registry.ts",
       "shared/types/reserve-continuation.ts",
+      "shared/lib/cron-jobs.ts",
+      "shared/lib/onchain-supply-probe.ts",
+      "shared/lib/supply-perimeter-changes.ts",
+      "shared/lib/format.ts",
+      "shared/lib/relative-time.ts",
+      "shared/lib/classification/pegs.ts",
+      "shared/lib/live-reserve-adapters.ts",
+      "shared/lib/live-reserve-adapter-descriptors.ts",
+      "shared/lib/live-reserve-params/index.ts",
+      "shared/lib/p4-exit-route-capacity.ts",
+      "shared/lib/p4-exit-route-amm-simulation.ts",
+      "shared/lib/chain-rpc-registry.ts",
+      "shared/lib/depeg-operational-config.ts",
+      "shared/lib/dex-deployment-coverage.ts",
+      "shared/types/dex-liquidity.ts",
+      "shared/types/yield-vocabulary.ts",
+      "worker/src/lib/structured-log.ts",
+      "worker/src/lib/json-parse.ts",
     ]) {
       expect(paths).not.toContain(path);
     }
     expect(buildV9EvaluationBuildManifest(root)).toEqual(buildV9EvaluationBuildManifest(root));
+  });
+
+  it("keeps one canonical registry value and byte-hashed code in the real manifest", () => {
+    const files = buildV9EvaluationBuildManifest(REPO_ROOT).files
+      .filter(({ path }) => path.startsWith(`${REDEMPTION_DIR}/`));
+    expect(files.map(({ path }) => path.slice(REDEMPTION_DIR.length + 1))).toEqual([
+      "factory.ts", "index.ts", "offchain-issuer/shared.ts", "settlement-order.ts", "settlement.ts",
+      "shared.ts", "stablecoin-redeem/shared.ts",
+    ]);
+  });
+
+  it("hashes the assembled redemption terms independent of shards, comments, key order and notes", () => {
+    const root = fixtureRoot();
+    const build = (file: string, row: string) => {
+      const shard = `${REDEMPTION_DIR}/${file}.ts`;
+      writeFileSync(resolve(root, shard), `export const terms = ${row};`);
+      writeFileSync(resolve(root, REDEMPTION_ENTRY), `
+        import { terms } from "./${file}";
+        export const REDEMPTION_BACKSTOP_CONFIG_MANIFEST = [{ filePath: "${shard}", entries: [] }];
+        export const REDEMPTION_BACKSTOP_CONFIGS = { coin: terms };
+      `);
+      return buildManifest(root, [...V9_SCORE_EVALUATOR_SOURCE_PATHS, shard]);
+    };
+    const row = '{ costModel: { feeBps: 0 }, outputAssets: ["a", "b"] }';
+    const before = build("original", row);
+    const canonical = '{"coin":{"costModel":{"feeBps":0},"outputAssets":["a","b"]}}';
+    expect(before.files).toContainEqual({
+      path: REDEMPTION_ENTRY, sha256: createHash("sha256").update(canonical).digest("hex"),
+    });
+    rmSync(resolve(root, REDEMPTION_DIR, "original.ts"));
+    writeFileSync(resolve(root, REDEMPTION_NOTES), 'export const notes = { coin: ["new text"] };');
+    expect(build("moved", '/* moved */ { outputAssets: ["a", "b"], notes: ["copy"], costModel: { feeBps: 0 } }'))
+      .toEqual(before);
+    expect(build("moved", row.replace("feeBps: 0", "feeBps: 1")).digest).not.toBe(before.digest);
+    expect(build("moved", row.replace('"a", "b"', '"b", "a"')).digest).not.toBe(before.digest);
+    expect(build("moved", row.replace("feeBps: 0", "")).digest).not.toBe(before.digest);
+    expect(() => build("moved", '{ costModel: { feeBps: 10 }, v9RouteCostTerms: { feeBpsMax: undefined }, outputAssets: ["a", "b"] }'))
+      .toThrow(/explicit undefined value.*v9RouteCostTerms\.feeBpsMax/);
+    expect(build("moved", '{ costModel: { feeBps: 10 }, v9RouteCostTerms: { feeBpsMax: 15 }, outputAssets: ["a", "b"] }').digest)
+      .not.toBe(build("moved", '{ costModel: { feeBps: 10 }, v9RouteCostTerms: {}, outputAssets: ["a", "b"] }').digest);
+  });
+
+  it("keeps Brotli runtime bytes and manifest digest invariant to key-order-only shard edits", async () => {
+    const { buildRegistries } = await import("../build-data/build-safety-score-v9-sharded-registries");
+    const root = fixtureRoot();
+    const v9Root = resolve(root, "shared/data/safety-score-v9");
+    for (const family of ["mechanism-review-overlays", "evidence-gap-classifications"] as const) {
+      const srcDir = resolve(REPO_ROOT, "shared/data/safety-score-v9", family);
+      const dstDir = resolve(v9Root, family);
+      mkdirSync(dstDir, { recursive: true });
+      for (const file of ["global.json", "usdt-tether.json"]) {
+        copyFileSync(resolve(srcDir, file), resolve(dstDir, file));
+      }
+      if (family === "evidence-gap-classifications") {
+        // Keep only observations referenced by global + usdt-tether so minimal fixture passes ref check.
+        const globalPath = resolve(dstDir, "global.json");
+        const usdt = JSON.parse(readFileSync(resolve(dstDir, "usdt-tether.json"), "utf8")) as {
+          entries: { sourcesRefs?: string[]; searchedSurfacesRefs?: string[] }[];
+        };
+        const globalShard = JSON.parse(readFileSync(globalPath, "utf8")) as {
+          entries: unknown[]; sourceObservations: { id: string }[]; searchedSurfaceObservations: { id: string }[];
+        };
+        const usedSources = new Set(usdt.entries.flatMap((e) => e.sourcesRefs ?? []));
+        const usedSurfaces = new Set(usdt.entries.flatMap((e) => e.searchedSurfacesRefs ?? []));
+        globalShard.sourceObservations = globalShard.sourceObservations.filter((o) => usedSources.has(o.id));
+        globalShard.searchedSurfaceObservations = globalShard.searchedSurfaceObservations.filter((o) => usedSurfaces.has(o.id));
+        writeFileSync(globalPath, JSON.stringify(globalShard, null, 2) + "\n");
+      }
+    }
+    const writeAndBuild = () => {
+      const artifacts = buildRegistries(v9Root);
+      for (const item of artifacts) writeFileSync(item.path, item.contents);
+      return {
+        artifacts,
+        digest: buildV9EvaluationBuildManifest(root).digest,
+      };
+    };
+    const before = writeAndBuild();
+    const flipKeys = (obj: Record<string, unknown>) => Object.fromEntries(Object.entries(obj).reverse());
+    const mechFile = resolve(v9Root, "mechanism-review-overlays/usdt-tether.json");
+    const mech = JSON.parse(readFileSync(mechFile, "utf8")) as { overlays: Record<string, unknown>[] };
+    mech.overlays = mech.overlays.map(flipKeys);
+    writeFileSync(mechFile, JSON.stringify(mech, null, 2) + "\n");
+    const gapFile = resolve(v9Root, "evidence-gap-classifications/usdt-tether.json");
+    const gap = JSON.parse(readFileSync(gapFile, "utf8")) as { entries: Record<string, unknown>[]; sourceObservations: unknown[]; searchedSurfaceObservations: unknown[] };
+    gap.entries = gap.entries.map(flipKeys);
+    writeFileSync(gapFile, JSON.stringify(gap, null, 2) + "\n");
+    const after = writeAndBuild();
+    for (const suffix of ["mechanism-review-overlays-runtime.generated.json", "evidence-gap-classifications-runtime.generated.json"]) {
+      const b = before.artifacts.find((a) => a.path.endsWith(suffix))?.contents;
+      const a = after.artifacts.find((x) => x.path.endsWith(suffix))?.contents;
+      expect(a).toBe(b);
+    }
+    expect(after.digest).toBe(before.digest);
   });
 
   it("binds custody scope and eligibility while ignoring other alias surfaces", () => {
@@ -201,6 +323,10 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     "shared/types/safety-score-v9-vocabulary.ts",
     "shared/lib/safety-score-v9/score.ts",
     "shared/lib/math.ts",
+    `${REDEMPTION_DIR}/factory.ts`,
+    `${REDEMPTION_DIR}/shared.ts`,
+    `${REDEMPTION_DIR}/settlement-order.ts`,
+    `${REDEMPTION_DIR}/settlement.ts`,
     "shared/lib/business-calendars.ts",
     "shared/lib/safety-score-v9/gap-index.ts",
     "shared/lib/safety-score-v9/unavailability-roots.ts",

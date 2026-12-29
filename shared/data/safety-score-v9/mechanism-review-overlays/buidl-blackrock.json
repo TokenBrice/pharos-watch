@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 28,
       "assetId": "buidl-blackrock",
       "archetype": "tbill",
       "reviewedAt": "2026-07-24",

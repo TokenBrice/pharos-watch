@@ -14,11 +14,14 @@ import {
 } from "../lib/mechanism-measurement/shock-targets";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import committedRegistry from "../../shared/data/safety-score-v9/shock-coverage-measurements-v1.json";
+import committedRuntime from "../../shared/data/safety-score-v9/shock-coverage-runtime.generated.json";
+import { decodeShockRuntime, SHOCK_RUNTIME_PATH } from "../maintenance/generate-safety-score-v9-shock-coverage-registry";
 import {
   evaluateShockCoverageFreshness,
   readRequiredAssetIds,
 } from "../ci/check-shock-coverage-freshness";
+
+const committedRegistry = decodeShockRuntime(committedRuntime);
 import { execFileSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { replayEvidence, writeCaptureSummary } from "../maintenance/measure-cdp-shock-coverage";
@@ -292,7 +295,7 @@ describe("shock coverage target authority", () => {
     expect(evaluateShockCoverageFreshness({
       registry: { measurements: SHOCK_COVERAGE_TARGET_IDS.map(measurement) },
       maxAgeSec: 72 * 60 * 60, nowSec: NOW_SEC, requiredAssetIds: assetIds,
-    }).failures).toEqual(["temporary-shock-target: no measurement in shared/data/safety-score-v9/shock-coverage-measurements-v1.json"]);
+    }).failures).toEqual([`temporary-shock-target: no measurement in ${SHOCK_RUNTIME_PATH}`]);
   });
 });
 

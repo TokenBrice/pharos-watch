@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 196,
       "assetId": "xusd-babelfish",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-13",

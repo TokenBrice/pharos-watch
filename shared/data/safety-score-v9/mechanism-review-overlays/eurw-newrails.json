@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 354,
       "assetId": "eurw-newrails",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-10-02",

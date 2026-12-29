@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 290,
       "assetId": "hbd-hive",
       "archetype": "algorithmic",
       "reviewedAt": "2026-07-22",

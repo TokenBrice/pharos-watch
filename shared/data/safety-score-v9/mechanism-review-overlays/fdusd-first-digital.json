@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 41,
       "assetId": "fdusd-first-digital",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-07-15",

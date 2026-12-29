@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 784,
       "id": "uw-usdcv-societe-generale-forge-7f012808f34df120",
       "assetId": "usdcv-societe-generale-forge",
       "scope": {
@@ -30,7 +29,6 @@
       "rationale": "The exact bank-deposit slice has no published contractual maturityDaysMax. Daily cash balances, named bank allocations, liquidity language and Article 54 eligibility are disclosed; neither the reserve dashboard nor governing account/whitepaper disclosures publish a maximum deposit term. Demand-deposit status or zero maturity is not inferred."
     },
     {
-      "_order": 785,
       "id": "uw-usdcv-societe-generale-forge-a17a6c13d6ac5681",
       "assetId": "usdcv-societe-generale-forge",
       "scope": {
@@ -58,7 +56,6 @@
       "rationale": "No public all-in issuer-redemption cost for the institutional-eligible route was located. The current whitepaper, issuer FAQ, investor cost page and risk disclosures explain par redemption, gas and possible recovery liquidity fees but disclose no applicable flat fee, bps schedule or complete bound. The investor page explicitly offers transaction-specific charges only on request."
     },
     {
-      "_order": 786,
       "id": "uw-usdcv-societe-generale-forge-a1be88cf45d8502a",
       "assetId": "usdcv-societe-generale-forge",
       "scope": {
@@ -85,7 +82,6 @@
       "rationale": "The required end-to-end settlement maximum is undisclosed. Acknowledgement is due within five Business Days and bank payment by the last Business Day of the following month after successful controls. No maximum is stated for KYC/AML, sanctions and other controls; these preconditions and conditional calendar wording cannot honestly become a seconds SLA from request to final fiat. The older faster-settlement announcement concerns token transfers only."
     },
     {
-      "_order": 2067,
       "id": "xnd-20261106-usdcv-societe-generale-forge-capacity",
       "assetId": "usdcv-societe-generale-forge",
       "scope": {
@@ -114,43 +110,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 851,
-      "id": "source:891757fbb5f422206f6c3326",
-      "value": {
-        "url": "https://www.sgforge.com/product/coinvertible/",
-        "observedAt": "2026-10-03T22:54:23Z",
-        "datumAsOf": "2026-10-03",
-        "location": "Fully regulated. 100% backed.",
-        "excerpt": "Your assets are 100% backed by cash, ensuring immediate liquidity.",
-        "assertion": "Names current cash backing but not the contractual maximum term of every bank deposit."
-      }
-    },
-    {
-      "_order": 853,
-      "id": "source:798d5ddc1a9794d1e8a1f912",
-      "value": {
-        "url": "https://www.sgforge.com/investors/",
-        "observedAt": "2026-10-03T22:54:23Z",
-        "datumAsOf": null,
-        "location": "Costs and charges",
-        "excerpt": "Relevant information on cost and charges for professional clients and eligible counterparties is available upon request with your usual contact persons at Societe Generale-Forge.",
-        "assertion": "Charges are supplied on request, not a public route/scenario fee bound."
-      }
-    },
-    {
-      "_order": 856,
-      "id": "source:55b8df9be1c1fe0be1589f3e",
-      "value": {
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
-        "observedAt": "2026-10-03T22:54:23Z",
-        "datumAsOf": "2026-09-30",
-        "location": "I.06 / Collateral Assets Provisions",
-        "excerpt": "will be accessible by the Issuer to meet any requests for redemption",
-        "assertion": "Whitepaper commits accessibility, not a maximum contractual maturity for bank-account deposits."
-      }
-    },
-    {
-      "_order": 857,
       "id": "source:0a89d647287acdef5f9d832a",
       "value": {
         "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
@@ -162,7 +121,50 @@
       }
     },
     {
-      "_order": 858,
+      "id": "source:55b8df9be1c1fe0be1589f3e",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": "2026-09-30",
+        "location": "I.06 / Collateral Assets Provisions",
+        "excerpt": "will be accessible by the Issuer to meet any requests for redemption",
+        "assertion": "Whitepaper commits accessibility, not a maximum contractual maturity for bank-account deposits."
+      }
+    },
+    {
+      "id": "source:773ec1579e843728c1db313f",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
+        "observedAt": "2026-11-06T20:56:18Z",
+        "datumAsOf": "2026-09-30",
+        "location": "D.1 Redemption at option of holder — completed controls and cash-account transfer",
+        "excerpt": "cash account at the latest on the last Business Day of the month following the month the controls were successfully completed.",
+        "assertion": "Issuer promises transfer to holder cash account by this month-relative deadline after successful controls; initial KYC/AML/sanctions/other controls have no published completion maximum."
+      }
+    },
+    {
+      "id": "source:798d5ddc1a9794d1e8a1f912",
+      "value": {
+        "url": "https://www.sgforge.com/investors/",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": null,
+        "location": "Costs and charges",
+        "excerpt": "Relevant information on cost and charges for professional clients and eligible counterparties is available upon request with your usual contact persons at Societe Generale-Forge.",
+        "assertion": "Charges are supplied on request, not a public route/scenario fee bound."
+      }
+    },
+    {
+      "id": "source:891757fbb5f422206f6c3326",
+      "value": {
+        "url": "https://www.sgforge.com/product/coinvertible/",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": "2026-10-03",
+        "location": "Fully regulated. 100% backed.",
+        "excerpt": "Your assets are 100% backed by cash, ensuring immediate liquidity.",
+        "assertion": "Names current cash backing but not the contractual maximum term of every bank deposit."
+      }
+    },
+    {
       "id": "source:a09d12f0bf34dfe24a23c5b2",
       "value": {
         "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
@@ -174,7 +176,6 @@
       }
     },
     {
-      "_order": 2948,
       "id": "source:d92af5cd31956dec06edc601",
       "value": {
         "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
@@ -184,45 +185,28 @@
         "excerpt": "Holder that are EEA-residents have, at all times, a claim against the Issuer",
         "assertion": "Current September30 white paper grants EEA holders a direct par redemption right, conditional on controls and token transfer; no amount or size for recovery daily limits is published."
       }
-    },
-    {
-      "_order": 2949,
-      "id": "source:773ec1579e843728c1db313f",
-      "value": {
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
-        "observedAt": "2026-11-06T20:56:18Z",
-        "datumAsOf": "2026-09-30",
-        "location": "D.1 Redemption at option of holder — completed controls and cash-account transfer",
-        "excerpt": "cash account at the latest on the last Business Day of the month following the month the controls were successfully completed.",
-        "assertion": "Issuer promises transfer to holder cash account by this month-relative deadline after successful controls; initial KYC/AML/sanctions/other controls have no published completion maximum."
-      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2178,
-      "id": "surface:51d502d69c518fc1d5432688",
-      "value": "https://www.sgforge.com/investors/"
-    },
-    {
-      "_order": 2179,
       "id": "surface:20a610c7d3e7d1681f9af710",
       "value": "https://www.sgforge.com/important-information-related-to-products/"
     },
     {
-      "_order": 2181,
+      "id": "surface:51d502d69c518fc1d5432688",
+      "value": "https://www.sgforge.com/investors/"
+    },
+    {
+      "id": "surface:98744cec8280f7d9cca2541c",
+      "value": "https://etherscan.io/token/0x5422374B27757da72d5265cC745ea906E0446634"
+    },
+    {
       "id": "surface:f0a1362293862c30c6b00a60",
       "value": "https://www.sgforge.com/coinvertible-update-faster-settlement/"
     },
     {
-      "_order": 2182,
       "id": "surface:f2b30d730b4b543999be79bb",
       "value": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf"
-    },
-    {
-      "_order": 2183,
-      "id": "surface:98744cec8280f7d9cca2541c",
-      "value": "https://etherscan.io/token/0x5422374B27757da72d5265cC745ea906E0446634"
     }
   ]
 }

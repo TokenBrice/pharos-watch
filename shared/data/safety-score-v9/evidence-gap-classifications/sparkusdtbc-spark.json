@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 652,
       "id": "rs-038-sparkusdtbc-spark-slice-liquidity-20261029",
       "assetId": "sparkusdtbc-spark",
       "scope": {
@@ -35,7 +34,6 @@
       "rationale": "The scoped deployed Morpho lender slice has no published cash realization bound. At Ethereum block 26300435 (0x892b794403b5c54e608c5f0ef8c495fc04b661d0c95323a7ef0f5c3e6f7ed210, 2026-10-29T19:16:59Z) the vault's entire 808,957.570791 USDT of assets sat in its single configured Morpho adapter with zero idle USDT, so a same-notional exit depends on borrower-market liquidity rather than a held buffer. The reviewed VaultV2 exit path draws the designated liquidity adapter only when idle assets fall short, and its unconditional exit is the in-kind forceDeallocate transfer of underlying positions (penalty capped at 2%), which is not a USDT cash completion. The Vault V2 concepts page read today, the Spark USDT strategy page read today and the 2026-06-19 Spark allocator-update post read today state no elapsed-time maximum for the whole lender claim; the retained Spark strategy, isolated-markets and MICA surfaces and the Q2 2026 report contain no such bound either. This replaces uw-sparkusdtbc-spark-e82fe90f4da237a1 with the same scope and cause, now carrying an explicit block pin for its zero-idle claim."
     },
     {
-      "_order": 897,
       "id": "uw-sparkusdtbc-spark-12de2dd94a3b12ff",
       "assetId": "sparkusdtbc-spark",
       "scope": {
@@ -70,19 +68,17 @@
   ],
   "sourceObservations": [
     {
-      "_order": 688,
-      "id": "source:e34560716b2d692a04fc214a",
+      "id": "source:09524a1cd34296cc2496bd61",
       "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
-        "observedAt": "2026-10-03T23:00:36Z",
-        "datumAsOf": null,
-        "location": "VaultV2.exit",
-        "excerpt": "deallocateInternal(liquidityAdapter, liquidityData, assets - idleAssets);",
-        "assertion": "Ordinary exit requires selected adapter liquidity; no elapsed-time completion maximum is specified."
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-10-29T19:18:20Z",
+        "datumAsOf": "2026-10-29T19:16:59Z",
+        "location": "Ethereum block 26300435 (0x892b794403b5c54e608c5f0ef8c495fc04b661d0c95323a7ef0f5c3e6f7ed210); eth_call batch on vault 0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+        "excerpt": "totalSupply()=794962678845689089656239; totalAssets()=808957570791; asset()=0xdac17f958d2ee523a2206206994597c13d831ec7; liquidityAdapter()=0xef4cb7e87f212f128f0b24cf35861e52b3c78a6a; USDT.balanceOf(vault)=0; liquidityAdapter.realAssets()=808957570791",
+        "assertion": "At block 26300435 (timestamp 2026-10-29T19:16:59Z) every vault asset is deployed in the single reviewed Morpho adapter (realAssets equals totalAssets, 808,957.570791 USDT) with zero idle USDT, so no held cash buffer and no same-notional cash completion bound exist outside that adapter's borrower-market liquidity; totalSupply is 794,962.6788456892 shares."
       }
     },
     {
-      "_order": 975,
       "id": "source:0a1951d7db413cfb1f599d88",
       "value": {
         "url": "https://ethereum-rpc.publicnode.com",
@@ -94,7 +90,6 @@
       }
     },
     {
-      "_order": 1922,
       "id": "source:e07ccc7548c670e0d200d9be",
       "value": {
         "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
@@ -106,53 +101,45 @@
       }
     },
     {
-      "_order": 1923,
-      "id": "source:09524a1cd34296cc2496bd61",
+      "id": "source:e34560716b2d692a04fc214a",
       "value": {
-        "url": "https://ethereum-rpc.publicnode.com",
-        "observedAt": "2026-10-29T19:18:20Z",
-        "datumAsOf": "2026-10-29T19:16:59Z",
-        "location": "Ethereum block 26300435 (0x892b794403b5c54e608c5f0ef8c495fc04b661d0c95323a7ef0f5c3e6f7ed210); eth_call batch on vault 0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
-        "excerpt": "totalSupply()=794962678845689089656239; totalAssets()=808957570791; asset()=0xdac17f958d2ee523a2206206994597c13d831ec7; liquidityAdapter()=0xef4cb7e87f212f128f0b24cf35861e52b3c78a6a; USDT.balanceOf(vault)=0; liquidityAdapter.realAssets()=808957570791",
-        "assertion": "At block 26300435 (timestamp 2026-10-29T19:16:59Z) every vault asset is deployed in the single reviewed Morpho adapter (realAssets equals totalAssets, 808,957.570791 USDT) with zero idle USDT, so no held cash buffer and no same-notional cash completion bound exist outside that adapter's borrower-market liquidity; totalSupply is 794,962.6788456892 shares."
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+        "observedAt": "2026-10-03T23:00:36Z",
+        "datumAsOf": null,
+        "location": "VaultV2.exit",
+        "excerpt": "deallocateInternal(liquidityAdapter, liquidityData, assets - idleAssets);",
+        "assertion": "Ordinary exit requires selected adapter liquidity; no elapsed-time completion maximum is specified."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1840,
-      "id": "surface:0ca2ab7db8af1e53716efa05",
-      "value": "https://docs.morpho.org/curate/tutorials-v2/withdraw/"
-    },
-    {
-      "_order": 1841,
-      "id": "surface:0991f75539ae5db9fd8883a1",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91"
-    },
-    {
-      "_order": 1842,
-      "id": "surface:de5085f426953e7f2a1c6e18",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xef4cb7e87f212f128f0b24cf35861e52b3c78a6a"
-    },
-    {
-      "_order": 2430,
-      "id": "surface:749c3c4e8691b7f4ed709fd9",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f963a8a8c01042b69054e787e5763abbb0646a3"
-    },
-    {
-      "_order": 2431,
       "id": "surface:04713d2bad4ea8b082edb722",
       "value": "https://forum.skyeco.com/t/june-19-2026-spark-usdt-morpho-v2-vault-allocator-updates/27978.json"
     },
     {
-      "_order": 2432,
+      "id": "surface:0991f75539ae5db9fd8883a1",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91"
+    },
+    {
+      "id": "surface:0ca2ab7db8af1e53716efa05",
+      "value": "https://docs.morpho.org/curate/tutorials-v2/withdraw/"
+    },
+    {
+      "id": "surface:4726c17d80d82723612aa759",
+      "value": "https://forum.skyeco.com/t/june-19-2026-spark-usdt-morpho-v2-vault-allocator-updates/27978"
+    },
+    {
+      "id": "surface:749c3c4e8691b7f4ed709fd9",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f963a8a8c01042b69054e787e5763abbb0646a3"
+    },
+    {
       "id": "surface:da753c0e0eb09cabfefe0ed9",
       "value": "https://forum.skyeco.com/t/28281.json"
     },
     {
-      "_order": 3039,
-      "id": "surface:4726c17d80d82723612aa759",
-      "value": "https://forum.skyeco.com/t/june-19-2026-spark-usdt-morpho-v2-vault-allocator-updates/27978"
+      "id": "surface:de5085f426953e7f2a1c6e18",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xef4cb7e87f212f128f0b24cf35861e52b3c78a6a"
     }
   ]
 }

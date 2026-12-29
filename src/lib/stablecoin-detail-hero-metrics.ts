@@ -13,7 +13,8 @@ import type {
 import { PEG_SCORE_EARLY_MAX_DAYS } from "@shared/lib/peg-score";
 import { projectTopDriver } from "@shared/lib/safety-score-v9/public-top-driver";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
-import { DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_THRESHOLD_BPS, DEPEG_THRESHOLD_BPS_NON_USD } from "@shared/lib/depeg-config";
+import { DEPEG_THRESHOLD_BPS, DEPEG_THRESHOLD_BPS_NON_USD } from "@shared/lib/depeg-config";
+import { DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-operational-config";
 import { formatCurrency, formatIsoDate, formatIsoTimestamp, formatSignedPercent, roundForDisplay } from "@shared/lib/format";
 import {
   DIRECTION_TONE_CLASSES,

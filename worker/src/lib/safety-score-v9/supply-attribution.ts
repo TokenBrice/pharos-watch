@@ -1,6 +1,6 @@
 import { economicPartitionInventoryDigest } from "@shared/lib/safety-score-v9/economic-partition";
 import { V9_UNLOCATED_SUPPLY_LABEL } from "@shared/lib/safety-score-v9/facts";
-import { selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
+import { CURATED_MULTICHAIN_SUPPLY_IDS } from "@shared/lib/curated-multichain-supply-ids";
 import { resolveChainId } from "@shared/types/chain-identity";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -10,7 +10,7 @@ import { deploymentSupplyCensusMaxAgeSec } from "@shared/types/safety-score-v9-d
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import { XAUT_ASSET_ID, XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC, XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC } from "./xaut-supply-attribution-contract";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import { isKinesisWrapperSupplyId } from "@shared/lib/supply-perimeter-changes";
+import { isKinesisWrapperSupplyId } from "@shared/lib/kinesis-wrapper-supply";
 import type { SupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "./curated-single-route-supply";
@@ -96,7 +96,7 @@ function withUnlocatedSupply(fixedInput: Readonly<SafetyScoreV9CompilerInput>, a
     // The one contract of a coin holds its whole supply, also without a row that says so.
     if (others.length === 0) return { [contract.chain]: { current: aggregate } };
     // Only a multi-chain coin that DefiLlama lists or that we read chain by chain owes its rows.
-    if (!meta?.llamaId && supply?.observedAtSec !== null && (selectCuratedAggregateOnchainSupplyProbeContracts(meta!)?.length ?? 0) <= 1) return rows;
+    if (!meta?.llamaId && supply?.observedAtSec !== null && !CURATED_MULTICHAIN_SUPPLY_IDS.has(assetId)) return rows;
   }
   const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
   const unlocated = aggregate - Object.values(rows).reduce((sum, row) => sum + row.current, 0);

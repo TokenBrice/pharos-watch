@@ -1,9 +1,9 @@
 import type { ReserveDisplayBadgeKind } from "../types/live-reserve-core";
 import type { ReserveDisplayBadgeView } from "../types/live-reserves";
 import {
-  LIVE_RESERVE_ADAPTER_DEFINITIONS,
+  LIVE_RESERVE_ADAPTER_METADATA,
   type LiveReserveAdapterKey,
-} from "./live-reserve-adapter-descriptors";
+} from "./live-reserve-adapter-metadata";
 
 const RESERVE_DISPLAY_BADGE_LABELS: Record<ReserveDisplayBadgeKind, string> = {
   live: "Live",
@@ -12,7 +12,7 @@ const RESERVE_DISPLAY_BADGE_LABELS: Record<ReserveDisplayBadgeKind, string> = {
 };
 
 export function getReserveDisplayBadgeKindForAdapter(adapterKey: LiveReserveAdapterKey): ReserveDisplayBadgeKind {
-  return LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey].displayBadgeKind;
+  return LIVE_RESERVE_ADAPTER_METADATA[adapterKey].displayBadgeKind;
 }
 
 function getReserveDisplayBadgeLabel(kind: ReserveDisplayBadgeKind): string {
@@ -27,5 +27,5 @@ export function buildReserveDisplayBadge(kind: ReserveDisplayBadgeKind): Reserve
 }
 
 export function hasReserveDisplayBadgeForAdapter(adapterKey: string): adapterKey is LiveReserveAdapterKey {
-  return Object.prototype.hasOwnProperty.call(LIVE_RESERVE_ADAPTER_DEFINITIONS, adapterKey);
+  return Object.prototype.hasOwnProperty.call(LIVE_RESERVE_ADAPTER_METADATA, adapterKey);
 }

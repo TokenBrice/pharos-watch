@@ -3,14 +3,9 @@ import {
   DEX_MEASURED_MAX_COST_BPS,
   buildDexMeasuredCapacityCurve,
   type DexMeasuredExecutionProfile,
-  type DexMeasuredExecutionPoolBindingProof,
+  type DexMeasuredExecutionProofFields,
   type DexMeasuredExecutionQuotePointProof,
-  type DexMeasuredExecutionRegistryBindingProof,
-  type DexMeasuredExecutionStableSwapNgFactoryBindingProof,
-  type DexMeasuredExecutionCurveCompositeProof,
-  type DexMeasuredExecutionFluidDexPoolProof,
   type DexMeasuredExecutionTarget,
-  type DexMeasuredExecutionUniswapV4PoolProof,
   type DexRequestBudget,
 } from "@shared/types/measured-execution";
 
@@ -108,14 +103,8 @@ export function buildDexMeasuredExecutionProfile(input: {
   blockHash: `0x${string}`;
   endpointAddress: `0x${string}`;
   endpointCodeHash: `0x${string}`;
-  poolBindingProof?: DexMeasuredExecutionPoolBindingProof;
-  registryBindingProof?: DexMeasuredExecutionRegistryBindingProof;
-  stableSwapNgFactoryBindingProof?: DexMeasuredExecutionStableSwapNgFactoryBindingProof;
-  curveCompositeProof?: DexMeasuredExecutionCurveCompositeProof;
-  uniswapV4PoolProof?: DexMeasuredExecutionUniswapV4PoolProof;
-  fluidDexPoolProof?: DexMeasuredExecutionFluidDexPoolProof;
   points: readonly DexMeasuredRawQuotePoint[];
-}): DexMeasuredExecutionProfile {
+} & DexMeasuredExecutionProofFields): DexMeasuredExecutionProfile {
   const sortedPoints = [...input.points].sort((left, right) => left.inputUsd - right.inputUsd);
   const marginal = sortedPoints[0];
   if (!marginal || Math.abs(marginal.inputUsd - 1_000) > 0.02) {

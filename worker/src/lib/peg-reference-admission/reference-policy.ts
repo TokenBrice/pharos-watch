@@ -1,5 +1,6 @@
 import { requiresDatedEntitlement, resolveAssetCommodityOunces } from "./commodity";
-import { DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
+import { DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-operational-config";
 import { COMMODITY_MEDIAN_EXCLUDES, derivePegRates, getPegReference, isParityPrice, normalizePegType, type PegRatesResult, type PegRateSource } from "@shared/lib/peg-rates";
 import { computePeerRelativeDeviation, type PeerRelativeQuote } from "@shared/lib/peer-relative-deviation";
 import { getPegTaxonomyByType, pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";

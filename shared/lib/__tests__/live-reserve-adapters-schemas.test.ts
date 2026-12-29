@@ -5,9 +5,15 @@ import {
   parseLiveReserveAdapterParams as parseParams,
   computeLiveReserveConfigFingerprint,
 } from "../live-reserve-adapters";
+import {
+  getErc4626MorphoLiquiditySource,
+  LIVE_RESERVE_ADAPTER_METADATA,
+} from "../live-reserve-adapter-metadata";
+import { LIVE_RESERVE_ADAPTER_PARAMS } from "../live-reserve-params";
 import { getReserveDisplayBadgeKindForAdapter } from "../live-reserve-display";
 import {
   baseLiveReserveConfigSchema,
+  LIVE_RESERVE_ADAPTER_KEYS,
   type BaseLiveReserveConfig,
   type LiveReserveInput,
 } from "../../types/live-reserve-core";
@@ -234,6 +240,19 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     },
   );
 
+  it("keeps metadata, params specs, and explicit paramsOptional flags aligned with LIVE_RESERVE_ADAPTER_KEYS", () => {
+    expect(Object.keys(LIVE_RESERVE_ADAPTER_METADATA)).toEqual([...LIVE_RESERVE_ADAPTER_KEYS]);
+    expect(Object.keys(LIVE_RESERVE_ADAPTER_PARAMS)).toEqual([...LIVE_RESERVE_ADAPTER_KEYS]);
+    for (const key of LIVE_RESERVE_ADAPTER_KEYS) {
+      const spec = LIVE_RESERVE_ADAPTER_PARAMS[key];
+      expect(spec.paramsOptional, key).toBe(spec.schema.safeParse({}).success);
+    }
+    expect(getErc4626MorphoLiquiditySource({ redemptionLiquidity: { source: "morpho-vault-v1", chainId: 1 } })).toBe("morpho-vault-v1");
+    expect(getErc4626MorphoLiquiditySource({ redemptionLiquidity: { source: "morpho-vault-v2", chainId: 1 } })).toBe("morpho-vault-v2");
+    expect(getErc4626MorphoLiquiditySource({ redemptionLiquidity: { source: "atomic-full-backing" } })).toBeNull();
+    expect(getErc4626MorphoLiquiditySource(undefined)).toBeNull();
+  });
+
   it("keeps params-gated capacity explicit rather than inheriting ungated telemetry", () => {
     expect(ADAPTERS["chainlink-nav"].redemptionTelemetry).toEqual({ capacity: "none", fee: "none" });
     expect(ADAPTERS["superstate-liquidity"].redemptionTelemetry).toEqual({ capacity: "direct", fee: "none" });
@@ -406,5 +425,35 @@ describe("identity-bound reserve reader configuration", () => {
     const config = { adapter: "forest-road-reserve-manager", version: 2, semantics: "collateral-mix", inputs: input };
     expect(ConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "http://rpc.example.com" } }).success).toBe(false);
     expect(ConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "https://rpc.example.com" } }).success).toBe(true);
+  });
+
+  it("emits field-level discriminatedUnion diagnostics for null/missing params and unknown adapters", () => {
+    const nullParams = ConfigSchema.safeParse({
+      adapter: "ethena", version: 1, semantics: "collateral-mix",
+      inputs: { primary: { kind: "http-json", url: "https://example.com/reserves" } },
+      params: null,
+    });
+    expect(nullParams.success).toBe(false);
+    if (!nullParams.success) {
+      expect(nullParams.error.issues.some((issue) => issue.path[0] === "params")).toBe(true);
+    }
+
+    const missingRequiredParams = ConfigSchema.safeParse({
+      adapter: "forest-road-reserve-manager", version: 2, semantics: "collateral-mix",
+      inputs: input,
+    });
+    expect(missingRequiredParams.success).toBe(false);
+    if (!missingRequiredParams.success) {
+      expect(missingRequiredParams.error.issues.some((issue) => issue.path[0] === "params")).toBe(true);
+    }
+
+    const unknownAdapter = ConfigSchema.safeParse({
+      adapter: "nonexistent-adapter", version: 1, semantics: "collateral-mix",
+      inputs: { primary: { kind: "http-json", url: "https://example.com/reserves" } },
+    });
+    expect(unknownAdapter.success).toBe(false);
+    if (!unknownAdapter.success) {
+      expect(unknownAdapter.error.issues.some((issue) => issue.path[0] === "adapter")).toBe(true);
+    }
   });
 });

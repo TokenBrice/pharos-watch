@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 283,
       "assetId": "btcusd-btcfi",
       "archetype": "cdp",
       "reviewedAt": "2026-08-08",

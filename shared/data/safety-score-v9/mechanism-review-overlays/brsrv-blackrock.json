@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 348,
       "assetId": "brsrv-blackrock",
       "archetype": "tbill",
       "reviewedAt": "2026-10-15",

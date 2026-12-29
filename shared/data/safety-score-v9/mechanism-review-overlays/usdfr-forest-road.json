@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 398,
       "assetId": "usdfr-forest-road",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-10-15",

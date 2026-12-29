@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { FluidSwapStatusSchema } from "./fluid-swap-status";
 import { DexMeasuredExecutionPublicProfileSchema } from "./measured-execution";
 import { MAX_DEX_EXIT_ROUTE_OBSERVATIONS, DexExitRouteObservationsSchema, ExitRouteObservationCoverageSchema } from "./exit-route";
 import { CoinProjectionMetadataSchema } from "./coin-projection";
 import { DexExecutionCapabilityGateSchema } from "./dex-execution";
 import { DexStoredAmmExecutionModelSchema } from "./dex-execution-legacy";
+
+export { FluidSwapStatusSchema, FluidSwapUnknownReasonSchema, type FluidSwapStatus } from "./fluid-swap-status";
 
 export const LiquidityPoolSourceFamilySchema = z.enum([
   "dl",
@@ -170,27 +173,6 @@ export const DexEffectiveDepthSchema = z.discriminatedUnion("coverage", [
   z.object({ coverage: z.literal("unavailable"), reason: z.literal("swap-availability-unverified").optional(), amountUsd: z.null(), ...fluidDepthPoolCounts, unknownPoolCount: z.number().int().positive() }),
 ]);
 export type DexEffectiveDepth = z.infer<typeof DexEffectiveDepthSchema>;
-
-export const FluidSwapUnknownReasonSchema = z.enum([
-  "fluid-swap-state-missing",
-  "fluid-swap-state-expired",
-  "fluid-swap-state-conflicting",
-  "fluid-pool-identity-unverified",
-]);
-const fluidStatusClock = {
-  checkedAtSec: z.number().int().positive(),
-  maxAgeSec: z.number().int().positive(),
-  poolAddress: z.string().regex(/^0x[0-9a-f]{40}$/),
-};
-export const FluidSwapStatusSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("active"), reason: z.literal("fluid-swaps-active"), ...fluidStatusClock }),
-  z.object({ status: z.literal("paused"), reason: z.literal("fluid-swaps-paused"), ...fluidStatusClock }),
-  z.object({
-    status: z.literal("unknown"), reason: FluidSwapUnknownReasonSchema, ...fluidStatusClock,
-    checkedAtSec: fluidStatusClock.checkedAtSec.nullable(), poolAddress: fluidStatusClock.poolAddress.nullable(),
-  }),
-]);
-export type FluidSwapStatus = z.infer<typeof FluidSwapStatusSchema>;
 
 const DexLiquidityPoolSchema = z.object({
   project: z.string(),
@@ -388,8 +370,6 @@ export const DexLiquidityHistoryPointSchema = z
     exitRouteObservationCoverage: ExitRouteObservationCoverageSchema.optional(),
   });
 export type DexLiquidityHistoryPoint = z.infer<typeof DexLiquidityHistoryPointSchema>;
-
-export const DexLiquidityHistoryResponseSchema = z.array(DexLiquidityHistoryPointSchema);
 
 export type DexLiquidityMap = Record<string, DexLiquidityData>;
 export const DexLiquidityMapSchema = z.record(z.string(), DexLiquidityDataSchema);

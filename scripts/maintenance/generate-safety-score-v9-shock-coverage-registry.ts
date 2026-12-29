@@ -1,10 +1,10 @@
-import { brotliCompressSync } from "node:zlib";
+import { brotliCompressSync, brotliDecompressSync } from "node:zlib";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
-import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 import {
   CAPTURE_SUMMARY_SUFFIX,
@@ -20,22 +20,19 @@ import {
 } from "../lib/mechanism-measurement/shock-schema";
 export const SHOCK_COVERAGE_REGISTRY_KIND = "safety-score-v9-shock-coverage-registry" as const;
 export const SHOCK_COVERAGE_JOURNAL_ROOT = "shared/data/safety-score-v9/mechanism-measurements" as const;
-export const SHOCK_COVERAGE_REGISTRY_PATH = "shared/data/safety-score-v9/shock-coverage-measurements-v1.json" as const;
 export const SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH =
   "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json" as const;
 
-export const SHOCK_RUNTIME_PATH = "shared/data/safety-score-v9/shock-coverage-runtime.generated.json";
+export const SHOCK_RUNTIME_PATH = "shared/data/safety-score-v9/shock-coverage-runtime.generated.json" as const;
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const USAGE = `Usage: node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts [options]
 
-By default, build both the measurements and runtime projections from the same journals.
+Build the gitignored shock-coverage runtime projection from committed measurement summaries and replay attestations.
 
 Options:
-  --check              Fail instead of writing when the registry is stale
+  --check              Fail instead of writing when the runtime projection is stale
   --json               Print machine-readable results
-  --measurements-only  Write/check only the gitignored compile-input shock-coverage measurements registry
-  --runtime-only       Write/check only the gitignored shock-coverage runtime projection
   -h, --help           Show this help`;
 
 export interface CompactShockCoverageCodePin {
@@ -301,30 +298,6 @@ export function buildShockCoverageMeasurementRegistry(root = REPO_ROOT): ShockCo
   };
 }
 
-export function renderShockCoverageMeasurementRegistry(registry: ShockCoverageMeasurementRegistryV1): string {
-  const renderedMeasurements = registry.measurements.map((measurement, index) => {
-    const { codePins, ...rest } = measurement;
-    const fields = Object.entries(rest)
-      .map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`)
-      .join(",");
-    const pins = codePins
-      .map((pin, pinIndex) => `      ${JSON.stringify(pin)}${pinIndex + 1 < codePins.length ? "," : ""}`)
-      .join("\n");
-    const comma = index + 1 < registry.measurements.length ? "," : "";
-    return `    {${fields},"codePins":[\n${pins}\n    ]}${comma}`;
-  });
-  return [
-    "{",
-    `  "schemaVersion": ${JSON.stringify(registry.schemaVersion)},`,
-    `  "kind": ${JSON.stringify(registry.kind)},`,
-    `  "measurements": [`,
-    ...renderedMeasurements,
-    "  ]",
-    "}",
-    "",
-  ].join("\n");
-}
-
 // Keep every historical clock and pin. Repeated ordered pin sets account for
 // most of the expanded payload, and only a handful of distinct sets exist.
 export function renderShockRuntime(registry: ShockCoverageMeasurementRegistryV1): string {
@@ -342,37 +315,66 @@ export function renderShockRuntime(registry: ShockCoverageMeasurementRegistryV1)
   return JSON.stringify({ brotli: brotliCompressSync(JSON.stringify(payload)).toString("base64") }) + "\n";
 }
 
+const ShockRuntimeEnvelopeSchema = z.object({
+  brotli: z.string().min(1),
+}).strict();
+
+const ShockRuntimePayloadSchema = z.object({
+  schemaVersion: z.literal(1),
+  kind: z.literal(SHOCK_COVERAGE_REGISTRY_KIND),
+  measurements: z.array(z.record(z.string(), z.unknown())),
+  pinSets: z.array(z.array(z.object({
+    name: z.string(),
+    address: z.string(),
+    role: z.string(),
+    codeHash: z.string(),
+  }))),
+}).strict();
+
+/** Expand the brotli-packed shock runtime projection back into full measurement rows. */
+export function decodeShockRuntime(raw: unknown): ShockCoverageMeasurementRegistryV1 {
+  const { brotli } = ShockRuntimeEnvelopeSchema.parse(raw);
+  const payload = ShockRuntimePayloadSchema.parse(
+    JSON.parse(brotliDecompressSync(Buffer.from(brotli, "base64")).toString("utf8")),
+  );
+  return {
+    schemaVersion: payload.schemaVersion,
+    kind: payload.kind,
+    measurements: payload.measurements.map(({ pinSet, measuredFacts, ...row }) => {
+      const pins = typeof pinSet === "number" ? payload.pinSets[pinSet] : undefined;
+      if (!pins) throw new Error(`Invalid shock runtime pinSet index: ${String(pinSet)}`);
+      return {
+        ...row,
+        archetype: "cdp",
+        measuredFacts: {
+          ...(measuredFacts as Record<string, unknown>),
+          applicability: row.applicability,
+          failureReason: row.failureReason,
+        },
+        codePins: pins,
+      } as ShockCoverageRegistryEntry;
+    }),
+  };
+}
+
 export function runShockCoverageMeasurementRegistryGenerator(args = process.argv.slice(2), root = REPO_ROOT): void {
   const { values } = parseStrictCliArgs(args, {
     options: {
       check: { type: "boolean" },
       json: { type: "boolean" },
-      "measurements-only": { type: "boolean" },
-      "runtime-only": { type: "boolean" },
     },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  const measurementsOnly = values["measurements-only"] === true;
-  const runtimeOnly = values["runtime-only"] === true;
-  assertCliUsage(!(measurementsOnly && runtimeOnly), "--measurements-only and --runtime-only cannot be combined");
 
   const registry = buildShockCoverageMeasurementRegistry(root);
   const report = (message: string, ok = true) => values.json
     ? JSON.stringify({ ok, journals: registry.measurements.length, message }) : message;
   syncGeneratedArtifacts({
-    artifacts: [
-      ...(measurementsOnly ? [] : [{ path: resolve(root, SHOCK_RUNTIME_PATH), contents: renderShockRuntime(registry) }]),
-      ...(runtimeOnly
-        ? []
-        : [{
-            path: resolve(root, SHOCK_COVERAGE_REGISTRY_PATH),
-            contents: renderShockCoverageMeasurementRegistry(registry),
-          }]),
-    ],
+    artifacts: [{ path: resolve(root, SHOCK_RUNTIME_PATH), contents: renderShockRuntime(registry) }],
     check: values.check === true,
-    staleMessage: report("Shock-coverage registry is stale. Run node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts", false),
-    currentMessage: report(`Shock-coverage measurement registry is current (${registry.measurements.length} journals).`),
-    writtenMessage: report(`Generated shock-coverage measurement registry (${registry.measurements.length} journals).`),
+    staleMessage: report("Shock-coverage runtime projection is stale. Run node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts", false),
+    currentMessage: report(`Shock-coverage runtime projection is current (${registry.measurements.length} journals).`),
+    writtenMessage: report(`Generated shock-coverage runtime projection (${registry.measurements.length} journals).`),
   });
 }
 

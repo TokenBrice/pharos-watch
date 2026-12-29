@@ -1,6 +1,7 @@
 import { MINT_BURN_CONFIGS } from "./mint-burn-contracts";
 import { isMintBurnBridgeSpoke } from "./mint-burn-canonical-chain";
-import { SafetyGradesResponseSchema, V9PublicationHealthSchema } from "@shared/types/report-cards-v9";
+import { SafetyGradesResponseSchema } from "@shared/types/report-cards-v9";
+import { V9PublicationHealthSchema } from "@shared/types/safety-score-v9-publication-health";
 import type { SafetyScoreGradeSnapshot } from "./safety-score-index";
 import {
   SafetyScorePublicationIdentitySchema,

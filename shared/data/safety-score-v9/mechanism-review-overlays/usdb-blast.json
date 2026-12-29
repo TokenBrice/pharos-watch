@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 125,
       "assetId": "usdb-blast",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-01",

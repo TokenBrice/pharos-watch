@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 276,
       "assetId": "savusd-avant",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-20",

@@ -11,7 +11,7 @@ import {
 } from "../shared";
 import { reviewedDirectRedemptionSupplyFull, REVIEWED_NON_USD_BATCH_AT, REVIEWED_REMEDIATION_AT } from "./shared";
 
-const SOURCE_FILE_PATH = "shared/lib/redemption-backstop-configs/offchain-issuer/base-batches.ts";
+const SOURCE_FILE_PATH = "shared/lib/redemption-backstop-configs/offchain-issuer/documented-entitlements.ts";
 
 type RedemptionDocs = NonNullable<RedemptionBackstopRegistryEntry["config"]["docs"]>;
 type RedemptionV9RouteReviewTerms = NonNullable<
@@ -122,7 +122,7 @@ const reviewedDirectRedemptionBase = {
   ...reviewedDirectRedemptionSupplyFull,
 };
 
-export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
+export const DOCUMENTED_ENTITLEMENT_ENTRIES: RedemptionBackstopRegistryEntry[] = [
   ...defineBatch(
     ["mxne-real-mxn"],
     {
@@ -139,11 +139,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         sourceRef("Brale Etherfuse partnership and cross-currency swaps (retrieved 2026-10-20)", "https://brale.xyz/case-studies/etherfuse", ["route", "access"]),
         sourceRef("Brale public terms, customer-specific service fees (retrieved 2026-10-20)", "https://brale.xyz/legal/terms", ["route", "fees", "access"]),
         sourceRef("Brale Business User Agreement on digital asset issuance and redemption", "https://brale.xyz/legal/business-user-agreement", ["settlement"]),
-      ],
-      notes: [
-        "Brale may delay or halt redemptions at its discretion and sets no deadline for USDC delivery.",
-        "MXNe is MXN-denominated. The issuer's 1:1 conversion language is not a claim that one MXNe pays one USDC; the route requires a current exact FX/amount observation.",
-        "The Brale launch also names USDP; this configuration deliberately models only the USDC payout choice, without claiming exclusivity or direct fiat-MXN delivery.",
       ],
     },
     { sourceFilePath: SOURCE_FILE_PATH },
@@ -177,9 +172,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         docs: [sourceRef("KGST issuer website (undated; reviewed 2026-10-07)", "https://www.kgstoken.kg/", ["route", "access"])],
       },
       docs: [sourceRef("KGST issuer website (undated; reviewed 2026-10-07)", "https://www.kgstoken.kg/", ["route", "access"])],
-      notes: [
-        "Current primary issuer materials do not establish an ordinary-holder redemption route or a full-supply redemption obligation. Eligibility and route status remain unknown; capacity is unquantified rather than inferred from KGS backing.",
-      ],
     },
     { sourceFilePath: SOURCE_FILE_PATH },
   ),
@@ -190,7 +182,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         settlementModel: "days",
         ...documentedBoundSupplyFull(REVIEWED_REMEDIATION_AT),
         docs: DOCUMENTED_BOUND_SOURCE_REFS["zarp-zarp"],
-        notes: ["Section 6 allows compliance delays and sets no deadline for rand credit to the partner's bank account."],
       },
       "cetes-etherfuse": {
         ...issuerBase,
@@ -204,9 +195,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
           ),
           feeBpsMax: 20,
         },
-        notes: [
-          "Etherfuse offers instant CETES redemption within its liquidity float and T+1 beyond it during market hours; modeled as days because the supply-full route can exceed the instant float.",
-        ],
       },
     },
     { sourceFilePath: SOURCE_FILE_PATH },
@@ -219,28 +207,21 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         docs: DOCUMENTED_BOUND_SOURCE_REFS["audx-aussie-dollar-token"],
         costModel: fixedFee(100, "AUDX Terms of Token Sale specify a 1% redemption fee"),
         v9RouteReviewTerms: { settlementModel: "days" },
-        notes: [
-          "Section 6 of the Terms of Token Sale allows several business days to complete AUDX redemption.",
-          "Direct redemption needs a verified account and at least 100,000 AUDX (AUD 100,000), per section 6 of the Terms of Token Sale and White Paper v1.8 (read 2026-12-23).",
-        ],
       },
       "brl1-brl1": {
         ...nonUsdDocumentedBoundBase,
         settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["brl1-brl1"],
-        notes: ["BRL1 describes PIX interoperability but sets no deadline for credit to the partner's bank account after a burn."],
       },
       "cngn-compliant-naira": {
         ...nonUsdDocumentedBoundBase,
         settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["cngn-compliant-naira"],
-        notes: ["Section 2 requires WrappedCBDC to initiate a naira transfer after the burn but sets no deadline for bank credit."],
       },
       "reur-royal-euro": {
         ...nonUsdDocumentedBoundBase,
         settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["reur-royal-euro"],
-        notes: ["Royal Coins requires onboarding and compliance checks for REUR redemption and publishes no payout deadline."],
       },
       "wars-argentine-peso": {
         ...nonUsdDocumentedBoundBase,
@@ -254,7 +235,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         ...nonUsdDocumentedBoundBase,
         settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["eusd-telcoin"],
-        notes: ["Sections 19.2 and 19.3 defer processing after 4 PM Central to the next business day and require USD transfer for completion."],
         costModel: fixedFee(
           0,
           "Telcoin Digital Asset Bank terms (dated 2026-06-15; reviewed 2026-10-03): no TDAB fee per eUSD redemption to third-party institutions. This is the issuer fee only; the receiving institutions may impose their own unquantified fees",
@@ -264,7 +244,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         ...nonUsdDocumentedBoundBase,
         settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["rusd-royal-dollar"],
-        notes: ["Royal Coins requires onboarding and compliance checks for RUSD redemption and publishes no payout deadline."],
       },
     },
     { sourceFilePath: SOURCE_FILE_PATH },
@@ -281,11 +260,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         ],
         outputAssets: ["usdc-circle"],
         reviewedAt: "2026-10-07",
-        notes: [
-          "Circle offers near-instant USDC redemption up to the instant-redemption cap, with T+0 or T+1 settlement above it.",
-          "Payout identity reviewed 2026-09-30: https://usyc.docs.hashnote.com/overview/subscription-and-redemption specifies that the modeled USYC Teller burns USYC and returns USDC; Private Liquidity Teller terms are separate.",
-          "The documented supply-full bound is eventual issuer redemption only. Public Teller totalAssets(address(0)) and default-account redemption limits are diagnostics, not capacity for any actual holder: authority, receiver eligibility, account quota and the treasury's payout-plus-fee budget must all be proved by an exact holder-scoped Teller observer before a measured branch is admitted.",
-        ],
         costModel: {
           ...documentedVariableFee("Redemption fee 0.03%", "documented-variable"),
           feeBpsMax: 3,
@@ -295,7 +269,6 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         ...reviewedDirectRedemptionBase,
         settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["a7a5-old-vector"],
-        notes: ["Sections 3.6 and 5.2 allow bank operating hours to limit execution and require operator confirmation before the payment agent transfers proceeds."],
       },
     },
     { sourceFilePath: SOURCE_FILE_PATH },

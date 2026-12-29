@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 78,
       "assetId": "brlv-crown",
       "archetype": "tbill",
       "reviewedAt": "2026-10-03",

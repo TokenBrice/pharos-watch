@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 12,
       "incidentId": "dllr-sovryn-2026-11-07-zusd-emergency-halt",
       "assetId": "dllr-sovryn",
       "domain": "operational",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 99,
       "assetId": "vbill-vaneck",
       "archetype": "tbill",
       "reviewedAt": "2026-08-08",

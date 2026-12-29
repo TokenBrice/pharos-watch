@@ -1,67 +1,31 @@
 {
   "entries": [
     {
-      "_order": 600,
-      "id": "uw-usdm-mega-db8aa0b8e89f8ea1",
+      "id": "sw3-3a1-20261225-usdm-mega-exit-settlement",
       "assetId": "usdm-mega",
       "scope": {
         "componentKey": "exit-route",
         "exposureId": null,
-        "factorKey": "cost",
+        "factorKey": "settlement",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdm-mega:offchain-issuer"
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdm-mega:offchain-issuer"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:18:50Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "MegaUSD (BVI) Ltd's Mint User Agreement (April 2026) and Terms of Service publish zero redemption settlement timeline or delivery SLA. Section 3 makes all redemption subject to 'whitelisting, compliance requirements, and MegaUSD's discretion', allows unilateral suspension or discontinuation without prior notice, and the warranty disclaimer expressly disclaims timeliness ('MEGAUSD DOES NOT WARRANT THAT SERVICES WILL BE UNINTERRUPTED, TIMELY, SECURE, OR ERROR-FREE').",
       "sourcesRefs": [
-        "source:2c69f0ae738efe9e5046aa57"
+        "source:acd662c6259b395ce44aefb9",
+        "source:b179627ecef2d10f0fc94e8b"
       ],
       "searchedSurfacesRefs": [
-        "surface:ce984869185ff1dccd68a70d",
-        "surface:a5db31fb6ab6dd2388c43ff2",
-        "surface:3c342b32db165edf8acc799c",
-        "surface:f7cc22fe2037e2e744e584bd",
         "surface:8c21b85c466eb444ad17eb93",
-        "surface:3eb37af567dad4687447b979",
-        "surface:78203337a03c65bcbc2a8bb2"
-      ],
-      "rationale": "The exact same-notional issuer redemption cost is not publicly disclosed. Both governing agreements defer applicable fees to transaction confirmation, with separate gas and institution costs; the public application requires a whitelisted wallet. No public numerical schedule or computable fee formula was located. No zero fee is inferred."
+        "surface:3eb37af567dad4687447b979"
+      ]
     },
     {
-      "_order": 601,
-      "id": "uw-usdm-mega-69c298bba1b19f35",
-      "assetId": "usdm-mega",
-      "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:40d656af6305e082a014dfa1",
-        "factorKey": "liquidity",
-        "pillar": "backing",
-        "requiredDatum": "liquidityHorizon",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:18:50Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
-      "sourcesRefs": [
-        "source:c02c4760d60acd4859e9a57d"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:ce984869185ff1dccd68a70d",
-        "surface:a5db31fb6ab6dd2388c43ff2",
-        "surface:3c342b32db165edf8acc799c",
-        "surface:f7cc22fe2037e2e744e584bd",
-        "surface:8c21b85c466eb444ad17eb93",
-        "surface:3eb37af567dad4687447b979",
-        "surface:78203337a03c65bcbc2a8bb2"
-      ],
-      "rationale": "The liquidityHorizon of MegaUSD’s exact directly-held USDC and USDtb reserve slices is not published. Current transparency discloses balances by custodian address, but not each custodial holding’s conversion/withdrawal SLA or restrictions. Underlying USDC/USDtb liquidity and BUIDL marketing do not establish the local MegaUSD reserve-position unwind horizon."
-    },
-    {
-      "_order": 602,
       "id": "uw-usdm-mega-593f5137fb4b0ac2",
       "assetId": "usdm-mega",
       "scope": {
@@ -91,7 +55,64 @@
       "rationale": "The liquidityHorizon of MegaUSD’s exact directly-held USDC and USDtb reserve slices is not published. Current transparency discloses balances by custodian address, but not each custodial holding’s conversion/withdrawal SLA or restrictions. Underlying USDC/USDtb liquidity and BUIDL marketing do not establish the local MegaUSD reserve-position unwind horizon."
     },
     {
-      "_order": 603,
+      "id": "uw-usdm-mega-69c298bba1b19f35",
+      "assetId": "usdm-mega",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:40d656af6305e082a014dfa1",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:c02c4760d60acd4859e9a57d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce984869185ff1dccd68a70d",
+        "surface:a5db31fb6ab6dd2388c43ff2",
+        "surface:3c342b32db165edf8acc799c",
+        "surface:f7cc22fe2037e2e744e584bd",
+        "surface:8c21b85c466eb444ad17eb93",
+        "surface:3eb37af567dad4687447b979",
+        "surface:78203337a03c65bcbc2a8bb2"
+      ],
+      "rationale": "The liquidityHorizon of MegaUSD’s exact directly-held USDC and USDtb reserve slices is not published. Current transparency discloses balances by custodian address, but not each custodial holding’s conversion/withdrawal SLA or restrictions. Underlying USDC/USDtb liquidity and BUIDL marketing do not establish the local MegaUSD reserve-position unwind horizon."
+    },
+    {
+      "id": "uw-usdm-mega-db8aa0b8e89f8ea1",
+      "assetId": "usdm-mega",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdm-mega:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:2c69f0ae738efe9e5046aa57"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce984869185ff1dccd68a70d",
+        "surface:a5db31fb6ab6dd2388c43ff2",
+        "surface:3c342b32db165edf8acc799c",
+        "surface:f7cc22fe2037e2e744e584bd",
+        "surface:8c21b85c466eb444ad17eb93",
+        "surface:3eb37af567dad4687447b979",
+        "surface:78203337a03c65bcbc2a8bb2"
+      ],
+      "rationale": "The exact same-notional issuer redemption cost is not publicly disclosed. Both governing agreements defer applicable fees to transaction confirmation, with separate gas and institution costs; the public application requires a whitelisted wallet. No public numerical schedule or computable fee formula was located. No zero fee is inferred."
+    },
+    {
       "id": "uw-usdm-mega-f9e2d9c51403778e",
       "assetId": "usdm-mega",
       "scope": {
@@ -121,7 +142,6 @@
       "rationale": "MegaUSD publishes current collateral balances and supply through its transparency API, but no documented whole-supply mint/burn-to-reserve reconciliation procedure, process operator and verified recurring cadence was found. A current reserve snapshot, collateral-gateway mint checks and upstream Ethena reporting do not establish this exact MegaUSD-native financial process."
     },
     {
-      "_order": 2069,
       "id": "xnd-20261106-usdm-mega-capacity",
       "assetId": "usdm-mega",
       "scope": {
@@ -145,61 +165,10 @@
         "surface:3eb37af567dad4687447b979"
       ],
       "rationale": "MegaUSD terms establish the exact direct USDm redemption to USDC or other supported assets for whitelisted Mint Users. Limits may be imposed, and service availability and timeliness are expressly unguaranteed. No numeric executable allowance, funded payout facility or committed completion bound is published in the re-opened agreement and terms; backing is not capacity."
-    },
-    {
-      "_order": 2404,
-      "id": "sw3-3a1-20261225-usdm-mega-exit-settlement",
-      "assetId": "usdm-mega",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdm-mega:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "MegaUSD (BVI) Ltd's Mint User Agreement (April 2026) and Terms of Service publish zero redemption settlement timeline or delivery SLA. Section 3 makes all redemption subject to 'whitelisting, compliance requirements, and MegaUSD's discretion', allows unilateral suspension or discontinuation without prior notice, and the warranty disclaimer expressly disclaims timeliness ('MEGAUSD DOES NOT WARRANT THAT SERVICES WILL BE UNINTERRUPTED, TIMELY, SECURE, OR ERROR-FREE').",
-      "sourcesRefs": [
-        "source:acd662c6259b395ce44aefb9",
-        "source:b179627ecef2d10f0fc94e8b"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:8c21b85c466eb444ad17eb93",
-        "surface:3eb37af567dad4687447b979"
-      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 637,
-      "id": "source:2c69f0ae738efe9e5046aa57",
-      "value": {
-        "url": "https://app.megausd.money/mint-agreement",
-        "observedAt": "2026-10-03T23:18:50Z",
-        "datumAsOf": null,
-        "location": "Section 3 Fees",
-        "excerpt": "Applicable fees will be disclosed prior to transaction confirmation.",
-        "assertion": "Transaction-time disclosure is promised, but the numerical redemption fee schedule/formula is not public."
-      }
-    },
-    {
-      "_order": 638,
-      "id": "source:c02c4760d60acd4859e9a57d",
-      "value": {
-        "url": "https://app.megausd.money/mint-agreement",
-        "observedAt": "2026-10-03T23:18:50Z",
-        "datumAsOf": null,
-        "location": "Section 3 Services",
-        "excerpt": "All services are subject to whitelisting, compliance requirements, and MegaUSD’s discretion.",
-        "assertion": "Direct services are conditional; no per-USDC/per-USDtb reserve-wallet liquidation horizon is stated."
-      }
-    },
-    {
-      "_order": 639,
       "id": "source:159113dbf0bce3d2b9428be2",
       "value": {
         "url": "https://app.megausd.money/terms",
@@ -211,19 +180,6 @@
       }
     },
     {
-      "_order": 2836,
-      "id": "source:a6e2394d111dd9bc1922992e",
-      "value": {
-        "url": "https://app.megausd.money/mint-agreement",
-        "observedAt": "2026-11-06T19:14:46Z",
-        "datumAsOf": null,
-        "location": "Section 3; Transaction Limits and Service Availability; last updated April 2026",
-        "excerpt": "MegaUSD may establish limits on the size or number of transactions during any specified time period.",
-        "assertion": "Direct mint-user redemption is documented with discretionary transaction limits and no published quantitative ceiling or completion commitment."
-      }
-    },
-    {
-      "_order": 2837,
       "id": "source:1bc00c860e81faa1420517e1",
       "value": {
         "url": "https://app.megausd.money/terms",
@@ -235,7 +191,28 @@
       }
     },
     {
-      "_order": 3465,
+      "id": "source:2c69f0ae738efe9e5046aa57",
+      "value": {
+        "url": "https://app.megausd.money/mint-agreement",
+        "observedAt": "2026-10-03T23:18:50Z",
+        "datumAsOf": null,
+        "location": "Section 3 Fees",
+        "excerpt": "Applicable fees will be disclosed prior to transaction confirmation.",
+        "assertion": "Transaction-time disclosure is promised, but the numerical redemption fee schedule/formula is not public."
+      }
+    },
+    {
+      "id": "source:a6e2394d111dd9bc1922992e",
+      "value": {
+        "url": "https://app.megausd.money/mint-agreement",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "Section 3; Transaction Limits and Service Availability; last updated April 2026",
+        "excerpt": "MegaUSD may establish limits on the size or number of transactions during any specified time period.",
+        "assertion": "Direct mint-user redemption is documented with discretionary transaction limits and no published quantitative ceiling or completion commitment."
+      }
+    },
+    {
       "id": "source:acd662c6259b395ce44aefb9",
       "value": {
         "url": "https://app.megausd.money/mint-agreement",
@@ -247,7 +224,6 @@
       }
     },
     {
-      "_order": 3466,
       "id": "source:b179627ecef2d10f0fc94e8b",
       "value": {
         "url": "https://app.megausd.money/terms",
@@ -257,43 +233,47 @@
         "excerpt": "Governs general platform use and defers direct minting/redemption to the Mint User Agreement without establishing a settlement timeline.",
         "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdm-mega."
       }
+    },
+    {
+      "id": "source:c02c4760d60acd4859e9a57d",
+      "value": {
+        "url": "https://app.megausd.money/mint-agreement",
+        "observedAt": "2026-10-03T23:18:50Z",
+        "datumAsOf": null,
+        "location": "Section 3 Services",
+        "excerpt": "All services are subject to whitelisting, compliance requirements, and MegaUSD’s discretion.",
+        "assertion": "Direct services are conditional; no per-USDC/per-USDtb reserve-wallet liquidation horizon is stated."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 1711,
-      "id": "surface:ce984869185ff1dccd68a70d",
-      "value": "https://megausd.money/"
-    },
-    {
-      "_order": 1712,
-      "id": "surface:a5db31fb6ab6dd2388c43ff2",
-      "value": "https://docs.megaeth.com/llms.txt"
-    },
-    {
-      "_order": 1713,
       "id": "surface:3c342b32db165edf8acc799c",
       "value": "https://app.megausd.money/"
     },
     {
-      "_order": 1714,
-      "id": "surface:f7cc22fe2037e2e744e584bd",
-      "value": "https://app.megausd.money/api/transparency/backing-and-supply-current"
-    },
-    {
-      "_order": 1715,
-      "id": "surface:8c21b85c466eb444ad17eb93",
-      "value": "https://app.megausd.money/mint-agreement"
-    },
-    {
-      "_order": 1716,
       "id": "surface:3eb37af567dad4687447b979",
       "value": "https://app.megausd.money/terms"
     },
     {
-      "_order": 1717,
       "id": "surface:78203337a03c65bcbc2a8bb2",
       "value": "https://etherscan.io/address/0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
+    },
+    {
+      "id": "surface:8c21b85c466eb444ad17eb93",
+      "value": "https://app.megausd.money/mint-agreement"
+    },
+    {
+      "id": "surface:a5db31fb6ab6dd2388c43ff2",
+      "value": "https://docs.megaeth.com/llms.txt"
+    },
+    {
+      "id": "surface:ce984869185ff1dccd68a70d",
+      "value": "https://megausd.money/"
+    },
+    {
+      "id": "surface:f7cc22fe2037e2e744e584bd",
+      "value": "https://app.megausd.money/api/transparency/backing-and-supply-current"
     }
   ]
 }

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 159,
       "assetId": "steakusdt-steakhouse",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-21",

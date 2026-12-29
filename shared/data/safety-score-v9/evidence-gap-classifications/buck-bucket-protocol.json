@@ -1,7 +1,34 @@
 {
   "entries": [
     {
-      "_order": 1433,
+      "id": "buck-bucket-protocol-exit-cost-20261123",
+      "assetId": "buck-bucket-protocol",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:buck-bucket-protocol:psm-swap",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:e729a18f15a97d65a86a1104",
+        "source:a38ed007b96c7947dbf5973b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:24de45467708297d41f558f9",
+        "surface:fea1d3a01c969e22e70672d8",
+        "surface:3c1569b42018cdf2b2fb7168",
+        "surface:751b73221ab948f4b362c467",
+        "surface:5c5b72df8d293b3e173eb6a4"
+      ],
+      "rationale": "No current legacy BUCK direct PSM fee schedule or complete BUCK-to-stablecoin all-in exit cost bound is published in Bucket Protocol's documentation. The entire V2 documentation index (docs.bucketprotocol.io/llms.txt, technical-resources.md, usdb-peg.md, what-is-usdb.md) documents only V2 USDB contracts and the 0.30% USDB PSM OUT tariff, while bucket-upgrade-and-migration.md documents only fee-free 1:1 BUCK-to-USDB migration (SUI gas excluded) without publishing a direct legacy BUCK PSM tariff or all-in multi-hop cost bound."
+    },
+    {
       "id": "campaign-L69ReUSD-buck-current-composition",
       "assetId": "buck-bucket-protocol",
       "scope": {
@@ -29,7 +56,6 @@
       "rationale": "The accessible current issuer corpus does not publish a complete priced portfolio for the exact legacy BUCK liability. Existing sidecar inventory is dated 2026-07-27, with 100% unresolved group-level exposure including heterogeneous CDP assets, unallocated stablecoin balances and LP face values with unestablished circular BUCK content. Neither current V2 USDB disclosures nor later raw object counts supplies the missing current valued constituents. No stale weights, zero mint ceilings or migration terms are used as a new solvency composition."
     },
     {
-      "_order": 1434,
       "id": "campaign-L69ReUSD-buck-oracle-tier",
       "assetId": "buck-bucket-protocol",
       "scope": {
@@ -56,40 +82,10 @@
         "surface:6b73c3660429935009bd29ec"
       ],
       "rationale": "Existing independently pinned branch identities, stored timestamps, thresholds and MCR facts are preserved. The retrieved current issuer sources do not disclose the authenticated deployed V1 code and complete current branch/upstream binding needed to establish an aggregate oracle quality tier. Interface abort bodies and V2 Oracle addresses are not deployed V1 execution evidence. No favorable tier or refresh of historical branch dates is authored."
-    },
-    {
-      "_order": 2123,
-      "id": "buck-bucket-protocol-exit-cost-20261123",
-      "assetId": "buck-bucket-protocol",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "cost",
-        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:buck-bucket-protocol:psm-swap",
-        "exposureId": null,
-        "requiredDatum": "cost"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-23T23:25:00Z",
-      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
-      "sourcesRefs": [
-        "source:e729a18f15a97d65a86a1104",
-        "source:a38ed007b96c7947dbf5973b"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:24de45467708297d41f558f9",
-        "surface:fea1d3a01c969e22e70672d8",
-        "surface:3c1569b42018cdf2b2fb7168",
-        "surface:751b73221ab948f4b362c467",
-        "surface:5c5b72df8d293b3e173eb6a4"
-      ],
-      "rationale": "No current legacy BUCK direct PSM fee schedule or complete BUCK-to-stablecoin all-in exit cost bound is published in Bucket Protocol's documentation. The entire V2 documentation index (docs.bucketprotocol.io/llms.txt, technical-resources.md, usdb-peg.md, what-is-usdb.md) documents only V2 USDB contracts and the 0.30% USDB PSM OUT tariff, while bucket-upgrade-and-migration.md documents only fee-free 1:1 BUCK-to-USDB migration (SUI gas excluded) without publishing a direct legacy BUCK PSM tariff or all-in multi-hop cost bound."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 1671,
       "id": "source:43f24ba82a8696bfb7a39c6f",
       "value": {
         "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md",
@@ -101,7 +97,6 @@
       }
     },
     {
-      "_order": 1672,
       "id": "source:78c55729beed9679ac5d0678",
       "value": {
         "url": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md",
@@ -113,19 +108,6 @@
       }
     },
     {
-      "_order": 1673,
-      "id": "source:8cb7c6376c1c72e8d15f71db",
-      "value": {
-        "url": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md",
-        "observedAt": "2026-10-10T23:34:20Z",
-        "datumAsOf": null,
-        "location": "Bucket SDK and Mainnet Interface / Oracle",
-        "excerpt": "The Bucket SDK links the v2 branch; Oracle: 0xf2ab9aa60c5e879675351a1a89f47131de9dea7cc927327dd0e7282e295c7f5e.",
-        "assertion": "The current issuer publishes a V2 oracle package rather than an authenticated current implementation and branch-binding census for legacy BUCK V1. That newer package cannot establish V1 oracle quality."
-      }
-    },
-    {
-      "_order": 1674,
       "id": "source:7aa8193274fc4823e8f625ba",
       "value": {
         "url": "https://github.com/Bucket-Protocol/bucket-interface/blob/main/bucket-protocol/sources/bucket.move",
@@ -137,19 +119,17 @@
       }
     },
     {
-      "_order": 3025,
-      "id": "source:e729a18f15a97d65a86a1104",
+      "id": "source:8cb7c6376c1c72e8d15f71db",
       "value": {
-        "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md",
-        "observedAt": "2026-11-23T23:17:00Z",
+        "url": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md",
+        "observedAt": "2026-10-10T23:34:20Z",
         "datumAsOf": null,
-        "location": "Old positions -> New positions & Costs & requirements",
-        "excerpt": "| BUCK | USDB | 1:1 via Migrate | No fee (gas only) | ... Protocol migration fee: None (all flows above are fee-free from the protocol). Network fee: You need some $SUI for gas.",
-        "assertion": "Bucket's migration guide documents only fee-free 1:1 BUCK-to-USDB migration (excluding SUI gas) and publishes no direct legacy BUCK-to-stablecoin PSM fee schedule."
+        "location": "Bucket SDK and Mainnet Interface / Oracle",
+        "excerpt": "The Bucket SDK links the v2 branch; Oracle: 0xf2ab9aa60c5e879675351a1a89f47131de9dea7cc927327dd0e7282e295c7f5e.",
+        "assertion": "The current issuer publishes a V2 oracle package rather than an authenticated current implementation and branch-binding census for legacy BUCK V1. That newer package cannot establish V1 oracle quality."
       }
     },
     {
-      "_order": 3026,
       "id": "source:a38ed007b96c7947dbf5973b",
       "value": {
         "url": "https://docs.bucketprotocol.io/mechanism/usdb-peg.md",
@@ -159,48 +139,51 @@
         "excerpt": "PSM OUT (USDB -> stablecoin) | USDC, suiUSDT | 0.30%",
         "assertion": "The published 0.30% PSM OUT fee applies specifically to V2 USDB -> USDC/suiUSDT, not to legacy BUCK."
       }
+    },
+    {
+      "id": "source:e729a18f15a97d65a86a1104",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "Old positions -> New positions & Costs & requirements",
+        "excerpt": "| BUCK | USDB | 1:1 via Migrate | No fee (gas only) | ... Protocol migration fee: None (all flows above are fee-free from the protocol). Network fee: You need some $SUI for gas.",
+        "assertion": "Bucket's migration guide documents only fee-free 1:1 BUCK-to-USDB migration (excluding SUI gas) and publishes no direct legacy BUCK-to-stablecoin PSM fee schedule."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2876,
-      "id": "surface:5c5b72df8d293b3e173eb6a4",
-      "value": "https://docs.bucketprotocol.io/llms.txt"
-    },
-    {
-      "_order": 2877,
       "id": "surface:24de45467708297d41f558f9",
       "value": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md"
     },
     {
-      "_order": 2878,
-      "id": "surface:751b73221ab948f4b362c467",
-      "value": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md"
-    },
-    {
-      "_order": 2879,
       "id": "surface:28270f0da5a45792644d6c56",
       "value": "https://github.com/Bucket-Protocol/bucket-interface/tree/5215a1e65107406b71acdae78dc7cfb96ba45789"
     },
     {
-      "_order": 2880,
-      "id": "surface:d5d0bb71d17e1849665de35e",
-      "value": "https://github.com/Bucket-Protocol/bucket-interface/tree/main/bucket-protocol"
+      "id": "surface:3c1569b42018cdf2b2fb7168",
+      "value": "https://docs.bucketprotocol.io/introduction/what-is-usdb.md"
     },
     {
-      "_order": 2881,
+      "id": "surface:5c5b72df8d293b3e173eb6a4",
+      "value": "https://docs.bucketprotocol.io/llms.txt"
+    },
+    {
       "id": "surface:6b73c3660429935009bd29ec",
       "value": "https://github.com/Bucket-Protocol/bucket-interface/blob/main/bucket-protocol/sources/bucket.move"
     },
     {
-      "_order": 3690,
-      "id": "surface:fea1d3a01c969e22e70672d8",
-      "value": "https://docs.bucketprotocol.io/mechanism/usdb-peg.md"
+      "id": "surface:751b73221ab948f4b362c467",
+      "value": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md"
     },
     {
-      "_order": 3691,
-      "id": "surface:3c1569b42018cdf2b2fb7168",
-      "value": "https://docs.bucketprotocol.io/introduction/what-is-usdb.md"
+      "id": "surface:d5d0bb71d17e1849665de35e",
+      "value": "https://github.com/Bucket-Protocol/bucket-interface/tree/main/bucket-protocol"
+    },
+    {
+      "id": "surface:fea1d3a01c969e22e70672d8",
+      "value": "https://docs.bucketprotocol.io/mechanism/usdb-peg.md"
     }
   ]
 }

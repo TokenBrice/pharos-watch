@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 345,
       "assetId": "audm-mento",
       "archetype": "shared-reserve",
       "reviewedAt": "2026-10-01",

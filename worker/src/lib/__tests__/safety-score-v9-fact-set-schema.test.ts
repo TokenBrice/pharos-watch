@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { stableJsonStringifyV1 as stableJson } from "@shared/lib/stable-json";
 import { createV9PublicationAssetCompactor, createV9PublicationResearchHashRebinder, safeParseV9AssetFactsV3 } from "@shared/lib/safety-score-v9/compile";
 import { RejectionSchema, SafetyScoreV9FactSetExtensionV2Schema as ExtensionSchema } from "../safety-score-v9/fact-set-schema";
@@ -294,7 +294,13 @@ describe("per-asset extension compilation", () => {
     rows[0] = { ...rows[0]!, launchedAtSec: -1 };
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: rows });
     const full = compileIsolated(fixedInput, extension);
-    const streamed = compileStream(fixedInput, { ...source, *assets() { yield* rows; } });
+    const logQuarantine = vi.fn();
+    const streamed = compileStream(fixedInput, { ...source, *assets() { yield* rows; } }, undefined, undefined, logQuarantine);
+    expect(logQuarantine).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      event: "safety_score_v9_asset_quarantined",
+      level: "warn",
+      metadata: expect.objectContaining({ assetId: "alpha", stage: "extension-admission", code: "fact-validation-failed" }),
+    }));
     expect(streamed.quarantines).toEqual(full.quarantines);
     expect(streamed.quarantines).toEqual([expect.objectContaining({ assetId: "alpha", code: "fact-validation-failed" })]);
     expect(stableJson(streamed.factSet)).toBe(stableJson(full.factSet));

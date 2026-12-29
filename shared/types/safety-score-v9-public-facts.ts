@@ -6,7 +6,7 @@ import {
   V9EvidenceLevelSchema,
   V9ReasonCodeSchema,
   type V9ReasonCode,
-} from "./safety-score-v9";
+} from "./safety-score-v9-vocabulary";
 import { compareText } from "./safety-score-v9-fact-primitives";
 import { V9_ACCESS_POSTURE_FIELDS, V9_PUBLIC_EVIDENCE_RESPONSIBILITIES } from "./safety-score-v9-vocabulary";
 import { V9AccessFreezeExposureSchema, V9AccessGovernanceSchema, V9AccessPostureFieldSchema } from "./safety-score-v9-vocabulary";
@@ -15,7 +15,7 @@ import { V9AccessPrimaryExitSchema, V9AccessTransferSchema } from "./safety-scor
 import { V9_GRADE_THRESHOLDS } from "./safety-score-v9-grade";
 import { V9AccessLookthroughSummarySchema } from "./safety-score-v9-access-lookthrough";
 import { causeGapRefs, V9EvidenceCauseSchema, V9PillarCauseShape, V9ScoringDispositionSchema } from "./safety-score-v9-public-causes";
-import methodologyPolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 
 // Canonical ordering is a determinism-digest input; it has one definition.
 import { issue, BaseInputGenerationIdSchema, ScoreSchema, Sha256Schema } from "./safety-schema-primitives";
@@ -39,13 +39,12 @@ if (cMinusThreshold === undefined) {
 export const C_MINUS_MIN_SCORE = cMinusThreshold.min;
 // Validation projects the policy authority without parsing a second policy envelope.
 export const DANGER_PEG_MULTIPLIER_FLOOR =
-  methodologyPolicy.semantic.formula.danger.adverseAttributionPegMultiplierFloor;
+  V9_POLICY_CONTRACT.adverseAttributionPegMultiplierFloor;
 // C/U treatment is numeric unless the registered reason is diagnostic; the
 // minimum-track-record exception remains a ceiling. Read the registry authority,
 // not the retired evidence-cap classification, without importing shared/lib.
-const V9_BOUNDED_ATTRIBUTION_REASON_CODES = methodologyPolicy.reasonRegistry
-  .filter((reason) => reason.defaultTreatment !== "diagnostic")
-  .map((reason) => V9ReasonCodeSchema.parse(reason.code));
+const V9_BOUNDED_ATTRIBUTION_REASON_CODES = V9_POLICY_CONTRACT.boundedAttributionReasonCodes
+  .map((code) => V9ReasonCodeSchema.parse(code));
 export const V9_BOUNDED_ATTRIBUTION_REASON_CODE_SET =
   new Set<V9ReasonCode>(V9_BOUNDED_ATTRIBUTION_REASON_CODES);
 

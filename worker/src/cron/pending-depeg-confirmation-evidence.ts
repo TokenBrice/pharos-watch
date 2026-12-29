@@ -1,7 +1,7 @@
 import { getClockedTradedNativeQuote, independenceKey, isIndependentDexObservation, isIndependentVenue, knownPoolVenue } from "../lib/peg-reference-admission/reference-policy";
 import { selectIndependentChallengerPools } from "../lib/dex-liquidity-price-lineage";
 import { normalizePegType } from "@shared/lib/peg-rates";
-import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_FRESHNESS_SEC, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_FRESHNESS_SEC, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { matchesCuratedBinanceAsset } from "@shared/lib/pricing-provider-config";
 import { CIRCUIT_SOURCE, USER_AGENT } from "../lib/constants";
 import { divergingProtocolGroupsOutvote, POOL_CHALLENGE_HIGH_TVL_USD, POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";

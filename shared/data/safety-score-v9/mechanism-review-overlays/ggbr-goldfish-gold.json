@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 146,
       "assetId": "ggbr-goldfish-gold",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-09-09",

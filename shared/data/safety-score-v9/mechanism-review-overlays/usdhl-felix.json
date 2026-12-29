@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 418,
       "assetId": "usdhl-felix",
       "archetype": "tbill",
       "reviewedAt": "2026-11-27T10:49:26Z",

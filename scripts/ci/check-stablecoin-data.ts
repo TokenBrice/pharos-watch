@@ -25,7 +25,7 @@ import { hasRuntimeOnchainSupplyPath, REVIEWED_ONCHAIN_SUPPLY_PLANS, selectCurat
 import type { DeadStablecoin } from "@shared/types/cemetery";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { LISTING_CLASS_VALUES } from "@shared/types/stablecoin-taxonomy";
-import { NativeBankDenomSchema } from "@shared/types/stablecoin-meta-primitives";
+import { NativeBankDenomSchema } from "@shared/types/deployment-primitives";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { MANIFEST_SOURCES } from "@shared/data/live-reserves/independent-assurance";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";

@@ -1,4 +1,4 @@
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import type { LiveReserveAdapterKey } from "@shared/types/live-reserves";
 import type { AdapterFn, ReserveAdapterDefinition } from "./types";
 
@@ -147,7 +147,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS = Object.fromEntries(
 ) as Record<LiveReserveAdapterKey, AdapterFn>;
 
 const ADAPTERS = new Map<string, ReserveAdapterDefinition>(keys.map((key) => {
-  const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[key];
+  const definition = LIVE_RESERVE_ADAPTER_METADATA[key];
   const { fetch, fallbackInputRole } = entries[key];
   return [key, {
     key, fetch,

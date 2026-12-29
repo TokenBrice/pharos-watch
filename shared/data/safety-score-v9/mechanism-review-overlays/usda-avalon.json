@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 220,
       "assetId": "usda-avalon",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

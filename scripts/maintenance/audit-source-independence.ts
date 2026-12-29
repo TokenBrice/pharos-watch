@@ -4,7 +4,7 @@ import { ReserveSliceSchema } from "@shared/types/reserves";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapter-descriptors";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import {
   BINANCE_MARKETS,
   BITSTAMP_MARKETS,
@@ -166,7 +166,7 @@ export function buildSourceIndependenceReport(
       (detailProviderCounts[coin.detailProvider ?? "unspecified"] ?? 0) + 1;
     if (config) {
       adapterCounts.set(config.adapter, (adapterCounts.get(config.adapter) ?? 0) + 1);
-      const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[config.adapter];
+      const definition = LIVE_RESERVE_ADAPTER_METADATA[config.adapter];
       evidenceCounts[definition.evidenceClass] += 1;
       const provider = primaryUpstreamProvider(coin);
       if (provider) {
@@ -199,7 +199,7 @@ export function buildSourceIndependenceReport(
 
   const adapterFamilies: AdapterFamilyConcentration[] = [...adapterCounts.entries()]
     .map(([adapter, activeCount]) => {
-      const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[adapter as keyof typeof LIVE_RESERVE_ADAPTER_DEFINITIONS];
+      const definition = LIVE_RESERVE_ADAPTER_METADATA[adapter as keyof typeof LIVE_RESERVE_ADAPTER_METADATA];
       return {
         adapter,
         activeCount,

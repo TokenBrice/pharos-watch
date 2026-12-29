@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 245,
       "assetId": "vusd-virtue",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

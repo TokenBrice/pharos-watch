@@ -4,7 +4,7 @@ import {
   DEX_FRESHNESS_SEC,
   DEX_PROTOCOL_SOURCE_FRESHNESS_SEC,
   DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { PSI_ELIGIBLE_META_BY_ID, PSI_HISTORICAL_IDS } from "@shared/lib/psi-eligible";
 import { WORKER_ACTIVE_IDS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";

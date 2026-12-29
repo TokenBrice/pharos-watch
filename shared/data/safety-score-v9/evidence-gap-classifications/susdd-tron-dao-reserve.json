@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 516,
       "id": "uw-susdd-tron-dao-reserve-c122c31bff8b344e",
       "assetId": "susdd-tron-dao-reserve",
       "scope": {
@@ -24,7 +23,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 571,
       "id": "source:7bc23b00ec286d5bd88bc987",
       "value": {
         "url": "https://sourcify.dev/server/v2/contract/1/0xc5d6a7b61d18afa11435a889557b068bb9f29930?fields=compilation,sources,proxyResolution",
@@ -36,7 +34,6 @@
       }
     },
     {
-      "_order": 572,
       "id": "source:e324edff3dffb4beac44042c",
       "value": {
         "url": "https://sourcify.dev/server/v2/contract/56/0x8ba9da757d1d66c58b1ae7e2ed6c04087348a82d?fields=compilation,sources,proxyResolution",

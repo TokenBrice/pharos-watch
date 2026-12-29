@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 84,
       "assetId": "eursafo-spiko",
       "archetype": "ucits-trs-fund",
       "reviewedAt": "2026-10-01",

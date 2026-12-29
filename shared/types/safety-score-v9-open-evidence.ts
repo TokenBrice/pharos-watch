@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { issue, UnixSecondsSchema } from "./safety-schema-primitives";
-import { V9DocumentationReasonSchema, V9QualityPillarSchema, V9ReasonCodeSchema } from "./safety-score-v9";
+import { V9DocumentationReasonSchema, V9QualityPillarSchema, V9ReasonCodeSchema } from "./safety-score-v9-vocabulary";
 import { canonicalTextArray, V9EvidenceResponsibilitySchema } from "./safety-score-v9-fact-primitives";
 import { isUniqueSorted, RESPONSIBILITIES } from "./safety-score-v9-public-facts";
 

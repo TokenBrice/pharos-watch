@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 309,
       "assetId": "rusd-reservoir",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-07-27",

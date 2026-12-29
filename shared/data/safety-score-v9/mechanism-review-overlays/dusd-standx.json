@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 321,
       "assetId": "dusd-standx",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-29",

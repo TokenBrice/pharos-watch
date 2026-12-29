@@ -1,6 +1,7 @@
 import { SafetyScoreIndexSchema } from "@shared/types/safety-score-index";
 import { ScorecardPillarRatingsSchema, type ScorecardPillarRatings } from "@shared/types/social-scorecard";
-import { V9PublicationHealthSchema, type V9PublicationHealth, type SafetyGradesResponse } from "@shared/types/report-cards-v9";
+import type { SafetyGradesResponse } from "@shared/types/report-cards-v9";
+import { V9PublicationHealthSchema, type V9PublicationHealth } from "@shared/types/safety-score-v9-publication-health";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
 import { safetyScorePublicationIdentitiesMatch } from "@shared/lib/safety-score-publication";
 import {

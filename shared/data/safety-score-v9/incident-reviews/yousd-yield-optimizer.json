@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 57,
       "incidentId": "yousd-2026-01-12-harvest-swap-reserve-shortfall",
       "assetId": "yousd-yield-optimizer",
       "domain": "operational",
@@ -60,7 +59,6 @@
       }
     },
     {
-      "_order": 58,
       "incidentId": "yousd-2026-03-22-resolv-rlp-holder-exit-impairment",
       "assetId": "yousd-yield-optimizer",
       "domain": "peg",

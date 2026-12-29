@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 150,
       "assetId": "mim-abracadabra",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 375,
       "assetId": "senpyusdprimev2-sentora",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

@@ -312,4 +312,18 @@ describe("runtime reachability policies", () => {
     expect(result.configurationErrors).toEqual([]);
     expect(result.violations).toEqual([]);
   });
+
+  it.each([
+    ["shared/data/stablecoins/coins/usdc-circle.json", "@shared/data/stablecoins/coins/usdc-circle.json"],
+    ["shared/data/stablecoins/domains/risk-review/usdc-circle.json", "@shared/data/stablecoins/domains/risk-review/usdc-circle.json"],
+  ] as const)("rejects raw stablecoin shard runtime imports from Worker entrypoints: %s", async (forbidden, specifier) => {
+    const root = writeFiles({
+      "worker/src/index.ts": 'export { adapter } from "./adapter";\n',
+      "worker/src/index.heavy.ts": OK,
+      "worker/src/adapter.ts": `import raw from "${specifier}";\nexport const adapter = raw;\n`,
+      [forbidden]: '{"id":"usdc-circle"}\n',
+    });
+    const result = await checkValidPolicy(root, "raw-stablecoin-shards");
+    expect(result.violations).toContainEqual({ entrypoint: "worker/src/index.ts", forbidden, kind: "reachable" });
+  });
 });

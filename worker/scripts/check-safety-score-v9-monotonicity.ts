@@ -52,6 +52,7 @@
  *      published. Require adverse evidence loss and pillar movement, except
  *      when every expired book retains its ceiling. `--only-extended` runs 8 to 11 alone.
  */
+import { logWorkerEvent } from "../src/lib/structured-log";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -1225,6 +1226,7 @@ async function runSweeps(
               sourceBaseInputGenerationId: fixedInput.baseInputGenerationId,
             };
     return buildSafetyScoreV9Candidate({
+      logQuarantine: logWorkerEvent,
       fixedInput,
       publishedAtSec: fixedInput.clockSec,
       allowRegistryMismatch: true,

@@ -4,7 +4,7 @@ import type { StatusHealthValue } from "./core";
 import { ActivePriceCoverageHealthSchema, StablecoinPublicationHealthSchema, StatusHealthValueSchema, StatusTransitionSchema } from "./core";
 import { CacheStatusSchema } from "./schema-primitives";
 import { FreshnessStatusSchema } from "@pharos/contracts/api-meta";
-import { V9PublicationHealthSchema } from "../report-cards-v9";
+import { V9PublicationHealthSchema } from "../safety-score-v9-publication-health";
 import {
   RESERVE_ALERT_SOURCE_STATE_VALUES,
   SAFETY_ALERT_SOURCE_STATE_VALUES,

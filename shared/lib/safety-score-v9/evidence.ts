@@ -1,13 +1,12 @@
 import {
-  V9EvidenceReferenceV2Schema,
   V9FactStatusV2Schema,
-  type V9EvidenceReferenceV2,
   type V9EvidenceResponsibility,
   type V9FactApplicability,
   type V9FactStatusV2,
   type V9ObservationState,
-  type V9AssetFactsV3,
-} from "../../types/safety-score-v9-facts";
+} from "../../types/safety-score-v9-fact-primitives";
+import { V9EvidenceReferenceV2Schema, type V9EvidenceReferenceV2 } from "../../types/safety-score-v9-fact-evidence";
+import type { V9AssetFactsV3 } from "../../types/safety-score-v9-facts";
 import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "../../types/date-primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "./policy";
 import {

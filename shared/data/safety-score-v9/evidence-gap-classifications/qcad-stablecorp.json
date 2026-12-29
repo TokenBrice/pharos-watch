@@ -1,35 +1,6 @@
 {
   "entries": [
     {
-      "_order": 834,
-      "id": "uw-qcad-stablecorp-37c67ff1bc8f9f91",
-      "assetId": "qcad-stablecorp",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:qcad-stablecorp:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-05T00:19:30Z",
-      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R39)",
-      "sourcesRefs": [
-        "source:db07e668d4d49c307bdecd77"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:44e99d2131dd84e4f3caecc3",
-        "surface:0ef188e8848edc2aeb9789ff",
-        "surface:df5143498f00a7353c7a2a3c",
-        "surface:c007ac23d1c0622806465d41",
-        "surface:ba61aafd3309f4dc9ab11994"
-      ],
-      "rationale": "Exact all-in same-notional redemption cost for the configured qualified-holder QCDT rail is not published. Operative terms 7.1 disclose zero current issuer/servicer fees, but 7.2 reserves participant-agreement bank charges and each redeemer bears its own bank costs; 6.3 assigns applicable taxes. The public schedule is therefore only a partial issuer-fee disclosure, not total executable USD cost. No public client/Purchase and Redemption Agreement fee ceiling or bank-size schedule was located."
-    },
-    {
-      "_order": 1252,
       "id": "campaign-lane41-qcad-stablecorp-redemption-capacity",
       "assetId": "qcad-stablecorp",
       "scope": {
@@ -55,7 +26,60 @@
       "rationale": "The current issuer FAQ and regulator decision identify conditional qualified-holder redemption and separate legacy arrangements, but publish no current executable same-notional capacity. Reserve totals or eventual rights do not supply immediate funded capacity. Existing documented route terms remain unchanged."
     },
     {
-      "_order": 1253,
+      "assetId": "qcad-stablecorp",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:97f1ec9e1f07937717b334a2",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-24T11:14:01Z",
+      "reviewer": "Pharos report renewal 2026-12-24",
+      "rationale": "Stablecorp does not publish the withdrawal terms of the Canadian-dollar deposits behind QCAD. The report for September 30, 2026 shows only that they sit in trust accounts at Canadian financial institutions, so no one-day access is assumed.",
+      "id": "gap:88bbdff1a4e9859fb5ff935e",
+      "sourcesRefs": [
+        "source:4b5c645ed6b5b9b64d08a73f",
+        "source:e8ed32051986fd136106da98"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ef188e8848edc2aeb9789ff",
+        "surface:b0054f2ef3299c5e124069d3",
+        "surface:ff76b283d0910ad000a2571a",
+        "surface:44e99d2131dd84e4f3caecc3"
+      ]
+    },
+    {
+      "assetId": "qcad-stablecorp",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:97f1ec9e1f07937717b334a2",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-24T11:14:01Z",
+      "reviewer": "Pharos report renewal 2026-12-24",
+      "rationale": "Stablecorp does not publish the longest maturity of the Canadian-dollar deposits behind QCAD. The report for September 30, 2026 shows only that the trust reserve is all Canadian currency in trust accounts. No zero-day assumption is made.",
+      "id": "gap:cebdb87b92a5f089cbc92e17",
+      "sourcesRefs": [
+        "source:4b5c645ed6b5b9b64d08a73f",
+        "source:e8ed32051986fd136106da98"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ef188e8848edc2aeb9789ff",
+        "surface:b0054f2ef3299c5e124069d3",
+        "surface:ff76b283d0910ad000a2571a",
+        "surface:44e99d2131dd84e4f3caecc3"
+      ]
+    },
+    {
       "id": "rs078-qcad-stablecorp-redemption-settlement-20261029",
       "assetId": "qcad-stablecorp",
       "scope": {
@@ -88,149 +112,35 @@
       "rationale": "The accepted-request-to-bank-credit deadline for QCAD offchain-issuer redemption is not published. The governing QCAD Terms and Conditions (issuer-linked T&C on stablecorp.ca; SEDAR+ record 194b25dd) fix the payment obligation and the Delivery condition in Section 4.5 but state no T+n window, business-day count or SLA; Section 4.3(2) leaves transaction limits to the Servicer's discretion, which is a queue-control fact rather than a published processing time. The OSC exemptive-relief decision paragraph 32 likewise orders only that the fiat amount be transferred after burning, with no timing. The issuer's sitemap corpus (home, transparency, news, legal) publishes no redemption timeline. This classification binds the current route scope only; the older campaign-lane41 entry of the same factor carries route key redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0, which no longer matches the captured route."
     },
     {
-      "_order": 2288,
+      "id": "uw-qcad-stablecorp-37c67ff1bc8f9f91",
       "assetId": "qcad-stablecorp",
       "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "maturity",
-        "routeKey": null,
-        "exposureId": "reserve:97f1ec9e1f07937717b334a2",
-        "requiredDatum": "maturityDaysMax"
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:qcad-stablecorp:offchain-issuer"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-24T11:14:01Z",
-      "reviewer": "Pharos report renewal 2026-12-24",
-      "rationale": "Stablecorp does not publish the longest maturity of the Canadian-dollar deposits behind QCAD. The report for September 30, 2026 shows only that the trust reserve is all Canadian currency in trust accounts. No zero-day assumption is made.",
-      "id": "gap:cebdb87b92a5f089cbc92e17",
+      "reviewedAt": "2026-10-05T00:19:30Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R39)",
       "sourcesRefs": [
-        "source:4b5c645ed6b5b9b64d08a73f",
-        "source:e8ed32051986fd136106da98"
+        "source:db07e668d4d49c307bdecd77"
       ],
       "searchedSurfacesRefs": [
+        "surface:44e99d2131dd84e4f3caecc3",
         "surface:0ef188e8848edc2aeb9789ff",
-        "surface:b0054f2ef3299c5e124069d3",
-        "surface:ff76b283d0910ad000a2571a",
-        "surface:44e99d2131dd84e4f3caecc3"
-      ]
-    },
-    {
-      "_order": 2289,
-      "assetId": "qcad-stablecorp",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:97f1ec9e1f07937717b334a2",
-        "requiredDatum": "liquidityHorizon"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-24T11:14:01Z",
-      "reviewer": "Pharos report renewal 2026-12-24",
-      "rationale": "Stablecorp does not publish the withdrawal terms of the Canadian-dollar deposits behind QCAD. The report for September 30, 2026 shows only that they sit in trust accounts at Canadian financial institutions, so no one-day access is assumed.",
-      "id": "gap:88bbdff1a4e9859fb5ff935e",
-      "sourcesRefs": [
-        "source:4b5c645ed6b5b9b64d08a73f",
-        "source:e8ed32051986fd136106da98"
+        "surface:df5143498f00a7353c7a2a3c",
+        "surface:c007ac23d1c0622806465d41",
+        "surface:ba61aafd3309f4dc9ab11994"
       ],
-      "searchedSurfacesRefs": [
-        "surface:0ef188e8848edc2aeb9789ff",
-        "surface:b0054f2ef3299c5e124069d3",
-        "surface:ff76b283d0910ad000a2571a",
-        "surface:44e99d2131dd84e4f3caecc3"
-      ]
+      "rationale": "Exact all-in same-notional redemption cost for the configured qualified-holder QCDT rail is not published. Operative terms 7.1 disclose zero current issuer/servicer fees, but 7.2 reserves participant-agreement bank charges and each redeemer bears its own bank costs; 6.3 assigns applicable taxes. The public schedule is therefore only a partial issuer-fee disclosure, not total executable USD cost. No public client/Purchase and Redemption Agreement fee ceiling or bank-size schedule was located."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 938,
-      "id": "source:db07e668d4d49c307bdecd77",
-      "value": {
-        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a",
-        "observedAt": "2026-10-05T00:19:30Z",
-        "datumAsOf": null,
-        "location": "Article 7, section 7.2, p.11",
-        "excerpt": "QCDT and the Servicer will not pass on their own banking fees except as explicitly outlined in any Purchase and Redemption Agreement.",
-        "assertion": "Zero issuer fee in 7.1 does not establish all-in same-notional cost: customer bank and participant-agreement charges remain unspecified."
-      }
-    },
-    {
-      "_order": 1378,
-      "id": "source:ee93fa32bbd4dcea7c6c7131",
-      "value": {
-        "url": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust",
-        "observedAt": "2026-10-09T10:40:12Z",
-        "datumAsOf": "2025-11-20",
-        "location": "Representations 24-25 and 49",
-        "excerpt": "Qualified Holders may, subject to certain conditions, redeem their QCAD Tokens for the Reference Value from the Filer through the Servicer.",
-        "assertion": "Conditional qualified-holder entitlement does not disclose immediate executable same-notional redemption capacity."
-      }
-    },
-    {
-      "_order": 1379,
-      "id": "source:5a8c86c48c7f7968224031f0",
-      "value": {
-        "url": "https://stablecorp.ca/",
-        "observedAt": "2026-10-09T10:40:12Z",
-        "datumAsOf": "2026-09-18",
-        "location": "FAQ: Who can use QCAD? and Legacy QCAD Tokens Issued Prior to the Prospectus",
-        "excerpt": "Any qualified holder who has an account with an authorized partner or Stablecorp can use QCAD.",
-        "assertion": "The issuer describes holder access and separate legacy redemption, without an executable quantity or daily redemption facility limit."
-      }
-    },
-    {
-      "_order": 2075,
-      "id": "source:939b8eeca4e1311c734759d9",
-      "value": {
-        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": null,
-        "location": "Article 4 REDEMPTION, Section 4.5 Completion of Redemption",
-        "excerpt": "Payment by QCDT of the Reference Value in respect of Subject QCAD Tokens will be made in CAD to the account in Canada designated in the Redemption Request against Delivery to the Servicer, on behalf of QCDT, of the Subject QCAD Tokens.",
-        "assertion": "The governing redemption terms state the payment obligation and its condition but publish no completion deadline, settlement window or service level."
-      }
-    },
-    {
-      "_order": 2076,
-      "id": "source:fed16c74abf61e27ac5fe1f1",
-      "value": {
-        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": null,
-        "location": "Section 4.3 Declining to Act, subsection (2)",
-        "excerpt": "The Servicer may, in its discretion, establish daily, weekly or monthly transaction limits, applicable for individual Redeemers, groups or classes of Redeemers, or all Redeemers. If such limits are established, the Servicer shall notify the affected Redeemers.",
-        "assertion": "Processing volume is expressly discretionary and noticed case by case, so the terms supply no committed request-to-payment timing."
-      }
-    },
-    {
-      "_order": 2077,
-      "id": "source:912c9ff440943321ca40eae7",
-      "value": {
-        "url": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": "2025-11-20",
-        "location": "Paragraph 32, Minting and Burning of QCAD Tokens",
-        "excerpt": "Following the burning process, the equivalent amount of fiat currency will be transferred to the Authorized Participant or Qualified Holder.",
-        "assertion": "The regulator-recorded redemption sequence has no accepted-request-to-bank-credit deadline."
-      }
-    },
-    {
-      "_order": 2078,
-      "id": "source:96dae0d74f615342a52e37f9",
-      "value": {
-        "url": "https://stablecorp.ca/transparency",
-        "observedAt": "2026-10-29T19:27:00Z",
-        "datumAsOf": null,
-        "location": "Redemption tile",
-        "excerpt": "QCAD can be minted or redeemed by authorized partners",
-        "assertion": "The transparency page describes partner-only redemption without any timing, queue position or capacity term."
-      }
-    },
-    {
-      "_order": 3454,
       "id": "source:4b5c645ed6b5b9b64d08a73f",
       "value": {
         "url": "https://stablecorp.ca/transparency",
@@ -242,7 +152,61 @@
       }
     },
     {
-      "_order": 3296,
+      "id": "source:5a8c86c48c7f7968224031f0",
+      "value": {
+        "url": "https://stablecorp.ca/",
+        "observedAt": "2026-10-09T10:40:12Z",
+        "datumAsOf": "2026-09-18",
+        "location": "FAQ: Who can use QCAD? and Legacy QCAD Tokens Issued Prior to the Prospectus",
+        "excerpt": "Any qualified holder who has an account with an authorized partner or Stablecorp can use QCAD.",
+        "assertion": "The issuer describes holder access and separate legacy redemption, without an executable quantity or daily redemption facility limit."
+      }
+    },
+    {
+      "id": "source:912c9ff440943321ca40eae7",
+      "value": {
+        "url": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust",
+        "observedAt": "2026-10-29T19:27:00Z",
+        "datumAsOf": "2025-11-20",
+        "location": "Paragraph 32, Minting and Burning of QCAD Tokens",
+        "excerpt": "Following the burning process, the equivalent amount of fiat currency will be transferred to the Authorized Participant or Qualified Holder.",
+        "assertion": "The regulator-recorded redemption sequence has no accepted-request-to-bank-credit deadline."
+      }
+    },
+    {
+      "id": "source:939b8eeca4e1311c734759d9",
+      "value": {
+        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a",
+        "observedAt": "2026-10-29T19:27:00Z",
+        "datumAsOf": null,
+        "location": "Article 4 REDEMPTION, Section 4.5 Completion of Redemption",
+        "excerpt": "Payment by QCDT of the Reference Value in respect of Subject QCAD Tokens will be made in CAD to the account in Canada designated in the Redemption Request against Delivery to the Servicer, on behalf of QCDT, of the Subject QCAD Tokens.",
+        "assertion": "The governing redemption terms state the payment obligation and its condition but publish no completion deadline, settlement window or service level."
+      }
+    },
+    {
+      "id": "source:96dae0d74f615342a52e37f9",
+      "value": {
+        "url": "https://stablecorp.ca/transparency",
+        "observedAt": "2026-10-29T19:27:00Z",
+        "datumAsOf": null,
+        "location": "Redemption tile",
+        "excerpt": "QCAD can be minted or redeemed by authorized partners",
+        "assertion": "The transparency page describes partner-only redemption without any timing, queue position or capacity term."
+      }
+    },
+    {
+      "id": "source:db07e668d4d49c307bdecd77",
+      "value": {
+        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a",
+        "observedAt": "2026-10-05T00:19:30Z",
+        "datumAsOf": null,
+        "location": "Article 7, section 7.2, p.11",
+        "excerpt": "QCDT and the Servicer will not pass on their own banking fees except as explicitly outlined in any Purchase and Redemption Agreement.",
+        "assertion": "Zero issuer fee in 7.1 does not establish all-in same-notional cost: customer bank and participant-agreement charges remain unspecified."
+      }
+    },
+    {
       "id": "source:e8ed32051986fd136106da98",
       "value": {
         "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81",
@@ -252,53 +216,66 @@
         "excerpt": "Canadian currency 100% $1,774,672.34",
         "assertion": "The reserve is all Canadian currency in trust accounts. The report gives no withdrawal terms or maturities for those accounts."
       }
+    },
+    {
+      "id": "source:ee93fa32bbd4dcea7c6c7131",
+      "value": {
+        "url": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust",
+        "observedAt": "2026-10-09T10:40:12Z",
+        "datumAsOf": "2025-11-20",
+        "location": "Representations 24-25 and 49",
+        "excerpt": "Qualified Holders may, subject to certain conditions, redeem their QCAD Tokens for the Reference Value from the Filer through the Servicer.",
+        "assertion": "Conditional qualified-holder entitlement does not disclose immediate executable same-notional redemption capacity."
+      }
+    },
+    {
+      "id": "source:fed16c74abf61e27ac5fe1f1",
+      "value": {
+        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a",
+        "observedAt": "2026-10-29T19:27:00Z",
+        "datumAsOf": null,
+        "location": "Section 4.3 Declining to Act, subsection (2)",
+        "excerpt": "The Servicer may, in its discretion, establish daily, weekly or monthly transaction limits, applicable for individual Redeemers, groups or classes of Redeemers, or all Redeemers. If such limits are established, the Servicer shall notify the affected Redeemers.",
+        "assertion": "Processing volume is expressly discretionary and noticed case by case, so the terms supply no committed request-to-payment timing."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2353,
-      "id": "surface:44e99d2131dd84e4f3caecc3",
-      "value": "https://stablecorp.ca/"
-    },
-    {
-      "_order": 2354,
       "id": "surface:0ef188e8848edc2aeb9789ff",
       "value": "https://stablecorp.ca/transparency"
     },
     {
-      "_order": 2355,
-      "id": "surface:df5143498f00a7353c7a2a3c",
-      "value": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a"
-    },
-    {
-      "_order": 2356,
-      "id": "surface:c007ac23d1c0622806465d41",
-      "value": "https://stablecorp.ca/contact"
-    },
-    {
-      "_order": 2357,
-      "id": "surface:ba61aafd3309f4dc9ab11994",
-      "value": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json"
-    },
-    {
-      "_order": 2733,
-      "id": "surface:ff76b283d0910ad000a2571a",
-      "value": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust"
-    },
-    {
-      "_order": 3173,
       "id": "surface:349f2c56970b03e7e5f90629",
       "value": "https://stablecorp.ca/news/index"
     },
     {
-      "_order": 3174,
+      "id": "surface:44e99d2131dd84e4f3caecc3",
+      "value": "https://stablecorp.ca/"
+    },
+    {
       "id": "surface:4e83b14db9f497840cfb23ff",
       "value": "https://stablecorp.ca/sitemap.xml"
     },
     {
-      "_order": 4022,
       "id": "surface:b0054f2ef3299c5e124069d3",
       "value": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81"
+    },
+    {
+      "id": "surface:ba61aafd3309f4dc9ab11994",
+      "value": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json"
+    },
+    {
+      "id": "surface:c007ac23d1c0622806465d41",
+      "value": "https://stablecorp.ca/contact"
+    },
+    {
+      "id": "surface:df5143498f00a7353c7a2a3c",
+      "value": "https://www.sedarplus.ca/csa-party/records/document.html?id=194b25dd3a2d2a8d59e108b3cf223b2fc41d68e33507899cbb350a659a9fea0a"
+    },
+    {
+      "id": "surface:ff76b283d0910ad000a2571a",
+      "value": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust"
     }
   ]
 }

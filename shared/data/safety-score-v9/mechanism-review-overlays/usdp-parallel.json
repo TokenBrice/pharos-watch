@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 169,
       "assetId": "usdp-parallel",
       "archetype": "cdp",
       "reviewedAt": "2026-12-22",

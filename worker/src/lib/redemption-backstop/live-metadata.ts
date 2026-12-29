@@ -9,7 +9,7 @@ import {
 } from "./reserve-reading";
 import type { AcceptedReserveGeneration } from "@shared/types/accepted-reserve-generation";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
-import { getLiveReserveAdapterDefinition, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapter-metadata";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import {
   getAllowedRedemptionCapacityWarningReason,
@@ -564,7 +564,7 @@ function projectRedemptionMetadata(
   const updatedAt = hold?.observedAt ?? snapshotMetadata?.fetchedAt ?? null;
   const trackedMeta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const adapterKey = trackedMeta?.liveReservesConfig?.adapter ?? null;
-  const adapterDefinition = adapterKey ? getLiveReserveAdapterDefinition(adapterKey) : null;
+  const adapterDefinition = adapterKey ? getLiveReserveAdapterMetadata(adapterKey) : null;
   const isFresh = updatedAt != null && Number.isSafeInteger(updatedAt) && updatedAt > 0 && updatedAt <= now &&
     now - updatedAt <= LIVE_RESERVE_FRESHNESS_SEC && (!hold || admission.eligible);
   const hasScoringEligibleFreshness = hasScoringEligibleLiveReserveFreshness(metadata, now);

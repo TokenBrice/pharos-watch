@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1304,
       "id": "campaign-lane53-v9g-0eb36651eee9699c",
       "assetId": "eurspkcc-spiko",
       "scope": {
@@ -31,7 +30,6 @@
       "rationale": "Researched the exact FR0014010ON7 cash-and-carry KID, issuer T+2 article and current withdrawal recipe. None provides an unconditional maximum to completed same-notional final bank receipt covering the applicable calendars, processing and bank rail. The article is ordinary-operation evidence, not a binding elapsed-second guarantee; the UCITS SICAV prospectus does not govern this separate professional fund. No T+2-to-seconds conversion or EUTBL instant-withdrawal inheritance is admitted."
     },
     {
-      "_order": 1931,
       "id": "rs2-041-eurspkcc-spiko-deployment-controls-20261030",
       "assetId": "eurspkcc-spiko",
       "scope": {
@@ -59,7 +57,6 @@
       "rationale": "The aggregate deployment-controls datum is open because one authored control (EURSPKCC newly inventoried native-register operators) carries no exact operator. The issuer's current share-class register and address page publish every per-network token, PermissionManager, Redemption Manager and Minter address, and the technical documentation publishes the token standards, allowlisting and Redemption Manager mechanics, but no surface names the operator, signer set, threshold, admin or program upgrade authority for the Etherlink or Solana native registers. The scoped question on that control was reviewed 2026-10-29 against address-level on-chain reads (Solana MinterConfig and program upgrade authority) and those address-level facts are retained; what remains unpublished is the issuer's operator/authority attribution, so the aggregate is issuer nondisclosure rather than an unsearched surface. The eurSPKCC redemption settlement and capacity questions are unaffected because this classification covers only the deployment-controls aggregate."
     },
     {
-      "_order": 2016,
       "id": "xnd-20261106-eurspkcc-spiko-capacity",
       "assetId": "eurspkcc-spiko",
       "scope": {
@@ -87,43 +84,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1456,
-      "id": "source:6d6c4ac87551665ff204c4bb",
-      "value": {
-        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSPKCC_EN.pdf",
-        "observedAt": "2026-10-09T10:37:27Z",
-        "datumAsOf": "2026-02-01",
-        "location": "KID dated 1 February 2026, product heading FR0014010ON7 and early withdrawal section pages 1/3",
-        "excerpt": "Orders received after 11:00 a.m. (Paris time) are centralized on the next business day.",
-        "assertion": "The exact cash-and-carry share-class KID defines order centralization and next-NAV execution, not an unconditional maximum to final payment. Its copied footer has a different ISIN; identity is taken only from the explicit class heading, corroborated by issuer product disclosures."
-      }
-    },
-    {
-      "_order": 1457,
-      "id": "source:03f1b63e3286463aca083f80",
-      "value": {
-        "url": "https://www.spiko.io/blog/spiko-cash-carry-everything-you-need-to-know-about-our-new-product",
-        "observedAt": "2026-10-09T10:37:27Z",
-        "datumAsOf": "2026-08-11",
-        "location": "Liquidity discussion and two-share-class description",
-        "excerpt": "Redemption orders can be placed any business day, and you receive your cash two business days later.",
-        "assertion": "Issuer describes normal T+2 operation for SPKCC and EUR-hedged eurSPKCC; this is not an exact unconditional final-settlement SLA."
-      }
-    },
-    {
-      "_order": 1458,
-      "id": "source:d5cb8f3b5bbf2aef3b42172a",
-      "value": {
-        "url": "https://docs.spiko.io/direct/recipes/withdrawal",
-        "observedAt": "2026-10-09T10:37:27Z",
-        "datumAsOf": null,
-        "location": "Monitor the Withdrawal Order / status flow",
-        "excerpt": "executed - Order executed, funds have been sent to the bank account",
-        "assertion": "Sent-to-bank status is not proof of final receipt. Instant withdrawals are explicitly restricted to EUTBL and eurSAFO."
-      }
-    },
-    {
-      "_order": 2634,
       "id": "source:0086f3985e83a978e08c74e0",
       "value": {
         "url": "https://public-api.spiko.io/share-classes",
@@ -135,19 +95,39 @@
       }
     },
     {
-      "_order": 2635,
-      "id": "source:d4659519233c9b2143a28936",
+      "id": "source:03f1b63e3286463aca083f80",
       "value": {
-        "url": "https://docs.spiko.io/documentation/tokenization/addresses",
-        "observedAt": "2026-10-30T11:03:20Z",
-        "datumAsOf": null,
-        "location": "EVM contracts / Starknet contracts / Stellar contracts / Solana contracts tables",
-        "excerpt": "Token, Permission Manager, Redemption Manager and Minter addresses are listed per network with public source-code links; Solana Minter 8CVKFptWa13Z43e82tYufueoWH7tqJfsNQXB33g1WeVw is listed against the eurSPKCC contract table.",
-        "assertion": "The address page identifies the token, Permission Manager, Redemption Manager and Minter contracts with source links, but publishes no operator identity, signer set, quorum, admin or upgrade authority for the Etherlink or Solana native registers."
+        "url": "https://www.spiko.io/blog/spiko-cash-carry-everything-you-need-to-know-about-our-new-product",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": "2026-08-11",
+        "location": "Liquidity discussion and two-share-class description",
+        "excerpt": "Redemption orders can be placed any business day, and you receive your cash two business days later.",
+        "assertion": "Issuer describes normal T+2 operation for SPKCC and EUR-hedged eurSPKCC; this is not an exact unconditional final-settlement SLA."
       }
     },
     {
-      "_order": 2636,
+      "id": "source:0e15284b4c258509fb4db519",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSPKCC_EN.pdf",
+        "observedAt": "2026-11-06T20:55:22Z",
+        "datumAsOf": "2026-10-19",
+        "location": "p. 1: product identity; p. 3: early redemption",
+        "excerpt": "EUR SHARE ISIN: FR0014010ON7",
+        "assertion": "Identifies the exact tracked share class and documents holder redemption requests with cutoff, calendar and gating qualifications; publishes no executable amount or funded redemption facility."
+      }
+    },
+    {
+      "id": "source:6d6c4ac87551665ff204c4bb",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSPKCC_EN.pdf",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": "2026-02-01",
+        "location": "KID dated 1 February 2026, product heading FR0014010ON7 and early withdrawal section pages 1/3",
+        "excerpt": "Orders received after 11:00 a.m. (Paris time) are centralized on the next business day.",
+        "assertion": "The exact cash-and-carry share-class KID defines order centralization and next-NAV execution, not an unconditional maximum to final payment. Its copied footer has a different ISIN; identity is taken only from the explicit class heading, corroborated by issuer product disclosures."
+      }
+    },
+    {
       "id": "source:8b8be27c24766b90db7597f8",
       "value": {
         "url": "https://docs.spiko.io/documentation/tokenization/transfers",
@@ -159,38 +139,44 @@
       }
     },
     {
-      "_order": 2932,
-      "id": "source:0e15284b4c258509fb4db519",
+      "id": "source:d4659519233c9b2143a28936",
       "value": {
-        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSPKCC_EN.pdf",
-        "observedAt": "2026-11-06T20:55:22Z",
-        "datumAsOf": "2026-10-19",
-        "location": "p. 1: product identity; p. 3: early redemption",
-        "excerpt": "EUR SHARE ISIN: FR0014010ON7",
-        "assertion": "Identifies the exact tracked share class and documents holder redemption requests with cutoff, calendar and gating qualifications; publishes no executable amount or funded redemption facility."
+        "url": "https://docs.spiko.io/documentation/tokenization/addresses",
+        "observedAt": "2026-10-30T11:03:20Z",
+        "datumAsOf": null,
+        "location": "EVM contracts / Starknet contracts / Stellar contracts / Solana contracts tables",
+        "excerpt": "Token, Permission Manager, Redemption Manager and Minter addresses are listed per network with public source-code links; Solana Minter 8CVKFptWa13Z43e82tYufueoWH7tqJfsNQXB33g1WeVw is listed against the eurSPKCC contract table.",
+        "assertion": "The address page identifies the token, Permission Manager, Redemption Manager and Minter contracts with source links, but publishes no operator identity, signer set, quorum, admin or upgrade authority for the Etherlink or Solana native registers."
+      }
+    },
+    {
+      "id": "source:d5cb8f3b5bbf2aef3b42172a",
+      "value": {
+        "url": "https://docs.spiko.io/direct/recipes/withdrawal",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": null,
+        "location": "Monitor the Withdrawal Order / status flow",
+        "excerpt": "executed - Order executed, funds have been sent to the bank account",
+        "assertion": "Sent-to-bank status is not proof of final receipt. Instant withdrawals are explicitly restricted to EUTBL and eurSAFO."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2768,
-      "id": "surface:cf8261eab010bc234804a3d0",
-      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSPKCC_EN.pdf"
-    },
-    {
-      "_order": 2769,
       "id": "surface:2cfe5fcbd42f5ba0aee0f8a8",
       "value": "https://www.spiko.io/blog/spiko-cash-carry-everything-you-need-to-know-about-our-new-product"
     },
     {
-      "_order": 3457,
+      "id": "surface:6614b82f3f978b95b85d1113",
+      "value": "https://docs.spiko.io/documentation/tokenization/transfers"
+    },
+    {
       "id": "surface:669450d8a8e041c282fc44fb",
       "value": "https://public-api.spiko.io/share-classes"
     },
     {
-      "_order": 3458,
-      "id": "surface:6614b82f3f978b95b85d1113",
-      "value": "https://docs.spiko.io/documentation/tokenization/transfers"
+      "id": "surface:cf8261eab010bc234804a3d0",
+      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSPKCC_EN.pdf"
     }
   ]
 }

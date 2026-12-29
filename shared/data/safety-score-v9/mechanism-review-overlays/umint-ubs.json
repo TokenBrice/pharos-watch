@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 395,
       "assetId": "umint-ubs",
       "archetype": "tbill",
       "reviewedAt": "2026-10-15",

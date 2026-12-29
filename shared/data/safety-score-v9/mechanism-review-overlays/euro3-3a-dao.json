@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 298,
       "assetId": "euro3-3a-dao",
       "archetype": "cdp",
       "reviewedAt": "2026-07-27",

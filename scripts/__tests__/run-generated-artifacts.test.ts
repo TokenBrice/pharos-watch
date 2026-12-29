@@ -112,8 +112,11 @@ describe("ambient .d.json.ts declaration stub parity", () => {
       }
     }
 
-    const shockMeasurements: typeof import("../../shared/data/safety-score-v9/shock-coverage-measurements-v1.json").default =
-      JSON.parse(readFileSync("shared/data/safety-score-v9/shock-coverage-measurements-v1.json", "utf8"));
+    const shockRuntime: typeof import("../../shared/data/safety-score-v9/shock-coverage-runtime.generated.json").default =
+      JSON.parse(readFileSync("shared/data/safety-score-v9/shock-coverage-runtime.generated.json", "utf8"));
+    expect(typeof shockRuntime.brotli).toBe("string");
+    expect(shockRuntime.brotli.length).toBeGreaterThan(0);
+    const shockMeasurements = shock.decodeShockRuntime(shockRuntime);
     expect(shockMeasurements.schemaVersion).toBe(1);
     expect(shockMeasurements.measurements.length).toBeGreaterThan(0);
     for (const row of shockMeasurements.measurements) {
@@ -532,7 +535,7 @@ describe("evaluation manifest scheduling", () => {
       files = Object.fromEntries(V9_EVALUATION_BUILD_SOURCE_PATHS.map((p) => [p, "{}"]));
     files[relative(process.cwd(), source.summaryPath)] = JSON.stringify(source.summary);
     withTempRepo("v9", files, (root) => {
-      const paths = [shock.SHOCK_COVERAGE_REGISTRY_PATH, "scripts/lib/safety-score-v9-evaluation-inputs.mts", "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"].map((p) => join(root, p)),
+      const paths = [shock.SHOCK_RUNTIME_PATH, "scripts/lib/safety-score-v9-evaluation-inputs.mts", "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"].map((p) => join(root, p)),
         bytes = () => paths.map((p) => existsSync(p) ? readFileSync(p) : null),
         generate = (args: string[]) => { shock.runShockCoverageMeasurementRegistryGenerator(args, root); v9.runV9EvaluationBuildManifestGenerator(args, root); };
       generate([]);

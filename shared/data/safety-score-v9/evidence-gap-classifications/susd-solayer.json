@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 310,
       "id": "rs-040-susd-solayer-exit-cost-20261029",
       "assetId": "susd-solayer",
       "scope": {
@@ -37,19 +36,17 @@
   ],
   "sourceObservations": [
     {
-      "_order": 2294,
-      "id": "source:b8cbf57f08fc701284af63bb",
+      "id": "source:495bb061c404e9343179fff4",
       "value": {
-        "url": "https://docs.solayer.org/susd/tutorials/withdraw.md",
-        "observedAt": "2026-10-29T18:52:00Z",
+        "url": "https://docs.solayer.org/susd/protocol-info/faqs",
+        "observedAt": "2026-10-29T18:57:00Z",
         "datumAsOf": null,
-        "location": "Step 5: Approve in Wallet; Summary",
-        "excerpt": "This includes sUSD burn and associated network fee. ... While the operation may take up to 2 business days (T+1), you can always monitor progress in real-time.",
-        "assertion": "The issuer's withdrawal tutorial names only an sUSD burn and the associated network fee; it publishes no protocol, partner or QLP redemption fee amount, rate, tier or upper bound."
+        "location": "FAQ 5: How does the withdrawal process work?",
+        "excerpt": "To withdraw, the user sends sUSD to initiate the process. The protocol calculates and sends the corresponding wrapped T-Bill to the qualified liquidity provider, who then fulfills the withdrawal by transferring the USDC back to the user.",
+        "assertion": "The withdrawal FAQ describes the QLP redemption path without any fee, spread, commission or cost bound."
       }
     },
     {
-      "_order": 2295,
       "id": "source:75915c1e533733d0c90289dc",
       "value": {
         "url": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders",
@@ -61,63 +58,53 @@
       }
     },
     {
-      "_order": 2296,
-      "id": "source:495bb061c404e9343179fff4",
+      "id": "source:b8cbf57f08fc701284af63bb",
       "value": {
-        "url": "https://docs.solayer.org/susd/protocol-info/faqs",
-        "observedAt": "2026-10-29T18:57:00Z",
+        "url": "https://docs.solayer.org/susd/tutorials/withdraw.md",
+        "observedAt": "2026-10-29T18:52:00Z",
         "datumAsOf": null,
-        "location": "FAQ 5: How does the withdrawal process work?",
-        "excerpt": "To withdraw, the user sends sUSD to initiate the process. The protocol calculates and sends the corresponding wrapped T-Bill to the qualified liquidity provider, who then fulfills the withdrawal by transferring the USDC back to the user.",
-        "assertion": "The withdrawal FAQ describes the QLP redemption path without any fee, spread, commission or cost bound."
+        "location": "Step 5: Approve in Wallet; Summary",
+        "excerpt": "This includes sUSD burn and associated network fee. ... While the operation may take up to 2 business days (T+1), you can always monitor progress in real-time.",
+        "assertion": "The issuer's withdrawal tutorial names only an sUSD burn and the associated network fee; it publishes no protocol, partner or QLP redemption fee amount, rate, tier or upper bound."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 888,
-      "id": "surface:4c875f4388de59304f6bd2f5",
-      "value": "https://docs.solayer.org/llms.txt"
-    },
-    {
-      "_order": 889,
-      "id": "surface:db677e33b9839d3580c3c457",
-      "value": "https://docs.solayer.org/susd/tutorials/withdraw.md"
-    },
-    {
-      "_order": 892,
-      "id": "surface:3621b5ecd6a4dd7ac6a87867",
-      "value": "https://solayer.org/terms"
-    },
-    {
-      "_order": 898,
-      "id": "surface:79bb6562f7b7c637c6d42e3b",
-      "value": "https://solayer.org/product/susd"
-    },
-    {
-      "_order": 3254,
-      "id": "surface:e97fb0417d03d7623ba9c31f",
-      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/process"
-    },
-    {
-      "_order": 3255,
-      "id": "surface:9e34e63ce22b1e2167d3bdd6",
-      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders"
-    },
-    {
-      "_order": 3256,
-      "id": "surface:1d0db2ff4d856e66779811ee",
-      "value": "https://docs.solayer.org/susd/protocol-info/faqs"
-    },
-    {
-      "_order": 3257,
       "id": "surface:02b61c83170956329c2d3c77",
       "value": "https://docs.solayer.org/susd/protocol-info/litepaper"
     },
     {
-      "_order": 3258,
+      "id": "surface:1d0db2ff4d856e66779811ee",
+      "value": "https://docs.solayer.org/susd/protocol-info/faqs"
+    },
+    {
+      "id": "surface:3621b5ecd6a4dd7ac6a87867",
+      "value": "https://solayer.org/terms"
+    },
+    {
+      "id": "surface:4c875f4388de59304f6bd2f5",
+      "value": "https://docs.solayer.org/llms.txt"
+    },
+    {
+      "id": "surface:79bb6562f7b7c637c6d42e3b",
+      "value": "https://solayer.org/product/susd"
+    },
+    {
+      "id": "surface:9e34e63ce22b1e2167d3bdd6",
+      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders"
+    },
+    {
       "id": "surface:b46fbdb061b2c33a1bb31b50",
       "value": "https://docs.solayer.org/susd/yield-bearing-stablecoin/susd-features"
+    },
+    {
+      "id": "surface:db677e33b9839d3580c3c457",
+      "value": "https://docs.solayer.org/susd/tutorials/withdraw.md"
+    },
+    {
+      "id": "surface:e97fb0417d03d7623ba9c31f",
+      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/process"
     }
   ]
 }

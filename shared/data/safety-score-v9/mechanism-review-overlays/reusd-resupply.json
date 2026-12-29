@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 5,
       "assetId": "reusd-resupply",
       "archetype": "cdp",
       "reviewedAt": "2026-10-02",

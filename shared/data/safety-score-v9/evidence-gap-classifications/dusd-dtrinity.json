@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 633,
       "id": "uw-dusd-dtrinity-16b4774b54248144",
       "assetId": "dusd-dtrinity",
       "scope": {
@@ -22,7 +21,6 @@
       ]
     },
     {
-      "_order": 694,
       "id": "uw-dusd-dtrinity-b71d41b45aa1c254",
       "assetId": "dusd-dtrinity",
       "scope": {
@@ -52,7 +50,6 @@
       "rationale": "No current complete dUSD reserve weight table or independently verified whole-supply reserve/liability reconciliation is published in the searched issuer disclosures. Asset lists, reserve-ratio formulas, contract addresses and smart-contract audits do not supply complete chain-wide reserve/AMO/LP denominators or a recurring reconciliation cadence."
     },
     {
-      "_order": 695,
       "id": "uw-dusd-dtrinity-b948728c69487048",
       "assetId": "dusd-dtrinity",
       "scope": {
@@ -82,31 +79,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 669,
-      "id": "source:cfe4a77b69131ee16c4b6e10",
-      "value": {
-        "url": "https://github.com/dtrinity/ronin-solidity-contracts/blob/main/contracts/dstable/ERC20StablecoinUpgradeable.sol",
-        "observedAt": "2026-10-04T00:08:07Z",
-        "datumAsOf": null,
-        "location": "ERC20StablecoinUpgradeable.mint",
-        "excerpt": "function mint(address to, uint256 amount) public onlyRole(MINTER_ROLE) {",
-        "assertion": "Recovered residual Ronin deployment is native role-gated dUSD, not bridge representation. Ronin is absent from CHAIN_META; route must match a supported catalog deployment, so the current producer/schema cannot admit this public native tier."
-      }
-    },
-    {
-      "_order": 670,
-      "id": "source:8b6e034cb2a52cdfde8c08a2",
-      "value": {
-        "url": "https://api.github.com/repos/dtrinity/ronin-solidity-contracts/git/blobs/39cae4fdf841a8a4824dc71aaae86a0af126f419",
-        "observedAt": "2026-10-04T00:08:07Z",
-        "datumAsOf": null,
-        "location": "ronin_mainnet/dUSD.json address and implementation",
-        "excerpt": "\"address\": \"0x0043a403Ada6b63045112D7e979a057C82714fe7\"",
-        "assertion": "Exact issuer deployment identity; Ronin block 61801681 EIP1967 implementation b76144f8... and its runtime match the issuer implementation artifact. Captured Ronin residual prevents native-only bridge applicability."
-      }
-    },
-    {
-      "_order": 741,
       "id": "source:46d96b589575704162b04c68",
       "value": {
         "url": "https://docs.dtrinity.org/protocol-components/dusd",
@@ -118,7 +90,28 @@
       }
     },
     {
-      "_order": 1854,
+      "id": "source:53adc6987ed51c9c2f193802",
+      "value": {
+        "url": "https://www.dtrinity.org/",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": null,
+        "location": "Supported Assets section and hero metrics",
+        "excerpt": "dTRINITY is the first decentralized stablecoin protocol with borrower subsidies, powered by its native stablecoin, dUSD, backed 1:1 by an onchain reserve of yield-bearing assets.",
+        "assertion": "The protocol site repeats a 1:1 backing claim and shows a supported-asset strip (including ETH, wstETH, WBTC and PAXG, which are absent from the dUSD eligible-reserve tables) plus client-rendered TVL; it publishes no dUSD reserve weights."
+      }
+    },
+    {
+      "id": "source:8b6e034cb2a52cdfde8c08a2",
+      "value": {
+        "url": "https://api.github.com/repos/dtrinity/ronin-solidity-contracts/git/blobs/39cae4fdf841a8a4824dc71aaae86a0af126f419",
+        "observedAt": "2026-10-04T00:08:07Z",
+        "datumAsOf": null,
+        "location": "ronin_mainnet/dUSD.json address and implementation",
+        "excerpt": "\"address\": \"0x0043a403Ada6b63045112D7e979a057C82714fe7\"",
+        "assertion": "Exact issuer deployment identity; Ronin block 61801681 EIP1967 implementation b76144f8... and its runtime match the issuer implementation artifact. Captured Ronin residual prevents native-only bridge applicability."
+      }
+    },
+    {
       "id": "source:93b807d1591221dcc39a55f9",
       "value": {
         "url": "https://docs.dtrinity.org/protocol-components/dusd",
@@ -130,21 +123,19 @@
       }
     },
     {
-      "_order": 1855,
-      "id": "source:53adc6987ed51c9c2f193802",
+      "id": "source:cfe4a77b69131ee16c4b6e10",
       "value": {
-        "url": "https://www.dtrinity.org/",
-        "observedAt": "2026-10-29T19:03:00Z",
+        "url": "https://github.com/dtrinity/ronin-solidity-contracts/blob/main/contracts/dstable/ERC20StablecoinUpgradeable.sol",
+        "observedAt": "2026-10-04T00:08:07Z",
         "datumAsOf": null,
-        "location": "Supported Assets section and hero metrics",
-        "excerpt": "dTRINITY is the first decentralized stablecoin protocol with borrower subsidies, powered by its native stablecoin, dUSD, backed 1:1 by an onchain reserve of yield-bearing assets.",
-        "assertion": "The protocol site repeats a 1:1 backing claim and shows a supported-asset strip (including ETH, wstETH, WBTC and PAXG, which are absent from the dUSD eligible-reserve tables) plus client-rendered TVL; it publishes no dUSD reserve weights."
+        "location": "ERC20StablecoinUpgradeable.mint",
+        "excerpt": "function mint(address to, uint256 amount) public onlyRole(MINTER_ROLE) {",
+        "assertion": "Recovered residual Ronin deployment is native role-gated dUSD, not bridge representation. Ronin is absent from CHAIN_META; route must match a supported catalog deployment, so the current producer/schema cannot admit this public native tier."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3004,
       "id": "surface:618e06619ed95f0635d6ada4",
       "value": "https://www.dtrinity.org/"
     }

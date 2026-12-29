@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 391,
       "assetId": "susdf-falcon",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

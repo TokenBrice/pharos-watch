@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 2,
       "reviewId": "incident-a-fiusd-arbitrum-proxy-admin-negative-20261007",
       "assetId": "fiusd-sygnum",
       "scope": {
@@ -29,7 +28,6 @@
       ]
     },
     {
-      "_order": 23,
       "reviewId": "incident-a2-fiusd-sygnum-199dcf2d2ac7c4452660-negative-20261007",
       "assetId": "fiusd-sygnum",
       "scope": {
@@ -53,31 +51,6 @@
       ]
     },
     {
-      "_order": 24,
-      "reviewId": "incident-a2-fiusd-sygnum-524d35c52371ad977ac2-negative-20261007",
-      "assetId": "fiusd-sygnum",
-      "scope": {
-        "kind": "control",
-        "controlId": "FIUSD zkSync proxy-admin Safe"
-      },
-      "reviewedAt": "2026-10-07T15:50:21.295Z",
-      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_A2)",
-      "windowStartSec": 1696433524,
-      "windowEndSec": 1791386506,
-      "conclusion": "no-known-incident",
-      "searchedSurfacesRefs": [
-        "surface:05d933f3f4e77471b713d898",
-        "surface:efb0115607a6366f68b29ac7",
-        "surface:88c330744d9f4dd38fab4e81"
-      ],
-      "sourcesRefs": [
-        "source:fa2c74e60e75377e642fc422",
-        "source:c2990767b2ec23cde14f6624",
-        "source:3a8b802f1c2a2ba4da8f89a0"
-      ]
-    },
-    {
-      "_order": 25,
       "reviewId": "incident-a2-fiusd-sygnum-505e5a6b88cfec593817-negative-20261007",
       "assetId": "fiusd-sygnum",
       "scope": {
@@ -100,77 +73,33 @@
         "source:fa2c74e60e75377e642fc422",
         "source:3a8b802f1c2a2ba4da8f89a0"
       ]
+    },
+    {
+      "reviewId": "incident-a2-fiusd-sygnum-524d35c52371ad977ac2-negative-20261007",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "kind": "control",
+        "controlId": "FIUSD zkSync proxy-admin Safe"
+      },
+      "reviewedAt": "2026-10-07T15:50:21.295Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_A2)",
+      "windowStartSec": 1696433524,
+      "windowEndSec": 1791386506,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:05d933f3f4e77471b713d898",
+        "surface:efb0115607a6366f68b29ac7",
+        "surface:88c330744d9f4dd38fab4e81"
+      ],
+      "sourcesRefs": [
+        "source:fa2c74e60e75377e642fc422",
+        "source:c2990767b2ec23cde14f6624",
+        "source:3a8b802f1c2a2ba4da8f89a0"
+      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 11,
-      "id": "source:5210c08b60c4f4248a038246",
-      "value": {
-        "label": "Exact issuer Arbitrum FIUSD application, published2025-03-20",
-        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
-        "observedAt": "2026-10-07T15:25:12.973Z",
-        "location": "One-post Discourse topic; Current AUM Arbitrum token link and E.12 smart contract functions",
-        "excerpt": "Sygnum’s smart contracts include functions that allow specific users to make necessary corrections in a fully auditable manner."
-      }
-    },
-    {
-      "_order": 12,
-      "id": "source:c7e8059bcbf2eecd51fb2def",
-      "value": {
-        "label": "Exact-address lifetime explorer event census",
-        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
-        "observedAt": "2026-10-07T15:20:22.099Z",
-        "location": "eth_getLogs token0xcded6b899edba762d793f44ed295248049440e1e inclusive0–512603231;12logs; page2terminal retained locally; Upgraded and AdminChanged only creationtx",
-        "excerpt": "0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3"
-      }
-    },
-    {
-      "_order": 13,
-      "id": "source:fcf10b37c9da06ea965d64a1",
-      "value": {
-        "label": "Verified proxy constructor explains initial admin and implementation events",
-        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=contract&action=getsourcecode&address=0xcded6b899edba762d793f44ed295248049440e1e",
-        "observedAt": "2026-10-07T15:21:38.182Z",
-        "location": "SygnumTokenProxy ConstructorArguments; implementation7616b086..., admin617763...; creation timestamp1741689160, block314537982",
-        "excerpt": "SygnumTokenProxy"
-      }
-    },
-    {
-      "_order": 14,
-      "id": "source:90b3aad4a2f7ca044f7f8bb9",
-      "value": {
-        "label": "Pinned independent final500-block crosscheck",
-        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
-        "observedAt": "2026-10-07T15:23:11.797Z",
-        "location": "eth_getLogs512602732–512603231; block hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f, timestamp2026-10-07T15:20:07Z;0logs not an absence proof",
-        "excerpt": "0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f"
-      }
-    },
-    {
-      "_order": 15,
-      "id": "source:f934b5c07f4a1185a8a59754",
-      "value": {
-        "label": "Independent complete DefiLlama hack-table search",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-10-07T15:13:15.073Z",
-        "location": "1295-row complete JSON; name/product query Sygnum or FIUSD; zero matches; quoted unrelated row demonstrates returned dataset, not attribution",
-        "excerpt": "Secured Finance Lending"
-      }
-    },
-    {
-      "_order": 39,
-      "id": "source:c2990767b2ec23cde14f6624",
-      "value": {
-        "label": "Complete retained zksync exact-address event census",
-        "url": "https://mainnet.era.zksync.io",
-        "observedAt": "2026-10-07T15:38:19.829Z",
-        "location": "fiusd-zksync-token-lifetime-rpc.json; params [{\"address\":\"0x2ab105a3ead22731082b790ca9a00d9a3a7627f9\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x4505ae3\"}]; pinned block72375011 hash0x0c96d66160e45b48c5f793d6059a873c6804aaba8d826113e82848210b2d33c8 timestamp1791386506; all topics; fiusd-zksync-registry-lifetime-rpc.json [{\"address\":\"0x159d8a100d5a869edda532626fde7737056c06c5\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x4505ae3\"}]; fiusd-zksync-adminsafe-lifetime-rpc.json [{\"address\":\"0xaf50a7d823f89e5dfbfcf3ff9817b370e1a3dbff\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x4505ae3\"}]; INCIDENT_A2/zksync-creation-authorization-batch.json normal Safe execution/proxy admin transaction binding",
-        "excerpt": "{\"address\":\"0x2ab105a3ead22731082b790ca9a00d9a3a7627f9\",\"blockHash\":\"0x62e005d86ed2cc90e8f91c3ff88196c994da39c97e3fa4b9bbe8d4119a05efae\",\"blockNumber\":\"0x19e26da\",\"blockTimestamp\":\"0x65d5ff5f\",\"data\":\"0x\",\"l1BatchNumber\":\"0x6c2d3\",\"logIndex\":\"0x55\",\"logType\":null,\"removed\":false,\"topics\":[\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0x0000000000000000000000005bc763bcbf0ddbaf26763de79e2c320ffdc955e7\"],\"transactionHash\":\"0x71a851d8023d213b57ef1c5d9782151a3436380bf33ed1809aaead95fbe768b4\",\"transactionIndex\":\"0xd\",\"transactionLogIndex\":\"0x2\"}\n{\"jsonrpc\":\"2.0\",\"result\":{\"blockHash\":\"0x191f21796546077672770aa461054d3f0f53674d5008a08d3610528c80752af4\",\"blockNumber\":\"0x2446342\",\"chainId\":\"0x144\",\"from\":\"0x648ff7486be15fe61bf359be1139b74b5a2338d7\",\"gas\":\"0x40407\",\"gasPrice\":\"0x17d7840\",\"hash\":\"0x7c9f2ff8c9a21351c62c2dc344a73f5196c64fcecbd58bf2bccb651231bd5c0f\",\"input\":\"0x4f1ef2860000000000000000000000008dd51341147a2d50566b9910f515689d3decaee8000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000245a023693000000000000000000000000c406104c42211abd1a2cd411ddd071511515bddd00000000000000000000000000000000000000000000000000000000\",\"l1BatchNumber\":\"0x772b7\",\"l1BatchTxIndex\":\"0x1347\",\"maxFeePerGas\":\"0x202fbf0\",\"maxPriorityFeePerGas\":\"0x0\",\"nonce\":\"0x1\",\"r\":\"0xeb5d2c944c5636f4c7810caa94bc79750d601ebc04ca9913a1895dab34d998ac\",\"s\":\"0x1aa87e7ec1d6630d9ac9bd99df521bc506832bf82fa59d1fcd35fa1f0e0ea719\",\"to\":\"0x2ab105a3ead22731082b790ca9a00d9a3a7627f9\",\"transactionIndex\":\"0x0\",\"type\":\"0x2\",\"v\":\"0x0\",\"value\":\"0x0\",\"yParity\":\"0x0\"},\"id\":5}"
-      }
-    },
-    {
-      "_order": 40,
       "id": "source:3a8b802f1c2a2ba4da8f89a0",
       "value": {
         "label": "Current Sygnum FIUSD tokenization disclosure",
@@ -181,7 +110,56 @@
       }
     },
     {
-      "_order": 41,
+      "id": "source:3afaf1ff66037205f9d2d302",
+      "value": {
+        "label": "Complete retained arbitrum exact-address event census",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
+        "observedAt": "2026-10-07T15:20:22.099Z",
+        "location": "fiusd-arbitrum-all-events-page1.json; params {\"chainid\":\"42161\",\"module\":\"logs\",\"action\":\"getLogs\",\"address\":\"0xcded6b899edba762d793f44ed295248049440e1e\",\"fromBlock\":\"0\",\"toBlock\":\"512603231\",\"page\":\"1\",\"offset\":\"1000\"}; pinned block512603231 hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f timestamp1791386407; all topics",
+        "excerpt": "{\"address\":\"0xcded6b899edba762d793f44ed295248049440e1e\",\"topics\":[\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0x0000000000000000000000007616b08676117e1aab542e53fe3f7b12f7596d37\"],\"data\":\"0x\",\"blockNumber\":\"0x12bf77fe\",\"blockHash\":\"0x00e8d366db633105f7008a6bfab5e580e7dbe9fd76e539798b2a9f2773632a68\",\"timeStamp\":\"0x67d01148\",\"gasPrice\":\"0x989680\",\"gasUsed\":\"0xe5f04\",\"logIndex\":\"0x\",\"transactionHash\":\"0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3\",\"transactionIndex\":\"0x2\"}"
+      }
+    },
+    {
+      "id": "source:5210c08b60c4f4248a038246",
+      "value": {
+        "label": "Exact issuer Arbitrum FIUSD application, published2025-03-20",
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "observedAt": "2026-10-07T15:25:12.973Z",
+        "location": "One-post Discourse topic; Current AUM Arbitrum token link and E.12 smart contract functions",
+        "excerpt": "Sygnum’s smart contracts include functions that allow specific users to make necessary corrections in a fully auditable manner."
+      }
+    },
+    {
+      "id": "source:90b3aad4a2f7ca044f7f8bb9",
+      "value": {
+        "label": "Pinned independent final500-block crosscheck",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-07T15:23:11.797Z",
+        "location": "eth_getLogs512602732–512603231; block hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f, timestamp2026-10-07T15:20:07Z;0logs not an absence proof",
+        "excerpt": "0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f"
+      }
+    },
+    {
+      "id": "source:c2990767b2ec23cde14f6624",
+      "value": {
+        "label": "Complete retained zksync exact-address event census",
+        "url": "https://mainnet.era.zksync.io",
+        "observedAt": "2026-10-07T15:38:19.829Z",
+        "location": "fiusd-zksync-token-lifetime-rpc.json; params [{\"address\":\"0x2ab105a3ead22731082b790ca9a00d9a3a7627f9\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x4505ae3\"}]; pinned block72375011 hash0x0c96d66160e45b48c5f793d6059a873c6804aaba8d826113e82848210b2d33c8 timestamp1791386506; all topics; fiusd-zksync-registry-lifetime-rpc.json [{\"address\":\"0x159d8a100d5a869edda532626fde7737056c06c5\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x4505ae3\"}]; fiusd-zksync-adminsafe-lifetime-rpc.json [{\"address\":\"0xaf50a7d823f89e5dfbfcf3ff9817b370e1a3dbff\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x4505ae3\"}]; INCIDENT_A2/zksync-creation-authorization-batch.json normal Safe execution/proxy admin transaction binding",
+        "excerpt": "{\"address\":\"0x2ab105a3ead22731082b790ca9a00d9a3a7627f9\",\"blockHash\":\"0x62e005d86ed2cc90e8f91c3ff88196c994da39c97e3fa4b9bbe8d4119a05efae\",\"blockNumber\":\"0x19e26da\",\"blockTimestamp\":\"0x65d5ff5f\",\"data\":\"0x\",\"l1BatchNumber\":\"0x6c2d3\",\"logIndex\":\"0x55\",\"logType\":null,\"removed\":false,\"topics\":[\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0x0000000000000000000000005bc763bcbf0ddbaf26763de79e2c320ffdc955e7\"],\"transactionHash\":\"0x71a851d8023d213b57ef1c5d9782151a3436380bf33ed1809aaead95fbe768b4\",\"transactionIndex\":\"0xd\",\"transactionLogIndex\":\"0x2\"}\n{\"jsonrpc\":\"2.0\",\"result\":{\"blockHash\":\"0x191f21796546077672770aa461054d3f0f53674d5008a08d3610528c80752af4\",\"blockNumber\":\"0x2446342\",\"chainId\":\"0x144\",\"from\":\"0x648ff7486be15fe61bf359be1139b74b5a2338d7\",\"gas\":\"0x40407\",\"gasPrice\":\"0x17d7840\",\"hash\":\"0x7c9f2ff8c9a21351c62c2dc344a73f5196c64fcecbd58bf2bccb651231bd5c0f\",\"input\":\"0x4f1ef2860000000000000000000000008dd51341147a2d50566b9910f515689d3decaee8000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000245a023693000000000000000000000000c406104c42211abd1a2cd411ddd071511515bddd00000000000000000000000000000000000000000000000000000000\",\"l1BatchNumber\":\"0x772b7\",\"l1BatchTxIndex\":\"0x1347\",\"maxFeePerGas\":\"0x202fbf0\",\"maxPriorityFeePerGas\":\"0x0\",\"nonce\":\"0x1\",\"r\":\"0xeb5d2c944c5636f4c7810caa94bc79750d601ebc04ca9913a1895dab34d998ac\",\"s\":\"0x1aa87e7ec1d6630d9ac9bd99df521bc506832bf82fa59d1fcd35fa1f0e0ea719\",\"to\":\"0x2ab105a3ead22731082b790ca9a00d9a3a7627f9\",\"transactionIndex\":\"0x0\",\"type\":\"0x2\",\"v\":\"0x0\",\"value\":\"0x0\",\"yParity\":\"0x0\"},\"id\":5}"
+      }
+    },
+    {
+      "id": "source:c7e8059bcbf2eecd51fb2def",
+      "value": {
+        "label": "Exact-address lifetime explorer event census",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
+        "observedAt": "2026-10-07T15:20:22.099Z",
+        "location": "eth_getLogs token0xcded6b899edba762d793f44ed295248049440e1e inclusive0–512603231;12logs; page2terminal retained locally; Upgraded and AdminChanged only creationtx",
+        "excerpt": "0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3"
+      }
+    },
+    {
       "id": "source:eefa2c7066399dfc2007a0b2",
       "value": {
         "label": "Complete retained arbitrum exact-address event census",
@@ -192,56 +170,28 @@
       }
     },
     {
-      "_order": 42,
-      "id": "source:3afaf1ff66037205f9d2d302",
+      "id": "source:f934b5c07f4a1185a8a59754",
       "value": {
-        "label": "Complete retained arbitrum exact-address event census",
-        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
-        "observedAt": "2026-10-07T15:20:22.099Z",
-        "location": "fiusd-arbitrum-all-events-page1.json; params {\"chainid\":\"42161\",\"module\":\"logs\",\"action\":\"getLogs\",\"address\":\"0xcded6b899edba762d793f44ed295248049440e1e\",\"fromBlock\":\"0\",\"toBlock\":\"512603231\",\"page\":\"1\",\"offset\":\"1000\"}; pinned block512603231 hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f timestamp1791386407; all topics",
-        "excerpt": "{\"address\":\"0xcded6b899edba762d793f44ed295248049440e1e\",\"topics\":[\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0x0000000000000000000000007616b08676117e1aab542e53fe3f7b12f7596d37\"],\"data\":\"0x\",\"blockNumber\":\"0x12bf77fe\",\"blockHash\":\"0x00e8d366db633105f7008a6bfab5e580e7dbe9fd76e539798b2a9f2773632a68\",\"timeStamp\":\"0x67d01148\",\"gasPrice\":\"0x989680\",\"gasUsed\":\"0xe5f04\",\"logIndex\":\"0x\",\"transactionHash\":\"0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3\",\"transactionIndex\":\"0x2\"}"
+        "label": "Independent complete DefiLlama hack-table search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-07T15:13:15.073Z",
+        "location": "1295-row complete JSON; name/product query Sygnum or FIUSD; zero matches; quoted unrelated row demonstrates returned dataset, not attribution",
+        "excerpt": "Secured Finance Lending"
+      }
+    },
+    {
+      "id": "source:fcf10b37c9da06ea965d64a1",
+      "value": {
+        "label": "Verified proxy constructor explains initial admin and implementation events",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=contract&action=getsourcecode&address=0xcded6b899edba762d793f44ed295248049440e1e",
+        "observedAt": "2026-10-07T15:21:38.182Z",
+        "location": "SygnumTokenProxy ConstructorArguments; implementation7616b086..., admin617763...; creation timestamp1741689160, block314537982",
+        "excerpt": "SygnumTokenProxy"
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 7,
-      "id": "surface:fdbbd4f84ef5a8ee0f407e86",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
-        "finding": "Reviewed exact issuer March20 2025 FIUSD application and current indexed Sygnum announcements, query site:sygnum.com (FIUSD OR \"Fidelity International\") (hack OR exploit OR incident OR upgrade OR security breach). No disclosed Arbitrum proxy-admin/upgrade compromise found. Announcement archive is not exhaustive security monitoring; direct /news/ retrieval returned403. May13 2026 tokenized-product launch is not treated as an exact-address upgrade attestation. The known 2480-unit provider/native contradiction remains a mint/reconciliation issue, not evidence of an Arbitrum proxy upgrade/admin incident. It remains unresolved and is NOT laundered into mint incident absence."
-      }
-    },
-    {
-      "_order": 8,
-      "id": "surface:9d7bc28de08c00f021e466c2",
-      "value": {
-        "kind": "governance",
-        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
-        "finding": "Reviewed the issuer-authored Arbitrum STEP2 application and its one-post API thread. It identifies the exact Arbitrum FIUSD address and privileged correction/role functions; no upgrade/admin incident disclosed there. No claim of exhaustive private governance/social disclosure coverage. No independent social incident history established."
-      }
-    },
-    {
-      "_order": 9,
-      "id": "surface:d4b12848f2adbe18d1a0548d",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
-        "finding": "Full exact token address all-topic eth_getLogs explorer API census from block0 through pinned Arbitrum512603231:12 logs, page1 offset1000, explicit terminal page2 status0 message \"No records found\" result[]. All 12 logs inspected, including Transfer/mint/burn and token configuration events. Upgraded(7616b086...) and AdminChanged(zero,617763...) occur only in creation txeebb592b... at block314537982, 2025-03-11T10:32:40Z, matching verified SygnumTokenProxy constructor. No later Upgraded/AdminChanged, pause/unpause, role/ownership/blacklist/freeze event in the exact token census. Arbitrum operators registry separately has12 bootstrap grants, all before token creation; no upgrade inference for registry. The query starts before this EOA first appears as registry creator/admin on2025-02-27, not a recent short window. Dwellir independently authenticates final500 blocks512602732–512603231 with0 logs, pin hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f timestamp2026-10-07T15:20:07Z; final500 absence is not lifetime proof, explorer census is the lifetime evidence. Scope strictly this proxy-admin/upgrade control, not native mint reconciliation, zkSync, human key custody or full EOA execution inventory. Artifacts agents/wave5/scratch/INCIDENT_A/fiusd-arbitrum-*.json."
-      }
-    },
-    {
-      "_order": 10,
-      "id": "surface:16587c0876f4e837ceb802be",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "Searched all1295 DefiLlama hack entries for Sygnum/FIUSD and exact product identity; no match. Supplemental indexed queries against rekt.news, SlowMist Hacked and De.Fi REKT for FIUSD/Sygnum/exact Arbitrum/zkSync token addresses found no exact-control incident report. These are index-limited queries, not complete tracker database/API pagination and not primary proof. FIUSD here is Sygnum/Fidelity fund units, not Fiserv FIUSD."
-      }
-    },
-    {
-      "_order": 35,
       "id": "surface:05d933f3f4e77471b713d898",
       "value": {
         "kind": "issuer-announcements",
@@ -250,7 +200,38 @@
       }
     },
     {
-      "_order": 36,
+      "id": "surface:0e67b1074b480c719fe8e7ee",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
+        "finding": "Creation-to-pin incident research, window1740651926–1791386407; arbitrum pin512603231 hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f. Token12/registry12logs, explicit token and registry terminalpage2empty; bootstrap Upgraded/AdminChanged only; one44143-unit mint and full burn not financially reconciled here. No emergency pause/freeze/unauthorized control-event disclosure. 0xcded6b899edba762d793f44ed295248049440e1e: all-topic block0–512603231, 12logs; privileged/bootstrap/mint events [314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:Upgraded(address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:AdminChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:OperatorsContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:WhitelistContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:TraderOperatorsContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:BlockerOperatorsContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:Initialized(); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:OracleContractChanged(address); 314856796:0x2c17ea783726a400b1ec4607a29ba8e4ceb95a0210f57cbf3f8f25ed4776d824:Minted(address,address,uint256); 330018400:0x01a33accbef833437a5da7ae9c5e4317a806b53b2fbaf741d3f60802d21c650d:BurnedFor(address,address,uint256)] | 0xbf9060880363a61e7462039aa8a4aa98fe486067: all-topic block0–512603231, 12logs; privileged/bootstrap/mint events [310408549:0x76123d16a1dda73432277171f1d986e0d00e1301dcc5d812abdc07e35ea27729:AdminAdded(address,address); 310745193:0x24256e2da72688651bb6985b97c759a1583527696e5eae81efff2fd55a1e2818:AdminAdded(address,address); 310818048:0x1a929c025e002c6fad60a06e1b6396b4157b986a78f13fdef8fa9f4b7c5815d2:AdminAdded(address,address); 312456703:0x8f0c03678fcc35c3e030328a3d83f09ed37396235658435c25d0b764006b3e92:OperatorAdded(address,address); 312456972:0xb4bfe3b49744c6a759809340dc34cbe84144e49fc26499758d783bc212c66c15:OperatorAdded(address,address); 312457107:0xab5c6f21234684ce9d3562353a9ccf6eb2e540a8a01d61f710f8f4985d05479c:OperatorAdded(address,address); 312457441:0x35380532051dc7ed14d83fee3d821540a1699693a738db296de734e342a51868:OperatorAdded(address,address); 312457567:0x7e9ae35b94155ce028bf063a7859dd981f3c17441200d0339efdb17a32bcb71e:OperatorAdded(address,address); 312457672:0x0175ff8ec8d415fc8f9a1fb40afc7fbe6de21fa1487d4db238468dc62604d56d:OperatorAdded(address,address); 312457826:0x5a7617d6eaac0f129e9b523307a0f049557c10e268362ffc2938c4b828f7f945:OperatorAdded(address,address); 312457947:0xdf7385189b38f3b88c730fb3d69afbce450d82650c088237f92a1966837bd85e:AdminAdded(address,address); 312458059:0x59a02ece10ea6e166fdecde7d30b83a69e2bafd6b3f1c4fe05d2b7a1a791c779:AdminAdded(address,address)]"
+      }
+    },
+    {
+      "id": "surface:16587c0876f4e837ceb802be",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Searched all1295 DefiLlama hack entries for Sygnum/FIUSD and exact product identity; no match. Supplemental indexed queries against rekt.news, SlowMist Hacked and De.Fi REKT for FIUSD/Sygnum/exact Arbitrum/zkSync token addresses found no exact-control incident report. These are index-limited queries, not complete tracker database/API pagination and not primary proof. FIUSD here is Sygnum/Fidelity fund units, not Fiserv FIUSD."
+      }
+    },
+    {
+      "id": "surface:9d7bc28de08c00f021e466c2",
+      "value": {
+        "kind": "governance",
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "finding": "Reviewed the issuer-authored Arbitrum STEP2 application and its one-post API thread. It identifies the exact Arbitrum FIUSD address and privileged correction/role functions; no upgrade/admin incident disclosed there. No claim of exhaustive private governance/social disclosure coverage. No independent social incident history established."
+      }
+    },
+    {
+      "id": "surface:d4b12848f2adbe18d1a0548d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
+        "finding": "Full exact token address all-topic eth_getLogs explorer API census from block0 through pinned Arbitrum512603231:12 logs, page1 offset1000, explicit terminal page2 status0 message \"No records found\" result[]. All 12 logs inspected, including Transfer/mint/burn and token configuration events. Upgraded(7616b086...) and AdminChanged(zero,617763...) occur only in creation txeebb592b... at block314537982, 2025-03-11T10:32:40Z, matching verified SygnumTokenProxy constructor. No later Upgraded/AdminChanged, pause/unpause, role/ownership/blacklist/freeze event in the exact token census. Arbitrum operators registry separately has12 bootstrap grants, all before token creation; no upgrade inference for registry. The query starts before this EOA first appears as registry creator/admin on2025-02-27, not a recent short window. Dwellir independently authenticates final500 blocks512602732–512603231 with0 logs, pin hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f timestamp2026-10-07T15:20:07Z; final500 absence is not lifetime proof, explorer census is the lifetime evidence. Scope strictly this proxy-admin/upgrade control, not native mint reconciliation, zkSync, human key custody or full EOA execution inventory. Artifacts agents/wave5/scratch/INCIDENT_A/fiusd-arbitrum-*.json."
+      }
+    },
+    {
       "id": "surface:efb0115607a6366f68b29ac7",
       "value": {
         "kind": "explorer-events",
@@ -259,12 +240,11 @@
       }
     },
     {
-      "_order": 37,
-      "id": "surface:0e67b1074b480c719fe8e7ee",
+      "id": "surface:fdbbd4f84ef5a8ee0f407e86",
       "value": {
-        "kind": "explorer-events",
-        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xcded6b899edba762d793f44ed295248049440e1e&fromBlock=0&toBlock=512603231&page=1&offset=1000",
-        "finding": "Creation-to-pin incident research, window1740651926–1791386407; arbitrum pin512603231 hash0x0ceb00702e94fa764fa24f91ad02e02505fe559e52b55ccf83effff06aff032f. Token12/registry12logs, explicit token and registry terminalpage2empty; bootstrap Upgraded/AdminChanged only; one44143-unit mint and full burn not financially reconciled here. No emergency pause/freeze/unauthorized control-event disclosure. 0xcded6b899edba762d793f44ed295248049440e1e: all-topic block0–512603231, 12logs; privileged/bootstrap/mint events [314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:Upgraded(address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:AdminChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:OperatorsContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:WhitelistContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:TraderOperatorsContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:BlockerOperatorsContractChanged(address,address); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:Initialized(); 314537982:0xeebb592b59a018f3427a8faa1f8f9bc4d30c9e60e0612e6a0acfdd9fe2aab8c3:OracleContractChanged(address); 314856796:0x2c17ea783726a400b1ec4607a29ba8e4ceb95a0210f57cbf3f8f25ed4776d824:Minted(address,address,uint256); 330018400:0x01a33accbef833437a5da7ae9c5e4317a806b53b2fbaf741d3f60802d21c650d:BurnedFor(address,address,uint256)] | 0xbf9060880363a61e7462039aa8a4aa98fe486067: all-topic block0–512603231, 12logs; privileged/bootstrap/mint events [310408549:0x76123d16a1dda73432277171f1d986e0d00e1301dcc5d812abdc07e35ea27729:AdminAdded(address,address); 310745193:0x24256e2da72688651bb6985b97c759a1583527696e5eae81efff2fd55a1e2818:AdminAdded(address,address); 310818048:0x1a929c025e002c6fad60a06e1b6396b4157b986a78f13fdef8fa9f4b7c5815d2:AdminAdded(address,address); 312456703:0x8f0c03678fcc35c3e030328a3d83f09ed37396235658435c25d0b764006b3e92:OperatorAdded(address,address); 312456972:0xb4bfe3b49744c6a759809340dc34cbe84144e49fc26499758d783bc212c66c15:OperatorAdded(address,address); 312457107:0xab5c6f21234684ce9d3562353a9ccf6eb2e540a8a01d61f710f8f4985d05479c:OperatorAdded(address,address); 312457441:0x35380532051dc7ed14d83fee3d821540a1699693a738db296de734e342a51868:OperatorAdded(address,address); 312457567:0x7e9ae35b94155ce028bf063a7859dd981f3c17441200d0339efdb17a32bcb71e:OperatorAdded(address,address); 312457672:0x0175ff8ec8d415fc8f9a1fb40afc7fbe6de21fa1487d4db238468dc62604d56d:OperatorAdded(address,address); 312457826:0x5a7617d6eaac0f129e9b523307a0f049557c10e268362ffc2938c4b828f7f945:OperatorAdded(address,address); 312457947:0xdf7385189b38f3b88c730fb3d69afbce450d82650c088237f92a1966837bd85e:AdminAdded(address,address); 312458059:0x59a02ece10ea6e166fdecde7d30b83a69e2bafd6b3f1c4fe05d2b7a1a791c779:AdminAdded(address,address)]"
+        "kind": "issuer-announcements",
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "finding": "Reviewed exact issuer March20 2025 FIUSD application and current indexed Sygnum announcements, query site:sygnum.com (FIUSD OR \"Fidelity International\") (hack OR exploit OR incident OR upgrade OR security breach). No disclosed Arbitrum proxy-admin/upgrade compromise found. Announcement archive is not exhaustive security monitoring; direct /news/ retrieval returned403. May13 2026 tokenized-product launch is not treated as an exact-address upgrade attestation. The known 2480-unit provider/native contradiction remains a mint/reconciliation issue, not evidence of an Arbitrum proxy upgrade/admin incident. It remains unresolved and is NOT laundered into mint incident absence."
       }
     }
   ]

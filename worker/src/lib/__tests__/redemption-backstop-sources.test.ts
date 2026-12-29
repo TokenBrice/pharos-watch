@@ -1,3 +1,4 @@
+import { REDEMPTION_BACKSTOP_NOTES } from "@shared/lib/redemption-backstop-configs/notes";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import * as backstops from "@shared/lib/redemption-backstops";
@@ -113,6 +114,13 @@ describe("buildRedemptionBackstopEntry", () => {
   });
   beforeEach(() => { mSync.mockReset().mockResolvedValue(null); mLatest.mockReset().mockResolvedValue(null); mObs.mockReset(); });
   afterEach(() => { vi.useRealTimers(); });
+
+  it("prepends the same reviewed notes on successful and failed reads", async () => {
+    const notes = REDEMPTION_BACKSTOP_NOTES[USDC]!;
+    expect(notes.length).toBeGreaterThan(0);
+    expect((await runCfg(USDC)).notes?.slice(0, notes.length)).toEqual(notes);
+    expect(buildFail(USDC, cfg(USDC), now).notes?.slice(0, notes.length)).toEqual(notes);
+  });
 
   const infinifiQueue = (capacityUsd: number, routeStatus: "open" | "paused", settlementDelaySec?: number) => ({
     freshnessMode: "verified", sourceTimestamp: now,

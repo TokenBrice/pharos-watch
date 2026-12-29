@@ -1,10 +1,10 @@
 import type { StablecoinMeta } from "../../types/stablecoin-meta-schemas";
 import type { WorkerRuntimeStablecoinMeta } from "./worker-runtime-registry";
 
-interface FieldAudience<K extends keyof StablecoinMeta> {
-  v9: boolean;
-  pages: boolean;
-  workerRuntime: K extends keyof WorkerRuntimeStablecoinMeta ? true : false;
+export interface FieldAudience<K extends keyof StablecoinMeta = keyof StablecoinMeta> {
+  readonly v9: boolean;
+  readonly pages: boolean;
+  readonly workerRuntime: K extends keyof WorkerRuntimeStablecoinMeta ? true : false;
 }
 
 /**
@@ -12,7 +12,7 @@ interface FieldAudience<K extends keyof StablecoinMeta> {
  * exemption for that lane. Worker runtime includes partial/conditional slices.
  * Sidecar paths have separate routing rules.
  */
-const FIELD_AUDIENCE = {
+export const STABLECOIN_META_FIELD_AUDIENCE = {
   announcedDate: { v9: false, pages: true, workerRuntime: false },
   archetypeOverride: { v9: true, pages: true, workerRuntime: false },
   blacklistabilityReview: { v9: true, pages: true, workerRuntime: true },
@@ -78,17 +78,22 @@ const FIELD_AUDIENCE = {
   windDownSourceUrl: { v9: false, pages: false, workerRuntime: false },
   wrapperOperator: { v9: true, pages: false, workerRuntime: false },
   yieldConfig: { v9: false, pages: true, workerRuntime: true },
-} satisfies { [K in keyof StablecoinMeta]-?: FieldAudience<K> };
+} as const satisfies { [K in keyof StablecoinMeta]-?: FieldAudience<K> };
+
+export type WorkerRuntimeAudienceField = {
+  [K in keyof typeof STABLECOIN_META_FIELD_AUDIENCE]:
+    (typeof STABLECOIN_META_FIELD_AUDIENCE)[K]["workerRuntime"] extends true ? K : never;
+}[keyof typeof STABLECOIN_META_FIELD_AUDIENCE];
 
 type PagesField = {
-  [K in keyof typeof FIELD_AUDIENCE]: (typeof FIELD_AUDIENCE)[K]["pages"] extends true ? K : never
-}[keyof typeof FIELD_AUDIENCE];
+  [K in keyof typeof STABLECOIN_META_FIELD_AUDIENCE]: (typeof STABLECOIN_META_FIELD_AUDIENCE)[K]["pages"] extends true ? K : never
+}[keyof typeof STABLECOIN_META_FIELD_AUDIENCE];
 
 /** Browser projections may only select fields that trigger a Pages rebuild. */
 export type PagesStablecoinMeta = Pick<StablecoinMeta, PagesField>;
 
 function excludedKeys(lane: "v9" | "pages"): ReadonlySet<string> {
-  return new Set(Object.entries(FIELD_AUDIENCE).filter(([, flags]) => !flags[lane]).map(([key]) => key));
+  return new Set(Object.entries(STABLECOIN_META_FIELD_AUDIENCE).filter(([, flags]) => !flags[lane]).map(([key]) => key));
 }
 
 export const NON_V9_SCORING_COIN_JSON_KEYS = excludedKeys("v9");

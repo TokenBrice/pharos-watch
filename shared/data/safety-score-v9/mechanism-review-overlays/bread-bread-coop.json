@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 423,
       "assetId": "bread-bread-coop",
       "archetype": "protocol-position",
       "reviewedAt": "2026-12-07",

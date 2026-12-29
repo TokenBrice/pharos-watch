@@ -1,7 +1,7 @@
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { MintAuthorityClientSummary } from "@shared/types/stablecoin-client-meta";
 import { lacksVerifiedReserveReport, resolveMechanismArchetype } from "@shared/lib/classification";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { getReserves } from "@shared/lib/reserve-templates";
 import {
   resolveDirectEntity,
@@ -78,7 +78,7 @@ export function isReserveDriftAlertEligible(
 ): boolean {
   const config = coin.liveReservesConfig;
   if (!config || config.suspended || !coin.reserves?.length) return false;
-  const adapter = getLiveReserveAdapterDefinition(config.adapter);
+  const adapter = getLiveReserveAdapterMetadata(config.adapter);
   return adapter?.sourceModel === "dynamic-mix" && adapter.evidenceClass === "independent";
 }
 

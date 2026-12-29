@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1149,
       "id": "campaign-lane14-savusd-avant-settlement",
       "assetId": "savusd-avant",
       "scope": {
@@ -29,19 +28,17 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1193,
-      "id": "source:bcb53c239fe014ce16093263",
+      "id": "source:04eb087bee5efd59ae6b12c7",
       "value": {
         "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md",
         "observedAt": "2026-10-09T10:36:26Z",
         "datumAsOf": null,
-        "location": "Waiting Periods",
-        "excerpt": "savUSD → avUSD: 24 hours",
-        "assertion": "The cooldown defines withdrawal eligibility, not an unconditional completed-payment deadline."
+        "location": "7. Withdraw Your Funds",
+        "excerpt": "Once the cooldown period is over, return to the dashboard or Unstake panel and click Withdraw.",
+        "assertion": "Receipt requires a separate user transaction after the cooldown. No hard maximum to completed avUSD receipt is stated."
       }
     },
     {
-      "_order": 1194,
       "id": "source:923be31e1db3846af52593b5",
       "value": {
         "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md",
@@ -53,21 +50,19 @@
       }
     },
     {
-      "_order": 1195,
-      "id": "source:04eb087bee5efd59ae6b12c7",
+      "id": "source:bcb53c239fe014ce16093263",
       "value": {
         "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md",
         "observedAt": "2026-10-09T10:36:26Z",
         "datumAsOf": null,
-        "location": "7. Withdraw Your Funds",
-        "excerpt": "Once the cooldown period is over, return to the dashboard or Unstake panel and click Withdraw.",
-        "assertion": "Receipt requires a separate user transaction after the cooldown. No hard maximum to completed avUSD receipt is stated."
+        "location": "Waiting Periods",
+        "excerpt": "savUSD → avUSD: 24 hours",
+        "assertion": "The cooldown defines withdrawal eligibility, not an unconditional completed-payment deadline."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2675,
       "id": "surface:6ac36fe2de1bf029b1764750",
       "value": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md"
     }

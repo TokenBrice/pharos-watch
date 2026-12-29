@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 16,
       "incidentId": "fdusd-2025-04-02-secondary-market-confidence-depeg",
       "assetId": "fdusd-first-digital",
       "domain": "peg",

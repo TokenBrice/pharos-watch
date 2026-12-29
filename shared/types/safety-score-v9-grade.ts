@@ -1,18 +1,13 @@
-import candidatePolicyAsset from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import type { ReportCardGrade } from "./report-card-grade";
-import { V9MethodologyPolicySchema, type V9Grade } from "./safety-score-v9";
-
-// This helper is consumed by the public schemas, so it stays in shared/types;
-// importing shared/lib here would invert the shared boundary. The checked-in
-// policy asset remains the single source for the threshold values.
-const V9_POLICY = V9MethodologyPolicySchema.parse(candidatePolicyAsset);
+import type { V9Grade } from "./safety-score-v9";
 
 /** Grade thresholds projected from the versioned V9 methodology policy asset. */
 export const V9_GRADE_THRESHOLDS: readonly { grade: Exclude<V9Grade, "NR">; min: number }[] = Object.freeze(
-  V9_POLICY.semantic.formula.gradeThresholds.map(({ grade, minScore }) => ({ grade, min: minScore })),
+  V9_POLICY_CONTRACT.gradeThresholds.map(({ grade, minScore }) => ({ grade, min: minScore })),
 );
 
-export const V9_PILLAR_WEIGHTS = Object.freeze({ ...V9_POLICY.semantic.formula.pillarWeights });
+export const V9_PILLAR_WEIGHTS = Object.freeze({ ...V9_POLICY_CONTRACT.pillarWeights });
 
 export function scoreToGrade(score: number | null): ReportCardGrade {
   if (score === null) return "NR";

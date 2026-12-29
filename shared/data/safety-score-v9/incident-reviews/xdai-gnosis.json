@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 56,
       "incidentId": "xdai-gnosis-bridge-validator-compromise-2026-04",
       "assetId": "xdai-gnosis",
       "domain": "control",

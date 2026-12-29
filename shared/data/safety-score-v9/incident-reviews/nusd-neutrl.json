@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 35,
       "incidentId": "neutrl-nusd-2026-08-reserve-impairment",
       "assetId": "nusd-neutrl",
       "domain": "control",
@@ -58,7 +57,6 @@
       }
     },
     {
-      "_order": 36,
       "incidentId": "nusd-neutrl-2026-09-discounted-holder-exit",
       "assetId": "nusd-neutrl",
       "occurredAt": "2026-09-17",

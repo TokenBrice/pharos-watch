@@ -2,7 +2,7 @@ import {
   DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
   DDR_SEALED_TAIL_REGIME_ESCALATION_MIN_PEAK_BPS_V1,
   DDR_SEALED_TAIL_REGIME_ESCALATION_MULTIPLIER_V1,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { loadSealedIncidentFingerprint } from "./depeg-resolver-publication-store";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { DDR_INELIGIBLE_AUDIT_VERDICTS } from "@shared/types/depeg-audit";

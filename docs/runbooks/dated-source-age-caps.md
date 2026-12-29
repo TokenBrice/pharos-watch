@@ -38,7 +38,7 @@ Every publication window below is owned by the reserve evidence maintainer.
 | TGBP | Monthly reviewed reports; its suspended `single-asset` feed declares no report-age cap |
 | TRYB | Quarterly reviewed reports; its `single-asset` feed declares no report-age cap |
 | USX (`usx-solstice`) | Weekly live attestations; 14-day source-age ceiling in `solstice-attestation` |
-| Other dated-report publishers bound to live adapters | Read `proofOfReserves.cadence` and `liveReservesConfig.adapter` in the product's `shared/data/stablecoins/coins/*.json`. Resolve the adapter's `validation.maxSourceAgeSec` through `shared/types/live-reserve-adapter-declarations.ts` and its referenced policy; any coin `liveReservesConfig.scoring.maxSourceAgeSec` may tighten that ceiling. Escalate at the resulting report-age ceiling. |
+| Other dated-report publishers bound to live adapters | Read `proofOfReserves.cadence` and `liveReservesConfig.adapter` in the product's `shared/data/stablecoins/coins/*.json`. Resolve the adapter's `validation.maxSourceAgeSec` through `shared/lib/live-reserve-adapter-metadata.ts` and its referenced policy; any coin `liveReservesConfig.scoring.maxSourceAgeSec` may tighten that ceiling. Escalate at the resulting report-age ceiling. |
 
 ## Refresh checklist
 

@@ -1,4 +1,4 @@
-import type { V9ReasonCode } from "./safety-score-v9";
+import type { V9ReasonCode } from "./safety-score-v9-vocabulary";
 import type { SafetyScoreV9CardValidationInput } from "./safety-score-v9-public";
 import { attributedScoredParent } from "./safety-score-v9-public-internal";
 import { resolveCauseGapId, readV9PublicCausePathReference, type V9PublicCauseGapContext } from "./safety-score-v9-public-cause-gaps";

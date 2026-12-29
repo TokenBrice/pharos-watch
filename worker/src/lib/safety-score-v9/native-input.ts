@@ -41,7 +41,7 @@ import {
   REPORT_CARDS_FIXED_INPUT_CACHE_KEY,
 } from "../report-cards-fixed-input-cache-codec";
 import { V9PublicationInputHealthSchema } from "./publication-assessment";
-import { parseJson } from "../json-parse";
+import { parseJson } from "@shared/lib/json-parse";
 
 /**
  * DEX liquidity row as the native V9 capture carries it. The V8 report-card

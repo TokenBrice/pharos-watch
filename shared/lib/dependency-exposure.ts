@@ -1,5 +1,5 @@
 import type { ReportCardsV9DependencyEdge } from "../types/report-cards-v9";
-import { V9_CANDIDATE_POLICY_V1 } from "./safety-score-v9/policy";
+import { V9_POLICY_CONTRACT } from "../types/v9-policy-contract";
 import { stronglyConnectedComponents } from "./strongly-connected-components";
 
 export type SupplyOf = (id: string) => { usd: number; asOf: number | null; basis: "market-cap-proxy" | "publication-circulating" } | null;
@@ -331,7 +331,7 @@ export function exposureFootprint(
   const shares = lookThroughShares(roots, edges), rootSet = new Set(roots);
   const incoming = byDependent(edges);
   const paths = topExposurePaths(roots, edges, Math.max(0, Math.floor(opts.topPaths ?? 3)));
-  const materialShare = V9_CANDIDATE_POLICY_V1.policy.semantic.backing.structural.materialExposureShare;
+  const materialShare = V9_POLICY_CONTRACT.materialExposureShare;
   const bandCounts: Record<ExposureBand, number> = { material: 0, minor: 0, trace: 0, unknown: 0 };
   const rows: ExposureRow[] = [];
   const direct: FootprintTotals = { ...totals(), hasKnownUsd: false, overlapUpperBoundUsd: 0 };

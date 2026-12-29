@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 79,
       "assetId": "cgo-comtech",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-07-20",

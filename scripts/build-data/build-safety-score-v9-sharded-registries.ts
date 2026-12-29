@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { brotliCompressSync } from "node:zlib";
 import { z } from "zod";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { expandReviewedRegistryReferences } from "@shared/lib/safety-score-v9/reviewed-registry";
+import { compareText } from "@shared/lib/safety-score-v9/primitives";
+import {
+  canonicalizeReviewedRegistryDigest,
+  expandReviewedRegistryReferences,
+  reviewedRegistryEnvelopeDigest,
+} from "@shared/lib/safety-score-v9/reviewed-registry";
 import { V9AuthoredEvidenceGapClassificationsEnvelopeSchema, V9EvidenceGapClassificationsV1Schema } from "@shared/types/safety-score-v9-causes";
 import {
   V9AttributedNegativeIncidentReviewSchema, V9AuthoredIncidentRegistryEnvelopeSchema,
@@ -21,11 +27,34 @@ export const REGISTRIES = {
   "evidence-gap-classifications": ["entries", ...Object.values(TABLES)],
   "mechanism-review-overlays": ["overlays"],
 } as const;
+export const NATURAL_KEY_FIELDS = {
+  incidents: "incidentId",
+  negativeReviews: "reviewId",
+  entries: "id",
+  overlays: "assetId",
+  sourceObservations: "id",
+  searchedSurfaceObservations: "id",
+} as const;
+export type RegistryField = keyof typeof NATURAL_KEY_FIELDS;
+/** Registries materialized as `-v1.json`; `incident-reviews` compiles directly into `incident-runtime-v1.generated.json`. */
+const COMPILED_REGISTRIES = ["evidence-gap-classifications", "mechanism-review-overlays"] as const;
 export type Registry = keyof typeof REGISTRIES;
-export const registryNames = Object.keys(REGISTRIES) as Registry[];
 export type Row = Record<string, unknown>;
 export type Shard = { note?: string; [field: string]: Row[] | string | undefined };
 export type Shards = Map<string, Shard>;
+
+export function naturalKeyOf(field: RegistryField, row: Row): string {
+  const keyField = NATURAL_KEY_FIELDS[field];
+  const value = row[keyField];
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`Missing or invalid natural key ${field}.${keyField}`);
+  }
+  return value;
+}
+
+export function sortRowsByNaturalKey(field: RegistryField, rows: Row[]): Row[] {
+  return rows.sort((left, right) => compareText(naturalKeyOf(field, left), naturalKeyOf(field, right)));
+}
 
 export function evidenceKey(prefix: string, value: unknown): string {
   return prefix + ":" + createHash("sha256").update(stableJsonStringifyV1(value)).digest("hex").slice(0, 24);
@@ -89,32 +118,32 @@ function validate(name: Registry, aggregate: Row) {
   }
 }
 
-// Each row keeps its original position independent of directory order. Gaps
-// after pruning are intentional, so unrelated assets never need renumbering.
-export function compileRegistry(name: Registry, shards: Shards, renumber = false): Row {
-  const fields: readonly string[] = REGISTRIES[name];
+// Deterministic natural-key ordering makes shard compilation independent of
+// edit history and eliminates synthetic `_order` counter collisions.
+export function compileRegistry(name: Registry, shards: Shards): Row {
+  const fields: readonly RegistryField[] = REGISTRIES[name];
   const result: Row = { schemaVersion: 1 };
   if (name === "mechanism-review-overlays") result.note = shards.get("global")?.note;
   for (const [asset, shard] of shards) {
     for (const key of Object.keys(shard)) {
-      if (fields.includes(key) || (key === "note" && asset === "global" && name === "mechanism-review-overlays")) continue;
+      if ((fields as readonly string[]).includes(key) || (key === "note" && asset === "global" && name === "mechanism-review-overlays")) continue;
       throw new Error(`Unexpected ${name}/${asset} field ${key}`);
     }
   }
-  // Stable sort preserves filename then local index for parallel additions.
   const files = [...shards.keys()].map((asset) => asset + ".json").sort();
   for (const field of fields) {
-    const ordered: { order: number; source: Row; row: Row }[] = [];
+    const keyed: { key: string; row: Row }[] = [];
+    const seenKeys = new Set<string>();
     const observation = field === TABLES.sources || field === TABLES.searchedSurfaces;
     for (const file of files) {
       const asset = file.slice(0, -5);
-      const seen = new Set<number>();
-      for (const source of rowsOf(shards.get(asset)!, field)) {
-        const { _order, ...row } = source;
-        if (typeof _order !== "number" || !Number.isSafeInteger(_order) || _order < 0 || seen.has(_order)) {
-          throw new Error(`Invalid or duplicate order ${name}/${asset}.${field} ${_order}`);
+      for (const row of rowsOf(shards.get(asset)!, field)) {
+        if ("_order" in row) {
+          throw new Error(`Synthetic _order is retired in ${name}/${asset}.${field}`);
         }
-        if (!observation && (row.assetId === "global" || (row.assetId ?? "global") !== asset)) throw new Error(`Wrong asset in ${name}/${asset}.${field}`);
+        if (!observation && (row.assetId === "global" || (row.assetId ?? "global") !== asset)) {
+          throw new Error(`Wrong asset in ${name}/${asset}.${field}`);
+        }
         if (observation) {
           const prefix = field === TABLES.sources ? "source" : "surface";
           // Some authored identical observations carry a numeric disambiguator.
@@ -122,14 +151,15 @@ export function compileRegistry(name: Registry, shards: Shards, renumber = false
             throw new Error(`Stale observation key in ${name}/${asset}: ${row.id}`);
           }
         }
-        seen.add(_order);
-        ordered.push({ order: _order, source, row });
+        const key = naturalKeyOf(field, row);
+        if (seenKeys.has(key)) {
+          throw new Error(`Duplicate ${name}.${field} ${NATURAL_KEY_FIELDS[field]}: ${key}`);
+        }
+        seenKeys.add(key);
+        keyed.push({ key, row });
       }
     }
-    result[field] = ordered.sort((a, b) => a.order - b.order).map(({ source, row }, index) => {
-      if (renumber) source._order = index;
-      return row;
-    });
+    result[field] = keyed.sort((left, right) => compareText(left.key, right.key)).map(({ row }) => row);
   }
   validate(name, result);
   if (name !== "mechanism-review-overlays") {
@@ -154,27 +184,43 @@ export function compileRegistry(name: Registry, shards: Shards, renumber = false
   return result;
 }
 
-export function buildRegistries(root = V9_ROOT, renumber = false) {
-  return registryNames.flatMap((name) => {
+function renderBrotliRuntime(name: (typeof COMPILED_REGISTRIES)[number], compiled: Row): string {
+  // Compress canonical key-sorted JSON so key-order-only edits inside shards
+  // keep byte-identical Brotli outputs and never rotate the V9 manifest.
+  const brotli = brotliCompressSync(stableJsonStringifyV1(compiled)).toString("base64");
+  if (name === "mechanism-review-overlays") {
+    const digest = reviewedRegistryEnvelopeDigest(
+      "safety-score-v9.mechanism-review-overlays.v1",
+      "overlays",
+      canonicalizeReviewedRegistryDigest(compiled, {}, {
+        "overlays.*.venueShares.*.failureDomains": [],
+      }, [
+        "overlays.*.collateralizationMeasurement.measurementId",
+        "overlays.*.collateralizationMeasurement.rationale",
+      ]),
+    );
+    return JSON.stringify({ digest, brotli }) + "\n";
+  }
+  return JSON.stringify({ brotli }) + "\n";
+}
+
+export function buildRegistries(root = V9_ROOT) {
+  return COMPILED_REGISTRIES.flatMap((name) => {
     const shards = loadShards(name, root);
-    const contents = JSON.stringify(compileRegistry(name, shards, renumber), null, 2) + "\n";
-    const artifacts = [{ path: join(root, name + "-v1.json"), contents, shards: shards.size }];
-    if (renumber) {
-      for (const [asset, shard] of shards) {
-        const path = join(root, name, asset + ".json");
-        const normalized = JSON.stringify(shard, null, 2) + "\n";
-        if (normalized !== readFileSync(path, "utf8")) artifacts.push({ path, contents: normalized, shards: 0 });
-      }
-    }
-    return artifacts;
+    const compiled = compileRegistry(name, shards);
+    const contents = JSON.stringify(compiled, null, 2) + "\n";
+    return [
+      { path: join(root, name + "-v1.json"), contents, shards: shards.size },
+      { path: join(root, name + "-runtime.generated.json"), contents: renderBrotliRuntime(name, compiled), shards: 0 },
+    ];
   });
 }
 
-const USAGE = "Usage: node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts [--check] [--renumber] [--json]";
+const USAGE = "Usage: node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts [--check] [--json]";
 runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { renumber: { type: "boolean" }, check: { type: "boolean" }, json: { type: "boolean" } } });
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { check: { type: "boolean" }, json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  const artifacts = buildRegistries(V9_ROOT, values.renumber === true);
+  const artifacts = buildRegistries(V9_ROOT);
   const shards = artifacts.reduce((count, item) => count + item.shards, 0);
   const message = (status: string) => values.json ? JSON.stringify({ status, shards }) : `Safety Score registries ${status} (${shards} shards)`;
   syncGeneratedArtifacts({

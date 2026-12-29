@@ -1,12 +1,12 @@
 import { reviewedDepegDisputeEvidenceSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import {
   DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
   DEPEG_LONG_RUNNING_AGE_SEC,
-  DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
   DEPEG_REESCALATION_CONFIRM_MIN_AGE_SEC,
   computeReescalationStepBps,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { advanceDepegPriceCoverage } from "@shared/lib/depeg-price-coverage";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import { signalCrossesThreshold, signalIsWithinThreshold, type DepegSignal } from "@shared/lib/depeg-signals";

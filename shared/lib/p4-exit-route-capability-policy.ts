@@ -1,5 +1,5 @@
 import { hasUnresolvedFluidSwaps } from "./fluid-swap-status";
-import type { FluidSwapStatus } from "../types/dex-liquidity";
+import type { FluidSwapStatus } from "../types/fluid-swap-status";
 import { EXIT_ROUTE_SCORING_TABLES } from "./exit-route-scoring";
 import { buildExitRouteCapacityPoint } from "./exit-route-capacity-point";
 import type {

@@ -1,8 +1,8 @@
 import type {
   V9PublicationHoldReason,
-} from "@shared/types/report-cards-v9";
+} from "@shared/types/safety-score-v9-publication-health";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
-import { V9GradeSchema } from "@shared/types/safety-score-v9";
+import { V9GradeSchema } from "@shared/types/safety-score-v9-vocabulary";
 import { NonNegativeFiniteSchema, ScoreSchema, Sha256Schema, UnixSecondsSchema } from "@shared/types/safety-schema-primitives";
 import { compareCodeUnits } from "@shared/lib/compare";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";

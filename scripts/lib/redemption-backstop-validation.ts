@@ -1,8 +1,9 @@
+import { REDEMPTION_BACKSTOP_NOTES } from "@shared/lib/redemption-backstop-configs/notes";
 import ts from "typescript";
 import { parseMarkdownSections } from "./doc-markdown.mts";
 import { getScriptKind } from "./ts-ast.mts";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
-import { resolveCapacityBasis } from "@shared/lib/redemption-backstop-capacity";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
+import { executableObserverBindingMismatches, matchesRedemptionObserverContract, resolveCapacityBasis } from "@shared/lib/redemption-backstop-capacity";
 import {
   resolveCapacityConfidence,
   resolveCapacitySemantics,
@@ -170,7 +171,7 @@ const UNUSED_LIVE_REDEMPTION_TELEMETRY_POLICY_IDS = new Set(
 
 function resolveAuditCapacityConfidence(
   config: RedemptionBackstopConfig,
-  adapterDefinition: ReturnType<typeof getLiveReserveAdapterDefinition> | null,
+  adapterDefinition: ReturnType<typeof getLiveReserveAdapterMetadata> | null,
 ): RedemptionCapacityConfidence {
   const staticConfidence = resolveCapacityConfidence(config.capacityModel);
   if (config.capacityModel.kind !== "reserve-sync-metadata") return staticConfidence;
@@ -262,7 +263,7 @@ export function validateRedemptionBackstopRegistry(
     const descriptor: ExecutableRedemptionObserverDefinition = EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS[observerId];
     const coin = TRACKED_META_BY_ID.get(descriptor.coinId);
     const contract = coin?.contracts?.find((entry) => entry.chain === descriptor.chain);
-    if (!contract || contract.address.toLowerCase() !== descriptor.inputContract.toLowerCase()) {
+    if (!matchesRedemptionObserverContract(descriptor, contract?.address)) {
       addFinding(findings, "error", "observer-contract-mismatch", `${observerId}: descriptor input does not match tracked ${descriptor.chain} contract.`, { stablecoinId: descriptor.coinId });
     }
     if (!descriptor.outputAssetKeys.length || new Set(descriptor.outputAssetKeys).size !== descriptor.outputAssetKeys.length ||
@@ -375,7 +376,7 @@ export function validateRedemptionBackstopRegistry(
     validateDocumentedBoundSourceSupport(id, config, coveredSupportKinds, owner, sourceFilePath, findings);
 
     const adapterKey = TRACKED_META_BY_ID.get(id)?.liveReservesConfig?.adapter ?? null;
-    const adapterDefinition = adapterKey ? getLiveReserveAdapterDefinition(adapterKey) : null;
+    const adapterDefinition = adapterKey ? getLiveReserveAdapterMetadata(adapterKey) : null;
     const capacityConfidence = resolveCapacityConfidence(config.capacityModel);
     const resolvedCapacityConfidence = resolveAuditCapacityConfidence(config, adapterDefinition);
     return {
@@ -494,16 +495,15 @@ function validateConfigInvariants(
   if (config.capacityModel.kind === "executable-observer") {
     const model = config.capacityModel;
     const descriptor: ExecutableRedemptionObserverDefinition = EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS[model.observerId];
-    if (!descriptor || descriptor.coinId !== id || descriptor.sourceLane !== "direct") {
+    const mismatches = executableObserverBindingMismatches(id, model, descriptor);
+    if (mismatches.includes("observer-config-mismatch")) {
       addFinding(findings, "error", "observer-config-mismatch", `${id}: observer must name this coin's standalone direct strategy.`, context);
-    } else {
-      if (model.capacityUse === "measured" && descriptor.capacityCapability !== "measured") {
-        addFinding(findings, "error", "observer-capability-mismatch", `${id}: diagnostic observer cannot admit measured capacity.`, context);
-      }
-      if (model.requiredOutputAssetKeys.length !== descriptor.outputAssetKeys.length ||
-          !model.requiredOutputAssetKeys.every((key) => descriptor.outputAssetKeys.includes(key))) {
-        addFinding(findings, "error", "observer-output-mismatch", `${id}: required outputs do not exactly match the observer descriptor.`, context);
-      }
+    }
+    if (mismatches.includes("observer-capability-mismatch")) {
+      addFinding(findings, "error", "observer-capability-mismatch", `${id}: diagnostic observer cannot admit measured capacity.`, context);
+    }
+    if (mismatches.includes("observer-output-mismatch")) {
+      addFinding(findings, "error", "observer-output-mismatch", `${id}: required outputs do not exactly match the observer descriptor.`, context);
     }
   }
   if (config.costModel.kind === "dynamic-or-unclear" && !config.costModel.feeDescription) {
@@ -515,7 +515,7 @@ function validateConfigInvariants(
       context,
     );
   }
-  if (mentionsNumericDailyLimit(config) && !hasConfiguredDailyLimit(config.capacityModel)) {
+  if (mentionsNumericDailyLimit(id, config) && !hasConfiguredDailyLimit(config.capacityModel)) {
     addFinding(
       findings,
       "error",
@@ -559,7 +559,7 @@ function validateConfigInvariants(
       );
       return;
     }
-    const definition = getLiveReserveAdapterDefinition(adapterKey);
+    const definition = getLiveReserveAdapterMetadata(adapterKey);
     if (!definition) {
       addFinding(
         findings,
@@ -608,7 +608,7 @@ function validateRedemptionBackstopPolicies(
 
   return REDEMPTION_BACKSTOP_POLICY_ENTRIES.map((entry) => {
     const adapterKey = TRACKED_META_BY_ID.get(entry.stablecoinId)?.liveReservesConfig?.adapter ?? null;
-    const adapterDefinition = adapterKey ? getLiveReserveAdapterDefinition(adapterKey) : null;
+    const adapterDefinition = adapterKey ? getLiveReserveAdapterMetadata(adapterKey) : null;
     const warningCode = entry.kind === "degraded-sync-warning-exception" ? entry.warningCode : null;
     const policyKey = `${entry.kind}:${entry.stablecoinId}:${warningCode ?? ""}`;
 
@@ -733,7 +733,7 @@ function validateUnusedLiveRedemptionTelemetryPolicies(
   for (const [id, meta] of ACTIVE_META_BY_ID) {
     const adapterKey = meta.liveReservesConfig?.adapter ?? null;
     if (!adapterKey) continue;
-    const definition = getLiveReserveAdapterDefinition(adapterKey);
+    const definition = getLiveReserveAdapterMetadata(adapterKey);
     if (!definition || definition.redemptionTelemetry.capacity === "none") continue;
     const capacityParamsGated =
       "capacityParamsGated" in definition.redemptionTelemetry &&
@@ -888,8 +888,8 @@ function hasConfiguredDailyLimit(model: RedemptionBackstopConfig["capacityModel"
   return "dailyLimitUsd" in model && model.dailyLimitUsd != null;
 }
 
-function mentionsNumericDailyLimit(config: RedemptionBackstopConfig): boolean {
-  const textParts = [config.costModel.feeDescription, ...(config.notes ?? [])].filter((part): part is string =>
+function mentionsNumericDailyLimit(id: string, config: RedemptionBackstopConfig): boolean {
+  const textParts = [config.costModel.feeDescription, ...(REDEMPTION_BACKSTOP_NOTES[id] ?? [])].filter((part): part is string =>
     Boolean(part),
   );
   return textParts.some((text) => mentionsDailyLimitContext(text) && containsAsciiDigit(text));
@@ -944,7 +944,7 @@ function isBackstopConfigsDecl(
   return (
     ts.isVariableDeclaration(node) &&
     ts.isIdentifier(node.name) &&
-    node.name.text.endsWith("BACKSTOP_CONFIGS") &&
+    node.name.text.endsWith("_CONFIGS") &&
     node.initializer != null &&
     ts.isObjectLiteralExpression(node.initializer)
   );

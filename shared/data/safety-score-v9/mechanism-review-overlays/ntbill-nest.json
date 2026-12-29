@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 132,
       "assetId": "ntbill-nest",
       "archetype": "tbill",
       "reviewedAt": "2026-08-11",

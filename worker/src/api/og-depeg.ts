@@ -5,7 +5,7 @@ import {
   compareOpenIncidentRows,
   isNearParUnconfirmedOpenIncident,
 } from "@shared/lib/active-depegs";
-import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "@shared/lib/depeg-config";
+import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "@shared/lib/depeg-operational-config";
 import { formatUsdPriceAdaptive } from "@shared/lib/format";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { DAY_SECONDS, SECONDS_PER_MINUTE } from "@shared/lib/time-constants";

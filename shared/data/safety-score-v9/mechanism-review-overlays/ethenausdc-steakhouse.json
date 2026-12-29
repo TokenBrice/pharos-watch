@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 353,
       "assetId": "ethenausdc-steakhouse",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 7,
       "assetId": "usdq-quill",
       "archetype": "cdp",
       "reviewedAt": "2026-12-22",

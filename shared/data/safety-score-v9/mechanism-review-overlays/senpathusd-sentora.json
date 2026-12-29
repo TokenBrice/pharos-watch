@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 372,
       "assetId": "senpathusd-sentora",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-07",

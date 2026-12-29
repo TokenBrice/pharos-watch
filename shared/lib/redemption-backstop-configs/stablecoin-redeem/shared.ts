@@ -13,8 +13,7 @@ import {
   REVIEWED_YIELD_COVERAGE_WAVE_AT,
 } from "../review-dates";
 
-/** Scaffold for the one-coin modules in this directory: applies the shared
- *  `stablecoinRedeemBase` defaults so each module only states its overrides. */
+/** Apply shared defaults so each route only states its overrides. */
 export const {
   define: defineStablecoinRedeemConfig,
   reviewed: defineReviewedStablecoinRedeemConfig,
@@ -26,17 +25,15 @@ type ReserveSyncFallback = Omit<
 >;
 
 type Erc4626InstantOptions = {
-  symbol: string;
   reviewedAt: string;
   docs: NonNullable<RedemptionBackstopConfig["docs"]>;
   fallback?: number | ReserveSyncFallback;
   outputAssets?: RedemptionBackstopConfig["outputAssets"];
   feeBps?: number;
   feeDescription: string;
-  notes?: string[];
 } & Partial<Pick<RedemptionBackstopConfig, "accessModel" | "settlementModel" | "executionModel" | "outputAssetType" | "routeExitCorrelation" | "totalScoreCap" | "cooldownQueue" | "v9RouteReviewTerms">>;
 
-export function erc4626InstantConfig({ symbol, reviewedAt, docs, fallback, outputAssets, feeBps = 0, feeDescription, notes, ...optional }: Erc4626InstantOptions): RedemptionBackstopConfig {
+export function erc4626InstantConfig({ reviewedAt, docs, fallback, outputAssets, feeBps = 0, feeDescription, ...optional }: Erc4626InstantOptions): RedemptionBackstopConfig {
   return cloneRedemptionBackstopConfig(defineStablecoinRedeemConfig({
     capacityModel: {
       kind: "reserve-sync-metadata",
@@ -48,16 +45,11 @@ export function erc4626InstantConfig({ symbol, reviewedAt, docs, fallback, outpu
     costModel: fixedFee(feeBps, feeDescription),
     reviewedAt,
     docs: docs.map(({ label, url, supports }) => sourceRef(label, url, supports ? [...supports] : undefined)),
-    notes: notes
-      ? [...notes]
-      : [
-          `Fresh ERC-4626 reserve telemetry reads the vault's idle ${symbol} balance as current direct redemption capacity; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model.`,
-        ],
   }));
 }
 
 /** steakUSDC and steakUSDT use the identical Steakhouse Prime Instant config, differing
- *  only by the redeemed-token symbol in the fee description and telemetry note. */
+ *  only by the redeemed-token symbol in the fee description. */
 export function steakhousePrimeInstantConfig(symbol: "USDC" | "USDT"): RedemptionBackstopConfig {
   return defineStablecoinRedeemConfig({
     capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.05, basis: "strategy-buffer" },
@@ -70,9 +62,6 @@ export function steakhousePrimeInstantConfig(symbol: "USDC" | "USDT"): Redemptio
     docs: [
       sourceRefFull("Steakhouse Prime Instant", "https://www.steakhouse.financial/docs/products/vault-products/current/prime-instant"),
       sourceRef("Morpho vault integration", "https://legacy.docs.morpho.org/morpho-vaults/tutorials/integrate-vaults/", ["route"]),
-    ],
-    notes: [
-      `Fresh ERC-4626 reserve telemetry reads the ${symbol} currently withdrawable from the vault, as reported by Morpho's API, as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.`,
     ],
   });
 }
@@ -91,9 +80,6 @@ export function gauntletMorphoConfig(vaultLabel: string, vaultUrl: string): Rede
     docs: [
       sourceRefFull("Morpho vault docs", "https://docs.morpho.org/curation/overview"),
       sourceRefRouteCapacityAccess(vaultLabel, vaultUrl),
-    ],
-    notes: [
-      "Fresh ERC-4626 reserve telemetry reads the USDC currently withdrawable from the vault, as reported by Morpho's API, as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.",
     ],
   });
 }

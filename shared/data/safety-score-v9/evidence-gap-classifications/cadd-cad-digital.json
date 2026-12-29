@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 2002,
       "id": "xnd-20261106-cadd-cad-digital-capacity",
       "assetId": "cadd-cad-digital",
       "scope": {
@@ -29,7 +28,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 2725,
       "id": "source:a2cd5a525afa4cb0f95e68a6",
       "value": {
         "url": "https://tetradg.com/legal/cadd-terms-and-conditions",
@@ -41,7 +39,6 @@
       }
     },
     {
-      "_order": 2726,
       "id": "source:d7fe634f575c8e1610e20beb",
       "value": {
         "url": "https://tetradg.com/legal/tetra-trust-indenture",
@@ -55,14 +52,12 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3495,
-      "id": "surface:fb56cc6633b243f9d3b4ac47",
-      "value": "https://tetradg.com/legal/cadd-terms-and-conditions"
-    },
-    {
-      "_order": 3496,
       "id": "surface:73484f5b7429674399642652",
       "value": "https://tetradg.com/legal/tetra-trust-indenture"
+    },
+    {
+      "id": "surface:fb56cc6633b243f9d3b4ac47",
+      "value": "https://tetradg.com/legal/cadd-terms-and-conditions"
     }
   ]
 }

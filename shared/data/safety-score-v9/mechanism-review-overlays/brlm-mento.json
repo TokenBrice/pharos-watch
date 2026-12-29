@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 338,
       "assetId": "brlm-mento",
       "archetype": "shared-reserve",
       "reviewedAt": "2026-10-01",

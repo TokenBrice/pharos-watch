@@ -1,41 +1,58 @@
 {
   "entries": [
     {
-      "_order": 495,
-      "id": "uw-senpyusdpst-sentora-becb1cf34a222a85",
+      "id": "l29-senpyusdpst-custodyescrow-20261010",
       "assetId": "senpyusdpst-sentora",
       "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:2e75962a809144bdb0618eb4",
-        "factorKey": "liquidity",
         "pillar": "backing",
-        "requiredDatum": "liquidityHorizon",
-        "routeKey": null
+        "componentKey": "wrapper-local",
+        "factorKey": "custodyEscrow",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "custodyEscrow"
       },
+      "reviewedAt": "2026-10-10T23:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L29SenPYUSDPS)",
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:57:29Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R33)",
-      "sourcesRefs": [
-        "source:851f7c8e547a9c464c865449",
-        "source:e56af0bd63d34cb080168fbd"
-      ],
       "searchedSurfacesRefs": [
-        "surface:cfa952a776ac1838c0b2b2ff",
         "surface:4811b6cf111b3a6abe47def9",
-        "surface:804e9e7ef9a50950cb374a49",
-        "surface:6aaf322bd555579b04b956e2",
-        "surface:e5006c02250e02d4e8680d7a",
         "surface:22ca0481148a072c72c6b069",
-        "surface:12617fcf4cd90cb966db870a",
-        "surface:9a1e574f85fdec00e06a9f79",
-        "surface:9a43c4598476fecf3e82b641",
-        "surface:bc24993183cd735c4a3c4494"
+        "surface:9a43c4598476fecf3e82b641"
       ],
-      "rationale": "The exact liquidityHorizon of each entire deployed lending protocol-position slice is not published. Source exit() pays available underlying or uses the configured liquidity adapter; pinned block 26114898 shows no liquidity adapter in all three wrappers. Docs/legal terms describe liquidity-conditional ordinary exit and in-kind position transfer, but no whole-slice cash realization bound. Collateral-token redemption SLAs are not lender-vault PYUSD/RLUSD realization SLAs; no immediate/one-day/seven-day scalar is justified."
+      "rationale": "Exact PST VaultV2 source establishes contract accounting and programmable adapter allocation, not whole-holder legal custody protections. Sentora's June 2026 terms describe non-custodial software and expressly disclaim custodian, escrow-agent and fiduciary roles. They do not publish this vault's borrower/collateral segregation, insolvency priority or a complete legal-layer custody denominator. This C classification records only those undisclosed safeguards; it does not assert absence of technical custody, eliminate independently unresolved contract scopes or grant a fully-onchain whole-allocation exemption.",
+      "sourcesRefs": [
+        "source:1481bc2ce3571b8368c69716",
+        "source:2f405df4d0bf2c4a22b45fdc"
+      ]
     },
     {
-      "_order": 904,
+      "id": "l29-senpyusdpst-leverage-20261010",
+      "assetId": "senpyusdpst-sentora",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "reviewedAt": "2026-10-10T23:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L29SenPYUSDPS)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:13c4d414438109d2486b2bdd"
+      ],
+      "rationale": "The published MarketV1AdapterV2 implements lender supply/withdraw accounting, and Morpho documents curator-configurable adapters and caps. These establish neither the complete borrowing obligations nor a binding whole-holder leverage ceiling across PST borrower and lender-of-record legal layers. Sentora's retrieved terms and vault addendum publish no such ceiling. Historical zero adapter borrowShares remains a scoped observation, not no-borrowing-surface or a whole-allocation leverage bound; publicly readable contract closure is not reclassified as issuer nondisclosure by this review.",
+      "sourcesRefs": [
+        "source:f0851436c27037bcae04036a",
+        "source:b2d44827c435fae41d411110"
+      ]
+    },
+    {
       "id": "uw-senpyusdpst-sentora-618ba8f4c56a10e2",
       "assetId": "senpyusdpst-sentora",
       "scope": {
@@ -68,7 +85,6 @@
       "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
     },
     {
-      "_order": 905,
       "id": "uw-senpyusdpst-sentora-96b8e5aa4b52c192",
       "assetId": "senpyusdpst-sentora",
       "scope": {
@@ -101,63 +117,41 @@
       "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
     },
     {
-      "_order": 1374,
-      "id": "l29-senpyusdpst-custodyescrow-20261010",
+      "id": "uw-senpyusdpst-sentora-becb1cf34a222a85",
       "assetId": "senpyusdpst-sentora",
       "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2e75962a809144bdb0618eb4",
+        "factorKey": "liquidity",
         "pillar": "backing",
-        "componentKey": "wrapper-local",
-        "factorKey": "custodyEscrow",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "custodyEscrow"
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
       },
-      "reviewedAt": "2026-10-10T23:33:00Z",
-      "reviewer": "Sol curation campaign 2026-10-11 (L29SenPYUSDPS)",
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "searchedSurfacesRefs": [
-        "surface:4811b6cf111b3a6abe47def9",
-        "surface:22ca0481148a072c72c6b069",
-        "surface:9a43c4598476fecf3e82b641"
-      ],
-      "rationale": "Exact PST VaultV2 source establishes contract accounting and programmable adapter allocation, not whole-holder legal custody protections. Sentora's June 2026 terms describe non-custodial software and expressly disclaim custodian, escrow-agent and fiduciary roles. They do not publish this vault's borrower/collateral segregation, insolvency priority or a complete legal-layer custody denominator. This C classification records only those undisclosed safeguards; it does not assert absence of technical custody, eliminate independently unresolved contract scopes or grant a fully-onchain whole-allocation exemption.",
+      "reviewedAt": "2026-10-03T22:57:29Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R33)",
       "sourcesRefs": [
-        "source:1481bc2ce3571b8368c69716",
-        "source:2f405df4d0bf2c4a22b45fdc"
-      ]
-    },
-    {
-      "_order": 1375,
-      "id": "l29-senpyusdpst-leverage-20261010",
-      "assetId": "senpyusdpst-sentora",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "wrapper-local",
-        "factorKey": "leverage",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "leverage"
-      },
-      "reviewedAt": "2026-10-10T23:33:00Z",
-      "reviewer": "Sol curation campaign 2026-10-11 (L29SenPYUSDPS)",
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "searchedSurfacesRefs": [
-        "surface:4811b6cf111b3a6abe47def9",
-        "surface:22ca0481148a072c72c6b069",
-        "surface:13c4d414438109d2486b2bdd"
+        "source:851f7c8e547a9c464c865449",
+        "source:e56af0bd63d34cb080168fbd"
       ],
-      "rationale": "The published MarketV1AdapterV2 implements lender supply/withdraw accounting, and Morpho documents curator-configurable adapters and caps. These establish neither the complete borrowing obligations nor a binding whole-holder leverage ceiling across PST borrower and lender-of-record legal layers. Sentora's retrieved terms and vault addendum publish no such ceiling. Historical zero adapter borrowShares remains a scoped observation, not no-borrowing-surface or a whole-allocation leverage bound; publicly readable contract closure is not reclassified as issuer nondisclosure by this review.",
-      "sourcesRefs": [
-        "source:f0851436c27037bcae04036a",
-        "source:b2d44827c435fae41d411110"
-      ]
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:6aaf322bd555579b04b956e2",
+        "surface:e5006c02250e02d4e8680d7a",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:9a1e574f85fdec00e06a9f79",
+        "surface:9a43c4598476fecf3e82b641",
+        "surface:bc24993183cd735c4a3c4494"
+      ],
+      "rationale": "The exact liquidityHorizon of each entire deployed lending protocol-position slice is not published. Source exit() pays available underlying or uses the configured liquidity adapter; pinned block 26114898 shows no liquidity adapter in all three wrappers. Docs/legal terms describe liquidity-conditional ordinary exit and in-kind position transfer, but no whole-slice cash realization bound. Collateral-token redemption SLAs are not lender-vault PYUSD/RLUSD realization SLAs; no immediate/one-day/seven-day scalar is justified."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 1570,
       "id": "source:1481bc2ce3571b8368c69716",
       "value": {
         "url": "https://sentora.com/legal/terms-of-use",
@@ -169,7 +163,6 @@
       }
     },
     {
-      "_order": 1571,
       "id": "source:2f405df4d0bf2c4a22b45fdc",
       "value": {
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8381a156958711e230f325428b5eb4b6555c75d9",
@@ -181,7 +174,6 @@
       }
     },
     {
-      "_order": 1572,
       "id": "source:f0851436c27037bcae04036a",
       "value": {
         "url": "https://sentora.com/legal/terms-of-use",

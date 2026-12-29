@@ -23,7 +23,7 @@ export { isCurveNavSpotQuoteEvidenceShape };
 import { LiquidityPoolSourceFamilySchema, type DexVolumeAvailabilityRecord } from "@shared/types/dex-liquidity";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
-import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { clamp } from "@shared/lib/math";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { summarizeIssueHygiene } from "../maintenance/report-ci-weekly";
 import { describe, expect, it } from "vitest";
 import { CHAIN_MATURITY_REVIEWS_V1 } from "@shared/data/safety-score-v9/chain-maturity-reviews-v1";
-import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "@shared/types/live-reserve-adapter-declarations";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import { VENUE_RISK_SCORE_MAX_AGE_DAYS, YIELD_RISK_CONFIG } from "@shared/lib/yield-source-risk-registry";
 import { loadDigestModule, renderDigest } from "./weekly-curation-digest.test-support";
 
@@ -216,7 +216,7 @@ describe("weekly curation coverage", () => {
       "YIELD_DEPENDENCY_CONCENTRATION",
       "REVIEWED_CHAIN_TVL_DISPOSITIONS",
       "YIELD_OPPORTUNITY_EXCLUSIONS",
-      "LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS",
+      "LIVE_RESERVE_ADAPTER_METADATA",
       "ONE_SHOT_BACKFILL_RETENTION",
       "MANUAL_OPERATOR_SCRIPTS",
       "DEBT_MODULES",
@@ -226,17 +226,17 @@ describe("weekly curation coverage", () => {
       if (reg?.entries.length) expect(coveredRegistries.has(reg.registry), marker).toBe(true);
     }
 
-    const expectedMissingStaged = Object.entries(LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS)
+    const expectedMissingStaged = Object.entries(LIVE_RESERVE_ADAPTER_METADATA)
       .filter(([, descriptor]) => {
-        const provenance = "provenance" in descriptor ? descriptor.provenance as { status?: string; nextReview?: string } : undefined;
-        return provenance?.status === "staged" && !provenance.nextReview;
+        const provenance = descriptor.provenance as { status?: string; nextReview?: string };
+        return provenance.status === "staged" && !provenance.nextReview;
       })
       .map(([id]) => id)
       .sort();
     const stagedReport = collectDatedReviewExpiries(Date.parse("2026-12-28T00:00:00Z"));
     expect(stagedReport.totalInvalid).toBe(0);
     expect(stagedReport.totalMissingDate).toBe(expectedMissingStaged.length);
-    const stagedGroup = stagedReport.groups.find((group) => group.registry.includes("LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS"));
+    const stagedGroup = stagedReport.groups.find((group) => group.registry.includes("LIVE_RESERVE_ADAPTER_METADATA"));
     if (expectedMissingStaged.length > 0) {
       expect(stagedGroup?.items.filter((item) => item.missingDateLabel).map((item) => [item.id, item.missingDateLabel])).toEqual(
         expectedMissingStaged.map((id) => [id, "missing nextReview date"]),

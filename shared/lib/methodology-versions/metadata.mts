@@ -131,6 +131,7 @@ export const METHODOLOGY_LANES = [
     changelogDirectory: "shared/data/methodology-changelogs/depeg-dews",
     sources: [
       "shared/lib/depeg-config.ts",
+      "shared/lib/depeg-operational-config.ts",
       "shared/lib/dews-config.ts",
     ],
     documents: [

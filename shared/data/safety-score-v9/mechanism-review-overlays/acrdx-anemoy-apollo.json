@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 249,
       "assetId": "acrdx-anemoy-apollo",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-07-20",

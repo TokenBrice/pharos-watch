@@ -1,11 +1,11 @@
 import { z } from "zod";
-import candidatePolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import { isWellFormedDeploymentId } from "./deployment-id";
 import { CanonicalTextSchema, FractionSchema, NonNegativeFiniteSchema, Sha256Schema, StrictIsoDateSchema, UnixSecondsSchema, BaseInputGenerationIdSchema } from "./safety-schema-primitives";
 import { LenderBookObservationSchema, LenderBookFailedAttemptSchema } from "./safety-score-v9-lender-book";
 
-const vocabulary = candidatePolicy.semantic.backing.reserveScope;
-const policyEnum = (values: string[]) => z.enum(values as [string, ...string[]]);
+const vocabulary = V9_POLICY_CONTRACT.reserveScope;
+const policyEnum = (values: readonly string[]) => z.enum(values as readonly [string, ...string[]]);
 const ReserveScopeRejectionSchema = policyEnum(vocabulary.admissionRejectionCodes);
 export const ReserveScopePolicySchema = z.strictObject({
   crossChainObservationMaxSkewSec: UnixSecondsSchema, maxFutureSkewSec: z.literal(0),
@@ -77,7 +77,7 @@ export const ReserveObservationEnvelopeSchema = z.discriminatedUnion("kind", [
   }
 });
 export const ReserveScopedAdmissionSchema = z.strictObject({
-  kind: z.enum(["financial-report", ...vocabulary.observationKinds] as [string, ...string[]]), scopeId: CanonicalTextSchema,
+  kind: z.enum(["financial-report", ...vocabulary.observationKinds] as readonly [string, ...string[]]), scopeId: CanonicalTextSchema,
   liabilityBookKey: CanonicalTextSchema, deploymentRefs: z.array(ReserveDeploymentRefSchema), admitted: z.boolean(),
   rejectionCodes: z.array(ReserveScopeRejectionSchema), currentLiabilityShare: FractionSchema.nullable(),
   wholeAssetComposition: z.boolean(), observedAtSec: UnixSecondsSchema.nullable(), evidenceRefIds: z.array(CanonicalTextSchema),

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 166,
       "assetId": "usdkg-gold-dollar",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-08-13",

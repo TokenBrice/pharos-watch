@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 155,
       "assetId": "pusd-plume",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-07-20",

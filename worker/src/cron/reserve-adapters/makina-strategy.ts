@@ -7,8 +7,7 @@ import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
-import usdcSource from "@shared/data/stablecoins/coins/usdc-circle.json";
-import usdcRiskReview from "@shared/data/stablecoins/domains/risk-review/usdc-circle.json";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { requireReserveRead } from "./redemption";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { addValueToBucket } from "./classification";
@@ -53,19 +52,28 @@ const tokenSchema = z.object({
   symbol: optionalTextSchema,
 }).nullish().catch(null).transform((value) => value ?? null);
 type MakinaToken = z.output<typeof tokenSchema>;
-// Reuse authored deployments and reviewed issuance identities, not a symbol
-// alias or another hand-maintained USDC address roster. Representations stay out.
+// Reuse authored deployments and reviewed issuance identities from the Worker
+// runtime projection, not raw catalog shards or a hand-maintained address roster.
+const CANONICAL_ETHEREUM_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+const usdcMeta = WORKER_TRACKED_META_BY_ID.get("usdc-circle");
+if (!usdcMeta) {
+  throw new Error("makina-strategy requires usdc-circle metadata in WORKER_TRACKED_META_BY_ID");
+}
+const usdcContracts = usdcMeta.contracts ?? [];
 const canonicalUsdcDeployments: Record<string, true> = Object.fromEntries(
-  usdcRiskReview.bridgeRouteRisk.routes.flatMap((route) => {
+  (usdcMeta.bridgeRouteRisk?.routes ?? []).flatMap((route) => {
     const chain = CHAIN_META[route.destinationChain];
     if (route.reviewDisposition !== "reviewed" || route.issuanceModel !== "native-issuance"
       || route.routeClass !== "native" || route.semantics !== "native-mint" || chain?.evmChainId == null
-      || !usdcSource.contracts.some((deployment) =>
+      || !usdcContracts.some((deployment) =>
         deployment.chain === route.destinationChain && deployment.address.toLowerCase() === route.contractAddress.toLowerCase()
       )) return [];
     return [[`${chain.evmChainId}:${route.contractAddress.toLowerCase()}`, true]];
   }),
 );
+if (!canonicalUsdcDeployments[`1:${CANONICAL_ETHEREUM_USDC}`]) {
+  throw new Error("makina-strategy requires canonical Ethereum USDC in WORKER_TRACKED_META_BY_ID");
+}
 
 const rawAmountSchema = z.string().trim().regex(/^\d+$/).transform((value) =>
   parseDigitString(value, "makina-strategy invalid raw amount")
@@ -219,7 +227,6 @@ const MACHINE_ACCOUNTING_BLOCK_FUTURE_SKEW_SEC = 60;
 const DEFAULT_OTHER_THRESHOLD_PCT = 2;
 const DEFAULT_RECONCILIATION_TOLERANCE_PCT = 0.5;
 const ETHEREUM_CHAIN = "ethereum";
-const CANONICAL_ETHEREUM_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 // Beacon 0x1f20cdfa19b860f0dd78fefbb052be5aa5003dd9 was repointed around
 // 2026-10-27 from 0x49c4...74511 to 0x18a6...93baf. The verified main
 // AsyncRedeemer source at both addresses is line-identical (only the

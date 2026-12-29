@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 415,
       "assetId": "usdplus-streamflow",
       "archetype": "tbill",
       "reviewedAt": "2026-11-15T22:54:20Z",

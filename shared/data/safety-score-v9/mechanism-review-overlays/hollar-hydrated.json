@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 19,
       "assetId": "hollar-hydrated",
       "archetype": "cdp",
       "reviewedAt": "2026-07-15",

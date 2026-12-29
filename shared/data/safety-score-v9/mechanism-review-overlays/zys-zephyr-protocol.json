@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 267,
       "assetId": "zys-zephyr-protocol",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

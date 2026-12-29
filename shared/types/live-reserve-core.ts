@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ReserveEvidenceSourceOriginClass } from "./report-card-evidence-journal";
 import { StrictIsoDateSchema } from "./safety-schema-primitives";
 
 const ADAPTER_KEYS = [
@@ -220,3 +221,48 @@ export interface LiveReserveAdapterValidationPolicy {
   maxUnknownExposurePct?: number;
   allowedFreshnessModes?: LiveReserveFreshnessMode[];
 }
+
+export type LiveReserveAdapterStatus = "active" | "staged" | "retired" | "parked";
+
+export interface LiveReserveAdapterProvenance {
+  status: LiveReserveAdapterStatus;
+  rationale: string;
+  parkedSince?: string;
+  nextReview?: string;
+}
+
+export interface LiveReserveAdapterConfigValidationPolicy {
+  allowedSemantics: readonly LiveReserveSemantics[];
+  allowedVersions: readonly number[];
+}
+
+export interface LiveReserveAdapterRedemptionTelemetry {
+  capacity: "direct" | "proxy" | "none";
+  /** Capacity emission requires per-coin params (e.g. a redemptionCapacity
+   *  block); coins without them never emit and need no unused-telemetry
+   *  policy. */
+  capacityParamsGated?: boolean;
+  fee: "current-bps" | "none";
+}
+
+/** Zero-Zod operational metadata contract for a live-reserve adapter. */
+export interface LiveReserveAdapterMetadata {
+  primaryInputKinds: readonly LiveReserveInput["kind"][];
+  sourceModel: LiveReserveSourceModel;
+  evidenceClass: LiveReserveEvidenceClass;
+  sourceOriginClass?: ReserveEvidenceSourceOriginClass;
+  sharedSourceMode: LiveReserveSourceSharingMode;
+  configValidation: LiveReserveAdapterConfigValidationPolicy;
+  redemptionTelemetry: LiveReserveAdapterRedemptionTelemetry;
+  validation?: LiveReserveAdapterValidationPolicy;
+  /** Target freshness, distinct from tolerated fallback modes. */
+  preferredFreshnessMode?: "verified" | "not-applicable";
+  /** Upstream evidence limitation when no honest preferred mode is available. */
+  freshnessLimitation?: string;
+  provenance?: LiveReserveAdapterProvenance;
+  displayBadgeKind?: ReserveDisplayBadgeKind;
+}
+
+export type LiveReserveAdapterDescriptor = LiveReserveAdapterMetadata & {
+  paramsSchema: z.ZodTypeAny;
+};

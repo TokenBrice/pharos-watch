@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapter-metadata";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import type { LiveReserveAdapterKey } from "@shared/types/live-reserves";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";

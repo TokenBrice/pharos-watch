@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 277,
       "assetId": "ftusd-flying-tulip",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-13",

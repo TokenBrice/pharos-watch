@@ -5,7 +5,7 @@ import {
   DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
   DEX_PROTOCOL_SOURCE_FRESHNESS_SEC,
   DEX_FRESHNESS_SEC,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import type { PegAssetBase } from "@shared/types/price";
 import { MAX_OPEN_DEPEG_EVENTS } from "../../lib/depeg-threshold-policy";

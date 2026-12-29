@@ -16,7 +16,7 @@ import {
 } from "../depeg-helpers";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { getDexAggregateRejectionReason, isAffirmativeDexPriceRow, isTrustedDexPriceRow } from "../depeg-trust-policy";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { makeClockedCurveNavPayload } from "../../api/__tests__/p4-route-response.test-support";
 import { createLatestSchemaSqlite, createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";

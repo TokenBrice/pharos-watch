@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import shockCoverage from "@shared/data/safety-score-v9/shock-coverage-measurements-v1.json";
+import { buildShockCoverageMeasurementRegistry } from "../../../../scripts/maintenance/generate-safety-score-v9-shock-coverage-registry";
 import {
   hydrateSafetyScoreV9ShockCoverageAsset,
   selectSafetyScoreV9CdpShockMeasurement,
 } from "../safety-score-v9/extension-shock";
+
+const shockCoverage = buildShockCoverageMeasurementRegistry();
 
 const CAPTURE_9_CLOCK_SEC = 1_784_225_942;
 const POST_JULY_17_CLOCK_SEC = 1_784_279_256;

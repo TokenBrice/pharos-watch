@@ -19,7 +19,7 @@ import { projectPublicStatus } from "@shared/lib/public-status-components";
 import { safetyScorePublicationIdentitiesShareScoringContract } from "@shared/lib/safety-score-publication";
 import { SafetyScorePublicationIdentitySchema } from "@shared/types/safety-score-publication";
 import { isYieldSafetyFallbackWithinWindow } from "@shared/lib/yield-safety-fallback";
-import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
+import type { V9PublicationHealth } from "@shared/types/safety-score-v9-publication-health";
 import type {
   ActivePriceCoverageHealth,
   CacheStatus,

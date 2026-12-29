@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 148,
       "id": "uw-stusds-sky-37188c3258dc5f2b",
       "assetId": "stusds-sky",
       "scope": {
@@ -32,7 +31,6 @@
       "rationale": "No unconditional per-slice liquidityHorizon is published for either idle USDS or deployed risk-capital accounting. The exact implementation encumbers withdrawals by SKY engine debt and Clip.Due even while USDS physically remains in the wrapper. Pinned idle USDS is 189.548M but debt is 160.013M. Docs disclose this contingent formula and withdrawal griefing, not a one-day/seven-day/longer completion maximum. Reviewed site, legal/risk terms, developer docs, code/audit archive and transparency surface; cannot label all physical idle holdings immediately redeemable."
     },
     {
-      "_order": 149,
       "id": "uw-stusds-sky-5aebbf7e1a281e7b",
       "assetId": "stusds-sky",
       "scope": {
@@ -65,7 +63,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 191,
       "id": "source:fb8d9f61d71181c760ec702d",
       "value": {
         "url": "https://github.com/sky-ecosystem/stusds",
@@ -79,24 +76,20 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 440,
-      "id": "surface:71636d70a65052af9f46d614",
-      "value": "https://sky.money/stusds"
-    },
-    {
-      "_order": 441,
-      "id": "surface:ff80e5ea33a2214b7f07afb9",
-      "value": "https://developers.skyeco.com/protocol/tokens/stusds/"
-    },
-    {
-      "_order": 442,
       "id": "surface:51c92df88e45a560e555deaf",
       "value": "https://github.com/sky-ecosystem/stusds"
     },
     {
-      "_order": 446,
+      "id": "surface:71636d70a65052af9f46d614",
+      "value": "https://sky.money/stusds"
+    },
+    {
       "id": "surface:869064628b8e1c472b3760a6",
       "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x7A61B7adCFD493f7CF0F86dFCECB94b72c227F22"
+    },
+    {
+      "id": "surface:ff80e5ea33a2214b7f07afb9",
+      "value": "https://developers.skyeco.com/protocol/tokens/stusds/"
     }
   ]
 }

@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 18,
       "incidentId": "honey-2025-11-03-bex-containment-redemption-outage",
       "assetId": "honey-berachain",
       "domain": "operational",

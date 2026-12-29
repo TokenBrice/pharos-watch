@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 32,
       "id": "uw-bbqusdc-steakhouse-45aeb98e41e9e03f",
       "assetId": "bbqusdc-steakhouse",
       "scope": {
@@ -38,14 +37,12 @@
   "sourceObservations": [],
   "searchedSurfaceObservations": [
     {
-      "_order": 67,
-      "id": "surface:5628b0bc061f15a60d7ae53b",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeefff209270748ddd194831b3fa287a5386f5bc"
-    },
-    {
-      "_order": 68,
       "id": "surface:08d22f909e4dcbab346eb112",
       "value": "https://app.morpho.org/ethereum/vault/0xbeefff209270748ddd194831b3fa287a5386f5bc/smokehouse-usdc"
+    },
+    {
+      "id": "surface:5628b0bc061f15a60d7ae53b",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeefff209270748ddd194831b3fa287a5386f5bc"
     }
   ]
 }

@@ -16,7 +16,7 @@ import { TRACKED_META_BY_ID } from "../stablecoins/registry";
 import { REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS } from "../../data/coverage-dispositions/redemption-coverage-dispositions";
 import { RedemptionBackstopConfigSchema } from "../redemption-backstop-configs/schema";
 import { resolveReviewedRedemptionSettlementDelay } from "../redemption-backstop-configs/settlement";
-import { COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS as familyConfigs } from "../redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit";
+import { FUND_ISSUER_CONFIGS as familyConfigs } from "../redemption-backstop-configs/offchain-issuer/funds";
 
 const cfg = (id: string) => getBackstop(id)!;
 type C = ReturnType<typeof cfg>;
@@ -468,7 +468,7 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
     expect(resolveReviewedRedemptionSettlementDelay(config.v9RouteReviewTerms, clock)).toBeUndefined();
   });
 
-  it.each([...midasIds, ...spikoIds])("isolates %s docs, costs, notes and review arrays from every other family row", (id) => {
+  it.each([...midasIds, ...spikoIds])("isolates %s docs, costs and review arrays from every other family row", (id) => {
     const row = familyConfigs[id]!;
     const original = structuredClone(row);
     const otherIds = [...midasIds, ...spikoIds].filter((other) => other !== id);
@@ -476,7 +476,6 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
     try {
       row.docs![0]!.supports!.push("fees");
       row.costModel.feeDescription = "mutated fee";
-      row.notes!.push("mutated note");
       row.v9RouteReviewTerms?.missingScoringFields?.push("cost");
       row.v9RouteReviewTerms?.docs?.[0]?.supports?.push("fees");
       row.v9RouteReviewTerms?.businessDayTerms?.conditions.push("mutated calendar condition");

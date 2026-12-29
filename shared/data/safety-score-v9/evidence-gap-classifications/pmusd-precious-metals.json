@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 167,
       "id": "uw-pmusd-precious-metals-faa04f4351c04774",
       "assetId": "pmusd-precious-metals",
       "scope": {
@@ -36,7 +35,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 206,
       "id": "source:24f3493c43f644656c8517d6",
       "value": {
         "url": "https://link.storjshare.io/s/ju5efbom74tvgi3mo2mojdt7rwxq/claims/ION-Digital-Corp-IONau-Digital-Asset-Overview-2026-revised.pdf?download=1",
@@ -50,52 +48,42 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 489,
-      "id": "surface:b04b07a6a901be20eb18d102",
-      "value": "https://pmusd.raac.io/collateral"
-    },
-    {
-      "_order": 490,
-      "id": "surface:6fd1b7e6d4810dfc4210c682",
-      "value": "https://pmusd.raac.io/collateral.md"
-    },
-    {
-      "_order": 491,
-      "id": "surface:9271918cff5133f02bf723c2",
-      "value": "https://web.archive.org/web/20260607174112id_/https://pmusd.raac.io/collateral"
-    },
-    {
-      "_order": 492,
-      "id": "surface:b65a4a4f53d470deff917a29",
-      "value": "https://docs.raac.io/rw-fx/"
-    },
-    {
-      "_order": 493,
-      "id": "surface:72f9c341aa06dc4558d926d3",
-      "value": "https://docs.raac.io/whitepaper-q1.pdf"
-    },
-    {
-      "_order": 494,
-      "id": "surface:890f1ca976ca78d7d21d219d",
-      "value": "https://blog.raac.io/posts/pmusd-redemption-agreement-with-apmex-and-kitco"
-    },
-    {
-      "_order": 495,
-      "id": "surface:2f05eeb2b493d25f585870d4",
-      "value": "https://blog.raac.io/posts/unpacking-unmined-gold-as-an-asset-class"
-    },
-    {
-      "_order": 496,
       "id": "surface:18e144a96a11120a7da79862",
       "value": "https://link.storjshare.io/s/ju5efbom74tvgi3mo2mojdt7rwxq/claims/"
     },
     {
-      "_order": 497,
+      "id": "surface:2f05eeb2b493d25f585870d4",
+      "value": "https://blog.raac.io/posts/unpacking-unmined-gold-as-an-asset-class"
+    },
+    {
+      "id": "surface:6fd1b7e6d4810dfc4210c682",
+      "value": "https://pmusd.raac.io/collateral.md"
+    },
+    {
+      "id": "surface:72f9c341aa06dc4558d926d3",
+      "value": "https://docs.raac.io/whitepaper-q1.pdf"
+    },
+    {
+      "id": "surface:890f1ca976ca78d7d21d219d",
+      "value": "https://blog.raac.io/posts/pmusd-redemption-agreement-with-apmex-and-kitco"
+    },
+    {
+      "id": "surface:9271918cff5133f02bf723c2",
+      "value": "https://web.archive.org/web/20260607174112id_/https://pmusd.raac.io/collateral"
+    },
+    {
+      "id": "surface:b04b07a6a901be20eb18d102",
+      "value": "https://pmusd.raac.io/collateral"
+    },
+    {
+      "id": "surface:b65a4a4f53d470deff917a29",
+      "value": "https://docs.raac.io/rw-fx/"
+    },
+    {
       "id": "surface:e21a3580fb75cfbdba6cd61f",
       "value": "https://link.storjshare.io/s/ju5efbom74tvgi3mo2mojdt7rwxq/claims/ION-Digital-Corp-JBSCH2-ADSA-Agreement.pdf?download=1"
     },
     {
-      "_order": 498,
       "id": "surface:eec57f64f30d055932d9b97f",
       "value": "https://www.otcmarkets.com/filing/html?id=18361735"
     }

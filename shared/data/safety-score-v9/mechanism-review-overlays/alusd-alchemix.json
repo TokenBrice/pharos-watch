@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 284,
       "assetId": "alusd-alchemix",
       "archetype": "cdp",
       "reviewedAt": "2026-07-29",

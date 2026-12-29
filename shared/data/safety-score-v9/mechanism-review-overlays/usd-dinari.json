@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 417,
       "assetId": "usd-dinari",
       "archetype": "tbill",
       "reviewedAt": "2026-11-15T23:31:35Z",

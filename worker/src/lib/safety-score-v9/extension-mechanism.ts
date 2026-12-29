@@ -1,4 +1,7 @@
-import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
+import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json";
+import { z } from "zod";
+import { Sha256Schema } from "@shared/types/safety-schema-primitives";
+import { decodeBrotliBase64Json } from "../canonical-json-gzip";
 import {
   projectV9MechanismProfile,
   type V9MechanismProfileComponentProjection,
@@ -27,7 +30,7 @@ import { isoDateStartSec, requiredStatus, notApplicableStatus } from "./extensio
 import { admitLatestReserveReportScope } from "./extension-reserves";
 import { V9_MECHANISM_FIELDS, type V9SimpleReview } from "@shared/lib/safety-score-v9/mechanism-fields";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
-import { canonicalizeReviewedRegistryDigest, createReviewedAssetRegistry, reviewedRegistryEnvelopeDigest } from "@shared/lib/safety-score-v9/reviewed-registry";
+import { createReviewedAssetRegistry } from "@shared/lib/safety-score-v9/reviewed-registry";
 
 type MechanismMeta = Pick<
   StablecoinMeta,
@@ -343,25 +346,36 @@ export function expandOverlayReview(
   return V9MechanismRiskReviewSchema.parse(review);
 }
 
-const mechanismEnvelope = SafetyScoreV9MechanismReviewOverlayEnvelopeSchema.parse(mechanismReviewOverlaysAsset);
-// Canonicalization is digest-only: do not retain its duplicate registry graph.
-export const SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST = reviewedRegistryEnvelopeDigest(
-  "safety-score-v9.mechanism-review-overlays.v1", "overlays",
-  canonicalizeReviewedRegistryDigest(mechanismEnvelope, {}, {
-    "overlays.*.venueShares.*.failureDomains": [],
-  }, [
-    "overlays.*.collateralizationMeasurement.measurementId",
-    "overlays.*.collateralizationMeasurement.rationale",
-  ]),
-);
+const PackedMechanismOverlaysEnvelopeSchema = z.object({
+  digest: Sha256Schema,
+  brotli: z.string().min(1),
+}).strict();
+
+const packedMechanismOverlaysAsset = PackedMechanismOverlaysEnvelopeSchema.parse(mechanismReviewOverlaysAsset);
+
+function decodeMechanismAsset() {
+  return SafetyScoreV9MechanismReviewOverlayEnvelopeSchema.parse(
+    decodeBrotliBase64Json(packedMechanismOverlaysAsset.brotli),
+  );
+}
+
+export const SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST = packedMechanismOverlaysAsset.digest;
 
 /** Reviewed overlays by coin. Production always reads the reviewed registry; replays and guards may inject another reader. */
 export interface V9MechanismOverlayReader {
   get(assetId: string): MechanismReviewOverlay | undefined;
 }
-export const MECHANISM_REVIEW_OVERLAYS: V9MechanismOverlayReader = createReviewedAssetRegistry({
-  rows: mechanismEnvelope.overlays, schema: SafetyScoreV9MechanismReviewOverlaySchema, path: "mechanismReviews.overlays",
-});
+let mechanismOverlayRegistry: ReturnType<typeof createReviewedAssetRegistry<MechanismReviewOverlay>> | undefined;
+export const MECHANISM_REVIEW_OVERLAYS: V9MechanismOverlayReader = {
+  get(assetId: string): MechanismReviewOverlay | undefined {
+    mechanismOverlayRegistry ??= createReviewedAssetRegistry({
+      rows: decodeMechanismAsset().overlays,
+      schema: SafetyScoreV9MechanismReviewOverlaySchema,
+      path: "mechanismReviews.overlays",
+    });
+    return mechanismOverlayRegistry.get(assetId);
+  },
+};
 
 const DAY_SEC = 86_400;
 

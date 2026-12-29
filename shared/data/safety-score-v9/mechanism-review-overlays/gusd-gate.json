@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 48,
       "assetId": "gusd-gate",
       "archetype": "tbill",
       "reviewedAt": "2026-08-08",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 318,
       "assetId": "usp-pikudao",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-08",

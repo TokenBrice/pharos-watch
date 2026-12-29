@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ContagionScenarioSchema } from "./contagion";
-import { V9GradeSchema } from "./safety-score-v9";
+import { V9GradeSchema } from "./safety-score-v9-vocabulary";
 import { BaseInputGenerationIdSchema, Sha256Schema, ScoreSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 import { V9RatingStatusSchema, V9CompactPartialEvidenceSchema, refineV9RatingStatusFields, V9EvidencePillarsSchema } from "./safety-score-v9-causes";
 

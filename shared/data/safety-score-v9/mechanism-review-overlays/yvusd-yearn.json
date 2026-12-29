@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 433,
       "assetId": "yvusd-yearn",
       "archetype": "protocol-position",
       "reviewedAt": "2026-12-21",

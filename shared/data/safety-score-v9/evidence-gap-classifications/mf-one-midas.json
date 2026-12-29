@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1277,
       "id": "campaign-lane46-mf-one-midas-reserve-composition",
       "assetId": "mf-one-midas",
       "scope": {
@@ -29,19 +28,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1410,
-      "id": "source:b16328159c5bc46c0e748581",
-      "value": {
-        "url": "https://api-prod.midas.app/api/transparency?token=mFONE",
-        "observedAt": "2026-10-09T10:35:23Z",
-        "datumAsOf": "2026-10-09T10:06:09Z",
-        "location": "reports.assets_by_protocol and reports.assets_by_wallet; updatedAt",
-        "excerpt": "\"updatedAt\":\"2026-10-09T10:06:09.538Z\"; protocol_type general_wallet = unmapped; equity_pct_nav general_wallet = 99.57; wallet label mFONE_FundShares",
-        "assertion": "The dominant fund-share-labelled position remains unmapped and has no constituent or note-to-token book reconciliation."
-      }
-    },
-    {
-      "_order": 1411,
       "id": "source:993608dc351593d44923f235",
       "value": {
         "url": "https://docs.midas.app/llms-full.txt",
@@ -51,11 +37,21 @@
         "excerpt": "The section provides a real-time view of the underlying portfolio, including asset allocations, protocol exposures, and the on-chain wallets used by the strategy.",
         "assertion": "General transparency descriptions do not supply the missing mFONE legal instrument, constituent facilities or exact reconciled token reserve denominator."
       }
+    },
+    {
+      "id": "source:b16328159c5bc46c0e748581",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mFONE",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-10-09T10:06:09Z",
+        "location": "reports.assets_by_protocol and reports.assets_by_wallet; updatedAt",
+        "excerpt": "\"updatedAt\":\"2026-10-09T10:06:09.538Z\"; protocol_type general_wallet = unmapped; equity_pct_nav general_wallet = 99.57; wallet label mFONE_FundShares",
+        "assertion": "The dominant fund-share-labelled position remains unmapped and has no constituent or note-to-token book reconciliation."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2745,
       "id": "surface:27446ab57761021dee4809c1",
       "value": "https://api-prod.midas.app/api/transparency?token=mFONE"
     }

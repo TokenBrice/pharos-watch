@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 4,
       "assetId": "fxusd-f-x-protocol",
       "archetype": "cdp",
       "reviewedAt": "2026-07-15",

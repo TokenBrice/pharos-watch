@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 362,
       "assetId": "gusdtq-galaxy",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

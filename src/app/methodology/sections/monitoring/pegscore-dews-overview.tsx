@@ -12,7 +12,7 @@ import {
   DEPEG_REESCALATION_MIN_STEP_BPS,
   DEPEG_REESCALATION_STEP_RATIO,
   DEPEG_REESCALATION_WINDOW_DAYS,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import {
   DEPEG_BINANCE_CONFIRMATION_DESCRIPTION,
   DEPEG_INCIDENT_PEAK_DESCRIPTION,

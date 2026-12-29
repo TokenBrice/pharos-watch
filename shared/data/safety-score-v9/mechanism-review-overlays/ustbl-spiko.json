@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 98,
       "assetId": "ustbl-spiko",
       "archetype": "tbill",
       "reviewedAt": "2026-07-27",

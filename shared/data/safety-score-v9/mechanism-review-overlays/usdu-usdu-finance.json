@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 129,
       "assetId": "usdu-usdu-finance",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-01",

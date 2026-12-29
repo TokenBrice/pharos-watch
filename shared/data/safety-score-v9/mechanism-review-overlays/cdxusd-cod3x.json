@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 136,
       "assetId": "cdxusd-cod3x",
       "archetype": "cdp",
       "reviewedAt": "2026-08-08",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 186,
       "assetId": "usbd-bima",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

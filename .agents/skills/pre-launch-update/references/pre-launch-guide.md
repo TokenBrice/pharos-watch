@@ -7,7 +7,7 @@ Field scope, discovery lanes and noise filters, the date-history example, and im
 | Field | What to update | Source priority |
 |---|---|---|
 | `launchPhase` | Advance only on evidence; `LAUNCH_PHASE_VALUES` in `shared/types/stablecoin-lifecycle.ts` owns the vocabulary (the source file wins). `launched` also needs `launchDate`, a sourced launch milestone and a `listingStatusReview` naming the missing lane | Official announcements, docs, mainnet explorers |
-| `expectedLaunchDate` | Update if shifted; `FuzzyDateSchema` in `shared/types/stablecoin-meta-primitives.ts` owns the supported date formats | Official comms, news articles |
+| `expectedLaunchDate` | Update if shifted; `FuzzyDateSchema` in `shared/types/stablecoin-meta-sections.ts` owns the supported date formats | Official comms, news articles |
 | `announcedDate` | Backfill only when missing and a credible first-announcement date surfaces; never overwrite an existing value | Original press release, first official post |
 | `launchPhaseDetail` | Refresh the free-text status line; testnet deployments and addresses belong here or in a milestone | Latest official communication |
 | `milestones[]` | Add new events with date, type, title, description, sourceUrl | Official blog, X, news, regulatory filings |

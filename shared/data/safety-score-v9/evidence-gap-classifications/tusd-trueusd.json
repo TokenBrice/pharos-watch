@@ -1,36 +1,29 @@
 {
   "entries": [
     {
-      "_order": 178,
-      "id": "uw-tusd-trueusd-36283e7616c50cca",
+      "id": "campaign-lane47-tusd-completed-payout-settlement",
       "assetId": "tusd-trueusd",
       "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:2c93128ac557f3ca84751b14",
-        "factorKey": "liquidity",
-        "pillar": "backing",
-        "requiredDatum": "liquidityHorizon",
-        "routeKey": null
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:tusd-trueusd:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
       },
+      "reviewedAt": "2026-10-09T10:36:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane47Babelfish)",
+      "sourcesRefs": [
+        "source:217d77a784b07b3cc7c4ac16"
+      ],
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:51:01Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
-      "sourcesRefs": [
-        "source:a6d972bce3bef739d8a8a67d"
-      ],
       "searchedSurfacesRefs": [
-        "surface:277d3dbb6bac76e066ccdf61",
-        "surface:ebe44f8a8039b86b9b1b2e50",
-        "surface:bd567926279cddcb98294b4f",
-        "surface:0f47112f9d40065714f732bd",
-        "surface:ba93b7ebe7fa82e501354426",
-        "surface:0359f1433657915602bc69d2"
+        "surface:ba93b7ebe7fa82e501354426"
       ],
-      "rationale": "Exact maturityDaysMax and liquidityHorizon for the full opaque First Digital Trust fund reserve are undisclosed: aggregate at-cost balances and management's stated illiquidity/litigation are not a dated maturity ladder or maximum realization duration. No complete public issuer-redemption cost schedule is disclosed in the current whitepaper, transparency archive or governing terms; 1:1 convertibility does not mean fee-free."
+      "rationale": "The governing Terms last modified January 11, 2024 were opened in full. They give the issuer refusal and account-denial discretion, expressly disclaim a guaranteed USD-redemption right, and supply no unconditional completed-USD-receipt deadline. The already-curated October 7 route terms correctly retain this missing settlement bound. Classify only settlement U as C; preserve the recent cost C review and do not convert a processing target into a guaranteed final-payout SLA."
     },
     {
-      "_order": 179,
       "id": "rs-100-tusd-trueusd-reserve-maturity-20261029",
       "assetId": "tusd-trueusd",
       "scope": {
@@ -60,58 +53,6 @@
       "rationale": "The required maturityDaysMax is the largest maturity in this USD-reserve slice. Observed today: the newest signed Moore CPA Limited ISAE 3000 reasonable-assurance report (29 October 2026, 16:30:30 HKT) publishes the holdings table — US Treasury Bills $0, First Digital Trust Limited $501,850,000 at cost, USD cash $78,900.88 — and states that the Hong Kong depository institution invested all or substantially all of the collateral in other instruments that cannot be readily converted to cash. Its Inherent Limitations section states that the fund instruments mature at various dates and are reported at cost, and the report disclaims any examination of fair value. The only published maturity statement, short-term US Treasury Securities with maturities of one year or less, describes the depository-held T-bill portion that the holdings table reports at zero. The governing terms likewise record cash equivalents and other investments at cost with no tenor. No ladder, weighted maturity or maximum maturity for the fund instruments is published, so the largest maturity remains undisclosed rather than equal to the one-year T-bill ceiling. This entry renews and replaces uw-tusd-trueusd-34d53144b6c8d183 at the same scope using today’s signed report as primary evidence."
     },
     {
-      "_order": 1282,
-      "id": "campaign-lane47-tusd-completed-payout-settlement",
-      "assetId": "tusd-trueusd",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "settlement",
-        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:tusd-trueusd:offchain-issuer",
-        "exposureId": null,
-        "requiredDatum": "settlement"
-      },
-      "reviewedAt": "2026-10-09T10:36:33Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane47Babelfish)",
-      "sourcesRefs": [
-        "source:217d77a784b07b3cc7c4ac16"
-      ],
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "searchedSurfacesRefs": [
-        "surface:ba93b7ebe7fa82e501354426"
-      ],
-      "rationale": "The governing Terms last modified January 11, 2024 were opened in full. They give the issuer refusal and account-denial discretion, expressly disclaim a guaranteed USD-redemption right, and supply no unconditional completed-USD-receipt deadline. The already-curated October 7 route terms correctly retain this missing settlement bound. Classify only settlement U as C; preserve the recent cost C review and do not convert a processing target into a guaranteed final-payout SLA."
-    },
-    {
-      "_order": 2062,
-      "id": "xnd-20261106-tusd-trueusd-capacity",
-      "assetId": "tusd-trueusd",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "capacity",
-        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:tusd-trueusd:offchain-issuer",
-        "exposureId": null,
-        "requiredDatum": "capacity"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-06T19:14:43Z",
-      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
-      "sourcesRefs": [
-        "source:646f1e2a7384fe4575f947f1",
-        "source:1d36fb38ad6830c34559bfb7"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:1df2b515e78e902c3a9a3011",
-        "surface:0f47112f9d40065714f732bd",
-        "surface:ba93b7ebe7fa82e501354426"
-      ],
-      "rationale": "Direct TrueUSD bank-wire redemption is documented, but the reviewed homepage and whitepaper publish no maximum executable payout amount, funded facility or completion SLA. The $1,000 minimum and general wire-initiation timing do not establish capacity; reserve and secondary trading figures are not capacity."
-    },
-    {
-      "_order": 2138,
       "id": "tusd-trueusd-offchain-issuer-exit-cost-20261123",
       "assetId": "tusd-trueusd",
       "scope": {
@@ -136,47 +77,64 @@
         "surface:0f47112f9d40065714f732bd"
       ],
       "rationale": "TrueUSD's governing Terms of Use (modified 2024-01-11, re-read 2026-11-23), homepage, and February 2026 whitepaper state that the issuer charges no direct platform redemption fee, but expressly provide that any bank transfer, wire, or other third-party fees incurred during redemption are deducted from the redeemed amount prior to transfer and leave holders responsible for all on-chain costs. Neither the Terms of Use, homepage, nor whitepaper publishes a bank/wire tariff or an all-in same-notional redemption cost ceiling, so v9RouteReviewTerms withholds cost and the missing all-in cost datum is issuer-undisclosed (cause C)."
+    },
+    {
+      "id": "uw-tusd-trueusd-36283e7616c50cca",
+      "assetId": "tusd-trueusd",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2c93128ac557f3ca84751b14",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:01Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:a6d972bce3bef739d8a8a67d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:277d3dbb6bac76e066ccdf61",
+        "surface:ebe44f8a8039b86b9b1b2e50",
+        "surface:bd567926279cddcb98294b4f",
+        "surface:0f47112f9d40065714f732bd",
+        "surface:ba93b7ebe7fa82e501354426",
+        "surface:0359f1433657915602bc69d2"
+      ],
+      "rationale": "Exact maturityDaysMax and liquidityHorizon for the full opaque First Digital Trust fund reserve are undisclosed: aggregate at-cost balances and management's stated illiquidity/litigation are not a dated maturity ladder or maximum realization duration. No complete public issuer-redemption cost schedule is disclosed in the current whitepaper, transparency archive or governing terms; 1:1 convertibility does not mean fee-free."
+    },
+    {
+      "id": "xnd-20261106-tusd-trueusd-capacity",
+      "assetId": "tusd-trueusd",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:tusd-trueusd:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:646f1e2a7384fe4575f947f1",
+        "source:1d36fb38ad6830c34559bfb7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1df2b515e78e902c3a9a3011",
+        "surface:0f47112f9d40065714f732bd",
+        "surface:ba93b7ebe7fa82e501354426"
+      ],
+      "rationale": "Direct TrueUSD bank-wire redemption is documented, but the reviewed homepage and whitepaper publish no maximum executable payout amount, funded facility or completion SLA. The $1,000 minimum and general wire-initiation timing do not establish capacity; reserve and secondary trading figures are not capacity."
     }
   ],
   "sourceObservations": [
     {
-      "_order": 219,
-      "id": "source:a6d972bce3bef739d8a8a67d",
-      "value": {
-        "url": "https://tusd.io/transparency",
-        "observedAt": "2026-10-03T22:45:17Z",
-        "datumAsOf": null,
-        "location": "Trust & Transparency",
-        "excerpt": "TrueUSD is the first USD-pegged stablecoin to deploy daily attestations for its underlying reserves by independent third-party institutions.",
-        "assertion": "The linked assurance archive publishes aggregate reserve balances, not a largest maturity, whole-fund realization bound or complete user fee schedule."
-      }
-    },
-    {
-      "_order": 1421,
-      "id": "source:217d77a784b07b3cc7c4ac16",
-      "value": {
-        "url": "https://app.tusd.io/terms-of-use",
-        "observedAt": "2026-10-09T10:36:33Z",
-        "datumAsOf": "2024-01-11",
-        "location": "TrueUSD Services / Accessing the Platform",
-        "excerpt": "The Platform is only intended to facilitate such mints and redemptions and the Company does not guarantee any right of redemption or exchange of TrueUSD tokens for US Dollars.",
-        "assertion": "The governing terms facilitate USD redemption but do not guarantee the holder redemption right or a maximum final USD payout time."
-      }
-    },
-    {
-      "_order": 2263,
-      "id": "source:0b42474867565dec8016ed1c",
-      "value": {
-        "url": "https://widget.verinumus.io/api/v1/tusd/report",
-        "observedAt": "2026-10-29T19:21:00Z",
-        "datumAsOf": "2026-10-29",
-        "location": "Moore CPA Limited ISAE 3000 report dated 29 October 2026, Inherent Limitations (page 2)",
-        "excerpt": "The instruments held within the fund mature at various dates and per the fund's documentation, are reported at cost.",
-        "assertion": "The newest signed assurance report discloses no maturity date for the fund instruments, so no largest maturity for the reserve slice can be derived from it."
-      }
-    },
-    {
-      "_order": 2264,
       "id": "source:09f4ac44fd4f726535345ebb",
       "value": {
         "url": "https://widget.verinumus.io/api/v1/tusd/report",
@@ -188,55 +146,6 @@
       }
     },
     {
-      "_order": 2265,
-      "id": "source:bd2aa7661bc884369abfebb8",
-      "value": {
-        "url": "https://tusd.io/transparency",
-        "observedAt": "2026-10-29T19:20:00Z",
-        "datumAsOf": null,
-        "location": "Trust & Transparency",
-        "excerpt": "These reports provide transparency into the state of TUSD's reserves as well as its reserve breakdown.",
-        "assertion": "The public transparency surface links the daily Moore Hong Kong attestations and a holdings table (First Digital Trust Limited at cost, USD cash), not a dated maturity ladder or maximum maturity."
-      }
-    },
-    {
-      "_order": 2266,
-      "id": "source:5320679bb0f53916e5f8d47f",
-      "value": {
-        "url": "https://app.tusd.io/terms-of-use",
-        "observedAt": "2026-10-29T19:20:00Z",
-        "datumAsOf": "2024-01-11",
-        "location": "Risks, Third Party Insolvency",
-        "excerpt": "In all cases, cash equivalents and other investments are recorded at cost.",
-        "assertion": "The governing terms record reserve investments at cost and publish no maturity, tenor or realization schedule."
-      }
-    },
-    {
-      "_order": 2825,
-      "id": "source:646f1e2a7384fe4575f947f1",
-      "value": {
-        "url": "https://tusd.io/",
-        "observedAt": "2026-11-06T19:14:43Z",
-        "datumAsOf": null,
-        "location": "FAQ Q4, How do I redeem TrueUSD?",
-        "excerpt": "Our banking partner generally issues a wire to your bank account within 1 business day",
-        "assertion": "The issuer homepage documents KYC/AML-gated bank-wire redemption and a $1,000 minimum; timing is expressly general rather than guaranteed."
-      }
-    },
-    {
-      "_order": 2826,
-      "id": "source:1d36fb38ad6830c34559bfb7",
-      "value": {
-        "url": "https://tusd.io/docs/trueusd-white-paper-202602.pdf",
-        "observedAt": "2026-11-06T19:14:43Z",
-        "datumAsOf": "2026-02-02",
-        "location": "Section 7.5, Redemption of TUSD",
-        "excerpt": "subject to applicable eligibility requirements, compliance checks, operational processes, liquidity availability, and legal or regulatory constraints.",
-        "assertion": "The current linked TUSD whitepaper subjects redemption to liquidity and operational conditions without a quantitative capacity or completion commitment."
-      }
-    },
-    {
-      "_order": 3053,
       "id": "source:0a101d4cb015ba7e6f0d1aa0",
       "value": {
         "url": "https://app.tusd.io/terms-of-use",
@@ -248,7 +157,83 @@
       }
     },
     {
-      "_order": 3054,
+      "id": "source:0b42474867565dec8016ed1c",
+      "value": {
+        "url": "https://widget.verinumus.io/api/v1/tusd/report",
+        "observedAt": "2026-10-29T19:21:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Moore CPA Limited ISAE 3000 report dated 29 October 2026, Inherent Limitations (page 2)",
+        "excerpt": "The instruments held within the fund mature at various dates and per the fund's documentation, are reported at cost.",
+        "assertion": "The newest signed assurance report discloses no maturity date for the fund instruments, so no largest maturity for the reserve slice can be derived from it."
+      }
+    },
+    {
+      "id": "source:1d36fb38ad6830c34559bfb7",
+      "value": {
+        "url": "https://tusd.io/docs/trueusd-white-paper-202602.pdf",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2026-02-02",
+        "location": "Section 7.5, Redemption of TUSD",
+        "excerpt": "subject to applicable eligibility requirements, compliance checks, operational processes, liquidity availability, and legal or regulatory constraints.",
+        "assertion": "The current linked TUSD whitepaper subjects redemption to liquidity and operational conditions without a quantitative capacity or completion commitment."
+      }
+    },
+    {
+      "id": "source:217d77a784b07b3cc7c4ac16",
+      "value": {
+        "url": "https://app.tusd.io/terms-of-use",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": "2024-01-11",
+        "location": "TrueUSD Services / Accessing the Platform",
+        "excerpt": "The Platform is only intended to facilitate such mints and redemptions and the Company does not guarantee any right of redemption or exchange of TrueUSD tokens for US Dollars.",
+        "assertion": "The governing terms facilitate USD redemption but do not guarantee the holder redemption right or a maximum final USD payout time."
+      }
+    },
+    {
+      "id": "source:5320679bb0f53916e5f8d47f",
+      "value": {
+        "url": "https://app.tusd.io/terms-of-use",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": "2024-01-11",
+        "location": "Risks, Third Party Insolvency",
+        "excerpt": "In all cases, cash equivalents and other investments are recorded at cost.",
+        "assertion": "The governing terms record reserve investments at cost and publish no maturity, tenor or realization schedule."
+      }
+    },
+    {
+      "id": "source:646f1e2a7384fe4575f947f1",
+      "value": {
+        "url": "https://tusd.io/",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": null,
+        "location": "FAQ Q4, How do I redeem TrueUSD?",
+        "excerpt": "Our banking partner generally issues a wire to your bank account within 1 business day",
+        "assertion": "The issuer homepage documents KYC/AML-gated bank-wire redemption and a $1,000 minimum; timing is expressly general rather than guaranteed."
+      }
+    },
+    {
+      "id": "source:a6d972bce3bef739d8a8a67d",
+      "value": {
+        "url": "https://tusd.io/transparency",
+        "observedAt": "2026-10-03T22:45:17Z",
+        "datumAsOf": null,
+        "location": "Trust & Transparency",
+        "excerpt": "TrueUSD is the first USD-pegged stablecoin to deploy daily attestations for its underlying reserves by independent third-party institutions.",
+        "assertion": "The linked assurance archive publishes aggregate reserve balances, not a largest maturity, whole-fund realization bound or complete user fee schedule."
+      }
+    },
+    {
+      "id": "source:bd2aa7661bc884369abfebb8",
+      "value": {
+        "url": "https://tusd.io/transparency",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Trust & Transparency",
+        "excerpt": "These reports provide transparency into the state of TUSD's reserves as well as its reserve breakdown.",
+        "assertion": "The public transparency surface links the daily Moore Hong Kong attestations and a holdings table (First Digital Trust Limited at cost, USD cash), not a dated maturity ladder or maximum maturity."
+      }
+    },
+    {
       "id": "source:f0e8cfae3757c40fb765f392",
       "value": {
         "url": "https://tusd.io/docs/trueusd-white-paper-202602.pdf",
@@ -262,44 +247,36 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 541,
-      "id": "surface:277d3dbb6bac76e066ccdf61",
-      "value": "https://tusd.io"
-    },
-    {
-      "_order": 542,
-      "id": "surface:ebe44f8a8039b86b9b1b2e50",
-      "value": "https://tusd.io/transparency"
-    },
-    {
-      "_order": 543,
-      "id": "surface:bd567926279cddcb98294b4f",
-      "value": "https://widget.verinumus.io/api/v1/tusd/report"
-    },
-    {
-      "_order": 544,
-      "id": "surface:0f47112f9d40065714f732bd",
-      "value": "https://tusd.io/docs/trueusd-white-paper-202602.pdf"
-    },
-    {
-      "_order": 545,
-      "id": "surface:ba93b7ebe7fa82e501354426",
-      "value": "https://app.tusd.io/terms-of-use"
-    },
-    {
-      "_order": 546,
       "id": "surface:0359f1433657915602bc69d2",
       "value": "https://tusd.io/about"
     },
     {
-      "_order": 3556,
+      "id": "surface:0f47112f9d40065714f732bd",
+      "value": "https://tusd.io/docs/trueusd-white-paper-202602.pdf"
+    },
+    {
       "id": "surface:1df2b515e78e902c3a9a3011",
       "value": "https://tusd.io/"
     },
     {
-      "_order": 3712,
       "id": "surface:20696625b36d546760bccf8e",
       "value": "https://www.tusd.io/"
+    },
+    {
+      "id": "surface:277d3dbb6bac76e066ccdf61",
+      "value": "https://tusd.io"
+    },
+    {
+      "id": "surface:ba93b7ebe7fa82e501354426",
+      "value": "https://app.tusd.io/terms-of-use"
+    },
+    {
+      "id": "surface:bd567926279cddcb98294b4f",
+      "value": "https://widget.verinumus.io/api/v1/tusd/report"
+    },
+    {
+      "id": "surface:ebe44f8a8039b86b9b1b2e50",
+      "value": "https://tusd.io/transparency"
     }
   ]
 }

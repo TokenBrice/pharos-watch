@@ -1,48 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1679,
-      "id": "crvusd-unified-owner-proxy-executionscope-20261227",
-      "assetId": "crvusd-curve",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:crvusd-curve:f05374f8aca62edd8a43",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-12-27T23:54:17Z",
-      "reviewer": "Pharos #2817 crvUSD factory-admin re-trace 2026-12-27",
-      "sourcesRefs": [
-        "source:161c59f36d02b1e2b2495912",
-        "source:b20583d1859c6e3dfe6d4320"
-      ]
-    },
-    {
-      "_order": 2438,
-      "id": "crvusd-emergency-multisig-executionscope-20261228",
-      "assetId": "crvusd-curve",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:crvusd-curve:125e539d930ab631a5b8",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": "ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-12-28T07:40:00Z",
-      "reviewer": "Pharos #2817 crvUSD emergency-scope reconciliation 2026-12-28",
-      "sourcesRefs": [
-        "source:161c59f36d02b1e2b2495912"
-      ]
-    },
-    {
-      "_order": 2439,
       "id": "crvusd-emergency-multisig-claimimpairment-20261228",
       "assetId": "crvusd-curve",
       "scope": {
@@ -63,7 +21,6 @@
       ]
     },
     {
-      "_order": 2440,
       "id": "crvusd-emergency-multisig-deployment-control-20261228",
       "assetId": "crvusd-curve",
       "scope": {
@@ -82,11 +39,60 @@
         "source:161c59f36d02b1e2b2495912",
         "source:14da8c3b1b3584c86f554566"
       ]
+    },
+    {
+      "id": "crvusd-emergency-multisig-executionscope-20261228",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:crvusd-curve:125e539d930ab631a5b8",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-12-28T07:40:00Z",
+      "reviewer": "Pharos #2817 crvUSD emergency-scope reconciliation 2026-12-28",
+      "sourcesRefs": [
+        "source:161c59f36d02b1e2b2495912"
+      ]
+    },
+    {
+      "id": "crvusd-unified-owner-proxy-executionscope-20261227",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:crvusd-curve:f05374f8aca62edd8a43",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-12-27T23:54:17Z",
+      "reviewer": "Pharos #2817 crvUSD factory-admin re-trace 2026-12-27",
+      "sourcesRefs": [
+        "source:161c59f36d02b1e2b2495912",
+        "source:b20583d1859c6e3dfe6d4320"
+      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 3492,
+      "id": "source:14da8c3b1b3584c86f554566",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/1/0x6095a220c5567360d459462a25b1ad5aead45204",
+        "observedAt": "2026-12-28T10:16:13Z",
+        "datumAsOf": null,
+        "location": "Sourcify contract record: match, compilation and sources",
+        "excerpt": "match=match; name=LT; compilerVersion=0.4.3+commit.bff19ea2; verifiedAt=2025-10-03T07:00:19Z",
+        "assertion": "The source of this YieldBasis LT contract, one of eleven the emergency Safe can act on, is published, including its kill switch and emergency withdrawal rules; the loss those calls could cause has not been certified."
+      }
+    },
+    {
       "id": "source:161c59f36d02b1e2b2495912",
       "value": {
         "url": "https://sourcify.dev/server/v2/contract/1/0xeda010c47aef0574fe98d02b0de3648f81daf149",
@@ -98,7 +104,6 @@
       }
     },
     {
-      "_order": 3493,
       "id": "source:b20583d1859c6e3dfe6d4320",
       "value": {
         "url": "https://sourcify.dev/server/v2/contract/1/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc",
@@ -107,18 +112,6 @@
         "location": "Sourcify contract record: match, compilation and sources",
         "excerpt": "match=match; name=crvUSDControllerFactory; compilerVersion=0.3.7+commit.6020b8bb; verifiedAt=2025-03-09T21:09:35Z",
         "assertion": "The ControllerFactory whose admin this control holds is source-verified, so its ceiling, market and admin checks are public."
-      }
-    },
-    {
-      "_order": 3494,
-      "id": "source:14da8c3b1b3584c86f554566",
-      "value": {
-        "url": "https://sourcify.dev/server/v2/contract/1/0x6095a220c5567360d459462a25b1ad5aead45204",
-        "observedAt": "2026-12-28T10:16:13Z",
-        "datumAsOf": null,
-        "location": "Sourcify contract record: match, compilation and sources",
-        "excerpt": "match=match; name=LT; compilerVersion=0.4.3+commit.bff19ea2; verifiedAt=2025-10-03T07:00:19Z",
-        "assertion": "The source of this YieldBasis LT contract, one of eleven the emergency Safe can act on, is published, including its kill switch and emergency withdrawal rules; the loss those calls could cause has not been certified."
       }
     }
   ],

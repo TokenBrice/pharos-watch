@@ -764,7 +764,7 @@
         "worker/src/lib/reserve-*.ts","worker/src/lib/accepted-reserve-generation.ts","worker/src/lib/alert-reserve-source-cache.ts",
         "worker/src/lib/collateral-drift.ts","worker/src/lib/solomon-usdv-identity.ts","worker/src/handlers/scheduled/*reserve*.ts",
         "worker/src/handlers/reserve-continuation.ts","worker/src/api/reserve-attempt-history.ts","worker/src/api/stablecoin-reserves.ts",
-        "shared/lib/live-reserve-*.ts","shared/data/live-reserves/**"
+        "shared/lib/live-reserve-*.ts","shared/lib/live-reserve-params/**","shared/data/live-reserves/**"
       ]
     },
     {

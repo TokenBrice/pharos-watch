@@ -33,7 +33,6 @@ export const BUILD_ID_CLIENT_DATA: readonly string[] = [
   "shared/data/business-calendars/reviewed.ts",
   "shared/data/coverage-dispositions/redemption-coverage-dispositions.ts",
   "shared/data/depegs/brz-unverified-peak-event-ids.ts",
-  "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts",
   "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
   "shared/data/stablecoins/coins.client.detail",
   "shared/data/stablecoins/coins.client.list.generated.json",

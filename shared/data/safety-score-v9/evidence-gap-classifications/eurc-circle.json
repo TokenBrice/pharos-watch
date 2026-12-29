@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 273,
       "id": "uw-eurc-circle-cb63db797c44cac1",
       "assetId": "eurc-circle",
       "scope": {
@@ -29,7 +28,6 @@
       "rationale": "The exact missing datum is maturityDaysMax for Cash at Regulated Financial Institutions (net settlement adjustments). The current signed reserve report, archive, issuer terms and regulator-notified white paper disclose segregated euro balances and liquidity/redemption rights, not deposit account contracts or a hard maximum term covering this entire composite slice. Token holder redemption and bank cash liquidity are not contractual maturity. Bank-deposit is not the compiler's cash N/A class; no zero or class relabel is authored."
     },
     {
-      "_order": 2008,
       "id": "xnd-20261106-eurc-circle-capacity",
       "assetId": "eurc-circle",
       "scope": {
@@ -59,7 +57,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 322,
       "id": "source:8478635d468c9f887ab74c81",
       "value": {
         "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/EURC%20Attestations/2026%20EURC_Examination%20Report%20August%2026.pdf",
@@ -71,7 +68,6 @@
       }
     },
     {
-      "_order": 2736,
       "id": "source:890780b90685a21dcba1abc4",
       "value": {
         "url": "https://help.circle.com/support/en/eurc-limits?id=kb_article_view&sysparm_article=KB0010599",
@@ -83,19 +79,6 @@
       }
     },
     {
-      "_order": 2737,
-      "id": "source:e23cff0c4835d6bf82287b21",
-      "value": {
-        "url": "https://www.circle.com/legal/eea-terms",
-        "observedAt": "2026-11-06T19:14:04Z",
-        "datumAsOf": "2026-07-07",
-        "location": "Sections 3.4 and 10.2.2",
-        "excerpt": "You can view your redemption limits at any time in your Circle Mint Account profile.",
-        "assertion": "The French issuer establishes EURC redemption rights and dynamically adjusted customer limits accessible privately in the customer account."
-      }
-    },
-    {
-      "_order": 2738,
       "id": "source:b70458abc7458148c7950f46",
       "value": {
         "url": "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644",
@@ -105,33 +88,39 @@
         "excerpt": "Retires the prior Standard tier, including its daily net redemption fee and $10M daily gross limit.",
         "assertion": "The October 19 structure retires the former tier cap; processing excludes bank settlement and may take longer for compliance or banking issues."
       }
+    },
+    {
+      "id": "source:e23cff0c4835d6bf82287b21",
+      "value": {
+        "url": "https://www.circle.com/legal/eea-terms",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": "2026-07-07",
+        "location": "Sections 3.4 and 10.2.2",
+        "excerpt": "You can view your redemption limits at any time in your Circle Mint Account profile.",
+        "assertion": "The French issuer establishes EURC redemption rights and dynamically adjusted customer limits accessible privately in the customer account."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 796,
-      "id": "surface:61e70481d435cb6b0c765014",
-      "value": "https://www.circle.com/legal/eurc-terms"
+      "id": "surface:01bc236db5ca2ef676902c97",
+      "value": "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644"
     },
     {
-      "_order": 798,
-      "id": "surface:e21219c64cca207ea229fd13",
-      "value": "https://www.circle.com/legal/mica-eurc-whitepaper"
-    },
-    {
-      "_order": 799,
       "id": "surface:5ce2e4bd99b3fe6049453b19",
       "value": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/EURC%20Attestations/2026%20EURC_Examination%20Report%20August%2026.pdf"
     },
     {
-      "_order": 3505,
-      "id": "surface:ff9256d929a5e5cda71d332d",
-      "value": "https://help.circle.com/support/en/eurc-limits?id=kb_article_view&sysparm_article=KB0010599"
+      "id": "surface:61e70481d435cb6b0c765014",
+      "value": "https://www.circle.com/legal/eurc-terms"
     },
     {
-      "_order": 3506,
-      "id": "surface:01bc236db5ca2ef676902c97",
-      "value": "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644"
+      "id": "surface:e21219c64cca207ea229fd13",
+      "value": "https://www.circle.com/legal/mica-eurc-whitepaper"
+    },
+    {
+      "id": "surface:ff9256d929a5e5cda71d332d",
+      "value": "https://help.circle.com/support/en/eurc-limits?id=kb_article_view&sysparm_article=KB0010599"
     }
   ]
 }

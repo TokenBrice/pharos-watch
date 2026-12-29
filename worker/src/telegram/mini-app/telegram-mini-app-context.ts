@@ -4,7 +4,7 @@ import {
   STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
 } from "@shared/lib/api-freshness";
 import { isThreatBand } from "@shared/lib/classification/risk";
-import { DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-config";
+import { DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-operational-config";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";

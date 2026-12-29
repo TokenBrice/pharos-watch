@@ -18,6 +18,7 @@
  *    an offline shell).
  */
 
+import { logWorkerEvent } from "../src/lib/structured-log";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import accessLookthroughReviewsAsset from "@shared/data/safety-score-v9/access-lookthrough-reviews-v1.json";
@@ -576,6 +577,7 @@ export function buildProspectiveAdmissionReceipt(input: {
   });
   const pipeline = buildSafetyScoreV9Candidate(
     {
+      logQuarantine: logWorkerEvent,
       fixedInput,
       publishedAtSec: input.admissionClockSec,
       ...(input.metaById === undefined

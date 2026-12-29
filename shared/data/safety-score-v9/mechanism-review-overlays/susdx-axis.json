@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 392,
       "assetId": "susdx-axis",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-10-15",

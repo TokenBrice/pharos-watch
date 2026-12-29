@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 332,
       "assetId": "vcred-vcred",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-08-08",

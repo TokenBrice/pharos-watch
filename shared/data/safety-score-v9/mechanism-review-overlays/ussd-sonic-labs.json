@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 215,
       "assetId": "ussd-sonic-labs",
       "archetype": "tbill",
       "reviewedAt": "2026-08-12",

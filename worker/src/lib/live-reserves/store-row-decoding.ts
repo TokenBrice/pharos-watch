@@ -1,4 +1,4 @@
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isRecord } from "@shared/lib/type-guards";
 import {
@@ -291,7 +291,7 @@ export function parseReserveCompositionRow(
   }
 
   // Only absent legacy fields may inherit registry provenance, as at sealing.
-  const fallback = getLiveReserveAdapterDefinition(fallbackAdapterKey);
+  const fallback = getLiveReserveAdapterMetadata(fallbackAdapterKey);
   const adapterSourceModel = LIVE_RESERVE_SOURCE_MODEL_VALUES.find(
     (model) => model === (row.adapter_source_model ?? fallback?.sourceModel),
   );

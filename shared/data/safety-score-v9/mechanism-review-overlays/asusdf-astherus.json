@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 320,
       "assetId": "asusdf-astherus",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-08",

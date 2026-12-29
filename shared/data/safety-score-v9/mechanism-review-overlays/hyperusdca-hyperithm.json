@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 363,
       "assetId": "hyperusdca-hyperithm",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

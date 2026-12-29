@@ -2,7 +2,7 @@ import { reviewedDepegDisputeEvidenceSql } from "@shared/data/depegs/reviewed-de
 import {
   DDR_SEALED_TAIL_REGIME_ESCALATION_MIN_PEAK_BPS_V1,
   DDR_SEALED_TAIL_REGIME_ESCALATION_MULTIPLIER_V1,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { parseJsonObject } from "./json-parse";
 
 const MEMBER_DISPUTED_EVIDENCE = reviewedDepegDisputeEvidenceSql("member", "member_prov");

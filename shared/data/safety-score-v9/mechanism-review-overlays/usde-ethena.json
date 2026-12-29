@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 266,
       "assetId": "usde-ethena",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-20",

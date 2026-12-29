@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 689,
       "id": "uw-said-gaib-9c9d0a787af9334e",
       "assetId": "said-gaib",
       "scope": {
@@ -37,7 +36,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 736,
       "id": "source:3169da50fa97a6a127b5d628",
       "value": {
         "url": "https://drive.google.com/file/d/1GMwfOw_XXHKXOXopqU8_QGu_y5ozM9hV/preview",

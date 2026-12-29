@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 256,
       "assetId": "pgold-pleasing",
       "archetype": "commodity-claim",
       "reviewedAt": "2026-08-11",

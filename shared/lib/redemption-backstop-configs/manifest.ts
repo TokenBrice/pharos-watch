@@ -5,7 +5,7 @@ import { defineBackstopRegistry, type RedemptionBackstopRegistryEntry } from "./
 import { OFFCHAIN_ISSUER_BACKSTOP_ENTRIES } from "./offchain-issuer/index";
 import { PSM_AND_BASKET_BACKSTOP_ENTRIES } from "./psm-and-basket";
 import { QUEUE_REDEEM_BACKSTOP_ENTRIES } from "./queue-redeem";
-import { STABLECOIN_REDEEM_BACKSTOP_ENTRIES } from "./stablecoin-redeem/configs";
+import { STABLECOIN_REDEEM_BACKSTOP_ENTRIES } from "./stablecoin-redeem/index";
 
 export interface RedemptionBackstopConfigManifestEntry {
   name: string;
@@ -49,7 +49,7 @@ export const REDEMPTION_BACKSTOP_CONFIG_MANIFEST = [
   },
   {
     name: "stablecoin-redeem",
-    filePath: "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts",
+    filePath: "shared/lib/redemption-backstop-configs/stablecoin-redeem/index.ts",
     entries: STABLECOIN_REDEEM_BACKSTOP_ENTRIES,
     allowedRouteFamilies: ["stablecoin-redeem"],
     reviewerLane: "protocol stablecoin redemption rails",

@@ -8,7 +8,7 @@ import { getV9GradeRiskBucket, type V9GradeRiskBucket } from "@shared/lib/safety
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import type { SafetyGrade } from "@shared/types/report-card-grade";
-import { V9PublicationHealthSchema, type V9PublicationHealth } from "@shared/types/report-cards-v9";
+import { V9PublicationHealthSchema, type V9PublicationHealth } from "@shared/types/safety-score-v9-publication-health";
 import { SafetyScoreV9CompletenessSchema } from "@shared/types/safety-score-v9-public";
 import {
   SafetyScoreV9PublicationIdentitySchema,

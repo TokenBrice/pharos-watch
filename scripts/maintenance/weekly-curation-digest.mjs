@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, resolve } from "node:path";
 import { resolveChainMaturityAdmissionsAt } from "../../shared/data/safety-score-v9/chain-maturity-reviews-v1.ts";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "../../shared/types/date-primitives.ts";
-import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "../../shared/types/live-reserve-adapter-declarations.ts";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "../../shared/lib/live-reserve-adapter-metadata.ts";
 import { REVIEW_LEDGER_STATUSES, parseReviewLedger } from "../../shared/types/review-ledgers.ts";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "../../shared/lib/redemption-backstop-configs/index.ts";
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "../../shared/lib/exit-route-scoring.ts";
@@ -677,9 +677,9 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       entries: coins.flatMap((coin) => datedFields(coin.bridgeRouteRisk, coin.id)),
     },
     {
-      registry: "Staged live-reserve adapters (LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS)",
+      registry: "Staged live-reserve adapters (LIVE_RESERVE_ADAPTER_METADATA)",
       ownerSkill: "review-registry-renewal",
-      entries: Object.entries(LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS)
+      entries: Object.entries(LIVE_RESERVE_ADAPTER_METADATA)
         .filter(([, descriptor]) => descriptor.provenance?.status === "staged")
         .map(([id, descriptor]) => ({
           id,

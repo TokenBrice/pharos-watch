@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 366,
       "assetId": "krusdc-keyrock",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

@@ -2,7 +2,43 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 355,
+      "reviewId": "h14jtrsy-jtrsy-anemoy-b2fa6daa015719ecbc62-20261011",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-24T12:39:32Z",
+      "reviewer": "Pharos #2818 incident review 2026-12-24",
+      "windowStartSec": 1761144460,
+      "windowEndSec": 1798114720,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:98accee1b0dc58900a4b34aa",
+        "source:11ed9f3326a6f0b95aa61a26",
+        "source:1842687fba30c137a31d04e0",
+        "source:4780b05a635f777ae497d665",
+        "source:5e61340e6d7f2cca0b1df319",
+        "source:9cb5967cf2d69794a85ff27b",
+        "source:54bf7dea5e9dbf8460ec2e17",
+        "source:ed2734fee8440b7818acf51a",
+        "source:480b4e6239f831e7d3a8bf43",
+        "source:c186271bf25b89ae670776e8",
+        "source:33edb438dde24377d4e6c625",
+        "source:cfd602ae1901ea059c3d291e",
+        "source:b6a47cdde74d757a0ba262d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a15851f280a2435cf83a27e",
+        "surface:1fa1ba7d44655e2dff0c73db",
+        "surface:7af5a9403e12671739301437",
+        "surface:a5d8455a62f049b32373c0c8",
+        "surface:9880ba8fb031f1c7793b1440",
+        "surface:369e035a515e09615e53a796"
+      ]
+    },
+    {
       "reviewId": "i09usdaib-jtrsy-anemoy-3d4ef41402e9f3073f3f-20261011",
       "assetId": "jtrsy-anemoy",
       "scope": {
@@ -41,7 +77,6 @@
       ]
     },
     {
-      "_order": 356,
       "reviewId": "i09usdaib-jtrsy-anemoy-9bc7e0661f9f403b9236-20261011",
       "assetId": "jtrsy-anemoy",
       "scope": {
@@ -80,7 +115,6 @@
       ]
     },
     {
-      "_order": 357,
       "reviewId": "i09usdaib-jtrsy-anemoy-c73849ed935767eca410-20261011",
       "assetId": "jtrsy-anemoy",
       "scope": {
@@ -118,83 +152,6 @@
       ]
     },
     {
-      "_order": 578,
-      "reviewId": "h14jtrsy-jtrsy-anemoy-b2fa6daa015719ecbc62-20261011",
-      "assetId": "jtrsy-anemoy",
-      "scope": {
-        "kind": "control",
-        "routeId": "bsc:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b",
-        "controlId": "*"
-      },
-      "reviewedAt": "2026-12-24T12:39:32Z",
-      "reviewer": "Pharos #2818 incident review 2026-12-24",
-      "windowStartSec": 1761144460,
-      "windowEndSec": 1798114720,
-      "conclusion": "no-known-incident",
-      "sourcesRefs": [
-        "source:98accee1b0dc58900a4b34aa",
-        "source:11ed9f3326a6f0b95aa61a26",
-        "source:1842687fba30c137a31d04e0",
-        "source:4780b05a635f777ae497d665",
-        "source:5e61340e6d7f2cca0b1df319",
-        "source:9cb5967cf2d69794a85ff27b",
-        "source:54bf7dea5e9dbf8460ec2e17",
-        "source:ed2734fee8440b7818acf51a",
-        "source:480b4e6239f831e7d3a8bf43",
-        "source:c186271bf25b89ae670776e8",
-        "source:33edb438dde24377d4e6c625",
-        "source:cfd602ae1901ea059c3d291e",
-        "source:b6a47cdde74d757a0ba262d8"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:5a15851f280a2435cf83a27e",
-        "surface:1fa1ba7d44655e2dff0c73db",
-        "surface:7af5a9403e12671739301437",
-        "surface:a5d8455a62f049b32373c0c8",
-        "surface:9880ba8fb031f1c7793b1440",
-        "surface:369e035a515e09615e53a796"
-      ]
-    },
-    {
-      "_order": 758,
-      "reviewId": "inc4-jtrsy-anemoy-pharos-20261124",
-      "assetId": "jtrsy-anemoy",
-      "scope": {
-        "kind": "control",
-        "routeId": "pharos:0xc18e6f730896971a79d748e8dea61067a9bc6040",
-        "controlId": "*"
-      },
-      "reviewedAt": "2026-12-24T12:39:33Z",
-      "reviewer": "Pharos #2818 incident review 2026-12-24",
-      "windowStartSec": 1774877417,
-      "windowEndSec": 1798114704,
-      "conclusion": "no-known-incident",
-      "sourcesRefs": [
-        "source:c729cf158642d742e9f601e1",
-        "source:1842687fba30c137a31d04e0",
-        "source:4780b05a635f777ae497d665",
-        "source:5e61340e6d7f2cca0b1df319",
-        "source:9cb5967cf2d69794a85ff27b",
-        "source:b54bc920bda8a483f14a26b8",
-        "source:6f25d2457ca45c0b8f507ce0",
-        "source:eaddcf01a1b9667c853f9f4f",
-        "source:480b4e6239f831e7d3a8bf43",
-        "source:c186271bf25b89ae670776e8",
-        "source:33edb438dde24377d4e6c625",
-        "source:cfd602ae1901ea059c3d291e",
-        "source:b6a47cdde74d757a0ba262d8"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:5a15851f280a2435cf83a27e",
-        "surface:1fa1ba7d44655e2dff0c73db",
-        "surface:7af5a9403e12671739301437",
-        "surface:a5d8455a62f049b32373c0c8",
-        "surface:9880ba8fb031f1c7793b1440",
-        "surface:05733f0e9dafb8e8fb0ce2ee"
-      ]
-    },
-    {
-      "_order": 759,
       "reviewId": "inc4-jtrsy-anemoy-avalanche-20261124",
       "assetId": "jtrsy-anemoy",
       "scope": {
@@ -233,7 +190,69 @@
       ]
     },
     {
-      "_order": 760,
+      "reviewId": "inc4-jtrsy-anemoy-pharos-20261124",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "pharos:0xc18e6f730896971a79d748e8dea61067a9bc6040",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-24T12:39:33Z",
+      "reviewer": "Pharos #2818 incident review 2026-12-24",
+      "windowStartSec": 1774877417,
+      "windowEndSec": 1798114704,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:c729cf158642d742e9f601e1",
+        "source:1842687fba30c137a31d04e0",
+        "source:4780b05a635f777ae497d665",
+        "source:5e61340e6d7f2cca0b1df319",
+        "source:9cb5967cf2d69794a85ff27b",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:6f25d2457ca45c0b8f507ce0",
+        "source:eaddcf01a1b9667c853f9f4f",
+        "source:480b4e6239f831e7d3a8bf43",
+        "source:c186271bf25b89ae670776e8",
+        "source:33edb438dde24377d4e6c625",
+        "source:cfd602ae1901ea059c3d291e",
+        "source:b6a47cdde74d757a0ba262d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a15851f280a2435cf83a27e",
+        "surface:1fa1ba7d44655e2dff0c73db",
+        "surface:7af5a9403e12671739301437",
+        "surface:a5d8455a62f049b32373c0c8",
+        "surface:9880ba8fb031f1c7793b1440",
+        "surface:05733f0e9dafb8e8fb0ce2ee"
+      ]
+    },
+    {
+      "reviewId": "inc4-jtrsy-anemoy-solana-20261124",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj",
+        "controlId": "jtrsy-solana-token-authority"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1763712889,
+      "windowEndSec": 1795478723,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c975c576affa6759d3f6ee01",
+        "surface:550f17f1dba3f098680dabc2",
+        "surface:2dce0d4f4bd70dc1b3e0e4db",
+        "surface:384df41656ce63c68c751e20"
+      ],
+      "sourcesRefs": [
+        "source:3d52f7dd73094885a5b0f203",
+        "source:8efbc44f5ead044f9d3c9f59",
+        "source:1c7e53c8d5d67fcf7f9496e8",
+        "source:fec2dc24a5a8a514bc46f0dd"
+      ]
+    },
+    {
       "reviewId": "inc4-jtrsy-anemoy-xlayer-20261124",
       "assetId": "jtrsy-anemoy",
       "scope": {
@@ -268,203 +287,10 @@
         "surface:9880ba8fb031f1c7793b1440",
         "surface:8636e4eedaa55dc29e64ec7e"
       ]
-    },
-    {
-      "_order": 761,
-      "reviewId": "inc4-jtrsy-anemoy-solana-20261124",
-      "assetId": "jtrsy-anemoy",
-      "scope": {
-        "kind": "control",
-        "routeId": "solana:JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj",
-        "controlId": "jtrsy-solana-token-authority"
-      },
-      "reviewedAt": "2026-11-24T00:19:00Z",
-      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
-      "windowStartSec": 1763712889,
-      "windowEndSec": 1795478723,
-      "conclusion": "no-known-incident",
-      "searchedSurfacesRefs": [
-        "surface:c975c576affa6759d3f6ee01",
-        "surface:550f17f1dba3f098680dabc2",
-        "surface:2dce0d4f4bd70dc1b3e0e4db",
-        "surface:384df41656ce63c68c751e20"
-      ],
-      "sourcesRefs": [
-        "source:3d52f7dd73094885a5b0f203",
-        "source:8efbc44f5ead044f9d3c9f59",
-        "source:1c7e53c8d5d67fcf7f9496e8",
-        "source:fec2dc24a5a8a514bc46f0dd"
-      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 1757,
-      "id": "source:42889d5c30b10b099458d7dc",
-      "value": {
-        "label": "Inherited exact first deployment activity",
-        "url": "https://arbiscan.io/tx/0x4a2869b6595f9097ac7318122a035ebf7ff62549687752e9e5ec05166280ca94",
-        "observedAt": "2026-10-11T05:58:06Z",
-        "location": "Predecessor creation observation block273790735; cache source provenance retained, not newly refetched",
-        "excerpt": "2024-11-12T19:24:22Z"
-      }
-    },
-    {
-      "_order": 1762,
-      "id": "source:7f6e79f16e3926cfb04b3e01",
-      "value": {
-        "label": "Axelar Secret primary scope exclusion",
-        "url": "https://forum.scrt.network/t/security-incident-axelar-secret-ibc-bridge-exploit-june-10-2026/7995",
-        "observedAt": "2026-10-11T01:49:57Z",
-        "location": "Inherited shared axelar-ibc--I05DAI.md primary June19 issuer disclosure",
-        "excerpt": "No other Axelar integrations impacted; core Axelar protocol unaffected."
-      }
-    },
-    {
-      "_order": 1763,
-      "id": "source:a9fd15e881d37c7a461a7507",
-      "value": {
-        "label": "LayerZero exact Kelp exclusion",
-        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
-        "observedAt": "2026-10-11T05:56:51.483Z",
-        "location": "May20 report conclusion",
-        "excerpt": "No other OApps, channels or transactions were compromised."
-      }
-    },
-    {
-      "_order": 1769,
-      "id": "source:14b659f6766f6e108ce5bee7",
-      "value": {
-        "label": "Inherited exact first deployment activity",
-        "url": "https://basescan.org/tx/0x106de2e88b551b07a395dedfa5a2e98ccbccf8cb8805dd3e64a0e15b8451bea8",
-        "observedAt": "2026-10-11T05:58:06Z",
-        "location": "Predecessor creation observation block18044669; cache source provenance retained, not newly refetched",
-        "excerpt": "2024-08-05T17:24:45Z"
-      }
-    },
-    {
-      "_order": 1772,
-      "id": "source:a6ff11127a9af5a12a21ddf7",
-      "value": {
-        "label": "Inherited exact first deployment activity",
-        "url": "https://explorer.plume.org/api/v2/transactions/0xd96272438602141372a2b1e343a2af31d548529f45672fdc7aecdcc3c551a1e8",
-        "observedAt": "2026-10-11T05:58:06Z",
-        "location": "Predecessor creation observation block28912530; cache source provenance retained, not newly refetched",
-        "excerpt": "2025-09-18T19:03:32Z"
-      }
-    },
-    {
-      "_order": 3181,
-      "id": "source:54bf7dea5e9dbf8460ec2e17",
-      "value": {
-        "label": "Verified exact JTRSY BSC deployment",
-        "url": "https://sourcify.dev/server/v2/contract/56/0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b?fields=deployment,abi",
-        "observedAt": "2026-10-11T10:38:19.697767+00:00",
-        "location": "Sourcify chain56 deployment/ABI",
-        "excerpt": "Exact token creation transaction 0x36f8c68f1d0e09539edd1622b06bce8695b42fca3ec8f97c3228bbc5877b1108 at block65524894. Auth Deny concerns wards, not holder freeze; no token global paused getter."
-      }
-    },
-    {
-      "_order": 4189,
-      "id": "source:3d52f7dd73094885a5b0f203",
-      "value": {
-        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
-        "url": "https://api.llama.fi/hacks",
-        "observedAt": "2026-11-23T23:14:28Z",
-        "location": "Full serialized JSON array (1,375 hack records)",
-        "excerpt": "Zero Anemoy, Centrifuge, JTRSY, or Chainlink CCIP rail-compromise matches across all 1,375 records; KelpDAO (2026-04-18) excluded per lane."
-      }
-    },
-    {
-      "_order": 4190,
-      "id": "source:8efbc44f5ead044f9d3c9f59",
-      "value": {
-        "label": "Centrifuge Governance Forum latest topics index",
-        "url": "https://gov.centrifuge.io/latest.json",
-        "observedAt": "2026-11-23T23:58:35Z",
-        "location": "Discourse latest.json topic index",
-        "excerpt": "Zero JTRSY, Anemoy, Centrifuge V3 Spoke, MultiAdapter, LayerZero, CCIP, or Solana token security incident or bridge pause disclosed."
-      }
-    },
-    {
-      "_order": 4191,
-      "id": "source:6f25d2457ca45c0b8f507ce0",
-      "value": {
-        "label": "LayerZero V2 metadata canonical DVN labels (Pharos, Avalanche, Monad)",
-        "url": "https://metadata.layerzero-api.com/v1/metadata",
-        "observedAt": "2026-11-23T23:35:00Z",
-        "location": "pharos.dvns, avalanche.dvns, and monad.dvns directories",
-        "excerpt": "Maps Centrifuge V3 LayerZero adapter DVNs on Pharos, Avalanche, and Monad: LayerZero Labs, Canary, Deutsche Telekom, Nansen, P2P, and Twinstake."
-      }
-    },
-    {
-      "_order": 4192,
-      "id": "source:1c7e53c8d5d67fcf7f9496e8",
-      "value": {
-        "label": "Rekt leaderboard incident screen (333 entries)",
-        "url": "https://rekt.news/leaderboard/",
-        "observedAt": "2026-11-23T23:15:31Z",
-        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
-        "excerpt": "Zero Anemoy, Centrifuge, or JTRSY entries across 333 published leaderboard entries; KelpDAO excluded per lane."
-      }
-    },
-    {
-      "_order": 4193,
-      "id": "source:eaddcf01a1b9667c853f9f4f",
-      "value": {
-        "label": "Pinned Pharos JTRSY creation, Spoke/MultiAdapter state, 3-bracket KelpDAO DVN reads, and provider-max 1k-block log scan",
-        "url": "https://rpc.pharos.xyz",
-        "observedAt": "2026-11-24T00:17:30Z",
-        "location": "Pharos blocks 4673004, 4745439, 5406225, 7674826, 23878667 and logs [23877668, 23878667]",
-        "excerpt": "Pharos JTRSY created blk 4673004 (2026-03-30T13:30:17Z, hash 0x3e0a5adc...); Centrifuge V3 LZ adapter 0xd517bc7b... 3 KelpDAO brackets prove 2-of-2 [LZ Labs + Canary] on Apr 1 & Apr 18, hardened to 2-of-2 [Canary + Deutsche Telekom] + 2-of-3 optional [Nansen, P2P, Twinstake] by May 19 (LZ Labs removed); at blk 23878667 wards(Spoke)=1, totalSupply=1,998,408.73 JTRSY, 0 admin logs across provider-maximum 1,000-block span on both token and Spoke."
-      }
-    },
-    {
-      "_order": 4195,
-      "id": "source:37d3b0c7af3c55be7d777afa",
-      "value": {
-        "label": "Pinned Avalanche JTRSY creation, Spoke/Gateway state, 3-bracket KelpDAO DVN reads, and 50k-block log scans",
-        "url": "https://avax-mainnet.g.alchemy.com/v2/",
-        "observedAt": "2026-11-24T00:17:30Z",
-        "location": "Avalanche blocks 65905795, 79748122, 83255329, 85831852, 101210200 and logs [101160201, 101210200]",
-        "excerpt": "Avalanche JTRSY 0xa5d46525... created blk 65905795 (2025-07-22T19:43:57Z, hash 0x677e95a8...); Centrifuge V3 LZ adapter 0xd517bc7b... 3 KelpDAO brackets prove 2-of-2 [LZ Labs + Canary] on Mar 7 & Apr 18, hardened to 2-of-2 [Deutsche Telekom + Canary] + 2-of-3 optional [Twinstake, Nansen, P2P] by May 19 (LZ Labs removed); at finalized blk 101210200 wards(Spoke)=1, totalSupply=1.0 JTRSY, 0 admin logs across 50,000 blocks on both token and Spoke."
-      }
-    },
-    {
-      "_order": 4196,
-      "id": "source:b8b29a234712547880dffba5",
-      "value": {
-        "label": "Pinned X Layer JTRSY creation (post-KelpDAO), Spoke/Gateway state, and provider-max 100-block log scans",
-        "url": "https://rpc.xlayer.tech",
-        "observedAt": "2026-11-24T00:17:30Z",
-        "location": "X Layer blocks 67926860, 76708653 and logs [76708554, 76708653]",
-        "excerpt": "X Layer JTRSY 0xc18e6f73... created blk 67926860 (hash 0x645edbf6..., 2026-08-14T08:24:56Z, post-KelpDAO); at finalized blk 76708653 (hash 0x1c69f3ff..., 2026-11-23T23:48:09Z) wards(Spoke)=1, gateway=0x19a524d0..., MultiAdapter=0x35c837f0..., totalSupply=0, 0 admin logs across provider-maximum 100-block span on both token and Spoke."
-      }
-    },
-    {
-      "_order": 4200,
-      "id": "source:fec2dc24a5a8a514bc46f0dd",
-      "value": {
-        "label": "Pinned Solana finalized state and complete lifetime signature history for JTRSY mint and authority",
-        "url": "https://solana-mainnet.g.alchemy.com/v2/",
-        "observedAt": "2026-11-24T00:17:30Z",
-        "location": "Solana finalized slot 473137102 (2026-11-24T00:05:23Z); mint lifetime 9 sigs (slots 381506488..462868190)",
-        "excerpt": "JTRSY Token-2022 mint JTRu97Z4... complete lifetime history is 9 clean transactions (all err=null) from creation slot 381506488 (2025-11-21T08:14:49Z) to slot 462868190 (2026-10-29T11:42:32Z); authority BUo4FKP1... complete lifetime is 36 transactions (starting 2026-06-01); permanentDelegate and defaultAccountState extensions intact."
-      }
-    },
-    {
-      "_order": 4989,
-      "id": "source:d8cbf742a130142987a8b571",
-      "value": {
-        "label": "Arbitrum JTRSY event search",
-        "url": "https://arb1.arbitrum.io/rpc",
-        "observedAt": "2026-12-24T12:19:59Z",
-        "location": "eth_getLogs 536230665 to 536280664",
-        "excerpt": "Screened token 0x8c213ee79581ff4984583c6a801e5263418c4b86, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
-      }
-    },
-    {
-      "_order": 4990,
       "id": "source:100276acc69ba26bff2aede0",
       "value": {
         "label": "Arbitrum JTRSY bridge state",
@@ -475,73 +301,6 @@
       }
     },
     {
-      "_order": 4991,
-      "id": "source:1842687fba30c137a31d04e0",
-      "value": {
-        "label": "JTRSY transfer circuit breaker",
-        "url": "https://etherscan.io/address/0xcfceec14c7cddf25a800c0bc49a0fa457cb4b605",
-        "observedAt": "2026-12-24T12:38:14Z",
-        "location": "Ethereum block 26700148 (0xa21f0e5b50e755f382576b2d6b90400a22512472bd177a1b0db2b357b380a59a, 2026-12-24T12:10:47Z), two RPC operators; eth_getLogs 26607000 to 26700148",
-        "excerpt": "BridgeCircuitBreaker 0xcfceec14c7cddf25a800c0bc49a0fa457cb4b605 paused() is false for pool 281474976710662. Outbound JTRSY transfers are limited per origin chain in each 24-hour window: 10 million shares from Ethereum, Base, Arbitrum, Avalanche and BNB Chain and 1 million from Plume, Monad, Pharos, X Layer and Arc. No pause event in the searched range."
-      }
-    },
-    {
-      "_order": 4992,
-      "id": "source:4780b05a635f777ae497d665",
-      "value": {
-        "label": "Anemoy JTRSY fund page",
-        "url": "https://www.anemoy.io/funds/jtrsy",
-        "observedAt": "2026-12-24T12:31:23Z",
-        "location": "Whole page",
-        "excerpt": "No notice of a pause, suspension, exploit or compromised JTRSY bridge."
-      }
-    },
-    {
-      "_order": 4993,
-      "id": "source:224fb3207c813455e0fc4e3c",
-      "value": {
-        "label": "Base JTRSY event search",
-        "url": "https://base.gateway.tenderly.co",
-        "observedAt": "2026-12-24T12:19:59Z",
-        "location": "eth_getLogs 74571777 to 74621776",
-        "excerpt": "Screened token 0x8c213ee79581ff4984583c6a801e5263418c4b86, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
-      }
-    },
-    {
-      "_order": 4994,
-      "id": "source:73d28b40de01265198895451",
-      "value": {
-        "label": "Base JTRSY bridge state",
-        "url": "https://base-rpc.publicnode.com",
-        "observedAt": "2026-12-24T12:19:30Z",
-        "location": "Block 74621776 (0xcc8169c5c5847dd30b1ebe6a2ef671f1a4459c061b98aaac4073d75718217e36, 2026-12-24T12:18:50Z), two RPC operators",
-        "excerpt": "Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused() is false. The token gives permission to Root and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and none to the previous Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab or BalanceSheet 0x12a110ce5f0fc871cc72bc7ecaf35cf39dd0f43e. Gateway 0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681 uses MultiAdapter 0x108a78487c9a2d5fd4435b64392d806392bc0b92, which needs both LayerZero and Chainlink CCIP for messages from Ethereum."
-      }
-    },
-    {
-      "_order": 4995,
-      "id": "source:48c84da49b7d1d9198effba6",
-      "value": {
-        "label": "Plume JTRSY bridge state and event search",
-        "url": "https://rpc.plume.org",
-        "observedAt": "2026-12-24T12:19:59Z",
-        "location": "Block 114437353 (0xcbcbea3790e2e48e92e1f7b9cbd8007b84607d572cd70470fce8b19bf2ad76da, 2026-12-24T12:18:43Z), one RPC operator; eth_getLogs 114387354 to 114437353 on rpc.plume.org",
-        "excerpt": "Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused() is false. The token gives permission to Root and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and none to the previous Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab or BalanceSheet 0x12a110ce5f0fc871cc72bc7ecaf35cf39dd0f43e. Gateway 0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681 uses MultiAdapter 0x108a78487c9a2d5fd4435b64392d806392bc0b92, which needs both LayerZero and Chainlink CCIP for messages from Ethereum. Screened token 0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
-      }
-    },
-    {
-      "_order": 4996,
-      "id": "source:98accee1b0dc58900a4b34aa",
-      "value": {
-        "label": "BNB Chain JTRSY event search",
-        "url": "https://56.rpc.thirdweb.com",
-        "observedAt": "2026-12-24T12:36:30Z",
-        "location": "eth_getLogs 141165358 to 141215357",
-        "excerpt": "Screened token 0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
-      }
-    },
-    {
-      "_order": 4997,
       "id": "source:11ed9f3326a6f0b95aa61a26",
       "value": {
         "label": "BNB Chain JTRSY bridge state",
@@ -552,18 +311,116 @@
       }
     },
     {
-      "_order": 4998,
-      "id": "source:c729cf158642d742e9f601e1",
+      "id": "source:14b659f6766f6e108ce5bee7",
       "value": {
-        "label": "Pharos JTRSY bridge state and event search",
-        "url": "https://pharos.drpc.org",
+        "label": "Inherited exact first deployment activity",
+        "url": "https://basescan.org/tx/0x106de2e88b551b07a395dedfa5a2e98ccbccf8cb8805dd3e64a0e15b8451bea8",
+        "observedAt": "2026-10-11T05:58:06Z",
+        "location": "Predecessor creation observation block18044669; cache source provenance retained, not newly refetched",
+        "excerpt": "2024-08-05T17:24:45Z"
+      }
+    },
+    {
+      "id": "source:1842687fba30c137a31d04e0",
+      "value": {
+        "label": "JTRSY transfer circuit breaker",
+        "url": "https://etherscan.io/address/0xcfceec14c7cddf25a800c0bc49a0fa457cb4b605",
+        "observedAt": "2026-12-24T12:38:14Z",
+        "location": "Ethereum block 26700148 (0xa21f0e5b50e755f382576b2d6b90400a22512472bd177a1b0db2b357b380a59a, 2026-12-24T12:10:47Z), two RPC operators; eth_getLogs 26607000 to 26700148",
+        "excerpt": "BridgeCircuitBreaker 0xcfceec14c7cddf25a800c0bc49a0fa457cb4b605 paused() is false for pool 281474976710662. Outbound JTRSY transfers are limited per origin chain in each 24-hour window: 10 million shares from Ethereum, Base, Arbitrum, Avalanche and BNB Chain and 1 million from Plume, Monad, Pharos, X Layer and Arc. No pause event in the searched range."
+      }
+    },
+    {
+      "id": "source:1c7e53c8d5d67fcf7f9496e8",
+      "value": {
+        "label": "Rekt leaderboard incident screen (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Anemoy, Centrifuge, or JTRSY entries across 333 published leaderboard entries; KelpDAO excluded per lane."
+      }
+    },
+    {
+      "id": "source:224fb3207c813455e0fc4e3c",
+      "value": {
+        "label": "Base JTRSY event search",
+        "url": "https://base.gateway.tenderly.co",
         "observedAt": "2026-12-24T12:19:59Z",
-        "location": "Block 26448095 (0x79eb32b41e27698185151577e37d62fe1835e89b5aa5d3f74d91ba4560f40c75, 2026-12-24T12:18:24Z), two RPC operators; eth_getLogs 26398096 to 26448095 on rpc.pharos.xyz",
+        "location": "eth_getLogs 74571777 to 74621776",
+        "excerpt": "Screened token 0x8c213ee79581ff4984583c6a801e5263418c4b86, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
+      }
+    },
+    {
+      "id": "source:37d3b0c7af3c55be7d777afa",
+      "value": {
+        "label": "Pinned Avalanche JTRSY creation, Spoke/Gateway state, 3-bracket KelpDAO DVN reads, and 50k-block log scans",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Avalanche blocks 65905795, 79748122, 83255329, 85831852, 101210200 and logs [101160201, 101210200]",
+        "excerpt": "Avalanche JTRSY 0xa5d46525... created blk 65905795 (2025-07-22T19:43:57Z, hash 0x677e95a8...); Centrifuge V3 LZ adapter 0xd517bc7b... 3 KelpDAO brackets prove 2-of-2 [LZ Labs + Canary] on Mar 7 & Apr 18, hardened to 2-of-2 [Deutsche Telekom + Canary] + 2-of-3 optional [Twinstake, Nansen, P2P] by May 19 (LZ Labs removed); at finalized blk 101210200 wards(Spoke)=1, totalSupply=1.0 JTRSY, 0 admin logs across 50,000 blocks on both token and Spoke."
+      }
+    },
+    {
+      "id": "source:3d52f7dd73094885a5b0f203",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Anemoy, Centrifuge, JTRSY, or Chainlink CCIP rail-compromise matches across all 1,375 records; KelpDAO (2026-04-18) excluded per lane."
+      }
+    },
+    {
+      "id": "source:42889d5c30b10b099458d7dc",
+      "value": {
+        "label": "Inherited exact first deployment activity",
+        "url": "https://arbiscan.io/tx/0x4a2869b6595f9097ac7318122a035ebf7ff62549687752e9e5ec05166280ca94",
+        "observedAt": "2026-10-11T05:58:06Z",
+        "location": "Predecessor creation observation block273790735; cache source provenance retained, not newly refetched",
+        "excerpt": "2024-11-12T19:24:22Z"
+      }
+    },
+    {
+      "id": "source:4780b05a635f777ae497d665",
+      "value": {
+        "label": "Anemoy JTRSY fund page",
+        "url": "https://www.anemoy.io/funds/jtrsy",
+        "observedAt": "2026-12-24T12:31:23Z",
+        "location": "Whole page",
+        "excerpt": "No notice of a pause, suspension, exploit or compromised JTRSY bridge."
+      }
+    },
+    {
+      "id": "source:48c84da49b7d1d9198effba6",
+      "value": {
+        "label": "Plume JTRSY bridge state and event search",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-12-24T12:19:59Z",
+        "location": "Block 114437353 (0xcbcbea3790e2e48e92e1f7b9cbd8007b84607d572cd70470fce8b19bf2ad76da, 2026-12-24T12:18:43Z), one RPC operator; eth_getLogs 114387354 to 114437353 on rpc.plume.org",
+        "excerpt": "Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused() is false. The token gives permission to Root and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and none to the previous Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab or BalanceSheet 0x12a110ce5f0fc871cc72bc7ecaf35cf39dd0f43e. Gateway 0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681 uses MultiAdapter 0x108a78487c9a2d5fd4435b64392d806392bc0b92, which needs both LayerZero and Chainlink CCIP for messages from Ethereum. Screened token 0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
+      }
+    },
+    {
+      "id": "source:54bf7dea5e9dbf8460ec2e17",
+      "value": {
+        "label": "Verified exact JTRSY BSC deployment",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b?fields=deployment,abi",
+        "observedAt": "2026-10-11T10:38:19.697767+00:00",
+        "location": "Sourcify chain56 deployment/ABI",
+        "excerpt": "Exact token creation transaction 0x36f8c68f1d0e09539edd1622b06bce8695b42fca3ec8f97c3228bbc5877b1108 at block65524894. Auth Deny concerns wards, not holder freeze; no token global paused getter."
+      }
+    },
+    {
+      "id": "source:5affa4b8daf0d94a86d7d0a6",
+      "value": {
+        "label": "X Layer JTRSY bridge state and event search",
+        "url": "https://xlayer.drpc.org",
+        "observedAt": "2026-12-24T12:19:59Z",
+        "location": "Block 79345662 (0x8e655ea37cd637fc6b9f36dbd0a0f1ce4a54d1ba36ea2d0ffb711b6bdfc54542, 2026-12-24T12:18:18Z), two RPC operators; eth_getLogs 79295663 to 79345662 on rpc.xlayer.tech",
         "excerpt": "Root 0xdc9456e7e20f15029c8231ec433a20f404b7235e paused() is false. The token gives permission to Root and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and none to the previous Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab or BalanceSheet 0x12a110ce5f0fc871cc72bc7ecaf35cf39dd0f43e. Gateway 0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681 uses MultiAdapter 0x108a78487c9a2d5fd4435b64392d806392bc0b92, which needs both LayerZero and Chainlink CCIP for messages from Ethereum. Screened token 0xc18e6f730896971a79d748e8dea61067a9bc6040, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
       }
     },
     {
-      "_order": 4999,
       "id": "source:637e4b471a310f204dfc21cb",
       "value": {
         "label": "Avalanche JTRSY event search",
@@ -574,7 +431,96 @@
       }
     },
     {
-      "_order": 5000,
+      "id": "source:6f25d2457ca45c0b8f507ce0",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels (Pharos, Avalanche, Monad)",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:35:00Z",
+        "location": "pharos.dvns, avalanche.dvns, and monad.dvns directories",
+        "excerpt": "Maps Centrifuge V3 LayerZero adapter DVNs on Pharos, Avalanche, and Monad: LayerZero Labs, Canary, Deutsche Telekom, Nansen, P2P, and Twinstake."
+      }
+    },
+    {
+      "id": "source:73d28b40de01265198895451",
+      "value": {
+        "label": "Base JTRSY bridge state",
+        "url": "https://base-rpc.publicnode.com",
+        "observedAt": "2026-12-24T12:19:30Z",
+        "location": "Block 74621776 (0xcc8169c5c5847dd30b1ebe6a2ef671f1a4459c061b98aaac4073d75718217e36, 2026-12-24T12:18:50Z), two RPC operators",
+        "excerpt": "Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused() is false. The token gives permission to Root and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and none to the previous Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab or BalanceSheet 0x12a110ce5f0fc871cc72bc7ecaf35cf39dd0f43e. Gateway 0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681 uses MultiAdapter 0x108a78487c9a2d5fd4435b64392d806392bc0b92, which needs both LayerZero and Chainlink CCIP for messages from Ethereum."
+      }
+    },
+    {
+      "id": "source:7f6e79f16e3926cfb04b3e01",
+      "value": {
+        "label": "Axelar Secret primary scope exclusion",
+        "url": "https://forum.scrt.network/t/security-incident-axelar-secret-ibc-bridge-exploit-june-10-2026/7995",
+        "observedAt": "2026-10-11T01:49:57Z",
+        "location": "Inherited shared axelar-ibc--I05DAI.md primary June19 issuer disclosure",
+        "excerpt": "No other Axelar integrations impacted; core Axelar protocol unaffected."
+      }
+    },
+    {
+      "id": "source:8efbc44f5ead044f9d3c9f59",
+      "value": {
+        "label": "Centrifuge Governance Forum latest topics index",
+        "url": "https://gov.centrifuge.io/latest.json",
+        "observedAt": "2026-11-23T23:58:35Z",
+        "location": "Discourse latest.json topic index",
+        "excerpt": "Zero JTRSY, Anemoy, Centrifuge V3 Spoke, MultiAdapter, LayerZero, CCIP, or Solana token security incident or bridge pause disclosed."
+      }
+    },
+    {
+      "id": "source:98accee1b0dc58900a4b34aa",
+      "value": {
+        "label": "BNB Chain JTRSY event search",
+        "url": "https://56.rpc.thirdweb.com",
+        "observedAt": "2026-12-24T12:36:30Z",
+        "location": "eth_getLogs 141165358 to 141215357",
+        "excerpt": "Screened token 0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
+      }
+    },
+    {
+      "id": "source:a6ff11127a9af5a12a21ddf7",
+      "value": {
+        "label": "Inherited exact first deployment activity",
+        "url": "https://explorer.plume.org/api/v2/transactions/0xd96272438602141372a2b1e343a2af31d548529f45672fdc7aecdcc3c551a1e8",
+        "observedAt": "2026-10-11T05:58:06Z",
+        "location": "Predecessor creation observation block28912530; cache source provenance retained, not newly refetched",
+        "excerpt": "2025-09-18T19:03:32Z"
+      }
+    },
+    {
+      "id": "source:a9fd15e881d37c7a461a7507",
+      "value": {
+        "label": "LayerZero exact Kelp exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:56:51.483Z",
+        "location": "May20 report conclusion",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "id": "source:b8b29a234712547880dffba5",
+      "value": {
+        "label": "Pinned X Layer JTRSY creation (post-KelpDAO), Spoke/Gateway state, and provider-max 100-block log scans",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "X Layer blocks 67926860, 76708653 and logs [76708554, 76708653]",
+        "excerpt": "X Layer JTRSY 0xc18e6f73... created blk 67926860 (hash 0x645edbf6..., 2026-08-14T08:24:56Z, post-KelpDAO); at finalized blk 76708653 (hash 0x1c69f3ff..., 2026-11-23T23:48:09Z) wards(Spoke)=1, gateway=0x19a524d0..., MultiAdapter=0x35c837f0..., totalSupply=0, 0 admin logs across provider-maximum 100-block span on both token and Spoke."
+      }
+    },
+    {
+      "id": "source:c729cf158642d742e9f601e1",
+      "value": {
+        "label": "Pharos JTRSY bridge state and event search",
+        "url": "https://pharos.drpc.org",
+        "observedAt": "2026-12-24T12:19:59Z",
+        "location": "Block 26448095 (0x79eb32b41e27698185151577e37d62fe1835e89b5aa5d3f74d91ba4560f40c75, 2026-12-24T12:18:24Z), two RPC operators; eth_getLogs 26398096 to 26448095 on rpc.pharos.xyz",
+        "excerpt": "Root 0xdc9456e7e20f15029c8231ec433a20f404b7235e paused() is false. The token gives permission to Root and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and none to the previous Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab or BalanceSheet 0x12a110ce5f0fc871cc72bc7ecaf35cf39dd0f43e. Gateway 0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681 uses MultiAdapter 0x108a78487c9a2d5fd4435b64392d806392bc0b92, which needs both LayerZero and Chainlink CCIP for messages from Ethereum. Screened token 0xc18e6f730896971a79d748e8dea61067a9bc6040, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
+      }
+    },
+    {
       "id": "source:d7cd93d7f0c5b1cd2e77f22d",
       "value": {
         "label": "Avalanche JTRSY bridge state",
@@ -585,101 +531,38 @@
       }
     },
     {
-      "_order": 5001,
-      "id": "source:5affa4b8daf0d94a86d7d0a6",
+      "id": "source:d8cbf742a130142987a8b571",
       "value": {
-        "label": "X Layer JTRSY bridge state and event search",
-        "url": "https://xlayer.drpc.org",
+        "label": "Arbitrum JTRSY event search",
+        "url": "https://arb1.arbitrum.io/rpc",
         "observedAt": "2026-12-24T12:19:59Z",
-        "location": "Block 79345662 (0x8e655ea37cd637fc6b9f36dbd0a0f1ce4a54d1ba36ea2d0ffb711b6bdfc54542, 2026-12-24T12:18:18Z), two RPC operators; eth_getLogs 79295663 to 79345662 on rpc.xlayer.tech",
-        "excerpt": "Root 0xdc9456e7e20f15029c8231ec433a20f404b7235e paused() is false. The token gives permission to Root and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and none to the previous Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab or BalanceSheet 0x12a110ce5f0fc871cc72bc7ecaf35cf39dd0f43e. Gateway 0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681 uses MultiAdapter 0x108a78487c9a2d5fd4435b64392d806392bc0b92, which needs both LayerZero and Chainlink CCIP for messages from Ethereum. Screened token 0xc18e6f730896971a79d748e8dea61067a9bc6040, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
+        "location": "eth_getLogs 536230665 to 536280664",
+        "excerpt": "Screened token 0x8c213ee79581ff4984583c6a801e5263418c4b86, Root, Gateway, MultiAdapter, ShareTokenRegistrar, Spoke, SpokeHandler and the LayerZero and CCIP adapters for permission, pause, adapter, session, failed-message, file and delegate events. No matching logs."
+      }
+    },
+    {
+      "id": "source:eaddcf01a1b9667c853f9f4f",
+      "value": {
+        "label": "Pinned Pharos JTRSY creation, Spoke/MultiAdapter state, 3-bracket KelpDAO DVN reads, and provider-max 1k-block log scan",
+        "url": "https://rpc.pharos.xyz",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Pharos blocks 4673004, 4745439, 5406225, 7674826, 23878667 and logs [23877668, 23878667]",
+        "excerpt": "Pharos JTRSY created blk 4673004 (2026-03-30T13:30:17Z, hash 0x3e0a5adc...); Centrifuge V3 LZ adapter 0xd517bc7b... 3 KelpDAO brackets prove 2-of-2 [LZ Labs + Canary] on Apr 1 & Apr 18, hardened to 2-of-2 [Canary + Deutsche Telekom] + 2-of-3 optional [Nansen, P2P, Twinstake] by May 19 (LZ Labs removed); at blk 23878667 wards(Spoke)=1, totalSupply=1,998,408.73 JTRSY, 0 admin logs across provider-maximum 1,000-block span on both token and Spoke."
+      }
+    },
+    {
+      "id": "source:fec2dc24a5a8a514bc46f0dd",
+      "value": {
+        "label": "Pinned Solana finalized state and complete lifetime signature history for JTRSY mint and authority",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Solana finalized slot 473137102 (2026-11-24T00:05:23Z); mint lifetime 9 sigs (slots 381506488..462868190)",
+        "excerpt": "JTRSY Token-2022 mint JTRu97Z4... complete lifetime history is 9 clean transactions (all err=null) from creation slot 381506488 (2025-11-21T08:14:49Z) to slot 462868190 (2026-10-29T11:42:32Z); authority BUo4FKP1... complete lifetime is 36 transactions (starting 2026-06-01); permanentDelegate and defaultAccountState extensions intact."
       }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2181,
-      "id": "surface:c975c576affa6759d3f6ee01",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://gov.centrifuge.io/latest.json",
-        "finding": "Centrifuge Governance Forum (gov.centrifuge.io/latest.json) fetched on 2026-11-23 and searched for JTRSY, Anemoy, Spoke, MultiAdapter, LayerZero, CCIP, Pharos, Arc, Avalanche, X Layer, Monad, Solana, pause, exploit, or bridge incidents. Zero control compromises or active pauses disclosed; public forum index is not represented as a complete private incident archive."
-      }
-    },
-    {
-      "_order": 2182,
-      "id": "surface:550f17f1dba3f098680dabc2",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://api.llama.fi/hacks",
-        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Anemoy, Centrifuge, JTRSY, LayerZero, Chainlink CCIP, and exact deployment addresses. Zero Anemoy/Centrifuge/JTRSY matches; KelpDAO (2026-04-18) excluded per lane by pinned DVN reads or post-exposure deployment."
-      }
-    },
-    {
-      "_order": 2183,
-      "id": "surface:2dce0d4f4bd70dc1b3e0e4db",
-      "value": {
-        "kind": "incident-tracker",
-        "url": "https://rekt.news/leaderboard/",
-        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Anemoy, Centrifuge, and JTRSY. Zero matches; KelpDAO excluded per lane."
-      }
-    },
-    {
-      "_order": 2191,
-      "id": "surface:384df41656ce63c68c751e20",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://solana-mainnet.g.alchemy.com/v2/",
-        "finding": "Pinned finalized Solana RPC reads at slot 473137102 (2026-11-24T00:05:23Z): Token-2022 mint JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj complete lifetime getSignaturesForAddress returned exactly 9 transactions (all err=null) spanning creation slot 381506488 (2025-11-21T08:14:49Z, sig 4PgaN8Zf...) through slot 462868190 (2026-10-29T11:42:32Z, sig 4NxH2EDZ...); authority BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4 complete lifetime returned 36 transactions starting slot 423581704 (2026-06-01T11:20:01Z). Non-LayerZero Solana deployment with no disclosed incident or unauthorized mint."
-      }
-    },
-    {
-      "_order": 2673,
-      "id": "surface:5a15851f280a2435cf83a27e",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://www.anemoy.io/funds/jtrsy",
-        "finding": "The JTRSY fund page and the Centrifuge governance forum were read on 2026-12-24. Neither reports a bridge incident, pause or suspension."
-      }
-    },
-    {
-      "_order": 2674,
-      "id": "surface:f0f6490cd656a122e2750bbe",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://arb1.arbitrum.io/rpc",
-        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 Arbitrum blocks before the pinned block."
-      }
-    },
-    {
-      "_order": 2675,
-      "id": "surface:26cd73d69be70cd9e50bff20",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://base.gateway.tenderly.co",
-        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 Base blocks before the pinned block."
-      }
-    },
-    {
-      "_order": 2676,
-      "id": "surface:a32a42a4aa86ee0ed2e93baa",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://rpc.plume.org",
-        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 Plume blocks before the pinned block."
-      }
-    },
-    {
-      "_order": 2677,
-      "id": "surface:369e035a515e09615e53a796",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://56.rpc.thirdweb.com",
-        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 BNB Chain blocks before the pinned block."
-      }
-    },
-    {
-      "_order": 2678,
       "id": "surface:05733f0e9dafb8e8fb0ce2ee",
       "value": {
         "kind": "explorer-events",
@@ -688,7 +571,62 @@
       }
     },
     {
-      "_order": 2679,
+      "id": "surface:26cd73d69be70cd9e50bff20",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.gateway.tenderly.co",
+        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 Base blocks before the pinned block."
+      }
+    },
+    {
+      "id": "surface:2dce0d4f4bd70dc1b3e0e4db",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Anemoy, Centrifuge, and JTRSY. Zero matches; KelpDAO excluded per lane."
+      }
+    },
+    {
+      "id": "surface:369e035a515e09615e53a796",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://56.rpc.thirdweb.com",
+        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 BNB Chain blocks before the pinned block."
+      }
+    },
+    {
+      "id": "surface:384df41656ce63c68c751e20",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned finalized Solana RPC reads at slot 473137102 (2026-11-24T00:05:23Z): Token-2022 mint JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj complete lifetime getSignaturesForAddress returned exactly 9 transactions (all err=null) spanning creation slot 381506488 (2025-11-21T08:14:49Z, sig 4PgaN8Zf...) through slot 462868190 (2026-10-29T11:42:32Z, sig 4NxH2EDZ...); authority BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4 complete lifetime returned 36 transactions starting slot 423581704 (2026-06-01T11:20:01Z). Non-LayerZero Solana deployment with no disclosed incident or unauthorized mint."
+      }
+    },
+    {
+      "id": "surface:550f17f1dba3f098680dabc2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Anemoy, Centrifuge, JTRSY, LayerZero, Chainlink CCIP, and exact deployment addresses. Zero Anemoy/Centrifuge/JTRSY matches; KelpDAO (2026-04-18) excluded per lane by pinned DVN reads or post-exposure deployment."
+      }
+    },
+    {
+      "id": "surface:5a15851f280a2435cf83a27e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/funds/jtrsy",
+        "finding": "The JTRSY fund page and the Centrifuge governance forum were read on 2026-12-24. Neither reports a bridge incident, pause or suspension."
+      }
+    },
+    {
+      "id": "surface:8636e4eedaa55dc29e64ec7e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.xlayer.tech",
+        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 X Layer blocks before the pinned block."
+      }
+    },
+    {
       "id": "surface:946287427cd4d1850d216547",
       "value": {
         "kind": "explorer-events",
@@ -697,12 +635,27 @@
       }
     },
     {
-      "_order": 2680,
-      "id": "surface:8636e4eedaa55dc29e64ec7e",
+      "id": "surface:a32a42a4aa86ee0ed2e93baa",
       "value": {
         "kind": "explorer-events",
-        "url": "https://rpc.xlayer.tech",
-        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 X Layer blocks before the pinned block."
+        "url": "https://rpc.plume.org",
+        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 Plume blocks before the pinned block."
+      }
+    },
+    {
+      "id": "surface:c975c576affa6759d3f6ee01",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.centrifuge.io/latest.json",
+        "finding": "Centrifuge Governance Forum (gov.centrifuge.io/latest.json) fetched on 2026-11-23 and searched for JTRSY, Anemoy, Spoke, MultiAdapter, LayerZero, CCIP, Pharos, Arc, Avalanche, X Layer, Monad, Solana, pause, exploit, or bridge incidents. Zero control compromises or active pauses disclosed; public forum index is not represented as a complete private incident archive."
+      }
+    },
+    {
+      "id": "surface:f0f6490cd656a122e2750bbe",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "finding": "No permission, pause, adapter, failed-message or file event on the JTRSY token and the V3.3 contracts in the 50,000 Arbitrum blocks before the pinned block."
       }
     }
   ]

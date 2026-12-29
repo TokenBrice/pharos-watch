@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 52,
       "assetId": "frxusd-frax",
       "archetype": "tbill",
       "reviewedAt": "2026-07-29",

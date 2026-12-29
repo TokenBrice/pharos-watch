@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 41,
       "incidentId": "sbold-k3-capital-2026-11-18-vault-drain",
       "assetId": "sbold-k3-capital",
       "domain": "wrapper-local",

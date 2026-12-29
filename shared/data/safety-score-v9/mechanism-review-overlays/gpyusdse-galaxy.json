@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 427,
       "assetId": "gpyusdse-galaxy",
       "archetype": "protocol-position",
       "reviewedAt": "2026-12-07",

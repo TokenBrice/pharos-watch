@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 94,
       "assetId": "tbill-openeden",
       "archetype": "tbill",
       "reviewedAt": "2026-07-15",

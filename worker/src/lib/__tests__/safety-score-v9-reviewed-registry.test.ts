@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import access from "@shared/data/safety-score-v9/access-lookthrough-reviews-v1.json";
-import incidents from "@shared/data/safety-score-v9/incident-reviews-v1.json";
+import { compileRegistry, loadShards } from "../../../../scripts/build-data/build-safety-score-v9-sharded-registries";
 import mechanism from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
 import transfer from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import gaps from "@shared/data/safety-score-v9/evidence-gap-classifications-v1.json";
@@ -48,6 +48,7 @@ describe("reviewed registry provenance identity", () => {
     expect(computeSafetyScoreV9AccessClaimGraphReviewsDigest()).toBe(domainDigest("safety-score-v9.access-lookthrough-reviews.v1", V9AccessLookthroughOverlaySchema.parse(access)));
     // Authored providers have no assetId. The current runtime pipeline admits
     // their fan-outs with the strict provider schema as well as every local row.
+    const incidents = compileRegistry("incident-reviews", loadShards("incident-reviews"));
     const eagerIncidents = buildIncidentRuntime(V9AuthoredIncidentRegistryEnvelopeSchema.parse(incidents));
     expect(SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST).toBe(eagerIncidents.digest);
     expect(SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST).toBe(sha256Hex(stableJsonStringifyV1({ domain: "safety-score-v9.mechanism-review-overlays.v1", overlays: SafetyScoreV9MechanismReviewOverlayFileSchema.parse(mechanism) })));
@@ -202,7 +203,7 @@ describe("reviewed registry admitted graph retention", () => {
 // Keep ten of eleven assets healthy so quarantining alpha clears the 90% publication floor.
 const extraIds = Array.from({ length: 9 }, (_, index) => `gamma-${String(index + 1).padStart(2, "0")}`);
 const fixedInput = makeV9CohortFixedInput(extraIds);
-const mechanismPath = "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
+const mechanismPath = "@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json";
 const transferPath = "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 const supplyPath = "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 const deploymentKey = `ethereum:0x${"1".repeat(40)}`;
@@ -234,9 +235,15 @@ const transferReview = {
 
 async function runCandidate(path: string, rows: unknown[], exclusions: unknown[] = []) {
   vi.resetModules();
+  const { brotliCompressSync } = await import("node:zlib");
   vi.doMock(path, () => ({ default: path === supplyPath
     ? { ...supplyRegistry, reviews: rows, providerRowExclusionReviews: exclusions }
-    : { schemaVersion: 1, note: "Fixture registry", [path === mechanismPath ? "overlays" : "reviews"]: rows } }));
+    : path === mechanismPath
+      ? {
+          digest: "1".repeat(64),
+          brotli: brotliCompressSync(JSON.stringify({ schemaVersion: 1, note: "Fixture registry", overlays: rows })).toString("base64"),
+        }
+      : { schemaVersion: 1, note: "Fixture registry", reviews: rows } }));
   // Re-import after each JSON replacement to exercise the module-load envelope boundary.
   const { buildSafetyScoreV9Candidate } = await import("../safety-score-v9/candidate");
   return buildSafetyScoreV9Candidate({
@@ -569,5 +576,47 @@ describe("Safety Score v9 durable custody lapse (documentation class)", { timeou
       vi.doUnmock("../../../../shared/data/safety-score-v9/methodology-policy-candidate-v1.json");
       vi.resetModules();
     }
+  });
+
+  it("rejects malformed packed mechanism and evidence-gap runtime envelopes", async () => {
+    const { brotliCompressSync } = await import("node:zlib");
+    const validMechBrotli = brotliCompressSync(JSON.stringify({ schemaVersion: 1, note: "x", overlays: [] })).toString("base64");
+    const classificationsPath = "@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json";
+
+    for (const badMech of [
+      { digest: "", brotli: validMechBrotli },
+      { digest: "not-a-sha", brotli: validMechBrotli },
+      { digest: "1".repeat(64), brotli: validMechBrotli, overlays: [] },
+      { schemaVersion: 1, note: "unpacked", overlays: [] },
+    ]) {
+      vi.resetModules();
+      vi.doMock(mechanismPath, () => ({ default: badMech }));
+      await expect(import("../safety-score-v9/extension-mechanism")).rejects.toThrow();
+      vi.doUnmock(mechanismPath);
+    }
+
+    const badVersionGap = brotliCompressSync(JSON.stringify({
+      schemaVersion: 999, entries: [], sourceObservations: [], searchedSurfaceObservations: [],
+    })).toString("base64");
+    const badAttrGap = brotliCompressSync(JSON.stringify({
+      schemaVersion: 1, entries: [{ assetId: "INVALID ASSET ID" }], sourceObservations: [], searchedSurfaceObservations: [],
+    })).toString("base64");
+    const validGap = brotliCompressSync(JSON.stringify({
+      schemaVersion: 1, entries: [], sourceObservations: [], searchedSurfaceObservations: [],
+    })).toString("base64");
+
+    for (const badGapEnvelope of [
+      { brotli: badVersionGap },
+      { brotli: badAttrGap },
+      { brotli: validGap, entries: [] },
+      { schemaVersion: 1, entries: [], sourceObservations: [], searchedSurfaceObservations: [] },
+    ]) {
+      vi.resetModules();
+      vi.doMock(classificationsPath, () => ({ default: badGapEnvelope }));
+      const mod = await import("../safety-score-v9/fact-set-context");
+      expect(() => mod.evidenceGapClassificationsFor("usdt-tether")).toThrow();
+      vi.doUnmock(classificationsPath);
+    }
+    vi.resetModules();
   });
 });

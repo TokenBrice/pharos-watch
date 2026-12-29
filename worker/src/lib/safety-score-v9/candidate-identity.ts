@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
 import { Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { V9_ACCESS_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/access-posture";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -144,4 +145,39 @@ export function computeSafetyScoreV9PublicationGenerationId(identity: {
   publishedAtSec: number;
 }): string {
   return `report-cards:v9:v1:${domainDigest("safety-score-v9.publication.v1", identity)}`;
+}
+
+/** Bind an evaluation to its release and publication without retaining the evaluated set. */
+export function buildV9CandidateIdentity(input: {
+  envelope: V9ValidatedPolicyEnvelope;
+  evaluationBuildDigest: string;
+  compilerFactSchemaDigest: string;
+  producerCapabilityDigest: string;
+  releaseCandidateId?: string;
+  baseInputGenerationId: string;
+  factSetDigest: string;
+  evaluatedSetDigest: string;
+  scoreResultDigest: string;
+  publishedAtSec: number;
+}) {
+  const candidateIdentity = SafetyScoreV9CandidateIdentityV1Schema.parse({
+    schemaVersion: 1,
+    policyId: input.envelope.policy.policyId,
+    policyDigest: input.envelope.semanticDigest,
+    evaluationBuildDigest: input.evaluationBuildDigest,
+    compilerFactSchemaDigest: input.compilerFactSchemaDigest,
+    producerCapabilityDigest: input.producerCapabilityDigest,
+  });
+  const candidateId = input.releaseCandidateId === undefined
+    ? computeSafetyScoreV9CandidateId(candidateIdentity)
+    : ReleaseCandidateIdSchema.parse(input.releaseCandidateId);
+  const publicationGenerationId = computeSafetyScoreV9PublicationGenerationId({
+    candidateId,
+    baseInputGenerationId: input.baseInputGenerationId,
+    factSetDigest: input.factSetDigest,
+    evaluatedSetDigest: input.evaluatedSetDigest,
+    resultDigest: input.scoreResultDigest,
+    publishedAtSec: input.publishedAtSec,
+  });
+  return { candidateIdentity, candidateId, publicationGenerationId };
 }

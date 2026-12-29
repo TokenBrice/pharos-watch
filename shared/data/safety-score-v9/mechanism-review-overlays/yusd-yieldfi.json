@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 179,
       "assetId": "yusd-yieldfi",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-08",

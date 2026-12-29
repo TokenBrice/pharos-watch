@@ -93,7 +93,6 @@ const INCIDENT_REVIEW_KEYS_EXTRA_EXACT_PATHS = [
   "scripts/build-data/build-safety-score-v9-sharded-registries.ts",
   "scripts/ci/check-incident-review-keys.ts",
   "scripts/lib/pr-lanes.mts",
-  "shared/data/safety-score-v9/incident-reviews-v1.json",
 ] as const;
 
 const INCIDENT_REVIEW_KEYS_DATA_PREFIXES = [

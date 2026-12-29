@@ -455,6 +455,7 @@ function buildEpochStageArtifacts(input: {
 
   const { verifiedEmptyExitByAssetId } = input;
   const plan = planV9ChunkedEvaluation({
+    logQuarantine: logWorkerEvent,
     fixedInput: input.fixedInput,
     policy,
     extensionOptions: {
@@ -1306,6 +1307,7 @@ export async function runChunkedV9EvalStep(
   const outcome = evaluateV9Chunk({
     chunkIndex,
     assets: compileV9ChunkAssets({
+      logQuarantine: logWorkerEvent,
       fixedInput,
       factSetHeader: header.factSetHeader,
       assetIds: header.chunkAssetIds[chunkIndex]!,

@@ -1,4 +1,3 @@
-import { collectV9PublicCauseGapIds } from "@shared/types/safety-score-v9-public-cause-gaps";
 import { z } from "zod";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type {
@@ -12,10 +11,7 @@ import type {
 import type {
   SafetyScoreV9CurrentCard,
 } from "@shared/types/safety-score-v9-public";
-import {
-  SafetyScoreV9CurrentResponseSchema,
-  type SafetyScoreV9CurrentResponse,
-} from "@shared/types/safety-score-v9-publication-response";
+import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-publication-response";
 import type { V9QualityPillar } from "@shared/types/safety-score-v9-quality-pillars";
 import { assertV9PublicCardProjections } from "@shared/lib/report-cards-v9-projections";
 import {
@@ -56,11 +52,11 @@ import {
   assertV9ValidatedPolicyEnvelope,
   resolveV9PolicyChainMaturityIdentity,
 } from "@shared/lib/safety-score-v9/policy";
-import { compareText, uniqueSorted } from "@shared/lib/safety-score-v9/primitives";
+import { compareText } from "@shared/lib/safety-score-v9/primitives";
 import {
   buildV9DocumentationCarriers,
   projectSafetyScoreV9Card,
-  projectSafetyScoreV9CommonModeGroups,
+  finalizeV9PublicResponseEnvelope,
   V9PublicCardProjectionError,
   type V9CommonModeProjectionResult,
   type V9DocumentationCarrierCard,
@@ -73,13 +69,12 @@ import {
 } from "@shared/lib/safety-score-v9/public-cause-interning";
 import { computeV9CompactResultDigest } from "@shared/lib/safety-score-v9/trace";
 import {
-  computeSafetyScoreV9CandidateId,
+  buildV9CandidateIdentity,
   computeSafetyScoreV9CompilerFactSchemaDigest,
   computeSafetyScoreV9ProducerCapabilityDigest,
-  computeSafetyScoreV9PublicationGenerationId,
-  SafetyScoreV9CandidateIdentityV1Schema,
 } from "./candidate-identity";
 import {
+  buildV9VerifiedEmptyExitBaselineOptions,
   classifyV9DocumentationAsset,
   exitPillarFreshnessFromDexInput,
   extractV9InternalTokenizedFundState,
@@ -90,7 +85,7 @@ import {
   projectV9PublicationAssetFacts,
   quarantineAffectedAssetIds,
 } from "./candidate";
-import { compileSafetyScoreV9AssetSlice, planSafetyScoreV9FactSet } from "./fact-set";
+import { compileSafetyScoreV9AssetSlice, planSafetyScoreV9FactSet, type V9QuarantineLogger } from "./fact-set";
 import { createSafetyScoreV9BaselineExtensionSource, type BuildSafetyScoreV9BaselineExtensionOptions } from "./extension";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import type {
@@ -677,21 +672,15 @@ export async function assembleV9ChunkedCandidate(input: {
 
   allAssetDigests.length = 0;
 
-  const candidateIdentity = SafetyScoreV9CandidateIdentityV1Schema.parse({
-    schemaVersion: 1,
-    policyId: input.envelope.policy.policyId,
-    policyDigest: input.envelope.semanticDigest,
+  const { candidateId, publicationGenerationId } = buildV9CandidateIdentity({
+    envelope: input.envelope,
     evaluationBuildDigest: input.evaluationBuildDigest,
     compilerFactSchemaDigest: input.compilerFactSchemaDigest,
     producerCapabilityDigest: input.producerCapabilityDigest,
-  });
-  const candidateId = computeSafetyScoreV9CandidateId(candidateIdentity);
-  const publicationGenerationId = computeSafetyScoreV9PublicationGenerationId({
-    candidateId,
     baseInputGenerationId: input.baseInputGenerationId,
     factSetDigest: input.factSetDigest,
     evaluatedSetDigest,
-    resultDigest: scoreResultDigest,
+    scoreResultDigest,
     publishedAtSec: input.publishedAtSec,
   });
 
@@ -720,85 +709,40 @@ export async function assembleV9ChunkedCandidate(input: {
   const ids = [...finalizedById.keys()].sort(compareText);
   const cards = ids.map((id) => finalizedById.get(id)!);
 
-  const notRatedIds = cards.filter((card) => card.ratingStatus === "not-rated").map((card) => card.id);
-  const pipelineGapIds = cards.filter((card) => card.ratingStatus === "pipeline-gap").map((card) => card.id);
-
-  let documentationCauseGaps: string[] | undefined;
-  if (carriers.causeGapIds.length > 0) {
-    const resolvable = collectV9PublicCauseGapIds({ cards, foreignCauseGaps });
-    documentationCauseGaps = uniqueSorted(carriers.causeGapIds.filter((id) => resolvable.has(id)));
-  }
-
-  const commonModeGroups = projectSafetyScoreV9CommonModeGroups(
-    input.dependencyPlan.commonModeGroups,
-    allCommonModeResults,
-    cards,
-  );
-
-  const admittedCards = new WeakSet<object>(cards);
-  const responseSchema = SafetyScoreV9CurrentResponseSchema.safeExtend({
-    cards: z.array(
-      z.custom<SafetyScoreV9CurrentCard>((value) => value !== null && typeof value === "object" && admittedCards.has(value)),
-    ),
-  });
-  const canonicalSourceGens = Object.fromEntries(
-    Object.entries(input.sourceGenerations).sort(([left], [right]) => compareText(left, right)),
-  );
-  const candidate = responseSchema.parse({
-    model: "v9-critical-path",
-    schemaVersion: 8,
+  const candidate = finalizeV9PublicResponseEnvelope({
+    identity: {
+      baseInputGenerationId: input.baseInputGenerationId,
+      factSetDigest: input.factSetDigest,
+      policyId: input.envelope.policy.policyId,
+      policyDigest: input.envelope.semanticDigest,
+      evaluationBuildDigest: input.evaluationBuildDigest,
+      sourceGenerations: Object.fromEntries(
+        Object.entries(input.sourceGenerations).sort(([left], [right]) => compareText(left, right)),
+      ),
+      asOfSec: input.asOfSec,
+    },
+    resultDigest: scoreResultDigest,
     openEvidence: carriers.openEvidence,
-    lifecycle: "active",
     candidateId,
     policyVersion: input.policyVersion,
     publicationGenerationId,
-    baseInputGenerationId: input.baseInputGenerationId,
-    factSetDigest: input.factSetDigest,
-    resultDigest: scoreResultDigest,
-    policy: { id: input.envelope.policy.policyId, semanticDigest: input.envelope.semanticDigest },
-    evaluationBuildDigest: input.evaluationBuildDigest,
-    sourceGenerations: canonicalSourceGens,
-    asOfSec: input.asOfSec,
     publishedAtSec: input.publishedAtSec,
-    completeness: {
-      expectedCount: cards.length,
-      ratedCount: cards.length - notRatedIds.length - pipelineGapIds.length,
-      notRatedCount: notRatedIds.length,
-      notRatedIds,
-      pipelineGapCount: pipelineGapIds.length,
-      pipelineGapIds,
-    },
     cards,
     foreignCauseGaps,
-    ...(documentationCauseGaps === undefined ? {} : { documentationCauseGaps }),
-    pillarFreshness: {
-      dexMaxAgeSec: input.dexExitRouteMaxAgeSec,
-      dexObservedAtSec: ids.map((id) => {
-        if (!dexObservedMap.has(id)) throw new Error(`Missing DEX freshness clock for ${id}`);
-        return dexObservedMap.get(id)!;
-      }),
-    },
-    commonModeGroups,
+    ...(carriers.causeGapIds.length === 0 ? {} : { documentationCauseGaps: carriers.causeGapIds }),
+    dexMaxAgeSec: input.dexExitRouteMaxAgeSec,
+    dexObservedAtSec: dexObservedMap,
+    commonModeGroups: input.dependencyPlan.commonModeGroups,
+    commonModeResults: allCommonModeResults,
   });
 
-  const observedAtEntries = [...dexObservedMap.entries()]
-    .filter((entry): entry is [string, number] => entry[1] !== null)
-    .sort(([left], [right]) => compareText(left, right));
-  const verifiedEmptyExitBaselineOptions: BuildAcceptedBaselineVerifiedEmptyOptions = {
-    ...(input.verifiedEmptyExitByAssetId === undefined
-      ? {}
-      : { priorVerifiedEmptyExitByAssetId: input.verifiedEmptyExitByAssetId }),
-    observedAtByAssetId: Object.fromEntries(observedAtEntries),
-    verifiedEmptyCarryMaxAgeSec: input.envelope.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec,
-    ...(internalVerifiedEmpty.size === 0
-      ? {}
-      : {
-          internalExitStateByAssetId: Object.fromEntries(
-            [...internalVerifiedEmpty].sort(([left], [right]) => compareText(left, right)),
-          ),
-        }),
-    ...(weakExitState.length === 0 ? {} : { weakExitStateByAssetId: Object.fromEntries(weakExitState) }),
-  };
+  const verifiedEmptyExitBaselineOptions = buildV9VerifiedEmptyExitBaselineOptions({
+    envelope: input.envelope,
+    verifiedEmptyExitByAssetId: input.verifiedEmptyExitByAssetId,
+    dexObservedAtSec: dexObservedMap,
+    internalVerifiedEmptyExitState: internalVerifiedEmpty,
+    weakExitState,
+  });
 
   return {
     candidate,
@@ -817,6 +761,7 @@ export async function assembleV9ChunkedCandidate(input: {
 }
 
 interface V9ChunkCompilerInput {
+  logQuarantine?: V9QuarantineLogger;
   fixedInput: Readonly<SafetyScoreV9CompilerInput>;
   extensionOptions: BuildSafetyScoreV9BaselineExtensionOptions;
   evaluationFailures: ReadonlyMap<string, string>;
@@ -841,6 +786,7 @@ export function planV9ChunkedEvaluation(input: V9ChunkCompilerInput & {
       const ids = planningUpstreamAssetIds(facts);
       if (ids.length > 0) upstreams.set(asset.assetId, ids);
     },
+    input.logQuarantine,
   );
   const assets = [...planningById.values()];
   const dependencyPlan = buildV9DependencyEvaluationPlan({ activeAssetIds: factSet.activeAssetIds, assets });
@@ -879,6 +825,7 @@ export function* compileV9ChunkAssets(input: V9ChunkCompilerInput & {
   const source = createSafetyScoreV9BaselineExtensionSource(input.fixedInput, extensionOptions);
   for (const { facts } of compileSafetyScoreV9AssetSlice(
     input.fixedInput, source, input.factSetHeader, input.assetIds, input.evaluationFailures, input.verifiedEmptyExitByAssetId,
+    input.logQuarantine,
   )) {
     const id = facts.assetId;
     yield {

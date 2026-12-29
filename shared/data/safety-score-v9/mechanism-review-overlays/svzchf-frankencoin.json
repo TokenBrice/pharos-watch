@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 431,
       "assetId": "svzchf-frankencoin",
       "archetype": "protocol-position",
       "reviewedAt": "2026-12-07",

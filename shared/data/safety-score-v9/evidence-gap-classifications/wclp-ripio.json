@@ -1,7 +1,182 @@
 {
   "entries": [
     {
-      "_order": 276,
+      "id": "l72-wclp-ripio-tempo-liability-relationship-nondisclosure-20261010",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:31Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L72WBRL)",
+      "sourcesRefs": [
+        "source:5c425df967a29f37d4b973c4",
+        "source:dcd2e27e62ff435dfdd83001",
+        "source:d5f9ebf9034803ffabc81818"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:37235028bea4e6331013550c",
+        "surface:3cc9829183470996319d6870"
+      ],
+      "rationale": "Ripio publishes the exact Tempo wCLP token in its local-stablecoins deployment roster, but its successfully retrieved bridge integration guide lists nine other networks and no Tempo route or cross-network liability relationship for 0x20c000000000000000000000f6af9c68e4c4b6e5. The guide establishes burn-and-mint transfer mechanics only for its enumerated 18-decimal ERC-20 routes; it does not establish whether the six-decimal Tempo TIP-20 deployment belongs to the same independent-liability book or a representation claim. That issuer-side claim/accounting relationship is undisclosed on the reviewed roster, bridge guide and family whitepaper. Existing known Celo and native-route facts stay intact. This classification concerns only the unresolved aggregate bridge relationship, not public TIP-20 role holders, cap state, incident history, or capability-owned materiality, which retain U."
+    },
+    {
+      "id": "rs2-011-wclp-deployment-controls-20261030",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:f87d3ff2578c8f75b97f9704",
+        "source:2c0b3bd291d054f5765f48ca",
+        "source:e70f81955d661da0d439b7fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:e0b6fe40efda27cf474150f4",
+        "surface:a6772294af7730fb8523665a"
+      ],
+      "rationale": "Ripio publishes no control register for wCLP that binds its reviewed roles to cap, reconciliation, economic-loss and incident semantics. Its local-stablecoin page lists wCLP among the wrapped local-currency tokens and publishes collateral attestations for wBRL, wCOP and wARS only, with no wCLP attestation and no mint, burn, cap, authority or reconciliation disclosure for the Chilean peso token. Its only published contract review in the repository is an LLM-authored synthesis that documents MINTER_ROLE minting and a limited-minter daily cap, not an issuer control register, and it states no cap reconciliation procedure, economic-loss allocation or incident disposition. The status feed records exchange-level deposit and send degradations against wallet and trade components only, with no wCLP contract, authority or collateral incident. The reconciliation, cap, economic-loss and incident semantics required by this component are therefore issuer-undisclosed, and the pillar stays bounded."
+    },
+    {
+      "id": "sw3-3a1-20261225-wclp-ripio-exit-capacity",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) states \"there is no 'redemption' right\", whereas Ripio's live wFIAT page states \"Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.\" Neither surface publishes any funded wCLP redemption capacity, payout limit, or wCLP reserve attestation (ripio.com/en/wfiat lists 2026-03-31 attestations only for wBRL, wCOP, wARS, and wMXN).",
+      "sourcesRefs": [
+        "source:671131dd320e9458c9f2a963",
+        "source:10985c0c10098257d4359136"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:e63b92088eb9eeed03eff786",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:f7c5d7a3b74ac38d0fbdbbb8"
+      ]
+    },
+    {
+      "id": "sw3-3a1-20261225-wclp-ripio-exit-cost",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) disclaims any redemption right (\"there is no 'redemption' right\"), whereas Ripio's live wFIAT page claims \"Redeem whenever you want... No delays, no hidden fees.\" Ripio publishes no binding wCLP redemption fee schedule or fee ceiling; Ripio Chile Wallet T&Cs omit wCLP/wFIAT and charge undisclosed per-operation brokerage commissions ('comisiones debidamente informadas en la Plataforma y aceptadas por el Usuario en cada operación').",
+      "sourcesRefs": [
+        "source:671131dd320e9458c9f2a963",
+        "source:10985c0c10098257d4359136",
+        "source:f8542266656e98cfba8c1c28"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:e63b92088eb9eeed03eff786",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:f7c5d7a3b74ac38d0fbdbbb8"
+      ]
+    },
+    {
+      "id": "sw3-3a1-20261225-wclp-ripio-exit-settlement",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) states \"there is no 'redemption' right\" and holders can only sell in the market, whereas Ripio's live wFIAT page (ripio.com/en/wfiat) states \"Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.\" Neither source nor Ripio Chile Wallet T&Cs (which omit wCLP/wFIAT and state only 'dentro de los plazos que se informen al Usuario') establishes an unconditional request-to-bank-credit deadline or maximum settlement SLA.",
+      "sourcesRefs": [
+        "source:671131dd320e9458c9f2a963",
+        "source:10985c0c10098257d4359136",
+        "source:cbaec4512b8b024dfe6965e2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:e63b92088eb9eeed03eff786",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:f7c5d7a3b74ac38d0fbdbbb8"
+      ]
+    },
+    {
+      "id": "uw-wclp-ripio-25d3217d6c985a26",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:46:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R07)",
+      "sourcesRefs": [
+        "source:34c4832af6155fe8d9610ec0",
+        "source:35479983091f8b4e2bb7db3b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:3cc9829183470996319d6870",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:11998514971e53b496773dfb",
+        "surface:bccec181dac8979c230228f1",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:169aeb66757feffed0693a2a"
+      ],
+      "rationale": "No current whole-asset reserve composition/denominator is publicly disclosed for these four assets. Wave 2 re-fetched the issuer archive/product/Celo announcement and searched for newer reports; the latest archive remains June 30. Wave-1 individually read June certificates and legal/whitepaper surfaces are reused. Those AUP snapshots are outside the 38-day admission window and cannot enter named-attestor admission. Token supply/bridge logs disclose liabilities, not today's offchain reserve book; no date bump, normalization or assurance relabel is warranted."
+    },
+    {
       "id": "uw-wclp-ripio-ca6ecfd27618a5d5",
       "assetId": "wclp-ripio",
       "scope": {
@@ -38,217 +213,10 @@
         "surface:a67a62250a2ff141438c04ef"
       ],
       "rationale": "For each named wFIAT asset, no documented recurring whole-supply liability-to-fiat-backing reconciliation cadence, common clock, process operator and complete scope was found. The whitepaper claims strict internal processes and optional attestations; March/June report endpoints are historical snapshots, not evidence of every intervening period or a defined recurring regime. June certificates for wBRL/wMXN/wCOP/wCLP were read individually; wCLP has contradictory currency/date text. Exchange custody PoR, bridge counters and ERC20 supply are not this datum. Explicit unknown scalars are preserved."
-    },
-    {
-      "_order": 715,
-      "id": "uw-wclp-ripio-25d3217d6c985a26",
-      "assetId": "wclp-ripio",
-      "scope": {
-        "componentKey": "reserve-composition",
-        "exposureId": null,
-        "factorKey": null,
-        "pillar": "backing",
-        "requiredDatum": "reserve-composition",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:46:41Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R07)",
-      "sourcesRefs": [
-        "source:34c4832af6155fe8d9610ec0",
-        "source:35479983091f8b4e2bb7db3b"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:9e315432a1f526fe89fde0e6",
-        "surface:d956f40c5e19ac2a670d9300",
-        "surface:3cc9829183470996319d6870",
-        "surface:d2fb7678d25f7e27b0bb905d",
-        "surface:6d62a1860df77844b7a49696",
-        "surface:b523c4ed7d715445f566e653",
-        "surface:11998514971e53b496773dfb",
-        "surface:bccec181dac8979c230228f1",
-        "surface:2970a88f65356834da04d0b4",
-        "surface:169aeb66757feffed0693a2a"
-      ],
-      "rationale": "No current whole-asset reserve composition/denominator is publicly disclosed for these four assets. Wave 2 re-fetched the issuer archive/product/Celo announcement and searched for newer reports; the latest archive remains June 30. Wave-1 individually read June certificates and legal/whitepaper surfaces are reused. Those AUP snapshots are outside the 38-day admission window and cannot enter named-attestor admission. Token supply/bridge logs disclose liabilities, not today's offchain reserve book; no date bump, normalization or assurance relabel is warranted."
-    },
-    {
-      "_order": 1442,
-      "id": "l72-wclp-ripio-tempo-liability-relationship-nondisclosure-20261010",
-      "assetId": "wclp-ripio",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:bridge",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "economic-control:bridge"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-10T23:34:31Z",
-      "reviewer": "Sol curation campaign 2026-10-11 (L72WBRL)",
-      "sourcesRefs": [
-        "source:5c425df967a29f37d4b973c4",
-        "source:dcd2e27e62ff435dfdd83001",
-        "source:d5f9ebf9034803ffabc81818"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:d956f40c5e19ac2a670d9300",
-        "surface:37235028bea4e6331013550c",
-        "surface:3cc9829183470996319d6870"
-      ],
-      "rationale": "Ripio publishes the exact Tempo wCLP token in its local-stablecoins deployment roster, but its successfully retrieved bridge integration guide lists nine other networks and no Tempo route or cross-network liability relationship for 0x20c000000000000000000000f6af9c68e4c4b6e5. The guide establishes burn-and-mint transfer mechanics only for its enumerated 18-decimal ERC-20 routes; it does not establish whether the six-decimal Tempo TIP-20 deployment belongs to the same independent-liability book or a representation claim. That issuer-side claim/accounting relationship is undisclosed on the reviewed roster, bridge guide and family whitepaper. Existing known Celo and native-route facts stay intact. This classification concerns only the unresolved aggregate bridge relationship, not public TIP-20 role holders, cap state, incident history, or capability-owned materiality, which retain U."
-    },
-    {
-      "_order": 1745,
-      "id": "rs2-011-wclp-deployment-controls-20261030",
-      "assetId": "wclp-ripio",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "deployment-controls",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "deployment-controls"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:01:00Z",
-      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
-      "sourcesRefs": [
-        "source:f87d3ff2578c8f75b97f9704",
-        "source:2c0b3bd291d054f5765f48ca",
-        "source:e70f81955d661da0d439b7fd"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:d956f40c5e19ac2a670d9300",
-        "surface:e0b6fe40efda27cf474150f4",
-        "surface:a6772294af7730fb8523665a"
-      ],
-      "rationale": "Ripio publishes no control register for wCLP that binds its reviewed roles to cap, reconciliation, economic-loss and incident semantics. Its local-stablecoin page lists wCLP among the wrapped local-currency tokens and publishes collateral attestations for wBRL, wCOP and wARS only, with no wCLP attestation and no mint, burn, cap, authority or reconciliation disclosure for the Chilean peso token. Its only published contract review in the repository is an LLM-authored synthesis that documents MINTER_ROLE minting and a limited-minter daily cap, not an issuer control register, and it states no cap reconciliation procedure, economic-loss allocation or incident disposition. The status feed records exchange-level deposit and send degradations against wallet and trade components only, with no wCLP contract, authority or collateral incident. The reconciliation, cap, economic-loss and incident semantics required by this component are therefore issuer-undisclosed, and the pillar stays bounded."
-    },
-    {
-      "_order": 2336,
-      "id": "sw3-3a1-20261225-wclp-ripio-exit-settlement",
-      "assetId": "wclp-ripio",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) states \"there is no 'redemption' right\" and holders can only sell in the market, whereas Ripio's live wFIAT page (ripio.com/en/wfiat) states \"Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.\" Neither source nor Ripio Chile Wallet T&Cs (which omit wCLP/wFIAT and state only 'dentro de los plazos que se informen al Usuario') establishes an unconditional request-to-bank-credit deadline or maximum settlement SLA.",
-      "sourcesRefs": [
-        "source:671131dd320e9458c9f2a963",
-        "source:10985c0c10098257d4359136",
-        "source:cbaec4512b8b024dfe6965e2"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:3cc9829183470996319d6870",
-        "surface:d956f40c5e19ac2a670d9300",
-        "surface:74abeba53bd6f0bfc8005151",
-        "surface:e63b92088eb9eeed03eff786",
-        "surface:b523c4ed7d715445f566e653",
-        "surface:f7c5d7a3b74ac38d0fbdbbb8"
-      ]
-    },
-    {
-      "_order": 2337,
-      "id": "sw3-3a1-20261225-wclp-ripio-exit-cost",
-      "assetId": "wclp-ripio",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) disclaims any redemption right (\"there is no 'redemption' right\"), whereas Ripio's live wFIAT page claims \"Redeem whenever you want... No delays, no hidden fees.\" Ripio publishes no binding wCLP redemption fee schedule or fee ceiling; Ripio Chile Wallet T&Cs omit wCLP/wFIAT and charge undisclosed per-operation brokerage commissions ('comisiones debidamente informadas en la Plataforma y aceptadas por el Usuario en cada operación').",
-      "sourcesRefs": [
-        "source:671131dd320e9458c9f2a963",
-        "source:10985c0c10098257d4359136",
-        "source:f8542266656e98cfba8c1c28"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:3cc9829183470996319d6870",
-        "surface:d956f40c5e19ac2a670d9300",
-        "surface:74abeba53bd6f0bfc8005151",
-        "surface:e63b92088eb9eeed03eff786",
-        "surface:b523c4ed7d715445f566e653",
-        "surface:f7c5d7a3b74ac38d0fbdbbb8"
-      ]
-    },
-    {
-      "_order": 2338,
-      "id": "sw3-3a1-20261225-wclp-ripio-exit-capacity",
-      "assetId": "wclp-ripio",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "capacity",
-        "pillar": "exit",
-        "requiredDatum": "capacity",
-        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-25T19:45:00Z",
-      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
-      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) states \"there is no 'redemption' right\", whereas Ripio's live wFIAT page states \"Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.\" Neither surface publishes any funded wCLP redemption capacity, payout limit, or wCLP reserve attestation (ripio.com/en/wfiat lists 2026-03-31 attestations only for wBRL, wCOP, wARS, and wMXN).",
-      "sourcesRefs": [
-        "source:671131dd320e9458c9f2a963",
-        "source:10985c0c10098257d4359136"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:3cc9829183470996319d6870",
-        "surface:d956f40c5e19ac2a670d9300",
-        "surface:74abeba53bd6f0bfc8005151",
-        "surface:e63b92088eb9eeed03eff786",
-        "surface:b523c4ed7d715445f566e653",
-        "surface:f7c5d7a3b74ac38d0fbdbbb8"
-      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 1692,
-      "id": "source:d5f9ebf9034803ffabc81818",
-      "value": {
-        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
-        "observedAt": "2026-10-10T23:34:31Z",
-        "datumAsOf": null,
-        "location": "Available local stablecoins; wCLP row",
-        "excerpt": "wCLP; Peso chileno (CL)",
-        "assertion": "The issuer lists token deployment availability without documenting a Tempo-to-other-chain liability or reserve-book relationship."
-      }
-    },
-    {
-      "_order": 2428,
-      "id": "source:f87d3ff2578c8f75b97f9704",
-      "value": {
-        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
-        "observedAt": "2026-10-30T10:56:00Z",
-        "datumAsOf": null,
-        "location": "Local stablecoins page: wCLP row and WFIAT Releases and Updates",
-        "excerpt": "wCLP Peso chileno (CL) ... First attestation of wBRL collateral has been completed and certified by local public accountants. ... Second attestation of wARS collateral has been completed and certified by local public accountants. ... The wFiat Bridge was launched",
-        "assertion": "The issuer's local-stablecoin page lists wCLP among the wrapped local-currency tokens and publishes collateral attestations for wBRL, wCOP and wARS only, with no wCLP collateral attestation, mint or burn authority, cap, reconciliation procedure or economic-loss disclosure."
-      }
-    },
-    {
-      "_order": 2429,
       "id": "source:2c0b3bd291d054f5765f48ca",
       "value": {
         "url": "https://ripio.statuspage.io/api/v2/incidents.json",
@@ -260,19 +228,6 @@
       }
     },
     {
-      "_order": 2430,
-      "id": "source:e70f81955d661da0d439b7fd",
-      "value": {
-        "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/audit/audit_381b6be3-9462-47ee-a24e-7d390f856e28/master_report.md",
-        "observedAt": "2026-10-30T10:56:00Z",
-        "datumAsOf": null,
-        "location": "Master Synthesis Report: executive summary and LatamStable findings",
-        "excerpt": "Participating LLMs: openai, claude, gemini ... The `mint` function allows the `MINTER_ROLE` to arbitrarily mint new tokens to any address without any restrictions on the amount.",
-        "assertion": "The only published contract review in the issuer repository is an LLM-authored synthesis that documents MINTER_ROLE minting and a limited-minter daily cap; it publishes no issuer control register, no cap reconciliation procedure and no economic-loss or incident disposition."
-      }
-    },
-    {
-      "_order": 3385,
       "id": "source:cbaec4512b8b024dfe6965e2",
       "value": {
         "url": "https://terms.ripio.com/cl/wallet",
@@ -284,7 +239,28 @@
       }
     },
     {
-      "_order": 3386,
+      "id": "source:d5f9ebf9034803ffabc81818",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": null,
+        "location": "Available local stablecoins; wCLP row",
+        "excerpt": "wCLP; Peso chileno (CL)",
+        "assertion": "The issuer lists token deployment availability without documenting a Tempo-to-other-chain liability or reserve-book relationship."
+      }
+    },
+    {
+      "id": "source:e70f81955d661da0d439b7fd",
+      "value": {
+        "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/audit/audit_381b6be3-9462-47ee-a24e-7d390f856e28/master_report.md",
+        "observedAt": "2026-10-30T10:56:00Z",
+        "datumAsOf": null,
+        "location": "Master Synthesis Report: executive summary and LatamStable findings",
+        "excerpt": "Participating LLMs: openai, claude, gemini ... The `mint` function allows the `MINTER_ROLE` to arbitrarily mint new tokens to any address without any restrictions on the amount.",
+        "assertion": "The only published contract review in the issuer repository is an LLM-authored synthesis that documents MINTER_ROLE minting and a limited-minter daily cap; it publishes no issuer control register, no cap reconciliation procedure and no economic-loss or incident disposition."
+      }
+    },
+    {
       "id": "source:f8542266656e98cfba8c1c28",
       "value": {
         "url": "https://terms.ripio.com/cl/wallet",
@@ -294,26 +270,33 @@
         "excerpt": "se facturará las comisiones debidamente informadas en la Plataforma y aceptadas por el Usuario en cada operación.",
         "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for wclp-ripio."
       }
+    },
+    {
+      "id": "source:f87d3ff2578c8f75b97f9704",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-30T10:56:00Z",
+        "datumAsOf": null,
+        "location": "Local stablecoins page: wCLP row and WFIAT Releases and Updates",
+        "excerpt": "wCLP Peso chileno (CL) ... First attestation of wBRL collateral has been completed and certified by local public accountants. ... Second attestation of wARS collateral has been completed and certified by local public accountants. ... The wFiat Bridge was launched",
+        "assertion": "The issuer's local-stablecoin page lists wCLP among the wrapped local-currency tokens and publishes collateral attestations for wBRL, wCOP and wARS only, with no wCLP collateral attestation, mint or burn authority, cap, reconciliation procedure or economic-loss disclosure."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3336,
-      "id": "surface:e0b6fe40efda27cf474150f4",
-      "value": "https://ripio.statuspage.io/api/v2/incidents.json"
-    },
-    {
-      "_order": 3337,
       "id": "surface:a6772294af7730fb8523665a",
       "value": "https://raw.githubusercontent.com/ripio/latam-stables/main/audit/audit_381b6be3-9462-47ee-a24e-7d390f856e28/master_report.md"
     },
     {
-      "_order": 3973,
+      "id": "surface:e0b6fe40efda27cf474150f4",
+      "value": "https://ripio.statuspage.io/api/v2/incidents.json"
+    },
+    {
       "id": "surface:e63b92088eb9eeed03eff786",
       "value": "https://www.ripio.com/en/cryptocurrencies/wclp"
     },
     {
-      "_order": 3974,
       "id": "surface:f7c5d7a3b74ac38d0fbdbbb8",
       "value": "https://docs.ripio.com/crypto-as-a-service/overview/introduction"
     }

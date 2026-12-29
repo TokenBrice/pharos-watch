@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 382,
       "assetId": "sparkusdc-spark",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

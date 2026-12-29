@@ -7,7 +7,7 @@ import { isAuthoritativeDepegPegReference } from "./peg-reference-trust";
 import type { StablecoinData } from "../types/supply";
 import { deriveDepegSignal, relativeBps, type DepegSignal } from "./depeg-signals";
 import { classifyPrimaryDepegTrust } from "./depeg-primary-trust";
-import { DEPEG_EVENT_MIN_SUPPLY_USD } from "./depeg-config";
+import { DEPEG_EVENT_MIN_SUPPLY_USD } from "./depeg-operational-config";
 import type { CurrentPeg } from "../types/current-peg";
 import { asRawDeviationBps, type ReferenceAdmission } from "../types/reference-admission";
 import { admittedDeviationBps, evaluateReferenceAdmission, type ReferenceAdmissionInput } from "./reference-admission";

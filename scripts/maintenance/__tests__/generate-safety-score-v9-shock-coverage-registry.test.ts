@@ -7,12 +7,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { computeShockSummaryDigest } from "../../lib/mechanism-measurement/capture-summary";
 import { runShockCoverageReplayAttestationsCli } from "../generate-safety-score-v9-shock-coverage-attestations";
 import {
-  SHOCK_COVERAGE_REGISTRY_PATH,
   SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH,
   SHOCK_RUNTIME_PATH,
   buildShockCoverageMeasurementRegistry,
   collectShockCoverageCaptureSources,
-  renderShockCoverageMeasurementRegistry,
+  decodeShockRuntime,
+  renderShockRuntime,
   runShockCoverageMeasurementRegistryGenerator,
 } from "../generate-safety-score-v9-shock-coverage-registry";
 
@@ -27,8 +27,8 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
     "is current and exactly projects every compact shock-coverage summary",
     () => {
     const registry = buildShockCoverageMeasurementRegistry(REPO_ROOT);
-    const rendered = renderShockCoverageMeasurementRegistry(registry);
-    const committed = readFileSync(resolve(REPO_ROOT, SHOCK_COVERAGE_REGISTRY_PATH), "utf8");
+    const rendered = renderShockRuntime(registry);
+    const committed = readFileSync(resolve(REPO_ROOT, SHOCK_RUNTIME_PATH), "utf8");
     const committedAttestations = JSON.parse(
       readFileSync(resolve(REPO_ROOT, SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH), "utf8"),
     ) as { attestations: { journalPath: string; journalSha256: string; attestedAt: string }[] };
@@ -37,6 +37,7 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
     );
 
     expect(committed).toBe(rendered);
+    expect(decodeShockRuntime(JSON.parse(committed))).toEqual(registry);
     expect(
       registry.measurements.map((measurement) => [
         measurement.assetId,
@@ -193,24 +194,14 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
     }
   });
 
-  it("supports --runtime-only and --measurements-only without touching the sibling output", () => {
+  it("generates and checks only the brotli runtime projection", () => {
     const f = fixture();
     const runtimePath = resolve(f.root, SHOCK_RUNTIME_PATH);
-    const measurementsPath = resolve(f.root, SHOCK_COVERAGE_REGISTRY_PATH);
 
-    runShockCoverageMeasurementRegistryGenerator(["--runtime-only"], f.root);
+    runShockCoverageMeasurementRegistryGenerator([], f.root);
     expect(existsSync(runtimePath)).toBe(true);
-    expect(existsSync(measurementsPath)).toBe(false);
-    runShockCoverageMeasurementRegistryGenerator(["--runtime-only", "--check"], f.root);
-
-    rmSync(runtimePath);
-    runShockCoverageMeasurementRegistryGenerator(["--measurements-only"], f.root);
-    expect(existsSync(measurementsPath)).toBe(true);
-    expect(existsSync(runtimePath)).toBe(false);
-    runShockCoverageMeasurementRegistryGenerator(["--measurements-only", "--check"], f.root);
-
-    expect(() =>
-      runShockCoverageMeasurementRegistryGenerator(["--runtime-only", "--measurements-only"], f.root),
-    ).toThrow(/cannot be combined/);
+    expect(decodeShockRuntime(JSON.parse(readFileSync(runtimePath, "utf8"))))
+      .toEqual(buildShockCoverageMeasurementRegistry(f.root));
+    runShockCoverageMeasurementRegistryGenerator(["--check"], f.root);
   });
 });

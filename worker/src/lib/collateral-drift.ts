@@ -1,5 +1,5 @@
 import { isReserveDriftThresholdExceeded } from "@shared/lib/status-thresholds";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { computeCollateralQualityFromReserves } from "@shared/lib/report-card-policy";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -40,7 +40,7 @@ export function summarizeCollateralDriftFromLiveReserveMap(
   for (const meta of stablecoins) {
     const config = meta.liveReservesConfig;
     if (!config || config.suspended || !meta.reserves?.length) continue;
-    const adapter = getLiveReserveAdapterDefinition(config.adapter);
+    const adapter = getLiveReserveAdapterMetadata(config.adapter);
     if (adapter?.sourceModel !== "dynamic-mix" || adapter.evidenceClass !== "independent") continue;
 
     const liveSlices = liveReserveMap.get(meta.id);

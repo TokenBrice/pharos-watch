@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 2274,
       "id": "pr3-mglo-midas-fasanara-reserve-composition-20261127",
       "assetId": "mglo-midas-fasanara",
       "scope": {
@@ -30,7 +29,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 3204,
       "id": "source:60567cf2a90879df70f274d4",
       "value": {
         "url": "https://gateway.pinata.cloud/ipfs/QmeNwyuVyhM5HvEFfKZH9j7zCCvGrLwCBf1hYeWsTocMt1",
@@ -42,7 +40,6 @@
       }
     },
     {
-      "_order": 3205,
       "id": "source:ff55857e37b1a4034f0b3c1a",
       "value": {
         "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json",
@@ -56,14 +53,12 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 3832,
-      "id": "surface:b9e63521fc8b4ef7529f6107",
-      "value": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json"
-    },
-    {
-      "_order": 3833,
       "id": "surface:403a0a4120d63705207c39eb",
       "value": "https://gateway.pinata.cloud/ipfs/QmeNwyuVyhM5HvEFfKZH9j7zCCvGrLwCBf1hYeWsTocMt1"
+    },
+    {
+      "id": "surface:b9e63521fc8b4ef7529f6107",
+      "value": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json"
     }
   ]
 }

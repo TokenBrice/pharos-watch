@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 39,
       "incidentId": "reusd-2025-06-26-unbacked-issuance-insurance-pool-slashing",
       "assetId": "reusd-resupply",
       "domain": "control",

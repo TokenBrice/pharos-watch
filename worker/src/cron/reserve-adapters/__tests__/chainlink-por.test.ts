@@ -17,7 +17,7 @@ import {
 } from "./reserve-adapter.test-support";
 import { decodeAbiParameters, encodeAbiParameters, toFunctionSelector } from "viem/utils";
 import usd1MetaSource from "@shared/data/stablecoins/coins/usd1-world-liberty-financial.json";
-import type { IssuerNativeLiabilityScope } from "@shared/types/live-reserve-adapter-declarations";
+import type { IssuerNativeLiabilityScope } from "@shared/lib/live-reserve-params";
 import { adaptUsd1BundleOracle } from "../usd1-bundle-oracle";
 import type { MultichainSupplyContribution, ScopedLiabilitySupply } from "../multichain-supply";
 import { tronBase58ToHex } from "../../../lib/tron-address";

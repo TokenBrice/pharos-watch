@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 409,
       "assetId": "armusdcs-wintermute",
       "archetype": "protocol-position",
       "reviewedAt": "2026-10-15",

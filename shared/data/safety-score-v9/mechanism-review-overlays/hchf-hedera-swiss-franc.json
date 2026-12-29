@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 188,
       "assetId": "hchf-hedera-swiss-franc",
       "archetype": "cdp",
       "reviewedAt": "2026-07-20",

@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 126,
       "assetId": "usdcx-movement",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-13",

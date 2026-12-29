@@ -3,7 +3,7 @@ import { z } from "zod";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { STATUS_RESERVE_ADAPTER_ALERT_THRESHOLDS } from "@shared/lib/status-thresholds";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { isRecord } from "@shared/lib/type-guards";
@@ -368,7 +368,7 @@ function resolveReserveAdapterSourceAgeBudgets(): Map<string, number> {
   for (const coin of SYNC_ORDERED_CONFIGURED_COINS) {
     const config = coin.liveReservesConfig;
     if (!config) continue;
-    const adapter = getLiveReserveAdapterDefinition(config.adapter);
+    const adapter = getLiveReserveAdapterMetadata(config.adapter);
     const validation: LiveReserveAdapterValidationPolicy | undefined =
       adapter && "validation" in adapter ? adapter.validation : undefined;
     budgets.set(coin.id, resolveLiveReserveSourceAgeBudget(

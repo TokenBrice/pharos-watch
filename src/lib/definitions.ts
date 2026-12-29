@@ -15,14 +15,13 @@
  * runtime constant exists, so a methodology change cannot leave this copy stale.
  */
 import { DEWS_SIGNAL_LABELS, DEWS_THREAT_BANDS } from "@shared/lib/dews-config";
+import { DEPEG_THRESHOLD_BPS, DEPEG_THRESHOLD_BPS_NON_USD } from "@shared/lib/depeg-config";
 import {
   DEPEG_LONG_RUNNING_AGE_DAYS,
   DEPEG_PENDING_MIN_AGE_SEC,
   DEPEG_REESCALATION_CONFIRM_MIN_AGE_SEC,
   DEPEG_REESCALATION_WINDOW_DAYS,
-  DEPEG_THRESHOLD_BPS,
-  DEPEG_THRESHOLD_BPS_NON_USD,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { DEPEG_ARCHIVE_EPOCH_DATE, MIN_DEPEG_PAGE_DEVIATION_BPS } from "@/lib/depeg-event-config";
 import { LIQUIDITY_SCORE_WEIGHTS } from "@shared/lib/liquidity-score-weights";
 import { PSI_CONDITION_BANDS } from "@shared/lib/psi-policy";

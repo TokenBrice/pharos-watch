@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import type { StablecoinMeta, StablecoinObituary, StablecoinListingStatusReview } from "../../../types/stablecoin-meta-schemas";
 import { StablecoinMetaStructuralSchema, StablecoinObituarySchema, StablecoinListingStatusReviewSchema } from "../../../types/stablecoin-meta-schemas";
-import { isValidIsin, ReserveReviewSchema, StablecoinFlagsSchema } from "../../../types/stablecoin-meta-primitives";
+import { isValidIsin, ReserveReviewSchema, StablecoinFlagsSchema } from "../../../types/stablecoin-meta-sections";
 import {
   parseStablecoinMetaAssets,
   StablecoinComplianceSidecarSchema,

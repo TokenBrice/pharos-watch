@@ -1,3 +1,4 @@
+import { logWorkerEvent } from "../src/lib/structured-log";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -497,6 +498,7 @@ export function buildSafetyScoreV9ReplayArtifact(input: {
     ? resolveVerifiedRegistrySnapshot(input.registrySnapshot, verifiedRegistrySnapshot)
     : undefined;
   const pipeline = buildSafetyScoreV9Candidate({
+    logQuarantine: logWorkerEvent,
     ...candidateInput,
     rederiveRetainedReserveCompositionAdmission: true,
     // The lane witnesses the publication actually read: without them a

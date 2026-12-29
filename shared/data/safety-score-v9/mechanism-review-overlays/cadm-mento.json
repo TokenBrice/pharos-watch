@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 9,
       "assetId": "cadm-mento",
       "archetype": "shared-reserve",
       "reviewedAt": "2026-10-01",

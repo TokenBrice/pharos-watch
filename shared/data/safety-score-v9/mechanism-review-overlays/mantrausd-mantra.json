@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 367,
       "assetId": "mantrausd-mantra",
       "archetype": "tbill",
       "reviewedAt": "2026-10-15",

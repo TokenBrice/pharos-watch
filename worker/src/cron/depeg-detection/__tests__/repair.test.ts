@@ -8,7 +8,7 @@ import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { buildDuplicateOpenEventRepair as buildRepair, buildOrphanCloseRepair } from "../repair";
 import { applyHydratedEscalationMetadata, OPEN_DEPEG_EVENTS_HYDRATION_SELECT, resolveEscalationUpdateCommand, type HydratedOpenEventRawRow } from "../escalation";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
-import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "@shared/lib/depeg-config";
+import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "@shared/lib/depeg-operational-config";
 import { persistDepegCommands } from "../persistence";
 import { seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
 

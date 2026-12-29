@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { V9EvidenceResponsibilitySchema, compareText } from "./safety-score-v9-fact-primitives";
+import { V9BridgeJoinDiagnosticsV1Schema } from "./safety-score-v9-fact-bridge";
 import {
-  V9BridgeJoinDiagnosticsV1Schema,
   V9TypedFactPathSchema,
   V9ResolvedMechanismArchetypeSchema,
-} from "./safety-score-v9-facts";
+} from "./safety-score-v9-fact-evidence";
 import {
   V9DocumentationReasonSchema,
   V9DocumentationThresholdKindSchema,
@@ -13,7 +13,7 @@ import {
   V9ReasonCodeSchema,
   V9ReasonOwnerDomainSchema,
   V9ReasonReleaseSeveritySchema,
-} from "./safety-score-v9";
+} from "./safety-score-v9-vocabulary";
 import { parseIsoDateOrUtcInstantSec } from "./date-primitives";
 import { issue,
   BaseInputGenerationIdSchema,

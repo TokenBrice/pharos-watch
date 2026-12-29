@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 322,
       "assetId": "mapollo-midas",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-11",

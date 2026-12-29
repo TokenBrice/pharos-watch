@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 56,
       "assetId": "fidd-fidelity",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-07-15",

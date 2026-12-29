@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 213,
       "assetId": "spkcc-spiko",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-07-20",

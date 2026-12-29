@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 1175,
       "id": "campaign-lane20last-usdxl-last-reserve-composition",
       "assetId": "usdxl-last",
       "scope": {
@@ -27,7 +26,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1239,
       "id": "source:b30f87c8ac3381fb1d056810",
       "value": {
         "url": "https://docs.hypurrfi.com/agents/usdxl",
@@ -41,7 +39,6 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2687,
       "id": "surface:93a49c24ed8452b3cd7c7f3d",
       "value": "https://docs.hypurrfi.com/agents/usdxl"
     }

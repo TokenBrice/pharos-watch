@@ -9,7 +9,7 @@ import {
   DEFAULT_MAX_RESERVE_SUPPLY_SKEW_SEC,
   type IssuerNativeLiabilityScope,
   type NotComparableLiabilityScope,
-} from "@shared/types/live-reserve-adapter-declarations";
+} from "@shared/lib/live-reserve-params";
 import type {
   LiabilityRatioUnavailableReason,
   LiveReserveInput,

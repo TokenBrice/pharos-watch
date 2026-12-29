@@ -6,7 +6,7 @@ import { compareText, domainDigest, normalizeFailureDomains } from "@shared/lib/
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { hasIndependentLiveCompositionDates, hasIndependentReserveObservationDates } from "@shared/lib/report-card-policy";
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapter-descriptors";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import {
   projectReserveCompositionReviewFacts,
   resolveNamedFirmReserveReportMaxAgeSec,
@@ -911,7 +911,7 @@ export function buildSafetyScoreV9ReviewedCuratedFallbackReserveRows(
   if (meta.liveReservesConfig == null) return null;
   // A display-only probe cannot turn a separately reviewed observation into fallback evidence.
   // Optional chaining also keeps historical captures referencing retired adapter keys replayable.
-  const provenance = LIVE_RESERVE_ADAPTER_DEFINITIONS[meta.liveReservesConfig.adapter]?.evidenceClass === "weak-live-probe" &&
+  const provenance = LIVE_RESERVE_ADAPTER_METADATA[meta.liveReservesConfig.adapter]?.evidenceClass === "weak-live-probe" &&
     hasIndependentReserveObservationDates(meta) ? "curated" : "curated-fallback";
   return buildSafetyScoreV9ReviewedCuratedReserveRows(meta, clockSec, provenance, fixedInput, namedAdmission, onRejected, ignoreCompositionAge);
 }

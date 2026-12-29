@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 306,
       "id": "uw-srusd-reservoir-4edf2d35926056b4",
       "assetId": "srusd-reservoir",
       "scope": {
@@ -31,7 +30,6 @@
       "rationale": "The direct rUSD reserve claim has no maximum whole-position cash-realization horizon. On-demand/anytime PSM marketing is explicitly conditional on liquidity; issuer terms admit a time lag and reserve sales without bounding it. Savings, proof-of-reserves, adapter docs, legal/risk terms and audit archive do not give an unconditional full-slice realization deadline."
     },
     {
-      "_order": 841,
       "id": "uw-srusd-reservoir-5b500b881a0b17e7",
       "assetId": "srusd-reservoir",
       "scope": {
@@ -69,19 +67,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 359,
-      "id": "source:ba24948c147d6d39e84ab587",
-      "value": {
-        "url": "https://docs.reservoir.xyz/security-and-compliance/terms-of-service.md",
-        "observedAt": "2026-10-03T22:56:24Z",
-        "datumAsOf": "2024-08-23",
-        "location": "Generation and Redemption of rUSD",
-        "excerpt": "redemption transactions may be subject to a time lag if there is insufficient USDC in the Peg Stability Model smart contract and other assets held in the Protocol reserves must be sold or redeemed to fund such redemptions.",
-        "assertion": "rUSD cash realization depends on PSM funding and sales/redemptions of other reserve assets."
-      }
-    },
-    {
-      "_order": 951,
       "id": "source:1a593cf6c0aee9f888605804",
       "value": {
         "url": "https://docs.reservoir.xyz/products/proof-of-reserves.md",
@@ -93,7 +78,17 @@
       }
     },
     {
-      "_order": 952,
+      "id": "source:ba24948c147d6d39e84ab587",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/terms-of-service.md",
+        "observedAt": "2026-10-03T22:56:24Z",
+        "datumAsOf": "2024-08-23",
+        "location": "Generation and Redemption of rUSD",
+        "excerpt": "redemption transactions may be subject to a time lag if there is insufficient USDC in the Peg Stability Model smart contract and other assets held in the Protocol reserves must be sold or redeemed to fund such redemptions.",
+        "assertion": "rUSD cash realization depends on PSM funding and sales/redemptions of other reserve assets."
+      }
+    },
+    {
       "id": "source:e74fb4801e39c5fb114da702",
       "value": {
         "url": "https://docs.reservoir.xyz/security-and-compliance/audits.md",
@@ -107,17 +102,14 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2391,
       "id": "surface:1cd1ab379d50079dee22f01a",
       "value": "https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FuV2CWL0AZicnZxx3SgUP%2Fuploads%2FLNmg84HNDNlNKagf9jLo%2FReservoir%20Protocol%20-%20lz-bridge%20_%20SSC.pdf?alt=media&token=168abe3d-0650-454c-bfa5-592b7c08ad83"
     },
     {
-      "_order": 2392,
       "id": "surface:e022736a310cb0da855533df",
       "value": "https://sourcify.dev/server/v2/contract/1/0x738d1115b90efa71ae468f1287fc864775e23a31"
     },
     {
-      "_order": 2393,
       "id": "surface:e74c8e9176bf3a4b0b77d599",
       "value": "https://www.cima.ky/search-entities-cima?search=Reservoir%20Foundation"
     }

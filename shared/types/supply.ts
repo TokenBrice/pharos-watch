@@ -12,7 +12,7 @@ import {
 import { CurrentPegSchema } from "./current-peg";
 import { FxReferenceEvidenceMapSchema, SelectedPegReferencesSchema } from "./fx-reference";
 import { SfraxStockPerimeterObservationSchema } from "./sfrax-supply";
-import { ContractDeploymentSchema } from "./stablecoin-meta-primitives";
+import { ContractDeploymentSchema } from "./deployment-primitives";
 import { ListingClassSchema } from "./stablecoin-taxonomy";
 import { NonNegativeFiniteSchema, Sha256Schema, StrictIsoDateSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 import { PriceDerivationSchema } from "./price";

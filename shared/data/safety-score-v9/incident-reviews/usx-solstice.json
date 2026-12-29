@@ -1,7 +1,6 @@
 {
   "incidents": [
     {
-      "_order": 54,
       "incidentId": "usx-solstice-2025-12-26-secondary-market-liquidity-dislocation",
       "assetId": "usx-solstice",
       "domain": "peg",

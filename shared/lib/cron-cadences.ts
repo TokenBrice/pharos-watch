@@ -49,6 +49,8 @@ export const CRON_SCHEDULE_CADENCES = {
   monthlyYieldAudit: { intervalSec: 30 * 86400, offsetSec: 6 * 3600 },
 } as const;
 
+export const SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC = CRON_SCHEDULE_CADENCES.v9PublicationOffset.intervalSec;
+
 // Config/prerequisite recovery keeps the original :01/:06/... opportunities,
 // which are again every reserve-recovery slot.
 const RESERVE_CONFIG_RECOVERY_CADENCE = CRON_SCHEDULE_CADENCES.fiveMinuteReserveRecovery;

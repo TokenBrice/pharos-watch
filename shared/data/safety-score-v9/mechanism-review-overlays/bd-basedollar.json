@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 0,
       "assetId": "bd-basedollar",
       "archetype": "cdp",
       "reviewedAt": "2026-08-21",

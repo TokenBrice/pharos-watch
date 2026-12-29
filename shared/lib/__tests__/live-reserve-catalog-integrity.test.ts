@@ -1,10 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import { CHAIN_META } from "../../types/chain-identity";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import type { LiabilityScope } from "@shared/types/live-reserve-adapter-declarations";
+import type { LiabilityScope } from "@shared/lib/live-reserve-params";
 
 const COIN_SOURCE_DIR = join(process.cwd(), "shared/data/stablecoins/coins");
 
@@ -14,7 +14,7 @@ interface CoinSource {
   status?: string;
   contracts?: Array<{ chain: string; address: string }>;
   liveReservesConfig?: {
-    adapter: keyof typeof LIVE_RESERVE_ADAPTER_DEFINITIONS;
+    adapter: keyof typeof LIVE_RESERVE_ADAPTER_METADATA;
     version: number;
     scoring?: { maxSourceAgeSec?: number };
     suspended?: { reason: string; since: string };
@@ -93,7 +93,7 @@ describe("live reserve catalog integrity", () => {
       const config = source.liveReservesConfig;
       const coinCap = config?.scoring?.maxSourceAgeSec;
       if (!config || coinCap == null) continue;
-      const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[config.adapter];
+      const definition = LIVE_RESERVE_ADAPTER_METADATA[config.adapter];
       const adapterCap = "validation" in definition && "maxSourceAgeSec" in definition.validation
         ? definition.validation.maxSourceAgeSec
         : undefined;

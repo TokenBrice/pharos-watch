@@ -1,3 +1,4 @@
+import { matchesRedemptionOutputs } from "@shared/lib/redemption-backstop-capacity";
 import reviews from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { getRedemptionBackstopConfig, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { isRecord } from "@shared/lib/type-guards";
@@ -12,7 +13,7 @@ import { PRIOR_REDEMPTION_HOLD_FINGERPRINTS } from "./prior-route-fingerprints";
 const holdLimit = V9_CANDIDATE_POLICY_V1.policy.semantic.exit.executionModels["erc4626-instant"]?.heldReadingMaxAgeSec;
 
 function semanticRedemptionRouteConfig(config: RedemptionBackstopConfig) {
-  const { notes: _notes, costModel, ...rest } = config;
+  const { costModel, ...rest } = config;
   const { feeDescription: _feeDescription, ...semanticCostModel } = costModel;
   return { ...rest, costModel: semanticCostModel };
 }
@@ -41,9 +42,7 @@ export function currentRedemptionHold(id: string, hold: HeldRedemptionReading, n
     matchesRedemptionRouteFingerprint(id, hold.routeFingerprint);
 }
 
-export function matchesRedemptionOutputs(required: readonly string[], observed: readonly string[] | null | undefined): boolean {
-  return Array.isArray(observed) && observed.length === required.length && required.every((key) => observed.includes(key));
-}
+export { matchesRedemptionOutputs };
 
 // These warnings describe the failed probe. They continue to count against
 // the new book, but say nothing about the prior independently admitted packet.

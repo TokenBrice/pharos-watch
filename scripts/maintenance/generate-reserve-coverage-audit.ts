@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 
 import { resolve } from "node:path";
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapter-descriptors";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import {
   ACTIVE_STABLECOINS,
   FROZEN_STABLECOINS,
@@ -342,7 +342,7 @@ function buildMissingCuratedRows(
 function evidenceClassForCoin(coin: StablecoinMeta): LiveReserveEvidenceClass | null {
   const adapter = coin.liveReservesConfig?.adapter;
   if (!adapter) return null;
-  return LIVE_RESERVE_ADAPTER_DEFINITIONS[adapter]?.evidenceClass ?? null;
+  return LIVE_RESERVE_ADAPTER_METADATA[adapter]?.evidenceClass ?? null;
 }
 
 function emptyEvidenceClassCounts(): Record<LiveReserveEvidenceClass, number> {
@@ -482,7 +482,7 @@ function buildFreshnessCoverage(
   for (const coin of activeCoins) {
     const config = coin.liveReservesConfig;
     if (!config) continue;
-    const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[config.adapter];
+    const definition = LIVE_RESERVE_ADAPTER_METADATA[config.adapter];
     if (!definition) {
       warnings.push(`Unknown live reserve adapter for ${coin.id}: ${config.adapter}`);
       continue;

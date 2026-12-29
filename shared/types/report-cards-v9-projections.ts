@@ -14,7 +14,7 @@ import { refineV9RatingStatusFields, V9CompactPartialEvidenceSchema } from "./sa
 import { DependencyGraphResponseSchema } from "./dependency-graph";
 import { SafetyScoreV9PillarFreshnessSchema, refineSafetyScoreV9PillarFreshness } from "./safety-score-v9-public-facts";
 import { V9EvidencePillarsSchema } from "./safety-score-v9-causes";
-import { V9QualityPillarSchema } from "./safety-score-v9";
+import { V9QualityPillarSchema } from "./safety-score-v9-vocabulary";
 
 export type ReportCardsV9ProjectionSource = Omit<ReportCardsV9CurrentResponse, "cards"> & { cards: SafetyScoreV9CurrentCard[] };
 

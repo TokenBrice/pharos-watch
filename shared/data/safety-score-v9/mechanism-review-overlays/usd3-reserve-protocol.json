@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 163,
       "assetId": "usd3-reserve-protocol",
       "archetype": "fiat-cash",
       "reviewedAt": "2026-08-08",

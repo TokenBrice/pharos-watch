@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 770,
       "id": "uw-usdsc-startale-769a2ad00a23f393",
       "assetId": "usdsc-startale",
       "scope": {
@@ -33,7 +32,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 832,
       "id": "source:31729ac6cfbac55bb1fa70b0",
       "value": {
         "url": "https://usd.startale.com/terms",
@@ -47,24 +45,20 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 2131,
-      "id": "surface:af3ca0b7b04c8df39ae18a4e",
-      "value": "https://usd.startale.com/terms"
-    },
-    {
-      "_order": 2132,
-      "id": "surface:fc5b824399ec0cb4d4c1f9c4",
-      "value": "https://usd.startale.com/"
-    },
-    {
-      "_order": 2133,
       "id": "surface:446ccb7b02ecfbac63f8286d",
       "value": "https://usd.startale.com/faq"
     },
     {
-      "_order": 2134,
       "id": "surface:67d85fc2a38be2479efc8d3d",
       "value": "https://github.com/StartaleGroup/stablecoin-vault-contracts/tree/main/audits"
+    },
+    {
+      "id": "surface:af3ca0b7b04c8df39ae18a4e",
+      "value": "https://usd.startale.com/terms"
+    },
+    {
+      "id": "surface:fc5b824399ec0cb4d4c1f9c4",
+      "value": "https://usd.startale.com/"
     }
   ]
 }

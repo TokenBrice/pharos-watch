@@ -1,10 +1,20 @@
-import { fanOutProviderIncidentReview, isProviderReview, projectNegativeIncidentReview, V9AttributedNegativeIncidentReviewSchema } from "../../../../scripts/lib/safety-score-v9-incident-runtime";
+import { compileRegistry, loadShards } from "../../../../scripts/build-data/build-safety-score-v9-sharded-registries";
+import { decodeIncidentRuntime, fanOutProviderIncidentReview, isProviderReview, projectNegativeIncidentReview, V9AttributedNegativeIncidentReviewSchema } from "../../../../scripts/lib/safety-score-v9-incident-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CompiledV9FactSetV3Schema, type V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { V9LaneIncidentCertificateSchema, V9NegativeIncidentReviewSchema, V9ProviderIncidentReviewSchema, V9ReviewedIncidentSchema, v9NegativeIncidentReviewTimeSec } from "@shared/types/safety-score-v9-incidents";
-import incidentRegistry from "@shared/data/safety-score-v9/incident-reviews-v1.json";
-import incidentRuntime from "@shared/data/safety-score-v9/incident-runtime-v1.generated.json";
+import incidentRuntimeAsset from "@shared/data/safety-score-v9/incident-runtime-v1.generated.json";
+
+const incidentRuntime = decodeIncidentRuntime(incidentRuntimeAsset);
+
+const incidentRegistry = compileRegistry("incident-reviews", loadShards("incident-reviews")) as {
+  schemaVersion: 1;
+  incidents: unknown[];
+  negativeReviews: unknown[];
+  sourceObservations: unknown[];
+  searchedSurfaceObservations: unknown[];
+};
 import {
   getSafetyScoreV9ReviewedIncidents,
   projectSafetyScoreV9RealizedHolderLossEvents,
@@ -516,10 +526,18 @@ describe("Safety Score v9 authored incident-review identity", () => {
       providerIncidents: [incidentKey === exempted.incidentKey ? { ...exempted, exemptions: [] } : incident] }),
       assetId: "other-asset", scope: { kind: "provider" as const, providerKey: "layerzero" as const,
         surface: "dvn-set" as const, coveredRoutes: [{ assetId: "other-asset", routeId: ROUTE_B }] } };
-    const runtime = await vi.importActual<{ default: Record<string, unknown> }>(registryPath);
+    const { brotliCompressSync } = await import("node:zlib");
     vi.doMock(registryPath, () => ({
-      default: { ...runtime.default, negativeReviews: [provider, issuerRow(), foreign,
-        { ...foreign, reviewId: provider.reviewId, providerIncidents: [{ ...exempted, exemptions: [] }] }] },
+      default: {
+        schemaVersion: 1,
+        digest: incidentRuntime.digest,
+        brotli: brotliCompressSync(JSON.stringify({
+          schemaVersion: 1,
+          incidents: incidentRuntime.incidents,
+          negativeReviews: [provider, issuerRow(), foreign,
+            { ...foreign, reviewId: provider.reviewId, providerIncidents: [{ ...exempted, exemptions: [] }] }],
+        })).toString("base64"),
+      },
     }));
     vi.resetModules();
     try {
@@ -569,11 +587,19 @@ describe("Safety Score v9 authored incident-review identity", () => {
     const issuer = { ...issuerRow(), assetId, scope: { kind: "issuer-surface" as const, coveredRoutes: [routeId] } };
     const foreign = { ...provider, assetId: "other-asset", reviewId: "invalid-foreign-review", providerIncidents: undefined,
       scope: { ...provider.scope, coveredRoutes: [{ assetId: "other-asset", routeId: ROUTE_B }] } };
-    const runtime = await vi.importActual<{ default: Record<string, unknown> }>(registryPath);
+    const { brotliCompressSync } = await import("node:zlib");
     vi.doMock(registryPath, () => ({
-      default: { ...runtime.default, negativeReviews: [issuer, foreign, issuerOperated
-        ? { ...provider, assetId: "witness", scope: { ...provider.scope, coveredRoutes: [{ assetId: "witness", routeId: ROUTE_B }] } }
-        : provider] },
+      default: {
+        schemaVersion: 1,
+        digest: incidentRuntime.digest,
+        brotli: brotliCompressSync(JSON.stringify({
+          schemaVersion: 1,
+          incidents: incidentRuntime.incidents,
+          negativeReviews: [issuer, foreign, issuerOperated
+            ? { ...provider, assetId: "witness", scope: { ...provider.scope, coveredRoutes: [{ assetId: "witness", routeId: ROUTE_B }] } }
+            : provider],
+        })).toString("base64"),
+      },
     }));
     vi.resetModules();
     try {
@@ -1108,8 +1134,13 @@ function fixtureIncident(assetId = "fixture-vault", incidentId = "fixture-loss")
 
 async function loadIncidents(incidents: unknown[]) {
   vi.resetModules();
+  const { brotliCompressSync } = await import("node:zlib");
   vi.doMock(registryPath, () => ({
-    default: { schemaVersion: 1, digest: incidentRuntime.digest, incidents, negativeReviews: [] },
+    default: {
+      schemaVersion: 1,
+      digest: incidentRuntime.digest,
+      brotli: brotliCompressSync(JSON.stringify({ schemaVersion: 1, incidents, negativeReviews: [] })).toString("base64"),
+    },
   }));
   const { getSafetyScoreV9ReviewedIncidents: read, projectSafetyScoreV9RealizedHolderLossEvents: project } =
     await import("../safety-score-v9/extension-incidents");
@@ -1188,4 +1219,31 @@ describe("reviewed incident resolution admission", () => {
       );
     },
   );
+
+  it("rejects mixed outer overrides, invalid inner schemaVersion, and missing arrays in packed incident runtime", async () => {
+    const { brotliCompressSync } = await import("node:zlib");
+    const { decodeIncidentRuntime } = await import("../../../../scripts/lib/safety-score-v9-incident-runtime");
+    const validBrotli = brotliCompressSync(JSON.stringify({ schemaVersion: 1, incidents: [], negativeReviews: [] })).toString("base64");
+    const badVersionBrotli = brotliCompressSync(JSON.stringify({ schemaVersion: 2, incidents: [], negativeReviews: [] })).toString("base64");
+    const missingArrayBrotli = brotliCompressSync(JSON.stringify({ schemaVersion: 1, incidents: [] })).toString("base64");
+
+    const mixedEnvelope = { schemaVersion: 1, digest: incidentRuntime.digest, brotli: validBrotli, incidents: [] };
+    const badVersionEnvelope = { schemaVersion: 1, digest: incidentRuntime.digest, brotli: badVersionBrotli };
+    const missingArrayEnvelope = { schemaVersion: 1, digest: incidentRuntime.digest, brotli: missingArrayBrotli };
+
+    expect(() => decodeIncidentRuntime(mixedEnvelope)).toThrow();
+    expect(() => decodeIncidentRuntime(badVersionEnvelope)).toThrow();
+    expect(() => decodeIncidentRuntime(missingArrayEnvelope)).toThrow();
+
+    vi.resetModules();
+    vi.doMock(registryPath, () => ({ default: mixedEnvelope }));
+    await expect(import("../safety-score-v9/extension-incidents")).rejects.toThrow();
+
+    for (const badBody of [badVersionEnvelope, missingArrayEnvelope]) {
+      vi.resetModules();
+      vi.doMock(registryPath, () => ({ default: badBody }));
+      const mod = await import("../safety-score-v9/extension-incidents");
+      expect(() => mod.getSafetyScoreV9ReviewedIncidents("usdt-tether", clockSec)).toThrow();
+    }
+  });
 });

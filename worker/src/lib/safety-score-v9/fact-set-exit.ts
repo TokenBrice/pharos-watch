@@ -18,7 +18,7 @@ import {
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
 import type { RedemptionBackstopEntry, RedemptionRouteSuspension } from "@shared/types/redemption";
 import { allocationReviewClockSec as reviewAdmissionClockSec } from "@shared/types/safety-score-v9-allocation";
-import { isDexExitRouteCoverageWithinRouteBudget } from "@shared/lib/p4-exit-route-capacity";
+import { isDexExitRouteCoverageWithinRouteBudget } from "@shared/lib/p4-exit-route-capability-policy";
 import { isDexExitRouteScoreEligible } from "@shared/lib/p4-exit-route-capability-policy";
 import { canonicalV9RouteKey } from "@shared/lib/safety-score-v9/facts";
 import {
@@ -1050,7 +1050,7 @@ function projectUnavailableRailStaticTerms(
       confidence: "unknown",
       scoreEligible: false,
       observedAt: reviewedAtSec,
-      freshnessSeconds: Math.max(0, clockSec - reviewedAtSec),
+      freshnessSeconds: clockSec - reviewedAtSec,
       commonModeKeys: [],
     };
     const outputReview = buildOutputReview(

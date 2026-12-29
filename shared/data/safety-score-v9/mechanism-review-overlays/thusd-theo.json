@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 342,
       "assetId": "thusd-theo",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-09-30",

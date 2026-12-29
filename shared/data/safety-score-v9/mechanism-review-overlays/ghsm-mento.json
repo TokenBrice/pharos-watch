@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 11,
       "assetId": "ghsm-mento",
       "archetype": "shared-reserve",
       "reviewedAt": "2026-10-01",

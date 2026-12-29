@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 137,
       "assetId": "cusd-cap",
       "archetype": "rwa-credit-fund",
       "reviewedAt": "2026-07-29",

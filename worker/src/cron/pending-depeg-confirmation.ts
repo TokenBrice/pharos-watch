@@ -4,16 +4,15 @@ import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-clos
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { pricesAgreeWithinBps } from "../lib/price-divergence";
 import { getPendingExpiryLimitSec, readPendingObservationReceipt, type DepegObservationReceipt } from "../lib/depeg-pending";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
 import {
   DEPEG_EVENT_MIN_SUPPLY_USD,
   DEPEG_PENDING_MIN_AGE_SEC,
   DEPEG_PENDING_SLOT_MIN_SEC,
-  DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
-  DEPEG_SEVERITY_BPS,
   DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD,
   DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC,
   getDepegSustainedSingleSourceThresholdBps,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { logWorkerEventArgs } from "../lib/structured-log";

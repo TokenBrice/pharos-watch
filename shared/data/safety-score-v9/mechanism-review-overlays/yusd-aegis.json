@@ -1,7 +1,6 @@
 {
   "overlays": [
     {
-      "_order": 271,
       "assetId": "yusd-aegis",
       "archetype": "synthetic-delta-neutral",
       "reviewedAt": "2026-08-08",

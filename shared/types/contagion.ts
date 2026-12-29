@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { V9GradeSchema } from "./safety-score-v9";
+import { V9GradeSchema } from "./safety-score-v9-vocabulary";
 import { V9RatingStatusSchema, V9CompactPartialEvidenceSchema, refineV9RatingStatusFields, V9EvidencePillarsSchema } from "./safety-score-v9-causes";
 
 /** Explicit experiment assumptions, not parameters of the scoring policy.

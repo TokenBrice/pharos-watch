@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 181,
       "reviewId": "i03paxgb-doc-money-on-chain-30406b5777eaac7607bb-20261011",
       "assetId": "doc-money-on-chain",
       "scope": {
@@ -32,7 +31,6 @@
       ]
     },
     {
-      "_order": 182,
       "reviewId": "i03paxgb-doc-money-on-chain-c0245d72febc5ef8511b-20261011",
       "assetId": "doc-money-on-chain",
       "scope": {
@@ -65,18 +63,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 780,
-      "id": "source:d479e644b904c85a0f4dfc2e",
-      "value": {
-        "label": "Exact explorer events/current implementation",
-        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x2ad62eb9744c720364f6ac856360a43e8a2229b5/logs",
-        "observedAt": "2026-10-11T06:04:33Z",
-        "location": "Displayed events or transactions and verified source",
-        "excerpt": "Latest 50 displayed token events Transfer/Approval/OFTReceived/OFTSent. Verified OFT ABI exposes no pause/freeze getter; no fake paused() read. Independent exact deployment review; predecessor empty 500-block log probe is not absence proof."
-      }
-    },
-    {
-      "_order": 781,
       "id": "source:61f1aa87eeaa4417ad6ad8cb",
       "value": {
         "label": "Exact deployment first activity",
@@ -87,29 +73,6 @@
       }
     },
     {
-      "_order": 782,
-      "id": "source:f34ba86c3e743f42e1812462",
-      "value": {
-        "label": "Issuer incident surface",
-        "url": "https://forum.moneyonchain.com/t/panic-button-activation-incident-report/462",
-        "observedAt": "2026-10-11T06:04:33Z",
-        "location": "Issuer search and incident-scope review",
-        "excerpt": "Searched Money On Chain issuer bridge/Arbitrum announcements and April 2026 panic-button primary report. Report explicitly says no exploit/no loss; scope only native DOC/BPRO protocol mint/redemption, transfers continued, not a failure of this Arbitrum OFT bridge. Do not assert the native protocol pause resolved from that report."
-      }
-    },
-    {
-      "_order": 783,
-      "id": "source:d2035b2c135b7da0a422d27f",
-      "value": {
-        "label": "Pinned current emergency or rate-limit state",
-        "url": "https://eth-mainnet.g.alchemy.com/v2/",
-        "observedAt": "2026-10-11T06:04:33Z",
-        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
-        "excerpt": "Latest 50 displayed eDOC events Approval/Burned/Minted/Sent/Transfer. Verified eDOC minter is exact Bridge proxy 0x12ed69359919fc775bc2674860e8fe2d2b6a7b5d. Bridge paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z), I03PAXGb-ethereum-emergency-state.json. Bounded displayed events; resolved precautionary rail pause is explicitly dispositioned."
-      }
-    },
-    {
-      "_order": 784,
       "id": "source:7034ff19f6d3a06ae0f71f22",
       "value": {
         "label": "Exact explorer events/current implementation",
@@ -120,18 +83,6 @@
       }
     },
     {
-      "_order": 785,
-      "id": "source:ba21923374de7196dcc35841",
-      "value": {
-        "label": "Exact deployment first activity",
-        "url": "https://eth.blockscout.com/api/v2/transactions/0xc6505e88b25e5181103a651bb0096691449e49afc8daab1a83c730a5ab65a4bb",
-        "observedAt": "2026-10-11T06:04:33Z",
-        "location": "Explorer creation transaction",
-        "excerpt": "ethereum:0x69f6d4d4813f8e2e618dae7572e04b6d5329e207 first activity 2020-01-29T17:04:58Z; deployment birth, not an inferred bridge launch date."
-      }
-    },
-    {
-      "_order": 786,
       "id": "source:83441ec1384abe5a9f0d58a6",
       "value": {
         "label": "Issuer incident surface",
@@ -142,7 +93,16 @@
       }
     },
     {
-      "_order": 787,
+      "id": "source:ba21923374de7196dcc35841",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xc6505e88b25e5181103a651bb0096691449e49afc8daab1a83c730a5ab65a4bb",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Explorer creation transaction",
+        "excerpt": "ethereum:0x69f6d4d4813f8e2e618dae7572e04b6d5329e207 first activity 2020-01-29T17:04:58Z; deployment birth, not an inferred bridge launch date."
+      }
+    },
+    {
       "id": "source:d12dce974a0893613e0e2769",
       "value": {
         "label": "RSK Token Bridge precautionary pause and resumption",
@@ -151,20 +111,48 @@
         "location": "Incident timeline and affected pools",
         "excerpt": "2022-10-04 14:00 UTC IOV Labs paused RSK Token Bridge as precaution; 2022-10-06 23:00 UTC unpaused and bridge resumed normal operation. DOC/BPRO/XUSD pools untouched."
       }
+    },
+    {
+      "id": "source:d2035b2c135b7da0a422d27f",
+      "value": {
+        "label": "Pinned current emergency or rate-limit state",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
+        "excerpt": "Latest 50 displayed eDOC events Approval/Burned/Minted/Sent/Transfer. Verified eDOC minter is exact Bridge proxy 0x12ed69359919fc775bc2674860e8fe2d2b6a7b5d. Bridge paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z), I03PAXGb-ethereum-emergency-state.json. Bounded displayed events; resolved precautionary rail pause is explicitly dispositioned."
+      }
+    },
+    {
+      "id": "source:d479e644b904c85a0f4dfc2e",
+      "value": {
+        "label": "Exact explorer events/current implementation",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x2ad62eb9744c720364f6ac856360a43e8a2229b5/logs",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Displayed events or transactions and verified source",
+        "excerpt": "Latest 50 displayed token events Transfer/Approval/OFTReceived/OFTSent. Verified OFT ABI exposes no pause/freeze getter; no fake paused() read. Independent exact deployment review; predecessor empty 500-block log probe is not absence proof."
+      }
+    },
+    {
+      "id": "source:f34ba86c3e743f42e1812462",
+      "value": {
+        "label": "Issuer incident surface",
+        "url": "https://forum.moneyonchain.com/t/panic-button-activation-incident-report/462",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Issuer search and incident-scope review",
+        "excerpt": "Searched Money On Chain issuer bridge/Arbitrum announcements and April 2026 panic-button primary report. Report explicitly says no exploit/no loss; scope only native DOC/BPRO protocol mint/redemption, transfers continued, not a failure of this Arbitrum OFT bridge. Do not assert the native protocol pause resolved from that report."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 407,
-      "id": "surface:a8833c87e818fa8d0babf1b8",
+      "id": "surface:5180dd96627e11862601d1f4",
       "value": {
-        "kind": "issuer-announcements",
-        "url": "https://forum.moneyonchain.com/t/panic-button-activation-incident-report/462",
-        "finding": "Searched Money On Chain issuer bridge/Arbitrum announcements and April 2026 panic-button primary report. Report explicitly says no exploit/no loss; scope only native DOC/BPRO protocol mint/redemption, transfers continued, not a failure of this Arbitrum OFT bridge. Do not assert the native protocol pause resolved from that report."
+        "kind": "incident-tracker",
+        "url": "https://sovryn.com/all-things-sovryn/october-2022-lending-pool-exploit-postmortem",
+        "finding": "Searched Money On Chain issuer bridge/chain disclosures and April 2026 oracle panic-button report. Native protocol pause affected native mint/redemption, not transfers or the Ethereum RSK Token Bridge controller. Sovryn primary postmortem identifies Oct 4 2022 RSK Token Bridge precautionary pause and Oct 6 23:00 UTC normal operation resumed; DOC pools explicitly untouched. Preserve this resolved interruption, not invent a supply/mint failure."
       }
     },
     {
-      "_order": 408,
       "id": "surface:562ace9a790417167b4c8242",
       "value": {
         "kind": "explorer-events",
@@ -173,16 +161,6 @@
       }
     },
     {
-      "_order": 409,
-      "id": "surface:6bd99bda8553b660444cdafd",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://forum.moneyonchain.com/t/panic-button-activation-incident-report/462",
-        "finding": "Searched Money On Chain issuer bridge/chain disclosures and April 2026 oracle panic-button report. Native protocol pause affected native mint/redemption, not transfers or the Ethereum RSK Token Bridge controller. Sovryn primary postmortem identifies Oct 4 2022 RSK Token Bridge precautionary pause and Oct 6 23:00 UTC normal operation resumed; DOC pools explicitly untouched. Preserve this resolved interruption, not invent a supply/mint failure."
-      }
-    },
-    {
-      "_order": 410,
       "id": "surface:62f4b4cb7e423b344ec90ea4",
       "value": {
         "kind": "explorer-events",
@@ -191,12 +169,19 @@
       }
     },
     {
-      "_order": 411,
-      "id": "surface:5180dd96627e11862601d1f4",
+      "id": "surface:6bd99bda8553b660444cdafd",
       "value": {
-        "kind": "incident-tracker",
-        "url": "https://sovryn.com/all-things-sovryn/october-2022-lending-pool-exploit-postmortem",
+        "kind": "issuer-announcements",
+        "url": "https://forum.moneyonchain.com/t/panic-button-activation-incident-report/462",
         "finding": "Searched Money On Chain issuer bridge/chain disclosures and April 2026 oracle panic-button report. Native protocol pause affected native mint/redemption, not transfers or the Ethereum RSK Token Bridge controller. Sovryn primary postmortem identifies Oct 4 2022 RSK Token Bridge precautionary pause and Oct 6 23:00 UTC normal operation resumed; DOC pools explicitly untouched. Preserve this resolved interruption, not invent a supply/mint failure."
+      }
+    },
+    {
+      "id": "surface:a8833c87e818fa8d0babf1b8",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.moneyonchain.com/t/panic-button-activation-incident-report/462",
+        "finding": "Searched Money On Chain issuer bridge/Arbitrum announcements and April 2026 panic-button primary report. Report explicitly says no exploit/no loss; scope only native DOC/BPRO protocol mint/redemption, transfers continued, not a failure of this Arbitrum OFT bridge. Do not assert the native protocol pause resolved from that report."
       }
     }
   ]

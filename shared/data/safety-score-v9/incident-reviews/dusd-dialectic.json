@@ -2,7 +2,6 @@
   "incidents": [],
   "negativeReviews": [
     {
-      "_order": 170,
       "reviewId": "i23acredb-dusd-dialectic-a2909d218e78b800dbe5-20261011",
       "assetId": "dusd-dialectic",
       "scope": {
@@ -36,40 +35,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 729,
-      "id": "source:fc65f3748d3c510ee9ef45a7",
-      "value": {
-        "label": "Exact deployment displayed explorer surface",
-        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xa95c8ff7be2a1c898fe01b90fdc9621e8ea5c9fc/logs",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
-        "excerpt": "Displayed50-row token page shows Transfer; exact manager page shows MessageAttested, TransferRedeemed and TransferSent. Neither displayed page establishes an adverse bridge event."
-      }
-    },
-    {
-      "_order": 730,
-      "id": "source:402ba1d586de8d7d81ff0ffd",
-      "value": {
-        "label": "Deployment first-activity window source",
-        "url": "https://explorer.inkonchain.com/api/v2/transactions/0x4dda0cb190a23ed98813736ff8ec4f19ee8ac58156bc726ff2ec5b0bee0dee3a",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
-        "excerpt": "Exact NttFactory deployment block37784270 at2026-02-16T22:58:01Z, after January20 Curve LP incident."
-      }
-    },
-    {
-      "_order": 731,
-      "id": "source:9c46f770939d1190ddd08db1",
-      "value": {
-        "label": "Issuer announcement search surface",
-        "url": "https://makinafi.substack.com/p/post-mortem-january-20th-2026-incident",
-        "observedAt": "2026-10-11T06:02:12Z",
-        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
-        "excerpt": "Makina DUSD/Ink/bridge/Wormhole incident/pause announcements searched. January20 incident affected DUSD/USDC Curve LPs; no Machine funds compromised; temporary native Recovery Mode and restored operations documented. Exact Ink NTT token/manager were created February16 after incident; no fanout to this later exact control."
-      }
-    },
-    {
-      "_order": 732,
       "id": "source:07d8fc40e3b3e8cd192dfae1",
       "value": {
         "label": "Pinned exact emergency-state reads",
@@ -80,7 +45,26 @@
       }
     },
     {
-      "_order": 733,
+      "id": "source:402ba1d586de8d7d81ff0ffd",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0x4dda0cb190a23ed98813736ff8ec4f19ee8ac58156bc726ff2ec5b0bee0dee3a",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact NttFactory deployment block37784270 at2026-02-16T22:58:01Z, after January20 Curve LP incident."
+      }
+    },
+    {
+      "id": "source:9c46f770939d1190ddd08db1",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://makinafi.substack.com/p/post-mortem-january-20th-2026-incident",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Makina DUSD/Ink/bridge/Wormhole incident/pause announcements searched. January20 incident affected DUSD/USDC Curve LPs; no Machine funds compromised; temporary native Recovery Mode and restored operations documented. Exact Ink NTT token/manager were created February16 after incident; no fanout to this later exact control."
+      }
+    },
+    {
       "id": "source:dfc192d5e5621fc56cf1e42d",
       "value": {
         "label": "Provider security disclosure",
@@ -89,20 +73,20 @@
         "location": "Primary provider security documentation or KelpDAO incident report",
         "excerpt": "Wormhole security documentation retrieved; primary February2022 wETH exploit predates this NTT deployment. The prior Makina Curve incident is not an exact-control bridge compromise."
       }
+    },
+    {
+      "id": "source:fc65f3748d3c510ee9ef45a7",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xa95c8ff7be2a1c898fe01b90fdc9621e8ea5c9fc/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed50-row token page shows Transfer; exact manager page shows MessageAttested, TransferRedeemed and TransferSent. Neither displayed page establishes an adverse bridge event."
+      }
     }
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 379,
-      "id": "surface:5d4ef96a61a7ffe934abb19e",
-      "value": {
-        "kind": "issuer-announcements",
-        "url": "https://makinafi.substack.com/p/post-mortem-january-20th-2026-incident",
-        "finding": "Makina DUSD/Ink/bridge/Wormhole incident/pause announcements searched. January20 incident affected DUSD/USDC Curve LPs; no Machine funds compromised; temporary native Recovery Mode and restored operations documented. Exact Ink NTT token/manager were created February16 after incident; no fanout to this later exact control."
-      }
-    },
-    {
-      "_order": 380,
       "id": "surface:543e85f70f7a0e3fbe83893e",
       "value": {
         "kind": "incident-tracker",
@@ -111,7 +95,14 @@
       }
     },
     {
-      "_order": 381,
+      "id": "surface:5d4ef96a61a7ffe934abb19e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://makinafi.substack.com/p/post-mortem-january-20th-2026-incident",
+        "finding": "Makina DUSD/Ink/bridge/Wormhole incident/pause announcements searched. January20 incident affected DUSD/USDC Curve LPs; no Machine funds compromised; temporary native Recovery Mode and restored operations documented. Exact Ink NTT token/manager were created February16 after incident; no fanout to this later exact control."
+      }
+    },
+    {
       "id": "surface:ad76df0abc702ea6eecacf87",
       "value": {
         "kind": "explorer-events",

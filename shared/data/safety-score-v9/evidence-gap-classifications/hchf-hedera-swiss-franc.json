@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 37,
       "id": "rs-073-hchf-hedera-swiss-franc-reserve-liquidity-20261029",
       "assetId": "hchf-hedera-swiss-franc",
       "scope": {
@@ -34,31 +33,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 2053,
-      "id": "source:59d49e43c716f98c3dbec4e9",
-      "value": {
-        "url": "https://docs.hliquity.org/deep-dive/borrowing",
-        "observedAt": "2026-10-29T19:24:23Z",
-        "datumAsOf": null,
-        "location": "Loan Repayment",
-        "excerpt": "Loans issued by the protocol do not have a repayment schedule.",
-        "assertion": "Trove collateral is debt-encumbered and carries no published repayment or realization schedule."
-      }
-    },
-    {
-      "_order": 2054,
-      "id": "source:4737e6cb31a6863af83ced45",
-      "value": {
-        "url": "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability",
-        "observedAt": "2026-10-29T19:24:23Z",
-        "datumAsOf": null,
-        "location": "How Redemptions Work; Redemption Fee",
-        "excerpt": "The protocol selects the Trove with the lowest collateral ratio and uses its collateral to fulfill the redemption. The redeemed HCHF is burned, and the corresponding amount of HBAR is transferred to the redeemer.",
-        "assertion": "Redemption is a per-request par swap of HCHF for HBAR collateral against outstanding Trove debt, subject to a dynamic fee; no cash-conversion or whole-slice realization interval is published."
-      }
-    },
-    {
-      "_order": 2055,
       "id": "source:2b164cc888045e352346d976",
       "value": {
         "url": "https://docs.hliquity.org/deep-dive/stability-pool-and-liquidations",
@@ -70,7 +44,28 @@
       }
     },
     {
-      "_order": 2056,
+      "id": "source:4737e6cb31a6863af83ced45",
+      "value": {
+        "url": "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability",
+        "observedAt": "2026-10-29T19:24:23Z",
+        "datumAsOf": null,
+        "location": "How Redemptions Work; Redemption Fee",
+        "excerpt": "The protocol selects the Trove with the lowest collateral ratio and uses its collateral to fulfill the redemption. The redeemed HCHF is burned, and the corresponding amount of HBAR is transferred to the redeemer.",
+        "assertion": "Redemption is a per-request par swap of HCHF for HBAR collateral against outstanding Trove debt, subject to a dynamic fee; no cash-conversion or whole-slice realization interval is published."
+      }
+    },
+    {
+      "id": "source:59d49e43c716f98c3dbec4e9",
+      "value": {
+        "url": "https://docs.hliquity.org/deep-dive/borrowing",
+        "observedAt": "2026-10-29T19:24:23Z",
+        "datumAsOf": null,
+        "location": "Loan Repayment",
+        "excerpt": "Loans issued by the protocol do not have a repayment schedule.",
+        "assertion": "Trove collateral is debt-encumbered and carries no published repayment or realization schedule."
+      }
+    },
+    {
       "id": "source:5de3e7147443e012fc746ca5",
       "value": {
         "url": "https://github.com/SwisscoastAG/HLiquity",
@@ -84,29 +79,24 @@
   ],
   "searchedSurfaceObservations": [
     {
-      "_order": 80,
-      "id": "surface:bb6afcfe8db8df1f7f3ca571",
-      "value": "https://hliquity.finance/"
-    },
-    {
-      "_order": 83,
-      "id": "surface:eeb586183028523b8c9de274",
-      "value": "https://docs.hliquity.org/deep-dive/borrowing"
-    },
-    {
-      "_order": 84,
       "id": "surface:85ecf0d7db16b633b7dfba03",
       "value": "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability"
     },
     {
-      "_order": 85,
+      "id": "surface:bb6afcfe8db8df1f7f3ca571",
+      "value": "https://hliquity.finance/"
+    },
+    {
       "id": "surface:d4ba3ad67ded6a273a7ec4cd",
       "value": "https://docs.hliquity.org/deep-dive/stability-pool-and-liquidations"
     },
     {
-      "_order": 3160,
       "id": "surface:ea978e40de11e760ba659b1c",
       "value": "https://github.com/SwisscoastAG/HLiquity"
+    },
+    {
+      "id": "surface:eeb586183028523b8c9de274",
+      "value": "https://docs.hliquity.org/deep-dive/borrowing"
     }
   ]
 }

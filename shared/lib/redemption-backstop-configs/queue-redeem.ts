@@ -29,7 +29,7 @@ const {
   reviewed: defineReviewedQueueRedeemConfig,
 } = createRedemptionConfigBuilders(queueRedeemBase);
 
-/** syrupUSDC and syrupUSDT share this 3-element docs[]; their cost/notes prose
+/** syrupUSDC and syrupUSDT share this 3-element docs[]; their cost prose
  *  diverges and stays inline at each entry. */
 const mapleSyrupDocs = () => [
   sourceRef("Maple syrupUSDC / syrupUSDT withdrawals", "https://docs.maple.finance/syrupusdc-usdt-for-lenders/risk", [
@@ -60,10 +60,7 @@ function erc4626ReserveTelemetryQueueConfig(options: {
   totalScoreCap?: number;
   costModel: RedemptionBackstopConfig["costModel"];
   docs: NonNullable<RedemptionBackstopConfig["docs"]>;
-  notes?: string[];
   v9RouteReviewTerms?: RedemptionBackstopConfig["v9RouteReviewTerms"];
-  telemetrySubject: string;
-  settlementConstraint: string;
 }): RedemptionBackstopConfig {
   const {
     reviewedAt,
@@ -75,10 +72,7 @@ function erc4626ReserveTelemetryQueueConfig(options: {
     totalScoreCap,
     costModel,
     docs,
-    notes = [],
     v9RouteReviewTerms,
-    telemetrySubject,
-    settlementConstraint,
   } = options;
 
   return cloneRedemptionBackstopConfig({
@@ -94,10 +88,6 @@ function erc4626ReserveTelemetryQueueConfig(options: {
     costModel,
     docs,
     ...(v9RouteReviewTerms ? { v9RouteReviewTerms } : {}),
-    notes: [
-      ...notes,
-      `Fresh ERC-4626 reserve telemetry reads ${telemetrySubject} as the current redeemable bound while ${settlementConstraint} still governs settlement; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model.`,
-    ],
   });
 }
 
@@ -106,7 +96,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     outputAssets: ["usdc-circle"],
     executionModel: "opaque",
     settlementModel: "queued",
-    // The reviewed note below keeps the xReserve escrow balance as collateral
+    // The reviewed note keeps the xReserve escrow balance as collateral
     // evidence only: it does not establish a funded instant/atomic exit, so the
     // route stays unquantified rather than publishing that read as capacity.
     capacityModel: { kind: "unquantified" },
@@ -131,10 +121,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "Movement USDCx announcement",
         "https://www.movementnetwork.xyz/article/introducing-usdcx-movements-native-usdc-backed-stablecoin",
       ),
-    ],
-    notes: [
-      "USDCx exits into tracked Circle USDC through the xReserve contract; final fiat redemption remains Circle's issuer route.",
-      "The Ethereum balanceOfNativeCollateral(USDC, Movement domain 10005) read remains collateral evidence only. Exact releasable capacity, all-source accounting and an elapsed completion bound are unresolved; no funded instant or atomic USDC exit is certified.",
     ],
   }),
   "earnusd-lido": defineQueueRedeemConfig({
@@ -166,11 +152,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Exact USDC async RedeemQueue implementation", "https://eth.blockscout.com/api/v2/smart-contracts/0x000000000c139266ba06170ed1deaca6d11903c1", ["route", "access", "fees", "settlement"]),
       sourceRef("Exact USDC SyncRedeemQueue implementation", "https://eth.blockscout.com/api/v2/smart-contracts/0x0000000038801c7281284f8f68b80b679f64a074", ["route", "capacity", "fees"]),
     ],
-    notes: [
-      "The direct producer observes the actual Mellow modular-vault queues, distinct from Ember eEARN; no ERC-4626 or nonexistent live-reserves adapter is required.",
-      "USDC async queue 0x9e36a74fe278906a76e7615263e46a83fc40c47f locks holder shares and claim(receiver,timestamps) pays only funded processed batches belonging to the caller. Burn pause, global lockup and account blacklisting remain applicable.",
-      "USDC sync queue 0xe0eee7e956a94bd00546d9ca07e5012f11a5059d requires a usable oracle report, liquidity and rolling-limit headroom. That rolling limit was set to zero at Ethereum block 26549340 (2026-12-03) and still read zero at block 26688780 (2026-12-22), so sync redemptions revert unless the limit is raised. Its maxAge=86400 is price staleness, not settlement; the API average 216000 seconds (60 hours) is not a maximum. No full-supply, zero-capacity, fixed fee or measured-unwind credit is inferred.",
-    ],
   }),
   "strusd-tori": defineQueueRedeemConfig({
     accessModel: "permissionless-onchain",
@@ -186,11 +167,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRefFull("Verified StakedTrUSD implementation", "https://eth.blockscout.com/api/v2/smart-contracts/0x6561272e3ebc9f2e07cdb12b7c474db9132b977a"),
       sourceRef("Tori holder-binding eligibility and suspension terms", "https://docs.tori.finance/legal/trusd-terms.md", ["access"]),
       sourceRef("Tori native and bridged deployments", "https://docs.tori.finance/resources/contracts.md", ["route"]),
-    ],
-    notes: [
-      "Native Ethereum cooldown/unstake entrypoints are callable by any unblocked holder; the vault has no customer whitelist. This describes contract execution only: the terms exclude acquisition by EU, EEA and U.S. residents or entities with registered offices there, and permit staking suspension. Holder eligibility therefore remains issuer-discretionary. Bridged shares must return to Ethereum; parent trUSD repurchase is a separate KYC-approved discretionary rail.",
-      "The seven-day cooldown observed at Ethereum block 26197398 (2026-10-15T10:44:47Z) is mutable up to 90 days, not a permanently fixed settlement SLA. The aggregate 1e18-share floor is not a holder-wide economic redemption minimum.",
-      "The configured erc4626-single-asset reader measures fresh native idle trUSD, capped by current convertible share backing. Separate cooldown-silo assets already fund burned claims and are not additive available capacity for new requests. No static full-supply fallback is configured.",
     ],
   }),
   "syrupusdg-maple": defineQueueRedeemConfig({
@@ -219,7 +195,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-12-22)", "https://eth.blockscout.com/api/v2/smart-contracts/0x9dafee2bfc8eeb46c4fa80c998bc0c7e4804c644", ["route", "fees"]),
       sourceRef("Maple Interface Terms section 1.4 (reviewed 2026-10-05)", "https://docs.maple.finance/legal/interface-terms-of-use-syrupusdc-and-syrupusdt.md", ["fees"]),
     ],
-    notes: ["Deposits are permissioned on chain; redemption requests are currently open to any holder, though the pool delegate and protocol admins can gate or remove them. Published interface jurisdiction restrictions apply, including exclusions for the United States and Australia. The configured erc4626-single-asset reader measures fresh idle USDG but does not infer FIFO allocation, funded processing throughput or queue completion from that balance. No holder minimum, 10% queue buffer, DEX capacity or static fallback is inferred, and the FAQ 30-day operational maximum is not treated as a guarantee because the risk disclosures state there is no guaranteed maximum withdrawal period."],
   }),
   "susdat-saturn": defineQueueRedeemConfig({
     reviewedAt: "2026-10-07",
@@ -252,7 +227,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Saturn sUSDat overview (reviewed 2026-10-07)", "https://saturncredit.gitbook.io/saturn-docs/solution/susdat-overview.md", ["route", "access", "fees", "settlement"]),
       sourceRef("Native WithdrawalQueueERC721 implementation (reviewed 2026-10-07)", "https://sourcify.dev/server/v2/contract/1/0xdaf6f8523d7a707d173a12041e1523fdf1373f23?fields=sources,abi,runtimeMatch", ["route", "access", "fees", "settlement"]),
     ],
-    notes: ["Native sUSDat requests escrow shares, operators process against available USDat, and the request owner claims USDat. Pauses and restrictions apply. Neither the runbook schedule nor idle assets establish funded request capacity or a final-completion SLA; this is not the USDat primary-market route."],
   }),
   "susdx-axis": defineQueueRedeemConfig({
     reviewedAt: "2026-10-05",
@@ -270,7 +244,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Axis asynchronous servicing", "https://docs.axis.to/risk/custody-liquidity-risk.md", ["route", "capacity", "access", "settlement"]),
       sourceRef("Axis terms of service", "https://www.axis.to/terms-of-service", ["fees", "settlement"]),
     ],
-    notes: ["Native Ethereum StakedUSDx 0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4 burns shares on requestRedeem and reserves USDx inside the vault. A redemption-servicer must call serviceRedemptions before withdraw/redeem can claim. Read accountedAssets, pendingRedeemAssets and claimableRedeemAssets separately; there is no separate silo or instant ERC-4626 capacity proof."],
   }),
   "alusd-alchemix": (() => {
     const sourcifyTargets = [
@@ -347,15 +320,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
           "access",
           "settlement",
         ]),
-      ],
-      notes: [
-        "On-chain state pinned 2026-12-02 via Dwellir RPC (Ethereum block 26544304 0x89f1a44e00f7faf48c313c5cd4ee9adf27e81c97b037379e53111d942b4355d0 / 18:43:35Z, Optimism block 160319128 0x1d896516260e70b773b8d7c6801ba599d3f561354554113c2be4a9484a4738bb / 18:43:53Z, Arbitrum block 529534542 0xa79ee9fc1cbac7385455213705c22bfc5707cc21d9432836a86645425dcda73a / 18:44:01Z) and independently reproduced by Pharos on 2026-12-03 from an issuer-affiliated Alchemix contributor submission (t0rbik, Discussion #2219, PR #2501)",
-        "V3 Transmuter rail (Ethereum 0x2584e8b0616b3e750492c9629a3b27679c410cb9; Optimism and Arbitrum 0x693b7594ae0633d9c5574d0da46a040f92f5b281; identical direct-deployment runtime bytecode, 3-of-7 Safe 1.3.0 admin on each chain, no pause switch on createRedemption/claimRedemption). Any holder escrows alUSD in the Transmuter and, as the position vests, claims MYT vault shares worth the vested alUSD at the vault's share price; the vested alUSD is burned at claim. The route is permissionless and needs no debt position",
-        "The payout is chain-specific mixUSDC MYT shares from distinct Morpho VaultV2 contracts (Ethereum 0x9b44efca3e2a707b63dc00ce79d646e5e5d24ba5, Optimism 0xaf510a560744880410f0f65e3341a020fbc2ca41, Arbitrum 0xeba62b842081cef5a8184318dc5c4e4aaca9f651), not USDC. Converting MYT to USDC is a second step through the MYT vault and depends on its strategy liquidity, so the outputs are recorded as chain-qualified untracked receipts and not aliased to usdc-circle. Any bad-debt haircut is burned first; if a non-reverting Alchemist redemption supplies fewer MYT shares than the post-haircut claim, the post-haircut shortfall is returned as alUSD (a reverting downstream call reverts the entire claim)",
-        "Nominal vesting terms for new positions at the 2026-12-02 blocks: about 120.8 days on Ethereum (870,000 blocks), 90 days on Optimism (3,888,000 blocks), and 152.2 days on Arbitrum (1,095,750 L1-clock blocks); two pre-existing positions opened under earlier longer settings still had up to ~157.5 days remaining at those blocks. A position can be claimed early for the vested share; the unvested alUSD is returned less the live exitFee",
-        "New stakes must satisfy totalActiveLocked + amount <= depositCap and totalLocked + amount <= totalSyntheticsIssued. Room left at the 2026-12-02 blocks: Ethereum 49,816.13 alUSD (cap 2,700,000, active 2,650,183.87), Optimism 0 (cap 300,000, active 300,000.00), Arbitrum 10,064.80 (issuance 26,070.78, totalLocked 16,005.98; the cap of 36,043 is not the binding limit). These figures are context only; they move when the admin changes a cap, when stakes are created, claimed or poked, and when V3 issuance changes",
-        "Legacy V2 Transmuters across Ethereum, Optimism, and Arbitrum report isPaused() false and hold zero underlying directly, while their shared V2 TransmuterBuffers (Ethereum 0x1eed2dbeb9fc23ab483f447f38f289ca15f79bac, Optimism 0xe99a9a717c60f9639b235ede422c27d60fbeb3b9, Arbitrum 0x00e33722ba54545667e76a18ce9d544130eeabcc) still hold small residual buffer balances (~21.8k across DAI/USDC/USDT/FRAX on Ethereum, ~19.9k on Optimism, ~0.8k on Arbitrum, alongside smaller totalBuffered amounts awaiting distribution). However, the deployed V2 Alchemist implementations unconditionally revert on harvest, repay, and liquidate following the April 2026 V3 migration, so V2 is deprecated with residual buffer balances only and no new collateral flow, and is retired from the modeled route",
-        "As of 2026-12-02 Arbitrum V3 is being wound down under AIP-124; its Transmuter is included because it still holds 22 outstanding positions (totalLocked 16,005.98 alUSD, totalActiveLocked 15,995.98 alUSD)",
       ],
     });
   })(),
@@ -434,12 +398,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
           "settlement",
         ]),
       ],
-      notes: [
-        "On-chain state pinned 2026-12-02 at Base block 65076908 (0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206 / 10:02:37Z), independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496).",
-        "Verified Base Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba (exact Sourcify match, solc 0.8.28, runtime Keccak 0xbe4a…42b08 — distinct compiler build from Eth/OP/Arb 0xa18f…889f with identical verified Transmuter.sol source; 3-of-7 Safe admin 0x24E9cbB9DdDa1247ae4b4eEEE3C569A2190ac401, no pause switch on createRedemption/claimRedemption). Nominal new-position term is 28 days (12,096,000 Base blocks at 200 ms).",
-        "Payout is in Base mixUSDC MYT shares from Morpho VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467 (recorded as chain-qualified untracked receipt asset:base:mixusdc), not USDC. The MYT-to-USDC vault exit is a separate hop that this route does not model.",
-        "transmutationFee (0 bps at review) and exitFee (100 bps on unvested alUSDb) are both admin-mutable up to 10,000 bps and read live at claim. Bad debt in the Alchemist scales the transmuted amount down pro rata at claim; if a non-reverting Alchemist redemption supplies fewer MYT shares than the post-haircut claim, the unpaid remainder is returned as alUSDb (a reverting downstream call reverts the entire claim).",
-      ],
     });
   })(),
   "iusd-infinifi": defineQueueRedeemConfig({
@@ -489,14 +447,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "settlement",
       ]),
     ],
-    notes: [
-      "At Ethereum block 25899375 the DirectDepositor and AsyncRedeemer whitelists were disabled and both sanctions checks were enabled. The current on-chain route is permissionless for addresses that pass those checks, while the Risk Manager retains authority to re-enable either whitelist.",
-      "The reviewed AsyncRedeemer sanctions-check implementation advances sequential request IDs and charges no redemption fee, but the Machine Terms provide no contractual queue priority and no perpetual zero-fee covenant.",
-      "A DUSD buyback request is not a contractual redemption right, may remain unfilled indefinitely, and has only a 48-hour minimum finalization delay rather than a maximum settlement SLA.",
-      "The access model records the currently executable contract path. Holder eligibility remains issuer-discretionary because the published Machine Terms retain Verified-User admission, suspension, and revocation, with no promised appeal SLA. U.S. persons and other Prohibited Persons or Jurisdictions are ineligible, and EU/EEA-originating transactions may be refused.",
-      "Settlement is available only in Ethereum USDC after the operator frees accounting-token liquidity; there is no committed alternate settlement asset, and the operator may cease the Machine without notice.",
-      "Fresh Makina route telemetry computes currently available queue liquidity as max(0, the Machine's idle Ethereum USDC minus the USDC liability of DUSD shares locked in the AsyncRedeemer). Because finalization is operator-batched and has no proven maximum completion bound, an open route is published as unproven settlement capacity rather than a measured zero-capacity exit. If the same-block onchain proof fails validation, the route remains missing-capacity rather than falling back to AUM, full supply, deployed positions, or a static ratio.",
-    ],
   }),
   "usdf-falcon": defineQueueRedeemConfig({
     outputAssetType: "stable-basket",
@@ -522,10 +472,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       ]),
       sourceRef("Falcon transparency API", "https://api.falcon.finance/api/v1/transparency", ["capacity"]),
     ],
-    notes: [
-      "Fresh live reserve metadata scores against Falcon's current stablecoin reserve bucket; redeemed assets are still credited only after the documented 7-day cooldown",
-      "If the Falcon transparency API snapshot is unavailable or stale, the route is intentionally left unrated rather than falling back to a static heuristic buffer",
-    ],
     v9RouteReviewTerms: {
       minRedeemUsd: 10_000,
       reviewedAt: "2026-10-20",
@@ -549,13 +495,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Maple FAQ operational withdrawal timing (reviewed 2026-10-07)", "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/faq", ["route", "settlement"]),
       sourceRef("Maple withdrawal risk disclosure (reviewed 2026-10-07)", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks", ["route", "settlement"]),
     ],
-    notes: [
-      "Maple docs describe onchain `requestRedeem` withdrawals entering FIFO queues processed as liquidity becomes available",
-      "Settlement reviewed 2026-10-07: Maple's FAQ does publish a 30-day operational maximum, but the risk disclosure explicitly states there is no guaranteed maximum withdrawal period. FIFO processing depends on available liquidity; neither the FAQ wording nor the reported average establishes a completion SLA.",
-      "Modeled route excludes secondary-market exits on Uniswap or Balancer and instead scores the documented protocol withdrawal rail",
-    ],
-    telemetrySubject: "the pool's idle USDC balance",
-    settlementConstraint: "the FIFO queue",
   }),
   "syrupusdt-maple": erc4626ReserveTelemetryQueueConfig({
     reviewedAt: REVIEWED_QUEUE_REDEMPTION_AT,
@@ -569,13 +508,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Maple syrupUSDT FAQ operational timing (accessed 2026-10-10; Sol L34SyrupUSDT)", "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/faq.md", ["route", "settlement"]),
       sourceRef("Maple syrupUSDT withdrawal risk disclosure (accessed 2026-10-10; Sol L34SyrupUSDT)", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md", ["route", "settlement"]),
     ],
-    notes: [
-      "Maple docs describe onchain `requestRedeem` withdrawals entering FIFO queues processed as liquidity becomes available",
-      "Settlement sources accessed 2026-10-10 by Sol L34SyrupUSDT: the issuer FAQ explicitly applies a 30-day operational maximum to syrupUSDT, and the withdrawal guide says withdrawals could take up to 30 days. Risk disclosure section 2.3 nevertheless states there is no guaranteed maximum withdrawal period. The operational wording and reported average do not establish a binding completion SLA; FIFO processing remains liquidity-dependent.",
-      "Modeled route excludes secondary-market exits and instead scores the documented protocol withdrawal rail",
-    ],
-    telemetrySubject: "the pool's idle USDT balance",
-    settlementConstraint: "the FIFO queue",
   }),
   "susdai-usd-ai": defineReviewedQueueRedeemConfig("2026-04-04", {
     costModel: documentedVariableFee(
@@ -605,11 +537,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("USD.AI Terms of Service (reviewed 2026-10-07)", "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service", ["route", "fees", "settlement"]),
       sourceRef("USD.AI technical protocol overview (reviewed 2026-10-07)", "https://docs.usd.ai/technical-overview/technical-protocol-overview", ["route", "settlement"]),
     ],
-    notes: [
-      "Current route models sUSDai as an eventual queued exit back into USDai rather than as an immediate stablecoin redemption rail",
-      "Issuer docs describe a limited instant-liquidity buffer, but Pharos does not assign a numeric immediate-capacity bound until a trustworthy public figure exists",
-      "FIFO window-end processing requires STRATEGY_ADMIN_ROLE and sufficient USDai; the Terms disclaim a guaranteed redemption date. Queue acceptance and the illustrative 30-day window do not establish funded completion.",
-    ],
   }),
   "asusdf-astherus": defineQueueRedeemConfig({
     capacityModel: { kind: "unquantified" },
@@ -620,11 +547,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     docs: [
       sourceRefFull("Aster asUSDF FAQ", "https://docs.asterdex.com/usdf-stablecoin/overview/faqs"),
       sourceRef("Aster Earn asUSDF", "https://docs.asterdex.com/earn/overview/mint-asusdf", ["route"]),
-    ],
-    notes: [
-      "asUSDF is the yield-bearing asToken wrapper over USDF; withdrawals return USDF after the documented T+1 hour / two-hour waiting period.",
-      "Downstream par-exit quality then depends on USDF's own USDT redemption route.",
-      "Capacity correction researched 2026-10-20: no 50% strategy-buffer bound is published in the cited issuer sources; backing balances and documented waiting periods do not prove executable withdrawal capacity.",
     ],
   }),
   "susd1plus-lorenzo": defineQueueRedeemConfig({
@@ -657,11 +579,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Lorenzo website", "https://lorenzo-protocol.xyz/home", ["capacity"]),
       sourceRef("Lorenzo sUSD1+ OTF Redemption Guide (March 27, 2026)", "https://lorenzo-protocol.ghost.io/susd1-otf-redemption-guide/", ["route", "access", "settlement", "fees"]),
     ],
-    notes: [
-      "The March 27, 2026 redemption guide describes bulk settlement in the next NAV cycle, normally 3-6 days. On chain, no Unit NAV has been posted since November 6, 2026 (checked December 22, 2026), so requests made since November 3, 2026 cannot be claimed, and the vault held about 570 USD1 to pay claims.",
-      "Requested shares remain visible but unusable while pending. After two further NAV postings the holder claims with withdraw(), which burns the shares and pays USD1 at the Unit NAV first posted after the request. The request-screen USD1 amount is an estimate, not a fixed payout quote.",
-      "The guide discloses 35% management/performance fees separately from withdrawal fees and a non-exhaustive, mutable geographical exclusion list. No unrestricted access, committed full-supply capacity, or measured stress-notional unwind is inferred.",
-    ],
   }),
   "fxsave-f-x-protocol": erc4626ReserveTelemetryQueueConfig({
     reviewedAt: "2026-10-24",
@@ -691,15 +608,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         ["route", "capacity", "fees", "settlement"],
       ),
     ],
-    notes: [
-      "Standard exit: SavingFxUSD.requestRedeem burns fxSAVE, withdraws the matching fxSP from the Convex staking proxy and calls fxSP.requestRedeem through the holder's LockedFxSaveProxy; claim() then calls fxSP.redeem once unlockAt passes. Both steps are permissionless for the share owner, with no pause or allowlist in either verified implementation.",
-      "The vault holds no idle fxSP: deposits are staked via the Convex staking proxy and released on demand by requestRedeem/redeem, so idle balance is not the redeemable bound. fxSP pays every exit pro rata from its fxUSD and USDC holdings.",
-      "At Ethereum block 26260244 (2026-10-24T04:54:59Z), fxSAVE implementation 0xe4031e271809d20074e4bef1caeefec5f710e8a6 held 0 idle fxSP and 70,450,973 fxSP in gauge 0xed92dde3214c24ae04f5f96927e3be8f8dbc3289 via Convex vault 0x4bfc5292da18e32ed2354350e07e417ce4796f9c (equal to totalAssets); fxSP implementation 0x9cfefd90d4c8428d4cbac9baaa6d52c6ba7897f9 held 70,492,049 fxUSD and 2,715,984 USDC against identical totalYieldToken/totalStableToken accounting, with redeemCoolDownPeriod 3600 s.",
-      "The optional atomic exit (router instantRedeemFromFxSave, or redeem to fxSP then fxSP.instantRedeem) is not the modeled route: it charges instantRedeemFeeRatio on both legs, 1e16 (1%) at block 26260244, bounded on-chain by MAX_INSTANT_REDEEM_FEE 5e16 (5%), plus any converter swap cost.",
-      "redeemCoolDownPeriod is admin-settable up to 7 days and fixes unlockAt when a request is made; re-review the same-day settlement label if the live cooldown exceeds one day.",
-    ],
-    telemetrySubject: "the vault's full fxSP backing released on demand from its Convex staking position",
-    settlementConstraint: "the live fxSP redeemCoolDownPeriod() value published by reserve sync",
   }),
   "witry-brix": defineQueueRedeemConfig({
     reviewedAt: "2026-12-22",
@@ -726,14 +634,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://sourcify.dev/server/v2/contract/1/0x1311052a008bf737ca3d0ce749a5cf8703a7ab8f?fields=sources",
         ["route", "access", "fees", "settlement"],
       ),
-    ],
-    notes: [
-      "Canonical Ethereum cooldownShares/unstake releases iTRY subject to the request-specific cooldownEnd and sender/receiver restrictions. At reviewed block 26122489 cooldownDuration was 300 seconds and MAX_COOLDOWN_DURATION is 90 days; neither is an unconditional final USD completion SLA. A new cooldown resets the accumulated request deadline.",
-      "Fast redeem through the instant redeem forwarder 0x1311052a008bf737ca3d0ce749a5cf8703a7ab8f pays iTRY in the same transaction, without the cooldown, while the Brix admin keeps it enabled. On Ethereum the receiver must be whitelisted for iTRY. cooldownShares/unstake remains the fallback path.",
-      "iTRY redemption is whitelist-gated. On 2026-12-22 the Fast Access Vault was empty with a zero target. In that state a redemption burns iTRY onchain and emits a custodian transfer request, so payment depends on the custodian rather than the contract. The empty vault does not establish exhaustion of other issuer resources.",
-      "The tracked iTRY payout is TRY-denominated. USD capacity requires a same-path valuation and executable liquidity.",
-      "The whitelist applies to iTRY on Ethereum. On MegaETH, iTRY was open to any address that is not blacklisted on 2026-12-23.",
-      "MegaETH redemption additionally requires the Ethereum composer and return bridge; canonical cooldown release does not bound cross-chain completion.",
     ],
   }),
   "stkgho-umbrella-aave": erc4626ReserveTelemetryQueueConfig({
@@ -764,12 +664,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         ["route", "fees"],
       ),
     ],
-    notes: [
-      "stkGHO exits through Aave Umbrella's cooldown and withdrawal-window flow back into GHO rather than through an immediate public stablecoin buffer",
-      "Staked assets remain slashable during cooldown, so the route is modeled as queued eventual redeemability and not as live direct redemption capacity",
-    ],
-    telemetrySubject: "the staking contract's idle GHO-denominated holdings",
-    settlementConstraint: "the cooldown and withdrawal window",
   }),
   "cgusd-cygnus-finance": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
@@ -792,9 +686,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/token-and-contract/cgusd/how-it-works",
         ["capacity"],
       ),
-    ],
-    notes: [
-      "Cygnus docs describe a request-and-claim withdrawal queue represented by NFTs, with normal completion in 5-7 days and no published min/max withdrawal size. On chain, requests are finalized only when an oracle report is posted; the last report was on 2026-10-05 and requests made since then were still pending on 2026-12-22.",
     ],
   }),
   "uty-xsy": defineQueueRedeemConfig({
@@ -842,11 +733,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("XSY UTY overview", "https://xsy-1.gitbook.io/xsy-main/unity-uty-overview.md", ["route"]),
       sourceRef("XSY Accountable dashboard", "https://accountable.xsy.fi/", ["capacity"]),
     ],
-    notes: [
-      "Output re-reviewed 2026-10-02: current YieldPoint documentation and the Base UTY vault's asset() identify Base USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) as the payout asset. UTY-to-USDC redemption is Base-only; spoke holders must bridge UTY to Base before requesting redemption.",
-      "The current getBondingPeriod() is 604800 seconds (7 days), establishing the async request's minimum unlock delay, not a guaranteed completion SLA. redeemById pays from the on-chain USDC buffer; current executable capacity remains unverified; the verified vault code charges no redemption fee. The small-amount instant extension does not establish a same-notional stress exit.",
-      "Capacity is unquantified: at Base block 74127468 (2026-12-23) the vault held about 1,242 USDC above pending requests, the instant path was off, and redemptions wait seven days for the operator to fund them. Current asset and hedge composition is not itemized.",
-    ],
   }),
   "avusd-avant": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
@@ -884,10 +770,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         ),
       ],
     },
-    notes: [
-      "Avant documents avUSD redemption into USDC through a signed request that Avant processes and settles automatically, often within hours and taking up to seven days depending on liquidity and other conditions; the avUSD must stay in the holder's wallet until then",
-      "The conditional waiting period is not an independently proven maximum to completed same-notional output. V9 retains an explicit settlement gap",
-    ],
   }),
 
   "yzusd-yuzu": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
@@ -906,9 +788,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=contract&action=getsourcecode&address=0x8e02392855a51d9d5d18d71a7cfc731f56c68ea5",
         ["fees"],
       ),
-    ],
-    notes: [
-      "Yuzu documents primary minting and redemption for eligible KYC / AML-cleared investors; current model treats that rail as a reviewed queued exit rather than assuming continuously available public stablecoin liquidity",
     ],
   }),
   "usdat-saturn": defineQueueRedeemConfig({
@@ -933,10 +812,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     docs: [
       sourceRef("Saturn USDat mint and redeem (reviewed 2026-10-09)", "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md", ["route", "access", "fees", "settlement"]),
       sourceRef("Saturn FAQ on mint and redeem costs (reviewed 2026-12-24)", "https://saturncredit.gitbook.io/saturn-docs/get-started/saturn-faqs", ["fees"]),
-    ],
-    notes: [
-      "Primary minting and direct PYUSDx wrapping remain whitelisted flows. The separate Ethereum USDat-to-USDC holder route explicitly permits requests without Saturn address whitelisting; supported-wallet and jurisdiction eligibility are not an any-holder guarantee.",
-      "M0 OrderBook escrows submitted USDat, approved solvers pay USDC and partial fills are possible. Secondary-market Curve swaps remain a separate exit. The quoted route-cost guard excludes wallet gas and does not restore executable capacity or final settlement bounds.",
     ],
   }),
   "usdrif-rif": defineReviewedQueueRedeemConfig(REVIEWED_PHASE_4_COVERAGE_AT, {
@@ -967,11 +842,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://rootstock.blockscout.com/api/v2/smart-contracts/0x8d7a31357ba29fecd3e6ce5b6110a2a28f619c97",
         ["route", "settlement"],
       ),
-    ],
-    notes: [
-      "Settlement review 2026-10-07: at Rootstock block 9304993 (2026-10-07T15:41:38Z), legacy MoCSettlement getters revert because the protocol migrated to V2; its old 90-day target is not a current USDRIF payout maximum.",
-      "The RIF bucket queue 0x47f5014115d3bb29b20b5168ee75050d6f8c3bf1 at the same block uses implementation 0x8d7a31357ba29fecd3e6ce5b6110a2a28f619c97 and min/max operation waits of 1/6 blocks. These are execution-eligibility thresholds, not deadlines: guarded batch execution and failed operations leave final payout unbounded. Keyless pinned RPC: https://public-node.rsk.co.",
-      "The RIF bucket flux capacitor limits redemption size: on 2026-12-22 (Rootstock block 9519451) mint and redeem volume shared a 2,000,000 RIF allowance that decays over 24 hours (about 72,000 USDRIF at that RIF price), and a larger single redemption reverts. Governance can change the limit. Redemption also reverts if bucket coverage is at or below the 2x protected threshold.",
     ],
   }),
   "apyusd-apyx": defineReviewedQueueRedeemConfig("2026-12-22", {
@@ -1016,12 +886,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRefFull("apyUSD active vault source (implementation pinned at Ethereum block 26140624)", "https://eth.blockscout.com/address/0xfD616567EcC1607F61073951A1E822F7315bB112?tab=contract"),
       sourceRefFull("UnlockReceipt claim and bounded fee source (implementation pinned at Ethereum block 26140624)", "https://eth.blockscout.com/address/0x54F1c7fFe10bC392f08AE9432A7e21a6E86bB982?tab=contract"),
     ],
-    notes: [
-      "The specialized observer bounds newly funded UnlockReceipts from currently idle apxUSD, excluding existing receipt escrow and vested yield. Owner claims begin after the current three-day minimum; the current zero receipt-fee target is 20 days. Governance curve changes also apply to existing receipts, with a hard 90-day maximum. This is queued, not atomic, and all-in gas and downstream apxUSD valuation remain unproven.",
-      "Failed receipt guards or unavailable same-run apxUSD valuation leave direct capacity unavailable; generic asynchronous reserve idle cash is not a fallback.",
-      "Any holder can redeem apyUSD for apxUSD through the queue; only deny-listed addresses are refused. Redeeming apxUSD itself with the issuer still needs approval.",
-      "UnlockReceipt, which holds the apxUSD of pending redemptions, is upgradeable. On 2026-12-23 the 4-of-6 Apyx admin Safe could reassign its upgrade permission with no enforced delay, while the same change on the vault carries a three-day delay.",
-    ],
   }),
   "savusd-avant": erc4626ReserveTelemetryQueueConfig({
       reviewedAt: REVIEWED_YIELD_COVERAGE_WAVE_AT,
@@ -1042,11 +906,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
           ["settlement", "capacity"],
         ),
       ],
-      notes: [
-        "The one-day cooldown is set by the vault admin, who can change it to any length up to 90 days and has repeatedly shortened it to 60 seconds for brief windows in December 2026. Holders cannot rely on the shorter wait.",
-      ],
-      telemetrySubject: "the staking vault's idle avUSD balance",
-      settlementConstraint: "the one-day cooldown",
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["settlement"],
@@ -1081,11 +940,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       ]),
       sourceRef("Strata FAQ (reviewed 2026-10-07)", "https://docs.strata.markets/resources/faqs", ["route", "access", "fees", "settlement"]),
     ],
-    notes: [
-      "Strata's FAQ states that anyone can mint and redeem through the fully permissionless protocol, subject to jurisdiction compliance; the any-holder cohort does not waive those restrictions.",
-      "Holder-selected sUSDe and USDe payouts are mutually exclusive, not a basket. Both currently settle in the redeeming transaction: the senior sUSDe cooldown is zero, and Ethena's sUSDe cooldown has been zero since 2026-11-26, so Strata redeems sUSDe for USDe directly. If Ethena restores a cooldown, the USDe payout returns to a request and claim flow.",
-      "Separate output-bound executable observations must retain their shared Strata resources. The existing idle underlying telemetry is not a two-output basket quote and must not establish a branch's settlement or capacity.",
-    ],
   }),
 
   "hbusdt-hyperbeat": defineReviewedQueueRedeemConfig("2026-12-23", {
@@ -1099,10 +953,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Hyperbeat retired products", "https://docs.hyperbeat.org/resources/retired-products", ["route"]),
       sourceRef("Hyperbeat WithdrawalQueueMultiAsset contract", "https://hyperevmscan.io/address/0xa5aaed97162dea2ddd1f33144bba94a12a4bc16c#code", ["route", "access", "fees", "settlement"]),
       sourceRef("Hyperbeat addresses", "https://docs.hyperbeat.org/resources/addresses", ["route"]),
-    ],
-    notes: [
-      "Since November 18, 2026 holders call instantWithdraw on Hyperbeat's WithdrawalQueueMultiAsset (0xa5aaed97162dea2ddd1f33144bba94a12a4bc16c, HyperEVM), which burns hbUSDT and pays Hyperbeat USD+ (masterUSD, 0x9065e3153b1393bb5f76520cdc1e08e49eb04b03) at the hbUSDT share rate. USD+ is then withdrawn to USDC through its own queue, so the route stays queued until USDC arrives and no maximum delay is documented.",
-      "Queued hbUSDT requests are disabled and the earlier Midas redemption contract 0xC898a5cbDb81F260bd5306D9F9B9A893D0FdF042 is paused, so USDT0 is not a current output.",
     ],
   }),
   "busd0-usual": defineReviewedQueueRedeemConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
@@ -1146,10 +996,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0",
       ),
     ],
-    notes: [
-      "Before June 11, 2028 (Usd0PP.getEndTime() = 1844335800, 2028-06-11T11:30:00Z), 1:1 redemption requires recombining bUSD0 with rt-bUSD0 or paying the USUAL fee; bUSD0-only redemption is modeled as documented-bound eventual capacity settling at maturity (48,943,800s from 2026-11-23T00:00Z)",
-      "Secondary-market exits, the governance floor redemption (0.92 floor) and the USUAL-fee early exit are excluded from the modeled route",
-    ],
   }),
   "mai-qidao": defineReviewedQueueRedeemConfig("2026-12-24", {
     holderEligibility: "any-holder",
@@ -1176,10 +1022,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("QiDao contract registry", "https://docs.mai.finance/docs/functions/smart-contract-addresses", ["route"]),
       sourceRef("Verified Base Beefy PSM source", "https://basescan.org/address/0x83d41737d086033a9c3ace2f1ad9350d7d91cf02#code", ["route", "capacity", "access", "fees", "settlement"]),
       sourceRef("Verified Base Morpho PSM source", "https://basescan.org/address/0x88960e693CE3bd88e8b46450097aB9Ec25b6cd4C#code", ["route", "capacity", "access", "fees", "settlement"]),
-    ],
-    notes: [
-      "Any holder can lock MAI in one of the three PSMs on Base and claim USDC after 3 days. Each address can have one pending request per PSM.",
-      "Capacity is the USDC those PSMs can pay minus requests already queued. The PSM on Polygon (USDC) and the one on Linea (DAI) pay out the same way but are not counted, so the measured amount is a lower bound.",
     ],
   }),
   "usdm-monetrix": defineQueueRedeemConfig({
@@ -1220,12 +1062,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "access",
       ]),
     ],
-    notes: [
-      "USDM requestRedeem transfers USDM to the vault, records a 1:1 escrow obligation and stores request-specific cooldownEnd. claimRedeem burns the transferred USDM and calls escrow payOut after that request's cooldown; a later config change does not rewrite its stored cooldownEnd.",
-      "HyperEVM block 47935956 (2026-10-07T20:58:46Z), observed 2026-10-07T21:00:18.938Z via https://api-hyperliquid-mainnet-evm.n.dwellir.com, records redeemCooldown() of 172800 seconds (two days), not the guide's three-day text. This mutable minimum is not a completion maximum.",
-      "At that pinned block, escrow owed 46,899.380174 USDC but held 45,946.339767 USDC, a 953.040407 USDC shortfall. Fresh observer balances and obligations are diagnostics only: operator funding, existing requests and separate user/operator pause flags prevent a new-holder capacity or completion guarantee. No 10%-ratio fallback or blanket closed-route claim is inferred.",
-      "A separate InstantRedeem contract (0xaa556b9755C249F9B6b98F89dd20C5D4997B8F32, implementation 0xf90624991d13ed3b66470d5a0babc7f78a7c4ae4) lets any holder exchange USDM for USDC atomically for a 30 bps fee (governor-adjustable up to 1,000 bps), minimum 100 USDM, only up to the USDC held in its buffer (3,002 USDC at HyperEVM block 54617993). It is a small buffer-limited shortcut, not capacity for the full supply.",
-    ],
   }),
   "usdv-delpho": defineQueueRedeemConfig({
     outputAssetType: "stable-basket",
@@ -1264,12 +1100,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "settlement",
       ]),
     ],
-    notes: [
-      "outputAssets (usdc-circle, usdt-tether) is scoped to the Stablecoin market (HyperEVM USDC and USDT0); the separate HYPE/kHYPE market pays HYPE/kHYPE collateral and is not covered by this stable-basket output mapping.",
-      "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle (epochDuration = 86,400s, withdrawalRequestCutoff = 43,200s, withdrawalWaitEpochs = 1); requests in the final 12 hours of an epoch settle in the next epoch (maximum 48 hours = 172,800s).",
-      "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps, 10,000 USDV/day cap) is outside this queued route.",
-      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had one borrower, owing 3,000 USDV against kHYPE, at the 2026-12-24 check.",
-    ],
   }),
   "rcusd-r25": defineQueueRedeemConfig({
     accessModel: "whitelisted-onchain",
@@ -1294,11 +1124,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("rcUSD redemption agreement on aggregate face value of delivered tokens (October 15 2025)", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf", ["route", "capacity", "access", "settlement", "fees"]),
       sourceRef("rcUSD purchase agreement, October 15 2025", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/2.%20rcUSD%20Purchase%20Agreement.pdf", ["route", "access"]),
       sourceRef("R25 rcUSD whitelist vault on Sui (read 2026-12-23)", "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c", ["route", "access", "settlement", "fees"]),
-    ],
-    notes: [
-      "Eligibility requires non-US status, permitted jurisdiction and issuer-satisfaction KYC. Token delivery must also satisfy the issuer. A transferee's token balance alone does not establish redemption access.",
-      "Redemption executes on Sui: whitelisted wallets burn rcUSD in R25's vault contract for USDC 1:1, with no deducted fee. On 2026-12-23 the contract set no minimum and capped instant payout at 10,000 rcUSD per wallet per day; R25 can change both. Requests above the instant limits become a claim ticket that matures at 07:00 UTC on a later day.",
-      "The purchase agreement states that tokens are not secured by issuer assets. Current reserves, staked rcUSDp TVL and total circulating rcUSD do not establish executable USDC capacity. The aggregate face value of eligible tenders supports eventual capacity.",
     ],
   }),
   "tbill-openeden": defineQueueRedeemConfig({
@@ -1334,9 +1159,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("OpenEden TBILL Investor Onboarding", "https://docs.openeden.com/tbill/investor-onboarding", [
         "access",
       ]),
-    ],
-    notes: [
-      "KYC-whitelisted accredited/professional investors redeem TBILL for USDC via the FIFO vault redemption queue (minimum 1 USDC), typically processed on the next U.S. business day at prevailing NAV net of the transaction fee (5 bps, or 10 bps while the vault's weekend flag is on).",
     ],
   }),
 };

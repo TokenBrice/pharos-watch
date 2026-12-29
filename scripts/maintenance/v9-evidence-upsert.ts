@@ -14,7 +14,7 @@ import { V9EvidenceGapClassificationSchema, V9EvidenceCauseScopeSchema, v9Eviden
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
-  compileRegistry, emptyShard, evidenceKey, loadShards, rowsOf, TABLES, V9_ROOT,
+  compileRegistry, emptyShard, evidenceKey, loadShards, rowsOf, sortRowsByNaturalKey, TABLES, V9_ROOT,
   type Registry, type Row, type Shards,
 } from "../build-data/build-safety-score-v9-sharded-registries";
 
@@ -32,14 +32,6 @@ const USAGE = `Usage: npm run v9:evidence -- --collection entries|incidents|nega
 Supply expanded rows with inline evidence. Batches are ordered, nonempty JSON arrays.
 Gap IDs are optional. Retirement needs reviewedAt, reviewer and reason.
 Dry-run is the default. Rebuild refreshes only the evaluation build and its dependencies.`;
-
-function nextOrder(shards: Shards, field: string) {
-  let next = 0;
-  for (const shard of shards.values()) {
-    for (const row of rowsOf(shard, field)) next = Math.max(next, Number(row._order) + 1);
-  }
-  return next;
-}
 
 function identity(collection: Collection, row: Row): string {
   switch (collection) {
@@ -64,7 +56,6 @@ function bindObservations(shards: Shards, asset: string, row: Row) {
     if (!(field in row)) continue;
     const known = new Map([...shards].flatMap(([owner, shard]) =>
       rowsOf(shard, table).map((item) => [item.id, { owner, item }] as const)));
-    let order = nextOrder(shards, table);
     const occurrences = new Map<string, number>();
     const values = z.array(z.unknown()).parse(row[field]);
     row[ref] = values.map((value) => {
@@ -74,15 +65,20 @@ function bindObservations(shards: Shards, asset: string, row: Row) {
       const id = occurrence === 1 ? base : `${base}:${occurrence}`;
       const existing = known.get(id);
       if (!existing) {
-        rowsOf(shards.get(asset)!, table).push({ _order: order++, id, value });
+        const assetRows = rowsOf(shards.get(asset)!, table);
+        const item: Row = { id, value };
+        assetRows.push(item);
+        sortRowsByNaturalKey(table, assetRows);
+        known.set(id, { owner: asset, item });
       } else if (stableJsonStringifyV1(existing.item.value) !== stableJsonStringifyV1(value)) {
         throw new Error(`Observation collision ${id}`);
       } else if (existing.owner !== asset && existing.owner !== "global") {
         const home = shards.get(existing.owner)!;
         home[table] = rowsOf(home, table).filter((item) => item !== existing.item);
         const shared = rowsOf(shards.get("global")!, table);
-        if (shared.some((item) => item._order === existing.item._order)) existing.item._order = order++;
         shared.push(existing.item);
+        sortRowsByNaturalKey(table, shared);
+        known.set(id, { owner: "global", item: existing.item });
       }
       return id;
     });
@@ -125,12 +121,13 @@ function upsert(shards: Shards, collection: Collection, input: unknown) {
     }
   }
   if (collection === "entries" || collection === "negativeReviews") bindObservations(shards, asset, row);
-  const updated = { _order: previous?._order ?? nextOrder(shards, collection), ...row };
+  const updated = { ...row };
   if (previous && stableJsonStringifyV1(previous) === stableJsonStringifyV1(updated)) {
     return { asset, key, action: "unchanged" };
   }
   if (previous) rows[index] = updated;
   else rows.push(updated);
+  sortRowsByNaturalKey(collection, rows);
 
   // Retire only replaced references that no other row (including retired or
   // provider reviews) still uses. Never mutate an observation in place.

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { V9ReasonCodeSchema, type V9ReasonCode } from "./safety-score-v9";
+import { V9ReasonCodeSchema, type V9ReasonCode } from "./safety-score-v9-vocabulary";
 import { V9EvidenceCauseSchema, type V9EvidenceCause, type V9ScoringDisposition } from "./safety-score-v9-causes";
-import type { V9EvidenceResponsibility } from "./safety-score-v9-facts";
+import type { V9EvidenceResponsibility } from "./safety-score-v9-fact-primitives";
 import type { V9PublicEvidenceFactWire } from "./safety-score-v9-public-trace";
 import { V9EvidenceResponsibilitySchema } from "./safety-score-v9-fact-primitives";
 

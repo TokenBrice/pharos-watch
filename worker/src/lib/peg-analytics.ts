@@ -1,7 +1,7 @@
 import {
   DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
   DEPEG_EVENT_MIN_SUPPLY_USD,
-} from "@shared/lib/depeg-config";
+} from "@shared/lib/depeg-operational-config";
 import { classifyOpenIncidentTier } from "@shared/lib/active-depegs";
 import type { OpenIncidentTier } from "@shared/lib/classification/depeg";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";

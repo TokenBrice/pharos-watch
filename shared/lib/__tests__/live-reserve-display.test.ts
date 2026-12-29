@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inferReserveDisplayBadgeKindFromEvidenceClass } from "../live-reserve-adapter-descriptors";
+import { inferReserveDisplayBadgeKindFromEvidenceClass } from "../live-reserve-adapter-metadata";
 
 describe("live-reserve display badge inference", () => {
   it("fails closed instead of classifying unknown evidence as live", () => {

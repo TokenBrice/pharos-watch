@@ -1,5 +1,5 @@
 import { formatPercentFromRatio } from "@shared/lib/format";
-import { getLiveReserveAdapterMaxUnknownExposurePct } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMaxUnknownExposurePct } from "@shared/lib/live-reserve-adapter-metadata";
 import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import { accountableInstant, EXPOSURE_SPLIT_TIMELINE_MAX_GAP_SECONDS } from "../../lib/live-reserves/accountable-evidence";
 import { decimalNumberFromBigInt } from "../../lib/bigint";

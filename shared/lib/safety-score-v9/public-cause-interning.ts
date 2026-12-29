@@ -5,7 +5,7 @@ import { publicCauseScoringDisposition } from "../../types/safety-score-v9-publi
 import type { V9EvidenceCause, V9ScoringDisposition } from "../../types/safety-score-v9-causes";
 import { internEvidenceFactPathPrefixes } from "./public-evidence-path-interning";
 import { internV9PublicWitnessTexts } from "./public-witness-texts";
-import { V9ReasonCodeSchema } from "../../types/safety-score-v9";
+import { V9ReasonCodeSchema } from "../../types/safety-score-v9-vocabulary";
 import { V9EvidenceResponsibilitySchema } from "../../types/safety-score-v9-fact-primitives";
 import { V9EvidenceCauseSchema } from "../../types/safety-score-v9-causes";
 const CAUSE_REFS: Record<string, number> = Object.fromEntries(V9EvidenceCauseSchema.options.map((cause, ref) => [cause, ref]));

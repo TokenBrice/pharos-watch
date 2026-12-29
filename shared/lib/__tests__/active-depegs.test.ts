@@ -11,7 +11,7 @@ import {
   selectActiveDepegCoins,
   type RankableOpenIncidentRow,
 } from "../active-depegs";
-import { DEPEG_LONG_RUNNING_AGE_SEC, DEPEG_REESCALATION_WINDOW_SEC } from "../depeg-config";
+import { DEPEG_LONG_RUNNING_AGE_SEC, DEPEG_REESCALATION_WINDOW_SEC } from "../depeg-operational-config";
 import { describeHomepageSupplyCoverage, isHomepageSupplyComplete } from "../homepage-hero-snapshot";
 
 const NOW = 1_800_000_000;

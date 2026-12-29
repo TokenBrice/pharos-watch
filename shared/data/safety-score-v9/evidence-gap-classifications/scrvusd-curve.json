@@ -1,7 +1,6 @@
 {
   "entries": [
     {
-      "_order": 771,
       "id": "uw-scrvusd-curve-1449bae989751546",
       "assetId": "scrvusd-curve",
       "scope": {
@@ -23,7 +22,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 833,
       "id": "source:0cbd184fd1df94f068b9e910",
       "value": {
         "url": "https://sourcify.dev/server/v2/contract/8453/0x646a737b9b6024e49f5908762b3ff73e65b5160c?fields=all",
