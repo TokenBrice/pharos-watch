@@ -214,7 +214,7 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^nik1v5slekrzx5fbi0zan5sk3$''']
 paths = [
-  '''(?:^|/)shared/data/safety-score-v9/reserve-bound-facts-v1\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/reserve-bound-facts(?:-v1|/usdy-ondo-finance)\.json$''',
   '''(?:^|/)\.github/(?:(?:workflows/)?artifacts/safety-score-missing-data-reviewed-ledger\.json|artifacts/safety-score-missing-data-reviewed-ledger/[0-9]{4}\.json)$''',
 ]
 
@@ -274,12 +274,12 @@ paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v
 # issuer page matrixdock.gitbook.io/.../stbt-terms-and-conditions) from STBT's reserve
 # review as well. Same exact value, pinned to that one citing file.
 [[allowlists]]
-description = "Matrixdock publicly linked STBT terms download token in STBT's reserve review"
+description = "Matrixdock publicly linked STBT terms download token in STBT reserve and transfer reviews"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^79d5fd49-deae-41b4-a809-9e1afaa02f32$''']
-paths = ['''(?:^|/)shared/data/stablecoins/domains/reserves/stbt-matrixdock\.json$''']
+paths = ['''(?:^|/)shared/data/(?:stablecoins/domains/reserves|safety-score-v9/transfer-review-overlays)/stbt-matrixdock\.json$''']
 
 # A research excerpt quotes Unitas's published program table verbatim
 # ("USDu Token Mint: <pubkey>"); the word "Token" makes the public Solana mint read
@@ -421,6 +421,61 @@ regexes = [
 ]
 paths = ['''(?:^|/)shared/data/stablecoins/domains/risk-review/usdcx-movement\.json$''']
 
+# Published chain identifiers from the historical transfer reviews, now
+# reintroduced under their per-asset paths. Keep unrelated values detectable.
+[[allowlists]]
+description = "Public transfer deployment identifiers in the migrated asset shards"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = [
+  '''^9rX4yuAirQkm5JC26v3oSfGencsxwjB8kkmgf2dwWe9N$''',
+  '''^6Gst8o3L5uNtkUvhEg23HpDLpYRdNQTgdn1Bc7jnCM5c$''',
+  '''^8db269c3ec630e06ae29f74bc39edd1f87c819f1056206e879a1cd61446a65644d6963726f555344$''',
+  '''^86143388bd056a8f0bab669f78f14873fac8e2dd8d57898cdb725a2d5e2e4f8f$''',
+  '''^hWfiw4mcxT8rnNFkk6fsCQSxoxgZ9yVhB6tyeVcondo$''',
+  '''^5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E$''',
+  '''^f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b6988069555344$''',
+  '''^0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e$''',
+  '''^JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD$''',
+  '''^secret1fl449muk5yq8dlad7a22nje4p5d2pnsgymhjfd$''',
+  '''^BTRR3sj1Bn2ZjuemgbeQ6SCtf84iXS81CS7UDTSxUCaK$''',
+  '''^0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e$''',
+  '''^TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz$''',
+  '''^DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT$''',
+  '''^USDH1SM1ojwWUga67PGrgFWUHibbjqMvuMaDkRJTgkX$''',
+  '''^9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy$''',
+  '''^Ex5DaKYMCN6QWFA4n67TmMwsH8MJV68RX6YXTmVM532C$''',
+  '''^0xf448c3cad413cdf0feb1746d7b057967$''',
+  '''^0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0$''',
+  '''^0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6$''',
+  '''^5ekaHEqpRUXH4RoZVRMErdJE74bibWAzihMtPcjKyceQ$''',
+  '''^2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN$''',
+]
+paths = [
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/brsrv-blackrock\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/chfsafo-spiko\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/djed-coti\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/fusd-freedom-dollar\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/gldon-ondo\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/hyusd-hylo\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/iusd-indigo-protocol\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/iusd-initia\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/jupusd-jupiter\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/silk-shade-protocol\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/uscc-superstate\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdcx-movement\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdd-tron-dao-reserve\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usde-ethena\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdh-hubble\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdu-unitas\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdv-solomon\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/usdxl-last\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/weusd-picwe\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/zarsc-supercoin\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays/zaru-blocktower\.json$''',
+]
+
 # Exact Cardano policy-id + asset-name identifiers, pinned to the published
 # Cardano Foundation token registry in each transfer review's sources.
 [[allowlists]]
@@ -432,7 +487,7 @@ regexes = [
   '''^fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae45655534441$''',
   '''^c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d$''',
 ]
-paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/(?:usda-anzens|usdm-moneta))\.json$''']
 
 # Reviewed 2026-10-04: Spiko's CHF share-class API publishes its native Starknet
 # and Stellar/Soroban registers; TronScan publishes the KGST TRON proxy identity.
@@ -449,7 +504,7 @@ regexes = [
   '''^TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg$''',
   '''^7bxM8cRFZpzonzZtzmrcWHNX1dijrEVU4VkjjtVyBmqE$''',
 ]
-paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/(?:chfsafo-spiko|kgst-kyrgyz-som|wsrusd-reservoir))\.json$''']
 
 # API-key tests use one deliberately synthetic token/secret pair across parser,
 # authentication, and request-gate fixtures. Pin both representations to those
@@ -767,7 +822,7 @@ regexes = [
   '''^AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU$''',
   '''^DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM$''',
 ]
-paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays(?:-v1|/(?:audd-novatti|dusd-standx))\.json$''']
 
 # Frax's public balance-sheet wire capture cites the Solana USDB token mint;
 # `tokenAddress` trips generic-api-key when the gzipped fixture is decoded.
