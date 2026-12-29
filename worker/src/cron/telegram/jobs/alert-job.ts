@@ -1,6 +1,6 @@
 import { TELEGRAM_ALERT_JOB_FAMILIES } from "@shared/lib/telegram-alert-families";
 import { formatUsdPriceAdaptive } from "@shared/lib/format";
-import type { TelegramAlertType } from "@shared/types/status";
+import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import { TELEGRAM_ALERT_POLICY, TELEGRAM_ALERT_TTL_SEC } from "@shared/lib/telegram-delivery-policy";
 import { chunkArray } from "../../../lib/db";
 import { sha256Hex } from "../../../lib/hash";

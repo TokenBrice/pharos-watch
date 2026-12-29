@@ -1,5 +1,7 @@
-import { injectHtmlCsp } from "./csp-inject";
-import { noindexTextNotFoundResponse, withNoindex } from "./noindex";
+import { cloneResponse } from "@shared/lib/http-response";
+import { applyDocumentSecurityHeaders, setOuterCdnNoStore } from "./document-security";
+import { isHtmlResponse } from "./proxy-utils";
+import { noindexTextNotFoundResponse, NOINDEX_HEADER_VALUE } from "./noindex";
 import { rejectIfNotOpsUiOrigin } from "./ops-origin";
 
 export interface OpsAssetHostGateEnv {
@@ -22,11 +24,14 @@ export async function serveOpsAssetWithHostGate({
   }
 
   const asset = await env.ASSETS.fetch(request);
-  // Outer middleware owns GET/HEAD HTML. Other methods bypass it.
-  if (request.method === "GET" || request.method === "HEAD") return withNoindex(asset);
-  return withNoindex(injectHtmlCsp(asset, {
-    method: request.method,
-    cspOptions: { operatorHost: true },
-    noStore: true,
-  }));
+  return cloneResponse(asset, {
+    mutateHeaders(headers) {
+      headers.set("X-Robots-Tag", NOINDEX_HEADER_VALUE);
+      // Outer middleware owns GET/HEAD HTML. Other methods bypass it.
+      if (request.method === "GET" || request.method === "HEAD" || !isHtmlResponse(asset) || asset.status === 304) return;
+      applyDocumentSecurityHeaders(headers, { cspOptions: { operatorHost: true }, format: "html" });
+      setOuterCdnNoStore(headers);
+      headers.set("Cache-Control", asset.status >= 400 ? "no-store" : "private, no-store");
+    },
+  });
 }

@@ -2,7 +2,8 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChartBrush, type BrushedRange } from "./sync";
+import { ChartBrush } from "./chart-brush";
+import type { BrushedRange } from "./sync";
 import { installNoopResizeObserver } from "@/test-utils/frontend";
 
 const DAY = 86_400_000;

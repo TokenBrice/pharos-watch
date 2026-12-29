@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { ChartBrush, MarketDataChartSyncProvider, useMarketDataChartSync } from "@/components/chart-primitives/sync";
+import { ChartBrush } from "@/components/chart-primitives/chart-brush";
+import { MarketDataChartSyncProvider, useMarketDataChartSync } from "@/components/chart-primitives/sync";
 import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
 import {
   DETAIL_MODULE_BODY_CLASS,

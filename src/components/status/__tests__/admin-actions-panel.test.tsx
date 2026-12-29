@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getStatusPageActions } from "@shared/lib/api-endpoints";
+import { getStatusPageActions } from "@shared/lib/api-endpoints/status";
 import { AdminActionExecutionProvider } from "@/components/status/admin-action-execution-provider";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";
 import type { StatusActionRecommendation } from "@/lib/status/action-recommendations";

@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
 import { MethodologyChangelogPage } from "@/components/methodology-history/methodology-changelog-page";
 import { buildPageMetadata } from "@/lib/page-metadata";
+import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import {
   METHODOLOGY_CHANGELOG_REGISTRY,
@@ -18,10 +17,6 @@ interface ChangelogDisplayConfig {
   metadataDescription: (changelog: MethodologyChangelogRegistryEntry) => string;
   breadcrumbName: string;
   lead: (changelog: MethodologyChangelogRegistryEntry) => ReactNode;
-}
-
-interface MethodologyChangelogPageProps {
-  params: Promise<{ slug: string }>;
 }
 
 function standardLead(subject: string) {
@@ -121,58 +116,49 @@ function slugFromPublicPath(publicPath: string): string {
   return match[1];
 }
 
-const CHANGELOG_BY_SLUG = new Map(
-  METHODOLOGY_CHANGELOG_REGISTRY.map((changelog) => [slugFromPublicPath(changelog.publicPath), changelog]),
-);
-
 export const dynamicParams = false;
 
-export function generateStaticParams() {
-  return METHODOLOGY_CHANGELOG_REGISTRY.map((changelog) => ({
-    slug: slugFromPublicPath(changelog.publicPath),
-  }));
-}
+const route = createStaticSlugRoute({
+  paramKey: "slug",
+  pages: METHODOLOGY_CHANGELOG_REGISTRY,
+  getSlug: (changelog) => slugFromPublicPath(changelog.publicPath),
+  metadata: (changelog) => {
+    const display = DISPLAY_CONFIG[changelog.key];
+    return buildPageMetadata({
+      title: display.metadataTitle,
+      description: display.metadataDescription(changelog),
+      canonical: changelog.publicPath,
+    });
+  },
+  missingTitle: "Changelog Not Found",
+  render: (changelog, slug) => {
+    const display = DISPLAY_CONFIG[changelog.key];
+    const routeMeta = CHANGELOG_ROUTE_META[changelog.key];
+    return (
+      <MethodologyChangelogPage
+        breadcrumbName={display.breadcrumbName}
+        path={changelog.publicPath}
+        title={changelog.displayTitle}
+        lead={display.lead(changelog)}
+        entries={changelog.entries}
+        methodologyAnchor={routeMeta.methodologyAnchor}
+        docsPath={routeMeta.docsPath}
+        siblingArchives={getSiblingArchives(slug)}
+        history={{
+          archivePath: (version) => methodologyArchivePath(changelog, version),
+          anchorId: (version) => methodologyHistoryAnchor(changelog, version),
+        }}
+        footerContent={changelog.key === "safety-score" ? <ScoringChangelogSummaryTables /> : undefined}
+        jsonLdIdentifier={buildPharosUrnJsonLdIdentifier(
+          "methodology",
+          changelog.citationId,
+          changelog.currentLabel,
+        )}
+      />
+    );
+  },
+});
 
-export async function generateMetadata({ params }: MethodologyChangelogPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const changelog = CHANGELOG_BY_SLUG.get(slug);
-  if (!changelog) return { title: "Changelog Not Found" };
-
-  const display = DISPLAY_CONFIG[changelog.key];
-  return buildPageMetadata({
-    title: display.metadataTitle,
-    description: display.metadataDescription(changelog),
-    canonical: changelog.publicPath,
-  });
-}
-
-export default async function MethodologyChangelogRoute({ params }: MethodologyChangelogPageProps) {
-  const { slug } = await params;
-  const changelog = CHANGELOG_BY_SLUG.get(slug);
-  if (!changelog) notFound();
-
-  const display = DISPLAY_CONFIG[changelog.key];
-  const routeMeta = CHANGELOG_ROUTE_META[changelog.key];
-  return (
-    <MethodologyChangelogPage
-      breadcrumbName={display.breadcrumbName}
-      path={changelog.publicPath}
-      title={changelog.displayTitle}
-      lead={display.lead(changelog)}
-      entries={changelog.entries}
-      methodologyAnchor={routeMeta.methodologyAnchor}
-      docsPath={routeMeta.docsPath}
-      siblingArchives={getSiblingArchives(slug)}
-      history={{
-        archivePath: (version) => methodologyArchivePath(changelog, version),
-        anchorId: (version) => methodologyHistoryAnchor(changelog, version),
-      }}
-      footerContent={changelog.key === "safety-score" ? <ScoringChangelogSummaryTables /> : undefined}
-      jsonLdIdentifier={buildPharosUrnJsonLdIdentifier(
-        "methodology",
-        changelog.citationId,
-        changelog.currentLabel,
-      )}
-    />
-  );
-}
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

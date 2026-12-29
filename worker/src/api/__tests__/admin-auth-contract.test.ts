@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  DYNAMIC_ENDPOINT_DESCRIPTORS,
-  ENDPOINT_DEFINITIONS,
-} from "@shared/lib/api-endpoints";
+import { DYNAMIC_ENDPOINT_DESCRIPTORS } from "@shared/lib/api-endpoints/dynamic";
+import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints/definitions";
 import { isMutatingAdminGetAllowed } from "@shared/lib/api-endpoints/validation";
 import { route } from "../../router";
 import { getRouteMatch } from "../../routes/registry";

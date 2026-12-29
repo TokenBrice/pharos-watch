@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { ApiKeyCreateResponse, ApiKeyEmailDeliveryCreateResponse, ApiKeyEmailDeliveryStatus, ApiKeyMutationResponse, ApiKeyRotateResponse, ApiKeySummary } from "@pharos/contracts/api-keys";
-import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import type { ApiKeyEmailDeliveryStatus } from "@pharos/contracts/api-keys";
 import { RefreshCw } from "lucide-react";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,32 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { focusElement } from "@/lib/focus-element";
-import { useApiKeyAuditLog, useApiKeyEmailDeliveries, useApiKeys } from "@/hooks/admin-api-hooks";
-import {
-  buildApiKeyExpiryWindow,
-  buildApiKeyInventoryView,
-  buildCreateApiKeyPayload,
-  buildEditableKeyState,
-  buildUpdateApiKeyPayload,
-  DEFAULT_CREATE_KEY_STATE,
-} from "@/lib/api-key-admin-view-model";
-import type {
-  CreateKeyState,
-  EditableKeyState,
-} from "@/lib/api-key-admin-view-model";
-import { useApiKeyInventoryController } from "@/hooks/use-api-key-inventory-controller";
-import {
-  AdminMutationFeedback,
-  AdminMutationReceipt,
-  buildAdminMutationReceiptMetadata,
-  type AdminMutationReceiptMetadata,
-} from "./admin-mutation-feedback";
-import {
-  type AdminMutationIntentExecution,
-  type AdminMutationIntentMode,
-  useAdminMutationIntents,
-} from "./admin-mutation-intent";
+import { AdminMutationFeedback, AdminMutationReceipt } from "./admin-mutation-feedback";
 import {
   ApiKeyInventoryControls,
   ApiKeyInventoryPagination,
@@ -57,14 +30,15 @@ import { cn } from "@/lib/utils";
 import { STATUS_PANEL_SHELL_CLASS } from "@/components/status/page-primitives";
 import { formatStatusTimestamp } from "@/lib/status/dashboard-presentation";
 import { StatusPill } from "./severity-pill";
+import {
+  API_KEY_CREATE_EMAIL_LANE,
+  API_KEY_CREATE_LANE,
+  apiKeyUpdateLane,
+  useApiKeyWorkflows,
+} from "./use-api-key-workflows";
 
-const EMPTY_KEYS: readonly ApiKeySummary[] = [];
-const CREATE_LANE = "api-key:create";
-const CREATE_EMAIL_LANE = "api-key:create-email";
-const EMAIL_OUTCOME_GUIDANCE = "The action may have completed. Inspect the Email deliveries list before starting a new intent. You can retry the same intent to check its outcome.";
-const supersessionNote = (warning: ApiKeyEmailDeliveryCreateResponse["warning"]) => warning === "supersession_failed"
-  ? " Earlier pickup codes for this key could not be revoked and may still work; revoke them under Email deliveries."
-  : "";
+const EMAIL_OUTCOME_GUIDANCE =
+  "The action may have completed. Inspect the Email deliveries list before starting a new intent. You can retry the same intent to check its outcome.";
 
 const DELIVERY_STATUS_CLASS: Record<ApiKeyEmailDeliveryStatus, string> = {
   pending: SEVERITY_TONE_CLASS.sky.pill,
@@ -74,354 +48,64 @@ const DELIVERY_STATUS_CLASS: Record<ApiKeyEmailDeliveryStatus, string> = {
   stale: SEVERITY_TONE_CLASS.caution.pill,
 };
 
-type LifecycleAction = "rotate" | "rotate-email" | "deactivate";
-
-interface PendingLifecycleAction {
-  action: LifecycleAction;
-  apiKey: ApiKeySummary;
-}
-
-interface RevealedToken {
-  label: string;
-  token: string;
-  laneKey: string;
-  execution: AdminMutationIntentExecution;
-}
-
-interface TokenRecovery {
-  label: string;
-  apiKey: ApiKeySummary;
-  recovery: string;
-  origin: HTMLElement | null;
-  execution: AdminMutationIntentExecution;
-}
-
-function updateLane(keyId: number): string {
-  return `api-key:update:${keyId}`;
-}
-
-function lifecycleLane(action: LifecycleAction, keyId: number): string {
-  return `api-key:${action}:${keyId}`;
-}
-
 export function ApiKeysPanel() {
-  const { data, error, isLoading, isFetching, refetch } = useApiKeys();
-  const { executions, runIntent, clear } = useAdminMutationIntents();
-  const [createState, setCreateState] = useState<CreateKeyState>(DEFAULT_CREATE_KEY_STATE);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [deliveriesOpen, setDeliveriesOpen] = useState(false);
-  const deliveriesQuery = useApiKeyEmailDeliveries({ enabled: deliveriesOpen });
-  const [busyKeyId, setBusyKeyId] = useState<number | null>(null);
-  const [createBusyAction, setCreateBusyAction] = useState<"create" | "create-email" | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<{ receipt: AdminMutationReceiptMetadata; message: string } | null>(null);
-  const [pendingLifecycle, setPendingLifecycle] = useState<PendingLifecycleAction | null>(null);
-  const [revealedToken, setRevealedToken] = useState<RevealedToken | null>(null);
-  const [tokenRecovery, setTokenRecovery] = useState<TokenRecovery | null>(null);
-  const [mountedAtSeconds] = useState(() => Math.floor(Date.now() / 1000));
-  const createTriggerRef = useRef<HTMLButtonElement>(null);
-  const detailPanelRef = useRef<HTMLElement>(null);
-  const inventoryWorkbenchRef = useRef<HTMLDivElement>(null);
-  const selectionOriginRef = useRef<HTMLButtonElement | null>(null);
-  const lifecycleOriginRef = useRef<HTMLElement | null>(null);
-  const tokenOriginRef = useRef<HTMLElement | null>(null);
-
-  const keys = data?.keys ?? EMPTY_KEYS;
-  const nowSeconds = data?.generatedAt ?? mountedAtSeconds;
   const {
-    changeExpiryPreset,
-    changeInventoryPage,
-    changeInventoryPageSize,
-    expiryPreset,
-    filterOptions,
-    inventoryQuery,
-    inventoryView,
-    keySummary,
-    resetInventoryView,
-    selectedDraft,
-    selectedKey,
-    selectedKeyId,
-    setDrafts,
-    setSelectedKeyId,
-    updateInventoryQuery,
-    updateSelectedDraft,
-  } = useApiKeyInventoryController(keys, nowSeconds);
-  const auditQuery = useApiKeyAuditLog(selectedKey?.id ?? null);
-  const selectedKeyIdOnPage = selectedKey?.id ?? null;
-  const reconcileStateRef = useRef({ inventoryQuery, expiryPreset, selectedKeyId, keys, nowSeconds });
-  useEffect(() => {
-    reconcileStateRef.current = { inventoryQuery, expiryPreset, selectedKeyId, keys, nowSeconds };
-  }, [expiryPreset, inventoryQuery, keys, nowSeconds, selectedKeyId]);
-
-  useEffect(() => {
-    if (selectedKeyIdOnPage != null) detailPanelRef.current?.focus();
-  }, [selectedKeyIdOnPage]);
-
-  function selectKey(apiKey: ApiKeySummary, origin: HTMLButtonElement) {
-    if (selectedKeyId === apiKey.id) {
-      setSelectedKeyId(null);
-      return;
-    }
-    selectionOriginRef.current = origin;
-    setSelectedKeyId(apiKey.id);
-  }
-
-  function closeKeyDetails() {
-    const origin = selectionOriginRef.current;
-    setSelectedKeyId(null);
-    focusElement(origin);
-  }
-
-  async function refreshInventory() {
-    const result = await refetch();
-    return result?.data;
-  }
-
-  function revealToken(
-    execution: AdminMutationIntentExecution,
-    response: ApiKeyCreateResponse | ApiKeyRotateResponse,
-    action: "created" | "rotated",
-    origin: HTMLElement | null,
-  ) {
-    const label = `${action === "created" ? "Created" : "Rotated"} ${response.key.name}`;
-    const token = typeof response.token === "string" && response.token.trim().length > 0 ? response.token : null;
-    if (!token) {
-      const replayResponse = response as typeof response & {
-        recovery?: unknown;
-        tokenUnavailableOnReplay?: unknown;
-      };
-      setTokenRecovery({
-        label,
-        apiKey: response.key,
-        recovery:
-          typeof replayResponse.recovery === "string"
-            ? replayResponse.recovery
-            : "The plaintext token was not returned. Rotate this identified key to issue a replacement token before using it.",
-        origin,
-        execution,
-      });
-      return;
-    }
-    tokenOriginRef.current = origin;
-    setRevealedToken({
-      label,
-      token,
-      laneKey: execution.laneKey,
-      execution,
-    });
-  }
-
-  async function refreshDeliveries() {
-    setDeliveriesOpen(true);
-    await deliveriesQuery.refetch();
-  }
-
-  async function runCreate(mode: AdminMutationIntentMode, action: "create" | "create-email" = "create") {
-    const email = action === "create-email";
-    const laneKey = email ? CREATE_EMAIL_LANE : CREATE_LANE;
-    setErrorMessage(null);
-    setReceipt(null);
-    const execution = await runIntent({
-      laneKey,
-      mode,
-      buildRequest: () => {
-        const payload = buildCreateApiKeyPayload(createState);
-        return {
-          laneKey,
-          path: email ? API_PATHS.apiKeyEmailDeliveries() : API_PATHS.apiKeys(),
-          body: email ? { ...payload, purpose: "issue", ownerEmail: createState.ownerEmail.trim() } : payload,
-        };
-      },
-      setBusy: (busy) => setCreateBusyAction(busy ? action : null),
-      onError: setErrorMessage,
-    });
-    if (email && execution) {
-      if (execution.status === "succeeded") {
-        const { delivery, warning } = execution.data as ApiKeyEmailDeliveryCreateResponse;
-        setReceipt({ receipt: buildAdminMutationReceiptMetadata(execution), message: `Pickup sent to ${delivery.email} for ${delivery.keyName}.${supersessionNote(warning)}` });
-        setCreateState(DEFAULT_CREATE_KEY_STATE);
-        setIsCreateOpen(false);
-      }
-      await refreshDeliveries();
-      return;
-    }
-    if (execution?.status !== "succeeded") return;
-
-    try {
-      revealToken(execution, execution.data as ApiKeyCreateResponse, "created", createTriggerRef.current);
-      setCreateState(DEFAULT_CREATE_KEY_STATE);
-      setIsCreateOpen(false);
-      await refreshInventory();
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Created API key token could not be shown");
-    }
-  }
-
-  async function runUpdate(apiKey: ApiKeySummary, draft: EditableKeyState, mode: AdminMutationIntentMode) {
-    const laneKey = updateLane(apiKey.id);
-    setErrorMessage(null);
-    setReceipt(null);
-    const execution = await runIntent({
-      laneKey,
-      mode,
-      buildRequest: () => ({
-        laneKey,
-        path: API_PATHS.apiKeyUpdate(apiKey.id),
-        body: buildUpdateApiKeyPayload(draft),
-      }),
-      setBusy: (busy) => setBusyKeyId(busy ? apiKey.id : null),
-      onError: setErrorMessage,
-    });
-    if (execution?.status !== "succeeded") return;
-
-    const response = execution.data as ApiKeyMutationResponse;
-    setDrafts((previous) => ({ ...previous, [apiKey.id]: buildEditableKeyState(response.key) }));
-    setReceipt({
-      receipt: buildAdminMutationReceiptMetadata(execution),
-      message: `Updated ${response.key.name}.`,
-    });
-    const refreshedInventory = await refreshInventory();
-    const latest = reconcileStateRef.current;
-    const reconciledKeys =
-      refreshedInventory?.keys ?? latest.keys.map((key) => (key.id === response.key.id ? response.key : key));
-    const refreshedNowSeconds = refreshedInventory?.generatedAt ?? latest.nowSeconds;
-    const refreshedView = buildApiKeyInventoryView(reconciledKeys, refreshedNowSeconds, {
-      ...latest.inventoryQuery,
-      expiryWindow: buildApiKeyExpiryWindow(latest.expiryPreset, refreshedNowSeconds),
-    });
-    const selectedKeyIsRendered = refreshedView.keys.some((key) => key.id === apiKey.id);
-    if (latest.selectedKeyId === apiKey.id) {
-      if (!selectedKeyIsRendered) {
-        setSelectedKeyId(null);
-        selectionOriginRef.current = null;
-        focusElement(inventoryWorkbenchRef.current);
-      } else {
-        await auditQuery.refetch();
-      }
-    }
-  }
-
-  function requestLifecycle(action: LifecycleAction, apiKey: ApiKeySummary, origin: HTMLElement) {
-    setErrorMessage(null);
-    setReceipt(null);
-    lifecycleOriginRef.current = origin;
-    setPendingLifecycle({ action, apiKey });
-  }
-
-  function closeLifecycleDialog() {
-    const origin = lifecycleOriginRef.current;
-    setPendingLifecycle(null);
-    focusElement(origin);
-  }
-
-  async function runLifecycle(mode: AdminMutationIntentMode) {
-    if (!pendingLifecycle) return;
-    const { action, apiKey } = pendingLifecycle;
-    const laneKey = lifecycleLane(action, apiKey.id);
-    const execution = await runIntent({
-      laneKey,
-      mode,
-      buildRequest: () => ({
-        laneKey,
-        path: action === "rotate-email" ? API_PATHS.apiKeyEmailDeliveries()
-          : action === "rotate" ? API_PATHS.apiKeyRotate(apiKey.id) : API_PATHS.apiKeyDeactivate(apiKey.id),
-        body: action === "rotate-email"
-          ? {
-              purpose: "rotate",
-              apiKeyId: apiKey.id,
-              ...(apiKey.ownerEmail ? { expectedOwnerEmail: apiKey.ownerEmail } : {}),
-              expectedKeyPrefix: apiKey.keyPrefix,
-            }
-          : undefined,
-      }),
-      setBusy: (busy) => setBusyKeyId(busy ? apiKey.id : null),
-    });
-    if (action === "rotate-email" && execution) {
-      if (execution.status === "succeeded") {
-        const { delivery, warning } = execution.data as ApiKeyEmailDeliveryCreateResponse;
-        setReceipt({ receipt: buildAdminMutationReceiptMetadata(execution), message: `Rotation pickup sent to ${delivery.email} for ${delivery.keyName}.${supersessionNote(warning)}` });
-        closeLifecycleDialog();
-      }
-      await refreshDeliveries();
-      return;
-    }
-    if (execution?.status !== "succeeded") return;
-
-    if (action === "rotate") {
-      try {
-        revealToken(execution, execution.data as ApiKeyRotateResponse, "rotated", lifecycleOriginRef.current);
-      } catch (err) {
-        setErrorMessage(err instanceof Error ? err.message : "Rotated API key token could not be shown");
-      }
-    } else {
-      const response = execution.data as ApiKeyMutationResponse;
-      setReceipt({
-        receipt: buildAdminMutationReceiptMetadata(execution),
-        message: `Deactivated ${response.key.name}.`,
-      });
-    }
-    setPendingLifecycle(null);
-    await refreshInventory();
-    if (selectedKeyId === apiKey.id) await auditQuery.refetch();
-  }
-
-  async function runDeliveryRevocation(deliveryId: string, mode: AdminMutationIntentMode) {
-    setReceipt(null);
-    const laneKey = `api-key:revoke-email:${deliveryId}`;
-    const execution = await runIntent({
-      laneKey,
-      mode,
-      buildRequest: () => ({ laneKey, path: API_PATHS.apiKeyEmailDeliveryRevoke(), body: { deliveryId } }),
-    });
-    if (execution?.status === "succeeded") {
-      setReceipt({ receipt: buildAdminMutationReceiptMetadata(execution), message: "Email delivery revoked." });
-    }
-    if (execution) await refreshDeliveries();
-  }
-
-  function closeTokenDialog() {
-    if (!revealedToken) return;
-    const origin = tokenOriginRef.current;
-    setReceipt({
-      receipt: buildAdminMutationReceiptMetadata(revealedToken.execution),
-      message: `${revealedToken.label}; one-time token closed.`,
-    });
-    clear(revealedToken.laneKey);
-    setRevealedToken(null);
-    focusElement(origin);
-  }
-
-  function closeTokenRecovery() {
-    if (!tokenRecovery) return;
-    const origin = tokenRecovery.origin;
-    setReceipt({
-      receipt: buildAdminMutationReceiptMetadata(tokenRecovery.execution),
-      message: `${tokenRecovery.label}; one-time token was unavailable on replay.`,
-    });
-    clear(tokenRecovery.execution.laneKey);
-    setTokenRecovery(null);
-    focusElement(origin);
-  }
-
-  function rotateRecoveredKey() {
-    if (!tokenRecovery) return;
-    lifecycleOriginRef.current = tokenRecovery.origin;
-    setReceipt(null);
-    setPendingLifecycle({ action: "rotate", apiKey: tokenRecovery.apiKey });
-    setTokenRecovery(null);
-  }
-
-  const pendingLane = pendingLifecycle ? lifecycleLane(pendingLifecycle.action, pendingLifecycle.apiKey.id) : null;
-  const pendingExecution = pendingLane ? executions[pendingLane] : undefined;
-  const pendingBusy = pendingExecution?.requestInFlight === true;
-  // Uses the deliveries list only when the operator already loaded it.
-  const deactivateOwner = pendingLifecycle?.action === "deactivate"
-    ? pendingLifecycle.apiKey.ownerEmail?.trim().toLowerCase()
-    : undefined;
-  const pendingIssuePickups = deactivateOwner
-    ? (deliveriesQuery.data?.deliveries ?? []).filter((delivery) =>
-      delivery.purpose === "issue" && delivery.status === "pending" && delivery.email === deactivateOwner).length
-    : 0;
+    keys,
+    nowSeconds,
+    error,
+    isLoading,
+    isFetching,
+    executions,
+    inventory: {
+      changeExpiryPreset,
+      changeInventoryPage,
+      changeInventoryPageSize,
+      expiryPreset,
+      filterOptions,
+      inventoryQuery,
+      inventoryView,
+      keySummary,
+      resetInventoryView,
+      selectedDraft,
+      selectedKey,
+      selectedKeyId,
+      updateInventoryQuery,
+      updateSelectedDraft,
+    },
+    auditQuery,
+    deliveriesQuery,
+    deliveriesOpen,
+    setDeliveriesOpen,
+    createState,
+    setCreateState,
+    isCreateOpen,
+    setIsCreateOpen,
+    busyKeyId,
+    createBusyAction,
+    errorMessage,
+    receipt,
+    pendingLifecycle,
+    pendingExecution,
+    pendingBusy,
+    pendingIssuePickups,
+    revealedToken,
+    tokenRecovery,
+    createTriggerRef,
+    detailPanelRef,
+    inventoryWorkbenchRef,
+    selectKey,
+    closeKeyDetails,
+    refreshInventory,
+    runCreate,
+    runUpdate,
+    requestLifecycle,
+    closeLifecycleDialog,
+    runLifecycle,
+    runDeliveryRevocation,
+    closeTokenDialog,
+    closeTokenRecovery,
+    rotateRecoveredKey,
+  } = useApiKeyWorkflows();
 
   return (
     <Card className="min-w-0 max-w-full">
@@ -463,13 +147,13 @@ export function ApiKeysPanel() {
               onCreateEmail={() => void runCreate("start", "create-email")}
             />
             <AdminMutationFeedback
-              execution={executions[CREATE_LANE]}
+              execution={executions[API_KEY_CREATE_LANE]}
               onRetrySame={() => void runCreate("retry")}
               onStartNew={() => void runCreate("new")}
               newIntentLabel="Start new create intent"
             />
             <AdminMutationFeedback
-              execution={executions[CREATE_EMAIL_LANE]}
+              execution={executions[API_KEY_CREATE_EMAIL_LANE]}
               onRetrySame={() => void runCreate("retry", "create-email")}
               onStartNew={() => void runCreate("new", "create-email")}
               newIntentLabel="Start new pickup email intent"
@@ -581,7 +265,7 @@ export function ApiKeysPanel() {
                   onRetryAudit={() => void auditQuery.refetch()}
                 />
                 <AdminMutationFeedback
-                  execution={executions[updateLane(selectedKey.id)]}
+                  execution={executions[apiKeyUpdateLane(selectedKey.id)]}
                   onRetrySame={() => void runUpdate(selectedKey, selectedDraft, "retry")}
                   onStartNew={() => void runUpdate(selectedKey, selectedDraft, "new")}
                   newIntentLabel="Start new update intent"
@@ -600,72 +284,72 @@ export function ApiKeysPanel() {
           summaryClassName="flex w-full items-center justify-between py-3 text-sm font-medium text-foreground"
           contentClassName="mt-0 space-y-2 pb-3"
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">All redeemable pickups plus the latest 100 deliveries</p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={deliveriesQuery.isFetching}
-                onClick={() => void deliveriesQuery.refetch()}
-              >
-                Refresh deliveries
-              </Button>
-            </div>
-            {deliveriesQuery.isLoading ? <p role="status" className="text-sm">Loading email deliveries…</p> : null}
-            {deliveriesQuery.error ? <p role="alert" className="text-sm text-state-danger-strong">{deliveriesQuery.error.message}</p> : null}
-            {deliveriesQuery.data?.deliveries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No email deliveries yet.</p>
-            ) : null}
-            <ul className="divide-y divide-border/60">
-              {deliveriesQuery.data?.deliveries.map((delivery) => {
-                const execution = executions[`api-key:revoke-email:${delivery.id}`];
-                const deliveryNowSeconds = deliveriesQuery.data?.generatedAt ?? nowSeconds;
-                const revocable =
-                  delivery.revokedAt == null && delivery.redeemedAt == null && delivery.expiresAt > deliveryNowSeconds;
-                return (
-                  <li key={delivery.id} className="space-y-2 py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0 space-y-1">
-                        <p className="break-words text-sm font-medium">{delivery.keyName}</p>
-                        <p className="break-words text-xs text-muted-foreground">
-                          {delivery.email} · {delivery.purpose === "rotate" ? "Rotation" : "Issuance"} · {delivery.plan.replaceAll("_", " ")}
-                          {" · Expires "}{formatStatusTimestamp(delivery.expiresAt)}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusPill className={cn("border", DELIVERY_STATUS_CLASS[delivery.status])}>
-                          {delivery.status === "revoked" && delivery.revokeReason
-                            ? `revoked · ${delivery.revokeReason}`
-                            : delivery.status}
-                        </StatusPill>
-                        {revocable ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            aria-label={`Revoke delivery for ${delivery.keyName} to ${delivery.email}`}
-                            disabled={execution?.requestInFlight || execution?.status === "unknown"}
-                            onClick={() => void runDeliveryRevocation(delivery.id, "start")}
-                          >
-                            Revoke
-                          </Button>
-                        ) : null}
-                      </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">All redeemable pickups plus the latest 100 deliveries</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={deliveriesQuery.isFetching}
+              onClick={() => void deliveriesQuery.refetch()}
+            >
+              Refresh deliveries
+            </Button>
+          </div>
+          {deliveriesQuery.isLoading ? <p role="status" className="text-sm">Loading email deliveries…</p> : null}
+          {deliveriesQuery.error ? <p role="alert" className="text-sm text-state-danger-strong">{deliveriesQuery.error.message}</p> : null}
+          {deliveriesQuery.data?.deliveries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No email deliveries yet.</p>
+          ) : null}
+          <ul className="divide-y divide-border/60">
+            {deliveriesQuery.data?.deliveries.map((delivery) => {
+              const execution = executions[`api-key:revoke-email:${delivery.id}`];
+              const deliveryNowSeconds = deliveriesQuery.data?.generatedAt ?? nowSeconds;
+              const revocable =
+                delivery.revokedAt == null && delivery.redeemedAt == null && delivery.expiresAt > deliveryNowSeconds;
+              return (
+                <li key={delivery.id} className="space-y-2 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <p className="break-words text-sm font-medium">{delivery.keyName}</p>
+                      <p className="break-words text-xs text-muted-foreground">
+                        {delivery.email} · {delivery.purpose === "rotate" ? "Rotation" : "Issuance"} · {delivery.plan.replaceAll("_", " ")}
+                        {" · Expires "}{formatStatusTimestamp(delivery.expiresAt)}
+                      </p>
                     </div>
-                    {revocable || execution ? (
-                      <AdminMutationFeedback
-                        execution={execution}
-                        onRetrySame={() => void runDeliveryRevocation(delivery.id, "retry")}
-                        onStartNew={() => void runDeliveryRevocation(delivery.id, "new")}
-                        newIntentLabel="Start new revoke intent"
-                        unknownGuidance={EMAIL_OUTCOME_GUIDANCE}
-                      />
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusPill className={cn("border", DELIVERY_STATUS_CLASS[delivery.status])}>
+                        {delivery.status === "revoked" && delivery.revokeReason
+                          ? `revoked · ${delivery.revokeReason}`
+                          : delivery.status}
+                      </StatusPill>
+                      {revocable ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          aria-label={`Revoke delivery for ${delivery.keyName} to ${delivery.email}`}
+                          disabled={execution?.requestInFlight || execution?.status === "unknown"}
+                          onClick={() => void runDeliveryRevocation(delivery.id, "start")}
+                        >
+                          Revoke
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                  {revocable || execution ? (
+                    <AdminMutationFeedback
+                      execution={execution}
+                      onRetrySame={() => void runDeliveryRevocation(delivery.id, "retry")}
+                      onStartNew={() => void runDeliveryRevocation(delivery.id, "new")}
+                      newIntentLabel="Start new revoke intent"
+                      unknownGuidance={EMAIL_OUTCOME_GUIDANCE}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </DisclosurePanel>
 
         <Dialog
@@ -701,30 +385,30 @@ export function ApiKeysPanel() {
                     the holder redeems the code. It stops working within about 5 seconds after pickup.
                   </p>
                 ) : (
-                <dl className="grid gap-3 text-sm">
-                  <div>
-                    <dt className="font-medium text-foreground">Risk</dt>
-                    <dd className="text-muted-foreground">
-                      {pendingLifecycle.action === "rotate" ? "High" : "Moderate"} · live credential mutation
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-foreground">Exact effect</dt>
-                    <dd className="text-muted-foreground">
-                      {pendingLifecycle.action === "rotate"
-                        ? "Replaces the secret and prefix immediately. The current token stops authenticating; name, owner, tier, plan, limit, active state, and expiry are preserved."
-                        : "Sets this key inactive immediately. Requests using its current token will be rejected; metadata and audit history remain."}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-foreground">Recovery</dt>
-                    <dd className="text-muted-foreground">
-                      {pendingLifecycle.action === "rotate"
-                        ? "Save the one-time replacement token. If it is lost, rotate again; the token being replaced cannot be restored."
-                        : "Set isActive=true through the audited API-key update endpoint, or create a replacement key if reactivation is inappropriate."}
-                    </dd>
-                  </div>
-                </dl>
+                  <dl className="grid gap-3 text-sm">
+                    <div>
+                      <dt className="font-medium text-foreground">Risk</dt>
+                      <dd className="text-muted-foreground">
+                        {pendingLifecycle.action === "rotate" ? "High" : "Moderate"} · live credential mutation
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium text-foreground">Exact effect</dt>
+                      <dd className="text-muted-foreground">
+                        {pendingLifecycle.action === "rotate"
+                          ? "Replaces the secret and prefix immediately. The current token stops authenticating; name, owner, tier, plan, limit, active state, and expiry are preserved."
+                          : "Sets this key inactive immediately. Requests using its current token will be rejected; metadata and audit history remain."}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium text-foreground">Recovery</dt>
+                      <dd className="text-muted-foreground">
+                        {pendingLifecycle.action === "rotate"
+                          ? "Save the one-time replacement token. If it is lost, rotate again; the token being replaced cannot be restored."
+                          : "Set isActive=true through the audited API-key update endpoint, or create a replacement key if reactivation is inappropriate."}
+                      </dd>
+                    </div>
+                  </dl>
                 )}
                 {pendingIssuePickups > 0 ? (
                   <p className="text-sm text-state-warn-strong">

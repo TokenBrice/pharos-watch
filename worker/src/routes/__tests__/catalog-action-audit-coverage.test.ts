@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
-import { ENDPOINT_DEFINITIONS, getEndpointDefinitionByKey, getStatusPageActions } from "@shared/lib/api-endpoints";
+import { ENDPOINT_DEFINITIONS, getEndpointDefinitionByKey } from "@shared/lib/api-endpoints/definitions";
+import { getStatusPageActions } from "@shared/lib/api-endpoints/status";
 import { route, type ResolvedRoute } from "../../router";
 import { getCatalogActionAuditOwner } from "../../lib/catalog-action-audit";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";

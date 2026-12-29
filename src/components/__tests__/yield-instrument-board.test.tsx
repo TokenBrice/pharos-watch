@@ -479,6 +479,42 @@ describe("YieldInstrumentBoard — zone chip benchmark resolution", () => {
     expect(screen.getByRole("group", { name: "Why this PYS" }).textContent).toContain("Benchmark unavailable");
   });
 
+  it("distinguishes omitted riskFreeRate (unavailable) from explicit 0 on standalone YieldInstrumentBoard", () => {
+    const { container, unmount } = render(
+      <TooltipProvider>
+        <YieldInstrumentBoard
+          rows={[eurRowWithoutRate]}
+          pageStartIndex={0}
+          sortKey="pys"
+          sortDirection="desc"
+          onToggleSort={vi.fn()}
+          expandedId={eurRowWithoutRate.id}
+        />
+      </TooltipProvider>,
+    );
+    const chartOmitted = screen.getByTestId("yield-history-chart");
+    expect(chartOmitted.getAttribute("data-benchmark-rate")).toBeNull();
+    expect(container.textContent).not.toContain("+2.00 pp vs USD");
+    unmount();
+
+    const explicitZero = render(
+      <TooltipProvider>
+        <YieldInstrumentBoard
+          rows={[eurRowWithoutRate]}
+          riskFreeRate={0}
+          pageStartIndex={0}
+          sortKey="pys"
+          sortDirection="desc"
+          onToggleSort={vi.fn()}
+          expandedId={eurRowWithoutRate.id}
+        />
+      </TooltipProvider>,
+    );
+    const chartZero = screen.getByTestId("yield-history-chart");
+    expect(chartZero.getAttribute("data-benchmark-rate")).toBe("0");
+    expect(explicitZero.container.textContent).toContain("+2.00 pp vs USD");
+  });
+
   it.each(rowRenderers)("labels an ungraded tokenized fund as Not graded without inventing a score on %s", (surface, renderRow) => {
     const fundRow = makeYieldViewModelRow({
       id: "buidl-blackrock", symbol: "BUIDL", name: "BlackRock USD Institutional Digital Liquidity Fund",

@@ -18,7 +18,6 @@ import {
   COVERAGE_BREAKDOWN_TONE_CLASSES,
   COVERAGE_FEATURE_ACCENT_CLASSES,
   COVERAGE_GAP_BAR_CLASS,
-  type CoverageBreakdownToneKey,
 } from "@shared/lib/classification";
 import type { UrlStateSchema } from "@/lib/url-state";
 import type { CoverageFeatureKey } from "@/lib/coverage";
@@ -55,127 +54,15 @@ interface CoverageBreakdownVisual {
   barText?: string;
 }
 
-/** Per-feature breakdown visuals; each kind picks a recipe from `COVERAGE_BREAKDOWN_TONE_CLASSES`. */
-const COVERAGE_BREAKDOWN_TONES: Partial<
-  Record<CoverageFeatureKey, Record<string, CoverageBreakdownToneKey>>
-> = {
-  price: {
-    tracked: "sky",
-    "price-only": "blueFaintDim",
-    "sources-5-plus": "emeraldSoft",
-    "sources-3-4": "skyFaint",
-    "sources-2": "amber",
-    "sources-1": "orangeStrong",
-    "sources-0": "rose",
-    missing: "gap",
-    "data-unavailable": "unavailable",
-  },
-  safety: {
-    rated: "emerald",
-    "not-graded": "slate",
-    nr: "gap",
-    "data-unavailable": "amberOutage",
-  },
-  dex: {
-    primary: "emerald",
-    mixed: "cyan",
-    fallback: "amber",
-    legacy: "violet",
-    "data-unavailable": "unavailable",
-  },
-  reserves: {
-    live: "emerald",
-    "live-configured": "amberMuted",
-    checking: "yellow",
-    "curated-validated": "skyMuted",
-    proof: "violetMuted",
-    curated: "blueSoftMuted",
-    estimated: "orangeMuted",
-    "data-unavailable": "unavailable",
-  },
-  redemption: {
-    "modeled-heuristic": "amberStrongMuted",
-    "resolved-unscored": "violetStrongMuted",
-    "configured-unrated": "orangeStrongMuted",
-    impaired: "redStrongMuted",
-    "offchain-issuer": "rose",
-    "psm-swap": "sky",
-    "queue-redeem": "violet",
-    "collateral-redeem": "blue",
-    "stablecoin-redeem": "emerald",
-    "basket-redeem": "teal",
-    "data-unavailable": "unavailable",
-  },
-  yield: {
-    covered: "teal",
-    uncovered: "gap",
-    "data-unavailable": "unavailable",
-  },
-  flows: {
-    full: "indigo",
-    "partial-history": "skyMuted",
-    tracked: "skyMuted",
-    bootstrapping: "violetMuted",
-    unknown: "amberDim",
-    "data-unavailable": "unavailable",
-  },
-  blacklist: {
-    live: "roseStrong",
-    yes: "redStrong",
-    upstream: "orangeStrong",
-    possible: "amberStrong",
-    no: "emeraldStrong",
-    "data-unavailable": "unavailable",
-  },
-  mica: {
-    authorized: "emerald",
-    pending: "amber",
-    transitional: "amberMuted",
-    "non-compliant": "redHeavy",
-    "out-of-scope": "gap",
-    unassessed: "gap",
-  },
-  genius: {
-    "ppsi-approved": "emerald",
-    "state-qualified": "emeraldFaint",
-    "official-application-pending": "amber",
-    "issuer-announced-intent": "sky",
-    "no-public-authorization-found": "gap",
-    "not-applicable": "gap",
-    unknown: "amberMuted",
-    unassessed: "gap",
-  },
-  dependency: {
-    both: "violet",
-    dependent: "amberStrong",
-    upstream: "frostBlue",
-    "resolved-none": "emeraldFaint",
-    gaps: "gap",
-    "data-unavailable": "unavailable",
-  },
-  mintAuthority: {
-    "no-privileged-mint": "emeraldFaint",
-    "governed-mint": "skyFaint",
-    "multisig-mint": "violetMuted",
-    "issuer-or-backend-mint": "amber",
-    "bridge-mint": "cyan",
-    "inherited-authority": "slate",
-    unknown: "gap",
-    "score-hardened": "emerald",
-    "score-governed": "blueSoft",
-    "score-managed": "amber",
-    "score-concentrated": "orangeStrong",
-    "score-exposed": "redHeavy",
-    "score-nr": "gap",
-  },
-};
-
+/** Per-feature breakdown visuals derived directly from each feature definition's `breakdownTones`. */
 export const COVERAGE_BREAKDOWN_VISUAL_CLASSES: Partial<
   Record<CoverageFeatureKey, Record<string, CoverageBreakdownVisual>>
 > = Object.fromEntries(
-  Object.entries(COVERAGE_BREAKDOWN_TONES).map(([feature, kinds]) => [
-    feature,
-    Object.fromEntries(Object.entries(kinds).map(([kind, spec]) => [kind, COVERAGE_BREAKDOWN_TONE_CLASSES[spec]])),
+  COVERAGE_FEATURES.map((feature) => [
+    feature.key,
+    Object.fromEntries(
+      Object.entries(feature.breakdownTones).map(([kind, tone]) => [kind, COVERAGE_BREAKDOWN_TONE_CLASSES[tone]]),
+    ),
   ]),
 );
 export const AUTHORITATIVE_ACCENT = COVERAGE_AUTHORITATIVE_ACCENT_CLASSES;

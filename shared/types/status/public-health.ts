@@ -1,3 +1,4 @@
+import { CircuitRecordSchema } from "./circuit";
 import { z } from "zod";
 import type { StatusHealthValue } from "./core";
 import { ActivePriceCoverageHealthSchema, StablecoinPublicationHealthSchema, StatusHealthValueSchema, StatusTransitionSchema } from "./core";
@@ -164,14 +165,7 @@ export const PublicStatusHistoryResponseSchema = z
   .passthrough();
 export type PublicStatusHistoryResponse = z.output<typeof PublicStatusHistoryResponseSchema>;
 
-export const CircuitRecordSchema = z.object({
-  state: z.enum(["closed", "half-open", "open"]),
-  consecutiveFailures: z.number(),
-  lastFailureAt: z.number().nullable(),
-  lastSuccessAt: z.number().nullable(),
-  openedAt: z.number().nullable(),
-});
-export type CircuitRecord = z.infer<typeof CircuitRecordSchema>;
+export { CircuitRecordSchema, type CircuitRecord } from "./circuit";
 
 const TelegramHealthSummarySchema = z.object({
   totalChats: z.number(),

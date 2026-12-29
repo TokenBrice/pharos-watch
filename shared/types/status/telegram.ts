@@ -1,3 +1,4 @@
+import type { TelegramAlertType } from "../telegram-alert-primitives";
 import type { TelegramHealthSummary } from "./public-health";
 import { z } from "zod";
 import { ReportCardGradeSchema } from "../report-card-grade";
@@ -66,24 +67,7 @@ export const AlertSafetySourceEnvelopeSchema = z.object({
 });
 export type AlertSafetySourceEnvelope = z.output<typeof AlertSafetySourceEnvelopeSchema>;
 
-/** Preference values only; DEWS band classification remains owned by classification/risk. */
-export const TELEGRAM_DEWS_BANDS = ["ALERT", "WARNING", "DANGER"] as const;
-export const TELEGRAM_SAFETY_MODES = ["all", "downgrade-only", "upgrade-only"] as const;
-export const TELEGRAM_DEPEG_STEPS = [100, 250, 500] as const;
-export const TelegramDewsBandSchema = z.enum(TELEGRAM_DEWS_BANDS);
-export const TelegramSafetyModeSchema = z.enum(TELEGRAM_SAFETY_MODES);
-export const TelegramDepegStepBpsSchema = z.union(TELEGRAM_DEPEG_STEPS.map((step) => z.literal(step)));
-export type TelegramDewsBand = z.output<typeof TelegramDewsBandSchema>;
-export type TelegramSafetyMode = z.output<typeof TelegramSafetyModeSchema>;
-export type TelegramDepegStepBps = z.output<typeof TelegramDepegStepBpsSchema>;
-
-export function isDepegStepValue(value: unknown): value is TelegramDepegStepBps {
-  return typeof value === "number" && (TELEGRAM_DEPEG_STEPS as readonly number[]).includes(value);
-}
-
-export function isTelegramSafetyMode(value: unknown): value is TelegramSafetyMode {
-  return typeof value === "string" && (TELEGRAM_SAFETY_MODES as readonly string[]).includes(value);
-}
+export * from "../telegram-alert-primitives";
 
 export const ReserveAlertObservationsSchema = z.record(z.string().min(1), z.number().int().positive());
 export const AlertReserveSourceEnvelopeSchema = z.object({
@@ -403,36 +387,6 @@ interface TelegramDispatchEventsDetected {
   reserve: number;
   freeze: number;
   suppressedMethodologyChanges: number;
-}
-
-/**
- * Canonical membership list for {@link TelegramAlertType}, ordered to match the
- * positional `alert_*`/`global_alert_*` columns in `telegram_subscribers`.
- * Use for iteration and membership checks; order-significant routing arrays
- * (e.g. ALERT_TYPE_PRIORITY) intentionally keep their own ordering.
- */
-export const TELEGRAM_ALERT_TYPES = ["dews", "depeg", "safety", "launch", "reserve", "freeze"] as const;
-/** The alert categories tracked by the Telegram dispatcher. */
-export type TelegramAlertType = (typeof TELEGRAM_ALERT_TYPES)[number];
-
-/**
- * Families retired as per-user alerts. Their D1 columns stay (dropped in a
- * later coordinated rollout) and keep their place in TELEGRAM_ALERT_TYPES so
- * column order and encoded callback masks are stable, but live paths neither
- * detect, read nor write them. Launches go to the weekly channel digest.
- */
-export const TELEGRAM_RETIRED_ALERT_TYPES = ["launch"] as const;
-export type TelegramRetiredAlertType = (typeof TELEGRAM_RETIRED_ALERT_TYPES)[number];
-export type TelegramLiveAlertType = Exclude<TelegramAlertType, TelegramRetiredAlertType>;
-export function isTelegramRetiredAlertType(value: unknown): value is TelegramRetiredAlertType {
-  return (TELEGRAM_RETIRED_ALERT_TYPES as readonly unknown[]).includes(value);
-}
-export const TELEGRAM_LIVE_ALERT_TYPES = TELEGRAM_ALERT_TYPES.filter(
-  (type): type is TelegramLiveAlertType => !isTelegramRetiredAlertType(type),
-);
-
-export function isTelegramAlertType(value: unknown): value is TelegramAlertType {
-  return (TELEGRAM_ALERT_TYPES as readonly string[]).includes(value as string);
 }
 
 /** `held`: the accepted Safety Score publication is held by its producer, not a corrupt or unreadable input. */

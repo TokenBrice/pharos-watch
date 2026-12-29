@@ -1,3 +1,4 @@
+import { RAIL_METRIC_MAX_SUB_METRICS } from "./detail-metric-model";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { resolveFactValueStyle } from "@/components/stablecoin-detail/fact-grid";
@@ -105,11 +106,7 @@ export interface RailMetricSubMetric {
   hint?: string;
 }
 
-/**
- * Sub-metric ceiling (plan §7): `METRIC_SPECS` carries at most three metrics
- * per archetype, one of which is the headline.
- */
-export const RAIL_METRIC_MAX_SUB_METRICS = 2;
+export { RAIL_METRIC_MAX_SUB_METRICS };
 
 export interface RailMetricCardProps {
   /** Anchor id when this instance owns it (the in-flow twin below `xl`). */

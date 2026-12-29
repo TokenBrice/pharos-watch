@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import {
   groupComplianceRowsIntoBands,
   type ComplianceRow,
-} from "@/lib/compliance-model";
+} from "@/lib/compliance-view-model";
 import { loadGeniusComplianceEvidence, type GeniusComplianceEvidence } from "@/lib/compliance-evidence";
 import {
   GeniusAuthorityCell,

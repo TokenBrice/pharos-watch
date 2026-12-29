@@ -9,12 +9,12 @@ import {
   CONTROL_COMPONENT_ROLE_LABELS,
 } from "@shared/lib/classification";
 import { findSummaryBudgetViolations } from "@shared/lib/summary-budget";
+import { BridgingDeploymentsModule } from "../bridging-card";
 import {
-  BridgingDeploymentsModule,
   buildBridgingDeploymentsIndexChip,
   buildBridgingDeploymentsVerdict,
   resolveBridgingDeploymentsForm,
-} from "../bridging-card";
+} from "../bridging-model";
 import type { FailureDomainsView } from "@/lib/failure-domains";
 import type { ControlComponentRoles } from "@/lib/pillar-evidence-strips";
 import type { BridgeRouteRiskClientSummary } from "@/lib/stablecoin-detail-bridge-client";

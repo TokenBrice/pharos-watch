@@ -10,7 +10,9 @@ import { onRequest as serveEvergreenPreview } from "../og/v2/[[path]]";
 import { onRequest as serveDatasetEdition } from "../datasets/[[path]]";
 import { SOCIAL_PREVIEW_ASSET_OBJECT_PREFIX } from "@shared/lib/social-preview-storage";
 
-const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+const png = Uint8Array.from(await sharp({
+  create: { width: 1600, height: 1000, channels: 4, background: "#15283b" },
+}).png().toBuffer());
 function stubEdgeCache() {
   const store = new Map<string, { b: Uint8Array; s: number; h: Headers }>(), pending: Promise<unknown>[] = [];
   const match = vi.fn(async (r: Request) => { const e = store.get(r.url); return e ? new Response(e.b.slice(), { status: e.s, headers: new Headers(e.h) }) : undefined; });
@@ -52,6 +54,19 @@ describe("daily social artifacts", () => {
       onRequest({ ...ctx, request: new Request(u, { method: "HEAD" }) }),
     ]);
     expect([hit.status, nm.status, hd.status, await hd.text(), ctx.get.mock.calls.length]).toEqual([200, 304, 200, "", 0]);
+  });
+  it("rejects a hash-matched but truncated poster and an intact poster with a mismatched digest", async () => {
+    const truncated = png.slice(0, -12);
+    const imageSha256 = createHash("sha256").update(truncated).digest("hex");
+    for (const bytes of [truncated, png]) {
+      const result = await onRequest(await context("2026-09-14.png", bytes, { imageSha256 }));
+      expect(result.status).toBe(502);
+    }
+  });
+  it("rejects a hash-matched evergreen PNG in place of a daily poster", async () => {
+    const bytes = Uint8Array.from((await evergreenContext()).bytes);
+    const imageSha256 = createHash("sha256").update(bytes).digest("hex");
+    expect((await onRequest(await context("2026-09-14.png", bytes, { imageSha256 }))).status).toBe(502);
   });
   it("validates paths, orphans, manifests, stream bounds, malformed chunks, and corrupted copy", async () => {
     for (const path of ["2026-02-30.png", "latest.png", "2026-09-14.svg"]) {

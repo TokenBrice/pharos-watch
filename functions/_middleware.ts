@@ -11,18 +11,14 @@ import {
 } from "@shared/lib/markdown-route-policy";
 import { cloneResponse, etagMatches } from "@shared/lib/http-response";
 import { noindexTextNotFoundResponse } from "./lib/noindex";
-import { applyDocumentSecurityHeaders, injectHtmlCsp, loadReleaseSalt } from "./lib/csp-inject";
+import { applyDocumentSecurityHeaders, loadReleaseSalt, setOuterCdnNoStore } from "./lib/document-security";
+import { getEdgeCache, type EdgeCache } from "./lib/edge-cache";
 import { resolveOpsUiOrigin } from "./lib/ops-origin";
 import { isHtmlResponse } from "./lib/proxy-utils";
 
 interface MiddlewareEnv {
   ASSETS?: { fetch: typeof fetch };
   OPS_UI_ORIGIN?: string;
-}
-
-interface EdgeCache {
-  match(request: Request): Promise<Response | undefined>;
-  put(request: Request, response: Response): Promise<void>;
 }
 
 interface MiddlewareContext {
@@ -196,10 +192,6 @@ function getMarkdownFrontMatterRobots(markdown: string): string | null {
   return /^robots: "([^"\n]+)"$/m.exec(markdown.slice(4, end))?.[1] ?? null;
 }
 
-function getEdgeCache(): EdgeCache | undefined {
-  return (globalThis as { caches?: { default?: EdgeCache } }).caches?.default;
-}
-
 function resolveHostBucket(operatorHost: boolean, pathname: string): HostBucket {
   if (operatorHost) return "ops";
   if (isTelegramMiniAppPath(pathname)) return "miniapp";
@@ -226,21 +218,10 @@ function isPrivateRoute(hostBucket: HostBucket, pathname: string): boolean {
   return hostBucket === "ops" || matchesPathPrefix(pathname, PRIVATE_NO_STORE_PATH_PREFIXES);
 }
 
-function setOuterCdnNoStore(headers: Headers): void {
-  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
-  headers.set("CDN-Cache-Control", "no-store");
-}
-
 // Pages previews add a bare noindex. Keep explicit route policies such as
 // "noindex, follow" and the robots front matter of Markdown twins intact.
 function stripPreviewNoindex(headers: Headers): void {
   if (headers.get("X-Robots-Tag")?.toLowerCase() === "noindex") headers.delete("X-Robots-Tag");
-}
-
-function hasPrivateOrNoStore(headers: Headers): boolean {
-  if (headers.has("Set-Cookie")) return true;
-  const cc = (headers.get("Cache-Control") ?? "").toLowerCase();
-  return cc.includes("no-store") || cc.includes("private");
 }
 
 function applyClientDocumentCacheHeaders(
@@ -368,17 +349,19 @@ async function finalizeDocumentResponse(
     cacheableRoute: boolean;
   },
 ): Promise<Response> {
-  const isCacheableResponse =
-    cacheableRoute && response.status === 200 && !hasPrivateOrNoStore(response.headers);
+  const publicSuccess = cacheableRoute && response.status === 200;
+  const cacheControl = (response.headers.get("Cache-Control") ?? "").toLowerCase();
+  const hasCookie = response.headers.has("Set-Cookie");
+  const isPrivate = cacheControl.includes("private");
+  const isCacheableResponse = publicSuccess && !hasCookie && !isPrivate && !cacheControl.includes("no-store");
   const variantEtag = isCacheableResponse
     ? buildVariantEtag(response.headers.get("ETag"), hostBucket, format, releaseSalt)
     : null;
-  const existingCc = (response.headers.get("Cache-Control") ?? "").toLowerCase();
-  const privateNoStore =
-    response.status < 400
-    && (isPrivateRoute(hostBucket, pathname) || existingCc.includes("private") || response.headers.has("Set-Cookie"));
+  const privateNoStore = response.status < 400
+    && (isPrivateRoute(hostBucket, pathname) || hasCookie || (isPrivate && (format === "md" || publicSuccess)));
 
   const headers = new Headers(response.headers);
+  if (format === "html" && publicSuccess) stripPreviewNoindex(headers);
   if (variantEtag) headers.set("ETag", variantEtag);
   applyDocumentSecurityHeaders(headers, { cspOptions, pathname, format });
   applyClientDocumentCacheHeaders(headers, { negotiable, cacheable: isCacheableResponse, privateNoStore });
@@ -440,14 +423,12 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     headers.delete("ETag");
     headers.delete("Last-Modified");
     if (ctx.request.method === "HEAD") await asset.body?.cancel();
-    const response = new Response(ctx.request.method === "HEAD" ? null : asset.body, { status: 404, headers });
-    return injectHtmlCsp(response, {
-      method: ctx.request.method,
-      cspOptions,
-      pathname,
-      noStore: true,
-      mutateHeaders: (h) => addVaryToken(h, "Accept-Encoding"),
-    });
+    if (isHtmlResponse(asset)) {
+      applyDocumentSecurityHeaders(headers, { cspOptions, pathname, format: "html" });
+      setOuterCdnNoStore(headers);
+      addVaryToken(headers, "Accept-Encoding");
+    }
+    return new Response(ctx.request.method === "HEAD" ? null : asset.body, { status: 404, headers });
   }
 
   const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(pathname);
@@ -532,21 +513,13 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     });
   }
 
-  const cspApplied = injectHtmlCsp(fallback, {
-    method: "GET",
-    cspOptions,
-    pathname,
-    noStore: !cacheableRoute || fallback.status !== 200,
-    mutateHeaders: cacheableRoute && fallback.status === 200 ? stripPreviewNoindex : undefined,
-  });
-
   // If the client requested Markdown on a negotiable route whose .md twin was missing,
   // do not store the HTML fallback under the `md` cache key; key it under `html`.
-  const actualCacheKey = cacheableRoute && releaseSalt
+  const actualCacheKey = wantMarkdown && releaseSalt
     ? buildEdgeCacheKey(releaseSalt, hostBucket, "html", url.pathname)
-    : null;
+    : cacheKey;
 
-  return finalizeDocumentResponse(cspApplied, {
+  return finalizeDocumentResponse(fallback, {
     request: ctx.request,
     waitUntil: ctx.waitUntil,
     edgeCache,

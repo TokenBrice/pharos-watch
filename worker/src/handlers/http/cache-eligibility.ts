@@ -1,4 +1,6 @@
-import { API_PATHS, getPublicApiAccess, isAdminLikePath, isCacheBypassPath } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { getPublicApiAccess, isAdminLikePath } from "@shared/lib/api-endpoints/validation";
+import { isCacheBypassPath } from "@shared/lib/api-endpoints/definitions";
 import { OPS_API_HOSTNAME, SITE_API_HOSTNAME } from "@shared/lib/runtime-origins";
 
 export function isCacheableGetRequest(request: Request, url: URL): boolean {

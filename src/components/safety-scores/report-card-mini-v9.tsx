@@ -8,6 +8,10 @@ import { CompareRadarV9 } from "@/components/compare/radar-chart-v9";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { SafetyScoreTopDriver } from "@/components/safety-scores/safety-score-top-driver";
+import {
+  normalizeSafetyPillarScore,
+  SafetyPillarMeterTrack,
+} from "@/components/safety-scores/safety-pillar-meter";
 import { resolveSafetyCardTopDriver } from "@/components/safety-scores/safety-card-helpers";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -31,12 +35,6 @@ const PILLAR_MICRO_ITEMS = [
 ] as const;
 
 type HighlightedMetric = "overall" | "backing" | "exit" | "control" | "mcap" | "coin";
-
-function pillarMicroBarFillClass(score: number): string {
-  if (score < 40) return "bg-[var(--severity-severe)]";
-  if (score < 60) return "bg-[var(--severity-moderate)]";
-  return "bg-meter-neutral";
-}
 
 export const ReportCardMiniV9 = memo(function ReportCardMiniV9({
   card,
@@ -132,8 +130,7 @@ export const ReportCardMiniV9 = memo(function ReportCardMiniV9({
           >
             {PILLAR_MICRO_ITEMS.map(({ key, short, label }) => {
               const rawScore = card.ratingStatus === "rated" ? card.pillars[key].score : null;
-              const rounded = rawScore === null ? null : Math.round(rawScore);
-              const bounded = rawScore === null ? null : Math.max(0, Math.min(100, rawScore));
+              const { rounded, bounded } = normalizeSafetyPillarScore(rawScore);
               const isHighlighted = highlightedMetric === key;
 
               return (
@@ -162,21 +159,7 @@ export const ReportCardMiniV9 = memo(function ReportCardMiniV9({
                       {rounded === null ? "—" : rounded}
                     </span>
                   </div>
-                  <span
-                    className={cn(
-                      "block h-1 w-full",
-                      bounded === null
-                        ? "rounded-xs border border-dashed border-muted-foreground/50"
-                        : "overflow-hidden rounded-xs border border-meter-track-border bg-meter-track",
-                    )}
-                  >
-                    {bounded !== null ? (
-                      <span
-                        className={cn("block h-full", pillarMicroBarFillClass(bounded))}
-                        style={{ width: `${bounded}%` }}
-                      />
-                    ) : null}
-                  </span>
+                  <SafetyPillarMeterTrack bounded={bounded} className="h-1 w-full" />
                 </div>
               );
             })}

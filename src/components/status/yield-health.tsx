@@ -15,7 +15,7 @@ import { useStatus } from "@/hooks/admin-api-hooks";
 import { StatTile } from "@/components/stat-tile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusCardEmptyState } from "@/components/status/page-primitives";
-import { getStatusTone } from "@/lib/status-dashboard-model";
+import { getStatusTone } from "@/lib/status/dashboard-presentation";
 
 const SOURCE_RISK_COVERAGE_FIELDS = [
   ["sourceRiskPenalty", "Penalty"],

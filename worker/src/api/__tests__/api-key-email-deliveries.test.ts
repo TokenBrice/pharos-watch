@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ApiKeyEmailDeliveryCreateResponseSchema, ApiKeyPickupRedeemResponseSchema } from "@pharos/contracts/api-keys";
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import {
   API_KEY_DEFAULT_EXPIRY_SEC, API_KEY_EMAIL_DELIVERY_TTL_SEC, API_KEY_EMAIL_ROTATION_DELIVERY_TTL_SEC,
 } from "@shared/lib/ops-limits";

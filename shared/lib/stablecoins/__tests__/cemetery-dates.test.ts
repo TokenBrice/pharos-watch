@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCemeteryDeathDate } from "../../cemetery";
-import { parseDeadStablecoinAssets, parseStablecoinMetaAssets } from "../schema";
+import { parseDeadStablecoinAssets } from "../cemetery-schema";
+import { parseStablecoinMetaAssets } from "../schema";
 import { makeRawStablecoinMeta } from "./test-support";
 
 const narrative = {

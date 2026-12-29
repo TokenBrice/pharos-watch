@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/copy-button";
 import { useSafetyGrades } from "@/hooks/api-hooks";
 import { useCachedSafetyPublication, useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
 import { cn } from "@/lib/utils";
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_BREAKING_CHANGE_NOTICE_DAYS, API_PAGE_ANCHORS, PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {

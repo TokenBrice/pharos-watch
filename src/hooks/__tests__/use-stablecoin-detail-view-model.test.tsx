@@ -173,11 +173,11 @@ describe("useStablecoinDetailViewModel", () => {
     expect(mocks.useSupplyHistory).toHaveBeenCalledWith(coin.id, 380, { enabled: true });
     expect(result.current.status).toBe("ready");
     if (result.current.status !== "ready") throw new Error("Expected ready dossier");
-    expect(result.current.performanceVsUsd1y).toBeNull();
+    expect(result.current.hero.tertiaryMetrics.find((metric) => metric.key === "performance-vs-usd")).toBeUndefined();
     annual = queryResult({ data: [{ date: now - 365 * 86400, circulatingUsd: 100, price: 1 }, ...initial], refetch: mocks.refetchSupply });
     rerender();
     if (result.current.status !== "ready") throw new Error("Expected ready dossier");
-    expect(result.current.performanceVsUsd1y).toBeCloseTo(20);
+    expect(result.current.hero.tertiaryMetrics.find((metric) => metric.key === "performance-vs-usd")?.display.value).toBe("+20.00%");
     expect(result.current.hero.tertiaryMetrics.find((m) => m.key === "performance-vs-usd")).toBeDefined();
     expect(result.current.supplyHistory).toEqual(initial);
   });

@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { URL_FILTER_HISTORY_CHANGE_EVENT } from "@/hooks/use-url-filters";
+import { replaceSearch } from "@/lib/url-state";
 import {
-  buildWorkspaceModeUrl,
   parseWorkspaceMode,
   WORKSPACE_MODE_QUERY_PARAM,
   type WorkspaceModeOption,
@@ -34,19 +35,27 @@ export function useWorkspaceMode<TMode extends string>({
       // A missing view stays bare so the default (first view with findings)
       // is re-derived on every landing; only an invalid view is canonicalized.
       if (new URLSearchParams(window.location.search).has(WORKSPACE_MODE_QUERY_PARAM)) {
-        window.history.replaceState(window.history.state, "", buildWorkspaceModeUrl(window.location, defaultMode));
+        replaceSearch((params) => {
+          params.set(WORKSPACE_MODE_QUERY_PARAM, defaultMode);
+        });
       }
       setActiveMode(defaultMode);
     };
 
     syncModeFromUrl();
     window.addEventListener("popstate", syncModeFromUrl);
-    return () => window.removeEventListener("popstate", syncModeFromUrl);
+    window.addEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, syncModeFromUrl);
+    return () => {
+      window.removeEventListener("popstate", syncModeFromUrl);
+      window.removeEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, syncModeFromUrl);
+    };
   }, [defaultMode, modes]);
 
   const selectMode = useCallback((mode: TMode) => {
     setActiveMode(mode);
-    window.history.replaceState(window.history.state, "", buildWorkspaceModeUrl(window.location, mode));
+    replaceSearch((params) => {
+      params.set(WORKSPACE_MODE_QUERY_PARAM, mode);
+    });
   }, []);
 
   return { activeMode, selectMode };

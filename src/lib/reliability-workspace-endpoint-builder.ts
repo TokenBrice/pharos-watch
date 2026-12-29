@@ -1,5 +1,5 @@
 import type { EndpointProbeResult } from "@shared/types/status/public-health";
-import { getProbeDisplayStatus } from "@/lib/status-dashboard-model";
+import { getProbeDisplayStatus } from "@/lib/status/probe-model";
 import {
   RELIABILITY_ISSUE_KIND_RANK,
   type ReliabilityEndpointModel,

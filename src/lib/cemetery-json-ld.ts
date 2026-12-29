@@ -1,7 +1,6 @@
 import cemeteryDatasetExport from "../../public/datasets/stablecoin-cemetery.json";
-import { buildPharosDataCatalogReference, PHAROS_DATA_LICENSE_URL } from "@/lib/analytics-dataset-json-ld";
-import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
-import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
+import { buildPharosDataCatalogReference } from "@/lib/analytics-dataset-json-ld";
+import { buildDatasetJsonLd } from "@/lib/json-ld";
 
 type CemeteryDatasetExport = {
   schemaVersion: string;
@@ -46,23 +45,14 @@ const cemeteryTemporalCoverage = cemeteryDeathDates.length > 0
   : undefined;
 
 export function buildCemeteryDatasetJsonLd() {
-  const organization = buildPharosOrganizationSummaryNode();
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Dataset",
-    "@id": `${cemeteryDataset.canonicalUrl}#dataset`,
+  return buildDatasetJsonLd({
+    urnSlug: "stablecoin-cemetery",
     name: cemeteryDataset.name,
     description: cemeteryDataset.description,
     url: cemeteryDataset.canonicalUrl,
-    creator: organization,
-    publisher: organization,
-    license: PHAROS_DATA_LICENSE_URL,
-    isAccessibleForFree: true,
     includedInDataCatalog: buildPharosDataCatalogReference(),
-    sameAs: cemeteryDataset.canonicalUrl,
-    ...(cemeteryDataset.updatedAt ? { dateModified: cemeteryDataset.updatedAt } : {}),
-    ...(cemeteryTemporalCoverage ? { temporalCoverage: cemeteryTemporalCoverage } : {}),
+    dateModified: cemeteryDataset.updatedAt ?? undefined,
+    temporalCoverage: cemeteryTemporalCoverage,
     keywords: [
       "stablecoin cemetery",
       "defunct stablecoins",
@@ -70,8 +60,7 @@ export function buildCemeteryDatasetJsonLd() {
       "stablecoin failures",
       "stablecoin dataset",
     ],
-    identifier: [
-      buildPharosUrnJsonLdIdentifier("dataset", "stablecoin-cemetery"),
+    extraIdentifiers: [
       { "@type": "PropertyValue", propertyID: "sourceChecksum", value: cemeteryDataset.sourceChecksum },
       { "@type": "PropertyValue", propertyID: "schemaVersion", value: cemeteryDataset.schemaVersion },
       ...cemeterySourceData.map((source) => ({
@@ -101,21 +90,23 @@ export function buildCemeteryDatasetJsonLd() {
         contentUrl: cemeteryDataset.csvUrl,
       },
     ],
-    additionalProperty: [
-      { "@type": "PropertyValue", name: "rowCount", value: cemeteryDataset.rowCount },
-      { "@type": "PropertyValue", name: "recordsOrderedBy", value: cemeteryDataset.recordsOrderedBy },
-      { "@type": "PropertyValue", name: "sourceDataPath", value: cemeteryDataset.sourceDataPath },
-      ...cemeterySourceData.map((source) => ({
-        "@type": "PropertyValue",
-        name: "sourceDataFile",
-        value: source.path,
-        description: source.role,
-      })),
-      ...cemeteryDataset.limitations.map((limitation) => ({
-        "@type": "PropertyValue",
-        name: "limitation",
-        value: limitation,
-      })),
-    ],
-  };
+    extra: {
+      additionalProperty: [
+        { "@type": "PropertyValue", name: "rowCount", value: cemeteryDataset.rowCount },
+        { "@type": "PropertyValue", name: "recordsOrderedBy", value: cemeteryDataset.recordsOrderedBy },
+        { "@type": "PropertyValue", name: "sourceDataPath", value: cemeteryDataset.sourceDataPath },
+        ...cemeterySourceData.map((source) => ({
+          "@type": "PropertyValue",
+          name: "sourceDataFile",
+          value: source.path,
+          description: source.role,
+        })),
+        ...cemeteryDataset.limitations.map((limitation) => ({
+          "@type": "PropertyValue",
+          name: "limitation",
+          value: limitation,
+        })),
+      ],
+    },
+  });
 }

@@ -12,6 +12,7 @@ import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { readBoundedRequestBody } from "../lib/bounded-request-body";
 import { withNoindex } from "../lib/noindex";
 import { jsonError } from "../lib/proxy-utils";
+import { applySecurityHeaders } from "../lib/security-headers";
 import type { SiteDataProxyEnv } from "../lib/site-api-env";
 import { rejectIfNotSiteDataUiOrigin } from "../lib/site-data-origin";
 import { isSlidingWindowRateLimited } from "../lib/sliding-window-rate-limit";
@@ -90,11 +91,11 @@ async function issueSession(request: Request, env: SiteDataProxyEnv): Promise<Re
   const token = await mintSiteSessionToken({ key: signingKey, kind: "browser", nowSec });
   return new Response(null, {
     status: 204,
-    headers: {
+    headers: applySecurityHeaders(new Headers({
       "Set-Cookie": buildSiteSessionCookie(token, SITE_SESSION_BROWSER_TTL_SEC),
       [SITE_SESSION_EXPIRES_HEADER]: String(nowSec + SITE_SESSION_BROWSER_TTL_SEC),
       "Cache-Control": "no-store",
-    },
+    })),
   });
 }
 

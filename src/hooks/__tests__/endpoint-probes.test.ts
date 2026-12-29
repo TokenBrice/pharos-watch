@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { collectEndpointProbes, ENDPOINT_GROUPS, ENDPOINT_PROBE_CONCURRENCY } from "../use-endpoint-probes";
-import { getProbePaths } from "@shared/lib/api-endpoints";
+import { getProbePaths } from "@shared/lib/api-endpoints/selectors";
 
 const mockResponse = (body: BodyInit, init?: ResponseInit) =>
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, init));

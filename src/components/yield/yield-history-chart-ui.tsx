@@ -31,7 +31,7 @@ import {
   type YieldSourceSegment,
   type YieldHistorySourceDisplay,
 } from "./yield-history-chart-model";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 interface AxisTickProps {
   x?: number | string;

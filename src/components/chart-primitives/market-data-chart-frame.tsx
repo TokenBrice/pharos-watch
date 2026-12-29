@@ -6,7 +6,13 @@ import { TimeGrid, TimeXAxis } from "@/components/chart-primitives/axes";
 import type { ChartDataTableColumn } from "@/components/chart-primitives/data-table";
 import { ChartFigure } from "@/components/chart-primitives/figure";
 import { MarketDataXTick } from "@/components/chart-primitives/market-data-x-tick";
-import { ChartCardShell } from "@/components/chart-primitives/shell";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  DETAIL_MODULE_BODY_CLASS,
+  DETAIL_MODULE_HEADER_CLASS,
+  DETAIL_MODULE_SHELL_CLASS,
+} from "@/components/stablecoin-detail/section-title-class";
+import { cn } from "@/lib/utils";
 import { CHART_HEIGHT } from "@/lib/chart-colors";
 import { useMarketDataChartFrame, type MarketDataTimePoint } from "./use-market-data-chart-window";
 
@@ -47,5 +53,19 @@ export function MarketDataChartFigure<T extends MarketDataTimePoint>({
     />
   );
 
-  return <ChartCardShell embedded={embedded} className={cardClassName} header={header} body={body} />;
+  if (embedded) {
+    return (
+      <div className={cn("animate-in fade-in duration-300", cardClassName)}>
+        <div className="px-4 pt-4 sm:px-6 sm:pt-6">{header}</div>
+        <div className="px-2 pb-4 pt-3 sm:px-4 sm:pb-6">{body}</div>
+      </div>
+    );
+  }
+
+  return (
+    <Card className={cn(DETAIL_MODULE_SHELL_CLASS, "animate-in fade-in duration-300", cardClassName)}>
+      <CardHeader className={DETAIL_MODULE_HEADER_CLASS}>{header}</CardHeader>
+      <CardContent className={DETAIL_MODULE_BODY_CLASS}>{body}</CardContent>
+    </Card>
+  );
 }

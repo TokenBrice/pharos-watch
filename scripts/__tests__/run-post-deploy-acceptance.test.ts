@@ -13,7 +13,7 @@ import {
   runPostDeployAcceptanceCli,
   WORKER_API_URL,
 } from "../ci/run-post-deploy-acceptance.ts";
-import { getProbePaths } from "@shared/lib/api-endpoints";
+import { getProbePaths } from "@shared/lib/api-endpoints/selectors";
 import {
   POST_DEPLOY_ACCEPTANCE_OUTCOMES,
   POST_DEPLOY_ROUTE_SWEEP_CONCURRENCY,

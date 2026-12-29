@@ -12,16 +12,14 @@ import {
   HubWorkbenchLink,
   RegimeHubTable,
 } from "@/components/compliance/regime-hub-sections";
-import { PHAROS_DATA_LICENSE_URL } from "@/lib/analytics-dataset-json-ld";
 import {
   MICA_STATUS_DISPLAY_ORDER,
   buildComplianceLifecyclePartition,
   type MicaComplianceRow,
 } from "@/lib/compliance-model";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
-import { buildPharosOrganizationSummaryNode, safeJsonLd } from "@/lib/json-ld";
+import { buildDatasetJsonLd, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
-import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { formatSafetyScoreCell, getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { MICA_CLIFF_EVENT_DATE } from "@shared/lib/compliance-regime-state";
 import { MICA_AUTHORIZATION_TYPE_LABELS, MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
@@ -190,27 +188,19 @@ export const metadata = buildPageMetadata({
 });
 
 /** MiCA sidecars carry no review date, so the Dataset names no `dateModified` (ADR-28). */
-const DATASET_JSON_LD = safeJsonLd({
-  "@context": "https://schema.org",
-  "@type": "Dataset",
-  "@id": `${SITE_URL}${PATH}#dataset`,
+const DATASET_JSON_LD = safeJsonLd(buildDatasetJsonLd({
+  urnSlug: "compliance-mica",
   name: "Pharos MiCA Stablecoin Authorization Dataset",
   description:
     "Source-backed MiCA status for assessed stablecoins: authorization status, EMT or ART token type, issuer entity, competent authority, white paper and register references. Informational, not legal advice.",
   url: `${SITE_URL}${PATH}`,
   inLanguage: "en",
-  creator: buildPharosOrganizationSummaryNode(),
-  publisher: buildPharosOrganizationSummaryNode(),
-  isAccessibleForFree: true,
-  license: PHAROS_DATA_LICENSE_URL,
-  identifier: [buildPharosUrnJsonLdIdentifier("dataset", "compliance-mica")],
-  sameAs: `${SITE_URL}${PATH}`,
   keywords: ["MiCA", "stablecoin regulation", "e-money token", "asset-referenced token", "EU stablecoins"],
   variableMeasured: ["status", "tokenType", "authorizedEntity", "competentAuthority", "references"].map((name) => ({
     "@type": "PropertyValue",
     name,
   })),
-});
+}));
 
 export default function MicaCompliancePage() {
   return (

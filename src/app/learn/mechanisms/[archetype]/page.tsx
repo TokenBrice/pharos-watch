@@ -6,7 +6,8 @@ import {
 } from "@shared/lib/classification";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { safeJsonLd } from "@/lib/json-ld";
-import { buildArchetypeArticleJsonLd, buildPageMetadata } from "@/lib/page-metadata";
+import { buildArchetypeArticleJsonLd } from "@/lib/mechanism-json-ld";
+import { buildPageMetadata } from "@/lib/page-metadata";
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { MECHANISM_EXPLAINER_TITLES } from "@/lib/mechanism-explainer-registry";
 import { LearnPageShell } from "../../_shared/learn-page-shell";
@@ -14,10 +15,6 @@ import { ARCHETYPE_CONTENT } from "@/lib/mechanism-explainers";
 import { LearnEditorByline } from "../../case-studies/case-study-meta";
 import { ArchetypeExplainerBody } from "../explainer-shell";
 import { stripEngineVersionPrefixes } from "../explainer-prose";
-
-const ARCHETYPE_BY_SLUG = new Map<string, MechanismArchetype>(
-  MECHANISM_ARCHETYPE_VALUES.map((archetype) => [archetype, archetype]),
-);
 
 const DESCRIPTION_BY_ARCHETYPE: Record<MechanismArchetype, string> = {
   "fiat-cash":
@@ -76,14 +73,13 @@ function renderArchetypeExplainer(slug: MechanismArchetype) {
 const route = createStaticSlugRoute({
   paramKey: "archetype",
   pages: MECHANISM_ARCHETYPE_VALUES,
-  pageBySlug: ARCHETYPE_BY_SLUG,
   getSlug: (archetype) => archetype,
   metadata: (slug) => buildPageMetadata({
     title: MECHANISM_EXPLAINER_TITLES[slug],
     description: DESCRIPTION_BY_ARCHETYPE[slug],
     canonical: getMechanismExplainerPath(slug),
   }),
-  missingMetadata: { title: "Not Found", robots: { index: false } },
+  missingTitle: "Not Found",
   render: renderArchetypeExplainer,
 });
 

@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { API_PATHS } from "./api-endpoints";
+import { API_PATHS } from "./api-endpoints/paths";
 import { API_FRESHNESS_MAX_AGE_SEC } from "./api-freshness";
 import { CRON_INTERVALS } from "./cron-jobs";
 import { DATA_SURFACE_DESCRIPTORS } from "./data-surface-descriptors";

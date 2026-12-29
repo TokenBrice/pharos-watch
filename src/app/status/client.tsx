@@ -13,10 +13,9 @@ import {
 import { PublicStatusHistorySection } from "@/components/status/public-status-history-section";
 import { PublicStatusHero } from "@/components/status/public-status-hero";
 import { PublicStatusReliabilitySection } from "@/components/status/public-status-reliability-section";
-import { useHealth } from "@/hooks/api-hooks";
+import { useHealth, usePublicStatusHistory } from "@/hooks/api-hooks";
 import { usePublicEndpointProbes } from "@/hooks/use-endpoint-probes";
-import { usePublicStatusHistory } from "@/hooks/use-public-status-history";
-import { buildBrowserProbeSummary } from "@/lib/status-dashboard-model";
+import { buildBrowserProbeSummary } from "@/lib/status/probe-model";
 import {
   getAcknowledgedPriceGapNotice,
   getPublicDivergenceNotice,

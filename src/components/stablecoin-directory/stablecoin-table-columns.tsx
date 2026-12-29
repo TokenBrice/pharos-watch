@@ -201,7 +201,6 @@ export interface StablecoinTableSortProps {
   sortKey: StablecoinTableSortKey;
   sortDirection: "asc" | "desc";
   toggleSort: (key: StablecoinTableSortKey) => void;
-  getAriaSortValue: (columnKey: string) => "ascending" | "descending" | "none";
   showHeaderMethodologyHints: boolean;
 }
 
@@ -248,7 +247,6 @@ export function StablecoinTableHeader({
               sortDirection={sort.sortDirection}
               label={column.sortLabel ?? getHeaderLabel(column, variant)}
               toggleSort={sort.toggleSort}
-              getAriaSortValue={sort.getAriaSortValue}
               adornment={sort.showHeaderMethodologyHints ? column.headerAdornment : undefined}
               className={mobileSummary ? "h-auto px-0" : getHeaderClassName(column, variant)}
               title={column.title}

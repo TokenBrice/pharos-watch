@@ -2,7 +2,7 @@ import { TELEGRAM_ROLLUP_ALERT_TYPES } from "@shared/lib/telegram-alert-families
 import { TELEGRAM_BOT_USERNAME } from "@shared/lib/telegram-bot-registration";
 import { getReportCardGradeRank } from "@shared/lib/report-card-core";
 import { isValidIanaTimezone, localDateInIanaTimezone } from "@shared/lib/iana-local-time";
-import { THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification/risk";
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import { dewsSeverityGlyph } from "../../../telegram/common/alerts-formatting";
 import { escapeHtml } from "@shared/lib/markup-escape";

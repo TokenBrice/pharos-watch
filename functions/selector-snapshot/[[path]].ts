@@ -1,5 +1,3 @@
-import { SELECTOR_SNAPSHOT_DAILY_QUOTA } from "@shared/lib/pages-storage";
-import { isSlidingWindowRateLimited } from "../lib/sliding-window-rate-limit";
 import type { D1Database, KVNamespace } from "@shared/types/cloudflare-runtime";
 import {
   SELECTOR_SNAPSHOT_MAX_PAYLOAD_BYTES,
@@ -13,13 +11,13 @@ import {
 } from "@shared/lib/selector/snapshot";
 import { SELECTOR_SNAPSHOT_VERIFICATION_KIND } from "@shared/lib/selector/types";
 import { readBoundedRequestBody } from "../lib/bounded-request-body";
-import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
 import { NOINDEX_HEADER_VALUE } from "../lib/noindex";
 import { jsonError } from "../lib/proxy-utils";
 import { applySecurityHeaders } from "../lib/security-headers";
 import { recomputeVerifiedSelectorSnapshot, type SelectorCanonicalSnapshotEnv } from "../lib/selector-canonical-snapshot";
 import { rejectIfNotSiteDataUiOrigin } from "../lib/site-data-origin";
-import { rejectWithoutSiteSession, type SiteSessionAdmissionEnv } from "../lib/site-session-admission";
+import { limitSiteDataWrite, rejectSiteDataWrite, reserveDailyWriteQuota } from "../lib/site-data-write-gate";
+import type { SiteSessionAdmissionEnv } from "../lib/site-session-admission";
 
 /**
  * Pages Function: `/selector-snapshot/*`
@@ -50,122 +48,7 @@ function jsonOk(body: unknown): Response {
   });
 }
 
-/**
- * Per-isolate hashed-IP sliding-window limiter for snapshot POSTs.
- * One browser session can be replayed, the origin gate is spoofable and the zone WAF rate limits only cover
- * `api.pharos.watch/api/*`, so this path needs its own write throttle.
- * Isolate-local state is best-effort (resets on isolate recycle, not shared
- * across colos) but bounds the realistic single-source write-spam case.
- * Legitimate use is 1-2 snapshot creations per session.
- * The durable daily quota uses D1 conditional upsert semantics because KV
- * read-modify-write counters are not atomic across isolates/colos. It is
- * reserved before the canonical recomputation so over-quota requests never
- * reach the expensive work, and refunded when that recomputation fails.
- * Accepted residual risk and KV cost ceiling: see docs/screener-page.md#snapshot-sharing.
- */
-const POST_RATE_LIMIT_WINDOW_MS = 60_000;
-const POST_RATE_LIMIT_MAX_PER_WINDOW = 10;
-const POST_RATE_LIMIT_MAX_TRACKED_IPS = 5_000;
-const POST_DAILY_QUOTA_MAX_PER_IP = 100;
-// All-callers ceiling on the same D1 table. It bounds the total canonical
-// recomputation (six upstream reads) an attacker can force per UTC day.
-// Real use is 1-2 creations per session; 2,000/day matches the dated-scorecard
-// global cap and leaves generous headroom.
-const POST_DAILY_QUOTA_MAX_GLOBAL = 2_000;
-/** D1 row key for the all-callers bucket; HMAC hex identities can never equal it. */
-const POST_DAILY_QUOTA_GLOBAL_KEY = "global";
 const postTimestampsByIpHash = new Map<string, number[]>();
-
-async function getClientIpHash(request: Request, env: SelectorSnapshotEnv): Promise<string | null> {
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (!ip) return null;
-  const secret = env.SELECTOR_SNAPSHOT_IP_HASH_SECRET?.trim();
-  if (!secret) return null;
-  // Hash the same limiter subject the Worker gates use (IPv6 grouped by /64):
-  // hashing the full address would let one holder of a /64 mint a fresh per-IP
-  // daily bucket per address and drain the global cap alone. This key feeds
-  // both the per-IP daily bucket and the per-isolate burst limiter.
-  return hashClientIp(clientAddressLimiterSubject(ip) ?? ip.trim(), secret);
-}
-
-function dailyQuotaDate(now = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
-
-function isPostRateLimited(key: string | null): boolean {
-  if (!key) return false;
-  return isSlidingWindowRateLimited(
-    postTimestampsByIpHash, key, Date.now(),
-    POST_RATE_LIMIT_WINDOW_MS, POST_RATE_LIMIT_MAX_PER_WINDOW, POST_RATE_LIMIT_MAX_TRACKED_IPS,
-  );
-}
-
-function dailyQuotaKeys(ipHash: string | null): string[] {
-  return ipHash ? [POST_DAILY_QUOTA_GLOBAL_KEY, ipHash] : [POST_DAILY_QUOTA_GLOBAL_KEY];
-}
-
-async function consumeDailyPostQuota(
-  env: SelectorSnapshotEnv,
-  ipHash: string | null,
-  bucketDate: string,
-): Promise<Response | null> {
-  // Preserve the pre-existing missing-store behavior per caller: identified
-  // clients fail closed, unidentified clients stay unmetered.
-  if (!env.DB) return ipHash ? jsonError(503, "Snapshot quota store is not configured") : null;
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const quotaKeys = dailyQuotaKeys(ipHash);
-  const quotaLimits = ipHash
-    ? [POST_DAILY_QUOTA_MAX_GLOBAL, POST_DAILY_QUOTA_MAX_PER_IP]
-    : [POST_DAILY_QUOTA_MAX_GLOBAL];
-
-  try {
-    // D1 batches are transactional. The all-callers bucket and the per-IP
-    // bucket reserve before any canonical recomputation, so concurrent
-    // isolates cannot exceed either durable daily ceiling.
-    const results = await env.DB.batch(
-      quotaKeys.map((key, index) => env.DB!.prepare(
-        SELECTOR_SNAPSHOT_DAILY_QUOTA.consumeSql,
-      ).bind(bucketDate, key, nowSec, nowSec, quotaLimits[index])),
-    );
-    if (results.length !== quotaKeys.length || results.some((result) => !result.success)) {
-      throw new Error("Unknown snapshot quota reservation");
-    }
-
-    const reservedKeys = quotaKeys.filter((_, index) => (results[index]!.meta.changes ?? 0) === 1);
-    if (reservedKeys.length === quotaKeys.length) return null;
-
-    // A rejected request pays nothing: release the half that did reserve.
-    await refundDailyPostQuota(env, reservedKeys, bucketDate);
-    return jsonError(429, "Daily snapshot write quota exceeded", { "Retry-After": "86400" });
-  } catch (error) {
-    console.warn("[selector-snapshot] quota write failure", error);
-    return jsonError(503, "Snapshot quota store temporarily unavailable");
-  }
-}
-
-/**
- * Best-effort refund of a reservation whose canonical recomputation failed.
- * Refunds the buckets the reservation charged — recomputation can outlive a
- * UTC midnight rollover, and re-deriving the date at refund time would
- * decrement the wrong (new) day's rows. The decrement is guarded so concurrent
- * refunds cannot underflow the counters, and a failed refund costs the client
- * one quota unit at most — never quota it did not spend.
- */
-async function refundDailyPostQuota(
-  env: SelectorSnapshotEnv,
-  quotaKeys: readonly string[],
-  bucketDate: string,
-): Promise<void> {
-  if (quotaKeys.length === 0 || !env.DB) return;
-  try {
-    await env.DB.batch(quotaKeys.map((key) => env.DB!.prepare(
-      SELECTOR_SNAPSHOT_DAILY_QUOTA.refundSql,
-    ).bind(bucketDate, key)));
-  } catch (error) {
-    console.warn("[selector-snapshot] quota refund failure", error);
-  }
-}
 
 export interface SelectorSnapshotEnv extends SelectorCanonicalSnapshotEnv, SiteSessionAdmissionEnv {
   SELECTOR_SNAPSHOTS?: KVNamespace;
@@ -224,28 +107,13 @@ function responseForValidationFailure(error: "unsafe" | "shape"): Response {
 }
 
 export async function createSelectorSnapshot(request: Request, env: SelectorSnapshotEnv): Promise<Response> {
-  const originDenied = rejectIfNotSiteDataUiOrigin(request, env, () => jsonError(404, "Not found"));
-  if (originDenied) return originDenied;
-  if (request.method !== "POST") return jsonError(405, "Method not allowed", { Allow: "POST" });
-  const sessionDenied = await rejectWithoutSiteSession(request, env);
-  if (sessionDenied) return sessionDenied;
-
-  if (!env.SELECTOR_SNAPSHOTS) {
-    return jsonError(500, "Selector snapshot store is not configured");
-  }
-
-  if (!env.SELECTOR_SNAPSHOT_IP_HASH_SECRET?.trim()) {
-    return jsonError(500, "Snapshot write limiter is not configured");
-  }
-
-  const ipHash = await getClientIpHash(request, env);
-  if (isPostRateLimited(ipHash)) {
-    return jsonError(429, "Too many snapshot writes; retry later", { "Retry-After": "60" });
-  }
-
-  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
-    return jsonError(415, "Expected application/json");
-  }
+  const denied = await rejectSiteDataWrite(request, env);
+  if (denied) return denied;
+  if (!env.SELECTOR_SNAPSHOTS) return jsonError(500, "Selector snapshot store is not configured");
+  const secret = env.SELECTOR_SNAPSHOT_IP_HASH_SECRET?.trim();
+  if (!secret) return jsonError(500, "Snapshot write limiter is not configured");
+  const networkHash = await limitSiteDataWrite(request, request.headers.get("CF-Connecting-IP"), secret, postTimestampsByIpHash, "snapshot");
+  if (networkHash instanceof Response) return networkHash;
   const raw = await readSnapshotBody(request);
   if (raw instanceof Response) return raw;
 
@@ -261,24 +129,18 @@ export async function createSelectorSnapshot(request: Request, env: SelectorSnap
     return responseForValidationFailure(inputValidation.error);
   }
 
-  // Reserve the durable daily quota before the canonical recomputation: the
-  // recomputation makes six internal API fetches and runs the selector, and
-  // an over-quota client must be cut off before that work, not after it. The
-  // bucket date is captured here so a refund after a midnight rollover still
-  // targets the bucket this request charged.
-  const quotaBucketDate = dailyQuotaDate();
-  const quotaRejected = await consumeDailyPostQuota(env, ipHash, quotaBucketDate);
-  if (quotaRejected) return quotaRejected;
+  // The canonical recomputation makes six internal API fetches. Bound it before starting.
+  const reservation = await reserveDailyWriteQuota({ kind: "snapshot", db: env.DB, networkHash });
+  if (reservation instanceof Response) return reservation;
 
   let snapshot: Awaited<ReturnType<typeof recomputeVerifiedSelectorSnapshot>>;
   try {
     snapshot = await recomputeVerifiedSelectorSnapshot(inputValidation.input, request, env);
   } catch (error) {
     console.warn("[selector-snapshot] canonical recomputation failure", error);
-    // Refund the reservation so a canonical outage does not spend a client's
-    // daily POSTs on the retries the outage itself provoked, locking them out
-    // for the UTC day.
-    await refundDailyPostQuota(env, dailyQuotaKeys(ipHash), quotaBucketDate);
+    await reservation.refund().catch((refundError: unknown) => {
+      console.warn("[selector-snapshot] quota refund failure", refundError);
+    });
     return jsonError(503, "Canonical selector data temporarily unavailable");
   }
 

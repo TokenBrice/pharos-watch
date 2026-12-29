@@ -2,7 +2,7 @@ import { ENDPOINT_GROUPS } from "@/hooks/use-endpoint-probes";
 import type { EndpointProbeResult } from "@shared/types/status/public-health";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Badge } from "@/components/ui/badge";
-import { buildBrowserProbeSummary, getProbeDisplayStatus, isProbePassing } from "@/lib/status-dashboard-model";
+import { buildBrowserProbeSummary, getProbeDisplayStatus, isProbePassing } from "@/lib/status/probe-model";
 import { OPERATIONAL_PILL_CLASS } from "@/lib/status/dashboard-presentation";
 import { PublicSignalCard } from "./public-signal-card";
 

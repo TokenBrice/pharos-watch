@@ -18,7 +18,7 @@ import {
   TELEGRAM_DEPEG_STEPS,
   TELEGRAM_LIVE_ALERT_TYPES,
   type TelegramLiveAlertType,
-} from "@shared/types/status/telegram";
+} from "@shared/lib/telegram-alert-vocabulary";
 import { TELEGRAM_PRESET_LABEL_BY_ID, type TelegramPresetId } from "../common/presets";
 import { isSubscribableCoin } from "../store/subscription-eligibility";
 

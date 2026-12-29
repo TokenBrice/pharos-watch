@@ -1,3 +1,8 @@
+import {
+  API_ACCESS_PAGE_PATH,
+  getPublicHubDefaultLabel,
+  type PublicHubRouteWithLabelPath,
+} from "@shared/lib/public-hub-routes";
 import { getRouteCapabilities } from "@/lib/route-capabilities";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -107,57 +112,56 @@ export interface NavGroup {
   quickBarLinks?: readonly NavItem[];
 }
 
-const DASHBOARD_NAV_ITEM: NavItem = {
-  href: "/",
-  label: "Home",
+function hubNavItem(
+  href: PublicHubRouteWithLabelPath,
+  rest: Omit<NavItem, "href" | "label"> & { label?: string },
+): NavItem {
+  return {
+    href,
+    label: rest.label ?? getPublicHubDefaultLabel(href),
+    ...rest,
+  };
+}
+
+const DASHBOARD_NAV_ITEM: NavItem = hubNavItem("/", {
   icon: LayoutDashboard,
   description: "Market stress, rankings, and triage",
   keywords: "home dashboard overview market stress rankings",
-};
+});
 
-const STABILITY_INDEX_NAV_ITEM: NavItem = {
-  href: "/stability-index/",
-  label: "Stability Index",
+const STABILITY_INDEX_NAV_ITEM: NavItem = hubNavItem("/stability-index/", {
   icon: LighthouseIcon,
   description: "Market-regime read for stablecoins",
   // "PSI" is the in-product acronym; people also ask for the market "mood".
   keywords: "psi stability regime mood sentiment market health",
-};
+});
 
-const SAFETY_SCORES_NAV_ITEM: NavItem = {
-  href: "/safety-scores/",
-  label: "Safety Scores",
+const SAFETY_SCORES_NAV_ITEM: NavItem = hubNavItem("/safety-scores/", {
   icon: ShieldCheck,
   description: "Safety grades and upstream risk",
   keywords: "safety score grade rating risk report card",
-};
+});
 
-const YIELD_NAV_ITEM: NavItem = {
-  href: "/yield/",
-  label: "Yield Intelligence",
+const YIELD_NAV_ITEM: NavItem = hubNavItem("/yield/", {
   icon: CircleDollarSign,
   description: "Yield ranked after adjusting for risk",
   keywords: "yield apy apr rates savings earn pys",
-};
+});
 
-const FREEZEWATCH_NAV_ITEM: NavItem = {
-  href: "/freezewatch/",
-  label: "FreezeWatch",
+const FREEZEWATCH_NAV_ITEM: NavItem = hubNavItem("/freezewatch/", {
   icon: FreezeShieldIcon,
   description: "Issuer power to freeze your balance",
   keywords: "freeze blacklist seize censorship issuer control frozen",
-};
+});
 
-const DEPEG_NAV_ITEM: NavItem = {
-  href: "/depeg/",
-  label: "Depeg & Recovery",
+const DEPEG_NAV_ITEM: NavItem = hubNavItem("/depeg/", {
   icon: Activity,
   description: "Live peg incidents and recovery outlooks",
   // The visible description is deliberately short; these are the acronyms
   // people type in the palette (DDR = Depeg Duration Resolver, DEWS = Depeg
   // Early Warning System) and this route is where both live.
   keywords: "depeg ddr dews duration resolver early warning peg incident recovery",
-};
+});
 
 /**
  * Full primary rail roster (six routes including Home). Mobile bottom nav reads
@@ -192,37 +196,29 @@ export const DESKTOP_QUICK_NAV_ITEMS: readonly NavItem[] = QUICK_NAV_ITEMS.filte
   (item) => item.href !== "/",
 );
 
-const SCREENER_NAV_ITEM: NavItem = {
-  href: "/screener/",
-  label: "Screener",
+const SCREENER_NAV_ITEM: NavItem = hubNavItem("/screener/", {
   icon: SlidersHorizontal,
   description: "Filter every coin or run Guided Picker",
   keywords: "screener picker guided selector shortlist wizard filter find search criteria",
-};
+});
 
-const COMPARE_NAV_ITEM: NavItem = {
-  href: "/compare/",
-  label: "Compare",
+const COMPARE_NAV_ITEM: NavItem = hubNavItem("/compare/", {
   icon: ArrowLeftRight,
   description: "Peer sets and substitutes side by side",
   keywords: "compare vs versus side by side alternative",
-};
+});
 
-const PORTFOLIO_NAV_ITEM: NavItem = {
-  href: "/portfolio/",
-  label: "Portfolio",
+const PORTFOLIO_NAV_ITEM: NavItem = hubNavItem("/portfolio/", {
   icon: Wallet,
   description: "Your holdings as one stablecoin book",
   keywords: "portfolio holdings my coins wallet exposure",
-};
+});
 
-const TIMELINE_NAV_ITEM: NavItem = {
-  href: "/timeline/",
-  label: "Timeline",
+const TIMELINE_NAV_ITEM: NavItem = hubNavItem("/timeline/", {
   icon: ScrollText,
   description: "Every depeg, freeze, and grade change",
   keywords: "timeline tape events history feed",
-};
+});
 
 /**
  * Utility routes that stay accessible in the command palette, user shortcuts,
@@ -234,13 +230,11 @@ const UTILITY_NAV_ITEMS: readonly NavItem[] = [
   TIMELINE_NAV_ITEM,
 ];
 
-const ALERT_BOT_NAV_ITEM: NavItem = {
-  href: "/pharoswatchbot/",
-  label: "Alert Bot",
+const ALERT_BOT_NAV_ITEM: NavItem = hubNavItem("/pharoswatchbot/", {
   icon: Send,
   description: "Telegram depeg, stress, and grade alerts",
   keywords: "alert bot telegram notifications subscribe watch dews depeg freeze grade",
-};
+});
 
 /**
  * Mobile drawer pinned monitors: the two primary quick-rail monitors that do
@@ -258,18 +252,18 @@ const PHAROS_SECTIONS: readonly NavSection[] = [
     key: "project",
     label: null,
     items: [
-      { href: "/about/", label: "About", icon: Info, description: "Scope, sources, and why Pharos exists", keywords: "about team independent sources mission" },
-      { href: "/funding/", label: "Funding", icon: Heart, description: "Costs, donations, and sustainability", keywords: "funding donate support costs sponsor" },
-      { href: "/blog/", label: "Blog", icon: BookOpen, description: "Product updates and the Pharos story", keywords: "blog posts articles announcements" },
-      { href: "/changelog/", label: "Changelog", icon: PenLine, description: "Weekly release notes and updates", keywords: "changelog release notes what's new updates" },
+      hubNavItem("/about/", { icon: Info, description: "Scope, sources, and why Pharos exists", keywords: "about team independent sources mission" }),
+      hubNavItem("/funding/", { icon: Heart, description: "Costs, donations, and sustainability", keywords: "funding donate support costs sponsor" }),
+      hubNavItem("/blog/", { icon: BookOpen, description: "Product updates and the Pharos story", keywords: "blog posts articles announcements" }),
+      hubNavItem("/changelog/", { icon: PenLine, description: "Weekly release notes and updates", keywords: "changelog release notes what's new updates" }),
     ],
   },
   {
     key: "trust",
     label: "Trust & operations",
     items: [
-      { href: "/coverage/", label: "Coverage", icon: TableProperties, description: "What Pharos tracks, coin by coin", keywords: "coverage tracked supported data availability" },
-      { href: "/status/", label: "Status", icon: MonitorCheck, description: "Live health of every data pipeline", keywords: "status health uptime pipeline outage" },
+      hubNavItem("/coverage/", { icon: TableProperties, description: "What Pharos tracks, coin by coin", keywords: "coverage tracked supported data availability" }),
+      hubNavItem("/status/", { icon: MonitorCheck, description: "Live health of every data pipeline", keywords: "status health uptime pipeline outage" }),
     ],
   },
   {
@@ -305,12 +299,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "markets",
     label: "Markets",
     items: [
-      { href: "/liquidity/", label: "Liquidity", icon: Waves, description: "DEX depth, durability, and peg support", keywords: "liquidity dex depth pool slippage" },
-      { href: "/flows/", label: "Mint & Burn", icon: ArrowUpDown, description: "Issuance and redemption flows by chain", keywords: "flows mint burn issuance redemption supply change" },
-      { href: "/chains/", label: "Chains", icon: Layers, description: "Stablecoin share and health by chain", keywords: "chains network ethereum solana tron l2 by chain" },
-      { href: "/alt-pegs/", label: "Non-USD Pegs", icon: Globe, description: "Market structure beyond the dollar", keywords: "non-usd euro eur gbp chf jpy brl gold alt pegs currency" },
-      { href: "/upcoming/", label: "Upcoming", icon: Rocket, description: "Pre-launch stablecoins and launch dates", keywords: "upcoming launch pre-launch calendar new coins pipeline" },
-      { href: "/digest/", label: "Daily Digest", icon: Newspaper, description: "Daily editorial recap of the market", keywords: "digest daily news recap newsletter today" },
+      hubNavItem("/liquidity/", { icon: Waves, description: "DEX depth, durability, and peg support", keywords: "liquidity dex depth pool slippage" }),
+      hubNavItem("/flows/", { icon: ArrowUpDown, description: "Issuance and redemption flows by chain", keywords: "flows mint burn issuance redemption supply change" }),
+      hubNavItem("/chains/", { icon: Layers, description: "Stablecoin share and health by chain", keywords: "chains network ethereum solana tron l2 by chain" }),
+      hubNavItem("/alt-pegs/", { icon: Globe, description: "Market structure beyond the dollar", keywords: "non-usd euro eur gbp chf jpy brl gold alt pegs currency" }),
+      hubNavItem("/upcoming/", { icon: Rocket, description: "Pre-launch stablecoins and launch dates", keywords: "upcoming launch pre-launch calendar new coins pipeline" }),
+      hubNavItem("/digest/", { icon: Newspaper, description: "Daily editorial recap of the market", keywords: "digest daily news recap newsletter today" }),
     ],
     quickBarLinks: [
       { ...YIELD_NAV_ITEM, shortLabel: "Yield" },
@@ -321,10 +315,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "risk",
     label: "Risk",
     items: [
-      { href: "/compliance/", label: "Compliance", icon: Landmark, description: "MiCA and GENIUS status, coin by coin", keywords: "compliance mica genius regulation regulated license authorized" },
-      { href: "/entities/", label: "Issuers & Custodians", icon: Vault, description: "Banks, attestors, and rails behind coins", keywords: "entities entity issuers issuer custodians custodian custody banks bank counterparties counterparty attestor auditor oracle bridge lender infrastructure ring-fencing" },
-      { href: "/dependency-map/", label: "Dependency Map", icon: Network, description: "Collateral and wrapper dependency graph", keywords: "dependency map contagion collateral wrapper graph exposure" },
-      { href: "/cemetery/", label: "Cemetery", icon: Skull, description: "Failed stablecoins and their lessons", keywords: "cemetery dead failed collapsed defunct graveyard" },
+      hubNavItem("/compliance/", { icon: Landmark, description: "MiCA and GENIUS status, coin by coin", keywords: "compliance mica genius regulation regulated license authorized" }),
+      hubNavItem("/entities/", { icon: Vault, description: "Banks, attestors, and rails behind coins", keywords: "entities entity issuers issuer custodians custodian custody banks bank counterparties counterparty attestor auditor oracle bridge lender infrastructure ring-fencing" }),
+      hubNavItem("/dependency-map/", { icon: Network, description: "Collateral and wrapper dependency graph", keywords: "dependency map contagion collateral wrapper graph exposure" }),
+      hubNavItem("/cemetery/", { icon: Skull, description: "Failed stablecoins and their lessons", keywords: "cemetery dead failed collapsed defunct graveyard" }),
     ],
     quickBarLinks: [
       { ...SAFETY_SCORES_NAV_ITEM, shortLabel: "Safety Scores" },
@@ -339,20 +333,20 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       SCREENER_NAV_ITEM,
       COMPARE_NAV_ITEM,
       ALERT_BOT_NAV_ITEM,
-      { href: "/datasets/", label: "Datasets", icon: Database, description: "Download snapshots or import into Sheets", keywords: "datasets download export csv json ndjson google sheets snapshots mit" },
-      { href: "/api/", label: "API", icon: KeyRound, description: "Free grades, endpoints, and access keys", keywords: "api key developer access endpoint docs reference integration" },
+      hubNavItem("/datasets/", { icon: Database, description: "Download snapshots or import into Sheets", keywords: "datasets download export csv json ndjson google sheets snapshots mit" }),
+      hubNavItem(API_ACCESS_PAGE_PATH, { icon: KeyRound, description: "Free grades, endpoints, and access keys", keywords: "api key developer access endpoint docs reference integration" }),
     ],
   },
   {
     key: "learn",
     label: "Learn",
     items: [
-      { href: "/learn/", label: "Learn Hub", icon: Compass, description: "Explainers, case studies, scenarios, and blog", keywords: "learn hub index overview knowledge base blog dispatches" },
-      { href: "/learn/mechanisms/", label: "Mechanisms", icon: Lightbulb, description: "How each design holds its peg", keywords: "mechanism archetype design how it works collateral algorithmic" },
-      { href: "/learn/case-studies/", label: "Case Studies", icon: BookMarked, description: "Retrospectives of major depegs", keywords: "case study retrospective post-mortem history terra ust svb" },
-      { href: "/learn/scenarios/", label: "Failure Scenarios", icon: Unlink, description: "Hypothetical failure paths per coin", keywords: "failure scenarios how it breaks stress path attack vector falsifiers" },
-      { href: "/methodology/", label: "Methodology", icon: Sigma, description: "Formulas, thresholds, and versions", keywords: "methodology formula threshold how computed calculated version glossary definitions terms" },
-      { href: "/docs/", label: "Documentation", icon: FileText, description: "Technical methodology specs & Markdown", keywords: "docs documentation specs architecture data contracts markdown reference" },
+      hubNavItem("/learn/", { icon: Compass, description: "Explainers, case studies, scenarios, and blog", keywords: "learn hub index overview knowledge base blog dispatches" }),
+      hubNavItem("/learn/mechanisms/", { icon: Lightbulb, description: "How each design holds its peg", keywords: "mechanism archetype design how it works collateral algorithmic" }),
+      hubNavItem("/learn/case-studies/", { icon: BookMarked, description: "Retrospectives of major depegs", keywords: "case study retrospective post-mortem history terra ust svb" }),
+      hubNavItem("/learn/scenarios/", { icon: Unlink, description: "Hypothetical failure paths per coin", keywords: "failure scenarios how it breaks stress path attack vector falsifiers" }),
+      hubNavItem("/methodology/", { icon: Sigma, description: "Formulas, thresholds, and versions", keywords: "methodology formula threshold how computed calculated version glossary definitions terms" }),
+      hubNavItem("/docs/", { icon: FileText, description: "Technical methodology specs & Markdown", keywords: "docs documentation specs architecture data contracts markdown reference" }),
     ],
   },
   {

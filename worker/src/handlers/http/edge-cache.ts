@@ -1,8 +1,6 @@
-import {
-  API_PATHS,
-  findDynamicEndpointDescriptor,
-  getEndpointCacheKeyQueryParams,
-} from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { findDynamicEndpointDescriptor } from "@shared/lib/api-endpoints/dynamic";
+import { getEndpointCacheKeyQueryParams } from "@shared/lib/api-endpoints/definitions";
 import { YIELD_SUMMARY_QUERY } from "@shared/lib/api-endpoints/queries";
 import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/yield.generated";
 import { isCacheableGetRequest } from "./cache-eligibility";

@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { ScoreChart } from "@/components/psi-beacon/psi-history-chart";
 import { LazySection } from "@/components/lazy-section";
-import { StaleDataBanner } from "@/components/stale-data-banner";
+import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
 import { Button } from "@/components/ui/button";
 import { useStabilityIndexDetail, useStabilityIndexFullHistory } from "@/hooks/api-hooks";
 import { usePsiBeaconState } from "@/hooks/use-psi-beacon-state";
@@ -193,7 +193,7 @@ export function StabilityIndexClient({ preview }: { preview?: React.ReactNode } 
     return (
       <>
         {preview}
-        <QueryErrorNotice error={uiError} hasData={false} onRetry={() => void refetch()} />
+        <QueryFreshnessNotices queries={[]} error={uiError} hasData={false} onRetry={() => void refetch()} />
       </>
     );
   }
@@ -204,7 +204,9 @@ export function StabilityIndexClient({ preview }: { preview?: React.ReactNode } 
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      <StaleDataBanner
+      <QueryFreshnessNotices
+        error={error}
+        hasData={!!current}
         queries={[{ preset: "stabilityIndex", dataUpdatedAt, error, hasData: !!current, meta }]}
       />
 

@@ -101,6 +101,11 @@ describe("site-data proxy", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps website HSTS on same-origin reads even when the API supplies its own policy", async () => {
+    siteApi.json("/api/stablecoins", {}, 200, { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" });
+    expect((await send()).headers.get("Strict-Transport-Security")).toBe("max-age=63072000; includeSubDomains; preload");
+  });
+
   it("keeps the response contract for site-data pass-through", async () => {
     siteApi.json("/api/stablecoins", { z: "last", a: "first" }, 200, {
       "Cache-Control": "public, max-age=60", "X-Data-Age": "12", "X-Data-Updated-At": "1700000000.125", "X-Robots-Tag": "index",
@@ -517,6 +522,10 @@ describe("site-data session endpoint", () => {
     const response = await sessionRequest(context(undefined, host === "ops.pharos.watch"
       ? { Origin: "", Referer: `https://${host}/page` } : {}, host));
     expect(response.status).toBe(204);
+    expect(response.headers.get("Strict-Transport-Security")).toBe("max-age=63072000; includeSubDomains; preload");
+    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(await response.text()).toBe("");
     expectNoindex(response);
     expect(response.headers.get("Cache-Control")).toBe("no-store");

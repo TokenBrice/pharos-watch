@@ -1,7 +1,8 @@
 import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
 import { z } from "zod";
 import { API_KEY_PLAN_VALUES, type ApiKeyPlan } from "@pharos/contracts/api-keys";
-import { API_PATHS, SNAPSHOT_DATE_PATTERN, getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
+import { API_PATHS, SNAPSHOT_DATE_PATTERN } from "@shared/lib/api-endpoints/paths";
+import { getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints/validation";
 import { RESOLVE_MAX_CONTRACTS, RISK_CHECK_MAX_ASSETS } from "@shared/lib/api-endpoints/queries";
 import { parsePharosUrn } from "@shared/lib/citation/urn";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";

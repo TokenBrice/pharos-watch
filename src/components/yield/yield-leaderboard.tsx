@@ -11,6 +11,12 @@ import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
 import { useYieldCompareSelection } from "@/hooks/use-yield-compare-selection";
 import { YieldInstrumentBoard } from "@/components/yield/yield-instrument-board";
+import {
+  createYieldLeaderboardPayloadFrame,
+  projectYieldLeaderboardRow,
+  YieldLeaderboardProvider,
+  type YieldLeaderboardBoardContextValue,
+} from "@/components/yield/yield-leaderboard-context";
 import { TableExportMenu } from "@/components/table-export-menu";
 import { TablePagination } from "@/components/table-pagination";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -30,7 +36,6 @@ import type { YieldSourceDisplayClock } from "@/lib/yield-source-presentation";
 import { useYieldLeaderboardController } from "@/hooks/use-yield-leaderboard-controller";
 import type { YieldTableSortKey } from "@/components/yield/yield-table-logic";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { getYieldWorkbenchLink } from "@/lib/yield-workbench-link";
 import { isOpportunityDerivedSafety } from "@shared/lib/yield-opportunity-provenance";
 import { YIELD_TYPE_LABELS } from "@shared/lib/classification";
 import { formatPercent, formatScore } from "@shared/lib/format";
@@ -43,15 +48,12 @@ import {
   YieldSafetyBadge,
   YieldSignalsIndicator,
 } from "@/components/yield/yield-row-metrics";
-import { deriveYieldRowDisplay } from "@/lib/yield-row-display";
 import { trackEvent } from "@/lib/analytics";
-import { buildYieldPresentationContext } from "@/lib/yield-presentation-context";
-import { resolveYieldRowBenchmark } from "@/lib/yield-benchmark";
 import type { YieldBenchmarkRegistry } from "@shared/types/yield";
 import type { CsvColumn } from "@/lib/exports/csv";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
-import { resolveYieldDisplaySafety, YIELD_LEADERBOARD_CSV_COLUMNS } from "@/lib/yield-presentation";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { YIELD_LEADERBOARD_CSV_COLUMNS } from "@/lib/yield-presentation";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 const SORT_KEY_LABELS: Record<YieldTableSortKey, string> = {
   pys: "PYS",
@@ -335,8 +337,46 @@ export function YieldLeaderboard({
     trackEvent("yield_compare_opened", { source: "deep_link", coin_count: compare.ids.length });
   }, [compare.ids.length]);
 
+  const boardContext = useMemo<YieldLeaderboardBoardContextValue>(
+    () => ({
+      ...createYieldLeaderboardPayloadFrame({
+        logos,
+        riskFreeRate,
+        medianApy,
+        scalingFactor,
+        benchmarks,
+        methodologyVersion,
+        sourceClock,
+      }),
+      compareHas: compare.has,
+      compareCanAdd: compare.canAdd,
+      onPrefetch: prefetch,
+      onHoverRow,
+      onToggleExpanded: handleToggleExpanded,
+      onOpenSourceSheet: handleOpenSourceSheet,
+      onToggleCompare: compare.toggle,
+    }),
+    [
+      benchmarks,
+      compare.canAdd,
+      compare.has,
+      compare.toggle,
+      handleOpenSourceSheet,
+      handleToggleExpanded,
+      logos,
+      medianApy,
+      methodologyVersion,
+      onHoverRow,
+      prefetch,
+      riskFreeRate,
+      scalingFactor,
+      sourceClock,
+    ],
+  );
+
   return (
     <TooltipProvider>
+      <YieldLeaderboardProvider value={boardContext}>
       {filterSummary ? (
         <LeaderboardHeading
           summary={filterSummary}
@@ -413,13 +453,6 @@ export function YieldLeaderboard({
         <div className="hidden md:block">
           <YieldInstrumentBoard
             rows={paginated}
-            logos={logos}
-            riskFreeRate={riskFreeRate}
-            medianApy={medianApy}
-            scalingFactor={scalingFactor}
-            benchmarks={benchmarks}
-            methodologyVersion={methodologyVersion}
-            sourceClock={sourceClock}
             pageStartIndex={pageStartIndex}
             sortKey={sortKey}
             sortDirection={sortDirection}
@@ -440,13 +473,6 @@ export function YieldLeaderboard({
             }
             expandedId={visibleExpandedId}
             highlightedRowId={highlightedRowId}
-            compareHas={compare.has}
-            compareCanAdd={compare.canAdd}
-            onPrefetch={prefetch}
-            onHoverRow={onHoverRow}
-            onToggleExpanded={handleToggleExpanded}
-            onOpenSourceSheet={handleOpenSourceSheet}
-            onToggleCompare={compare.toggle}
             emptyMessage={emptyMessage}
           />
         </div>
@@ -477,6 +503,7 @@ export function YieldLeaderboard({
         updatedAt={effectiveUpdatedAt}
         methodologyLabel={methodologyLabel}
       />
+      </YieldLeaderboardProvider>
     </TooltipProvider>
   );
 }
@@ -546,37 +573,47 @@ export const YieldMobileCard = memo(function YieldMobileCard({
   onToggleCompare,
 }: YieldMobileCardProps) {
   const {
-    pysColor,
-    grade,
-    safetyScore,
-    stabilityPct,
-    safetySrLabel,
-    tvlIsNative,
-    tvlLabel,
-    depthDisplay,
-    warningCount,
-    sourceRiskSummary,
-    confidenceLabel,
-    freshness,
-    sourceRiskScore,
-    sourceRiskDrivers,
-    rankChip,
-    pysNullReasonText,
-    availableSources,
-    altSourceCount,
-    benchmarkReferenceText,
-    breakdown: { adjustedRiskPenalty, benchmarkSpread, sourceRiskPenalty, sustainabilityMult },
+    display: {
+      pysColor,
+      grade,
+      safetyScore,
+      stabilityPct,
+      safetySrLabel,
+      tvlIsNative,
+      tvlLabel,
+      depthDisplay,
+      warningCount,
+      sourceRiskSummary,
+      confidenceLabel,
+      freshness,
+      sourceRiskScore,
+      sourceRiskDrivers,
+      rankChip,
+      pysNullReasonText,
+      availableSources,
+      altSourceCount,
+      benchmarkReferenceText,
+      breakdown: { adjustedRiskPenalty, benchmarkSpread, sourceRiskPenalty, sustainabilityMult },
+    },
+    resolvedBenchmark,
+    workbenchLink,
+    displaySafety,
   } = useMemo(
     () =>
-      deriveYieldRowDisplay(
+      projectYieldLeaderboardRow(
         row,
-        buildYieldPresentationContext({ methodologyVersion, riskFreeRate, benchmarks, scalingFactor, sourceClock }),
+        createYieldLeaderboardPayloadFrame({
+          logos: {},
+          riskFreeRate,
+          medianApy,
+          scalingFactor,
+          benchmarks,
+          methodologyVersion,
+          sourceClock,
+        }),
       ),
-    [row, scalingFactor, methodologyVersion, riskFreeRate, benchmarks, sourceClock],
+    [row, scalingFactor, methodologyVersion, riskFreeRate, medianApy, benchmarks, sourceClock],
   );
-  const resolvedBenchmark = resolveYieldRowBenchmark(row, benchmarks, riskFreeRate);
-  const workbenchLink = getYieldWorkbenchLink(row.id);
-  const displaySafety = resolveYieldDisplaySafety(row);
 
   return (
     <article

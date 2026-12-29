@@ -1,5 +1,6 @@
 import { chunkArray } from "./collections";
-import { findDynamicEndpointDescriptor, getEndpointDefinition } from "./api-endpoints";
+import { findDynamicEndpointDescriptor } from "./api-endpoints/dynamic";
+import { getEndpointDefinition } from "./api-endpoints/definitions";
 import { PHAROS_WEB_ACCEPT_MARKER } from "./request-source-marker";
 import { SITE_ORIGIN } from "./runtime-origins";
 import {

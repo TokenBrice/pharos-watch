@@ -1,4 +1,4 @@
-import { THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification/risk";
 import { crossesTelegramDepegWorseningStep } from "@shared/lib/telegram-delivery-policy";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {

@@ -15,7 +15,7 @@ import { YIELD_OPPORTUNITY_SAFETY_DESCRIPTION } from "@shared/lib/yield-opportun
 import { formatScore } from "@shared/lib/format";
 import { formatYieldWarningSignal, formatYieldWarningSignalDescription } from "@/lib/yield-constants";
 import { PYS_DEFAULT_SAFETY_SCORE } from "@shared/lib/yield-scoring";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 import { formatYieldSourceRiskSummary, getYieldSourceDepthDisplay } from "@/lib/yield-source-risk";
 import type { YieldSourceConfidenceStyle, YieldSourceFreshnessDisplay, YieldSourceRiskDriver } from "@/lib/yield-source-risk";
 import { YIELD_SOURCE_FACT_LABELS, type YieldRankChangeChipDisplay } from "@/lib/yield-presentation";

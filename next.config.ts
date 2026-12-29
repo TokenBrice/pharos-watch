@@ -151,7 +151,7 @@ const baseConfig: NextConfig = {
           // These small modules otherwise get copied into many lazy detail and
           // table chunks. Let webpack group by consumers to avoid eager imports.
           pharosDetailShared: {
-            test: /[\\/](?:src[\\/](?:components[\\/]table[\\/].+\.tsx?|generated[\\/]stablecoin-static-data\.ts|hooks[\\/]use-live-yield-rankings\.ts|lib[\\/](?:data-health|safety-score-reason-labels|entities[\\/]labels)\.ts)|shared[\\/](?:lib[\\/](?:genius|mica|relative-time)|types[\\/](?:chain-identity|peg|depeg-event-projection|reference-admission|fx-reference|price|mint-burn|report-cards-v9-projections|dependency-graph|dependency-scenarios|safety-score-v9-public-(?:causes|evidence-facts|witness-texts)))\.ts)$/,
+            test: /[\\/](?:src[\\/](?:components[\\/]table[\\/].+\.tsx?|generated[\\/]stablecoin-static-data\.ts|hooks[\\/](?:use-live-yield-rankings|use-stale-query-health|use-url-state)\.ts|lib[\\/](?:api-query-(?:contract|polling)|api-query-domains[\\/].+|data-health|safety-score-reason-labels|url-state|entities[\\/]labels)\.ts)|shared[\\/](?:lib[\\/](?:genius|mica|public-hub-routes|relative-time|api-endpoints[\\/](?:datasets|definitions|dynamic|queries|selectors|status|validation))|types[\\/](?:chain-identity|peg|depeg-event-projection|reference-admission|fx-reference|price|mint-burn|report-cards-v9-projections|dependency-graph|dependency-scenarios|safety-score-v9-public-(?:causes|evidence-facts|witness-texts)))\.ts)$/,
             chunks: "all",
             minChunks: 2,
             priority: 35,

@@ -5,7 +5,10 @@ import { createElement, useLayoutEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCompareSelection } from "@/hooks/use-compare-selection";
 import { useHomeAltFilters } from "@/hooks/use-home-alt-filters";
+import { useUrlSort } from "@/hooks/use-sort";
 import { isUrlFilterClearValue, useUrlFilters } from "@/hooks/use-url-filters";
+import { useUrlState } from "@/hooks/use-url-state";
+import { pushHash, replaceSearch, type UrlStateSchema } from "@/lib/url-state";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 const Probe = () => createElement("div", { "data-testid": "peg-filter" }, useUrlFilters().searchParams.get("peg") ?? "");
@@ -109,5 +112,79 @@ describe("useCompareSelection", () => {
     await act(async () => { window.history.pushState(null, "", "/compare/#coins=paxg-paxos,xaut-tether"); await Promise.resolve(); });
     await waitFor(() => expect(result.current.selectedIds).toEqual(["paxg-paxos", "xaut-tether"]));
     expect([window.location.search, window.location.hash]).toEqual(["?coins=paxg-paxos%2Cxaut-tether", ""]);
+  });
+});
+
+describe("replaceSearch, pushHash, useUrlState, and disabled useUrlSort", () => {
+  it("preserves history.state and hash by default in replaceSearch and updates hash in pushHash", () => {
+    window.history.replaceState({ kept: 1 }, "", "/yield/?a=1#section");
+    expect(replaceSearch((params) => params.set("b", "2"))).toBe(true);
+    expect([window.location.search, window.location.hash, window.history.state]).toEqual([
+      "?a=1&b=2",
+      "#section",
+      { kept: 1 },
+    ]);
+    expect(replaceSearch("?a=1&b=2")).toBe(false);
+    expect(pushHash("next-section")).toBe(true);
+    expect([window.location.search, window.location.hash, window.history.state]).toEqual([
+      "?a=1&b=2",
+      "#next-section",
+      { kept: 1 },
+    ]);
+    expect(pushHash("#next-section")).toBe(false);
+  });
+
+  it("supports multiParam and pushState options in useUrlState", () => {
+    const schema: UrlStateSchema<{ tags: readonly ("usd" | "eur")[] }> = {
+      tags: { kind: "enumList", defaultValue: [], allowedValues: ["usd", "eur"], multiParam: true },
+    };
+    const pushSpy = vi.spyOn(window.history, "pushState");
+    const { result } = renderHook(() => useUrlState(schema, { pushState: true }));
+    act(() => { result.current.replaceState({ tags: ["usd", "eur"] }); });
+    expect(window.location.search).toBe("?tags=usd&tags=eur");
+    expect(result.current.state.tags).toEqual(["usd", "eur"]);
+    expect(pushSpy).toHaveBeenCalled();
+    pushSpy.mockRestore();
+  });
+
+  it("merges two same-tick patchState calls against live URL params in push and interruptible modes while preserving unrelated params and hash", () => {
+    window.history.replaceState(null, "", "/?utm=keep#section");
+    const schema: UrlStateSchema<{ tags: string[]; sort: "mcap" | "name" }> = {
+      tags: { kind: "enumList", defaultValue: [], multiParam: true },
+      sort: { kind: "enum", defaultValue: "mcap", allowedValues: ["mcap", "name"] },
+    };
+    const { result } = renderHook(() => useUrlState(schema, { pushState: true, interruptible: true }));
+    act(() => {
+      result.current.patchState({ tags: ["a", "b"] });
+      result.current.patchState({ sort: "name" });
+    });
+    expect(window.location.search).toBe("?utm=keep&sort=name&tags=a&tags=b");
+    expect(window.location.hash).toBe("#section");
+    expect(result.current.state).toEqual({ tags: ["a", "b"], sort: "name" });
+
+    // Back/Forward via popstate reconciles while keeping hash/unrelated params.
+    act(() => {
+      window.history.replaceState(null, "", "/?utm=keep&tags=a#section");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(result.current.state).toEqual({ tags: ["a"], sort: "mcap" });
+    expect(window.location.hash).toBe("#section");
+  });
+
+  it("normalizes non-empty hash without leading # in replaceSearch", async () => {
+    const { replaceSearch } = await import("@/lib/url-state");
+    window.history.replaceState(null, "", "/?a=1");
+    expect(replaceSearch("a=2", { hash: "target" })).toBe(true);
+    expect(window.location.search).toBe("?a=2");
+    expect(window.location.hash).toBe("#target");
+  });
+
+  it("does not subscribe to URL history when useUrlSort is disabled", async () => {
+    const addSpy = vi.spyOn(window, "addEventListener");
+    const { result } = renderHook(() => useUrlSort("mcap", "desc", ["mcap", "price"] as const, { enabled: false }));
+    expect(addSpy.mock.calls.some(([type]) => type === "popstate" || type === "pharos:url-filter-history-change")).toBe(false);
+    await act(async () => { window.history.replaceState(null, "", "/?sort=price&dir=asc"); await Promise.resolve(); });
+    expect([result.current.sortKey, result.current.sortDirection]).toEqual(["mcap", "desc"]);
+    addSpy.mockRestore();
   });
 });

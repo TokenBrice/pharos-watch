@@ -1,5 +1,5 @@
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
-import type { TelegramDewsBand, TelegramSafetyMode } from "@shared/types/status/telegram";
+import type { TelegramDewsBand, TelegramSafetyMode } from "@shared/lib/telegram-alert-vocabulary";
 import type { ResolvedCoin } from "../common/alerts-parser";
 import type { TelegramChatMemberUpdated } from "./telegram-webhook-group-welcome";
 

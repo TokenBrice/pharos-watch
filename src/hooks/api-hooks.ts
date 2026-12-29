@@ -1,6 +1,9 @@
 "use client";
 
 import { useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
+import type { ChainsResponse } from "@shared/types/chains";
+import type { DependencyGraphResponse } from "@shared/types/dependency-graph";
+import type { PublicStatusHistoryResponse, PublicStatusHistoryWindow } from "@shared/types/status/public-health";
 import {
   type DexLiquidityHistoryPoint,
 } from "@shared/types/dex-liquidity-history";
@@ -41,7 +44,18 @@ import {
   type PollingQueryControlOptions,
   unwrapApiQueryWithMetaResult,
 } from "./use-api-query";
-import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
+import { CHAINS_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/chains";
+import { DIGEST_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/digest";
+import { HEALTH_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/health";
+import { LIQUIDITY_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/liquidity";
+import { REDEMPTION_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/redemption";
+import { SAFETY_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/safety";
+import {
+  STABILITY_INDEX_DETAIL_QUERY_DESCRIPTOR,
+  STABILITY_INDEX_FULL_HISTORY_QUERY_DESCRIPTOR,
+} from "@/lib/api-query-domains/stability-detail";
+import { SUPPLY_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/supply";
+import { YIELD_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/yield";
 import type { FrontendApiQueryDescriptor, FrontendStaticApiQueryDescriptor } from "@/lib/api-query-contract";
 import { apiFetchWithMeta, type ApiMeta } from "@/lib/api";
 
@@ -62,16 +76,6 @@ export type MetaApiQueryOptions<T> = UseQueryOptions<
 type RegisteredApiQueryOptions<T> = PlainApiQueryOptions<T> | MetaApiQueryOptions<T>;
 type RegisteredApiQueryResult<T, TMode extends FrontendApiQueryDescriptor<T>["responseMode"]> =
   TMode extends "meta" ? ApiQueryWithMetaResult<T> : UseQueryResult<T, Error>;
-
-/**
- * Narrow the union returned by `createRegisteredApiPollingQueryOptions` for a
- * descriptor the caller statically knows is `"meta"`. The descriptor's mode
- * type argument is the proof; TypeScript cannot carry it through the runtime
- * branch inside the builder.
- */
-export function asMetaQueryOptions<T>(options: RegisteredApiQueryOptions<T>): MetaApiQueryOptions<T> {
-  return options as MetaApiQueryOptions<T>;
-}
 
 export function useRegisteredApiQuery<T>(
   descriptor: FrontendApiQueryDescriptor<T, "plain">,
@@ -113,16 +117,24 @@ function bindRegisteredApiQuery<T, TMode extends FrontendApiQueryDescriptor<T>["
 }
 
 /**
- * Returns the union of both response modes. Callers that know the descriptor is
- * `"meta"` narrow with `asMetaQueryOptions(...)`; `useRegisteredApiQuery`
- * keeps the descriptor-mode overloads so component call sites stay narrowed.
+ * Response-mode-overloaded query options builder for registered polling descriptors.
  */
+export function createRegisteredApiPollingQueryOptions<T>(
+  descriptor: FrontendApiQueryDescriptor<T, "meta">,
+  overrides?: QueryControlOverrides,
+): MetaApiQueryOptions<T>;
+export function createRegisteredApiPollingQueryOptions<T>(
+  descriptor: FrontendApiQueryDescriptor<T, "plain">,
+  overrides?: QueryControlOverrides,
+): PlainApiQueryOptions<T>;
 export function createRegisteredApiPollingQueryOptions<T>(
   descriptor: FrontendApiQueryDescriptor<T>,
   overrides?: QueryControlOverrides,
-):
-  | UseQueryOptions<T, Error, T, readonly unknown[]>
-  | UseQueryOptions<QueryWithMetaEnvelope<T>, Error, QueryWithMetaEnvelope<T>, readonly unknown[]> {
+): RegisteredApiQueryOptions<T>;
+export function createRegisteredApiPollingQueryOptions<T>(
+  descriptor: FrontendApiQueryDescriptor<T>,
+  overrides?: QueryControlOverrides,
+): RegisteredApiQueryOptions<T> {
   if (descriptor.responseMode === "meta") {
     const options = createApiPollingQueryOptionsWithMeta<T>(descriptor.queryKey, descriptor.path, descriptor.producerIntervalMs, {
       ...overrides,
@@ -156,32 +168,36 @@ function createRegisteredStaticQueryOptions<T>(
 }
 
 export { useHomepageSnapshot, useStabilityIndex } from "./use-shell-queries";
-export const useHomepageHistory = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.homepageHistory);
-export const useDexLiquidity = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidity, undefined);
-export const useDexLiquidityTable = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityTable, undefined);
+export const useHomepageHistory = bindRegisteredApiQuery(SUPPLY_API_QUERY_DESCRIPTORS.homepageHistory);
+export const useChains = bindRegisteredApiQuery(CHAINS_API_QUERY_DESCRIPTORS.chains);
+export function useChainDetail(chainId: string) {
+  return useRegisteredApiQuery<ChainsResponse>(CHAINS_API_QUERY_DESCRIPTORS.chainsDetail(chainId));
+}
+export const useDexLiquidity = bindRegisteredApiQuery(LIQUIDITY_API_QUERY_DESCRIPTORS.dexLiquidity, undefined);
+export const useDexLiquidityTable = bindRegisteredApiQuery(LIQUIDITY_API_QUERY_DESCRIPTORS.dexLiquidityTable, undefined);
 
 /** Keep map-shaped detail selectors while validating the scoped wire envelope first. */
 export function useDexLiquidityCoin(stablecoinId: string, overrides?: QueryControlOverrides): ApiQueryWithMetaResult<DexLiquidityMap> {
   return useRegisteredApiQuery<DexLiquidityMap>(
-    FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityCoin(stablecoinId), overrides,
+    LIQUIDITY_API_QUERY_DESCRIPTORS.dexLiquidityCoin(stablecoinId), overrides,
   );
 }
 
 export function useRedemptionBackstopCoin(stablecoinId: string, overrides?: QueryControlOverrides) {
   return useRegisteredApiQuery<RedemptionBackstopCoinResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.redemptionBackstopCoin(stablecoinId), overrides,
+    REDEMPTION_API_QUERY_DESCRIPTORS.redemptionBackstopCoin(stablecoinId), overrides,
   );
 }
 
 export function useYieldRankingsCoin(stablecoinId: string, overrides?: QueryControlOverrides) {
   return useRegisteredApiQuery<YieldRankingsCoinResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.yieldRankingsCoin(stablecoinId), overrides,
+    YIELD_API_QUERY_DESCRIPTORS.yieldRankingsCoin(stablecoinId), overrides,
   );
 }
 
 export function useDexLiquidityHistory(stablecoinId: string, days?: number) {
   return useRegisteredApiQuery<DexLiquidityHistoryPoint[]>(
-    FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityHistory(stablecoinId, days),
+    LIQUIDITY_API_QUERY_DESCRIPTORS.dexLiquidityHistory(stablecoinId, days),
   );
 }
 
@@ -193,7 +209,7 @@ export function useDexLiquidityHistory(stablecoinId: string, days?: number) {
 export async function fetchCompleteDigestArchive(
   signal?: AbortSignal,
 ): Promise<{ data: DigestArchiveResponse; meta: ApiMeta | null }> {
-  const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.digestArchive;
+  const descriptor = DIGEST_API_QUERY_DESCRIPTORS.digestArchive;
   const digests: DigestArchiveResponse["digests"] = [];
   let meta: ApiMeta | null = null;
   let cursor: string | null = null;
@@ -218,7 +234,7 @@ export async function fetchCompleteDigestArchive(
 }
 
 export function useDigestArchive(overrides?: QueryControlOverrides): ApiQueryWithMetaResult<DigestArchiveResponse> {
-  const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.digestArchive;
+  const descriptor = DIGEST_API_QUERY_DESCRIPTORS.digestArchive;
   const query = useQuery(createPollingQueryOptions(
     descriptor.queryKey,
     ({ signal }) => fetchCompleteDigestArchive(signal),
@@ -228,12 +244,12 @@ export function useDigestArchive(overrides?: QueryControlOverrides): ApiQueryWit
   return unwrapApiQueryWithMetaResult(query);
 }
 
-export const useDigestPromo = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.digestPromo);
+export const useDigestPromo = bindRegisteredApiQuery(DIGEST_API_QUERY_DESCRIPTORS.digestPromo);
 
 // Digest snapshots are immutable by date — static cache, no polling needed
 export function useDigestSnapshot(date: string): UseQueryResult<DigestSnapshotResponse, Error> {
   return useQuery<DigestSnapshotResponse, Error>(
-    createRegisteredStaticQueryOptions(FRONTEND_API_QUERY_DESCRIPTORS.digestSnapshot(date), {
+    createRegisteredStaticQueryOptions(DIGEST_API_QUERY_DESCRIPTORS.digestSnapshot(date), {
       enabled: !!date,
       retry: 1,
     }),
@@ -241,24 +257,32 @@ export function useDigestSnapshot(date: string): UseQueryResult<DigestSnapshotRe
 }
 // Public health is a 15-minute cron snapshot; the registered descriptor derives
 // the 15-minute staleTime and 30-minute refetchInterval for this hook.
-export const useHealth = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.health, { retry: 1 });
-export const usePegSummary = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.pegSummary, undefined);
+export const useHealth = bindRegisteredApiQuery(HEALTH_API_QUERY_DESCRIPTORS.health, { retry: 1 });
+export function usePublicStatusHistory(
+  window: PublicStatusHistoryWindow,
+): UseQueryResult<PublicStatusHistoryResponse, Error> {
+  return useRegisteredApiQuery<PublicStatusHistoryResponse>(
+    HEALTH_API_QUERY_DESCRIPTORS.publicStatusHistory(window),
+    { retry: 1 },
+  );
+}
+export const usePegSummary = bindRegisteredApiQuery(SAFETY_API_QUERY_DESCRIPTORS.pegSummary, undefined);
 
 export function usePegSummaryCoin(stablecoinId: string, overrides?: QueryControlOverrides) {
   return useRegisteredApiQuery<PegSummaryResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.pegSummaryCoin(stablecoinId),
+    SAFETY_API_QUERY_DESCRIPTORS.pegSummaryCoin(stablecoinId),
     { enabled: !!stablecoinId, ...overrides },
   );
 }
 
 export function useReportCardsV9Table(overrides?: V9QueryControlOverrides) {
-  return useRegisteredApiQuery<ReportCardsV9TableResponse>(FRONTEND_API_QUERY_DESCRIPTORS.reportCardsV9Table, {
+  return useRegisteredApiQuery<ReportCardsV9TableResponse>(SAFETY_API_QUERY_DESCRIPTORS.reportCardsV9Table, {
     ...overrides, keepPreviousData: false,
   });
 }
 
 export function useReportCardsV9Detail(stablecoinId: string, overrides?: V9QueryControlOverrides) {
-  return useRegisteredApiQuery<ReportCardsV9DetailResponse>(FRONTEND_API_QUERY_DESCRIPTORS.reportCardsV9Detail(stablecoinId), {
+  return useRegisteredApiQuery<ReportCardsV9DetailResponse>(SAFETY_API_QUERY_DESCRIPTORS.reportCardsV9Detail(stablecoinId), {
     ...overrides, keepPreviousData: false,
   });
 }
@@ -266,44 +290,52 @@ export function useReportCardsV9Detail(stablecoinId: string, overrides?: V9Query
 /** Canonical V9 query. Its model-specific key and disabled previous-data
  * retention prevent an earlier-policy payload from surviving a refetch. */
 export function useReportCardsV9(overrides?: V9QueryControlOverrides) {
-  return useRegisteredApiQuery<ReportCardsV9CurrentResponse>(FRONTEND_API_QUERY_DESCRIPTORS.reportCardsV9, {
+  return useRegisteredApiQuery<ReportCardsV9CurrentResponse>(SAFETY_API_QUERY_DESCRIPTORS.reportCardsV9, {
+    ...overrides,
+    keepPreviousData: false,
+  });
+}
+
+/** Poll the accepted graph on the V9 publication cadence, without full evaluator internals. */
+export function useDependencyGraph(overrides?: V9QueryControlOverrides) {
+  return useRegisteredApiQuery<DependencyGraphResponse>(SAFETY_API_QUERY_DESCRIPTORS.dependencyGraph, {
     ...overrides,
     keepPreviousData: false,
   });
 }
 
 /** Free-lane grades, off until the caller enables them (the `/api/` wallet check). */
-export const useSafetyGrades = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.safetyGrades, {
+export const useSafetyGrades = bindRegisteredApiQuery(SAFETY_API_QUERY_DESCRIPTORS.safetyGrades, {
   enabled: false,
 });
 
-export const useDepegResolver = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.depegResolver, {
+export const useDepegResolver = bindRegisteredApiQuery(SAFETY_API_QUERY_DESCRIPTORS.depegResolver, {
   keepPreviousData: true,
 });
-export const useDepegResolverReview = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.depegResolverReview, {
+export const useDepegResolverReview = bindRegisteredApiQuery(SAFETY_API_QUERY_DESCRIPTORS.depegResolverReview, {
   keepPreviousData: true,
 });
-export const useRedemptionBackstops = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.redemptionBackstops, undefined);
+export const useRedemptionBackstops = bindRegisteredApiQuery(REDEMPTION_API_QUERY_DESCRIPTORS.redemptionBackstops, undefined);
 
 export function useSafetyScoreHistoryV2(stablecoinId: string, days = 3650) {
   return useRegisteredApiQuery<SafetyScoreHistoryV2Response>(
-    FRONTEND_API_QUERY_DESCRIPTORS.safetyScoreHistoryV2(stablecoinId, days),
+    SAFETY_API_QUERY_DESCRIPTORS.safetyScoreHistoryV2(stablecoinId, days),
     { enabled: !!stablecoinId },
   );
 }
 
-export const useStablecoinCharts = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.stablecoinCharts);
-export const useNonUsdShare = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.nonUsdShare);
-export const useStabilityIndexDetail = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.stabilityIndexDetail);
+export const useStablecoinCharts = bindRegisteredApiQuery(SUPPLY_API_QUERY_DESCRIPTORS.stablecoinCharts);
+export const useNonUsdShare = bindRegisteredApiQuery(SUPPLY_API_QUERY_DESCRIPTORS.nonUsdShare);
+export const useStabilityIndexDetail = bindRegisteredApiQuery(STABILITY_INDEX_DETAIL_QUERY_DESCRIPTOR);
 export const useStabilityIndexFullHistory = bindRegisteredApiQuery(
-  FRONTEND_API_QUERY_DESCRIPTORS.stabilityIndexFullHistory,
+  STABILITY_INDEX_FULL_HISTORY_QUERY_DESCRIPTOR,
   undefined,
 );
 
 // Public /pharoswatchbot telemetry contract. Keep rendered fields and
 // docs/telegram-alerts.md in sync with worker/src/telegram/webhook/telegram-pulse.ts.
-export const useTelegramPulse = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.telegramPulse);
-export const useUsdsStatus = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.usdsStatus);
+export const useTelegramPulse = bindRegisteredApiQuery(HEALTH_API_QUERY_DESCRIPTORS.telegramPulse);
+export const useUsdsStatus = bindRegisteredApiQuery(HEALTH_API_QUERY_DESCRIPTORS.usdsStatus);
 
 export function useYieldHistory(
   stablecoinId: string,
@@ -318,31 +350,31 @@ export function useYieldHistory(
   const mode = options?.sourceKey ? "source" : (options?.mode ?? "best");
   const sourceKey = options?.sourceKey ?? null;
   return useRegisteredApiQuery<YieldHistoryResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.yieldHistory(stablecoinId, days, mode, sourceKey),
+    YIELD_API_QUERY_DESCRIPTORS.yieldHistory(stablecoinId, days, mode, sourceKey),
     { enabled: options?.enabled ?? !!stablecoinId },
   );
 }
 
-export const useYieldRankings = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.yieldRankings, undefined);
+export const useYieldRankings = bindRegisteredApiQuery(YIELD_API_QUERY_DESCRIPTORS.yieldRankings, undefined);
 
 export const useYieldRankingsSummary: (
   overrides?: QueryControlOverrides,
 ) => ApiQueryWithMetaResult<YieldRankingsSummaryResponse> =
-  bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.yieldRankingsSummary, {
+  bindRegisteredApiQuery(YIELD_API_QUERY_DESCRIPTORS.yieldRankingsSummary, {
     keepPreviousData: true,
   });
 
 export function useYieldAdapterManifest() {
   return useQuery<YieldAdapterManifestResponse, Error>(
-    createRegisteredStaticQueryOptions(FRONTEND_API_QUERY_DESCRIPTORS.yieldAdapterManifest, { retry: 1 }),
+    createRegisteredStaticQueryOptions(YIELD_API_QUERY_DESCRIPTORS.yieldAdapterManifest, { retry: 1 }),
   );
 }
 
-export const useStressSignals = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.stressSignals, undefined);
+export const useStressSignals = bindRegisteredApiQuery(SAFETY_API_QUERY_DESCRIPTORS.stressSignals, undefined);
 
 export function useStressSignalDetail(stablecoinId: string, days?: number, overrides?: QueryControlOverrides) {
   return useRegisteredApiQuery<StressSignalDetailResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.stressSignalDetail(stablecoinId, days),
+    SAFETY_API_QUERY_DESCRIPTORS.stressSignalDetail(stablecoinId, days),
     { enabled: !!stablecoinId, ...overrides },
   );
 }

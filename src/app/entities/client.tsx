@@ -35,6 +35,10 @@ import type {
   EntityDirectoryPayload,
 } from "@/lib/entities/hub-model";
 import {
+  buildEntityFacetOptions,
+  buildEntitySupplyObservationMap,
+} from "@/lib/entities/directory-helpers";
+import {
   ENTITY_ROLE_LABELS,
   REGULATORY_PERIMETER_LABELS,
   formatJurisdictionLabel,
@@ -49,11 +53,6 @@ import type { TableSortState } from "@/hooks/use-sorted-table-rows";
 import type { UrlStateSchema } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@shared/lib/format";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import {
-  buildSupplyObservationProvenance,
-  classifySupplyAmountCoverage,
-} from "@shared/lib/supply-provenance";
 import {
   ENTITY_ROLE_VALUES,
   REGULATORY_PERIMETER_VALUES,
@@ -84,11 +83,6 @@ interface PreviewCoin {
   readonly symbol: string;
   readonly name: string;
   readonly supplyUsd: number | null;
-}
-
-interface SupplyObservation {
-  readonly amount: number | null;
-  readonly complete: boolean;
 }
 
 type GradeSpanInfo =
@@ -441,18 +435,10 @@ export function EntitiesDirectoryClient({
     dataUpdatedAt: reportUpdatedAt,
   } = useReportCardsV9Table();
 
-  const supplyById = useMemo(() => {
-    const map = new Map<string, SupplyObservation>();
-    for (const asset of stablecoinsData?.peggedAssets ?? []) {
-      const amount = getCirculatingRawOrNull(asset);
-      const complete =
-        amount !== null &&
-        Number.isFinite(amount) &&
-        classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset)) === "complete";
-      map.set(asset.id, { amount, complete });
-    }
-    return map;
-  }, [stablecoinsData]);
+  const supplyById = useMemo(
+    () => buildEntitySupplyObservationMap(stablecoinsData?.peggedAssets),
+    [stablecoinsData],
+  );
 
   const safetyProjection = useMemo(() => {
     if (!reportData) return null;
@@ -560,80 +546,57 @@ export function EntitiesDirectoryClient({
   const quickRoleSet = useMemo(() => new Set<EntityRole>(quickRoles), [quickRoles]);
 
   // Cross-filtered facet options (ignore each facet's own selection when counting; omit 0-count options unless selected).
-  const moreRoleOptions = useMemo(() => {
-    const pool = filterWithOmittedFacet("role");
-    const counts = new Map<EntityRole, number>();
-    for (const entry of pool) {
-      for (const item of entry.roles) {
-        counts.set(item, (counts.get(item) ?? 0) + 1);
-      }
-    }
-    const items = ENTITY_ROLE_VALUES.filter((value) => !quickRoleSet.has(value))
-      .map((value) => ({
-        value,
-        count: counts.get(value) ?? 0,
-        label: `${ENTITY_ROLE_LABELS[value]} (${counts.get(value) ?? 0})`,
-      }))
-      .filter((item) => item.count > 0 || item.value === role)
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-    return [{ value: "all", label: "Any" }, ...items];
-  }, [filterWithOmittedFacet, quickRoleSet, role]);
+  const moreRoleOptions = useMemo(
+    () =>
+      buildEntityFacetOptions({
+        pool: filterWithOmittedFacet("role"),
+        candidates: ENTITY_ROLE_VALUES.filter((value) => !quickRoleSet.has(value)),
+        selected: role,
+        getEntryValues: (entry) => entry.roles,
+        getCandidateValue: (value) => value,
+        getCandidateLabel: (value) => ENTITY_ROLE_LABELS[value],
+        allLabel: "Any",
+      }),
+    [filterWithOmittedFacet, quickRoleSet, role],
+  );
 
   const perimeterOptions = useMemo(() => {
     const pool = filterWithOmittedFacet("perimeter");
-    const counts = new Map<RegulatoryPerimeter, number>();
-    for (const entry of pool) {
-      counts.set(entry.regulatoryPerimeter, (counts.get(entry.regulatoryPerimeter) ?? 0) + 1);
-    }
-    const items = REGULATORY_PERIMETER_VALUES.map((value) => ({
-      value,
-      count: counts.get(value) ?? 0,
-      label: `${REGULATORY_PERIMETER_LABELS[value]} (${counts.get(value) ?? 0})`,
-    }))
-      .filter((item) => item.count > 0 || item.value === perimeter)
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-    return [{ value: "all", label: `All (${pool.length})` }, ...items];
+    return buildEntityFacetOptions({
+      pool,
+      candidates: REGULATORY_PERIMETER_VALUES,
+      selected: perimeter,
+      getEntryValues: (entry) => entry.regulatoryPerimeter,
+      getCandidateValue: (value) => value,
+      getCandidateLabel: (value) => REGULATORY_PERIMETER_LABELS[value],
+      allLabel: `All (${pool.length})`,
+    });
   }, [filterWithOmittedFacet, perimeter]);
 
   const jurisdictionOptions = useMemo(() => {
     const pool = filterWithOmittedFacet("jurisdiction");
-    const counts = new Map<string, number>();
-    for (const entry of pool) {
-      counts.set(entry.jurisdiction, (counts.get(entry.jurisdiction) ?? 0) + 1);
-    }
-    const items = payload.jurisdictions
-      .map((item) => {
-        const count = counts.get(item.code) ?? 0;
-        return {
-          value: item.code,
-          count,
-          label: `${formatJurisdictionLabel(item.code, item.name)} (${count})`,
-        };
-      })
-      .filter((item) => item.count > 0 || item.value === jurisdiction)
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-    return [{ value: "all", label: `All (${pool.length})` }, ...items];
+    return buildEntityFacetOptions({
+      pool,
+      candidates: payload.jurisdictions,
+      selected: jurisdiction,
+      getEntryValues: (entry) => entry.jurisdiction,
+      getCandidateValue: (item) => item.code,
+      getCandidateLabel: (item) => formatJurisdictionLabel(item.code, item.name),
+      allLabel: `All (${pool.length})`,
+    });
   }, [filterWithOmittedFacet, jurisdiction, payload.jurisdictions]);
 
   const groupOptions = useMemo(() => {
     const pool = filterWithOmittedFacet("group");
-    const counts = new Map<string, number>();
-    for (const entry of pool) {
-      if (!entry.corporateGroupId) continue;
-      counts.set(entry.corporateGroupId, (counts.get(entry.corporateGroupId) ?? 0) + 1);
-    }
-    const items = payload.corporateGroups
-      .map((item) => {
-        const count = counts.get(item.groupId) ?? 0;
-        return {
-          value: item.groupId,
-          count,
-          label: `${item.name} (${count})`,
-        };
-      })
-      .filter((item) => item.count > 0 || item.value === groupId)
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-    return [{ value: "all", label: `All (${pool.length})` }, ...items];
+    return buildEntityFacetOptions({
+      pool,
+      candidates: payload.corporateGroups,
+      selected: groupId,
+      getEntryValues: (entry) => entry.corporateGroupId,
+      getCandidateValue: (item) => item.groupId,
+      getCandidateLabel: (item) => item.name,
+      allLabel: `All (${pool.length})`,
+    });
   }, [filterWithOmittedFacet, groupId, payload.corporateGroups]);
 
   const enrichedRows = useMemo<EnrichedDirectoryRow[]>(() => {
@@ -1163,7 +1126,6 @@ export function EntitiesDirectoryClient({
             sortKey: table.sortKey,
             sortDirection: table.sortDirection,
             toggleSort: table.toggleSort,
-            getAriaSortValue: table.getAriaSortValue,
           }}
           pagination={{
             page: table.effectivePage,

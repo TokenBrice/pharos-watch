@@ -96,8 +96,9 @@ describe("stablecoin detail view-model builder", () => {
       const nominalPriceReference = { price: 1, source: "protocol-par", mode: "nominal_reference" as const };
       const m = ready({ id, asset: { price, priceObservedAt: T0 + 1, priceUpdatedAt: T0 + 2, priceSyncedAt: T0 + 3, priceObservedAtMode: "upstream", supplyObservedAt: T0, supplyRestored: true, nominalPriceReference }, nativeSupply: ns(90, 80, 70) });
       expect(m.coinData).toMatchObject({ price, pegType, nominalPriceReference, supplyRestored: true, supplyObservedAt: T0, priceObservedAt: T0 + 1, priceUpdatedAt: T0 + 2, priceSyncedAt: T0 + 3 });
-      expect([m.hero.coinData === m.coinData, m.nativeSupply]).toEqual([true, ns(90, 80, 70)]);
-      expect(m.supply).toBeCloseTo(pegType === USD ? 100 / price : 90);
+      expect(m.hero.coinData).toBe(m.coinData);
+      expect(m.hero.market.supplyTrend).toMatchObject({ current: 90, safePrevWeek: 80, safePrevMonth: 70 });
+      expect(m.hero.market.supply).toBeCloseTo(pegType === USD ? 100 / price : 90);
     },
   );
 
@@ -115,7 +116,7 @@ describe("stablecoin detail view-model builder", () => {
     "uses PAXG's native supply %s for the headline and trend at USD market cap %s",
     (current, mcap) => {
       const m = ready({ id: PAXG, asset: { price: 3_000, priceSource: CG, circulating: { [GOLD]: mcap } }, nativeSupply: ns(current, 90, 80) });
-      expect(m).toMatchObject({ status: "ready", mcap, supply: current });
+      expect(m).toMatchObject({ status: "ready", mcap });
       expect(m.hero.market).toMatchObject({ supply: current, supplyTrend: { current } });
     },
   );
@@ -347,13 +348,13 @@ describe("stablecoin detail view-model builder", () => {
       queries: { supplyHistory: hist(null), pegSummary: pegQ([{ id: USDT, pegScore: 99 }]), dexLiquidity: { data: { [USDT]: { liquidityScore: 88 } } as never, dataUpdatedAt: 1 }, reportCards: cardsQ([v9({ id: USDT, score: 90, grade: "A" })]) },
       supplemental: { flows: { data: { gauge: { score: 0, band: "neutral" }, coins: [{ stablecoinId: USDT }], hourly: [] } as never }, nowMs: T0 * 1000 },
     });
-    expect(vm).toMatchObject({ id: USDT, mcap: 100, prevDay: 90, performanceVsUsd1y: null, hasFlows: true, hasYieldSection: false });
+    expect(vm).toMatchObject({ id: USDT, mcap: 100, prevDay: 90, hasFlows: true, hasYieldSection: false });
     expect(vm.pegScoreResult?.pegScore).toBe(99);
   });
 
   it("keeps NAV tokens out of peg-distressed verdicts, keeps curated danger notices critical, and inherits variant archetypes", () => {
     const nav = ready({ id: "susde-ethena", asset: { price: 1.1 }, queries: { supplyHistory: hist(1.1), pegSummary: pegQ([{ id: "susde-ethena", symbol: "sUSDe", pegScore: 35, pegPct: 80, eventCount: 1, currentDeviationBps: 1000, activeDepeg: true, trackingSpanDays: 365 }]), reportCards: cardsQ([v9({ id: "susde-ethena", grade: "F", score: 35 })]) } });
-    expect([nav.isNavToken, nav.verdict, nav.coinStates.some((s) => s.kind === "depeg")]).toEqual([true, { archetype: "yield-bearing-hybrid", label: "Yield-Bearing Hybrid" }, false]);
+    expect([nav.isNavToken, nav.hero.verdict, nav.coinStates.some((s) => s.kind === "depeg")]).toEqual([true, { archetype: "yield-bearing-hybrid", label: "Yield-Bearing Hybrid" }, false]);
 
     const noticed = { ...coinOf(USDT), notices: [{ type: "danger" as const, kind: "depeg" as const, title: "Curated depeg", message: "Not superseded." }] };
     const np = readyParams({ id: noticed.id, coin: noticed, queries: { pegSummary: pegQ([{ id: noticed.id, pegScore: 20, activeDepeg: true, currentDeviationBps: -4500 }]) } });
@@ -364,7 +365,7 @@ describe("stablecoin detail view-model builder", () => {
 
     const srcVar = coinOf("autousd-auto-finance"), varCoin = { ...srcVar, flags: { ...srcVar.flags, governance: "centralized" as const, yieldBearing: false, navToken: false } };
     const varVm = ready({ id: varCoin.id, coin: varCoin, queries: { supplyHistory: hist(1), reportCards: cardsQ([v9({ id: varCoin.id, grade: "B", score: 80 })]) } });
-    expect([varCoin.mechanismArchetype, varVm.verdict]).toEqual([undefined, { archetype: "institutional-default", label: "Institutional Default" }]);
+    expect([varCoin.mechanismArchetype, varVm.hero.verdict]).toEqual([undefined, { archetype: "institutional-default", label: "Institutional Default" }]);
   });
 
   it("wires selected redemption backstops, handles missing/errored backstops, and respects query gates", () => {
@@ -401,9 +402,10 @@ describe("stablecoin detail view-model builder", () => {
     const varVm = ready({ id: "susds-sky", asset: { price: 1.02, ...caps(USD, undefined, 98, 96, 92) } });
     expect([varVm.variantParent?.id, varVm.isVariant, varVm.variantSiblings.map((c) => c.id).includes("stusds-sky")]).toEqual(["usds-sky", true, true]);
     const parentVm = ready({ id: "usds-sky", asset: caps(USD, undefined, 99, 98, 97) });
-    expect([parentVm.hasVariants, parentVm.childVariants.map((c) => c.id)]).toEqual([true, ["susds-sky", "stusds-sky", "skymoneyusdsflagship-sky"]]);
-    const goldVm = ready({ id: "xaut-tether", asset: { price: 3_000, ...caps(GOLD, 100, 98, 96, 92) }, queries: { supplyHistory: hist(3_000) }, supplemental: { yieldRankingsData: { rankings: [makeYieldRanking({ id: "xaut-tether", symbol: "XAUT", name: "Tether Gold" })] } as never } });
-    expect([goldVm.yieldRanking?.id, goldVm.hasYieldSection]).toEqual(["xaut-tether", true]);
+    expect(parentVm.childVariants.map((c) => c.id)).toEqual(["susds-sky", "stusds-sky", "skymoneyusdsflagship-sky"]);
+    const gold = readyParams({ id: "xaut-tether", coin: coinOf("xaut-tether"), asset: { price: 3_000, ...caps(GOLD, 100, 98, 96, 92) }, queries: { supplyHistory: hist(3_000) }, supplemental: { yieldRankingsData: { rankings: [makeYieldRanking({ id: "xaut-tether", symbol: "XAUT", name: "Tether Gold" })] } as never } });
+    const { availability } = featSnap(gold.core.id, gold.core.coin, gold.queries, gold.supplemental);
+    expect([availability.yieldRanking?.id, asReady(buildVM(gold)).hasYieldSection]).toEqual(["xaut-tether", true]);
   });
 
   it.each([
@@ -416,7 +418,8 @@ describe("stablecoin detail view-model builder", () => {
     ["NAV token excluded", "cetes-etherfuse", [[0, 0.05], [358 * DAY, 0.06]], 0.061, null],
   ] as const)("selects annual performance for %s", (_l, id, points, price, expected) => {
     const nowSec = 1_720_000_000, anchorSec = nowSec - 365 * DAY;
-    const vm = ready({ id, asset: { price }, queries: { supplyHistory: { data: points.map(([o, p]) => ({ date: anchorSec + o, circulatingUsd: 100, price: p })) } }, supplemental: { nowMs: nowSec * 1000 } });
+    const p = readyParams({ id, coin: coinOf(id), asset: { price }, queries: { supplyHistory: { data: points.map(([o, p]) => ({ date: anchorSec + o, circulatingUsd: 100, price: p })) } }, supplemental: { nowMs: nowSec * 1000 } });
+    const vm = mktSnap(p.core.coin, p.queries.liveSummary.data!, null, p.queries.supplyHistory.data!, nowSec * 1000);
     if (expected == null) expect(vm.performanceVsUsd1y).toBeNull();
     else expect(vm.performanceVsUsd1y).toBeCloseTo(expected, 6);
   });

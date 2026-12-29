@@ -1,5 +1,5 @@
 import { safetyScoreResponsePolicy } from "../../lib/safety-score-v9/http-response";
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { cloneResponse } from "@shared/lib/http-response";
 import { API_HOSTNAME, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { resolveRoute, route } from "../../router";

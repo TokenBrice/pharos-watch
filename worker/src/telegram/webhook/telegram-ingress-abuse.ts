@@ -1,4 +1,4 @@
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { hashClientIp } from "@shared/lib/client-ip-hash";
 import {
   BoundedStreamOverflowError,

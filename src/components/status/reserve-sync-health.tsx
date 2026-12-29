@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { hasReserveScoreInputHold } from "@shared/lib/status-thresholds";
-import { getStatusTone } from "@/lib/status-dashboard-model";
+import { getStatusTone } from "@/lib/status/dashboard-presentation";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { CountValue, Timestamp } from "@/components/status/page-primitives";

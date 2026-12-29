@@ -12,8 +12,8 @@ const { verifyAccessJwt, apiKeyMocks, endpointRequiredPlansMock } = vi.hoisted((
   },
 }));
 
-vi.mock("@shared/lib/api-endpoints", async (o) => {
-  const actual = await o<typeof import("@shared/lib/api-endpoints")>();
+vi.mock("@shared/lib/api-endpoints/validation", async (o) => {
+  const actual = await o<typeof import("@shared/lib/api-endpoints/validation")>();
   endpointRequiredPlansMock.mockImplementation(actual.getEndpointRequiredKeyPlans);
   return { ...actual, getEndpointRequiredKeyPlans: endpointRequiredPlansMock };
 });

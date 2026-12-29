@@ -1,5 +1,5 @@
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
-import { TELEGRAM_ALERT_TYPES } from "@shared/types/status/telegram";
+import { TELEGRAM_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { editMessage, escapeHtml } from "../delivery/telegram";
 import { resolveTicker, type ResolvedCoin } from "../common/alerts-parser";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";

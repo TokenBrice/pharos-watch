@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useMemo, useState } from "react";
+import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import { Check } from "lucide-react";
 import { TELEGRAM_PRESET_DEFINITIONS, type TelegramPresetId } from "@shared/lib/telegram-presets";
 import {
@@ -27,8 +28,9 @@ import { CoinRowTitle, ListRow, ListSection, SelectRow, Switch } from "./List";
 
 const DEFAULT_VALUE = "default";
 const COLLAPSED_MEMBER_LIMIT = 8;
-const GLOBAL_DAILY_FAMILIES = ["dews", "safety"] as const satisfies readonly TelegramAlertType[];
-const GLOBAL_LIVE_FAMILIES = ["depeg", "reserve", "freeze"] as const satisfies readonly TelegramAlertType[];
+const ROLLUP_ONLY: ReadonlySet<TelegramAlertType> = new Set(TELEGRAM_ALERT_POLICY.rollupOnlyGlobalFamilies);
+const GLOBAL_DAILY_FAMILIES = LIVE_ALERT_TYPES.filter((family) => ROLLUP_ONLY.has(family));
+const GLOBAL_LIVE_FAMILIES = LIVE_ALERT_TYPES.filter((family) => !ROLLUP_ONLY.has(family));
 
 const DEPEG_SELECT_OPTIONS = DEPEG_STEP_OPTIONS.map((option) => ({
   value: option.value == null ? DEFAULT_VALUE : String(option.value),

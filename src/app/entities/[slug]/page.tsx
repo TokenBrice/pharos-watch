@@ -1,6 +1,4 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { CANONICAL_ENTITIES, CANONICAL_ENTITY_BY_ID } from "@shared/lib/entities";
 import { buildExplorerUrl } from "@shared/lib/explorer";
 import { LOAN_COLLATERAL_DISCLAIMER } from "@shared/lib/loan-collateral-exposure";
@@ -22,6 +20,7 @@ import { EntityIndirectExposuresSection } from "@/components/entities/entity-ind
 import { EntityOracleFeedsSection } from "@/components/entities/entity-oracle-feeds-section";
 import { safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata, composeDescription } from "@/lib/page-metadata";
+import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import {
   ENTITY_KIND_LABELS,
   ENTITY_ROLE_LABELS,
@@ -105,10 +104,6 @@ const SEE_ALSO_LINKS: readonly SeeAlsoLink[] = [
     description: "Browse every tracked legal entity, custodian, attestor, and infrastructure network.",
   },
 ];
-
-export function generateStaticParams() {
-  return CANONICAL_ENTITIES.map((entity) => ({ slug: entity.id }));
-}
 
 function buildEntityPageTitle(displayName: string, kindLabel: string): string {
   const candidates = [
@@ -228,44 +223,10 @@ function getSectionOrder(primarySection: EntityHubData["primarySection"]): reado
   return ["exposures", "indirect-exposures", "oracle-feeds", "borrow-markets"];
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const data = buildEntityHubData(slug);
-  if (!data) {
-    return {
-      title: "Entity Not Found",
-      robots: { index: false },
-    };
-  }
-  const perimeterLabel = REGULATORY_PERIMETER_LABELS[data.entity.regulatoryPerimeter];
-  const kindLabel = ENTITY_KIND_LABELS[data.entity.kind];
-  return buildPageMetadata({
-    title: buildEntityPageTitle(data.entity.displayName, kindLabel),
-    description: buildEntityDescription(
-      data.entity.legalName,
-      perimeterLabel,
-      data.activeDirectCoinCount,
-      data.borrowMarketRows.length,
-    ),
-    canonical: buildEntityUrl(slug),
-    robots: isEntityHubIndexable(slug) ? undefined : { index: false, follow: true },
-  });
-}
-
-export default async function EntityHubPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const data = buildEntityHubData(slug);
-  const fullEntity = CANONICAL_ENTITY_BY_ID.get(slug);
-  if (!data || !fullEntity) notFound();
-
+function renderEntityHubPage(
+  { data, fullEntity }: { data: EntityHubData; fullEntity: NonNullable<ReturnType<typeof CANONICAL_ENTITY_BY_ID.get>> },
+  slug: string,
+) {
   const jsonLd = buildEntityHubJsonLd(data);
   const sectionOrder = getSectionOrder(data.primarySection);
   const hasOtherSections =
@@ -411,3 +372,35 @@ export default async function EntityHubPage({
     </>
   );
 }
+
+const route = createStaticSlugRoute({
+  paramKey: "slug",
+  pages: CANONICAL_ENTITIES,
+  getSlug: (entity) => entity.id,
+  getPage: (slug) => {
+    const data = buildEntityHubData(slug);
+    const fullEntity = CANONICAL_ENTITY_BY_ID.get(slug);
+    return data && fullEntity ? { data, fullEntity } : undefined;
+  },
+  metadata: ({ data }, slug) => {
+    const perimeterLabel = REGULATORY_PERIMETER_LABELS[data.entity.regulatoryPerimeter];
+    const kindLabel = ENTITY_KIND_LABELS[data.entity.kind];
+    return buildPageMetadata({
+      title: buildEntityPageTitle(data.entity.displayName, kindLabel),
+      description: buildEntityDescription(
+        data.entity.legalName,
+        perimeterLabel,
+        data.activeDirectCoinCount,
+        data.borrowMarketRows.length,
+      ),
+      canonical: buildEntityUrl(slug),
+      robots: isEntityHubIndexable(slug) ? undefined : { index: false, follow: true },
+    });
+  },
+  missingTitle: "Entity Not Found",
+  render: renderEntityHubPage,
+});
+
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

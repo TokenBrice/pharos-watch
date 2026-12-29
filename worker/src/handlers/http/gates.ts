@@ -1,6 +1,10 @@
 import { API_KEY_PLAN_UPGRADE_REQUIRED_REASON, type ApiKeyPlan } from "@pharos/contracts/api-keys";
-import { API_PATHS, getEndpointRequiredKeyPlans, getPublicApiAccess, isAdminLikePath } from "@shared/lib/api-endpoints";
-import { DYNAMIC_API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { API_PATHS, DYNAMIC_API_PATHS } from "@shared/lib/api-endpoints/paths";
+import {
+  getEndpointRequiredKeyPlans,
+  getPublicApiAccess,
+  isAdminLikePath,
+} from "@shared/lib/api-endpoints/validation";
 import { renderSafetyBadgeSvg } from "@shared/lib/safety-badge-svg";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isAnonymousThrottlePath } from "@shared/lib/api-endpoints/definitions";

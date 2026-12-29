@@ -1,6 +1,6 @@
 import { expectHeaders } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getPublicApiAccess } from "@shared/lib/api-endpoints";
+import { getPublicApiAccess } from "@shared/lib/api-endpoints/validation";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
 import { SafetyGradesResponseSchema } from "@shared/types/report-cards-v9";
 import { makeReportCardsV9Response } from "../../test-helpers/report-cards-v9";

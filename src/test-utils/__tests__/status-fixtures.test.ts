@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { StatusResponseSchema } from "@shared/types/status";
-import { buildStatusDashboardData, type DashboardIssueGroups } from "@/lib/status-dashboard-model";
+import { buildStatusDashboardData } from "@/lib/status/dashboard-composition";
+import type { DashboardIssueGroups } from "@/lib/status/dashboard-types";
 import {
   makeActionRecommendedStatusResponse,
   makeCurrentStatusDashboardInputs,

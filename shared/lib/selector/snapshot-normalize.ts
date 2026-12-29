@@ -19,7 +19,8 @@ import {
 } from "./scoring";
 import {
   SELECTOR_SNAPSHOT_SUPPORTED_ENGINE_VERSIONS,
-  SELECTOR_VERSION,
+  CURRENT_GENERATION_ENGINE_VERSIONS,
+  STORED_TREASURY_WEIGHT_ENGINE_VERSIONS,
 } from "./version";
 import { getWeightVectorForInput } from "./weights";
 import type {
@@ -40,69 +41,9 @@ import type {
 const SUPPORTED_ENGINE_VERSIONS = new Set<string>(SELECTOR_SNAPSHOT_SUPPORTED_ENGINE_VERSIONS);
 const CANONICAL_SOURCES_SCHEMA = SelectorCanonicalSourceEvidenceSchema.array().length(1);
 
-/**
- * Engine versions whose weight vectors, component projection, and critical
- * sets match the current engine.
- *
- * The read path used to test `engineVersion === SELECTOR_VERSION`, which is
- * only correct while there is exactly one post-`v2.0` version. `selector-v2.1`
- * changed the `MergedRow` shape and the custody data source; it did not touch
- * weights, components, or critical sets, so a stored `v2.0` snapshot must keep
- * replaying against the current sets rather than falling through to the legacy
- * `v1.x` ones. Add a version here only when it shares the current component
- * contract; a version that re-bases weights or critical sets starts a new
- * generation and needs its own branch. The one exception is the Treasury
- * vector before `selector-v2.16` (see {@link STORED_TREASURY_WEIGHT_ENGINE_VERSIONS}).
- */
-const CURRENT_GENERATION_ENGINE_VERSIONS = new Set<string>([
-  "selector-v2.0",
-  "selector-v2.1",
-  "selector-v2.2",
-  "selector-v2.3",
-  "selector-v2.4",
-  "selector-v2.5",
-  "selector-v2.6",
-  "selector-v2.7",
-  "selector-v2.8",
-  "selector-v2.9",
-  "selector-v2.10",
-  "selector-v2.11",
-  "selector-v2.12",
-  "selector-v2.13",
-  "selector-v2.14",
-  "selector-v2.15",
-  "selector-v2.16",
-  SELECTOR_VERSION,
-]);
-
 function isCurrentGenerationEngine(engineVersion: string): boolean {
   return CURRENT_GENERATION_ENGINE_VERSIONS.has(engineVersion);
 }
-
-/**
- * `selector-v2.16` retired the Treasury `bluechip` slot and re-based the
- * Treasury vector; critical sets and the Yield and Trading vectors did not
- * change. Treasury snapshots from these versions carry the retired slot, so
- * they replay with their stored weights instead of the current vector.
- */
-const STORED_TREASURY_WEIGHT_ENGINE_VERSIONS = new Set<string>([
-  "selector-v2.0",
-  "selector-v2.1",
-  "selector-v2.2",
-  "selector-v2.3",
-  "selector-v2.4",
-  "selector-v2.5",
-  "selector-v2.6",
-  "selector-v2.7",
-  "selector-v2.8",
-  "selector-v2.9",
-  "selector-v2.10",
-  "selector-v2.11",
-  "selector-v2.12",
-  "selector-v2.13",
-  "selector-v2.14",
-  "selector-v2.15",
-]);
 
 function replaysWithCurrentVector(engineVersion: string, profile: SelectorProfile): boolean {
   return isCurrentGenerationEngine(engineVersion)

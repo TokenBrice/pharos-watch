@@ -28,7 +28,7 @@ import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-cu
 import { PUBLISHED_FAILURE_SCENARIOS } from "@/lib/failure-scenario-index";
 import { failureScenarioDossierPath } from "@shared/lib/failure-scenarios";
 import { getSafetyScoresPreview } from "@/lib/safety-grade-snapshot";
-import { getLatestDatedMilestoneDate } from "@/lib/page-metadata";
+import { getLatestDatedMilestoneDate } from "@/lib/stablecoin-profile-metadata";
 
 export const dynamic = "force-static";
 

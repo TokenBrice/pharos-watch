@@ -4,7 +4,7 @@ import { useEndpointProbes } from "@/hooks/use-endpoint-probes";
 import { useHealth } from "@/hooks/api-hooks";
 import { useRequestSourceStats, useStatus } from "@/hooks/admin-api-hooks";
 import { refetchQueryGroup } from "@/lib/query-refetch-group";
-import { buildBrowserProbeSummary } from "@/lib/status-dashboard-model";
+import { buildBrowserProbeSummary } from "@/lib/status/probe-model";
 import { ReliabilitySection } from "../sections/reliability-section";
 import { WorkspaceStatusBoundary } from "../workspace-status-boundary";
 

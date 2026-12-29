@@ -1,10 +1,9 @@
 import { isDewsAlertBand } from "@shared/lib/classification/risk";
-import { isDepegStepValue, isTelegramSafetyMode } from "@shared/types/status/telegram";
+import { TELEGRAM_ALERT_TYPES, isDepegStepValue, isTelegramSafetyMode } from "@shared/lib/telegram-alert-vocabulary";
 import { D1_BATCH_SIZE } from "../../lib/constants";
 import { buildInClause, D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families";
-import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   type WatchlistDirectState,

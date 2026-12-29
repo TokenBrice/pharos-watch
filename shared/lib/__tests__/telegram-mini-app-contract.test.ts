@@ -22,10 +22,16 @@ import {
 } from "../telegram-mini-app-contract";
 import { makeMiniAppState } from "../../test-utils/telegram-mini-app-state";
 import {
-  TELEGRAM_DEWS_BANDS, TELEGRAM_SAFETY_MODES, TELEGRAM_DEPEG_STEPS,
-  TelegramDewsBandSchema, TelegramSafetyModeSchema, TelegramDepegStepBpsSchema,
-  isDepegStepValue, isTelegramSafetyMode,
-} from "../../types/status/telegram";
+  TELEGRAM_ALERT_TYPES,
+  TELEGRAM_DEWS_BANDS,
+  TELEGRAM_SAFETY_MODES,
+  TELEGRAM_DEPEG_STEPS,
+  TelegramDewsBandSchema,
+  TelegramSafetyModeSchema,
+  TelegramDepegStepBpsSchema,
+  isDepegStepValue,
+  isTelegramSafetyMode,
+} from "../telegram-alert-vocabulary";
 import {
   DEWS_BAND_CODES, DEWS_BAND_CODE_BY_VALUE, isDewsBandCode,
   SAFETY_MODE_CODES, SAFETY_MODE_CODE_BY_VALUE, isSafetyModeCode,
@@ -60,6 +66,13 @@ const operations: TelegramMiniAppOperation[] = [
 ];
 
 describe("Telegram Mini App shared contract", () => {
+  it("preserves the D1 column and callback bit positions, including retired launch", () => {
+    expect(TELEGRAM_ALERT_TYPES).toEqual(["dews", "depeg", "safety", "launch", "reserve", "freeze"]);
+    expect(TELEGRAM_DEWS_BANDS).toEqual(["ALERT", "WARNING", "DANGER"]);
+    expect(TELEGRAM_SAFETY_MODES).toEqual(["all", "downgrade-only", "upgrade-only"]);
+    expect(TELEGRAM_DEPEG_STEPS).toEqual([100, 250, 500]);
+  });
+
   it("validates every canonical tuning value and round-trips bijective callback maps", () => {
     for (const [values, schema, codes, inverse, guard] of [
       [TELEGRAM_DEWS_BANDS, TelegramDewsBandSchema, DEWS_BAND_CODES, DEWS_BAND_CODE_BY_VALUE, isDewsBandCode],

@@ -1,6 +1,6 @@
 # Chains Page
 
-Contract for public `/chains/` and static `/chains/[chain]/` profiles. `src/app/chains/` owns shells/clients, `src/hooks/use-chains.ts` and `use-chain-profile-data.ts` reads, and `shared/lib/chains/` aggregation. [Chain Health](./chain-health.md) owns scoring, not this route guide.
+Contract for public `/chains/` and static `/chains/[chain]/` profiles. `src/app/chains/` owns shells/clients, `useChains` in `src/hooks/api-hooks.ts` and `use-chain-profile-data.ts` reads, and `shared/lib/chains/` aggregation. [Chain Health](./chain-health.md) owns scoring, not this route guide.
 
 ## Route Shape
 

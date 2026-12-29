@@ -56,7 +56,7 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "The runtime secret is authoritative; the non-extractable imported key is only a derived cache.",
   },
   {
-    sourcePath: "functions/lib/csp-inject.ts",
+    sourcePath: "functions/lib/document-security.ts",
     stateNames: ["cachedReleaseSalt"],
     owner: "Pages edge-cache release salt",
     kind: "cache",

@@ -1,6 +1,9 @@
 import { API_HOSTNAME, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { cloneResponse } from "@shared/lib/http-response";
 
+// OD-C15 Option B keeps api.pharos.watch on one year without preload.
+// The website's two-year policy is independent of this API commitment.
+const API_HSTS = "max-age=31536000; includeSubDomains";
 const DEFAULT_CORS_ORIGIN = SITE_ORIGIN;
 const MCP_REQUEST_HEADERS = "MCP-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name";
 
@@ -36,7 +39,7 @@ function corsHeaders(origin: string | null): Record<string, string> {
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
     "X-Content-Type-Options": "nosniff",
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Strict-Transport-Security": API_HSTS,
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
   };
@@ -62,7 +65,7 @@ function badgeCorsHeaders(): Record<string, string> {
     "Access-Control-Max-Age": "86400",
     "Cross-Origin-Resource-Policy": "cross-origin",
     "X-Content-Type-Options": "nosniff",
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Strict-Transport-Security": API_HSTS,
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Content-Security-Policy": "default-src 'none'; img-src data:; frame-ancestors 'none'",
   };
@@ -81,7 +84,7 @@ function mcpCorsHeaders(): Record<string, string> {
     "Access-Control-Expose-Headers": "X-RateLimit-Limit, Retry-After, Cache-Control",
     "Access-Control-Max-Age": "86400",
     "X-Content-Type-Options": "nosniff",
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Strict-Transport-Security": API_HSTS,
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
   };

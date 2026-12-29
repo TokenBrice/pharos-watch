@@ -3,8 +3,8 @@ import { getYieldRankingBenchmarkKey } from "@/lib/yield-benchmark";
 import {
   YIELD_FILTER_AXIS_REGISTRY,
   isUngradedTokenizedFundFacet,
-  selectRowInvestmentWarningSignals,
 } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 import { formatTvlOption } from "@/lib/yield-view-model-helpers";
 import type {
   YieldCohortPercentile,

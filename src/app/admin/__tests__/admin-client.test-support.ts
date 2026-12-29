@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { buildStatusDashboardData } from "@/lib/status-dashboard-model";
+import { buildStatusDashboardData } from "@/lib/status/dashboard-composition";
 import {
   STATUS_FIXTURE_NOW_MS,
   makeHealthyHealthResponse,

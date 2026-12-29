@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { AGENT_HARNESS_DIRS } from "../lib/agent-harness-dirs.mjs";
+import { NON_V9_SCORING_COIN_JSON_KEYS } from "../../shared/lib/stablecoins/field-audience.ts";
 import { execFileSync } from "node:child_process";
 import { matchesGlob } from "node:path";
 import {
@@ -198,34 +199,7 @@ const COMPLIANCE_SIDECAR_PATH_PATTERN = /^shared\/data\/stablecoins\/domains\/co
  * `scripts/lib/safety-score-v9-evaluation-inputs.mts`). Any other key,
  * added/deleted coin, parse error, or missing diff context fails closed.
  */
-export const NON_V9_SCORING_COIN_JSON_KEYS: ReadonlySet<string> = new Set([
-  "announcedDate",
-  "cmcSlug",
-  "collateral",
-  "dateHistory",
-  "exitMechanism",
-  "expectedLaunchDate",
-  "featuredContent",
-  "geckoId",
-  "governanceQuality",
-  "identifiers",
-  "infrastructures",
-  "jurisdiction",
-  "launchPhase",
-  "launchPhaseDetail",
-  "listingStatusReview",
-  "marketAvailability",
-  "milestones",
-  "notices",
-  "obituary",
-  "oneLiner",
-  "pegMechanism",
-  "pegScoreCoverage",
-  "priceBasis",
-  "windDownAnnouncedAt",
-  "windDownSourceUrl",
-  "yieldConfig",
-]);
+export { NON_V9_SCORING_COIN_JSON_KEYS };
 
 /**
  * Compliance sidecar keys not read by V9 scoring (`genius` IS read by V9 mint

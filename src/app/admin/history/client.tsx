@@ -12,6 +12,7 @@ import {
 import { refetchQueryGroup } from "@/lib/query-refetch-group";
 import {
   DEFAULT_INCIDENT_HISTORY_QUERY,
+  buildHistoryEvidence,
   buildIncidentHistoryUrl,
   parseIncidentHistoryQuery,
   type IncidentHistoryFilters,
@@ -72,58 +73,10 @@ export default function HistoryClient() {
         const historyObservedAt = hasHistoryData ? historyQuery.data.timestamp : null;
         const historyError = historyQuery.error instanceof Error ? historyQuery.error : null;
         const allTransitions = hasHistoryData ? historyQuery.data.transitions : data.timeline;
-        const historyCompleteness =
-          hasHistoryData && !historyError
-            ? historyQuery.data.hasMore === false
-              ? ("complete" as const)
-              : historyQuery.data.hasMore === true
-                ? ("truncated" as const)
-                : ("unknown" as const)
-            : ("unknown" as const);
-        // The Worker answers 200 with `transitions: []` and `hasMore: null` when its
-        // transition read fails, so an empty list without a completeness marker is a
-        // failed read, never an empty history (R2).
-        const historyReadSwallowed =
-          hasHistoryData && historyQuery.data.hasMore == null && historyQuery.data.transitions.length === 0;
-        const historyEvidence = historyReadSwallowed
-          ? {
-              source: "history" as const,
-              state: "error" as const,
-              completeness: "unknown" as const,
-              message: "The history API returned no transitions and no completeness marker, so the transition read is treated as failed.",
-            }
-          : hasHistoryData
-          ? historyError
-            ? {
-                source: "history" as const,
-                state: "stale" as const,
-                completeness: historyCompleteness,
-                message: `History refresh failed; showing retained history data. ${historyError.message}`,
-              }
-            : {
-                source: "history" as const,
-                state: "ready" as const,
-                completeness: historyCompleteness,
-                message:
-                  historyCompleteness === "complete"
-                    ? "Showing the complete persisted transition window."
-                    : historyCompleteness === "truncated"
-                      ? "The history result reached its row limit; older transitions in the selected window are omitted."
-                      : "History loaded, but the API could not determine whether the selected window is complete.",
-              }
-          : historyError
-            ? {
-                source: "status-fallback" as const,
-                state: "error" as const,
-                completeness: "unknown" as const,
-                message: `History query failed; showing only transitions included in the current status response. ${historyError.message}`,
-              }
-            : {
-                source: "status-fallback" as const,
-                state: "loading" as const,
-                completeness: "unknown" as const,
-                message: "History is loading; showing only transitions included in the current status response.",
-              };
+        const historyEvidence = buildHistoryEvidence({
+          historyData: historyQuery.data,
+          historyError,
+        });
         return (
           <HistorySection
             allTransitions={allTransitions}

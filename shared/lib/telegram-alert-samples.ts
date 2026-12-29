@@ -1,4 +1,4 @@
-import type { TelegramLiveAlertType } from "../types/status/telegram";
+import type { TelegramLiveAlertType } from "./telegram-alert-vocabulary";
 
 /**
  * Public sample messages, one per alert family, rendered verbatim as

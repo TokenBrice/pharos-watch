@@ -13,7 +13,7 @@ import {
   GENIUS_STATUS_DISPLAY_ORDER,
   MICA_STATUS_DISPLAY_ORDER,
   type ComplianceOverviewRow,
-} from "@/lib/compliance-model";
+} from "@/lib/compliance-view-model";
 import { CoinLink, EmptyCell, complianceStatusMeta } from "./compliance-row-primitives";
 
 type OverviewSortColumn = "mica" | "genius";

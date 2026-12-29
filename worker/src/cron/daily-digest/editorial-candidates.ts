@@ -12,7 +12,7 @@ import type {
 import { formatCurrency } from "@shared/lib/format";
 import { round1 } from "@shared/lib/math";
 import { yieldImpactScore } from "./yield-exposure";
-import { THREAT_BAND_ORDER } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER } from "@shared/lib/classification/risk";
 import {
   getDepegEditorialImpactScore,
   getDepegMarketImpactScore,

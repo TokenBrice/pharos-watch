@@ -5,8 +5,13 @@ import {
   type TelegramSubscriptionAlertColumn,
   type TelegramSubscriptionOverrideColumn,
 } from "@shared/lib/telegram-alert-families";
-import { TELEGRAM_ALERT_TYPES, TELEGRAM_LIVE_ALERT_TYPES, type TelegramAlertType } from "@shared/types/status";
-import { isDepegStepValue, isTelegramSafetyMode } from "@shared/types/status/telegram";
+import {
+  TELEGRAM_ALERT_TYPES,
+  TELEGRAM_LIVE_ALERT_TYPES,
+  isDepegStepValue,
+  isTelegramSafetyMode,
+  type TelegramAlertType,
+} from "@shared/lib/telegram-alert-vocabulary";
 import { isDewsAlertBand } from "@shared/lib/classification/risk";
 import type { TelegramMiniAppMutableState } from "@shared/lib/telegram-mini-app-contract";
 import { computeDirectStateFingerprint, type StoredDirectFingerprintRow } from "./watchlist-state";

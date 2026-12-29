@@ -14,7 +14,7 @@ import { runWithOverloadRetry } from "../d1-overload-retry";
 import { writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import type { DewsComputedRow } from "./contracts";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
-import { isDewsAlertBand } from "@shared/lib/classification";
+import { isDewsAlertBand } from "@shared/lib/classification/risk";
 
 const DEWS_TABLES = new Set([
   "stress_signals",

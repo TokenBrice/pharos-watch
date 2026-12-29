@@ -8,9 +8,11 @@ import type { ReleaseMetadataState } from "@/hooks/use-release-metadata";
 import type { StatusHistoryWindow } from "@/hooks/admin-api-hooks";
 import {
   findFirstDegradationAfter,
+  presentHistoryEvidence,
+  type HistoryEvidence,
   type IncidentHistoryFilters,
 } from "@/lib/incident-history-view-model";
-import { formatTimestampSeconds, formatTransitionLabel } from "@/lib/status-dashboard-model";
+import { formatTimestampSeconds, formatTransitionLabel } from "@/lib/status/dashboard-presentation";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 
 export interface HistorySectionProps {
@@ -32,12 +34,7 @@ export interface HistorySectionProps {
   historyRetrying?: boolean;
   /** The retained history response's own timestamp; used as the timeline clock only while the read is stale. */
   historyObservedAt?: number | null;
-  historyEvidence: {
-    source: "history" | "status-fallback";
-    state: "loading" | "ready" | "stale" | "error";
-    completeness: "complete" | "truncated" | "unknown";
-    message: string;
-  };
+  historyEvidence: HistoryEvidence;
 }
 
 function PagesReleaseCorrelation({
@@ -231,10 +228,7 @@ export function HistorySection({
   historyObservedAt = null,
   historyEvidence,
 }: HistorySectionProps) {
-  const historyReadFailed = historyEvidence.state === "error";
-  const historyComplete = historyEvidence.source === "history" && historyEvidence.completeness === "complete";
-  const historyCoverage =
-    historyEvidence.source === "status-fallback" ? "status-fallback" : historyEvidence.completeness;
+  const evidence = presentHistoryEvidence(historyEvidence);
   const retainedClock = historyEvidence.state === "stale" && historyObservedAt != null;
   const timelineDurationNowSeconds = retainedClock ? historyObservedAt : nowSeconds;
 
@@ -250,28 +244,12 @@ export function HistorySection({
         <>
           <SummaryBadge
             label="Loaded"
-            value={historyReadFailed && allTransitions.length === 0 ? "Unavailable" : String(allTransitions.length)}
+            value={evidence.isReadFailed && allTransitions.length === 0 ? "Unavailable" : String(allTransitions.length)}
           />
           <SummaryBadge
             label="Evidence"
-            value={
-              historyEvidence.source === "status-fallback"
-                ? "Recent fallback"
-                : historyEvidence.completeness === "truncated"
-                  ? "Bounded history"
-                  : historyEvidence.completeness === "unknown"
-                    ? "Coverage unknown"
-                : historyEvidence.state === "stale"
-                  ? "Retained history"
-                  : "Full history"
-            }
-            className={
-              historyEvidence.state === "error" ||
-              historyEvidence.state === "stale" ||
-              historyEvidence.completeness !== "complete"
-                ? SEVERITY_TONE_CLASS.caution.pill
-                : undefined
-            }
+            value={evidence.badgeLabel}
+            className={evidence.isCautionTone ? SEVERITY_TONE_CLASS.caution.pill : undefined}
           />
           <SummaryBadge
             label="Transitions 24h"
@@ -281,23 +259,13 @@ export function HistorySection({
         </>
       }
     >
-      {historyEvidence.state !== "ready" || historyEvidence.completeness !== "complete" ? (
+      {evidence.banner ? (
         <div
-          role={historyEvidence.state === "error" ? "alert" : "status"}
+          role={evidence.banner.role}
           className="border-l-2 border-state-warn-solid bg-state-warn-solid/[0.06] px-3 py-2.5 text-xs text-state-warn-ink"
         >
-          <p className="font-medium">
-            {historyEvidence.source === "status-fallback"
-              ? "Partial history evidence"
-              : historyReadFailed
-                ? "History read failed"
-              : historyEvidence.completeness === "truncated"
-                ? "Bounded history evidence"
-                : historyEvidence.state === "stale"
-                  ? "Retained history evidence"
-                  : "History completeness unknown"}
-          </p>
-          <p>{historyEvidence.message}</p>
+          <p className="font-medium">{evidence.banner.title}</p>
+          <p>{evidence.banner.message}</p>
         </div>
       ) : null}
       <TransitionTimeline
@@ -310,8 +278,8 @@ export function HistorySection({
         onWindowChange={setHistoryWindow}
         onFiltersChange={setHistoryFilters}
         isLoading={historyLoading}
-        evidenceScope={historyEvidence.source === "history" ? "loaded-window" : "recent-status-fallback"}
-        readFailed={historyReadFailed}
+        evidenceScope={evidence.evidenceScope}
+        readFailed={evidence.isReadFailed}
         retainedClock={retainedClock}
         onRetry={onRetryHistory}
         isRetrying={historyRetrying}
@@ -322,8 +290,8 @@ export function HistorySection({
         releaseMetadataState={releaseMetadataState}
         workerVersions={workerVersions}
         nowSeconds={nowSeconds}
-        historyComplete={historyComplete}
-        historyCoverage={historyCoverage}
+        historyComplete={evidence.isComplete}
+        historyCoverage={evidence.coverage}
       />
       {reserveComposition.runBudgetTruncated ? (
         <div className="border-l-2 border-state-warn-solid bg-state-warn-solid/[0.06] px-3 py-2.5 text-xs text-state-warn-ink">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type SavedSafetyAssessment } from "@/lib/api";
 import { isDetailSnapshotQuery } from "@/lib/detail-snapshot";
@@ -23,7 +23,7 @@ import { useMintBurnFlowsCoin } from "@/hooks/use-mint-burn-flows";
 import { MINT_BURN_TRACKED_STABLECOIN_ID_SET } from "@/lib/stablecoin-static-data";
 import { useStablecoinReserves } from "@/hooks/use-stablecoin-reserves";
 import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
-import { useQuerySlice, type QueryResultLike, type QuerySlice } from "@/hooks/use-query-slice";
+import { useQuerySlice, type QueryResultLike } from "@/hooks/use-query-slice";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { isDepegResolverEnabled } from "@/lib/feature-flags";
@@ -34,8 +34,9 @@ import {
   type StablecoinDetailSummary,
   type StablecoinDetailViewModel as BaseStablecoinDetailViewModel,
 } from "@/lib/stablecoin-detail-view-model";
+import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
-import { hasDetailFlowEntry, isAnnualUsdPerformanceEligible, resolveDetailGradeRead, type DetailGradeRead } from "@/lib/stablecoin-detail-query-view-model";
+import { hasDetailFlowEntry, isAnnualUsdPerformanceEligible, resolveDetailGradeRead } from "@/lib/stablecoin-detail-query-view-model";
 import {
   FRONTEND_API_QUERY_DESCRIPTORS,
   STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS,
@@ -68,22 +69,24 @@ interface UseStablecoinDetailViewModelParams {
 
 export type StablecoinDetailViewModel =
   | Exclude<BaseStablecoinDetailViewModel, { status: "ready" }>
-  | (Extract<BaseStablecoinDetailViewModel, { status: "ready" }> & {
-      gradeRead: DetailGradeRead;
-      refetchReserves: QueryRefetchFn | null;
-      isFetchingReserves: boolean;
-    });
+  | ReadyDetailViewModel;
 
 export type { StablecoinDetailSummary };
 
-function useGatedQuerySlice<TData>(
-  query: QueryResultLike<TData>,
+function failedRetry(query: { error?: unknown; refetch: QueryRefetchFn }, enabled: boolean) {
+  return enabled && query.error != null ? query.refetch : null;
+}
+
+/** Disabled supplemental lanes must hide cached data, health findings and retries together. */
+function useDetailLane<TData>(
+  query: QueryResultLike<TData> & { refetch: QueryRefetchFn },
   enabled: boolean,
-): QuerySlice<TData> & { enabled: boolean } {
+) {
   const slice = useQuerySlice(query);
+  const retry = failedRetry(query, enabled);
   return useMemo(
     () => enabled
-      ? { ...slice, enabled: true }
+      ? { ...slice, enabled, retry }
       : {
           data: undefined,
           isLoading: false,
@@ -91,12 +94,12 @@ function useGatedQuerySlice<TData>(
           error: null,
           dataUpdatedAt: 0,
           meta: null,
-          enabled: false,
+          enabled,
+          retry: null,
         },
-    [enabled, slice],
+    [enabled, slice, retry],
   );
 }
-
 
 export function useStablecoinDetailViewModel({
   id,
@@ -131,6 +134,7 @@ export function useStablecoinDetailViewModel({
   );
   const summaryIsSnapshot = isDetailSnapshotQuery(queryClient, FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary(id).queryKey);
   const displayedSummary = useDetailEvidence(id, liveSummaryQuery, summaryIsSnapshot || liveSummaryQuery.isError);
+  const summaryRetry = failedRetry(liveSummaryQuery, current);
   const liveSummary = useMemo(() => {
     // Live detail wins when present (as in sync-stablecoins intake). A frozen coin's detail row
     // is never refreshed, so once that row is gone the archived row backs the page; it has no freshness clock.
@@ -150,11 +154,12 @@ export function useStablecoinDetailViewModel({
         reason: "producer-timestamp-unavailable",
       },
       enabled: !usingArchive,
+      retry: summaryRetry,
       awaitingLiveRead: summaryIsSnapshot && liveSummaryQuery.fetchStatus === "fetching",
     };
   }, [archivedLiveSummary, displayedSummary.data, displayedSummary.meta, displayedSummary.isRetained,
     liveSummaryQuery.dataUpdatedAt, liveSummaryQuery.error, liveSummaryQuery.isLoading,
-    summaryIsSnapshot, liveSummaryQuery.fetchStatus, current]);
+    summaryIsSnapshot, liveSummaryQuery.fetchStatus, current, summaryRetry]);
   useEffect(() => {
     // Early prefetch may finish before this observer mounts; explicit admitted
     // live provenance, not isFetchedAfterMount, distinguishes it from a seed.
@@ -196,20 +201,21 @@ export function useStablecoinDetailViewModel({
   const blacklistQuery = useBlacklistSummary({ enabled: blacklistEnabled });
   const liveReserves = useStablecoinReserves(id, reservesEnabled);
 
-  const liquidity = useGatedQuerySlice(liquidityQuery, liquidityEnabled);
-  const reportCards = useGatedQuerySlice(reportCardsQuery, reportCardsEnabled);
-  const redemptionBackstops = useGatedQuerySlice(redemptionBackstopsQuery, redemptionEnabled);
-  const yieldRankings = useGatedQuerySlice(yieldRankingsQuery, yieldEnabled);
-  const stressSignals = useGatedQuerySlice(stressSignalsQuery, stressEnabled);
+  const liquidity = useDetailLane(liquidityQuery, liquidityEnabled);
+  const reportCards = useDetailLane(reportCardsQuery, reportCardsEnabled);
+  const redemptionBackstops = useDetailLane(redemptionBackstopsQuery, redemptionEnabled);
+  const yieldRankings = useDetailLane(yieldRankingsQuery, yieldEnabled);
+  const stressSignals = useDetailLane(stressSignalsQuery, stressEnabled);
 
   const supplySlice = useQuerySlice(supplyQuery);
   const supplyAwaitingLiveRead = isDetailSnapshotQuery(queryClient, supplyKey) && supplyQuery.isFetching;
+  const supplyRetry = failedRetry(supplyQuery, supplyEnabled);
   const supplyHistory = useMemo(
-    () => ({ ...supplySlice, awaitingLiveRead: supplyAwaitingLiveRead, enabled: supplyEnabled }),
-    [supplySlice, supplyAwaitingLiveRead, supplyEnabled],
+    () => ({ ...supplySlice, awaitingLiveRead: supplyAwaitingLiveRead, enabled: supplyEnabled, retry: supplyRetry }),
+    [supplySlice, supplyAwaitingLiveRead, supplyEnabled, supplyRetry],
   );
-  const annualPriceHistory = useGatedQuerySlice(annualPriceQuery, annualPriceEnabled);
-  const pegSummary = useGatedQuerySlice(pegQuery, current);
+  const annualPriceHistory = useDetailLane(annualPriceQuery, annualPriceEnabled);
+  const pegSummary = useDetailLane(pegQuery, current);
   const queries = useMemo(
     () => ({
       supplyHistory,
@@ -222,128 +228,37 @@ export function useStablecoinDetailViewModel({
     }),
     [supplyHistory, annualPriceHistory, liveSummary, pegSummary, liquidity, reportCards, redemptionBackstops],
   );
-  const flowsSlice = useQuerySlice(flowsQuery);
-  const blacklistSlice = useQuerySlice(blacklistQuery);
+  const flowsSlice = useDetailLane(flowsQuery, flowsEnabled);
+  const blacklistSlice = useDetailLane(blacklistQuery, blacklistEnabled);
+  const reserveSlice = useDetailLane({ ...liveReserves, data: liveReserves.reserveResult }, reservesEnabled);
 
-  // The three supplemental lanes are query-gated: when disabled they must present as an
-  // inert resource rather than as a stale one, which is the `enabled` fan-out below.
-  // Retained flow membership (cache only, never a recovery fetch) keeps a frozen coin's
-  // historical flow section; absent membership stays unknown rather than "no history".
-  const flowHistoryEligible = !current && hasDetailFlowEntry(flowsSlice.data, id);
-  const flows = useMemo(
-    () => ({
-      historyEligible: flowHistoryEligible,
-      data: flowsEnabled ? flowsSlice.data : undefined,
-      isLoading: flowsEnabled && flowsSlice.isLoading,
-      error: flowsEnabled ? flowsSlice.error : null,
-      dataUpdatedAt: flowsEnabled ? flowsSlice.dataUpdatedAt : 0,
-      meta: flowsEnabled ? flowsSlice.meta : null,
-      enabled: flowsEnabled,
-    }),
-    [flowHistoryEligible, flowsEnabled, flowsSlice],
-  );
-  const blacklist = useMemo(
-    () => ({
-      summary: blacklistEnabled ? blacklistSlice.data : undefined,
-      isLoading: blacklistEnabled && blacklistSlice.isLoading,
-      error: blacklistEnabled ? blacklistSlice.error : null,
-      dataUpdatedAt: blacklistEnabled ? blacklistSlice.dataUpdatedAt : 0,
-      meta: blacklistEnabled ? blacklistSlice.meta : null,
-      enabled: blacklistEnabled,
-    }),
-    [blacklistEnabled, blacklistSlice],
-  );
-  const reserves = useMemo(
-    () => ({
-      live: reservesEnabled ? liveReserves.reserveResult : null,
-      error: reservesEnabled ? liveReserves.error : null,
-      dataUpdatedAt: reservesEnabled ? liveReserves.dataUpdatedAt : 0,
-      isLoading: reservesEnabled && liveReserves.isLoading,
-      enabled: reservesEnabled,
-    }),
-    [
-      reservesEnabled,
-      liveReserves.reserveResult,
-      liveReserves.error,
-      liveReserves.dataUpdatedAt,
-      liveReserves.isLoading,
-    ],
-  );
-
-  const handleRetryAll = useCallback(() => {
-    return refetchQueryGroup(
-      [
-        ...(supplyEnabled && supplyQuery.error != null ? [supplyQuery.refetch] : []),
-        ...(annualPriceEnabled && annualPriceQuery.error != null ? [annualPriceQuery.refetch] : []),
-        ...(liveSummaryQuery.error != null ? [liveSummaryQuery.refetch] : []),
-        ...(current && pegQuery.error != null ? [pegQuery.refetch] : []),
-        ...(liquidityEnabled && liquidityQuery.error != null ? [liquidityQuery.refetch] : []),
-        ...(reportCardsEnabled && reportCardsQuery.error != null ? [reportCardsQuery.refetch] : []),
-        ...(redemptionEnabled && redemptionBackstopsQuery.error != null ? [redemptionBackstopsQuery.refetch] : []),
-        ...(yieldEnabled && yieldRankingsQuery.error != null ? [yieldRankingsQuery.refetch] : []),
-        ...(stressEnabled && stressSignalsQuery.error != null ? [stressSignalsQuery.refetch] : []),
-        ...(flowsEnabled && flowsQuery.error != null ? [flowsQuery.refetch] : []),
-        ...(blacklistEnabled && blacklistQuery.error != null ? [blacklistQuery.refetch] : []),
-        ...(reservesEnabled && liveReserves.error != null ? [liveReserves.refetch] : []),
-      ],
-      {
-        warnLabel: "[refetch] Some queries failed to refresh",
-      },
-    );
-  }, [
-    current,
-    supplyEnabled,
-    annualPriceEnabled,
-    annualPriceQuery.error,
-    annualPriceQuery.refetch,
-    liveReserves.error,
-    liveReserves.refetch,
-    blacklistEnabled,
-    blacklistQuery.error,
-    flowsEnabled,
-    flowsQuery.error,
-    blacklistQuery.refetch,
-    flowsQuery.refetch,
-    liquidityEnabled,
-    liquidityQuery.error,
-    liquidityQuery.refetch,
-    liveSummaryQuery.error,
-    liveSummaryQuery.refetch,
-    pegQuery.error,
-    pegQuery.refetch,
-    redemptionBackstopsQuery.error,
-    redemptionBackstopsQuery.refetch,
-    reportCardsQuery.error,
-    reportCardsQuery.refetch,
-    stressSignalsQuery.error,
-    stressSignalsQuery.refetch,
-    supplyQuery.error,
-    supplyQuery.refetch,
-    yieldRankingsQuery.error,
-    yieldRankingsQuery.refetch,
-    redemptionEnabled,
-    reportCardsEnabled,
-    reservesEnabled,
-    stressEnabled,
-    yieldEnabled,
-  ]);
+  // Frozen archives retain cached flow membership without enabling a recovery fetch.
+  const historyEligible = !current && hasDetailFlowEntry(flowsQuery.data, id);
+  const flows = useMemo(() => ({ ...flowsSlice, historyEligible }), [flowsSlice, historyEligible]);
+  const blacklist = useMemo(() => ({ ...blacklistSlice, summary: blacklistSlice.data }), [blacklistSlice]);
+  const reserves = useMemo(() => ({ ...reserveSlice, live: reserveSlice.data ?? null }), [reserveSlice]);
 
   const dexExpiresAt = liveSummary.data?.currentPeg?.dexPriceCheckExpiresAt;
   const boundaryNowMs = useFreshnessBoundary([], current, dexExpiresAt == null ? [] : [dexExpiresAt * 1000]);
   const nowMs = dexExpiresAt == null ? undefined : boundaryNowMs;
   const viewModel = useMemo(
-    () =>
-      buildStablecoinDetailViewModel({
+    () => {
+      const lanes = [...Object.values(queries), yieldRankings, stressSignals, flows, blacklist, reserves];
+      const handleRetryAll = () => refetchQueryGroup(
+        lanes.flatMap(({ retry }) => retry ? [retry] : []),
+        { warnLabel: "[refetch] Some queries failed to refresh" },
+      );
+      return buildStablecoinDetailViewModel({
         core: { id, coin, summary, logoSrc, handleRetryAll, savedAssessment },
         queries,
         supplemental: { yieldRankings, stressSignals, flows, blacklist, reserves, nowMs, ddrVerdict, nowSec },
-      }),
+      });
+    },
     [
       id,
       coin,
       summary,
       logoSrc,
-      handleRetryAll,
       savedAssessment,
       queries,
       yieldRankings,

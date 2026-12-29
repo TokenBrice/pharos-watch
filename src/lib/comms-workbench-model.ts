@@ -19,10 +19,8 @@ import type {
 import type {
   StatusResponse,
 } from "@shared/types/status/response";
-import type {
-  TelegramAlertType,
-  TelegramDeliverySliStatus,
-} from "@shared/types/status/telegram";
+import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
+import type { TelegramDeliverySliStatus } from "@shared/types/status/telegram";
 
 export type CommsDeliveryHealth = "healthy" | "degraded" | "failed" | "unknown";
 export type CommsBacklogAssessment = "within-policy" | "attention" | "unknown";

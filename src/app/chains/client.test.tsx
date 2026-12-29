@@ -13,7 +13,10 @@ const { useChainsMock, motion } = vi.hoisted(() => ({ useChainsMock: vi.fn(), mo
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/hooks/use-prefers-reduced-motion", () => ({ usePrefersReducedMotion: () => motion.reduced }));
-vi.mock("@/hooks/use-chains", () => ({ useChains: useChainsMock }));
+vi.mock("@/hooks/api-hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/api-hooks")>()),
+  useChains: useChainsMock,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/harbor/harbor-hero", () => ({ HarborHero: () => {
   const { revealRow, hoverChainId } = useHarborSelection();

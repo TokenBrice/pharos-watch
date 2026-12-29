@@ -19,7 +19,7 @@ import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-r
 import { CIRCUIT_SOURCE } from "./constants";
 import { WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { z } from "zod";
-import { CircuitRecordSchema, type CircuitRecord as SharedCircuitRecord } from "@shared/types/status";
+import { CircuitRecordSchema, type CircuitRecord as SharedCircuitRecord } from "@shared/types/status/circuit";
 import { parseJsonObjectWithSchema } from "./json-parse";
 import { logWorkerEvent } from "./structured-log";
 

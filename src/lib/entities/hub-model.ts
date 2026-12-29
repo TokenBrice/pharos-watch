@@ -1,6 +1,6 @@
 import aliasesFile from "@shared/data/entities/aliases.json";
 import entitiesFile from "@shared/data/entities/entities.json";
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
+import { COMPLIANCE_BY_ID } from "@shared/lib/stablecoins/compliance-registry";
 import {
   CLIENT_CORPORATE_GROUPS,
   CLIENT_CORPORATE_GROUP_BY_ID,
@@ -48,7 +48,6 @@ import {
   ENTITY_ROLE_LABELS,
   REGULATORY_PERIMETER_LABELS,
   SURFACE_DISPLAY_ORDER,
-  SURFACE_TO_GROUP_LABEL,
   formatJurisdictionName,
 } from "./labels";
 
@@ -61,25 +60,6 @@ export {
 };
 
 export type { BulkheadPlanModel };
-
-interface ComplianceProjectionRecord {
-  id: string;
-  mica?: { status: MicaStatus };
-  genius?: { authorizationStatus: GeniusAuthorizationStatus };
-}
-
-const COMPLIANCE_BY_COIN_ID: ReadonlyMap<
-  string,
-  { micaStatus: MicaStatus | null; geniusStatus: GeniusAuthorizationStatus | null }
-> = new Map(
-  (complianceAsset as ComplianceProjectionRecord[]).map((entry) => [
-    entry.id,
-    {
-      micaStatus: entry.mica?.status ?? null,
-      geniusStatus: entry.genius?.authorizationStatus ?? null,
-    },
-  ]),
-);
 
 const GENIUS_SIGNAL_STATUSES = new Set<GeniusAuthorizationStatus>([
   "ppsi-approved",
@@ -241,9 +221,9 @@ function getEntityDirectoryEntries(): EntityDirectoryEntry[] {
     let micaAuthorizedCoinCount = 0;
     let geniusSignalCoinCount = 0;
     for (const coinId of activeDirectCoinIds) {
-      const compliance = COMPLIANCE_BY_COIN_ID.get(coinId);
-      if (compliance?.micaStatus === "authorized") micaAuthorizedCoinCount += 1;
-      if (compliance?.geniusStatus && GENIUS_SIGNAL_STATUSES.has(compliance.geniusStatus)) {
+      const compliance = COMPLIANCE_BY_ID.get(coinId);
+      if (compliance?.mica?.status === "authorized") micaAuthorizedCoinCount += 1;
+      if (compliance?.genius?.authorizationStatus && GENIUS_SIGNAL_STATUSES.has(compliance.genius.authorizationStatus)) {
         geniusSignalCoinCount += 1;
       }
     }
@@ -366,12 +346,6 @@ export interface EntityUnifiedCoinRow {
   geniusStatus: GeniusAuthorizationStatus | null;
 }
 
-export interface EntityRoleExposureGroup {
-  surface: AliasSurface;
-  label: string;
-  rows: EntityExposedCoinRow[];
-}
-
 export interface EntityRelatedLink {
   id: string;
   displayName: string;
@@ -415,7 +389,6 @@ export interface EntityHubData {
   /** Separate custody-only Screener URL (`?custodians=`) when a legal entity has custody links that are a strict subset of its direct coins. */
   screenerCustodyHref: string | null;
   primarySection: EntityHubPrimarySection;
-  roleGroups: EntityRoleExposureGroup[];
   unifiedDirectRows: EntityUnifiedCoinRow[];
   indirectRows: EntityExposedCoinRow[];
   sharedOracleFeeds: CanonicalOracleFeedEntry[];
@@ -479,7 +452,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
 
   const directCoinIds = getClientCoinIdsForEntity(entity.id);
   const indirectCoinIds = getIndirectCoinIdsForEntity(entity.id);
-  const bySurface = new Map<AliasSurface, EntityExposedCoinRow[]>();
   const unifiedDirectRows: EntityUnifiedCoinRow[] = [];
 
   for (const coinId of directCoinIds) {
@@ -490,7 +462,7 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     );
     if (directLinks.length === 0) continue;
 
-    const compliance = COMPLIANCE_BY_COIN_ID.get(coinId);
+    const compliance = COMPLIANCE_BY_ID.get(coinId);
     const isTokenizedFund = isTokenizedFundListingClass(meta.listingClass);
     const status = meta.status ?? "active";
 
@@ -513,26 +485,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
 
       for (const surface of link.surfaces) {
         mergedSurfaces.add(surface);
-        const row: EntityExposedCoinRow = {
-          coinId,
-          symbol: meta.symbol,
-          name: meta.name,
-          href: buildStablecoinUrl(coinId),
-          status,
-          isTokenizedFund,
-          surfaces: link.surfaces,
-          roles: link.roles,
-          exposureLayer: link.exposureLayer,
-          confidence: link.confidence,
-          sharePct: surface === "custody-provider" ? link.sharePct : null,
-          shareBasis: surface === "custody-provider" ? link.shareBasis : "unmeasured",
-          wholeBookSingleProvider: surface === "custody-provider" ? link.wholeBookSingleProvider : false,
-          micaStatus: compliance?.micaStatus ?? null,
-          geniusStatus: compliance?.geniusStatus ?? null,
-        };
-        const list = bySurface.get(surface);
-        if (list) list.push(row);
-        else bySurface.set(surface, [row]);
       }
     }
 
@@ -550,8 +502,8 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
       custodySharePct,
       custodyShareBasis,
       custodyWholeBookSingleProvider,
-      micaStatus: compliance?.micaStatus ?? null,
-      geniusStatus: compliance?.geniusStatus ?? null,
+      micaStatus: compliance?.mica?.status ?? null,
+      geniusStatus: compliance?.genius?.authorizationStatus ?? null,
     });
   }
 
@@ -566,26 +518,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     return left.symbol.localeCompare(right.symbol);
   });
 
-  const roleGroups: EntityRoleExposureGroup[] = SURFACE_DISPLAY_ORDER.flatMap((surface) => {
-    const rows = bySurface.get(surface);
-    if (!rows || rows.length === 0) return [];
-    const deduped = new Map<string, EntityExposedCoinRow>();
-    for (const row of rows) {
-      if (!deduped.has(row.coinId)) deduped.set(row.coinId, row);
-    }
-    const sorted = [...deduped.values()].sort((left, right) => {
-      if (left.status === "active" && right.status !== "active") return -1;
-      if (left.status !== "active" && right.status === "active") return 1;
-      if (left.sharePct !== null && right.sharePct !== null && left.sharePct !== right.sharePct) {
-        return right.sharePct - left.sharePct;
-      }
-      if (left.sharePct !== null && right.sharePct === null) return -1;
-      if (left.sharePct === null && right.sharePct !== null) return 1;
-      return left.symbol.localeCompare(right.symbol);
-    });
-    return [{ surface, label: SURFACE_TO_GROUP_LABEL[surface], rows: sorted }];
-  });
-
   const indirectRows: EntityExposedCoinRow[] = [];
   for (const coinId of indirectCoinIds) {
     const meta = CLIENT_TRACKED_META_BY_ID.get(coinId);
@@ -593,7 +525,7 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     const indirectLinks = getClientEntityLinksForCoin(coinId).filter(
       (link) => link.entityId === entity.id && link.exposureLayer !== "direct",
     );
-    const compliance = COMPLIANCE_BY_COIN_ID.get(coinId);
+    const compliance = COMPLIANCE_BY_ID.get(coinId);
     const isTokenizedFund = isTokenizedFundListingClass(meta.listingClass);
     for (const link of indirectLinks) {
       indirectRows.push({
@@ -610,8 +542,8 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
         sharePct: link.sharePct,
         shareBasis: link.shareBasis,
         wholeBookSingleProvider: link.wholeBookSingleProvider,
-        micaStatus: compliance?.micaStatus ?? null,
-        geniusStatus: compliance?.geniusStatus ?? null,
+        micaStatus: compliance?.mica?.status ?? null,
+        geniusStatus: compliance?.genius?.authorizationStatus ?? null,
       });
     }
   }
@@ -700,7 +632,6 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     screenerHref,
     screenerCustodyHref,
     primarySection,
-    roleGroups,
     unifiedDirectRows,
     indirectRows,
     sharedOracleFeeds,

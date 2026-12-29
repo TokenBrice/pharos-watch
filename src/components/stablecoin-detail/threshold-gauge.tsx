@@ -1,19 +1,8 @@
+import { getCollateralCoverageTone, type CollateralCoverageTone, type ThresholdGaugeMarker } from "./detail-metric-model";
 import { Fragment } from "react";
 import { COLLATERAL_COVERAGE_ARROW_CLASSES } from "@shared/lib/classification";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
-
-/**
- * Collateral coverage band of a ratio in percent, on the collateralization
- * chip's cutoffs: within ±0.5 pp of par reads as par.
- */
-export type CollateralCoverageTone = "over" | "par" | "under";
-
-export function getCollateralCoverageTone(valuePct: number): CollateralCoverageTone {
-  if (valuePct >= 100.5) return "over";
-  if (valuePct >= 99.5) return "par";
-  return "under";
-}
 
 // Under-collateralized takes the rail's rose "structurally short" slot, the
 // same tone as the collateralization chip, never the red `alert` step.
@@ -125,13 +114,6 @@ export function resolveThresholdGaugeDomain(marksPct: readonly number[]): Thresh
       return clamped === null && left >= DOMAIN_EDGE_CLEARANCE && left <= 100 - DOMAIN_EDGE_CLEARANCE;
     });
   return THRESHOLD_GAUGE_DOMAIN_LADDER.find(fits) ?? THRESHOLD_GAUGE_DEFAULT_DOMAIN;
-}
-
-export interface ThresholdGaugeMarker {
-  /** Marker position in percent (110 = 110 %). */
-  pct: number;
-  /** Short name drawn before the figure ("MCR", "Shutdown"). */
-  label: string;
 }
 
 export interface ThresholdGaugeProps {

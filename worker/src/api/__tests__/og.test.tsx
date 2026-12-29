@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { createEdgeCacheContext } from "../../handlers/http/edge-cache";
 import { handleOg } from "../og";
 import legacyHashes from "../og-legacy-redirects.json";

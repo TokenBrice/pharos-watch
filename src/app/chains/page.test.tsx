@@ -15,7 +15,10 @@ vi.mock("next/link", async (original) => {
   } };
 });
 
-vi.mock("@/hooks/use-chains", () => ({ useChains: () => ({ isLoading: true }) }));
+vi.mock("@/hooks/api-hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/api-hooks")>()),
+  useChains: () => ({ isLoading: true }),
+}));
 
 describe("ChainsPage", () => {
   it("keeps every chain profile link and the ItemList in the static HTML, folded after the leaderboard", () => {

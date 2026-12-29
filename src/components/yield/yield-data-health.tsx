@@ -1,7 +1,8 @@
 "use client";
 
 import { QueryErrorNotice } from "@/components/query-error-notice";
-import { StaleDataBanner, type StaleQuery } from "@/components/stale-data-banner";
+import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
+import type { StaleQuery } from "@/lib/stale-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { YieldAdapterManifestResponse } from "@shared/types/yield";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
@@ -20,7 +21,11 @@ export function YieldDataHealth({ dataUpdatedAt, error, hasData, meta, adapterMa
   const { data: adapterManifest, error: adapterError, refetch } = adapterManifestQuery;
   return (
     <>
-      <StaleDataBanner queries={[{ preset: "yieldRankings", dataUpdatedAt, error, hasData, meta }]} />
+      {/* The page owns blocking rankings errors. Only the manifest notice retries the adapter read. */}
+      <QueryFreshnessNotices
+        error={null}
+        queries={[{ preset: "yieldRankings", dataUpdatedAt, error, hasData, meta }]}
+      />
       <QueryErrorNotice
         error={adapterError}
         hasData={!!adapterManifest}

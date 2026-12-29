@@ -4,15 +4,17 @@ import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { ACTIVE_IDS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import {
-  ACTIVE_DESCRIPTION_HOOK,
   buildPageMetadata,
+  composeDescription,
+  getPageSocialPreview,
+} from "@/lib/page-metadata";
+import {
+  ACTIVE_DESCRIPTION_HOOK,
   buildStablecoinDetailDescription,
   buildStablecoinDetailMetadata,
-  composeDescription,
   getLatestDatedMilestoneDate,
-  getPageSocialPreview,
   stripSymbolFromQualifier,
-} from "@/lib/page-metadata";
+} from "@/lib/stablecoin-profile-metadata";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isStablecoinTitleTreatment } from "@/lib/stablecoin-title-cohort";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";

@@ -11,16 +11,14 @@ import {
   HubWorkbenchLink,
   RegimeHubTable,
 } from "@/components/compliance/regime-hub-sections";
-import { PHAROS_DATA_LICENSE_URL } from "@/lib/analytics-dataset-json-ld";
 import {
   GENIUS_STATUS_DISPLAY_ORDER,
   buildComplianceLifecyclePartition,
   countGeniusSignals,
   type GeniusComplianceRow,
 } from "@/lib/compliance-model";
-import { buildPharosOrganizationSummaryNode, safeJsonLd } from "@/lib/json-ld";
+import { buildDatasetJsonLd, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
-import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
 import { GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES, GENIUS_ISSUER_PATHWAY_LABELS } from "@shared/lib/genius";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
@@ -122,28 +120,20 @@ export const metadata = buildPageMetadata({
   canonical: PATH,
 });
 
-const DATASET_JSON_LD = safeJsonLd({
-  "@context": "https://schema.org",
-  "@type": "Dataset",
-  "@id": `${SITE_URL}${PATH}#dataset`,
+const DATASET_JSON_LD = safeJsonLd(buildDatasetJsonLd({
+  urnSlug: "compliance-genius-act",
   name: "Pharos GENIUS Act Stablecoin Implementation Dataset",
   description:
     "Source-backed GENIUS Act posture for reviewed stablecoins: authorization status, issuer pathway, regulator and reserve, redemption and attestation disclosure findings. Implementation signals, not legal approvals.",
   url: `${SITE_URL}${PATH}`,
   inLanguage: "en",
-  creator: buildPharosOrganizationSummaryNode(),
-  publisher: buildPharosOrganizationSummaryNode(),
-  isAccessibleForFree: true,
-  license: PHAROS_DATA_LICENSE_URL,
-  identifier: [buildPharosUrnJsonLdIdentifier("dataset", "compliance-genius-act")],
-  sameAs: `${SITE_URL}${PATH}`,
-  ...(LATEST_REVIEWED_AT ? { dateModified: LATEST_REVIEWED_AT } : {}),
+  dateModified: LATEST_REVIEWED_AT ?? undefined,
   keywords: ["GENIUS Act", "payment stablecoin", "PPSI", "stablecoin regulation", "US stablecoins"],
   variableMeasured: ["authorizationStatus", "issuerPathway", "primaryFederalRegulator", "reserveDisclosurePresent", "reviewedAt"].map((name) => ({
     "@type": "PropertyValue",
     name,
   })),
-});
+}));
 
 export default function GeniusActCompliancePage() {
   const phase = GENIUS_REGIME_STATE.rulemakingPhase.replace(/-/g, " ");

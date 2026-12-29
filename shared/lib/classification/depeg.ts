@@ -1,3 +1,4 @@
+import type { DepegDirection } from "../../types/peg";
 import type { DdrResolutionTier } from "../../types/depeg-resolver";
 import type { DepegClosureClassification } from "../depeg-closure";
 
@@ -54,7 +55,7 @@ export const DEPEG_ROW_STATUS_CLASSES = {
   clear: { pill: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", rowTint: "" },
 } as const satisfies Record<DepegRowStatus, { pill: string; rowTint: string }>;
 
-export type DepegDirection = "below" | "above";
+export type { DepegDirection };
 
 export const DEPEG_DIRECTION_CLASSES = {
   below: { pill: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400", text: "text-red-700 dark:text-red-400" },

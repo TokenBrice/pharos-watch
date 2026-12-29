@@ -151,6 +151,17 @@ const PRICE_LEGEND: readonly CoverageLegendItem[] = [
 export const coverageFeature = defineCoverageFeature({
   statusKinds: [...statusKindsFromPresets(PRICE_STATUS_PRESETS), DATA_UNAVAILABLE_KIND],
   legendItems: PRICE_LEGEND,
+  breakdownTones: {
+    tracked: "sky",
+    "price-only": "blueFaintDim",
+    "sources-5-plus": "emeraldSoft",
+    "sources-3-4": "skyFaint",
+    "sources-2": "amber",
+    "sources-1": "orangeStrong",
+    "sources-0": "rose",
+    missing: "gap",
+    [DATA_UNAVAILABLE_KIND]: "unavailable",
+  },
   resolve: resolvePrice,
   formatBreakdown: formatPrice,
 });

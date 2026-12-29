@@ -108,6 +108,12 @@ const SAFETY_LEGEND: readonly CoverageLegendItem[] = [
 export const coverageFeature = defineCoverageFeature({
   statusKinds: [...statusKindsFromPresets(SAFETY_STATUS_PRESETS), DATA_UNAVAILABLE_KIND],
   legendItems: SAFETY_LEGEND,
+  breakdownTones: {
+    rated: "emerald",
+    "not-graded": "slate",
+    nr: "gap",
+    [DATA_UNAVAILABLE_KIND]: "amberOutage",
+  },
   resolve: resolveSafety,
   formatBreakdown: formatSafety,
 });

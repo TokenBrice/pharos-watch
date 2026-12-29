@@ -54,7 +54,7 @@ import { formatChartDate, formatPercent, formatScore } from "@shared/lib/format"
 import { BACKING_LABELS, GOVERNANCE_LABELS, PEG_LABELS_SHORT, getProfilePegLabel, YIELD_TYPE_LABELS } from "@shared/lib/classification";
 import { hasExpectedYieldCoverage } from "@shared/lib/yield-auto-lending";
 import type { YieldHistoryPoint } from "@shared/types/yield-evidence-schemas";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 // Keep each chart-bearing piece behind its own client import boundary. The
 // shared Webpack recharts-vendor group deduplicates charts across these loaders.

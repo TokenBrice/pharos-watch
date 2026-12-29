@@ -4,11 +4,9 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
 import { logosById } from "@/lib/logos";
-import { useUrlFilters } from "@/hooks/use-url-filters";
-import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
 import { trackEvent } from "@/lib/analytics";
 import { type UrlStateSchema } from "@/lib/url-state";
-import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlSearchSync, useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
 import { PEG_FILTER_OPTIONS, PEG_METADATA } from "@shared/lib/classification";
 import type {
@@ -19,14 +17,15 @@ import type {
 import type {
   PegCurrency,
 } from "@shared/types/core";
+import { buildComplianceWorkbenchDataset } from "@/lib/compliance-model";
 import {
   COMPLIANCE_REGIME_FILTER_OPTIONS,
   COMPLIANCE_REGIME_VALUES,
   GENIUS_STATUS_FILTER_OPTIONS,
   MICA_STATUS_FILTER_OPTIONS,
   MICA_TOKEN_TYPE_FILTER_OPTIONS,
-  buildComplianceOverviewModel,
-  buildComplianceViewModel,
+  filterComplianceOverviewModel,
+  filterComplianceViewModel,
   isGeniusAuthorizationStatus,
   isMicaStatus,
   normalizeComplianceRegimeFilter,
@@ -35,7 +34,8 @@ import {
   type ComplianceRegimeFilter,
   type ComplianceStatusFilter,
   type ComplianceViewModel,
-} from "@/lib/compliance-model";
+  type ComplianceWorkbenchDataset,
+} from "@/lib/compliance-view-model";
 import { ComplianceTable } from "./compliance-table";
 import { OverviewDirectory } from "./overview-directory";
 
@@ -272,10 +272,17 @@ function ComplianceRegimePanel({
   );
 }
 
-export function ComplianceClient() {
+export function ComplianceClient({ dataset: providedDataset }: { dataset?: ComplianceWorkbenchDataset } = {}) {
+  const dataset = useMemo(() => providedDataset ?? buildComplianceWorkbenchDataset(), [providedDataset]);
   const logos = logosById;
-  const { getParam, setParam, isReady: isUrlReady } = useUrlFilters();
-  const { state: urlState, patchState: writeUrlState, searchParams } = useUrlState(COMPLIANCE_URL_SCHEMA);
+  const {
+    state: urlState,
+    patchState: writeUrlState,
+    searchParams,
+    getParam,
+    setParam,
+    isReady: isUrlReady,
+  } = useUrlState(COMPLIANCE_URL_SCHEMA);
 
   const rawRegime = searchParams.get("regime") ?? "";
   const rawStatus = urlState.status;
@@ -323,29 +330,29 @@ export function ComplianceClient() {
   // regime and GENIUS never takes a token type.
   const mica = useMemo(
     () =>
-      buildComplianceViewModel({
+      filterComplianceViewModel(dataset, {
         regime: "mica",
         status: regimeFilter === "mica" ? statusFilter : "all",
         tokenType: regimeFilter === "mica" ? tokenTypeFilter : "all",
         peg: pegFilter,
         search: deferredSearch,
       }),
-    [regimeFilter, statusFilter, tokenTypeFilter, pegFilter, deferredSearch],
+    [dataset, regimeFilter, statusFilter, tokenTypeFilter, pegFilter, deferredSearch],
   );
   const genius = useMemo(
     () =>
-      buildComplianceViewModel({
+      filterComplianceViewModel(dataset, {
         regime: "genius",
         status: regimeFilter === "genius" ? statusFilter : "all",
         tokenType: "all",
         peg: pegFilter,
         search: deferredSearch,
       }),
-    [regimeFilter, statusFilter, pegFilter, deferredSearch],
+    [dataset, regimeFilter, statusFilter, pegFilter, deferredSearch],
   );
   const overview = useMemo(
-    () => buildComplianceOverviewModel({ peg: pegFilter, search: deferredSearch }),
-    [pegFilter, deferredSearch],
+    () => filterComplianceOverviewModel(dataset, { peg: pegFilter, search: deferredSearch }),
+    [dataset, pegFilter, deferredSearch],
   );
 
   const activeModel = regimeFilter === "mica" ? mica : regimeFilter === "genius" ? genius : null;

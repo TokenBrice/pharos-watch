@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints";
+import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints/definitions";
 import type { FullRouteContext, StaticRouteDefinition } from "../shared";
 import { runAdminJob } from "../../lib/admin-job";
 

@@ -1,13 +1,10 @@
 import { etagMatches } from "@shared/lib/http-response";
 import { applySecurityHeaders } from "./security-headers";
+import { getEdgeCache } from "./edge-cache";
 
-interface EdgeCache {
-  match(request: Request): Promise<Response | undefined>;
-  put(request: Request, response: Response): Promise<void>;
-}
-
-function edgeCache(): EdgeCache | undefined {
-  return (globalThis as { caches?: { default?: EdgeCache } }).caches?.default;
+export async function sha256HexBytes(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export function emptyError(status: number): Response {
@@ -28,7 +25,7 @@ function responseStatus(request: Request, headers: Headers): number {
 /** Only GET representations with a validator can satisfy a POP hit. */
 export async function matchImmutable(request: Request, cacheKey: Request): Promise<Response | null> {
   try {
-    const cached = await edgeCache()?.match(cacheKey);
+    const cached = await getEdgeCache()?.match(cacheKey);
     if (!cached) return null;
     if (cached.status !== 200 || !cached.headers.get("ETag")) {
       void cached.body?.cancel().catch(() => undefined);
@@ -56,7 +53,7 @@ export async function respondImmutable(
   const headers = applySecurityHeaders(new Headers(fields));
   if (pop) {
     try {
-      const store = edgeCache()?.put(pop.cacheKey, new Response(body, { headers })).catch(() => undefined);
+      const store = getEdgeCache()?.put(pop.cacheKey, new Response(body, { headers })).catch(() => undefined);
       if (store && pop.waitUntil) pop.waitUntil(store);
       else await store;
     } catch {

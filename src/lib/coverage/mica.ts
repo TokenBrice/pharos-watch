@@ -55,12 +55,12 @@ const MICA_LEGEND = legendItemsFromPresets(MICA_STATUS_PRESETS, [
 export const coverageFeature = definePresetCoverageFeature({
   presets: MICA_STATUS_PRESETS,
   breakdown: [
-    { key: "authorized", label: "authorized" },
-    { key: "pending", label: "pending" },
-    { key: "transitional", label: "transitional" },
-    { key: "non-compliant", label: "non-compliant" },
-    { key: "out-of-scope", label: "out-of-scope" },
-    { key: "unassessed", label: "not assessed" },
+    { key: "authorized", label: "authorized", tone: "emerald" },
+    { key: "pending", label: "pending", tone: "amber" },
+    { key: "transitional", label: "transitional", tone: "amberMuted" },
+    { key: "non-compliant", label: "non-compliant", tone: "redHeavy" },
+    { key: "out-of-scope", label: "out-of-scope", tone: "gap" },
+    { key: "unassessed", label: "not assessed", tone: "gap" },
   ],
   legendItems: MICA_LEGEND,
   resolve: resolveMica,

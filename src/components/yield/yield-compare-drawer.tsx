@@ -39,7 +39,7 @@ import { downloadCsvWithPreamble } from "@/lib/exports/csv";
 import { getLogoSrc, type LogoMap } from "@/lib/logos";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
 import { PYS_NULL_REASON_TEXT, resolveYieldDisplaySafety, YIELD_COMPARE_CSV_COLUMNS } from "@/lib/yield-presentation";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 interface YieldCompareDrawerProps {
   open: boolean;

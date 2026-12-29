@@ -1,7 +1,7 @@
 import type { ReserveContinuationMessage } from "@shared/types/reserve-continuation";
 import type { SlotCatchUpMessage } from "@shared/types/slot-catch-up";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
-import type { RuntimeEnv } from "@shared/lib/env-contract";
+import type { RuntimeEnv } from "@shared/lib/env-contract/registry";
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
 import { DWELLIR_NATIVE_ENDPOINTS } from "@shared/lib/dwellir-native-endpoints";
 import { logWorkerEvent } from "./structured-log";
@@ -79,7 +79,7 @@ export interface CloudflareD1StatusConfig {
 
 
 import { hasConfiguredValue, getConfiguredValue } from "@shared/lib/env-utils";
-import { getRuntimeActiveEnvKeys, getRuntimeEnvKeys } from "@shared/lib/env-contract";
+import { getRuntimeActiveEnvKeys, getRuntimeEnvKeys } from "@shared/lib/env-contract/registry";
 
 export const WORKER_RESERVED_ENV_KEYS = getRuntimeEnvKeys("worker", "reserved");
 export const WORKER_ACTIVE_ENV_KEYS = getRuntimeActiveEnvKeys("worker");

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetReleaseSaltCacheForTests } from "../lib/csp-inject";
+import { resetReleaseSaltCacheForTests } from "../lib/document-security";
 import { onRequest } from "../_middleware";
 import { onRequest as serveAdmin } from "../admin/[[path]].ts";
 import { onRequest as serveAdminApi } from "../admin-api/[[path]].ts";
@@ -42,9 +42,9 @@ describe("ops asset host gates", () => {
       expect(assetsFetch).toHaveBeenCalledTimes(1);
     });
 
-    it(`${surface.label} applies static ops CSP and no-store without touching the body`, async () => {
+    it.each(["GET", "POST"])(`${surface.label} applies static ops CSP and no-store on %s without touching the body`, async (method) => {
       const html = '<html><body><script src="/_next/static/inline/abc.js"></script></body></html>';
-      const request = new Request(`https://ops.pharos.watch${surface.path}`);
+      const request = new Request(`https://ops.pharos.watch${surface.path}`, { method });
       const headers = { "Content-Type": "text/html", "Content-Length": String(html.length) };
       const assetsFetch = vi.fn(async () => new Response(html, { headers }));
       const env = { ASSETS: { fetch: assetsFetch as typeof fetch } };
@@ -55,6 +55,7 @@ describe("ops asset host gates", () => {
       expect(csp).toContain("script-src 'self' https://challenges.cloudflare.com/turnstile/v0/api.js;");
       expect(csp).toContain("frame-src https://challenges.cloudflare.com;");
       expect(assetsFetch).toHaveBeenCalledTimes(1);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
       expect(response.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
       expect(response.headers.get("CDN-Cache-Control")).toBe("no-store");
       expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");

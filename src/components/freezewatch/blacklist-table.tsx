@@ -89,14 +89,6 @@ export function BlacklistTable({
     [onSortChange, sortDirection, sortKey],
   );
 
-  const getAriaSortValue = useCallback(
-    (columnKey: BlacklistSortKey): "ascending" | "descending" | "none" => {
-      if (sortKey !== columnKey) return "none";
-      return sortDirection === "asc" ? "ascending" : "descending";
-    },
-    [sortDirection, sortKey],
-  );
-
   const handleCsvExport = useCallback(() => {
     downloadCsv(
       events,
@@ -197,7 +189,6 @@ export function BlacklistTable({
               sortKey,
               sortDirection,
               toggleSort,
-              getAriaSortValue,
             }}
             striped
             stickyHeader

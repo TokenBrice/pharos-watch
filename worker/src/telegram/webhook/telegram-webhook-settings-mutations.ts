@@ -32,7 +32,7 @@ import {
   isSafetyModeCode,
   type TelegramPresetAlertType,
 } from "@shared/lib/telegram-alert-families";
-import { isDepegStepValue } from "@shared/types/status/telegram";
+import { isDepegStepValue } from "@shared/lib/telegram-alert-vocabulary";
 import { formatDepegStepPercent, formatDewsCompactBand } from "./telegram-webhook-messages";
 import type { TelegramPresetId } from "../common/presets";
 

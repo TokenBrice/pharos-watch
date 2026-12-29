@@ -19,7 +19,7 @@ import {
   TELEGRAM_ALERT_FAMILIES,
   TELEGRAM_ALERT_FAMILY_SHORT_LABELS,
 } from "@shared/lib/telegram-alert-families";
-import type { TelegramAlertType } from "@shared/types/status";
+import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import {
   PHAROSWATCHBOT_BOT_URL,
   RECOMMENDED_SETUP_COMMAND,

@@ -4,19 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import type { StablecoinListResponse, StablecoinMcapsResponse, SupplyHistoryPoint } from "@shared/types/supply";
 import type { SupplyHistoryWindow } from "@shared/lib/api-query-history";
 import {
-  asMetaQueryOptions,
   createRegisteredApiPollingQueryOptions,
   useRegisteredApiQuery,
   type QueryControlOverrides,
 } from "./api-hooks";
 import { unwrapApiQueryWithMetaResult } from "./use-api-query";
-import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
+import { SUPPLY_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/supply";
 
 export type { SupplyHistoryPoint } from "@shared/types/supply";
 
 export function useStablecoins(overrides?: QueryControlOverrides) {
   return useRegisteredApiQuery<StablecoinListResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.stablecoins,
+    SUPPLY_API_QUERY_DESCRIPTORS.stablecoins,
     {
       // M1: home + screener filter/sort the cached list client-side, so keep the
       // prior payload visible during the 15-min background refetch instead of
@@ -29,7 +28,7 @@ export function useStablecoins(overrides?: QueryControlOverrides) {
 
 export function useStablecoinMcaps(overrides?: QueryControlOverrides) {
   return useRegisteredApiQuery<StablecoinMcapsResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.stablecoinMcaps,
+    SUPPLY_API_QUERY_DESCRIPTORS.stablecoinMcaps,
     {
       keepPreviousData: true,
       ...overrides,
@@ -42,11 +41,9 @@ export function supplyHistoryQueryOptions(
   window?: SupplyHistoryWindow,
   overrides?: QueryControlOverrides,
 ) {
-  return asMetaQueryOptions<SupplyHistoryPoint[]>(
-    createRegisteredApiPollingQueryOptions<SupplyHistoryPoint[]>(
-      FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory(id, window),
-      { enabled: !!id, ...overrides },
-    ),
+  return createRegisteredApiPollingQueryOptions<SupplyHistoryPoint[]>(
+    SUPPLY_API_QUERY_DESCRIPTORS.supplyHistory(id, window),
+    { enabled: !!id, ...overrides },
   );
 }
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useChains } from "@/hooks/use-chains";
+import { useChains } from "@/hooks/api-hooks";
 import { useSort } from "@/hooks/use-sort";
 import { useUrlState } from "@/hooks/use-url-state";
 import type { UrlStateSchema } from "@/lib/url-state";
@@ -74,7 +74,7 @@ export function ChainsFaq({ items }: { items: readonly [FaqItem, FaqItem] }) {
 
 export function ChainsLeaderboardClient({ preview }: { preview?: React.ReactNode } = {}) {
   const { data, isLoading, isError, error, refetch, dataUpdatedAt, meta } = useChains();
-  const { sortKey, sortDirection, toggleSort, getAriaSortValue } = useSort<ChainSortKey>("totalUsd", "desc");
+  const { sortKey, sortDirection, toggleSort } = useSort<ChainSortKey>("totalUsd", "desc");
   const chains = data?.chains;
 
   const sorted = useMemo(() => {
@@ -157,7 +157,7 @@ export function ChainsLeaderboardClient({ preview }: { preview?: React.ReactNode
           <ChainsLeaderboardTable
             data={harborInput}
             sorted={sorted}
-            sort={{ sortKey, sortDirection, toggleSort, getAriaSortValue }}
+            sort={{ sortKey, sortDirection, toggleSort }}
           />
         </div>
       </HarborSelectionProvider>

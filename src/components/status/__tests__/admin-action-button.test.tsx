@@ -3,7 +3,8 @@
 import { expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { API_PATHS, type StatusPageAction } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import type { StatusPageAction } from "@shared/lib/api-endpoints/definitions";
 import { AdminActionButton } from "@/components/status/admin-action-button";
 import { AdminActionExecutionProvider as ActionProvider, useAdminActionExecutions } from "@/components/status/admin-action-execution-provider";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";

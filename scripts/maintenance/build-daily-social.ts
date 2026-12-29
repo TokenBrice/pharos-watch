@@ -4,13 +4,13 @@ import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderSvgPng } from "../lib/browser-svg-render";
 import { DailySocialSnapshotSchema, buildDailySocialAltText, dailySocialRowLabel, formatDailySocialShare, formatDailySocialValue, type DailySocialSnapshot } from "@shared/lib/daily-social";
+import { DAILY_SOCIAL_IMAGE_SIZE } from "@shared/lib/daily-social-manifest";
 import { escapeXml } from "../lib/og-svg.mts";
 import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { DAILY_SOCIAL_SNAPSHOT_DIGEST_SUFFIX, dailySocialSnapshotDigest } from "../lib/daily-social-snapshot-digest";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const WIDTH = 1600;
-const HEIGHT = 1000;
+const { width: WIDTH, height: HEIGHT } = DAILY_SOCIAL_IMAGE_SIZE;
 const BG = "#101d29";
 const INK = "#f3eee3";
 const MUTED = "#b2c0c8";

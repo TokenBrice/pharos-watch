@@ -1,6 +1,6 @@
 import type { AdminActionAuditEntry } from "@shared/types/admin-action-audit";
 import { readRecord } from "@shared/lib/type-guards";
-import type { StatusPageAction, StatusPageActionRisk } from "@shared/lib/api-endpoints";
+import type { StatusPageAction, StatusPageActionRisk } from "@shared/lib/api-endpoints/definitions";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";
 
 export type { AdminActionAuditEntry } from "@shared/types/admin-action-audit";

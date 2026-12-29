@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { replaceSearch } from "@/lib/url-state";
 
 /**
  * Shared hook for managing URL search-param-based filters.
@@ -103,26 +104,36 @@ const readLiveSearchParams = () =>
  * filter change re-renders a chart or long list, and keep any text input it
  * feeds on local draft state: the returned params lag the keystroke.
  */
-export function useUrlFilters({ interruptible = false }: { interruptible?: boolean } = {}) {
+export function useUrlFilters({
+  interruptible = false,
+  enabled = true,
+}: {
+  interruptible?: boolean;
+  enabled?: boolean;
+} = {}) {
   // Static HTML and its first hydration render cannot know the browser query.
   // null distinguishes that phase from a ready URL with no search parameters.
   const storeSearch = useSyncExternalStore(
-    interruptible ? subscribeToNothing : subscribeToUrlChanges,
-    interruptible ? getReadySnapshot : getSearchSnapshot,
+    !enabled || interruptible ? subscribeToNothing : subscribeToUrlChanges,
+    !enabled || interruptible ? getReadySnapshot : getSearchSnapshot,
     getServerSearchSnapshot,
   );
   const [transitionSearch, setTransitionSearch] = useState(() =>
-    typeof window === "undefined" ? "" : window.location.search,
+    !enabled || typeof window === "undefined" ? "" : window.location.search,
   );
   useEffect(() => {
-    if (!interruptible) return;
+    if (!enabled || !interruptible) return;
     const syncSearch = () => startTransition(() => setTransitionSearch(window.location.search));
     const unsubscribe = subscribeToUrlChanges(syncSearch);
     // Catch a write committed between the first render and this subscription.
     syncSearch();
     return unsubscribe;
-  }, [interruptible]);
-  const search = interruptible && storeSearch !== null ? transitionSearch : storeSearch;
+  }, [enabled, interruptible]);
+  const search = !enabled
+    ? ""
+    : interruptible && storeSearch !== null
+      ? transitionSearch
+      : storeSearch;
   const isReady = search !== null;
   const searchParams = useMemo(() => new URLSearchParams(search ?? ""), [search]);
 
@@ -135,20 +146,14 @@ export function useUrlFilters({ interruptible = false }: { interruptible?: boole
 
   const writeParams = useCallback((params: URLSearchParams, mode: "replace" | "push" = "replace") => {
     if (typeof window === "undefined") return;
-    const qs = params.toString();
-    const nextSearch = qs ? `?${qs}` : "";
-    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
-    if (window.location.search === nextSearch) return;
+    let changed = false;
     isHookOwnedWrite = true;
     try {
-      if (mode === "push") {
-        window.history.pushState(null, "", nextUrl);
-      } else {
-        window.history.replaceState(null, "", nextUrl);
-      }
+      changed = replaceSearch(params, { mode, state: null });
     } finally {
       isHookOwnedWrite = false;
     }
+    if (!changed) return;
     // Hook-owned writes retain immediate state updates; unrelated history
     // wrappers still notify in a microtask to avoid render-phase updates.
     window.dispatchEvent(new Event(URL_FILTER_HISTORY_CHANGE_EVENT));

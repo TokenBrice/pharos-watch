@@ -23,6 +23,7 @@
  * `shared/` and `scripts/` stay closure-narrowed.
  */
 import { isRecord } from "../../shared/lib/type-guards.ts";
+import { NON_RENDERED_COIN_JSON_KEYS } from "../../shared/lib/stablecoins/field-audience.ts";
 import { AGENT_HARNESS_DIRS } from "./agent-harness-dirs.mjs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -282,15 +283,7 @@ export interface CoinJsonDiffContext {
  * OG cards, or static SEO). Any other key, added/deleted coin, parse error, or
  * missing diff context fails closed to selecting the Pages artifact lane.
  */
-export const NON_RENDERED_COIN_JSON_KEYS: ReadonlySet<string> = new Set([
-  "exitMechanism",
-  "parentBackingInheritance",
-  "pegScoreCoverage",
-  "priceBasis",
-  "windDownAnnouncedAt",
-  "windDownSourceUrl",
-  "wrapperOperator",
-]);
+export { NON_RENDERED_COIN_JSON_KEYS };
 
 export function isCoinJsonFile(file: string): boolean {
   return COIN_JSON_PATH_PATTERN.test(file);

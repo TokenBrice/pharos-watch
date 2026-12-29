@@ -1,5 +1,7 @@
 import { SAFETY_SCORE_PUBLICATION_AGE_REASON } from "@pharos/contracts/api-meta";
 import { parseDexVolumeAvailabilityRecord, readStoredDexVolumeWindow } from "@shared/lib/dex-volume-availability";
+import type { ComplianceRecord } from "@shared/lib/stablecoins/compliance-registry";
+import { isFinitePositive } from "@shared/lib/number-guards";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { TOKENIZED_FUND_NOT_GRADED_REASON_CODE } from "@shared/lib/safety-score-v9/public";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
@@ -19,7 +21,7 @@ import type { ActiveSafetyScoreIndex, SafetyScoreGradeSnapshot } from "../lib/sa
 import { isSafetyScoreV9SnapshotFresh } from "../lib/safety-score-v9/consumer-freshness";
 import { resolveMentoFxMarketReopen } from "../lib/stablecoin-publication-coverage";
 import type { StablecoinsCachePayload } from "../lib/stablecoins-cache";
-import type { RawComplianceRecord } from "./compliance";
+import { publicCoinIdentity } from "./public-coin-identity";
 
 /** Per-asset block assembly for `/api/risk-check`: each block withholds only its own slice (R8). */
 
@@ -161,7 +163,7 @@ export function buildPegBlock(input: {
   const pegState = scAsset ? scAsset.currentPeg : pegCoin;
   const nominalQuote = quote !== undefined && !isObservedPrice(quote);
   const observed = quote !== undefined && !nominalQuote && pegState?.currentPriceUnavailable !== true
-    && typeof quote.price === "number" && Number.isFinite(quote.price) && quote.price > 0;
+    && isFinitePositive(quote.price);
   const priceFields = observed
     ? {
         price: quote.price ?? null,
@@ -375,22 +377,12 @@ export function buildRedemptionBlock(
 /** In-memory identity, controls and compliance slices: registry and reviewed sidecars only. */
 export function buildRegistryBlocks(
   meta: WorkerRuntimeStablecoinMeta,
-  compRecord: RawComplianceRecord | undefined,
+  compRecord: ComplianceRecord | undefined,
   geniusRegimeEffective: RiskCheckAsset["compliance"]["geniusRegimeEffective"],
 ): Pick<RiskCheckAsset, "identity" | "controls" | "compliance"> {
   const freezeable = meta.blacklistabilityReview?.reviewedStatus ?? null;
   return {
-    identity: {
-      id: meta.id,
-      symbol: meta.symbol,
-      name: meta.name,
-      status: meta.status ?? "active",
-      pegCurrency: meta.pegCurrency,
-      governance: meta.governance,
-      backing: meta.flags.backing ?? null,
-      navToken: meta.flags.navToken === true,
-      yieldBearing: meta.flags.yieldBearing === true,
-    },
+    identity: publicCoinIdentity(meta),
     controls: {
       freezeable,
       blacklistabilityStatus: freezeable == null ? "unreviewed" : String(freezeable),

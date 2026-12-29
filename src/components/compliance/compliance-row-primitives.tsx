@@ -12,7 +12,7 @@ import {
   MICA_STATUS_DESCRIPTIONS,
 } from "@shared/lib/mica";
 import type { GeniusAuthorizationStatus, MicaStatus } from "@shared/types/compliance-vocabulary";
-import type { ComplianceOverviewRow } from "@/lib/compliance-model";
+import type { ComplianceOverviewRow } from "@/lib/compliance-view-model";
 
 export function complianceStatusMeta(
   regime: "mica" | "genius",

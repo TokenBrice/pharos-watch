@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
-import { URL_FILTER_HISTORY_CHANGE_EVENT, useUrlFilters } from "@/hooks/use-url-filters";
+import { URL_FILTER_HISTORY_CHANGE_EVENT } from "@/hooks/use-url-filters";
 import { useUrlState } from "@/hooks/use-url-state";
 import { trackEvent } from "@/lib/analytics";
 import { parseComparePrefillHash } from "@/lib/compare-links";
@@ -12,7 +12,7 @@ import {
   resolveCompareSelectedIds,
 } from "@/lib/compare-config";
 import type { CoinOption } from "@/lib/compare-types";
-import type { UrlStateSchema } from "@/lib/url-state";
+import { replaceSearch, type UrlStateSchema } from "@/lib/url-state";
 
 interface CompareUrlState {
   coins: string[];
@@ -35,11 +35,10 @@ const COMPARE_URL_STATE_SCHEMA: UrlStateSchema<CompareUrlState> = {
 };
 
 export function useCompareSelection() {
-  const { state, replaceState, isReady } = useUrlState(COMPARE_URL_STATE_SCHEMA, {
+  const { state, replaceState, isReady, getParam, setParam } = useUrlState(COMPARE_URL_STATE_SCHEMA, {
     normalize: "coins",
   });
   const { coins: selectedIds, range } = state;
-  const { getParam, setParam } = useUrlFilters();
   const hours = Number(getParam("flowHours"));
   const flowHours: 24 | 168 | 720 = hours === 168 || hours === 720 ? hours : 24;
   const setFlowHours = (value: 24 | 168 | 720) => setParam("flowHours", value === 24 ? "" : String(value));
@@ -58,7 +57,7 @@ export function useCompareSelection() {
     prefillHandled.current = true;
     const prefill = parseComparePrefillHash(window.location.hash);
     if (!prefill) return;
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+    replaceSearch(window.location.search, { hash: "" });
     if (selectedIds.length > 0) return;
     replaceState({ coins: prefill.slice(0, MAX_COMPARE_COINS), range });
   }, [isReady, range, replaceState, selectedIds]);
@@ -71,7 +70,7 @@ export function useCompareSelection() {
       if (!prefillHandled.current) return;
       const prefill = parseComparePrefillHash(window.location.hash);
       if (!prefill) return;
-      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+      replaceSearch(window.location.search, { hash: "" });
       replaceState({ coins: prefill.slice(0, MAX_COMPARE_COINS), range: rangeRef.current });
     };
     window.addEventListener("hashchange", adoptPrefill);

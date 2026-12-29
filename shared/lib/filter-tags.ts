@@ -3,7 +3,7 @@ import type { PegCurrency } from "../types/core";
 import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
 import {
   PEG_METADATA,
-} from "./classification";
+} from "./classification/pegs";
 import {
   getReportCardGradeRank,
   REPORT_CARD_GRADE_RANK,

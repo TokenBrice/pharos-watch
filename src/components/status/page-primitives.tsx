@@ -1,10 +1,7 @@
 import type { ChangeEvent, ReactNode } from "react";
 import { CLIENT_ACTIVE_META_BY_ID as ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
-import {
-  getNoticeTone,
-  type DashboardNotice,
-  type DashboardSectionId,
-} from "@/lib/status-dashboard-model";
+import { getNoticeTone } from "@/lib/status/dashboard-presentation";
+import type { DashboardNotice, DashboardSectionId } from "@/lib/status/dashboard-types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import type { DataTableColumn } from "@/components/data-table-shell";

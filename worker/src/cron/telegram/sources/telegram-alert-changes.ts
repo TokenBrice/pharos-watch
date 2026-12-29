@@ -8,7 +8,7 @@ import {
   type ReserveAlert,
   type SafetyChange,
 } from "../../../telegram/common/alerts-formatting";
-import { THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification/risk";
 import { DEWS_THREAT_BANDS, dewsBandRanges } from "@shared/lib/dews-config";
 import { unwrapStressSignalsEnvelope } from "@shared/lib/stress-signals-envelope";
 import { parseJsonObject } from "../../../lib/json-parse";

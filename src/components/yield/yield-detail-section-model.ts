@@ -24,7 +24,7 @@ import { CLIENT_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/sta
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import type { StablecoinStatus } from "@shared/types/stablecoin-taxonomy";
 import type { YieldRanking, YieldRankingsResponse } from "@shared/types/yield";
-import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
+import { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 /** The dossier previews the top three alternate pools; the rest sit behind "Show N more". */
 export const ALT_SOURCE_INITIAL_COUNT = 3;

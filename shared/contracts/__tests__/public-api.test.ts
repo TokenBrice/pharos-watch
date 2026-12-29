@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiMetaEnvelopeSchema } from "@pharos/contracts/api-meta";
-import { ApiKeyListResponseSchema, ApiKeyPlanSchema, DonorKeyClaimResponseSchema } from "@pharos/contracts/api-keys";
+import { ApiKeyListResponseSchema, ApiKeyPlanSchema, ApiKeyTokenResponseSchema, DonorKeyClaimResponseSchema } from "@pharos/contracts/api-keys";
 import { ApiRequestAttributionResponseSchema } from "@pharos/contracts/request-source";
 import { makeLargeApiKeyInventory } from "../../../src/test-utils/api-key-fixtures";
 import { makeApiRequestAttributionResponse, makeAttributionMeasurement } from "../../../src/test-utils/status-fixtures";
@@ -27,6 +27,13 @@ describe("contracts workspace public wire schemas", () => {
       ...inventory,
       keys: [{ ...inventory.keys[0], trafficClass: "internal" }],
     }).success).toBe(false);
+  });
+
+  it("requires the same key and token for creation and rotation", () => {
+    const key = makeLargeApiKeyInventory(1).keys[0]!;
+    const issued = { key, token: "fixture" };
+    expect(ApiKeyTokenResponseSchema.parse(issued)).toEqual(issued);
+    expect(ApiKeyTokenResponseSchema.safeParse({ key }).success).toBe(false);
   });
 
   it("admits a one-time donor token only with the donor response contract", () => {

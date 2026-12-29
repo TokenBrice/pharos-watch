@@ -13,7 +13,8 @@ import { median, percentileNearestRank } from "@shared/lib/stats";
 import { cancelResponseBodyQuietly, readResponseJsonWithinLimitWithSignal } from "../lib/response-body";
 import { DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES } from "../lib/fetch-retry";
 
-import { API_PATHS, getProbePaths } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { getProbePaths } from "@shared/lib/api-endpoints/selectors";
 import { SITE_DATA_PROXY_SECRET_HEADER } from "@shared/lib/site-data-lane";
 import { mintSiteSessionToken, SITE_SESSION_HEADER } from "@shared/lib/site-session-token";
 import { evaluateStatusProbePayload, hasStatusProbePayloadContract, readProbeFreshnessWarning } from "./status-probe-contracts";

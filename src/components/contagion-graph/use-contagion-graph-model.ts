@@ -27,6 +27,7 @@ import {
 } from "@/lib/contagion-layout";
 import type { ReportCardsV9DependencyEdge } from "@shared/types/report-cards-v9";
 import { trackEvent } from "@/lib/analytics";
+import { replaceSearch } from "@/lib/url-state";
 import { NODE_LIMIT_OPTIONS } from "@/lib/contagion-layout";
 import { DEFAULT_NODE_LIMIT } from "@/lib/contagion-graph-constants";
 import { buildDependencyHubsModel, type DependencyHubExposure } from "@shared/lib/dependency-hubs-model";
@@ -265,14 +266,14 @@ export function useContagionGraphModel({
 
   useEffect(() => {
     if (!syncUrlState || !urlReady) return;
-    const url = new URL(window.location.href);
     const edgeFreeFocus = focusMode === "neighborhood" && selectedNeighborhoodId && !fullGraph.nodes.some(node => node.id === selectedNeighborhoodId);
-    url.searchParams.set("focus", edgeFreeFocus ? selectedNeighborhoodId : focusMode);
-    url.searchParams.set("type", edgeTypeFilter);
-    url.searchParams.set("limit", String(nodeLimit));
-    if (selectedNeighborhoodId) url.searchParams.set("trace", selectedNeighborhoodId);
-    else url.searchParams.delete("trace");
-    window.history.replaceState(window.history.state, "", url);
+    replaceSearch((params) => {
+      params.set("focus", edgeFreeFocus ? selectedNeighborhoodId : focusMode);
+      params.set("type", edgeTypeFilter);
+      params.set("limit", String(nodeLimit));
+      if (selectedNeighborhoodId) params.set("trace", selectedNeighborhoodId);
+      else params.delete("trace");
+    });
   }, [syncUrlState, urlReady, focusMode, edgeTypeFilter, nodeLimit, selectedNeighborhoodId, fullGraph]);
 
   const changeFocusMode = useCallback((value: FocusMode) => {

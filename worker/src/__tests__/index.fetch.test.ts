@@ -23,8 +23,8 @@ const UNAUTH_ERROR = "Unauthorized: valid X-API-Key required. Safety grades are 
 const ATTR_DISABLED = { REQUEST_SOURCE_ATTRIBUTION_DISABLED: "true", API_KEY_REQUEST_ATTRIBUTION_DISABLED: "true" } as const;
 
 const { endpointRequiredPlansMock } = vi.hoisted(() => ({ endpointRequiredPlansMock: vi.fn() }));
-vi.mock("@shared/lib/api-endpoints", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@shared/lib/api-endpoints")>();
+vi.mock("@shared/lib/api-endpoints/validation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@shared/lib/api-endpoints/validation")>();
   endpointRequiredPlansMock.mockImplementation(actual.getEndpointRequiredKeyPlans);
   return { ...actual, getEndpointRequiredKeyPlans: endpointRequiredPlansMock };
 });

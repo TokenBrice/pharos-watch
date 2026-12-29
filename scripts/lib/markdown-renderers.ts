@@ -111,7 +111,7 @@ import { stripTermMarkup } from "../../src/lib/term-markup";
 import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "../../src/lib/pre-launch";
 import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "../../src/lib/datasets/public-dataset-current";
 import { PHAROS_EDITORIAL_LICENSE_URL } from "../../src/lib/stablecoin-detail-json-ld";
-import { buildStablecoinDetailDescription } from "../../src/lib/page-metadata";
+import { buildStablecoinDetailDescription } from "../../src/lib/stablecoin-profile-metadata";
 import { resolveRedemptionFacts } from "../../src/lib/redemption-facts";
 import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
 import {
@@ -125,7 +125,7 @@ import {
 import { buildCurrentSafetyScoresPreview } from "../../src/lib/peg-hub-content";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildAiDisclosureLine } from "../../src/components/ai-summary/ai-disclosure";
-import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
+import { buildStablecoinFaqItems } from "../../src/lib/stablecoin-profile-copy";
 import { getFreezeExposureQualification, getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
 import { isActiveStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type {

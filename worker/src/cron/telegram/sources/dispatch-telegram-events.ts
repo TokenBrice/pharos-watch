@@ -9,7 +9,7 @@ import { runWithOverloadRetry, type OverloadRetryOptions } from "../../../lib/d1
 import { throwIfAborted } from "../../../lib/abort";
 import { logWorkerEvent } from "../../../lib/structured-log";
 import { buildInClause, chunkArray } from "../../../lib/db";
-import { TELEGRAM_DEPEG_STEPS } from "@shared/types/status/telegram";
+import { TELEGRAM_DEPEG_STEPS } from "@shared/lib/telegram-alert-vocabulary";
 import {
   type DepegAlertPayload,
   type DepegResolved,

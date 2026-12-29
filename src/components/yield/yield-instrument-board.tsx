@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, memo, useCallback, useMemo } from "react";
+import { Fragment, memo, useMemo } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { DataTableEmptyRow, DataTableShell, type DataTableColumn } from "@/components/data-table-shell";
 import { TableCell, TableRow } from "@/components/table";
@@ -21,19 +21,23 @@ import {
   YieldSourceDetails,
 } from "@/components/yield/yield-row-metrics";
 import { YieldExpandedDetails } from "@/components/yield/yield-leaderboard-row-parts";
-import { deriveYieldRowDisplay, isOpportunityDerivedYieldRow } from "@/lib/yield-row-display";
+import {
+  createYieldLeaderboardPayloadFrame,
+  projectYieldLeaderboardRow,
+  useYieldLeaderboardContext,
+  type YieldLeaderboardBoardContextValue,
+  type YieldLeaderboardPayloadFrame,
+} from "@/components/yield/yield-leaderboard-context";
+import { isOpportunityDerivedYieldRow } from "@/lib/yield-row-display";
 import type { YieldSourceDisplayClock } from "@/lib/yield-source-presentation";
 import { cn } from "@/lib/utils";
-import { getYieldWorkbenchLink } from "@/lib/yield-workbench-link";
 import type { YieldBenchmarkRegistry } from "@shared/types/yield";
 import { trackEvent } from "@/lib/analytics";
-import { buildYieldPresentationContext } from "@/lib/yield-presentation-context";
-import { resolveYieldRowBenchmark } from "@/lib/yield-benchmark";
 import type { YieldTableSortKey } from "@/components/yield/yield-table-logic";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
 import { YIELD_TYPE_LABELS } from "@shared/lib/classification";
 import { getLogoSrc } from "@/lib/logos";
-import { formatYieldApyDelta, resolveYieldDisplaySafety } from "@/lib/yield-presentation";
+import { formatYieldApyDelta } from "@/lib/yield-presentation";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 
 function rowToneClass(warningCount: number, sourceRiskMaterial: boolean, highlighted: boolean): string {
@@ -47,19 +51,7 @@ interface YieldInstrumentRowProps {
   row: YieldViewModelRow;
   rank: number;
   logo?: string;
-  riskFreeRate: number;
-  medianApy: number | null;
-  scalingFactor: number;
-  /**
-   * Benchmark registry from the payload. Lets a row with no published rate
-   * resolve its zone-chip benchmark from its own benchmarkKey instead of the
-   * chart-wide USD frame.
-   */
-  benchmarks?: YieldBenchmarkRegistry | null;
-  /** Payload methodology version; gates the v8.43 re-base reference during a deploy window. */
-  methodologyVersion?: string | null;
-  /** Parent-sampled source clock; rows re-derive source-age display at its crossings. */
-  sourceClock?: YieldSourceDisplayClock | null;
+  frame: YieldLeaderboardPayloadFrame;
   expanded: boolean;
   highlighted: boolean;
   isCompared: boolean;
@@ -76,12 +68,7 @@ function YieldInstrumentRowBase({
   row,
   rank,
   logo,
-  riskFreeRate,
-  medianApy,
-  scalingFactor,
-  benchmarks = null,
-  methodologyVersion = null,
-  sourceClock = null,
+  frame,
   expanded,
   highlighted,
   isCompared,
@@ -94,40 +81,36 @@ function YieldInstrumentRowBase({
   onToggleCompare,
 }: YieldInstrumentRowProps) {
   const {
-    grade,
-    safetyScore,
-    pysColor,
-    breakdown,
-    pysDrags,
-    confidenceStyle,
-    confidenceLabel,
-    freshness,
-    sourceRiskScore,
-    sourceRiskMaterial,
-    sourceRiskDrivers,
-    rankChip,
-    pysNullReasonText,
-    availableSources,
-    altSourceCount,
-    benchmarkReferenceText,
-    isCurrencyMismatchedBenchmark,
-    warningCount,
-    ...labels
-  } = useMemo(
-    () =>
-      deriveYieldRowDisplay(
-        row,
-        buildYieldPresentationContext({ methodologyVersion, riskFreeRate, benchmarks, scalingFactor, sourceClock }),
-      ),
-    [row, scalingFactor, methodologyVersion, riskFreeRate, benchmarks, sourceClock],
-  );
+    display: {
+      grade,
+      safetyScore,
+      pysColor,
+      breakdown,
+      pysDrags,
+      confidenceStyle,
+      confidenceLabel,
+      freshness,
+      sourceRiskScore,
+      sourceRiskMaterial,
+      sourceRiskDrivers,
+      rankChip,
+      pysNullReasonText,
+      availableSources,
+      altSourceCount,
+      benchmarkReferenceText,
+      isCurrencyMismatchedBenchmark,
+      warningCount,
+      ...labels
+    },
+    resolvedBenchmark,
+    workbenchLink,
+    displaySafety: { usedDefaultSafety, safetyScore: displayedSafetyScore },
+  } = useMemo(() => projectYieldLeaderboardRow(row, frame), [row, frame]);
   const totalSourceCount = 1 + altSourceCount;
-  const workbenchLink = getYieldWorkbenchLink(row.id);
-  const resolvedBenchmark = resolveYieldRowBenchmark(row, benchmarks, riskFreeRate);
   const benchmarkRate = resolvedBenchmark.rate;
   const excess = benchmarkRate != null ? row.apy30d - benchmarkRate : null;
   const compactBenchmarkLabel = formatCompactBenchmarkLabel(resolvedBenchmark.label);
-  const { usedDefaultSafety, safetyScore: displayedSafetyScore } = resolveYieldDisplaySafety(row);
+  const medianApy = frame.medianApy;
 
   return (
     <Fragment>
@@ -392,22 +375,11 @@ function YieldInstrumentRowBase({
 const YieldInstrumentRow = memo(YieldInstrumentRowBase);
 YieldInstrumentRow.displayName = "YieldInstrumentRow";
 
+const NOOP_ID = () => {};
+const EMPTY_LOGOS: Record<string, string> = {};
+
 interface YieldInstrumentBoardProps {
   rows: YieldViewModelRow[];
-  logos: Record<string, string>;
-  riskFreeRate: number;
-  medianApy: number | null;
-  scalingFactor: number;
-  /**
-   * Benchmark registry from the payload. Lets a row with no published rate
-   * resolve its zone-chip benchmark from its own benchmarkKey instead of the
-   * chart-wide USD frame.
-   */
-  benchmarks?: YieldBenchmarkRegistry | null;
-  /** Payload methodology version; gates the v8.43 re-base reference during a deploy window. */
-  methodologyVersion?: string | null;
-  /** Parent-sampled source clock; rows re-derive source-age display at its crossings. */
-  sourceClock?: YieldSourceDisplayClock | null;
   pageStartIndex: number;
   sortKey: YieldTableSortKey;
   sortDirection: "asc" | "desc";
@@ -415,25 +387,26 @@ interface YieldInstrumentBoardProps {
   pagination?: TablePaginationProps;
   expandedId: string | null;
   highlightedRowId?: string | null;
-  compareHas: (stablecoinId: string) => boolean;
-  compareCanAdd: boolean;
-  onPrefetch: (stablecoinId: string) => void;
-  onHoverRow?: (stablecoinId: string | null) => void;
-  onToggleExpanded: (stablecoinId: string) => void;
-  onOpenSourceSheet: (stablecoinId: string) => void;
-  onToggleCompare: (stablecoinId: string) => void;
   emptyMessage?: string;
+  /** Optional standalone overrides when rendered outside `YieldLeaderboardProvider` (e.g. unit tests). */
+  logos?: Record<string, string>;
+  riskFreeRate?: number | null;
+  medianApy?: number | null;
+  scalingFactor?: number;
+  benchmarks?: YieldBenchmarkRegistry | null;
+  methodologyVersion?: string | null;
+  sourceClock?: YieldSourceDisplayClock | null;
+  compareHas?: (stablecoinId: string) => boolean;
+  compareCanAdd?: boolean;
+  onPrefetch?: (stablecoinId: string) => void;
+  onHoverRow?: (stablecoinId: string | null) => void;
+  onToggleExpanded?: (stablecoinId: string) => void;
+  onOpenSourceSheet?: (stablecoinId: string) => void;
+  onToggleCompare?: (stablecoinId: string) => void;
 }
 
 export function YieldInstrumentBoard({
   rows,
-  logos,
-  riskFreeRate,
-  medianApy,
-  scalingFactor,
-  benchmarks = null,
-  methodologyVersion = null,
-  sourceClock = null,
   pageStartIndex,
   sortKey,
   sortDirection,
@@ -441,6 +414,14 @@ export function YieldInstrumentBoard({
   pagination,
   expandedId,
   highlightedRowId = null,
+  emptyMessage,
+  logos,
+  riskFreeRate,
+  medianApy,
+  scalingFactor,
+  benchmarks,
+  methodologyVersion,
+  sourceClock,
   compareHas,
   compareCanAdd,
   onPrefetch,
@@ -448,15 +429,45 @@ export function YieldInstrumentBoard({
   onToggleExpanded,
   onOpenSourceSheet,
   onToggleCompare,
-  emptyMessage,
 }: YieldInstrumentBoardProps) {
-  const getAriaSortValue = useCallback(
-    (key: YieldTableSortKey): "ascending" | "descending" | "none" => {
-      if (sortKey !== key) return "none";
-      return sortDirection === "asc" ? "ascending" : "descending";
-    },
-    [sortDirection, sortKey],
-  );
+  const ctx = useYieldLeaderboardContext();
+  const resolvedCtx = useMemo<YieldLeaderboardBoardContextValue>(() => {
+    if (ctx) return ctx;
+    return {
+      ...createYieldLeaderboardPayloadFrame({
+        logos: logos ?? EMPTY_LOGOS,
+        riskFreeRate: riskFreeRate ?? null,
+        medianApy: medianApy ?? null,
+        scalingFactor: scalingFactor ?? 1,
+        benchmarks: benchmarks ?? null,
+        methodologyVersion: methodologyVersion ?? null,
+        sourceClock: sourceClock ?? null,
+      }),
+      compareHas: compareHas ?? (() => false),
+      compareCanAdd: compareCanAdd ?? false,
+      onPrefetch: onPrefetch ?? NOOP_ID,
+      onHoverRow,
+      onToggleExpanded: onToggleExpanded ?? NOOP_ID,
+      onOpenSourceSheet: onOpenSourceSheet ?? NOOP_ID,
+      onToggleCompare: onToggleCompare ?? NOOP_ID,
+    };
+  }, [
+    benchmarks,
+    compareCanAdd,
+    compareHas,
+    ctx,
+    logos,
+    medianApy,
+    methodologyVersion,
+    onHoverRow,
+    onOpenSourceSheet,
+    onPrefetch,
+    onToggleCompare,
+    onToggleExpanded,
+    riskFreeRate,
+    scalingFactor,
+    sourceClock,
+  ]);
 
   const columns = useMemo<readonly DataTableColumn<YieldTableSortKey>[]>(
     () => [
@@ -515,7 +526,6 @@ export function YieldInstrumentBoard({
         sortKey,
         sortDirection,
         toggleSort: onToggleSort,
-        getAriaSortValue,
       }}
       stickyHeader
       stickyMode="page"
@@ -533,23 +543,18 @@ export function YieldInstrumentBoard({
             key={row.id}
             row={row}
             rank={pageStartIndex + index + 1}
-            logo={getLogoSrc(logos, row.id)}
-            riskFreeRate={riskFreeRate}
-            medianApy={medianApy}
-            scalingFactor={scalingFactor}
-            benchmarks={benchmarks}
-            methodologyVersion={methodologyVersion}
-            sourceClock={sourceClock}
+            logo={getLogoSrc(resolvedCtx.logos, row.id)}
+            frame={resolvedCtx}
             expanded={expandedId === row.id}
             highlighted={highlightedRowId === row.id}
-            isCompared={compareHas(row.id)}
-            compareDisabled={!compareHas(row.id) && !compareCanAdd}
+            isCompared={resolvedCtx.compareHas(row.id)}
+            compareDisabled={!resolvedCtx.compareHas(row.id) && !resolvedCtx.compareCanAdd}
             columnCount={columns.length}
-            onPrefetch={onPrefetch}
-            onHoverRow={onHoverRow}
-            onToggleExpanded={onToggleExpanded}
-            onOpenSourceSheet={onOpenSourceSheet}
-            onToggleCompare={onToggleCompare}
+            onPrefetch={resolvedCtx.onPrefetch}
+            onHoverRow={resolvedCtx.onHoverRow}
+            onToggleExpanded={resolvedCtx.onToggleExpanded}
+            onOpenSourceSheet={resolvedCtx.onOpenSourceSheet}
+            onToggleCompare={resolvedCtx.onToggleCompare}
           />
         ))
       )}

@@ -1,5 +1,5 @@
 import type { MicaAuthorizationType, MicaStatus, MicaTokenType } from "../types/compliance-vocabulary";
-import type { BadgeStyle } from "./classification";
+import type { BadgeStyle } from "./classification/common";
 import { projectDescriptors } from "./classification/descriptors";
 
 /**

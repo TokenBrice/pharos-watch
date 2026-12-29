@@ -2,7 +2,7 @@ import type {
   EndpointDefinition,
   StatusPageActionAuditMode,
   StatusPageActionScope,
-} from "@shared/lib/api-endpoints";
+} from "@shared/lib/api-endpoints/definitions";
 import { logAdminAction } from "./admin-action-audit";
 import { sha256Hex } from "./hash";
 import { logWorkerEvent } from "./structured-log";

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints";
-import { STRICT_CONTRACT_PATHS_LIST } from "@shared/lib/api-endpoints";
+import { ENDPOINT_DEFINITIONS, STRICT_CONTRACT_PATHS_LIST } from "@shared/lib/api-endpoints/definitions";
 import { isMutatingAdminGetAllowed } from "@shared/lib/api-endpoints/validation";
 import { route, resolveRoute } from "../../router";
 import { ROUTER_STATIC_PATHS } from "../../routes/registry";

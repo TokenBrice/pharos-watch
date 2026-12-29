@@ -5,6 +5,7 @@ import { useState, type ReactNode, type Ref } from "react";
 import { Droplet, HeartPulse } from "lucide-react";
 import { LazySection } from "@/components/lazy-section";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
+import type { DetailSharedModules } from "./detail-shared-modules";
 import { PriceTransparencyCard } from "@/components/stablecoin-detail/price-transparency-card";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { SectionBanner } from "@/components/stablecoin-detail/section-banner";
@@ -60,6 +61,7 @@ export function activityZoneLabel(viewModel: Pick<ReadyDetailViewModel, "hasYiel
 interface DetailLiquidityActivitySectionsProps {
   activeBannerId: string;
   activityGateRef: Ref<HTMLDivElement>;
+  priceCard: DetailSharedModules["priceCard"];
   frozenNote: ReactNode;
   viewModel: ReadyDetailViewModel;
 }
@@ -67,11 +69,11 @@ interface DetailLiquidityActivitySectionsProps {
 export function DetailLiquidityActivitySections({
   activeBannerId,
   activityGateRef,
+  priceCard,
   frozenNote,
   viewModel,
 }: DetailLiquidityActivitySectionsProps) {
   const rail = useDetailRail();
-  const hasPriceTransparency = viewModel.coinData.price != null || Boolean(viewModel.coinData.nominalPriceReference) || Boolean(viewModel.dexPriceCheck);
   // Every fixed-peg coin gets the paired market-data module (non-USD pegs state
   // their live deviation there); NAV and yield-bearing coins keep the cap chart.
   const pegClass = getPegTaxonomyByCurrency(viewModel.coin.flags.pegCurrency ?? undefined)?.pegClass;
@@ -143,18 +145,10 @@ export function DetailLiquidityActivitySections({
 
         {/* The xl rail owns Price Transparency; this in-flow copy keeps it
             reachable below xl. */}
-        {!rail && hasPriceTransparency ? (
+        {!rail && priceCard ? (
           <section id="price" aria-label="Price transparency" className={`${SECTION_SCROLL_MT} xl:hidden`}>
             <LazySection minHeight={200}>
-              <PriceTransparencyCard
-                coinData={viewModel.coinData}
-                pegCurrency={viewModel.coin.flags.pegCurrency}
-                pegRef={viewModel.pegRef}
-                consensusSources={viewModel.consensusSources}
-                agreeSources={viewModel.agreeSources}
-                dexPriceCheck={viewModel.dexPriceCheck}
-                navToken={viewModel.isNavToken}
-              />
+              <PriceTransparencyCard {...priceCard} />
             </LazySection>
           </section>
         ) : null}

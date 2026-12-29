@@ -224,7 +224,6 @@ export function FlowTable({
     sortKey,
     sortDirection,
     toggleSort,
-    getAriaSortValue,
     sortedRows: sorted,
   } = useSortedTableRows<MintBurnCoinFlow, FlowTableSortKey>(
     coins,
@@ -340,7 +339,6 @@ export function FlowTable({
         sortKey,
         sortDirection,
         toggleSort,
-        getAriaSortValue,
       }}
     >
       {visibleRows.map((coin) => {

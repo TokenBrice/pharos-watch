@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { buildDashboardCronGroups } from "@/lib/status-dashboard-model";
+import { buildDashboardCronGroups } from "@/lib/status/probe-model";
 import type { StatusResponse } from "@shared/types/status/response";
 import { CronsSection } from "../sections/crons-section";
 import { createStatusWorkspaceClient } from "../status-workspace-client";

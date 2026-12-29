@@ -25,7 +25,7 @@ import {
 import { TELEGRAM_BOT_USERNAME } from "@shared/lib/telegram-bot-registration";
 import { isTelegramReservedTargetToken } from "@shared/lib/telegram-command-vocabulary";
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
-import type { TelegramLiveAlertType } from "@shared/types/status";
+import type { TelegramLiveAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import { BotSection } from "./bot-section";
 
 const ACTIVE_COIN_OPTIONS: CoinOption[] = CLIENT_ACTIVE_STABLECOINS.map((coin) => ({

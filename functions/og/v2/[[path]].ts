@@ -6,7 +6,7 @@ import {
   socialPreviewAssetIdentity,
 } from "@shared/lib/social-preview-asset";
 import type { SocialPreviewBucket } from "@shared/lib/social-preview-storage";
-import { emptyError, matchImmutable, respondImmutable } from "../../lib/immutable-asset";
+import { emptyError, matchImmutable, respondImmutable, sha256HexBytes } from "../../lib/immutable-asset";
 
 interface Context {
   request: Request;
@@ -64,8 +64,7 @@ export async function onRequest({ request, env, next, waitUntil }: Context): Pro
         return emptyError(env.SOCIAL_PREVIEWS ? 404 : 503);
       }
     }
-    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const etag = `"${hash}"`;
+    const etag = `"${await sha256HexBytes(bytes)}"`;
     // Indexable: Article JSON-LD names these images.
     return respondImmutable(request, bytes, {
       "Content-Type": "image/png",

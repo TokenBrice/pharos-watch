@@ -145,7 +145,7 @@ describe("critical coverage fixed-floor enforcement", () => {
     const candidates = collectCriticalCoverageCandidates({
       sourceFiles: [
         "functions/lib/upstream-proxy.ts",
-        "functions/lib/csp-inject.ts",
+        "functions/lib/document-security.ts",
         "shared/lib/peg-score.ts",
         "shared/lib/safety-score-version.ts",
         "shared/lib/classification/psi.ts",

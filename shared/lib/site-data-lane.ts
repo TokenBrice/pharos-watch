@@ -1,4 +1,4 @@
-import { isSiteDataAllowedPath as isEndpointSiteDataAllowedPath } from "./api-endpoints";
+import { isSiteDataAllowedPath as isEndpointSiteDataAllowedPath } from "./api-endpoints/validation";
 import {
   OPS_UI_ORIGIN,
   SITE_ORIGIN,

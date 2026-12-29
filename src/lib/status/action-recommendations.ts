@@ -1,4 +1,5 @@
-import { getStatusPageActions, type StatusPageAction } from "@shared/lib/api-endpoints";
+import { getStatusPageActions } from "@shared/lib/api-endpoints/status";
+import type { StatusPageAction } from "@shared/lib/api-endpoints/definitions";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import type { StatusCause } from "@shared/types/status/core";
 import type { StatusResponse } from "@shared/types/status/response";

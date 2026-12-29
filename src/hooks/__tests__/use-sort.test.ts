@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { getNextSortState } from "@/hooks/use-sort";
+import { getAriaSort, getNextSortState } from "@/hooks/use-sort";
 import { sortTableRows, type TableSortState } from "@/hooks/use-sorted-table-rows";
 import {
   derivePagination,
@@ -20,6 +20,19 @@ describe("getNextSortState", () => {
   it("resets to descending when switching columns", () => {
     const next = getNextSortState<SortKey>({ key: "score", direction: "asc" }, "tvl");
     expect(next).toEqual({ key: "tvl", direction: "desc" });
+  });
+
+  it("honors per-key initialDirections when switching columns", () => {
+    const next = getNextSortState<SortKey>({ key: "score", direction: "desc" }, "tvl", { tvl: "asc" });
+    expect(next).toEqual({ key: "tvl", direction: "asc" });
+  });
+});
+
+describe("getAriaSort", () => {
+  it("computes ascending, descending, and none from active key and direction", () => {
+    expect(getAriaSort("score", "desc", "score")).toBe("descending");
+    expect(getAriaSort("score", "asc", "score")).toBe("ascending");
+    expect(getAriaSort("score", "desc", "tvl")).toBe("none");
   });
 });
 

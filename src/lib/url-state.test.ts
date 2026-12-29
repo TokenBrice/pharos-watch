@@ -142,4 +142,22 @@ describe("round-trip", () => {
     expect(decodeState(encodeState(state, schema), schema)).toEqual(state);
   });
 
+  it("supports repeated-key multiParam enumList encoding and decoding", () => {
+    const multiSchema: UrlStateSchema<{ pegs: readonly ("usd" | "eur" | "gbp")[] }> = {
+      pegs: {
+        kind: "enumList",
+        defaultValue: [],
+        allowedValues: ["usd", "eur", "gbp"],
+        multiParam: true,
+      },
+    };
+    expect(decodeState("pegs=usd&pegs=bogus&pegs=eur&pegs=usd", multiSchema)).toEqual({
+      pegs: ["usd", "eur"],
+    });
+    expect(encodeState({ pegs: ["usd", "gbp"] }, multiSchema)).toBe("pegs=usd&pegs=gbp");
+    expect(decodeState(encodeState({ pegs: ["usd", "gbp"] }, multiSchema), multiSchema)).toEqual({
+      pegs: ["usd", "gbp"],
+    });
+  });
+
 });

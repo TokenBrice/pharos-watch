@@ -1,4 +1,5 @@
 import { resolveApiRequestRouteMetric } from "@shared/lib/request-attribution";
+import { SITE_HSTS } from "@shared/lib/site-csp";
 import { readSiteSessionCookie, SITE_SESSION_HEADER, SITE_SESSION_HINT_HEADER } from "@shared/lib/site-session-token";
 import {
   SITE_DATA_ALLOWED_METHOD,
@@ -44,7 +45,6 @@ const FORWARDED_RESPONSE_HEADERS = [
   "X-Safety-Score-Generation",
   "X-Safety-Score-Freshness-Budget",
   "X-Content-Type-Options",
-  "Strict-Transport-Security",
   "Referrer-Policy",
   "Content-Security-Policy",
   "Vary",
@@ -75,7 +75,10 @@ function buildUpstreamHeaders(request: Request, env: SiteDataProxyEnv): Headers 
 }
 
 function buildProxyResponse(upstreamResponse: Response): Response {
-  return buildProxyResponseShared(upstreamResponse, FORWARDED_RESPONSE_HEADERS);
+  // The browser sees the website host, so the API's shorter HSTS must not replace its policy.
+  const response = buildProxyResponseShared(upstreamResponse, FORWARDED_RESPONSE_HEADERS);
+  response.headers.set("Strict-Transport-Security", SITE_HSTS);
+  return response;
 }
 
 async function queueSiteDataTelemetry(

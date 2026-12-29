@@ -15,7 +15,7 @@ import { matchCacheLookup, mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
-import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
+import { TELEGRAM_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import {
   makeWorkerReportCardsV9Response,
   makeWorkerV9Card,

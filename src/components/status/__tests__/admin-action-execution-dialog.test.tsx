@@ -3,7 +3,7 @@
 import { expectLabel, expectNoLabel, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { StatusPageAction } from "@shared/lib/api-endpoints";
+import type { StatusPageAction } from "@shared/lib/api-endpoints/definitions";
 import { AdminActionExecutionDialog } from "@/components/status/admin-action-execution-dialog";
 import type {
   AdminActionDialogState,

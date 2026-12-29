@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { useDependencyGraph } from "@/hooks/use-dependency-graph";
+import { useDependencyGraph } from "@/hooks/api-hooks";
 import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
 import { useCoinStates } from "@/hooks/use-coin-states";
 import { logosById } from "@/lib/logos";

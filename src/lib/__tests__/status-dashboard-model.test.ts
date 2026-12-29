@@ -16,15 +16,15 @@ import {
   makeScheduledSlotEventMarkerQueryFailedStatusResponse,
   makeScheduledSlotRunningQueryFailedStatusResponse,
 } from "@/test-utils/status-fixtures";
+import type { DashboardQuerySync } from "@/lib/status/dashboard-types";
+import { buildBrowserProbeSummary } from "@/lib/status/probe-model";
+import { buildStatusDashboardData } from "@/lib/status/dashboard-composition";
 import {
   STATUS_DASHBOARD_FRESHNESS_POLICY,
-  type DashboardQuerySync,
-  buildBrowserProbeSummary,
   buildDashboardEvidence,
-  buildStatusDashboardData,
   normalizeStatusIssues,
-} from "../status-dashboard-model";
-import { normalizeStatusIssues as normalizeIssueEvidence } from "@/lib/status/issue-evidence-model";
+  normalizeStatusIssues as normalizeIssueEvidence,
+} from "@/lib/status/issue-evidence-model";
 import { buildActionReadinessChecks, buildReserveRecoveryForecast } from "@/lib/status/admin-ops-insights";
 import { makeReserveComposition } from "@shared/types/__tests__/status.test-support";
 import { deriveStatusActionRecommendations } from "../status/action-recommendations";

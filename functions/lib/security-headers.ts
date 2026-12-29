@@ -1,4 +1,4 @@
-import { cloneResponse } from "@shared/lib/http-response";
+import { SITE_HSTS } from "@shared/lib/site-csp";
 
 /**
  * Default security headers for synthetic Pages Function responses.
@@ -6,7 +6,7 @@ import { cloneResponse } from "@shared/lib/http-response";
  * not synthetic `Response` objects created inside Functions.
  */
 export const DYNAMIC_SECURITY_HEADERS = {
-  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+  "Strict-Transport-Security": SITE_HSTS,
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "DENY",
@@ -18,13 +18,4 @@ export function applySecurityHeaders(headers: Headers): Headers {
     if (!headers.has(name)) headers.set(name, value);
   }
   return headers;
-}
-
-/** Clone a synthetic Response with default security headers applied. */
-export function withSecurityHeaders(response: Response): Response {
-  return cloneResponse(response, {
-    mutateHeaders: (headers) => {
-      applySecurityHeaders(headers);
-    },
-  });
 }

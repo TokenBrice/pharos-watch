@@ -14,7 +14,7 @@ import {
   normalizeMicaTokenTypeFilter,
   type ComplianceRegimeFilter,
   type ComplianceStatusDistribution,
-} from "@/lib/compliance-model";
+} from "@/lib/compliance-view-model";
 
 function inferRegimeFromFilters(
   rawRegime: string,

@@ -9,7 +9,7 @@ import {
 } from "@shared/lib/telegram-alert-families";
 import { DAILY_CHANGES_TIME, DAILY_LIVE_ALERT_CAP } from "../telegram-content";
 import { TELEGRAM_PRESET_DEFINITION_BY_ID, type TelegramPresetId } from "@shared/lib/telegram-presets";
-import { TELEGRAM_ALERT_TYPES, TELEGRAM_LIVE_ALERT_TYPES } from "@shared/types/status/telegram";
+import { TELEGRAM_ALERT_TYPES, TELEGRAM_LIVE_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import type {
   TelegramAlertType,
   TelegramDepegStepBps,

@@ -6,6 +6,8 @@ import { ChartSkeleton } from "@/components/chart-skeleton";
 import { DependencyWatershed } from "@/components/dependency-watershed/dependency-watershed";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
+import { URL_FILTER_HISTORY_CHANGE_EVENT } from "@/hooks/use-url-filters";
+import { replaceSearch } from "@/lib/url-state";
 import { trackEvent } from "@/lib/analytics";
 import {
   readDependencyMapView,
@@ -68,12 +70,16 @@ export function DependencyHero({ model, cards, dependencyEdges, mcapMap, logos, 
     const readUrl = () => setView(readDependencyMapView(window.location.search));
     readUrl();
     window.addEventListener("popstate", readUrl);
-    return () => window.removeEventListener("popstate", readUrl);
+    window.addEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, readUrl);
+    return () => {
+      window.removeEventListener("popstate", readUrl);
+      window.removeEventListener(URL_FILTER_HISTORY_CHANGE_EVENT, readUrl);
+    };
   }, []);
   const switchView = (next: DependencyMapView) => {
     if (next === view) return;
     setView(next);
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${writeDependencyMapView(window.location.search, next)}${window.location.hash}`);
+    replaceSearch(writeDependencyMapView(window.location.search, next));
     trackEvent("dependency_map_action", { action: "view_switch", value: next });
   };
   const labels = useMemo(() => new Map(cards.map(card => [card.id, stablecoinLabel(card)])), [cards]);

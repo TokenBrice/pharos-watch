@@ -7,7 +7,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { useStablecoinDetailViewModel } from "../use-stablecoin-detail-view-model";
-import { asMetaQueryOptions, createRegisteredApiPollingQueryOptions } from "../api-hooks";
+import { createRegisteredApiPollingQueryOptions } from "../api-hooks";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { deriveDataHealth, mergeHealthStates } from "@/lib/data-health";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
@@ -108,7 +108,7 @@ describe("production stablecoin freshness", () => {
     vi.stubGlobal("fetch", vi.fn(async () => response("stablecoins")));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     try {
-      const options = asMetaQueryOptions(createRegisteredApiPollingQueryOptions(FRONTEND_API_QUERY_DESCRIPTORS.stablecoins));
+      const options = createRegisteredApiPollingQueryOptions(FRONTEND_API_QUERY_DESCRIPTORS.stablecoins);
       const result = await client.fetchQuery(options);
       const health = deriveDataHealth({
         ...DATA_HEALTH_PRESETS.stablecoins, dataUpdatedAt: now, hasData: result.data.peggedAssets.length > 0, meta: result.meta,

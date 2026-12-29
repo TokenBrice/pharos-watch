@@ -30,7 +30,7 @@ import {
   PUBLIC_DATASET_METHODOLOGY_UNAVAILABLE,
 } from "@/lib/analytics-dataset-json-ld";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import {
   API_KEY_COMMERCIAL_MONTHLY_REQUEST_QUOTA,
   API_KEY_COMMERCIAL_RATE_LIMIT_PER_MINUTE,

@@ -1,16 +1,15 @@
 import { z } from "zod";
 import {
-  TELEGRAM_ALERT_TYPES,
+  TelegramAlertTypeSchema,
   TelegramDewsBandSchema,
   TelegramDepegStepBpsSchema,
   TelegramSafetyModeSchema,
-  type TelegramAlertType,
-} from "../types/status/telegram";
+} from "./telegram-alert-vocabulary";
 import { fnv1a32Hex } from "./fnv1a";
 import { TELEGRAM_MINI_APP_CATALOG_VERSION } from "./telegram-mini-app-catalog";
 import { TELEGRAM_PRESET_IDS } from "./telegram-presets";
 
-export type { TelegramAlertType };
+export type { TelegramAlertType, TelegramDewsBand, TelegramDepegStepBps, TelegramSafetyMode } from "./telegram-alert-vocabulary";
 
 export const TELEGRAM_MINI_APP_CONTRACT_VERSION = "10";
 export const TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM = "mini_app_contract";
@@ -48,7 +47,6 @@ export function isTelegramMiniAppErrorCode(value: unknown): value is TelegramMin
   return typeof value === "string" && MINI_APP_ERROR_CODE_SET.has(value);
 }
 
-const TelegramAlertTypeSchema = z.enum(TELEGRAM_ALERT_TYPES);
 const TelegramPresetIdSchema = z.enum(TELEGRAM_PRESET_IDS);
 
 const NullableDepegStepSchema = TelegramDepegStepBpsSchema.nullable();
@@ -289,9 +287,6 @@ export type TelegramMiniAppBulkWatchlistOperation = Extract<
   TelegramMiniAppOperation,
   { kind: "preview-bulk-watchlist" | "confirm-bulk-watchlist" | "apply-bulk-watchlist" | "undo-bulk-watchlist" }
 >;
-export type TelegramDewsBand = z.infer<typeof TelegramDewsBandSchema>;
-export type TelegramDepegStepBps = z.infer<typeof TelegramDepegStepBpsSchema>;
-export type TelegramSafetyMode = z.infer<typeof TelegramSafetyModeSchema>;
 export type TelegramSnoozeDurationToken = z.infer<typeof SnoozeDurationTokenSchema>;
 const VersionCapabilitySchema = z.object({
   contractVersion: z.string().min(1).max(64).optional(),

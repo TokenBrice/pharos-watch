@@ -1,17 +1,13 @@
 import type { KVNamespace } from "@shared/types/cloudflare-runtime";
 import { bufferReadableStream } from "@shared/lib/bounded-stream";
-import { DailySocialManifestSchema, dailySocialImageKey, dailySocialManifestKey, DAILY_SOCIAL_IMAGE_MAX_BYTES } from "@shared/lib/daily-social-manifest";
-import { emptyError, matchImmutable, respondImmutable } from "../lib/immutable-asset";
+import { DailySocialManifestSchema, dailySocialImageKey, dailySocialManifestKey, DAILY_SOCIAL_IMAGE_MAX_BYTES, DAILY_SOCIAL_IMAGE_SIZE } from "@shared/lib/daily-social-manifest";
+import { assertSocialPreviewPng } from "@shared/lib/social-preview-asset";
+import { emptyError, matchImmutable, respondImmutable, sha256HexBytes } from "../lib/immutable-asset";
 
 interface Context {
   request: Request;
   env: { SELECTOR_SNAPSHOTS?: KVNamespace };
   waitUntil?: (promise: Promise<unknown>) => void;
-}
-
-async function sha256HexBytes(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 /** Immutable daily graphics and their manifest (published last as a commit marker). */
@@ -39,7 +35,7 @@ export async function onRequest({ request, env, waitUntil }: Context): Promise<R
       const stream = await env.SELECTOR_SNAPSHOTS.get(dailySocialImageKey(date, manifest.imageSha256), "stream");
       if (!stream) return emptyError(404);
       bytes = (await bufferReadableStream(stream, { maxBytes: DAILY_SOCIAL_IMAGE_MAX_BYTES })).bytes;
-      if (![137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => bytes[index] === byte)) return emptyError(502);
+      assertSocialPreviewPng(bytes, DAILY_SOCIAL_IMAGE_SIZE);
       if (await sha256HexBytes(bytes) !== manifest.imageSha256) return emptyError(502);
       etag = `"${manifest.imageSha256}"`;
     } else {

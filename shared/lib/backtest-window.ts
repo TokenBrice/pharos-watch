@@ -1,4 +1,4 @@
-import { isDewsAlertBand, isThreatBand } from "./classification";
+import { isDewsAlertBand, isThreatBand } from "./classification/risk";
 import { DAY_SECONDS } from "./time-constants";
 import { DEWS_CLOCKED_HISTORY_START_SEC, DEWS_DAILY_SUMMARY_START_SEC, DEWS_HISTORY_START_SEC } from "./backtest-anchors";
 

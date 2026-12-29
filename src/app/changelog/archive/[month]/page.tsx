@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { EditorialColophon } from "@/components/digest/editorial-colophon";
 import { EditorialMasthead } from "@/components/digest/editorial-masthead";
@@ -17,34 +16,13 @@ import {
   summarizeChangelogEntries,
 } from "@/lib/changelog-history";
 import { buildPageMetadata } from "@/lib/page-metadata";
+import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { cn } from "@/lib/utils";
 import { formatLongDate } from "@shared/lib/format";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { changelogItemListJsonLd } from "../../changelog-json-ld";
 
-interface ArchivePageProps {
-  params: Promise<{ month: string }>;
-}
-
 export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return CHANGELOG_MONTH_ARCHIVES.map(({ month }) => ({ month }));
-}
-
-export async function generateMetadata({ params }: ArchivePageProps) {
-  const { month } = await params;
-  const archive = CHANGELOG_MONTH_ARCHIVES.find(
-    (entry) => entry.month === month,
-  );
-  if (!archive) return { title: "Archive Not Found" };
-  return buildPageMetadata({
-    title: `Changelog: ${archive.label} Release Notes`,
-    description: `Complete weekly Pharos release notes for ${archive.label}: stablecoin coverage additions, data pipeline improvements and product changes.`,
-    canonical: archive.path,
-    robots: isIndexableChangelogMonth(archive.month) ? undefined : { index: false, follow: true },
-  });
-}
 
 function AdjacentMonthNav({
   previous,
@@ -90,15 +68,7 @@ function AdjacentMonthNav({
   );
 }
 
-export default async function ChangelogArchivePage({
-  params,
-}: ArchivePageProps) {
-  const { month } = await params;
-  const archive = CHANGELOG_MONTH_ARCHIVES.find(
-    (entry) => entry.month === month,
-  );
-  if (!archive) notFound();
-
+function renderChangelogArchivePage(archive: (typeof CHANGELOG_MONTH_ARCHIVES)[number]) {
   const stats = summarizeChangelogEntries(archive.entries);
   const activeTags = CHANGELOG_TAG_ORDER.filter(
     (tag) => stats.tagCounts[tag] > 0,
@@ -272,3 +242,21 @@ export default async function ChangelogArchivePage({
     </FeaturePageShell>
   );
 }
+
+const route = createStaticSlugRoute({
+  paramKey: "month",
+  pages: CHANGELOG_MONTH_ARCHIVES,
+  getSlug: (archive) => archive.month,
+  metadata: (archive) => buildPageMetadata({
+    title: `Changelog: ${archive.label} Release Notes`,
+    description: `Complete weekly Pharos release notes for ${archive.label}: stablecoin coverage additions, data pipeline improvements and product changes.`,
+    canonical: archive.path,
+    robots: isIndexableChangelogMonth(archive.month) ? undefined : { index: false, follow: true },
+  }),
+  missingTitle: "Archive Not Found",
+  render: renderChangelogArchivePage,
+});
+
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

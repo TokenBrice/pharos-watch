@@ -11,7 +11,7 @@ import type { BatchMessage } from "../../../telegram/delivery/telegram";
 import {
   TELEGRAM_ALERTS_PER_MESSAGE_CHUNK_ESTIMATE,
 } from "../../../telegram/common/constants";
-import type { TelegramAlertType } from "@shared/types/status";
+import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 
 type AlertAppender<T> = (alerts: ConsolidatedAlerts) => T[];
 

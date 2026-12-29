@@ -1,4 +1,4 @@
-import type { EndpointMethod, StatusPageAction } from "@shared/lib/api-endpoints";
+import type { EndpointMethod, StatusPageAction } from "@shared/lib/api-endpoints/definitions";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";
 
 export type AdminMutationExecutionStatus =

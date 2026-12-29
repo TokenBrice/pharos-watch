@@ -7,6 +7,18 @@ import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
 const ALLOWED_ORIGINS = "https://pharos.watch,https://ops.pharos.watch";
 
 describe("cors helpers", () => {
+  it.each(["/api/stablecoins", "/api/badge/usdc-circle.svg", "/api/mcp"])(
+    "keeps one-year API HSTS without preload on %s and its preflight",
+    (path) => {
+      const request = new Request(`https://api.pharos.watch${path}`, { method: "OPTIONS" });
+      const response = addCorsHeaders(new Response(null), null, path, "api.pharos.watch");
+      const preflight = handleCorsPreflight(request, null);
+      for (const result of [response, preflight]) {
+        expect(result?.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
+      }
+    },
+  );
+
   it.each([
     ["https://ops.pharos.watch", "https://ops.pharos.watch"],
     [null, "https://pharos.watch"],

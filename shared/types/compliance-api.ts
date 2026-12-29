@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicCoinIdentitySchema } from "./public-coin-identity";
 import { ApiMetaEnvelopeSchema } from "@pharos/contracts/api-meta";
 import { GeniusProfileSchema, MicaProfileSchema } from "./stablecoin-meta-compliance-schemas";
 
@@ -70,15 +71,7 @@ export const ComplianceApiGeniusSchema = z.object({
 const ComplianceUnavailableReasonSchema = z.enum(["not-reviewed"]);
 
 const ComplianceApiRowSchema = z.object({
-  id: z.string(),
-  symbol: z.string(),
-  name: z.string(),
-  status: z.string(),
-  pegCurrency: z.string(),
-  governance: z.string(),
-  backing: z.string().nullable(),
-  navToken: z.boolean(),
-  yieldBearing: z.boolean(),
+  ...publicCoinIdentitySchema().shape,
   mica: ComplianceApiMicaSchema.nullable(),
   micaUnavailableReason: ComplianceUnavailableReasonSchema.nullable(),
   genius: ComplianceApiGeniusSchema.nullable(),

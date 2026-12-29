@@ -8,11 +8,11 @@ import { getListingClass, isTokenizedFundId } from "@shared/lib/stablecoins/list
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { buildPharosOrganizationSummaryNode, resolveJsonLdRasterImageUrl } from "@/lib/json-ld";
+import { getPageSocialPreview } from "@/lib/page-metadata";
 import {
   buildStablecoinDetailDescription,
   getLatestDatedMilestoneDate,
-  getPageSocialPreview,
-} from "@/lib/page-metadata";
+} from "@/lib/stablecoin-profile-metadata";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 

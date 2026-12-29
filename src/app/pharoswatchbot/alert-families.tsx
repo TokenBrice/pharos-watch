@@ -5,7 +5,7 @@ import { Anchor, Layers, Radar, Rocket, ShieldCheck, Snowflake, type LucideIcon 
 import { PharosLogo } from "@/components/pharos-logo";
 import { cn } from "@/lib/utils";
 import { TELEGRAM_PUBLIC_ALERT_SAMPLES } from "@shared/lib/telegram-alert-samples";
-import type { TelegramAlertType } from "@shared/types/status";
+import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import { BotSection } from "./bot-section";
 import { TELEGRAM_ALERT_EXAMPLES } from "./telegram-content";
 

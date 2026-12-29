@@ -21,7 +21,7 @@ import {
   ISOLATE_LOCAL_STATE_DOC_START,
   renderIsolateLocalStateDocumentation,
 } from "@shared/lib/isolate-local-state-registry";
-import { renderOperatorOriginAccessEnvBlock } from "@shared/lib/env-contract";
+import { renderOperatorOriginAccessEnvBlock } from "@shared/lib/env-contract/render-markdown";
 import {
   currentMethodologyLedger,
   findMethodologyLedgerDrift,

@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { createBrowserStorageStore } from "@/lib/browser-storage";
+import { replaceSearch } from "@/lib/url-state";
 
 const STORAGE_KEY = "pharos.show-work";
 const URL_PARAM = "show-work";
@@ -41,13 +42,10 @@ function writeStored(value: boolean) {
 }
 
 function removeUrlParam() {
-  if (typeof window === "undefined") return;
   try {
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has(URL_PARAM)) return;
-    url.searchParams.delete(URL_PARAM);
-    const next = `${url.pathname}${url.search}${url.hash}`;
-    window.history.replaceState(window.history.state, "", next);
+    replaceSearch((params) => {
+      params.delete(URL_PARAM);
+    });
   } catch {
   }
 }
