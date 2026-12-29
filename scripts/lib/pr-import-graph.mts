@@ -9,24 +9,26 @@
  * Type-only imports and `vi.mock(...)` specifiers are not runtime edges;
  * `export ... from` re-exports are.
  *
- * Fail closed: a changed toolchain input (package manifest, Vitest/TypeScript
- * config or the global setup tree) selects the whole executable
+ * Fail closed: changes to package resolution, Vitest/TypeScript config or
+ * a global setup entrypoint select the whole executable
  * test universe, and any local specifier this resolver cannot place reports a
  * fallback reason so the caller can run the authoritative `vitest list`
  * selection instead. Nothing is cached on disk.
  */
+import { execFileSync } from "node:child_process";
+import { isDeepStrictEqual } from "node:util";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { basename, dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
 
 import { GENERATED_ARTIFACT_REGISTRY } from "./automation-registry.mjs";
-import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
+import { hasOnlyInternalDocsImpact, isRootPackageJsonScriptsOnlyInGitRange } from "./deploy-impact.mts";
 import { EXECUTABLE_TEST_PROJECTS, WORKER_SHARED_TEST_FILES, normalizeOwnershipPath } from "./critical-ownership.mts";
 import { cachedGlobMatcher, compileGlobMatcher } from "./glob-matcher.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
 import { resolveLocalPackageImport } from "./package-imports.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
-import { VITEST_PROJECT_SETUP_FILES, VITEST_SETUP_FILES } from "./vitest-setup-files.mts";
+import { VITEST_GLOBAL_SETUP_FILES, VITEST_PROJECT_SETUP_FILES, VITEST_SETUP_FILES } from "./vitest-setup-files.mts";
 
 export const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
@@ -58,7 +60,7 @@ const ROOT_SPECIFIER_PREFIXES = ["src/", "shared/", "worker/", "functions/", "sc
 
 /**
  * Selection logic itself is a toolchain input: changing the planner must not
- * narrow the planner. `docs/doc-ownership.json` supplies declared ownership.
+ * narrow the planner. Changes to ownership data are checked separately.
  */
 const PLANNER_SOURCE_FILES = [
   "scripts/lib/pr-import-graph.mts",
@@ -72,7 +74,6 @@ const PLANNER_SOURCE_FILES = [
   "scripts/lib/doc-ownership-registry.mts",
   // The nightly-tier vocabulary decides what the planner may select.
   "scripts/lib/nightly-test-tier.mts",
-  "docs/doc-ownership.json",
 ] as const;
 
 // Only the shared Worker project installs its isolation hooks.
@@ -87,7 +88,13 @@ const FORCE_RERUN_PATTERNS = [
   /(^|\/)(?:vitest|vite)\.config\.[cm]?[jt]s$/,
 ] as const;
 /** Config and setup files whose import closure is a toolchain input. */
-const TOOLCHAIN_ROOTS = ["vitest.config.ts", ...VITEST_SETUP_FILES] as const;
+const TOOLCHAIN_ROOTS = ["vitest.config.ts", ...Object.values(VITEST_PROJECT_SETUP_FILES).flat()];
+const ADAPTER_ROOT = "worker/src/cron/reserve-adapters";
+const ADAPTER_INDEX = `${ADAPTER_ROOT}/index.ts`;
+const REGISTRY_SUITES = new Set([
+  ...["registry", "registry-lazy-loading", "adapter-corpus"].map(name => `${ADAPTER_ROOT}/__tests__/${name}.test.ts`),
+  "worker/src/cron/__tests__/reserve-adapter-real-registry-smoke.test.ts",
+]);
 
 /** Directories never scanned while expanding import.meta.glob patterns. */
 const PATTERN_SCAN_EXCLUDED_DIRS = new Set([
@@ -278,6 +285,8 @@ export function collectExecutableTestFiles(cwd = process.cwd()): string[] {
 
 interface TokenSpecifiers {
   specifiers: string[];
+  lazyAdapters?: Map<string, string>;
+  adapterKeys?: Set<string>;
   /** Template-literal imports and `import.meta.glob` patterns, resolved separately. */
   patterns: ModulePattern[];
   /** Set when EOF arrives inside a literal, hiding any later imports. */
@@ -507,13 +516,36 @@ function tokenizeSource(source: string): { tokens: string[]; unterminated?: stri
   return { tokens, ...(unterminated ? { unterminated } : {}) };
 }
 
+/** Legacy test harness calls dispatch by key instead of importing a fetcher. */
+function collectAdapterKeys(tokens: string[], isTest: boolean): Set<string> {
+  const keys = new Set<string>();
+  const constants = new Map<string, string>();
+  const literal = (token: string) => /^["'`]/.test(token) && !token.includes("${") ? token.slice(1, -1) : undefined;
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] !== "const" || tokens[i + 2] !== "=") continue;
+    const value = literal(tokens[i + 3]);
+    if (value) constants.set(tokens[i + 1], value);
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] !== "runAdapter" && tokens[i] !== "adapterFixture") continue;
+    if (tokens[i + 1] !== "(") continue;
+    const argument = tokens[i + 2];
+    const key = literal(argument) ?? constants.get(argument);
+    if (key && tokens[i + 3] === ",") keys.add(key);
+    // Only a suite chooses the dispatch key. Generic support functions forward it.
+    else if (isTest) keys.add("*");
+  }
+  return keys;
+}
+
 /**
  * Read `import`, literal `import(...)` and `export ... from` declarations.
  * Type-only imports (`import type`, all-`type` bindings) are erased before the
  * runtime module graph exists, so they are not edges; `vi.mock(...)` is not an
  * import declaration and is not an edge either.
  */
-export function collectModuleSpecifiers(source: string): TokenSpecifiers {
+export function collectModuleSpecifiers(source: string, file = ""): TokenSpecifiers {
+  const lazyAdapters = file === ADAPTER_INDEX ? new Map<string, string>() : undefined;
   const { tokens, unterminated } = tokenizeSource(source);
   const specifiers = new Set<string>();
   const patterns: ModulePattern[] = [];
@@ -558,7 +590,13 @@ export function collectModuleSpecifiers(source: string): TokenSpecifiers {
       if (tokens[index + 1] === "type" && tokens[index + 2] !== "from") continue;
       if (tokens[index + 1] === "{" && allTypeBindings(index + 1)) continue;
       if (tokens[index + 1] === "(") {
-        if (quoted(tokens[index + 2]) && [")", ","].includes(tokens[index + 3])) push(tokens[index + 2]);
+        // Only the registry's exact `key: lazyAdapter(() => import("./module"))`
+        // shape is a dispatch edge. Unknown shapes keep the full closure.
+        if (lazyAdapters && quoted(tokens[index + 2]) && tokens[index + 3] === ")"
+          && tokens.slice(index - 7, index).join("") === ":lazyAdapter(()=>") {
+          const key = tokens[index - 8];
+          lazyAdapters.set(quoted(key) ? key.slice(1, -1) : key, tokens[index + 2].slice(1, -1));
+        } else if (quoted(tokens[index + 2]) && [")", ","].includes(tokens[index + 3])) push(tokens[index + 2]);
         else if (templated(tokens[index + 2]) && [")", ","].includes(tokens[index + 3])) pushTemplate(tokens[index + 2]);
       } else if (quoted(tokens[index + 1])) push(tokens[index + 1]);
       else if (templated(tokens[index + 1])) pushTemplate(tokens[index + 1]);
@@ -573,7 +611,14 @@ export function collectModuleSpecifiers(source: string): TokenSpecifiers {
       } else if (tokens[index + 1] === "*") declarationSource(index);
     }
   }
-  return { specifiers: [...specifiers], patterns, ...(unterminated ? { unterminated } : {}) };
+  const adapterKeys = file.startsWith(`${ADAPTER_ROOT}/__tests__/`)
+    ? collectAdapterKeys(tokens, TEST_FILE_PATTERN.test(file)) : undefined;
+  return {
+    specifiers: [...specifiers], patterns,
+    ...(unterminated ? { unterminated } : {}),
+    ...(lazyAdapters ? { lazyAdapters } : {}),
+    ...(adapterKeys?.size ? { adapterKeys } : {}),
+  };
 }
 
 function stripQuery(specifier: string): string {
@@ -825,7 +870,9 @@ export function buildPrImportGraph({
 }: BuildPrImportGraphOptions = {}): PrImportGraph {
   const dependencies = new Map<string, string[]>();
   const unresolved = new Map<string, string>();
-  const stack: string[] = [...testFiles, ...TOOLCHAIN_ROOTS];
+  const stack: string[] = [...testFiles, ...TOOLCHAIN_ROOTS, ...VITEST_GLOBAL_SETUP_FILES];
+  const lazyAdapters = new Map<string, string>();
+  const adapterKeys = new Map<string, Set<string>>();
 
   while (stack.length > 0) {
     const file = stack.pop()!;
@@ -856,7 +903,19 @@ export function buildPrImportGraph({
       dependencies.set(file, []);
       continue;
     }
-    const collected = collectModuleSpecifiers(source);
+    const collected = collectModuleSpecifiers(source, file);
+    if (collected.adapterKeys) adapterKeys.set(file, collected.adapterKeys);
+    if (collected.lazyAdapters) {
+      for (const [key, specifier] of collected.lazyAdapters) {
+        const resolved = resolveModuleSpecifier(specifier, file, { cwd, fs });
+        if (resolved.kind !== "file") {
+          unresolved.set(key, `${file} cannot resolve lazy adapter ${key}: ${specifier}`);
+          continue;
+        }
+        lazyAdapters.set(key, resolved.file);
+        stack.push(resolved.file);
+      }
+    }
     if (collected.unterminated) {
       unresolved.set(`${file}\u0000tokenizer`, `${file} has an ${collected.unterminated}; later imports may be hidden`);
     }
@@ -883,6 +942,17 @@ export function buildPrImportGraph({
       }
     }
     dependencies.set(file, direct);
+  }
+
+  // Registry inspection never executes a lazy fetcher. Route fetcher changes
+  // to the registry contracts and keyed callers, retaining ordinary imports.
+  for (const [file, direct] of dependencies) {
+    const keys = adapterKeys.get(file);
+    const all = REGISTRY_SUITES.has(file) || keys?.has("*");
+    if (!keys && !all) continue;
+    for (const [key, fetcher] of lazyAdapters) {
+      if ((all || keys?.has(key)) && !direct.includes(fetcher)) direct.push(fetcher);
+    }
   }
 
   const forceRerunFiles = new Set<string>(FORCE_RERUN_FILES);
@@ -992,8 +1062,85 @@ export interface PrTestSelectionResult {
 export interface PlanPrTestSelectionOptions {
   cwd?: string;
   fs?: PrImportGraphFs;
+  baseSha?: string;
+  headSha?: string;
   /** Reuse an already-built graph (parity tooling, tests). */
   graph?: PrImportGraph;
+}
+
+// Only actual edits to setup dependencies affect the outputs. Linking each
+// generated leaf back to its setup would also propagate through unrelated
+// generators that share an input with the automation registry.
+function setupOutputsForChanges(graph: PrImportGraph, changed: readonly string[]): string[] {
+  const affected = (root: string) => {
+    const inputs = new Set([root]);
+    for (const file of inputs) {
+      for (const dependency of graph.dependencies.get(file) ?? []) inputs.add(dependency);
+    }
+    return changed.some(file => inputs.has(file));
+  };
+  const outputs: string[] = [];
+  if (affected("scripts/test/ensure-fresh-stablecoin-artifacts.ts")) {
+    for (const artifact of GENERATED_ARTIFACT_REGISTRY) {
+      if (["stablecoin-catalog", "stablecoin-client-registry", "stablecoin-worker-full-catalog"].includes(artifact.id)) {
+        outputs.push(...artifact.outputPaths);
+      }
+    }
+  }
+  if (affected("scripts/test/prepare-latest-schema-sqlite-template.ts")) outputs.push("shared/test-utils/latest-schema-sqlite.ts");
+  return outputs;
+}
+
+const OWNERSHIP_FILE = "docs/doc-ownership.json";
+
+function parseOwnership(text: string) {
+  const { testOwnership, ...structure } = JSON.parse(text);
+  const strings = (values: unknown): values is string[] =>
+    Array.isArray(values) && values.length > 0 && values.every(value => typeof value === "string" && value.trim());
+  if (!Array.isArray(testOwnership)) throw new Error("Invalid testOwnership");
+  const declarations = new Map<string, string[]>();
+  for (const entry of testOwnership) {
+    if (Object.keys(entry).length !== 2 || !strings(entry.sources) || !strings(entry.tests)) throw new Error("Invalid declaration");
+    declarations.set(JSON.stringify([entry.sources, entry.tests]), entry.tests);
+  }
+  return { structure, declarations };
+}
+
+/** A removed or retargeted source must still exercise its previous owners. */
+function changedDeclarationTests(base: string, head: string): string[] | null {
+  const before = parseOwnership(base);
+  const after = parseOwnership(head);
+  if (!isDeepStrictEqual(before.structure, after.structure)) return null;
+  const tests = new Set<string>();
+  for (const [current, other] of [[before, after], [after, before]]) {
+    for (const [key, owners] of current.declarations) {
+      if (!other.declarations.has(key)) for (const test of owners) tests.add(normalizeOwnershipPath(test));
+    }
+  }
+  return [...tests];
+}
+
+/** The PR runner includes working edits. Never exempt a file on stale Git evidence. */
+function rangeOwners(
+  file: string, cwd: string, fs: PrImportGraphFs, baseSha?: string, headSha?: string,
+): string[] | null {
+  if (!baseSha || !headSha || [baseSha, headSha].some(ref => ref.startsWith("-") || /^0+$/.test(ref))) return null;
+  const git = (args: readonly string[]) => {
+    const content = execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    if (args[0] === "show" && args[1] === `${headSha}:${file}` && content !== fs.readFileSync(resolve(cwd, file), "utf8")) {
+      throw new Error(`Uncommitted changes to ${file}`);
+    }
+    return content;
+  };
+  try {
+    if (file === "package.json") {
+      return isRootPackageJsonScriptsOnlyInGitRange({ baseSha, headSha, execFile: (_, args) => git(args) }) ? [] : null;
+    }
+    const mergeBase = git(["merge-base", baseSha, headSha]).trim();
+    return changedDeclarationTests(git(["show", `${mergeBase}:${file}`]), git(["show", `${headSha}:${file}`]));
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -1003,18 +1150,31 @@ export interface PlanPrTestSelectionOptions {
  */
 export function planPrTestSelection(
   changedFiles: readonly string[],
-  { cwd = process.cwd(), fs = defaultFs, graph }: PlanPrTestSelectionOptions = {},
+  { graph, cwd = graph?.cwd ?? process.cwd(), fs = defaultFs, baseSha, headSha }: PlanPrTestSelectionOptions = {},
 ): PrTestSelectionResult {
   const changed = [...new Set(changedFiles.map(normalizeOwnershipPath))].filter(Boolean);
   const dataOnly = isStablecoinCatalogDataOnly(changed);
   const mode: PrTestSelectionMode = dataOnly ? "data-only" : "closure";
   const built = graph ?? buildPrImportGraph({ cwd, fs });
+  const declarationOwners: string[] = [];
+  for (const file of changed) {
+    if (file !== OWNERSHIP_FILE && file !== "package.json") continue;
+    const owners = rangeOwners(file, cwd, fs, baseSha, headSha);
+    if (!owners) return { files: [...built.testFiles].sort(), mode };
+    declarationOwners.push(...owners.filter(test => built.testFileSet.has(test)));
+  }
   // Entry modules need not import the edited JSON, and gitignored generated
   // modules never appear in `git diff`. Their owners supplement both the
   // ordinary import closure and Vitest's unresolved-import fallback.
   const catalog = changed.filter(isStablecoinCatalogDataFile);
-  const generatedOutputs = dataOnly ? [] : expandGeneratedArtifactOutputs(changed);
+  // Only a proven scripts-only root manifest reaches this point. Its commands
+  // cannot change the V9 input graph derived from package resolution.
+  const generatedOutputs = dataOnly ? [] : [
+    ...expandGeneratedArtifactOutputs(changed.filter(file => file !== "package.json")),
+    ...setupOutputsForChanges(built, changed),
+  ];
   const owners = [...new Set([
+    ...declarationOwners,
     ...(changed.some(file => built.workerSharedInputs.has(file))
       ? WORKER_SHARED_TEST_FILES.filter(file => built.testFileSet.has(file)) : []),
     ...(catalog.length ? [
@@ -1030,7 +1190,7 @@ export function planPrTestSelection(
       fallback: `${built.unresolved.length} unresolved local specifier(s): ${built.unresolved.slice(0, 3).join("; ")}`,
     };
   }
-  if (changed.some((file) => built.forceRerunFiles.has(file) || isForceRerunInput(file))) {
+  if (changed.some((file) => file !== "package.json" && (built.forceRerunFiles.has(file) || isForceRerunInput(file)))) {
     return { files: [...built.testFiles].sort(), mode };
   }
   if (dataOnly) return { files: owners, mode };

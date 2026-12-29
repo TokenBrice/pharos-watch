@@ -4,7 +4,7 @@ import { dirname } from "node:path";
 import { localBin } from "../lib/local-bin.mts";
 import { collectChangedFiles, collectGitPaths, parseChangedFileArgs } from "../lib/changed-files.mts";
 import { withPrTierVitestArgs } from "../lib/nightly-test-tier.mts";
-import type { PrTestSelectionResult } from "../lib/pr-import-graph.mts";
+import type { planPrTestSelection } from "../lib/pr-import-graph.mts";
 import { createPrTestPlan, partitionTestFiles, readPrTestPlan, readTestTimings, takeTestShard } from "../lib/pr-test-plan.mts";
 import { withCiVitestArgs } from "../lib/vitest-ci-args.mts";
 import { runDirectCli } from "../lib/cli-args.mjs";
@@ -14,7 +14,7 @@ interface RunPrTestsOptions {
   env?: NodeJS.ProcessEnv;
   spawn?: typeof spawnSync;
   /** Affected-test selector; defaults to the static import graph with its `vitest list` fallback. */
-  planSelection?: (changedFiles: readonly string[]) => PrTestSelectionResult;
+  planSelection?: typeof planPrTestSelection;
 }
 
 function collectChangedFilePaths(
@@ -55,12 +55,13 @@ export async function selectPlanTestFiles(
   base: string,
   changedFiles: readonly string[],
   env: NodeJS.ProcessEnv,
-  { spawn = spawnSync, planSelection }: Pick<RunPrTestsOptions, "spawn" | "planSelection"> = {},
+  { spawn = spawnSync, planSelection, head = env.PR_HEAD_SHA || env.GITHUB_HEAD_SHA || "HEAD" }:
+    Pick<RunPrTestsOptions, "spawn" | "planSelection"> & { head?: string } = {},
 ) {
   // Discovery scans the entire repository. Frozen shards need only plan validation.
   const { hasDocsChanges, planPrTestSelection } = await import("../lib/pr-import-graph.mts");
   const { parseVitestFileList, selectPrTestFiles } = await import("../lib/pr-test-selection.mts");
-  const selection = (planSelection ?? planPrTestSelection)(changedFiles);
+  const selection = (planSelection ?? planPrTestSelection)(changedFiles, { baseSha: base, headSha: head });
   let affected: string[];
   if (selection.fallback) {
     process.stderr.write(`[pr-tests] static import graph unavailable, using \`vitest list --changed\`: ${selection.fallback}\n`);
@@ -100,7 +101,7 @@ export async function runPrTests({
     files = plan.shards[shard.shard - 1];
   } else {
     const changedFiles = collectChangedFilePaths(base, head, env, spawn);
-    const selection = await selectPlanTestFiles(base, changedFiles, env, { spawn, planSelection });
+    const selection = await selectPlanTestFiles(base, changedFiles, env, { spawn, planSelection, head });
     files = selection.files;
     if (planOut.value) {
       if (shard) throw new Error("--plan-out cannot be combined with --shard");

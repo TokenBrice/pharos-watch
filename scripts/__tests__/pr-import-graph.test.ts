@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { WORKER_CATALOG_TESTS } from "../test/ensure-fresh-stablecoin-artifacts";
 import { matchesGlob, join, resolve, relative } from "node:path";
 import { describe, expect, it, afterEach, vi } from "vitest";
 import {
@@ -199,6 +201,16 @@ describe("static import-graph PR test selection", () => {
 
     const graph = buildPrImportGraph({ fs: unbootstrappedFs });
     expect(graph.unresolved).toEqual([]);
+    for (const test of selectImportGraphTests(graph, ["shared/data/stablecoins/coins.worker-full.generated.json"])) {
+      expect(WORKER_CATALOG_TESTS.has(test), test).toBe(true);
+    }
+    for (const dependency of ["scripts/lib/automation-registry.mjs", "shared/test-utils/latest-schema-sqlite.ts"]) {
+      expect(graph.forceRerunFiles.has(dependency), dependency).toBe(false);
+    }
+    const affected = selectImportGraphTests(graph, ["worker/src/cron/reserve-adapters/m0.ts"]);
+    expect(affected.map(file => file.split("/").at(-1))).toEqual([
+      "reserve-adapter-real-registry-smoke.test.ts", "adapter-corpus.test.ts", "m0.test.ts", "registry-lazy-loading.test.ts", "registry.test.ts",
+    ]);
     const selection = planPrTestSelection(["shared/lib/editorial-style.ts"], { graph });
     expect(selection.fallback).toBeUndefined();
     expect(selection.files.length).toBeGreaterThan(0);
@@ -218,6 +230,90 @@ describe("static import-graph PR test selection", () => {
     ]) {
       expect(planPrTestSelection([changed], { graph }), changed).toEqual({ files: TEST_FILES, mode: "closure" });
     }
+  });
+
+  it("routes setup dependencies to output consumers without promoting them to global inputs", () => {
+    const graph = buildFixtureGraph({
+      ...BASE_FILES,
+      "scripts/test/ensure-fresh-stablecoin-artifacts.ts": 'import "../lib/catalog-input.mts";',
+      "scripts/lib/catalog-input.mts": 'import "./catalog-helper.mts";',
+      "scripts/lib/catalog-helper.mts": "export {};",
+      "scripts/test/prepare-latest-schema-sqlite-template.ts": 'import "../lib/template-helper.mts";',
+      "scripts/lib/template-helper.mts": "export {};",
+      "shared/test-utils/latest-schema-sqlite.ts": "export {};",
+      [scriptTest("sqlite")]: 'import "@shared/test-utils/latest-schema-sqlite";',
+      [scriptTest("catalog")]: 'import "@shared/data/stablecoins/coins.worker-runtime.generated.json";',
+      [scriptTest("ordinary")]: 'import "../lib/catalog-helper.mts";',
+    });
+    expect(graph.unresolved).toEqual([]);
+    expect(planPrTestSelection(["scripts/lib/catalog-helper.mts"], { graph }).files)
+      .toEqual([scriptTest("catalog"), scriptTest("ordinary")]);
+    expect(planPrTestSelection(["scripts/lib/template-helper.mts"], { graph }).files).toEqual([scriptTest("sqlite")]);
+  });
+
+  it("separates lazy registry dispatch from ordinary dynamic imports and retains keyed callers", () => {
+    const root = "worker/src/cron/reserve-adapters";
+    const suite = (name: string) => `${root}/__tests__/${name}.test.ts`;
+    const files = {
+      ...BASE_FILES,
+      [`${root}/index.ts`]: 'const table = { a: lazyAdapter(() => import("./a")), "b": lazyAdapter(() => import("./b")) }; import("./shared");',
+      [`${root}/a.ts`]: 'import "./helper";',
+      [`${root}/b.ts`]: "export {};",
+      [`${root}/helper.ts`]: "export {};",
+      [`${root}/shared.ts`]: "export {};",
+      [suite("registry")]: 'import "../index";',
+      [suite("inspection")]: 'import "../index";',
+      [suite("keyed")]: 'const key = "a"; runAdapter(key, "coin");',
+      [suite("direct")]: 'import "../b";',
+    };
+    const graph = buildFixtureGraph(files);
+    expect(graph.unresolved).toEqual([]);
+    expect(selectImportGraphTests(graph, [`${root}/helper.ts`])).toEqual([suite("keyed"), suite("registry")]);
+    expect(selectImportGraphTests(graph, [`${root}/b.ts`])).toEqual([suite("direct"), suite("registry")]);
+    expect(selectImportGraphTests(graph, [`${root}/shared.ts`])).toEqual([suite("inspection"), suite("registry")]);
+    expect(buildFixtureGraph({ ...files, [`${root}/index.ts`]: 'const table = { bad: lazyAdapter(() => import("./missing")) };' })
+      .unresolved.join()).toContain("./missing");
+  });
+
+  it("narrows only proven manifest and declaration diffs, retaining both sides and mixed changes", () => {
+    const graph = build();
+    const doc = "docs/doc-ownership.json";
+    const declaration = (name: string) => ({ sources: [`${name}.ts`], tests: [scriptTest(name)] });
+    const before = { version: 2, testOwnership: ["barrel", "component", "dynamic"].map(declaration) };
+    const after = { ...before, testOwnership: [
+      declaration("registry"), declaration("dynamic"), { ...declaration("component"), sources: ["another.ts"] },
+    ] };
+    const pkg = { scripts: { check: "original" }, dependencies: { dep: "1" } };
+    withTempRepo("pr-range", { [doc]: JSON.stringify(before), "package.json": JSON.stringify(pkg) }, cwd => {
+      const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+      const commit = () => {
+        git("add", ".");
+        git("-c", "user.name=fixture", "-c", "user.email=test@example.com", "-c", "commit.gpgSign=false", "commit", "-qm", "fixture");
+        return git("rev-parse", "HEAD");
+      };
+      git("init", "-q");
+      const baseSha = commit();
+      const select = (...files: string[]) => planPrTestSelection(files, { graph, cwd, baseSha, headSha: "HEAD" }).files;
+      const scripts = { check: "updated" };
+      writeFileSync(join(cwd, doc), JSON.stringify(after));
+      writeFileSync(join(cwd, "package.json"), JSON.stringify({ ...pkg, scripts }));
+      commit();
+      expect(select(doc)).toEqual(["barrel", "component", "registry"].map(scriptTest));
+      expect(select("package.json", "shared/lib/barrel.ts")).toEqual([scriptTest("barrel")]);
+      expect(select("package.json", "worker/package.json")).toEqual(TEST_FILES);
+
+      writeFileSync(join(cwd, "package.json"), JSON.stringify({ ...pkg, scripts, type: "module" }));
+      expect(select("package.json")).toEqual(TEST_FILES);
+      writeFileSync(join(cwd, doc), JSON.stringify({ ...after, version: 3 }));
+      commit();
+      expect(select("package.json")).toEqual(TEST_FILES);
+      expect(select(doc)).toEqual(TEST_FILES);
+      writeFileSync(join(cwd, doc), "{");
+      writeFileSync(join(cwd, "package.json"), "{");
+      commit();
+      expect(select(doc)).toEqual(TEST_FILES);
+      expect(select("package.json")).toEqual(TEST_FILES);
+    });
   });
 
   it("compiles the executable-test globs once with the same semantics as path.matchesGlob", () => {

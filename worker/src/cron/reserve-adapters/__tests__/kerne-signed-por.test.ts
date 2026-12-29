@@ -4,18 +4,20 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { hexToBytes, keccak256 } from "viem/utils";
 import { privateKeyToAccount } from "viem/accounts";
-import { adaptKerneSignedPor } from "../kerne-signed-por";
+import { fetchKerneSignedPorReserves, adaptKerneSignedPor } from "../kerne-signed-por";
 import {
-  adapterFixture,
+  adapterDefinition,
+  adapterFnFixture,
   expectedSlice,
   expectAdapterWarning,
   makeAdapterCoin,
   expectValidAdapterOutput,
-  runAdapter,
+  runAdapterFn,
   expectWarningEffect,
   expectWarnings,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 import {
+  fetchKrwqCustodianReserves,
   adaptKrwqCustodian,
   type KrwqCustodianPayload,
   type KrwqOnchainBalances,
@@ -23,7 +25,6 @@ import {
 } from "../krwq-custodian";
 import { adaptCustodyInventory, type BackingAndSupplyPayload } from "../custody-inventory";
 import { validateAdapterOutput } from "../validate";
-import { getReserveAdapter } from "../index";
 import { MEGAUSD_BACKING, UNITED_POR_PAYLOAD } from "./fixtures/numeric-corpus-fixtures";
 import { adaptUnitedPorPayload, type UnitedPorPayload } from "../united-por";
 import onedReserves from "@shared/data/stablecoins/domains/reserves/oned-gennius.json";
@@ -190,7 +191,7 @@ describe("fetchKerneSignedPorReserves", () => {
     };
   }
 
-  const runKerne = adapterFixture("kerne-signed-por", kerneCoin, TIMESTAMP + 60);
+  const runKerne = adapterFnFixture(fetchKerneSignedPorReserves, "kerne-signed-por", kerneCoin, TIMESTAMP + 60);
 
   it("verifies the signature, cross-checks the PSM balance, and adapts through the shared network harness", async () => {
     const network = await kerneNetwork();
@@ -408,7 +409,7 @@ describe("fetchKrwqCustodianReserves", () => {
   }
 
   it("reads issuer data and on-chain legs through the shared network harness", async () => {
-    const { result, network } = await runAdapter("krwq-custodian", makeKrwqCoin(), {
+    const { result, network } = await runAdapterFn(fetchKrwqCustodianReserves, "krwq-custodian", makeKrwqCoin(), {
       network: krwqNetwork(),
       nowSec: Math.floor(Date.parse("2026-09-09T16:00:00Z") / 1000),
     });
@@ -427,12 +428,12 @@ describe("fetchKrwqCustodianReserves", () => {
 
   it.each([null, 0n])("caps redemption at custody and checks KRW price %s", async price => {
     const network = krwqNetwork();
-    const ample = await runAdapter("krwq-custodian", makeKrwqCoin(), {
+    const ample = await runAdapterFn(fetchKrwqCustodianReserves, "krwq-custodian", makeKrwqCoin(), {
       network: { ...network, rpc: { ...network.rpc, "ethereum:0xc00db6b41473d065027f5ed6fada20fde75f142e:totalSupply()": 10n ** 27n } },
     });
     // The Base treasury never pays a redemption, so it is not counted.
     expect(ample.result.metadata?.redemption).toMatchObject({ capacityUsd: expect.closeTo(90102.080832 + 482631.86931679695, 6) });
-    const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), {
+    const { result } = await runAdapterFn(fetchKrwqCustodianReserves, "krwq-custodian", makeKrwqCoin(), {
       network: { ...network, rpc: { ...network.rpc, "getCustodianOraclePrice()": price } },
     });
     expect(result.metadata).not.toHaveProperty("redemption");
@@ -448,20 +449,20 @@ describe("fetchKrwqCustodianReserves", () => {
   ])("fails closed on a custodian binding with %s", async (_case, change) => {
     const { rpc, ...network } = krwqNetwork();
     const bound = Object.entries(rpc).filter(([key]) => !Object.keys(change).some((getter) => key.endsWith(getter)));
-    const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network: { ...network, rpc: { ...Object.fromEntries(bound), ...change } } });
+    const { result } = await runAdapterFn(fetchKrwqCustodianReserves, "krwq-custodian", makeKrwqCoin(), { network: { ...network, rpc: { ...Object.fromEntries(bound), ...change } } });
     expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
     expect(result.metadata).not.toHaveProperty("redemption");
   });
 
   it("propagates an endpoint failure", async () => {
-    await expect(runAdapter("krwq-custodian", makeKrwqCoin(), {
+    await expect(runAdapterFn(fetchKrwqCustodianReserves, "krwq-custodian", makeKrwqCoin(), {
       network: krwqNetwork({ status: 500, body: "upstream unavailable" }),
       nowSec: Math.floor(Date.parse("2026-09-09T16:00:00Z") / 1000),
     })).rejects.toThrow(/500/);
   });
 
   it("fails closed when an issuer leg is dropped from the upstream payload", async () => {
-    await expect(runAdapter("krwq-custodian", makeKrwqCoin(), {
+    await expect(runAdapterFn(fetchKrwqCustodianReserves, "krwq-custodian", makeKrwqCoin(), {
       network: krwqNetwork({ ...PAYLOAD, frxusd: undefined }),
       nowSec: Math.floor(Date.parse("2026-09-09T16:00:00Z") / 1000),
       validate: false,
@@ -469,7 +470,7 @@ describe("fetchKrwqCustodianReserves", () => {
   });
 
   it("fails closed on a malformed payload", async () => {
-    await expect(runAdapter("krwq-custodian", makeKrwqCoin(), {
+    await expect(runAdapterFn(fetchKrwqCustodianReserves, "krwq-custodian", makeKrwqCoin(), {
       network: krwqNetwork({ ...PAYLOAD, usdc: { totalAssets: {} } }),
       nowSec: Math.floor(Date.parse("2026-09-09T16:00:00Z") / 1000),
       validate: false,
@@ -575,7 +576,7 @@ describe("custody inventory MegaUSD profile", () => {
       lastUpdatedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
     };
     const result = adaptCustodyInventory("megausd-custody", stale);
-    const report = validateAdapterOutput(result, { adapter: getReserveAdapter("megausd-custody") ?? undefined });
+    const report = validateAdapterOutput(result, { adapter: adapterDefinition("megausd-custody") });
     expect(report.valid).toBe(true);
     expect(report.warnings).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: "stale-source-data", effect: "degraded" })]),

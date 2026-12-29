@@ -1,16 +1,17 @@
+import { fetchUsdrifRifReserves } from "../usdrif-rif";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getReserveAdapter } from "../index";
 import type * as viemUtils from "viem/utils";
 import { EIP1967_IMPLEMENTATION_SLOT } from "../../../lib/reserve-observation/onchain-identity";
 import {
+  adapterDefinition,
   abiWord,
   expectWarningEffect,
   expectWarnings,
-  runAdapter,
+  runAdapterFn,
   type AdapterNetworkSpec,
   type AdapterRpcValue,
   type RunAdapterOptions,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 
 // Sentinel runtime code whose keccak256 pins to the catalog's expected hashes;
 // the real Rootstock code bytes are kilobytes and pin nothing extra.
@@ -175,7 +176,7 @@ function usdrifNetwork(options: UsdrifNetworkOptions = {}): AdapterNetworkSpec {
 
 async function runUsdrif(options: UsdrifNetworkOptions & RunAdapterOptions = {}) {
   const { secondToken, rifImplementation, totalSupply, closingHash, rifPrice, docPrice, ...runOptions } = options;
-  return runAdapter("moc-v3-buckets", "usdrif-rif", {
+  return runAdapterFn(fetchUsdrifRifReserves, "moc-v3-buckets", "usdrif-rif", {
     network: usdrifNetwork({ secondToken, rifImplementation, totalSupply, closingHash, rifPrice, docPrice }),
     nowSec: NOW_SEC,
     ...runOptions,
@@ -229,7 +230,7 @@ describe("moc-v3-buckets USDRIF promotion", () => {
   });
 
   it("registers as an independent onchain-observation adapter without redemption telemetry", () => {
-    expect(getReserveAdapter("moc-v3-buckets")).toMatchObject({
+    expect(adapterDefinition("moc-v3-buckets")).toMatchObject({
       evidenceClass: "independent",
       sourceModel: "dynamic-mix",
       sharedSourceMode: "none",

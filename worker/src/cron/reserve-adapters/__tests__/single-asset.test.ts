@@ -1,25 +1,28 @@
+import { fetchSingleAssetReserves } from "../single-asset";
+import { fetchM0WrapperUnderlyingReserves } from "../m0-wrapper-underlying";
+import { fetchInitiaWrapperVaultReserves } from "../initia-wrapper-vault";
 import { describe, expect, it } from "vitest";
 import {
+  adapterDefinition,
   abiWord,
   addressWord,
   expectAdapterWarning,
   expectedSlice,
-  resolveAdapterCoin,
+  loadAdapterCoinFixture,
   installAdapterNetwork,
-  runAdapter,
+  runAdapterFn,
   evaluateAdapterSnapshotAdmission,
   expectWarningEffect,
   expectWarnings,
   type AdapterNetworkSpec,
   expectValidAdapterOutput,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 import qcadSnapshot from "./fixtures/qcad-balances-2026-10-07.json";
 import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { RESERVE_FEED_REVIEWS } from "../../../lib/reserve-feed-reviews";
 import { buildReserveAdapterAttemptChainError, classifyFailure } from "../../sync-live-reserves-shared";
-import { getReserveAdapter } from "../index";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
@@ -38,7 +41,7 @@ function runJson(
   nowSec = NOW,
 ) {
   const url = coinId === "tgbp-tokenised" ? TGBP_URL : QCAD_URL;
-  return runAdapter("single-asset", coinId, {
+  return runAdapterFn(fetchSingleAssetReserves, "single-asset", coinId, {
     network: installAdapterNetwork({ json: { [url]: payload } }),
     params,
     nowSec,
@@ -49,7 +52,7 @@ function runOnchain(network = installAdapterNetwork({
   chains: { ethereum: "https://rpc.example" },
   rpc: { "ethereum:0x18160ddd": 1_000_000n },
 })) {
-  return runAdapter("single-asset", "axcnh-anchorx", { network });
+  return runAdapterFn(fetchSingleAssetReserves, "single-asset", "axcnh-anchorx", { network });
 }
 
 describe("fetchSingleAssetReserves", () => {
@@ -291,7 +294,7 @@ describe("fetchSingleAssetReserves", () => {
       ? await runOnchain()
       : await runJson("qcad-stablecorp", qcadSnapshot);
     const now = Date.parse("2026-10-07T21:06:00Z") / 1000;
-    const descriptor = getReserveAdapter("single-asset")!;
+    const descriptor = adapterDefinition("single-asset");
     const snapshot = {
       stablecoinId: coin.id, slices: result.slices,
       fetchedAt: now, attemptId: "weak-probe-success", source: config.adapter,
@@ -634,7 +637,7 @@ function twoProviders(
 }
 
 function runInitia(network: AdapterNetworkSpec, params?: Record<string, unknown>) {
-  return runAdapter("initia-wrapper-vault", "iusd-initia", {
+  return runAdapterFn(fetchInitiaWrapperVaultReserves, "initia-wrapper-vault", "iusd-initia", {
     network,
     nowSec: INITIA_NOW,
     ...(params === undefined ? {} : { params }),
@@ -842,7 +845,7 @@ describe("fetchInitiaWrapperVaultReserves", () => {
     const ageSec = LIVE_RESERVE_FRESHNESS_SEC + excess;
     const error = await runInitia(singleProvider({ blockTimeSec: INITIA_NOW - ageSec, blockHeights: [24_692_814] })).catch((e: unknown) => e);
     expect(toErrorMessage(error)).toBe("initia-wrapper-vault: latest block clock exceeds the latest-state budget at height 24692814");
-    const { config } = resolveAdapterCoin("initia-wrapper-vault", "iusd-initia");
+    const { config } = loadAdapterCoinFixture("initia-wrapper-vault", "iusd-initia");
     const lastError = toErrorMessage(buildReserveAdapterAttemptChainError(config, error, []));
     expect(RESERVE_FEED_REVIEWS.find((r) => r.stablecoinId === "iusd-initia"))
       .toMatchObject({ errorPrefix: lastError, failureCategory: classifyFailure("adapter-exception", lastError) });
@@ -850,7 +853,7 @@ describe("fetchInitiaWrapperVaultReserves", () => {
 
   it.each([[24_692_815, 24_692_814], [24_692_813, 24_692_814]] as const)("does not match the DEC-20261226-7 height review on conflicting stale heights %j", async (a, b) => {
     const error = await runInitia(singleProvider({ blockTimeSec: INITIA_NOW - LIVE_RESERVE_FRESHNESS_SEC - 60, blockHeights: [a, b] })).catch((e: unknown) => e);
-    const { config } = resolveAdapterCoin("initia-wrapper-vault", "iusd-initia");
+    const { config } = loadAdapterCoinFixture("initia-wrapper-vault", "iusd-initia");
     const lastError = toErrorMessage(buildReserveAdapterAttemptChainError(config, error, []));
     expect(lastError).toContain(`conflicting heights ${a} and ${b}`);
     expect(RESERVE_FEED_REVIEWS.find((r) => r.stablecoinId === "iusd-initia")?.errorPrefix).not.toBe(lastError);
@@ -955,7 +958,7 @@ function runWrapper(
   config: LiveReservesConfig,
   network: AdapterNetworkSpec,
 ) {
-  return runAdapter("m0-wrapper-underlying", wrapperCoin(id, config), { network });
+  return runAdapterFn(fetchM0WrapperUnderlyingReserves, "m0-wrapper-underlying", wrapperCoin(id, config), { network });
 }
 
 describe("fetchM0WrapperUnderlyingReserves", () => {
@@ -967,7 +970,7 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
         { chain: "solana", address: "mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp", decimals: 6 },
       ],
     } as StablecoinMeta;
-    const { result } = await runAdapter("m0-wrapper-underlying", coin, {
+    const { result } = await runAdapterFn(fetchM0WrapperUnderlyingReserves, "m0-wrapper-underlying", coin, {
       network: wrapperNetwork({ "https://rpc.example": { supply: 80_000_000_000000n, balance: 81_000_000_000000n } }),
     });
 

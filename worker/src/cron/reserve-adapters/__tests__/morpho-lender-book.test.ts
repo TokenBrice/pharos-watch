@@ -14,8 +14,7 @@ import { accruedMorphoLenderAssets, observeMorphoLenderBook } from "../morpho-le
 import { createReserveAdapterRunner } from "../../reserve-adapter-runner";
 import { createAdapterLatencyCollector } from "../../sync-live-reserves-core";
 import { CONFIGURED_COINS } from "../../sync-live-reserves-shared";
-import { getReserveAdapter } from "../index";
-import { installAdapterNetwork, resolveAdapterCoin, type AdapterNetworkSpec, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import { adapterDefinition, installAdapterNetwork, loadAdapterCoinFixture, type AdapterNetworkSpec, type AdapterRpcValue } from "./adapter-network.test-support";
 
 import * as evmRpc from "../../../lib/evm-rpc";
 import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing";
@@ -49,7 +48,7 @@ function fixture(rows = [market(100n)], assetId = "kpkusdcprime-kpk", mode: "dir
   spec: AdapterNetworkSpec; coin: StablecoinMeta; config: LiveReservesConfig;
   vault: string; rpc: Record<string, AdapterRpcValue>;
 } {
-  const { coin, config } = resolveAdapterCoin("erc4626-single-asset", assetId);
+  const { coin, config } = loadAdapterCoinFixture("erc4626-single-asset", assetId);
   const vault = coin.contracts!.find(row => row.chain === "ethereum")!.address.toLowerCase();
   const total = rows.reduce((sum, row) => sum + row.assets, 0n);
   const metaVault = mode === "nested" ? INNER : vault;
@@ -504,7 +503,7 @@ describe("Morpho NAV-accounted lender-book producer", () => {
       adapterTimeoutMs: limit === "attempt" ? 20_000 : 30_000,
       telemetry: createAdapterLatencyCollector(),
     });
-    const pending = runner(coin, f.config, getReserveAdapter("erc4626-single-asset")!,
+    const pending = runner(coin, f.config, adapterDefinition("erc4626-single-asset", fetchErc4626SingleAssetReserves),
       limit === "run" ? start + 20_000 : undefined);
     const resolved = vi.fn();
     void pending.then(resolved);

@@ -1,3 +1,4 @@
+import { fetchFiddIndependentAssuranceReserves } from "../fidd-independent-assurance";
 import { createHash } from "node:crypto";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { describe, expect, it, afterEach, vi } from "vitest";
@@ -29,16 +30,15 @@ import {
 import { AGORA_INDEPENDENT_ASSURANCE_PROFILE } from "../agora-independent-assurance-profile";
 import { USDPT_INDEPENDENT_ASSURANCE_PROFILE } from "../anchorage-independent-assurance-profile";
 import { AUDD_INDEPENDENT_ASSURANCE_PROFILE as AUDD_PROFILE } from "../audd-independent-assurance-profile";
-import { BRLA_NOTION_PIN as pin, buildBrlaReserveSlices, fetchAndVerifyBrlaPdf, verifyBrlaNotionDiscovery } from "../brla-independent-assurance";
+import { fetchBrlaIndependentAssuranceReserves, BRLA_NOTION_PIN as pin, buildBrlaReserveSlices, fetchAndVerifyBrlaPdf, verifyBrlaNotionDiscovery } from "../brla-independent-assurance";
 import { CADD_INDEPENDENT_ASSURANCE_PROFILE as CADD_PROFILE } from "../cadd-independent-assurance-profile";
 import { collectPdfAnchors } from "../helpers";
 import { fetchUsdaIndependentAssuranceReserves, USDA_INDEPENDENT_ASSURANCE_PROFILE } from "../usda-independent-assurance";
-import { getReserveAdapter } from "../index";
 import type { IndependentAssuranceProfile } from "../independent-assurance-types";
 import { USDGO_INDEPENDENT_ASSURANCE_PROFILE as USDGO_PROFILE } from "../usdgo-transparency";
 import { validateAdapterOutput } from "../validate";
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
-import { expectAdapterWarning, installAdapterNetwork } from "./reserve-adapter.test-support";
+import { adapterDefinition, expectAdapterWarning, installAdapterNetwork } from "./adapter-network.test-support";
 import {
   PDF_BYTES,
   installFetch as installAssuranceFetch,
@@ -329,8 +329,8 @@ describe("independent-assurance manifest framework", () => {
       installAssuranceFetch(testCase.product, testCase.html, options);
       const coin = ACTIVE_STABLECOINS.find((candidate) => candidate.id === testCase.coinId);
       if (!coin?.liveReservesConfig) throw new Error(`missing assurance config for ${testCase.coinId}`);
-      const adapter = getReserveAdapter(testCase.adapter)!;
-      const result = await adapter.fetch(coin, coin.liveReservesConfig, sig());
+      const fetch = testCase.adapter === "fidd-independent-assurance" ? fetchFiddIndependentAssuranceReserves : fetchAdapter;
+      const result = await fetch(coin, coin.liveReservesConfig, sig());
       expect(result.slices.length).toBeGreaterThan(0);
       expect(result.slices.reduce((total, slice) => total + slice.pct, 0)).toBeCloseTo(100, 5);
       expect(result.slices.every((slice) =>
@@ -346,14 +346,14 @@ describe("independent-assurance manifest framework", () => {
         }));
       }
       expect(validateAdapterOutput(result, {
-        adapter,
+        adapter: adapterDefinition(coin.liveReservesConfig.adapter, fetch),
         now: assurance.independentAssuranceSourceTimestamp(reviewed) + 60,
       }).valid).toBe(true);
       expect(result.warnings?.some((warning) => warning.code === "newer-unreviewed-report")).not.toBe(true);
       if (testCase.product === "AUDD") expect(result.warnings?.map(({ code }) => code)).toEqual(["report-rounding-difference"]);
 
       installAssuranceFetch(testCase.product, testCase.newerHtml, options);
-      const newer = await adapter.fetch(coin, coin.liveReservesConfig, sig());
+      const newer = await fetch(coin, coin.liveReservesConfig, sig());
       expect(newer.slices).toEqual(result.slices);
       expect(newer.metadata?.sourceTimestamp).toBe(result.metadata?.sourceTimestamp);
       expect(newer.warnings).toContainEqual(expect.objectContaining({
@@ -611,7 +611,7 @@ describe("independent-assurance manifest framework", () => {
   );
 
   it("keeps stale verified reports out of score-grade state", () => {
-    const adapter = getReserveAdapter("audx-independent-assurance");
+    const adapter = adapterDefinition("audx-independent-assurance");
     const result = validateAdapterOutput(
       { slices: [{ name: "Cash", pct: 100, risk: "very-low" }], metadata: { sourceTimestamp: 1782824340, freshnessMode: "verified" } },
       { adapter: adapter!, now: 1786666166 + 4_000_001 },
@@ -738,7 +738,7 @@ describe("independent-assurance manifest framework", () => {
       const { config, product } = issuerAttestedCoin(coinId);
       expect(config.adapter).toBe("issuer-attested-report");
 
-      const descriptor = getReserveAdapter("issuer-attested-report");
+      const descriptor = adapterDefinition("issuer-attested-report");
       expect(descriptor?.evidenceClass).toBe("static-validated");
       expect(adapters.getLiveReserveAdapterDefinition("issuer-attested-report")?.sourceOriginClass).toBe("issuer-attested");
 
@@ -1130,7 +1130,7 @@ describe("BRLA Notion reviewed discovery", () => {
   const fetchBrlaBook = () => {
     installBrlaFetch();
     const coin = brlaCoin();
-    return getReserveAdapter("brla-independent-assurance")!.fetch(coin, coin.liveReservesConfig!, AbortSignal.timeout(1000));
+    return fetchBrlaIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(1000));
   };
 
   it("admits the reconciled cash-only report through the bound adapter", async () => {

@@ -9,18 +9,18 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type * as OnchainModule from "../onchain";
 import * as onchain from "../onchain";
 import type { OnchainLogEntry } from "../onchain";
-import { adaptM0Collateral, adaptM0OnchainCollateral } from "../m0";
-import { getReserveAdapter } from "../index";
+import { fetchM0Reserves, adaptM0Collateral, adaptM0OnchainCollateral } from "../m0";
 import { validateAdapterOutput } from "../validate";
 import {
-  adapterFixture,
+  adapterDefinition,
+  adapterFnFixture,
   expectedSlice,
   expectWarningEffect,
   expectWarnings,
   installAdapterNetwork,
-  runAdapter,
+  runAdapterFn,
   runAdapterWithFakeTimers,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 
 // The CollateralUpdated scan is the only M0 on-chain fallback step the adapter
 // harness cannot answer (it routes eth_call/block methods only), so it is
@@ -175,7 +175,7 @@ describe("adaptM0Collateral", () => {
     });
 
     expect(result.slices).toEqual([]);
-    const adapter = getReserveAdapter("m0") ?? undefined;
+    const adapter = adapterDefinition("m0");
     const report = validateAdapterOutput(result, { adapter });
     expect(report.valid).toBe(false);
     expect(report.warnings.map((warning) => warning.code)).toContain("empty-slices");
@@ -183,7 +183,7 @@ describe("adaptM0Collateral", () => {
 });
 
 describe("fetchM0Reserves", () => {
-  const runM0 = adapterFixture("m0", "m-m0");
+  const runM0 = adapterFnFixture(fetchM0Reserves, "m0", "m-m0");
 
   it.each(["usdn-noble", "xo-exodus", "usdk-kast"])(
     "rejects gateway collateral as local backing for %s before fetching",
@@ -191,7 +191,7 @@ describe("fetchM0Reserves", () => {
       const network = installAdapterNetwork({});
       await expect(runM0(network, { coin: { id }, ctx: { m0ApiKey: "test-key" } })).rejects.toThrow("extension backing requires its own wrapper observation");
       expect(network.requests).toEqual([]);
-      expect(getReserveAdapter("m0")?.sharedSourceMode).toBe("none");
+      expect(adapterDefinition("m0")?.sharedSourceMode).toBe("none");
     },
   );
 
@@ -333,7 +333,7 @@ describe("adaptM0OnchainCollateral", () => {
         collateralWindowCoverageSec: 216_000,
       },
     });
-    expect(validateAdapterOutput(result, { adapter: getReserveAdapter("m0") ?? undefined, now: ONCHAIN_BLOCK.timestamp }).valid).toBe(true);
+    expect(validateAdapterOutput(result, { adapter: adapterDefinition("m0"), now: ONCHAIN_BLOCK.timestamp }).valid).toBe(true);
   });
 
   it.each([
@@ -384,7 +384,7 @@ describe("fetchM0Reserves on-chain fallback", () => {
       const start = Date.now();
       const timeout = createTimeoutSignal({ timeoutMs: 20_000, timeoutReason: "adapter-timeout" });
       try {
-        const run = await runAdapter("m0", "m-m0", {
+        const run = await runAdapterFn(fetchM0Reserves, "m0", "m-m0", {
           network: {
             ...m0OnchainNetwork(),
             json: { "https://protocol-api.m0.org/graphql": payload },
@@ -435,7 +435,7 @@ describe("fetchM0Reserves on-chain fallback", () => {
   });
 
   it.each([false, true])("handles an incomplete window with indexer failure %s", async (failed) => {
-    const attempt = runAdapter("m0", "m-m0", {
+    const attempt = runAdapterFn(fetchM0Reserves, "m0", "m-m0", {
       network: {
         json: { "https://protocol-api.m0.org/graphql": failed ? {} : STALE_INDEXER_PAYLOAD },
         ...windowNetwork,
@@ -468,7 +468,7 @@ describe("fetchM0Reserves on-chain fallback", () => {
       calls: 1,
     });
 
-    const { result } = await runAdapter("m0", "m-m0", {
+    const { result } = await runAdapterFn(fetchM0Reserves, "m0", "m-m0", {
       network: {
         json: { "https://protocol-api.m0.org/graphql": STALE_INDEXER_PAYLOAD },
         ...windowNetwork,

@@ -1,19 +1,19 @@
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { adaptRiverProtocolInfo } from "../river-protocol-info";
+import { fetchRiverProtocolInfoReserves, adaptRiverProtocolInfo } from "../river-protocol-info";
 import { validateAdapterOutput } from "../validate";
-import { getReserveAdapter } from "../index";
 import type { AdapterContext } from "../types";
 import {
+  adapterDefinition,
   expectedSlice,
   expectAdapterWarning,
   expectValidAdapterOutput,
-  runAdapter,
+  runAdapterFn,
   type AdapterNetworkSpec,
   type AdapterRpcValue,
   expectWarningEffect,
   installAdapterNetwork,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
 import { adaptBtcfi, fetchBtcfiReserves } from "../btcfi";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -22,8 +22,8 @@ import { BTCFI_HANDLER_ROWS, BTCFI_MARKET_ROWS } from "./reserve-adapter-payload
 import { dirname, join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { adaptAxisIssuerClasses } from "../axis-issuer-classes";
-import { adaptAvantReserves, type AvantPayload } from "../avant-reserves-api";
-import { adaptFalconTransparency, type FalconTransparencyResponse } from "../falcon";
+import { fetchAvantReservesApiReserves, adaptAvantReserves, type AvantPayload } from "../avant-reserves-api";
+import { fetchFalconReserves, adaptFalconTransparency, type FalconTransparencyResponse } from "../falcon";
 import { resolveRedemptionCapacity } from "../../../lib/redemption-backstop/capacity";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
 
@@ -129,7 +129,7 @@ function riverNetwork(
 
 /** Real catalog coin, restricted to the ethereum/base/bob contracts under test. */
 function runRiver(network: AdapterNetworkSpec, options: { signal?: AbortSignal; ctx?: AdapterContext } = {}) {
-  return runAdapter("river-protocol-info", "satusd-river", {
+  return runAdapterFn(fetchRiverProtocolInfoReserves, "river-protocol-info", "satusd-river", {
     network,
     nowSec: NOW_SEC,
     coin: {
@@ -231,7 +231,7 @@ describe("adaptRiverProtocolInfo", () => {
       tvlData: [{ timestamp: futureSec, value: 1000 }],
       circulatingData: [{ timestamp: futureSec, value: 500 }],
     });
-    const adapter = getReserveAdapter("river-protocol-info") ?? undefined;
+    const adapter = adapterDefinition("river-protocol-info");
     const report = validateAdapterOutput(result, { adapter });
     expect(report.valid).toBe(false);
   });
@@ -967,7 +967,7 @@ describe("adaptAvantReserves", () => {
   });
 
   it("propagates fetch failures", async () => {
-    await expect(runAdapter("avant-reserves-api", "avusd-avant", {
+    await expect(runAdapterFn(fetchAvantReservesApiReserves, "avant-reserves-api", "avusd-avant", {
       network: { json: { [ENDPOINT]: { status: 503, json: {} } } },
       nowSec: AVANT_NOW_SEC,
     })).rejects.toThrow();
@@ -1119,7 +1119,7 @@ describe("falcon fetch boundary", () => {
   it("rejects an omitted insurance measurement instead of normalizing the remaining book", async () => {
     const payload = falconPayload([{ label: "USDC", ceffu: "100" }], { insurance: "100" });
     Reflect.deleteProperty(payload.usdf!, "insurance_fund");
-    await expect(runAdapter("falcon", "usdf-falcon", {
+    await expect(runAdapterFn(fetchFalconReserves, "falcon", "usdf-falcon", {
       network: { json: { [FALCON_URL]: payload } },
       nowSec: FIXTURE_TIMESTAMP,
     })).rejects.toThrow(/insurance_fund/);
@@ -1128,7 +1128,7 @@ describe("falcon fetch boundary", () => {
   it.each(["0", 0])("accepts explicit measured zero insurance (%s)", async (insurance) => {
     const payload = falconPayload([{ label: "USDC", ceffu: "100" }]);
     payload.usdf!.insurance_fund = insurance;
-    const { result } = await runAdapter("falcon", "usdf-falcon", {
+    const { result } = await runAdapterFn(fetchFalconReserves, "falcon", "usdf-falcon", {
       network: { json: { [FALCON_URL]: payload } },
       nowSec: FIXTURE_TIMESTAMP,
     });

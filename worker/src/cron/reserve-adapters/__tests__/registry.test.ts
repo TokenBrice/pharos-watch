@@ -43,12 +43,20 @@ import { createAdapterIoLimiter, runAdapterIo } from "../../../lib/reserve-obser
 import { getJsonPath } from "../json-path";
 import { buildChainRpcs, DWELLIR_ONLY_REGISTRY_CHAINS } from "../../../lib/chain-registry";
 import { aggregateMultichainErc20Supply, aggregateScopedLiabilitySupply, chainHasRpc, evaluateLiabilityCoverage } from "../multichain-supply";
-import { installAdapterNetwork, makePorCoin } from "./reserve-adapter.test-support";
+import { adapterDefinition, installAdapterNetwork, loadAdapterCoinFixture, makePorCoin } from "./adapter-network.test-support";
 import { buildBucketSlices, compositionPctFromRaw, calculateRawPercentageSumDeviation, slicesFromPercentages, normalizeSlicesWithDiagnostics, normalizeSlices, parsePositiveNumericLike, slicesFromValues, sourceKeySlug, valueUsdFromBigIntPrice, worseRisk } from "../slice-math";
 import { accumulateBucketedExposure, classifyBucketedValues } from "../classification";
 import { catchAndWarn } from "../warnings";
 
 describe("adapter registry completeness", () => {
+  it("keeps direct test fixtures aligned with the assembled catalog and registered policies", () => {
+    const { coin, config } = loadAdapterCoinFixture("tether-transparency", "usdt-tether");
+    expect(coin).toEqual(TRACKED_SOURCE_COINS.find(row => row.id === coin.id));
+    expect(() => loadAdapterCoinFixture("m0", coin.id)).toThrow("no catalog coin");
+    const registered = getReserveAdapter(config.adapter)!;
+    expect(adapterDefinition(config.adapter, registered.fetch)).toMatchObject(registered);
+  });
+
   it("validates active catalog params through each adapter's registered schema", { tags: ["nightly"] }, () => {
     for (const coin of ACTIVE_STABLECOINS) {
       const config = coin.liveReservesConfig;

@@ -1,6 +1,7 @@
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { describe, expect, it } from "vitest";
 import {
+  fetchEthenaReserves,
   adaptEthenaCollateral,
   buildEthenaRedemptionTelemetry,
   ETHENA_BACKING_TOTAL_RECONCILIATION_TOLERANCE,
@@ -9,27 +10,28 @@ import {
   type EthenaCollateralResponse,
   type EthenaMintRedeemReads,
 } from "../ethena";
-import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import {
+  adapterDefinition,
   expectAdapterWarning,
   expectedSlice,
   makeAdapterCoin,
   evaluateAdapterSnapshotAdmission,
   installAdapterNetwork,
-  runAdapter,
+  runAdapterFn,
   expectValidAdapterOutput,
   expectWarnings,
   runAdapterWithFakeTimers,
-} from "./reserve-adapter.test-support";
-import { adaptFlyingTulipFtUsd as adaptDashboard } from "../flying-tulip-ftusd";
+} from "./adapter-network.test-support";
+import { fetchFlyingTulipFtUsdReserves, adaptFlyingTulipFtUsd as adaptDashboard } from "../flying-tulip-ftusd";
 import dashboardCapture from "./fixtures/flying-tulip-ftusd-dashboard-2026-09-30.json";
 import {
+  fetchEthenaWhitelabelReserves,
   adaptEthenaWhitelabel,
   type EthenaWhitelabelPayload,
 } from "../ethena-whitelabel";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { adaptJupUsdData } from "../jupusd";
+import { fetchJupUsdReserves, adaptJupUsdData } from "../jupusd";
 
 function expectWarning(result: ReturnType<typeof adaptEthenaCollateral>, code: string, effect: string) {
   expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect }));
@@ -102,7 +104,7 @@ describe("adaptEthenaCollateral", () => {
         { asset: "Liquid Cash", timestamp: 100, usdAmount: 0 },
       ],
     }, undefined, { timestamp: statusTime, totalBackingAssetsInUsd: 100 }, statusNow);
-    expect(validateAdapterOutput(result, { now: statusNow, adapter: getReserveAdapter("ethena")! }).valid).toBe(offset === 600);
+    expect(validateAdapterOutput(result, { now: statusNow, adapter: adapterDefinition("ethena") }).valid).toBe(offset === 600);
     expect(result.metadata).toMatchObject({
       newestSourceTimestamp: latest, latestRowUpdatedAt: latest, lastUpdatedAt: latest,
       ...(dated ? { sourceTimestampSpreadSec: offset, sourceTimestampCount: 2 } : { freshnessMode: "unverified" }),
@@ -156,7 +158,7 @@ describe("fetchEthenaReserves backing total reconciliation", () => {
 
   const minter = "ethereum:0xe3490297a08d6fc8da46edb7b6142e4f461b62d3";
   function runStatus(timestamp: unknown, totalBackingAssetsInUsd = 100, positions: unknown = cashBook(), token: bigint | null = null) {
-    return runAdapter("ethena", "usde-ethena", {
+    return runAdapterFn(fetchEthenaReserves, "ethena", "usde-ethena", {
       network: {
         json: { [POSITIONS_URL]: positions, [STATUS_URL]: { timestamp, totalBackingAssetsInUsd } },
         rpc: {
@@ -285,7 +287,7 @@ describe("buildEthenaRedemptionTelemetry", () => {
         ...result,
         metadata: { ...result.metadata, redemption: redemption()! },
       },
-      { adapter: getReserveAdapter("ethena") ?? undefined, now: 1 },
+      { adapter: adapterDefinition("ethena"), now: 1 },
     );
 
     expect(validation.valid).toBe(true);
@@ -435,7 +437,7 @@ describe("adaptFlyingTulipFtUsd", () => {
         ],
       },
     });
-    const adapter = getReserveAdapter("flying-tulip-ftusd") ?? undefined;
+    const adapter = adapterDefinition("flying-tulip-ftusd");
     expectValidAdapterOutput("flying-tulip-ftusd", result, { now: 1786311000 });
     expect(adapter?.evidenceClass).toBe("weak-live-probe");
   });
@@ -701,7 +703,7 @@ describe("adaptFlyingTulipFtUsd", () => {
 describe("flying-tulip-ftusd fetch boundary", () => {
   it("fetches the configured dashboard through the shared network harness", async () => {
     const endpoint = "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false";
-    const { result, network } = await runAdapter("flying-tulip-ftusd", "ftusd-flying-tulip", {
+    const { result, network } = await runAdapterFn(fetchFlyingTulipFtUsdReserves, "flying-tulip-ftusd", "ftusd-flying-tulip", {
       network: { json: { [endpoint]: payload() } },
       nowSec: 1_786_311_000,
     });
@@ -863,7 +865,7 @@ describe("adaptEthenaWhitelabel", () => {
 
 describe("fetchEthenaWhitelabelReserves", () => {
   function runWhitelabel(body: unknown) {
-    return runAdapter("ethena-whitelabel", "suiusde-sui", {
+    return runAdapterFn(fetchEthenaWhitelabelReserves, "ethena-whitelabel", "suiusde-sui", {
       network: { json: { [ENDPOINT]: structuredClone(body) } },
       nowSec: NOW_SEC,
     });
@@ -1197,7 +1199,7 @@ describe("fetchJupUsdReserves", () => {
   }
 
   function runJup(input: Parameters<typeof network>[0], options: { validate?: false; signal?: AbortSignal } = {}) {
-    return runAdapter("jupusd", jupCoin(), { network: network(input), nowSec: 1_776_003_600, ...options });
+    return runAdapterFn(fetchJupUsdReserves, "jupusd", jupCoin(), { network: network(input), nowSec: 1_776_003_600, ...options });
   }
 
   function expectOracleUnavailable(result: ReturnType<typeof adaptJupUsdData>) {
@@ -1281,7 +1283,7 @@ describe("fetchJupUsdReserves", () => {
       signal.addEventListener("abort", () => { cancelled++; reject(signal.reason); });
     });
     installAdapterNetwork(network({ data: { status: 404 }, oracle: stall, snapshots: stall }));
-    await expect(getReserveAdapter("jupusd")!.fetch(jupCoin(), makeConfig(), new AbortController().signal))
+    await expect(fetchJupUsdReserves(jupCoin(), makeConfig(), new AbortController().signal))
       .rejects.toThrow("transparency data fetch failed");
     expect(cancelled).toBe(2);
   });

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { adapterFixture, expectedSlice, expectWarningEffect, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import { adapterDefinition, adapterFnFixture, expectedSlice, expectWarningEffect, type AdapterRpcValue } from "./adapter-network.test-support";
 import {
   MAKINA_ASYNC_REDEEMER,
   MAKINA_MACHINE,
@@ -17,8 +17,7 @@ import {
   MAKINA_REVIEWED_IMPLEMENTATION_CODE_HASH,
 } from "./adapter-corpus.test-support";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
-import { getReserveAdapter } from "../index";
-import { adaptMakinaStrategyReserves as adaptReserves, buildMakinaRedemptionMetadata } from "../makina-strategy";
+import { fetchMakinaStrategyReserves, adaptMakinaStrategyReserves as adaptReserves, buildMakinaRedemptionMetadata } from "../makina-strategy";
 import type { AdapterResult } from "../types";
 import { validateAdapterOutput } from "../validate";
 import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
@@ -61,11 +60,11 @@ const REDEMPTION_STATE = {
   implementationRuntimeCodeHash: REVIEWED_IMPLEMENTATION_CODE_HASH,
 };
 
-const runDusd = adapterFixture("makina-strategy", "dusd-dialectic");
+const runDusd = adapterFnFixture(fetchMakinaStrategyReserves, "makina-strategy", "dusd-dialectic");
 const adaptAllocations = (allocations: unknown) => adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
 const adaptStrategy = (strategy: unknown) => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
 const validateMakina = (result: AdapterResult, now?: number) =>
-  validateAdapterOutput(result, { adapter: getReserveAdapter("makina-strategy") ?? undefined, now });
+  validateAdapterOutput(result, { adapter: adapterDefinition("makina-strategy"), now });
 
 function expectTelemetryWithheld(result: AdapterResult, label?: string) {
   expect(result.metadata?.redemption, label).toBeUndefined();
