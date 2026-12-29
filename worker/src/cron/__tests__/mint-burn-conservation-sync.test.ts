@@ -139,7 +139,7 @@ describe("conservation producer publication and cursor fences", () => {
     const quarantined = { ...mintLog(), data: "0x1234", transactionHash: `0x${"e".repeat(64)}`, logIndex: "0x1" };
     const db = mockD1([
       { match: "SELECT value FROM cache", rows: [{ value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry" }) }] },
-      { match: "INSERT INTO cache", rows: [] },
+      { match: "UPDATE cache", rows: [], runMeta: { changes: 1 } },
     ]);
     vi.mocked(fetchAlchemyLogs).mockReset()
       .mockResolvedValueOnce({ logs: [mintLog(), quarantined], complete: true, scannedToBlock: 102, calls: 1, maxDepth: 0 } as never)
