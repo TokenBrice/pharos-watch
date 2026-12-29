@@ -68,7 +68,7 @@ import {
   isPoolBelowReserveFloor,
   type ReadonlyBelowFloorReserveMap,
 } from "./constants";
-import { retainedPoolVolumeSanityRejection, type PoolVolumeMode } from "../../lib/dex-market-primitives/pool-volume-sanity";
+import { retainedPoolVolumeSanityRejection } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { isDeadPool } from "./scoring-helpers";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC, classifyDexPoolVolumeObservation } from "@shared/lib/dex-volume-availability";
@@ -714,8 +714,8 @@ function incrementSkipDimension(
 }
 
 // Exhaustive staged-source → published source-family mapping: adding a staged
-// source without a row fails this record's type. `dl` and `direct_api` rows are
-// this repo's own live-lane write-back, so they map to their own family.
+// source without a row fails this record's type. Legacy `dl` remains in the storage
+// vocabulary for replay. It is excluded by the registry SELECT.
 // D1 may contain other strings. Quarantine them before resolving any views.
 const STAGED_SOURCE_FAMILY: Record<StagedPool["source"], LiquidityPoolSourceFamily> = {
   dl: "dl",
@@ -764,7 +764,7 @@ export async function mergeStagedPools(
   livePriceObservations?: Map<string, DexPriceObs[]>,
   concentratedFeeTiers?: ConcentratedFeeTierIndex,
   evaluatedAtSecOverride?: number,
-  options?: { mode?: PoolVolumeMode; admit?: ReplayPoolAdmission; belowFloorKeys?: ReadonlyBelowFloorReserveMap },
+  options?: { admit?: ReplayPoolAdmission; belowFloorKeys?: ReadonlyBelowFloorReserveMap },
 ): Promise<{
   stagedWriteback: StagedPoolWriteback;
   observedThisRun: Set<string>;
@@ -793,7 +793,7 @@ export async function mergeStagedPools(
                        tvl_usd, volume_24h, quality_multiplier, pool_type, fee_tier, balance_ratio, is_stable,
                        base_token, quote_token, quote_symbol, price_usd, locked_liq_pct,
                        raw_json, discovered_at, refreshed_at
-                FROM dex_pool_registry WHERE refreshed_at >= ?`,
+                FROM dex_pool_registry WHERE refreshed_at >= ? AND source != 'dl'`,
         )
         // Fetch a 60s grace beyond the confidence horizon so rows that have just
         // crossed it surface as stagedPoolConfidence === 0 and are recorded under
@@ -1022,7 +1022,7 @@ export async function mergeStagedPools(
       priceUsd: view.price?.priceUsd ?? (undatedPrice ? null : view.value.priceUsd),
     };
     // The resolver may pair a trusted value row with a price observed by a
-    // different source (e.g. a remembered dl TVL row plus a fresh cg_onchain
+    // different source (e.g. a remembered direct TVL row plus a fresh cg_onchain
     // price). That price keeps the value row's family for pool attribution,
     // but it must never inherit it for price confidence or weight.
     const crossSourcePrice = view.price != null && view.price.source !== view.value.source;
@@ -1120,7 +1120,7 @@ export async function mergeStagedPools(
     const reserveVerified = hasVerifiedRegistryReserves(view.value);
     const largePoolLowVolume =
       retainedPoolVolumeSanityRejection(stagedPool.tvlUsd ?? 0, admittedVolumeUsd, {
-        reserveVerified, mode: replay ? "replay" : options?.mode,
+        reserveVerified,
       }) === "large-pool-low-volume";
     if (
       signatureBeforeChainGate && !chainTradeIndexed &&
@@ -1135,8 +1135,7 @@ export async function mergeStagedPools(
     }
 
     // Extract price observations BEFORE dedup check.
-    // DL yields pools provide pool metrics but never prices; CG/GT staged pools
-    // carry priceUsd. These observations still feed diagnostics and later retained-
+    // Discovery observations still feed diagnostics and later retained-
     // pool price eligibility, but dex_prices is now rebuilt only from the final
     // retained pool set after dedupe and filtering. A dead pool (v6.92) stages
     // no observation: its reserve-seeded price carries no traded evidence. Nor
@@ -1146,7 +1145,7 @@ export async function mergeStagedPools(
     } else if (
       !largePoolLowVolume &&
       // An indexed V3 mark can price its own retained pool. It assumes the
-      // counterparty dollar and cannot supply independent evidence to Yields.
+      // counterparty dollar and cannot corroborate another source independently.
       !(view.price?.source === "direct_api" && view.price.protocol === "uniswap-v3") &&
       priceEligible &&
       stagedPool.priceUsd != null &&
@@ -1172,7 +1171,7 @@ export async function mergeStagedPools(
       feeTier: new Map<string, number>(),
     };
 
-    // DefiLlama Uniswap v3 rows carry opaque ids: a unique exact fee tier names
+    // For Uniswap V3 a unique exact fee tier can identify
     // the pool for this coin; a conflicting or ambiguous tier vetoes every
     // fee-blind derived match while exact-address dedupe still applies.
     const feeTierEvidence = matchConcentratedFeeTier(
@@ -1380,39 +1379,18 @@ export async function mergeStagedPools(
         sameCoinVolumeByTargetKey.get(retainedPoolKey(target.stablecoinId, exactPoolKey)) ??
         physicalCandidate;
       const reading = handedOff?.reading;
-      // DeFiLlama lists a quiet pool with its week and no day. Such a DL row takes
-      // only an in-window zero, which no turnover or size guard can act on. Its
-      // week keeps its own clock, and the pool never takes the dead-pool signature.
-      // Native direct-API pools without 24h volume (e.g. DeDust) are never held to
-      // that DL-only zero restriction and accept any in-window reading (positive or zero).
-      // Rows without a week also require an in-window reading so an expired
-      // (>72h) registry row never overwrites a live pool's clock.
+      // A missing day may use a measured registry reading. Keep the weekly clock independent.
       const priorReading = target.pool.volumeReading;
       const week = priorReading?.volume7dUsd == null ? null : priorReading;
-      const dlWeekOnlyZeroGuard = target.pool.source === "dl" && week != null;
       const measured = reading != null && isMeasuredReading(reading, registryEvaluatedAtSec);
-      const usable = measured && (!dlWeekOnlyZeroGuard || reading.volume24hUsd === 0);
-      if (usable && reading) {
+      if (measured && reading) {
         if (handedOff === physicalCandidate) siblingVolumeHandoffs++;
         const daySource = handedOff && STAGED_SOURCE_FAMILY[handedOff.source];
-        const dayIsDl = daySource === "dl" && target.pool.source !== "dl";
         const weekSource = week?.volume7dSource;
-        const directReading =
-          dayIsDl || weekSource === "dl"
-            ? (priorReading?.directReading ?? (target.pool.source === "direct_api"
-                ? {
-                    volume24hUsd: priorReading?.volume24hUsd ?? null,
-                    volume7dUsd: priorReading?.volume7dUsd ?? null,
-                    observedAtSec: priorReading?.observedAtSec ?? null,
-                    volume7dObservedAtSec: priorReading?.volume7dObservedAtSec,
-                  }
-                : undefined))
-            : undefined;
         target.pool.volumeReading = !week
           ? {
               ...reading,
               ...(daySource && daySource !== target.pool.source ? { volume24hSource: daySource } : {}),
-              ...(directReading ? { directReading } : {}),
             }
           : {
               volume24hUsd: reading.volume24hUsd,
@@ -1421,8 +1399,7 @@ export async function mergeStagedPools(
               volume7dObservedAtSec: week.volume7dObservedAtSec === undefined ? week.observedAtSec : week.volume7dObservedAtSec,
               ...(daySource && daySource !== target.pool.source ? { volume24hSource: daySource } : {}),
               ...(weekSource && weekSource !== target.pool.source ? { volume7dSource: weekSource } : {}),
-              ...(directReading ? { directReading } : {}),
-              ...(reading.deadPoolSignature && !dlWeekOnlyZeroGuard && week.volume7dUsd === 0 ? { deadPoolSignature: true as const } : {}),
+              ...(reading.deadPoolSignature && week.volume7dUsd === 0 ? { deadPoolSignature: true as const } : {}),
             };
         target.pool.volumeUsd1d = reading.volume24hUsd;
         if (fallbackCounters) fallbackCounters.stagedLiveVolumeBackfill++;
@@ -1440,7 +1417,7 @@ export async function mergeStagedPools(
     );
     unreadVolumeCandidates.push({
       // The match key folds TON case, which providers need: queue the live
-      // spelling, or the registry's where DefiLlama itself published lowercase.
+      // spelling, or the registry's when the provider published lowercase.
       poolId: remainingTargets.map((target) => canonicalExitRouteScopedKey(chain, target.pool.poolId))
         .find((id) => id !== exactPoolKey) ?? casedPoolIdByKey.get(exactPoolKey) ?? exactPoolKey,
       chain,

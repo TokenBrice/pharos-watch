@@ -1,6 +1,6 @@
 import type { OnChainRateValue } from "./sources-onchain-rates";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import type { DlPool, ResolvedYieldCandidate, SafetyScoreSnapshot, StablecoinSupplyMapState, YieldResolutionResult } from "./types";
+import type { ResolvedYieldCandidate, SafetyScoreSnapshot, StablecoinSupplyMapState, YieldResolutionResult } from "./types";
 import { isBlockedYieldOpportunitySource } from "../yield-helpers";
 import type { ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
@@ -13,7 +13,6 @@ interface ResolveYieldSourcesParams {
   db: D1Database;
   startSec: number;
   sevenDaysAgoSec: number;
-  dlPools: DlPool[];
   onChainRates: Map<string, OnChainRateValue>;
   safetyScores: Map<string, SafetyScoreSnapshot>;
   safetySnapshotAvailable: boolean;
@@ -38,7 +37,7 @@ export async function resolveYieldSources(params: ResolveYieldSourcesParams): Pr
     supplementalCandidates,
   });
 
-  // Exact pins and supplemental sources obey the same reviewed holds as discovery.
+  // Curated and supplemental sources obey the same reviewed holds.
   trackedResolution.resolved = trackedResolution.resolved.filter(({ id, yield: source }) =>
     !source || !isBlockedYieldOpportunitySource({
       stablecoinId: id,

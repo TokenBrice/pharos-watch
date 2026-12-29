@@ -1,9 +1,6 @@
-import { readFileSync } from "node:fs";
-import { URL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { FROZEN_IDS, PRE_LAUNCH_STABLECOINS, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isActiveStablecoinMeta, isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
-import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import {
   AUTO_LENDING_POOL_MAP,
   AUTO_LENDING_SAFETY_BYPASS_IDS,
@@ -21,8 +18,6 @@ import {
   RATE_DERIVED_CONFIGS,
 } from "../../lib/yield-config/yield-config-rate-sources";
 import { YIELD_ADAPTER_MANIFEST } from "../../lib/yield-config/yield-config";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import {
   DIRECT_PROTOCOL_API_STRATEGIES,
   INTENTIONAL_GAP_REASONS,
@@ -43,25 +38,18 @@ const directProtocolApiIds = new Set(Object.keys(DIRECT_PROTOCOL_API_STRATEGIES)
 const trackedCoinsById = new Map(TRACKED_STABLECOINS.map((coin) => [coin.id, coin] as const));
 
 function hasRuntimeYieldStrategy(stablecoinId: string, navToken: boolean) {
-    return (
-    Boolean(YIELD_POOL_MAP[stablecoinId]) ||
-    Boolean(YIELD_VARIANT_MAP[stablecoinId]) ||
+  return (
     onChainIds.has(stablecoinId) ||
+    CHAINLINK_NAV_YIELD_ENABLED_IDS.has(stablecoinId) ||
     ((navToken || PRICE_DERIVED_FALLBACK_IDS.has(stablecoinId))
       && isPriceDerivedYieldEligible(stablecoinId, INTENTIONAL_GAP_REASONS[stablecoinId])) ||
     rateDerivedIds.has(stablecoinId) ||
-    Boolean(autoLendingPoolsById[stablecoinId]) ||
     directProtocolApiIds.has(stablecoinId) ||
     intentionalGapIds.has(stablecoinId)
   );
 }
 
 describe("yield config registry", () => {
-  it("points operators from the retired sBOLD pool to the reviewed hold", () => {
-    const source = readFileSync(new URL("../../lib/yield-config/yield-config-explicit-pools.ts", import.meta.url), "utf8");
-    expect(source).toMatch(/\/\/ See yield-opportunity-exclusions\.ts for the reviewed sBOLD hold/);
-  });
-
   it("requires reopening evidence for terminal holds and a fortnightly review for temporary holds", () => {
     const terminal = YIELD_OPPORTUNITY_EXCLUSIONS.filter((entry) => entry.disposition === "terminal");
     expect(terminal.flatMap((entry) => entry.projects).sort()).toEqual([
@@ -112,15 +100,11 @@ describe("yield config registry", () => {
       const coin = TRACKED_STABLECOINS.find((entry) => entry.id === config.stablecoinId);
       expect(coin, config.stablecoinId).toBeDefined();
       if (!coin?.flags.yieldBearing) {
-        const variant = YIELD_VARIANT_MAP[config.stablecoinId];
         expect(config.wrapper?.yieldSource).toBeTruthy();
         expect(config.contract).toMatch(/^0x[0-9a-f]{40}$/);
         const asset = coin?.contracts?.find((row) => row.chain === config.chain);
         expect(asset?.address.toLowerCase()).toBe(config.tvlRead?.expectedAssetAddress);
         expect(config.tvlRead).toMatchObject({ kind: "erc4626-total-assets", assetCoinId: config.stablecoinId, decimals: asset?.decimals });
-        if (variant) expect(variant).toMatchObject({
-          variantAddress: config.contract, variantChain: config.chain, yieldSource: config.wrapper?.yieldSource,
-        });
       } else if (config.stablecoinId === "xgld-unitas") {
         // XGLD's reviewed provider is separate from the tracked token; its rate
         // measures XAUt per XGLD, and gold-denominated assets are not USD TVL.
@@ -262,13 +246,10 @@ describe("yield config registry", () => {
       expect(config!.returnDenomination, id).toBe(id === "witry-brix" ? "TRY" : undefined);
       expect(BigInt(config!.inputAmount), id).toBe(10n ** (id === "eearn-ember" ? 6n : 18n));
     }
-    for (const [id] of wave3b) expect(YIELD_POOL_MAP[id], id).toBeUndefined();
-    for (const [id] of pinned) expect(YIELD_POOL_MAP[id], id).toBeDefined();
     // fxSAVE wraps fxSP, an appreciating FxUSDBasePool NAV share (nav() 1.0118 at
     // the same block), so the generic convertToAssets reader would under-report
     // holder return by the fxSP NAV growth. Since 2026-12-07 (block 26574616) the
-    // reviewed no-argument nav() reader supplies the full USD value per share
-    // (1.1350975) and the concentrator pin supplies measured venue TVL.
+    // reviewed no-argument nav() reader supplies the full USD value per share.
     expect(ON_CHAIN_RATE_CONFIGS.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")).toEqual({
       stablecoinId: "fxsave-f-x-protocol",
       chain: "ethereum",
@@ -277,61 +258,12 @@ describe("yield config registry", () => {
       decimals: 18,
       inputAmount: `0x${"0".repeat(64)}`,
     });
-    expect(YIELD_POOL_MAP["fxsave-f-x-protocol"]).toBe("ee0b7069-f8f3-4aa2-a415-728f13e6cc3d");
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")?.strategies
-      .map((strategy) => strategy.kind)).toEqual(expect.arrayContaining(["deterministic-onchain", "native-pool"]));
-  });
-
-  it("pins the reviewed Wave 3B native pools and retires the dead curated pins", () => {
-    // Verified 2026-12-07 against the live yields.llama.fi/pools snapshot: each
-    // UUID's chain, project and symbol match, and its underlying is the tracked
-    // deployment (or the sole deposit asset of a pool named for the facility).
-    const reviewed: Record<string, string> = {
-      "earnusd-lido": "d44f890a-3dcb-5abb-a9bf-8c4e5bb62559",
-      "srusd-reservoir": "402b0554-9525-40af-8703-3c59b0aa863c",
-      "onyc-onre": "7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb",
-      "mf-one-midas": "7d491f26-a03b-4eca-ae2c-e068391b15d3",
-      "mglobal-midas-fasanara": "4e11cab6-afe4-5785-ac9d-cf3b46dc67f7",
-      "mglo-midas-fasanara": "70267deb-6203-537d-b013-c861e063419c",
-      "jtrsy-anemoy": "99181d82-5589-4ae6-b737-594aa11ded9f",
-      "steakusdc-steakhouse-base": "ba68527f-8ec2-4c55-827a-8f4673ae047c",
-      "aa-falconx-mev-capital": "2eb2bdf8-c3e3-5b30-8d49-8d5232294184",
-    };
-    for (const [id, poolId] of Object.entries(reviewed)) expect(YIELD_POOL_MAP[id], id).toBe(poolId);
-    // None of the reviewed pins is shared with another coin's native pin.
-    for (const poolId of Object.values(reviewed)) {
-      expect(Object.values(YIELD_POOL_MAP).filter((pinned) => pinned === poolId)).toHaveLength(1);
-    }
-    // Dead pins retired on 2026-12-07: yoUSD reads deterministically on Base,
-    // Neutrl's PT pool left DeFiLlama, and four wrapper entries were redundant
-    // with a live native pin or a separately tracked wrapper coin.
-    expect(YIELD_POOL_MAP["yousd-yield-optimizer"]).toBeUndefined();
-    expect(YIELD_POOL_MAP["nusd-neutrl"]).toBeUndefined();
-    for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "ftusd-flying-tulip"]) {
-      expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
-    }
-    // Pins on bases that earn nothing unstaked were never dispatched (retired 2026-12-25).
-    for (const id of ["usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "usn-noon"]) expect(YIELD_POOL_MAP[id], id).toBeUndefined();
-    expect(YIELD_POOL_MAP["syzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
-    // Flying Tulip stays non-yield-bearing; Ethereum sftUSD staking publishes via
-    // EXPLICIT_YIELD_SOURCE_POOL_MAP instead of the yield-bearing-only variant loop.
-    expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["ftusd-flying-tulip"]).toEqual([
-      {
-        poolId: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
-        yieldSource: "Flying Tulip staking (sftUSD)",
-        yieldType: "lending-opportunity",
-        expectedProject: "flying-tulip-ftusd",
-        expectedSymbol: "SFTUSD",
-        expectedChain: "ethereum",
-      },
-    ]);
-    expect(TRACKED_STABLECOINS.find((coin) => coin.id === "ftusd-flying-tulip")?.flags.yieldBearing).toBeFalsy();
+      .map((strategy) => strategy.kind)).toEqual(["deterministic-onchain", "price-derived"]);
   });
 
   it("keeps frozen coins out of every curated yield registry", () => {
     for (const id of FROZEN_IDS) {
-      expect(YIELD_POOL_MAP[id], id).toBeUndefined();
-      expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
       expect(ON_CHAIN_RATE_CONFIGS.some((entry) => entry.stablecoinId === id), id).toBe(false);
       expect(RATE_DERIVED_CONFIGS.some((entry) => entry.stablecoinId === id), id).toBe(false);
       expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === id), id).toBeUndefined();
@@ -341,9 +273,7 @@ describe("yield config registry", () => {
   it("requires an active holder, standalone reader or declared non-holder for every source", () => {
     const remaining = new Map<string, string>(Object.entries(NON_HOLDER_YIELD_SOURCES));
     const active = new Set(TRACKED_STABLECOINS.filter(isActiveStablecoinMeta).map(({ id }) => id));
-    for (const id of [...Object.keys(EXPLICIT_YIELD_SOURCE_POOL_MAP), ...Object.keys(AUTO_LENDING_POOL_MAP)]) {
-      expect(active.has(id), id).toBe(true);
-    }
+    expect(Object.keys(AUTO_LENDING_POOL_MAP)).toEqual([]);
     const assertStrategy = (stablecoinId: string, kind: string, sourceKey: string | null, label?: string) => {
       const entry = YIELD_ADAPTER_MANIFEST.find((row) => row.stablecoinId === stablecoinId);
       if (kind !== "intentional-gap" && !activeYieldCoins.some((coin) => coin.id === stablecoinId)) {
@@ -354,9 +284,8 @@ describe("yield config registry", () => {
           expect(STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY).toContainEqual(expect.objectContaining({ stablecoinId, sourceKey }));
           return;
         }
-        if (kind === "deterministic-onchain" || kind === "variant-pool") {
+        if (kind === "deterministic-onchain") {
           expect(owner, key).toBe("standalone-opportunity");
-          if (kind === "variant-pool") expect(YIELD_VARIANT_MAP[stablecoinId].yieldType).toBe("lending-opportunity");
         }
         expect(remaining.delete(key), key).toBe(true);
         return;
@@ -366,8 +295,6 @@ describe("yield config registry", () => {
       expect(matches, stablecoinId).toHaveLength(1);
       expect(matches[0], stablecoinId).toMatchObject({ sourceKey, ...(label ? { label } : {}) });
     };
-    for (const [id, pool] of Object.entries(YIELD_POOL_MAP)) assertStrategy(id, "native-pool", pool);
-    for (const [id, variant] of Object.entries(YIELD_VARIANT_MAP)) assertStrategy(id, "variant-pool", null, variant.variantSymbol);
     for (const id of PRICE_DERIVED_FALLBACK_IDS) assertStrategy(id, "price-derived", "price-derived");
     for (const config of ON_CHAIN_RATE_CONFIGS) {
       assertStrategy(config.stablecoinId, "deterministic-onchain", buildOnChainSourceKey(config.stablecoinId));
@@ -442,14 +369,11 @@ describe("yield config registry", () => {
   it("keeps rejected gross holder-yield pins absent and intentional gaps effective", () => {
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "susd-solayer")?.strategies)
       .toMatchObject([{ kind: "intentional-gap", lifecycleReason: { code: "accrual-ended" } }]);
-    expect(YIELD_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
-    // ff2a68af is the legacy stkGHO Safety Module ($7.8M), not the sGHO vault ($204M).
-    expect(YIELD_POOL_MAP["sgho-aave"]).toBeUndefined();
     // Monthly-epoch NAV feeds (`aa-falconx`, `mglo`, `mglobal`) move only at
     // monthly settlements, so none of them may fall back to 7-45d price-derived swings.
     expect(onChainIds.has("aa-falconx-mev-capital")).toBe(false);
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "aa-falconx-mev-capital")?.strategies
-      .map((strategy) => strategy.kind)).toEqual(["native-pool", "protocol-api"]);
+      .map((strategy) => strategy.kind)).toEqual(["protocol-api"]);
     for (const id of ["aa-falconx-mev-capital", "mglo-midas-fasanara", "mglobal-midas-fasanara"]) {
       expect(isPriceDerivedYieldEligible(id), id).toBe(false);
       expect(
@@ -460,8 +384,7 @@ describe("yield config registry", () => {
       ).toBe(false);
     }
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "earnusd-lido")?.strategies
-      .map((strategy) => strategy.kind)).toEqual(["native-pool", "protocol-api", "price-derived"]);
-    expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
+      .map((strategy) => strategy.kind)).toEqual(["protocol-api", "price-derived"]);
     for (const id of ["stbt-matrixdock", "usdn-smardex"]) {
       expect(INTENTIONAL_GAP_REASONS[id]).toBeUndefined();
       expect(onChainIds.has(id)).toBe(true);
@@ -529,17 +452,6 @@ describe("yield config registry", () => {
       const coin = trackedCoinsById.get(id);
       expect(coin, id).toBeDefined();
       if (YIELD_ADAPTER_LIFECYCLE[id]?.reason?.code === "pre-launch") expect(coin?.status, id).toBe("pre-launch");
-    }
-  });
-
-  it("keeps exact-pool overrides separate from the yield-bearing manifest", () => {
-    const manifestIds = new Set(YIELD_ADAPTER_MANIFEST.map((entry) => entry.stablecoinId));
-    const trackedById = new Map(TRACKED_STABLECOINS.map((coin) => [coin.id, coin]));
-    const nonYieldBearingExplicitPoolIds = Object.keys(EXPLICIT_YIELD_SOURCE_POOL_MAP)
-      .filter((stablecoinId) => !trackedById.get(stablecoinId)?.flags.yieldBearing);
-
-    for (const stablecoinId of nonYieldBearingExplicitPoolIds) {
-      expect(manifestIds.has(stablecoinId), stablecoinId).toBe(false);
     }
   });
 });

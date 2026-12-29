@@ -1,4 +1,8 @@
-import { isLegacyDeterministicOnChainSourceKey, YIELD_HISTORY_IDENTITY_TRANSITIONS } from "../../lib/yield-config/yield-history-identity-transitions";
+import {
+  canonicalizeSourceSwitchIdentity,
+  isLegacyDeterministicOnChainSourceKey,
+  YIELD_HISTORY_IDENTITY_TRANSITIONS,
+} from "../../lib/yield-config/yield-history-identity-transitions";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
 import {
   throwIfAborted,
@@ -138,9 +142,12 @@ export function countSourceSwitchesWithTail(
   };
   for (const row of [...rows].sort((a, b) => a.recorded_at - b.recorded_at)) {
     throwIfAborted(signal);
-    acceptSourceKey(normalizePreviousBestSourceKey(row));
+    acceptSourceKey(canonicalizeSourceSwitchIdentity(row.stablecoin_id, normalizePreviousBestSourceKey(row)));
   }
-  if (tailSourceKey != null) acceptSourceKey(tailSourceKey);
+  if (tailSourceKey != null) {
+    const stablecoinId = rows[0]?.stablecoin_id;
+    acceptSourceKey(stablecoinId ? canonicalizeSourceSwitchIdentity(stablecoinId, tailSourceKey) : tailSourceKey);
+  }
   flushRun();
 
   let switches = 0;

@@ -806,7 +806,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 37,
     summary: "Yield adapter manifest",
     description:
-      "Machine-readable source-list manifest for every yield-bearing asset, including adapter family, exact runtime source key when known, source-key pattern for runtime-resolved or disabled strategies, label, chain/project hints, lifecycle state (with the quarantine reason for reviewed source holds), and methodology version.",
+      "The yield adapter manifest lists `onchain`, `protocol-api`, `rate-derived`, `price-derived`, and `intentional-gap` families and retains `defillama` and `defillama-auto` in its schema for compatibility with older responses. For each yield-bearing asset it provides the runtime source key when known, a key pattern for runtime-resolved or disabled strategies, label, chain and project hints, lifecycle state, any reviewed quarantine reason, and methodology version.",
     tags: ["Yield"],
     responseSchema: "YieldAdapterManifestResponse",
   },

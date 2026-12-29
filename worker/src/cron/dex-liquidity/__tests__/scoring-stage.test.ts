@@ -9,7 +9,6 @@ import {MissingDexLiquidityScoringStageError as MissingStageError, DEX_LIQUIDITY
 } from "../scoring-stage";
 import type { SourcePoolGraph, PoolEntry } from "../types";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { MIN_DL_YIELDS_DISTINCT_POOLS } from "../../../lib/dl-yields-policy";
 import archivedSolidly from "./fixtures/solidly-v2-2026-10-05-archive.json";
 import * as measuredExecutionJoin from "../../measured-execution/join";
 import { computeStablecoinScores } from "../scoring";
@@ -43,7 +42,7 @@ function injectAmbiguousScoringStageCommits(db: D1Database) {const underlying = 
         for (const s of chunks) chunkRunBindings.push([...(binds.get(s as object) ?? [])]);
         if (chunks.length > 0 && ambiguousChunkCommitCount === 0) { ambiguousChunkCommitCount++; throw new Error("D1 DB is overloaded after committed scoring-stage chunk batch"); }
         return res;},}), ambiguousChunkCommits: () => ambiguousChunkCommitCount, ambiguousFinalizationCommits: () => ambiguousFinalizationCommitCount, chunkRunBindings: () => chunkRunBindings,};}
-function makePool(index: number): PoolEntry {const source = index < 3_565 ? "dl" : index < 5_051 ? "direct_api" : "cg_onchain";
+function makePool(index: number): PoolEntry {const source = index < 5_051 ? "direct_api" : "cg_onchain";
   return {poolId: `ethereum:0x${index.toString(16).padStart(40, "0")}`, project: `protocol-${index % 19}`,
     chain: index % 2 === 0 ? "Ethereum" : "Base", tvlUsd: 50_000 + index, symbol: `USD${index % 17}-PAIR${index % 23}`,
     volumeUsd1d: 5_000 + index, volumeUsd7d: 35_000 + index, poolType: index % 3 === 0 ? "stable" : "volatile", source,
@@ -57,7 +56,7 @@ function sourceState(): SourceState {return {
     stablecoinPriceById: new Map([["major", 1.0001], ["minor", 0.9998]]), primaryPriceById: new Map([["major", 1.0001], ["minor", 0.9998], ["soft-only", 0.92]]),
     stablecoinMcapById: new Map([["major", 100_000_000_000], ["minor", 5_000_000]]), protocolTvlCaps: new Map([["curve", 25_000_000_000], ["uniswap", 15_000_000_000]]),
     priceObservations: new Map([["major", [{ price: 1.0001, tvl: 2_000_000, chain: "Ethereum", protocol: "curve" }]], ["minor", []]]),
-    sourceMode: "full", dlYieldsAvailable: true, dlProtocolsAvailable: true, primaryRawPoolCount: 12_345, failedSources: [], criticalSourceFailures: [],
+    sourceMode: "native", dlProtocolsAvailable: true, primaryRawPoolCount: 12_345, failedSources: [], criticalSourceFailures: [],
     fallbackSignals: ["fixture-fallback"], directApiSourceSummary: { circuitEvents: [], sourceWarnings: ["fixture warning"], pagination: [] },};}
 function poolState(totalPools = 7_402): PoolState {const pools = Array.from({ length: totalPools }, (_, index) => makePool(index)), majorCount = Math.min(6_181, totalPools); const metrics = new Map<string, SourcePoolGraph>([["major", populateMetric(initSourcePoolGraph("major", "MAJOR"), pools.slice(0, majorCount))], ["minor", populateMetric(initSourcePoolGraph("minor", "MINOR"), pools.slice(majorCount))],]);
   return {registryEvaluatedAtSec: 1_087, graphApiKeyConfigured: true,
@@ -85,7 +84,7 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
     for (const [x, inG, st, p, want, inv] of [[t, 1, "failed", 0, pr, 0], [t, 1, "measured", 1.08, mm, 0], [adm, 1, "failed", 1, pr, 1], [t, 0, "failed", 1, pr, 0], [t, 0, "measured", 1.08, mm, 0], [t, 0, "hist", 1, pr, 0],] as const) {const g = initSourcePoolGraph(eur, "EURC"), evData = st === "hist"
         ? { byTargetId: new Map(), historicalDeterministicFailuresByStablecoin: new Map([[eur, new Map([[x.poolId, pr]])]]) }
         : { byTargetId: new Map([[x.targetId, { quotedTarget: x, status: st, failureReason: st === "failed" ? pr : null, latestFailureReason: null, profile: null, ...qm, resolution: "latest" as const }]]) };
-      if (inG) g.pools.push({ poolId: x.poolId, project: "uniswap-v3", chain: "ethereum", tvlUsd: 1e6, symbol: "E-U", volumeUsd1d: 1e5, poolType: "uniswap-v3", source: "dl", price: 1, extra: { measuredExecutionTarget: x } });
+      if (inG) g.pools.push({ poolId: x.poolId, project: "uniswap-v3", chain: "ethereum", tvlUsd: 1e6, symbol: "E-U", volumeUsd1d: 1e5, poolType: "uniswap-v3", source: "direct_api", price: 1, extra: { measuredExecutionTarget: x } });
       const spy = vi.spyOn(measuredExecutionJoin, "loadDexMeasuredExecutionJoinEvidence").mockResolvedValue({ ...qm, publishedAt: at, ...evData });
       try {const r = await computeStablecoinScores(db, new Map([[eur, g]]), new Map(), new Map(), at, new Map(), undefined, new Map(), "active", at, new Set(), p ? new Map([[eur, { ...mk, priceUsd: p }]]) : new Map()); const ev = r.diagnostics.routeRemovalEvidence.get(eur)!, ur = (r.scores.get(eur) as typeof cand).exitRouteObservationCoverage?.unsupportedReasons;
         expect([r.measuredTargetInventory.active.length, ev.poolReasons.get(x.poolId), ...hold(ev.poolReasons), inG && !inv ? ur?.[want] : 1]).toEqual([inv, want, null, want, 1]);} finally { spy.mockRestore(); }}});
@@ -121,7 +120,7 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
     expect([...decoded.poolState.metrics.keys()]).toEqual(["major", "minor"]); expect(decoded.poolState.targetEnrichment).toEqual(pool.targetEnrichment); expect(decoded.poolState.priceRefresh).toEqual(pool.priceRefresh); expect(decoded.poolState.graphApiKeyConfigured).toBe(true);
     const originalMajor = pool.metrics.get("major")!, decodedMajor = decoded.poolState.metrics.get("major")!; expect(decodedMajor.pools).toHaveLength(6_181); expect(decodedMajor.pools.every((e, i) => e.poolId === originalMajor.pools[i]?.poolId)).toBe(true); expect(decodedMajor.pools[0]?.candidateFingerprint).toBe(opaquePool.candidateFingerprint);
     expect(Object.keys(decodedMajor)).toEqual(["stablecoinId", "symbol", "pools"]); expectTypeOf<SourcePoolGraph>().toEqualTypeOf<{ stablecoinId: string; symbol: string; pools: PoolEntry[] }>(); const decodedPools = [...decoded.poolState.metrics.values()].flatMap((m) => m.pools); expect(decodedPools).toHaveLength(7_402);
-    expect(decodedPools.filter((e) => e.source === "dl")).toHaveLength(3_565); expect(decodedPools.filter((e) => e.source === "direct_api")).toHaveLength(1_486); expect(decodedPools.filter((e) => e.source === "cg_onchain")).toHaveLength(2_351); const signedIds = (ps: readonly PoolEntry[]) => ps.filter((e) => e.volumeReading?.deadPoolSignature === true).map((e) => e.poolId);
+    expect(decodedPools.filter((e) => e.source === "direct_api")).toHaveLength(5_051); expect(decodedPools.filter((e) => e.source === "cg_onchain")).toHaveLength(2_351); const signedIds = (ps: readonly PoolEntry[]) => ps.filter((e) => e.volumeReading?.deadPoolSignature === true).map((e) => e.poolId);
     const originalPools = [...pool.metrics.values()].flatMap((m) => m.pools); expect(signedIds(decodedPools)).toHaveLength(470); expect(signedIds(decodedPools)).toEqual(signedIds(originalPools));});
   it("preserves multibyte records across a partial encodeInto boundary and enforces exact byte caps", () => {const source = sourceState(); source.stablecoinMcapById = new Map([["boundary-😀-asset", 123]]); const pool = poolState(3), lines = encode(source, pool, MAX_CHUNK_BYTES).flatMap((c) => c.payload.split("\n"));
     const header = lines[0]!, unicodeLine = lines.find((l) => l.includes("😀"))!; const boundaryBytes = textEncoder.encode(header).byteLength + 1 + textEncoder.encode(unicodeLine.slice(0, unicodeLine.indexOf("😀"))).byteLength + 1; expect(boundaryBytes).toBeGreaterThan(textEncoder.encode(unicodeLine).byteLength); const boundaryChunks = encode(source, pool, boundaryBytes);
@@ -173,7 +172,7 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
     expect(injected.chunkRunBindings().every((b) => b.length === 6 && typeof b[2] === "string" && textEncoder.encode(b[2]).byteLength <= MAX_CHUNK_BYTES)).toBe(true); expect(new Set(injected.chunkRunBindings().map((b) => `${String(b[0])}:${String(b[1])}`)).size).toBe(stored.chunkCount); expect(loaded.generationId).toBe(stored.generationId); expect(loaded.poolState.metrics.get("major")?.pools).toHaveLength(40);
     expect(harness.sqlite.prepare("SELECT state, expected_chunk_count, written_chunk_count FROM dex_liquidity_scoring_stages WHERE generation_id = ?").get(stored.generationId)).toEqual({ state: "ready", expected_chunk_count: stored.chunkCount, written_chunk_count: stored.chunkCount });
   });
-  it.each([7, 8, 9, 10])("round-trips closure valuation provenance and rejects an otherwise-ready v%s producer", async (legacy) => {const harness = openDatabase(); const sourceSlotStartedAt = 20_000; const stored = await persistAt(harness.db, sourceSlotStartedAt);
+  it.each([7, 8, 9, 10, 19, 20, 22])("round-trips closure valuation provenance and rejects an otherwise-ready v%s producer", async (legacy) => {const harness = openDatabase(); const sourceSlotStartedAt = 20_000; const stored = await persistAt(harness.db, sourceSlotStartedAt);
     const pool = {...poolState(0), closureValuationRejectedAssetIds: ["cadc-cad-coin"], closureValuationMarketMarks: [["eurc-circle", { priceUsd: 1.13, observedAtSec: 19_980, source: "kraken" }]] as NonNullable<PoolState["closureValuationMarketMarks"]>, closureValuationAssessedAtSec: 20_100,}; const chunks = encode(sourceState(), pool);
     expect(decode(chunks).poolState).toMatchObject({closureValuationRejectedAssetIds: pool.closureValuationRejectedAssetIds, closureValuationMarketMarks: pool.closureValuationMarketMarks, closureValuationAssessedAtSec: 20_100,});
     for (const bad of [-1, 1.5, "x"]) {expect(() => decode(encode(sourceState(), { ...pool, closureValuationAssessedAtSec: bad as number }))).toThrow("invalid closure valuation assessment clock");}
@@ -184,18 +183,20 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
         WHERE generation_id = ? AND chunk_index = 0`,
     ).run(`"schemaVersion":${current}`, `"schemaVersion":${legacy}`, bytesRemoved, stored.generationId).changes).toBe(1);
     harness.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET payload_bytes = payload_bytes - ? WHERE generation_id = ?").run(bytesRemoved, stored.generationId); await expect(loadAt(harness.db, sourceSlotStartedAt, 20_360)).rejects.toThrow(`Unsupported DEX liquidity scoring stage payload version ${legacy}`);});
-  it("accepts affirmative v20 reserve proof only and strips unsupported legacy evidence", () => {
+  const decodeReplay = (chunks: StageChunk[]) => decode(chunks, { allowLegacyReplay: true });
+  it("accepts affirmative v21 reserve proof only and strips unsupported legacy evidence", () => {
     const pool = poolState(3);
     populateMeasuredTargets(pool);
     pool.metrics.get("major")!.pools[0]!.reserveVerified = true;
     const [chunk] = encode(sourceState(), pool);
-    const read = (payload: string) => decode([withPayload(payload)]).poolState.metrics.get("major")!.pools[0]!;
+    const read = (payload: string) => decodeReplay([withPayload(payload)]).poolState.metrics.get("major")!.pools[0]!;
     expect(read(chunk!.payload).reserveVerified).toBe(true);
     for (const value of [false, 1, "true", null, {}]) {
       const malformed = chunk!.payload.replace('"reserveVerified":true', `"reserveVerified":${JSON.stringify(value)}`);
       expect(() => read(malformed)).toThrow(/reserveVerified/);
     }
-    const legacy = chunk!.payload.replace('"schemaVersion":20', '"schemaVersion":19');
+    const legacy = chunk!.payload.replace('"schemaVersion":21', '"schemaVersion":19')
+      .replace('"sourceMode":"native"', '"dlYieldsAvailable":true');
     expect(read(legacy).reserveVerified).toBeUndefined();
     const [header, ...records] = legacy.split("\n");
     for (const kind of ["source-number", "metric", "pool", "target"]) {
@@ -215,7 +216,7 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
       { primaryRawPoolCount: 0 }, { primaryRawPoolCount: -1 }, { primaryRawPoolCount: "1000" },
       { failedSources: ["defillama-yields"] }, { criticalSourceFailures: ["defillama-yields"] },
       { dlYieldsDisabled: true }, { sourceModeReason: "disabled" },
-      { primaryRawPoolCount: MIN_DL_YIELDS_DISTINCT_POOLS - 1 },
+      { primaryRawPoolCount: 1_000 - 1 },
       { sourceModeReason: "http-410" }, { sourceModeReason: "short-payload" },
       { sourceModeReason: "no-usable-tracked-pools" }, { sourceModeReason: "error:TypeError" },
       { fallbackSignals: ["fixture-fallback", "dl-yields-unavailable"] },
@@ -224,8 +225,9 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
     ]) {
       const header = JSON.parse(line!);
       header.schemaVersion = schemaVersion;
+      Object.assign(header.source, { sourceMode: "full", dlYieldsAvailable: true });
       Object.assign(header.source, invalid);
-      expect(() => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source");
+      expect(() => decodeReplay([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source");
     }
     for (const invalid of [
       { registryRowsRead: "3" }, { stagedMergedCount: undefined }, { stagedMergedCount: -2 },
@@ -233,32 +235,50 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
     ]) {
       const header = JSON.parse(line!);
       header.schemaVersion = schemaVersion;
+      Object.assign(header.source, { sourceMode: "full", dlYieldsAvailable: true });
       Object.assign(header.pool, invalid);
-      expect(() => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source counts");
+      expect(() => decodeReplay([withPayload([JSON.stringify(header), ...rest].join("\n"))])).toThrow("invalid source counts");
     }
   });
 
   it.each(["full", "yields-absent", "direct-only"] as const)("round trips v20 %s and derives legacy v19 mode", (sourceMode) => {
     const full = sourceMode === "full";
     const source = { ...sourceState(), sourceMode, dlYieldsAvailable: full,
-      primaryRawPoolCount: full ? MIN_DL_YIELDS_DISTINCT_POOLS : 0,
+      primaryRawPoolCount: full ? 1_000 : 0,
       sourceModeReason: full ? undefined : sourceMode === "direct-only" ? "disabled" : "http-410",
       fallbackSignals: full ? ["fixture-fallback"] : ["dl-yields-unavailable"],
     };
-    const chunks = encode(source, poolState(0));
-    expect(decode(chunks).sourceState.sourceMode).toBe(sourceMode);
-    const [line, ...rest] = chunks[0]!.payload.split("\n");
+    const [line, ...rest] = encode(sourceState(), poolState(0))[0]!.payload.split("\n");
     const header = JSON.parse(line!);
-    expect(header.schemaVersion).toBe(20);
+    expect(header.schemaVersion).toBe(21);
+    expect(header.source.sourceMode).toBe("native");
+    expect(header.source).not.toHaveProperty("dlYieldsAvailable");
+    const read = () => decodeReplay([withPayload([JSON.stringify(header), ...rest].join("\n"))]);
+    header.schemaVersion = 20;
+    Object.assign(header.source, { sourceMode, dlYieldsAvailable: full, primaryRawPoolCount: source.primaryRawPoolCount,
+      sourceModeReason: source.sourceModeReason, fallbackSignals: source.fallbackSignals });
+    const live = () => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))]);
+    expect(live).toThrow(/payload version 20/);
+    expect(read().sourceState.sourceMode).toBe(sourceMode);
     delete header.source.sourceMode;
-    const read = () => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))]);
     expect(read).toThrow("invalid source mode");
     header.schemaVersion = 19;
     header.source.criticalSourceFailures = source.dlYieldsAvailable
       ? ["defillama-protocols"] : ["defillama-yields", "defillama-protocols"];
+    expect(live).toThrow(/payload version 19/);
     expect(read().sourceState).toMatchObject({
       sourceMode: source.dlYieldsAvailable ? "full" : "yields-absent", criticalSourceFailures: ["defillama-protocols"],
     });
+  });
+
+  it("rejects a legacy header or pool relabelled as native", () => {
+    expect(() => encode({ ...sourceState(), sourceMode: "full" }, poolState(0))).toThrow(/Cannot stage legacy/);
+    const [chunk] = encode(sourceState(), poolState(1));
+    for (const value of ['"sourceMode":"full"', '"sourceMode":"native","dlYieldsAvailable":false']) {
+      expect(() => decode([withPayload(chunk!.payload.replace('"sourceMode":"native"', value))])).toThrow(/invalid native/);
+    }
+    expect(() => decode([withPayload(chunk!.payload.replace('"observation":{', '"observation":{"sourceFamily":"dl",'))])).toThrow(/retired price/);
+    expect(() => decode([withPayload(chunk!.payload.replace('"source":"direct_api"', '"source":"dl"'))])).toThrow(/retired pool/);
   });
 
   it("rejects missing chunks, unknown records and lanes, and non-finite values", async () => {const harness = openDatabase(), stored = await persistAt(harness.db, 20_000); harness.sqlite.prepare("DELETE FROM dex_liquidity_scoring_stage_chunks WHERE generation_id = ? AND chunk_index = 0").run(stored.generationId);

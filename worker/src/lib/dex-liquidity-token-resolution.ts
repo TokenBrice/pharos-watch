@@ -74,13 +74,3 @@ export function resolveTrackedStablecoinId(
     lookups,
   );
 }
-
-export function getChainScopedSymbolIds(
-  symbol: string,
-  chain: string,
-  lookups: Pick<SymbolLookups, "symbolToChainScopedIds">,
-): string[] {
-  const normalized = normalizeDexSymbol(symbol);
-  if (!normalized) return [];
-  return lookups.symbolToChainScopedIds.get(normalized)?.get(canonicalExitRouteChain(chain)) ?? [];
-}

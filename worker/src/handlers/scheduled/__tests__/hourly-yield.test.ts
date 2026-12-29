@@ -109,15 +109,7 @@ describe("runHourlyYieldSlot", () => {
       runtime.coingeckoApiKey,
       runtime.env.ETHERSCAN_API_KEY ?? null,
       reportProgress,
-      false,
     );
-  });
-
-  it.each(["true", "1"])("forwards DL_YIELDS_DISABLED=%s to the publisher", async (flag) => {
-    const { runtime } = buildRuntime();
-    runtime.env.DL_YIELDS_DISABLED = flag;
-    await runHourlyYieldSlot(runtime);
-    expect(mocks.syncYieldData.mock.lastCall?.at(-1)).toBe(true);
   });
 
   it("lets the benchmark retry judge its own urgency after a catch-up that ran", async () => {

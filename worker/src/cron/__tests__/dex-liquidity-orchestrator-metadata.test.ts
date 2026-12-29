@@ -15,7 +15,7 @@ import { compactCronMetadataForPersistence, MAX_PERSISTED_CRON_METADATA_BYTES } 
 function metadataParams(): Parameters<typeof buildDexLiquidityCronMetadata>[0] {
   return {
     sourceState: {
-      sourceMode: "full",
+      sourceMode: "native",
       primaryRawPoolCount: 4_000,
       failedSources: [],
       fallbackSignals: [],
@@ -192,11 +192,11 @@ describe("dex liquidity cron metadata", () => {
     });
   }
 
-  it("uses the persistence veto for both reasons when a baseline and Yields are missing", () => {
+  it("uses the persistence veto for both reasons when the baseline and native evidence are missing", () => {
     const params = metadataParams();
     Object.assign(params.persistenceState.persistence, { skipped: true, skippedReason: "required-baseline-read-failed" });
     const analysis = analysisState({ requiredBaselineUnavailable: true });
-    analysis.sourceCoverage.dlYieldsAvailable = false;
+    analysis.sourceCoverage.publicationFloorFailures = ["registry-evidence-missing"];
     const degradedReason = degradedReasonFor(params, analysis);
     expect(buildDexLiquidityCronMetadata({ ...params, degradedReason })).toMatchObject({
       reason: "required-baseline-read-failed", degradedReason: "required-baseline-read-failed",

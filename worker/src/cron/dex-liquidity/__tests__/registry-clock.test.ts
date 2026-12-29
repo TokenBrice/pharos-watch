@@ -88,8 +88,7 @@ function sourceState(): DexLiquidityScoringSourceState {
     stablecoinMcapById: new Map(),
     protocolTvlCaps: new Map(),
     priceObservations: new Map(),
-    sourceMode: "full",
-    dlYieldsAvailable: true,
+    sourceMode: "native",
     dlProtocolsAvailable: true,
     primaryRawPoolCount: 1_000,
     failedSources: [],
@@ -268,7 +267,7 @@ describe("registry read-consumption clock", () => {
   it("preserves a six-hour quote through stage storage and republication", async () => {
     const quoteClock = READ_CLOCK - 6 * 3600;
     const { metrics, result } = await merge([
-      registryRow(2, { source: "dl", tvl_usd: 200_000, volume_24h: 25_000, price_usd: null, refreshed_at: READ_CLOCK }),
+      registryRow(2, { source: "direct_api", tvl_usd: 200_000, volume_24h: 25_000, price_usd: null, refreshed_at: READ_CLOCK }),
       registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000, price_usd: 0.998, refreshed_at: quoteClock }),
     ]);
     const h = openStaged();
@@ -381,7 +380,7 @@ describe("registry read-consumption clock", () => {
     const metrics = new Map([["usdc-circle", {
       stablecoinId: "usdc-circle",
       symbol: "USDC",
-      pools: [makePool({ poolId: target.poolId, chain: target.chain, project: target.protocol, tvlUsd: target.retainedTvlUsd, extra: { measuredExecutionTarget: target } })],
+      pools: [makePool({ source: "direct_api", poolId: target.poolId, chain: target.chain, project: target.protocol, tvlUsd: target.retainedTvlUsd, extra: { measuredExecutionTarget: target } })],
     }]]);
     const stage = poolState(metrics, sourceAt);
     if (receipt !== "omitted") {
@@ -469,7 +468,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
         chain: "Polygon",
         tvlUsd: 100_000,
         price,
-        source: "dl",
+        source: "direct_api",
       }))),
     });
     const [row] = readPublicPriceRows(h.sqlite);
@@ -508,14 +507,14 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
       },
       quoteOverrides: { poolRatioObservedAt: READ_CLOCK - 900, quoteMarkObservedAt: READ_CLOCK - 900, captureEvaluatedAtSec: READ_CLOCK - 100 },
     });
-    const staleCurveDlCopy = makePool({
+    const staleCurveCopy = makePool({
       poolId: staleCurveAddr,
       project: "curve",
       chain: "ethereum",
       tvlUsd: 3_000_000,
       price: 1.21,
       priceObservedAt: READ_CLOCK - 10,
-      source: "dl",
+      source: "direct_api",
     });
     const healthyUniV3 = makePool({
       poolId: "ethereum:0x0000000000000000000000000000000000000003",
@@ -523,7 +522,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
       tvlUsd: 500_000,
       price: 1.23,
       priceObservedAt: READ_CLOCK - 10,
-      source: "dl",
+      source: "direct_api",
     });
     const futureNav = makeClockedCurveNavPool(READ_CLOCK, {
       poolId: "ethereum:0x0000000000000000000000000000000000000099",
@@ -539,12 +538,12 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
         ["stusds-sky", [
           clockedNav,
           verifiedCorr,
-          makePool({ poolId: "ethereum:0x0000000000000000000000000000000000000002", project: "curve", tvlUsd: 1e6, price: 1.09, priceObservedAt: null, source: "dl" }),
+          makePool({ poolId: "ethereum:0x0000000000000000000000000000000000000002", project: "curve", tvlUsd: 1e6, price: 1.09, priceObservedAt: null, source: "direct_api" }),
           healthyUniV3,
           makePool({ poolId: "ethereum:0x0000000000000000000000000000000000000004", project: "uniswap-v4", tvlUsd: 5e5, price: 0.12, priceObservedAt: READ_CLOCK - 10, source: "cg_onchain" }),
         ]],
         // Eligibility/staleness rejection quarantines staleNav + its DL copy while leaving unrelated healthyUniV3 intact.
-        ["sfrxusd-frax", [staleNav, staleCurveDlCopy, healthyUniV3]],
+        ["sfrxusd-frax", [staleNav, staleCurveCopy, healthyUniV3]],
         // Integrity rejection isolates fail-closed and withholds local-clock healthyUniV3.
         ["susde-ethena", [futureNav, healthyUniV3]],
         ["usdc-circle", [makePool({ poolId: "base:0x0000000000000000000000000000000000000005", project: "curve", tvlUsd: 5e6, price: 1, priceObservedAt: READ_CLOCK - 30 })]],
@@ -606,7 +605,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
     const h = openStaged();
     const addr = "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae";
     const clocked = makeClockedCurveNavPool(READ_CLOCK, { poolId: addr, tvlUsd: 2_500_000, price: 1.07, generationId: h.generationId });
-    const dupNonClocked = makePool({ poolId: addr, project: "curve", chain: "ethereum", tvlUsd: 9e6, price: 0.99, priceObservedAt: READ_CLOCK - 10, source: "dl" });
+    const dupNonClocked = makePool({ poolId: addr, project: "curve", chain: "ethereum", tvlUsd: 9e6, price: 0.99, priceObservedAt: READ_CLOCK - 10, source: "direct_api" });
     await publishStusdsPrice(h, [clocked, dupNonClocked]);
     const [row] = readPublicPriceRows(h.sqlite);
     expect(row).toMatchObject({ dex_price_usd: 1.07, source_total_tvl: 2_500_000 });
@@ -635,7 +634,8 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
       price: 1.07,
       quoteOverrides: { blockHash: undefined as unknown as string },
     });
-    const sibling = makePool({ poolId: "base:0x0000000000000000000000000000000000000005", project: "curve", tvlUsd: 5e6, price: 1, priceObservedAt: READ_CLOCK - 30 });
+    malformed.source = "direct_api";
+    const sibling = makePool({ source: "direct_api", poolId: "base:0x0000000000000000000000000000000000000005", project: "curve", tvlUsd: 5e6, price: 1, priceObservedAt: READ_CLOCK - 30 });
     await persistStage(h.db, poolState(new Map([
       ["stusds-sky", { stablecoinId: "stusds-sky", symbol: "stUSDS", pools: [malformed] }],
       ["usdc-circle", { stablecoinId: "usdc-circle", symbol: "USDC", pools: [sibling] }],

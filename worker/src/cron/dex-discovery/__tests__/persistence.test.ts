@@ -447,7 +447,7 @@ describe("discovery persistence D1 retry coverage", () => {
 
     const metrics = new Map();
     const merged = await mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), now, new Map(),
-      undefined, undefined, undefined, undefined, undefined, undefined, now, { mode: "yields-absent" });
+      undefined, undefined, undefined, undefined, undefined, undefined, now);
     expect(merged.mergedCount).toBe(1);
     expect(metrics.get("usdt-tether")?.pools[0]?.reserveVerified).toBe(true);
   });

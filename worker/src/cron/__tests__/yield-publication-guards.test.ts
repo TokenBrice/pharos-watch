@@ -25,7 +25,6 @@ import {
   makeEvaluatedSource as makeSource,
   makePublicationViews,
   makeSafetySnapshotMeta,
-  makeYieldSourceMeta,
 } from "./yield-publication.test-support";
 
 type Source = ReturnType<typeof makeSource>;
@@ -41,7 +40,6 @@ function rankingsFor(evaluatedSources: Source[], selected: Source[]) {
     riskFreeRate: benchmark.rate,
     riskFreeRateMeta: benchmark,
     riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
-    dlPoolsMeta: makeYieldSourceMeta(),
     safetySnapshot: makeSafetySnapshotMeta(),
     medianApy: 4.5,
     startSec,

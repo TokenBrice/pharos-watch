@@ -253,7 +253,7 @@ describe("computeDexLiquidityDriftSummary global counters", () => {
 describe("computeDexLiquidityDriftSummary cohort drops", () => {
   const accepts = (chain: string, baselineValue: number, observedValue: number) => ({
     flag: `chain-tvl-drop:${chain}`, baselineValue, observedValue, acceptsLevel: true as const, retiredStablecoinId: null,
-    reviewedAt: "2026-11-08T11:32:23Z", expiresAt: "2026-11-22T11:32:23Z", evidenceUrls: ["https://yields.llama.fi/pools"], reason: "fixture",
+    reviewedAt: "2026-11-08T11:32:23Z", expiresAt: "2026-11-22T11:32:23Z", evidenceUrls: ["https://api.pharos.watch/api/dex-liquidity"], reason: "fixture",
   });
   const blast = { ...accepts("blast", 9_232_068.94230654, 26_138.05097650291), retiredStablecoinId: "usdb-blast",
     reviewedAt: "2026-11-07T20:31:00Z", expiresAt: "2026-11-21T20:31:00Z" };

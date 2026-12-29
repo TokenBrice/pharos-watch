@@ -1,14 +1,11 @@
-import type { PoolProcessingRejection } from "./pool-rejection-types";
-import type { LlamaPool, PoolEntry, DexPriceObs } from "../../lib/dex-market-primitives/types";
+import type { PoolEntry, DexPriceObs } from "../../lib/dex-market-primitives/types";
 
 export type {
   CurveNavSpotQuoteCandidate,
-  LlamaPool,
   EvmV2ExecutionCandidate,
   CurveStableswapRateInputExecutionCandidate,
   CurveStableswapPlainAdmissionDiagnostic,
   DexPoolVolumeReading,
-  DexPoolDirectVolumeReading,
   PoolEntry,
   PoolMeasurementFlags,
   DexPriceObs,
@@ -191,33 +188,7 @@ export interface CurvePoolEntry {
 
 export type { SymbolLookups } from "../../lib/dex-market-primitives/token-resolution-types";
 
-/** Counts by pool across both lookup phases. Project counts are distinct within each outcome. */
-export interface PoolIdentitySummary {
-  rateLimitedStatus?: 402 | 410 | 429;
-  deferred: number;
-  deferredProjects: number;
-  transport: number;
-  refusal: number;
-  malformed: number;
-  collision: number;
-  unsupportedChain: number;
-}
-
-export interface CurveIdentityAttachment {
-  failedFetchCount: number;
-  unsupportedChain: number;
-  curvePoolCount: number;
-  attachedPoolCount: number;
-  unmatchedPoolCount: number;
-  status: "ok" | "partial" | "unavailable";
-}
-
 export interface DataSources {
-  pools: LlamaPool[];
-  /** Count before tracked-token compaction. Retained for progress and run metadata. */
-  rawPoolCount: number;
-  /** Compaction quarantine carried into the existing scoring-stage quality gate. */
-  poolRejections: PoolProcessingRejection[];
   dexProjects: Set<string>;
   /** Affirmative non-DEX categories from this run's Protocols response; absence is unknown. */
   nonDexProjects?: Set<string>;
@@ -226,13 +197,6 @@ export interface DataSources {
   curvePayloads: (CurveApiPayload | null)[];
   /** Curve chains whose per-chain read returned no payload this run. Empty when the circuit skipped the fan-out. */
   curveFailedChains: string[];
-  /** Exact-address identity attachment summary for Curve rows (`poolsEnriched` + cache). */
-  curveIdentityAttachment?: CurveIdentityAttachment;
-  poolIdentity?: PoolIdentitySummary;
-  /** Non-Curve projects with failed identity reads, excluding collisions and deferrals. */
-  poolIdentityFailedProjects?: string[];
-  graphApiKey: string | null;
-  dlYieldsAvailable: boolean;
   dlProtocolsAvailable: boolean;
 }
 
@@ -247,11 +211,7 @@ export interface CurveLookups {
   belowFloorKeys?: import("./constants").BelowFloorReserveMap;
   nativeCandidates?: import("./native-scoring-pools").NativePoolCandidate[];
   curvePoolMap: Map<string, CurvePoolEntry>;
-  /** Exact-address candidates retained when a coin-set fingerprint is ambiguous. */
-  curvePoolCandidatesByFingerprint: Map<string, CurvePoolEntry[]>;
-  /** Fingerprints with >=1 >=$10k pool and >=1 distinct-address <$10k non-broken sibling. */
-  curveBelowFloorTwinFingerprints: Set<string>;
-  /** Canonical chains whose Curve census quarantined a row or payload; fingerprint joins are unproven there. */
+  /** Chains with quarantined census rows. */
   curveIncompleteCensusChains: Set<string>;
   priceObservations: Map<string, DexPriceObs[]>;
 }

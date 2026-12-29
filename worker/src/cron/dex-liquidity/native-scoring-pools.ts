@@ -48,7 +48,7 @@ export type NativeScoringPool = NativePoolCandidate & {
   volumeReading: DexPoolVolumeReading;
 };
 
-export function nativePoolKey(row: NativePoolCandidate): string {
+function nativePoolKey(row: NativePoolCandidate): string {
   return canonicalExitRouteScopedKey(row.chain, row.physicalId);
 }
 
@@ -163,8 +163,7 @@ export function accumulateNativeScoringPools(input: {
   const accepted: Record<string, number> = {};
   const counted = new Set<string>();
   const context: PoolProcessingContext = {
-    ...input, pools: [], dexProjects: new Set(), curvePoolMap: new Map(), curvePoolCandidatesByFingerprint: new Map(),
-    curveBelowFloorTwinFingerprints: new Set(), uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(),
+    ...input,
     uniV3ExecutionCandidates: new Map(), uniswapV4ExecutionCandidates: new Map(),
   };
   for (const row of input.pools) {
@@ -180,21 +179,16 @@ export function accumulateNativeScoringPools(input: {
         pool: physicalId, project: protocol, chain, symbol: poolSymbols.join(" / "), underlyingTokens: addresses,
         poolMeta: feePips == null ? null : `${feePips / 10_000}%`, tvlUsd,
         volumeUsd1d: volumeReading.volume24hUsd, volumeUsd7d: volumeReading.volume7dUsd,
-        count: 0, apy: null, apyBase: null,
       },
       protocol, matchedIds, poolSymbols, poolType, chainNorm: chain,
-      addrCurveKey: key, fpCurveKey: null, symCurveKey: null,
     };
-    if (row.protocol === "curve") {
-      context.curvePoolMap.set(key, { ...row.curve, tvl: tvlUsd });
-    } else if (row.protocol === "uniswap-v3") {
-      context.uniV3PoolFees.set(key, row.feePips);
+    if (row.protocol === "uniswap-v3") {
       // The factory caches exact indexes per immutable candidate map.
       context.uniV3ExecutionCandidates = new Map([[buildUniV3ExecutionCandidateKey(chain, addresses, row.feePips)!, [row.target]]]);
-    } else {
+    } else if (row.protocol === "uniswap-v4") {
       context.uniswapV4ExecutionCandidates = new Map([[buildUniswapV4ExecutionCandidateKey(chain, addresses, row.feePips)!, [row.target]]]);
     }
-    const enrichment = enrichPoolProtocol(context, identity);
+    const enrichment = enrichPoolProtocol(identity, row.protocol === "curve" ? { ...row.curve, tvl: tvlUsd } : undefined, feePips);
     enrichment.poolMaturityDays = row.creationTs && row.creationTs <= context.measuredTargetCapturedAt
       ? Math.floor((context.measuredTargetCapturedAt - row.creationTs) / DAY_SECONDS) : 0;
     const known = buildPoolIdentity({ chain, protocol, poolAddressOrId: physicalId, tokenAddresses: addresses,
@@ -204,7 +198,7 @@ export function accumulateNativeScoringPools(input: {
       registerKnownPoolExactStablecoin(input.known, known, id);
       registerConcentratedFeeTier(input.fees, id, { ...identity.pool, feePips });
       const capability = buildPoolExecutionCapability(context, identity, enrichment, id);
-      const credited = accumulatePoolMetrics(input.metrics, key, identity, enrichment, capability, id, input.fallbackCounters, row);
+      const credited = accumulatePoolMetrics(input.metrics, key, identity, enrichment, capability, id, row, input.fallbackCounters);
       if (credited && !counted.has(key)) {
         counted.add(key);
         const bucket = `${protocol}:${chain}`;

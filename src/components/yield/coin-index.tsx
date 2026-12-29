@@ -142,8 +142,8 @@ export function YieldCoinIndex() {
 
       <p className="border-t border-border/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:px-5">
         The Pharos Yield Score (PYS) is for informational purposes only and does not constitute
-        financial advice. APY figures blend deterministic on-chain, benchmark-derived, DeFiLlama,
-        and price-derived sources with confidence-aware arbitration. Past yields do not guarantee
+        financial advice. APY figures blend deterministic on-chain, benchmark-derived, protocol-native
+        API, and price-derived sources with confidence-aware arbitration. Past yields do not guarantee
         future returns.
       </p>
     </section>

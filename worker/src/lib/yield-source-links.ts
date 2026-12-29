@@ -1,6 +1,18 @@
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { LENDING_PROTOCOLS } from "./yield-config/yield-config-lending-venues";
-import { YIELD_POOL_MAP } from "./yield-config/yield-config-pools";
+import {
+  RETIRED_NATIVE_YIELD_POOLS,
+  YIELD_HISTORY_IDENTITY_TRANSITIONS,
+  resolveLinkedVariantSourceOwnerId,
+} from "./yield-config/yield-history-identity-transitions";
+
+export { resolveLinkedVariantSourceOwnerId };
+
+const retiredNativeOwners: ReadonlyMap<string, string> = new Map([
+  ...Object.entries(RETIRED_NATIVE_YIELD_POOLS).map(([id, uuid]) => [uuid, id] as const),
+  ...YIELD_HISTORY_IDENTITY_TRANSITIONS.retiredDlToOnChainTransitions.map(({ stablecoinId, fromSourceKey }) =>
+    [fromSourceKey, stablecoinId] as const),
+]);
 
 const APP_LINK_LABEL_PRIORITY = ["App", "Portal", "Earn", "Mint", "Stake", "Dashboard"] as const;
 const FALLBACK_LINK_LABEL_PRIORITY = [...APP_LINK_LABEL_PRIORITY, "Website", "Docs"] as const;
@@ -11,6 +23,8 @@ const POOL_SOURCE_URLS: Record<string, string> = {
   "8b427366-7bfb-4c61-88be-8dc004fdc3da": "https://app.frankencoin.com/savings?chain=ethereum",
   "dac71f4f-7b97-463a-b19f-9796c56c21f1": "https://liquity.app/earn/sbold",
   "5fd328af-4203-471b-bd16-1705c726d926": "https://www.curve.finance/crvusd/ethereum/scrvUSD",
+  "66985a81-9c51-46ca-9977-42b4fe7bc6df": "https://ethena.fi/",
+  "7d89af7a-24c9-4292-aa38-7c71b05fbd6d": "https://yearn.fi/v3/1/0xbe53a109b494e5c9f97b9cd39fe969be68bf6204",
 };
 
 const LENDING_PROTOCOL_SOURCE_URLS: Record<string, string> = Object.fromEntries(
@@ -80,16 +94,6 @@ function pickMetaYieldUrl(stablecoinId: string): string | null {
   return meta.links?.[0]?.url ?? liveDisplay?.url ?? null;
 }
 
-export function resolveLinkedVariantSourceOwnerId(stablecoinId: string, sourceKey: string | null | undefined): string | null {
-  const prefix = "linked-variant:";
-  if (!sourceKey?.startsWith(prefix)) return null;
-
-  const ownerId = sourceKey.slice(prefix.length).split(":", 1)[0]?.trim();
-  if (!ownerId) return null;
-  const ownerMeta = WORKER_TRACKED_META_BY_ID.get(ownerId);
-  return ownerMeta?.variantOf === stablecoinId ? ownerId : null;
-}
-
 // Own-key lookup: slugs and labels are upstream strings, so `constructor` or
 // `__proto__` must not resolve to an inherited Object member.
 function ownValue(map: Record<string, string>, key: string | null | undefined): string | null {
@@ -129,15 +133,13 @@ export function resolveYieldSourceUrl(params: {
     const configuredUrl = POOL_SOURCE_URLS[poolId];
     if (configuredUrl) return configuredUrl;
 
-    // A pinned native pool is the owner's own instrument, so the owner's
-    // configured link is the yield source.
-    if (YIELD_POOL_MAP[ownerId] === poolId) {
-      const nativeUrl = pickMetaYieldUrl(ownerId);
-      if (nativeUrl) return nativeUrl;
+    if (retiredNativeOwners.get(poolId) === ownerId) {
+      const ownerUrl = pickMetaYieldUrl(ownerId);
+      if (ownerUrl) return ownerUrl;
     }
-    // Any other pool is a deposit venue: link the venue's own app, named by the
-    // pool's project before the row label. An unrelated deposit venue must never
-    // inherit an issuer app URL; DeFiLlama is the last resort for an unmapped venue.
+
+    // Historical DeFiLlama pool rows link to the venue's app named by project
+    // or label; an unmapped legacy pool falls back to the historical pool URL.
     return ownValue(VENUE_PROTOCOL_SOURCE_URLS, params.venueProtocol)
       ?? ownValue(LENDING_PROTOCOL_SOURCE_URLS, params.venueProtocol)
       ?? resolveLabelUrl(params.yieldSource)

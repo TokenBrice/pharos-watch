@@ -637,13 +637,6 @@ const ENV_BINDING_DEFINITIONS = [
     },
   },
   {
-    key: "DL_YIELDS_DISABLED",
-    valueType: "string",
-    description: "Set to true or 1 to skip DefiLlama Yields pools and identity requests in DEX, Yield and coverage audits. Protocols stays active.",
-    example: { section: "workerOptional", value: "" },
-    runtimes: { worker: { status: "optional" } },
-  },
-  {
     key: "MINT_BURN_DISABLED_IDS",
     valueType: "string",
     description: "Mint/burn runtime disable list by stablecoin ID or exact configKey (case-insensitive CSV); excludes ingestion and publication after the scheduled run persists policy. Shared coin/chain buckets disable together.",

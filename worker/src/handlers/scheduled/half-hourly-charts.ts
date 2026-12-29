@@ -14,7 +14,6 @@
 import { resolveDdrRepairTaskRunnerConfig } from "../../lib/env";
 import { consumeDexLiquidityScoringStage } from "../../cron/dex-liquidity/orchestrator";
 import {
-  DEX_CURVE_IDENTITY_HOLD_REASON,
   DEX_SCORING_STAGE_PRODUCER_RUNNING_REASON,
   DEX_SCORING_STAGE_READY_WAIT_MS,
   DEX_SCORING_STAGE_VERSION_MISMATCH_REASON,
@@ -39,7 +38,6 @@ import { parseObjectMetadata } from "../../lib/json-metadata";
 import { loadExactDexPublicationGeneration } from "../../lib/report-cards-snapshot";
 import type { CronResult } from "../../lib/cron-logger";
 import { tryParseJson } from "../../lib/json-parse";
-import { dlYieldsDisabled } from "../../lib/dl-yields-policy";
 import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
 
@@ -191,7 +189,6 @@ export function buildHalfHourlyChartsSlotGroups(runtime: ScheduledRuntimeContext
                 (runtime.scheduledTimeMs ?? runtime.slotStartedAt * 1_000)
                 + DEX_SCORING_STAGE_READY_WAIT_MS,
               stageRecovery: {
-                dlYieldsDisabled: dlYieldsDisabled(runtime.env.DL_YIELDS_DISABLED),
                 graphApiKey: runtime.env.GRAPH_API_KEY ?? null,
                 coingeckoApiKey: runtime.coingeckoApiKey,
                 chainRpcs: runtime.chainRpcs,
@@ -273,7 +270,6 @@ export function buildHalfHourlyChartsSlotGroups(runtime: ScheduledRuntimeContext
           && publication.generationId === null
           && publication.skipped
           && (publication.skippedReason === DEX_SCORING_STAGE_PRODUCER_RUNNING_REASON
-            || publication.skippedReason === DEX_CURVE_IDENTITY_HOLD_REASON
             || publication.skippedReason === DEX_SCORING_STAGE_VERSION_MISMATCH_REASON);
         const dexPublicationUnavailable = (
           recovery?: { outcome: string } & Record<string, unknown>,

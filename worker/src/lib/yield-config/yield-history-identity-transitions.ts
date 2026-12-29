@@ -1,7 +1,28 @@
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import {
+  RETIRED_DL_TO_ONCHAIN_TRANSITIONS,
+  RETIRED_NATIVE_YIELD_POOLS,
+  canonicalizeYieldSourceSwitchIdentity,
+  resolveLinkedVariantOwnerId,
+  type RetiredDlToOnChainTransition,
+} from "@shared/lib/yield-history-identity-transitions";
 import { buildOnChainSourceKey } from "../yield-utils";
+
+export { RETIRED_NATIVE_YIELD_POOLS };
+
+export function resolveLinkedVariantSourceOwnerId(stablecoinId: string, sourceKey: string | null | undefined): string | null {
+  return resolveLinkedVariantOwnerId(stablecoinId, sourceKey, (ownerId) => WORKER_TRACKED_META_BY_ID.get(ownerId)?.variantOf);
+}
 
 interface YieldHistoryIdentityTransitions {
   onChainAliases: Array<{ stablecoinId: string; sourceKey: string }>;
+  /**
+   * Retired DeFiLlama pool UUIDs replaced by first-party on-chain readers for
+   * the same underlying yield instrument (#2936 PR 2 / PR 4).
+   * Keeps historical `defillama` rows readable while avoiding false 30-day
+   * source-switch penalties and chart switch markers across the cutover.
+   */
+  retiredDlToOnChainTransitions: readonly RetiredDlToOnChainTransition[];
   legacyCarryForwardBreaks: Array<{ stablecoinId: string; sourceKey: string }>;
   ownershipHandoffs: Record<string, string[]>;
   linkedVariantFalseSwitchRepair: { lookbackDays: number; sql: string };
@@ -11,34 +32,35 @@ export const YIELD_HISTORY_IDENTITY_TRANSITIONS: YieldHistoryIdentityTransitions
   onChainAliases: [
     { stablecoinId: "lusd-liquity", sourceKey: "bprotocol-lqty-only" },
   ],
+  retiredDlToOnChainTransitions: RETIRED_DL_TO_ONCHAIN_TRANSITIONS,
   legacyCarryForwardBreaks: [
     { stablecoinId: "scrvusd-curve", sourceKey: "onchain:scrvusd-curve:scrvusd-current-rate" },
   ],
   ownershipHandoffs: {
     "usde-ethena": [
       buildOnChainSourceKey("usde-ethena"),
-      "66985a81-9c51-46ca-9977-42b4fe7bc6df",
+      RETIRED_NATIVE_YIELD_POOLS["susde-ethena"],
     ],
     "usds-sky": [
       buildOnChainSourceKey("usds-sky"),
-      "d8c4eff5-c8a9-46fc-a888-057c4c668e72",
+      RETIRED_NATIVE_YIELD_POOLS["susds-sky"],
     ],
     "dai-makerdao": [
       buildOnChainSourceKey("dai-makerdao"),
-      "13392973-be6e-4b2f-bce9-4f7dd53d1c3a",
+      RETIRED_NATIVE_YIELD_POOLS["sdai-gnosis"],
     ],
     "frxusd-frax": [
       buildOnChainSourceKey("frxusd-frax"),
-      "42523cca-14b0-44f6-95fb-4781069520a5",
+      RETIRED_NATIVE_YIELD_POOLS["sfrxusd-frax"],
     ],
     "crvusd-curve": [
-      "5fd328af-4203-471b-bd16-1705c726d926",
+      RETIRED_NATIVE_YIELD_POOLS["scrvusd-curve"],
       "onchain:crvusd-curve:scrvusd-current-rate",
     ],
     "avusd-avant": [
       buildOnChainSourceKey("avusd-avant"),
       "2fe112ff-95a5-4ba0-8ee3-a741e6a8f7c9",
-      "c74227a1-e738-4021-bbe1-13363815aecb",
+      RETIRED_NATIVE_YIELD_POOLS["savusd-avant"],
     ],
     "dusd-dtrinity": [
       "defillama-weighted:dtrinity-sdusd",
@@ -51,7 +73,7 @@ export const YIELD_HISTORY_IDENTITY_TRANSITIONS: YieldHistoryIdentityTransitions
     ],
     "iusd-infinifi": [
       buildOnChainSourceKey("iusd-infinifi"),
-      "8fa2e60e-365a-41fc-8d50-fadde5041f94",
+      RETIRED_NATIVE_YIELD_POOLS["siusd-infinifi"],
     ],
   },
   linkedVariantFalseSwitchRepair: {
@@ -93,5 +115,20 @@ export function isLegacyDeterministicOnChainSourceKey(
 ): boolean {
   return YIELD_HISTORY_IDENTITY_TRANSITIONS.onChainAliases.some(
     (alias) => alias.stablecoinId === stablecoinId && alias.sourceKey === sourceKey,
+  );
+}
+
+/**
+ * Maps a retired DeFiLlama UUID to its replacement on-chain source key for
+ * source-switch continuity comparisons without mutating the stored historical key.
+ */
+export function canonicalizeSourceSwitchIdentity(
+  stablecoinId: string,
+  sourceKey: string,
+): string {
+  return canonicalizeYieldSourceSwitchIdentity(
+    stablecoinId,
+    sourceKey,
+    (ownerId) => WORKER_TRACKED_META_BY_ID.get(ownerId)?.variantOf,
   );
 }

@@ -28,7 +28,7 @@ const YIELD_SUPPLEMENTAL_HOURS = CRON_SCHEDULE_CADENCES.fourHourlyYieldSupplemen
 const EFFECTIVE_YIELD_LABEL = `APY + ${PYS_BENCHMARK_SPREAD_WEIGHT * 100}% spread, USD-rebased hurdle`;
 
 const YIELD_OVERVIEW_PARAGRAPH =
-  `Pharos tracks native stablecoin yield plus reviewed lending and structured opportunities, then computes a risk-adjusted ranking through the Pharos Yield Score (PYS). Core rankings publish every ${YIELD_PUBLISH_HOURS} hours; slower supplemental families refresh every ${YIELD_SUPPLEMENTAL_HOURS} hours. Source resolution is identity-first and confidence-weighted, preserves valid alternatives, and keeps quarantined or pre-launch coverage visible without admitting it to the live leaderboard. Published external opportunities must pass source-quality, size, measured venue-TVL, benchmark-freshness, and exposure-identity gates. Opportunity-level risk can affect PYS for that market, but it never rewrites the underlying stablecoin's Safety Score. The typed adapter, allowlist, exact-pool, source-risk, and lifecycle registries own the changing venue and asset inventories.`;
+  `Pharos tracks native stablecoin yield plus reviewed lending and structured opportunities, then computes a risk-adjusted ranking through the Pharos Yield Score (PYS). Core rankings publish every ${YIELD_PUBLISH_HOURS} hours; slower supplemental families refresh every ${YIELD_SUPPLEMENTAL_HOURS} hours. Source resolution is identity-first and confidence-weighted, preserves valid alternatives, and keeps quarantined or pre-launch coverage visible without admitting it to the live leaderboard. Published external opportunities must pass source-quality, size, measured venue-TVL, benchmark-freshness, and exposure-identity gates. Opportunity-level risk can affect PYS for that market, but it never rewrites the underlying stablecoin's Safety Score. The typed adapter, venue-label, source-risk, and lifecycle registries own the changing venue and asset inventories.`;
 
 const YIELD_PIPELINE = {
   desktop: {
@@ -36,8 +36,8 @@ const YIELD_PIPELINE = {
     arrow: { className: "flex items-center text-muted-foreground", symbol: "→", ariaHidden: true },
     stages: [
       { wrapperClassName: "flex flex-col gap-2 flex-1", cards: [
-          { className: "flex-1", title: "Tier 1", subtitle: "Direct on-chain reads" },
-          { className: "flex-1", title: "Tier 2", subtitle: "Curated pools + protocol APIs" },
+          { className: "flex-1", title: "Tier 1", subtitle: "Direct on-chain & NAV reads" },
+          { className: "flex-1", title: "Tier 2.5", subtitle: "Protocol-native APIs & venues" },
           { className: "flex-1", title: "Tier 3 / 4", subtitle: "Price- or rate-derived fallback" },
         ] },
       { cards: [{ className: "w-32 flex shrink-0 flex-col justify-center", title: "Effective Yield", subtitle: EFFECTIVE_YIELD_LABEL }] },
@@ -54,8 +54,8 @@ const YIELD_PIPELINE = {
     arrow: { className: "text-muted-foreground", symbol: "↓", ariaHidden: true },
     stages: [
       { wrapperClassName: "grid grid-cols-3 gap-2 w-full", cards: [
-          { title: "Tier 1", titleClassName: "text-xs text-foreground font-medium", subtitle: "On-chain reads", subtitleClassName: "text-xs text-muted-foreground" },
-          { title: "Tier 2", titleClassName: "text-xs text-foreground font-medium", subtitle: "Curated venues", subtitleClassName: "text-xs text-muted-foreground" },
+          { title: "Tier 1", titleClassName: "text-xs text-foreground font-medium", subtitle: "On-chain & NAV", subtitleClassName: "text-xs text-muted-foreground" },
+          { title: "Tier 2.5", titleClassName: "text-xs text-foreground font-medium", subtitle: "Protocol venues", subtitleClassName: "text-xs text-muted-foreground" },
           { title: "Tier 3 / 4", titleClassName: "text-xs text-foreground font-medium", subtitle: "Fallbacks", subtitleClassName: "text-xs text-muted-foreground" },
         ] },
       { cards: [{ className: "w-full", title: "Effective Yield", subtitle: EFFECTIVE_YIELD_LABEL }] },
@@ -123,7 +123,7 @@ export function YieldIntelligenceMethodologySection() {
                     {
                       label: "Required sources",
                       value:
-                        "Direct on-chain reads, curated DeFiLlama pools, curated protocol-native APIs, rate-derived benchmark inputs, or 7-45d price history",
+                        "Direct on-chain reads, Chainlink NAV oracles, curated protocol-native APIs, rate-derived benchmark inputs, or 7-45d price history",
                     },
                     {
                       label: "Failure behavior",
@@ -136,9 +136,9 @@ export function YieldIntelligenceMethodologySection() {
                 <h3 className="text-foreground font-medium">Adapter manifest</h3>
                 <p>
                   The adapter manifest is the canonical machine-readable source list for every yield-bearing
-                  asset Pharos tracks. It enumerates the deterministic on-chain readers, curated DeFiLlama
-                  pools, protocol-API venues, rate-derived benchmark fallbacks, price-derived NAV
-                  fallbacks, auto-discovery lending overrides, and intentional coverage gaps that feed the
+                  asset Pharos tracks. It enumerates the deterministic on-chain and Chainlink NAV readers,
+                  protocol-API venues, rate-derived benchmark fallbacks, price-derived NAV
+                  fallbacks, and intentional coverage gaps that feed the
                   ranking pipeline, along with each entry&apos;s lifecycle (<code>active</code>, <code>quarantined</code>,{" "}
                   <code>intentional-gap</code>, <code>experimental</code>). The manifest is published at{" "}
                   <Link
@@ -181,23 +181,20 @@ export function YieldIntelligenceMethodologySection() {
                       is measured. They never publish synthetic zero APY; genuine zero and negative returns remain.
                     </li>
                     <li>
-                      <span className="text-foreground">Tier 2 &mdash; DeFiLlama pools</span>: matches the coin to a
-                      DeFiLlama yield pool via static mapping, chain-scoped wrapper rules, and address-first fallback
-                      matching, while explicitly preserving wrapper pools that upstream marks as non-stablecoin when they
-                      are configured as relevant yield sources, allowing exact-pool curated overrides for assets such as
-                      XAUT and Frankencoin Savings for ZCHF, and TVL-weighting exact pool groups when one tracked asset maps
-                      to chain-isolated wrapper vaults. Supplied contradictory addresses fail closed, missing native pins
-                      cannot borrow a generic venue&apos;s APY, and ambiguous same-chain receipts require curated pool identity.
-                      A curated pool whose reward is an eligibility-gated campaign that a general depositor cannot claim
-                      publishes its base APY only
+                      <span className="text-foreground">Tier 2 &mdash; DeFiLlama pools (retired)</span>: live
+                      DefiLlama Yields pool ingestion, static UUID maps, variant pool matching, and auto-lending pool
+                      discovery are retired. Historical rows written under <code>defillama</code> and{" "}
+                      <code>defillama-auto</code> remain readable in per-coin history, and transitions from retired
+                      pool UUIDs to direct on-chain readers do not trigger false source switches
                     </li>
                     <li>
                       <span className="text-foreground">Tier 2.5 &mdash; Protocol-native venues</span>: ingests curated
-                      protocol-owned APIs and protocol-specific on-chain venue readers when the canonical savings path is
-                      not representable as a reliable DeFiLlama pool; these rows stay in the curated tier rather than
-                      inheriting Tier 1 deterministic precedence reserved for native wrapper readers. Royco Dawn senior
-                      and junior tranches publish here as <code>structured-tranche</code>{" "}
-                      rows keyed by <code>royco-dawn:&lt;chainId&gt;:&lt;marketId&gt;:&lt;side&gt;</code>{" "}
+                      protocol-owned APIs and protocol-specific on-chain venue readers (including Morpho REST v0, Aave V3,
+                      Compound V3, Yearn Kong, Beefy, Pendle, Hashnote, Re Protocol, JPMorgan JLTXX, and Hive); these rows
+                      stay in the curated or discovered tier rather than inheriting Tier 1 deterministic precedence reserved
+                      for native wrapper readers. Royco Dawn senior and junior tranches publish here as{" "}
+                      <code>structured-tranche</code> rows keyed by{" "}
+                      <code>royco-dawn:&lt;chainId&gt;:&lt;marketId&gt;:&lt;side&gt;</code>{" "}
                       (the former Midas mMEV NAV-oracle row retired when mMEV was delisted under listing policy 2.0)
                     </li>
                     <li>
@@ -221,42 +218,24 @@ export function YieldIntelligenceMethodologySection() {
                     </li>
                   </ul>
                   <p>
-                    Weighted pool groups use one complete TVL universe for total, base, and reward APY. A missing reward
-                    is zero only when that pool&apos;s base already covers its total; otherwise an unresolved component
-                    stays unavailable without discarding the measured total. Rewards from a small pool are never
-                    attributed to the entire group.
-                  </p>
-                  <p>
                     Deterministic and curated paths can all contribute rows, then a confidence-weighted arbitration layer
                     chooses the best row. Divergent discovered or fallback sources can be demoted or rejected when an
                     eligible canonical source disagrees materially; rejected evidence cannot veto a fresh source.
                     Protocol-native lending venues do not outrank native wrapper yields merely by querying on-chain state.
                     Evidence quality precedes confidence; fixed-yield alternatives are demoted before those comparisons.
-                    A non-rejected curated explicit pool takes precedence over auto-discovered candidates of the same asset
-                    and yield type, including an incumbent; discovery remains available as an alternative.
                     Within a tied tier, risk-adjusted utility is compared when either source has an operator-provided
                     penalty, otherwise APY and TVL break ties. Resolv / USR-linked lending-opportunity venues
                     are excluded from publication entirely. Published <code>lending-opportunity</code>,{" "}
                     <code>fixed-yield</code>, and <code>structured-tranche</code> rows must also pass a final
-                    resolve-stage measured venue-TVL gate after tracked, explicit, auto-discovered, supplemental, and
+                    measured venue-TVL check after tracked, supplemental, and
                     linked-variant candidates are assembled. <code>sourceTvlUsd</code> must clear the higher of the
                     chain floor or 0.1% of current tracked supply; null or non-finite TVL fails closed, and
                     structured-tranche floors augment Royco&apos;s bespoke market/vault floors. The supply-relative floor
                     applies to every peg currency, including GOLD/SILVER, because tracked supply is USD-denominated.
                     Discovery needs a valid supply publication no more than 30 minutes old to apply that floor.
-                    Holder-versus-deposit typing is assigned before this gate. Curated receipt sources retain holder yield;
-                    auto-discovered pools remain lending opportunities because symbol and deployment matches do not
-                    establish receipt ownership. A base-symbol fallback that resolves to an authored lending venue is
-                    skipped: a deposit market is neither the coin&apos;s own yield nor a venue opportunity until lending
-                    discovery admits it under its own rules. An issuer&apos;s own pool in such a project must be pinned,
-                    and a skipped pool does not suppress the coin&apos;s price-derived fallback. A parent-token projection
-                    is a deposit opportunity, not passive yield on plain holdings.
-                    An underlying-address match alone identifies the deposit asset, not ownership of a differently named
-                    receipt: native fallback also requires the tracked instrument&apos;s exact symbol, so Royco&apos;s
-                    senior tranche is not promoted into apyUSD holder yield. ZCHF&apos;s Frankencoin Savings row likewise
-                    requires a savings deposit; the curated Ethereum venue wins over auto-discovered Gnosis, which stays
-                    an alternative. Third-party opportunities stay with the asset that owns the venue, and explicit
-                    lending overrides publish only for active assets.
+                    Pharos distinguishes earnings on a receipt token from the return available to someone who deposits
+                    its underlying asset. For example, holding apyUSD alone does not earn the return on a Royco senior
+                    tranche. Earning the Frankencoin Savings rate likewise requires depositing ZCHF.
                   </p>
                   <p>
                     Yield-bearing coverage is now explicitly inventoried per asset. If no reliable runtime source exists,
@@ -288,7 +267,7 @@ export function YieldIntelligenceMethodologySection() {
                     When the coin itself earns the yield, its TVL is the coin&apos;s full published supply on all chains.
                     It is blank when that supply is unavailable, and rates inferred from the coin&apos;s price show none.
                     For a lending market, stability pool or other deposit, TVL is what the venue holds: a vault&apos;s own
-                    assets at their observed USD price, or a curated pool&apos;s size when that read is unavailable. The yBOLD rate is the 7-day return
+                    assets at their observed USD price. An unavailable measurement stays blank. The yBOLD rate is the 7-day return
                     of staked yBOLD (ysyBOLD), and its score uses Yearn&apos;s 30-day return; unstaked yBOLD earns 0%.
                   </p>
                   <p>{YIELD_REVIEWED_HOLD_DESCRIPTION}</p>
@@ -405,8 +384,8 @@ export function YieldIntelligenceMethodologySection() {
                       market-risk evidence is supplied; stale source and benchmark evidence remains PYS NR
                     </li>
                     <li>
-                      Some DeFiLlama and protocol-native surfaces still depend on upstream asset metadata completeness; the
-                      resolver now drops ambiguous candidates rather than guessing across duplicate symbols
+                      Some protocol-native surfaces still depend on upstream asset metadata completeness; the
+                      resolver drops ambiguous candidates rather than guessing across duplicate symbols
                     </li>
                     <li>
                       The LUSD B.Protocol Stability Pool row is conservative by design: it includes projected LQTY

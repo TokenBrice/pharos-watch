@@ -45,7 +45,7 @@ function factoryInput(protocol: "uniswap-v3" | "uniswap-v4", pool: string): Retu
     },
     identity: {
       ...input.identity, protocol, chainNorm: "ethereum",
-      pool: { pool, chain: "Ethereum", project: protocol, symbol: "USDC-USDT", poolMeta: "0.01%", tvlUsd: 1_000_000, volumeUsd1d: 1, volumeUsd7d: 1, stablecoin: true, underlyingTokens: [TOKEN0, TOKEN1], apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "single", count: 2 },
+      pool: { pool, chain: "Ethereum", project: protocol, symbol: "USDC-USDT", poolMeta: "0.01%", tvlUsd: 1_000_000, volumeUsd1d: 1, volumeUsd7d: 1, underlyingTokens: [TOKEN0, TOKEN1] },
     },
     enrichment: { ...input.enrichment, rawContribTvl: 1_000_000 },
   };

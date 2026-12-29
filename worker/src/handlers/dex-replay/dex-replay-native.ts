@@ -197,7 +197,7 @@ export function createFullDirectReplayInjector(graphApiKey: string | null): Full
       notes.push(`${protocol} supplied ${rows.length} bounded pools, ${days} daily readings and ${weeks} complete weeks at the volume cutoff.`);
     }
     const memo = createIndependentTokenPriceMemo();
-    for (const adapter of buildDexDirectApiFetchers({ db, graphApiKey, ...lookups, stablecoinPriceById, mode: "replay" })) {
+    for (const adapter of buildDexDirectApiFetchers({ db, graphApiKey, ...lookups, stablecoinPriceById })) {
       if (!["fluid", "ton-dex", "meteora"].includes(adapter.normalizedProtocol)) continue;
       const timeout = AbortSignal.timeout(60_000);
       const providerSignal = signal ? AbortSignal.any([timeout, signal]) : timeout;

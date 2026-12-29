@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  withReviewedQuoterV2SourcePoolIdentity,
   buildDexPriceObservationIdentity,
   buildConcentratedFeeTierPairKey,
   buildPoolIdentity,
-  buildPrimaryPoolKey,
   clearKnownPoolIdentityIndex,
   countPoolIdentityKeys,
   createKnownPoolIdentityIndex,
-  createPrimaryPoolObservationIndex,
   getIdentityDedupReason,
   createConcentratedFeeTierIndex,
   matchConcentratedFeeTier,
@@ -17,61 +14,9 @@ import {
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
 } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
-import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
-import type { LlamaPool, SymbolLookups } from "../types";
 import { buildChainAddressKey, resolveStablecoinToken } from "../../../lib/dex-liquidity-token-resolution";
-import { resolveLlamaPoolStablecoinMatches } from "../pool-match-resolution";
 
-describe("reviewed shadow QuoterV2 source aliases", () => {
-  it.each(QUOTER_V2_REVIEWED_SHADOW_POOLS)("binds only the reviewed $chain provider UUID and exact token set", (policy) => {
-    const pool = {
-      pool: policy.defillamaPoolId, chain: policy.chain, project: policy.protocol,
-      underlyingTokens: policy.poolTokens.map((token) => token.address).reverse(),
-      tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%",
-    } as LlamaPool;
-    const resolved = withReviewedQuoterV2SourcePoolIdentity(pool);
-    expect(resolved).toMatchObject({ pool: policy.poolAddress, tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%" });
-    expect(pool.pool).toBe(policy.defillamaPoolId);
-  });
-
-  const REVIEWED_ALIAS = QUOTER_V2_REVIEWED_SHADOW_POOLS[0], [ALIAS_TOKEN] = REVIEWED_ALIAS.poolTokens.map((token) => token.address as string);
-  it("invalidates the provider UUID and the physical pool independently for a rejected alias", () => {
-    const { chain, protocol: project, poolAddress, defillamaPoolId: pool } = REVIEWED_ALIAS;
-    const row = { chain, project, pool } as LlamaPool;
-    const index = createPrimaryPoolObservationIndex();
-    const provider = index.observe(row);
-    index.invalidate(row, poolAddress);
-    expect(index.conflicts(provider)).toBe(true);
-    expect(index.conflicts(index.observe({ ...row, pool: poolAddress }))).toBe(true);
-  });
-
-  it.each([
-    { pool: "unreviewed-provider-uuid" }, { chain: "ethereum" }, { project: "pancakeswap" }, { underlyingTokens: null },
-    { underlyingTokens: ["0x0000000000000000000000000000000000000001", REVIEWED_ALIAS.poolTokens[1]!.address] }, { underlyingTokens: [ALIAS_TOKEN, ALIAS_TOKEN] },
-    { pool: undefined }, { pool: 123 }, { chain: undefined }, { chain: 123 }, { project: undefined }, { project: 123 },
-    { underlyingTokens: undefined }, { underlyingTokens: { length: 2 } }, { underlyingTokens: [null, null] },
-  ])("refuses a mismatched, incomplete or malformed alias input: %j", (overrides) => {
-    const pool = {
-      pool: REVIEWED_ALIAS.defillamaPoolId, chain: REVIEWED_ALIAS.chain, project: REVIEWED_ALIAS.protocol,
-      underlyingTokens: REVIEWED_ALIAS.poolTokens.map((token) => token.address), tvlUsd: 123_456, ...overrides,
-    } as LlamaPool;
-    expect(withReviewedQuoterV2SourcePoolIdentity(pool)).toBe(pool);
-  });
-
-  it("keeps opaque provider deployments distinct without claiming exact physical identity", () => {
-    const first = "10000000-0000-4000-8000-000000000000";
-    const second = "20000000-0000-4000-8000-000000000000";
-    expect(buildPrimaryPoolKey("Ethereum", first, "uniswap-v3")).toBe(`ethereum:defillama:${first}`);
-    expect(buildPrimaryPoolKey("ethereum", first, "uniswap-v3")).not.toBe(buildPrimaryPoolKey("ethereum", second, "uniswap-v3"));
-    expect(buildPrimaryPoolKey("ethereum", first, "uniswap-v3")).not.toBe(buildPrimaryPoolKey("base", first, "uniswap-v3"));
-    expect(buildPrimaryPoolKey("ethereum", "OpaqueCase", "curve")).not.toBe(buildPrimaryPoolKey("ethereum", "opaquecase", "curve"));
-    const physical = "0xabc0000000000000000000000000000000000000";
-    expect(buildPrimaryPoolKey("ethereum", first, "curve", physical)).toBe(`ethereum:${physical}`);
-    expect(buildPoolIdentity({ chain: "ethereum", protocol: "curve",
-      poolAddressOrId: buildPrimaryPoolKey("ethereum", first, "curve"), tokenAddresses: [],
-    }).exactPoolKey).toBeNull();
-  });
-
+describe("pool identity", () => {
   it("releases every identity collection after the dedup phase", () => {
     const known = createKnownPoolIdentityIndex();
     known.exactKeys.add("ethereum:0xpool");
@@ -449,56 +394,5 @@ describe("DEX token identity resolution", () => {
         ["ethereum", ["first", "second"]], ["base", ["other-chain-owner"]],
       ])]]),
     })).toEqual({ status: "ambiguous" });
-  });
-});
-
-function makePool(overrides: Partial<LlamaPool>): LlamaPool {
-  return {
-    pool: "0xpool",
-    chain: "Ethereum",
-    project: "curve",
-    symbol: "USDC-USDT",
-    tvlUsd: 1_000_000,
-    volumeUsd1d: 100_000,
-    volumeUsd7d: 700_000,
-    stablecoin: true,
-    underlyingTokens: null,
-    apyBase: null,
-    apyReward: null,
-    apy: 0,
-    sigma: 0,
-    exposure: "multi",
-    count: 365,
-    ...overrides,
-  };
-}
-
-function makeLookups(): Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds"> {
-  return {
-    chainAddressToId: new Map([
-      ["ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usd-coin"],
-      ["ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7", "tether"],
-      ["base:0xbaseusdc", "usd-coin"],
-    ]),
-    symbolToChainScopedIds: new Map([
-      ["USDC", new Map([["ethereum", ["usd-coin"]], ["base", ["usd-coin"]]])],
-      ["USDT", new Map([["ethereum", ["tether"]]])],
-      ["USD", new Map([["ethereum", ["usd-coin", "tether"]]])],
-    ]),
-  };
-}
-
-describe("resolveLlamaPoolStablecoinMatches", () => {
-  it.each<[string, Partial<LlamaPool>, boolean, string[]]>([
-    ["matches stablecoins by chain-scoped underlying token address", { underlyingTokens: ["0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "0xdAC17F958D2ee523a2206206994597C13D831ec7"] }, true, ["tether", "usd-coin"]],
-    ["does not fall back to symbols when upstream supplied usable addresses", { symbol: "USDC", underlyingTokens: ["0x0000000000000000000000000000000000000000"] }, true, []],
-    ["falls back to a unique chain-scoped symbol when no usable addresses are present", { symbol: "USDC" }, false, ["usd-coin"]],
-    ["treats blank underlying token values as absent", { symbol: "USDT", underlyingTokens: ["", "   "] }, false, ["tether"]],
-    ["skips ambiguous chain-scoped symbols", { symbol: "USD" }, false, []],
-  ])("%s", (_name, overrides, hasUnderlyingTokenAddresses, matchedIds) => {
-    const pool = makePool(overrides), result = resolveLlamaPoolStablecoinMatches(pool, makeLookups());
-    expect(result.hasUnderlyingTokenAddresses).toBe(hasUnderlyingTokenAddresses);
-    expect([...result.matchedIds].sort()).toEqual(matchedIds);
-    expect(result.poolSymbols).toEqual(pool.symbol.split("-"));
   });
 });

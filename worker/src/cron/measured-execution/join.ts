@@ -395,7 +395,7 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       symbol: `${profile.tokenIn.symbol}-${measuredProfiles.map((candidate) => candidate.tokenOut.symbol).join("/")}`,
       volumeUsd1d: 0,
       poolType: "curve-stableswap-measured-retained",
-      source: "dl",
+      source: "direct_api",
       price: profile.tokenIn.referencePriceUsd,
       extra: {
         measuredExecutionTargets: targets,

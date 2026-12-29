@@ -613,7 +613,7 @@ describe("fetchCurveScrvusdCurrentRateSource", () => {
     stubScrvusdRpc({ ...BASE_WORDS, "0x2d632692": 1776150466n });
     const result = await fetchCurveScrvusdCurrentRateSource(1775891171, undefined, TEST_CHAIN_RPCS, prices("crvusd-curve"));
     expect(result).toEqual(expect.objectContaining({
-      apyReward: null, sourcePool: "5fd328af-4203-471b-bd16-1705c726d926", dataSource: "onchain",
+      apyReward: null, sourcePool: "0x0655977FEb2f289A4aB78af67BAB0d17aAb84367", dataSource: "onchain",
       exchangeRate: null, sourceKey: "onchain:scrvusd-curve:scrvusd-current-rate",
       sourceObservedAt: 1775891171, comparisonAnchorObservedAt: null,
       yieldSource: "Curve Savings (scrvUSD)", yieldType: "governance-set",

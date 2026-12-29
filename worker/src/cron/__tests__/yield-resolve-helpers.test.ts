@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { deriveOnChainRateObservation } from "../yield-sync/resolve-returns";
-import { enforceExternalOpportunityTvlEligibility, getLendingOpportunityAbsoluteTvlFloor, getRequiredLendingOpportunityTvlUsd, scanForNewVariants } from "../yield-sync/resolve-pools";
-import type { DlPool, ResolvedYield, ResolvedYieldEntry } from "../yield-sync/types";
+import { enforceExternalOpportunityTvlEligibility, getLendingOpportunityAbsoluteTvlFloor, getRequiredLendingOpportunityTvlUsd } from "../yield-sync/resolve-pools";
+import type { ResolvedYield, ResolvedYieldEntry } from "../yield-sync/types";
 import type { YieldType } from "@shared/types/yield-vocabulary";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
 
 const yieldSource = (yieldType: YieldType, sourceKey: string, sourceTvlUsd: number | null) => ({
   yieldType,
@@ -202,33 +201,5 @@ describe("enforceExternalOpportunityTvlEligibility", () => {
       "protocol-api:native",
     ]);
     expect(resolved.some((entry) => entry.id === "thin-only")).toBe(false);
-  });
-});
-
-describe("scanForNewVariants", () => {
-  const knownVariants = new Set(["SUSDE", "SDAI", "SUSDS"]);
-
-  it("requires minimum TVL to avoid noise", () => {
-    const pools: DlPool[] = [{
-      pool: "tiny", chain: "Ethereum", project: "unknown",
-      symbol: "sUSDC", tvlUsd: 1_000, apy: 10, apyBase: 10,
-      apyReward: null, apyMean30d: 10, stablecoin: false,
-      exposure: "single", underlyingTokens: null,
-    }];
-    const trackedSymbols = new Set(["USDC"]);
-    const results = scanForNewVariants(pools, trackedSymbols, knownVariants);
-    expect(results).toEqual([]);
-  });
-
-  it("discovers suffix variants at the TVL boundary and deduplicates mixed case", () => {
-    // C20 — the duplicate that survives is the deepest pool, not DeFiLlama's first row.
-    const results = scanForNewVariants([
-      makeDlYieldPool({ pool: "smaller", symbol: "USDCEarn", tvlUsd: 500_000 }),
-      makeDlYieldPool({ pool: "larger", symbol: "usdceARN", tvlUsd: 900_000 }),
-    ], new Set(["USDC"]), knownVariants);
-    expect(results).toEqual([{
-      baseSymbol: "USDC", variantSymbol: "usdceARN", poolId: "larger",
-      chain: "Ethereum", project: "maker", tvlUsd: 900_000, apy: 5,
-    }]);
   });
 });

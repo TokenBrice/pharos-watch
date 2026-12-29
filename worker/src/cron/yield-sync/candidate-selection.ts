@@ -7,12 +7,16 @@ import {
   PYS_MAX_SOURCE_RISK_PENALTY,
   type PysSourceRiskPenaltyInput,
 } from "@shared/lib/yield-scoring";
-import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
-import { isRealSourceSwitch } from "../../lib/yield-history-ownership-handoffs";
+import { isRealSourceSwitch, LEGACY_BEST_YIELD_SOURCE_KEY } from "../../lib/yield-history-ownership-handoffs";
 import { countSourceSwitchesWithTail } from "./history-evidence";
 import { type YieldHistorySnapshotRow } from "./history-repository";
 import type { ConfidenceTier, EvaluatedYieldSource } from "./types";
 import { resolvePenaltyOrderingFields, resolvePenaltyDerivedFields } from "./candidate-scoring";
+
+/** These quotes corroborate a tracked vault and cannot win or count as alternate coverage. */
+export const MORPHO_COMPARISON_KEY_BY_COIN: ReadonlyMap<string, string> = new Map(
+  Object.values(MORPHO_NET_YIELD_SOURCES).map(({ stablecoinId, supplementalSourceKey }) => [stablecoinId, supplementalSourceKey]),
+);
 
 export function getConfidencePriority(tier: ConfidenceTier): number {
   switch (tier) {
@@ -148,12 +152,12 @@ export function selectYieldSourceGroup(params: {
   safetySnapshotUnavailable: boolean;
   usdBenchmarkRate: number | null;
 }): YieldSourceGroupSelectionResult {
-  const morphoSource = Object.values(MORPHO_NET_YIELD_SOURCES).find((source) => source.stablecoinId === params.stablecoinId);
+  const comparisonKey = MORPHO_COMPARISON_KEY_BY_COIN.get(params.stablecoinId);
   let canonicalReference: EvaluatedYieldSource | undefined;
   for (const candidate of params.provisional) {
     if (candidate.rejected || candidate.confidenceTier === "discovered" ||
         EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(candidate.yieldType) ||
-        candidate.sourceKey === morphoSource?.corroboratingPoolId) continue;
+        candidate.sourceKey === comparisonKey) continue;
     if (!canonicalReference || compareCandidates(candidate, canonicalReference) < 0) {
       canonicalReference = candidate;
     }
@@ -210,9 +214,10 @@ export function selectYieldSourceGroup(params: {
   candidates.push(...params.finalizedProjections);
 
   const previousWinnerStillCandidate =
-    params.previousBestSourceKey != null &&
+    params.previousBestSourceKey != null && params.previousBestSourceKey !== LEGACY_BEST_YIELD_SOURCE_KEY &&
     candidates.some(
-      (candidate) => candidate.sourceKey === params.previousBestSourceKey && !candidate.rejected,
+      (candidate) => !candidate.rejected &&
+        !isRealSourceSwitch(params.previousBestSourceKey, candidate.sourceKey, params.stablecoinId),
     );
   const arbitratedCandidates = !previousWinnerStillCandidate
     ? candidates
@@ -220,7 +225,7 @@ export function selectYieldSourceGroup(params: {
         const derivedPenaltyInput = params.derivedPenaltyInputByKey.get(candidate.sourceKey);
         if (
           derivedPenaltyInput == null ||
-          !isRealSourceSwitch(params.previousBestSourceKey, candidate.sourceKey)
+          !isRealSourceSwitch(params.previousBestSourceKey, candidate.sourceKey, params.stablecoinId)
         ) {
           return candidate;
         }
@@ -244,23 +249,13 @@ export function selectYieldSourceGroup(params: {
       });
 
   const sortedCandidates = [...arbitratedCandidates].sort(compareCandidates);
-  // Curated venue ownership outranks discovery of the same instrument/type,
-  // including an incumbent's switch margin. Keep discovered rows as alternatives.
-  const explicitPools = EXPLICIT_YIELD_SOURCE_POOL_MAP[params.stablecoinId] ?? [];
-  const curatedTypes = new Set(sortedCandidates
-    .filter((candidate) => !candidate.rejected && explicitPools.some((config) =>
-      config.poolId === candidate.sourceKey && config.yieldType === candidate.yieldType,
-    ))
-    .map((candidate) => candidate.yieldType));
   const winner = sortedCandidates.find((candidate) =>
-    !candidate.rejected
-    && candidate.sourceKey !== morphoSource?.corroboratingPoolId
-    && !(candidate.dataSource === "defillama-auto" && curatedTypes.has(candidate.yieldType)
-      && !explicitPools.some((config) => config.poolId === candidate.sourceKey)),
-  ) ?? (morphoSource ? undefined : sortedCandidates[0]);
+    !candidate.rejected && candidate.sourceKey !== comparisonKey,
+  ) ?? (comparisonKey ? undefined : sortedCandidates[0]);
   const bestSourceKey = winner?.sourceKey ?? null;
 
-  const winnerWouldChangeSource = bestSourceKey != null && isRealSourceSwitch(params.previousBestSourceKey, bestSourceKey);
+  const winnerWouldChangeSource = bestSourceKey != null
+    && isRealSourceSwitch(params.previousBestSourceKey, bestSourceKey, params.stablecoinId);
   const sourceSwitchCount30d = bestSourceKey != null && params.bestRowsByCoin != null
     ? countSourceSwitchesWithTail(params.bestRowsByCoin.get(params.stablecoinId) ?? [], bestSourceKey)
     : params.priorSwitches30d + (winnerWouldChangeSource && previousWinnerStillCandidate ? 1 : 0);

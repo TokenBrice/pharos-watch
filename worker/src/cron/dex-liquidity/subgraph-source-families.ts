@@ -393,7 +393,7 @@ export async function fetchUniV3Data(
                 chain,
                 protocol: "uniswap-v3",
                 ...buildDexPriceObservationIdentity(identity),
-                sourceFamily: "dl",
+                sourceFamily: "direct_api",
               },
             });
           }

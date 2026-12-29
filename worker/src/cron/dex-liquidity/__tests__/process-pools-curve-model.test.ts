@@ -9,8 +9,6 @@ import {
   buildCurveCryptoSwapMeasuredExecutionTarget,
   buildPoolExecutionCapability,
   buildCurveStableswapExecutionCapability,
-  resolveActiveCurveCryptoSwapCandidateByTvl,
-  resolveCurveStableswapCandidateByTvl,
   resolveReviewedCurveStableSwapNgPhysicalPoolId,
   resolveReviewedCurveStableSwapPhysicalPoolId,
 } from "../process-pools";
@@ -23,10 +21,10 @@ import type {
   PoolProtocolEnrichment,
   ResolvedPoolIdentity,
 } from "../process-pool-types";
-import type { CurvePoolEntry, LlamaPool } from "../types";
-import { processPoolMetrics } from "../process-pools";
-import { enrichPoolProtocol, resolveCurveBasePoolOverlap } from "../process-pool-protocol-enrichment";
-import { buildPoolFingerprint } from "../../../lib/dex-market-primitives/pool-normalization";
+import type { CurvePoolEntry } from "../types";
+import { accumulateNativeScoringPools } from "../native-scoring-pools";
+import { createKnownPoolIdentityIndex, createConcentratedFeeTierIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
+import { resolveCurveBasePoolOverlap } from "../process-pool-protocol-enrichment";
 import { computeLiquidityScore } from "../pool-helpers";
 import { summarizeRetainedPoolVolume } from "../scoring-helpers";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
@@ -96,7 +94,7 @@ function compositeCapability(
     "usdt-tether",
   );
   if (inputToken) exactAddressMap.set(`${chain}:${inputToken.address}`, stablecoinId);
-  const pool: LlamaPool = {
+  const pool = {
     pool: curveData.poolAddress ?? "0x1111111111111111111111111111111111111111",
     chain,
     project: "curve",
@@ -121,7 +119,6 @@ function compositeCapability(
       ["usdt-tether", 1],
     ]),
     measuredTargetCapturedAt: 1_000,
-    curvePoolCandidatesByFingerprint: new Map(),
     uniV3ExecutionCandidates: new Map(),
     uniswapV4ExecutionCandidates: new Map(),
   } as unknown as PoolProcessingContext;
@@ -129,7 +126,6 @@ function compositeCapability(
     pool,
     protocol: "curve",
     chainNorm: chain,
-    fpCurveKey: null,
   } as unknown as ResolvedPoolIdentity;
   const enrichment: PoolProtocolEnrichment = {
     curveAddressMatch: true,
@@ -148,7 +144,6 @@ function compositeCapability(
     balanceDetails: undefined,
     volumeUsd1d: 1_000,
     volumeUsd7d: 7_000,
-    volumeObservedAtSec: 1_000,
   };
   return buildPoolExecutionCapability(context, identity, enrichment, stablecoinId);
 }
@@ -183,18 +178,16 @@ describe("buildCurveStableswapExecutionModel", () => {
         poolAddress, isMetaPool: true, registryId: "factory",
         balanceRatio: 0.5, tvl: retainedTvl,
       }), curveBasePoolOverlap };
-      const pool: LlamaPool = {
-        pool: poolAddress, chain: "ethereum", project: "curve", symbol: "USDC-USDT",
-        tvlUsd: 10_000_000, volumeUsd1d: 250_000, volumeUsd7d: 1_750_000,
-        stablecoin: true, underlyingTokens: [USDC, USDT],
-        apyBase: 1, apyReward: 0, apy: 1, sigma: 0, exposure: "multi", count: 100,
-      };
-      const { metrics, rejections } = processPoolMetrics({
-        pools: [pool], dexProjects: new Set(["curve"]), chainAddressToId,
-        symbolToChainScopedIds: new Map(), curvePoolMap: new Map([[`ethereum:${poolAddress}`, curveData]]),
-        uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(), volumeObservedAtSec: 1_000,
+      const metrics = new Map();
+      accumulateNativeScoringPools({
+        metrics, known: createKnownPoolIdentityIndex(), fees: createConcentratedFeeTierIndex(),
+        chainAddressToId, symbolToChainScopedIds: new Map(), measuredTargetCapturedAt: 1_000,
+        pools: [{ protocol: "curve", chain: "ethereum", physicalId: poolAddress, curve: curveData,
+          tvlUsd: retainedTvl, balances: [retainedTvl / 2, retainedTvl / 2], creationTs: null, indexedAtSec: null,
+          tokens: [{ address: USDC, symbol: "USDC", decimals: 6 }, { address: USDT, symbol: "USDT", decimals: 6 }],
+          reserveVerified: true, volumeReading: { observedAtSec: 1_000, volume24hUsd: 250_000, volume7dUsd: 1_750_000 },
+        }],
       });
-      expect(rejections).toEqual([]);
       const metric = scorePoolGraph(metrics.get("usdc-circle")!);
       expect(metric.topPools[0]?.extra?.measurement?.balanceMeasured).toBe(true);
       expect(metric.topPools[0]).toMatchObject({ curveBasePoolOverlap });
@@ -633,100 +626,6 @@ describe("buildCurveStableswapExecutionModel", () => {
       tokenIn: { address: DUSD_NG, trackedAssetId: "dusd-dialectic", decimals: 18 },
       tokenOut: { address: USDC_NG, trackedAssetId: "usdc-circle", decimals: 6 },
     });
-  });
-
-  it("resolves only a unique close-TVL candidate from the active CryptoSwap cohort", () => {
-    const active = entry({
-      poolAddress: "0x313698667d7fdd6789a9bc70821309ff891e729a",
-      apiIsBroken: false,
-      registryId: "factory-twocrypto",
-      tvl: 46_403_371,
-    });
-    const sibling = entry({
-      poolAddress: "0xd9ff8396554a0d18b2cfbec53e1979b7ecce8373",
-      apiIsBroken: false,
-      registryId: "factory-twocrypto",
-      tvl: 7_494_912,
-    });
-    const resolve = (candidates: CurvePoolEntry[], tvl: number) =>
-      resolveActiveCurveCryptoSwapCandidateByTvl(candidates, tvl, "ethereum");
-
-    expect(resolve([active, sibling], 46_360_886)).toBe(active);
-    expect(resolve([active, sibling], 45_000_000)).toBeNull();
-    expect(resolve([active, { ...active, poolAddress: sibling.poolAddress, tvl: 46_500_000 }], 46_450_000)).toBeNull();
-    // R3 promoted the reviewed Ethereum TwoCrypto census, so a family-anchored
-    // address now resolves like a pinned one.
-    expect(resolve([{ ...active, poolAddress: "0xe79fb88c7937b39b3e1cabd44faefa5258578b2d" }], active.tvl)?.poolAddress)
-      .toBe("0xe79fb88c7937b39b3e1cabd44faefa5258578b2d");
-    // A still-shadow generation (tricrypto-ng has no reviewed family) stays out.
-    expect(resolve([{ ...active, poolAddress: "0x4ebdf703948ddcea3b11f675b4d1fba9d2414a14" }], active.tvl)).toBeNull();
-  });
-
-  it("resolves an ambiguous StableSwap coin-set join by unique retained TVL", () => {
-    // Ethereum FRAX/FPI: a factory-crypto pool and a factory-stable-ng pool
-    // publish the same coin set, so the fingerprint join fails closed.
-    const cryptoTwin = entry({
-      poolAddress: "0xf861483fa7e511fbc37487d91b6faa803af5d37c",
-      registryId: "factory-crypto",
-      A: 200_000_000,
-      tvl: 164_849,
-    });
-    const stableTwin = entry({
-      poolAddress: "0x2cf99a343e4ecf49623e82f2ec6a9b62e16ff3fe",
-      registryId: "factory-stable-ng",
-      A: 750,
-      tvl: 51_629,
-    });
-    const candidates = [cryptoTwin, stableTwin];
-
-    expect(resolveCurveStableswapCandidateByTvl(candidates, 51_630)).toBe(stableTwin);
-    // The CryptoSwap twin stays unresolved rather than crossing families.
-    expect(resolveCurveStableswapCandidateByTvl(candidates, 164_861)).toBeNull();
-    // Neither candidate is close enough, and two close candidates stay ambiguous.
-    expect(resolveCurveStableswapCandidateByTvl(candidates, 100_000)).toBeNull();
-    expect(
-      resolveCurveStableswapCandidateByTvl([stableTwin, { ...stableTwin, tvl: 51_700 }], 51_630),
-    ).toBeNull();
-    // Metapools and incomplete captures keep their own gate.
-    expect(
-      resolveCurveStableswapCandidateByTvl([{ ...stableTwin, isMetaPool: true }], 51_630),
-    ).toBeNull();
-    expect(
-      resolveCurveStableswapCandidateByTvl([{ ...stableTwin, executionCoins: undefined }], 51_630),
-    ).toBeNull();
-    expect(resolveCurveStableswapCandidateByTvl(candidates, 0)).toBeNull();
-  });
-
-  it("suppresses inferred Curve coin-set joins on an incomplete chain census and keeps sub-1% organic APY measured", () => {
-    const fp = buildPoolFingerprint("ethereum", "curve", [USDC, USDT])!;
-    const exact = entry({ poolAddress: "0x1111111111111111111111111111111111111111" });
-    const crypto = entry({ poolAddress: "0x313698667d7fdd6789a9bc70821309ff891e729a", apiIsBroken: false, registryId: "factory-twocrypto", tvl: 46_403_371 });
-    const run = (tvlUsd: number, incomplete: boolean, mapped: CurvePoolEntry | null, candidates: CurvePoolEntry[]) => {
-      const pool = {
-        pool: "9f3b2c1d-curve-uuid", chain: "Ethereum", project: "curve", symbol: "USDC-USDT", tvlUsd,
-        underlyingTokens: [USDC, USDT], apyBase: 0.002, apyReward: 0.003, apy: 0.005, count: 10,
-      } as LlamaPool;
-      const context = {
-        curvePoolMap: new Map(mapped ? [[fp, mapped]] : []), chainAddressToId,
-        curvePoolCandidatesByFingerprint: new Map([[fp, candidates]]),
-        curveBelowFloorTwinFingerprints: new Set(), curveIncompleteCensusChains: new Set(incomplete ? ["ethereum"] : []),
-        uniV3PoolFees: new Map(), uniV3ExecutionCandidates: new Map(), uniswapV4ExecutionCandidates: new Map(),
-        stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]), measuredTargetCapturedAt: 1_000,
-      } as unknown as PoolProcessingContext;
-      const identity = {
-        pool, protocol: "curve", chainNorm: "ethereum", poolSymbols: ["USDC", "USDT"], poolType: "curve",
-        matchedIds: new Set(["usdc-circle"]), addrCurveKey: "ethereum:9f3b2c1d-curve-uuid", fpCurveKey: fp, symCurveKey: null,
-      } as ResolvedPoolIdentity;
-      const enrichment = enrichPoolProtocol(context, identity);
-      return { enrichment, capability: buildPoolExecutionCapability(context, identity, enrichment, "usdc-circle") };
-    };
-    for (const incomplete of [false, true]) {
-      const viaMap = run(exact.tvl, incomplete, exact, [exact]);
-      expect([viaMap.enrichment.curveAddressMatch, viaMap.enrichment.hasMeasuredBalance]).toEqual([!incomplete, !incomplete]);
-      expect(viaMap.enrichment).toMatchObject({ organicFraction: 0.4, hasMeasuredOrganicFraction: true });
-      expect(run(crypto.tvl, incomplete, null, [crypto]).enrichment.curveMeasuredRouteData).toBe(incomplete ? undefined : crypto);
-      expect(run(exact.tvl, incomplete, null, [exact]).capability.ammExecutionModel != null).toBe(!incomplete);
-    }
   });
 
   it("fails closed on rate-bearing pools via the coin price spread gate", () => {

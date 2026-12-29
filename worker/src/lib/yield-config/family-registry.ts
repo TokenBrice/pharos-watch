@@ -344,8 +344,7 @@ export function isSupplementalVaultYieldSource(sourceKey: string): boolean {
 
 export function requiresYieldProviderObservationClock(source: { dataSource: string; sourceKey: string }): boolean {
   const sourceKey = source.sourceKey.replace(/^linked-variant:[^:]+:/, "");
-  return source.dataSource === "defillama" || source.dataSource === "defillama-auto"
-    || sourceKey === OPTIONAL_YIELD_SOURCES.ybold.sourceKey
+  return sourceKey === OPTIONAL_YIELD_SOURCES.ybold.sourceKey
     || isMorphoNetYieldSourceKey(sourceKey) || isSupplementalVaultYieldSource(sourceKey);
 }
 

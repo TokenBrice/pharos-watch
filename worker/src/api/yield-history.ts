@@ -1,4 +1,7 @@
-import { isLegacyDeterministicOnChainSourceKey } from "../lib/yield-config/yield-history-identity-transitions";
+import {
+  canonicalizeSourceSwitchIdentity,
+  isLegacyDeterministicOnChainSourceKey,
+} from "../lib/yield-config/yield-history-identity-transitions";
 import { isReviewedPublishedYieldSourceExcluded } from "../lib/yield-config/yield-opportunity-exclusions";
 import { YieldTypeSchema } from "@shared/types/yield-vocabulary";
 import { yieldEnvelope } from "./methodology-envelopes";
@@ -243,7 +246,7 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
       )
       .all<YieldHistoryRow>();
 
-    let previousSourceKey: string | null = null;
+    let previousSwitchIdentity: string | null = null;
     let previousIsBest: boolean | null = null;
     let invalidPysSnapshotCount = 0;
     const invalidPysSnapshotSamples: string[] = [];
@@ -253,6 +256,7 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
       )
       .map((row) => {
         const normalizedSourceKey = normalizeHistorySourceKey(parsed.stablecoinId, row, mode);
+        const switchIdentity = canonicalizeSourceSwitchIdentity(parsed.stablecoinId, normalizedSourceKey);
         const sourceRiskKey = row.publication_generation_id
           ? buildSourceRiskLookupKey(row.publication_generation_id, parsed.stablecoinId, normalizedSourceKey)
           : null;
@@ -266,9 +270,9 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
         // lists (E18).
         const sourceSwitch =
           mode === "best"
-            ? previousSourceKey != null && previousSourceKey !== normalizedSourceKey
+            ? previousSwitchIdentity != null && previousSwitchIdentity !== switchIdentity
             : previousIsBest != null && previousIsBest !== isBest;
-        previousSourceKey = normalizedSourceKey;
+        previousSwitchIdentity = switchIdentity;
         previousIsBest = isBest;
 
         const pysAtPublish =

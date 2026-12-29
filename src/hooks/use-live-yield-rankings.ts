@@ -6,6 +6,7 @@ import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { isYieldRankingSummary, type YieldWorkbenchRanking } from "@/lib/yield-row-types";
 import { resolveYieldSourceAssessedAt } from "@/lib/yield-source-time";
 import { isFiniteNumber } from "@shared/lib/type-guards";
+import { isDefiLlamaDataSource } from "@shared/lib/yield-pool-dependencies";
 import { isClocklessProviderSource } from "@shared/lib/yield-source-history";
 import { compareYieldRankRows } from "@shared/lib/yield-rank-order";
 import type { YieldRankingsResponse, YieldSourceInputMeta } from "@shared/types/yield";
@@ -21,10 +22,11 @@ export function useYieldDeliveryWindow(
   cohortValidUntil?: number,
 ) {
   const deadlines = useMemo(() => {
+    // Retained pre-cutover responses age on the Worker’s batch clock.
     const batchAt = pools?.mode === "unavailable" ? null : pools?.updatedAt;
     return (rows ?? []).map((row) => {
       if (row.pharosYieldScore == null || row.provenance?.sourceFreshness !== "unknown") return undefined;
-      const isPool = row.dataSource === "defillama" || row.dataSource === "defillama-auto";
+      const isPool = isDefiLlamaDataSource(row.dataSource);
       if (!isPool && !isClocklessProviderSource(row.provenance.sourceKey)) return undefined;
       const deliveredAt = isPool ? batchAt : row.provenance.sourceFetchedAt;
       const budget = row.provenance.sourceMaxAgeSeconds;

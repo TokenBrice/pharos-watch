@@ -31,164 +31,62 @@ vi.mock("../../lib/cron-logger", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../lib/cron-logger")>(),
   logCronEvent: vi.fn(),
 }));
-
-vi.mock("../yield-sync/sources-dl", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-dl")>();
-
-  return {
-    ...actual,
-    loadDlStablecoinPools: vi.fn(),
-  };
-});
 vi.mock("../../lib/db-cache", () => ({
   getCache: vi.fn(),
   getCaches: vi.fn(async () => new Map()),
   setCache: vi.fn(),
 }));
-vi.mock("../../lib/safety-scores", () => ({
-  computeSafetyScoresSnapshot: vi.fn(),
-}));
 
 import { getCache, getCaches, setCache } from "../../lib/db-cache";
-import { computeSafetyScoresSnapshot } from "../../lib/safety-scores";
 import { logCronEvent } from "../../lib/cron-logger";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 import {
-  auditExplicitYieldPools,
   auditLifecycleReviews,
   auditManifestAndRankingCompleteness,
   auditOnchainAnchorHygiene,
   auditSupplementalInventory,
   buildCoverageAuditOperatorQueue,
   buildNonDlCoverageAuditSummary,
-  identifyCoverageGaps,
-  identifyDeadCuratedPins,
-  identifyStaleAutoLendingOverrides,
-  isHighConfidenceProtocolCategory,
+  buildPublishedVenueRiskConfigMissing,
 } from "../yield-coverage-audit/detectors";
 import {
   runNonDlYieldCoverageAudit,
   runYieldCoverageAudit,
   summarizeAdapterLifecycle,
 } from "../yield-coverage-audit";
-import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
-import { AUTO_LENDING_POOL_MAP } from "../../lib/yield-config/yield-config-lending-protocols";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
-import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import type { YieldAdapterLifecycleEntry } from "../../lib/yield-config/yield-config-registry";
-import type { DlPool } from "../yield-sync/types";
 import { applyYieldReviewLedger, buildYieldCoverageEvidenceFingerprint } from "../yield-coverage-audit/review-ledger";
 import type { ReviewLedger } from "@shared/types/review-ledgers";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
-import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards-v9";
-import type { PublishedSafetyScoresResultMap } from "../../lib/safety-scores";
 import { findStaleVenueRiskScores, type StaleVenueRiskScore } from "@shared/lib/yield-source-risk-registry";
-
-function degradedSafetyFixture(reason: string) {
-  return { kind: "degraded" as const, mode: "map" as const, coveredCount: 0, trackedCount: null, coverageRatio: null,
-    reason, scores: new Map(), source: "safety-score-v9-publication" as const, safetyScoreIdentity: null,
-    publicationGenerationId: null, methodologyVersion: null, publishedAt: null };
-}
-
-function dexCacheMeta(poolCount: number) {
-  return { mode: "dex-cache" as const, updatedAt: 1_774_526_300, ageSeconds: 100, poolCount, fallbackMode: null };
-}
 
 const ledger = vi.hoisted((): ReviewLedger => ({ schemaVersion: 1, domain: "yield", lastQuarterlyReviewAt: null, entries: {} }));
 vi.mock("@shared/data/yield/review-ledger.json", () => ({ default: ledger }));
 
 function watch(item: Parameters<typeof buildYieldCoverageEvidenceFingerprint>[0], now = Date.now()) {
   ledger.entries = { [item.id]: {
-    status: "watched", trigger: "Review changed pool evidence", reason: "Checked pool identity",
+    status: "watched", trigger: "Review changed venue evidence", reason: "Checked venue identity",
     decidedAt: new Date(now).toISOString(), evidenceFingerprint: buildYieldCoverageEvidenceFingerprint(item),
     nextReviewAt: new Date(now + 3600000).toISOString(), expiresAt: new Date(now + 7200000).toISOString(),
   } };
 }
-const EMPTY_RANKINGS = '{"rankings":[]}';
-// A measured zero supply, and a protocol without a category.
-const freshZeroRow = () => ({ value: '[{"id":"x","slug":"x","circulating":{"peggedUSD":0}}]', updatedAt: Math.floor(Date.now() / 1000) });
 
-const mockLoadDlStablecoinPools = vi.mocked(loadDlStablecoinPools);
+const EMPTY_RANKINGS = '{"rankings":[]}';
 const mockGetCache = vi.mocked(getCache);
 const mockGetCaches = vi.mocked(getCaches);
 const mockSetCache = vi.mocked(setCache);
-const mockComputeSafetyScoresSnapshot = vi.mocked(computeSafetyScoresSnapshot);
-
-function successfulSafetySnapshot(): PublishedSafetyScoresResultMap {
-  const { safetyScoreIdentity } = makeWorkerReportCardsV9Response();
-  return {
-    kind: "ok",
-    mode: "map",
-    coveredCount: 1,
-    trackedCount: 1,
-    coverageRatio: 1,
-    scores: new Map([["dllr-sovryn", { score: 49, grade: "D" }]]),
-    source: "safety-score-v9-publication",
-    safetyScoreIdentity,
-    publicationGenerationId: safetyScoreIdentity.publicationGenerationId,
-    methodologyVersion: safetyScoreIdentity.methodologyVersion,
-    publishedAt: Math.floor(Date.now() / 1000),
-  };
-}
-
-// A live lending pool: the coverage gates key off a flat, non-null APY triple, so
-// every candidate fixture carries the same 4% base unless a case varies it.
-function lendingPool(overrides: Partial<DlPool> & { pool: string; project: string }): DlPool {
-  return makeDlYieldPool({ apy: 4, apyBase: 4, apyMean30d: 4, ...overrides });
-}
-
-function protocolBasket(project: string, thirdSymbol: string, thirdTvlUsd: number, firstPool = 1): DlPool[] {
-  return [
-    lendingPool({ pool: `p${firstPool}`, project, symbol: "USDC", tvlUsd: 4_000_000 }),
-    lendingPool({ pool: `p${firstPool + 1}`, project, symbol: "USDT", tvlUsd: 4_000_000, apy: 3.5, apyBase: 3.5, apyMean30d: 3.5 }),
-    makeDlYieldPool({ pool: `p${firstPool + 2}`, project, chain: "Arbitrum", symbol: thirdSymbol, tvlUsd: thirdTvlUsd }),
-  ];
-}
 
 afterEach(() => {
   ledger.entries = {};
-  mockLoadDlStablecoinPools.mockReset();
   mockGetCache.mockReset();
+  mockGetCaches.mockReset();
+  mockGetCaches.mockResolvedValue(new Map());
   mockSetCache.mockReset();
-  mockComputeSafetyScoresSnapshot.mockReset();
   vi.mocked(logCronEvent).mockClear();
   lifecycleFixture.coins = undefined;
   lifecycleFixture.registry = undefined;
   vi.useRealTimers();
 });
 
-function inferExpectedProtocolLabel(project: string): string {
-  return project
-    .split(/[-_.]+/u)
-    .filter(Boolean)
-    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
-    .join(" ");
-}
-
-/** One newly listed USDC lending pool in a fresh DEX-cache read. */
-function mockNewUsdcLenderPool(): void {
-  mockLoadDlStablecoinPools.mockResolvedValue({
-    pools: [lendingPool({ pool: "new-usdc", project: "new-lender", symbol: "USDC", tvlUsd: 12_000_000 })],
-    meta: dexCacheMeta(1),
-  });
-}
-
-describe("buildProtocolCategoryLookupFromCachePayload", () => {
-  it("accepts the allowed lending categories for high-confidence recommendations", () => {
-    expect(isHighConfidenceProtocolCategory("Lending")).toBe(true);
-    expect(isHighConfidenceProtocolCategory("CDP")).toBe(true);
-    expect(isHighConfidenceProtocolCategory("RWA Lending")).toBe(true);
-    expect(isHighConfidenceProtocolCategory("Uncollateralized Lending")).toBe(true);
-    expect(isHighConfidenceProtocolCategory("Yield Aggregator")).toBe(false);
-    expect(isHighConfidenceProtocolCategory(null)).toBe(false);
-  });
-});
-
-const mockSafetySnapshot = () => mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
-
-/** Serves the audit's cache reads. A bare string is a payload read 100 s ago; an unlisted key is missing. */
 function mockCaches(rows: Record<string, string | { value: string; updatedAt: number } | undefined>) {
   mockGetCache.mockImplementation(async (_db, key) => {
     const row = rows[key];
@@ -199,7 +97,6 @@ function mockCaches(rows: Record<string, string | { value: string; updatedAt: nu
 const metadataOf = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}");
 const publishedReport = () => JSON.parse(String(mockSetCache.mock.calls.find((call) => call[1] === "yield-coverage-audit")?.[2]));
 
-/** An audit that defers before publishing anything. */
 async function expectDeferred(metadata: Record<string, unknown>, db = mockD1()) {
   const result = await runYieldCoverageAudit(db);
   expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
@@ -207,55 +104,40 @@ async function expectDeferred(metadata: Record<string, unknown>, db = mockD1()) 
   expect(mockSetCache).not.toHaveBeenCalled();
 }
 
-describe("coverage detector pre-cap cohorts", () => {
-  it("omits former sBOLD pools from native recommendations despite positive APY", () => {
-    const held = lendingPool({
-      pool: "dac71f4f-7b97-463a-b19f-9796c56c21f1", project: "liquity-v2", symbol: "sBOLD", tvlUsd: 6_000_000,
-    });
-    const gaps = identifyCoverageGaps([held, { ...held, pool: "other-sbold-pool" }], new Set());
-    expect(gaps.nativeExactPoolRecommendations.flatMap(({ poolIds }) => poolIds)).toEqual(["other-sbold-pool"]);
-  });
-
-  it("keeps all 25 lending and venue candidates until durable review and publication", async () => {
+describe("coverage detector pre-cap cohorts and review ledger", () => {
+  it("keeps all 25 unreviewed venue candidates until durable review and publication", async () => {
     const projects = Array.from({ length: 25 }, (_, i) => `uncurated-lender-${i}`);
-    const pools = projects.map((project, i) => lendingPool({ pool: `uncurated-pool-${i}`,
-      project, symbol: "USDC", tvlUsd: 10_000_000 }));
     const publishedRows = projects.map((project, i) => ({
       stablecoinId: `coin-${i}`, venueProtocol: `unreviewed-${project}`, sourceKey: `protocol-api:${project}`,
       sourceTvlUsd: 10_000_000,
     }));
-    const gaps = identifyCoverageGaps(pools, new Set(), undefined,
-      new Map(projects.map((project) => [project, "Lending"])), { publishedVenueRows: publishedRows });
-    expect(gaps.lendingAllowlistRecommendations).toHaveLength(25);
-    expect(gaps.venueRiskConfigMissing).toHaveLength(25);
-    const candidates = buildCoverageAuditOperatorQueue({ gaps, manifestMissingIds: [],
-      yieldBearingMissingFromRankings: [], staleVenueRiskScores: [] });
-    expect(candidates.recommendationCandidates.filter((item) => item.kind === "lending-allowlist")).toHaveLength(25);
+    const venueRiskConfigMissing = buildPublishedVenueRiskConfigMissing(publishedRows);
+    expect(venueRiskConfigMissing).toHaveLength(25);
+    const candidates = buildCoverageAuditOperatorQueue({
+      manifestMissingIds: [],
+      yieldBearingMissingFromRankings: [],
+      venueRiskConfigMissing,
+      staleVenueRiskScores: [],
+    });
     expect(candidates.recommendationCandidates.filter((item) => item.kind === "venue-risk-config-missing")).toHaveLength(25);
 
-    mockLoadDlStablecoinPools.mockResolvedValue({ pools,
-      meta: dexCacheMeta(pools.length) });
     mockCaches({
-      stablecoins: freshZeroRow(),
       "yield-rankings": JSON.stringify({ rankings: publishedRows.map((row) => ({
         id: row.stablecoinId, sourceTvlUsd: row.sourceTvlUsd,
         sourceRisk: { venueProtocol: row.venueProtocol }, provenance: { sourceKey: row.sourceKey },
       })) }),
-      "defillama-protocols": JSON.stringify({ protocols: projects.map((slug) => ({ slug, category: "Lending" })) }),
     });
-    mockSafetySnapshot();
-    const db = mockD1();
+    const db = mockD1([{ match: "onchain-seed-streaks", rows: [] }]);
     await runYieldCoverageAudit(db);
     const report = publishedReport();
-    expect(report.lendingAllowlistRecommendationCount).toBe(25);
+    expect(report.mode).toBe("non-dl");
+    expect(report.dlPoolChecksSkipped).toBe(true);
     expect(report.venueRiskConfigMissingCount).toBe(25);
-    expect(report.lendingAllowlistRecommendations).toHaveLength(20);
     expect(report.venueRiskConfigMissing).toHaveLength(20);
     expect(report.queueTotals.totalItemCount).toBe(report.queueTotals.publishedItemCount + report.queueTotals.truncatedItemCount);
-    expect(report.queueTotals.byKind["lending-allowlist"]).toBe(25);
     expect(report.queueTotals.byKind["venue-risk-config-missing"]).toBe(25);
-    expect(db.getHistory()).toEqual([]);
-    const suppressed = candidates.recommendationCandidates.filter((item) => item.kind === "lending-allowlist").at(-1)!;
+
+    const suppressed = candidates.recommendationCandidates.filter((item) => item.kind === "venue-risk-config-missing").at(-1)!;
     const now = Date.now();
     watch(suppressed, now);
     const summary = (ms: number) => applyYieldReviewLedger(candidates, now + ms, 20).summary;
@@ -269,56 +151,107 @@ describe("coverage detector pre-cap cohorts", () => {
     const reviewWrites = mockSetCache.mock.calls.filter((call) => call[1] === "yield-coverage-audit");
     const reviewed = JSON.parse(String(reviewWrites[reviewWrites.length - 1]?.[2]));
     expect(reviewed.queueTotals.suppressedItemCount).toBe(1);
-    expect(reviewed.queueTotals.byKind["lending-allowlist"]).toBe(24);
+    expect(reviewed.queueTotals.byKind["venue-risk-config-missing"]).toBe(24);
     expect(reviewed.queueTotals.totalItemCount).toBe(report.queueTotals.totalItemCount - 1);
     expect(reviewed.queueTotals.totalItemCount).toBe(reviewed.queueTotals.publishedItemCount + reviewed.queueTotals.truncatedItemCount);
+  });
+
+  it("queues unknown-venue published rows above the high-TVL floor and linked rows without inventing a venue", () => {
+    const missing = buildPublishedVenueRiskConfigMissing([
+      {
+        stablecoinId: "mega-coin",
+        venueProtocol: "unreviewed-mega-venue",
+        sourceKey: "protocol-api:mega",
+        sourceTvlUsd: 2_560_000_000,
+      },
+      {
+        stablecoinId: "mega-sibling",
+        venueProtocol: "Unreviewed-Mega-Venue",
+        sourceKey: "protocol-api:mega-sibling",
+        sourceTvlUsd: 40_000_000,
+      },
+      {
+        stablecoinId: "small-coin",
+        venueProtocol: "unreviewed-small-venue",
+        sourceKey: null,
+        sourceTvlUsd: 1_000_000,
+      },
+      {
+        stablecoinId: "reviewed-coin",
+        venueProtocol: "aave-v3",
+        sourceKey: null,
+        sourceTvlUsd: 900_000_000,
+      },
+      {
+        stablecoinId: "routed-coin",
+        venueProtocol: null,
+        sourceKey: "protocol-api:kong:ethereum:0xabc",
+        sourceTvlUsd: 25_000_000,
+      },
+      {
+        stablecoinId: "base",
+        venueProtocol: null,
+        sourceKey: "linked-variant:receipt:onchain:receipt",
+        sourceTvlUsd: 6_000_000,
+      },
+    ]);
+
+    expect(missing.map((candidate) => candidate.project))
+      .toEqual(["unreviewed-mega-venue", "kong", "linked-variant:receipt"]);
+    expect(missing[0]).toMatchObject({
+      poolCount: 2,
+      totalTvlUsd: 2_600_000_000,
+      stablecoinIds: ["mega-coin", "mega-sibling"],
+      sourceKeys: ["protocol-api:mega", "protocol-api:mega-sibling"],
+    });
+
+    const queue = buildCoverageAuditOperatorQueue({
+      manifestMissingIds: [],
+      yieldBearingMissingFromRankings: [],
+      venueRiskConfigMissing: missing,
+      staleVenueRiskScores: [],
+    });
+    expect(queue.recommendationCandidates).toContainEqual(
+      expect.objectContaining({
+        id: "venue-risk-config-missing:unreviewed-mega-venue",
+        kind: "venue-risk-config-missing",
+        stablecoinIds: ["mega-coin", "mega-sibling"],
+      }),
+    );
+    expect(queue.recommendationCandidates).toContainEqual(
+      expect.objectContaining({
+        sourceKey: "linked-variant:receipt:onchain:receipt",
+        reasonCodes: ["venue-attribution-missing"],
+      }),
+    );
   });
 });
 
 describe("runYieldCoverageAudit", () => {
-  it.each(["http-410", "disabled", "direct-fetch-short"])("publishes independent checks when DL pools are unavailable (%s)", async (fallbackMode) => {
-    const disabled = fallbackMode === "disabled";
-    mockLoadDlStablecoinPools.mockResolvedValue({ pools: [], meta: {
-      mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode,
-    } });
-    mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow() });
-    mockGetCaches.mockResolvedValueOnce(new Map());
-    mockSafetySnapshot();
-    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]), undefined, undefined, disabled);
-    expect(result.status).toBe(disabled ? "ok" : "degraded");
-    expect(metadataOf(result)).toMatchObject({ dlPoolChecksSkipped: true, advisoryReasons: ["dl-pool-checks-skipped"],
-      reason: disabled ? "non-dl-coverage-audit-completed" : `dl-pools:${fallbackMode}` });
-    const report = publishedReport();
-    expect(report).toMatchObject({ dlPoolChecksSkipped: true, deadCuratedPinCount: null, totalDlPools: null,
-      staleAutoLendingOverrideCount: null, ineligibleExplicitPoolCount: null, unmatchedHighTvlPoolCount: null,
-      venueRiskConfigMissingCount: expect.any(Number), staleVenueRiskScoreCount: expect.any(Number) });
-    expect(report.yieldBearingMissingFromRankings.length).toBeGreaterThan(0);
-  });
-
-  it.each([
-    ["missing", null, 0],
-    ["malformed", "{", 0],
-    ["malformed", JSON.stringify({ unexpected: [] }), 0],
-    ["malformed", "[]", 0],
-    ["stale", "[]", -86400],
-    ["future-timestamp", "[]", 60],
-  ] as const)("defers without publishing falsely clean supply evidence for %s cache", async (state, value, offset) => {
-    mockNewUsdcLenderPool();
-    mockSafetySnapshot();
-    mockCaches({
-      "yield-rankings": EMPTY_RANKINGS,
-      stablecoins: value == null ? undefined : { value, updatedAt: Math.floor(Date.now() / 1000) + offset },
-    });
-    await expectDeferred({ reason: `stablecoins-cache-${state}`, stablecoinSupplyMapState: state });
-  });
-
-  it("defers when the compact safety snapshot is not complete and never requests computed V8 scores", async () => {
-    mockNewUsdcLenderPool();
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(degradedSafetyFixture("safety-score-v9-publication:completeness-mismatch") as never);
+  it("runs directly in non-dl mode and keeps legacy DL counts explicitly null", async () => {
     mockCaches({ "yield-rankings": EMPTY_RANKINGS });
-    await expectDeferred({ reason: "safety-snapshot-unavailable:safety-score-v9-publication:completeness-mismatch" });
-    expect(mockComputeSafetyScoresSnapshot).toHaveBeenCalledOnce();
-    expect(mockComputeSafetyScoresSnapshot).toHaveBeenCalledWith(expect.anything());
+    mockGetCaches.mockResolvedValueOnce(new Map());
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]));
+    expect(result.status).toBe("ok");
+    expect(metadataOf(result)).toMatchObject({
+      mode: "non-dl",
+      dlPoolChecksSkipped: true,
+      advisoryReasons: [],
+      reason: "non-dl-coverage-audit-completed",
+    });
+    const report = publishedReport();
+    expect(report).toMatchObject({
+      mode: "non-dl",
+      dlPoolChecksSkipped: true,
+      deadCuratedPinCount: null,
+      totalDlPools: null,
+      staleAutoLendingOverrideCount: null,
+      ineligibleExplicitPoolCount: null,
+      unmatchedHighTvlPoolCount: null,
+      venueRiskConfigMissingCount: expect.any(Number),
+      staleVenueRiskScoreCount: expect.any(Number),
+    });
+    expect(report.yieldBearingMissingFromRankings.length).toBeGreaterThan(0);
   });
 
   it.each([
@@ -335,20 +268,21 @@ describe("runYieldCoverageAudit", () => {
     JSON.stringify({ rankings: [{ id: "coin", altSources: [{ sourceKey: "alternate", sourceRisk: { venueProtocol: 42 } }] }] }),
     JSON.stringify({ rankings: [{ id: "coin", provenance: { sourceKey: 42 } }] }),
   ])("defers without report or durable candidate writes for malformed rankings: %s", async (value) => {
-    mockNewUsdcLenderPool();
     mockCaches({ "yield-rankings": value });
     const db = mockD1();
     await expectDeferred({ reason: "yield-rankings-cache-malformed" }, db);
-    expect(mockComputeSafetyScoresSnapshot).not.toHaveBeenCalled();
     expect(db.getHistory()).toEqual([]);
+  });
+
+  it("defers when the yield-rankings cache is missing", async () => {
+    mockCaches({});
+    await expectDeferred({ reason: "yield-rankings-cache-missing", mode: "non-dl" });
   });
 
   it("treats a validated empty rankings array as available coverage", async () => {
     lifecycleFixture.coins = [{ id: "sbold-k3-capital", symbol: "sBOLD" }, { id: "susde-ethena", symbol: "sUSDe" }];
-    mockNewUsdcLenderPool();
-    mockSafetySnapshot();
-    mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow(), "defillama-protocols": '{"protocols":[]}' });
-    const result = await runYieldCoverageAudit(mockD1());
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS });
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]));
     expect(result.status).toBe("ok");
     const report = publishedReport();
     expect(report.intentionalGapIds).toContain("sbold-k3-capital");
@@ -356,170 +290,37 @@ describe("runYieldCoverageAudit", () => {
     expect(report.queueTotals.byKind["ranking-missing"]).toBe(1);
   });
 
-  it.each([
-    { label: "envelope-rejected", envelopeRejectedCount: 1, rejection: "envelopeRejectedPoolIds" },
-    { label: "malformed (missing symbol)", envelopeRejectedCount: 0, rejection: "rejectedPoolIds" },
-  ] as const)("does not report a $label curated pin as a missing pool", async ({ envelopeRejectedCount, rejection }) => {
-    const pinnedCoin = "susde-ethena";
-    const pinnedPool = YIELD_POOL_MAP[pinnedCoin]!;
-    // The u-united-stables auto-lending override was likewise read but rejected.
-    const overridePool = AUTO_LENDING_POOL_MAP["u-united-stables"]!;
-    const pools: DlPool[] = [];
-    const seenPoolIds = new Set<string>();
-    for (const poolId of [...Object.values(YIELD_POOL_MAP), ...Object.values(AUTO_LENDING_POOL_MAP)]) {
-      if (poolId === pinnedPool || poolId === overridePool || seenPoolIds.has(poolId)) continue;
-      seenPoolIds.add(poolId);
-      pools.push(lendingPool({ pool: poolId, project: "curated-lending", symbol: "PINNED", tvlUsd: 1_000_000 }));
-    }
-    for (const variant of Object.values(YIELD_VARIANT_MAP)) {
-      pools.push(makeDlYieldPool({
-        pool: `variant-${variant.variantSymbol}`,
-        chain: variant.variantChain ?? "Ethereum",
-        project: variant.variantProject ?? "variant-project",
-        symbol: variant.variantSymbol,
-      }));
-    }
-    mockLoadDlStablecoinPools.mockResolvedValue({
-      pools,
-      envelopeRejectedCount,
-      // The sUSDe pin was read but rejected by validation this run.
-      [rejection]: [pinnedPool, overridePool],
-      meta: dexCacheMeta(pools.length),
-    });
-    mockCaches({
-      stablecoins: freshZeroRow(),
-      "yield-rankings": JSON.stringify({ rankings: [{ id: pinnedCoin }] }),
-      "defillama-protocols": '{"protocols":[]}',
-    });
-    mockSafetySnapshot();
-
-    const result = await runYieldCoverageAudit(mockD1());
-    expect(result.status).toBe("ok");
-
-    const report = publishedReport() as {
-      dlApyEnvelopeRejectedCount: number;
-      staleAutoLendingOverrides: Array<{ stablecoinId: string; reasons: string[] }>;
-      deadCuratedPins: Array<{
-        stablecoinId: string;
-        registry: string;
-        reasons: string[];
-      }>;
-    };
-    // A row read but rejected by validation is unavailable evidence, not proof
-    // that the curated pin disappeared (R2/R6); the envelope count stays separate.
-    expect(report.dlApyEnvelopeRejectedCount).toBe(envelopeRejectedCount);
-    expect(report).toMatchObject({ dlRejectedPoolCount: 2, dlRejectedPoolIds: [pinnedPool, overridePool] });
-    expect(report.deadCuratedPins.find(
-      (pin) => pin.registry === "native-pool"
-        && pin.stablecoinId === pinnedCoin
-        && pin.reasons.includes("missing-pool"),
-    )).toBeUndefined();
-    expect(report.staleAutoLendingOverrides.find((row) => row.stablecoinId === "u-united-stables")).toBeUndefined();
-  });
-
-  it("names the yield-rankings generation behind dead-pin coverage verdicts", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2027-09-27T00:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
-    const staleRankingsUpdatedAt = nowSec - 30 * 24 * 60 * 60;
-    const targetStablecoinId = "busd0-usual";
-    const targetPoolId = YIELD_POOL_MAP[targetStablecoinId]!;
-    const dlPools = Object.entries(YIELD_POOL_MAP)
-      .filter(([stablecoinId]) => stablecoinId !== targetStablecoinId)
-      .map(([, poolId]) => makeDlYieldPool({
-        pool: poolId,
-        project: "defillama-tracked-vault",
-        symbol: "vUSD",
-        tvlUsd: 1_000_000,
-      }));
-
-    mockLoadDlStablecoinPools.mockResolvedValue({
-      pools: dlPools,
-      meta: { mode: "dex-cache", updatedAt: nowSec - 600, ageSeconds: 600, poolCount: dlPools.length, fallbackMode: null },
-    });
-    mockCaches({
-      stablecoins: freshZeroRow(),
-      "defillama-protocols": { value: "[]", updatedAt: nowSec },
-      "yield-rankings": {
-        value: JSON.stringify({
-          updatedAt: staleRankingsUpdatedAt,
-          rankings: [{
-            id: targetStablecoinId, sourceTvlUsd: 1_000_000,
-            sourceRisk: { venueProtocol: "usual" }, provenance: { sourceKey: "defillama:busd0-usual" },
-          }],
-        }),
-        updatedAt: staleRankingsUpdatedAt,
-      },
-    });
-    mockSafetySnapshot();
-
-    await runYieldCoverageAudit(mockD1());
-
-    const report = publishedReport() as {
-      deadCuratedPins: Array<{ stablecoinId: string; pin: string; coverage: string | null }>;
-      rankingsMeta?: { updatedAt?: number; ageSeconds?: number };
-    };
-    expect(report.deadCuratedPins.find((pin) => pin.stablecoinId === targetStablecoinId)).toMatchObject({
-      pin: targetPoolId,
-      coverage: "dead-config",
-    });
-    // R6: the verdict must name the rankings cache clock it was classified
-    // against, so a month-old generation reads as stale, not as current cleanup.
-    expect(report.rankingsMeta).toMatchObject({
-      updatedAt: staleRankingsUpdatedAt,
-      ageSeconds: 30 * 24 * 60 * 60,
-    });
-  });
-
-  it.each([
-    ["active V9 marker", "active-safety-score:v9"],
-    ["malformed V9 marker", "active-safety-score:activation-marker-invalid"],
-    ["mismatched V9 identity", "active-safety-score:v9-identity-mismatch"],
-  ])("defers with explicit V9 provenance for %s", async (_label, reason) => {
-    mockNewUsdcLenderPool();
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(degradedSafetyFixture(reason) as never);
-    mockCaches({ "yield-rankings": EMPTY_RANKINGS });
-    await expectDeferred({ reason: `safety-snapshot-unavailable:${reason}`, safetyScoreIdentity: null });
-  });
-
   it("reports bounded progress stages through cache publication", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-21T00:00:00Z"));
-    const dlPools: DlPool[] = [lendingPool({
-      pool: "new-usdc", project: "new-lender", symbol: "USDC", tvlUsd: 12_000_000,
-    })];
-    mockLoadDlStablecoinPools.mockResolvedValue({
-      pools: dlPools,
-      meta: dexCacheMeta(1),
-    });
-    const updatedAt = Math.floor(Date.now() / 1000);
     mockCaches({
-      stablecoins: freshZeroRow(),
-      "defillama-protocols": JSON.stringify({ protocols: [{ slug: "new-lender", category: "Lending" }] }),
-      "yield-rankings": EMPTY_RANKINGS,
-      report_card_cache: { updatedAt, value: JSON.stringify({
-        scores: { "dllr-sovryn": { score: 49, grade: "D" } }, updatedAt, methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION,
-      }) },
+      "yield-rankings": JSON.stringify({
+        rankings: [{
+          id: "coin-1",
+          sourceTvlUsd: 12_000_000,
+          sourceRisk: { venueProtocol: "new-unreviewed-venue" },
+          provenance: { sourceKey: "protocol-api:new-unreviewed-venue" },
+        }],
+      }),
     });
-    mockSafetySnapshot();
 
     const expectedQueue = buildCoverageAuditOperatorQueue({
-      gaps: identifyCoverageGaps(
-        dlPools,
-        new Set(),
-        undefined,
-        new Map([["new-lender", "Lending"]]),
-      ),
       manifestMissingIds: [],
       yieldBearingMissingFromRankings: [],
+      venueRiskConfigMissing: buildPublishedVenueRiskConfigMissing([{
+        stablecoinId: "coin-1",
+        venueProtocol: "new-unreviewed-venue",
+        sourceKey: "protocol-api:new-unreviewed-venue",
+        sourceTvlUsd: 12_000_000,
+      }]),
       staleVenueRiskScores: [],
     });
     const reviewedItem = expectedQueue.recommendationCandidates.find(
-      (item) => item.id === "lending-allowlist:new-lender",
+      (item) => item.id === "venue-risk-config-missing:new-unreviewed-venue",
     );
     expect(reviewedItem).toBeDefined();
     watch(reviewedItem!);
-    const db = mockD1();
+    const db = mockD1([{ match: "onchain-seed-streaks", rows: [] }]);
     const progressUpdates: CronProgressUpdate[] = [];
     const result = await runYieldCoverageAudit(db, undefined, async (update) => {
       progressUpdates.push(update);
@@ -534,21 +335,18 @@ describe("runYieldCoverageAudit", () => {
       suppressedItemCount: 1,
     });
     expect(cachedReport.operatorQueue.recommendationCandidates).not.toContainEqual(
-      expect.objectContaining({ id: "lending-allowlist:new-lender" }),
+      expect.objectContaining({ id: "venue-risk-config-missing:new-unreviewed-venue" }),
     );
     expect(cachedReport.operatorReviewSummary.suppressedItemCount).toBe(1);
-    expect(progressUpdates.map((update) => update.stage)).toEqual(
-      expect.arrayContaining([
-        "pool-load",
-        "protocol-category-load",
-        "safety-supply-load",
-        "cache-write",
-        "complete",
-      ]),
-    );
+    expect(progressUpdates.map((update) => update.stage)).toEqual([
+      "rankings-load",
+      "anchor-seed-load",
+      "supplemental-load",
+      "audit-evaluate",
+      "cache-write",
+      "complete",
+    ]);
     expect(progressUpdates.every((update) => update.itemsTotal === 5)).toBe(true);
-    expect(mockComputeSafetyScoresSnapshot).toHaveBeenCalledWith(db);
-    expect(progressUpdates.some((update) => update.stage === "quarantine-probe")).toBe(false);
     expect(progressUpdates[progressUpdates.length - 1]).toMatchObject({
       stage: "complete",
       itemsDone: 5,
@@ -556,38 +354,6 @@ describe("runYieldCoverageAudit", () => {
         cacheKey: "yield-coverage-audit",
       },
     });
-  });
-
-  it.each([
-    ["missing", undefined, 0, 0],
-    ["malformed", "{", 0, 0],
-    ...[{}, null, { data: {} }, { protocols: null }, { data: [{}] },
-      { protocols: [{ slug: "new-lender", category: 4 }] },
-      [{ slug: "new-lender", category: "Lending" }, { slug: "" }],
-    ].map((payload): [string, string | undefined, number, number] => ["malformed", JSON.stringify(payload), 0, 0]),
-    ["ok", "[]", 0, 0],
-    ["ok", JSON.stringify({ data: [] }), 0, 0],
-    ["ok", JSON.stringify({ protocols: [] }), 0, 0],
-    ["ok", JSON.stringify([{ slug: "uncategorized" }, { slug: "unknown", category: null }]), 2, 0],
-    ["ok", JSON.stringify({ data: [{ slug: "new-lender", category: "Lending" }] }), 1, 1],
-  ])("publishes admitted protocol evidence and matching terminal status: %s %s", async (status, value, count, categorized) => {
-    mockNewUsdcLenderPool();
-    mockCaches({ "defillama-protocols": value, stablecoins: freshZeroRow(), "yield-rankings": EMPTY_RANKINGS });
-    mockSafetySnapshot();
-    const result = await runYieldCoverageAudit(mockD1());
-    const report = publishedReport();
-    expect(report.protocolCategoryMeta).toMatchObject({
-      status, protocolCount: count, categorizedProtocolCount: categorized, highConfidenceCategoryCount: categorized,
-    });
-    expect(result.status).toBe(status === "ok" ? "ok" : "degraded");
-    expect(metadataOf(result)).toMatchObject({
-      protocolCategoryStatus: status, protocolCategoryCount: categorized,
-      reason: status === "ok" ? "coverage-audit-completed" : `protocol-category-cache-${status}`,
-    });
-    if (categorized === 0) expect(report.protocolRecommendations.every(
-      (item: { protocolCategory: string | null; recommendedTier: string }) =>
-        item.protocolCategory === null && item.recommendedTier === "review-needed",
-    )).toBe(true);
   });
 
   it.each([0, 100, 101])("reports the full %i lifecycle review cohort beside capped event and report details", async (count) => {
@@ -600,10 +366,8 @@ describe("runYieldCoverageAudit", () => {
     expect(buckets.reviewDueAdapterCount).toBe(count);
     expect(buckets.reviewDueAdapters).toHaveLength(Math.min(count, 100));
     expect(buckets.reviewDueAdaptersTruncated).toBe(count > 100);
-    mockNewUsdcLenderPool();
-    mockCaches({ stablecoins: freshZeroRow(), "defillama-protocols": freshZeroRow(), "yield-rankings": EMPTY_RANKINGS });
-    mockSafetySnapshot();
-    const result = await runYieldCoverageAudit(mockD1());
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS });
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]));
     const report = publishedReport();
     expect(report.lifecycleReviewDueCount).toBe(count);
     expect(report.reviewDueAdapters).toHaveLength(Math.min(count, 100));
@@ -625,30 +389,9 @@ describe("runYieldCoverageAudit", () => {
   it("publishes queue totals that account for every candidate item", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2027-09-27T00:00:00Z"));
-    const dlPools: DlPool[] = [
-      lendingPool({ pool: "new-usdc", project: "new-lender", symbol: "USDC", tvlUsd: 12_000_000 }),
-      makeDlYieldPool({
-        pool: "dex-usdt",
-        project: "new-dex",
-        symbol: "USDT",
-        tvlUsd: 30_000_000,
-        apy: 3,
-        apyBase: 3,
-        apyMean30d: 3,
-      }),
-    ];
-    mockLoadDlStablecoinPools.mockResolvedValue({
-      pools: dlPools,
-      meta: dexCacheMeta(2),
-    });
-    mockCaches({
-      stablecoins: freshZeroRow(),
-      "defillama-protocols": JSON.stringify([{ slug: "new-lender", category: "Lending" }, { slug: "new-dex", category: "Dexs" }]),
-      "yield-rankings": EMPTY_RANKINGS,
-    });
-    mockSafetySnapshot();
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS });
 
-    const result = await runYieldCoverageAudit(mockD1());
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]));
 
     expect(result.status).toBe("ok");
     const report = publishedReport() as {
@@ -659,7 +402,7 @@ describe("runYieldCoverageAudit", () => {
         recommendationCandidates: Array<{ kind: string }>;
       };
       operatorReviewSummary: { candidateItemCount: number; truncatedItemCount: number };
-      deadCuratedPinCount: number;
+      deadCuratedPinCount: number | null;
       lifecycleReviewDueCount: number;
       reviewDueAdapters: unknown[];
       staleVenueRiskScores: StaleVenueRiskScore[];
@@ -673,8 +416,6 @@ describe("runYieldCoverageAudit", () => {
       .toBe(report.queueTotals.totalItemCount);
     expect(report.queueTotals.publishedItemCount).toBe(publishedItems.length);
     expect(report.queueTotals.totalItemCount).toBe(report.queueTotals.publishedItemCount + report.queueTotals.truncatedItemCount);
-    // Publication caps each class at 20 items, and this snapshot leaves every
-    // curated pin and ranking row uncovered, so the queue must report truncation.
     expect(report.queueTotals.truncated).toBe(true);
     expect(report.operatorReviewSummary.candidateItemCount).toBe(
       publishedItems.length
@@ -682,346 +423,13 @@ describe("runYieldCoverageAudit", () => {
       + report.queueTotals.suppressedItemCount,
     );
     expect(report.operatorQueue.allowedActions).toEqual(["accept", "dismiss", "intentional-gap", "watch"]);
-    expect(report.deadCuratedPinCount).toBeGreaterThanOrEqual(Object.keys(YIELD_POOL_MAP).length);
+    expect(report.deadCuratedPinCount).toBeNull();
     expect(report.lifecycleReviewDueCount).toBe(report.reviewDueAdapters.length);
     const staleVenues = findStaleVenueRiskScores(Date.now());
     expect(staleVenues.length).toBeGreaterThan(20);
     expect(report.staleVenueRiskScores).toEqual(staleVenues);
   });
 });
-
-describe("identifyCoverageGaps", () => {
-  it("does not recommend owner-excluded opportunities", () => {
-    const gaps = identifyCoverageGaps(["loopscale-lending", "TrueFi", "truefi"].map((project, i) =>
-      lendingPool({ pool: String(i), project, tvlUsd: 50_000_000 })), new Set());
-    const queue = buildCoverageAuditOperatorQueue({ gaps, manifestMissingIds: [], yieldBearingMissingFromRankings: [], staleVenueRiskScores: [] });
-    expect(queue).toMatchObject({ headlineGaps: [], recommendationCandidates: [],
-      terminalHoldAdvisories: [{ project: "truefi", poolCount: 2, examplePool: "1", reopenTrigger: expect.stringContaining("TrueFi") }] });
-    expect(gaps.unmatchedHighTvlPools).toEqual([]);
-    expect(gaps.missingProtocols).toEqual([]);
-    expect(gaps.venueRiskConfigMissing).toEqual([]);
-  });
-
-  it.each(["NEW_STABLE", "USR"])("identifies unmatched high-TVL pools despite symbol keywords: %s", (symbol) => {
-    const dlPools: DlPool[] = [makeDlYieldPool({
-      pool: "unknown-pool",
-      project: "new-protocol",
-      symbol,
-      tvlUsd: 50_000_000,
-    })];
-    const gaps = identifyCoverageGaps(dlPools, new Set());
-    expect(gaps.unmatchedHighTvlPools.length).toBe(1);
-    expect(gaps.unmatchedHighTvlPools[0].pool).toBe("unknown-pool");
-  });
-
-  it("drops sub-threshold pools from the protocol bucket", () => {
-    const dlPools: DlPool[] = [lendingPool({ pool: "dust-usdc", project: "dust-dex", symbol: "USDC", tvlUsd: 900_000 })];
-
-    const gaps = identifyCoverageGaps(dlPools, new Set(), undefined, new Map([["dust-dex", "Dexs"]]));
-
-    expect(gaps.missingProtocols).toEqual([]);
-    expect(gaps.unmatchedHighTvlPools).toEqual([]);
-  });
-
-  it("queues unknown-venue published rows above the high-TVL floor", () => {
-    const gaps = identifyCoverageGaps([], new Set(), undefined, new Map(), {
-      publishedVenueRows: [
-        {
-          stablecoinId: "mega-coin",
-          venueProtocol: "unreviewed-mega-venue",
-          sourceKey: "defillama:mega",
-          sourceTvlUsd: 2_560_000_000,
-        },
-        {
-          stablecoinId: "mega-sibling",
-          venueProtocol: "Unreviewed-Mega-Venue",
-          sourceKey: "defillama:mega-sibling",
-          sourceTvlUsd: 40_000_000,
-        },
-        {
-          stablecoinId: "small-coin",
-          venueProtocol: "unreviewed-small-venue",
-          sourceKey: null,
-          sourceTvlUsd: 1_000_000,
-        },
-        {
-          stablecoinId: "reviewed-coin",
-          venueProtocol: "aave-v3",
-          sourceKey: null,
-          sourceTvlUsd: 900_000_000,
-        },
-        {
-          stablecoinId: "routed-coin",
-          venueProtocol: null,
-          sourceKey: "protocol-api:kong:ethereum:0xabc",
-          sourceTvlUsd: 25_000_000,
-        },
-      ],
-    });
-
-    expect(gaps.venueRiskConfigMissing.map((candidate) => candidate.project))
-      .toEqual(["unreviewed-mega-venue", "kong"]);
-    expect(gaps.venueRiskConfigMissing[0]).toMatchObject({
-      poolCount: 2,
-      totalTvlUsd: 2_600_000_000,
-      stablecoinIds: ["mega-coin", "mega-sibling"],
-      sourceKeys: ["defillama:mega", "defillama:mega-sibling"],
-    });
-
-    const queue = buildCoverageAuditOperatorQueue({
-      gaps,
-      manifestMissingIds: [],
-      yieldBearingMissingFromRankings: [],
-      staleVenueRiskScores: [],
-    });
-    expect(queue.recommendationCandidates).toContainEqual(
-      expect.objectContaining({
-        id: "venue-risk-config-missing:unreviewed-mega-venue",
-        kind: "venue-risk-config-missing",
-        stablecoinIds: ["mega-coin", "mega-sibling"],
-      }),
-    );
-  });
-
-  it("suppresses only the installed Morpho family after a published vault match", () => {
-    const pools = [...protocolBasket("morpho-blue", "USDC", 6e6), ...protocolBasket("beefy", "USDT", 6e6, 4)];
-    const projects = (sourceKey: string) => identifyCoverageGaps(pools, new Set(), undefined, undefined, {
-      publishedVenueRows: [{ stablecoinId: "usdc-circle", venueProtocol: "morpho-blue", sourceKey, sourceTvlUsd: null }],
-    }).sourceFamilyAdapterRecommendations.map(({ project }) => project);
-    expect(projects("protocol-api:morpho-vault:ethereum:bad")).toEqual(["morpho-blue", "beefy"]);
-    expect(projects(`linked-variant:child:protocol-api:morpho-vault:ethereum:0x${"A".repeat(40)}`)).toEqual(["beefy"]);
-  });
-
-  it.each([
-    ["over $10M TVL, 3+ pools and an allowed category", protocolBasket("candidate", "USDC", 3_000_000), "Lending", 11_000_000, "high-confidence"],
-    ["a category outside lending", protocolBasket("candidate", "DAI", 4_000_000), "Yield Aggregator", 12_000_000, "review-needed"],
-    ["no category", protocolBasket("candidate", "DAI", 4_000_000), null, 12_000_000, "review-needed"],
-    ["under $10M TVL and 3 pools", [lendingPool({ pool: "p1", project: "candidate", symbol: "USDC", tvlUsd: 6_000_000 })], null, 6_000_000, "review-needed"],
-  ])("tiers a protocol with %s", (_name, pools, protocolCategory, totalTvlUsd, recommendedTier) => {
-    const categories = new Map(protocolCategory ? [["candidate", protocolCategory]] : []);
-    expect(identifyCoverageGaps(pools, new Set(), undefined, categories).protocolRecommendations)
-      .toContainEqual(expect.objectContaining({ project: "candidate", protocolCategory, totalTvlUsd, recommendedTier }));
-  });
-
-  it("targets yield-config-lending-venues.ts and escapes provider slugs in suggested lending allowlist snippets", () => {
-    const maliciousProject = 'evil"\n  __pwned__: (() => { throw new Error("injected"); })(),\n  "tail';
-    const dlPools: DlPool[] = [
-      lendingPool({ pool: "evil-usdc", project: maliciousProject, symbol: "USDC", tvlUsd: 12_000_000 }),
-    ];
-
-    const gaps = identifyCoverageGaps(
-      dlPools,
-      new Set(),
-      new Set(),
-      new Map([[maliciousProject.trim().toLowerCase(), "Lending"]]),
-    );
-
-    expect(gaps.lendingAllowlistRecommendations).toContainEqual(
-      expect.objectContaining({
-        project: maliciousProject,
-        suggestedConfig: expect.objectContaining({
-          targetFile: "worker/src/lib/yield-config/yield-config-lending-venues.ts",
-          exportName: "LENDING_PROTOCOLS",
-          anchor: "YIELD_ALLOWLIST_AUDIT_QUEUE_ANCHOR",
-          snippet: `  ${JSON.stringify(maliciousProject)}: { label: ${JSON.stringify(
-            inferExpectedProtocolLabel(maliciousProject),
-          )} },`,
-        }),
-      }),
-    );
-    expect(gaps.lendingAllowlistRecommendations[0]?.suggestedConfig?.snippet).toMatch(/^  "evil\\"/u);
-  });
-
-  const usdxPool = (overrides: Partial<DlPool>) => makeDlYieldPool({
-    pool: "be50b874-8147-440d-b8ca-f2c202e9ed64", chain: "Flare", project: "clearpool-lending", symbol: "USDX",
-    underlyingTokens: ["0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b"], ...overrides,
-  });
-  const eurcvPool = makeDlYieldPool({
-    pool: "d3b28212-a46b-4db8-8bb7-2c946b3cbe76", project: "morpho-blue", symbol: "STEAKEURCV", tvlUsd: 2_000_000,
-  });
-  it.each([
-    ["the static venue gates", "usdx-hex-trust", usdxPool({ tvlUsd: 1, apy: 0.01, apyBase: 0.01, apyMean30d: 0.01 }), 1_000_000, undefined,
-      { pool: "be50b874-8147-440d-b8ca-f2c202e9ed64", reasons: expect.arrayContaining(["below-apy-floor", "below-tvl-floor"]) }],
-    ["the supply-relative TVL floor of hourly publication", "usdx-hex-trust", usdxPool({ tvlUsd: 500_000 }), 1_000_000_000, undefined,
-      { requiredMinTvlUsd: 1_000_000, reasons: expect.arrayContaining(["below-tvl-floor"]) }],
-    ["missing coin supply", "eurcv-societe-generale-forge", eurcvPool, null, [50],
-      { requiredMinTvlUsd: null, reasons: ["supply-unavailable"] }],
-    ["the safety gate", "eurcv-societe-generale-forge", eurcvPool, 1_000_000, [49],
-      { reasons: expect.arrayContaining(["below-safety-score"]) }],
-    // The snapshot is available, but this coin has no rated card.
-    ["an unrated card, which is not a low score", "eurcv-societe-generale-forge", eurcvPool, 1_000_000, [],
-      { reasons: ["safety-score-unavailable"] }],
-  ])("flags a deterministic auto-lending override that fails %s", (_name, stablecoinId, pool, supply, scores, expected) => {
-    const stale = identifyStaleAutoLendingOverrides([pool], {
-      stablecoinSupplyById: new Map(supply == null ? [] : [[stablecoinId, supply]]),
-      ...(scores ? { safetyScores: new Map(scores.map((score) => [stablecoinId, { score }])), overridePoolMap: { [stablecoinId]: pool.pool } } : {}),
-    });
-    expect(stale.find((entry) => entry.stablecoinId === stablecoinId)).toMatchObject(expected);
-  });
-});
-
-describe("identifyDeadCuratedPins variant liveness", () => {
-  const stablecoinId = "thusd-theo";
-  const wrapperAddress = YIELD_VARIANT_MAP[stablecoinId]!.variantAddress!;
-
-  it("withholds a dead variant when its published pool was rejected", () => {
-    const pins = identifyDeadCuratedPins([], { unavailablePoolIds: new Set(["rejected"]),
-      publishedVenueRows: [{ stablecoinId, sourceKey: "rejected", venueProtocol: null, sourceTvlUsd: null }] });
-    expect(pins.some((pin) => pin.registry === "variant-pool" && pin.stablecoinId === stablecoinId)).toBe(false);
-  });
-
-  it.each([
-    {
-      name: "contradictory underlying address evidence",
-      pools: [makeDlYieldPool({
-        pool: "ethereum-sthusd-contradictory",
-        project: "yo-protocol",
-        symbol: "sthUSD",
-        underlyingTokens: ["0x000000000000000000000000000000000000dead"],
-      })],
-    },
-    {
-      name: "same-symbol ambiguity",
-      pools: [
-        makeDlYieldPool({ pool: "ethereum-sthusd-first", project: "aave-v3", symbol: "sthUSD" }),
-        makeDlYieldPool({ pool: "ethereum-sthusd-second", project: "compound-v3", symbol: "sthUSD" }),
-      ],
-    },
-    {
-      name: "a yield-tokenization market",
-      pools: [makeDlYieldPool({
-        pool: "ethereum-pendle-sthusd",
-        project: "pendle-v2",
-        symbol: "sthUSD",
-        underlyingTokens: [wrapperAddress],
-      })],
-    },
-  ])("reports the variant pin as missing when $name leaves no runtime-resolvable pool", ({ pools }) => {
-    const pin = identifyDeadCuratedPins(pools).find(
-      (entry) => entry.registry === "variant-pool" && entry.stablecoinId === stablecoinId,
-    );
-    expect(pin).toMatchObject({ reasons: ["missing-pool"] });
-  });
-
-  it("clears the variant pin when the configured wrapper address resolves", () => {
-    const pools = [makeDlYieldPool({
-      pool: "ethereum-sthusd-wrapper",
-      project: "theo",
-      symbol: "sthUSD",
-      tvlUsd: 3_200_000,
-      underlyingTokens: [wrapperAddress],
-    })];
-
-    expect(identifyDeadCuratedPins(pools).find(
-      (entry) => entry.registry === "variant-pool" && entry.stablecoinId === stablecoinId,
-    )).toBeUndefined();
-  });
-});
-
-describe("explicit and linked opportunities", () => {
-  it("requires rated USDRIF safety for LayerBank", () => {
-    const id = "usdrif-rif", pool = EXPLICIT_YIELD_SOURCE_POOL_MAP[id][0].poolId;
-    const row = makeDlYieldPool({ pool, chain: "Rootstock", symbol: "USDRIF", project: "layerbank",
-      underlyingTokens: ["0x3a15461d8ae0f0fb5fa2629e9da7d66a794a6e37"] });
-    for (const score of [null, 49, 50]) {
-      const audit = auditExplicitYieldPools([row], new Map([[id, 1e6]]), new Set(), new Map(score == null ? [] : [[id, { score }]]));
-      expect(audit.eligible.has(pool)).toBe(score === 50);
-      expect(audit.failures.find(r => r.pool === pool)?.reasons[0])
-        .toBe(score == null ? "safety-score-unavailable" : score < 50 ? "below-safety-score" : undefined);
-    }
-  });
-
-  it("reports thin gold pins, contradictory addresses and unmeasured supply", () => {
-    const x = "xaut-tether", p = "paxg-paxos";
-    const pools = [x, p].flatMap(id => EXPLICIT_YIELD_SOURCE_POOL_MAP[id].map(c => makeDlYieldPool({
-      pool: c.poolId, symbol: c.expectedSymbol, chain: c.expectedChain, project: c.expectedProject, tvlUsd: 550_000,
-      underlyingTokens: id === p ? ["coingecko:pax-gold"] : null,
-    })));
-    const supply = new Map([[x, 2e9], [p, 1e9]]);
-    const audit = () => auditExplicitYieldPools(pools, supply, new Set(
-      Object.entries(EXPLICIT_YIELD_SOURCE_POOL_MAP).flatMap(([id, pins]) =>
-        id === x || id === p ? [] : pins.map(pin => pin.poolId)),
-    ));
-    expect(audit().failures.map(row => row.requiredMinTvlUsd)).toEqual([2e6, 2e6, 1e6]);
-    pools[1].underlyingTokens = ["0x68749665ff8d2d112fa859aa293f07a622782f38"];
-    supply.delete(p);
-    supply.set(x, 1e8);
-    expect(audit().failures.map(row => row.reasons[0])).toEqual(["identity-mismatch", "supply-unavailable"]);
-    expect([...audit().eligible]).toEqual([pools[0].pool]);
-  });
-
-  it("queues high-TVL linked rows without inventing a venue", () => {
-    const sourceKey = "linked-variant:receipt:onchain:receipt";
-    const gaps = identifyCoverageGaps([], new Set(), undefined, undefined, { publishedVenueRows: [
-      { stablecoinId: "base", sourceKey, sourceTvlUsd: 6e6, venueProtocol: null },
-    ] });
-    const queue = buildCoverageAuditOperatorQueue({ gaps, manifestMissingIds: [], yieldBearingMissingFromRankings: [] });
-    expect(queue.recommendationCandidates[0]).toMatchObject({ sourceKey, reasonCodes: ["venue-attribution-missing"] });
-  });
-});
-
-describe("identifyDeadCuratedPins", () => {
-  it("emits a missing-pool item for every curated pin when the snapshot is empty", () => {
-    const pins = identifyDeadCuratedPins([]);
-
-    expect(pins.filter((pin) => pin.registry === "native-pool").map((pin) => pin.stablecoinId).sort())
-      .toEqual(Object.keys(YIELD_POOL_MAP).sort());
-    expect(pins.filter((pin) => pin.registry === "variant-pool").map((pin) => pin.stablecoinId).sort())
-      .toEqual(Object.keys(YIELD_VARIANT_MAP).sort());
-    expect([...new Set(pins.map((pin) => pin.reasons.join(",")))]).toEqual(["missing-pool"]);
-    // Without published ranking ids the audit cannot classify coverage.
-    expect([...new Set(pins.map((pin) => pin.coverage))]).toEqual([null]);
-  });
-
-  it("no longer walks retired native and variant pins", () => {
-    // Retired 2026-12-07: the yoUSD pendle pin and Neutrl's PT pin left
-    // DeFiLlama; the nUSD, sUSDu, syzUSD and fxSAVE wrapper entries were
-    // redundant with a live native pin or a separately tracked wrapper coin.
-    const pins = identifyDeadCuratedPins([]);
-    const walked = new Set(pins.map((pin) => `${pin.registry}:${pin.stablecoinId}`));
-    for (const key of [
-      "native-pool:yousd-yield-optimizer",
-      "native-pool:nusd-neutrl",
-      "native-pool:usdu-unitas",
-      "native-pool:yzusd-yuzu",
-      "native-pool:fxusd-f-x-protocol",
-      "native-pool:usn-noon",
-      "variant-pool:nusd-neutrl",
-      "variant-pool:usdu-unitas",
-      "variant-pool:yzusd-yuzu",
-      "variant-pool:fxusd-f-x-protocol",
-    ]) {
-      expect(walked.has(key), key).toBe(false);
-    }
-    // The remaining live native pins still resolve when DeFiLlama lists them.
-    const liveIds = ["syzusd-yuzu", "said-gaib"];
-    const live = liveIds.map((id) => makeDlYieldPool({ pool: YIELD_POOL_MAP[id]!, project: "p", symbol: "S" }));
-    for (const id of liveIds) {
-      expect(identifyDeadCuratedPins(live).some((pin) => pin.stablecoinId === id), id).toBe(false);
-    }
-  });
-
-  it("separates a dead config from a coverage outage and clears resolved pins", () => {
-    const pins = identifyDeadCuratedPins(
-      [makeDlYieldPool({ pool: YIELD_POOL_MAP["susde-ethena"], project: "ethena", symbol: "sUSDe" })],
-      { publishedStablecoinIds: new Set(["yusd-aegis"]) },
-    );
-
-    expect(pins.find((pin) => pin.registry === "native-pool" && pin.stablecoinId === "susde-ethena"))
-      .toBeUndefined();
-    expect(pins.find((pin) => pin.registry === "native-pool" && pin.stablecoinId === "yusd-aegis"))
-      .toMatchObject({
-        pin: YIELD_POOL_MAP["yusd-aegis"],
-        missingPoolIds: [YIELD_POOL_MAP["yusd-aegis"]],
-        reasons: ["missing-pool"],
-        coverage: "dead-config",
-      });
-    expect(pins.find((pin) => pin.registry === "native-pool" && pin.stablecoinId === "ousd-origin-protocol"))
-      .toMatchObject({ coverage: "coverage-outage" });
-  });
-
-});
-
 
 describe("summarizeAdapterLifecycle", () => {
   const syntheticRegistry: Record<string, YieldAdapterLifecycleEntry> = {
@@ -1073,24 +481,14 @@ describe("summarizeAdapterLifecycle", () => {
 describe("non-DL coverage audit detectors (#2936)", () => {
   const nowSec = Math.floor(Date.parse("2026-12-29T12:00:00Z") / 1000);
 
-  it("suppresses DL-only missing-pool floods when dlSnapshotAvailable is false", () => {
-    expect(identifyDeadCuratedPins([], { dlSnapshotAvailable: false })).toEqual([]);
-    expect(identifyStaleAutoLendingOverrides([], { dlSnapshotAvailable: false })).toEqual([]);
-    expect(auditExplicitYieldPools([], new Map(), new Set(), undefined, { dlSnapshotAvailable: false })).toEqual({
-      eligible: new Set(),
-      failures: [],
-    });
-  });
-
   it("audits supplemental family inventory for missing, stale, empty, and degraded snapshots", () => {
     const audit = auditSupplementalInventory(
       {
         morpho: { updatedAt: nowSec - 600, candidateCount: 15, degraded: false },
-        pendle: { updatedAt: nowSec - 50 * 3600, candidateCount: 4, degraded: false }, // > 48h stale
-        yearnKong: { updatedAt: nowSec - 600, candidateCount: 0, degraded: false }, // empty
-        beefy: { updatedAt: nowSec - 600, candidateCount: 8, degraded: true }, // degraded
+        pendle: { updatedAt: nowSec - 50 * 3600, candidateCount: 4, degraded: false },
+        yearnKong: { updatedAt: nowSec - 600, candidateCount: 0, degraded: false },
+        beefy: { updatedAt: nowSec - 600, candidateCount: 8, degraded: true },
         compoundV3: { updatedAt: nowSec - 600, candidateCount: 9, degraded: false },
-        // aaveV3 intentionally omitted -> missing-snapshot
       },
       nowSec,
       ["morpho", "pendle", "yearnKong", "beefy", "compoundV3", "aaveV3"],
@@ -1127,7 +525,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
         { stablecoinId: "covered-ok", venueProtocol: "unreviewed-venue", sourceKey: "onchain:covered-ok", sourceTvlUsd: 12_000_000 },
       ],
       anchorRows: [
-        // Healthy standard on-chain row (1h old, 7d anchor)
         {
           stablecoinId: "covered-ok",
           sourceKey: "onchain:covered-ok",
@@ -1136,7 +533,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
           sourceObservedAt: nowSec - 3600,
           comparisonAnchorObservedAt: nowSec - 7 * 86_400,
         },
-        // Healthy monthly-epoch FalconX row (27d settled, 28d epoch spacing -> 55d total age within 90d bound)
         {
           stablecoinId: "aa-falconx-mev-capital",
           sourceKey: "onchain:aa-falconx-mev-capital",
@@ -1145,7 +541,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
           sourceObservedAt: nowSec - 27 * 86_400,
           comparisonAnchorObservedAt: nowSec - 55 * 86_400,
         },
-        // Healthy direct-read on-chain rows without anchors (Liquity, Metal X, scrvUSD) must NOT flag stuck-anchor-only
         {
           stablecoinId: "bold-liquity",
           sourceKey: "onchain:bold-liquity",
@@ -1173,7 +568,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
           comparisonAnchorObservedAt: null,
           firstObservedAt: nowSec - 45 * 86_400,
         },
-        // Healthy monthly-epoch anchor-only seed at day 25 (within 45d monthly maturation grace)
         {
           stablecoinId: "mglo-midas-fasanara",
           sourceKey: "onchain:mglo-midas-fasanara",
@@ -1183,7 +577,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
           comparisonAnchorObservedAt: null,
           firstObservedAt: nowSec - 25 * 86_400,
         },
-        // Invalid monthly-epoch spacing (13d < 15d) -> flagged as stale-comparison-anchor
         {
           stablecoinId: "mglobal-midas-fasanara",
           sourceKey: "onchain:mglobal-midas-fasanara",
@@ -1192,7 +585,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
           sourceObservedAt: nowSec - 27 * 86_400,
           comparisonAnchorObservedAt: nowSec - 40 * 86_400,
         },
-        // Stuck anchor-only row past 8d grace + stale observation
         {
           stablecoinId: "stuck-coin",
           sourceKey: "onchain:stuck-coin",
@@ -1202,7 +594,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
           comparisonAnchorObservedAt: null,
           firstObservedAt: nowSec - 10 * 86_400,
         },
-        // Stale comparison anchor (>14d for standard on-chain)
         {
           stablecoinId: "old-anchor",
           sourceKey: "onchain:old-anchor",
@@ -1263,7 +654,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
       },
       includeOpportunityExclusions: false,
     })).toEqual([expect.objectContaining({ id: "bad", reason: "invalid-review-date" })]);
-    // Monthly-epoch anchor-only past 45d grace IS flagged.
     expect(auditOnchainAnchorHygiene([{
       stablecoinId: "aa-falconx-mev-capital",
       sourceKey: "onchain:aa-falconx-mev-capital",
@@ -1277,14 +667,10 @@ describe("non-DL coverage audit detectors (#2936)", () => {
     ]);
   });
 
-  it("persists a complete non-DL coverage audit report end-to-end when DeFiLlama pools are empty", async () => {
+  it("persists a complete non-DL coverage audit report end-to-end", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(nowSec * 1000);
     lifecycleFixture.coins = [{ id: "susde-ethena", symbol: "sUSDe" }, { id: "sbold-k3-capital", symbol: "sBOLD" }];
-    mockLoadDlStablecoinPools.mockResolvedValue({
-      pools: [],
-      meta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
-    });
     const familySnapshot = (updatedAt: number, count: number) => ({
       updatedAt,
       value: JSON.stringify({
@@ -1394,11 +780,10 @@ describe("non-DL coverage audit detectors (#2936)", () => {
           },
         }),
       }],
-      // Omit aaveV3 snapshot to verify supplementalInventory reports missing-snapshot in the persisted report.
     ]));
 
     const db = mockD1([{ match: "onchain-seed-streaks", rows: [] }]);
-    const result = await runYieldCoverageAudit(db, undefined, undefined, true);
+    const result = await runYieldCoverageAudit(db);
     expect(result.status).toBe("ok");
     expect(metadataOf(result)).toMatchObject({
       reason: "non-dl-coverage-audit-completed",
@@ -1429,10 +814,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
     vi.useFakeTimers();
     vi.setSystemTime(nowSec * 1000);
     lifecycleFixture.coins = [{ id: "susde-ethena", symbol: "sUSDe" }];
-    mockLoadDlStablecoinPools.mockResolvedValue({
-      pools: [],
-      meta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
-    });
     const familySnapshot = (updatedAt: number, count: number) => ({
       updatedAt,
       value: JSON.stringify({
@@ -1521,7 +902,6 @@ describe("non-DL coverage audit detectors (#2936)", () => {
         value: JSON.stringify({
           version: 1,
           checkedAt: nowSec - 600,
-          // beefy hash is stale (refreshed since degraded run); aaveV3 hash is missing (legacy unbound).
           degradedFamilies: ["beefy", "aaveV3"],
           familyCacheResults: { beefy: "retained-previous", aaveV3: "retained-previous" },
           familySnapshotHashes: {
@@ -1535,7 +915,7 @@ describe("non-DL coverage audit detectors (#2936)", () => {
       }],
     ]));
 
-    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]), undefined, undefined, true);
+    const result = await runYieldCoverageAudit(mockD1([{ match: "onchain-seed-streaks", rows: [] }]));
     expect(result.status).toBe("ok");
     const report = publishedReport();
     expect(report.supplementalInventory.findings).toEqual([]);
@@ -1562,13 +942,11 @@ describe("non-DL coverage audit detectors (#2936)", () => {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'onchain', 'published')`,
       );
 
-      // 1. 13 consecutive stuck USTB seeds in yield_history (never in yield-rankings) -> flagged stuck-anchor-only!
       for (let day = 13; day >= 1; day -= 1) {
         const ts = nowSec - day * D;
         insertRaw.run("ustb-superstate", "onchain:ustb-superstate", ts, ts, 0, 0, null, null, 11.35 + (13 - day) * 0.001);
       }
 
-      // 2a. Monthly-epoch expiry spanning yield_history_daily (day -46) + yield_history (day -10) -> flagged stuck-anchor-only!
       const falconStart = nowSec - 46 * D;
       insertDaily.run(
         "aa-falconx-mev-capital", "onchain:aa-falconx-mev-capital",
@@ -1576,10 +954,8 @@ describe("non-DL coverage audit detectors (#2936)", () => {
       );
       insertRaw.run("aa-falconx-mev-capital", "onchain:aa-falconx-mev-capital", nowSec - 10 * D, nowSec - 10 * D, 0, 0, null, null, 1.129);
 
-      // 2b. Monthly-epoch within 45d grace (day -25) -> healthy, NOT flagged!
       insertRaw.run("mglo-midas-fasanara", "onchain:mglo-midas-fasanara", nowSec - 25 * D, nowSec - 25 * D, 0, 0, null, null, 1.022);
 
-      // 3a. Healthy reseed: old bootstrap seed (day -40) -> matured full row (day -20) -> fresh reseed (days -2, -1) -> NOT flagged!
       const oldSeed = nowSec - 40 * D;
       insertDaily.run(
         "jtrsy-anemoy", "onchain:jtrsy-anemoy",
@@ -1589,12 +965,10 @@ describe("non-DL coverage audit detectors (#2936)", () => {
       insertRaw.run("jtrsy-anemoy", "onchain:jtrsy-anemoy", nowSec - 2 * D, nowSec - 2 * D, 0, 0, null, null, 1.025);
       insertRaw.run("jtrsy-anemoy", "onchain:jtrsy-anemoy", nowSec - 1 * D, nowSec - 1 * D, 0, 0, null, null, 1.026);
 
-      // 3b. Stuck reseed: matured full row (day -25) -> reseed stuck from day -9 through day -1 -> flagged stuck-anchor-only!
       insertRaw.run("tbill-openeden", "onchain:tbill-openeden", nowSec - 25 * D, nowSec - 25 * D, 1, 4.5, 4.5, null, 1.05);
       insertRaw.run("tbill-openeden", "onchain:tbill-openeden", nowSec - 9 * D, nowSec - 9 * D, 0, 0, null, null, 1.055);
       insertRaw.run("tbill-openeden", "onchain:tbill-openeden", nowSec - 1 * D, nowSec - 1 * D, 0, 0, null, null, 1.056);
 
-      // 4. Direct-read onchain source (exchange_rate = NULL, apy_base = 5.2) in yield_history + rankings -> NEVER flagged!
       insertRaw.run("bold-liquity", "onchain:bold-liquity", nowSec - 20 * D, nowSec - 20 * D, 1, 5.2, 5.2, null, null);
       insertRaw.run("bold-liquity", "onchain:bold-liquity", nowSec - 300, nowSec - 300, 1, 5.2, 5.2, null, null);
 
@@ -1618,11 +992,7 @@ describe("non-DL coverage audit detectors (#2936)", () => {
       });
       mockGetCaches.mockResolvedValueOnce(new Map());
 
-      const result = await runNonDlYieldCoverageAudit({
-        db,
-        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
-        unavailablePoolIds: new Set(),
-      });
+      const result = await runNonDlYieldCoverageAudit({ db });
       expect(result.status).toBe("ok");
       const report = publishedReport();
       expect(report.anchorHygiene).toEqual([

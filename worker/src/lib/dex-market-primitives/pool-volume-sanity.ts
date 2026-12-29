@@ -1,26 +1,13 @@
-import type { DexLiquidityCronMetadata } from "../schemas";
-
-export type PoolVolumeMode = NonNullable<DexLiquidityCronMetadata["sourceMode"]> | "replay";
-
-const FULL_MODE_LARGE_POOL_TVL_MIN_USD = 100_000_000;
 const POOL_VOL_TO_TVL_RATIO_MAX = 50;
 export const LARGE_POOL_TVL_MIN_USD = 50_000_000;
 export const LARGE_POOL_MIN_VOLUME_USD = 50_000;
 export const UNVERIFIED_LARGE_POOL_TVL_MIN_USD = 10_000_000;
 export const UNVERIFIED_LARGE_POOL_MIN_VOLUME_USD = 10_000;
 
-function largePoolThreshold(mode: PoolVolumeMode = "full"): number {
-  return mode === "full" ? FULL_MODE_LARGE_POOL_TVL_MIN_USD : LARGE_POOL_TVL_MIN_USD;
-}
-
 export interface RetainedPoolVolumeSanityOptions {
-  /** Until the methodology changes, ordinary publication and unscoped reads use v7.75. */
-  mode?: PoolVolumeMode;
   /**
    * True when the pool's TVL was independently reserve-verified (direct API
-   * post-cap, native Curve REST / Curve-enriched reserves, or reviewed
-   * CoinGecko pool-value rows). Only emergency and replay modes distinguish
-   * the $10M / $10K unverified tier from the $50M / $50K global tier.
+   * post-cap, native reserves, or reviewed CoinGecko pool-value rows).
    */
   reserveVerified?: boolean;
 }
@@ -37,11 +24,10 @@ export function retainedPoolVolumeSanityRejection(
   if (exceedsPoolTurnoverLimit(tvlUsd, volumeUsd1d)) {
     return "volume-to-tvl-ratio";
   }
-  if (tvlUsd > largePoolThreshold(options?.mode) && !(volumeUsd1d != null && volumeUsd1d >= LARGE_POOL_MIN_VOLUME_USD)) {
+  if (tvlUsd > LARGE_POOL_TVL_MIN_USD && !(volumeUsd1d != null && volumeUsd1d >= LARGE_POOL_MIN_VOLUME_USD)) {
     return "large-pool-low-volume";
   }
   if (
-    (options?.mode ?? "full") !== "full" &&
     !options?.reserveVerified &&
     tvlUsd >= UNVERIFIED_LARGE_POOL_TVL_MIN_USD &&
     !(volumeUsd1d != null && volumeUsd1d >= UNVERIFIED_LARGE_POOL_MIN_VOLUME_USD)
@@ -66,9 +52,9 @@ export function passesUsdVolumeSourcePreflight(
 }
 
 export function passesRawTokenVolumeSourcePreflight(
-  tvlUsd: number, tokenVolumes: number[] | null | undefined, mode?: PoolVolumeMode,
+  tvlUsd: number, tokenVolumes: number[] | null | undefined,
 ): boolean {
-  if (tvlUsd <= largePoolThreshold(mode)) return true;
+  if (tvlUsd <= LARGE_POOL_TVL_MIN_USD) return true;
   if (tokenVolumes == null) return false;
   return tokenVolumes.some((volume) => Number.isFinite(volume) && volume >= LARGE_POOL_MIN_VOLUME_USD);
 }

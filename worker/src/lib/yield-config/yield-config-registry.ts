@@ -63,9 +63,8 @@ export interface OnChainRateConfig {
   decimals: number;
   inputAmount: string;
   /**
-   * Optional measured venue-TVL read. It takes precedence over the pinned
-   * DeFiLlama pool's TVL. Requires observed USD pricing of the underlying.
-   * Fail open to null (then the pinned pool) on any read error.
+   * Optional measured venue-TVL read. Requires observed USD pricing of the
+   * underlying. Fails open to null on any read error.
    */
   tvlRead?: {
     kind: "erc4626-total-assets" | "astherus-net-usdf";
@@ -99,21 +98,15 @@ export interface ChainlinkNavYieldConfig {
 
 
 export type YieldStrategyKind =
-  | "native-pool"
-  | "variant-pool"
   | "deterministic-onchain"
   | "protocol-api"
   | "price-derived"
   | "rate-derived"
-  | "auto-discovery-override"
   | "intentional-gap";
 
-// Only standalone opportunities dispatch outside the holder cohort. A coin
-// can own a rate reader without granting it a DeFiLlama symbol fallback.
+// Only standalone opportunities dispatch outside the holder cohort.
 export const NON_HOLDER_YIELD_SOURCES = {
   "deterministic-onchain:thusd-theo": "standalone-opportunity",
-  "variant-pool:thusd-theo": "standalone-opportunity",
-  "variant-pool:usdh-hermetica": "standalone-opportunity",
   "deterministic-onchain:satusd-river": "standalone-opportunity",
   "deterministic-onchain:tbrl-tenbin": "standalone-opportunity",
   "deterministic-onchain:usg-tangent": "standalone-opportunity",
@@ -124,7 +117,7 @@ export const NON_HOLDER_YIELD_SOURCES = {
   "deterministic-onchain:xaut-tether": "standalone-opportunity",
 } as const satisfies Record<`${YieldStrategyKind}:${string}`, "standalone-opportunity">;
 
-export function isStandaloneYieldOpportunity(id: string, kind: "deterministic-onchain" | "variant-pool"): boolean {
+export function isStandaloneYieldOpportunity(id: string, kind: "deterministic-onchain"): boolean {
   const owners: Readonly<Record<string, string>> = NON_HOLDER_YIELD_SOURCES;
   return owners[`${kind}:${id}`] === "standalone-opportunity";
 }
@@ -144,8 +137,6 @@ export interface YieldAdapterManifestEntry {
   stablecoinId: string;
   status: "covered" | "intentional-gap";
   strategies: YieldStrategyDescriptor[];
-  variant?: YieldVariant;
-  nativePoolId?: string;
   onChainRate?: OnChainRateConfig;
   chainlinkNav?: {
     cadence: "business-day" | "monthly-epoch";
@@ -154,21 +145,17 @@ export interface YieldAdapterManifestEntry {
   };
   priceDerivedFallback?: boolean;
   rateDerived?: RateDerivedConfig;
-  autoLendingPoolId?: string;
 }
 
 export function buildYieldAdapterManifest(args: {
   yieldBearingIds: string[];
   navTokenIds: Set<string>;
-  variantMap: Record<string, YieldVariant>;
-  poolMap: Record<string, string>;
   onChainRateConfigs: OnChainRateConfig[];
   chainlinkNavConfigs?: readonly ChainlinkNavYieldConfig[];
   chainlinkNavEnabledIds?: ReadonlySet<string>;
   directProtocolApiStrategies: Record<string, { label: string; sourceKey: string }>;
   priceDerivedFallbackIds: Set<string>;
   rateDerivedConfigs: RateDerivedConfig[];
-  autoLendingPoolMap: Record<string, string>;
   intentionalGapReasons: Record<string, string>;
   /**
    * Typed lifecycle state per stablecoin ID. Unlisted IDs default to
@@ -184,8 +171,6 @@ export function buildYieldAdapterManifest(args: {
   );
   return args.yieldBearingIds
     .map((stablecoinId) => {
-      const variant = args.variantMap[stablecoinId];
-      const nativePoolId = args.poolMap[stablecoinId];
       const onChainRate = args.onChainRateConfigs.find((config) => config.stablecoinId === stablecoinId);
       const chainlinkNavConfig = !onChainRate ? enabledChainlinkNavById.get(stablecoinId) : undefined;
       const primaryReserveInput = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.liveReservesConfig?.inputs.primary;
@@ -198,29 +183,11 @@ export function buildYieldAdapterManifest(args: {
         : undefined;
       const directProtocolApi = args.directProtocolApiStrategies[stablecoinId];
       const rateDerived = args.rateDerivedConfigs.find((config) => config.stablecoinId === stablecoinId);
-      const autoLendingPoolId = args.autoLendingPoolMap[stablecoinId];
       const intentionalGapReason = args.intentionalGapReasons[stablecoinId];
       const strategies: YieldStrategyDescriptor[] = [];
       const priceDerivedEligible = (args.navTokenIds.has(stablecoinId) || args.priceDerivedFallbackIds.has(stablecoinId))
         && isPriceDerivedYieldEligible(stablecoinId, intentionalGapReason);
 
-      if (nativePoolId) {
-        strategies.push({
-          kind: "native-pool",
-          label: "Curated DeFiLlama pool UUID",
-          sourceKey: nativePoolId,
-          priority: 10,
-        });
-      }
-      if (variant) {
-        strategies.push({
-          kind: "variant-pool",
-          label: variant.variantSymbol,
-          sourceKey: null,
-          sourceKeyPattern: "defillama:<runtime-pool-uuid>",
-          priority: 20,
-        });
-      }
       if (onChainRate) {
         strategies.push({
           kind: "deterministic-onchain",
@@ -262,14 +229,6 @@ export function buildYieldAdapterManifest(args: {
           priority: 60,
         });
       }
-      if (autoLendingPoolId) {
-        strategies.push({
-          kind: "auto-discovery-override",
-          label: "Explicit lending override pool",
-          sourceKey: autoLendingPoolId,
-          priority: 70,
-        });
-      }
       if (intentionalGapReason) {
         const lifecycleEntry = args.adapterLifecycle[stablecoinId] ?? { lifecycle: "active" };
         strategies.push({
@@ -297,13 +256,10 @@ export function buildYieldAdapterManifest(args: {
         stablecoinId,
         status: intentionalGapReason || allStrategiesHeld ? "intentional-gap" as const : "covered" as const,
         strategies: strategies.sort((a, b) => a.priority - b.priority),
-        variant,
-        nativePoolId,
         onChainRate,
         chainlinkNav,
         priceDerivedFallback: priceDerivedEligible || undefined,
         rateDerived,
-        autoLendingPoolId,
       };
     })
     .sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));

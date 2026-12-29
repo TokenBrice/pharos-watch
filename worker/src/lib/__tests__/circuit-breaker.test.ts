@@ -19,7 +19,6 @@ import {
   resetCircuitBreakerStateForTests,
   shouldAttemptFetch,
 } from "../circuit-breaker";
-import { admitDlYieldsFetch } from "../dl-yields-policy";
 import { CIRCUIT_SOURCE } from "../constants";
 import { boundedWindowWait } from "../d1-overload-retry";
 import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
@@ -77,76 +76,6 @@ function circuitCacheKeysTouched(db: { getHistory: () => Array<{ sql: string; bi
 }
 
 describe("circuit-breaker", () => {
-  it.each([true, false])("preserves the cutoff across overlapping handles and a late success=%s", async (success) => {
-    const { sqlite, db } = fixtures.open();
-    const other = createSqliteD1(sqlite);
-    const source = CIRCUIT_SOURCE.DL_YIELDS;
-    await recordOutcome(db, source, true);
-    expect(await Promise.all([shouldAttemptFetch(db, source), shouldAttemptFetch(other, source)])).toEqual([true, true]);
-    const now = Math.floor(Date.now() / 1000);
-    await recordOutcome(db, source, false, { openImmediately: true, cooldownSec: 86_400 });
-    await recordOutcome(other, source, success);
-    expect(await getCircuitRecord(createSqliteD1(sqlite), source)).toMatchObject({ state: "open", probeAfter: now + 86_400 });
-    expect(await shouldAttemptFetch(other, source)).toBe(false);
-    await vi.advanceTimersByTimeAsync(86_400_000);
-    const attempts = await Promise.all([shouldAttemptFetch(db, source), shouldAttemptFetch(other, source)]);
-    expect(attempts.filter(Boolean)).toHaveLength(1);
-    expect(await shouldAttemptFetch(createSqliteD1(sqlite), source)).toBe(false);
-  });
-
-  it.each([1.9, 0.9, -1, Number.NaN, Infinity])("persists only safe positive integer cooldowns for %s", async (cooldownSec) => {
-    const { sqlite, db } = fixtures.open();
-    const source = CIRCUIT_SOURCE.DL_YIELDS;
-    await recordOutcome(db, source, false, { openImmediately: true, cooldownSec });
-    const fresh = await getCircuitRecord(createSqliteD1(sqlite), source);
-    expect(fresh.probeAfter).toBe(cooldownSec === 1.9 ? Math.floor(Date.now() / 1000) + 1 : undefined);
-  });
-
-  it("fences delayed closed-era outcomes from the single new probe", async () => {
-    const { sqlite, db } = fixtures.open();
-    const first = await admitDlYieldsFetch(db);
-    const delayed = await admitDlYieldsFetch(createSqliteD1(sqlite));
-    await first!.settle(false, 402);
-    await vi.advanceTimersByTimeAsync(86_400_000);
-    const probe = await admitDlYieldsFetch(db);
-    await delayed!.settle(true);
-    expect((await getCircuitRecord(createSqliteD1(sqlite), CIRCUIT_SOURCE.DL_YIELDS)).state).toBe("half-open");
-    await probe!.settle(true);
-    expect((await getCircuitRecord(createSqliteD1(sqlite), CIRCUIT_SOURCE.DL_YIELDS)).state).toBe("closed");
-  });
-
-  it("neutrally releases a probe when the admission CAS commits during cancellation", async () => {
-    const { sqlite, db } = fixtures.open();
-    const source = CIRCUIT_SOURCE.DL_YIELDS;
-    await recordOutcome(db, source, false, { openImmediately: true, cooldownSec: 86_400 });
-    await vi.advanceTimersByTimeAsync(86_400_000);
-    const controller = new AbortController();
-    const racingDb = createSqliteD1(sqlite, { onRun: (sql) => {
-      if (sql.includes("UPDATE cache")) controller.abort(new Error("lease lost"));
-    } });
-    await expect(admitDlYieldsFetch(racingDb, controller.signal)).rejects.toThrow("lease lost");
-    expect(await getCircuitRecord(createSqliteD1(sqlite), source)).toMatchObject({ state: "open", consecutiveFailures: 1 });
-    const next = await admitDlYieldsFetch(db);
-    expect(next).not.toBeNull();
-    await next!.settle(false, 410);
-    expect(await getCircuitRecord(createSqliteD1(sqlite), source)).toMatchObject({
-      state: "open", consecutiveFailures: 2, probeAfter: Math.floor(Date.now() / 1000) + 86_400,
-    });
-  });
-
-  it("honors a long cooldown across isolates and clears it on recovery", async () => {
-    const { db } = fixtures.open();
-    const source = CIRCUIT_SOURCE.DL_YIELDS;
-    await recordOutcome(db, source, false, { openImmediately: true, cooldownSec: 86_400 });
-    resetCircuitBreakerStateForTests();
-    await vi.advanceTimersByTimeAsync(86_399_000);
-    expect(await shouldAttemptFetch(db, source)).toBe(false);
-    expect((await claimCircuitProbe(db, source)).admitted).toBe(false);
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(await shouldAttemptFetch(db, source)).toBe(true);
-    expect((await recordOutcome(db, source, true)).after.probeAfter).toBeUndefined();
-  });
-
   beforeEach(() => {
     resetCircuitBreakerStateForTests();
     vi.useFakeTimers();
@@ -658,6 +587,19 @@ describe("circuit-breaker", () => {
     expect(active).toContain(CIRCUIT_SOURCE.TON_DEX_API);
   });
 
+  it("keeps the old Yields cutoff in D1 without reporting a live outage", async () => {
+    const { sqlite, db } = fixtures.open();
+    const legacy = "defillama-yields";
+    const row = JSON.stringify({ ...makeRecord({ state: "open", consecutiveFailures: 1 }), probeAfter: 1_800_000_000 });
+    seedCircuitRow(sqlite, legacy, row, 100);
+    const circuits = await getCircuitStates(db);
+    expect(circuits[legacy]?.state).toBe("open");
+    expect(listActiveCircuitSources()).not.toContain(legacy);
+    expect(filterInactiveCircuitStates(circuits)).toEqual({});
+    expect(countPublicImpactOpenCircuits(circuits)).toBe(0);
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(`circuit:${legacy}`)).toEqual({ value: row });
+  });
+
   it("excludes retained DefiLlama confirmation state from active public outages", () => {
     const legacy = "defillama-confirm";
     const circuits = {
@@ -709,6 +651,20 @@ describe("circuit-breaker", () => {
   });
 
   describe("claimCircuitProbe and recordFencedOutcomeDecision", () => {
+    it("releases a probe when the admission CAS commits during cancellation", async () => {
+      const { sqlite, db } = fixtures.open();
+      const source = CIRCUIT_SOURCE.DWELLIR_EVM;
+      await recordOutcome(db, source, false, { openImmediately: true });
+      await vi.advanceTimersByTimeAsync(CIRCUIT_PROBE_INTERVAL_SEC * 1000);
+      const controller = new AbortController();
+      const racingDb = createSqliteD1(sqlite, { onRun: (sql) => {
+        if (sql.includes("UPDATE cache")) controller.abort(new Error("lease lost"));
+      } });
+      await expect(claimCircuitProbe(racingDb, source, { signal: controller.signal })).rejects.toThrow("lease lost");
+      expect(await getCircuitRecord(createSqliteD1(sqlite), source)).toMatchObject({ state: "open", consecutiveFailures: 1 });
+      expect((await claimCircuitProbe(db, source)).claimedHalfOpen).toBe(true);
+    });
+
     it("prevents a delayed closed-era success from closing a newly opened circuit", async () => {
       const { db } = fixtures.open();
       for (let i = 0; i < CIRCUIT_OPEN_THRESHOLD; i++) {

@@ -45,7 +45,7 @@ export function toNonNegativeInteger(value: unknown): number {
   return Math.floor(parsed);
 }
 
-export function isNullableFiniteNumber(value: unknown): value is number | null | undefined {
+function isNullableFiniteNumber(value: unknown): value is number | null | undefined {
   return value == null || isFiniteNumber(value);
 }
 
@@ -72,7 +72,7 @@ function parseCachePayloadUpdatedAt(
   return updatedAt <= nowSec ? updatedAt : null;
 }
 
-export function summarizeInvalidRows(
+function summarizeInvalidRows(
   rows: unknown[],
   getKey: (row: unknown, index: number) => string,
 ): string[] {

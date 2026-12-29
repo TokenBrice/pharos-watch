@@ -33,7 +33,6 @@ import {
   flushIndependentTokenPriceMemo,
   type IndependentTokenPriceMemo,
 } from "../independent-pool-value";
-import { addSecondaryPoolContribution } from "../pool-contribution";
 import { recordBelowFloorReserve, type BelowFloorReserveMap } from "../constants";
 import { parsePoolSymbols } from "../pool-helpers";
 import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
@@ -47,7 +46,6 @@ import {
   type KnownPoolIdentityIndex,
 } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type {
-  DexPoolDirectVolumeReading,
   DexPriceObs,
   GtNewPool,
   LiquidityFallbackCounters,
@@ -305,7 +303,6 @@ export interface DirectApiIntegrationResult {
 }
 
 export function buildDexDirectApiFetchers(params: {
-  mode?: import("../../../lib/dex-market-primitives/pool-volume-sanity").PoolVolumeMode;
   db: D1Database;
   graphApiKey: string | null;
   chainAddressToId: SymbolLookups["chainAddressToId"];
@@ -328,7 +325,7 @@ export function buildDexDirectApiFetchers(params: {
       // Emits only pools whose tokens resolve to a tracked stablecoin, so an
       // absent pool means "not resolved here", not "does not exist".
       censusScope: "bounded-sample",
-      fn: (signal) => fetchFluidPools(signal, params.chainRpcs, params.fallbackCounters, params.mode),
+      fn: (signal) => fetchFluidPools(signal, params.chainRpcs, params.fallbackCounters),
     },
     {
       name: "PancakeSwap",
@@ -1001,35 +998,14 @@ function retainExactDuplicatePoolEvidence(
 
     for (const pool of pools) {
       const incomingPoolKey = buildPrimaryPoolKey(pool.chain, pool.address, pool.dexId);
-      let existingPool = metric.pools.find(
+      const existingPool = metric.pools.find(
         (candidate) => buildPrimaryPoolKey(candidate.chain, candidate.poolId, candidate.project) === incomingPoolKey,
       );
       if (!existingPool || !isCompatibleExactDuplicateEvidence(existingPool, pool)) continue;
 
       const priorSource = existingPool.source;
       const prior = existingPool.volumeReading;
-      const replacedDl = existingPool.source === "dl" && pool.reserveVerified === true && !existingPool.reserveVerified;
-      let directReading: DexPoolDirectVolumeReading | undefined;
-      if (replacedDl) {
-        // Use the direct valuation and its derived quality together. A DL notional may be larger.
-        // Retain the provider's friendly address on `direct.poolId` for writeback while matching via primary key.
-        const replacement = new Map<string, SourcePoolGraph>();
-        addSecondaryPoolContribution(replacement, stablecoinId, metric.symbol, pool);
-        const direct = replacement.get(stablecoinId)!.pools[0]!;
-        direct.candidateFingerprint = existingPool.candidateFingerprint;
-        directReading = {
-          volume24hUsd: direct.volumeReading?.volume24hUsd ?? null,
-          volume7dUsd: direct.volumeReading?.volume7dUsd ?? null,
-          observedAtSec: direct.volumeReading?.observedAtSec ?? null,
-          ...(direct.volumeReading?.volume7dObservedAtSec !== undefined
-            ? { volume7dObservedAtSec: direct.volumeReading.volume7dObservedAtSec } : {}),
-        };
-        metric.pools[metric.pools.indexOf(existingPool)] = direct;
-        existingPool = direct;
-      }
-
       // Only a retained 24h reading owns its clock. The other provider may supply either missing window.
-      // Preserve each window's source and the original direct reading so DL volume is never relabeled as direct.
       const takeDay = prior?.volume24hUsd == null && pool.volume24hUsd != null && pool.dexId !== "pancakeswap";
       const takeWeek = prior?.volume7dUsd == null && pool.volume7dUsd != null;
       if (prior || takeDay || takeWeek) {
@@ -1039,17 +1015,12 @@ function retainExactDuplicatePoolEvidence(
         const volume7dUsd = takeWeek ? pool.volume7dUsd! : prior?.volume7dUsd ?? null;
         const observedAtSec = takeDay
           ? pool.volumeObservedAtSec ?? null
-          : volume24hUsd != null
-            ? prior?.observedAtSec ?? null
-            : replacedDl
-              ? directReading?.observedAtSec ?? null
-              : prior?.observedAtSec ?? null;
+          : prior?.observedAtSec ?? null;
         const weekClock = takeWeek
           ? pool.volume7dObservedAtSec === undefined ? pool.volumeObservedAtSec ?? null : pool.volume7dObservedAtSec
           : prior?.volume7dObservedAtSec === undefined ? prior?.observedAtSec ?? null : prior.volume7dObservedAtSec;
         const volume24hSource = volume24hUsd != null ? (takeDay ? pool.sourceFamily : priorDaySource) : undefined;
         const volume7dSource = volume7dUsd != null ? (takeWeek ? pool.sourceFamily : priorWeekSource) : undefined;
-        const carriedDirectReading = directReading ?? prior?.directReading;
         existingPool.volumeReading = {
           volume24hUsd,
           volume7dUsd,
@@ -1057,9 +1028,6 @@ function retainExactDuplicatePoolEvidence(
           ...(volume7dUsd != null && weekClock !== observedAtSec ? { volume7dObservedAtSec: weekClock } : {}),
           ...(volume24hSource && volume24hSource !== existingPool.source ? { volume24hSource } : {}),
           ...(volume7dSource && volume7dSource !== existingPool.source ? { volume7dSource } : {}),
-          ...(carriedDirectReading && (volume24hSource === "dl" || volume7dSource === "dl")
-            ? { directReading: carriedDirectReading }
-            : {}),
           ...(!takeDay && prior?.deadPoolSignature && (volume7dUsd ?? 0) <= 0 ? { deadPoolSignature: true as const } : {}),
         };
         existingPool.volumeUsd1d = volume24hUsd;

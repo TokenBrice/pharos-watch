@@ -48,7 +48,6 @@ import {
 } from "../../lib/structured-log";
 import type {
   YieldBenchmarkMeta,
-  YieldSourceInputMeta,
 } from "@shared/types/yield";
 import {
   isYieldSafetyFallbackWithinWindow,
@@ -70,9 +69,6 @@ import {
   loadYieldPriceEvidence,
   type YieldPriceMap,
 } from "./optional-source-runtime";
-import {
-  loadDlStablecoinPools,
-} from "./sources-dl";
 import {
   getSupplementalFamilyStaleThresholdSec,
   REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
@@ -302,10 +298,6 @@ export interface YieldSupplementalCacheMeta {
 }
 
 export interface YieldSyncLoadedState {
-  dlPools: Awaited<ReturnType<typeof loadDlStablecoinPools>>["pools"];
-  dlPoolsMeta: YieldSourceInputMeta;
-  /** SRC-SUPP-3: DL pool rows dropped by the APY envelope during this load. */
-  dlApyEnvelopeRejectedCount: number;
   supplementalCandidates: ResolvedYieldCandidate[];
   supplementalMeta: YieldSupplementalCacheMeta;
   onChainHealthState: DeterministicOnChainHealthState;
@@ -576,7 +568,6 @@ async function loadStablecoinInputs(
 }
 
 export async function loadYieldSyncState(params: {
-  dlYieldsDisabled?: boolean;
   db: D1Database;
   startSec: number;
   signal?: AbortSignal;
@@ -584,7 +575,6 @@ export async function loadYieldSyncState(params: {
   etherscanApiKey?: string | null;
 }): Promise<YieldSyncLoadedState> {
   const [
-    dlPoolsResult,
     supplementalResult,
     onChainHealthCache,
     riskFreeRateRegistry,
@@ -593,15 +583,12 @@ export async function loadYieldSyncState(params: {
       prevWeekSupplyById: stablecoinPrevWeekSupplyById,
     },
   ] = await Promise.all([
-    loadDlStablecoinPools(params.db, params.signal, params.dlYieldsDisabled),
     loadYieldSupplementalCandidates(params.db, params.startSec),
     getCache(params.db, DETERMINISTIC_ONCHAIN_HEALTH_CACHE_KEY),
     loadRiskFreeRateRegistryWithState(params.db, params.startSec),
     loadStablecoinInputs(params.db, params.startSec, params.signal),
   ]);
   const { registry: riskFreeRates, cacheState: riskFreeRateRegistryCacheState } = riskFreeRateRegistry;
-  const { pools: dlPools, meta: dlPoolsMeta, envelopeRejectedCount } = dlPoolsResult;
-  const dlApyEnvelopeRejectedCount = envelopeRejectedCount ?? 0;
   const { candidates: supplementalCandidates, meta: supplementalMeta } = supplementalResult;
   const onChainHealthState = onChainHealthCache
     ? parseDeterministicOnChainHealthState(onChainHealthCache.value, params.startSec)
@@ -668,9 +655,6 @@ export async function loadYieldSyncState(params: {
     safetyCoverageRatio < STATUS_YIELD_HEALTH_THRESHOLDS.safetyCoverageRatio;
 
   return {
-    dlPools,
-    dlPoolsMeta,
-    dlApyEnvelopeRejectedCount,
     supplementalCandidates,
     supplementalMeta,
     onChainHealthState,

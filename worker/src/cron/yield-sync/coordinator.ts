@@ -84,12 +84,11 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
   await fetched.reportYieldProgress("source-resolution", "Resolving yield source candidates", "yield", {
     itemsDone: 0,
     metadata: {
-      providerFamilies: ["defillama-yields", "yield-supplemental", "on-chain-rates"],
+      providerFamilies: ["yield-supplemental", "on-chain-rates"],
       countTotals: {
         yieldBearingCoins: fetched.yieldCoins.length,
         opportunityCoins: fetched.opportunityCoinIdSet.size,
         totalTrackedForYield: fetched.progressTotal,
-        dlPools: fetched.dlPools.length,
         supplementalCandidates: fetched.supplementalCandidates.length,
         onChainRatesResolved: fetched.onChainRates.size,
       },
@@ -100,7 +99,6 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
     db: params.db,
     startSec: fetched.startSec,
     sevenDaysAgoSec: fetched.sevenDaysAgoSec,
-    dlPools: fetched.dlPools,
     onChainRates: fetched.onChainRates,
     prices: fetched.prices,
     safetyScores: fetched.safetyScores,
@@ -127,7 +125,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
   await fetched.reportYieldProgress("source-resolution-complete", "Resolved yield source candidates", "yield", {
     itemsDone: resolvedWithYield.length,
     metadata: {
-      providerFamilies: ["defillama-yields", "yield-supplemental", "on-chain-rates"],
+      providerFamilies: ["yield-supplemental", "on-chain-rates"],
       countTotals: {
         resolvedSources: resolvedWithYield.length,
         resolvedCoins: resolvedIds.length,
@@ -241,8 +239,6 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
       stablecoinSupplyById: fetched.stablecoinSupplyById,
       stablecoinPrevWeekSupplyById: fetched.stablecoinPrevWeekSupplyById,
       stablecoinSupplyMapState: fetched.stablecoinSupplyMapState,
-      dlPoolsMeta: fetched.dlPoolsMeta,
-      dlPoolsAssessedAt: Math.floor(Date.now() / 1000),
     },
     {
       signal: params.signal,
@@ -298,7 +294,6 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
 export type YieldCoordinatorNormalizeContext = Awaited<ReturnType<typeof runYieldCoordinatorNormalizeStage>>;
 
 export interface YieldCoordinatorFetchStageParams {
-  dlYieldsDisabled?: boolean;
   db: D1Database;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -393,7 +388,6 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
       itemsDone: 0,
       metadata: {
         providerFamilies: [
-          "defillama-yields",
           "yield-supplemental",
           "on-chain-rates",
           "risk-free-rates",
@@ -403,7 +397,6 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
     },
   );
   const loadedState = await loadYieldSyncState({
-    dlYieldsDisabled: params.dlYieldsDisabled,
     db: params.db,
     startSec,
     signal: params.signal,
@@ -413,10 +406,9 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
   const riskFreeRate = loadedState.riskFreeRateMeta.rate;
   await reportYieldProgress("state-loaded", "Loaded yield source state", "yield-source-cache", {
     itemsDone:
-      loadedState.dlPools.length + loadedState.supplementalCandidates.length + loadedState.onChainRates.size,
+      loadedState.supplementalCandidates.length + loadedState.onChainRates.size,
     metadata: {
       providerFamilies: [
-        "defillama-yields",
         "yield-supplemental",
         "on-chain-rates",
         "risk-free-rates",
@@ -426,7 +418,6 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
         yieldBearingCoins: yieldCoins.length,
         opportunityCoins: opportunityCoinIdSet.size,
         totalTrackedForYield: progressTotal,
-        dlPools: loadedState.dlPools.length,
         supplementalCandidates: loadedState.supplementalCandidates.length,
         supplementalSourceCount: loadedState.supplementalMeta.sourceCount,
         onChainRatesResolved: loadedState.onChainRates.size,
@@ -593,8 +584,6 @@ export async function runYieldCoordinatorHealthTelemetryStage(
     anchorOnlySourceCount: normalized.anchorOnlySources.length,
     rejectedSourceCount: normalized.evaluatedSources.filter((source) => source.rejected).length,
     selectedSourceCoinCount: normalized.bestSourceKeyByCoin.size,
-    dlPoolCount: fetched.dlPools.length,
-    dlPoolFallbackMode: fetched.dlPoolsMeta.fallbackMode ?? null,
     supplementalSourceCount: fetched.supplementalCandidates.length,
     supplementalSourceMode: fetched.supplementalMeta.mode,
     onChainRatesResolved: fetched.onChainRates.size,
@@ -620,13 +609,12 @@ export async function runYieldCoordinatorHealthTelemetryStage(
     methodologyVersion: fetched.safetySnapshot.methodologyVersion,
     publishedAt: fetched.safetySnapshot.publishedAt,
   });
-  const { previewRankingsPayload, publicationViews, acceptedSources, quarantineReasons, publishedRowsUseDlPools } = buildPreviewYieldRankingsArtifacts({
+  const { previewRankingsPayload, publicationViews, acceptedSources, quarantineReasons } = buildPreviewYieldRankingsArtifacts({
     evaluatedSources: normalized.evaluatedSources,
     bestSourceKeyByCoin: normalized.bestSourceKeyByCoin,
     riskFreeRate: fetched.riskFreeRate,
     riskFreeRateMeta: fetched.riskFreeRateMeta,
     riskFreeRates: fetched.riskFreeRates,
-    dlPoolsMeta: fetched.dlPoolsMeta,
     safetySnapshot: safetySnapshotMeta,
     medianApy: normalized.medianApy,
     startSec: fetched.startSec,
@@ -663,16 +651,12 @@ export async function runYieldCoordinatorHealthTelemetryStage(
 
   const advisoryReasons: string[] = [];
   const degradationReasons = buildYieldDegradationReasons({
-    previousYieldPublicationSnapshot,
-    publishedRowsUseDlPools,
-    advisoryReasons,
     safetyCoverageRatio: fetched.safetyCoverageRatio,
     riskFreeRateRegistryCacheState: fetched.riskFreeRateRegistryCacheState,
     defaultBenchmarkMeta: fetched.riskFreeRateMeta,
     selectedSources: normalized.evaluatedSources.filter(
       (source) => normalized.bestSourceKeyByCoin.get(source.id) === source.sourceKey,
     ),
-    dlPoolsMeta: fetched.dlPoolsMeta,
     supplementalMeta: fetched.supplementalMeta,
     stablecoinSupplyMapState: fetched.stablecoinSupplyMapState,
     allDeterministicFailed: fetched.allDeterministicFailed,
@@ -902,8 +886,6 @@ export async function runYieldCoordinatorPersistStage(
       previousPublishedOpportunityCount: health.previousPublishedOpportunityCount,
       publishedRankingCount: health.currentPublishedRankingCount,
       previousPublishedRankingCount: health.previousPublishedRankingCount,
-      dlPoolsMeta: fetched.dlPoolsMeta,
-      dlApyEnvelopeRejectedCount: fetched.dlApyEnvelopeRejectedCount,
       supplementalMeta: fetched.supplementalMeta,
       stablecoinSupplyMapState: fetched.stablecoinSupplyMapState,
       optionalSourceFailures: normalized.optionalSourceFailures,

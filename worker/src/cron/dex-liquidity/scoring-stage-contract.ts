@@ -5,7 +5,7 @@ import type {
   DirectApiIntegrationResult,
 } from "./orchestrator-phases/direct-api";
 import type { DeadPoolUnindexedChainSkips, StagedPoolSkipDimension } from "./staging-merge";
-import type { CurveIdentityAttachment, DataSources, DexPriceObs, SourcePoolGraph } from "./types";
+import type { DataSources, DexPriceObs, SourcePoolGraph } from "./types";
 import type { PoolProcessingRejection } from "./process-pool-types";
 import type { TargetEnrichmentTelemetry } from "./route-telemetry";
 import type { UniV3CandidateCarryForwardTelemetry } from "./univ3-candidate-snapshot";
@@ -25,7 +25,6 @@ export interface DexLiquidityDirectApiSourceSummary {
 
 export interface DexLiquidityScoringSourceState {
   sourceMode: NonNullable<import("../../lib/schemas").DexLiquidityCronMetadata["sourceMode"]>;
-  sourceModeReason?: string;
   validationReferences: PriceValidationReferences;
   stablecoinPriceById: Map<string, number>;
   /** Target-only comparison anchors; absent in stages written before Pricing v6.72. */
@@ -33,7 +32,6 @@ export interface DexLiquidityScoringSourceState {
   stablecoinMcapById: Map<string, number>;
   protocolTvlCaps: DataSources["protocolTvlCaps"];
   priceObservations: Map<string, DexPriceObs[]>;
-  dlYieldsAvailable: boolean;
   dlProtocolsAvailable: boolean;
   /** Why the Protocols index is unavailable; source-stage telemetry only. */
   dlProtocolsFailureReason?: string;
@@ -57,9 +55,6 @@ export interface DexLiquidityScoringSourceState {
   uniswapV4CandidateCarryForward?: UniswapV4CandidateCarryForwardTelemetry;
   /** Per-chain subgraph failure reason and timeout flag; optional for older stage headers. */
   subgraphFailures?: SubgraphFailureTelemetry;
-  /** Exact Curve identity attachment summary (`poolsEnriched` + cache). */
-  curveIdentityAttachment?: CurveIdentityAttachment;
-  poolIdentity?: DataSources["poolIdentity"];
   /** Per-coin Curve NAV integrity rejections quarantined while decoding staged price observations (R8). */
   curveNavStageRejections?: Array<{
     stablecoinId: string;

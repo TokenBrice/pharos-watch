@@ -66,7 +66,6 @@ interface Candidate {
   oldestObservedAt: number | null;
 }
 interface RefreshGraph {
-  mode?: import("../../lib/dex-market-primitives/pool-volume-sanity").PoolVolumeMode;
   metrics: ReadonlyMap<string, SourcePoolGraph>;
   protocolTvlCaps: Map<string, number>;
   primaryPrices: ReadonlyMap<string, number>;
@@ -159,7 +158,7 @@ function planPriceRefresh(input: RefreshGraph) {
       return copy;
     });
     applyPoolVolumeEligibility(snapshots, { asOfSec: input.registryEvaluatedAtSec, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC });
-    retained.set(id, filterRetainedPools(snapshots, undefined, undefined, input.mode));
+    retained.set(id, filterRetainedPools(snapshots));
   }
   quarantineProtocolTvlOutliers(retained, input.protocolTvlCaps);
   const metrics = new Map([...retained].filter(([id]) => hasDexPricePrimaryReference(input.primaryPrices.get(id)))

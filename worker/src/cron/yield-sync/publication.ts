@@ -1,6 +1,4 @@
-import { usesDefiLlamaPools } from "@shared/lib/yield-pool-dependencies";
 import {
-  type YieldSourceInputMeta,
   type YieldBenchmarkMeta,
 } from "@shared/types/yield";
 import {
@@ -141,7 +139,6 @@ export function buildPreviewYieldRankingsArtifacts(params: {
   riskFreeRate: number;
   riskFreeRateMeta: YieldBenchmarkMeta;
   riskFreeRates: ParsedYieldBenchmarkRegistry;
-  dlPoolsMeta: YieldSourceInputMeta;
   safetySnapshot: Parameters<typeof buildYieldRankingsPayloadFromEvaluatedSources>[0]["safetySnapshot"];
   medianApy: number | null;
   startSec: number;
@@ -155,7 +152,6 @@ export function buildPreviewYieldRankingsArtifacts(params: {
   publicationViews: Map<string, YieldCoinPublicationView>;
   acceptedSources: EvaluatedYieldSource[];
   quarantineReasons: string[];
-  publishedRowsUseDlPools: boolean;
 } {
   const selectedByCoin = new Map(params.evaluatedSources
     .filter((source) => params.bestSourceKeyByCoin.get(source.id) === source.sourceKey)
@@ -170,7 +166,6 @@ export function buildPreviewYieldRankingsArtifacts(params: {
     evaluatedSources: acceptedSources,
     bestSourceKeyByCoin: params.bestSourceKeyByCoin,
     startSec: params.startSec,
-    dlPoolsMeta: params.dlPoolsMeta,
   });
 
   const previewRankingsPayload = buildYieldRankingsPayloadFromEvaluatedSources({
@@ -180,7 +175,6 @@ export function buildPreviewYieldRankingsArtifacts(params: {
     riskFreeRate: params.riskFreeRate,
     riskFreeRateMeta: params.riskFreeRateMeta,
     riskFreeRateRegistry: toYieldBenchmarkRegistry(params.riskFreeRates),
-    dlPoolsMeta: params.dlPoolsMeta,
     safetySnapshot: params.safetySnapshot,
     medianApy: params.medianApy,
     startSec: params.startSec,
@@ -191,8 +185,6 @@ export function buildPreviewYieldRankingsArtifacts(params: {
     quarantineReasons,
     publicationViews: viewsByCoinId,
     previewRankingsPayload,
-    // Cleanup depends on the final published cohort, including alternates. Quarantined inputs cannot block it.
-    publishedRowsUseDlPools: usesDefiLlamaPools(previewRankingsPayload.rankings),
   };
 }
 

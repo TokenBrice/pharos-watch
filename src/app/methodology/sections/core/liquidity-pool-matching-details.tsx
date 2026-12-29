@@ -8,13 +8,13 @@ export function LiquidityPoolMatchingDetails() {
     <MethodologyDetails summary="Pool matching & deduplication">
       <div className="space-y-3">
         <p>
-          Dedicated protocol-native sources (Fluid, Raydium, Orca, Meteora, PancakeSwap V3, Aerodrome
+          Dedicated protocol-native sources (Curve, Uniswap V3 and V4, Fluid, Raydium, Orca, Meteora, PancakeSwap V3, Aerodrome
           Slipstream, and Aero Slipstream and basic pools) are treated as primary-grade inputs and
           enter scoring before staged or
           fallback discovery sources are merged. Optimism Velodrome Slipstream&apos;s direct reader was retired in
           Liquidity v7.3; its surviving CoinGecko Onchain and GeckoTerminal pools keep the venue&apos;s tiers. The
           Balancer API was retired in Liquidity v7.62 after it went offline in the Balancer winddown; Balancer pools
-          now arrive through DeFiLlama and discovery feeds.
+          now arrive through discovery feeds.
         </p>
         <p>
           Discovery coverage is less page-fragile now: CoinGecko Onchain and GeckoTerminal token crawls read multiple
@@ -63,11 +63,9 @@ export function LiquidityPoolMatchingDetails() {
           guarded unique joins, never TVL aggregates.
         </p>
         <p>
-          Direct-source precedence is also measurement-aware. A protocol-native pool normally replaces an overlapping
-          DeFiLlama row only when it carries a positive measured 24h volume reading; Aerodrome and Aero
-          pools, whose on-chain rows can lack a trailing volume, and pools whose tokens carry a reviewed
-          price dependency are explicit exceptions that take precedence without volume. When several registry lanes
-          observed the same pool, the reading that counts is the most trusted lane refreshed within 24 hours, else the
+          Pharos counts the verified reserves of each exchange pool once. A discovery service can supply a
+          missing volume reading for that pool while the original weekly reading keeps its own date.
+          When several services report the same pool, Pharos uses the most trusted reading from the past 24 hours, then the
           most trusted inside the 72-hour admission window, else the freshest lane with a usable reading; a registry
           zero written before the v6.9 producer activation counts as unmeasured rather than a measured zero, except
           CoinGecko onchain zeros, which were explicit zero-trade readings. Exact pool ids from protocol-native
@@ -75,15 +73,9 @@ export function LiquidityPoolMatchingDetails() {
           score, so discovery feeds cannot re-add the same address with incompatible TVL semantics.
         </p>
         <p>
-          Discovery rows also need authoritative confirmation when they claim a protocol family that already has a clean
-          protocol-native fetch on that chain. In practice, GT/CG/DS staging cannot invent new Fluid, Raydium,
-          Orca, Meteora, PancakeSwap, or Aerodrome pools after the native source succeeded; if that native
-          fetch is degraded or unavailable, the scorer fails open and still allows staged recovery rows through.
-        </p>
-        <p>
-          For identity-poor DeFiLlama UUID rows, staged discovery can use the narrow optional-metadata wildcard only when
-          both sides are unique on chain, protocol, token set, and pool-shape family. That lets one staged exact-pool-id
-          row collapse against one primary row without collapsing parallel same-pair pools.
+          When an exchange publishes a complete list of its pools on a chain, Pharos checks discovery reports
+          against that list for the pool types and sizes it covers. A partial list cannot rule a pool out.
+          Pools with different verified addresses stay separate even if their tokens and fees match.
         </p>
         <p>
           When protocol-native sources expose pool inventory, Raydium, Orca, Meteora, PancakeSwap V3, and the
@@ -172,9 +164,9 @@ export function LiquidityPoolMatchingDetails() {
           toward zero between UTC day rollovers.
         </p>
         <p>
-          Large retained pools must clear the minimum 24h volume floor with an admitted reading; an unmeasured,
-          missing, or stale reading does not clear it. Since v7.75 a remembered pool is judged at its last read size,
-          not the smaller size it counts for as it ages. After bad pools are filtered and secondary-source TVL caps are
+          Pools above $50M must show at least $50K of trading in 24 hours. Pools worth $10M or more without
+          independent reserve verification must show at least $10K. Pharos uses the last observed pool size for both
+          checks. Missing or stale readings cannot satisfy them. After filtering and secondary-source TVL caps are
           applied, every exported aggregate and score input is rebuilt from the retained pool set.
         </p>
         <p>
@@ -200,8 +192,8 @@ export function LiquidityPoolMatchingDetails() {
           source-slot and measured-quote clocks, the 24-hour price/TVL budget and 72-hour volume budget are unchanged.
         </p>
         <p>
-          Curve balance, registry, token-price, and metapool TVL enrichment is applied only to Curve DeFiLlama rows.
-          Non-Curve rows that share the same token symbols as a Curve pool keep their own mechanism type and TVL.
+          Pharos matches Curve reserves, token prices and metapool balances by chain and pool address.
+          Pools with the same token symbols cannot borrow one another&apos;s balances.
         </p>
         <p>
           Address-grade plain Curve StableSwap-NG pools can publish a route model only after fresh same-block state

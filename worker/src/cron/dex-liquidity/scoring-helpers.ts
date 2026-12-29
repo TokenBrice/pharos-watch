@@ -1,7 +1,7 @@
 import { admitFluidSwapStatus } from "@shared/lib/fluid-swap-status";
 import { poolSwapsUsable } from "./fluid-swap-status";
 import { directUsdVenueKeys, getDexGroupLineage, getDexObservationLineage, readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
-import { retainedPoolVolumeSanityRejection, type PoolVolumeMode } from "../../lib/dex-market-primitives/pool-volume-sanity";
+import { retainedPoolVolumeSanityRejection } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import type { CurveBasePoolOverlapEvidence } from "./process-pool-protocol-enrichment";
 import {
   CURVE_NAV_SPOT_QUOTE_POLICY,
@@ -322,19 +322,17 @@ export interface DeadPoolExclusionTally {
 
 /**
  * Whether a retained pool's TVL is backed by reserve verification (direct API
- * post-cap, native Curve REST / Curve-enriched reserves, or a reserve-verified
+ * post-cap, native Curve or Uniswap reserves, or a reserve-verified
  * staged pool). Unverified rows face the tighter $10M unverified sanity tier.
  */
 export function isPoolReserveVerified(pool: PoolEntry): boolean {
-  return pool.reserveVerified === true && (pool.source === "direct_api" || pool.source === "cg_onchain" ||
-    (pool.source === "dl" && normalizeProtocol(pool.project) === "curve"));
+  return pool.reserveVerified === true && (pool.source === "direct_api" || pool.source === "cg_onchain");
 }
 
 export function filterRetainedPools(
   pools: LiquidityMetrics["topPools"],
   fallbackCounters?: LiquidityFallbackCounters,
   deadPoolTally?: DeadPoolExclusionTally,
-  mode?: PoolVolumeMode,
 ): LiquidityMetrics["topPools"] {
   return pools.filter((pool) => {
     if (isBlockedDexId(pool.project)) {
@@ -345,7 +343,7 @@ export function filterRetainedPools(
     // reading or null. The ratio sanity check needs a reading; the large-pool
     // floor treats unobserved or aged flow as not clearing it.
     const rejection = retainedPoolVolumeSanityRejection(pool.tvlUsd, pool.volumeUsd1d, {
-      mode, reserveVerified: isPoolReserveVerified(pool),
+      reserveVerified: isPoolReserveVerified(pool),
     });
     if (rejection === "volume-to-tvl-ratio") {
       if (fallbackCounters) fallbackCounters.retainedExclusionVolTvlRatio++;

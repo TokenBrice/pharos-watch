@@ -357,7 +357,6 @@ describe("fetchCompoundV3SupplyRates", () => {
       const resolved: ResolvedYieldEntry[] = [];
       appendPoolFamilyYieldSources({
         resolved,
-        dlPools: [],
         supplementalCandidates: [legacyCandidate, nativeCandidate, wrongAssetCandidate],
         safetyScores: new Map([["usdc-circle", { score: 90, grade: "A" }]]),
         safetySnapshotAvailable: true,

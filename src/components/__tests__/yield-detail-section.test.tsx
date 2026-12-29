@@ -436,21 +436,30 @@ describe("YieldDetailSection", () => {
     expectNoRole("group", { name: "PYS breakdown" });
   });
 
-  it("withdraws delivery-only PYS at the batch deadline without a refetch", () => {
+  it.each(["defillama", "defillama-auto", "protocol-api"] as const)("withdraws %s PYS at its delivery deadline after a failed refresh", (dataSource) => {
     const now = 1_776_000_000;
     const budget = 21_600;
+    const pool = dataSource !== "protocol-api";
     vi.useFakeTimers({ now: now * 1000 });
     try {
       const ranking = makeRanking({
+        dataSource,
         pharosYieldScore: 64,
         warningSignals: ["data-freshness-unknown"],
-        provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown",
-          sourceMaxAgeSeconds: budget, scoreQualification: "partial" }),
+        provenance: makeYieldProvenance({
+          sourceKey: pool ? `${dataSource}:test` : "protocol-api:beefy:test",
+          sourceFetchedAt: pool ? now : now - budget + 2,
+          sourceObservedAt: null,
+          sourceAgeSeconds: null,
+          sourceFreshness: "unknown",
+          sourceMaxAgeSeconds: budget,
+          scoreQualification: "partial",
+        }),
       });
-      mockRankingsQuery({ data: makeYieldDetailResponse([ranking], { provenance: {
+      mockRankingsQuery({ error: new Error("refresh failed"), data: makeYieldDetailResponse([ranking], { provenance: {
         selectionMethod: "confidence-weighted",
         benchmark: { rate: 0.03, recordDate: null, fetchedAt: now, ageSeconds: 0, source: "test", isFallback: false, fallbackMode: null },
-        dlPools: { mode: "dex-cache", updatedAt: now - budget + 2, ageSeconds: budget - 2, poolCount: 1, fallbackMode: null },
+        dlPools: { mode: "dex-cache", updatedAt: pool ? now - budget + 2 : now, ageSeconds: pool ? budget - 2 : 0, poolCount: 1, fallbackMode: null },
         safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
       } }) });
       renderUsdn();

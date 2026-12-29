@@ -144,7 +144,7 @@ function jobMetadata(results: Map<string, CronResult>, job: string): Record<stri
   return metadata === undefined ? {} : JSON.parse(metadata) as Record<string, unknown>;
 }
 
-function neutralHoldResult(reason: "scoring-stage-producer-running" | "curve-identity-unavailable" | "scoring-stage-payload-version-mismatch"): CronResult {
+function neutralHoldResult(reason: "scoring-stage-producer-running" | "scoring-stage-payload-version-mismatch"): CronResult {
   return {
     status: "skipped_neutral",
     itemCount: 0,
@@ -177,7 +177,6 @@ async function expectScoringStageRun(scheduledRuntime: ScheduledRuntimeContext) 
       publishShadowTargets: false,
       stageReadyDeadlineMs: scheduledRuntime.scheduledTimeMs! + 90_000,
       stageRecovery: {
-        dlYieldsDisabled: false,
         graphApiKey: null,
         coingeckoApiKey: scheduledRuntime.coingeckoApiKey,
         chainRpcs: scheduledRuntime.chainRpcs,
@@ -590,7 +589,6 @@ describe("half-hourly charts scheduling", () => {
 
   it.each([
     ["scoring-stage-producer-running", 960, 900],
-    ["curve-identity-unavailable", 960, 900],
     ["scoring-stage-payload-version-mismatch", 960, 900],
     ["scoring-stage-payload-version-mismatch", 2_760, 2_700],
   ] as const)(
@@ -632,8 +630,6 @@ describe("half-hourly charts scheduling", () => {
   it.each([
     ["scoring-stage-producer-running", "stale"],
     ["scoring-stage-producer-running", "unreadable"],
-    ["curve-identity-unavailable", "stale"],
-    ["curve-identity-unavailable", "unreadable"],
     ["scoring-stage-payload-version-mismatch", "stale"],
     ["scoring-stage-payload-version-mismatch", "unreadable"],
   ] as const)("keeps %s neutral preparation fail-closed for %s output", async (reason, outcome) => {
@@ -660,8 +656,8 @@ describe("half-hourly charts scheduling", () => {
     { generationId: null, skipped: true, skippedReason: null },
     { generationId: "untrusted", skipped: true, skippedReason: "scoring-stage-producer-running" },
     { generationId: null, skipped: false, skippedReason: "scoring-stage-producer-running" },
-    { generationId: "untrusted", skipped: true, skippedReason: "curve-identity-unavailable" },
-    { generationId: null, skipped: false, skippedReason: "curve-identity-unavailable" },
+    { generationId: "untrusted", skipped: true, skippedReason: "scoring-stage-payload-version-mismatch" },
+    { generationId: null, skipped: false, skippedReason: "scoring-stage-payload-version-mismatch" },
   ])("does not recover an unrelated or malformed neutral publication (%j)", async (persistence) => {
     mocks.consumeDexLiquidityScoringStage.mockResolvedValue({
       status: "skipped_neutral", itemCount: 0, metadata: JSON.stringify({ persistence }),

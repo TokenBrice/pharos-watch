@@ -127,7 +127,7 @@ vi.mock("../../lib/chain-registry", async (importOriginal) => {
   };
 });
 
-// Stub yield-helpers — keep matchAllDlPools real (pure function, no I/O)
+// Stub yield-helpers
 vi.mock("../yield-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../yield-helpers")>();
   return {
@@ -136,13 +136,9 @@ vi.mock("../yield-helpers", async (importOriginal) => {
     computeApyFromPrice: vi.fn(() => 4.0),
     computePYS: vi.fn(() => 75.0),
     detectWarningSignals: vi.fn(() => []),
-    findBestLendingPool: vi.fn(() => null),
   };
 });
 
-vi.mock("../../lib/yield-config/yield-config-variants", () => ({ YIELD_VARIANT_MAP: {} }));
-vi.mock("../../lib/yield-config/yield-config-pools", () => ({ YIELD_POOL_MAP: {}, YIELD_POOL_RESTRICTED_REWARD_IDS: new Set() }));
-vi.mock("../../lib/yield-config/yield-config-explicit-pools", () => ({ EXPLICIT_YIELD_SOURCE_POOL_MAP: {} }));
 vi.mock("../../lib/yield-config/yield-config-rate-sources", async (importOriginal) => ({
   ...await importOriginal<typeof YieldRateSourcesConfig>(),
   ON_CHAIN_RATE_CONFIGS: [],
@@ -151,16 +147,12 @@ vi.mock("../../lib/yield-config/yield-config-rate-sources", async (importOrigina
 }));
 vi.mock("../../lib/yield-config/yield-config-lending-protocols", () => ({
   LENDING_PROTOCOL_ALLOWLIST: new Set(["venus-core-pool", "aave-v3"]),
-  LAYER3_EXCLUDED_VENUE_PROJECTS: new Set(["venus-core-pool", "aave-v3", "project-0"]),
   LENDING_PROTOCOL_LABELS: {
     "venus-core-pool": "Venus Core Pool",
     "aave-v3": "Aave V3",
   },
-  AUTO_LENDING_POOL_MAP: {
-    "u-united-stables": "pool-u-venus",
-    "lusd-liquity": "pool-lusd-aave",
-  },
-  AUTO_LENDING_SAFETY_BYPASS_IDS: new Set(["u-united-stables"]),
+  AUTO_LENDING_POOL_MAP: {},
+  AUTO_LENDING_SAFETY_BYPASS_IDS: new Set(),
   isAutoLendingCollisionBlockedForStablecoin: () => false,
 }));
 
@@ -188,7 +180,6 @@ vi.mock("../../lib/constants", async (importOriginal) => ({
   USER_AGENT: "test-agent",
   D1_BATCH_SIZE: 100,
   CIRCUIT_SOURCE: {
-    DL_YIELDS: "defillama-yields",
     DL_COINS: "defillama-coins",
     CG_PRICES: "coingecko-prices",
   },
@@ -213,8 +204,6 @@ import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/li
 import * as safetyScoreActiveSourceModule from "../../lib/safety-score-active-source";
 import * as safetyScoresModule from "../../lib/safety-scores";
 import * as yieldRateSources from "../../lib/yield-config/yield-config-rate-sources";
-import * as yieldPools from "../../lib/yield-config/yield-config-pools";
-import * as yieldExplicitPools from "../../lib/yield-config/yield-config-explicit-pools";
 import * as yieldHelpersModule from "../yield-helpers";
 import {
   healthyRiskFreeRateCacheRow,
@@ -621,11 +610,6 @@ function resetSyncYieldDataTest() {
   vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
   (yieldRateSources.ON_CHAIN_RATE_CONFIGS as typeof yieldRateSources.ON_CHAIN_RATE_CONFIGS).length = 0;
   (yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS).length = 0;
-  const poolMap = yieldPools.YIELD_POOL_MAP as Record<string, string>;
-  for (const key of Object.keys(poolMap)) delete poolMap[key];
-  const explicitPoolMap =
-    yieldExplicitPools.EXPLICIT_YIELD_SOURCE_POOL_MAP as typeof yieldExplicitPools.EXPLICIT_YIELD_SOURCE_POOL_MAP;
-  for (const key of Object.keys(explicitPoolMap)) delete explicitPoolMap[key];
   installYieldCacheReader(vi.mocked(getCache).mockReset(), {});
   vi.mocked(getCaches)
     .mockReset()
@@ -643,7 +627,6 @@ function resetSyncYieldDataTest() {
   vi.mocked(shouldAttemptFetch).mockReset().mockResolvedValue(true);
   vi.mocked(recordOutcome).mockReset().mockResolvedValue(mockCircuitOutcomeRecord());
   vi.mocked(getChainRpc).mockReset().mockReturnValue(undefined);
-  vi.mocked(yieldHelpersModule.findBestLendingPool).mockReset().mockReturnValue(null);
   vi.mocked(yieldHelpersModule.detectWarningSignals).mockReset().mockReturnValue([]);
   vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(
     testSafetyScoresSnapshot({ scores: fixtureSafetyScores() }),

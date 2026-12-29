@@ -8,9 +8,10 @@ import { runDepegPipeline, runPostEnrichmentPricePipeline, type PostEnrichmentIn
 import * as checks from "../single-source-price-checks";
 import { anchorBooksDisagree, freshMark, vetoedQuoteAssets } from "../quote-anchor";
 import { aeroTarget as makeAeroTarget, makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
-import { buildAeroPricingProbeTargets, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3ExecutionCandidateKey, createPricingOnlyCapture } from "../../measured-execution/inventory";
+import { buildAeroPricingProbeTargets, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, createPricingOnlyCapture } from "../../measured-execution/inventory";
 import { computeUniswapV4PoolId, UNISWAP_V4_HOOK_FREE_ADDRESS as hookAddress } from "../../measured-execution/uniswap-v4";
-import { processPoolMetrics } from "../../dex-liquidity/process-pools";
+import { accumulateNativeScoringPools } from "../../dex-liquidity/native-scoring-pools";
+import { createKnownPoolIdentityIndex, createConcentratedFeeTierIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { loadPricingProbeTargets, rememberPricingProbeTargets, rememberAeroPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
@@ -326,14 +327,16 @@ describe("DEX refresh continuity", () => {
     const basePool = { ...key, chain, project, source: project, poolType: project, pool, poolId: pool, poolAddress: route.poolId.slice(9),
       poolMeta: "0.01%", symbol: "DOLA-USDC", tvlUsd: 150_000, volumeUsd1d: 10_000, price: 1, feeRate: .0001,
       token0Price: 1, token1Price: 1, activeLiquidity: "1", tokens: [tokenIn, tokenOut], underlyingTokens: pair };
-    const candidates = new Map([[buildUniV3ExecutionCandidateKey(chain, pair, 100)!, [basePool]]]);
-    const collect = (pricingOnly?: ReturnType<typeof createPricingOnlyCapture>, extraPools: unknown[] = []) => {
-      const pools = [basePool, ...extraPools] as never[];
-      if (project.startsWith("uniswap-")) {
-        processPoolMetrics({ pools, dexProjects: new Set([project]), symbolToChainScopedIds: new Map(), chainAddressToId,
-          curvePoolMap: new Map(), uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(), stablecoinPriceById: trusted,
-          uniV3ExecutionCandidates: candidates as never, uniswapV4ExecutionCandidates: candidates as never,
-          measuredTargetCapturedAt: now, volumeObservedAtSec: now, pricingOnly });
+    const collect = (pricingOnly?: ReturnType<typeof createPricingOnlyCapture>) => {
+      const pools = [basePool] as never[];
+      if (project === "uniswap-v3" || project === "uniswap-v4") {
+        accumulateNativeScoringPools({
+          pools: [{ ...basePool, protocol: project, physicalId: project === "uniswap-v3" ? basePool.poolAddress : pool,
+            target: basePool as never, balances: [75_000, 75_000], reserveVerified: true,
+            creationTs: null, indexedAtSec: now, volumeReading: { volume24hUsd: 10_000, volume7dUsd: null, observedAtSec: now } }],
+          metrics: new Map(), known: createKnownPoolIdentityIndex(), fees: createConcentratedFeeTierIndex(),
+          symbolToChainScopedIds: new Map(), chainAddressToId, stablecoinPriceById: trusted, measuredTargetCapturedAt: now, pricingOnly,
+        });
       } else if (project === "aero-slipstream") {
         const aeroPool = { ...basePool, factoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76", ratioObservedAtSec: now, tokens: [tokenIn, tokenOut] };
         return [...buildAeroPricingProbeTargets({ pools: [aeroPool as never], chainAddressToId,
@@ -348,10 +351,6 @@ describe("DEX refresh continuity", () => {
     const capture = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([[id, .97]]), chainAddressToId });
     capture.add(makeV3Target({ stablecoinId: id, chain: "hyperevm", protocol: "hyperswap-v3", adapterProfileId: "hyperswap-v3-quoter-v2" }));
     expect(capture.targets.size).toBe(0);
-    if (project === "uniswap-v3") {
-      expect(collect(createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([[id, .97]]), chainAddressToId }),
-        [{ ...basePool, tvlUsd: 25_000 }])).toEqual([]);
-    }
     const targets = collect(capture);
     const aeroGen = "dex-liquidity-" + now;
     if (project === "aero-slipstream") {

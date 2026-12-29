@@ -1,6 +1,5 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { parseTrailingFeePips } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
   computePoolPairQuality,
   computePoolQualityContribution,
@@ -24,8 +23,8 @@ export function accumulatePoolMetrics(
   enrichment: PoolProtocolEnrichment,
   capability: PoolExecutionCapability,
   stablecoinId: string,
+  native: NativeScoringPool,
   fallbackCounters?: LiquidityFallbackCounters,
-  native?: NativeScoringPool,
 ): boolean {
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   if (!meta) return false;
@@ -40,7 +39,6 @@ export function accumulatePoolMetrics(
     rawContribTvl,
     volumeUsd1d,
     volumeUsd7d,
-    volumeObservedAtSec,
   } = enrichment;
   let metric = metrics.get(stablecoinId);
   if (!metric) {
@@ -74,47 +72,33 @@ export function accumulatePoolMetrics(
     pairQuality,
   );
 
-  // Keep a matched Curve mark on its Yields pool without promoting it to a direct quote.
-  const poolPrice = curveData?.tokenPrices[stablecoinId] ?? native?.pricesById?.[stablecoinId];
-  // Preserve the native physical identity after a proven address/unique-token join.
-  // A two-token discovery row cannot dedupe a three-token Curve fingerprint.
-  const exactCurveAddress = enrichment.curveAddressMatch ? curveData?.poolAddress : undefined;
-  // A reviewed lock is a claim about one exact pool: it needs an address-grade
-  // join, and a row that names another pool address never inherits it from a
-  // shared coin-set fingerprint.
-  const rowPoolAddress = canonicalEvmAddress(pool.pool);
-  const exactReviewedCurveJoin =
-    exactCurveAddress != null && (rowPoolAddress == null || rowPoolAddress === canonicalEvmAddress(exactCurveAddress));
+  const poolPrice = curveData?.tokenPrices[stablecoinId] ?? native.pricesById?.[stablecoinId];
+  const poolAddress = canonicalEvmAddress(pool.pool);
+  const exactReviewedCurveJoin = poolAddress != null && poolAddress === canonicalEvmAddress(curveData?.poolAddress);
   const reviewedLock = exactReviewedCurveJoin ? curveData?.permanentLiquidity : undefined;
   const curveBasePoolOverlap = exactReviewedCurveJoin ? curveData?.curveBasePoolOverlap : undefined;
-  const reserves = exactReviewedCurveJoin && enrichment.hasMeasuredBalance && curveData?.censusReservesConfirmed
-    ? curveData.executionCoins : undefined;
-  const reserveUsd = reserves && reserves.length >= 2 &&
-    reserves.every(({ balance, usdPrice }) => Number.isFinite(balance) && balance >= 0 && Number.isFinite(usdPrice) && usdPrice > 0)
-    ? reserves.reduce((sum, coin) => sum + coin.balance * coin.usdPrice, 0) : null;
-  const feeTierPips = native?.feePips ?? parseTrailingFeePips(pool.poolMeta);
+  const feeTierPips = native.feePips;
   metric.pools.push({
     poolId,
     candidateFingerprint: buildPoolFingerprint(chainNorm, pool.project, pool.underlyingTokens ?? []) ?? undefined,
     project: protocol,
     chain: chainNorm,
     tvlUsd: rawContribTvl,
-    ...(native?.reserveVerified || reserveUsd != null && Number.isFinite(reserveUsd) && rawContribTvl > 0 && rawContribTvl <= reserveUsd
-      ? { reserveVerified: true as const } : {}),
+    reserveVerified: native.reserveVerified,
     ...(feeTierPips != null ? { feeTierPips } : {}),
-    ...(native?.protocol === "uniswap-v3"
+    ...(native.protocol === "uniswap-v3"
       ? { nativeV3Tokens: [native.tokens[0]!.address, native.tokens[1]!.address] as const } : {}),
     ...(curveBasePoolOverlap ? { curveBasePoolOverlap } : {}),
     symbol: pool.symbol,
     volumeUsd1d,
     volumeUsd7d,
-    volumeReading: native?.volumeReading ?? { volume24hUsd: volumeUsd1d, volume7dUsd: volumeUsd7d, observedAtSec: volumeObservedAtSec },
+    volumeReading: native.volumeReading,
     poolType: resolvedPoolType,
-    source: native ? "direct_api" : "dl",
+    source: "direct_api",
     ...(poolPrice != null ? {
       price: poolPrice,
-      priceObservedAt: curveData?.priceObservedAt ?? native?.indexedAtSec ?? null,
-      ...(native ? { priceSource: "direct_api" as const } : {}),
+      priceObservedAt: curveData?.priceObservedAt ?? native.indexedAtSec ?? null,
+      priceSource: "direct_api" as const,
     } : {}),
     extra: {
       ...(curveData

@@ -49,7 +49,7 @@ Coverage-budget basis, truncation and display-only handling are owned by [Covera
 | Source-risk coverage | `sync-yield-data` published `sourceRisk.*` rows and retained alternates | Any core field below 75% coverage **of eligible rows**: `sourceRiskPenalty`, `rewardShare`, `sourceAgeSeconds`, `sourceDepthRatio`, `venueRiskTier`, `sourceRiskScore`. Eligibility excludes rows whose venue is the asset itself (`price-derived`/`rate-derived` derivation methods, plus the issuer rails `native-wrapper`/`issuer-savings`) from depth and tier, and rows publishing one undivided rate (no provider split and no `apyReward`) from `rewardShare`. Genuine third-party venues (`strategy-vault`, `lending-market`) stay in the denominator and queue as `venue-risk-config-missing`. A penalty counts as evidenced only with two independent evidence families | No separate stale tier; an empty denominator reports `null`, never 100% | No | Missing neutral-fallback evidence degrades Yield Health; best-row and alt-row ratios are reported separately | This runbook |
 | Comparison-anchor freshness | `sync-yield-data` metadata `sourceCoverage.comparisonAnchorFreshness` | Any `staleAnchorCount > 0` | No separate stale tier | No | Field-level watch signal only; excluded from the aggregate `yieldHealth.status` rollup | This runbook |
 
-`sourceAgeSeconds` coverage excludes selected and alternate DeFiLlama `/pools`, Pendle and Beefy rows because the providers publish no observation clock. Their delivery can qualify PYS within the scoring budget.
+`sourceAgeSeconds` coverage excludes selected and alternate Pendle and Beefy rows (and legacy DeFiLlama rows) because the providers publish no observation clock. Their delivery can qualify PYS within the scoring budget.
 
 Read-only JSON checks:
 
@@ -123,9 +123,9 @@ LIMIT 10;
 - **Benchmark fallback/staleness:** follow [Benchmark remediation](./yield-benchmark-fallback-stale.md#remediation) for the named used key. Healthy USD evidence cannot close an incident for a stale non-USD key still used by rows.
 - **Low source-risk coverage:** inspect whether missing fields are absent from current rankings, retained alternates, or both. Missing or `unknown` venue tiers are evidence gaps; do not backfill guessed tiers.
 - **Stale comparison anchors:** inspect `yieldHealth.comparisonAnchorFreshness.staleAnchorExamples` and the latest `sync-yield-data` metadata. This identifies rows whose derived APY is comparing against an old anchor; do not change arbitration or manually rewrite history rows solely to clear this watch signal.
-- **Coverage-audit queue, dead pins and review-due adapters:** follow [Coverage Audit Queue](../yield-intelligence-operations.md#coverage-audit-queue); use the leased replay below only after reviewed changes deploy.
+- **Coverage-audit queue and review-due adapters:** follow [Coverage Audit Queue](../yield-intelligence-operations.md#coverage-audit-queue); use the leased replay below only after reviewed changes deploy. Audits run directly in `mode: "non-dl"` (`dlPoolChecksSkipped: true` for compat) and evaluate healthy when their non-DL checks and queue budgets pass.
 - **Old coverage audit:** inspect `yield-coverage-audit` cron history. It is monthly and watch-tier, so a late audit is a review backlog, not a public outage.
-- **Unavailable supply input:** missing or malformed `stablecoins` supply cache defers audit publication with `stablecoins-cache-missing` or `stablecoins-cache-malformed` and preserves the prior report. Restore the readable supply cache before replaying; absolute floors are not a substitute for unavailable supply-relative gates.
+- **Unreadable rankings cache:** missing or malformed `yield-rankings` cache defers audit publication with `yield-rankings-cache-missing` or `yield-rankings-cache-malformed` and preserves the prior report. Restore a readable rankings publication before replaying.
 
 ### Deterministic All-Fail Cooldown
 

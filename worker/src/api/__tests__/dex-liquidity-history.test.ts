@@ -130,7 +130,7 @@ describe("handleDexLiquidityHistory", () => {
     const found = canonicalIds.flatMap((id) => Array.from({ length: 365 }, (_, day) => matchDisp(id, 1_767_225_600 + day * 86_400, Number.NaN, "")))
       .flatMap((m) => m.status === "none" ? [] : [m.entry]);
     expect([found.length, ...["quarantine", "annotate"].map((d) => found.filter((e) => e.disposition === d).length)]).toEqual([169, 147, 22]);
-    expect(sha256Hex(JSON.stringify(found.map((e) => JSON.stringify(e)).sort()))).toBe("aeaad90923706eb3a24e531509dc40c4960822c8f7f42dba5b2dc8be3a19b27a");
+    expect(sha256Hex(JSON.stringify(found.map((e) => JSON.stringify(e)).sort()))).toBe("ea8454e0702cdc113834ee892cb3db10d3e40822e5e9189d12619a33c3c56ae5");
   });
 
   it("matches dispositions only within the 1e-6 TVL + version fingerprint and refuses an invalid registry at load", async () => {

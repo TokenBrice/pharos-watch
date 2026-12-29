@@ -8,18 +8,11 @@ export function makeDexExecutionTargetFactoryInput(
   return {
     stablecoinId: "usdc-circle",
     context: {
-      pools: [],
-      dexProjects: new Set(),
       symbolToChainScopedIds: new Map(),
       chainAddressToId: new Map(),
-      curvePoolMap: new Map(),
-      uniV3PoolFees: new Map(),
-      uniV3SymbolFees: new Map(),
       uniV3ExecutionCandidates: new Map(),
       stablecoinPriceById: new Map(),
       measuredTargetCapturedAt: 1_785_000_000,
-      curvePoolCandidatesByFingerprint: new Map(),
-      curveBelowFloorTwinFingerprints: new Set(),
       uniswapV4ExecutionCandidates: new Map(),
     },
     identity: {
@@ -28,9 +21,6 @@ export function makeDexExecutionTargetFactoryInput(
       poolType,
       matchedIds: new Set(["usdc-circle"]),
       poolSymbols: [],
-      addrCurveKey: "",
-      fpCurveKey: null,
-      symCurveKey: "",
       pool: {
         pool: "",
         chain: chainNorm,
@@ -39,14 +29,7 @@ export function makeDexExecutionTargetFactoryInput(
         tvlUsd: 0,
         volumeUsd1d: null,
         volumeUsd7d: null,
-        stablecoin: true,
         underlyingTokens: [],
-        apyBase: null,
-        apyReward: null,
-        apy: 0,
-        sigma: 0,
-        exposure: "single",
-        count: 0,
       },
     },
     enrichment: {
@@ -66,7 +49,6 @@ export function makeDexExecutionTargetFactoryInput(
       balanceDetails: undefined,
       volumeUsd1d: null,
       volumeUsd7d: null,
-      volumeObservedAtSec: null,
     },
   };
 }

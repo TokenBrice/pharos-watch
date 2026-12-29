@@ -4,7 +4,6 @@ import type * as YieldRateSourcesConfig from "../../lib/yield-config/yield-confi
 import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockRegistry } from "../../test-helpers/cron";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
 
 vi.mock("@shared/lib/stablecoins/registry", () => {
   const flags = { pegCurrency: "USD", backing: "crypto-backed", yieldBearing: true, navToken: false, governance: "decentralized" };
@@ -40,11 +39,6 @@ vi.mock("@shared/lib/stablecoins/registry", () => {
   });
 });
 
-vi.mock("../../lib/yield-config/yield-config-variants", () => ({ YIELD_VARIANT_MAP: {} }));
-vi.mock("../../lib/yield-config/yield-config-pools", () => ({
-  YIELD_POOL_MAP: { "susde-ethena": "pool-susde-native" },
-}));
-vi.mock("../../lib/yield-config/yield-config-explicit-pools", () => ({ EXPLICIT_YIELD_SOURCE_POOL_MAP: {} }));
 vi.mock("../../lib/yield-config/yield-config-rate-sources", async (importOriginal) => ({
   ...await importOriginal<typeof YieldRateSourcesConfig>(),
   ON_CHAIN_RATE_CONFIGS: [
@@ -57,14 +51,6 @@ vi.mock("../../lib/yield-config/yield-config-rate-sources", async (importOrigina
   })),
   PRICE_DERIVED_FALLBACK_IDS: new Set(),
   RATE_DERIVED_CONFIGS: [],
-}));
-vi.mock("../../lib/yield-config/yield-config-lending-protocols", () => ({
-  LENDING_PROTOCOL_ALLOWLIST: new Set(),
-  LAYER3_EXCLUDED_VENUE_PROJECTS: new Set(["project-0"]),
-  LENDING_PROTOCOL_LABELS: {},
-  AUTO_LENDING_POOL_MAP: {},
-  AUTO_LENDING_SAFETY_BYPASS_IDS: new Set(),
-  isAutoLendingCollisionBlockedForStablecoin: () => false,
 }));
 
 vi.mock("../yield-sync/sources-optional", async (importOriginal) => {
@@ -90,20 +76,9 @@ import { buildHistoryKey } from "../yield-sync/history-evidence";
 import { buildYieldStorageRows } from "../yield-sync/publication-rows";
 import { resolveTrackedYieldSources } from "../yield-sync/resolve-observations";
 import { fetchOnChainRates } from "../yield-sync/sources-onchain-rates";
-import type { DlPool } from "../yield-sync/types";
 import { baseEvaluationInput } from "./yield-evaluation.test-support";
 
 const mockFetchEvmUint256AtBlock = vi.mocked(fetchEvmUint256AtBlock);
-
-function makeDlPool(overrides: Partial<DlPool> & Pick<DlPool, "pool">): DlPool {
-  return makeDlYieldPool({
-    project: "ethena",
-    symbol: "sUSDe",
-    tvlUsd: 0,
-    stablecoin: false,
-    ...overrides,
-  });
-}
 
 function makeDb(prevExchangeRate = 1.0) {
   const nowSec = Math.floor(Date.now() / 1000);
@@ -130,19 +105,15 @@ describe("on-chain measured TVL enrichment", () => {
   });
 
   it.each([
-    // sGHO on 2026-12-22, then sfrxUSD and sUSDS on 2026-12-23.
-    ["the vault's own assets over a contradicting pool", 7_770_000, 203_890_000, 203_890_000, 203_890_000, false],
-    ["the pinned pool when the vault read failed, without an outflow", 21_325_824, null, 21_325_824, 29_784_350, false],
-    ["a vault that reads zero as empty", 3_160_000_000, 0, 0, 3_160_000_000, true],
-    ["null when neither is measured", null, null, null, 29_784_350, false],
-  ] as const)("publishes %s", async (_label, poolTvlUsd, onChainTvlUsd, expected, lastWeekTvlUsd, outflow) => {
+    ["the vault's own measured assets", 203_890_000, 203_890_000, 203_890_000, false],
+    ["a vault that reads zero as empty", 0, 0, 3_160_000_000, true],
+    ["null when the vault TVL read is unavailable", null, null, 29_784_350, false],
+  ] as const)("publishes %s", async (_label, onChainTvlUsd, expected, lastWeekTvlUsd, outflow) => {
     const nowSec = Math.floor(Date.now() / 1000);
     const result = await resolveTrackedYieldSources({
       db: makeDb(),
       startSec: nowSec,
       sevenDaysAgoSec: nowSec - 7 * 86_400,
-      dlPools: [makeDlPool(poolTvlUsd == null
-        ? { pool: "unrelated-pool", tvlUsd: 99_000_000 } : { pool: "pool-susde-native", tvlUsd: poolTvlUsd })],
       onChainRates: new Map([["susde-ethena", { rate: 1.001, sourceObservedAt: nowSec - 60, sourceTvlUsd: onChainTvlUsd }]]),
       safetyScores: new Map(),
       riskFreeRates: {} as never,
@@ -150,7 +121,7 @@ describe("on-chain measured TVL enrichment", () => {
 
     const entry = result.resolved.find((row) => row.id === "susde-ethena" && row.yield?.dataSource === "onchain");
     expect(entry?.yield).toMatchObject({
-      sourcePool: "pool-susde-native",
+      sourcePool: null,
       sourceTvlUsd: expected,
       dataSource: "onchain",
       sourceObservedAt: nowSec - 60,
@@ -175,13 +146,8 @@ describe("on-chain measured TVL enrichment", () => {
     expect(historyRows.map((row) => row.source_tvl_usd)).toEqual([onChainTvlUsd, onChainTvlUsd]);
   });
 
-  it("never adds a symbol-matched third-party pool to a coin whose yield is read on-chain", async () => {
+  it("publishes only the on-chain source for stusds-sky and emits nothing when the on-chain read fails", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const underlyingTokens = ["0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9"];
-    const dlPools = [
-      makeDlPool({ pool: "collateral", project: "morpho-blue", symbol: "STUSDS", stablecoin: true, tvlUsd: 12_500_000, apy: 0, apyBase: 0, underlyingTokens }),
-    ];
-    // A failed on-chain read this run must not flip the coin onto the collateral market either.
     for (const [onChainRates, expected] of [
       [new Map([["stusds-sky", { rate: 1.001, sourceObservedAt: nowSec }]]), ["onchain:stusds-sky"]],
       [new Map(), []],
@@ -190,7 +156,6 @@ describe("on-chain measured TVL enrichment", () => {
         db: makeDb(),
         startSec: nowSec,
         sevenDaysAgoSec: nowSec - 7 * 86_400,
-        dlPools,
         onChainRates,
         safetyScores: new Map(),
         riskFreeRates: {} as never,

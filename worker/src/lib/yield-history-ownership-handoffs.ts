@@ -1,20 +1,26 @@
-import { YIELD_HISTORY_IDENTITY_TRANSITIONS } from "./yield-config/yield-history-identity-transitions";
+import {
+  canonicalizeSourceSwitchIdentity,
+  YIELD_HISTORY_IDENTITY_TRANSITIONS,
+} from "./yield-config/yield-history-identity-transitions";
 
 export const LEGACY_BEST_YIELD_SOURCE_KEY = "legacy-best";
 
 /**
  * A "genuine" source switch: there is a recorded previous best source key, it is
- * not the legacy-best sentinel, and it differs from the current source key. This
- * is the rule that gates published source-switch signals, so it lives once here.
+ * not the legacy-best sentinel, it differs from the current source key, and it is
+ * not a planned retired-DeFiLlama-to-onchain identity transition.
  */
 export function isRealSourceSwitch(
   previousBestSourceKey: string | null | undefined,
   currentSourceKey: string,
+  stablecoinId?: string | null,
 ): boolean {
   return (
     previousBestSourceKey != null &&
     previousBestSourceKey !== LEGACY_BEST_YIELD_SOURCE_KEY &&
-    previousBestSourceKey !== currentSourceKey
+    previousBestSourceKey !== currentSourceKey &&
+    (!stablecoinId || canonicalizeSourceSwitchIdentity(stablecoinId, previousBestSourceKey) !==
+      canonicalizeSourceSwitchIdentity(stablecoinId, currentSourceKey))
   );
 }
 

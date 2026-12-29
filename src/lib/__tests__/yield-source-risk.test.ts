@@ -1,4 +1,5 @@
 import { DAY_MS } from "@shared/lib/time-constants";
+import { RETIRED_NATIVE_YIELD_POOLS } from "@shared/lib/yield-history-identity-transitions";
 import { describe, expect, it } from "vitest";
 import {
   classifyYieldSourcePosture,
@@ -551,6 +552,40 @@ describe("classifyApyChange", () => {
     ["ledger timestamp falls outside the 30d window", switchLedger(1.8, { previousBestSourceKey: "aave-v3", switchedAtMs: NOW_MS - 60 * DAY_MS })],
   ])("ignores source switch when %s", (_name, decisionLedger) => {
     expect(classify([point(5, 5.0), point(1, 5.05)], { decisionLedger }).attribution).not.toBe("source-switch");
+  });
+
+  it("canonicalizes retired UUID migrations for linked steakUSDG and direct sDOLA while keeping sUSDai and real switches", () => {
+    const steakLinked = "linked-variant:steakusdg-steakhouse:";
+    const linked = classify([
+      point(2, 3.0, { sourceKey: `${steakLinked}${RETIRED_NATIVE_YIELD_POOLS["steakusdg-steakhouse"]}`, yieldSource: "steakUSDG", sourceSwitch: false }),
+      point(1, 4.0, { sourceKey: `${steakLinked}onchain:steakusdg-steakhouse`, yieldSource: "steakUSDG", sourceSwitch: false }),
+    ], { stablecoinId: "usdg-paxos", yieldStability: 0.9 });
+    expect(linked.attribution).not.toBe("source-switch");
+    expect(linked.sourceSwitchDetail).toBeUndefined();
+
+    const direct = classify([
+      point(2, 3.0, { sourceKey: RETIRED_NATIVE_YIELD_POOLS["sdola-inverse-finance"], yieldSource: "Inverse sDOLA", sourceSwitch: false }),
+      point(1, 4.5, { sourceKey: "onchain:sdola-inverse-finance", yieldSource: "Inverse sDOLA", sourceSwitch: false }),
+    ], { stablecoinId: "sdola-inverse-finance", yieldStability: 0.9 });
+    expect(direct.attribution).toBe("organic");
+    expect(direct.sourceSwitchDetail).toBeUndefined();
+
+    // Negative control: sUSDai remains intentionally unspliced (DEC-20261225-5) and keeps original key.
+    const susdaiLegacy = RETIRED_NATIVE_YIELD_POOLS["susdai-usd-ai"];
+    const susdai = classify([
+      point(2, 3.0, { sourceKey: susdaiLegacy, yieldSource: "sUSDai", sourceSwitch: false }),
+      point(1, 4.0, { sourceKey: "onchain:susdai-usd-ai", yieldSource: "sUSDai", sourceSwitch: false }),
+    ], { stablecoinId: "susdai-usd-ai" });
+    expect(susdai.attribution).toBe("source-switch");
+    expect(susdai.sourceSwitchDetail?.previousSourceKey).toBe(susdaiLegacy);
+
+    // Genuine switch between distinct sources still reports source-switch.
+    const genuine = classify([
+      point(2, 3.0, { sourceKey: "onchain:sdola-inverse-finance", yieldSource: "Inverse sDOLA", sourceSwitch: false }),
+      point(1, 4.0, { sourceKey: "protocol-api:aave-v3:sdola", yieldSource: "Aave V3", sourceSwitch: false }),
+    ], { stablecoinId: "sdola-inverse-finance" });
+    expect(genuine.attribution).toBe("source-switch");
+    expect(genuine.sourceSwitchDetail?.previousSourceKey).toBe("onchain:sdola-inverse-finance");
   });
 
   it("flags mixed attribution when both a source switch AND a non-overlapping organic move exist", () => {

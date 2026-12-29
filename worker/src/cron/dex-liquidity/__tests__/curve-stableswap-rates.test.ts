@@ -18,7 +18,8 @@ import { initSourcePoolGraph } from "../pool-helpers";
 import { computeStablecoinScores } from "../scoring";
 import { computeDexPrices } from "../dex-price-publisher";
 import { buildCurveLookups } from "../fetch-primary";
-import { processPoolMetrics } from "../process-pools";
+import { accumulateNativeScoringPools } from "../native-scoring-pools";
+import { createKnownPoolIdentityIndex, createConcentratedFeeTierIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { CURVE_CHAINS } from "../constants";
 import { makeApiPool } from "./fetch-primary.test-support";
 import type { CurvePool, DexPriceObs, PoolEntry } from "../types";
@@ -248,17 +249,21 @@ describe("Curve StableSwap-NG rate-input state capture", () => {
       Object.assign(apiPool.coins[1]!, { decimals: "18", poolBalance: String(100_000n * 10n ** 18n), usdPrice: complete ? 1 : 0 });
       const symbols = new Map([["TRUSD", ["trusd-tori"]]]);
       const lookups = await buildCurveLookups(CURVE_CHAINS.map((chain) =>
-        chain === "monad" ? { data: { poolData: [apiPool] } } : null), symbols, new Map(), addresses);
+        chain === "monad" ? { success: true, generatedTimeMs: Date.now(), data: { poolData: [apiPool] } } : null), symbols, new Map(), addresses);
       expect(lookups.priceObservations.size).toBe(0);
-      const { metrics } = processPoolMetrics({
-        pools: [{ pool: poolAddress, chain: "Monad", project: "curve", symbol: "AUSD-trUSD",
-          tvlUsd: 335_000, volumeUsd1d: 11_000, volumeUsd7d: null, stablecoin: true, underlyingTokens: [ausd, trusd],
-          apyBase: 0, apyReward: 0, apy: 0, sigma: 0, exposure: "multi", count: 1 }],
-        dexProjects: new Set(["curve"]), chainAddressToId: addresses, symbolToChainScopedIds: new Map(),
-        uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(), ...lookups,
+      if (!complete) {
+        expect(lookups.nativeCandidates).toEqual([]);
+        continue;
+      }
+      const metrics = new Map<string, ReturnType<typeof initSourcePoolGraph>>();
+      accumulateNativeScoringPools({
+        metrics, known: createKnownPoolIdentityIndex(), fees: createConcentratedFeeTierIndex(),
+        chainAddressToId: addresses, symbolToChainScopedIds: new Map(), measuredTargetCapturedAt: CURVE_BLOCK_TIMESTAMP,
+        pools: lookups.nativeCandidates!.map((row) => ({ ...row, reserveVerified: true,
+          volumeReading: { volume24hUsd: 11_000, volume7dUsd: null, observedAtSec: CURVE_BLOCK_TIMESTAMP } })),
       });
       const pool = metrics.get("trusd-tori")!.pools[0]!;
-      expect(pool).toMatchObject({ tvlUsd: complete ? 340_000 : 335_000, extra: {
+      expect(pool).toMatchObject({ tvlUsd: lookups.nativeCandidates![0]!.tvlUsd, extra: {
         measurement: { priceMeasured: false, balanceMeasured: complete },
       } });
       expect(pool.price).toBeUndefined();

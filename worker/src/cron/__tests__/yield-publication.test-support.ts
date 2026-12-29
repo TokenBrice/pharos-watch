@@ -50,7 +50,6 @@ export function makePublicationViews(
     evaluatedSources,
     bestSourceKeyByCoin,
     startSec,
-    dlPoolsMeta: makeYieldSourceMeta(),
   }).viewsByCoinId;
 }
 
@@ -243,7 +242,6 @@ export function buildPayloadWithObservedAt(
     riskFreeRate: benchmark.rate,
     riskFreeRateMeta: benchmark,
     riskFreeRateRegistry: benchmarks,
-    dlPoolsMeta: makeYieldSourceMeta(),
     safetySnapshot: makeSafetySnapshotMeta(),
     medianApy: 4.5,
     startSec,

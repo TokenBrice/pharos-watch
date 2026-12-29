@@ -4,7 +4,7 @@ import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capac
 import { addSecondaryPoolContribution } from "../../cron/dex-liquidity/pool-contribution";
 import { initSourcePoolGraph } from "../../cron/dex-liquidity/pool-helpers";
 import type { GtNewPool, SourcePoolGraph } from "../../cron/dex-liquidity/types";
-import { convertToGtNewPools, extractPriceObservations, isPreferredDirectApiPool } from "../dex-api-pool-shaping";
+import { convertToGtNewPools, extractPriceObservations } from "../dex-api-pool-shaping";
 import type { DexApiPool, DexApiPoolToken } from "../dex-api-types";
 import { aggregateProtocolPrices, computeWeightedMedianPrice } from "../dex-price-estimators";
 import {
@@ -72,19 +72,6 @@ describe("Fluid reserve evidence", () => {
     addSecondaryPoolContribution(new Map([["usdc-circle", metric]]), "usdc-circle", "USDC", partial);
     expect(metric.pools[0]?.extra?.measurement?.balanceMeasured).toBe(false);
     expect(shape({ ...pool, balances: [100, 0], balancesNormalized: true })).toMatchObject({ balanceRatio: 0, measurement: { balanceMeasured: true } });
-  });
-});
-
-describe("isPreferredDirectApiPool", () => {
-  it("accepts Slipstream pools with unmeasured zero volume when TVL is eligible", () => {
-    expect(isPreferredDirectApiPool(makeDirectPool({ source: "aerodrome-slipstream", tvlUsd: 150_000_000, volume24hUsd: 0 }))).toBe(true);
-    for (const source of ["aero-slipstream", "aero-basic"] as const) expect(isPreferredDirectApiPool(makeDirectPool({ source, tvlUsd: 150_000_000, volume24hUsd: null }))).toBe(true);
-  });
-  it("keeps zero-volume non-Slipstream pools out of preferred duplicate suppression", () => {
-    expect(isPreferredDirectApiPool(makeDirectPool({ source: "balancer", tvlUsd: 150_000_000, volume24hUsd: 0 }))).toBe(false);
-  });
-  it("prefers a zero-volume exact pool with a reviewed executable quote dependency", () => {
-    expect(isPreferredDirectApiPool(makeDirectPool({ source: "balancer", volume24hUsd: 0, tokens: [{ address: "0xusp", symbol: "USP", decimals: 18, priceUsd: null, priceUsdDependency: { stablecoinId: "usdc-circle", multiplier: 0.9999 } }] }))).toBe(true);
   });
 });
 

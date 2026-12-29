@@ -57,6 +57,9 @@ describe("provider-circuit-health", () => {
       openAgeSec: 200,
     });
     expect(db.getHistory()[0]?.binds.every((key) => typeof key === "string" && key.startsWith("circuit:"))).toBe(true);
+    const requestedKeys = db.getHistory().flatMap(({ binds }) => binds);
+    expect(requestedKeys).toContain(`circuit:${CIRCUIT_SOURCE.DL_PROTOCOLS}`);
+    expect(requestedKeys).not.toContain("circuit:defillama-yields");
     expect(db.getHistory()[0]?.sql).toContain("WHERE key IN");
     expect(db.getHistory()[0]?.sql).not.toContain("LIKE 'circuit:%'");
   });

@@ -214,7 +214,7 @@ describe("post-deploy first-execution monitor", () => {
     const skips = [
       { ...coins, status: "skipped_locked" },
       { ...dex, status: "skipped_neutral", metadata: { reason: "liquidity-cadence-reuse" } },
-      { ...dex, status: "skipped_neutral", metadata: { reason: "curve-identity-unavailable" } },
+      { ...dex, status: "skipped_neutral", metadata: { reason: "scoring-stage-payload-version-mismatch" } },
       ...["v9-evaluator-changed-recapture-pending", "v9-publication-hourly-already-accepted"].map((reason) =>
         ({ ...v9, status: "skipped_neutral", metadata: { reason } })),
     ].map((row) => ({ ...row, started_at: notBefore + 1 }));

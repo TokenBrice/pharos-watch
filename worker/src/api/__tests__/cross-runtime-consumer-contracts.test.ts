@@ -31,6 +31,10 @@ import { handleMintBurnEvents } from "../mint-burn-events";
 import { handleEvents } from "../events";
 import { handleSafetyScoreHistory } from "../safety-score-history";
 import { handleSafetyScoreHistoryV2 } from "../safety-score-history-v2";
+import { handleYieldRankings } from "../cache-handlers";
+import { YieldRankingsResponseSchema } from "@shared/types/yield";
+import { YieldRankingsSummaryResponseSchema } from "@shared/types/yield-summary";
+import { makeYieldProvenance, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
 
 /**
  * Producer-side cross-runtime contracts.
@@ -284,4 +288,130 @@ it("keeps a stalled producer stale after its successful run ages out of retained
       "X-Data-Freshness-Reason": "producer-history-missing",
     });
   }
+});
+
+describe("GET /api/yield-rankings without dlPools readers", () => {
+  it("serves full and summary projections without dlPools or hasDlPoolRows and satisfies shared consumer schemas", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW * 1000);
+    const publishedAt = NOW - 60;
+    const v9Snapshot = makeWorkerReportCardsV9Response({
+      asOfSec: publishedAt,
+      updatedAt: publishedAt,
+      cards: [makeWorkerV9Card({ id: "susde-ethena", score: 82, grade: "A-" })],
+    });
+    vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue({
+      kind: "v9",
+      snapshot: v9Snapshot,
+    });
+    const usdBenchmark = {
+      key: "USD" as const,
+      label: "USD 3M T-Bill",
+      currency: "USD",
+      rate: 4.13,
+      recordDate: "2026-12-28",
+      fetchedAt: publishedAt,
+      ageSeconds: 0,
+      source: "fred-dgs3mo",
+      isFallback: false,
+      fallbackMode: null,
+      isProxy: false,
+    };
+    const cachedPayload = {
+      rankings: [
+        makeYieldRanking({
+          id: "susde-ethena",
+          symbol: "sUSDe",
+          name: "Ethena sUSDe",
+          dataSource: "onchain",
+          yieldSource: "Ethena sUSDe",
+          yieldType: "nav-appreciation",
+          currentApy: 5.5,
+          apy7d: 5.4,
+          apy30d: 5.3,
+          apyBase: 5.3,
+          apyReward: null,
+          sourceTvlUsd: 500_000_000,
+          safetyScore: 82,
+          safetyGrade: "A-",
+          pharosYieldScore: 52,
+          yieldStability: 0.92,
+          apyVariance30d: 0.08,
+          benchmarkKey: "USD",
+          benchmarkLabel: usdBenchmark.label,
+          benchmarkCurrency: "USD",
+          benchmarkRate: usdBenchmark.rate,
+          benchmarkRecordDate: usdBenchmark.recordDate,
+          benchmarkIsFallback: false,
+          benchmarkFallbackMode: null,
+          benchmarkSelectionMode: "native",
+          provenance: makeYieldProvenance({
+            sourceKey: "onchain:susde-ethena",
+            sourceObservedAt: publishedAt,
+            sourceAgeSeconds: 0,
+            confidenceTier: "deterministic",
+            calculationMode: "exchange-rate-math",
+            evidenceClass: "direct-onchain",
+            scoreQualification: "rated",
+            safetyProvenance: "cached-publish",
+            safetyScoreIdentity: v9Snapshot.safetyScoreIdentity,
+            benchmarkKey: "USD",
+            benchmarkRate: usdBenchmark.rate,
+            benchmarkRecordDate: usdBenchmark.recordDate,
+          }),
+          publicationGenerationId: `yield-${publishedAt}`,
+          publishedRank: 1,
+        }),
+      ],
+      riskFreeRate: usdBenchmark.rate,
+      benchmarks: { USD: usdBenchmark },
+      scalingFactor: 8,
+      medianApy: 5.3,
+      updatedAt: publishedAt,
+      publication: {
+        generationId: `yield-${publishedAt}`,
+        updatedAt: publishedAt,
+        cutoffAt: publishedAt,
+        schemaVersion: 1,
+        status: "published",
+      },
+      provenance: {
+        selectionMethod: "confidence-weighted",
+        benchmark: usdBenchmark,
+        benchmarks: { USD: usdBenchmark },
+        safetySnapshot: {
+          kind: "ok",
+          coverageRatio: 1,
+          coveredCount: 1,
+          trackedCount: 1,
+          reason: null,
+          source: "safety-score-v9-publication",
+          safetyScoreIdentity: v9Snapshot.safetyScoreIdentity,
+          publicationGenerationId: v9Snapshot.safetyScoreIdentity.publicationGenerationId,
+          methodologyVersion: v9Snapshot.safetyScoreIdentity.methodologyVersion,
+          publishedAt,
+        },
+      },
+    };
+    const serialized = JSON.stringify(cachedPayload);
+    const db = mockD1([{
+      match: "cache",
+      rows: [{ key: "yield-rankings", value: serialized, updated_at: publishedAt }],
+      first: { key: "yield-rankings", value: serialized, updated_at: publishedAt },
+    }]);
+
+    const fullRes = await handleYieldRankings(db, new URL("https://x/api/yield-rankings"));
+    expect(fullRes.status).toBe(200);
+    const fullBody = await fullRes.json() as Record<string, unknown>;
+    expectParses(YieldRankingsResponseSchema, fullBody, "YieldRankingsResponse without dlPools");
+    expect((fullBody.provenance as Record<string, unknown>)).not.toHaveProperty("dlPools");
+    expect((fullBody.provenance as Record<string, unknown>)).not.toHaveProperty("hasDlPoolRows");
+
+    const summaryRes = await handleYieldRankings(db, new URL("https://x/api/yield-rankings?projection=summary&sourceClock=1"));
+    expect(summaryRes.status).toBe(200);
+    const summaryBody = await summaryRes.json() as Record<string, unknown>;
+    expectParses(YieldRankingsSummaryResponseSchema, summaryBody, "YieldRankingsSummaryResponse without dlPools");
+    expect((summaryBody.provenance as Record<string, unknown>)).not.toHaveProperty("dlPools");
+    expect((summaryBody.provenance as Record<string, unknown>)).not.toHaveProperty("hasDlPoolRows");
+  });
 });

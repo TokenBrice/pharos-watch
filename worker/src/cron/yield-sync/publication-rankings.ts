@@ -3,7 +3,6 @@ import { buildYieldMethodology } from "./publication-generation";
 import {
   type YieldPublicationMetadata,
   type YieldPublicDecisionLedger,
-  type YieldSourceInputMeta,
   type AltYieldSource,
   type YieldAlternateSummary,
   type YieldAlternateSourceSummary,
@@ -448,7 +447,6 @@ export function buildYieldRankingsPayloadFromEvaluatedSources(
     riskFreeRate: number;
     riskFreeRateMeta: YieldBenchmarkMeta;
     riskFreeRateRegistry?: YieldBenchmarkRegistry;
-    dlPoolsMeta: YieldSourceInputMeta;
     safetySnapshot: YieldSafetySnapshotMeta;
     medianApy: number | null;
     startSec: number;
@@ -622,7 +620,6 @@ export function buildYieldRankingsPayloadFromEvaluatedSources(
         recordAgeSec: benchmarkRecordAgeSeconds(input.riskFreeRateMeta.recordDate, input.startSec),
       },
       benchmarks,
-      dlPools: input.dlPoolsMeta,
       safetySnapshot: input.safetySnapshot,
     },
   };

@@ -101,12 +101,13 @@ export default function YieldDetailSection({ stablecoinId }: YieldDetailSectionP
     () =>
       rankingForAttribution && historyQuery.data
         ? classifyApyChange({
+            stablecoinId,
             history: historyQuery.data.history,
             decisionLedger: rankingForAttribution.decisionLedger ?? null,
             yieldStability: rankingForAttribution.yieldStability ?? null,
           })
         : null,
-    [historyQuery.data, rankingForAttribution],
+    [historyQuery.data, rankingForAttribution, stablecoinId],
   );
 
   if (view.status === "hidden") {

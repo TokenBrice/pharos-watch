@@ -3,18 +3,11 @@ import type { OnChainRateValue } from "./sources-onchain-rates";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import type { DlPool, ResolvedYieldEntry, SafetyScoreSnapshot, YieldResolutionResult } from "./types";
-import { resolveYieldTypeLabel } from "./source-risk";
-import { YIELD_VARIANT_CHILD_VENUE_PROTOCOLS } from "@shared/lib/yield-source-risk-registry";
+import type { ResolvedYieldEntry, SafetyScoreSnapshot, YieldResolutionResult } from "./types";
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
-import { isBlockedYieldOpportunitySource, matchAllDlPools, selectVariantDlPool } from "../yield-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
-import { indexUniqueDlPools } from "../../lib/dl-yield-pools-cache";
 import { getPriceDerivedApy } from "./state";
-import { LAYER3_EXCLUDED_VENUE_PROJECTS } from "../../lib/yield-config/yield-config-lending-protocols";
 import { ON_CHAIN_RATE_CONFIGS, PRICE_DERIVED_FALLBACK_IDS, RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import { INTENTIONAL_GAP_REASONS } from "../../lib/yield-config/yield-config-rate-sources";
 import type { ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
@@ -27,7 +20,7 @@ import { isPriceDerivedYieldEligible, isStandaloneYieldOpportunity } from "../..
 import { resolveYieldBenchmarkDependencies } from "../../lib/yield-config/yield-benchmark-dependencies";
 import { deriveOnChainRateObservation, deriveBenchmarkRateYield } from "./resolve-returns";
 import { fetchChainlinkNavReads } from "./sources-chainlink-nav";
-import { buildDlChainFilter, getTrackedContractAddresses, buildReservedYieldPoolIds, getActiveStablecoinMeta } from "./resolve-pools";
+import { getActiveStablecoinMeta } from "./resolve-pools";
 
 function buildConfigByStablecoinId<T extends { stablecoinId: string }>(configs: readonly T[]): Map<string, T> {
   const byId = new Map<string, T>();
@@ -37,24 +30,10 @@ function buildConfigByStablecoinId<T extends { stablecoinId: string }>(configs: 
   return byId;
 }
 
-function resolveMeasuredSourceTvlUsd(params: {
-  nativePoolId: string | null;
-  dlPoolByPoolId: Map<string, DlPool>;
-  onChainTvlUsd?: number | null;
-}): number | null {
-  // The vault's own assets win: a pinned pool can describe another product or a slice of this one.
-  const onChainTvl = params.onChainTvlUsd;
-  if (typeof onChainTvl === "number" && Number.isFinite(onChainTvl) && onChainTvl >= 0) {
-    return onChainTvl;
-  }
-  if (params.nativePoolId) {
-    const pinned = params.dlPoolByPoolId.get(params.nativePoolId);
-    const pinnedTvl = pinned?.tvlUsd;
-    if (typeof pinnedTvl === "number" && Number.isFinite(pinnedTvl) && pinnedTvl > 0) {
-      return pinnedTvl;
-    }
-  }
-  return null;
+function resolveMeasuredSourceTvlUsd(onChainTvlUsd?: number | null): number | null {
+  return typeof onChainTvlUsd === "number" && Number.isFinite(onChainTvlUsd) && onChainTvlUsd >= 0
+    ? onChainTvlUsd
+    : null;
 }
 
 // RELEASE ORDER: Phase 2 Worker-only activation (deploy only after PR #2838's
@@ -238,7 +217,6 @@ export async function resolveTrackedYieldSources(params: {
   db: D1Database;
   startSec: number;
   sevenDaysAgoSec: number;
-  dlPools: DlPool[];
   onChainRates: Map<string, OnChainRateValue>;
   safetyScores: Map<string, SafetyScoreSnapshot>;
   safetySnapshotAvailable?: boolean;
@@ -255,20 +233,15 @@ export async function resolveTrackedYieldSources(params: {
   const resolved: ResolvedYieldEntry[] = [];
   const tier1PrevRates = new Map<string, number | null>();
   const envelopeRejections: YieldResolutionResult["envelopeRejections"] = [];
-  const reservedExplicitPoolIds = buildReservedYieldPoolIds();
   const onChainRateConfigById = buildConfigByStablecoinId(ON_CHAIN_RATE_CONFIGS);
   const rateDerivedConfigById = buildConfigByStablecoinId(RATE_DERIVED_CONFIGS);
   const morphoNetConfigById = buildConfigByStablecoinId(Object.values(MORPHO_NET_YIELD_SOURCES));
-  const dlPoolByPoolId = indexUniqueDlPools(params.dlPools);
-  const dlPools = [...dlPoolByPoolId.values()];
-  // Only reviewed strategies join the non-holder cohort. In particular a
-  // missing vault or DL match cannot turn into a base-token yield estimate.
+  // Only reviewed strategies join the non-holder cohort.
   const holders = new Set(ACTIVE_YIELD_BEARING_STABLECOINS.map(({ id }) => id));
-  const standalone = new Set([
-    ...ON_CHAIN_RATE_CONFIGS.flatMap(({ stablecoinId, wrapper }) =>
+  const standalone = new Set(
+    ON_CHAIN_RATE_CONFIGS.flatMap(({ stablecoinId, wrapper }) =>
       wrapper && isStandaloneYieldOpportunity(stablecoinId, "deterministic-onchain") ? [stablecoinId] : []),
-    ...Object.keys(YIELD_VARIANT_MAP).filter((id) => isStandaloneYieldOpportunity(id, "variant-pool")),
-  ]);
+  );
   const dispatch = [...ACTIVE_YIELD_BEARING_STABLECOINS];
   for (const id of standalone) {
     if (holders.has(id)) continue;
@@ -313,7 +286,6 @@ export async function resolveTrackedYieldSources(params: {
     const id = meta.id;
     const symbol = meta.symbol;
     const morphoNetConfig = morphoNetConfigById.get(id);
-    const comparisonPoolId = morphoNetConfig?.corroboratingPoolId;
     let hasAnySource = false;
     let onChainEnvelopeRejected = false;
     const holder = holders.has(id);
@@ -337,12 +309,7 @@ export async function resolveTrackedYieldSources(params: {
         ? prevRow
         : undefined;
       tier1PrevRates.set(id, prevRow?.exchangeRate ?? null);
-      const nativePoolId = holder ? YIELD_POOL_MAP[id] ?? null : null;
-      const sourceTvlUsd = resolveMeasuredSourceTvlUsd({
-        nativePoolId,
-        dlPoolByPoolId,
-        onChainTvlUsd: onChainRate.sourceTvlUsd,
-      });
+      const sourceTvlUsd = resolveMeasuredSourceTvlUsd(onChainRate.sourceTvlUsd);
 
       let observation = deriveOnChainRateObservation({
         id,
@@ -350,7 +317,7 @@ export async function resolveTrackedYieldSources(params: {
         rate,
         previousRate: usablePrevRow,
         sourceObservedAt: onChainRate.sourceObservedAt,
-        nativePoolId,
+        nativePoolId: null,
         sourceTvlUsd,
         returnDenomination: rateConfig.returnDenomination,
       });
@@ -367,7 +334,7 @@ export async function resolveTrackedYieldSources(params: {
               rate,
               previousRate: fallbackPrevRow,
               sourceObservedAt: onChainRate.sourceObservedAt,
-              nativePoolId,
+              nativePoolId: null,
               sourceTvlUsd,
               returnDenomination: rateConfig.returnDenomination,
             });
@@ -384,7 +351,6 @@ export async function resolveTrackedYieldSources(params: {
       }
       if (observation.source) {
         const source = observation.source;
-        if (rateConfig.tvlRead && onChainRate.sourceTvlUsd == null && sourceTvlUsd != null) source.sourceTvlFromPool = true;
         if (rateConfig.wrapper) {
           source.yieldType = "lending-opportunity";
           source.yieldSource = rateConfig.wrapper.yieldSource;
@@ -448,103 +414,16 @@ export async function resolveTrackedYieldSources(params: {
       if (rejection) envelopeRejections.push(rejection);
     }
 
-    const alreadyResolvedKeys = new Set(
-      resolved.flatMap((entry) => entry.id === id && entry.yield != null ? [entry.yield.sourceKey] : []),
-    );
-    // Keep the actual layer through resolution. A base-symbol fallback after
-    // a variant miss has no claim to the receipt's label or deployment.
-    const resolvedWrapper = Boolean(rateConfig?.wrapper && hasAnySource);
-    const variant = holder || (!resolvedWrapper && isStandaloneYieldOpportunity(id, "variant-pool"))
-      ? YIELD_VARIANT_MAP[id]
-      : undefined;
-    const wrapperPool = variant ? selectVariantDlPool(variant, dlPools, {
-      isExcluded: (pool) => reservedExplicitPoolIds.has(pool.pool) || LAYER3_EXCLUDED_VENUE_PROJECTS.has(pool.project.trim().toLowerCase()),
-    }).selected : null;
-    const holderPools = holder ? matchAllDlPools(id, symbol, dlPools, YIELD_POOL_MAP, {
-      chainFilter: buildDlChainFilter(meta),
-      contractAddresses: getTrackedContractAddresses(meta),
-      reservedPoolIds: reservedExplicitPoolIds,
-      skipBaseSymbolFallback: rateConfig != null || wrapperPool != null,
-    }) : [];
-    const dlSources = holderPools.map(({ pool }) => ({ fullPool: dlPoolByPoolId.get(pool), isVariantPool: false }));
-    if (wrapperPool) dlSources.push({ fullPool: wrapperPool, isVariantPool: true });
-    for (const { fullPool, isVariantPool } of dlSources) {
-      if (
-        !fullPool ||
-        alreadyResolvedKeys.has(fullPool.pool) ||
-        !Number.isFinite(fullPool.apy) ||
-        isBlockedYieldOpportunitySource({ project: fullPool.project, pool: fullPool.pool })
-      ) {
-        continue;
-      }
-
-      const isNativePool = fullPool.pool === YIELD_POOL_MAP[id];
-      const venueProject = fullPool.project.trim().toLowerCase();
-      // Layer 3 has only a base-symbol/address guess, never a curated holder
-      // identity. A match inside a lending venue is a deposit market that holds
-      // the tracked coin, so it can neither publish under the coin's native
-      // label nor skip lending discovery's admission gates (safety, APY floor,
-      // collision/source blocks, measured size). Skip before any bookkeeping so
-      // the coin's own price-derived fallback still runs. An issuer's own pool
-      // in such a project is pinned in YIELD_POOL_MAP; a reviewed vault share
-      // keeps its own venue via YIELD_VARIANT_CHILD_VENUE_PROTOCOLS.
-      const isLayer3Match = !isNativePool && !isVariantPool;
-      if (
-        isLayer3Match
-        && YIELD_VARIANT_CHILD_VENUE_PROTOCOLS[id] !== venueProject
-        && LAYER3_EXCLUDED_VENUE_PROJECTS.has(venueProject)
-      ) {
-        continue;
-      }
-      resolved.push({
-        id,
-        symbol,
-        yield: {
-          currentApy: fullPool.apy,
-          apyBase: fullPool.apyBase,
-          apyReward: fullPool.apyReward,
-          sourcePool: fullPool.pool,
-          sourceTvlUsd: fullPool.tvlUsd,
-          dataSource: "defillama",
-          exchangeRate: null,
-          sourceKey: fullPool.pool,
-          sourceObservedAt: null,
-          yieldSource: isVariantPool ? variant?.yieldSource : undefined,
-          ...(isVariantPool ? { sourceRisk: { deploymentPlace: "native-wrapper" as const } } : {}),
-          yieldType: resolveYieldTypeLabel({
-            id,
-            dataSource: "defillama",
-            explicitType: isVariantPool ? variant?.yieldType : undefined,
-          }),
-          project: fullPool.project,
-          chain: fullPool.chain,
-        },
-      });
-      alreadyResolvedKeys.add(fullPool.pool);
-      if (fullPool.pool !== comparisonPoolId) hasAnySource = true;
-    }
-
     if (!holder) continue;
-
-    // Only a DeFiLlama zero is doubtful enough to ask the price. A measured
-    // on-chain 0% is the answer, not a gap; an anchor-only seed is neither.
-    const allDlSourcesZero = hasAnySource
-      && resolved
-        .filter((entry): entry is typeof entry & { yield: NonNullable<typeof entry.yield> } =>
-          entry.id === id && entry.yield != null && entry.yield.sourceKey !== comparisonPoolId
-          && entry.yield.observationKind !== "anchor-only",
-        )
-        .every((entry) => entry.yield.dataSource === "defillama" && entry.yield.currentApy === 0);
 
     const shouldTryPriceDerived =
       (meta.flags.navToken || PRICE_DERIVED_FALLBACK_IDS.has(id))
       && isPriceDerivedYieldEligible(id, INTENTIONAL_GAP_REASONS[id])
       && !onChainEnvelopeRejected
-      && (!hasAnySource || allDlSourcesZero);
+      && !hasAnySource;
     if (shouldTryPriceDerived) {
       const priceDerived = await getPriceDerivedApy(params.db, id, params.signal);
       if (priceDerived != null) {
-        const nativePoolId = YIELD_POOL_MAP[id] ?? null;
         resolved.push({
           id,
           symbol,
@@ -552,11 +431,8 @@ export async function resolveTrackedYieldSources(params: {
             currentApy: priceDerived.apy,
             apyBase: priceDerived.apy,
             apyReward: null,
-            sourcePool: nativePoolId,
-            sourceTvlUsd: resolveMeasuredSourceTvlUsd({
-              nativePoolId,
-              dlPoolByPoolId,
-            }),
+            sourcePool: null,
+            sourceTvlUsd: null,
             dataSource: "price-derived",
             exchangeRate: null,
             sourceKey: "price-derived",

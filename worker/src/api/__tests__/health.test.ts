@@ -1086,15 +1086,17 @@ describe("handleHealth", () => {
     expect(body.warnings).not.toContain("telegram-delivery-lifecycle:unknown");
   });
 
-  it("filters stale removed live-reserve circuit keys from the health payload", async () => {
+  it("filters retired provider and live-reserve circuit keys from the health payload", async () => {
     const now = nowSec();
     const { circuits } = await healthyBody(now, {
       extras: [queryRows("key >= 'circuit:' AND key < 'circuit;'", [
+          { key: "circuit:defillama-yields", value: openCircuitValue(now - 600) },
           { key: "circuit:live-reserves:pmusd-precious-metals", value: openCircuitValue(now - 600) },
           { key: "circuit:live-reserves:ethena", value: openCircuitValue(now - 600) },
         ])],
     });
 
+    expect(circuits!["defillama-yields"]).toBeUndefined();
     expect(circuits!["live-reserves:pmusd-precious-metals"]).toBeUndefined();
     expect(circuits!["live-reserves:ethena"]?.state).toBe("open");
   });

@@ -35,7 +35,7 @@ export interface RegistryPoolView {
 
 const SOURCE_TIER: Record<StagedPool["source"], number> = {
   direct_api: 1,
-  dl: 1,
+  dl: Infinity,
   cg_onchain: 2,
   gecko_terminal: 2,
   dexscreener: 3,
@@ -71,7 +71,7 @@ function compareTrust(a: StagedPool, b: StagedPool): number {
 export function resolveRegistryPools(rows: StagedPool[], nowSec: number): RegistryPoolView[] {
   const groups = new Map<string, StagedPool[]>();
   for (const row of rows) {
-    if (row.refreshedAt > nowSec) continue;
+    if (row.source === "dl" || row.refreshedAt > nowSec) continue;
     const key = `${row.stablecoinId}\u0000${row.poolId}`;
     const group = groups.get(key);
     if (group) group.push(row);

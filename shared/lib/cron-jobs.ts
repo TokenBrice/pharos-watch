@@ -614,7 +614,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     // data-surface descriptors, and /status maps stale rankings to
     // public-critical), so a failed run must not be filed as a watch-only job.
     statusImpact: "critical",
-    maxConnections: 3, // Metal X reads three pinned XPR rows together; everything else peaks at two (DL pools come from the sync-dex-liquidity-stage cache)
+    maxConnections: 3, // Metal X reads three pinned XPR rows together. Other core readers peak at two.
   },
   {
     job: "sync-yield-supplemental",

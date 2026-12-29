@@ -45,11 +45,11 @@ async function evaluate(resolved: ResolvedYieldEntry[], sourceHistory?: Evaluate
 }
 
 describe("appendLinkedVariantParentYieldSources", () => {
-  it.each(Object.values(MORPHO_NET_YIELD_SOURCES))("projects only the selected $stablecoinId quote across source and history states", async ({ stablecoinId, sourceKey, corroboratingPoolId, vaultAddress }) => {
+  it.each(Object.values(MORPHO_NET_YIELD_SOURCES))("projects only the selected $stablecoinId quote across source and history states", async ({ stablecoinId, sourceKey, supplementalSourceKey, vaultAddress }) => {
     const parentId = "usdc-circle";
     const prefix = `linked-variant:${stablecoinId}:`;
     const onchainKey = `onchain:${stablecoinId}`;
-    const vault = { sourcePool: corroboratingPoolId, yieldType: "lending-vault" } as const;
+    const vault = { sourcePool: vaultAddress, yieldType: "lending-vault" } as const;
     const row = (overrides: Partial<ResolvedYield>) => ({ id: stablecoinId, symbol: "VAULT", yield: source({ ...vault, ...overrides }) });
     const cases = ["ok", "zero", "missing", "stale"].flatMap((net) => ["ok", "flat", "missing"].flatMap((chain) =>
       [true, false].flatMap((price) => [true, false].flatMap((comparison) =>
@@ -63,13 +63,13 @@ describe("appendLinkedVariantParentYieldSources", () => {
       const resolved = [{ id: parentId, symbol: "USDC", yield: source({ sourceKey: "other-pool" }) }];
       if (chain !== "missing") resolved.push(row({ dataSource: "onchain", sourceKey: onchainKey,
         currentApy: chain === "flat" ? 0 : 5, exchangeRate: chain === "flat" ? 1 : 1.002 }));
-      if (comparison) resolved.push(row({ sourceKey: corroboratingPoolId, currentApy: 0 }));
+      if (comparison) resolved.push(row({ dataSource: "protocol-api", sourceKey: supplementalSourceKey, currentApy: 0 }));
       if (price) resolved.push(row({ sourceKey: "price-derived", dataSource: "price-derived", currentApy: 5 }));
       if (net !== "missing") resolved.push(row({ sourceKey, dataSource: "protocol-api",
         currentApy: net === "zero" ? 0 : 3, sourceObservedAt: START_SEC - (net === "stale" ? 86400 : 60),
         sourceFetchedAt: START_SEC }));
       appendPoolFamilyYieldSources({
-        resolved, dlPools: [], safetyScores: new Map(), safetySnapshotAvailable: true,
+        resolved, safetyScores: new Map(), safetySnapshotAvailable: true,
         stablecoinSupplyById: new Map([[parentId, 10_000_000]]), stablecoinSupplyMapState: "ok",
         supplementalCandidates: [{ stablecoinId: parentId, symbol: "USDC", chain: "ethereum", yield: source({
           sourcePool: vaultAddress, sourceKey: `protocol-api:morpho-vault:ethereum:${vaultAddress}`,

@@ -155,17 +155,10 @@ describe("registered QuoterV2 exact identity", () => {
     const first = candidate();
     const second = candidate({ feePips: 3000, poolAddress: "0x0000000000000000000000000000000000000001" });
     const context: PoolProcessingContext = {
-      pools: [],
-      dexProjects: new Set(),
-      curvePoolMap: new Map(),
-      uniV3PoolFees: new Map(),
-      uniV3SymbolFees: new Map(),
       chainAddressToId: new Map([[`ethereum:${USDC}`, "usdc-circle"], [`ethereum:${USDT}`, "usdt-tether"]]),
       stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
       symbolToChainScopedIds: new Map(),
       measuredTargetCapturedAt: 1_790_835_011,
-      curvePoolCandidatesByFingerprint: new Map(),
-      curveBelowFloorTwinFingerprints: new Set(),
       uniswapV4ExecutionCandidates: new Map(),
       uniV3ExecutionCandidates: new Map([
         [buildUniV3ExecutionCandidateKey("ethereum", [USDC, USDT], 100)!, [first]],

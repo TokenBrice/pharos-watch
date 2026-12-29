@@ -806,7 +806,7 @@
       "doc": "docs/yield-intelligence-operations.md",
       "sources": [
         "worker/src/cron/yield-*.ts","worker/src/cron/yield-*/**","worker/src/cron/sync-yield*.ts","worker/src/cron/fetch-tbill-rate.ts",
-        "worker/src/cron/tbill-sources/**","worker/src/lib/tbill-sources/**","worker/src/lib/dl-yield-pools-cache.ts","worker/src/lib/dl-yields-policy.ts","worker/src/lib/yield-*.ts","worker/src/lib/yield-*/**","worker/src/lib/morpho-rate-limit.ts",
+        "worker/src/cron/tbill-sources/**","worker/src/lib/tbill-sources/**","worker/src/lib/yield-*.ts","worker/src/lib/yield-*/**","worker/src/lib/morpho-rate-limit.ts",
         "worker/src/handlers/scheduled/*yield*.ts","worker/src/api/yield-*.ts","shared/lib/yield-*.ts","shared/types/yield*.ts",
         "shared/data/yield/**","worker/scripts/yield-history-cleanup.ts"
       ]

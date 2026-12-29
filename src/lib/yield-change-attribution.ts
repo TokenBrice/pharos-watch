@@ -1,4 +1,6 @@
+import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { DAY_MS } from "@shared/lib/time-constants";
+import { canonicalizeYieldSourceSwitchIdentity } from "@shared/lib/yield-history-identity-transitions";
 /**
  * Per-coin "Why this APY changed" attribution.
  *
@@ -65,6 +67,7 @@ export interface YieldChangeAttributionDecisionLedger {
 }
 
 export interface YieldChangeAttributionInput {
+  stablecoinId?: string | null;
   history: YieldHistoryPoint[];
   decisionLedger?: YieldChangeAttributionDecisionLedger | null;
   /** Stability ratio in 0-1 range from the ranking. Used to tune organic-attribution confidence. */
@@ -240,8 +243,18 @@ export function classifyApyChange(input: YieldChangeAttributionInput): YieldChan
   const nearbySwitch = dailyDelta
     ? history.find((point) => point.sourceSwitch && Math.abs(point.ts - dailyDelta.ts) <= DAY_MS)
     : undefined;
-  const sameSource = dailyDelta != null && dailyDelta.prior.sourceKey != null
-    && dailyDelta.prior.sourceKey === dailyDelta.current.sourceKey;
+  const canonicalKey = (key: string | null) =>
+    key && input.stablecoinId
+      ? canonicalizeYieldSourceSwitchIdentity(
+          input.stablecoinId,
+          key,
+          (ownerId) => TRACKED_META_BY_ID.get(ownerId)?.variantOf,
+        )
+      : key;
+  const priorCanonicalKey = dailyDelta ? canonicalKey(dailyDelta.prior.sourceKey) : null;
+  const currentCanonicalKey = dailyDelta ? canonicalKey(dailyDelta.current.sourceKey) : null;
+  const sameSource = dailyDelta != null && priorCanonicalKey != null
+    && priorCanonicalKey === currentCanonicalKey;
 
   // The current publication ledger cannot supply a historical switch's impact.
   // In particular its delta resets after a switch, while the chart retains it.
@@ -251,8 +264,8 @@ export function classifyApyChange(input: YieldChangeAttributionInput): YieldChan
       && Math.abs(ledger.apy30dDeltaFromPrevious) >= SOURCE_SWITCH_DELTA_THRESHOLD_PP
       && isRecentSwitch(switchedAtMs, windowStartMs, nowMs)
       && switchedAtMs != null && Math.abs(dailyDelta.ts - switchedAtMs) <= DAY_MS)) {
-    const changedSource = dailyDelta.prior.sourceKey != null && dailyDelta.current.sourceKey != null
-      && dailyDelta.prior.sourceKey !== dailyDelta.current.sourceKey;
+    const changedSource = priorCanonicalKey != null && currentCanonicalKey != null
+      && priorCanonicalKey !== currentCanonicalKey;
     const detail = {
       previousSourceKey: dailyDelta.prior.sourceKey ?? "previous source",
       previousSourceLabel: dailyDelta.prior.yieldSource ?? undefined,

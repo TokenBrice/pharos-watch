@@ -58,26 +58,6 @@ export interface CurveNavSpotQuoteCandidate {
   counterpartyPrice: NonNullable<DexPriceObs["counterpartyPrice"]>;
 }
 
-export interface LlamaPool {
-  pool: string;
-  chain: string;
-  project: string;
-  symbol: string;
-  poolMeta?: string | null;
-  tvlUsd: number;
-  volumeUsd1d: number | null;
-  volumeUsd7d: number | null;
-  stablecoin: boolean;
-  underlyingTokens: string[] | null;
-  apyBase: number | null;
-  apyReward: number | null;
-  apy: number;
-  apyMean30d?: number;
-  sigma: number;
-  exposure: string;
-  count: number;
-}
-
 /** Internal descriptor awaiting same-block factory and reserve verification. */
 export interface EvmV2ExecutionCandidate {
   source: "uniswap-v2" | "pancakeswap-v2" | "solidly-v2";
@@ -119,7 +99,7 @@ export interface CurveStableswapPlainAdmissionDiagnostic {
 }
 
 /** Original direct-API volume reading preserved when another source overlays a window. */
-export interface DexPoolDirectVolumeReading {
+interface DexPoolDirectVolumeReading {
   volume24hUsd: number | null;
   volume7dUsd: number | null;
   observedAtSec: number | null;
@@ -291,12 +271,7 @@ export interface GtNewPool {
   tokenIds?: readonly (string | null | undefined)[];
   /** Discovery/source-specific pool type used for quality weighting */
   poolType: string;
-  /**
-   * Canonical source family for later merge attribution. `dl` is reachable
-   * here only for staged rows the source stage wrote back from DeFiLlama, so
-   * a remembered DL pool keeps its family (and primary-TVL treatment, minus
-   * the decay penalty) instead of being relabelled as discovery evidence.
-   */
+  /** Legacy `dl` rows remain readable for replay but cannot enter live registry recovery. */
   sourceFamily: LiquidityPoolSourceFamily;
   /**
    * Family of the registry row that actually observed `price` when the staged

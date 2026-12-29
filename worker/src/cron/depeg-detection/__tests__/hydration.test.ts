@@ -352,6 +352,22 @@ expect(fb.get(2)?.escalation_metadata_hydrated).toBe(false);
 noWipe(fb.get(5)!);
 await expect(loadReopenEscalationCandidate(db, { stablecoinId: "usdc-circle", direction: "below", startedAt: NOW - 1_200 })).resolves.toBeNull();
 });
+it("cannot revive the single-pool recovery veto with retired DL volume over a native zero", async () => {
+  const { db, sqlite } = fixtures.open();
+  seedEvents(sqlite);
+  const insert = sqlite.prepare(`INSERT INTO dex_pool_registry
+    (pool_id,stablecoin_id,source,chain,protocol,symbol,tvl_usd,volume_24h,pool_type,discovered_at,refreshed_at)
+    VALUES ('p', ?, ?, 'base', 'curve', 'BRZ-USDC', 6000000, ?, 'stable', ?, ?)`);
+  insert.run(BRZ, "dl", 1e6, NOW - 60, NOW - 30);
+  insert.run(BRZ, "direct_api", 0, NOW - 60, NOW - 30);
+  const challenger = { ...pool(0.15, 6e6, "curve"), poolId: "p", observedAt: NOW };
+  vi.spyOn(dex, "loadDexPoolChallengers").mockResolvedValue(new Map([[BRZ, [challenger]]]));
+  await hyd(db, []);
+  expect(challenger).not.toHaveProperty("volume24hUsd");
+  sqlite.exec("UPDATE dex_pool_registry SET volume_24h = 123 WHERE source = 'direct_api'");
+  await hyd(db, []);
+  expect(challenger).toHaveProperty("volume24hUsd", 123);
+});
 it("keeps quotes without inventing activity when optional I/O fails", async () => {
 const { db, sqlite } = fixtures.open();
 seedEvents(sqlite);

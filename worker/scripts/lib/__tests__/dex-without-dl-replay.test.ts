@@ -10,19 +10,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { MIN_DL_YIELDS_DISTINCT_POOLS } from "../../../src/lib/dl-yields-policy";
 import { replayAdmission } from "../../../src/handlers/dex-replay/dex-replay-admission";
 import { seedGeneration, fixtureTarget, failedQuote } from "../../../src/cron/measured-execution/__tests__/persistence.test-support";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../../../src/cron/dex-liquidity/orchestrator-phases/authoritative";
-import { integrateDirectApiLiquidityPhase } from "../../../src/cron/dex-liquidity/orchestrator-phases/direct-api";
-import { buildSymbolLookups, initSourcePoolGraph } from "../../../src/cron/dex-liquidity/pool-helpers";
-import { processPoolMetrics } from "../../../src/cron/dex-liquidity/process-pools";
 import { encodeDexLiquidityScoringStageChunks, loadDexLiquidityScoringStage } from "../../../src/cron/dex-liquidity/scoring-stage";
 import type { DexLiquidityPoolState, DexLiquidityScoringSourceState } from "../../../src/cron/dex-liquidity/scoring-stage-contract";
 import type { PoolEntry, SourcePoolGraph } from "../../../src/cron/dex-liquidity/types";
-import { fetchDirectApiFixture } from "../../../src/cron/__tests__/dex-liquidity-direct-api.test-support";
 import { makeDexApiFetchResult } from "../../../src/lib/dex-api-pool-shaping";
-import { createKnownPoolIdentityIndex } from "../../../src/lib/dex-liquidity-pool-identity/pool-identity";
 import {
   DEX_REPLAY_TABLE_NAMES,
   ReadOnlyReplayDatabaseError,
@@ -133,10 +127,9 @@ function buildFixtureSnapshot(
     stablecoinMcapById: new Map([[USDC_ID, 1_000_000_000], [USDT_ID, 1_000_000_000], [DAI_ID, 1_000_000_000]]),
     protocolTvlCaps: new Map(),
     priceObservations: new Map(),
-    dlYieldsAvailable: true,
     dlProtocolsAvailable: true,
-    sourceMode: "full",
-    primaryRawPoolCount: MIN_DL_YIELDS_DISTINCT_POOLS,
+    sourceMode: "native",
+    primaryRawPoolCount: 1_000,
     failedSources: [],
     criticalSourceFailures: [],
     fallbackSignals: [],
@@ -171,7 +164,7 @@ function buildFixtureSnapshot(
   };
 
   const stageGenerationId = `dex-liquidity-scoring-stage:${SLOT_SEC}`;
-  const chunks = [...encodeDexLiquidityScoringStageChunks(sourceState, poolState)];
+  const chunks = legacyChunks(sourceState, poolState);
   const totalRecords = chunks.reduce((sum, c) => sum + c.recordCount, 0);
   const totalBytes = chunks.reduce((sum, c) => sum + c.payloadBytes, 0);
 
@@ -449,44 +442,18 @@ describe("replay-dex-without-dl", () => {
     expect((await replayDexWithoutDlSnapshot(fixture)).headline.stagedNonDlBackfilledPools).toBe(0);
   });
 
-  it("extracts exact fee tier from producer-shaped DL poolMeta rather than pool.symbol", async () => {
-    const lookups = buildSymbolLookups();
-    const processed = processPoolMetrics({
-      pools: [{
-        pool: "dl-opaque-uni-v3-id",
-        chain: "Ethereum",
-        project: "uniswap-v3",
-        symbol: "USDC-USDT",
-        poolMeta: "0.05%",
-        tvlUsd: 10_000_000,
-        volumeUsd1d: 500_000,
-        volumeUsd7d: 3_500_000,
-        stablecoin: true,
-        underlyingTokens: [USDC_ETH, USDT_ETH],
-        apyBase: 5,
-        apyReward: 0,
-        apy: 5,
-        sigma: 0.01,
-        exposure: "multi",
-        count: 200,
-      }],
-      dexProjects: new Set(["uniswap-v3"]),
-      ...lookups,
-      curvePoolMap: new Map(),
-      uniV3PoolFees: new Map(),
-      uniV3SymbolFees: new Map(),
-      volumeObservedAtSec: SLOT_SEC - 300,
+  it("matches the exact fee tier stored on a legacy pool without a symbol suffix", async () => {
+    const producerPool = makePool({
+      poolId: "ethereum:defillama:dl-opaque-uni-v3-id", project: "uniswap-v3", source: "dl",
+      symbol: "USDC-USDT", tvlUsd: 10_000_000, feeTierPips: 500,
+      candidateFingerprint: `fp:ethereum:uniswap-v3:${USDC_ETH}:${USDT_ETH}`,
     });
-    const producerPool = processed.metrics.get(USDC_ID)!.pools[0]!;
-    expect(producerPool.symbol).toBe("USDC-USDT");
-    expect(producerPool.feeTierPips).toBe(500);
-
     const fixture = buildFixtureSnapshot();
     const sqlite = populateReplaySqlite(fixture);
     try {
-      const stage = await loadDexLiquidityScoringStage(createReadOnlySqliteD1(sqlite), { nowSec: SLOT_SEC });
+      const stage = await loadDexLiquidityScoringStage(createReadOnlySqliteD1(sqlite), { nowSec: SLOT_SEC, allowLegacyReplay: true });
       stage.poolState.metrics.set(USDC_ID, { stablecoinId: USDC_ID, symbol: "USDC", pools: [producerPool] });
-      const chunks = [...encodeDexLiquidityScoringStageChunks(stage.sourceState, stage.poolState)];
+      const chunks = legacyChunks(stage.sourceState, stage.poolState);
       fixture.tables.dex_liquidity_scoring_stages[0] = {
         ...fixture.tables.dex_liquidity_scoring_stages[0],
         expected_chunk_count: chunks.length,
@@ -516,7 +483,7 @@ describe("replay-dex-without-dl", () => {
     const fixture = buildFixtureSnapshot();
     const sqlite = populateReplaySqlite(fixture);
     try {
-      const stage = await loadDexLiquidityScoringStage(createReadOnlySqliteD1(sqlite), { nowSec: SLOT_SEC });
+      const stage = await loadDexLiquidityScoringStage(createReadOnlySqliteD1(sqlite), { nowSec: SLOT_SEC, allowLegacyReplay: true });
       stage.sourceState.directApiSourceSummary.pagination.push({
         source: "orca-api", state: "complete", headRefreshed: true, pagesFetched: 1, cursor: null, cycleCompleted: true,
       });
@@ -537,7 +504,7 @@ describe("replay-dex-without-dl", () => {
       expect(withoutRaw.rawCensusAuthority).toBe("unavailable");
       expect(withoutRaw.confirmation.enforcedChainsByProtocol.size).toBe(0);
 
-      const chunks = [...encodeDexLiquidityScoringStageChunks(stage.sourceState, stage.poolState)];
+      const chunks = legacyChunks(stage.sourceState, stage.poolState);
       fixture.tables.dex_liquidity_scoring_stages[0] = {
         ...fixture.tables.dex_liquidity_scoring_stages[0],
         expected_chunk_count: chunks.length,
@@ -630,72 +597,24 @@ describe("replay-dex-without-dl", () => {
     const orcaKey = `solana:${orcaAddr}`;
     const usdcSol = USDC_SOL;
     const usdtSol = USDT_SOL;
-    const knownPoolIndex = createKnownPoolIdentityIndex();
-    knownPoolIndex.exactKeys.add(orcaKey);
-    const liveGraph = initSourcePoolGraph(USDC_ID, "USDC");
-    liveGraph.pools.push({
-      poolId: orcaKey, project: "orca", chain: "solana", tvlUsd: 60_000_000,
-      symbol: "USDC-USDT", volumeUsd1d: 60_000,
-      volumeReading: { volume24hUsd: 60_000, volume7dUsd: null, observedAtSec: SLOT_SEC - 300 },
-      poolType: "orca-whirlpool", source: "dl",
-    });
-    const directOrca = {
-      source: "orca" as const,
-      chain: "solana",
-      poolAddress: orcaAddr,
-      poolType: "orca-whirlpool",
-      tokens: [
-        { address: usdcSol, symbol: "USDC", decimals: 6, priceUsd: 1 },
-        { address: usdtSol, symbol: "USDT", decimals: 6, priceUsd: 1 },
-      ],
-      price: 1,
-      tvlUsd: 60_000_000,
-      volume24hUsd: null,
-      volume7dUsd: 420_000,
-      feeRate: 0.0001,
-      balances: [30_000_000, 30_000_000],
-      balancesNormalized: true,
-      reserveVerified: true as const,
-    };
-    const lookups = {
-      chainAddressToId: new Map([[`solana:${usdcSol}`, USDC_ID], [`solana:${usdtSol}`, USDT_ID]]),
-      symbolToChainScopedIds: new Map(),
-      contractMetaByChainAddress: new Map(),
-    };
-    const phase = await fetchDirectApiFixture([{
-      name: "Orca", circuitKey: "orca-api", normalizedProtocol: "orca", supportedChains: ["solana"],
-      censusScope: "bounded-sample", result: makeDexApiFetchResult([directOrca], { ok: true, degraded: false, errors: [] }),
-    }], lookups);
-    const liveMetrics = new Map([[USDC_ID, liveGraph]]);
-    await integrateDirectApiLiquidityPhase({
-      directApiPools: phase.pools,
-      knownPoolIndex,
-      contractMetaByChainAddress: new Map(),
-      metrics: liveMetrics,
-      priceObservations: new Map(),
-      chainAddressToId: lookups.chainAddressToId,
-      symbolToChainScopedIds: new Map(),
-      symbolToIds: new Map(),
-      validationReferences: { rates: {}, type: "fresh", updatedAt: SLOT_SEC },
-      stablecoinPriceById: new Map([[USDC_ID, 1], [USDT_ID, 1]]),
-      preprocessedPoolCounts: phase.counts,
-      volumeObservedAtSec: SLOT_SEC - 60,
-    });
-    const replaced = liveMetrics.get(USDC_ID)!.pools[0]!;
-    expect(replaced).toMatchObject({
-      source: "direct_api",
-      tvlUsd: 60_000_000,
-      reserveVerified: true,
-      volumeUsd1d: 60_000,
-      volumeReading: { volume24hSource: "dl", directReading: { volume24hUsd: null, volume7dUsd: 420_000 } },
+    // A v20 replacement carried the retired day beside the original direct windows.
+    const replaced = makePool({
+      poolId: orcaKey, project: "orca", chain: "solana", tvlUsd: 60_000_000, reserveVerified: true,
+      symbol: "USDC-USDT", poolType: "orca-whirlpool", source: "direct_api",
+      volumeUsd1d: 60_000, volumeUsd7d: 420_000,
+      volumeReading: {
+        volume24hUsd: 60_000, volume7dUsd: 420_000, observedAtSec: SLOT_SEC - 300,
+        volume7dObservedAtSec: SLOT_SEC - 60, volume24hSource: "dl",
+        directReading: { volume24hUsd: null, volume7dUsd: 420_000, observedAtSec: SLOT_SEC - 60 },
+      },
     });
 
     const fixture = buildFixtureSnapshot();
     const sqlite = populateReplaySqlite(fixture);
     try {
-      const stage = await loadDexLiquidityScoringStage(createReadOnlySqliteD1(sqlite), { nowSec: SLOT_SEC });
+      const stage = await loadDexLiquidityScoringStage(createReadOnlySqliteD1(sqlite), { nowSec: SLOT_SEC, allowLegacyReplay: true });
       stage.poolState.metrics.set(USDC_ID, { stablecoinId: USDC_ID, symbol: "USDC", pools: [replaced] });
-      const chunks = [...encodeDexLiquidityScoringStageChunks(stage.sourceState, stage.poolState)];
+      const chunks = legacyChunks(stage.sourceState, stage.poolState);
       fixture.tables.dex_liquidity_scoring_stages[0] = {
         ...fixture.tables.dex_liquidity_scoring_stages[0],
         expected_chunk_count: chunks.length,
@@ -1075,3 +994,17 @@ describe("replay-dex-without-dl", () => {
     expect(report.flaggedCoins.map((c) => c.stablecoinId)).not.toContain(USDT_ID);
   });
 });
+
+
+// Captured inventories used the v20 header. The production encoder only writes v21.
+function legacyChunks(source: DexLiquidityScoringSourceState, pool: DexLiquidityPoolState) {
+  const chunks = [...encodeDexLiquidityScoringStageChunks({ ...source, sourceMode: "native" }, pool)];
+  const [first, ...rest] = chunks[0]!.payload.split("\n");
+  const header = JSON.parse(first!);
+  header.schemaVersion = 20;
+  header.source.sourceMode = "full";
+  header.source.dlYieldsAvailable = true;
+  const payload = [JSON.stringify(header), ...rest].join("\n");
+  chunks[0] = { ...chunks[0]!, payload, payloadBytes: Buffer.byteLength(payload) };
+  return chunks;
+}

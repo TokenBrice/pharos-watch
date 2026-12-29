@@ -14,30 +14,30 @@ import { syncYieldData } from "../sync-yield-data";
 import { getCache } from "../../lib/db-cache";
 import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import * as yieldRateSources from "../../lib/yield-config/yield-config-rate-sources";
-import * as yieldLendingProtocols from "../../lib/yield-config/yield-config-lending-protocols";
 import {
-  cacheRow,
   healthyRiskFreeRateCacheRow,
   installYieldCacheReader,
+  morphoCandidate,
+  supplementalFamilyCacheRow,
 } from "./yield-cache.test-support";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
-import { buildDlStablecoinPoolsCache } from "../../lib/dl-yield-pools-cache";
 import { appendOptionalYieldCandidate, appendPoolFamilyYieldSources, type YieldCandidateAppendStatus } from "../yield-sync/resolve-pools";
 import { loadTier1PrevRateRows } from "../yield-sync/resolve-observations";
 import type { ResolvedYieldCandidate, ResolvedYieldEntry } from "../yield-sync/types";
 
+const MORPHO_KEY = "protocol-api:morpho-vault:ethereum:0xvault";
 
-async function syncPoolYield(apy: number, apyMean30d: number, minItems: number) {
+async function syncSupplementalYield(apy: number, minItems: number) {
   const nowSec = Math.floor(Date.now() / 1000);
   const db = makeDb();
+  const base = morphoCandidate(nowSec);
   installYieldCacheReader(vi.mocked(getCache), {
     "yield-rankings": null,
-    // Scoring evidence: the curated row is only publishable while the USD
+    // Scoring evidence: the source row is only publishable while the USD
     // benchmark entry it scores against is fresh.
     risk_free_rate: healthyRiskFreeRateCacheRow(5, nowSec),
-    "dl-stablecoin-pools": cacheRow(buildDlStablecoinPoolsCache([
-      makeDlYieldPool({ apy, apyBase: apy, apyMean30d }),
-    ], nowSec), nowSec),
+    "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([
+      { ...base, yield: { ...base.yield, currentApy: apy, apyBase: apy } },
+    ], nowSec),
   });
   vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
   mockFetch([]);
@@ -52,11 +52,11 @@ describe("syncYieldData publication sentinels", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
 
-  it("publishes a resolved curated source and marks it best in D1 and rankings cache", async () => {
-    const db = await syncPoolYield(6.5, 6.3, 1);
-    const published = findPublishedYieldRow(db, "100", (row) => row.source_key === "pool-sdai-native");
+  it("publishes a resolved supplemental source and marks it best in D1 and rankings cache", async () => {
+    const db = await syncSupplementalYield(6.5, 1);
+    const published = findPublishedYieldRow(db, "100", (row) => row.source_key === MORPHO_KEY);
     expect(published).toMatchObject({
-      data_source: "defillama",
+      data_source: "protocol-api",
       is_best: 1,
     });
 
@@ -68,11 +68,11 @@ describe("syncYieldData publication sentinels", () => {
       }>;
     };
     expect(rankings.rankings.find((row) => row.id === "100")).toMatchObject({
-      sourceRisk: { venueProtocol: "maker", venueChain: "Ethereum" },
+      sourceRisk: { venueProtocol: "morpho-blue", venueChain: "ethereum" },
     });
   });
 
-  it("selects fresh curated evidence over a deterministic modeled proxy", async () => {
+  it("selects fresh observed evidence over a deterministic modeled proxy", async () => {
     const configs = yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
     configs.push({
       stablecoinId: "100",
@@ -81,10 +81,10 @@ describe("syncYieldData publication sentinels", () => {
     });
 
     try {
-      const db = await syncPoolYield(4.5, 4.5, 2);
-      const curated = findPublishedYieldRow(db, "100", (row) => row.source_key === "pool-sdai-native");
+      const db = await syncSupplementalYield(4.5, 2);
+      const observed = findPublishedYieldRow(db, "100", (row) => row.source_key === MORPHO_KEY);
       const modeled = findPublishedYieldRow(db, "100", (row) => row.source_key === "rate-derived");
-      expect(curated).toMatchObject({ is_best: 1, data_source: "defillama" });
+      expect(observed).toMatchObject({ is_best: 1, data_source: "protocol-api" });
       expect(modeled).toMatchObject({ is_best: 0, data_source: "rate-derived" });
     } finally {
       configs.length = 0;
@@ -94,11 +94,12 @@ describe("syncYieldData publication sentinels", () => {
   it("keeps the cron healthy when an optional source stalls past its budget", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = makeDb();
+    const base = morphoCandidate(nowSec);
     installYieldCacheReader(vi.mocked(getCache), {
       "yield-rankings": null,
-      "dl-stablecoin-pools": cacheRow(buildDlStablecoinPoolsCache([
-        makeDlYieldPool({ apy: 6.5, apyBase: 6.5, apyMean30d: 6.3 }),
-      ], nowSec), nowSec),
+      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([
+        { ...base, yield: { ...base.yield, currentApy: 6.5, apyBase: 6.5 } },
+      ], nowSec),
     });
     vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
     mockFetch([
@@ -116,7 +117,7 @@ describe("syncYieldData publication sentinels", () => {
 
     expect(result.status).not.toBe("error");
     expect(result.itemCount).toBeGreaterThanOrEqual(1);
-    expect(findPublishedYieldRow(db, "100", (row) => row.source_key === "pool-sdai-native")).toBeDefined();
+    expect(findPublishedYieldRow(db, "100", (row) => row.source_key === MORPHO_KEY)).toBeDefined();
   });
 });
 
@@ -189,64 +190,64 @@ describe("tracked optional source anchors", () => {
 });
 
 
-describe("auto-lending safety availability", () => {
-  const usdcPool = makeDlYieldPool({
-    pool: "pool-usdc-aave",
-    project: "aave-v3",
+describe("supplemental lending safety availability", () => {
+  const morphoV2Candidate: ResolvedYieldCandidate = {
+    stablecoinId: "usdc-circle",
     symbol: "USDC",
-    tvlUsd: 10_000_000,
-    apy: 3.5,
-    apyBase: 3.5,
-    apyMean30d: 3.4,
-  });
+    chain: "ethereum",
+    yield: {
+      currentApy: 3.5,
+      apyBase: 3.5,
+      apyReward: null,
+      sourcePool: "0x1111111111111111111111111111111111111111",
+      sourceTvlUsd: 10_000_000,
+      dataSource: "protocol-api",
+      exchangeRate: null,
+      sourceKey: "protocol-api:morpho-vault:ethereum:0x1111111111111111111111111111111111111111:v2",
+      yieldSource: "Morpho V2 USDC",
+      yieldType: "lending-opportunity",
+      project: "morpho-blue",
+      chain: "ethereum",
+    },
+  };
 
-  it("retains eligible lending candidates as unrated when the expected safety snapshot is unavailable", () => {
-    const resolved: ResolvedYieldEntry[] = [];
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const autoLendingPoolMap = yieldLendingProtocols.AUTO_LENDING_POOL_MAP as Record<string, string>;
-    autoLendingPoolMap["usdc-circle"] = "pool-usdc-aave";
-
-    try {
-      appendPoolFamilyYieldSources({
-        resolved,
-        dlPools: [usdcPool],
-        supplementalCandidates: [],
-        safetyScores: new Map(),
-        safetySnapshotAvailable: false,
-        stablecoinSupplyById: new Map(),
-        stablecoinSupplyMapState: "ok",
-      });
-
-      expect(resolved).toEqual([
-        expect.objectContaining({
-          id: "usdc-circle",
-          yield: expect.objectContaining({
-            sourceKey: "pool-usdc-aave",
-            dataSource: "defillama-auto",
-          }),
-        }),
-      ]);
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("V9 safety snapshot unavailable"));
-    } finally {
-      delete autoLendingPoolMap["usdc-circle"];
-      warnSpy.mockRestore();
-    }
-  });
-
-  it("preserves the safety threshold for an available V9 snapshot", () => {
+  it("drops safety-gated Morpho v2 candidates when the V9 safety snapshot is unavailable", () => {
     const resolved: ResolvedYieldEntry[] = [];
 
     appendPoolFamilyYieldSources({
       resolved,
-      dlPools: [usdcPool],
-      supplementalCandidates: [],
-      safetyScores: new Map([["usdc-circle", { score: 49, grade: "D" }]]),
-      safetySnapshotAvailable: true,
+      supplementalCandidates: [morphoV2Candidate],
+      safetyScores: new Map([["usdc-circle", { score: 85, grade: "A-" }]]),
+      safetySnapshotAvailable: false,
       stablecoinSupplyById: new Map(),
       stablecoinSupplyMapState: "ok",
     });
 
     expect(resolved).toHaveLength(0);
+  });
+
+  it("enforces the safety threshold for safety-gated Morpho v2 candidates when V9 scores are available", () => {
+    const belowFloor: ResolvedYieldEntry[] = [];
+    appendPoolFamilyYieldSources({
+      resolved: belowFloor,
+      supplementalCandidates: [morphoV2Candidate],
+      safetyScores: new Map([["usdc-circle", { score: 49, grade: "D" }]]),
+      safetySnapshotAvailable: true,
+      stablecoinSupplyById: new Map(),
+      stablecoinSupplyMapState: "ok",
+    });
+    expect(belowFloor).toHaveLength(0);
+
+    const aboveFloor: ResolvedYieldEntry[] = [];
+    appendPoolFamilyYieldSources({
+      resolved: aboveFloor,
+      supplementalCandidates: [morphoV2Candidate],
+      safetyScores: new Map([["usdc-circle", { score: 50, grade: "C-" }]]),
+      safetySnapshotAvailable: true,
+      stablecoinSupplyById: new Map(),
+      stablecoinSupplyMapState: "ok",
+    });
+    expect(aboveFloor).toHaveLength(1);
   });
 });
 

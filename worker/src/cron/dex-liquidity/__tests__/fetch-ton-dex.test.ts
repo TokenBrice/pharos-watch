@@ -9,7 +9,6 @@ import {
   type TonTrackedToken,
 } from "../fetch-ton-dex";
 import { buildSymbolLookups } from "../pool-helpers";
-import { filterPrimaryPoolsPreferDirectApi } from "../orchestrator";
 import { mergeStagedPools } from "../staging-merge";
 import { upsertStagedPools } from "../../dex-discovery/persistence";
 import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
@@ -123,12 +122,6 @@ describe("fetchTonDexPools", () => {
     const fetchers = buildDexDirectApiFetchers({ db, graphApiKey: null, ...lookups, stablecoinPriceById: prices });
     const phase = await runDirectApiFetchPhase(db, fetchers.filter((f) => f.normalizedProtocol === "ton-dex"), lookups);
     expect(phase.pools).toMatchObject([{ poolAddress, tvlUsd: 600, valueBounded: true }]);
-    const dl = {
-      pool: poolAddress.toLowerCase(), project: "dedust", chain: "Ton", tvlUsd: 200_000, symbol: "USDT-USDe",
-      underlyingTokens: [USDT_TON, USDE_TON], volumeUsd1d: 10_000, volumeUsd7d: null, stablecoin: true,
-      apy: 0, apyBase: null, apyReward: null, count: 1, sigma: 0, exposure: "multi",
-    };
-    expect(filterPrimaryPoolsPreferDirectApi([dl], phase.pools, lookups.chainAddressToId).filteredPools).toEqual([]);
     const belowFloorKeys = new Map<string, number>();
     const knownPoolIndex = createKnownPoolIdentityIndex();
     const metrics = new Map();
