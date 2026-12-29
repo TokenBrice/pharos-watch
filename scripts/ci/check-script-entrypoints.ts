@@ -49,6 +49,7 @@ const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [
   ".github/artifacts/",
   "scripts/lib/script-catalog-manifest.mjs",
+  "scripts/lib/static-guard-manifest.mts",
   "scripts/lib/eslint-rules/restrictions.mjs",
   "scripts/lib/unused-code-allowlist.mts",
 ];

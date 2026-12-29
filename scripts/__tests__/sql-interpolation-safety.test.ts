@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fileURLToPath } from "node:url";
+import * as sqlSource from "../lib/sql-safety/source.ts";
 
 import {
   DEFAULT_SQL_SAFETY_ROOTS,
@@ -440,6 +441,35 @@ it("resolves later OR declarations across roots without reporting unrelated or p
       expect(scanSqlInterpolationSafety(roots, cwd).violations).toEqual([
         expect.objectContaining({ file: "a/use.ts", line: 1, rule: "sql-unparenthesized-or" }),
       ]);
+    }
+  });
+});
+
+it("shares one read-only parse across rules, imported array proofs and overlapping roots", () => {
+  withTempRepo("sql-parse", {
+    "a/use.ts": [
+      'import { IDS, OTHER } from "../b/arrays";',
+      'const allowed = `SELECT id FROM t WHERE id IN (${IDS.map(() => "?").join(",")})`;',
+      'const unsafe = `SELECT id FROM t WHERE id IN (${OTHER.map(() => "?").join(",")})`;',
+      'const insert = "INSERT INTO t(a) VALUES (1, 2)";',
+      'const heavy = "SELECT * FROM cron_runs";',
+    ].join("\n"),
+    "b/arrays.ts": 'import { VALUES } from "./values"; export const IDS = VALUES.slice(); export const OTHER = unknown();',
+    "b/values.ts": "export const VALUES = [1, 2];",
+  }, (cwd) => {
+    const parse = vi.spyOn(sqlSource, "parseSqlSource");
+    try {
+      for (const roots of [["a", "b", "b"], ["b", "a"]]) {
+        parse.mockClear();
+        const report = scanSqlInterpolationSafety(roots, cwd, { applyBaseline: false });
+        expect(parse.mock.calls.map(([file]) => file).sort()).toEqual(["a/use.ts", "b/arrays.ts", "b/values.ts"]);
+        expect(report.violations.map(({ rule, line }) => [rule, line])).toEqual([
+          ["insert-arity", 4], ["d1-heavy-table-scan", 5], ["interpolation", 3],
+        ]);
+        expect(report.violations[2].snippet).toBe('`SELECT id FROM t WHERE id IN (${OTHER.map(() => "?").join(",")})`');
+      }
+    } finally {
+      parse.mockRestore();
     }
   });
 });

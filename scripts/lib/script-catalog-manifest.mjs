@@ -1,3 +1,5 @@
+import { STRUCTURAL_GUARDS } from "./static-guard-manifest.mts";
+
 // Explicit membership keeps a new npm script from silently inheriting read-only
 // status. Effect and network describe capabilities. Mode describes the default.
 const groups = [
@@ -8,7 +10,8 @@ const groups = [
   ["read-only", "none", "check", "local-workspace-preparation", "agent:doctor"],
   ["local-write", "none", "dry-run", "curation-audits", "v9:evidence"],
   ["remote-write", "remote", "check", "validation-command-index", "verify:mechanism-refresh-diff"],
-  ["read-only", "none", "check", "validation-command-index", "check:safety-score-v9-data check:entity-registry check:design-docs check:review-registry-wiring"],
+  ["read-only", "none", "check", "validation-command-index", "check:design-docs"],
+  ["read-only", "none", "check", "validation-command-index", STRUCTURAL_GUARDS.map(({ scriptName }) => scriptName).join(" ")],
   ["read-only", "remote", "check", "worker-incident-evidence-and-status-profile", "ops:d1 check:cron-liveness check:remote-d1-schema"],
   ["read-only", "none", "check", "operator-cli-contract", "editorial:prompt editorial:scan validate:sidecar-candidate"],
   ["local-write", "remote", "write", "curation-audits", "pulse:fetch"],
@@ -69,14 +72,13 @@ const groups = [
   ["read-only", "none", "check", "validation-command-index", `
     agent:route lint:typed typecheck:guards validate:worker-scheduled-smoke seo:check
     check:critical-coverage-completeness check:test-corpus-budget check:test-tier check:pages-artifact
-    check:provider-resilience check:fetch-body-timeouts
     check:dex-census-provider-drift check:unused-code check:sensitive-page-copy check:homepage-health-copy
-    check:script-entrypoints check:agent-skills check:architecture-boundaries check:structural
-    check:cron-sync check:worker-config check:frozen-invariants check:verified-doc-links check:agent-guides
-    check:doc-sync check:env-contract check:migrations check:cron-connections check:sql-safety check:d1-write-fencing check:stablecoin-data
-    check:incident-review-keys check:new-asset-evidence-packet check:editorial-content check:failure-scenarios
-    check:dependency-review-gaps check:build-size check:phishing-signatures check:feature-flag-inlining
-    check:calendar-horizon check:html-fixture-age check:html-fixture-metadata check:runtime-reachability`],
+    check:structural
+    check:cron-sync check:worker-config check:frozen-invariants check:verified-doc-links
+    check:doc-sync check:env-contract check:migrations check:cron-connections check:sql-safety check:stablecoin-data
+    check:incident-review-keys check:new-asset-evidence-packet check:failure-scenarios
+    check:build-size check:phishing-signatures check:feature-flag-inlining
+    check:calendar-horizon check:html-fixture-age check:html-fixture-metadata`],
 ];
 
 // Key capabilities by basename. Membership and review deadlines stay with
