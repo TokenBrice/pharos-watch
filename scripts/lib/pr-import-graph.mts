@@ -139,9 +139,10 @@ export const GENERATED_LEAF_OUTPUTS: ReadonlySet<string> = new Set(
 /**
  * Generated artifact output directories whose files are leaf projections loaded
  * via dynamic template imports (for example `coins.client.detail/${id}.generated.json`).
- * Template expansion always includes the directory node alongside any present
- * files so bootstrapped and unbootstrapped graphs route identically without
- * forcing a full-suite fallback.
+ * When empty on a clean unbootstrapped checkout, template expansion emits the
+ * directory node so planning stays resolved without forcing a full-suite
+ * fallback; on bootstrapped checkouts, template expansion emits only real files
+ * and selectImportGraphTests expands directory outputs to matching child files.
  */
 export const GENERATED_LEAF_DIRECTORIES: ReadonlySet<string> = new Set(
   (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ importLeafDirectories?: readonly string[] }>)
@@ -775,10 +776,10 @@ export function resolveModulePattern(
     const files = listFilesUnderPatternDirectory(directory, cwd, fs)
       .filter((file) => file.startsWith(repositoryPrefix) && file.endsWith(suffix))
       .sort();
-    if (GENERATED_LEAF_DIRECTORIES.has(directory) && GENERATED_LEAF_EXTENSIONS.has(extname(suffix))) {
-      return { files: files.length === 0 ? [directory] : [directory, ...files] };
-    }
     if (files.length === 0) {
+      if (GENERATED_LEAF_DIRECTORIES.has(directory) && GENERATED_LEAF_EXTENSIONS.has(extname(suffix))) {
+        return { files: [directory] };
+      }
       return { files, unresolved: `${importer} imports template ${pattern.value} that matches no repository file` };
     }
     return { files };
@@ -921,6 +922,13 @@ export function selectImportGraphTests(graph: PrImportGraph, changedFiles: reado
   const selected = new Set<string>();
   const seen = new Set<string>();
   const pending = [...new Set(changedFiles.map(normalizeOwnershipPath))];
+  for (const entry of [...pending]) {
+    if (!GENERATED_LEAF_DIRECTORIES.has(entry)) continue;
+    const prefix = `${entry}/`;
+    for (const candidate of graph.importers.keys()) {
+      if (candidate.startsWith(prefix)) pending.push(candidate);
+    }
+  }
   while (pending.length > 0) {
     const current = pending.pop()!;
     if (seen.has(current)) continue;

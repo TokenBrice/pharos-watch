@@ -531,6 +531,16 @@ describe("static import-graph PR test selection", () => {
     const detailPlan = planPrTestSelection(["scripts/build-data/build-client-registry.mjs"], { graph });
     expect(detailPlan.fallback).toBeUndefined();
     expect(detailPlan.files).toContain("shared/lib/__tests__/detail.test.ts");
+
+    const bootstrappedGraph = buildFixtureGraph({
+      ...files,
+      "shared/data/stablecoins/coins.client.detail/usdc-circle.generated.json": '{"id":"usdc-circle"}\n',
+    });
+    expect(bootstrappedGraph.unresolved).toEqual([]);
+    expect(bootstrappedGraph.dependencies.has("shared/data/stablecoins/coins.client.detail")).toBe(false);
+    const bootstrappedDetailPlan = planPrTestSelection(["scripts/build-data/build-client-registry.mjs"], { graph: bootstrappedGraph });
+    expect(bootstrappedDetailPlan.fallback).toBeUndefined();
+    expect(bootstrappedDetailPlan.files).toContain("shared/lib/__tests__/detail.test.ts");
   });
 });
 
