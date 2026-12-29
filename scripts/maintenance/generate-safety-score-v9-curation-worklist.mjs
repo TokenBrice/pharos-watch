@@ -455,22 +455,18 @@ export function assertRegistryMatchesReplay(replay, registry) {
       );
     }
   }
-  const candidatePolicyDigest = candidate.policy?.semanticDigest;
-  const snapshotPolicyDigest = snapshot.policyDigest;
-  if (candidatePolicyDigest !== undefined || snapshotPolicyDigest !== undefined) {
-    if (!isPresentBindingValue(candidatePolicyDigest) || !isPresentBindingValue(snapshotPolicyDigest) || candidatePolicyDigest !== snapshotPolicyDigest) {
-      throw new Error(
-        `Pre-generated missing-data registry does not match replay: snapshot.policyDigest=${String(snapshotPolicyDigest)} != candidate.policy.semanticDigest=${String(candidatePolicyDigest)}`,
-      );
-    }
-  }
-  const candidateBuildDigest = candidate.evaluationBuildDigest;
-  const snapshotBuildDigest = snapshot.evaluationBuildDigest;
-  if (candidateBuildDigest !== undefined || snapshotBuildDigest !== undefined) {
-    if (!isPresentBindingValue(candidateBuildDigest) || !isPresentBindingValue(snapshotBuildDigest) || candidateBuildDigest !== snapshotBuildDigest) {
-      throw new Error(
-        `Pre-generated missing-data registry does not match replay: snapshot.evaluationBuildDigest=${String(snapshotBuildDigest)} != candidate.evaluationBuildDigest=${String(candidateBuildDigest)}`,
-      );
+  for (const [snapshotField, candidateLabel, snapshotVal, candidateVal] of [
+    ["baseInputGenerationId", "candidate.baseInputGenerationId", snapshot.baseInputGenerationId, candidate.baseInputGenerationId],
+    ["policyId", "candidate.policy.id", snapshot.policyId, candidate.policy?.id],
+    ["policyDigest", "candidate.policy.semanticDigest", snapshot.policyDigest, candidate.policy?.semanticDigest],
+    ["evaluationBuildDigest", "candidate.evaluationBuildDigest", snapshot.evaluationBuildDigest, candidate.evaluationBuildDigest],
+  ]) {
+    if (candidateVal !== undefined || snapshotVal !== undefined) {
+      if (!isPresentBindingValue(candidateVal) || !isPresentBindingValue(snapshotVal) || candidateVal !== snapshotVal) {
+        throw new Error(
+          `Pre-generated missing-data registry does not match replay: snapshot.${snapshotField}=${String(snapshotVal)} != ${candidateLabel}=${String(candidateVal)}`,
+        );
+      }
     }
   }
   if (!Array.isArray(candidate.cards) || !Array.isArray(registry.stablecoins)) {

@@ -716,12 +716,17 @@ function evidenceEntryText(entry: unknown): string {
 }
 
 function isLoopbackOrPrivateHost(rawHostname: string): boolean {
-  const host = rawHostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
-    return true;
-  }
+  const lowered = rawHostname.toLowerCase().replace(/^\[|\]$/g, "");
+  // Strip a single trailing DNS root dot so `localhost.` / `service.internal.` cannot bypass label checks.
+  const host = lowered.endsWith(".") ? lowered.slice(0, -1) : lowered;
+  if (!host) return true;
   if (host.includes(":")) {
     // Reject all loopback/unspecified/link-local/ULA/IPv4-mapped IPv6 literals and raw IPv6 hosts without a domain.
+    return true;
+  }
+  const labels = host.split(".");
+  if (labels.some((label) => label.length === 0)) return true;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
     return true;
   }
   const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
@@ -740,7 +745,21 @@ function isLoopbackOrPrivateHost(rawHostname: string): boolean {
       return true;
     }
   }
-  return !host.includes(".");
+  return labels.length < 2;
+}
+
+/** Validate one standalone HTTP(S) URL with a non-loopback, non-private domain host. */
+export function isDurablePublicUrl(rawUrl: string, { requireHttps = false }: { requireHttps?: boolean } = {}): boolean {
+  if (!rawUrl || /\s/.test(rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (requireHttps ? parsed.protocol !== "https:" : parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    return !isLoopbackOrPrivateHost(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
 
 function hasDurableUrl(text: string): boolean {
@@ -748,14 +767,7 @@ function hasDurableUrl(text: string): boolean {
   let match: RegExpExecArray | null;
   while ((match = DURABLE_URL_CANDIDATE_RE.exec(text)) !== null) {
     const cleaned = match[0].replace(/[.,;:]+$/, "");
-    try {
-      const parsed = new URL(cleaned);
-      if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !isLoopbackOrPrivateHost(parsed.hostname)) {
-        return true;
-      }
-    } catch {
-      // Ignore malformed URL candidate.
-    }
+    if (isDurablePublicUrl(cleaned)) return true;
   }
   return false;
 }
@@ -838,8 +850,11 @@ export function extractAgentsEvidencePaths(evidence: readonly unknown[]): string
 }
 
 /** True when a row cites gitignored `agents/` paths and carries no durable evidence. */
-export function isAgentsOnlyLedgerEvidence(evidence: readonly unknown[]): boolean {
-  return extractAgentsEvidencePaths(evidence).length > 0 && !hasDurableLedgerEvidence(evidence);
+export function isAgentsOnlyLedgerEvidence(
+  evidence: readonly unknown[],
+  options: DurableEvidenceOptions = {},
+): boolean {
+  return extractAgentsEvidencePaths(evidence).length > 0 && !hasDurableLedgerEvidence(evidence, options);
 }
 
 export interface EphemeralEvidenceQueueEntry {
@@ -858,11 +873,12 @@ export interface EphemeralEvidenceQueueEntry {
  */
 export function listAgentsOnlyEvidenceQueue(
   decisions: readonly CurationLedgerDecision[],
+  options: DurableEvidenceOptions = {},
 ): EphemeralEvidenceQueueEntry[] {
   const latest = indexLatestCurationDecisions(decisions);
   const queue: EphemeralEvidenceQueueEntry[] = [];
   for (const { decision } of latest.values()) {
-    if (!isAgentsOnlyLedgerEvidence(decision.evidence)) continue;
+    if (!isAgentsOnlyLedgerEvidence(decision.evidence, options)) continue;
     queue.push({
       claimGroupId: decision.claimGroupId,
       workType: decision.workType,

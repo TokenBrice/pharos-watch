@@ -97,7 +97,18 @@ export type CommandRunner = (invocation: CommandInvocation) => CommandResult | P
 
 const MAX_CAPTURED_OUTPUT_BYTES = 128 * 1024 * 1024;
 const DEFAULT_KILL_GRACE_MS = 5_000;
-const POST_KILL_PIPE_SETTLE_MS = 250;
+const POST_KILL_PIPE_SETTLE_MS = 500;
+const GROUP_POLL_INTERVAL_MS = 25;
+
+function isProcessGroupAlive(pid: number | undefined): boolean {
+  if (process.platform === "win32" || typeof pid !== "number" || pid <= 0) return false;
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException)?.code === "EPERM";
+  }
+}
 
 function terminateProcessTree(child: ReturnType<typeof spawn>, signal: NodeJS.Signals): void {
   if (process.platform !== "win32" && typeof child.pid === "number" && child.pid > 0) {
@@ -140,9 +151,11 @@ export const DEFAULT_COMMAND_RUNNER: CommandRunner = ({
     let stderrBytes = 0;
     let timedOut = false;
     let aborted = false;
+    let childClosed = false;
     let settled = false;
     let killTimer: ReturnType<typeof setTimeout> | undefined;
     let pipeTimer: ReturnType<typeof setTimeout> | undefined;
+    let groupPollTimer: ReturnType<typeof setInterval> | undefined;
 
     const finish = (status: number, extraStderr?: string) => {
       if (settled) return;
@@ -150,6 +163,7 @@ export const DEFAULT_COMMAND_RUNNER: CommandRunner = ({
       clearTimeout(timeoutTimer);
       if (killTimer) clearTimeout(killTimer);
       if (pipeTimer) clearTimeout(pipeTimer);
+      if (groupPollTimer) clearInterval(groupPollTimer);
       if (signal) signal.removeEventListener("abort", onAbort);
       const stdout = Buffer.concat(stdoutChunks).toString("utf8");
       const stderrParts = [Buffer.concat(stderrChunks).toString("utf8")];
@@ -162,16 +176,36 @@ export const DEFAULT_COMMAND_RUNNER: CommandRunner = ({
       });
     };
 
+    const startGroupPoll = (escalated: boolean) => {
+      if (groupPollTimer) return;
+      groupPollTimer = setInterval(() => {
+        if ((childClosed || escalated) && !isProcessGroupAlive(child.pid)) {
+          finish(timedOut ? 124 : 1);
+        }
+      }, GROUP_POLL_INTERVAL_MS);
+      groupPollTimer.unref();
+    };
+
     const stopChildGroup = (isTimeout: boolean) => {
       if (isTimeout) timedOut = true;
       else aborted = true;
       terminateProcessTree(child, "SIGTERM");
+      startGroupPoll(false);
       if (!killTimer) {
         killTimer = setTimeout(() => {
           terminateProcessTree(child, "SIGKILL");
+          child.stdout?.destroy();
+          child.stderr?.destroy();
+          if (!isProcessGroupAlive(child.pid)) {
+            finish(timedOut ? 124 : 1);
+            return;
+          }
+          if (groupPollTimer) {
+            clearInterval(groupPollTimer);
+            groupPollTimer = undefined;
+          }
+          startGroupPoll(true);
           pipeTimer = setTimeout(() => {
-            child.stdout?.destroy();
-            child.stderr?.destroy();
             finish(timedOut ? 124 : 1);
           }, POST_KILL_PIPE_SETTLE_MS);
           pipeTimer.unref();
@@ -202,6 +236,14 @@ export const DEFAULT_COMMAND_RUNNER: CommandRunner = ({
       finish(timedOut ? 124 : 1, String(error));
     });
     child.on("close", (code) => {
+      childClosed = true;
+      // If timed out or aborted and a detached descendant is still alive in the
+      // process group (e.g. redirected stdio + ignoring SIGTERM), keep SIGKILL
+      // escalation active instead of resolving early with a live orphan.
+      if ((timedOut || aborted) && isProcessGroupAlive(child.pid)) {
+        startGroupPoll(false);
+        return;
+      }
       finish(timedOut ? 124 : aborted ? 1 : code ?? 1);
     });
   });

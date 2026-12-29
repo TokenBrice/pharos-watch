@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { z } from "zod";
 import {
   SENTINEL_CHECKER_VERSION,
@@ -23,7 +24,8 @@ import {
   LedgerAppendError,
   appendCurationLedgerDecisions,
   canonicalLedgerJson,
-  hasDurableEvidenceEntry,
+  getTrackedRepoFiles,
+  isDurablePublicUrl,
   indexLatestCurationDecisions,
   ledgerSentinelList,
   normalizeWritableLedgerSentinel,
@@ -546,40 +548,73 @@ export interface ApplySentinelClosuresInput {
   runId?: string;
 }
 
-const DISALLOWED_SELF_CITATION_PATHS = [
-  "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
-  "scripts/maintenance/apply-sentinel-closures.ts",
+const ALLOWED_SWEEP_ARTIFACT_PREFIXES = [
+  ".github/artifacts/",
+  "shared/data/safety-score-v9/",
 ] as const;
-const R2_OBJECT_PREFIX_RE = /^(?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+$/;
+const R2_KEY_STANDALONE_RE = /^(?:r2:\/\/|captures\/|pinned\/)[^\s`"'),;:\]}]+$/;
+const SHA256_TAG_RE = /^sha256:([0-9a-f]{64})$/i;
 
 function validateClosureEvidenceRef(evidenceRef: string | undefined, registryFingerprint: string): string {
   const trimmed = evidenceRef?.trim() ?? "";
   if (!trimmed) {
     throw new SentinelApplyError(
       "closure-evidence-not-durable",
-      "booking sentinel closures requires a durable --evidence-ref (R2 registry/replay key, durable HTTPS archive/run URL, or tracked sweep evidence path)",
+      "booking sentinel closures requires a durable --evidence-ref (R2 registry/replay key, HTTPS archive/run URL, or tracked sweep artifact)",
     );
   }
-  for (const selfPath of DISALLOWED_SELF_CITATION_PATHS) {
-    if (trimmed.includes(selfPath)) {
+  // 1. Standalone HTTPS archive / workflow run URL (never HTTP, never loopback/private, never prose).
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    if (!isDurablePublicUrl(trimmed, { requireHttps: true })) {
       throw new SentinelApplyError(
         "closure-evidence-not-durable",
-        `evidenceRef cannot satisfy durability by citing tool source ${selfPath}; supply a durable registry/replay archive or run reference`,
+        `evidenceRef ${JSON.stringify(trimmed)} must be a standalone HTTPS URL on a public domain host`,
       );
     }
+    return trimmed;
   }
-  // R2 keys are bound to the verified registry SHA-256 when no explicit digest is attached.
-  const candidate =
-    R2_OBJECT_PREFIX_RE.test(trimmed) && !/\b[0-9a-f]{64}\b/i.test(trimmed)
-      ? `${trimmed} sha256:${registryFingerprint}`
-      : trimmed;
-  if (!hasDurableEvidenceEntry(candidate)) {
-    throw new SentinelApplyError(
-      "closure-evidence-not-durable",
-      `evidenceRef ${JSON.stringify(trimmed)} is not a durable URL, git-tracked repo path, or R2 object key`,
-    );
+  // 2. Standalone R2 object key, optionally carrying `sha256:<digest>` which must match registryFingerprint.
+  const tokens = trimmed.split(/\s+/);
+  if ((tokens.length === 1 || tokens.length === 2) && R2_KEY_STANDALONE_RE.test(tokens[0]!)) {
+    const key = tokens[0]!;
+    if (key.includes("\\") || key.split("/").includes("..")) {
+      throw new SentinelApplyError(
+        "closure-evidence-not-durable",
+        `evidenceRef R2 key ${JSON.stringify(key)} contains invalid path segments`,
+      );
+    }
+    if (tokens.length === 2) {
+      const digestMatch = SHA256_TAG_RE.exec(tokens[1]!);
+      if (!digestMatch) {
+        throw new SentinelApplyError(
+          "closure-evidence-not-durable",
+          `evidenceRef R2 key suffix ${JSON.stringify(tokens[1])} must be sha256:<64-hex>`,
+        );
+      }
+      if (digestMatch[1]!.toLowerCase() !== registryFingerprint.toLowerCase()) {
+        throw new SentinelApplyError(
+          "closure-evidence-not-durable",
+          `evidenceRef digest ${digestMatch[1]!.toLowerCase()} disagrees with verified registry fingerprint ${registryFingerprint}`,
+        );
+      }
+    }
+    return `${key} sha256:${registryFingerprint}`;
   }
-  return candidate;
+  // 3. Standalone git-tracked sweep evidence artifact under committed evidence directories only (never tool/code/doc files).
+  if (
+    !/\s/.test(trimmed) &&
+    !trimmed.includes("\\") &&
+    !trimmed.split("/").includes("..") &&
+    posix.normalize(trimmed) === trimmed &&
+    ALLOWED_SWEEP_ARTIFACT_PREFIXES.some((prefix) => trimmed.startsWith(prefix)) &&
+    getTrackedRepoFiles().has(trimmed)
+  ) {
+    return trimmed;
+  }
+  throw new SentinelApplyError(
+    "closure-evidence-not-durable",
+    `evidenceRef ${JSON.stringify(trimmed)} must be a standalone HTTPS URL, an R2 registry key (paired with ${registryFingerprint}), or a git-tracked sweep artifact under ${ALLOWED_SWEEP_ARTIFACT_PREFIXES.join(" or ")}`,
+  );
 }
 
 export interface ApplySentinelClosuresResult {

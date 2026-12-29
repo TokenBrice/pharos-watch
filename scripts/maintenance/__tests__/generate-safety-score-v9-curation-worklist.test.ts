@@ -255,8 +255,10 @@ describe("Safety Score v9 curation worklist routing", () => {
         candidateId: "cand-1",
         asOfSec: 1_793_059_200,
         publicationGenerationId: "pub-1",
+        baseInputGenerationId: "base-1",
         factSetDigest: "f".repeat(64),
         resultDigest: "r".repeat(64),
+        policyId: "safety-score-v9-policy",
         policyDigest: "p".repeat(64),
         evaluationBuildDigest: "e".repeat(64),
       },
@@ -281,6 +283,7 @@ describe("Safety Score v9 curation worklist routing", () => {
           candidateId: "cand-1",
           asOfSec: 1_793_059_200,
           publicationGenerationId: "pub-1",
+          baseInputGenerationId: "base-1",
           factSetDigest: "f".repeat(64),
           resultDigest: "r".repeat(64),
           evaluationBuildDigest: "e".repeat(64),
@@ -290,7 +293,7 @@ describe("Safety Score v9 curation worklist routing", () => {
       },
     };
     expect(() => assertRegistryMatchesReplay(matchingReplay, registry)).not.toThrow();
-    // Fails closed on missing binding fields (empty snapshot), policy/build digest drift, and mismatched asset sets.
+    // Fails closed on missing binding fields, one-sided omissions, policy/base/build drift, and mismatched asset sets.
     expect(() => assertRegistryMatchesReplay(matchingReplay, { ...registry, snapshot: {} })).toThrow(/missing required binding field/);
     expect(() =>
       assertRegistryMatchesReplay(
@@ -300,7 +303,31 @@ describe("Safety Score v9 curation worklist routing", () => {
     ).toThrow(/snapshot\.resultDigest/);
     expect(() =>
       assertRegistryMatchesReplay(
-        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, policy: { id: "p", semanticDigest: "9".repeat(64) } } } },
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, baseInputGenerationId: "base-2" } } },
+        registry,
+      ),
+    ).toThrow(/snapshot\.baseInputGenerationId/);
+    expect(() =>
+      assertRegistryMatchesReplay(
+        matchingReplay,
+        { ...registry, snapshot: { ...registry.snapshot, baseInputGenerationId: undefined } },
+      ),
+    ).toThrow(/snapshot\.baseInputGenerationId/);
+    expect(() =>
+      assertRegistryMatchesReplay(
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, policy: { id: "other-policy", semanticDigest: "p".repeat(64) } } } },
+        registry,
+      ),
+    ).toThrow(/snapshot\.policyId/);
+    expect(() =>
+      assertRegistryMatchesReplay(
+        matchingReplay,
+        { ...registry, snapshot: { ...registry.snapshot, policyId: undefined } },
+      ),
+    ).toThrow(/snapshot\.policyId/);
+    expect(() =>
+      assertRegistryMatchesReplay(
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, policy: { id: "safety-score-v9-policy", semanticDigest: "9".repeat(64) } } } },
         registry,
       ),
     ).toThrow(/snapshot\.policyDigest/);

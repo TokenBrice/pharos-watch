@@ -559,18 +559,31 @@ describe("deploy-cloudflare parallel acceptance and dependency-free canaries", (
     const names = ["pharos-reserve-continuation", "pharos-v9-continuation"].flatMap(name => [name, name + "-dlq"]);
     const accountId = "a".repeat(32);
     const env = { NODE_ENV: "test" as const, CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: "secret-token" };
-    const request = vi.fn(async () => Response.json({ success: true, errors: [], result: names.map(queue_name => ({ queue_name })) }));
+    const request = vi.fn(async () => Response.json({
+      success: true,
+      errors: [],
+      result: names.map(queue_name => ({ queue_name })),
+      result_info: { page: 1, per_page: 500, total_pages: 1, count: names.length, total_count: names.length },
+    }));
     await verifyDeployQueues(env, request);
     expect(request).toHaveBeenCalledExactlyOnceWith(`https://api.cloudflare.com/client/v4/accounts/${accountId}/queues?per_page=500`,
       expect.objectContaining({ redirect: "error", signal: expect.any(AbortSignal) }));
-    // Rejects invalid/traversal account IDs, contradictory errors, truncated pages, and redacts raw transport errors.
+    // Rejects invalid/traversal account IDs, contradictory errors, truncated/inconsistent/malformed pagination, and redacts raw transport errors.
     await expect(verifyDeployQueues({ ...env, CLOUDFLARE_ACCOUNT_ID: "../bad" }, request)).rejects.toThrow(/Invalid Cloudflare account/);
     await expect(verifyDeployQueues(env, async () => Response.json({
       success: true, errors: [{ code: 1000, message: "partial failure" }], result: names.map(queue_name => ({ queue_name })),
     }))).rejects.toThrow("Cloudflare queue list unavailable");
-    await expect(verifyDeployQueues(env, async () => Response.json({
-      success: true, errors: [], result: names.map(queue_name => ({ queue_name })), result_info: { total_pages: 2, count: 4, total_count: 5 },
-    }))).rejects.toThrow(/truncated/);
+    for (const badInfo of [
+      { total_pages: 2, count: 4, total_count: 5 },
+      { page: 2, total_pages: 1, count: 4, total_count: 4 },
+      { page: 1, total_pages: 1, count: 4, total_count: 2 },
+      { total_pages: "2" },
+      "not-an-object",
+    ]) {
+      await expect(verifyDeployQueues(env, async () => Response.json({
+        success: true, errors: [], result: names.map(queue_name => ({ queue_name })), result_info: badInfo,
+      }))).rejects.toThrow(/truncated|inconsistent|malformed/);
+    }
     await expect(verifyDeployQueues(env, async () => { throw new Error("Authorization: Bearer secret-token"); }))
       .rejects.toThrow(/^Cloudflare queue list request failed$/);
     names.pop();

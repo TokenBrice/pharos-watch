@@ -63,19 +63,37 @@ export async function verifyDeployQueues(env: NodeJS.ProcessEnv, request = fetch
   if (!successfulReceipt(payload) || !Array.isArray(payload.result)) {
     throw new Error("Cloudflare queue list unavailable");
   }
-  const resultInfo = isRecord(payload.result_info) ? payload.result_info : null;
-  if (resultInfo) {
-    const totalPages = typeof resultInfo.total_pages === "number" ? resultInfo.total_pages : null;
-    const totalCount = typeof resultInfo.total_count === "number" ? resultInfo.total_count : null;
-    const count = typeof resultInfo.count === "number" ? resultInfo.count : null;
-    const cursor = typeof resultInfo.cursor === "string" ? resultInfo.cursor.trim() : "";
+  if ("result_info" in payload && payload.result_info !== undefined) {
+    const resultInfo = payload.result_info;
+    if (!isRecord(resultInfo)) {
+      throw new Error("Cloudflare queue list returned malformed pagination metadata");
+    }
+    const readOptionalInt = (field: string): number | undefined => {
+      const value = resultInfo[field];
+      if (value === undefined) return undefined;
+      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+        throw new Error(`Cloudflare queue list returned malformed result_info.${field}`);
+      }
+      return value;
+    };
+    const page = readOptionalInt("page");
+    const totalPages = readOptionalInt("total_pages");
+    const count = readOptionalInt("count");
+    const totalCount = readOptionalInt("total_count");
+    readOptionalInt("per_page");
+    const rawCursor = resultInfo.cursor;
+    if (rawCursor !== undefined && rawCursor !== null && typeof rawCursor !== "string") {
+      throw new Error("Cloudflare queue list returned malformed result_info.cursor");
+    }
+    const cursor = typeof rawCursor === "string" ? rawCursor.trim() : "";
     if (
-      (totalPages !== null && totalPages > 1)
-      || (totalCount !== null && totalCount > payload.result.length)
-      || (count !== null && count !== payload.result.length)
+      (page !== undefined && page !== 1)
+      || (totalPages !== undefined && totalPages !== 1)
+      || (totalCount !== undefined && totalCount !== payload.result.length)
+      || (count !== undefined && count !== payload.result.length)
       || cursor.length > 0
     ) {
-      throw new Error("Cloudflare queue list was truncated across pages");
+      throw new Error("Cloudflare queue list was truncated or inconsistent across pages");
     }
   }
   const names = new Set(payload.result.filter(isRecord).map(row => row.queue_name));

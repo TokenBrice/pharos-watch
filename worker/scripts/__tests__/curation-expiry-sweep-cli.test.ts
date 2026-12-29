@@ -669,7 +669,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(clean.body).not.toContain("## Generation failures");
   });
 
-  it("terminates timed-out subprocess groups including descendants holding stdout and aborts Stage B registry child on sibling error", async () => {
+  it("terminates timed-out subprocess groups including TERM-ignoring descendants with redirected pipes and aborts Stage B registry child on sibling error", async () => {
     const started = Date.now();
     const timed = await DEFAULT_COMMAND_RUNNER({
       command: "sh",
@@ -683,6 +683,24 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(timed.timedOut).toBe(true);
     expect(timed.status).toBe(124);
     expect(elapsedMs).toBeLessThan(3_000);
+
+    // Even when the direct shell exits on SIGTERM and a descendant redirected stdio & ignored SIGTERM,
+    // SIGKILL escalation stays active until the whole process group is dead before resolving.
+    const pidDir = tempDir();
+    const pidFile = join(pidDir, "descendant.pid");
+    const termIgnored = await DEFAULT_COMMAND_RUNNER({
+      command: "sh",
+      args: ["-c", `(trap '' TERM; exec sleep 30) </dev/null >/dev/null 2>&1 & echo $! > "${pidFile}"; exec sleep 30`],
+      cwd: pidDir,
+      env: process.env,
+      timeoutMs: 120,
+      killGraceMs: 150,
+    });
+    expect(termIgnored.timedOut).toBe(true);
+    expect(termIgnored.status).toBe(124);
+    const descendantPid = Number(readFileSync(pidFile, "utf8").trim());
+    expect(Number.isInteger(descendantPid) && descendantPid > 0).toBe(true);
+    expect(() => process.kill(descendantPid, 0)).toThrow();
 
     const dir = tempDir();
     const sweepDir = join(dir, "agents/sweep");

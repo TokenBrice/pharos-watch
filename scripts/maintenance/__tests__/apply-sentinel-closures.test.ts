@@ -630,11 +630,22 @@ describe("sentinel closure applier", () => {
       "",
       "agents/sweep/missing-data-registry.json",
       "docs/no-such-file.md",
+      "docs/README.md",
+      "scripts/maintenance/run-curation-expiry-sweep.ts",
       "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
       "scripts/maintenance/apply-sentinel-closures.ts",
+      "http://issuer.example/sweep",
+      "http://localhost./sweep",
+      "https://service.internal./sweep",
+      "note https://issuer.example/embedded-in-prose",
+      `captures/sweeps/2026-10-28/missing-data-registry.json.gz sha256:${"b".repeat(64)}`,
     ]) {
       expectApplyReason(() => apply(ledger, registry, artifact, undefined, badRef), "closure-evidence-not-durable");
     }
+    const exactDigest = sha256Hex(registryBytes(registry));
+    expect(
+      apply(ledger, registry, artifact, undefined, `captures/sweeps/2026-10-28/missing-data-registry.json.gz sha256:${exactDigest}`).booked,
+    ).toHaveLength(1);
     const booked = apply(ledger, registry, artifact, undefined, "https://github.com/TokenBrice/pharos-watch/actions/runs/42");
     expect(booked.booked).toHaveLength(1);
     const primaryEvidence = String(booked.booked[0]!.decisionRecord.evidence[0]);

@@ -704,6 +704,10 @@ describe("curation ledger append", () => {
       ["free-form note without URL or tracked file"],
       ["captures/lusd-liquity/2026-10-01.json.gz without-sha256"],
       ["http://localhost:3000/local-only"],
+      ["http://localhost./sweep"],
+      ["https://service.internal./sweep"],
+      ["https://printer.local./status"],
+      ["https://a..b.example/malformed"],
       ["http://127.0.0.1:8787/local-loopback"],
       ["http://[::1]:8787/local-ipv6"],
       ["http://0.0.0.0/zero"],
@@ -717,13 +721,15 @@ describe("curation ledger append", () => {
         "evidence-not-durable",
       );
     }
-    // Unpark evidence must also reject nonexistent, gitignored, traversal, and loopback paths.
+    // Unpark evidence must also reject nonexistent, gitignored, traversal, and dotted loopback/private URLs.
     const parked = makeLedger([1, 2, 3].map((day) => datedDecision(day)));
     for (const badUnpark of [
       ["agents/local-note.md"],
       ["docs/no-such-file.md"],
       ["shared/data/stablecoins/coins.client.list.generated.json"],
       ["http://127.0.0.1/unpark"],
+      ["http://localhost./unpark"],
+      ["https://service.internal./unpark"],
     ]) {
       expectAppendReason(
         () => appendCurationLedgerDecisions({
@@ -781,17 +787,22 @@ describe("curation ledger append", () => {
       ["RESERVE_SLICE:object-only", ["agents/v9-captures/redemption-routes.json"]],
     ]);
 
-    // Passive queue against the committed immutable 0000.json ledger finds the 503 historical rows without durable tracked/URL/R2 evidence.
+    // Passive queue against the committed immutable 0000.json ledger is deterministic
+    // and agrees between library and CLI without coupling to future unrelated doc renames.
     const committed = readCurationLedger();
-    expect(listAgentsOnlyEvidenceQueue(committed.ledger.decisions)).toHaveLength(503);
+    const committedQueue = listAgentsOnlyEvidenceQueue(committed.ledger.decisions);
+    expect(committedQueue.length).toBeGreaterThanOrEqual(500);
+    expect(committedQueue.every((entry) => entry.agentsPaths.length > 0)).toBe(true);
+    // Fixed trackedFiles set pins exact deterministic classification independent of live tree changes.
+    expect(listAgentsOnlyEvidenceQueue(historicalLedger.decisions, { trackedFiles: new Set() })).toHaveLength(2);
     const out: string[] = [];
     const count = runLedgerAppendCli(["--ephemeral-evidence-queue", "--json"], {
       stdout: { write: (text) => out.push(text) },
     });
-    expect(count).toBe(503);
+    expect(count).toBe(committedQueue.length);
     const parsed = JSON.parse(out.join("")) as { count: number; entries: unknown[] };
-    expect(parsed.count).toBe(503);
-    expect(parsed.entries).toHaveLength(503);
+    expect(parsed.count).toBe(committedQueue.length);
+    expect(parsed.entries).toHaveLength(committedQueue.length);
   });
 
   it("computes curationLedgerParkState in one O(N) pass matching naive semantics across the committed ledger", () => {

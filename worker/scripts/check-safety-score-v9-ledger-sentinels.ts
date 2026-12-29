@@ -46,7 +46,6 @@
  */
 import { createHash } from "node:crypto";
 import { closeSync, openSync, readFileSync, readSync } from "node:fs";
-import { StringDecoder } from "node:string_decoder";
 import { z } from "zod";
 import {
   SENTINEL_CHECKER_VERSION,
@@ -1491,19 +1490,33 @@ export function extractReplayCandidateHeader(
   return { pipeline: { candidate } };
 }
 
-/** Stream-read only `pipeline.candidate` header fields from a replay file on disk. */
-export function readReplayCandidateHeader(path: string): { pipeline: { candidate: Record<string, unknown> } } {
+/** Stream-read only `pipeline.candidate` header fields from a replay file on disk (fatal UTF-8). */
+export function readReplayCandidateHeader(
+  path: string,
+  chunkBytes = REPLAY_STREAM_CHUNK_BYTES,
+): { pipeline: { candidate: Record<string, unknown> } } {
   const fd = openSync(path, "r");
-  const buffer = Buffer.allocUnsafe(REPLAY_STREAM_CHUNK_BYTES);
-  const decoder = new StringDecoder("utf8");
+  const buffer = Buffer.allocUnsafe(chunkBytes);
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
   function* chunks(): Generator<string> {
     try {
       while (true) {
         const bytesRead = readSync(fd, buffer, 0, buffer.length, null);
         if (bytesRead === 0) break;
-        yield decoder.write(buffer.subarray(0, bytesRead));
+        let decoded: string;
+        try {
+          decoded = decoder.decode(buffer.subarray(0, bytesRead), { stream: true });
+        } catch {
+          throw new Error(`${path} is not a Safety Score v9 replay artifact: invalid UTF-8 byte sequence`);
+        }
+        if (decoded.length > 0) yield decoded;
       }
-      const tail = decoder.end();
+      let tail: string;
+      try {
+        tail = decoder.decode();
+      } catch {
+        throw new Error(`${path} is not a Safety Score v9 replay artifact: invalid UTF-8 byte sequence`);
+      }
       if (tail.length > 0) yield tail;
     } finally {
       closeSync(fd);

@@ -127,16 +127,23 @@ export async function executeD1Statement(access: Database, sql: string, params: 
     response.status === 429 || response.status >= 500 || D1_TRANSIENT_ERROR_RE.test(text));
 }
 
-const SQL_STRING_OR_COMMENT_RE = /'(?:''|[^'])*'|--[^\n]*|\/\*[\s\S]*?\*\//g;
+const SQL_STRING_OR_COMMENT_RE =
+  /'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?\*\//g;
 const SQL_WRITE_KEYWORD_RE =
   /\b(?:INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|PRAGMA|ATTACH|DETACH|VACUUM|REINDEX|ANALYZE|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b|\bREPLACE\s+INTO\b/i;
 
 export async function selectD1Statement(access: Database, sql: string, params?: readonly unknown[]) {
-  // Single left-to-right alternation so apostrophes inside SQL comments cannot
-  // swallow subsequent statements, while scalar REPLACE(...) calls remain valid.
-  const tokens = sql.replace(SQL_STRING_OR_COMMENT_RE, (match) => (match.startsWith("'") ? " 0 " : " "));
-  if (tokens.includes("'") || tokens.includes("/*") || !/^\s*(SELECT|WITH)\b/i.test(tokens)
-    || SQL_WRITE_KEYWORD_RE.test(tokens) || /;\s*\S/.test(tokens)) {
+  // Single left-to-right alternation so apostrophes inside SQL comments and
+  // comment markers inside quoted/bracketed identifiers cannot hide mutations.
+  const tokens = sql.replace(SQL_STRING_OR_COMMENT_RE, (match) => {
+    if (match.startsWith("'")) return " 0 ";
+    if (match.startsWith('"') || match.startsWith("`") || match.startsWith("[")) return " id ";
+    return " ";
+  });
+  if (
+    tokens.includes("'") || tokens.includes('"') || tokens.includes("`") || tokens.includes("[") || tokens.includes("/*")
+    || !/^\s*(SELECT|WITH)\b/i.test(tokens) || SQL_WRITE_KEYWORD_RE.test(tokens) || /;\s*\S/.test(tokens)
+  ) {
     throw new Error("Expected one SELECT");
   }
   return executeD1Statement(access, sql, params);

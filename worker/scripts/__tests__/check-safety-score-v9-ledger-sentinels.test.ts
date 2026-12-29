@@ -701,6 +701,17 @@ describe("slim replay candidate header extractor", () => {
       const path = join(dir, "replay.json");
       writeFileSync(path, raw, "utf8");
       expect(readReplayCandidateHeader(path)).toEqual(replayArtifact());
+      // Valid multibyte UTF-8 characters split across small read chunks decode cleanly.
+      const multibyteRaw = JSON.stringify({
+        pipeline: { candidate: replayArtifact().pipeline.candidate, evaluatedSet: { note: "é€🚀日本語" } },
+      });
+      writeFileSync(path, multibyteRaw, "utf8");
+      expect(readReplayCandidateHeader(path, 5)).toEqual(replayArtifact());
+      // Invalid UTF-8 byte (0xFF) inside a skipped string fails closed instead of substituting U+FFFD.
+      const prefix = Buffer.from(`{"pipeline":{"candidate":${JSON.stringify(replayArtifact().pipeline.candidate)},"evaluatedSet":{"note":"`, "utf8");
+      const suffix = Buffer.from(`"}}}`, "utf8");
+      writeFileSync(path, Buffer.concat([prefix, Buffer.from([0xff]), suffix]));
+      expect(() => readReplayCandidateHeader(path, 16)).toThrow(/invalid UTF-8/);
       writeFileSync(path, JSON.stringify({ pipeline: { fixedInput: {} } }), "utf8");
       expect(() => readReplayCandidateHeader(path)).toThrow(/missing pipeline\.candidate/);
     } finally {
