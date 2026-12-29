@@ -210,7 +210,8 @@ describe("static import-graph PR test selection", () => {
     const affected = selectImportGraphTests(graph, ["worker/src/cron/reserve-adapters/m0.ts"]);
     expect(affected.map(file => file.split("/").at(-1))).toEqual([
       "reserve-adapter-real-registry-smoke.test.ts", "sync-live-reserves-independent.test.ts",
-      "adapter-corpus.test.ts", "m0.test.ts", "registry-lazy-loading.test.ts", "registry.test.ts",
+      "adapter-corpus.test.ts", "independent-assurance-profiles.test.ts", "m0.test.ts",
+      "registry-lazy-loading.test.ts", "registry.test.ts",
     ]);
     for (const adapterPath of [
       "worker/src/cron/reserve-adapters/mento.ts",

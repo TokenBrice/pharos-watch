@@ -4,7 +4,7 @@ Introduced in Safety Score v10.19. Reserve sync context: [Live Reserves](../live
 
 ## Observation contract
 
-`worker/src/cron/reserve-adapters/morpho-lender-book.ts` and `shared/types/safety-score-v9-lender-book.ts` own a complete **NAV-accounted current lender book**, not lifetime positions, borrower reserves, assurance or executable liquidity. Failed acquisition does not reject/freshen ordinary reserve/redemption evidence.
+`worker/src/cron/reserve-adapters/erc4626/morpho-lender-book.ts` and `shared/types/safety-score-v9-lender-book.ts` own a complete **NAV-accounted current lender book**, not lifetime positions, borrower reserves, assurance or executable liquidity. Failed acquisition does not reject/freshen ordinary reserve/redemption evidence.
 
 Deployment census identity is canonical `chain:vault`: distinct vaults on one chain remain independent required books; duplicate identities or supplied/configured census mismatch are unavailable.
 

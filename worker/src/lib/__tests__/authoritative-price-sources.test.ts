@@ -33,6 +33,18 @@ import {
   usesVaultRateLedger,
 } from "../authoritative-price-sources";
 import {
+  AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
+  CACHED_VAULT_RATE_MAX_AGE_SEC,
+  CACHED_VAULT_RATE_SOURCE,
+  ERC4626_NAV_MAX_RATIO,
+  ERC4626_NAV_MIN_RATIO,
+  ETHEREUM_CHAIN,
+  MAX_AUTHORITATIVE_ASSET_ATTEMPTS,
+  PROTOCOL_REDEEM_SOURCE,
+  USDC_CIRCLE_ID,
+  VAULT_RATE_LEDGER_UNREADABLE,
+} from "../authoritative-price-sources/constants";
+import {
   hasAuthoritativePriceRoute as leafHasAuthoritativePriceRoute,
   usesVaultRateLedger as leafUsesVaultRateLedger,
 } from "../authoritative-price-sources/route-capabilities";
@@ -641,5 +653,17 @@ describe("authoritative-price-sources", () => {
       expect(leafHasAuthoritativePriceRoute(id), `hasAuthoritativePriceRoute(${id})`).toBe(hasAuthoritativePriceRoute(id));
       expect(leafUsesVaultRateLedger(id), `usesVaultRateLedger(${id})`).toBe(usesVaultRateLedger(id));
     }
+  });
+
+  it("pins shared authoritative price source constants and bounds", () => {
+    expect(ETHEREUM_CHAIN).toBe("ethereum");
+    expect(PROTOCOL_REDEEM_SOURCE).toBe("protocol-redeem");
+    expect(CACHED_VAULT_RATE_SOURCE).toBe("protocol-redeem-cached-rate");
+    expect(CACHED_VAULT_RATE_MAX_AGE_SEC).toBe(86_400);
+    expect(USDC_CIRCLE_ID).toBe("usdc-circle");
+    expect(ERC4626_NAV_MIN_RATIO).toBeLessThan(ERC4626_NAV_MAX_RATIO);
+    expect(VAULT_RATE_LEDGER_UNREADABLE).toBe("vault-rate-ledger-unreadable");
+    expect(AUTHORITATIVE_MAX_BLOCK_AGE_SEC).toBe(300);
+    expect(MAX_AUTHORITATIVE_ASSET_ATTEMPTS).toBeGreaterThan(0);
   });
 });
