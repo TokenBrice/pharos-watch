@@ -1,8 +1,8 @@
 import type { RedemptionBackstopConfig, ReviewedRedemptionTerms } from "./shared";
 import { buildRedemptionBackstopRegistry } from "./manifest";
 import { PAXG_REVIEWED_REDEMPTION_TERMS, XAUT_REVIEWED_REDEMPTION_TERMS } from "./offchain-issuer/commodity";
-import { USDT_REVIEWED_REDEMPTION_TERMS } from "./offchain-issuer/coverage-and-stablecoin-audit";
-import { USDE_REVIEWED_REDEMPTION_TERMS } from "./stablecoin-redeem/configs";
+import { USDT_REVIEWED_REDEMPTION_TERMS } from "./offchain-issuer/payment-tokens";
+import { USDE_REVIEWED_REDEMPTION_TERMS } from "./stablecoin-redeem/primary-redemptions";
 
 export { REDEMPTION_BACKSTOP_CONFIG_MANIFEST } from "./manifest";
 export type { RedemptionBackstopConfigManifestEntry } from "./manifest";

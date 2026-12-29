@@ -1,3 +1,4 @@
+import { REDEMPTION_BACKSTOP_NOTES } from "@shared/lib/redemption-backstop-configs/notes";
 import { describe, expect, it } from "vitest";
 import { buildRedemptionBackstopCardViewModel } from "../redemption-backstop-card-view-model";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
@@ -39,11 +40,12 @@ describe("buildRedemptionBackstopCardViewModel", () => {
       expect(config.v9RouteReviewTerms?.settlementDelaySec).toBeUndefined();
       expect(config.v9RouteReviewTerms?.businessDayTerms).toBeUndefined();
     }
-    const viewModel = vm({ stablecoinId, settlementModel: config.settlementModel, settlementDelaySec: undefined, notes: config.notes });
+    const notes = [...REDEMPTION_BACKSTOP_NOTES[stablecoinId]!];
+    const viewModel = vm({ stablecoinId, settlementModel: config.settlementModel, settlementDelaySec: undefined, notes });
     expect(viewModel.settlementLabel).toBe(REDEMPTION_SETTLEMENT_LABELS.days);
     expect(viewModel.settlementLabel).toBe("Multi-day");
     expect(telemetryValue(viewModel, "Live delay")).toBeUndefined();
-    expect(viewModel.filteredNotes).toEqual(expect.arrayContaining(config.notes ?? []));
+    expect(viewModel.filteredNotes).toEqual(expect.arrayContaining(notes));
   });
 
   it("formats immediate capacity, scoring horizon, and telemetry context", () => {

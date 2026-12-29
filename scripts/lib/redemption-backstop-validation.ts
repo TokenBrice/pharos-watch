@@ -1,3 +1,4 @@
+import { REDEMPTION_BACKSTOP_NOTES } from "@shared/lib/redemption-backstop-configs/notes";
 import ts from "typescript";
 import { parseMarkdownSections } from "./doc-markdown.mts";
 import { getScriptKind } from "./ts-ast.mts";
@@ -515,7 +516,7 @@ function validateConfigInvariants(
       context,
     );
   }
-  if (mentionsNumericDailyLimit(config) && !hasConfiguredDailyLimit(config.capacityModel)) {
+  if (mentionsNumericDailyLimit(id, config) && !hasConfiguredDailyLimit(config.capacityModel)) {
     addFinding(
       findings,
       "error",
@@ -888,8 +889,8 @@ function hasConfiguredDailyLimit(model: RedemptionBackstopConfig["capacityModel"
   return "dailyLimitUsd" in model && model.dailyLimitUsd != null;
 }
 
-function mentionsNumericDailyLimit(config: RedemptionBackstopConfig): boolean {
-  const textParts = [config.costModel.feeDescription, ...(config.notes ?? [])].filter((part): part is string =>
+function mentionsNumericDailyLimit(id: string, config: RedemptionBackstopConfig): boolean {
+  const textParts = [config.costModel.feeDescription, ...(REDEMPTION_BACKSTOP_NOTES[id] ?? [])].filter((part): part is string =>
     Boolean(part),
   );
   return textParts.some((text) => mentionsDailyLimitContext(text) && containsAsciiDigit(text));
@@ -944,7 +945,7 @@ function isBackstopConfigsDecl(
   return (
     ts.isVariableDeclaration(node) &&
     ts.isIdentifier(node.name) &&
-    node.name.text.endsWith("BACKSTOP_CONFIGS") &&
+    node.name.text.endsWith("_CONFIGS") &&
     node.initializer != null &&
     ts.isObjectLiteralExpression(node.initializer)
   );

@@ -38,7 +38,6 @@ function createBaseConfig(): RedemptionBackstopConfig {
     capacityModel: { kind: "supply-full", basis: "issuer-term-redemption" },
     costModel: undisclosedReviewedFee(),
     docs: [sourceRef("Fixture docs", "https://example.com/redemption", ["route", "fees"])],
-    notes: ["fixture note"],
   };
 }
 
@@ -76,7 +75,6 @@ describe("redemption backstop config helpers", () => {
     const alpha = expanded["alpha"]!;
     const beta = expanded["beta"]!;
     alpha.docs![0]!.supports!.push("capacity");
-    alpha.notes!.push("mutated note");
     alpha.costModel.feeDescription = "mutated fee";
     alpha.v9RouteCostTerms!.minFeeUsd = 2_000;
     alpha.v9RouteReviewTerms!.minRedeemUsd = 200_000;
@@ -86,7 +84,6 @@ describe("redemption backstop config helpers", () => {
     }
 
     expect(beta.docs![0]!.supports).toEqual(["route", "fees"]);
-    expect(beta.notes).toEqual(["fixture note"]);
     expect(beta.costModel.feeDescription).toBe("Variable fee schedule");
     expect(beta.v9RouteCostTerms).toEqual({ minFeeUsd: 1_000 });
     expect(beta.v9RouteReviewTerms).toEqual({ minRedeemUsd: 100_000, settlementModel: "days" });

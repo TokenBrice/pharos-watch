@@ -138,9 +138,6 @@ export const XAUT_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
       sourceRefFull("Tether Gold FAQ", "https://gold.tether.to/faq"),
       sourceRef("Tether Gold terms", "https://gold.tether.to/legal", ["route", "access"]),
     ],
-    notes: [
-      "430 XAUt is the documented conservative deposit threshold, not a fixed delivered bar weight: full bars vary and excess tokens are returned. Switzerland delivery is additional and unpriced.",
-    ],
   },
 };
 
@@ -204,9 +201,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
         "settlement",
       ]),
     ],
-    notes: [
-      "Primary minting and redemption into USDC or USD fiat require KYC, settle within T+3 days, and physical gold redemption currently starts at one 1 kg LBMA bar (32.148 XAUm)",
-    ],
   },
   "gldy-streamex": {
     ...commodityIssuerBase,
@@ -228,13 +222,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     docs: [
       sourceRef("Streamex July 23, 2026 fund payout and extraordinary gating disclosure", "https://ir.streamex.com/news-releases/news-release-details/streamex-corp-details-gldys-liquidity-infrastructure-12-million", ["route", "settlement"]),
       sourceRef("Streamex GLDY: definitive offering documents control", "https://www.streamex.com/GLDY/", ["route", "access"]),
-    ],
-    notes: [
-      "Modeled route is the source-reviewed eligible-investor primary-market redemption path, not ordinary secondary-market sale liquidity",
-      "GLDY distributes gold-leasing yield, so redemption quality depends on both gold backing and the issuer's leasing/custody program staying current",
-      "The fund may pay U.S. dollars, USDC, select digital assets or physical gold (issuer app, read 2026-12-24). These conditional alternatives require a selected binding payout and its exact valuation; they are not a weighted basket. Wintermute RFQ's USDC output and instant secondary-sale execution do not describe this fund route.",
-      "The July 23 disclosure allows extraordinary redemption gates and describes a longest wait of 12 calendar months for lease roll-off/full-fund liquidation. This contingent fund wait is not converted into seconds or treated as a bound on final delivered USD. No fixed funded capacity or full-supply completion is inferred.",
-      "The disclosed roughly $12M liquidity and Wintermute's 1,000-GLDY/$4.5M-per-48h limit describe secondary sales, not this fund's funded redemption capacity. The issuer app states a $500 minimum redemption fee and possible 90 days' notice (read 2026-12-23) but not the fee rate; the non-primary 2% listing and Chainlink reserve feed are not redemption evidence.",
     ],
   },
   "gldt-gold-dao": {
@@ -258,10 +245,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       docs: gldtDocs,
     },
     docs: gldtDocs,
-    notes: [
-      "Each GLDT represents 0.01 grams of gold through locked GLD NFTs. The one-gram NFT denomination establishes no minimum cash proceeds or physical delivery timetable.",
-      "The former Gold DAO redemption guide now redirects to general documentation. Bity's pickup and resale articles were unreachable on 2026-12-19. Current dealer terms remain unverified.",
-    ],
   },
   "vnxau-vnx": {
     ...commodityIssuerBase,
@@ -335,15 +318,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
         ["route"],
       ),
     ],
-    notes: [
-      "The historical VNX platform route offered fiat or supported cryptocurrency sale proceeds and physical bars starting at 1 kg; this is not a fixed complete payout basket or an atomic stablecoin redemption.",
-      "Re-reviewed 2026-10-02: the June 19 primary notice suspends the legacy vnx.li issuer-platform exchange from June 30, 2026 at 18:00 CET and ends the remaining-balance withdrawal window July 31 at 18:00 CET. The exact legacy rail is reviewed suspended and receives no capacity or credit. The current VNXAU page states that purchase, sale, exchange, custody and trading services are not provided by VNX Commodities AG while holder rights remain governed by contractual arrangements. This does not establish whole-token exit failure or wind-down.",
-      "Historical physical collection/delivery starts at 1 kg in kilogram multiples. The historical one-business-day statement applies to purchase/sale transactions, not bullion release or delivery, so it cannot supply a physicalToUsd settlement leg. Unpriced cross-border logistics remain unavailable. No physicalToUsd block is admitted from these suspended-platform disclosures.",
-      "The current transparency page still links only the December 31, 2025 AREVA AUP. Its historical 13,100 gross grams and non-assured holder-rights notes do not establish current bar inventory, release throughput, purity-adjusted weight or currently available holder service.",
-      "VNX Global's current terms separately permit proprietary exchange of Commodity Tokens, including VNXAU, for fiat or other digital assets. Section 6 makes that service resource-dependent, discretionary and not guaranteed. This successor venue is not a physical redemption obligation and does not establish a complete payout set, current same-notional execution capacity or settlement maximum. The old issuer-platform suspension is not evidence that all VNXAU market exits have ceased.",
-      "Source recovery 2026-10-21: the legacy VNX Commodity Token Terms PDF still returns AmazonS3 AccessDenied, including a normal browser GET. The current linked VNX Global Terms refer commodity-token holder rights to separate VNX Commodities terms rather than reproducing them: Annex II lists only VCHF and VGBP, while Annex III's conversion and withdrawal fees do not establish a complete VNXAU-specific proprietary-exchange or physical-redemption charge. Do not assign the 2% conversion figure to VNXAU, infer that existing property rights vanished, or restore this legacy rail from the unrecovered document. No route review date or scoring datum is renewed.",
-      "Independent verification found that Metals.io still directs physical-redemption requests in 1 kg multiples to support@vnx.li, without publishing a release timeline or evidence that the issuer service resumed. Its current Etherlink VNXAU market interface separately returned an indicative 1,000-token sale quote in USDC, subject to sign-in and execution. This is a secondary-market diagnostic, not physical redemption, measured same-notional capacity or proof that every holder can execute."
-    ],
   },
   "xagm-matrixdock": {
     ...commodityIssuerBase,
@@ -393,9 +367,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://www.matrixdock.com/blog/announcements/matrixdock-launches-xagm-bringing-lbma-good-delivery-silver-on-chain",
       ),
       sourceRef("Matrixdock XAGm FAQ (reviewed 2026-12-18)", "https://docs.matrixdock.com/#/english/silver-token-xagm/faq.md", ["fees"]),
-    ],
-    notes: [
-      "XAGm redemption value follows Matrixdock's published silver-per-token mechanics; the issuer redemption fee is the published 0.50% per order, while physical delivery and cash-out costs are not part of that fixed fee",
     ],
   },
   "ggbr-goldfish-gold": {
@@ -447,11 +418,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
         "access",
       ]),
       sourceRefFull("Goldfish regulated dealer redemption", "https://goldfishgold.com/how-it-works"),
-    ],
-    notes: [
-      "Reviewed 2026-12-18: at Ethereum block 26655967, RedemptionProxy 0x7856001e687694212697d67e810b0e05e0d4a046 minimumRedemption() returns 8287e18, redemptionFeeRate() returns 300, ggbrToken() matches the catalog token and paused() is false. Evidence: https://ethereum-rpc.publicnode.com; these are parameter reads, not a completed redemption or capacity witness.",
-      "Dealer location, bar format and shipping jurisdiction are unspecified. Model other location, small bar and cross-border delivery conservatively with unbounded shipping and insurance.",
-      "The displayed 5-7 business days remains processing only. Final physical delivery, shipping/insurance charges and spendable-USD cashout remain unbounded; the verified lot does not establish same-notional eligibility.",
     ],
   },
   "xauh-herculis": {
@@ -520,10 +486,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRefFull("Herculis Gold Coin White Paper v4.0 (sections 5.4 and 6.1)", "https://www.xauh.gold/whitepaper.pdf"),
       sourceRef("KPMG SA Report of Factual Findings as of August 26, 2026", "https://xauh.gold/audit-reports/08-28-2026.pdf", ["capacity"]),
     ],
-    notes: [
-      "Minimum physical redemption is 500 XAUH (500g fine gold) for KYC-verified customers; 3% fee at 500g and 1% at 1kg or more, excluding delivery, insurance, assay, and taxes.",
-      "Schedule 2 describes burn-before-release workflow with transaction-specific estimated timeline; no binding settlement business-day maximum is published.",
-    ],
   },
   "stt-silvertimes": {
     ...commodityIssuerBase,
@@ -589,10 +551,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("SilverTimes Terms and Conditions (Hong Kong governing law)", "https://www.silvertimes.io/terms", ["access"]),
       sourceRef("Hong Kong Customs Dutiable Commodities scope (0% duty/VAT on silver bullion)", "https://www.customs.gov.hk/en/service-enforcement-information/trade-facilitation/dutiable-commodities/index.html", ["fees"]),
     ],
-    notes: [
-      "SilverTimes publishes no explicit redemption minimum in its terms; while underlying reserves consist of LBMA Good Delivery silver bars (~1,000 oz nominal denomination) at Brink's Hong Kong, the hard delivery cutoff is withheld pending published issuer minimum terms.",
-      "Legacy website landing copy still contains older references to Brink's London and 0% fees; the newer July 2026 Whitepaper v9.2, Brink's Hong Kong certificates, and September 2026 Transparency Report govern.",
-    ],
   },
   "gdlr-doma": {
     ...commodityIssuerBase,
@@ -651,10 +609,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Doma public fee schedule API", "https://api.doma.io/api/public/fees", ["fees"]),
       sourceRef("Doma physical redemption mechanics", "https://doma.io/blog/how-physical-redemption-works", ["route", "access", "settlement"]),
     ],
-    notes: [
-      "Primary redemption is contractual against Lumina Secure S.A. (Panama) and excludes US, UK, EU/EEA, UAE, and Panama residents under reverse-solicitation terms.",
-      "Vault location and custodian are undisclosed in operative legal terms; physical redemption is vault collection only, and the 10-business-day SLA is suspended for custodial, transport, regulatory, or liquidity delays.",
-    ],
   },
   "sdlr-doma": {
     ...commodityIssuerBase,
@@ -712,10 +666,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Doma Reserve Policy v2.0 (backing and redemption release)", "https://doma.io/reserve-policy", ["route", "capacity"]),
       sourceRef("Doma public fee schedule API", "https://api.doma.io/api/public/fees", ["fees"]),
       sourceRef("Doma physical redemption mechanics", "https://doma.io/blog/how-physical-redemption-works", ["route", "access", "settlement"]),
-    ],
-    notes: [
-      "Primary redemption is contractual against Lumina Secure S.A. (Panama) and excludes US, UK, EU/EEA, UAE, and Panama residents under reverse-solicitation terms.",
-      "Vault location and custodian are undisclosed in operative legal terms; physical redemption is vault collection only, and the 10-business-day SLA is suspended for custodial, transport, regulatory, or liquidity delays.",
     ],
   },
 };

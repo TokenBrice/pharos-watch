@@ -4,6 +4,8 @@
 
 These dated source reviews preserve exact external citations and unresolved predicates, not a current coverage census or renewed runtime evidence. Review dates are provenance, not publisher dates. The [structured redemption history](https://pharos.watch/methodology/redemption-backstop-changelog/) owns release chronology.
 
+The [family manifest](../../shared/lib/redemption-backstop-configs/manifest.ts) maps each route to its source. V9 hashes the assembled config values in canonical key order and retains byte hashes for shared helpers, factories and settlement logic. Keep display [notes](../../shared/lib/redemption-backstop-configs/notes.ts) keyed by coin ID, with an empty array for routes without notes. The Worker prepends them to both successful and failed snapshots.
+
 ## Configured-route bound evidence
 
 A modeled PAXG physical exit includes the London vault and the LBMA USD sale legs with their own calendar coverage. Quantoz EURI counts five qualifying business days after actual receipt. Beyond reviewed coverage, including unsupported 2028 dates, show a days estimate with no exact settlement bound.
@@ -61,7 +63,7 @@ The following source-specific records remain because their exact citation is not
 
 ### September 2026 Noon Route Corrections
 
-The retained boundary separates issuer processing from completed payout and a request/claim handler's live period from a static issuer SLA. Current USN/sUSN terms and exact sources live in `shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts`. The dedicated observer binds the actual handler pointer and mutable period; the documented one-transaction fast path is not the ordinary queued holder route.
+The retained boundary separates issuer processing from completed payout and a request/claim handler's live period from a static issuer SLA. Current terms and sources live in [synthetic-dollars.ts](../../shared/lib/redemption-backstop-configs/stablecoin-redeem/synthetic-dollars.ts) for USN and [savings.ts](../../shared/lib/redemption-backstop-configs/stablecoin-redeem/savings.ts) for sUSN. The dedicated observer binds the actual handler pointer and mutable period; the documented one-transaction fast path is not the ordinary queued holder route.
 
 ### September 21 terms pass
 

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { require as loadTs } from "tsx/cjs/api";
+import type * as RedemptionRegistry from "@shared/lib/redemption-backstop-configs";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { collectV9EvaluatorSourcePaths, MANIFEST_PATH } from "../lib/safety-score-v9-evaluation-closure.mts";
 import { V9_CATALOG_DECODER_PATHS, V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-data.mts";
@@ -18,6 +20,47 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const INPUTS_PATH = "scripts/lib/safety-score-v9-evaluation-inputs.mts";
 
 const CANONICAL_JSON_PATHS: ReadonlySet<string> = new Set(V9_SCORE_INPUT_DATA_PATHS.filter((path) => path.endsWith(".json")));
+
+const REDEMPTION_DIR = "shared/lib/redemption-backstop-configs/";
+const REDEMPTION_REGISTRY = `${REDEMPTION_DIR}index.ts`;
+
+// Every physical shard remains a regeneration trigger. Only the assembled registry
+// contributes data to the digest, so moving a row cannot change its identity.
+function redemptionRegistryInput(root: string) {
+  // The generator can run repeatedly against edited shards in the same process.
+  // Evict only this checkout's registry modules from the scoped tsx loader.
+  const configRoot = resolve(root, REDEMPTION_DIR) + sep;
+  for (const key of Object.keys(loadTs.cache)) {
+    if (key.startsWith(configRoot)) delete loadTs.cache[key];
+  }
+  const registry = loadTs(resolve(root, REDEMPTION_REGISTRY), import.meta.url) as typeof RedemptionRegistry;
+  const dataPaths = new Set([
+    `${REDEMPTION_DIR}manifest.ts`,
+    `${REDEMPTION_DIR}review-dates.ts`,
+    `${REDEMPTION_DIR}offchain-issuer/discovery.ts`,
+  ]);
+  for (const family of registry.REDEMPTION_BACKSTOP_CONFIG_MANIFEST) {
+    dataPaths.add(family.filePath);
+    for (const entry of family.entries) {
+      if (entry.sourceFilePath) dataPaths.add(entry.sourceFilePath);
+    }
+  }
+  // Unlisted modules, including factory, shared helpers and settlement logic,
+  // retain byte identity. Never let source annotations exclude external code.
+  for (const path of dataPaths) {
+    if (
+      path === REDEMPTION_REGISTRY || !path.startsWith(REDEMPTION_DIR) ||
+      /\/(factory|shared|settlement|settlement-order)\.ts$/.test(path)
+    ) {
+      throw new Error(`Invalid redemption config data path: ${path}`);
+    }
+  }
+  const configs = Object.entries(registry.REDEMPTION_BACKSTOP_CONFIGS).map(([id, config]) => {
+    const { notes: _displayOnly, ...terms } = config as typeof config & { notes?: string[] };
+    return [id, terms];
+  });
+  return { dataPaths, bytes: stableJsonStringifyV1(Object.fromEntries(configs)) };
+}
 
 export interface V9EvaluationBuildManifestFile {
   path: string;
@@ -111,10 +154,14 @@ export function buildV9EvaluationBuildManifest(
   root = REPO_ROOT,
   evaluatorPaths?: readonly string[],
 ): V9EvaluationBuildManifest {
-  const files = collectV9EvaluationBuildSourcePaths(root, evaluatorPaths).map((path) => ({
-    path,
-    sha256: sha256(CANONICAL_JSON_PATHS.has(path) ? canonicalJsonBytes(path, readFileSync(resolve(root, path), "utf8")) : readFileSync(resolve(root, path))),
-  }));
+  const paths = collectV9EvaluationBuildSourcePaths(root, evaluatorPaths);
+  const redemption = paths.includes(REDEMPTION_REGISTRY) ? redemptionRegistryInput(root) : null;
+  const files = paths.filter((path) => !redemption?.dataPaths.has(path)).map((path) => {
+    if (redemption && path === REDEMPTION_REGISTRY) return { path, sha256: sha256(redemption.bytes) };
+    const bytes = readFileSync(resolve(root, path));
+    const input = CANONICAL_JSON_PATHS.has(path) ? canonicalJsonBytes(path, bytes.toString("utf8")) : bytes;
+    return { path, sha256: sha256(input) };
+  });
   const captures = collectV9EvaluationBuildCaptureRefs(root);
   const payload: Omit<V9EvaluationBuildManifest, "digest"> = {
     schemaVersion: 1,

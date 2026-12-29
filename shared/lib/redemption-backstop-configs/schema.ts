@@ -376,7 +376,6 @@ export const RedemptionBackstopConfigSchema = z
     unresolvedOutputDisposition: z.enum(["reviewed-external", "issuer-undisclosed"]).optional(),
     docs: z.array(RedemptionDocSourceSchema).optional(),
     reviewedAt: ReviewedAtSchema.optional(),
-    notes: z.array(z.string()).optional(),
   })
   .superRefine((config, ctx) => {
     if ((config.capacityModel.kind === "reserve-sync-metadata" || config.capacityModel.kind === "executable-observer") &&

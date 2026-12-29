@@ -60,11 +60,6 @@ const vnxGitbookBase: RedemptionBackstopConfig = {
       ),
     ],
   },
-  notes: [
-    "Pharos VNX correction review (issue #1462), 2026-10-17: VNX Global Ltd. is the current Bermuda-licensed issuer. The institutional route is for verified institutional customers only; VCHF and VGBP have minimum transaction thresholds of CHF 100,000 and GBP 100,000 respectively. The config schema supports only a USD numeric minimum, so no native-currency threshold is relabelled as minRedeemUsd.",
-    "Redemption is customer-initiated at face value, through direct cancellation against reserves or buyback into VNX's liquidity pool. Fiat to the customer's bank averages approximately one business day. Optional external-provider crypto conversion is a separate approximately three-hour leg, not the modeled fiat endpoint or an unconditional completion guarantee.",
-    "Conditional eligibility, AML/ATF and liquidity controls remain operative. Daily redemptions above 10% of supply trigger liquidity-position review and emergency reserve-tranche access; that threshold is not a redemption capacity ceiling or funded executable liquidity. Supply-full remains an eventual issuer-term model only, with capacity, settlement and all-in cost withheld from scoring until separately bound.",
-  ],
 };
 
 /** Historical AllUnity issuer-redemption shape; CHFAU has a separately reviewed fee policy below. */
@@ -77,7 +72,6 @@ const allunityBase: RedemptionBackstopConfig = {
     sourceRefRouteCapacity("AllUnity whitepaper", "https://allunity.com/whitepaper/"),
     sourceRef("AllUnity trust center", "https://allunity.com/trust-center/", ["capacity"]),
   ],
-  notes: ["AllUnity gives verified institutions no bank-credit deadline and targets five business days for other holders' compliance checks after document verification."],
 };
 
 export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
@@ -105,11 +99,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("Brix primary-market eligibility", "https://docs.brix.money/itry/eligibility.md", ["route", "access"]),
       sourceRef("Brix mint and redemption interface", "https://docs.brix.money/itry/mint-and-redemption.md", ["route", "access", "settlement"]),
     ],
-    notes: [
-      "KYC/AML approval and onchain whitelisting are required. Payout is supported digital assets at a TRY notional, not a guaranteed TRY bank payment; the complete current output set remains unknown.",
-      "The Company may decline or suspend redemption for compliance, operational, risk or solvency reasons. The days category is diagnostic, not an unconditional completion bound.",
-      "On 2026-12-22 the Fast Access Vault was empty with a zero target. In that state a redemption burns iTRY onchain and emits a custodian transfer request, so payment depends on the custodian rather than the contract. The empty vault does not establish exhaustion of other issuer resources.",
-    ],
   },
   "fusd-freedom-dollar": {
     ...issuerBase,
@@ -126,9 +115,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     docs: [
       sourceRef("Freedom Swap API", "https://freedomswap.com/docs/freedom-swap-api.md", ["route", "access", "fees", "settlement"]),
       sourceRef("Freedom Dollar FAQ", "https://www.freedomdollar.com/en/faq", ["route", "access"]),
-    ],
-    notes: [
-      "Exit runs through the Freedom Swap bridge service documented by Freedom Dollar: the holder sends fUSD to a supplied Zano address and the service pays DAI, USDC, USDT or other assets out of its Ethereum DAI reserve, or ZANO priced from an exchange order book. The operator sets the price and can queue or withhold payouts, and no contract on Zano enforces redemption.",
     ],
   },
   "copm-minteo": {
@@ -162,11 +148,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("Minteo 1:1 COPM redemption for approved customers", "https://transparency.minteo.com/tokenizationAndRedemtion", ["route", "capacity", "access", "fees"]),
       sourceRef("Minteo Create an Order API: customer wallet to own bank account, COPM minimum", "https://docs.minteo.com/orders/create-order", ["route", "access", "settlement"]),
     ],
-    notes: [
-      "Businesses request manual onboarding and must pass Minteo's AML/KYC approval. The API supports redemption only from the customer's own wallet to the customer's own bank account; third-party payouts are a separate service.",
-      "The published minimum for both tokenization and redemption is COP 10,000. No static minRedeemUsd conversion is authored, and gross 1:1 COP redemption does not imply a dollar payout or a zero-cost route.",
-      "The reserve report corroborates historical backing, not immediately executable redemption inventory. Minteo's standing 1:1 COPM redemption policy supports only eventual value. Current openness, executable capacity, bank-credit timing and all-in fees remain unknown.",
-    ],
   },
   "cadc-cad-coin": {
     ...issuerBase,
@@ -188,10 +169,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         ["route", "access"],
       ),
     ],
-    notes: [
-      "Loon executes accepted orders as soon as commercially reasonable and allows for payment-system and compliance delays.",
-      "Only Authorized Participants approved by Loon can redeem directly from CADC Reserve Trust; other holders redeem through an Authorized Participant.",
-    ],
   },
   "vgbp-vnx": {
     ...vnxGitbookBase,
@@ -210,10 +187,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
         ["route", "fees", "access", "settlement"],
       ),
-    ],
-    notes: [
-      ...vnxGitbookBase.notes!,
-      "Fee-component review, 2026-10-20: GBP 30 binds one GBP SWIFT platform-account withdrawal only. The separate 3% unused-funds charge is account-history-dependent; payout count and other applicable charges are unbound. Preserve all capacity, settlement and cost scoring gaps and the October 17 terms-gap review; no all-in fee ceiling or completed bank-credit SLA is established.",
     ],
   },
   "vchf-vnx": {
@@ -239,11 +212,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         ["route", "access"],
       ),
     ],
-    notes: [
-      ...vnxGitbookBase.notes!,
-      "Pharos VNX correction review (issue #1462), 2026-10-17: the current institutional documentation complements the governing VNX Global terms, previously reviewed 2026-10-09. Those terms permit reserve-related delay and in-kind redemption. No unconditional settlement SLA, complete cash output or currently executable capacity is inferred.",
-      "Fee review retained 2026-10-09: the CHF 30 component binds one CHF SWIFT account withdrawal, not every possible VCHF payout rail. The separate 3% unused-funds charge remains account-history-dependent. No feeBpsMax, minFeeUsd, gasOrBridgeCostUsd or all-in ceiling is authored; the account history, rail, payout count and remaining charges are unbound.",
-    ],
   },
   "tryb-bilira": {
     ...issuerBase,
@@ -257,7 +225,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("BiLira Kripto deposit/withdrawal tariff (reviewed 2026-10-05)", "https://kripto.bilira.co/komisyonlar-ve-ucretler/ucretler", ["fees"]),
       sourceRef("BiLira TRYB Terms of Use section 3.2 on bank withdrawals", "https://www.bilira.co/en/legal-information/tryb-terms-of-use", ["settlement"]),
     ],
-    notes: ["BiLira instructs its bank to transfer TRY after a confirmed sale without specifying when the customer's account will be credited."],
   },
   "tgbp-tokenised": {
     ...issuerBase,
@@ -317,10 +284,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("AnchorX served Terms, sections 2-4: Professional Investors under SFO Schedule 1 Part 1 only, age 18 or older, account credentials (undated; access reviewed 2026-11-06)", "https://anchorx.org/assets/index-58bf9fd6.js", ["access"]),
       sourceRef("AnchorX authenticated subscription/redemption portal (undated; access reviewed 2026-11-06)", "https://onlineportal.anchorx.org/login", ["access"]),
     ],
-    notes: [
-      "AnchorX Group's public Terms of Service limit platform subscription and redemption services to Professional Investors as defined in Part 1 of Schedule 1 of the Hong Kong SFO; this is not an ordinary-holder access guarantee.",
-      "The 1:1 CNH redemption description is not a USD payout promise, scored-notional capacity certificate, settlement SLA, or zero-fee commitment. The public portal requires account login.",
-    ],
   },
   "idrt-rupiah-token": {
     ...issuerBase,
@@ -359,12 +322,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       ),
       sourceRef("Rupiah Token sign-in page, no account form (read 2026-12-23)", "https://rupiahtoken.com/signin", ["access"]),
     ],
-    notes: [
-      "Rupiah Token estimates bank receipt in under one working hour depending on the queue, with withdrawals limited to 08:00-17:00 on weekdays excluding national holidays.",
-      "Re-reviewed 2026-10-09: the issuer fee FAQ binds 0.5% plus IDR 6,500 for a bank transfer when applicable. The component conservatively includes that conditional charge for one transfer; it does not assert that every scored request uses exactly one payout.",
-      "The retained 50 bps minimum is a floor, not an all-in ceiling. No feeBpsMax, minFeeUsd or gasOrBridgeCostUsd is invented. Captured IDR/USD conversion is supported, but payout cardinality, charge applicability and any remaining bank charges are not bound; cost stays unresolved. Capacity and holder eligibility are unchanged.",
-      "On 2026-12-23 the issuer's register and sign-in pages offered no account form and sent individual users to exchange partners. The FAQ still describes withdrawals for verified customers, so whether direct redemption is open is not established.",
-    ],
   },
   "idrx-idrx": {
     ...issuerBase,
@@ -394,11 +351,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         "https://docs.idrx.co/api/transaction-api/get-api-transaction-get-additional-fees",
         ["fees"],
       ),
-    ],
-    notes: [
-      "Primary modeled route is the issuer's direct burn-to-bank-account redemption flow for IDRX rather than the separate partner-mediated other-stablecoin off-ramp",
-      "The fee table states BI-FAST below Rp250,000,000 is real-time, 24/7, while RTGS at or above that threshold operates Monday–Friday, 08:00–15:00 WIB. Bank-specific lower BI-FAST limits may force RTGS earlier; no unconditional calendar-time bank-credit bound is inferred from that office-hours window.",
-      "Fee re-review 2026-10-09: the additional-fees API documentation discloses bank/amount-dependent charges and uses a conflicting exact-IDR-250,000,000 boundary. Its sample payment-gateway amount is not a live quote. IDR 35,000 bounds only the published base tariff for one of the named bank rails; no complete bank/e-wallet schedule or single-payout guarantee is established, so feeBpsMax remains absent.",
     ],
   },
   "mxnb-juno": {
@@ -430,11 +382,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("MXNB transparency", "https://mxnb.mx/transparency", ["capacity"]),
       sourceRef("Juno production access for KYC-approved businesses", "https://docs.bitso.com/juno/docs/getting-started-stablecoin-operations", ["access"]),
     ],
-    notes: [
-      "Only businesses that pass Juno's KYC and AML checks can redeem.",
-      "Juno redeems MXNB 1:1 for Mexican pesos by SPEI transfer to an external bank account or by Bitso Transfer. The minimum is 100 MXNB and account withdrawal limits apply. The burn runs on Arbitrum by default, or on Arc for accounts where it is enabled.",
-      "A separate quoted conversion service pays USDC or USDT. It is not the modeled redemption route.",
-    ],
   },
   "europ-schuman": {
     ...issuerBase,
@@ -456,7 +403,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         ["route", "access", "settlement", "fees"],
       ),
     ],
-    notes: ["Schuman allows execution through the next business day after a valid request, subject to checks. Its retail redemption procedure can take five business days or longer for discrepancies."],
   },
   "eurau-allunity": {
     ...allunityBase,
@@ -514,10 +460,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("Anzens website", "https://www.anzens.com/", ["route", "capacity", "settlement"]),
       sourceRef("Anzens Terms revised April 14, 2025, sections 12 and 15", "https://www.anzens.com/landing/terms-and-conditions", ["route", "access", "fees", "settlement"]),
     ],
-    notes: [
-      "Redemption credits the Anzens account before a separate bank withdrawal. Foreign-account withdrawals have a $100,000 minimum and use Encryptus; that condition is not applied to the domestic rail.",
-      "Wire prices are rail-specific components. No generic minimum, zero gas, uniform basis-point fee, complete cost ceiling or guaranteed settlement delay is authored for the aggregate issuer route.",
-    ],
   },
   "usdrf-realfi": {
     ...issuerBase,
@@ -546,14 +488,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("USDrf Terms, July 23, 2026, sections 2 and 4: no direct redemption claim without an issuer account", "https://docs.realfi.co/essential-policies/usdrf-terms-of-use", ["access"]),
       sourceRef("RealFi peg stability: queued institutional path, market-maker PSM and circuit breakers", "https://docs.realfi.co/glass-box-approach/peg-stability", ["route", "capacity", "settlement"]),
     ],
-    notes: [
-      "Only approved accounts can redeem: onboarded Mint Users with a whitelisted Cardano address, or addresses on the Ethereum allowlist. The USDrf Terms give holders without an issuer account no direct redemption claim, and approval may be denied, suspended or revoked. Retail holders exit through Cardano or Ethereum DEX liquidity, which this issuer route does not model.",
-      "On Ethereum, allowlisted accounts request redemption from contract 0x1a4c017A948728B156Ef4D3377E7959FB7d9E783, which pays USDC at 1:1 with no contract fee after a RealFi operator executes the order; RealFi can pause or upgrade the contract, and the USDC reserve is held off the contract.",
-      "Mint Users choose the Eligible Asset for each Redeem Order: U.S. dollars to a connected bank account, USDC, or other assets the issuer accepts from time to time. The fiat USD output follows the base redemption obligation; no stablecoin payout identity is asserted.",
-      "The daily and monthly throttle limits are unpublished, and RealFi says automated circuit breakers will slow redemptions as liquidity coverage approaches minimum thresholds. Throttles, discretionary limits and suspension rights leave capacity unquantified.",
-      "RealFi's stated buffer of 10-20% of TVL in Treasuries and money market funds, its 10% floor and its target of liquid reserves covering 120% of expected 7-day net redemptions are unverified reserve policy. No attestation was published by 2026-11-15, so these targets establish no executable capacity.",
-      "The peg-stability page also describes a PSM that market makers use for near-instant swaps under limits. No contract, access terms, fees or capacity are published for it, so it is not modeled as a holder route.",
-    ],
   },
   "cash-phantom": {
     ...issuerBase,
@@ -569,7 +503,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("Phantom Cash fees", "https://help.phantom.com/hc/en-us/articles/44800531617939-Cash-fees", ["fees"]),
       sourceRef("Bridge Stablecoin Terms section 3 on redemption processing", "https://bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
     ],
-    notes: ["Bridge allows two business days to process redemption after confirming compliance, subject to delays beyond its reasonable control."],
   },
   "sbc-brale": {
     ...issuerBase,
@@ -612,12 +545,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("MXON website terms: separate counterparty service agreements (observed 2026-10-10T23:34:49Z; L31M)", "https://www.mxon.co/terms-of-use", ["fees", "access", "settlement"]),
       sourceRef("M0 primary-market issuer onboarding and distinct SwapFacility conversions (observed 2026-10-10T23:34:49Z; L31M)", "https://docs.m0.org/build/accessing-liquidity", ["fees", "access"]),
     ],
-    notes: [
-      "MXON requires separate written agreements with counterparties and publishes no settlement deadline for direct M redemption.",
-      "Base $M liquidity is institution-facing; most end users access M0 liquidity through branded extensions and integrations rather than direct M redemption",
-      "Cost-only disclosure review observed 2026-10-10T23:34:49Z by Sol curation campaign 2026-10-11 (L31M): MXON Website Terms of Use section 2 places services under separate written agreements. The terms print Last updated: March 2026, without an exact day; no precise evidence date or fee value is inferred. This review does not refresh capacity, settlement, access configuration or the older composed-wrap checkpoint",
-      "The prior direct-wrapper composition is removed because the reviewed current WrappedMToken entrypoints are facility-only; no ordinary-holder native-M facility permission or current exact composite execution receipt was established.",
-    ],
   },
   "fusd-finchain": {
     ...issuerBase,
@@ -657,10 +584,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       ),
       sourceRef("FUSD website", "https://fusd.finchain.global/", ["fees", "access"]),
     ],
-    notes: [
-      "Modeled route is the issuer-gated primary mint/redeem rail documented for eligible customers, not secondary-market liquidity.",
-      "Because FUSD rebases against tokenized Treasury and money-market fund reserves, Pharos treats settlement as delayed issuer redemption rather than atomic onchain exchange.",
-    ],
   },
   "musd-metamask": {
     ...issuerBase,
@@ -674,10 +597,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRefRouteCapacityFees("Bridge issuance FAQ", "https://apidocs.bridge.xyz/platform/issuance/faq"),
       sourceRef("Bridge Stablecoin Terms section 3 on redemption processing", "https://bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
       sourceRef("M0 FAQ", "https://www.m0.org/faq", ["capacity", "access"]),
-    ],
-    notes: [
-      "Bridge allows two business days to process redemption after confirming compliance, subject to delays beyond its reasonable control.",
-      "Modeled as MetaMask's documented Bridge issuer rail on top of M0 reserve infrastructure rather than as a continuously measured live cash-buffer route",
     ],
   },
   "thbill-theo": {
@@ -693,11 +612,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("Theo thBILL payout documentation (reviewed 2026-09-30)", "https://docs.theo.xyz/products/thbill/mint-and-redeem.md", ["route", "access"]),
       sourceRef("Theo thBILL product documentation: instant minting and T+1 redemption", "https://docs.theo.xyz/products/thbill.md", ["route", "access", "settlement"]),
       sourceRef("Theo thBILL product page: advertised T+0 settlement", "https://theo.xyz/thbill", ["route", "access", "settlement"]),
-    ],
-    notes: [
-      "Payout identity reviewed 2026-09-30: Theo explicitly says holders receive USDC or USDT, not underlying fund units or Treasury securities.",
-      "Direct minting and redemption require KYC/KYB. Current mint-and-redeem documentation confirms the stablecoin payout without promising fund-unit delivery.",
-      "Theo advertises T+0 settlement, but its product documentation reviewed 2026-10-09 specifies T+1 for direct redemption.",
     ],
   },
   "eurcv-societe-generale-forge": {
@@ -721,10 +635,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         "https://www.sgforge.com/wp-content/uploads/2025/10/EURCV-White-Paper_iXBRL_202510.html",
         ["route", "capacity", "access", "settlement"],
       ),
-    ],
-    notes: [
-      "White paper describes issuer-side redemption subject to KYC/AML and permitted-transferee checks.",
-      "The five-business-day deadline is acknowledgement, not payout. Transfer is due no later than the last Business Day of the month following successful compliance controls; those controls are not time-bounded. No guessed elapsed-second or fixed-business-day completion scalar is asserted.",
     ],
   },
   "eure-monerium": {
@@ -777,11 +687,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         "access",
       ]),
       sourceRef("Telcoin wallet", "https://wallet.telco.in/", ["route", "access", "settlement"]),
-    ],
-    notes: [
-      "Telcoin's verified-customer issuer rail redeems eMXN 1:1 for the applicable reference currency through the official wallet; MXN remains an unresolved fiat output rather than a tracked stablecoin.",
-      "Standard processing is 1–3 business days, with requests above $2,000 potentially taking 3–5 business days or longer; the $1 minimum and $2,000 transaction maximum remain compliance controls.",
-      "supply-full is eventual issuer-term capacity only: no current eMXN reserve or executable-capacity telemetry was published.",
     ],
   },
 };

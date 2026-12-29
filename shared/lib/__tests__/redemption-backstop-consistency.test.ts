@@ -1,3 +1,6 @@
+import { REDEMPTION_BACKSTOP_NOTES } from "@shared/lib/redemption-backstop-configs/notes";
+import { sha256Hex } from "@shared/lib/sha256";
+import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { describe, expect, it, vi } from "vitest";
 import models from "../../data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { buildRedemptionBackstopRegistry, type RedemptionBackstopConfigManifestEntry } from "@shared/lib/redemption-backstop-configs/manifest";
@@ -10,6 +13,19 @@ const entries = Object.entries(REDEMPTION_BACKSTOP_CONFIGS);
 const CLOCK_SEC = Date.UTC(2026, 9, 31) / 1_000;
 
 describe("redemption backstop config consistency", () => {
+  it("keeps the display note registry aligned with every configured route", () => {
+    expect(Object.keys(REDEMPTION_BACKSTOP_NOTES).sort()).toEqual(Object.keys(REDEMPTION_BACKSTOP_CONFIGS).sort());
+    expect(entries.filter(([, config]) => "notes" in config)).toEqual([]);
+  });
+
+  // Canonical projections from 4fbdc197 before splitting the display copy from the registry.
+  it("preserves the reviewed values and ordered note strings for every coin", { tags: ["nightly"] }, () => {
+    expect(sha256Hex(stableJsonStringifyV1(REDEMPTION_BACKSTOP_CONFIGS)))
+      .toBe("91d13d15aac4f18b783760b0579f9b5d6ae5fcfef9bb619b4844219ed73dda91");
+    expect(sha256Hex(stableJsonStringifyV1(REDEMPTION_BACKSTOP_NOTES)))
+      .toBe("3dc6f1e38069cd8964cad50368b6c393082564f5d53ff778f404d02a51f6a42a");
+  });
+
   // PR coverage retains the settlement and route consistency guards below.
   it("preserves every registry entry and its JSON bytes with the original family spreads", { tags: ["nightly"] }, async () => {
     const rebuilt = vi.fn();
@@ -161,7 +177,7 @@ describe("redemption backstop config consistency", () => {
   });
 
   it("expanded shared configs receive per-coin reviewed docs instead of shared first-id docs", () => {
-    // Each group is one `defineBatch` in offchain-issuer/base-batches.ts whose
+    // Each group is one `defineBatch` in offchain-issuer/documented-entitlements.ts whose
     // members carry their own reviewed sources. Inheriting the batch's first-id
     // docs would repeat one URL across siblings.
     const expandedDocGroups = [
@@ -244,7 +260,7 @@ describe("redemption backstop config consistency", () => {
     expect(config.capacityModel).not.toHaveProperty("fallbackRatio");
     expect(config.capacityModel).not.toHaveProperty("fallbackUsd");
     for (const doc of config.docs ?? []) expect(doc.supports?.length, doc.url).toBeGreaterThan(0);
-    expect(config.notes?.some((note) => note.includes("redeem(borrower"))).toBe(true);
+    expect(REDEMPTION_BACKSTOP_NOTES["swanusd-swan"]?.some((note) => note.includes("redeem(borrower"))).toBe(true);
   });
 
   it("non-issuer documented supply-full routes do not force issuer-term capacity basis", () => {

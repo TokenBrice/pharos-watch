@@ -12,7 +12,7 @@ import { PRIOR_REDEMPTION_HOLD_FINGERPRINTS } from "./prior-route-fingerprints";
 const holdLimit = V9_CANDIDATE_POLICY_V1.policy.semantic.exit.executionModels["erc4626-instant"]?.heldReadingMaxAgeSec;
 
 function semanticRedemptionRouteConfig(config: RedemptionBackstopConfig) {
-  const { notes: _notes, costModel, ...rest } = config;
+  const { costModel, ...rest } = config;
   const { feeDescription: _feeDescription, ...semanticCostModel } = costModel;
   return { ...rest, costModel: semanticCostModel };
 }

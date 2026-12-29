@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
@@ -24,14 +25,21 @@ import { createTempRepoTracker } from "./helpers/test-state";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const EVALUATOR_ENTRY = "shared/lib/safety-score-v9/evaluate-set.ts";
+const REDEMPTION_DIR = "shared/lib/redemption-backstop-configs";
+const REDEMPTION_ENTRY = `${REDEMPTION_DIR}/index.ts`;
+const REDEMPTION_NOTES = `${REDEMPTION_DIR}/notes.ts`;
 const CANDIDATE_ENTRY = "worker/src/lib/safety-score-v9/candidate.ts";
 const LANE_CATALOG_ENTRY = "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts";
 const buildV9EvaluationBuildManifest = (root: string) => buildManifest(root, V9_SCORE_EVALUATOR_SOURCE_PATHS);
 const roots = createTempRepoTracker("pharos-v9-build-manifest");
 afterEach(() => roots.cleanup());
 // JSON data members hash their canonical parse, so fixtures must be valid JSON.
-const fixtureBytes = (path: string, label: string) =>
-  path.endsWith(".json") ? `${JSON.stringify({ path, label })}\n` : `${label} ${path}\n`;
+function fixtureBytes(path: string, label: string): string {
+  if (path === REDEMPTION_ENTRY) {
+    return "export const REDEMPTION_BACKSTOP_CONFIG_MANIFEST = []; export const REDEMPTION_BACKSTOP_CONFIGS = {};";
+  }
+  return path.endsWith(".json") ? `${JSON.stringify({ path, label })}\n` : `${label} ${path}\n`;
+}
 
 function fixtureRoot(): string {
   const root = roots.makeRoot();
@@ -117,6 +125,8 @@ describe("Safety Score v9 evaluation-build manifest", () => {
       "worker/src/lib/full-stablecoin-catalog.ts",
     ])].sort();
     expect(paths).toEqual(expected);
+    expect(paths).not.toContain(REDEMPTION_NOTES);
+    expect(selectChangedGeneratedArtifactIds([REDEMPTION_NOTES])).not.toContain("safety-score-v9-evaluation-build");
     expect(actual).toEqual(V9_SCORE_EVALUATOR_SOURCE_PATHS);
     expect(paths.some((path) => path.startsWith("shared/data/entities/"))).toBe(false);
     expect(new Set(paths).size).toBe(paths.length);
@@ -164,6 +174,42 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     expect(buildV9EvaluationBuildManifest(root)).toEqual(buildV9EvaluationBuildManifest(root));
   });
 
+  it("keeps one canonical registry value and byte-hashed code in the real manifest", () => {
+    const files = buildV9EvaluationBuildManifest(REPO_ROOT).files
+      .filter(({ path }) => path.startsWith(`${REDEMPTION_DIR}/`));
+    expect(files.map(({ path }) => path.slice(REDEMPTION_DIR.length + 1))).toEqual([
+      "factory.ts", "index.ts", "offchain-issuer/shared.ts", "settlement-order.ts", "settlement.ts",
+      "shared.ts", "stablecoin-redeem/shared.ts",
+    ]);
+  });
+
+  it("hashes the assembled redemption terms independent of shards, comments, key order and notes", () => {
+    const root = fixtureRoot();
+    const build = (file: string, row: string) => {
+      const shard = `${REDEMPTION_DIR}/${file}.ts`;
+      writeFileSync(resolve(root, shard), `export const terms = ${row};`);
+      writeFileSync(resolve(root, REDEMPTION_ENTRY), `
+        import { terms } from "./${file}";
+        export const REDEMPTION_BACKSTOP_CONFIG_MANIFEST = [{ filePath: "${shard}", entries: [] }];
+        export const REDEMPTION_BACKSTOP_CONFIGS = { coin: terms };
+      `);
+      return buildManifest(root, [...V9_SCORE_EVALUATOR_SOURCE_PATHS, shard]);
+    };
+    const row = '{ costModel: { feeBps: 0 }, outputAssets: ["a", "b"] }';
+    const before = build("original", row);
+    const canonical = '{"coin":{"costModel":{"feeBps":0},"outputAssets":["a","b"]}}';
+    expect(before.files).toContainEqual({
+      path: REDEMPTION_ENTRY, sha256: createHash("sha256").update(canonical).digest("hex"),
+    });
+    rmSync(resolve(root, REDEMPTION_DIR, "original.ts"));
+    writeFileSync(resolve(root, REDEMPTION_NOTES), 'export const notes = { coin: ["new text"] };');
+    expect(build("moved", '/* moved */ { outputAssets: ["a", "b"], notes: ["copy"], costModel: { feeBps: 0 } }'))
+      .toEqual(before);
+    expect(build("moved", row.replace("feeBps: 0", "feeBps: 1")).digest).not.toBe(before.digest);
+    expect(build("moved", row.replace('"a", "b"', '"b", "a"')).digest).not.toBe(before.digest);
+    expect(build("moved", row.replace("feeBps: 0", "")).digest).not.toBe(before.digest);
+  });
+
   it("binds custody scope and eligibility while ignoring other alias surfaces", () => {
     const root = fixtureRoot();
     const dir = "shared/data/entities";
@@ -201,6 +247,10 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     "shared/types/safety-score-v9-vocabulary.ts",
     "shared/lib/safety-score-v9/score.ts",
     "shared/lib/math.ts",
+    `${REDEMPTION_DIR}/factory.ts`,
+    `${REDEMPTION_DIR}/shared.ts`,
+    `${REDEMPTION_DIR}/settlement-order.ts`,
+    `${REDEMPTION_DIR}/settlement.ts`,
     "shared/lib/business-calendars.ts",
     "shared/lib/safety-score-v9/gap-index.ts",
     "shared/lib/safety-score-v9/unavailability-roots.ts",

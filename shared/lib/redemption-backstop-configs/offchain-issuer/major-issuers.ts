@@ -26,7 +26,6 @@ const quantozBase: RedemptionBackstopConfig = {
     sourceRef("Quantoz direct redemption", "https://www.quantoz.com/token-redemption/", ["fees", "settlement"]),
     sourceRef("Quantoz electronic money token terms, section 27", "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf", ["settlement"]),
   ],
-  notes: ["Quantoz section 27 sets processing windows of 1, 3, 5 or 20 business days by amount, with advance notice for larger requests and separate bank processing."],
 };
 
 export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
@@ -48,10 +47,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         ["route", "access", "settlement", "fees"],
       ),
       sourceRef("Paxos PYUSD transparency", "https://www.paxos.com/transparency/pyusd", ["capacity"]),
-    ],
-    notes: [
-      "Paxos commits to commercially reasonable efforts and schedules redemption after compliance checks without guaranteeing same-day USD credit.",
-      "Paxos terms document free 1:1 redemption for fully verified customers with always-available on-platform USD conversion, and monthly attested reserves are held entirely in cash deposits, short-dated US Treasury bills, overnight reverse repos, and government money market funds; Pharos applies the uniform 75% major-issuer haircut to that ~100% attested highly liquid share for a 25% documented immediate hot-buffer floor",
     ],
   },
   "fdusd-first-digital": {
@@ -75,9 +70,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ),
       sourceRef("FD121 Account User Agreement on variable processing times and bank delays", "https://www.firstdigitallabs.com/legal/fd121-account-user-agreement", ["settlement"]),
     ],
-    notes: [
-      "Fee-source recovery used publisher-branded Webflow bodies because canonical First Digital Labs pages returned HTTP 403. Current canonical-body equivalence has not been established; no zero-fee qualification is assumed for the modeled holder/request, and aggregate fee cost remains unresolved.",
-    ],
   },
   "rlusd-ripple": {
     ...issuerBase,
@@ -91,7 +83,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Ripple stablecoin terms: Customer Agreement conditions", "https://ripple.com/legal/stablecoin/", ["route", "access", "fees", "settlement"]),
       sourceRef("Ripple Mint on real-time processing and bank-dependent fiat settlement", "https://docs.ripple.com/products/stablecoin/user-interface/tutorials/redeem-rlusd", ["settlement"]),
     ],
-    notes: ["Zero is the disclosed Ripple Mint issuer fee only, not a zero all-in bank/payment-cost guarantee; governing Customer Agreement conditions remain applicable. No access, capacity or completion SLA is inferred from the FAQ."],
   },
   "usdsui-sui": {
     ...issuerBase,
@@ -106,9 +97,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Bridge reserve management", "https://apidocs.bridge.xyz/platform/issuance/reserve-management", [
         "capacity",
       ]),
-    ],
-    notes: [
-      "Bridge reserve docs describe API-gated issuer redemption and reserve management; Pharos models current support as documented eventual primary-market redeemability, not an independently measured instant buffer",
     ],
   },
   "ousd-open-standard": {
@@ -132,16 +120,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Bridge stablecoins FAQ", "https://apidocs.bridge.xyz/platform/issuance/faq", ["route", "capacity"]),
       sourceRef("Bridge OUSD reserves", "https://reserves.bridge.xyz/ousd", ["capacity"]),
       sourceRef("Bridge redemption portal", "https://redeem.bridge.xyz/", ["access", "settlement"]),
-    ],
-    notes: [
-      "Reviewed 2026-10-01: businesses redeem through Bridge-integrated partners subject to account onboarding, identity verification, jurisdiction restrictions, and compliance approval. Bridge terms extend redemption rights to subsequent holders only if they become eligible Users; permissionless retail access is not established.",
-      "The modeled terminal output is USD under Bridge stablecoin terms. Generic Bridge docs also allow applicable stablecoin payouts, but no complete OUSD-specific crypto output set was verified, so USDC or USDT is not assumed.",
-      "Bridge burns received tokens and releases equivalent fiat value through its API. Its OUSD reserve page lists Tempo, Ethereum, Base, and Solana deployments; a chain-specific redemption intake/burn rail list was not verified. The public redemption portal lists USDH, DKUSD, and EURR, not OUSD.",
-      "Capacity remains documented full-supply eventual redeemability. Bridge's live cash and Treasury balances are self-reported backing, not measured executable capacity. Open Standard promises monthly attestations, but no independent OUSD reserve report was published at review; the 25% major-issuer hot-buffer precedent requires independently attested highly liquid reserves.",
-      "Open Standard states no artificial volume limits; Bridge user terms still permit risk-based amount and frequency limits. No numeric OUSD minimum or daily cap was verified.",
-      "Settlement remains days with no reviewed completion SLA. Bridge stablecoin terms Section 3 commits only to processing an Order within two business days after Bridge determines it compliant, unless delayed by factors outside its reasonable control; it does not bound when the USD payout completes, and the compliance-determination start is itself unbounded. Unlike Noon's terms, which define processing as transferring the redemption value, this is not a settlement-completion bound, so V9 keeps the `days` default horizon. Open status records the documented partner route, not public-portal support or live telemetry.",
-      "Bridge's OUSD-specific launch statement says it will not charge minting or redemption fees, and Open Standard says all integration paths support 1:1 mint and burn at no cost. The fixed zero issuer fee follows the Paxos/Gemini precedent; Bridge User Terms Section 7.1 still requires review of partner-account fees, and third-party bank, partner-service, and network charges are not promised to be zero.",
-      "Tempo DEX exchange liquidity is secondary-market liquidity, outside this direct-redemption registry; no OUSD/pathUSD protocol redemption or PSM is modeled.",
     ],
   },
   "brlv-crown": {
@@ -168,9 +146,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Crown BRLV transparency", "https://crown-brlv.com/en/transparency/", ["capacity"]),
       sourceRefRouteCapacity("Crown BRLV whitepaper", "https://crown-2b36dce9.mintlify.app/whitepaper"),
     ],
-    notes: [
-      "Crown's binding terms updated September 18, 2026 describe standard BRL redemption for approved users with cutoff-dependent T+1, T+2, or T+3 business-day targets and final settlement up to three business days, subject to banking and reserve-liquidation constraints. Pharos retains the conservative 14-day modeled route horizon; these terms do not establish atomic liquidity or measured same-notional execution capacity.",
-    ],
   },
   "usdglo-glo": {
     ...issuerBase,
@@ -192,10 +167,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "access",
       ]),
     ],
-    notes: [
-      "Brale may delay or halt redemptions and gives no deadline for wire or ACH credit.",
-      "USDGLO uses Brale issuer rails; Pharos treats this as documented full-supply eventual redeemability rather than measured immediate redemption capacity",
-    ],
   },
   "audm-macropod": {
     ...issuerBase,
@@ -211,10 +182,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("AUDM reserves", "https://www.macropod.com/transparency/reserves", ["capacity"]),
       sourceRef("AUDM legal", "https://www.macropod.com/transparency/legal", ["route", "fees", "access"]),
       sourceRef("AUDM redemption guide", "https://www.macropod.com/knowledge-base/how-to-redeem-audm/", ["route", "access", "settlement"]),
-    ],
-    notes: [
-      "Macropod legal materials describe AUD bank-account redemption for approved clients; manual processing can use best efforts for next-business-day ADI instruction when instant rails are unavailable",
-      "Macropod's redemption guide sets a minimum of AUD 50 per redemption. Requests received by 4:30 PM AEST/AEDT on a business day are processed that day, and later requests on the next business day",
     ],
   },
   "audf-forte": {
@@ -236,10 +203,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "fees",
       ]),
     ],
-    notes: [
-      "Forte documents 1:1 minting and redemption into Australian dollars for approved account holders, with payouts directed to verified bank accounts rather than through an instant onchain rail",
-      "Reserve reports are published as static monthly PDFs, so Pharos treats AUDF as documented-bound eventual issuer redeemability rather than a live measured buffer",
-    ],
   },
   "eurc-circle": {
     ...issuerBase,
@@ -253,11 +216,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Circle redemption structure (effective October 19, 2026; reviewed 2026-12-04)", "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644", ["fees"]),
       sourceRef("Circle published KB0010644 direct Knowledge API (reviewed 2026-10-07)", "https://help.circle.com/api/sn_km_api/knowledge/articles/KB0010644?fields=number%2Cshort_description%2Ctext%2Cworkflow_state%2Csys_updated_on", ["fees"]),
       sourceRef("Circle product fee schedule", "https://help.circle.com/support/en/circle-product-fee-schedule?id=kb_article_view&sysparm_article=KB0010626", ["fees"]),
-    ],
-    notes: [
-      "Catalog correction 2026-12-04: Circle's USDC/EURC redemption structure effective on or after October 19, 2026 charges no Circle fee on Standard (formerly Basic) redemptions and 5 bps on gross Express (formerly Institutional) redemptions, retires the prior Standard tier and removes the Net Redemption Overage from all tiers. The V9-only 5 bps issuer-fee ceiling covers the Express maximum without assuming Net Mint Redemption Credits or that the zero-burn-fee EEA cohort pays it. The March 15, 2026 schedule's 5 bps base plus 5 bps overage no longer applies.",
-      "Circle and its banking partners charge no outgoing redemption-wire fee; any receiving-bank fee is a third-party cost outside the issuer-fee ceiling, not asserted zero. No capacity, holder cohort or settlement promise changes. Fresh producer evidence is required to replace captured undisclosed fee evidence.",
-      "Circle quotes Standard processing as two business days before bank settlement; Express processes near-instantly, also before bank settlement, and its fee is on gross redemption. Net Mint Redemption Credits are conditional on net minting and are not a universal exemption. Near-instant processing does not establish final bank-receipt timing.",
     ],
   },
   "usdc-circle": {
@@ -279,12 +237,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Circle published KB0010644 direct Knowledge API (reviewed 2026-10-07)", "https://help.circle.com/api/sn_km_api/knowledge/articles/KB0010644?fields=number%2Cshort_description%2Ctext%2Cworkflow_state%2Csys_updated_on", ["fees"]),
       sourceRef("Circle product fee schedule", "https://help.circle.com/support/en/circle-product-fee-schedule?id=kb_article_view&sysparm_article=KB0010626", ["fees"]),
     ],
-    notes: [
-      "Reserve cash is backing evidence, not a funded and available payout rail. Ordinary bank withdrawals follow Federal Reserve business days and wire credit can take another one to three business days.",
-      "Catalog correction 2026-11-29: Circle's redemption structure effective on or after October 19, 2026 charges no Circle fee on Standard (formerly Basic) redemptions and 5 bps on gross Express (formerly Institutional) redemptions, retires the prior Standard tier and removes the Net Redemption Overage from all tiers. The V9-only 5 bps issuer-fee ceiling covers the Express maximum without assuming Net Mint Redemption Credits. The March 15, 2026 schedule's 5 bps base plus 5 bps overage no longer applies.",
-      "Circle and its banking partners do not charge an outgoing redemption-wire fee. Receiving-bank charges are third-party costs outside this issuer-fee ceiling, not asserted zero. No captured capacity or settlement term is increased by this cost review.",
-      "Circle quotes Standard processing as two business days before bank settlement; Express processes near-instantly, also before bank settlement, and its fee is on gross redemption. Net Mint Redemption Credits are conditional on net minting and are not a universal exemption. Near-instant processing does not establish final bank-receipt timing.",
-    ],
   },
   "usdp-paxos": {
     ...issuerBase,
@@ -302,10 +254,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ),
       sourceRef("Paxos USDP transparency", "https://www.paxos.com/transparency/usdp", ["capacity"]),
     ],
-    notes: [
-      "Paxos commits to commercially reasonable efforts and schedules redemption after compliance checks without guaranteeing same-day USD credit.",
-      "Paxos terms document free 1:1 redemption for fully verified customers with always-available on-platform USD conversion, and monthly attested NYDFS-eligible reserves are held entirely in cash deposits, short-dated US Treasury bills, overnight reverse repos, and government money market funds; Pharos applies the uniform 75% major-issuer haircut to that ~100% attested highly liquid share for a 25% documented immediate hot-buffer floor",
-    ],
   },
   "gusd-gemini": {
     ...issuerBase,
@@ -321,9 +269,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         ["route", "fees"],
       ),
       sourceRef("Gemini GUSD attestation reports", "https://www.gemini.com/legal/gusd-attestations", ["capacity"]),
-    ],
-    notes: [
-      "Gemini documents that customers can always redeem 1 GUSD for $1 on Gemini at any time via fee-free in-app conversion, and monthly BPM attestations cover reserves held entirely in FDIC-insured bank deposits, Treasury-only money market funds, and US Treasury obligations; Pharos applies the uniform 75% major-issuer haircut to that ~100% attested highly liquid share for a 25% documented immediate hot-buffer floor",
     ],
   },
   "usdg-paxos": {
@@ -343,10 +288,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ),
       sourceRef("Paxos USDG transparency", "https://www.paxos.com/transparency/usdg", ["capacity"]),
     ],
-    notes: [
-      "Paxos commits to commercially reasonable efforts and schedules redemption after compliance checks without guaranteeing same-day USD credit.",
-      "Paxos terms document free 1:1 redemption for fully verified customers with always-available on-platform USD conversion, and Paxos states USDG reserves are held 100% in US dollar deposits, US treasuries, and cash equivalents with monthly attestations; Pharos applies the uniform 75% major-issuer haircut to that ~100% attested highly liquid share for a 25% documented immediate hot-buffer floor",
-    ],
   },
   "usdx-hex-trust": {
     ...issuerBase,
@@ -357,7 +298,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRefRouteCapacity("HT Digital Assets USDX", "https://www.htdigitalassets.com/"),
       sourceRef("HT Digital Assets disclaimer", "https://www.htdigitalassets.com/disclaimer", ["route", "access", "settlement"]),
     ],
-    notes: ["HT Digital Assets requires onboarding and a separate redemption agreement without publishing a payout deadline."],
   },
   "xusd-straitsx": {
     ...issuerBase,
@@ -385,7 +325,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("StraitsX purchasing and redemption terms", "https://www.straitsx.com/legal/purchasing-and-redemption", ["settlement"]),
       sourceRef("StraitsX USD withdrawal service fee", "https://support.straitsx.com/support/solutions/articles/157000366277-usd-deposit-withdrawal-service-fee", ["fees"]),
     ],
-    notes: ["StraitsX allows five business days for the USD bank transfer after processing the redemption request."],
   },
   "xsgd-straitsx": {
     ...issuerBase,
@@ -420,9 +359,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     },
     docs: [
       sourceRefRouteCapacityFees("EURI white paper", "https://www.eurite.com/wp-content/uploads/2024/08/EURI-white-paper.html"),
-    ],
-    notes: [
-      "Five Luxembourg Business Days after receipt applies only to a completed-KYC holder whose EURI reached the burn wallet. Condition 13.1 specifies receipt-day notice, not an undisclosed intraday cutoff. Calendar admission takes the maximum end-of-day completion over the full reviewed 365-day horizon, including weekends, holidays and DST; no bound is claimed for initial requests with unresolved prerequisites.",
     ],
   },
   ...expandIds(["usdq-quantoz", "eurq-quantoz"], quantozBase),
@@ -471,7 +407,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ]),
       sourceRef("Agora Stablecoin API (reviewed 2026-10-03)", "https://www.agora.finance/product/stablecoin-api", ["fees"]),
     ],
-    notes: ["Agora targets redemption within 48 business hours normally or 96 under stress and may delay redemption. Neither target guarantees bank receipt."],
   },
   "usdo-openeden": {
     ...issuerBase,
@@ -484,11 +419,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRefRouteCapacityFees("OpenEden Transparency", "https://openeden.com/usdo/transparency"),
       sourceRef("OpenEden USDO redemption workflow", "https://docs.openeden.com/usdo/usdo-token/redemption-workflow", ["settlement"]),
       sourceRef("USDO redemption guide (reviewed 2026-09-30)", "https://docs.openeden.com/usdo/guides/usdo-redemption-via-etherscan", ["route"]),
-    ],
-    notes: [
-      "OpenEden limits instant redemption to available liquidity and settles manual USDC redemptions in a daily FIFO queue that can take up to two business days.",
-      "Payout identity reviewed 2026-09-30: OpenEden's redemption guide specifies USDC for both instant and manual redemptions; Treasury backing is not the holder payout.",
-      "Live reserve-sync capacity telemetry remains suspended: a 2026-08-13 re-enable probe confirmed prod-gw.openeden.com serves ordinary clients but returns HTTP 500 to all Cloudflare Worker fetch strategies (first production cron, 2026-08-14). Falls back to documented 1:1 USDC redemption until the issuer unblocks Worker egress",
     ],
   },
   "usdm-moneta": {
@@ -520,14 +450,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("USDM retail launch", "https://moneta.global/retail-launch/", ["route", "settlement"]),
       sourceRef("Moneta FAQ: direct access, daily limit and capped burning fee", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
     ],
-    notes: [
-      "FAQ review 2026-12-22: Moneta mints and redeems directly by bank wire for KYC-verified individuals in eligible US states and for KYB-approved businesses.",
-      "The default daily mint/burn account limit does not prove a global rail cap or guaranteed throughput. Contact-based higher limits are not funded capacity.",
-      "The historical 1-3 business day processing description does not establish a binding completed-payout SLA.",
-      "Re-reviewed 2026-10-09: the capped/minimum USD component represents only the issuer burning fee, not independent bank charges. The omitted feeBpsMax keeps all-in cost unresolved. Do not substitute fixedFee(10), add 10 bps again, omit the cap or treat bank charges as zero.",
-      "Moneta and NBX issue the same Cardano token against separate reserve books; source terms for one issuer do not prove a complete whole-token route or interchangeable issuer access.",
-      "Access reviewed 2026-12-22: the Moneta rail does not establish eligibility for NBX issuance, funded same-notional capacity, a completed-payout SLA or a complete cost bound.",
-    ],
   },
   "fidd-fidelity": {
     ...issuerBase,
@@ -547,7 +469,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "settlement",
       ]),
     ],
-    notes: ["Fidelity generally credits cash almost instantly but allows two business days for redemption and warns that some requests take longer."],
   },
   "usdcv-societe-generale-forge": {
     ...issuerBase,
@@ -570,7 +491,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "https://www.sgforge.com/wp-content/uploads/2025/06/USDCV-White-Paper_iXBRL-1.html",
       ),
     ],
-    notes: ["White paper describes issuer-side redemption subject to KYC/AML and permitted-transferee checks"],
   },
   "buidl-blackrock": {
     ...issuerBase,
@@ -585,10 +505,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "https://www.blackrock.com/corporate/newsroom/press-releases/article/corporate-one/press-releases/blackrock-introduces-buidl-the-blackrock-usd-institutional-digital-liquidity-fund",
       ),
       sourceRefRouteCapacityAccess("Securitize BUIDL", "https://securitize.io/blackrock/buidl"),
-    ],
-    notes: [
-      "Restricted to qualified purchasers under SEC Reg D; redemptions processed through Securitize platform",
-      "Modeled as days because the cited sources do not establish a completed same-day payout SLA across the full supply; separate conditional liquidity facilities do not guarantee full-supply T+0 settlement.",
     ],
   },
   "tusd-trueusd": {
@@ -614,10 +530,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         ["route", "fees", "settlement"],
       ),
     ],
-    notes: [
-      "The Terms of Use Fees section states that the Company does not charge fees for minting or redeeming TrueUSD. The V9 ceiling covers issuer-charged redemption fees only; third-party bank/wire fees may be deducted before transfer and blockchain transaction costs remain holder-borne. The terms expressly do not guarantee redemption rights; a general one-business-day processing target is not a final-payment SLA.",
-      "Minimum redemption is 1,000 TUSD, stated in the TrueUSD FAQ and enforced on Ethereum by burnMin().",
-    ],
   },
   "u-united-stables": {
     ...issuerBase,
@@ -634,10 +546,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("United Stables", "https://www.u.tech/", ["capacity"]),
       sourceRef("United Stables terms (last updated 2026-11-16)", "https://u.tech/resources/legal-policy/terms/", ["route", "fees", "access"]),
     ],
-    notes: [
-      "Output re-reviewed 2026-08-27: the terms define Eligible Assets as issuer-approved assets that may include USD, certain stablecoins, and other assets designated over time. They permit United Stables to satisfy a redemption with any eligible reserve asset, including cash, at its sole discretion. The terms do not name a complete guaranteed output set, so outputAssets is intentionally unset.",
-      "Settlement re-reviewed 2026-12-22: redemption is a request the issuer processes, not a same-transaction contract payout. Where the terms publish no timeframe they promise only a reasonable period, so no payout maximum is claimed. The token contract has no redemption function for holders.",
-    ],
   },
   "eurs-stasis": {
     ...issuerBase,
@@ -652,7 +560,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("STASIS website", "https://stasis.net/", ["route"]),
       sourceRef("STASIS Terms of Business, sections 8.8 and 8.12", "https://stasis.net/terms", ["route", "fees", "settlement"]),
     ],
-    notes: ["STASIS initiates the euro bank transfer after receiving EURS in its treasury wallet and gives no deadline for bank credit."],
   },
   "brz-transfero": {
     ...issuerBase,
@@ -694,9 +601,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         ["route", "fees", "access"],
       ),
     ],
-    notes: [
-      "The BRZ Holder Terms v1.0, effective December 15, 2026, set no issuer redemption fee and require onboarding with an Authorized Distributor or, where permitted, the issuer. They give no payout deadline or funded capacity, so Pharos publishes neither.",
-    ],
   },
   "ylds-figure": {
     ...issuerBase,
@@ -729,10 +633,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "https://cdn.figure.com/docs/markets/fcc-prospectus.pdf",
         ["fees", "settlement"],
       ),
-    ],
-    notes: [
-      "Zero describes the FCC surrender-charge component, not ACH net proceeds. FCC pays approved-wallet blockchain transaction charges; invalid transfers involving non-approved wallets are a separate cost scope.",
-      "End-to-end payout remains coarse days. The 24-hour processing wording has technological exceptions; wire/ACH may take five days and stablecoin conversion/transfer may take ten days. These staged conditional statements are not unconditional completion scalars.",
     ],
   },
   "usdtb-ethena": {
@@ -769,11 +669,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         ["capacity"],
       ),
     ],
-    notes: [
-      "Anchorage redeems at par for clients only, subject to the fee schedule (no issuer fee; gas/network fees remain holder-borne). It may limit, delay or suspend requests and publishes no routine T+0/T+1 settlement window or immediate redemption floor.",
-      "The 2026-10-31 examination reported 99.035% BUIDL and 0.965% demand deposits, with no USDC allocation. At 2026-12-18 14:28:47 UTC the issuer feed showed $331.48M BUIDL, $20.73M in assets in motion and 0.000458 USDC. These balances do not support the former 10% USDC buffer.",
-      "BUIDL offers daily NAV redemption. Circle's off-ramp and the Securitize/Ethena facility serve eligible fund investors. The facility launched with $25M USDC and has a conditional $100M maximum. Neither commits liquidity to USDtb holders.",
-    ],
   },
   "usdpt-western-union": {
     ...issuerBase,
@@ -804,12 +699,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule",
         ["fees"],
       ),
-    ],
-    notes: [
-      "Configured 2026-08-12: Anchorage Digital Bank N.A. is the federally regulated issuer that mints and redeems USDPT, and its Covered Stablecoin Terms state that presented tokens are redeemed at Par Value, so the issuer rail is the modeled holder exit rather than Solana secondary liquidity.",
-      "Access is client-gated, not open: the terms state ADB 'redeems Covered Stablecoins exclusively from Clients' and 'does not redeem Covered Stablecoins from Non-Clients', so an ordinary Solana holder must first onboard to Anchorage.",
-      "Settlement is modeled as days rather than the same-day issuer default because the terms commit only to 'commercially reasonable efforts to process redemption requests promptly' and publish no timeframe; the terms also let ADB 'refuse, suspend, or limit any redemption request in its discretion', including for liquidity management.",
-      "Capacity stays documented-bound on full supply: the monthly Deloitte reserve attestations evidence backing but not immediately executable settlement liquidity, and no public API or on-chain view exposes a per-token redemption buffer.",
     ],
   },
 };

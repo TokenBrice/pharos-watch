@@ -1,3 +1,4 @@
+import { REDEMPTION_BACKSTOP_NOTES } from "@shared/lib/redemption-backstop-configs/notes";
 import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
@@ -516,7 +517,7 @@ export async function buildRedemptionBackstopEntry(
   });
   const modelConfidence = confidence.modelConfidence;
   const notes = dedupNotes([
-    ...(config.notes ?? []),
+    ...(REDEMPTION_BACKSTOP_NOTES[stablecoinId] ?? []),
     ...capacity.notes,
     ...staticFields.notes,
     ...mergedRouteStatus.notes,
@@ -768,7 +769,7 @@ export function buildFailedRedemptionBackstopEntry(
     updatedAt: now,
     ...(staticFields.docs ? { docs: staticFields.docs } : {}),
     notes: [
-      ...(config.notes ?? []),
+      ...(REDEMPTION_BACKSTOP_NOTES[stablecoinId] ?? []),
       "Latest redemption-backstop sync failed; stale resolved data was intentionally cleared until the next successful refresh",
     ],
     capsApplied: [],
