@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { buildAlchemyUrl, getAlchemyBlockNumber } from "../alchemy-logs";
+import {
+  buildAlchemyUrl,
+  getAlchemyBlockNumber,
+  getAlchemyTransactionContextBatchMany,
+  resolveBlockTimestamps,
+} from "../alchemy-logs";
 import { buildChainRpcs } from "../chain-registry";
 import { CIRCUIT_SOURCE } from "../constants";
 import {
@@ -30,6 +35,9 @@ import {
 import type { JsonRequestExecutor } from "../json-request";
 import * as providerBudget from "../rpc-provider-budget";
 import { TronJsonRpcReader } from "../tron-jsonrpc";
+import { classifyBridgeBurnRows } from "../mint-burn-pipeline/classification";
+import { makeMintBurnConfig } from "../../test-helpers/__shared/mint-burn-config";
+import { makeMintBurnRow } from "../../test-helpers/__shared/fixtures";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -170,6 +178,42 @@ describe("live Dwellir circuit classification and run summary", () => {
     expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32000, message: "query timeout exceeded" }), { method: "eth_getLogs" })).toBe("neutral");
     expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32000, message: "query timeout exceeded" }), { method: "eth_call" })).toBe("failure");
     expect(classifyDwellirRpcError({ code: -32000, message: "upstream gateway timed out" }, { method: "eth_getLogs" })).toBe("failure");
+
+    // Non-eth_getLogs JSON-RPC -32005 ("Request limit exceeded") fails explicitly in both single and mixed batches.
+    expect(classifyDwellirRpcError({ code: -32005, message: "Request limit exceeded" }, { method: "eth_call" })).toBe("failure");
+    expect(classifyDwellirRpcError({ code: -32005, message: "Request limit exceeded" }, { method: "eth_blockNumber" })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32005, message: "Request limit exceeded" }), { method: "eth_call" })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome(rpcOutcome({ code: -32005, message: "Request limit exceeded" }), { method: "eth_blockNumber" })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "response",
+      response: okResponse,
+      body: [
+        { jsonrpc: "2.0", id: 1, result: "0x10" },
+        { jsonrpc: "2.0", id: 2, error: { code: -32005, message: "Request limit exceeded" } },
+      ],
+      rows: new Map<number, { jsonrpc?: unknown; result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { jsonrpc: "2.0", result: "0x10" }],
+        [2, { jsonrpc: "2.0", error: { code: -32005, message: "Request limit exceeded" } }],
+      ]),
+      invalidRows: 0,
+      expectedCount: 2,
+      methodById: new Map([[1, "eth_blockNumber"], [2, "eth_call"]]),
+    })).toBe("failure");
+    expect(classifyDwellirJsonRpcOutcome({
+      status: "response",
+      response: okResponse,
+      body: [
+        { jsonrpc: "2.0", id: 1, result: [] },
+        { jsonrpc: "2.0", id: 2, error: { code: -32005, message: "Request limit exceeded" } },
+      ],
+      rows: new Map<number, { jsonrpc?: unknown; result?: unknown; error?: { code?: number; message?: string } }>([
+        [1, { jsonrpc: "2.0", result: [] }],
+        [2, { jsonrpc: "2.0", error: { code: -32005, message: "Request limit exceeded" } }],
+      ]),
+      invalidRows: 0,
+      expectedCount: 2,
+      methodById: new Map([[1, "eth_getLogs"], [2, "eth_blockNumber"]]),
+    })).toBe("failure");
 
     // Strict batch and single envelope validation rejects non-2.0 jsonrpc, both result & error, neither, or malformed errors.
     expect(classifyDwellirJsonRpcOutcome({
@@ -1258,5 +1302,143 @@ describe("live Dwellir circuit open -> half-open -> closed/re-open lifecycle", (
     expect(scope.neutral).toBe(0);
     const settled = await flushDwellirCircuitScope(scope);
     expect(settled?.after).toMatchObject({ state: "open", openedAt: initialOpenedAt });
+  });
+
+  it("claims budget atomically across 3 concurrent classifyBridgeBurnRows batches sharing limit=1 with zero overshoot", async () => {
+    let releaseClaimWrite!: () => void;
+    const claimWriteGate = new Promise<void>((resolve) => { releaseClaimWrite = resolve; });
+    const initial = openCircuitRow(CIRCUIT_PROBE_INTERVAL_SEC + 30);
+    const inner = makeCacheDb({ [CIRCUIT_KEY]: initial });
+    const gatedDb = makeNoopD1({
+      prepare: (sql: string) => {
+        const innerStmt = inner.db.prepare(sql);
+        const wrap = (stmt: D1PreparedStatement): D1PreparedStatement => ({
+          ...stmt,
+          bind: (...args: unknown[]) => wrap(stmt.bind(...args)),
+          first: <T>() => stmt.first<T>(),
+          run: async () => {
+            if (sql.includes("UPDATE cache") && !inner.getWrites()) {
+              await claimWriteGate;
+            }
+            return stmt.run();
+          },
+          all: <T>() => stmt.all<T>(),
+        } as unknown as D1PreparedStatement);
+        return wrap(innerStmt);
+      },
+    });
+
+    const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+    const dwellirEndpoint = chainRpcs.get("ethereum")!.endpoints.find((ep) => ep.operator === "dwellir")!;
+    const meterSpy = vi.spyOn(providerBudget, "recordDwellirCredits").mockImplementation(() => {});
+    const fetchSpy = vi.fn(async (_url: string, init?: RequestInit) => {
+      const batch = JSON.parse(String(init?.body)) as Array<{ id: number; method: string; params: [string] }>;
+      return Response.json(batch.map((req) => ({
+        jsonrpc: "2.0",
+        id: req.id,
+        result: req.method === "eth_getTransactionByHash"
+          ? { hash: req.params[0], to: "0xpool", input: "0x" }
+          : { transactionHash: req.params[0], to: "0xpool", status: "0x1", logs: [] },
+      })));
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const config = makeMintBurnConfig({
+      asset: { contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7" },
+      adapter: "transfer-zero-address",
+      bridgeDetection: {
+        protocol: "ccip",
+        knownBridgePoolAddresses: ["0xpool"],
+        tokenAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+      },
+    });
+    // 60 unique burn rows -> 3 concurrent batches of 20 tx hashes sharing budget limit=1.
+    const rows = Array.from({ length: 60 }, (_, idx) => makeMintBurnRow({
+      id: `burn-${idx}`,
+      direction: "burn",
+      tx_hash: `0x${idx.toString(16).padStart(64, "0")}`,
+      block_number: 22_000_000 + idx,
+      timestamp: 1_718_650_752 + idx,
+    }));
+    const budget = createBudget(1);
+    const scope = createDwellirCircuitScope(gatedDb, await admitDwellirRuntime(gatedDb));
+
+    const classifyPromise = runWithDwellirCircuitScope(scope, () =>
+      classifyBridgeBurnRows(rows, config, [dwellirEndpoint], budget, new Map()));
+    // Wait until all 3 concurrent batches have entered async Dwellir admission.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    releaseClaimWrite();
+    await classifyPromise;
+
+    expect(budget.count).toBe(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(meterSpy).toHaveBeenCalledTimes(1);
+    expect(meterSpy).toHaveBeenCalledWith(40);
+  });
+
+  it("enforces deadlineMs after a 5s admission delay across transaction batch, timestamp batch, and TRON native paths with 0 fetches and 0 budget spent", async () => {
+    let nowMs = 1_700_000_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => nowMs);
+    const chainRpcs = buildChainRpcs(ALCHEMY_KEY, undefined, { dwellirApiKey: DWELLIR_KEY });
+    const dwellirUrl = chainRpcs.get("ethereum")!.endpoints.find((ep) => ep.operator === "dwellir")!.url;
+    const meterSpy = vi.spyOn(providerBudget, "recordDwellirCredits").mockImplementation(() => {});
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const makeDelayedScope = async () => {
+      const { db } = makeCacheDb();
+      const scope = createDwellirCircuitScope(db, await admitDwellirRuntime(db));
+      const originalGetRecord = scope.ops.getRecordForAdmission;
+      scope.ops.getRecordForAdmission = async (database, source) => {
+        // Simulate a 5s admission delay that pushes the clock past the 2.5s remaining deadline.
+        nowMs += 5_000;
+        return originalGetRecord(database, source);
+      };
+      return scope;
+    };
+
+    // 1. Transaction context batch (getAlchemyTransactionContextBatchMany).
+    const txBudget = createBudget(5);
+    const txScope = await makeDelayedScope();
+    const txDeadline = nowMs + 2_500;
+    const txResults = await runWithDwellirCircuitScope(txScope, () =>
+      getAlchemyTransactionContextBatchMany(dwellirUrl, [`0x${"aa".repeat(32)}`], txBudget, undefined, 10_000, txDeadline));
+    expect(txResults.get(`0x${"aa".repeat(32)}`)).toEqual({
+      tx: null, receipt: null, unavailableReason: "rpc-request-not-started",
+    });
+    expect(txBudget.count).toBe(0);
+    expect(txScope.physicalFetchStarted).toBe(false);
+
+    // 2. Block timestamp batch (resolveBlockTimestamps).
+    const tsBudget = createBudget(5);
+    const tsScope = await makeDelayedScope();
+    const tsDeadline = nowMs + 2_500;
+    const timestamps = await runWithDwellirCircuitScope(tsScope, () =>
+      resolveBlockTimestamps(dwellirUrl, [20_000_001, 20_000_002], tsBudget, { deadlineMs: tsDeadline }));
+    expect(timestamps.size).toBe(0);
+    expect(tsBudget.count).toBe(0);
+    expect(tsScope.physicalFetchStarted).toBe(false);
+
+    // 3. TRON native JSON-RPC (TronJsonRpcReader -> DwellirNativeCapability).
+    const tronBudget = createBudget(5);
+    const tronScope = await makeDelayedScope();
+    const tronDeadline = nowMs + 2_500;
+    const reader = new TronJsonRpcReader({
+      dwellirNative: createDwellirNativeCapability(DWELLIR_KEY),
+      trongridApiKey: "test-trongrid-key",
+      trongridAllowed: true,
+      budget: tronBudget,
+      deadlineMs: tronDeadline,
+      rateLimit: (fn) => fn(),
+      signal: new AbortController().signal,
+    });
+    await expect(runWithDwellirCircuitScope(tronScope, () => reader.getBlock(100)))
+      .rejects.toThrow("tron-rpc-budget-exhausted");
+    expect(tronBudget.count).toBe(0);
+    expect(reader.calls).toEqual({ dwellir: 0, trongrid: 0 });
+    expect(tronScope.physicalFetchStarted).toBe(false);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(meterSpy).not.toHaveBeenCalled();
   });
 });

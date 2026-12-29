@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FetchRequestNotStartedError } from "../../abort";
 import { CONTRACT_CONFIGS } from "../../blacklist-contracts";
 import type { EtherscanLogEntry } from "../../evm-logs";
 import { buildChainRpcs, type ChainRpcConfig, type RpcEndpoint } from "../../chain-registry";
@@ -13,6 +14,10 @@ vi.mock("../../fetch-retry", () => {
   // evm-rpc reads bodies as text first; delegate to the same fixture and
   // stringify its parsed body so the existing Etherscan fixtures keep working.
   const fetchTextWithRetry = vi.fn(async (...args: unknown[]) => {
+    const options = args[3] as { onAttemptStart?: () => boolean | void } | undefined;
+    if (options?.onAttemptStart?.() === false) {
+      throw new FetchRequestNotStartedError("admission-denied", 0);
+    }
     const result = await fetchJsonWithRetry(...args) as { body?: unknown } | null;
     if (result && typeof result === "object" && "body" in result) {
       return { ...result, body: typeof result.body === "string" ? result.body : JSON.stringify(result.body) };

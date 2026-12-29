@@ -103,6 +103,35 @@ describe("fetchWithRetry", () => {
     expect(beforeRequest).not.toHaveBeenCalled();
   });
 
+  it("aborts without starting fetch when onAttemptStart returns false or deadline expires during async beforeRequest", async () => {
+    const fetchSpy = mockFetch([], { requireMatch: true });
+    const pendingDenied = fetchJsonWithRetry("https://example.com", undefined, 0, {
+      onAttemptStart: () => false,
+    });
+    await expect(pendingDenied).rejects.toBeInstanceOf(FetchRequestNotStartedError);
+    await expect(pendingDenied).rejects.toMatchObject({ reason: "admission-denied", attemptsStarted: 0 });
+
+    let nowMs = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => nowMs);
+    const onAttemptStart = vi.fn(() => true);
+    try {
+      const pendingExpired = fetchJsonWithRetry("https://example.com", undefined, 0, {
+        deadlineMs: nowMs + 2_500,
+        beforeRequest: async () => {
+          nowMs += 5_000;
+          return true;
+        },
+        onAttemptStart,
+      });
+      await expect(pendingExpired).rejects.toBeInstanceOf(FetchRequestNotStartedError);
+      await expect(pendingExpired).rejects.toMatchObject({ reason: "deadline-exceeded", attemptsStarted: 0 });
+      expect(onAttemptStart).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
   it("preserves genuine failed attempts when a retry is denied", async () => {
     const fetchSpy = mockFetch([{ match: () => true, outcomes: [new TypeError("connection reset")] }]);
     const beforeRequest = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);

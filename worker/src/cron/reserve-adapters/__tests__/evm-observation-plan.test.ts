@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FetchRequestNotStartedError } from "../../../lib/abort";
 import type * as FetchRetryModule from "../../../lib/fetch-retry";
 
 const { fetchJsonWithRetryMock } = vi.hoisted(() => ({ fetchJsonWithRetryMock: vi.fn() }));
@@ -8,6 +9,10 @@ vi.mock("../../../lib/fetch-retry", async (importOriginal) => ({
   // evm-rpc reads bodies as text first; delegate to the same fixture and
   // stringify its parsed body so existing mock implementations keep working.
   fetchTextWithRetry: async (...args: unknown[]) => {
+    const options = args[3] as { onAttemptStart?: () => boolean | void } | undefined;
+    if (options?.onAttemptStart?.() === false) {
+      throw new FetchRequestNotStartedError("admission-denied", 0);
+    }
     const result = await fetchJsonWithRetryMock(...args) as { body?: unknown } | null;
     if (result && typeof result === "object" && "body" in result) {
       return { ...result, body: typeof result.body === "string" ? result.body : JSON.stringify(result.body) };

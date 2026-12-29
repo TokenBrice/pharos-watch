@@ -8,7 +8,7 @@ import { jsonRequestExecutor } from "./json-request";
 import type { DwellirNativeCapability } from "./dwellir-native";
 import type { RateLimitedFetch, SubrequestBudget } from "./evm-logs";
 import { isResponseBodyTooLargeError } from "./response-body";
-import { throwIfAborted } from "./abort";
+import { FetchRequestNotStartedError, throwIfAborted } from "./abort";
 import { getRpcRequestObserver } from "./rpc-request-observer";
 
 export interface TronRpcLog {
@@ -105,21 +105,25 @@ export class TronJsonRpcReader {
           if (options.budget.count >= options.budget.limit || Date.now() >= options.deadlineMs) {
             throw new TronRpcError("tron-rpc-budget-exhausted");
           }
-          const timeoutMs = Math.min(10_000, options.deadlineMs - Date.now());
-          const consumeAttemptBudget = () => {
-            if (attempted) return;
+          const timeoutMs = Math.max(1, Math.min(10_000, options.deadlineMs - Date.now()));
+          const attemptDeadlineMs = Math.min(options.deadlineMs, Date.now() + timeoutMs);
+          const consumeAttemptBudget = (): boolean => {
+            if (attempted) return true;
+            if (options.budget.count >= options.budget.limit) return false;
             options.budget.count++;
             this.calls[provider]++;
             attempted = true;
+            return true;
           };
           const result = provider === "dwellir"
             ? await options.dwellirNative!.readJson<unknown>(
-              "tron", path, options.signal, undefined, body, timeoutMs, consumeAttemptBudget,
+              "tron", path, options.signal, undefined, body, timeoutMs, consumeAttemptBudget, attemptDeadlineMs,
             )
             : await jsonRequestExecutor.post<unknown>(`https://api.trongrid.io${path}`, body, options.signal, timeoutMs, {
                 headers: options.trongridApiKey ? { "TRON-PRO-API-KEY": options.trongridApiKey } : {},
                 redirect: "manual", maxRetries: 0,
                 maxResponseBytes: tronRpcResponseByteLimit(path, body),
+                deadlineMs: attemptDeadlineMs,
                 onAttemptStart: consumeAttemptBudget,
               });
           consumeAttemptBudget();
@@ -145,6 +149,9 @@ export class TronJsonRpcReader {
         return decoded;
       } catch (error) {
         throwIfAborted(options.signal);
+        if (error instanceof FetchRequestNotStartedError) {
+          throw new TronRpcError("tron-rpc-budget-exhausted");
+        }
         const failure = isResponseBodyTooLargeError(error) ? new TronRpcError("tron-rpc-body-too-large", true) : error;
         if (attempted) {
           getRpcRequestObserver()?.onNativeOutcome?.(provider, rpcError ? { status: "rpc-error", error: rpcError } : {

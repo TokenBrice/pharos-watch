@@ -105,6 +105,7 @@ export function classifyDwellirRpcError(
   if (!isSemanticRpcError(error, options?.method) && (
     error.code === -32603
     || error.code === -32002
+    || (error.code === -32005 && options?.method !== "eth_getLogs")
     || RPC_UNAVAILABLE_MESSAGE.test(message)
   )) {
     return "failure";

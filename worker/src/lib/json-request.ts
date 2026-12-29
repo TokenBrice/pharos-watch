@@ -7,8 +7,10 @@ export interface JsonRetryOptions {
   headers?: HeadersInit;
   maxResponseBytes?: number;
   maxRetries?: number;
-  /** Runs synchronously after admission and final abort check, immediately before fetch(); bypasses caching/coalescing. */
-  onAttemptStart?: () => void;
+  /** Absolute wall-clock deadline for admission, response intake, and retry backoff; bypasses caching/coalescing. */
+  deadlineMs?: number;
+  /** Runs synchronously after admission and final abort/deadline check, immediately before fetch(); false aborts without starting fetch; bypasses caching/coalescing. */
+  onAttemptStart?: () => boolean | void;
   /** Observes every actual response, including retries; bypasses caching/coalescing. */
   onResponse?: (response: Response) => void;
   redirect?: RequestInit["redirect"];
@@ -77,6 +79,7 @@ export function prepareJsonGet(url: string, signal: AbortSignal, timeoutMs: numb
       const result = await fetchTextBodyWithRetry(url, { signal, redirect, headers }, maxRetries,
         {
           ...fetchBodyOptions(timeoutMs, options?.maxResponseBytes),
+          ...(options?.deadlineMs == null ? {} : { deadlineMs: options.deadlineMs }),
           onAttemptStart: options?.onAttemptStart,
           onResponse: options?.onResponse,
           onBodyRead,
@@ -107,6 +110,7 @@ export function prepareJsonPost(url: string, body: unknown, signal: AbortSignal,
       const result = await fetchTextBodyWithRetry(url, { redirect, method: "POST", headers, body: serializedBody, signal }, maxRetries,
         {
           ...fetchBodyOptions(timeoutMs, options?.maxResponseBytes),
+          ...(options?.deadlineMs == null ? {} : { deadlineMs: options.deadlineMs }),
           onAttemptStart: options?.onAttemptStart,
           onResponse: options?.onResponse,
           onBodyRead,

@@ -610,7 +610,7 @@ export async function requestJsonRpcAtUrl(
   payload: JsonRpcRequest | JsonRpcRequest[],
   options: Pick<EvmRpcOptions, "signal" | "timeoutMs" | "deadlineMs" | "maxResponseBytes" | "maxRetries"> & {
     beforeRequest?: () => boolean;
-    onAttemptStart?: () => void;
+    onAttemptStart?: () => boolean | void;
     responseMode?: "text";
     onBodyRead?: BodyReadObserver;
   },
@@ -662,7 +662,7 @@ export async function requestJsonRpcAtUrl(
             return true;
           },
         onAttemptStart: () => {
-          options.onAttemptStart?.();
+          if (options.onAttemptStart?.() === false) return false;
           attempted = true;
           attemptsStarted += 1;
           if (dwellirRequest) markDwellirPhysicalFetchStarted();

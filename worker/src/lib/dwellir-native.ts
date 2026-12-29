@@ -34,7 +34,8 @@ export interface DwellirNativeCapability {
     ctx?: JsonRequestExecutor,
     body?: unknown,
     timeoutMs?: number,
-    onAttemptStart?: () => void,
+    onAttemptStart?: () => boolean | void,
+    deadlineMs?: number,
   ): Promise<T>;
 }
 
@@ -183,7 +184,8 @@ export function createDwellirNativeCapability(
   return {
     isNetworkEnabled: (network) => !disabledNetworks?.has(network),
     async readJson<T>(network: DwellirNativeNetwork, path: string, signal: AbortSignal,
-      ctx?: JsonRequestExecutor, body?: unknown, timeoutMs = 10_000, onAttemptStart?: () => void): Promise<T> {
+      ctx?: JsonRequestExecutor, body?: unknown, timeoutMs = 10_000, onAttemptStart?: () => boolean | void,
+      deadlineMs?: number): Promise<T> {
       if (disabledNetworks?.has(network)) throw new Error(`Dwellir native routing disabled for ${network}`);
       const endpoint = DWELLIR_NATIVE_ENDPOINTS.find((entry) => entry.network === network)!;
       const isMoveRead = endpoint.protocol === "aptos-rest" && body === undefined && (
@@ -201,11 +203,21 @@ export function createDwellirNativeCapability(
       if (!isMoveRead && !isTronRead && !isStarknetRead) {
         throw new Error("Dwellir native read is outside the admitted state-read surface");
       }
+      const boundedTimeoutMs = Math.max(1, timeoutMs);
+      const timeoutDeadlineMs = Date.now() + boundedTimeoutMs;
+      const effectiveDeadlineMs = deadlineMs == null ? timeoutDeadlineMs : Math.min(deadlineMs, timeoutDeadlineMs);
       throwIfAborted(signal);
+      if (Date.now() >= effectiveDeadlineMs) {
+        throw new FetchRequestNotStartedError("deadline-exceeded", 0);
+      }
       if (!(await admitDwellirTransportRequest(signal))) {
         throw new Error("Dwellir circuit is open");
       }
       throwIfAborted(signal);
+      const remainingTimeoutMs = effectiveDeadlineMs - Date.now();
+      if (remainingTimeoutMs <= 0) {
+        throw new FetchRequestNotStartedError("deadline-exceeded", 0);
+      }
       const url = `${endpoint.baseUrl}${path}`;
       let responseStatus: number | null = null;
       let fetchStarted = false;
@@ -216,21 +228,23 @@ export function createDwellirNativeCapability(
         redirect: "manual" as const,
         maxResponseBytes: network === "tron" ? tronRpcResponseByteLimit(path, body) : 128 * 1024,
         maxRetries: 0,
+        deadlineMs: effectiveDeadlineMs,
         onAttemptStart: () => {
+          if (onAttemptStart?.() === false) return false;
           fetchStarted = true;
           markDwellirPhysicalFetchStarted();
-          onAttemptStart?.();
         },
         onResponse: (response: Response) => {
           responseStatus = response.status;
           recordDwellirCredits(1);
         },
       };
+      const attemptTimeoutMs = Math.min(boundedTimeoutMs, Math.max(1, remainingTimeoutMs));
       try {
         throwIfAborted(signal);
         const result = body === undefined
-          ? await (ctx ?? jsonRequestExecutor).get<T>(url, signal, timeoutMs, options)
-          : await (ctx ?? jsonRequestExecutor).post<T>(url, body, signal, timeoutMs, options);
+          ? await (ctx ?? jsonRequestExecutor).get<T>(url, signal, attemptTimeoutMs, options)
+          : await (ctx ?? jsonRequestExecutor).post<T>(url, body, signal, attemptTimeoutMs, options);
         // Keep the reader's RPC-error parser, but redact any credential echoed
         // by the provider before that parser constructs a diagnostic.
         if ((network === "starknet" || network === "tron") && isRecord(result) && isRecord(result.error)
