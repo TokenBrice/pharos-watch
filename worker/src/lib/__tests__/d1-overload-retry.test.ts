@@ -82,6 +82,10 @@ describe("createBudgetedD1Retry", () => {
     const budget = createBudgetedD1Retry(1_000);
     const delays: number[] = [];
     const waitedFlags: boolean[] = [];
+    budget.options.onRetryWait = (delayMs, info) => {
+      delays.push(delayMs);
+      waitedFlags.push(info.waitedOutWindow);
+    };
     const err = new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
     const fn = vi.fn().mockRejectedValueOnce(err).mockResolvedValueOnce("ok");
 
@@ -90,7 +94,9 @@ describe("createBudgetedD1Retry", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     await expect(pending).resolves.toBe("ok");
     expect(fn).toHaveBeenCalledTimes(2);
-    expect(delays.every((ms) => ms < D1_RESOURCE_WINDOW_MS)).toBe(true);
-    expect(waitedFlags.every((flag) => !flag)).toBe(true);
+    expect(delays).toHaveLength(1);
+    expect(delays[0]).toBeGreaterThan(0);
+    expect(delays[0]).toBeLessThan(D1_RESOURCE_WINDOW_MS);
+    expect(waitedFlags).toEqual([false]);
   });
 });

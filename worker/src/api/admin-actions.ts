@@ -122,6 +122,16 @@ export async function handleTriggerDigest({ db, request }: AdminRouteContext): P
     );
   }
   const enqueued = await enqueueDigestForceRun(db, kind, requestedAt);
+  if (enqueued.status === "superseded") {
+    return jsonResponse(
+      {
+        error: "superseded",
+        message: "A newer digest trigger was already queued.",
+        requestId: enqueued.requestId,
+      },
+      { status: 409, noStore: true },
+    );
+  }
   if (enqueued.status === "unconfirmed") {
     return jsonResponse(
       {

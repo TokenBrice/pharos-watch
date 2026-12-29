@@ -834,7 +834,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     // GET lists keys; POST creates a key. No factory matches because this
     // endpoint intentionally supports both read and write operations on the same
     // path; the admin mutation gate is enforced at registration by
-    // defineStaticRoute/runAdminRoute, with the router 401 check as backstop.
+    // defineLazyStaticRoute/runLazyAdminRoute, with the router 401 check as backstop.
     key: "api-keys",
     path: API_PATHS.apiKeys(),
     methods: ["GET", "POST"],

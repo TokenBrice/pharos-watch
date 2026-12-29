@@ -20,6 +20,8 @@ export type DigestForceRunState =
 export interface DigestForceRunRequest {
   kind: DigestKind;
   requestedAt: number;
+  /** Millisecond enqueue ordering watermark used to fence refusal retries against newer intents. */
+  requestedAtMs?: number;
   requestId: string;
   attempts: number;
   nextAttemptAt: number;
@@ -29,6 +31,7 @@ export interface DigestForceRunRequest {
 
 export type EnqueueDigestForceRunResult =
   | { status: "confirmed"; requestId: string }
+  | { status: "superseded"; requestId: string }
   | { status: "unconfirmed"; requestId: string };
 
 function parseForceRunRequestId(value: unknown): { requestId: string } | null {
@@ -41,8 +44,9 @@ const ENQUEUE_MAX_REFUSAL_RETRIES = 3;
 
 /**
  * Enqueue a manual digest force-run intent without blindly replaying ambiguous
- * commits. Retries only definite pre-execution D1 refusals; on an ambiguous
- * completion (lost acknowledgement/timeout), reads back the stored `requestId`
+ * commits or clobbering newer requests during refusal backoff. Retries only
+ * definite pre-execution D1 refusals, fences updates against strictly newer
+ * `requestedAt`/`requestedAtMs` intents, and reads back on ambiguous completion
  * so any interleaved newer request or already-claimed poller state is preserved.
  */
 export async function enqueueDigestForceRun(
@@ -51,10 +55,13 @@ export async function enqueueDigestForceRun(
   requestedAt: number,
   signal?: AbortSignal,
 ): Promise<EnqueueDigestForceRunResult> {
+  const nowMs = Date.now();
+  const requestedAtMs = Math.floor(nowMs / 1000) === requestedAt ? nowMs : requestedAt * 1000;
   const requestId = `manual-digest-${crypto.randomUUID()}`;
   const payload = JSON.stringify({
     kind,
     requestedAt,
+    requestedAtMs,
     requestId,
     attempts: 0,
     nextAttemptAt: requestedAt,
@@ -62,15 +69,33 @@ export async function enqueueDigestForceRun(
     lastError: null,
   } satisfies DigestForceRunRequest);
 
+  // Extracted outside the refusal-retry loop so the single fenced upsert is
+  // clearly a bounded retry rather than an unbatched multi-row loop write.
+  const attemptFencedUpsert = (attempt: number) => {
+    // On attempt 0 allow replacing equal-ms or older intents; on refusal retries
+    // require strictly older stored intents so a same-ms or newer concurrent enqueue wins.
+    const maxExistingMs = attempt === 0 ? requestedAtMs : requestedAtMs - 1;
+    return db
+      .prepare(
+        `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+         WHERE NOT json_valid(cache.value)
+            OR COALESCE(
+                 CAST(json_extract(cache.value, '$.requestedAtMs') AS INTEGER),
+                 CAST(json_extract(cache.value, '$.requestedAt') AS INTEGER) * 1000,
+                 0
+               ) <= ?`,
+      )
+      .bind(DIGEST_FORCE_RUN_CACHE_KEY, payload, Math.floor(Date.now() / 1000), maxExistingMs)
+      .run();
+  };
+
   for (let attempt = 0; ; attempt += 1) {
     try {
-      await db
-        .prepare(
-          `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
-           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-        )
-        .bind(DIGEST_FORCE_RUN_CACHE_KEY, payload, Math.floor(Date.now() / 1000))
-        .run();
+      const result = await attemptFencedUpsert(attempt);
+      if ((result.meta?.changes ?? 0) === 0) {
+        return { status: "superseded", requestId };
+      }
       return { status: "confirmed", requestId };
     } catch (err) {
       const disposition = d1RetryDisposition(err);

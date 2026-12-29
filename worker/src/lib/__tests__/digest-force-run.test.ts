@@ -128,4 +128,46 @@ describe("enqueueDigestForceRun", () => {
       attempts: 1,
     });
   });
+
+  it("does not overwrite a newer weekly intent that commits during an older daily refusal backoff", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_700_000_000_000);
+    const { db, sqlite } = fixtures.open();
+    const origPrepare = db.prepare.bind(db);
+    let dailyInjected = false;
+    vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+      const stmt = origPrepare(sql);
+      if (!sql.includes("INSERT INTO cache")) return stmt;
+      const origBind = stmt.bind.bind(stmt);
+      stmt.bind = (...args: unknown[]) => {
+        const bound = origBind(...args);
+        const origRun = bound.run.bind(bound);
+        bound.run = async () => {
+          const rawValue = String(args[1] ?? "");
+          if (!dailyInjected && rawValue.includes('"kind":"daily"')) {
+            dailyInjected = true;
+            throw new Error("D1 DB is overloaded");
+          }
+          return origRun();
+        };
+        return bound;
+      };
+      return stmt;
+    });
+
+    const dailyPending = enqueueDigestForceRun(db, "daily", 1_700_000_000);
+    // While the older daily request sleeps in refusal backoff, a newer weekly intent commits.
+    vi.setSystemTime(1_700_000_005_000);
+    const weeklyResult = await enqueueDigestForceRun(db, "weekly", 1_700_000_005);
+    expect(weeklyResult.status).toBe("confirmed");
+
+    await vi.runAllTimersAsync();
+    const dailyResult = await dailyPending;
+    expect(dailyResult.status).toBe("superseded");
+    expect(readStored(sqlite)).toMatchObject({
+      kind: "weekly",
+      requestId: weeklyResult.requestId,
+      requestedAt: 1_700_000_005,
+    });
+  });
 });

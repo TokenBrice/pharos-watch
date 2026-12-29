@@ -1244,7 +1244,16 @@ export async function runCronStalenessWatchdog(
   const noticeTransitions = await alertOnDepegNoticeTransitions({ db, canaryWatch, nowSec, signal });
   const stateInvalid = alertTransitions.stateInvalid === true;
   const p2Flush = stateInvalid
-    ? { sent: 0, pruned: 0, pending: 0, deliveryFailed: false, credentialsMissing: false, queueInvalid: false, sentFreshnessKeys: [] as string[] }
+    ? {
+        sent: 0,
+        pruned: 0,
+        pending: null as number | null,
+        deliveryFailed: false,
+        credentialsMissing: false,
+        queueInvalid: false,
+        sentFreshnessKeys: [] as string[],
+        skippedReason: "producer-freshness-state-invalid" as const,
+      }
     : await flushOperatorP2Queue({
         db,
         nowSec,
@@ -1272,13 +1281,26 @@ export async function runCronStalenessWatchdog(
       await stateHandle.write(latestState);
     }
   }
-  const dailyDigest = await flushOperatorDailyDigest({
-    db,
-    nowSec,
-    creds: options.operatorTelegramCreds ?? null,
-    standingItems: alertTransitions.standingItems,
-    signal,
-  });
+  // Defer daily digest completion while producer state is corrupt so missing
+  // standing items never clear retry debt or mark today's digest complete.
+  const dailyDigest = stateInvalid
+    ? {
+        sent: false,
+        skippedEmpty: false,
+        itemCount: null as number | null,
+        deliveryFailed: false,
+        pending: true,
+        credentialsMissing: false,
+        queueInvalid: false,
+        skippedReason: "producer-freshness-state-invalid" as const,
+      }
+    : await flushOperatorDailyDigest({
+        db,
+        nowSec,
+        creds: options.operatorTelegramCreds ?? null,
+        standingItems: alertTransitions.standingItems,
+        signal,
+      });
   const anyDeliveryFailed = alertTransitions.deliveryFailed === true
     || p2Flush.deliveryFailed
     || dailyDigest.deliveryFailed;

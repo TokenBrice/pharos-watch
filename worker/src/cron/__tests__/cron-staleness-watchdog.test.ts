@@ -1048,21 +1048,25 @@ describe("cron staleness watchdog", () => {
   it.each([
     ["malformed JSON", "{broken"],
     ["malformed individual entry", JSON.stringify({ "sync-stablecoins": { state: "bogus" } })],
-  ])("holds queued P2 items and degrades when producer freshness state has %s", async (_label, badState) => {
-    startClock(new Date("2026-12-22T12:00:00Z"));
+  ])("holds queued P2 items and defers daily digest when producer freshness state has %s, then delivers after repair", async (_label, badState) => {
+    // 08:09 UTC = 09:09 CET (inside the 09:00 Europe/Paris daily digest window).
+    startClock(new Date("2026-12-22T08:09:00Z"));
     mockCacheStatus({});
     const { sqlite, db } = openFixture();
     sqlite.exec("DROP TABLE api_keys");
-    const queuedP2 = JSON.stringify([{
-      key: "freshness:api-key-expiry:145",
-      source: "freshness",
-      area: "API Keys",
-      headline: "API keys expiring",
-      details: ["key 145"],
-      adminUrl: "https://ops.pharos.watch",
-      queuedAtSec: epochNow() - 300,
-      freshnessKey: "api-key-expiry:145",
-    }]);
+    const queuedP2 = JSON.stringify({
+      version: 1,
+      items: [{
+        key: "freshness:api-key-expiry:145",
+        source: "freshness",
+        area: "API Keys",
+        headline: "API keys expiring",
+        details: ["key 145"],
+        adminUrl: "https://ops.pharos.watch",
+        queuedAtSec: epochNow() - 300,
+        freshnessKey: "api-key-expiry:145",
+      }],
+    });
     cacheInsert(sqlite).run("cron-staleness-watchdog:producer-state:v1", badState, epochNow() - 60);
     cacheInsert(sqlite).run("operator-alert:p2-queue:v1", queuedP2, epochNow() - 60);
 
@@ -1070,11 +1074,32 @@ describe("cron staleness watchdog", () => {
     expect(res.status).toBe("degraded");
     expect(meta(res).alertTransitions.stateInvalid).toBe(true);
     expect(meta(res).alerting.reason).toBe("producer-freshness-state-invalid");
-    // Corrupt state and queued P2 item must remain untouched (no freshness pruning).
+    expect(meta(res).p2Flush).toMatchObject({ pending: null, skippedReason: "producer-freshness-state-invalid" });
+    expect(meta(res).dailyDigest).toMatchObject({ sent: false, skippedEmpty: false, pending: true, skippedReason: "producer-freshness-state-invalid" });
+    // Corrupt state and valid-v1 queued P2 item remain untouched; today's digest is NOT marked sent.
     const storedState = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("cron-staleness-watchdog:producer-state:v1") as { value: string };
     const storedQueue = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:p2-queue:v1") as { value: string };
+    const lastDigestDay = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:digest-last-day:v1") as { value: string } | undefined;
     expect(storedState.value).toBe(badState);
     expect(storedQueue.value).toBe(queuedP2);
+    expect(lastDigestDay).toBeUndefined();
+
+    // Repair state inside the same delivery window with a >6h standing stale item -> digest delivers.
+    const repairedState = JSON.stringify({
+      "safety-publication:v9": {
+        state: "stale",
+        label: "v9 (held)",
+        tier: "P2",
+        paged: true,
+        raisedAt: epochNow() - 7 * 3_600,
+      },
+    });
+    loadPublicationHealthMock.mockResolvedValue({ status: "held", reasons: [{ code: "held" }] });
+    sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
+      .run(repairedState, epochNow(), "cron-staleness-watchdog:producer-state:v1");
+    vi.setSystemTime(new Date("2026-12-22T08:20:00Z"));
+    const afterRepair = await runWatchdog(db);
+    expect(meta(afterRepair).dailyDigest).toMatchObject({ sent: true, skippedEmpty: false, pending: false });
   });
 
   it("does not replay orphan detail-write DELETE LIMIT past the 500-row budget on ambiguous commit", async () => {
