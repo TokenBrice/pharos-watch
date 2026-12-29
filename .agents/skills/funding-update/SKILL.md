@@ -1,6 +1,8 @@
 ---
 name: funding-update
-description: Reconcile inbound funding transfers, reject self-activity and spam, price receipts, and append approved donation rows. Use for the weekly funding ledger update. Not for costs.json edits or publishing.
+description: Reconcile funding receipts. Use for weekly donation ledger updates. Not for costs or publishing.
+metadata:
+  paths: "shared/data/funding/donations.json"
 ---
 
 # Funding Donations Update
@@ -11,13 +13,7 @@ Never edit `shared/data/funding/costs.json` or historical donation rows without 
 
 For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** reconciles, prices and proposes rows; never auto-approves.
-- **Cross-model review:** schema, pricing-rule and eligibility-logic changes.
-- **Operator:** approves every appended row, unclear `revenue` classifications, historical corrections and the `donor` key deactivation they trigger.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Never auto-approve. The Operator approves each row, unclear `revenue`, historical corrections and triggered `donor` key deactivation. Cross-model review covers schema, pricing and eligibility.
 
 ## Safety And Inputs
 

@@ -1,6 +1,8 @@
 ---
 name: scenario-verification
-description: Re-read pinned on-chain facts and source fingerprints behind failure scenarios and report drift. Use monthly or after governance, custody or contract changes. Not for approving or editing records.
+description: Verify pinned failure scenarios. Use monthly or after governance or contract changes. Not for edits or approval.
+metadata:
+  paths: "data/failure-scenarios.json, shared/lib/failure-scenario-checks/*.ts"
 ---
 
 # Scenario Verification
@@ -11,13 +13,7 @@ Run at least monthly, and after a known governance, custody, role, or contract c
 
 Not for approving, editing or retiring records. Approval is one-time and content-bound ([One-time maintainer approval](../../../docs/process/failure-scenarios.md#one-time-maintainer-approval)); a monthly read never renews it.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** re-reads pinned facts and source fingerprints and reports drift; never edits or approves.
-- **Cross-model review:** verifier tooling changes.
-- **Operator:** owns content-bound scenario approval; drift reports go to them.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Report drift to the Operator for content-bound approval. Never edit or approve. Cross-model review covers verifier changes.
 
 ## Classify The Operation
 

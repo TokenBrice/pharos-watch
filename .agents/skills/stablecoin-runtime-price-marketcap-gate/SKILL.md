@@ -1,6 +1,8 @@
 ---
 name: stablecoin-runtime-price-marketcap-gate
-description: Prove a proposed active stablecoin has a fetchable price and market-cap or supply path. Use before additions, promotions and re-admissions. Read-only. Not for pre-launch drafts or listing class.
+description: Verify price and supply paths. Use before listing, promotion or re-admission. Not for stubs or listing class.
+metadata:
+  paths: "scripts/maintenance/probe-runtime-gate.ts"
 ---
 
 # Runtime Price + Market-Cap Gate
@@ -16,13 +18,7 @@ For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../
 - Also run it to re-check an incumbent whose runtime coverage is in doubt ([Ongoing Runtime Review](../../../docs/listing-policy.md#ongoing-runtime-review)) or before reactivating a quarantined row.
 - Supply-gap reconciliation (`worker/src/cron/sync-stablecoins/supply-gap-reviewed-pairs.ts`) repairs one missing chain on an already DefiLlama-listed coin. It is never an admission path.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** runs the read-only gate and reports PASS or FAIL with evidence.
-- **Cross-model review:** none; the gate edits nothing.
-- **Operator:** decides the path after a FAIL (keep pre-launch, defer or decline); never force an active listing.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Report PASS or FAIL with evidence, read-only. The Operator decides after failure (keep pre-launch, defer or decline). Never force activation.
 
 ## Inputs
 

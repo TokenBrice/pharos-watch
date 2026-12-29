@@ -1,6 +1,8 @@
 ---
 name: operator-review-brief
-description: Write the plain-language decision card and local preview package the non-developer Operator rules on. Use for methodology, grade, listing, waiver, copy, UX or release decisions. Not for engineering calls or PR bodies.
+description: Draft an Operator card. Use for grades, policy, listings, waivers, UX, copy or releases. Not for engineering or PRs.
+metadata:
+  paths: "scripts/maintenance/curation-impact.ts"
 ---
 
 # Operator Review Brief
@@ -9,13 +11,7 @@ description: Write the plain-language decision card and local preview package th
 
 Use whenever work needs an Operator ruling: methodology, score or grade moves, listings, delistings, waivers, public copy, UX and explicit release approval. Other skills hand their domain questions here. Not for engineering, CI, test-budget or architecture calls, which go to cross-model review, nor for the PR engineering section.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** prepares evidence, impact tables and previews, recommends a default, records the ruling verbatim; in delegated work, the parent sends the card.
-- **Cross-model review:** settles every engineering question before the card is written, so the card asks only domain questions.
-- **Operator:** the stablecoin domain expert decides; they read no code. Silence is not approval for anything that ships.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Settle engineering by cross-model review first. Give the Operator evidence, previews and a default in plain language. The parent sends delegated cards. Record rulings verbatim. Silence never approves shipment.
 
 ## Mandatory Core
 

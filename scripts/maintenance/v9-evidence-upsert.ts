@@ -1,11 +1,18 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { V9EvidenceCauseScopeSchema, v9EvidenceCauseScopeKey } from "@shared/types/safety-score-v9-causes";
+import {
+  V9AttributedNegativeIncidentReviewSchema, V9IncidentReviewRetirementSchema,
+  V9ProviderIncidentReviewSchema, V9ReviewedIncidentSchema,
+} from "@shared/types/safety-score-v9-incidents";
+import { SafetyScoreV9MechanismReviewOverlaySchema } from "@shared/types/safety-score-v9-mechanism-overlays";
+import { V9EvidenceGapClassificationSchema, V9EvidenceCauseScopeSchema, v9EvidenceCauseScopeKey } from "@shared/types/safety-score-v9-causes";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
-import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   compileRegistry, emptyShard, evidenceKey, loadShards, rowsOf, TABLES, V9_ROOT,
   type Registry, type Row, type Shards,
@@ -19,10 +26,12 @@ const collections = {
 } as const satisfies Record<string, Registry>;
 type Collection = keyof typeof collections;
 const USAGE = `Usage: npm run v9:evidence -- --collection entries|incidents|negativeReviews|overlays
-  --input <row.json> [--dry-run | --apply] [--json]
-Supply one expanded row with inline evidence. Gap IDs are optional. Replace by
-research scope, incident ID, active negative review scope, or overlay asset.
-Dry-run is the default. After applying, rebuild generated inputs with npm run bootstrap:generated.`;
+  (--input <row.json> | --batch <rows.json>) [--dry-run | --apply [--rebuild]] [--json]
+  Or: --retire <reviewId> --input <retirement.json> [--apply [--rebuild]] [--json]
+  Or: show <coin> [--json] (agent:query coin <coin> --section v9)
+Supply expanded rows with inline evidence. Batches are ordered, nonempty JSON arrays.
+Gap IDs are optional. Retirement needs reviewedAt, reviewer and reason.
+Dry-run is the default. Rebuild refreshes only the evaluation build and its dependencies.`;
 
 function nextOrder(shards: Shards, field: string) {
   let next = 0;
@@ -81,22 +90,27 @@ function bindObservations(shards: Shards, asset: string, row: Row) {
   }
 }
 
-export function planEvidenceUpsert(collection: Collection, input: unknown, root = V9_ROOT) {
+function upsert(shards: Shards, collection: Collection, input: unknown) {
   const row = z.record(z.string(), z.unknown()).parse(input);
   if ("_order" in row || "retired" in row) throw new Error("Order and retirement are not upsert fields");
   const asset = collection === "negativeReviews" && row.assetId === undefined
     ? "global" : z.string().refine(isCanonicalStablecoinId).parse(row.assetId);
   if (asset === "global" && row.assetId !== undefined) throw new Error("Reserved asset name global");
   const name = collections[collection];
-  const shards = loadShards(name, root);
-  compileRegistry(name, shards);
-  const original = new Map([...shards].map(([key, shard]) => [key, JSON.stringify(shard)]));
   if (!shards.has(asset)) shards.set(asset, emptyShard(name));
   const rows = rowsOf(shards.get(asset)!, collection);
   const key = identity(collection, row);
   const index = rows.findIndex((item) => !item.retired && identity(collection, item) === key);
   const previous = rows[index];
   if (collection === "entries") row.id ??= previous?.id ?? evidenceKey("gap", key);
+  // Check even an intermediate row superseded by a later operation.
+  const schema = {
+    entries: V9EvidenceGapClassificationSchema,
+    incidents: V9ReviewedIncidentSchema,
+    negativeReviews: asset === "global" ? V9ProviderIncidentReviewSchema : V9AttributedNegativeIncidentReviewSchema,
+    overlays: SafetyScoreV9MechanismReviewOverlaySchema,
+  }[collection];
+  schema.parse(row);
   if (collection === "negativeReviews" && previous) {
     if (previous.reviewId !== row.reviewId) throw new Error("Preserve the existing reviewId for a scope replacement");
     const disclosed = z.array(z.object({ incidentKey: z.string() }));
@@ -108,7 +122,7 @@ export function planEvidenceUpsert(collection: Collection, input: unknown, root 
   if (collection === "entries" || collection === "negativeReviews") bindObservations(shards, asset, row);
   const updated = { _order: previous?._order ?? nextOrder(shards, collection), ...row };
   if (previous && stableJsonStringifyV1(previous) === stableJsonStringifyV1(updated)) {
-    return { asset, key, action: "unchanged", writes: [] };
+    return { asset, key, action: "unchanged" };
   }
   if (previous) rows[index] = updated;
   else rows.push(updated);
@@ -127,26 +141,138 @@ export function planEvidenceUpsert(collection: Collection, input: unknown, root 
       for (const shard of shards.values()) shard[table] = rowsOf(shard, table).filter((item) => !unused.has(String(item.id)));
     }
   }
+  return { asset, key, action: previous ? "replace" : "insert" };
+}
+
+function retire(shards: Shards, reviewId: string, input: unknown) {
+  const retirement = V9IncidentReviewRetirementSchema.parse(input);
+  for (const [asset, shard] of shards) {
+    const review = rowsOf(shard, "negativeReviews").find((row) => row.reviewId === reviewId);
+    if (!review) continue;
+    if (review.retired) throw new Error(`Already retired: ${reviewId}`);
+    review.retired = retirement;
+    return { asset, key: reviewId, action: "retire" };
+  }
+  throw new Error(`Unknown reviewId: ${reviewId}`);
+}
+
+function snapshot(directory: string) {
+  const digest = createHash("sha256");
+  const files = new Map<string, string>();
+  for (const file of readdirSync(directory).sort()) {
+    const path = join(directory, file);
+    const bytes = readFileSync(path, "utf8");
+    files.set(path, bytes);
+    digest.update(JSON.stringify([file, bytes]));
+  }
+  return { files, hash: digest.digest("hex") };
+}
+
+export function planEvidenceBatch(collection: Collection, inputs: unknown[], root = V9_ROOT, retireId?: string) {
+  if (!inputs.length) throw new Error("Empty evidence batch");
+  if (retireId !== undefined && (collection !== "negativeReviews" || inputs.length !== 1)) {
+    throw new Error("Retire one negative review at a time");
+  }
+  const name = collections[collection];
+  const directory = join(root, name);
+  const original = snapshot(directory);
+  const shards = loadShards(name, root);
   compileRegistry(name, shards);
-  const writes = [...shards].filter(([id, shard]) => JSON.stringify(shard) !== original.get(id))
-    .map(([id, shard]) => ({ path: join(root, name, id + ".json"), contents: JSON.stringify(shard, null, 2) + "\n" }));
-  return { asset, key, action: !writes.length ? "unchanged" : previous ? "replace" : "insert", writes };
+  const before = new Map([...shards].map(([id, shard]) => [id, JSON.stringify(shard)]));
+  const changes = inputs.map((input, index) => {
+    try {
+      return retireId === undefined ? upsert(shards, collection, input) : retire(shards, retireId, input);
+    } catch (cause) {
+      if (inputs.length === 1) throw cause;
+      throw new Error(`Batch row ${index + 1}: ${cause}`, { cause });
+    }
+  });
+  compileRegistry(name, shards);
+  const writes = [...shards].filter(([id, shard]) => JSON.stringify(shard) !== before.get(id))
+    .map(([id, shard]) => ({ path: join(directory, id + ".json"), contents: JSON.stringify(shard, null, 2) + "\n" }));
+
+  function apply() {
+    if (!writes.length) return;
+    // An exclusive staging directory serializes cooperating writers. Check the whole
+    // registry (including unchanged reference owners) before the first rename.
+    const staging = join(root, "." + name + ".staging");
+    mkdirSync(staging);
+    const published: string[] = [];
+    try {
+      const staged = writes.map(({ contents }, index) => {
+        const path = join(staging, String(index));
+        writeFileSync(path, contents, { flag: "wx" });
+        return path;
+      });
+      if (snapshot(directory).hash !== original.hash) throw new Error(`Stale plan: ${name} changed. Replan before applying.`);
+      for (const [index, file] of writes.entries()) {
+        renameSync(staged[index]!, file.path);
+        published.push(file.path);
+      }
+    } catch (error) {
+      for (const path of published.reverse()) {
+        const prior = original.files.get(path);
+        if (prior === undefined) rmSync(path);
+        else atomicWriteFileSync(path, prior);
+      }
+      throw error;
+    } finally {
+      rmSync(staging, { recursive: true });
+    }
+  }
+  return { changes, writes, apply };
+}
+
+export function planEvidenceUpsert(collection: Collection, input: unknown, root = V9_ROOT) {
+  const { changes, writes } = planEvidenceBatch(collection, [input], root);
+  return { ...changes[0]!, writes };
 }
 
 runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+  const argv = process.argv.slice(2);
+  if (argv[0] === "show") {
+    const { values, positionals } = parseStrictCliArgs(argv.slice(1), {
+      allowPositionals: true, options: { json: { type: "boolean" } },
+    });
+    if (writeCliHelpIfRequested(values, USAGE)) return;
+    const coin = positionals[0];
+    assertCliUsage(positionals.length === 1 && coin && isCanonicalStablecoinId(coin), "Expected show <coin>");
+    const query = join(import.meta.dirname, "agent-query.ts");
+    if (!existsSync(query)) throw new Error("Evidence lookup requires agent:query in this checkout");
+    execFileSync(process.execPath, ["--import", "tsx", query,
+      "coin", coin, "--section", "v9", ...(values.json ? ["--json"] : [])], { stdio: "inherit" });
+    return;
+  }
+  const { values } = parseStrictCliArgs(argv, {
     options: {
-      collection: { type: "string" }, input: { type: "string" }, json: { type: "boolean" },
+      collection: { type: "string" }, input: { type: "string" }, batch: { type: "string" },
+      retire: { type: "string" }, json: { type: "boolean" }, rebuild: { type: "boolean" },
       "dry-run": { type: "boolean" }, apply: { type: "boolean" },
     },
-    conflicts: [["dry-run", "apply"]],
+    conflicts: [["dry-run", "apply"], ["batch", "input"], ["batch", "retire"]],
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  const collection = z.enum(["entries", "negativeReviews", "incidents", "overlays"]).parse(values.collection);
-  const input = JSON.parse(readFileSync(requireCliString(values.input, "--input"), "utf8"));
-  const { writes, ...plan } = planEvidenceUpsert(collection, input);
-  if (values.apply) for (const file of writes) atomicWriteFileSync(file.path, file.contents);
-  const report = { ...plan, applied: values.apply === true, files: writes.map((file) => file.path) };
+  assertCliUsage(!values.rebuild || values.apply, "--rebuild requires --apply");
+  const retireId = typeof values.retire === "string" ? values.retire : undefined;
+  const collection = values.collection ?? (retireId ? "negativeReviews" : undefined);
+  assertCliUsage(typeof collection === "string" && Object.hasOwn(collections, collection), "Invalid --collection");
+  assertCliUsage(!retireId || collection === "negativeReviews", "--retire requires negativeReviews");
+  const file = requireCliString(values.input ?? values.batch, "--input or --batch");
+  const input = JSON.parse(readFileSync(file, "utf8"));
+  const rows = values.batch ? z.array(z.unknown()).min(1).parse(input) : [input];
+  const { changes, writes, apply } = planEvidenceBatch(collection as Collection, rows, V9_ROOT, retireId);
+  if (values.apply) apply();
+  if (values.rebuild) {
+    try {
+      execFileSync("npm", ["run", "--silent", "generate:safety-score-v9-evaluation-build"], {
+        stdio: ["ignore", 2, 2],
+      });
+    } catch (cause) {
+      throw new Error("Shards applied. Rebuild failed. Retry npm run generate:safety-score-v9-evaluation-build", { cause });
+    }
+  }
+  const report = { ...(values.batch ? { changes } : changes[0]), applied: values.apply === true,
+    rebuilt: values.rebuild === true, files: writes.map((file) => file.path) };
   console.log(values.json ? JSON.stringify(report) :
-    `${report.applied ? "Applied" : "Dry run"}: ${report.action} ${report.asset} (${writes.length} files)`);
+    `${report.applied ? "Applied" : "Dry run"}: ${changes.map(({ action, asset }) => action + " " + asset).join(", ")} (${writes.length} files)`);
 }, { label: "v9:evidence", usage: USAGE });

@@ -1,6 +1,8 @@
 ---
 name: issuer-questionnaire
-description: Draft a prioritized questionnaire for a collaborating stablecoin team. Use when public evidence cannot resolve key Pharos data or confidence gaps. Not for public-source research or coin-data edits.
+description: Draft issuer questions. Use for gaps public evidence cannot resolve. Not for research, outreach or edits.
+metadata:
+  paths: "shared/data/safety-score-v9/evidence-gap-classifications/*.json"
 ---
 
 Questions follow the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); read only those sections. This skill drafts outreach only: it never edits coin data, never contacts the issuer, and does not replace research Pharos can do from public sources.
@@ -15,13 +17,7 @@ Then read the score state that exists for the asset:
 - Unshipped coin blocked at admission: there is no card. Read `questions[]` in its receipt under `.github/artifacts/new-asset-evidence-packet/`; when none is committed, get the prospective receipt from the addition owner ([5j](../../../docs/process/adding-a-stablecoin.md#5j-safety-score-admission-receipt-new-asset-evidence-packet)) instead of writing one here.
 - `tokenized-fund` rows publish no letter grade ([Listing Classes](../../../docs/listing-policy.md#listing-classes)). Rank their questions by the fund panel’s gaps (holdings, NAV source, redemption terms, investor eligibility) and by what dependent stablecoins inherit, not by caps or the weakest pillar.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** drafts and ranks questions; never contacts the issuer or edits coin data.
-- **Cross-model review:** none.
-- **Operator:** decides whether and when the questionnaire is sent; issuer answers become facts only after independent re-verification.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Never contact issuers or edit data. The Operator chooses whether and when to send. Independently reverify all answers.
 
 ## Select Questions
 

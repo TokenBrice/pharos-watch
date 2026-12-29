@@ -1,6 +1,8 @@
 ---
 name: prod-incident-triage
-description: Triage production Worker, cron, API, D1 or Pages incidents with read-only evidence, runbook routing and containment versus escalation. Use for live symptoms or monitor alerts. Not for red CI gates or releases.
+description: Diagnose production incidents read-only. Use for live symptoms or alerts. Not for red CI or releases.
+metadata:
+  paths: ".github/workflows/production-canaries.yml, docs/runbooks/*.md"
 ---
 
 # Production Incident Triage
@@ -9,13 +11,7 @@ description: Triage production Worker, cron, API, D1 or Pages incidents with rea
 
 Use for an observed production symptom: stale or missing publications, failing or late cron jobs, API errors or latency, D1 pressure, Pages serving the wrong build, Telegram or digest delivery gaps, or an alert from an independent production monitor. Not for a red PR gate, nightly or deploy job ([CI failure triage](../pharos-ci-failure-triage/SKILL.md)), routine post-deploy acceptance ([release runner](../pharos-release-runner/SKILL.md)), cron topology changes ([worker cron change](../worker-cron-change/SKILL.md)) or D1 rollout and restore ([D1 migration rollout](../d1-migration-rollout/SKILL.md)).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** read-only diagnosis, evidence capture (delegated evidence collectors get a no-write brief), runbook routing and a proposed bounded fix; any code or data fix goes through the normal reviewed branch and release path.
-- **Cross-model review:** engineering root-cause memos and fixes to guards, lanes or monitors.
-- **Operator:** every production mutation (Worker or Pages rollback, lease or breaker reset, writer pause, D1 restore, secret rotation, cache purge, re-run of a deploy), any public notice or status copy, and holding or publishing reader-visible data. Ask with the brief below; an owning runbook step marked operator-only stays operator-only.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Keep collectors read-only and route fixes through reviewed releases. Cross-model review covers root-cause memos and guard, lane or monitor fixes. Use the brief for Operator approval of every production mutation (rollback, resets, writer pause, restore, secret rotation, purge or redeploy), public notice, status copy or hold/publication of reader-visible data. Respect operator-only steps.
 
 ## Mandatory Core
 

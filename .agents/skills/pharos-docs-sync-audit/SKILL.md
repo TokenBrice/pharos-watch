@@ -1,6 +1,8 @@
 ---
 name: pharos-docs-sync-audit
-description: Audit Pharos docs and agent guidance against source. Use for doc-sync or link failures, code changes, methodology, routing, skills and corpus audits. Not for changelogs or copy polish.
+description: Audit docs and agent guides against source. Use for sync, links, routing or skills. Not for changelogs or polish.
+metadata:
+  paths: "docs/**/*.md, docs/doc-ownership.json"
 ---
 
 # Pharos Docs Sync Audit
@@ -9,13 +11,7 @@ description: Audit Pharos docs and agent guidance against source. Use for doc-sy
 
 Use for source-backed docs verification/repair and agent guidance/skill routing. Not for prose polish without evidence, weekly changelog entries, or coin summaries. Code and checked runtime data are truth; existing docs are hypotheses. Semantic auditors do not repeat CI-owned mechanical checks.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** audits docs against source, fixes factual drift and maintains routing and skills.
-- **Cross-model review:** ADR and architecture memos and ownership-registry restructures.
-- **Operator:** methodology meaning and public-doc copy beyond factual sync.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Cross-model review covers ADRs, architecture memos and ownership restructures. The Operator owns methodology meaning and public wording beyond factual sync.
 
 ## Classify The Operation
 

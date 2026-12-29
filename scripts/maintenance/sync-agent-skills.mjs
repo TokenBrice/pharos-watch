@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 
+import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
 import { parse as parseYaml } from "yaml";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
@@ -13,7 +15,6 @@ export const SKILL_FRONTMATTER_KEYS = Object.freeze(["name", "description", "met
 export const SKILL_DESCRIPTION_MAX_CHARS = 220;
 export const SKILL_BODY_MAX_BYTES = 10 * 1024;
 export const SKILL_FOLDER_MAX_BYTES = 25 * 1024;
-export const SKILL_FOLDER_BYTE_ALLOWANCES = Object.freeze({ "stablecoin-pulse-report": 28 * 1024 });
 
 const isKebabCase = (/** @type {string} */ name) => /^[a-z0-9-]+$/.test(name) && !/^-|-$|--/.test(name);
 const DESCRIPTION_USE_PATTERN = /(?:^|[.;]\s+)Use\b/;
@@ -95,7 +96,8 @@ function checkFrontmatter(skillPath, skillName, violations) {
   if (metadata !== undefined && (!metadata || typeof metadata !== "object" || Array.isArray(metadata) || Object.values(metadata).some((v) => typeof v !== "string"))) {
     report("frontmatter metadata must be a mapping of string values");
   }
-  return typeof description === "string" ? description : null;
+  const paths = typeof metadata?.paths === "string" ? metadata.paths.trim().split(/[\n,]/).map((p) => p.trim()) : [];
+  return { description: typeof description === "string" ? description : null, paths };
 }
 
 /** @param {string} skillPath */
@@ -112,7 +114,7 @@ function skillFolderBytes(skillPath) {
   return total;
 }
 
-/** @typedef {{ id: string, description: string | null, bytes: { body: number, folder: number } }} SkillSummary */
+/** @typedef {{ id: string, description: string | null, paths: string[], bytes: { body: number, folder: number } }} SkillSummary */
 
 /** @param {string} [rootDir] */
 export function inspectAgentSkills(rootDir = process.cwd()) {
@@ -125,16 +127,26 @@ export function inspectAgentSkills(rootDir = process.cwd()) {
 
   /** @type {string[]} */ const canonicalSkills = [];
   /** @type {SkillSummary[]} */ const skills = [];
+  // Comma- or newline-separated globs preserve the Agent Skills string-only metadata contract.
+  // Load the index once, and only for repositories with path annotations.
+  /** @type {string[] | undefined} */ let tracked;
   for (const entry of canonicalEntries ?? []) {
     if (!entry.isDirectory) { violations.push(`${displayPath(resolvedRoot, entry.path)} must be a skill directory`); continue; }
     canonicalSkills.push(entry.name);
     checkCanonicalSymlinks(resolvedRoot, entry.path, violations);
-    const description = checkFrontmatter(entry.path, entry.name, violations);
+    const { description, paths } = checkFrontmatter(entry.path, entry.name, violations) ?? { description: null, paths: [] };
+    for (const pattern of paths) {
+      tracked ??= execFileSync("git", ["ls-files", "--cached", "-z"], {
+        cwd: resolvedRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
+      }).split("\0").filter(Boolean);
+      if (!pattern || isAbsolute(pattern) || pattern.split("/").includes("..") || !tracked.some(cachedGlobMatcher(pattern))) {
+        violations.push(`skill ${entry.name}: metadata.paths glob ${JSON.stringify(pattern)} matches no tracked file`);
+      }
+    }
     const body = lstatOrNull(join(entry.path, "SKILL.md"))?.size ?? 0, folder = skillFolderBytes(entry.path);
-    const folderLimit = SKILL_FOLDER_BYTE_ALLOWANCES[entry.name] ?? SKILL_FOLDER_MAX_BYTES;
     if (body > SKILL_BODY_MAX_BYTES) warnings.push(`skill ${entry.name}: SKILL.md is ${body} bytes (advisory limit ${SKILL_BODY_MAX_BYTES}); consider moving branch detail to references/`);
-    if (folder > folderLimit) warnings.push(`skill ${entry.name}: folder is ${folder} bytes excluding scripts/ (advisory limit ${folderLimit})`);
-    skills.push({ id: entry.name, description, bytes: { body, folder } });
+    if (folder > SKILL_FOLDER_MAX_BYTES) warnings.push(`skill ${entry.name}: folder is ${folder} bytes excluding scripts/ (advisory limit ${SKILL_FOLDER_MAX_BYTES})`);
+    skills.push({ id: entry.name, description, paths, bytes: { body, folder } });
   }
 
   const claudeResolved = realPathOrNull(join(resolvedRoot, ".claude/skills"));

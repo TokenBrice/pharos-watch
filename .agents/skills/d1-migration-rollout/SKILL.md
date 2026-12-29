@@ -1,6 +1,8 @@
 ---
 name: d1-migration-rollout
-description: Author reviewed DML, squash the baseline, run destructive cleanup, and deploy or roll back Pharos D1 migrations. Use for D1 rollout sequencing and recovery. Not for routine read-only D1 queries.
+description: Plan D1 rollout and recovery. Use for DML, squash, cleanup, deploy or rollback. Not for routine reads.
+metadata:
+  paths: "worker/migrations/*.sql"
 ---
 
 # D1 Migration Rollout
@@ -9,13 +11,7 @@ description: Author reviewed DML, squash the baseline, run destructive cleanup, 
 
 Use for reviewed row-mutating DML, baseline squash, destructive cleanup, and production migration deploy or rollback. A routine additive migration needs only `npm run agent:route -- --file worker/migrations/<file>`: the router already returns the authoring rules and checks, so load this skill for one only when it ships with a rollout. Not for database queries or schema reads.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** authors migrations, rehearsals and evidence; touches remote D1 only with explicit authorization.
-- **Cross-model review:** reviewed DML, baseline-squash and destructive-cleanup plans.
-- **Operator:** authorizes production migration deploys, destructive cleanup, rollback and D1 restore.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Remote D1 needs explicit authorization. The Operator authorizes production deploys, destructive cleanup, rollback and restore. Require cross-model review of reviewed DML, squash and destructive cleanup plans.
 
 ## Classify The Operation
 

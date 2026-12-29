@@ -1,6 +1,8 @@
 ---
 name: stablecoin-identity-contracts
-description: Verify CoinGecko and DefiLlama IDs, find chain coverage gaps, or populate verified contracts on request. Use for geckoId, llamaId and deployment audits. Not for runtime admission or chain support.
+description: Verify CoinGecko, DefiLlama and contract IDs. Use for identity or chain audits. Not for admission or chain support.
+metadata:
+  paths: "shared/data/stablecoins/coins/*.json"
 ---
 
 # Stablecoin Identity And Contracts
@@ -11,13 +13,7 @@ Not for the price and supply admission proof ([stablecoin-runtime-price-marketca
 
 For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** verifies identities and deployments and populates verified contracts on request.
-- **Cross-model review:** catalog-ownership and collision-rule changes.
-- **Operator:** identity conflicts that change which asset a listing denotes.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Populate verified contracts only on request. The Operator decides conflicts affecting listing identity. Cross-model review covers catalog ownership and collision rules.
 
 ## Order In An Addition
 

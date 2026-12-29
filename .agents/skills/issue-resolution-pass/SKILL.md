@@ -1,6 +1,8 @@
 ---
 name: issue-resolution-pass
-description: Triage open GitHub issues, settle owner decisions and write an issue-resolution plan, then stop. Use for issue clearance passes or the due follow-up sweep. Not for executing the plan or single fixes.
+description: Triage GitHub issues and draft a plan. Use for clearance or due sweeps. Not for execution or single fixes.
+metadata:
+  paths: "scripts/maintenance/ops-due-sweep.ts"
 ---
 
 # Issue Resolution Pass
@@ -9,13 +11,7 @@ description: Triage open GitHub issues, settle owner decisions and write an issu
 
 Use for a clearance pass over the open backlog or the sweep of due `ops:followup`, `ops:calendar` and `ops:upstream-wait` issues. Not for executing a plan (the owner starts that separately), one bounded fix (root [AGENTS.md](../../../AGENTS.md)), a failed gate ([CI failure triage](../pharos-ci-failure-triage/SKILL.md)) or a release ([release runner](../pharos-release-runner/SKILL.md)).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** inventories, verifies, triages and writes the plan; the sweep closes or re-dates only due follow-ups.
-- **Cross-model review:** every `class: engineering` row of the [decision table](references/triage-schema.md#decision-table), reviewer model recorded; never asked of the Operator.
-- **Operator:** every `class: domain` row, asked through the plan's Operator Brief; execution starts only on their separate instruction.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Only close or re-date due follow-ups in sweeps. Record reviewer models and cross-model verdicts for every engineering [decision](references/triage-schema.md#decision-table). Ask the Operator only about domain rows, all via the brief. Execute only on separate instruction.
 
 ## Classify The Operation
 

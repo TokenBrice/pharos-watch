@@ -1,6 +1,8 @@
 ---
 name: frontend-visual-qa
-description: Verify UI, CSS and layout changes with a local export preview, light/dark 390/768/1280px contact sheets and before/after captures. Use for any visible frontend change. Not for live production smoke or copy review.
+description: Check layout and capture before/after screenshots. Use for visible UI or CSS changes. Not for live smoke or copy.
+metadata:
+  paths: "src/**/*.tsx, src/**/*.css"
 ---
 
 # Frontend Visual QA
@@ -9,13 +11,7 @@ description: Verify UI, CSS and layout changes with a local export preview, ligh
 
 Use after any change that can move pixels: components, CSS and tokens, layout, charts, page shells, responsive behaviour or a route's data presentation. Not for live deployment acceptance ([release runner](../pharos-release-runner/SKILL.md)), a failed `pages-artifact` lane ([CI failure triage](../pharos-ci-failure-triage/SKILL.md)) or wording decisions, which belong to [Pharos Editorial Style](../../../docs/editorial-style.md#registers-by-surface).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** builds previews, captures sheets, fixes regressions it introduced (overflow, contrast, touch targets, broken charts) and reruns until clean.
-- **Cross-model review:** none by default; a shared design-system or token refactor gets an independent diff review.
-- **Operator:** owns UX posture, layout and any reader-visible change; they approve from screenshots, never from a diff.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Fix regressions you introduce and retest. Get independent cross-model diff review of shared design-system or token refactors. The Operator approves UX, layout and all visible changes from screenshots.
 
 ## Mandatory Core
 

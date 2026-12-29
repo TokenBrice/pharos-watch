@@ -1,6 +1,8 @@
 ---
 name: supply-plan-authoring
-description: Author or repair reviewed on-chain supply plans, native-stock preferences, and dated perimeter changes under ADR-8. Use when a coin needs a complete native roster or cutover. Not for price sources.
+description: Author ADR-8 supply plans. Use for on-chain rosters, native stock or perimeter cutovers. Not for price sources.
+metadata:
+  paths: "shared/lib/onchain-supply-probe.ts"
 ---
 
 # Supply Plan Authoring
@@ -18,13 +20,7 @@ Not for:
 - Renewing carries, re-baselines or omitted-chain exclusions: [review-registry-renewal](../review-registry-renewal/SKILL.md).
 - Pre-launch, quarantined, frozen or delisted rows: only active rows enter supply producers ([lifecycle policy](../../../docs/listing-policy.md#lifecycle-policy)).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** authors reviewed supply plans with pin-capable reads inside ADR-8 paths.
-- **Cross-model review:** new reader code, `marketWide` perimeter entries and guard changes.
-- **Operator:** perimeter changes that move supply, market cap or grades on the site.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Use pin-capable reads in ADR-8 paths. Cross-model review covers new readers, `marketWide` entries and guard changes. The Operator approves perimeter changes affecting displayed supply, market cap or grades.
 
 ## Classify The Operation
 
