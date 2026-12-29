@@ -6,6 +6,7 @@ import { throwIfAborted } from "./abort";
 import { getCaches } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { parseProjectorWatermark, tapeProjectorCursorKey } from "./tape-event-store";
+import { TAPE_PROJECTOR_JOBS, type TapeCanarySourceClock } from "./tape-projectors/registry";
 import { degradedResult, failedResult, okResult, skippedResult, unavailableResult } from "./canary-check-results";
 
 /**
@@ -17,41 +18,12 @@ import { degradedResult, failedResult, okResult, skippedResult, unavailableResul
  */
 const TAPE_LAG_BUDGET_MULTIPLIER = 3;
 
-interface TapeClassSource {
-  eventClass: string;
-  sourceMaxAgeSec: number;
-}
-
-const TAPE_CLASS_SOURCES: readonly TapeClassSource[] = [
-  {
-    eventClass: "psi.band_changed",
-    sourceMaxAgeSec: CRON_INTERVALS["stability-index"] * 2,
-  },
-  {
-    eventClass: "dews.escalated",
-    sourceMaxAgeSec: CRON_INTERVALS["compute-dews"] * 2,
-  },
-  {
-    eventClass: "dews.deescalated",
-    sourceMaxAgeSec: CRON_INTERVALS["compute-dews"] * 2,
-  },
-  {
-    eventClass: "score.upgraded",
-    sourceMaxAgeSec: CRON_INTERVALS["snapshot-safety-grade-history"] * 2,
-  },
-  {
-    eventClass: "score.downgraded",
-    sourceMaxAgeSec: CRON_INTERVALS["snapshot-safety-grade-history"] * 2,
-  },
-  {
-    eventClass: "yield.warning_emitted",
-    sourceMaxAgeSec: CRON_INTERVALS["sync-yield-data"] * 2,
-  },
-  {
-    eventClass: "yield.pys_dropped",
-    sourceMaxAgeSec: CRON_INTERVALS["sync-yield-data"] * 2,
-  },
-] as const;
+const TAPE_CLASS_SOURCES = TAPE_PROJECTOR_JOBS.flatMap((job) =>
+  (job.canarySources ?? []).map((source) => ({
+    ...source,
+    sourceMaxAgeSec: CRON_INTERVALS[source.sourceCron] * 2,
+  })),
+);
 
 // Match SAFETY_SCORE_HISTORY_TAPE_SOURCE_SQL when selecting legacy rows.
 const UNMIRRORED_SCORE_ROW_SQL = `legacy.prev_grade IS NOT NULL AND NOT EXISTS (
@@ -77,27 +49,16 @@ const SOURCE_CLOCK_SQL = `SELECT /* pharos:canary:tape-class-liveness */
   (SELECT MAX(recorded_at) FROM yield_history WHERE is_best = 1) AS yield_history_at,
   (SELECT MAX(created_at) FROM yield_source_decisions) AS yield_decisions_at`;
 
-function oldestUnprojectedScoreSql(cursorParameter: string): string {
-  // Legacy-only rows have a UTC day bucket but no write clock. Give the entire
-  // recorded day before starting the lag timer, and prefer V2 for mirrored rows.
-  return `SELECT MIN(clock) FROM (
+// Legacy-only rows have a UTC day bucket but no write clock. Give the entire
+// recorded day before starting the lag timer, and prefer V2 for mirrored rows.
+const OLDEST_UNPROJECTED_SCORE_SQL = `SELECT MIN(clock) FROM (
     SELECT MIN(legacy.recorded_at) - MIN(legacy.recorded_at) % ${DAY_SECONDS} + ${DAY_SECONDS} AS clock
       FROM safety_grade_history legacy
-     WHERE legacy.recorded_at > ${cursorParameter} AND ${UNMIRRORED_SCORE_ROW_SQL}
+     WHERE legacy.recorded_at > ? AND ${UNMIRRORED_SCORE_ROW_SQL}
     UNION ALL
     SELECT MIN(created_at) AS clock FROM safety_score_history_v2
-      WHERE transition_kind = 'organic-grade-change' AND prev_grade IS NOT NULL AND recorded_at > ${cursorParameter}
+      WHERE transition_kind = 'organic-grade-change' AND prev_grade IS NOT NULL AND recorded_at > ?
   )`;
-}
-
-const UNPROJECTED_CLOCK_SQL = `SELECT /* pharos:canary:tape-oldest-unprojected */
-  (SELECT MIN(stored_at) FROM stability_index_samples WHERE stored_at > ?1) AS "psi.band_changed",
-  (SELECT MIN(computed_at) FROM stress_signals ${DEWS_PUBLICATION_JOIN} WHERE computed_at > ?2) AS "dews.escalated",
-  (SELECT MIN(computed_at) FROM stress_signals ${DEWS_PUBLICATION_JOIN} WHERE computed_at > ?3) AS "dews.deescalated",
-  (${oldestUnprojectedScoreSql("?4")}) AS "score.upgraded",
-  (${oldestUnprojectedScoreSql("?5")}) AS "score.downgraded",
-  (SELECT MIN(recorded_at) FROM yield_history WHERE is_best = 1 AND recorded_at > ?6) AS "yield.warning_emitted",
-  (SELECT MIN(created_at) FROM yield_source_decisions WHERE created_at > ?7) AS "yield.pys_dropped"`;
 
 interface TapeSourceClocksRow {
   psi_at: number | null;
@@ -114,18 +75,42 @@ function maxClock(left: number | null, right: number | null): number | null {
   return Math.max(left, right);
 }
 
-function sourceClockFor(eventClass: string, row: TapeSourceClocksRow): number | null {
-  switch (eventClass) {
-    case "psi.band_changed": return row.psi_at;
-    case "dews.escalated":
-    case "dews.deescalated": return row.dews_at;
-    case "score.upgraded":
-    case "score.downgraded": return maxClock(row.score_legacy_at, row.score_v2_at);
-    case "yield.warning_emitted": return row.yield_history_at;
-    case "yield.pys_dropped": return row.yield_decisions_at;
-    default: return null;
-  }
-}
+const TAPE_CANARY_CLOCK_HANDLERS: Record<TapeCanarySourceClock, {
+  readSourceMax: (row: TapeSourceClocksRow) => number | null;
+  unprojectedSql: string;
+  bindCount: 1 | 2;
+}> = {
+  psi: {
+    readSourceMax: (row) => row.psi_at,
+    unprojectedSql: "SELECT MIN(stored_at) FROM stability_index_samples WHERE stored_at > ?",
+    bindCount: 1,
+  },
+  dews: {
+    readSourceMax: (row) => row.dews_at,
+    unprojectedSql: `SELECT MIN(computed_at) FROM stress_signals ${DEWS_PUBLICATION_JOIN} WHERE computed_at > ?`,
+    bindCount: 1,
+  },
+  score: {
+    readSourceMax: (row) => maxClock(row.score_legacy_at, row.score_v2_at),
+    unprojectedSql: OLDEST_UNPROJECTED_SCORE_SQL,
+    bindCount: 2,
+  },
+  yield_history: {
+    readSourceMax: (row) => row.yield_history_at,
+    unprojectedSql: "SELECT MIN(recorded_at) FROM yield_history WHERE is_best = 1 AND recorded_at > ?",
+    bindCount: 1,
+  },
+  yield_decisions: {
+    readSourceMax: (row) => row.yield_decisions_at,
+    unprojectedSql: "SELECT MIN(created_at) FROM yield_source_decisions WHERE created_at > ?",
+    bindCount: 1,
+  },
+};
+
+const UNPROJECTED_CLOCK_SQL = `SELECT /* pharos:canary:tape-oldest-unprojected */
+${TAPE_CLASS_SOURCES.map((source) =>
+  `  (${TAPE_CANARY_CLOCK_HANDLERS[source.clock].unprojectedSql}) AS "${source.eventClass}"`,
+).join(",\n")}`;
 
 export async function checkTapeClassLiveness(
   db: D1Database,
@@ -148,7 +133,7 @@ export async function checkTapeClassLiveness(
     const allowedFutureSkewSec = ZEPHYR_MAX_FUTURE_SKEW_SEC + STATUS_ALLOWED_FUTURE_SKEW_SEC;
     const lagBudgetSec = CRON_INTERVALS["project-tape"] * TAPE_LAG_BUDGET_MULTIPLIER;
     const sourceStates = TAPE_CLASS_SOURCES.map((source) => {
-      const sourceMax = sourceClockFor(source.eventClass, clockRow);
+      const sourceMax = TAPE_CANARY_CLOCK_HANDLERS[source.clock].readSourceMax(clockRow);
       const cursor = parseProjectorWatermark(
         cursorRows.get(tapeProjectorCursorKey(source.eventClass))?.value,
       );
@@ -171,10 +156,14 @@ export async function checkTapeClassLiveness(
     const needsUnprojectedClock = sourceStates.some((entry) =>
       entry.evaluated && entry.sourceMax != null && entry.cursor < entry.sourceMax,
     );
+    const unprojectedBinds = sourceStates.flatMap((entry, index) => {
+      const { bindCount } = TAPE_CANARY_CLOCK_HANDLERS[TAPE_CLASS_SOURCES[index]!.clock];
+      return bindCount === 2 ? [entry.cursor, entry.cursor] : [entry.cursor];
+    });
     const unprojectedClocks = needsUnprojectedClock
       ? await runWithOverloadRetry(() =>
         db.prepare(UNPROJECTED_CLOCK_SQL)
-          .bind(...sourceStates.map((entry) => entry.cursor))
+          .bind(...unprojectedBinds)
           .first<Record<string, number | null>>(),
       )
       : null;

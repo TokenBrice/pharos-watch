@@ -9,7 +9,8 @@
 import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 
-import { buildTapeEventId, parseDateStringToEpochSec, truncateSummary } from "../tape-event-helpers";
+import { parseDateStringToEpochSec, truncateSummary } from "../tape-event-helpers";
+import { makeTapeEvent } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import { projectStaticCatalogEntries, type ProjectorOptions, type ProjectorResult } from "./types";
 
@@ -19,31 +20,18 @@ interface DatedFrozenCoin {
 }
 
 function buildEvent({ coin, tsSec }: DatedFrozenCoin): TapeEventInsert {
-  const tsMs = tsSec * 1000;
-  const transition = "opened";
-  const type = "lifecycle.tracked.frozen";
-  const sourceRowId = coin.id;
   const epitaph = coin.obituary?.epitaph?.trim();
   const summary = epitaph && epitaph.length > 0
     ? truncateSummary(epitaph)
     : `${coin.symbol} entered the frozen archive lifecycle phase.`;
 
-  return {
-    eventId: buildTapeEventId({
-      tsMs,
-      type,
-      sourceTable: "stablecoins:frozen",
-      sourceRowId,
-      transition,
-    }),
-    type,
+  return makeTapeEvent({
+    type: "lifecycle.tracked.frozen",
     severity: "notice",
-    ts: tsMs,
-    endsAt: null,
+    ts: tsSec * 1000,
     coinId: coin.id,
     issuerId: null,
     pegCurrency: coin.flags.pegCurrency,
-    chain: null,
     title: `${coin.symbol} frozen`,
     summary,
     payload: {
@@ -55,11 +43,10 @@ function buildEvent({ coin, tsSec }: DatedFrozenCoin): TapeEventInsert {
       sourceLabel: coin.obituary?.sourceLabel ?? null,
     },
     sourceTable: "stablecoins:frozen",
-    sourceRowId,
-    transition,
+    sourceRowId: coin.id,
+    transition: "opened",
     sourceUrl: `/stablecoin/${encodeURIComponent(coin.id)}/`,
-    methodologyVersion: null,
-  };
+  });
 }
 
 export async function projectLifecycleFrozen(

@@ -22,7 +22,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
  */
 import { errorResponse, jsonResponse } from "../../src/lib/api-response";
 import { runAdminJob } from "../../src/lib/admin-job";
-import { TAPE_PROJECTOR_JOBS } from "../../src/lib/tape-projectors/registry";
+import { resolveTapeBackfillJobs } from "../../src/lib/tape-projectors/registry";
 import type { Projector, ProjectorOptions } from "../../src/lib/tape-projectors/types";
 import { PSI_SAMPLE_PROJECTION_SQL, PSI_DAILY_HAS_REPAIR_SQL, projectPsiSample } from "../../src/lib/psi-sample-projection";
 import { PSI_CONDITION_BAND_VALUES } from "@shared/types/stability-constants";
@@ -146,14 +146,9 @@ export async function handleBackfillTape({
   return runAdminJob({ request, url, parseBody: true }, async ({ body }) => {
     const requestedClasses = readRepeatable(url, "class");
 
-    const allowedNames = new Set(TAPE_PROJECTOR_JOBS.map((job) => job.name));
-    const selectedJobs =
-      requestedClasses.length === 0
-        ? TAPE_PROJECTOR_JOBS
-        : TAPE_PROJECTOR_JOBS.filter((job) => requestedClasses.includes(job.name));
+    const { jobs: selectedJobs, unknown } = resolveTapeBackfillJobs(requestedClasses);
 
     if (requestedClasses.length > 0) {
-      const unknown = requestedClasses.filter((name) => !allowedNames.has(name));
       if (unknown.length > 0) {
         return errorResponse(400, `Unknown class(es): ${unknown.join(", ")}`);
       }
@@ -208,7 +203,11 @@ export async function handleBackfillTape({
           ? await reconcilePsiRepairs(db, job.run, { ...options, since, until })
           : await job.run(db, options);
         if ("pendingReason" in result) pendingReason = result.pendingReason;
-        perClass[job.name] = result.projected;
+        if ("perClass" in result && result.perClass) {
+          Object.assign(perClass, result.perClass);
+        } else {
+          perClass[job.name] = result.projected;
+        }
         total += result.projected;
       } catch (err) {
         const message = toErrorMessage(err);

@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
+  fetchLatestPerCoinBefore,
   filterUnprojectedTapeEvents,
   insertTapeEvents,
+  makeTapeEvent,
+  prepareInsertIfAbsentTapeEvent,
   queryTapeEvents,
+  retractSuppressedClaims,
 } from "../tape-event-store";
+import { prepareMintBurnFlowInsert } from "../tape-projectors/mint-burn";
 import { mapTapeEventRow, parseDateStringToEpochSec } from "../tape-event-helpers";
 import type { TapeEventInsert } from "../tape-event-types";
 
@@ -42,23 +47,25 @@ describe("Tape large-flow claim guard", () => {
   it("rejects stale or ineligible snapshots, updates only presentation, and never revives a suppressed claim", async () => {
     const { db, sqlite } = fixtures.open();
     const count = () => (sqlite.prepare("SELECT COUNT(*) AS n FROM tape_events").get() as { n: number }).n;
-    await insertTapeEvents(db, [flow(20_000_000)]);
+    await insertTapeEvents(db, [flow(20_000_000)], { prepareStatement: prepareMintBurnFlowInsert });
     expect(count()).toBe(0);
     seedSource(sqlite, 20_000_000);
-    await insertTapeEvents(db, [flow(30_000_000)]);
+    await insertTapeEvents(db, [flow(30_000_000)], { prepareStatement: prepareMintBurnFlowInsert });
     expect(count()).toBe(0);
-    await insertTapeEvents(db, [flow(20_000_000)]);
+    await insertTapeEvents(db, [flow(20_000_000)], { prepareStatement: prepareMintBurnFlowInsert });
     const first = sqlite.prepare("SELECT * FROM tape_events").get()!;
 
     sqlite.prepare("UPDATE mint_burn_events SET amount_usd = 30000000").run();
-    await insertTapeEvents(db, [{ ...flow(30_000_000), eventId: "other", ts: 9_999 }]);
+    await insertTapeEvents(db, [{ ...flow(30_000_000), eventId: "other", ts: 9_999 }], {
+      prepareStatement: prepareMintBurnFlowInsert,
+    });
     expect(sqlite.prepare("SELECT * FROM tape_events").get()).toEqual({
       ...first, title: "flow 30000000", payload_json: expect.stringContaining("30000000"),
     });
 
     sqlite.prepare("UPDATE tape_events SET suppressed_at = 1, suppression_reason = 'flow-claim-retracted'").run();
     sqlite.prepare("UPDATE mint_burn_events SET amount_usd = 40000000").run();
-    await insertTapeEvents(db, [flow(40_000_000)]);
+    await insertTapeEvents(db, [flow(40_000_000)], { prepareStatement: prepareMintBurnFlowInsert });
     expect(sqlite.prepare("SELECT title, suppressed_at FROM tape_events").get())
       .toEqual({ title: "flow 30000000", suppressed_at: 1 });
   });
@@ -72,14 +79,17 @@ describe("Tape event source-key conflicts", () => {
       ...event("7:200"), type: "depeg.peak_worsened", sourceTable: "depeg_events", transition: "updated",
     };
     const ordinary = event("correctable");
-    await insertTapeEvents(db, [peak, ordinary]);
+    await insertTapeEvents(db, [peak], { prepareStatement: prepareInsertIfAbsentTapeEvent });
+    await insertTapeEvents(db, [ordinary]);
     const first = sqlite.prepare("SELECT * FROM tape_events WHERE source_row_id = '7:200'").get()!;
 
     vi.mocked(Date.now).mockReturnValue(1_700_000_060_000);
     await insertTapeEvents(db, [
       { ...peak, eventId: "retried-peak", ts: 61_000 },
-      { ...ordinary, eventId: "corrected-event", title: "corrected", ts: 61_000 },
       { ...peak, sourceRowId: "7:300", eventId: "larger-peak", ts: 61_000 },
+    ], { prepareStatement: prepareInsertIfAbsentTapeEvent });
+    await insertTapeEvents(db, [
+      { ...ordinary, eventId: "corrected-event", title: "corrected", ts: 61_000 },
     ]);
     expect(sqlite.prepare("SELECT * FROM tape_events WHERE event_id = ?").get(peak.eventId)).toEqual(first);
     expect(sqlite.prepare("SELECT * FROM tape_events WHERE event_id = 'retried-peak'").get()).toBeUndefined();
@@ -190,4 +200,86 @@ describe("Tape event read boundary", () => {
       expect(result.total).toBe(2);
     },
   );
+});
+
+describe("Tape store shared projector primitives", () => {
+  it("builds deterministic TapeEventInsert records with derived or explicit issuerId", () => {
+    const derived = makeTapeEvent({
+      type: "score.upgraded",
+      severity: "info",
+      ts: 1_700_000_000_000,
+      coinId: "usdc-circle",
+      title: "USDC upgraded",
+      summary: "Upgraded",
+      payload: { prevGrade: "B", newGrade: "A" },
+      sourceTable: "safety_grade_history",
+      sourceRowId: "usdc-circle:1700000000",
+      transition: "updated",
+    });
+    expect(derived).toMatchObject({
+      issuerId: "circle",
+      endsAt: null,
+      pegCurrency: null,
+      chain: null,
+      sourceUrl: null,
+      methodologyVersion: null,
+    });
+    expect(derived.eventId).toMatch(/^1700000000000-score\.upgraded-[0-9a-f]{8}$/);
+
+    const explicitNull = makeTapeEvent({
+      type: "freeze.blocked",
+      severity: "warning",
+      ts: 1_700_000_000_000,
+      coinId: "usdc-circle",
+      issuerId: null,
+      title: "USDC frozen",
+      summary: "Frozen",
+      payload: {},
+      sourceTable: "blacklist_events",
+      sourceRowId: "be-1",
+      transition: "opened",
+    });
+    expect(explicitNull.issuerId).toBeNull();
+  });
+
+  it("seeks latest rows per coin before watermark and honors dryRun in retractSuppressedClaims", async () => {
+    const { db, sqlite } = fixtures.open();
+    sqlite.prepare("INSERT INTO stress_signals (stablecoin_id, computed_at, score, band, signals_json) VALUES (?, ?, ?, ?, '{}')")
+      .run("usdc-circle", 100, 10, "CALM");
+    sqlite.prepare("INSERT INTO stress_signals (stablecoin_id, computed_at, score, band, signals_json) VALUES (?, ?, ?, ?, '{}')")
+      .run("usdc-circle", 200, 35, "WATCH");
+    sqlite.prepare("INSERT INTO stress_signals (stablecoin_id, computed_at, score, band, signals_json) VALUES (?, ?, ?, ?, '{}')")
+      .run("usdc-circle", 300, 50, "ALERT");
+
+    const latest = await fetchLatestPerCoinBefore<{ stablecoin_id: string; computed_at: number; band: string }>(db, {
+      coinIds: ["usdc-circle", "usdc-circle", "missing-coin"],
+      since: 250,
+      buildSql: (requestedValuesSql) =>
+        `WITH requested(stablecoin_id) AS (VALUES ${requestedValuesSql})
+         SELECT s.stablecoin_id, s.computed_at, s.band
+           FROM requested
+           JOIN stress_signals s ON s.rowid = (
+             SELECT c.rowid FROM stress_signals c
+              WHERE c.stablecoin_id = requested.stablecoin_id AND c.computed_at <= ?
+              ORDER BY c.computed_at DESC LIMIT 1
+           )`,
+    });
+    expect(latest.size).toBe(1);
+    expect(latest.get("usdc-circle")).toEqual({ stablecoin_id: "usdc-circle", computed_at: 200, band: "WATCH" });
+
+    await insertTapeEvents(db, [event("retract-1")]);
+    const retract = (dryRun: boolean) => retractSuppressedClaims(db, {
+      rows: ["retract-1"],
+      dryRun,
+      prepareStatement: (targetDb, rowId, nowSec) =>
+        targetDb.prepare("UPDATE tape_events SET suppressed_at = ?, suppression_reason = 'retracted' WHERE source_row_id = ?")
+          .bind(nowSec, rowId),
+    });
+    expect(await retract(true)).toBe(0);
+    expect(sqlite.prepare("SELECT suppressed_at FROM tape_events WHERE source_row_id = 'retract-1'").get())
+      .toEqual({ suppressed_at: null });
+    expect(await retract(false)).toBe(1);
+    expect(sqlite.prepare("SELECT suppression_reason FROM tape_events WHERE source_row_id = 'retract-1'").get())
+      .toEqual({ suppression_reason: "retracted" });
+  });
 });

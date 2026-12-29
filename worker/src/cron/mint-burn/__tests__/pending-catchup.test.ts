@@ -53,7 +53,7 @@ function input(): Parameters<typeof runPhase>[0] {
     chainContexts: new Map([["synthetic", { chainHead: 2_592_000, rpcEndpoints: [endpoint],
       endpointHeads: new Map(), chainTimestampCache: new Map(), txContextCache: new Map() }]]),
     priceContext: { priceObservations: new Map(), priceHistory: new Map() }, lastBlocksAfterRun: new Map(),
-    pendingCursorUpdates: new Map(), pendingScanCoverage: new Map(), maxScanRange: 50_000,
+    pendingCursorDecisions: new Map(), maxScanRange: 50_000,
     criticalConfigBudgetLimit: 60, criticalBridgeConfigBudgetLimit: 150, extendedConfigBudgetLimit: 25,
     affectedHours: new Map(),
   };
@@ -173,8 +173,11 @@ describe("pending-admission catch-up budget", () => {
     expect(args.budget.count).toBe(53);
     expect(result.criticalContractsSatisfied).toBe(1);
     expect(result.criticalContractsUnsatisfied).toBe(0);
-    expect(args.pendingCursorUpdates.get(configKey(pending))).toBe(160_000);
-    expect(args.pendingScanCoverage?.get(configKey(pending))?.toBlock).toBe(160_000);
+    expect(args.pendingCursorDecisions.get(configKey(pending))).toMatchObject({
+      kind: "certified-range",
+      toBlock: 160_000,
+      scanCoverage: { toBlock: 160_000 },
+    });
   });
 
   it("handles admitted-exhausted allowance, deadline boundaries, extended cap, and pending head prep", async () => {
@@ -188,7 +191,7 @@ describe("pending-admission catch-up budget", () => {
     a2.reportProgress = async (p) => { if (p.metadata?.configKey === configKey(admitted)) vi.setSystemTime((NOW + 330) * 1000); };
     const r2 = await runPhase(a2);
     expect(r2.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "runtime-budget-exhausted" });
-    expect([r2.runtimeBudgetHit, r2.criticalContractsUnsatisfied, a2.pendingCursorUpdates.get(configKey(admitted))]).toEqual([true, 0, 50_000]);
+    expect([r2.runtimeBudgetHit, r2.criticalContractsUnsatisfied, a2.pendingCursorDecisions.get(configKey(admitted))?.toBlock]).toEqual([true, 0, 50_000]);
     expect(a2.preparePendingConfigs).not.toHaveBeenCalled();
 
     vi.setSystemTime(NOW * 1000); vi.mocked(syncWithRetries).mockClear();
@@ -196,12 +199,12 @@ describe("pending-admission catch-up budget", () => {
     a3.preparePendingConfigs = async (_b, d) => { expect(d).toBe((NOW + 360) * 1000); vi.setSystemTime(d); };
     const r3 = await runPhase(a3);
     expect(r3.configBreakdown[1]).toMatchObject({ attempted: false, skippedReason: "runtime-budget-exhausted" });
-    expect([vi.mocked(syncWithRetries).mock.calls.length, a3.pendingCursorUpdates.get(configKey(admitted)), r3.criticalContractsUnsatisfied]).toEqual([1, 50_000, 0]);
+    expect([vi.mocked(syncWithRetries).mock.calls.length, a3.pendingCursorDecisions.get(configKey(admitted))?.toBlock, r3.criticalContractsUnsatisfied]).toEqual([1, 50_000, 0]);
 
     vi.setSystemTime(NOW * 1000);
     const a4 = input(); a4.configs = [{ ...pending, tier: "extended" }]; a4.lane = "extended";
     expect((await runPhase(a4)).configBreakdown[0]).toMatchObject({ requestBudgetLimit: 25, requestBudgetUsed: 13 });
-    expect([a4.pendingCursorUpdates.get(configKey(pending)), a4.budget.count]).toEqual([40_000, 14]);
+    expect([a4.pendingCursorDecisions.get(configKey(pending))?.toBlock, a4.budget.count]).toEqual([40_000, 14]);
 
     order.length = 0;
     const a5 = input(), remote = { ...pending, chain: { ...pending.chain, chainId: "pending-synthetic" } };
@@ -220,7 +223,7 @@ describe("pending-admission catch-up budget", () => {
     const result = await runPhase(args);
     expect(vi.mocked(syncWithRetries).mock.calls.map(([s]) => s.key)).toEqual((expired ? roster.slice(0, 3) : [...roster.slice(0, 2), returning]).map(configKey));
     expect(result.configBreakdown.find((r) => r.key === configKey(returning))).toMatchObject(expired ? { attempted: false, skippedReason: "runtime-budget-exhausted" } : { attempted: true });
-    expect([args.pendingCursorUpdates.has(configKey(cold)), args.budget.count <= 50]).toEqual([false, true]);
+    expect([args.pendingCursorDecisions.has(configKey(cold)), args.budget.count <= 50]).toEqual([false, true]);
   });
 
   it("catches a moving 90-day frontier in 17 runs without starving admitted leg", async () => {
@@ -228,7 +231,7 @@ describe("pending-admission catch-up budget", () => {
     let runs = 0;
     do {
       args.budget.count = 1; await runPhase(args);
-      for (const [k, b] of args.pendingCursorUpdates) args.lastBlocksAfterRun.set(k, b);
+      for (const [k, d] of args.pendingCursorDecisions) args.lastBlocksAfterRun.set(k, d.toBlock);
       const head = args.chainContexts.get("synthetic")!.chainHead!;
       expect([args.lastBlocksAfterRun.get(configKey(admitted)), args.budget.count <= 200]).toEqual([head, true]);
       runs++;
@@ -253,8 +256,8 @@ describe("pending-admission catch-up budget", () => {
     });
     const r = await runPhase(args);
     expect(r.configBreakdown[1]).toMatchObject({ key: configKey(pending), attempted: true, errors: 1, failedEventDefs: ["pending-scan-exception"], advanceReason: "scan-coverage-unproven", advancedTo: null, requestBudgetLimit: 60, requestBudgetUsed: 60 });
-    expect([args.budget.count, r.criticalContractsSatisfied, r.criticalContractsUnsatisfied, r.admittedApiErrors, args.pendingCursorUpdates.has(configKey(pending)), args.pendingScanCoverage?.has(configKey(pending)), args.pendingCursorUpdates.get(configKey(admitted)), args.pendingCursorUpdates.get(configKey(sibling)), args.lastBlocksAfterRun.size, args.affectedHours.has("partial")])
-      .toEqual([113, 1, 0, 0, false, false, 50_000, 160_000, 0, stage === "scan"]);
+    expect([args.budget.count, r.criticalContractsSatisfied, r.criticalContractsUnsatisfied, r.admittedApiErrors, args.pendingCursorDecisions.has(configKey(pending)), args.pendingCursorDecisions.get(configKey(admitted))?.toBlock, args.pendingCursorDecisions.get(configKey(sibling))?.toBlock, args.lastBlocksAfterRun.size, args.affectedHours.has("partial")])
+      .toEqual([113, 1, 0, 0, false, 50_000, 160_000, 0, stage === "scan"]);
   });
 
   it("retains pending API failures, isolates prep/scan errors, and preserves admitted throws and aborts", async () => {
@@ -270,7 +273,7 @@ describe("pending-admission catch-up budget", () => {
     prepErr.preparePendingConfigs = async (b) => { b.count++; throw new Error("synthetic pending head failed"); };
     const rPrep = await runPhase(prepErr);
     expect(rPrep.configBreakdown[1]).toMatchObject({ attempted: false, errors: 1, skippedReason: "pending-chain-context-failed" });
-    expect([rPrep.criticalContractsSatisfied, rPrep.criticalContractsUnsatisfied, prepErr.budget.count < prepErr.budget.limit, prepErr.pendingCursorUpdates.get(configKey(admitted)), prepErr.pendingCursorUpdates.has(configKey(pending))])
+    expect([rPrep.criticalContractsSatisfied, rPrep.criticalContractsUnsatisfied, prepErr.budget.count < prepErr.budget.limit, prepErr.pendingCursorDecisions.get(configKey(admitted))?.toBlock, prepErr.pendingCursorDecisions.has(configKey(pending))])
       .toEqual([1, 0, true, 50_000, false]);
 
     const prepAbort = input(), pc = new AbortController(), pStop = new Error("stop pending preparation");

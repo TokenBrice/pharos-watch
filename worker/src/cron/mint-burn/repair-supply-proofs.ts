@@ -11,15 +11,7 @@ import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { commitMintBurnMaterializedCoverage, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { mintBurnSupplyProofExplicitAcceptedSql } from "../../lib/mint-burn-supply-proofs";
 import type { MintBurnCoverageGap } from "./repair-coverage";
-import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
-
-interface RetainedCoverageRow {
-  config_key: string;
-  from_block: number;
-  to_block: number;
-  from_timestamp: number;
-  retained_from_block: number | null;
-}
+import { loadMintBurnRetainedCoverageByKey, mintBurnRetainedHourlyFloor, type MintBurnRetainedCoverageRow } from "./retained-coverage";
 
 interface UnresolvedBlockBoundsRow {
   stablecoin_id: string;
@@ -89,28 +81,17 @@ export async function loadMintBurnSupplyProofRepairCursor(
  */
 export async function loadMintBurnSupplyProofRepairRanges(
   db: D1Database, configs: readonly MintBurnContractConfig[], liveCursors: ReadonlyMap<string, number>, now: number,
+  options?: { retainedCoverageByKey?: ReadonlyMap<string, MintBurnRetainedCoverageRow[]> },
 ): Promise<MintBurnCoverageGap[]> {
   const eligible = configs.filter((config) => getMintBurnRangeProofEligibility(config).supported);
   if (eligible.length === 0) return [];
-  const cutoff = Math.ceil((now - MINT_BURN_EVENT_RETENTION_SEC) / 3600) * 3600;
+  const cutoff = mintBurnRetainedHourlyFloor(now);
   const pairsJson = JSON.stringify([...new Set(eligible.map((config) => `${config.stablecoinId}|${config.chain.chainId}`))]
     .map((pair) => pair.split("|")));
-  const [coverage, progress, unresolvedRows] = await Promise.all([
-    runWithOverloadRetry(() => db.prepare(`
-      WITH retained AS (
-        SELECT chain_id, MIN(block_number) AS from_block FROM block_timestamp_cache
-        WHERE timestamp >= ? GROUP BY chain_id
-      )
-      SELECT /* pharos:mint-burn-supply-proof-repair */ c.config_key, c.from_block, c.to_block,
-        c.from_timestamp, r.from_block AS retained_from_block
-      FROM mint_burn_scan_coverage c
-      JOIN json_each(?) i ON c.config_key = json_extract(i.value, '$[0]')
-        AND c.chain_id = json_extract(i.value, '$[1]')
-      LEFT JOIN retained r ON r.chain_id = c.chain_id
-      WHERE c.to_timestamp >= ?
-      ORDER BY c.config_key, c.from_block
-    `).bind(cutoff, JSON.stringify(eligible.map((config) => [mintBurnConfigKey(config), config.chain.chainId])), cutoff)
-      .all<RetainedCoverageRow>()),
+  const [byKey, progress, unresolvedRows] = await Promise.all([
+    options?.retainedCoverageByKey
+      ? Promise.resolve(options.retainedCoverageByKey)
+      : loadMintBurnRetainedCoverageByKey(db, eligible, now),
     getCaches(db, eligible.map((config) => mintBurnSupplyProofRepairCursorKey(mintBurnConfigKey(config)))),
     runWithOverloadRetry(() => db.prepare(`
       SELECT /* pharos:mint-burn-supply-proof-unresolved */ stablecoin_id, chain_id,
@@ -127,12 +108,6 @@ export async function loadMintBurnSupplyProofRepairRanges(
       GROUP BY stablecoin_id, chain_id
     `).bind(pairsJson, cutoff).all<UnresolvedBlockBoundsRow>()),
   ]);
-  const byKey = new Map<string, RetainedCoverageRow[]>();
-  for (const row of coverage.results) {
-    const rows = byKey.get(row.config_key) ?? [];
-    rows.push(row);
-    byKey.set(row.config_key, rows);
-  }
   const unresolvedByPair = new Map<string, UnresolvedBlockBoundsRow>();
   for (const row of unresolvedRows.results ?? []) {
     unresolvedByPair.set(`${row.stablecoin_id}|${row.chain_id}`, row);

@@ -45,7 +45,7 @@ async function recalcMintBurnAffectedHours(
 /** Materialize each publication scope before certifying its coverage and cursors. */
 export async function publishMintBurnScan(
   db: D1Database,
-  input: Parameters<typeof runMintBurnConfigPhase>[0] & { pendingScanCoverage: Map<string, MintBurnScanCoverage> },
+  input: Parameters<typeof runMintBurnConfigPhase>[0],
   staged: {
     repairProofs: MintBurnScanCoverage[];
     supplyRepairRanges: Map<string, { config: MintBurnContractConfig; toBlock: number }>;
@@ -91,7 +91,7 @@ export async function publishMintBurnScan(
   // An unreadable receipt set holds every commit (R2): rows stay durable and the next run replays.
   const receiptHours = new Set<string>();
   let receiptError: string | null = null;
-  if (input.pendingCursorUpdates.size > 0 || repairProofs.length > 0) {
+  if (input.pendingCursorDecisions.size > 0 || repairProofs.length > 0) {
     const bucketByKey = new Map(input.configs.map((config) => [configKey(config), `${config.stablecoinId}:${config.chain.chainId}`]));
     try {
       const receipts = await runWithOverloadRetry(() =>
@@ -114,20 +114,19 @@ export async function publishMintBurnScan(
   });
   const configByKey = new Map(input.configs.map((config) => [configKey(config), config]));
   const commitProofs = async (includesKey: (key: string) => boolean) => {
-    for (const [key, nextLastBlock] of input.pendingCursorUpdates) {
+    for (const [key, decision] of input.pendingCursorDecisions) {
       if (!includesKey(key)) continue;
       throwIfAborted(input.signal);
-      const proof = input.pendingScanCoverage.get(key);
-      if (proof?.toBlock === nextLastBlock) {
-        const materialized = withMaterialization(proof);
-        await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", materialized);
+      if (decision.kind === "certified-range") {
+        const materialized = withMaterialization(decision.scanCoverage);
+        await upsertMintBurnSyncState(db, key, decision.toBlock, "monotonic-max", materialized);
         const config = configByKey.get(key);
         if (config) await advanceMintBurnSupplyProofRepairCursorIfContiguous(db, config, materialized);
-      } else if (input.pendingDecodeQuarantineAdvances?.has(key)) {
-        // Cursor only: no scan coverage and no writer-epoch hours for the receipted range.
-        await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", undefined);
-      } else continue;
-      input.lastBlocksAfterRun.set(key, nextLastBlock);
+      } else {
+        // durable-quarantine: cursor only; no scan coverage and no writer-epoch hours.
+        await upsertMintBurnSyncState(db, key, decision.toBlock, "monotonic-max", undefined);
+      }
+      input.lastBlocksAfterRun.set(key, decision.toBlock);
     }
     for (const proof of repairProofs) {
       if (!includesKey(proof.configKey)) continue;

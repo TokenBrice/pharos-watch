@@ -1,9 +1,10 @@
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
-import { batchExecute, buildInClause, executeAtomicBatch } from "./db";
+import type { TapeEventSeverity, TapeEventTransition } from "@shared/types/tape-event";
+import { batchExecute, buildInClause, chunkArray, D1_SAFE_IN_CLAUSE_BIND_LIMIT, executeAtomicBatch } from "./db";
 import { D1_BATCH_SIZE } from "./constants";
 import { getCache, setCache } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
-import { mintBurnTapeEligibleSql } from "./mint-burn-tape-claim";
+import { buildTapeEventId, deriveIssuerId } from "./tape-event-helpers";
 import type { TapeEventInsert, TapeEventRow } from "./tape-event-types";
 
 const WATERMARK_KEY_PREFIX = "tape-projector:cursor:";
@@ -35,116 +36,234 @@ export async function setProjectorWatermark(
   await setCache(db, tapeProjectorCursorKey(eventClass), String(Math.floor(value)));
 }
 
-function prepareFlowInsert(db: D1Database, event: TapeEventInsert, nowSec: number): D1PreparedStatement {
-  const payload = event.payload as Record<string, unknown>;
+export interface MakeTapeEventInput {
+  type: string;
+  severity: TapeEventSeverity;
+  ts: number;
+  endsAt?: number | null;
+  coinId?: string | null;
+  /** Defaults to `deriveIssuerId(coinId)` when omitted; pass `null` explicitly to suppress derivation. */
+  issuerId?: string | null;
+  pegCurrency?: string | null;
+  chain?: string | null;
+  title: string;
+  summary: string;
+  payload: Record<string, unknown>;
+  sourceTable: string;
+  sourceRowId: string;
+  transition: TapeEventTransition;
+  sourceUrl?: string | null;
+  methodologyVersion?: string | null;
+}
+
+/** Build a canonical `TapeEventInsert` with deterministic `eventId` and defaulted nullable slots. */
+export function makeTapeEvent(input: MakeTapeEventInput): TapeEventInsert {
+  const coinId = input.coinId ?? null;
+  const issuerId = input.issuerId !== undefined ? input.issuerId : deriveIssuerId(coinId);
+  return {
+    eventId: buildTapeEventId({
+      tsMs: input.ts,
+      type: input.type,
+      sourceTable: input.sourceTable,
+      sourceRowId: input.sourceRowId,
+      transition: input.transition,
+    }),
+    type: input.type,
+    severity: input.severity,
+    ts: input.ts,
+    endsAt: input.endsAt ?? null,
+    coinId,
+    issuerId,
+    pegCurrency: input.pegCurrency ?? null,
+    chain: input.chain ?? null,
+    title: input.title,
+    summary: input.summary,
+    payload: input.payload,
+    sourceTable: input.sourceTable,
+    sourceRowId: input.sourceRowId,
+    transition: input.transition,
+    sourceUrl: input.sourceUrl ?? null,
+    methodologyVersion: input.methodologyVersion ?? null,
+  };
+}
+
+/**
+ * Chunked correlated prior-row seek shared by snapshot-diffing projectors
+ * (DEWS, Yield warnings, Yield PYS). Callers own the table/index SQL while
+ * this helper owns deduplication, D1 bind-limit chunking, and map assembly.
+ */
+export async function fetchLatestPerCoinBefore<TRow extends { stablecoin_id: string }>(
+  db: D1Database,
+  input: {
+    coinIds: readonly string[];
+    since: number;
+    buildSql: (requestedValuesSql: string) => string;
+  },
+): Promise<Map<string, TRow>> {
+  const map = new Map<string, TRow>();
+  if (input.coinIds.length === 0 || input.since <= 0) return map;
+  for (const chunk of chunkArray([...new Set(input.coinIds)], D1_SAFE_IN_CLAUSE_BIND_LIMIT - 1)) {
+    const requestedValuesSql = chunk.map(() => "(?)").join(", ");
+    const rows = await db
+      .prepare(input.buildSql(requestedValuesSql))
+      .bind(...chunk, input.since)
+      .all<TRow>();
+    for (const row of rows.results ?? []) {
+      map.set(row.stablecoin_id, row);
+    }
+  }
+  return map;
+}
+
+/**
+ * Batch-retract previously projected tape claims whose source row became
+ * suppressed or ineligible. Each projector provides its own CAS SQL predicate
+ * while this helper owns dry-run gating, a single batch timestamp, and chunking.
+ */
+export async function retractSuppressedClaims<T>(
+  db: D1Database,
+  input: {
+    rows: readonly T[];
+    dryRun?: boolean;
+    prepareStatement: (db: D1Database, row: T, nowSec: number) => D1PreparedStatement;
+  },
+): Promise<number> {
+  if (input.dryRun === true || input.rows.length === 0) return 0;
+  const nowSec = Math.floor(Date.now() / 1000);
+  return batchExecute(
+    db,
+    input.rows.map((row) => input.prepareStatement(db, row, nowSec)),
+  );
+}
+
+export type TapeEventStatementPreparer<T = TapeEventInsert> = (
+  db: D1Database,
+  item: T,
+  nowSec: number,
+) => D1PreparedStatement;
+
+export interface InsertTapeEventsOptions<T = TapeEventInsert> {
+  checkpoint?: D1PreparedStatement;
+  /** Commit every chunk of `D1_BATCH_SIZE - 1` items atomically with `checkpoint`. */
+  checkpointPerBatch?: boolean;
+  prepareStatement?: TapeEventStatementPreparer<T>;
+  /** Return actual D1 row-change count (excluding checkpoint) instead of attempted item count. */
+  countChanges?: boolean;
+}
+
+export function tapeEventInsertBindings(event: TapeEventInsert, nowSec: number): unknown[] {
+  return [
+    event.eventId,
+    event.type,
+    event.severity,
+    event.ts,
+    event.endsAt,
+    event.coinId,
+    event.issuerId,
+    event.pegCurrency,
+    event.chain,
+    event.title,
+    event.summary,
+    JSON.stringify(event.payload),
+    event.sourceTable,
+    event.sourceRowId,
+    event.transition,
+    event.sourceUrl,
+    event.methodologyVersion,
+    nowSec,
+  ];
+}
+
+export function prepareDefaultTapeEventInsert(
+  db: D1Database,
+  event: TapeEventInsert,
+  nowSec: number,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT OR REPLACE INTO tape_events
+         (event_id, type, severity, ts, ends_at, coin_id, issuer_id, peg_currency,
+          chain, title, summary, payload_json, source_table, source_row_id,
+          transition, source_url, methodology_version, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(...tapeEventInsertBindings(event, nowSec));
+}
+
+export function prepareInsertIfAbsentTapeEvent(
+  db: D1Database,
+  event: TapeEventInsert,
+  nowSec: number,
+): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO tape_events
          (event_id, type, severity, ts, ends_at, coin_id, issuer_id, peg_currency,
           chain, title, summary, payload_json, source_table, source_row_id,
           transition, source_url, methodology_version, created_at)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-        WHERE EXISTS (
-          SELECT 1 FROM mint_burn_events AS source
-           WHERE source.id = ?
-             AND source.amount_usd IS ?
-             AND source.flow_type IS ?
-             AND source.burn_type IS ?
-             AND ${mintBurnTapeEligibleSql("source")}
-        )
-       ON CONFLICT(source_table, source_row_id, transition) DO UPDATE SET
-         severity = excluded.severity, title = excluded.title,
-         summary = excluded.summary, payload_json = excluded.payload_json
-       WHERE tape_events.suppressed_at IS NULL
-         AND tape_events.type = excluded.type
-         AND (tape_events.severity IS NOT excluded.severity
-           OR tape_events.title IS NOT excluded.title
-           OR tape_events.summary IS NOT excluded.summary
-           OR tape_events.payload_json IS NOT excluded.payload_json)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(source_table, source_row_id, transition) DO NOTHING`,
     )
-    .bind(
-      event.eventId, event.type, event.severity, event.ts, event.endsAt, event.coinId,
-      event.issuerId, event.pegCurrency, event.chain, event.title, event.summary,
-      JSON.stringify(event.payload), event.sourceTable, event.sourceRowId, event.transition,
-      event.sourceUrl, event.methodologyVersion, nowSec,
-      event.sourceRowId, payload.amountUsd ?? null, payload.flowType ?? null, payload.burnType ?? null,
-    );
+    .bind(...tapeEventInsertBindings(event, nowSec));
+}
+
+function isPreparedStatement<T>(
+  value: D1PreparedStatement | InsertTapeEventsOptions<T>,
+): value is D1PreparedStatement {
+  return typeof (value as D1PreparedStatement).bind === "function"
+    && typeof (value as D1PreparedStatement).run === "function";
+}
+
+function sumStatementChanges(results: readonly D1Result[], count: number): number {
+  let changes = 0;
+  for (let i = 0; i < count; i++) {
+    changes += Number(results[i]?.meta?.changes ?? 0);
+  }
+  return changes;
 }
 
 /**
- * Source-key reclassification replaces ordinary events. Peak observations are
- * insert-if-absent; freeze corrections update only current, unsuppressed source
- * amounts. Large-flow claims insert only while the source is still eligible
- * and matches the event's snapshot, and a correction updates only presentation
- * fields of an unsuppressed claim. All retain the first permalink, ingestion ID and source/creation
- * clocks. An optional checkpoint commits with the final bounded event batch.
+ * Persist projected tape events using the default replace-on-source-key writer
+ * or a projector-owned CAS `prepareStatement` callback. An optional checkpoint
+ * commits atomically with the final bounded event batch (or every batch when
+ * `checkpointPerBatch` is set).
  */
-export async function insertTapeEvents(
+export async function insertTapeEvents<T = TapeEventInsert>(
   db: D1Database,
-  events: TapeEventInsert[],
-  checkpoint?: D1PreparedStatement,
+  events: readonly T[],
+  checkpointOrOptions?: D1PreparedStatement | InsertTapeEventsOptions<T>,
 ): Promise<number> {
-  if (events.length === 0 && !checkpoint) return 0;
+  const options: InsertTapeEventsOptions<T> = checkpointOrOptions == null
+    ? {}
+    : isPreparedStatement(checkpointOrOptions)
+      ? { checkpoint: checkpointOrOptions }
+      : checkpointOrOptions;
+  if (events.length === 0 && !options.checkpoint) return 0;
   const nowSec = Math.floor(Date.now() / 1000);
-  const stmts = events.map((event) => {
-    if (event.sourceTable === "mint_burn_events") return prepareFlowInsert(db, event, nowSec);
-    return db
-      .prepare(
-        `INSERT OR REPLACE INTO tape_events
-           (event_id, type, severity, ts, ends_at, coin_id, issuer_id, peg_currency,
-            chain, title, summary, payload_json, source_table, source_row_id,
-            transition, source_url, methodology_version, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ${event.type === "depeg.peak_worsened"
-           ? "ON CONFLICT(source_table, source_row_id, transition) DO NOTHING"
-           : event.sourceTable === "blacklist_events" && event.type.startsWith("freeze.")
-             ? `ON CONFLICT(source_table, source_row_id, transition) DO UPDATE SET
-                  severity = excluded.severity, title = excluded.title,
-                  summary = excluded.summary, payload_json = excluded.payload_json
-                WHERE tape_events.suppressed_at IS NULL
-                  AND EXISTS (
-                    SELECT 1 FROM blacklist_events AS source
-                     WHERE source.id = excluded.source_row_id
-                       AND source.suppression_reason IS NULL
-                       AND source.amount_usd_at_event IS json_extract(excluded.payload_json, '$.amountUsdAtEvent')
-                  )
-                  AND (tape_events.severity IS NOT excluded.severity
-                    OR tape_events.title IS NOT excluded.title
-                    OR tape_events.summary IS NOT excluded.summary
-                    OR tape_events.payload_json IS NOT excluded.payload_json)`
-             : ""}`,
-      )
-      .bind(
-        event.eventId,
-        event.type,
-        event.severity,
-        event.ts,
-        event.endsAt,
-        event.coinId,
-        event.issuerId,
-        event.pegCurrency,
-        event.chain,
-        event.title,
-        event.summary,
-        JSON.stringify(event.payload),
-        event.sourceTable,
-        event.sourceRowId,
-        event.transition,
-        event.sourceUrl,
-        event.methodologyVersion,
-        nowSec,
-      );
-  });
-  if (checkpoint) {
+  const prepare = options.prepareStatement ?? (prepareDefaultTapeEventInsert as TapeEventStatementPreparer<T>);
+  const stmts = events.map((event) => prepare(db, event, nowSec));
+  if (options.checkpoint) {
+    const chunkSize = D1_BATCH_SIZE - 1;
+    if (options.checkpointPerBatch && stmts.length > 0) {
+      let changes = 0;
+      for (let start = 0; start < stmts.length; start += chunkSize) {
+        const batch = stmts.slice(start, start + chunkSize);
+        const results = await executeAtomicBatch(db, [...batch, options.checkpoint], { returnResults: true });
+        changes += sumStatementChanges(results, batch.length);
+      }
+      return options.countChanges ? changes : events.length;
+    }
     // Reserve one slot so even an exact multiple of the batch limit ends with
     // event writes and the checkpoint in the same transaction.
-    const tailStart = Math.max(0, stmts.length - (D1_BATCH_SIZE - 1));
-    await batchExecute(db, stmts.slice(0, tailStart));
-    await executeAtomicBatch(db, [...stmts.slice(tailStart), checkpoint]);
-  } else {
-    await batchExecute(db, stmts);
+    const tailStart = Math.max(0, stmts.length - chunkSize);
+    const headChanges = tailStart > 0 ? await batchExecute(db, stmts.slice(0, tailStart)) : 0;
+    const tail = stmts.slice(tailStart);
+    const tailResults = await executeAtomicBatch(db, [...tail, options.checkpoint], { returnResults: true });
+    const tailChanges = sumStatementChanges(tailResults, tail.length);
+    return options.countChanges ? headChanges + tailChanges : events.length;
   }
-  return events.length;
+  const changes = await batchExecute(db, stmts);
+  return options.countChanges ? changes : events.length;
 }
 
 /**

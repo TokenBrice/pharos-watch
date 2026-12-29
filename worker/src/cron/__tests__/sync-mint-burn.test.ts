@@ -947,7 +947,7 @@ describe("syncMintBurn", () => {
       db: makeDb(), configs, lane: "extended", jobName: "sync-mint-burn-extended",
       pendingAdmissionKeys: new Set(keys.slice(2)), budget: { count: 188, limit: 200 },
       chainContexts: new Map(), runTimestamp: 0, priceContext: { priceObservations: new Map(), priceHistory: new Map() },
-      lastBlocksAfterRun: new Map(), pendingCursorUpdates: new Map(), affectedHours: new Map(),
+      lastBlocksAfterRun: new Map(), pendingCursorDecisions: new Map(), affectedHours: new Map(),
       maxScanRange: 50_000, criticalConfigBudgetLimit: 150, extendedConfigBudgetLimit: 25,
     };
     for (let run = 0; run < 10; run++) {

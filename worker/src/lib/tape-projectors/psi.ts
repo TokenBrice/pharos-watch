@@ -19,11 +19,10 @@
 import { PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/stability-index.generated";
 import type { TapeEventSeverity } from "@shared/types/tape-event";
 
-import { buildTapeEventId } from "../tape-event-helpers";
 import { D1_BATCH_SIZE } from "../constants";
 import { chunkArray } from "../collections";
 import { PSI_SAMPLE_PROJECTION_SQL, projectPsiSample } from "../psi-sample-projection";
-import { insertTapeEvents } from "../tape-event-store";
+import { insertTapeEvents, makeTapeEvent } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
   finalizeProjectorBatch,
@@ -117,22 +116,10 @@ function buildPsiEvent(
   const sourceRowId = `${curr.stored_at}:${curr.band}${reversesOriginal ? `:corrected:${direction}` : ""}`;
   const severity = severityForPsiShift(direction, curr.band);
   const verb = direction === "up" ? "improved" : "shifted to";
-  return {
-    eventId: buildTapeEventId({
-      tsMs,
-      type,
-      sourceTable: "stability_index_samples",
-      sourceRowId,
-      transition,
-    }),
+  return makeTapeEvent({
     type,
     severity,
     ts: tsMs,
-    endsAt: null,
-    coinId: null,
-    issuerId: null,
-    pegCurrency: null,
-    chain: null,
     title: `PSI ${prev.band} → ${curr.band}`,
     summary: `Market regime ${verb} ${curr.band} (PSI ${curr.score.toFixed(1)}).`,
     payload: {
@@ -147,7 +134,7 @@ function buildPsiEvent(
     transition,
     sourceUrl: PSI_SOURCE_URL,
     methodologyVersion: curr.methodology_version || PSI_METHODOLOGY_VERSION,
-  };
+  });
 }
 
 export async function projectPsiBandShifts(

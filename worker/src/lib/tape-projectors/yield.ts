@@ -25,8 +25,7 @@ import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/window
 import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import type { TapeEventSeverity } from "@shared/types/tape-event";
 
-import { buildTapeEventId, deriveIssuerId } from "../tape-event-helpers";
-import { chunkArray } from "../db";
+import { fetchLatestPerCoinBefore, makeTapeEvent } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
   finalizeProjectorBatch,
@@ -184,46 +183,43 @@ async function fetchPriorWarningSignals(
   degradation: WarningDegradation,
 ): Promise<Map<string, WarningBaseline>> {
   const map = new Map<string, WarningBaseline>();
-  if (coinIds.length === 0 || since <= 0) return map;
-  for (const chunk of chunkArray([...new Set(coinIds)])) {
+  const latestRows = await fetchLatestPerCoinBefore<YieldHistoryRow>(db, {
+    coinIds,
+    since,
     // Seek each requested coin's latest best row; a DISTINCT over the table
     // read every history row of the chunk's coins.
-    const rows = await db
-      .prepare(
-        `WITH warning_coins(stablecoin_id) AS (VALUES ${chunk.map(() => "(?)").join(", ")})
-         SELECT h.stablecoin_id, h.source_key, h.recorded_at, h.warning_signals
-           FROM warning_coins c
-           JOIN yield_history h ON h.rowid = (
-             SELECT h.rowid FROM yield_history h
-              WHERE h.stablecoin_id = c.stablecoin_id
-                AND h.is_best = 1 AND h.recorded_at <= ?
-              ORDER BY h.recorded_at DESC, h.source_key DESC LIMIT 1)`,
-      )
-      .bind(...chunk, since)
-      .all<YieldHistoryRow>();
-    for (const row of rows.results ?? []) {
-      map.set(row.stablecoin_id, { status: "unavailable" });
-      let candidate: YieldHistoryRow | null = row;
-      let seekSteps = 0;
-      while (candidate) {
-        const evidence = decodeWarningEvidence(candidate.warning_signals);
-        if (evidence.status !== "unavailable") {
-          map.set(row.stablecoin_id, { status: "usable", signals: evidence.signals, corruptRows: seekSteps });
-          break;
-        }
-        degradation.record(candidate, evidence.reason);
-        if (seekSteps >= MAX_PRIOR_WARNING_SEEK_STEPS) break;
-        seekSteps++;
-        // Seek backwards only for corrupt observations, including same-time ties.
-        // The same decoder owns seeding and walking; no SQL JSON approximation.
-        candidate = await db.prepare(
-          `SELECT stablecoin_id, source_key, recorded_at, warning_signals
-             FROM yield_history
-            WHERE stablecoin_id = ? AND is_best = 1
-              AND (recorded_at, source_key) < (?, ?)
-            ORDER BY recorded_at DESC, source_key DESC LIMIT 1`,
-        ).bind(row.stablecoin_id, candidate.recorded_at, candidate.source_key).first<YieldHistoryRow>();
+    buildSql: (requestedValuesSql) =>
+      `WITH warning_coins(stablecoin_id) AS (VALUES ${requestedValuesSql})
+       SELECT h.stablecoin_id, h.source_key, h.recorded_at, h.warning_signals
+         FROM warning_coins c
+         JOIN yield_history h ON h.rowid = (
+           SELECT h.rowid FROM yield_history h
+            WHERE h.stablecoin_id = c.stablecoin_id
+              AND h.is_best = 1 AND h.recorded_at <= ?
+            ORDER BY h.recorded_at DESC, h.source_key DESC LIMIT 1)`,
+  });
+  for (const row of latestRows.values()) {
+    map.set(row.stablecoin_id, { status: "unavailable" });
+    let candidate: YieldHistoryRow | null = row;
+    let seekSteps = 0;
+    while (candidate) {
+      const evidence = decodeWarningEvidence(candidate.warning_signals);
+      if (evidence.status !== "unavailable") {
+        map.set(row.stablecoin_id, { status: "usable", signals: evidence.signals, corruptRows: seekSteps });
+        break;
       }
+      degradation.record(candidate, evidence.reason);
+      if (seekSteps >= MAX_PRIOR_WARNING_SEEK_STEPS) break;
+      seekSteps++;
+      // Seek backwards only for corrupt observations, including same-time ties.
+      // The same decoder owns seeding and walking; no SQL JSON approximation.
+      candidate = await db.prepare(
+        `SELECT stablecoin_id, source_key, recorded_at, warning_signals
+           FROM yield_history
+          WHERE stablecoin_id = ? AND is_best = 1
+            AND (recorded_at, source_key) < (?, ?)
+          ORDER BY recorded_at DESC, source_key DESC LIMIT 1`,
+      ).bind(row.stablecoin_id, candidate.recorded_at, candidate.source_key).first<YieldHistoryRow>();
     }
   }
   return map;
@@ -291,29 +287,14 @@ export async function projectYieldWarningEmitted(
     }
 
     const symbol = symbolFor(row.stablecoin_id);
-    const tsMs = row.recorded_at * 1000;
-    const transition = "opened";
-    const type = "yield.warning_emitted";
     const sourceRowId = `${row.stablecoin_id}:${row.recorded_at}:warning`;
-    const severity = severityForWarningSignals(newSignals);
     const signalLabel = newSignals.join(", ");
 
-    events.set(sourceRowId, {
-      eventId: buildTapeEventId({
-        tsMs,
-        type,
-        sourceTable: "yield_history",
-        sourceRowId,
-        transition,
-      }),
-      type,
-      severity,
-      ts: tsMs,
-      endsAt: null,
+    events.set(sourceRowId, makeTapeEvent({
+      type: "yield.warning_emitted",
+      severity: severityForWarningSignals(newSignals),
+      ts: row.recorded_at * 1000,
       coinId: row.stablecoin_id,
-      issuerId: deriveIssuerId(row.stablecoin_id),
-      pegCurrency: null,
-      chain: null,
       title: `${symbol} yield warning: ${signalLabel}`,
       summary: prevSignals.length === 0
         ? `New yield warning signal${newSignals.length > 1 ? "s" : ""} (${signalLabel}) detected on selected source.`
@@ -326,10 +307,10 @@ export async function projectYieldWarningEmitted(
       },
       sourceTable: "yield_history",
       sourceRowId,
-      transition,
+      transition: "opened",
       sourceUrl: buildYieldWorkbenchUrl(row.stablecoin_id),
       methodologyVersion: yieldMethodologyVersionAt(row.pys_inputs_at_publish, row.recorded_at),
-    });
+    }));
 
     predecessor = { status: "usable", signals: currentSignals, corruptRows: 0 };
   }
@@ -374,30 +355,27 @@ async function fetchPriorPysScores(
   coinIds: string[],
   since: number,
 ): Promise<Map<string, number | null>> {
-  const map = new Map<string, number | null>();
-  if (coinIds.length === 0 || since <= 0) return map;
-  for (const chunk of chunkArray([...new Set(coinIds)])) {
+  const latestRows = await fetchLatestPerCoinBefore<{ stablecoin_id: string; selected_score: number | null }>(db, {
+    coinIds,
+    since,
     // Seek each requested coin's latest scored decision; a DISTINCT over the
     // table read every decision row of the chunk's coins (~95K rows per chunk).
-    const rows = await db
-      .prepare(
-        `WITH pys_coins(stablecoin_id) AS (VALUES ${chunk.map(() => "(?)").join(", ")})
-         SELECT r.stablecoin_id,
-                (SELECT d.selected_score
-                   FROM yield_source_decisions d
-                  WHERE d.stablecoin_id = r.stablecoin_id
-                    AND d.created_at <= ?
-                    AND d.selected_score IS NOT NULL
-                  ORDER BY d.created_at DESC, d.generation_id DESC
-                  LIMIT 1) AS selected_score
-           FROM pys_coins r`,
-      )
-      .bind(...chunk, since)
-      .all<{ stablecoin_id: string; selected_score: number | null }>();
-    for (const row of rows.results ?? []) {
-      const score = row.selected_score;
-      map.set(row.stablecoin_id, score != null && Number.isFinite(score) ? score : null);
-    }
+    buildSql: (requestedValuesSql) =>
+      `WITH pys_coins(stablecoin_id) AS (VALUES ${requestedValuesSql})
+       SELECT r.stablecoin_id,
+              (SELECT d.selected_score
+                 FROM yield_source_decisions d
+                WHERE d.stablecoin_id = r.stablecoin_id
+                  AND d.created_at <= ?
+                  AND d.selected_score IS NOT NULL
+                ORDER BY d.created_at DESC, d.generation_id DESC
+                LIMIT 1) AS selected_score
+         FROM pys_coins r`,
+  });
+  const map = new Map<string, number | null>();
+  for (const [coinId, row] of latestRows) {
+    const score = row.selected_score;
+    map.set(coinId, score != null && Number.isFinite(score) ? score : null);
   }
   return map;
 }
@@ -442,11 +420,7 @@ export async function projectYieldPysDropped(
       const delta = prevScore - newScore;
       if (delta >= PYS_DROP_THRESHOLD) {
         const symbol = symbolFor(row.stablecoin_id);
-        const tsMs = row.created_at * 1000;
-        const transition = "updated";
-        const type = "yield.pys_dropped";
         const sourceRowId = `${row.stablecoin_id}:${row.created_at}:pys`;
-        const severity = severityForPysDrop(delta);
         const prevRounded = Math.round(prevScore);
         const newRounded = Math.round(newScore);
         // E28: the headline arithmetic has to close. Rounding the endpoints and
@@ -455,22 +429,11 @@ export async function projectYieldPysDropped(
         // drives the threshold, the severity band and the payload.
         const displayedDelta = prevRounded - newRounded;
 
-        events.set(sourceRowId, {
-          eventId: buildTapeEventId({
-            tsMs,
-            type,
-            sourceTable: "yield_source_decisions",
-            sourceRowId,
-            transition,
-          }),
-          type,
-          severity,
-          ts: tsMs,
-          endsAt: null,
+        events.set(sourceRowId, makeTapeEvent({
+          type: "yield.pys_dropped",
+          severity: severityForPysDrop(delta),
+          ts: row.created_at * 1000,
           coinId: row.stablecoin_id,
-          issuerId: deriveIssuerId(row.stablecoin_id),
-          pegCurrency: null,
-          chain: null,
           title: `${symbol} yield score ${prevRounded} → ${newRounded}`,
           summary: `Published yield score dropped by ${displayedDelta} on selected source.`,
           payload: {
@@ -481,10 +444,10 @@ export async function projectYieldPysDropped(
           },
           sourceTable: "yield_source_decisions",
           sourceRowId,
-          transition,
+          transition: "updated",
           sourceUrl: buildYieldWorkbenchUrl(row.stablecoin_id),
           methodologyVersion: yieldMethodologyVersionAt(row.pys_inputs_at_publish, row.created_at),
-        });
+        }));
       }
     }
 

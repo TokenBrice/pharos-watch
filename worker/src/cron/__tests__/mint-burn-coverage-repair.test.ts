@@ -63,7 +63,7 @@ function input(db: D1Database): Parameters<typeof runMintBurnConfigPhase>[0] {
     chainContexts: new Map([[config.chain.chainId, { chainId: config.chain.chainId, chainHead: 100_000,
       rpcEndpoints: [{ operator: "dwellir", maxLogBlockSpan: 1e4 } as never], endpointHeads: new Map(), chainTimestampCache: new Map(), txContextCache: new Map() }]]),
     runTimestamp: now, priceContext: { priceObservations: new Map(), priceHistory: new Map() },
-    lastBlocksAfterRun: new Map([[key, 300]]), pendingCursorUpdates: new Map(), pendingScanCoverage: new Map(),
+    lastBlocksAfterRun: new Map([[key, 300]]), pendingCursorDecisions: new Map(),
     maxScanRange: 50_000, criticalConfigBudgetLimit: 60, extendedConfigBudgetLimit: 25, affectedHours: new Map(),
     deadlineMs: Date.now() + 180_000 };
 }
@@ -201,10 +201,12 @@ describe("bounded scanner coverage repair", () => {
     expect(repair).toMatchObject({ repairReason: "decode-quarantined", errors: 0 });
     expect(isMintBurnCapacityOnlyRepairDebt({ ...repair!, repairReason: "scan-coverage-unproven" })).toBe(true);
     expect(isMintBurnCapacityOnlyRepairDebt({ ...repair!, repairReason: "scan-coverage-unproven", rowsDroppedDecode: 2 })).toBe(false);
-    const request = { ...input(db), pendingScanCoverage: new Map(), pendingDecodeQuarantineAdvances: new Set([key]),
+    const request = {
+      ...input(db),
       affectedHours: new Map([hour, hour + 3600].map((hourTs) =>
-        [String(hourTs), { stablecoinId: config.stablecoinId, chainId: config.chain.chainId, hourTs }])) };
-    request.pendingCursorUpdates.set(key, 400);
+        [String(hourTs), { stablecoinId: config.stablecoinId, chainId: config.chain.chainId, hourTs }])),
+    };
+    request.pendingCursorDecisions.set(key, { kind: "durable-quarantine", toBlock: 400 });
     await publishMintBurnScan(db, request, { repairProofs: [proof(150, 160, { fromTimestamp: hour + 100,
       toTimestamp: hour + 3700, materializedStablecoinId: config.stablecoinId })], supplyRepairRanges: new Map(),
       coverageRepairs: [], deadlineMs: Date.now() + 60_000 });
@@ -451,5 +453,28 @@ describe("bounded scanner coverage repair", () => {
     d = 5; p.length = 0;
     const [m] = await repairMintBurnCoverage(req, gap, p, new Map());
     expect([p.length, m?.conservationStatus, await get()]).toEqual([0, "mismatch", expect.objectContaining({ status: "mismatch", toBlock: f + 300 })]);
+  });
+  it("reuses a single retained-coverage CTE across coverage-gap and supply-proof discovery", async () => {
+    const { db } = fixtures.open();
+    const { loadMintBurnRetainedCoverageByKey } = await import("../mint-burn/retained-coverage");
+    const first = supplyConfig.startBlock;
+    const live = first + 500;
+    await commit(db, proof(first, live, { configKey: supplyKey, configFingerprint: "old", fromTimestamp: now - 3600, finalizedBlock: live }));
+    let cteQueries = 0;
+    const observed: D1Database = {
+      ...db,
+      prepare: (sql) => {
+        if (sql.includes("WITH retained AS")) cteQueries++;
+        return db.prepare(sql);
+      },
+    };
+    const retainedCoverageByKey = await loadMintBurnRetainedCoverageByKey(observed, [supplyConfig], now);
+    const [gaps, supplyRanges] = await Promise.all([
+      loadGaps(observed, [supplyConfig], new Map([[supplyKey, live]]), now, { retainedCoverageByKey }),
+      loadSupplyRepairs(observed, [supplyConfig], new Map([[supplyKey, live]]), now, { retainedCoverageByKey }),
+    ]);
+    expect(cteQueries).toBe(1);
+    expect(gaps).toEqual([{ config: supplyConfig, fromBlock: first, toBlock: live }]);
+    expect(supplyRanges).toEqual([{ config: supplyConfig, fromBlock: first, toBlock: live }]);
   });
 });

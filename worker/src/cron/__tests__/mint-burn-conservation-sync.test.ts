@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mintBurnAlchemyEndpoint } from "../../lib/mint-burn-pipeline/rpc";
-import { createMintBurnConfigSummary, syncMintBurnConfig, type MintBurnConfigSummary } from "../mint-burn/sync-config";
+import {
+  createMintBurnConfigSummary,
+  evaluateMintBurnConservationFence,
+  logRpcEvidenceIncomplete,
+  syncMintBurnConfig,
+  type MintBurnConfigSummary,
+} from "../mint-burn/sync-config";
+import { withRpcRequestObserver } from "../../lib/rpc-request-observer";
 import { isMintBurnCapacityOnlyRepairDebt } from "../mint-burn/repair-coverage";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { fetchAlchemyLogs, resolveBlockTimestamps } from "../../lib/alchemy-logs";
@@ -310,5 +317,60 @@ describe("conditional supply proof ordering and acceptance fences", () => {
       expect(result.summary.supplyProofStatus).toBe("unavailable");
       if (stage !== "acceptance") expect(acceptMintBurnSupplyProof).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe("logRpcEvidenceIncomplete runtime-budget regression and conservation fence helper", () => {
+  it("treats runtime-budget as a local stop rather than incomplete RPC evidence", async () => {
+    expect(logRpcEvidenceIncomplete({
+      logs: [], complete: false, scannedToBlock: 100, calls: 1, maxDepth: 0, failureReason: "runtime-budget",
+    })).toBe(false);
+    expect(logRpcEvidenceIncomplete({
+      logs: [], complete: false, scannedToBlock: 100, calls: 1, maxDepth: 0, failureReason: "rpc-error",
+    })).toBe(true);
+    expect(logRpcEvidenceIncomplete(null)).toBe(true);
+
+    vi.mocked(fetchAlchemyLogs).mockReset()
+      .mockResolvedValueOnce({
+        logs: [], complete: false, scannedToBlock: 100, calls: 1, maxDepth: 0, failureReason: "runtime-budget",
+      } as never)
+      .mockResolvedValueOnce({
+        logs: [], complete: true, scannedToBlock: 102, calls: 1, maxDepth: 0,
+      } as never);
+    const completedScopes: Array<{ scope: unknown; failed: boolean }> = [];
+    const result = await withRpcRequestObserver(
+      {
+        beforeRequest: () => true,
+        onOutcome: vi.fn(),
+        onScopeComplete: (scope, failed) => completedScopes.push({ scope, failed }),
+      },
+      () => run(),
+    );
+    expect(result.summary.rpcEvidenceIncomplete).toBe(false);
+    expect(result.rpcEvidenceIncomplete).toBe(false);
+    expect(result.cursorDecision).toEqual({ kind: "hold", reason: "no-safe-frontier" });
+    expect(completedScopes.every((entry) => !entry.failed)).toBe(true);
+  });
+
+  it("shares base raw-evidence fence predicates while keeping audit vs range-proof rules explicit", () => {
+    expect(evaluateMintBurnConservationFence({
+      mode: "conservation-audit", status: "unavailable", reason: "boundary-reorg", parsedCorrespondenceFailed: false,
+    })).toBe(true);
+    expect(evaluateMintBurnConservationFence({
+      mode: "conservation-audit", status: "unavailable", reason: "removed-log-reorg", parsedCorrespondenceFailed: false,
+    })).toBe(false);
+    expect(evaluateMintBurnConservationFence({
+      mode: "range-supply-proof", reason: "removed-log-reorg", parsedCorrespondenceFailed: false,
+    })).toBe(true);
+    expect(evaluateMintBurnConservationFence({
+      mode: "range-supply-proof", reason: "audit-rpc-unavailable", parsedCorrespondenceFailed: false,
+      conflictReason: "range-supply-proof-canonical-conflict",
+    })).toBe(true);
+    expect(evaluateMintBurnConservationFence({
+      mode: "conservation-audit", status: "mismatch", parsedCorrespondenceFailed: false,
+    })).toBe(true);
+    expect(evaluateMintBurnConservationFence({
+      mode: "conservation-audit", status: "unavailable", reason: "audit-rpc-unavailable", parsedCorrespondenceFailed: false,
+    })).toBe(false);
   });
 });

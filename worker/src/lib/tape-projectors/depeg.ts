@@ -15,19 +15,14 @@ import { readAdmittedPeerOnset, readAdmittedPeerPeak } from "../depeg-pending";
  * open rows; for each row whose magnitude exceeds the previously recorded
  * peak we emit one event and update the map.
  */
-import {
-  buildTapeEventId,
-  deriveIssuerId,
-  severityForDepegOpened,
-} from "../tape-event-helpers";
+import { severityForDepegOpened } from "../tape-event-helpers";
 import { getCache, prepareCacheUpsert } from "../db-cache";
-import { batchExecute, executeAtomicBatch } from "../db";
-import { D1_BATCH_SIZE } from "../constants";
-import { setProjectorWatermark } from "../tape-event-store";
+import { insertTapeEvents, makeTapeEvent, tapeEventInsertBindings } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
   DEFAULT_BATCH_LIMIT,
   fetchRowsWithTieExpansion,
+  finalizeProjectorBatch,
   resolveProjectorOptions,
   sourceReconciliationSince,
   type ProjectorOptions,
@@ -90,9 +85,8 @@ function prepareDepegClaim(db: D1Database, { event, row }: ProjectedClaim, nowSe
         WHERE tape_events.transition = 'opened' AND tape_events.suppressed_at IS NULL
           AND json_extract(excluded.payload_json, '$.basis') IN ('benchmark', 'peer-relative') AND ${LEGACY_OPENING_PAYLOAD}`
         : `WHERE tape_events.transition = 'resolved' AND tape_events.suppressed_at IS NULL
-          AND tape_events.ts IS NOT excluded.ts`}`).bind(event.eventId, event.type, event.severity, event.ts, event.endsAt, event.coinId,
-      event.issuerId, event.pegCurrency, event.chain, event.title, event.summary, JSON.stringify(event.payload),
-      event.sourceTable, event.sourceRowId, event.transition, event.sourceUrl, event.methodologyVersion, nowSec,
+          AND tape_events.ts IS NOT excluded.ts`}`).bind(
+      ...tapeEventInsertBindings(event, nowSec),
       row.id, row.source_preimage, ...(row.peer_basis_json === undefined ? [] : [row.peer_basis_json, row.peak_price ?? null, row.peak_peg_reference ?? null, row.peak_quote_domain ?? null]));
 }
 
@@ -211,44 +205,47 @@ async function projectDepegByVariant(
             ? `Resolved after ${formatDuration(row.started_at, analyticEnd)} (peak ${sign}${absBps} bps).`
             : `Resolved (peak ${sign}${absBps} bps).`);
 
-      claims.push({ row, event: {
-        eventId: buildTapeEventId({ tsMs, type, sourceTable: "depeg_events", sourceRowId, transition }),
-        type,
-        severity,
-        ts: tsMs,
-        endsAt: analyticEnd == null ? null : analyticEnd * 1000,
-        coinId: row.stablecoin_id,
-        issuerId: deriveIssuerId(row.stablecoin_id),
-        pegCurrency: pegCurrencyForType(row.peg_type),
-        chain: null,
-        title,
-        summary,
-        payload: {
-          symbol: row.symbol,
-          direction: row.direction,
-          ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: signedBps } : {
-            ...(openingSignal ? { basis: "benchmark" } : {}),
-            absDeviationBps: absBps, signedDeviationBps: signedBps, pegReference: row.peg_reference,
-            startedAt: row.started_at, endedAt: analyticEnd,
-          }),
-        },
-        sourceTable: "depeg_events",
-        sourceRowId,
-        transition,
-        sourceUrl: coinSourceUrl(row.stablecoin_id),
-        methodologyVersion: getMethodologyVersionAt("depeg-dews", occurrenceSec),
-      } });
+      claims.push({
+        row,
+        event: makeTapeEvent({
+          type,
+          severity,
+          ts: tsMs,
+          endsAt: analyticEnd == null ? null : analyticEnd * 1000,
+          coinId: row.stablecoin_id,
+          pegCurrency: pegCurrencyForType(row.peg_type),
+          title,
+          summary,
+          payload: {
+            symbol: row.symbol,
+            direction: row.direction,
+            ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: signedBps } : {
+              ...(openingSignal ? { basis: "benchmark" } : {}),
+              absDeviationBps: absBps, signedDeviationBps: signedBps, pegReference: row.peg_reference,
+              startedAt: row.started_at, endedAt: analyticEnd,
+            }),
+          },
+          sourceTable: "depeg_events",
+          sourceRowId,
+          transition,
+          sourceUrl: coinSourceUrl(row.stablecoin_id),
+          methodologyVersion: getMethodologyVersionAt("depeg-dews", occurrenceSec),
+        }),
+      });
     }
     if (pageEnd <= after) break;
     after = pageEnd;
     maxCursor = Math.max(maxCursor, pageEnd);
   }
   if (!scanned) return { projected: 0, advanced: null };
-  if (options?.dryRun) return { projected: claims.length, advanced: null };
-  const nowSec = Math.floor(Date.now() / 1000);
-  const projected = await batchExecute(db, claims.map((claim) => prepareDepegClaim(db, claim, nowSec)));
-  if (options?.since == null && options?.until == null) await setProjectorWatermark(db, cursorKey, maxCursor);
-  return { projected, advanced: maxCursor };
+  return finalizeProjectorBatch(db, {
+    events: claims,
+    maxCursor,
+    cursorKey,
+    options,
+    prepareStatement: prepareDepegClaim,
+    countChanges: true,
+  });
 }
 
 export function projectDepegOpened(db: D1Database, options?: ProjectorOptions): Promise<ProjectorResult> {
@@ -364,33 +361,32 @@ export async function projectDepegPeakWorsened(
       const transition = "updated";
       const type = "depeg.peak_worsened";
 
-      claims.push({ row, event: {
-        eventId: buildTapeEventId({ tsMs: nowMs, type, sourceTable: "depeg_events", sourceRowId, transition }),
-        type,
-        severity: severityForDepegOpened(absBps),
-        ts: nowMs,
-        endsAt: null,
-        coinId: row.stablecoin_id,
-        issuerId: deriveIssuerId(row.stablecoin_id),
-        pegCurrency: pegCurrencyForType(row.peg_type),
-        chain: null,
-        title: peer ? `${row.symbol} peer-relative peak widened to ${peakLabel}` : `${row.symbol} depeg peak worsened (${peakLabel})`,
-        summary: peer ? `Peer-relative deviation reached ${peakLabel}.` : `Deviation widened to ${sign}${absBps} bps from ${sign}${prevAbsBps} bps.`,
-        payload: {
-          symbol: row.symbol,
-          direction: row.direction,
-          ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: row.peak_deviation_bps } : {
-            absDeviationBps: absBps, prevAbsDeviationBps: prevAbsBps, signedDeviationBps: row.peak_deviation_bps,
-            pegReference: row.peg_reference, startedAt: row.started_at,
-          }),
-          depegEventId: row.id,
-        },
-        sourceTable: "depeg_events",
-        sourceRowId,
-        transition,
-        sourceUrl: coinSourceUrl(row.stablecoin_id),
-        methodologyVersion: getMethodologyVersionAt("depeg-dews", row.started_at),
-      } });
+      claims.push({
+        row,
+        event: makeTapeEvent({
+          type,
+          severity: severityForDepegOpened(absBps),
+          ts: nowMs,
+          coinId: row.stablecoin_id,
+          pegCurrency: pegCurrencyForType(row.peg_type),
+          title: peer ? `${row.symbol} peer-relative peak widened to ${peakLabel}` : `${row.symbol} depeg peak worsened (${peakLabel})`,
+          summary: peer ? `Peer-relative deviation reached ${peakLabel}.` : `Deviation widened to ${sign}${absBps} bps from ${sign}${prevAbsBps} bps.`,
+          payload: {
+            symbol: row.symbol,
+            direction: row.direction,
+            ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: row.peak_deviation_bps } : {
+              absDeviationBps: absBps, prevAbsDeviationBps: prevAbsBps, signedDeviationBps: row.peak_deviation_bps,
+              pegReference: row.peg_reference, startedAt: row.started_at,
+            }),
+            depegEventId: row.id,
+          },
+          sourceTable: "depeg_events",
+          sourceRowId,
+          transition,
+          sourceUrl: coinSourceUrl(row.stablecoin_id),
+          methodologyVersion: getMethodologyVersionAt("depeg-dews", row.started_at),
+        }),
+      });
     }
 
     if (rows.length < pageLimit) break;
@@ -420,11 +416,11 @@ export async function projectDepegPeakWorsened(
     SELECT ?4, json_group_object(key, bps), ?5 FROM peaks WHERE bps IS NOT NULL
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
     .bind(JSON.stringify(nextMap), JSON.stringify(claimKeys), JSON.stringify(seenMap), PEAK_WORSENED_CACHE_KEY, nowSec);
-  let projected = 0;
-  const claimLimit = D1_BATCH_SIZE - 1;
-  for (let start = 0; start < claims.length; start += claimLimit) {
-    const batch = claims.slice(start, start + claimLimit).map((claim) => prepareDepegClaim(db, claim, nowSec));
-    projected += await executeAtomicBatch(db, [...batch, checkpoint]) - 1;
-  }
+  const projected = await insertTapeEvents(db, claims, {
+    prepareStatement: prepareDepegClaim,
+    checkpoint,
+    checkpointPerBatch: true,
+    countChanges: true,
+  });
   return { projected, advanced: null };
 }

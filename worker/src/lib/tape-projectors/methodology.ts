@@ -20,10 +20,10 @@ import {
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { batchExecute } from "../db";
 import {
-  buildTapeEventId,
   severityForMethodologyBump,
   truncateSummary,
 } from "../tape-event-helpers";
+import { makeTapeEvent } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
   projectStaticCatalogEntries,
@@ -67,25 +67,10 @@ function buildMethodologyEvent(
   spec: MethodologyDomain,
   entry: MethodologyTapeEntry,
 ): TapeEventInsert {
-  const type = `methodology.bumped:${spec.domain}`;
-  const tsMs = entry.effectiveAt * 1000;
-
-  return {
-    eventId: buildTapeEventId({
-      tsMs,
-      type,
-      sourceTable: `methodology:${spec.domain}`,
-      sourceRowId: entry.version,
-      transition: METHODOLOGY_TRANSITION,
-    }),
-    type,
+  return makeTapeEvent({
+    type: `methodology.bumped:${spec.domain}`,
     severity: severityForMethodologyBump(entry.version),
-    ts: tsMs,
-    endsAt: null,
-    coinId: null,
-    issuerId: null,
-    pegCurrency: null,
-    chain: null,
+    ts: entry.effectiveAt * 1000,
     title: `${spec.label} v${entry.version}: ${entry.title}`,
     summary: truncateSummary(entry.summary),
     payload: {
@@ -101,7 +86,7 @@ function buildMethodologyEvent(
     transition: METHODOLOGY_TRANSITION,
     sourceUrl: spec.href,
     methodologyVersion: entry.version,
-  };
+  });
 }
 
 export async function projectMethodologyBumps(

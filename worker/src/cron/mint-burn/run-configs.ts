@@ -7,9 +7,9 @@ import { rethrowIfAborted } from "../../lib/abort";
 import { withRpcRequestScope } from "../../lib/rpc-request-observer";
 import { isCanonicalTransferPair, mintBurnConfigKey as configKey } from "../../lib/mint-burn-contract-identity";
 import type { MintBurnAffectedHour, MintBurnPriceContext } from "../../lib/mint-burn-pipeline/types";
-import type { MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
 import type { MintBurnContractConfig, MintBurnTier } from "../../lib/mint-burn-contracts";
 import { deferConfig, loadActiveConfigDeferrals, shouldDeferConfig } from "./run-state";
+import { deriveCursorDecision, type StagedCursorDecision } from "./cursor-decision";
 import { createMintBurnConfigSummary, eventDefLabel, eventDefTopicFilters, hasTerminalMintBurnRpcFailure, type MintBurnConfigSummary, type MintBurnPrefetchedLogs } from "./sync-config";
 import { mintBurnScanRequestFloor, MINT_BURN_RETRY_BOUNDARY_REQUESTS, syncMintBurnConfigWithRetries } from "./scan-with-retry";
 import { MINT_BURN_RUNTIME_BUDGET_MS, type MintBurnChainContext } from "./chain-context";
@@ -125,10 +125,8 @@ export async function runMintBurnConfigPhase(input: {
   runTimestamp: number;
   priceContext: MintBurnPriceContext;
   lastBlocksAfterRun: Map<string, number>;
-  pendingCursorUpdates: Map<string, number>;
-  pendingScanCoverage?: Map<string, MintBurnScanCoverage>;
-  /** Keys whose staged cursor advances past durable decode receipts without scan proof. */
-  pendingDecodeQuarantineAdvances?: Set<string>;
+  /** Single keyed cursor-authorization map replacing parallel cursor/coverage/quarantine staging maps. */
+  pendingCursorDecisions: Map<string, StagedCursorDecision>;
   maxScanRange: number;
   criticalConfigBudgetLimit: number;
   criticalBridgeConfigBudgetLimit?: number;
@@ -708,15 +706,9 @@ export async function runMintBurnConfigPhase(input: {
     txContextShortfalls += summary.txContextShortfalls;
     bridgeClassificationDeferredRows += summary.bridgeClassificationDeferredRows;
 
-    if (result.newLastBlock != null && result.scanCoverage?.toBlock === result.newLastBlock) {
-      input.pendingCursorUpdates.set(key, result.newLastBlock);
-      input.pendingScanCoverage?.set(key, result.scanCoverage);
-    } else if (result.newLastBlock != null && summary.advanceReason === "decode-quarantine-advance"
-      && input.pendingDecodeQuarantineAdvances) {
-      // Cursor-only commit: the receipted range is never staged as scan proof.
-      input.pendingCursorUpdates.set(key, result.newLastBlock);
-      input.pendingScanCoverage?.delete(key);
-      input.pendingDecodeQuarantineAdvances.add(key);
+    const decision = deriveCursorDecision(result);
+    if (decision.kind === "certified-range" || decision.kind === "durable-quarantine") {
+      input.pendingCursorDecisions.set(key, decision);
     } else if (result.newLastBlock != null) {
       summary.advancedTo = null;
       summary.advanceReason = "scan-coverage-unproven";

@@ -10,7 +10,7 @@ import { classifyBridgeBurnRows } from "../mint-burn-pipeline/classification";
 import type { MintBurnRow } from "../mint-burn-pipeline/types";
 import * as credits from "../rpc-provider-budget";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
+import { syncMintBurnConfig, type StagedCursorDecision } from "../../cron/mint-burn/sync-config";
 import { runMintBurnConfigPhase } from "../../cron/mint-burn/run-configs";
 import { loadMintBurnChainContexts } from "../../cron/mint-burn/chain-context";
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
@@ -303,19 +303,20 @@ describe("mint/burn ordered RPC fallback", () => {
     });
     const { db } = fixtures.open();
     try {
-      const budget = { count: 0, limit: 200 }, pendingCursorUpdates = new Map<string, number>(), pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
+      const budget = { count: 0, limit: 200 }, pendingCursorDecisions = new Map<string, StagedCursorDecision>();
       const phase = await runMintBurnConfigPhase({
         db, configs: [swan], pendingAdmissionKeys: new Set([key]), lane: "extended", jobName: "sync-mint-burn-extended",
         budget, runTimestamp: RECENT_TIMESTAMP + 60, priceContext: emptyPriceCtx(), lastBlocksAfterRun: new Map(),
         chainContexts: new Map([["ethereum", { chainHead, rpcEndpoints: [dwellir], endpointHeads: new Map([[dwellir.url, chainHead]]), chainTimestampCache: new Map(), txContextCache: new Map() }]]),
-        pendingCursorUpdates, pendingScanCoverage, maxScanRange: 50_000, criticalConfigBudgetLimit: 60, extendedConfigBudgetLimit: 25, affectedHours: new Map(),
+        pendingCursorDecisions, maxScanRange: 50_000, criticalConfigBudgetLimit: 60, extendedConfigBudgetLimit: 25, affectedHours: new Map(),
       });
       const summary = phase.configBreakdown[0]!;
       expect(summary).toMatchObject({ attempted: true, advanceReason: "partial-frontier", requestBudgetLimit: 25 });
       expect(summary.scanAttempts).toBeGreaterThanOrEqual(2);
       expect(summary.advancedTo!).toBeGreaterThan(fromBlock);
       expect(summary.advancedTo!).toBeLessThan(fromBlock + 39_999);
-      expect([pendingCursorUpdates.get(key), pendingScanCoverage.get(key)?.toBlock]).toEqual([summary.advancedTo, summary.advancedTo]);
+      const staged = pendingCursorDecisions.get(key);
+      expect([staged?.toBlock, staged?.kind === "certified-range" ? staged.scanCoverage.toBlock : undefined]).toEqual([summary.advancedTo, summary.advancedTo]);
       expect(summary.requestBudgetUsed).toBeLessThanOrEqual(25);
       expect(budget.count).toBeLessThanOrEqual(25);
     } finally { fixtures.closeAll(); }

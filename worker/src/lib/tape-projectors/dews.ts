@@ -23,11 +23,11 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { THREAT_BAND_ORDER, isThreatBand, type ThreatBand } from "@shared/lib/classification/risk";
 
-import { buildTapeEventId, deriveIssuerId } from "../tape-event-helpers";
-import { chunkArray, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../db";
 import { reconcileDewsPublishedGenerationLedger } from "../dews-publication-pointer";
 import {
+  fetchLatestPerCoinBefore,
   getProjectorWatermark,
+  makeTapeEvent,
 } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import type { TapeEventSeverity } from "@shared/types/tape-event";
@@ -88,41 +88,31 @@ async function fetchPriorBands(
   coinIds: string[],
   since: number,
 ): Promise<Map<string, StressSignalRow>> {
-  const map = new Map<string, StressSignalRow>();
-  if (coinIds.length === 0 || since <= 0) return map;
-
-  for (const chunk of chunkArray([...new Set(coinIds)], D1_SAFE_IN_CLAUSE_BIND_LIMIT - 1)) {
-    const requestedRowsSql = chunk.map(() => "(?)").join(", ");
-    const rows = await db
-      .prepare(
-        `WITH requested(stablecoin_id) AS (VALUES ${requestedRowsSql})
-         SELECT /* pharos:tape:dews-prior-band-seek */
-                s.stablecoin_id, s.computed_at, s.score, s.band
-           FROM requested
-           JOIN stress_signals s
-             ON s.rowid = (
-               SELECT candidate.rowid
-                 FROM stress_signals candidate
-                WHERE candidate.stablecoin_id = requested.stablecoin_id
-                  AND candidate.computed_at <= ?
-                  AND EXISTS (
-                    SELECT 1
-                      FROM surface_publication_generations publication
-                     WHERE publication.surface = 'dews'
-                       AND publication.generation_id = 'dews:' || CAST(candidate.computed_at AS TEXT)
-                       AND publication.state = 'published'
-                  )
-                ORDER BY candidate.computed_at DESC
-                LIMIT 1
-             )`,
-      )
-      .bind(...chunk, since)
-      .all<StressSignalRow>();
-    for (const row of rows.results ?? []) {
-      map.set(row.stablecoin_id, row);
-    }
-  }
-  return map;
+  return fetchLatestPerCoinBefore<StressSignalRow>(db, {
+    coinIds,
+    since,
+    buildSql: (requestedValuesSql) =>
+      `WITH requested(stablecoin_id) AS (VALUES ${requestedValuesSql})
+       SELECT /* pharos:tape:dews-prior-band-seek */
+              s.stablecoin_id, s.computed_at, s.score, s.band
+         FROM requested
+         JOIN stress_signals s
+           ON s.rowid = (
+             SELECT candidate.rowid
+               FROM stress_signals candidate
+              WHERE candidate.stablecoin_id = requested.stablecoin_id
+                AND candidate.computed_at <= ?
+                AND EXISTS (
+                  SELECT 1
+                    FROM surface_publication_generations publication
+                   WHERE publication.surface = 'dews'
+                     AND publication.generation_id = 'dews:' || CAST(candidate.computed_at AS TEXT)
+                     AND publication.state = 'published'
+                )
+              ORDER BY candidate.computed_at DESC
+              LIMIT 1
+           )`,
+  });
 }
 
 interface BandTransition {
@@ -170,31 +160,17 @@ function classifyTransitions(
 }
 
 function buildEvent(t: BandTransition): TapeEventInsert {
-  const tsMs = t.computedAt * 1000;
   const type = t.direction === "escalated" ? "dews.escalated" : "dews.deescalated";
   const severity: TapeEventSeverity =
     t.direction === "escalated" ? BAND_SEVERITY[t.newBand] : "info";
-  const transition = "updated";
-  const sourceRowId = `${t.coinId}:${t.computedAt}:${t.newBand}`;
   const symbol = WORKER_TRACKED_META_BY_ID.get(t.coinId)?.symbol ?? t.coinId;
   const verb = t.direction === "escalated" ? "escalated" : "deescalated";
 
-  return {
-    eventId: buildTapeEventId({
-      tsMs,
-      type,
-      sourceTable: "stress_signals",
-      sourceRowId,
-      transition,
-    }),
+  return makeTapeEvent({
     type,
     severity,
-    ts: tsMs,
-    endsAt: null,
+    ts: t.computedAt * 1000,
     coinId: t.coinId,
-    issuerId: deriveIssuerId(t.coinId),
-    pegCurrency: null,
-    chain: null,
     title: `${symbol} DEWS ${t.prevBand} → ${t.newBand}`,
     summary: `DEWS threat band ${verb} from ${t.prevBand} to ${t.newBand}.`,
     payload: {
@@ -205,13 +181,13 @@ function buildEvent(t: BandTransition): TapeEventInsert {
       sampleAt: t.computedAt,
     },
     sourceTable: "stress_signals",
-    sourceRowId,
-    transition,
+    sourceRowId: `${t.coinId}:${t.computedAt}:${t.newBand}`,
+    transition: "updated",
     // The depeg page hosts both the DEWS alert feed and per-coin DEWS table.
     // No stable per-coin anchor exists, so link to the section root.
     sourceUrl: "/depeg/",
     methodologyVersion: getMethodologyVersionAt("depeg-dews", t.computedAt),
-  };
+  });
 }
 
 /**
@@ -253,8 +229,7 @@ async function scanDewsBandTransitions(
  *
  * Both per-variant cursors (`dews.escalated` / `dews.deescalated`) are advanced
  * monotonically so persisted watermarks stay valid even if one cursor was
- * already ahead while the older cursor catches up. The single-variant exports
- * (used by the backfill admin endpoint and tests) remain interchangeable.
+ * already ahead while the older cursor catches up.
  */
 export async function projectDewsBandTransitions(
   db: D1Database,
