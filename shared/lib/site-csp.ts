@@ -1,6 +1,9 @@
 import { API_ORIGIN } from "./runtime-origins";
 import { isRecord } from "./type-guards";
 
+export const SITE_HSTS = "max-age=63072000; includeSubDomains; preload";
+export const NOINDEX_FOLLOW_HTML_PREFIXES = ["/portfolio", "/yield/coin"] as const;
+
 export interface ContentSecurityPolicyOptions {
   telegramMiniApp?: boolean;
   /** The ops host never loads analytics, so it allows no Google origins. */

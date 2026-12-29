@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildStaticContentSecurityPolicy } from "@shared/lib/site-csp";
-import { resetReleaseSaltCacheForTests } from "../lib/csp-inject";
+import { resetReleaseSaltCacheForTests } from "../lib/document-security";
 import { onRequest as onDigestRequest } from "../digest/[[path]]";
 import { LATEST_DAILY_DIGEST } from "@/lib/digest-registry";
 import { onRequest, prefersMarkdown } from "../_middleware";
@@ -306,6 +306,18 @@ describe("pages middleware markdown negotiation", () => {
     const res = await onRequest({ request: req("/methodology/index.md", { method, headers: { "If-None-Match": '"md"' } }), env: {}, next: async () => new Response(null, { status: 304, headers: { ETag: '"md"' } }) });
     expect([res.status, res.body, h(res, "ETag"), h(res, "X-Robots-Tag"), h(res, "Link")]).toEqual([304, null, '"md"', "noindex, follow", `<${PHAROS}/methodology/>; rel="canonical"`]);
   });
+
+  it.each(["/portfolio", "/portfolio/", "/yield/coin", "/yield/coin/example"])(
+    "applies the website HSTS and explicit robots policy on a cold HTML response for %s",
+    async (path) => {
+      const response = await run(req(path), {}, async () => htmlResponse("page", 200, {
+        "Strict-Transport-Security": "max-age=31536000", "X-Robots-Tag": "noindex",
+      }));
+      expect(h(response, "Strict-Transport-Security")).toBe("max-age=63072000; includeSubDomains; preload");
+      expect(h(response, "X-Robots-Tag")).toBe("noindex, follow");
+      expect(await response.text()).toBe("page");
+    },
+  );
 
   it("allows Telegram bridge script and framing only on the Mini App route", async () => {
     const res = await run(req("/pharoswatchbot/app/"), saltManifest, async () => htmlResponse("<html></html>", 200, { "X-Frame-Options": "DENY", ETag: '"tg"' }));

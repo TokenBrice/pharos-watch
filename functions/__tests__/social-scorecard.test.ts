@@ -100,6 +100,10 @@ describe("retained dated scorecard Pages routes", () => {
     metadata.subject.pillars = [{ id: "exit", score: 0, grade: "F" }];
     const response = await post();
     expect(response.status).toBe(201);
+    expect(response.headers.get("Strict-Transport-Security")).toBe("max-age=63072000; includeSubDomains; preload");
+    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
     const result = await response.json() as { url: string; imageUrl: string };
     const id = result.url.split("/").filter(Boolean).pop()!;
     const key = `${SOCIAL_SCORECARD_OBJECT_PREFIX}${id}`;

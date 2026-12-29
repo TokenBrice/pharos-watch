@@ -1,8 +1,6 @@
 import { escapeHtml } from "@shared/lib/markup-escape";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
-import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
-import { SOCIAL_SCORECARD_DAILY_QUOTA } from "@shared/lib/pages-storage";
 import { SOCIAL_SCORECARD_OBJECT_PREFIX, type SocialPreviewBucket } from "@shared/lib/social-preview-storage";
 import { SITE_DATA_CLIENT_IP_HEADER, SITE_DATA_PROXY_SECRET_HEADER } from "@shared/lib/site-data-lane";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
@@ -24,16 +22,13 @@ import {
 import { SocialScorecardCreateSchema, type SealedSocialScorecard, type SocialScorecardMetadata } from "@shared/types/social-scorecard";
 import { readBoundedRequestBody } from "./bounded-request-body";
 import { jsonError } from "./proxy-utils";
-import { rejectIfNotSiteDataUiOrigin } from "./site-data-origin";
-import { rejectWithoutSiteSession, type SiteSessionAdmissionEnv } from "./site-session-admission";
-import { isSlidingWindowRateLimited } from "./sliding-window-rate-limit";
+import { applySecurityHeaders } from "./security-headers";
+import { limitSiteDataWrite, rejectSiteDataWrite, reserveDailyWriteQuota } from "./site-data-write-gate";
+import type { SiteSessionAdmissionEnv } from "./site-session-admission";
 import { fetchUpstreamProxy, type ProxyServiceBinding } from "./upstream-proxy";
 
 // Every POST renders through the Worker OG lane, even a re-share, so bound
 // captures per client network before any upstream work.
-const CREATE_RATE_LIMIT_WINDOW_MS = 60_000;
-const CREATE_RATE_LIMIT_MAX_PER_WINDOW = 10;
-const CREATE_RATE_LIMIT_MAX_TRACKED_NETWORKS = 5_000;
 const createTimestampsByNetworkHash = new Map<string, number[]>();
 
 export function resetSocialScorecardRateLimitStateForTests(): void {
@@ -138,58 +133,17 @@ figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;
 </dl></details></main></body></html>`;
 }
 
-async function reserveCreationAttempt(db: D1Database, ipHash: string): Promise<Response | null> {
-  const nowMs = Date.now();
-  const nowSec = Math.floor(nowMs / 1000);
-  const quotaDate = new Date(nowMs).toISOString().slice(0, 10);
-  const pruneBefore = new Date(nowMs - 2 * 86_400_000).toISOString().slice(0, 10);
-  const retryAfter = String(Math.ceil((Date.parse(`${quotaDate}T00:00:00Z`) + 86_400_000 - nowMs) / 1000));
-  const quota = SOCIAL_SCORECARD_DAILY_QUOTA;
-  try {
-    // D1 batches are transactional. Both guarded counters reserve before any
-    // render; concurrent isolates cannot pass either durable daily ceiling.
-    const results = await db.batch([
-      db.prepare(quota.pruneSql).bind(pruneBefore),
-      db.prepare(quota.consumeSql).bind(quotaDate, quota.globalKey, nowSec, nowSec, quota.maxGlobal),
-      db.prepare(quota.consumeIpSql).bind(quotaDate, ipHash, nowSec, nowSec, quota.maxPerIp),
-    ]);
-    if (results.length !== 3 || results.some((result) => !result.success)
-      || ![0, 1].includes(results[1].meta.changes) || ![0, 1].includes(results[2].meta.changes)) {
-      throw new Error("Unknown scorecard quota reservation");
-    }
-    const globalReserved = results[1].meta.changes === 1;
-    const ipReserved = results[2].meta.changes === 1;
-    if (ipReserved && globalReserved) return null;
-    // If the IP bucket refuses, undo only this attempt's global reservation.
-    // Keep the original UTC date even if the request crossed midnight.
-    if (globalReserved) {
-      const refund = await db.prepare(quota.refundSql).bind(quotaDate, quota.globalKey).run();
-      if (!refund.success || refund.meta.changes !== 1) throw new Error("Scorecard quota release failed");
-    }
-    return jsonError(429, "Daily scorecard creation quota exceeded", { "Retry-After": retryAfter });
-  } catch {
-    return jsonError(503, "Scorecard quota store temporarily unavailable");
-  }
-}
-
 export async function createSocialScorecard(request: Request, env: SocialScorecardEnv): Promise<Response> {
-  const denied = rejectIfNotSiteDataUiOrigin(request, env, () => jsonError(404, "Not found"));
+  const denied = await rejectSiteDataWrite(request, env);
   if (denied) return denied;
-  if (request.method !== "POST") return jsonError(405, "Method not allowed", { Allow: "POST" });
-  const sessionDenied = await rejectWithoutSiteSession(request, env);
-  if (sessionDenied) return sessionDenied;
   if (!env.SOCIAL_PREVIEWS) return jsonError(503, "Scorecard store is not configured");
   if (!env.DB) return jsonError(503, "Scorecard quota store is not configured");
   const secret = env.SELECTOR_SNAPSHOT_IP_HASH_SECRET?.trim();
   const ip = request.headers.get("CF-Connecting-IP");
   if (!secret || !ip) return jsonError(503, "Scorecard write limiter is not configured");
-  // IPv6 callers share one /64 subject for both the burst limiter and the daily quota.
-  const networkHash = await hashClientIp(`social-scorecard:${clientAddressLimiterSubject(ip) ?? ip.trim()}`, secret);
-  if (isSlidingWindowRateLimited(
-    createTimestampsByNetworkHash, networkHash, Date.now(),
-    CREATE_RATE_LIMIT_WINDOW_MS, CREATE_RATE_LIMIT_MAX_PER_WINDOW, CREATE_RATE_LIMIT_MAX_TRACKED_NETWORKS,
-  )) return jsonError(429, "Too many scorecard requests; retry later", { "Retry-After": "60" });
-  if (request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return jsonError(415, "Expected application/json");
+  const networkHash = await limitSiteDataWrite(request, ip, secret, createTimestampsByNetworkHash, "scorecard");
+  if (networkHash instanceof Response) return networkHash;
+  if (!networkHash) return jsonError(503, "Scorecard write limiter is not configured");
   const body = await readBoundedRequestBody(request, 256, request.signal);
   if (body.status !== "ok") return jsonError(body.status === "too-large" ? 413 : 400, "Invalid scorecard request body");
   let stablecoinId: string;
@@ -217,8 +171,8 @@ export async function createSocialScorecard(request: Request, env: SocialScoreca
     } else {
       // Content addressing dedupes first: re-sharing a sealed edition reserves
       // nothing. A successful dual reservation remains charged on storage failure.
-      const quotaDenied = await reserveCreationAttempt(env.DB, networkHash);
-      if (quotaDenied) return quotaDenied;
+      const reservation = await reserveDailyWriteQuota({ kind: "scorecard", db: env.DB, networkHash });
+      if (reservation instanceof Response) return reservation;
       await env.SOCIAL_PREVIEWS.put(key, JSON.stringify(snapshot.record), {
         onlyIf: { etagDoesNotMatch: "*" },
         httpMetadata: { contentType: "application/json" },
@@ -235,6 +189,10 @@ export async function createSocialScorecard(request: Request, env: SocialScoreca
   const paths = socialScorecardPaths(snapshot.id);
   return new Response(JSON.stringify({ url: new URL(paths.url, SITE_ORIGIN).toString(), imageUrl: new URL(paths.imageUrl, SITE_ORIGIN).toString() }), {
     status: 201,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" },
+    headers: applySecurityHeaders(new Headers({
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+    })),
   });
 }

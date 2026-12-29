@@ -94,7 +94,7 @@ All HTML and Markdown responses send `CDN-Cache-Control: no-store` and `Cloudfla
 
 Keep [public RSC/static exclusions](./frontend-runtime-and-seo.md#runtime-host-and-env-rules) narrow: blanket text/PNG/JSON rules bypass operator gates or artifact handlers.
 
-`shared/lib/site-csp.ts` owns the static CSP policy for middleware, `public/_headers`, and the local export server. `npm run check:site-csp-sync` catches drift or unpinned third-party script origins; regenerate managed lines with `npx --no-install tsx scripts/ci/check-site-csp-sync.ts --write`.
+`shared/lib/site-csp.ts` owns the static CSP policy for middleware, `public/_headers`, and the local export server. It also owns the website's two-year HSTS policy with `includeSubDomains` and `preload`, and the HTML prefixes that receive `noindex, follow`. The API keeps its separate one-year HSTS policy with `includeSubDomains` and no `preload` across ordinary, badge and MCP responses and preflights (OD-C15 Option B). `npm run check:site-csp-sync` checks these policies and pinned third-party script origins. Regenerate managed CSP lines with `npx --no-install tsx scripts/ci/check-site-csp-sync.ts --write`.
 
 Cloudflare Email Obfuscation is off for `pharos.watch` `/cemetery` and `/cemetery/` only (2026-10-27 Configuration Rule): `email-decode.min.js` throws on Cemetery SVG grave anchors. Other routes keep the zone default; do not widen the rule.
 

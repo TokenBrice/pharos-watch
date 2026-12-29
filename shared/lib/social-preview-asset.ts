@@ -35,7 +35,10 @@ export function socialPreviewAssetIdentity(pathname: string): SocialPreviewAsset
 }
 
 /** Inspect the actual PNG, never an HTML/error body accepted only by content type. */
-export function assertSocialPreviewPng(bytes: Uint8Array): void {
+export function assertSocialPreviewPng(
+  bytes: Uint8Array,
+  size: { width: number; height: number } = { width: SOCIAL_PREVIEW_WIDTH, height: SOCIAL_PREVIEW_HEIGHT },
+): void {
   if (bytes.byteLength < 45 || bytes.byteLength > SOCIAL_PREVIEW_ASSET_MAX_BYTES
     || !PNG_MAGIC.every((byte, index) => bytes[index] === byte)) throw new Error("Invalid social preview PNG");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -47,7 +50,7 @@ export function assertSocialPreviewPng(bytes: Uint8Array): void {
     if (end > bytes.byteLength) throw new Error("Truncated social preview PNG");
     const type = decoder.decode(bytes.subarray(offset + 4, offset + 8));
     if (offset === 8 && (type !== "IHDR" || length !== 13
-      || view.getUint32(offset + 8) !== SOCIAL_PREVIEW_WIDTH || view.getUint32(offset + 12) !== SOCIAL_PREVIEW_HEIGHT)) {
+      || view.getUint32(offset + 8) !== size.width || view.getUint32(offset + 12) !== size.height)) {
       throw new Error("Invalid social preview dimensions");
     }
     if (type === "IDAT" && length > 0) hasImageData = true;

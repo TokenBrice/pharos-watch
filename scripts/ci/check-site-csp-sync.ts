@@ -1,11 +1,14 @@
 #!/usr/bin/env tsx
 
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { readSourceText } from "../lib/ts-ast.mts";
+import ts from "typescript";
+import { parseSourceFile, readSourceText, walkAst } from "../lib/ts-ast.mts";
 import { readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { datasetEditionIdentity } from "@shared/lib/dataset-edition-storage";
-import { buildStaticContentSecurityPolicy } from "@shared/lib/site-csp";
+import { buildStaticContentSecurityPolicy, NOINDEX_FOLLOW_HTML_PREFIXES, SITE_HSTS } from "@shared/lib/site-csp";
+import { applyDocumentSecurityHeaders } from "../../functions/lib/document-security";
+import { applySecurityHeaders } from "../../functions/lib/security-headers";
 
 const HEADERS_PATH = resolve(process.cwd(), "public/_headers");
 const CSP_HEADER_NAME = "Content-Security-Policy:";
@@ -58,6 +61,60 @@ function replaceManagedCspLines(contents: string): { next: string; errors: strin
   }
 
   return { next: nextLines.join("\n"), errors, changed };
+}
+
+const HSTS = "Strict-Transport-Security";
+const ROBOTS = "X-Robots-Tag";
+
+export function findSiteHeaderDrift(contents: string): string[] {
+  const errors: string[] = [];
+  const expected = new Map([["/*", `${HSTS}: ${SITE_HSTS}`]]);
+  for (const prefix of NOINDEX_FOLLOW_HTML_PREFIXES) {
+    for (const suffix of ["", "/", "/*"]) {
+      const section = prefix + suffix;
+      expected.set(section, `${ROBOTS}: noindex, follow`);
+      const headers = new Headers();
+      applyDocumentSecurityHeaders(headers, { pathname: section.replace("*", "example"), format: "html", cspOptions: {} });
+      if (headers.get(ROBOTS) !== "noindex, follow" || headers.get(HSTS) !== SITE_HSTS) {
+        errors.push(`${section}: Pages document security policy drift`);
+      }
+    }
+  }
+  const managedSections = new Set(expected.keys());
+  let section = "";
+  for (const line of contents.split(/\r?\n/)) {
+    if (/^\S/.test(line)) section = line.trim();
+    const value = line.trim();
+    const name = value.split(":", 1)[0].replace(/^!/, "").trim().toLowerCase();
+    if (value === expected.get(section)) {
+      expected.delete(section);
+    } else if (name === "strict-transport-security"
+      || (name === "x-robots-tag" && managedSections.has(section))
+      || (/^X-Robots-Tag:\s*noindex,\s*follow$/i.test(value) && !/\.[a-z]+$/i.test(section))) {
+      errors.push(`${section}: unexpected or duplicate ${value}`);
+    }
+  }
+  for (const [path, header] of expected) errors.push(`${path}: missing ${header}`);
+  if (applySecurityHeaders(new Headers()).get(HSTS) !== SITE_HSTS) errors.push("Pages synthetic response HSTS drift");
+
+  // ADR-2 keeps Worker imports out of scripts. Check the declaration and all
+  // three CORS header sets here, then exercise their responses in cors.test.ts.
+  const { sourceFile } = parseSourceFile("worker/src/handlers/http/cors.ts");
+  let apiHsts: string | undefined;
+  const uses: string[] = [];
+  walkAst(sourceFile, (node) => {
+    if (ts.isVariableDeclaration(node) && node.name.getText() === "API_HSTS"
+      && node.initializer && ts.isStringLiteral(node.initializer)) {
+      apiHsts = node.initializer.text;
+    }
+    if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && node.name.text.toLowerCase() === "strict-transport-security") {
+      uses.push(node.initializer.getText());
+    }
+  });
+  if (apiHsts !== "max-age=31536000; includeSubDomains" || uses.length !== 3 || uses.some((value) => value !== "API_HSTS")) {
+    errors.push("Default, badge and MCP API HSTS must remain one year without preload (OD-C15 Option B)");
+  }
+  return errors;
 }
 
 interface PagesRoutes {
@@ -131,14 +188,15 @@ export function runSiteCspSyncCheck(argv = process.argv.slice(2)): void {
     result = replaceManagedCspLines(result.next);
   }
 
+  result.errors.push(...findSiteHeaderDrift(result.next));
   if (result.errors.length > 0) {
     console.error("Site CSP/static header drift detected:");
     for (const error of result.errors) {
       console.error(`  ${error}`);
     }
-    console.error("");
-    console.error("Regenerate the managed CSP lines with:");
-    console.error("  npx --no-install tsx scripts/ci/check-site-csp-sync.ts --write");
+    if (result.changed) {
+      console.error("Regenerate managed CSP lines with npx --no-install tsx scripts/ci/check-site-csp-sync.ts --write");
+    }
     process.exitCode = 1;
     return;
   }

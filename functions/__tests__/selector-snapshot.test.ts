@@ -338,6 +338,14 @@ describe("selector-snapshot Pages Function", () => {
       expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
     });
 
+    it("fails closed on an incomplete D1 batch before any recomputation", async () => {
+      const db = makeD1();
+      vi.spyOn(db, "batch").mockResolvedValueOnce([]);
+      const response = await sendPost(undefined, makeEnv({ DB: db }), postHeadersWithIp("203.0.113.99"));
+      expect(response.status).toBe(503);
+      expect(recomputeVerifiedSelectorSnapshotMock).not.toHaveBeenCalled();
+    });
+
     it("refunds the daily quota reservation when canonical recomputation fails", async () => {
       recomputeVerifiedSelectorSnapshotMock.mockRejectedValueOnce(new Error("canonical source unavailable"));
       const db = makeD1();

@@ -30,6 +30,7 @@ export const DailySocialManifestSchema = z.object({
 
 export type DailySocialManifest = z.infer<typeof DailySocialManifestSchema>;
 
+export const DAILY_SOCIAL_IMAGE_SIZE = { width: 1600, height: 1000 } as const;
 export const DAILY_SOCIAL_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export function dailySocialManifestKey(editionDate: string): string {

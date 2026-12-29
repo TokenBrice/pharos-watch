@@ -3,7 +3,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
-  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com/gtag/js https://challenges.cloudflare.com/turnstile/v0/api.js; style-src 'self' 'unsafe-inline'; img-src 'self' https://coin-images.coingecko.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googletagmanager.com https://pbs.twimg.com https://abs.twimg.com data:; connect-src 'self' https://api.pharos.watch https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googletagmanager.com; font-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -22,6 +22,12 @@
   ! Cache-Control
   Cache-Control: private, no-store
 
+/portfolio
+  X-Robots-Tag: noindex, follow
+
+/portfolio/
+  X-Robots-Tag: noindex, follow
+
 /portfolio/*
   X-Robots-Tag: noindex, follow
 
@@ -31,6 +37,9 @@
   Cache-Control: no-store
   CDN-Cache-Control: no-store
   Content-Type: application/json; charset=utf-8
+
+/yield/coin
+  X-Robots-Tag: noindex, follow
 
 /yield/coin/
   X-Robots-Tag: noindex, follow

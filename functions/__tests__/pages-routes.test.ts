@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import routes from "../../public/_routes.json";
-import { findPublicAssetGaps, invokesPagesFunctions } from "../../scripts/ci/check-site-csp-sync";
+import { findPublicAssetGaps, findSiteHeaderDrift, invokesPagesFunctions } from "../../scripts/ci/check-site-csp-sync";
 
 const headersFile = readFileSync(resolve(process.cwd(), "public/_headers"), "utf8");
 const redirectsFile = readFileSync(resolve(process.cwd(), "public/_redirects"), "utf8");
@@ -112,6 +112,17 @@ describe("Pages function routes", () => {
 });
 
 describe("Pages static headers", () => {
+  it("rejects HSTS overrides and missing or unexpected noindex HTML prefixes", () => {
+    expect(findSiteHeaderDrift(headersFile)).toEqual([]);
+    for (const changed of [
+      headersFile.replace("63072000", "31536000"),
+      headersFile + "\n/admin/*\n  ! Strict-Transport-Security",
+      headersFile.replace("/portfolio/*", "/portfolios/*"),
+      headersFile.replace("/yield/coin/\n  X-Robots-Tag: noindex, follow", "/yield/coin/"),
+      headersFile + "\n/extra/*\n  X-Robots-Tag: noindex, follow",
+    ]) expect(findSiteHeaderDrift(changed).length).toBeGreaterThan(0);
+  });
+
   it("keeps private operator HTML out of the static fallback cache", () => {
     expect(headersFile).toContain(
       "/admin/*\n  X-Robots-Tag: noindex, nofollow\n  ! Cache-Control\n  Cache-Control: private, no-store",
