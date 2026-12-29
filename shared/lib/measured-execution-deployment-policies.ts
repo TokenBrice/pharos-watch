@@ -291,12 +291,10 @@ export const QUOTER_V2_REVIEWED_SHADOW_POOLS = [
     reviewedBlockHash: "0x2eacfe9e714807a6486e75bff345a69d260087e2a2f7a5ac19158f58e9fbf331",
     sourceUrls: [
       "https://docs.uniswap.org/contracts/v3/reference/deployments/monad-deployments",
-      "https://yields.llama.fi/poolsPro?project=uniswap-v3",
     ],
     adapterProfileId: "uniswap-v3-quoter-v2", protocol: "uniswap-v3", chain: "monad",
     poolAddress: "0xe153201e40f50ebc9da7be3aa9c419f185c97f44", feePips: 100,
     factoryAddress: "0x204faca1764b154221e35c0d20abb3c525710498",
-    defillamaPoolId: "c57840e5-a0e1-5b7c-9627-3afbfbd33bcd",
     poolTokens: [
       { address: "0x1111b3ded9f1fe1801ad4ebef8e2788183a24111", symbol: "EURW", decimals: 6, trackedAssetId: "eurw-newrails" },
       { address: "0x754704bc059f8c67012fed69bc8a327a5aafb603", symbol: "USDC", decimals: 6, trackedAssetId: "usdc-circle" },

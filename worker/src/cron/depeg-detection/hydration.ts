@@ -125,7 +125,7 @@ export async function hydrateDepegDetection(
       const activityFloor = now - STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC - DEX_FRESHNESS_SEC;
       const rows = await db.prepare(`SELECT stablecoin_id, pool_id, MAX(volume_24h) AS volume
         FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
-          AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0
+          AND source != 'dl' AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0
           AND (
             source != 'direct_api' OR (COALESCE(pool_type, '') NOT GLOB 'aero-*' AND COALESCE(protocol, '') != 'aero')
             OR (json_valid(raw_json) = 1

@@ -5,7 +5,7 @@ import type { DeadPoolExclusionSummary, DexPricePersistenceDiagnostics } from ".
 import {
   buildPoolRejectionMetadata,
 } from "./process-pools";
-import type { CurveStableswapPlainAdmissionDiagnostic, DataSources, LiquidityFallbackCounters } from "./types";
+import type { CurveStableswapPlainAdmissionDiagnostic, LiquidityFallbackCounters } from "./types";
 import { boundTelemetryEntries, type MeasuredTargetFunnel } from "./route-telemetry";
 import type { DexLiquidityScoringSourceState, DexLiquidityPoolState } from "./scoring-stage-contract";
 import { SOURCE_FAMILY_DROP_FLAG_PREFIX } from "./orchestrator-drift";
@@ -21,28 +21,11 @@ export function boundDexLiquidityPriceRefreshMetadata(summary: DexLiquidityPoolS
   };
 }
 
-/** Coverage gaps can also be clean non-matches, collisions or unstarted lookups. */
-export function getDexIdentityReadFailures({ curveIdentityAttachment: curve, poolIdentityFailedProjects }: DataSources): string[] {
-  return [
-    ...(curve && curve.status !== "ok" && curve.failedFetchCount > 0 ? ["defillama-curve-identities"] : []),
-    ...(poolIdentityFailedProjects ?? []).map((project) => `defillama-pool-identities:${project}`),
-  ];
-}
-
 export function getDexLiquiditySourceQualityReasons(sourceState: Pick<DexLiquidityScoringSourceState,
-  "failedSources" | "degradedSources" | "directApiSourceSummary" | "curveIdentityAttachment" | "poolIdentity">): string[] {
-  const curveIdentityReason =
-    sourceState.curveIdentityAttachment?.status === "unavailable"
-      ? ["curve-identity-unavailable"]
-      : sourceState.curveIdentityAttachment?.status === "partial"
-        ? ["curve-identity-partial"]
-        : [];
+  "failedSources" | "degradedSources" | "directApiSourceSummary">): string[] {
   return [...new Set([
     ...sourceState.failedSources.map((source) => `source-failed:${source}`),
     ...(sourceState.degradedSources ?? []).map((source) => `source-partial:${source}`),
-    ...curveIdentityReason,
-    ...(sourceState.poolIdentity?.rateLimitedStatus != null ? ["defillama-pool-identities-rate-limited"] : []),
-    ...(sourceState.poolIdentity?.collision ? ["defillama-pool-identities-collision"] : []),
     ...(sourceState.directApiSourceSummary.sourceWarnings.length > 0 ? ["direct-api-source-warnings"] : []),
   ])];
 }
@@ -63,15 +46,17 @@ export function dexLiquidityDegradedReason(params: {
   if (params.persistence.skippedReason === "required-baseline-read-failed") return params.persistence.skippedReason;
   if (params.analysis.requiredBaselineUnavailable) return "required-baseline-unavailable";
   if (params.criticalSourceFailures.length > 0) return "critical-source-failures";
-  if (params.analysis.sourceCoverage?.dlYieldsAvailable === false) {
-    return params.persistence.skipped ? "dl-yields-unavailable" : "yields-absent-emergency-publish";
-  }
+  if (params.analysis.sourceCoverage?.publicationFloorFailures?.length) return "native-publication-floor";
   const rejectionReason = params.analysis.sourceCoverage?.poolRejectionCoverage?.reason;
   if (rejectionReason) return rejectionReason;
   if (!params.analysis.previousCoverageBaselineAvailable) return "previous-coverage-baseline-unavailable";
-  if (params.analysis.nearCoverageGuard) return "near-coverage-guard";
-  if (params.analysis.nearValueGuard) return "near-value-guard";
-  if (params.analysis.nearMajorCoverageGuard) return "near-major-coverage-guard";
+  // Cross-basis near misses remain visible in diagnostics. Only the hard
+  // stops span the cutover, or a level shift could prevent a clean native run.
+  if (!params.analysis.sourceCoverage?.guardReference) {
+    if (params.analysis.nearCoverageGuard) return "near-coverage-guard";
+    if (params.analysis.nearValueGuard) return "near-value-guard";
+    if (params.analysis.nearMajorCoverageGuard) return "near-major-coverage-guard";
+  }
   if (params.persistence.orphanCleanupFailed) return "orphan-cleanup-failed";
   if (params.persistence.retention?.error != null || params.dexPriceDiagnostics?.retention?.error != null) {
     return "retention-prune-failed";
@@ -83,8 +68,8 @@ export function dexLiquidityDegradedReason(params: {
 
 export function buildDexLiquidityCronMetadata(params: {
   sourceState: Pick<DexLiquidityScoringSourceState,
-    "sourceMode" | "sourceModeReason" | "primaryRawPoolCount" | "failedSources" | "degradedSources" |
-    "fallbackSignals" | "directApiSourceSummary" | "subgraphFailures" | "curveIdentityAttachment" | "poolIdentity">;
+    "sourceMode" | "primaryRawPoolCount" | "failedSources" | "degradedSources" |
+    "fallbackSignals" | "directApiSourceSummary" | "subgraphFailures">;
   poolState: Pick<DexLiquidityPoolState,
     "stagedMergedCount" | "stagedSkippedCount" | "stagedSkippedByExactIdentityCount" |
     "stagedSkippedByUniqueDerivedIdentityCount" | "stagedSkippedByOptionalWildcardIdentityCount" |
@@ -137,7 +122,6 @@ export function buildDexLiquidityCronMetadata(params: {
       ? { quality: { ...(sourceFamilyDriftFlags.length > 0 ? { degraded: true } : {}), reasons: qualityReasons } }
       : {}),
     sourceMode: sourceState.sourceMode,
-    sourceModeReason: sourceState.sourceModeReason,
     methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION,
     rowsRead: sourceState.primaryRawPoolCount,
     rowsWritten: persistence.skipped || persistence.skippedReason === "liquidity-cadence-reuse"
@@ -176,8 +160,6 @@ export function buildDexLiquidityCronMetadata(params: {
     failedSources: [...new Set(sourceState.failedSources)],
     subgraphFailures: sourceState.subgraphFailures ?? [],
     degradedSources: [...new Set(sourceState.degradedSources ?? [])],
-    poolIdentity: sourceState.poolIdentity,
-    ...(sourceState.curveIdentityAttachment ? { curveIdentityAttachment: sourceState.curveIdentityAttachment } : {}),
     dexPriceDiagnostics,
     pricingCatalog: params.persistenceState.pricingCatalog,
     pricingCarryRead: params.persistenceState.pricingCarryRead,

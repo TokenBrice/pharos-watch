@@ -26,8 +26,6 @@ import {
   classifyYieldSourceAgeTier,
   getRankingStaleThresholdMs,
   isComparisonAnchorStale,
-  isDefiLlamaDataSource,
-  readDefiLlamaBatchTimestamp,
 } from "../../lib/yield-ranking-helpers";
 import type { ResolvedYield } from "./types";
 import { buildHistoryKey, pickHistoryRowsForSource } from "./history-evidence";
@@ -147,11 +145,12 @@ function computeSourceAgeSeconds(startSec: number, sourceObservedAt: number | nu
   return Math.max(0, Math.trunc(startSec - sourceObservedAt));
 }
 
-function resolveTransportAgeSeconds(input: EvaluateYieldSourcesInput, source: ResolvedYield) {
-  if (!isDefiLlamaDataSource(source.dataSource)) return computeSourceAgeSeconds(input.startSec, source.sourceFetchedAt);
-  const { dlPoolsMeta, dlPoolsAssessedAt = input.startSec } = input;
-  const batchAt = dlPoolsMeta?.mode === "unavailable" ? null : readDefiLlamaBatchTimestamp(dlPoolsMeta?.updatedAt, dlPoolsAssessedAt);
-  return batchAt == null ? null : dlPoolsAssessedAt - batchAt;
+function resolveTransportAgeSeconds(input: EvaluateYieldSourcesInput, source: ResolvedYield): number | null {
+  const fetchedAt = source.sourceFetchedAt;
+  if (typeof fetchedAt !== "number" || !Number.isFinite(fetchedAt) || fetchedAt < 0 || fetchedAt > input.startSec) {
+    return null;
+  }
+  return Math.trunc(input.startSec - fetchedAt);
 }
 
 function assessYieldQuote(
@@ -216,7 +215,7 @@ function assessYieldQuote(
     sourceFreshness,
     sourceOverdue,
     deliveryFresh: sourceObservedAt == null && transportKnown && !transportOverdue
-      && (isDefiLlamaDataSource(y.dataSource) || isClocklessProviderSource(sourceKey)),
+      && isClocklessProviderSource(sourceKey),
     anomalies,
     usedLegacyHistory: historySelection.usedLegacyHistory,
     rejected: input.safetySnapshotAvailable === false || sourceFreshness === "stale"

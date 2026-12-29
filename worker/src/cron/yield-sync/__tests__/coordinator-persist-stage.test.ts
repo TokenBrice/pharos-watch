@@ -25,7 +25,6 @@ function params(): YieldCoordinatorPersistStageParams {
       yieldCoins: [],
       reportYieldProgress: vi.fn().mockResolvedValue(undefined),
       onChainRates: new Map(),
-      dlPoolsMeta: { poolCount: 0 },
       supplementalMeta: { mode: "cache", sourceCount: 12, degradedFamilies: [] },
     },
     normalized: {

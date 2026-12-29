@@ -258,7 +258,7 @@ function neutralSkip(run: CronRun): boolean {
   if (run.status !== "skipped_neutral") return false;
   if (run.job === "sync-dex-liquidity") {
     return reason === "liquidity-cadence-reuse" || reason === "scoring-stage-producer-running" ||
-      reason === "curve-identity-unavailable";
+      reason === "scoring-stage-payload-version-mismatch";
   }
   return typeof reason === "string" && [
     "v9-publication-hourly-already-accepted", "v9-evaluator-changed-recapture-pending", "v9-capture-advanced",

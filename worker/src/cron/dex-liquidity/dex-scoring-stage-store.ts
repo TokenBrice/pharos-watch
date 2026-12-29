@@ -1,10 +1,8 @@
-import { z } from "zod";
 import { bucketUnixMillisecondsToUtcDay } from "@shared/lib/time-buckets";
 import { parseDexVolumeAvailabilityRecord, readStoredDexTurnover24h } from "@shared/lib/dex-volume-availability";
 import { LIQUIDITY_STRONG_HISTORY_CONFIDENCE_MIN, liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
 import { throwIfAborted } from "../../lib/abort";
 import { batchExecute } from "../../lib/db";
-import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import { runCappedPruneFamily } from "../../lib/capped-delete";
 import { normalizeDexLiquidityEvidence } from "../../lib/dex-liquidity";
 
@@ -13,18 +11,6 @@ export const DEX_LIQUIDITY_SCORING_BATCH_SIZE = 25;
 
 const DEX_PRICE_STAGE_RETENTION_SEC = 3 * 60 * 60;
 export const DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN = 8;
-
-export interface LatestPublishedDexGenerationSummary {
-  generationId: string;
-  publishedAt: number | null;
-  methodologyVersion: string | null;
-  curveIdentityStatus: string | null;
-}
-
-const PublishedGenerationMetadataSchema = z.object({
-  methodologyVersion: z.string().optional(),
-  curveIdentityStatus: z.string().optional(),
-});
 
 export async function loadCurrentDexScoringGenerationId(
   db: D1Database,
@@ -42,47 +28,6 @@ export async function loadCurrentDexScoringGenerationId(
     .first<{ generation_id: string }>();
   throwIfAborted(signal);
   return row?.generation_id?.trim() || null;
-}
-
-export async function loadLatestPublishedDexGenerationSummary(
-  db: D1Database,
-  signal?: AbortSignal,
-): Promise<LatestPublishedDexGenerationSummary | null> {
-  throwIfAborted(signal);
-  const row = await db
-    .prepare(
-      `SELECT generation_id, published_at, started_at, metadata_json
-       FROM dex_liquidity_publication_generations
-       WHERE state = 'published'
-       ORDER BY published_at DESC, started_at DESC
-       LIMIT 1`,
-    )
-    .first<{
-      generation_id?: string | null;
-      published_at?: number | null;
-      started_at?: number | null;
-      metadata_json?: string | null;
-    }>();
-  throwIfAborted(signal);
-  const generationId = typeof row?.generation_id === "string" ? row.generation_id.trim() : "";
-  if (!generationId) return null;
-  const rawPublishedAt = row?.published_at ?? row?.started_at ?? null;
-  const publishedAt = typeof rawPublishedAt === "number" && Number.isInteger(rawPublishedAt) && rawPublishedAt > 0
-    ? rawPublishedAt
-    : null;
-  let methodologyVersion: string | null = null;
-  let curveIdentityStatus: string | null = null;
-  if (typeof row?.metadata_json === "string" && row.metadata_json.trim().length > 0) {
-    // Unparseable or wrong-shaped metadata cannot prove a same-epoch v11+ generation.
-    const parsed = parseJsonObjectWithSchema(row.metadata_json, PublishedGenerationMetadataSchema);
-    if (typeof parsed?.methodologyVersion === "string" && parsed.methodologyVersion.trim().length > 0) {
-      methodologyVersion = parsed.methodologyVersion.trim();
-    }
-    if (typeof parsed?.curveIdentityStatus === "string" && parsed.curveIdentityStatus.trim().length > 0) {
-      curveIdentityStatus = parsed.curveIdentityStatus.trim();
-    }
-  }
-  return { generationId, publishedAt, methodologyVersion, curveIdentityStatus };
 }
 
 /** @internal Exported for focused retention tests. */

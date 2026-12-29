@@ -48,6 +48,7 @@ import YIELD_METHODOLOGY_4 from "../../data/methodology-changelogs/yield-methodo
 import YIELD_METHODOLOGY_5 from "../../data/methodology-changelogs/yield-methodology/v6.json";
 import YIELD_METHODOLOGY_6 from "../../data/methodology-changelogs/yield-methodology/v7.json";
 import YIELD_METHODOLOGY_7 from "../../data/methodology-changelogs/yield-methodology/v8.json";
+import YIELD_METHODOLOGY_8 from "../../data/methodology-changelogs/yield-methodology/v9.json";
 import { YIELD_METHODOLOGY_VERSION, YIELD_METHODOLOGY_CHANGELOG_PATH } from "./yield.generated";
 import SAFETY_SCORE_METHODOLOGY_0 from "../../data/methodology-changelogs/safety-score/v1.json";
 import SAFETY_SCORE_METHODOLOGY_1 from "../../data/methodology-changelogs/safety-score/v10.json";
@@ -502,6 +503,7 @@ export const METHODOLOGY_HISTORIES = {
       ...YIELD_METHODOLOGY_5,
       ...YIELD_METHODOLOGY_6,
       ...YIELD_METHODOLOGY_7,
+      ...YIELD_METHODOLOGY_8,
     ] as MethodologyChangelogEntry[],
   }),
   "safety-score": createMethodologyVersion({

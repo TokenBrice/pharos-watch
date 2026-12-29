@@ -173,13 +173,13 @@ const LEGACY_METHODOLOGY_DIARY_MENTIONS: Readonly<Record<string, readonly string
     "v6.64", "v6.66", "v6.67", "v6.68", "v6.69", "v6.81",
   ],
   "src/app/methodology/sections/core/liquidity-overview.tsx": [
-    "since v6.93", "since v7.60", "since v7.70", "v6.95", "v7.51", "v7.51",
-    "v7.56", "v7.58", "v7.59", "v7.61", "v7.62", "v7.63", "v7.64", "v7.65",
-    "v7.66", "v7.67", "v7.68", "v7.71", "v7.74", "v7.75",
+    "since v6.93", "since v7.70", "v6.95",
+    "v7.58", "v7.59", "v7.61", "v7.62", "v7.63", "v7.64",
+    "v7.66", "v7.67", "v7.68", "v7.71", "v7.74",
   ],
   "src/app/methodology/sections/core/liquidity-pool-matching-details.tsx": [
     "since v6.9", "since v6.93", "since v7.4", "since v7.54", "since v7.55",
-    "since v7.56", "since v7.64", "since v7.75", "v6.0", "v6.2", "v6.3",
+    "since v7.56", "since v7.64", "v6.0", "v6.2", "v6.3",
     "v6.44", "v6.9", "v6.9", "v6.93", "v7.3", "v7.56", "v7.62",
   ],
   "src/app/methodology/sections/core/liquidity-technical-details.tsx": ["v6.97"],
@@ -195,11 +195,11 @@ const LEGACY_METHODOLOGY_DIARY_MENTIONS: Readonly<Record<string, readonly string
   "src/lib/methodology-content/chain-health.ts": ["v1.91"],
   "src/lib/methodology-content/depeg-resolver.ts": ["v4.7"],
   "src/lib/methodology-content/liquidity.ts": [
-    "since v6.0", "since v7.53", "since v7.54", "since v7.54", "since v7.55",
+    "since v7.53", "since v7.54", "since v7.54", "since v7.55",
     "since v7.56", "since v7.61", "since v7.63", "since v7.70", "since v7.73",
     "v6.44", "v6.93", "v6.95", "v6.96", "v7.1", "v7.1", "v7.2", "v7.2",
-    "v7.4", "v7.51", "v7.52", "v7.56", "v7.56", "v7.58", "v7.64", "v7.65",
-    "v7.66", "v7.67", "v7.68", "v7.71", "v7.74", "v7.75",
+    "v7.4", "v7.52", "v7.56", "v7.58", "v7.64",
+    "v7.66", "v7.67", "v7.68", "v7.71", "v7.74",
   ],
   "src/lib/methodology-content/mint-authority.ts": ["v9.1"],
   "src/lib/methodology-content/mint-burn.ts": [
@@ -223,7 +223,7 @@ const LEGACY_METHODOLOGY_DIARY_MENTIONS: Readonly<Record<string, readonly string
   "src/lib/methodology-content/safety/publication-and-admission.ts": ["v8.17"],
   "src/lib/methodology-content/stability.ts": ["v3.67", "v3.68", "v3.69", "v3.71"],
   "src/lib/methodology-content/yield.ts": [
-    "v8.48", "v8.49", "v8.51", "v8.52", "v8.53", "v8.63", "v8.68", "v8.69",
+    "v8.48", "v8.49", "v8.51", "v8.52", "v8.53", "v8.63", "v8.68",
     "v8.71", "v8.72", "v8.73", "v8.74", "v8.75", "v8.76",
   ],
 };

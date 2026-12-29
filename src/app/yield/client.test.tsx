@@ -210,10 +210,10 @@ describe("YieldClient", () => {
     expect(tile.textContent).toContain("1 warn");
   });
 
-  it.each(["defillama", "pendle", "beefy"])("withdraws a %s delivery score through a failed refresh", (provider) => {
+  it.each(["defillama", "defillama-auto", "pendle", "beefy"] as const)("withdraws a %s delivery score through a failed refresh", (provider) => {
     vi.useFakeTimers();
     const budget = 6 * 3600;
-    const pool = provider === "defillama";
+    const pool = provider === "defillama" || provider === "defillama-auto";
     const delivery = NOW - budget + 2;
     vi.setSystemTime(NOW * 1000);
     searchParamsMock.set("risk", "any");
@@ -221,11 +221,11 @@ describe("YieldClient", () => {
       [
         {
           ...rows[0],
-          dataSource: pool ? "defillama" : "protocol-api",
+          dataSource: pool ? provider : "protocol-api",
           pharosYieldScore: 91,
           warningSignals: ["data-freshness-unknown"],
           provenance: makeYieldProvenance({
-            sourceKey: pool ? "defillama:test" : `protocol-api:${provider}:test`, sourceFetchedAt: pool ? NOW : delivery,
+            sourceKey: pool ? `${provider}:test` : `protocol-api:${provider}:test`, sourceFetchedAt: pool ? NOW : delivery,
             sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown", sourceMaxAgeSeconds: budget }),
         },
         rows[1],

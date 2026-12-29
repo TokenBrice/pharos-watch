@@ -27,7 +27,7 @@ import { logWorkerEvent } from "../../lib/structured-log";
 import { tryParseJson } from "../../lib/json-parse";
 import { createDexGenerationStore } from "./generation-store";
 import { createDexRouteObservationPacking, publishedDexRouteCounts } from "./dex-route-observation-selection";
-import type { CurveIdentityAttachment, LiquidityMetrics, FullScoreResult, GlobalAgg } from "./types";
+import type { LiquidityMetrics, FullScoreResult, GlobalAgg } from "./types";
 import { summarizeRetainedPoolVolume, type CurveNavQuoteRejectionRecord } from "./scoring-helpers";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolveChainId } from "@shared/types/chain-identity";
@@ -273,7 +273,6 @@ function affectedClosureStarts(route: ExitRouteObservation, valuation: DexRouteC
 const UPSTREAM_FAILURE_ROUTE_SCOPE: Readonly<Record<string, { protocols: readonly string[]; fixedChain?: string }>> = {
   "curve-api": { protocols: ["curve"] },
   "curve-liquidity-api": { protocols: ["curve"] },
-  "defillama-curve-identities": { protocols: ["curve"] },
   "fluid-dex-api": { protocols: ["fluid"] },
   "pancakeswap-api": { protocols: ["pancakeswap"] },
   "meteora-api": { protocols: ["meteora"], fixedChain: "solana" },
@@ -296,10 +295,6 @@ function normalizeRouteChain(chain: string): string {
 function upstreamReadFailureMatchesRoute(failure: string, route: ExitRouteObservation): boolean {
   if (route.scope.kind !== "chain-contract") return false;
   const routeProtocol = normalizeProtocol(route.scope.protocol);
-  if (failure.startsWith("defillama-pool-identities:")) {
-    const project = failure.slice("defillama-pool-identities:".length);
-    return project.length > 0 && normalizeProtocol(project) === routeProtocol;
-  }
   const sep = failure.indexOf(":");
   const sourceKey = (sep === -1 ? failure : failure.slice(0, sep)).toLowerCase();
   const failureChain = sep === -1 ? null : failure.slice(sep + 1).toLowerCase();
@@ -851,7 +846,6 @@ async function stageDexLiquidityPublicationGeneration(
     activeScoredCount: number;
     inactiveMetricRowsSkipped: number;
     inactiveMetricIdsSkipped: string[];
-    curveIdentityStatus?: CurveIdentityAttachment["status"];
     signal?: AbortSignal;
   },
 ): Promise<void> {
@@ -910,7 +904,6 @@ async function stageDexLiquidityPublicationGeneration(
             activeScoredCount: params.activeScoredCount,
             inactiveMetricRowsSkipped: params.inactiveMetricRowsSkipped,
             inactiveMetricIdsSkipped: params.inactiveMetricIdsSkipped.slice(0, 25),
-            ...(params.curveIdentityStatus ? { curveIdentityStatus: params.curveIdentityStatus } : {}),
           }),
           params.nowSec,
         )
@@ -1097,7 +1090,6 @@ export async function persistScores(
   signal?: AbortSignal,
   routeRemovalEvidence?: Map<string, DexRouteRemovalEvidence>,
   retainedPoolsByStablecoin?: ReadonlyMap<string, LiquidityMetrics["topPools"]>,
-  curveIdentityStatus?: CurveIdentityAttachment["status"],
   curveNavRejectionsByStablecoin?: ReadonlyMap<string, ReadonlyArray<CurveNavQuoteRejectionRecord>>,
   upstreamReadFailures?: readonly string[],
 ): Promise<PersistScoresResult> {
@@ -1208,7 +1200,6 @@ export async function persistScores(
     activeScoredCount,
     inactiveMetricRowsSkipped: inactiveMetricIdsSkipped.length,
     inactiveMetricIdsSkipped,
-    curveIdentityStatus,
     signal,
   });
 

@@ -82,17 +82,6 @@ function canUsePoolPrice(pool: DexApiPool): boolean {
   return isEligibleDirectApiPool(pool, DIRECT_API_PRICE_MIN_TVL_USD);
 }
 
-export function isPreferredDirectApiPool(
-  pool: Pick<DexApiPool, "source" | "tvlUsd" | "volume24hUsd" | "tokens">,
-  minTvlUsd = DIRECT_API_POOL_MIN_TVL_USD,
-): boolean {
-  if (!isEligibleDirectApiPool(pool, minTvlUsd)) return false;
-  if (pool.volume24hUsd != null && Number.isFinite(pool.volume24hUsd) && pool.volume24hUsd > 0) return true;
-  if (pool.tokens.some((token) => token.priceUsdDependency != null)) return true;
-  return pool.source === "aerodrome-slipstream" ||
-    pool.source === "aero-slipstream" || pool.source === "aero-basic";
-}
-
 function toPositiveFiniteNumberOrNull(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }

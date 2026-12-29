@@ -11,7 +11,6 @@ import {
   makeEvaluatedSource,
   makePublicationViews,
   makeSafetySnapshotMeta,
-  makeYieldSourceMeta,
 } from "./yield-publication.test-support";
 
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
@@ -85,7 +84,6 @@ export function publishShapedRankingsPayload() {
     ]),
     riskFreeRate: benchmark.rate,
     riskFreeRateMeta: benchmark,
-    dlPoolsMeta: makeYieldSourceMeta(),
     safetySnapshot: makeSafetySnapshotMeta(),
     medianApy: 4.5,
     startSec,

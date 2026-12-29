@@ -129,6 +129,14 @@ describe("Safety Score methodology head entry", () => {
 });
 
 describe("generated methodology projections", () => {
+  it.each([["yield", "8.76", "9.0"], ["liquidity-score", "7.75", "7.76"]] as const)(
+    "keeps %s events on the previous methodology until the native cutover", (lane, previous, next) => {
+      const cutover = Date.parse("2026-12-29T18:00:00Z") / 1000;
+      expect(getMethodologyVersionAt(lane, cutover - 1)).toBe(previous);
+      expect(getMethodologyVersionAt(lane, cutover)).toBe(next);
+    },
+  );
+
   it("keeps labels, paths and activation windows aligned with every history", () => {
     expect(METHODOLOGY_ARCHIVE_PATHS).toEqual(METHODOLOGY_HISTORY_ARCHIVES.map(({ path }) => path));
     expect(METHODOLOGY_CHANGELOG_SITEMAP_PATHS).toEqual(METHODOLOGY_CHANGELOG_REGISTRY.map(({ publicPath }) => publicPath));

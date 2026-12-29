@@ -122,22 +122,23 @@ describe("yield source age and divergence evidence", () => {
   });
 
   it.each([
-    [6, 6, "unknown", null],
-    [8, 8, "stale", "source-stale"],
-    [8, 0, "stale", "source-stale"],
-    [null, 0, "unknown", "source-freshness-unknown"],
-    [null, null, "unknown", "source-freshness-unknown"],
-    [-1, 0, "unknown", "source-freshness-unknown"],
-  ] as const)("uses the original %sh pool batch clock with stored age %sh", async (ageHours, storedAge, freshness, pysNullReason) => {
-    const source = resolvedYield({ sourceObservedAt: null });
+    [6, "unknown", null],
+    [8, "stale", "source-stale"],
+    [null, "unknown", "source-freshness-unknown"],
+    [-1, "unknown", "source-freshness-unknown"],
+  ] as const)("uses the original %sh fetch clock for clockless Beefy quotes", async (ageHours, freshness, pysNullReason) => {
     const { startSec } = baseEvaluationInput();
+    const source = resolvedYield({
+      sourceKey: "protocol-api:beefy:ethereum:0xvault",
+      dataSource: "protocol-api",
+      sourceObservedAt: null,
+      sourceFetchedAt: ageHours == null ? null : startSec - ageHours * HOUR_SECONDS,
+    });
     const input = baseEvaluationInput({
-      dlPoolsMeta: { mode: "dex-cache", updatedAt: ageHours == null ? null : startSec - ageHours * HOUR_SECONDS,
-        ageSeconds: storedAge == null ? null : storedAge * HOUR_SECONDS, poolCount: 1, fallbackMode: null },
       resolved: [{ id: "coin-a", symbol: "A", yield: source }],
       sourceHistory: new Map([[buildHistoryKey("coin-a", source.sourceKey), [{
         stablecoin_id: "coin-a", source_key: source.sourceKey, recorded_at: 1776726000, is_best: 1,
-        apy: 5, source_tvl_usd: null, data_source: "defillama", yield_source: null, yield_type: null,
+        apy: 5, source_tvl_usd: null, data_source: "protocol-api", yield_source: null, yield_type: null,
       }]]]),
     });
     const { evaluatedSources: [row] } = await evaluateYieldSourcesCooperative(input);

@@ -51,12 +51,12 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("susde-ethena", "ethereum", "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497", 18, 18, 18),
   erc4626Rate("siusd-infinifi", "ethereum", "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb", 18, 18, 18),
   erc4626Rate("susds-sky", "ethereum", "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD", 18, 18, 18),
-  // ERC-4626 over USDS; no pinned DL pool — measure totalAssets as venue TVL.
+  // ERC-4626 over USDS. Measure venue TVL from totalAssets.
   erc4626Rate("stusds-sky", "ethereum", "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9", 18, 18, 18),
   erc4626Rate("sdai-sky", "ethereum", "0x83F20F44975D03b1b09e64809B757c47f942BEeA", 18, 18, 18),
   erc4626Rate("sfrxusd-frax", "ethereum", "0xcf62f905562626cfcdd2261162a51fd02fc9c5b6", 18, 18, 18),
   erc4626Rate("susdf-falcon", "ethereum", "0xc8cf6d7991f15525488b2a83df53468d682ba4b0", 18, 18, 18),
-  // ERC-4626 over USN (USD-pegged); no dedicated native DL pool pin.
+  // ERC-4626 over USN (USD-pegged).
   erc4626Rate("susn-noon", "ethereum", "0xE24a3DC889621612422A64E6388927901608B91D", 18, 18, 18),
   // No tvlRead: totalAssets() reverts, and the row publishes the coin's own supply.
   {
@@ -209,7 +209,7 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("roxusdcy-rockawayx", "ethereum", "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965", 18, 6, 6),
   // Reviewed 2026-12-06 at Ethereum block 26574400 against the tracked Ethereum
   // deployment: decimals(), asset(), convertToAssets(one whole share) and
-  // totalAssets(). None has a pinned DL pool, so totalAssets measures USD venue TVL.
+  // totalAssets(). The observed underlying price converts totalAssets to USD.
   // gtUSDCp over USDC: convertToAssets(1e18) = 1045167 (1.045167); totalAssets 73,598,126 USDC.
   erc4626Rate("gtusdcp-gauntlet", "ethereum", "0x8c106eedad96553e64287a5a6839c3cc78afa3d0", 18, 6, 6),
   // sUSDD over USDD: convertToAssets(1e18) = 1075204185921912125 (1.075204); totalAssets 120.27M USDD.

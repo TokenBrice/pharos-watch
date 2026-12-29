@@ -231,7 +231,7 @@ describe("YieldAnalysisClient", () => {
   it.each([
     ["usdn-smardex", "SMARDEX USDN", "USDN", true, "Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet."],
     ["usdc-circle", "USD Coin", "USDC", false, "This stablecoin doesn't currently have yield data tracked. The protocol may not expose a yield-bearing pool, or the source is not on the curated allowlist."],
-    ["u-united-stables", "United Stables", "U", false, "Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet."],
+    ["u-united-stables", "United Stables", "U", false, "This stablecoin doesn't currently have yield data tracked. The protocol may not expose a yield-bearing pool, or the source is not on the curated allowlist."],
     ["buck-buck-assets", "Buck", "BUCK", true, "This stablecoin is frozen; historical yield data is no longer being refreshed."],
     ["brd-volpon", "BRD Stablecoin", "BRD", true, "BRD Stablecoin is in pre-launch tracking. Yield history will appear here once the stablecoin is live and the cron has observed source data."],
     ["benji-franklin-templeton", "Franklin OnChain U.S. Government Money Fund", "BENJI", true, "Temporarily withheld because permitted runtime sources do not provide a positive circulating supply or market cap."],

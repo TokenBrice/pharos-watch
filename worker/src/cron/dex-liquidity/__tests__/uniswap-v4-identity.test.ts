@@ -5,12 +5,9 @@ import { initSourcePoolGraph } from "../pool-helpers";
 import { attachSubgraphUniswapV4ExecutionTargets, enrichUniswapV4ExecutionTargets, readUniswapV4ExecutionCandidate } from "../uniswap-v4-identity";
 import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_HOOK_FREE_ADDRESS } from "../../measured-execution/uniswap-v4";
 import { isDexMeasuredExecutionTargetScoreEligible } from "../../measured-execution/admission";
-import type { PoolEntry, LlamaPool } from "../types";
+import type { PoolEntry } from "../types";
 import { createSlotDeadline } from "../../../lib/cron-timeouts";
 import type { EvmRpcOptions } from "../../../lib/evm-rpc";
-import { attachDefiLlamaPoolIdentities } from "../defillama-v4-identity";
-import { DEFILLAMA_POOL_OLD_CAPTURES } from "./fixtures/pool-value-captures";
-import { buildPrimaryPoolKey } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { DexExecutionTargetFactoryInput } from "../execution-target-registry";
 import { buildUniswapV4RegisteredExecutionTarget } from "../execution-target-factories";
 import { buildUniswapV4ExecutionCandidateKey, buildUniswapV4MeasuredExecutionTarget, createPricingOnlyCapture, type UniswapV4ExecutionCandidate } from "../../measured-execution/inventory";
@@ -355,60 +352,6 @@ describe("retained V4 target recovery", () => {
   });
 });
 
-const UUID = "0899ff3d-adc8-4dae-a516-a94998db3332";
-const POOL = "0xe63e32b2ae40601662f760d6bf5d771057324fbd97784fe1d3717069f7b75d45";
-const TOKENS = ["0x6c3ea9036406852006290770bedfcaba0e23a0e8", "0xdc035d45d973e3ec169d2276ddab16f1e407384f"];
-const row = { pool: UUID, project: "uniswap-v4", chain: "Ethereum", underlyingTokens: TOKENS, pool_old: `${POOL}-ethereum-uniswap-v4` };
-function pool(): LlamaPool {
-  return { ...row, poolMeta: "0.00%", tvlUsd: 100125999 } as unknown as LlamaPool;
-}
-
-describe("DefiLlama exact UUID identity", () => {
-  it.each(DEFILLAMA_POOL_OLD_CAPTURES)("names the registry's own pool for %s on %s", (project, chain, template, rawId, registryId = rawId) => {
-    const source = { ...row, project, chain, pool_old: template.replace("$", rawId) };
-    const attach = (otherOld: string) => {
-      const target = { ...pool(), project, chain };
-      attachDefiLlamaPoolIdentities([target], project, { data: [source, { ...source, pool: "other", pool_old: otherOld }] });
-      return buildPrimaryPoolKey(chain, target.pool, project);
-    };
-    expect(attach("ekubo-USDC-STRK")).toBe(buildPrimaryPoolKey(chain, registryId, project));
-    expect(attach(source.pool_old)).toContain("defillama");
-  });
-
-  it("keeps a BNB Chain PancakeSwap v2 farm row, $297,702 staked of a $12.3M pool, off that pool's id", () => {
-    const farm = { ...row, project: "pancakeswap-amm", chain: "BSC", pool_old: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae" };
-    expect(attachDefiLlamaPoolIdentities([{ ...pool(), ...farm }], farm.project, { data: [farm] })).toBe(0);
-  });
-
-  it("recovers the real 5-pip PYUSD/USDS identity without interpreting rounded fee metadata", () => {
-    const pools = [pool()];
-    expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", { data: [{ ...row, tvlUsd: 1 }] })).toBe(1);
-    expect(pools[0]).toMatchObject({ pool: POOL, poolMeta: "0.00%", tvlUsd: 100125999 });
-  });
-  it.each([{ ...row, pool: "another-uuid" }, { ...row, chain: "Base" }, { ...row, project: "uniswap-v3" }, { ...row, pool_old: `${POOL}-base-uniswap-v4` }, { ...row, underlyingTokens: [TOKENS[0], TOKENS[0]] }, { ...row, underlyingTokens: [TOKENS[0], TOKEN0] }])("rejects mismatched source identity %#", (invalid) => {
-    const pools = [pool()];
-    expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", { data: [invalid] })).toBe(0);
-    expect(pools[0]!.pool).toBe(UUID);
-  });
-  it("fails closed on duplicate UUIDs and malformed or over-budget payloads", () => {
-    for (const payload of [{ data: [row, row] }, { data: Array(8001).fill(row) }, { data: null }, null]) {
-      const pools = [pool()];
-      expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", payload)).toBe(0);
-      expect(pools[0]!.pool).toBe(UUID);
-    }
-  });
-  it("validates fluid-dex chain prefix, token fingerprint and optional poolTokenAddress", () => {
-    const a = "0x836951eb21f3df98273517b7249dceff270d34bf", b = { ...row, project: "fluid-dex", pool_old: `ethereum-${a}` };
-    const mk = (o: Record<string, unknown> = {}) => ({ ...pool(), ...b, ...o }) as unknown as LlamaPool;
-    const ok = mk({ underlyingTokens: [TOKENS[0], `0x${"0".repeat(40)}`] });
-    expect([attachDefiLlamaPoolIdentities([ok], "fluid-dex", { data: [{ ...b, poolTokenAddress: a, underlyingTokens: [TOKENS[0], `0x${"e".repeat(40)}`] }] }), ok.pool]).toEqual([1, a]);
-    for (const bad of [{ pool_old: `polygon-${a}` }, { pool_old: a }, ...[TOKENS[0], 123, false, {}, ["bad"], "", "bad"].map((poolTokenAddress) => ({ poolTokenAddress })), { underlyingTokens: [TOKENS[0], TOKENS[0]] }, { underlyingTokens: [TOKENS[0]] }]) {
-      const t = mk();
-      expect([attachDefiLlamaPoolIdentities([t], "fluid-dex", { data: [{ ...b, ...bad }] }), t.pool]).toEqual([0, UUID]);
-    }
-  });
-});
-
 const CURRENCIES = [TOKEN0, TOKEN1] as const;
 
 function exactInput(chain = "ethereum", hookAddress: `0x${string}` = UNISWAP_V4_HOOK_FREE_ADDRESS): DexExecutionTargetFactoryInput {
@@ -421,7 +364,7 @@ function exactInput(chain = "ethereum", hookAddress: `0x${string}` = UNISWAP_V4_
       symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
       measuredTargetCapturedAt: 1_791_146_773,
     } as unknown as DexExecutionTargetFactoryInput["context"],
-    identity: { protocol: "uniswap-v4", chainNorm: chain, poolType: "uniswap-v4-cl", pool: { ...pool(), pool: `${chain}:${candidate.poolId}`, underlyingTokens: [...CURRENCIES], poolMeta: null } } as DexExecutionTargetFactoryInput["identity"],
+    identity: { protocol: "uniswap-v4", chainNorm: chain, poolType: "uniswap-v4-cl", pool: { project: "uniswap-v4", chain, symbol: "USDC-USDT", pool: `${chain}:${candidate.poolId}`, underlyingTokens: [...CURRENCIES], poolMeta: null } } as DexExecutionTargetFactoryInput["identity"],
     enrichment: { rawContribTvl: 1e6 } as DexExecutionTargetFactoryInput["enrichment"],
   };
 }

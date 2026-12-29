@@ -21,7 +21,6 @@ import { D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 
 import { type EvaluatedYieldSource } from "../yield-sync/evaluation";
 import { buildYieldRankingsPayloadFromEvaluatedSources } from "../yield-sync/publication-rankings";
-import { buildYieldDegradationReasons } from "../yield-sync/health-policy";
 import { ageYieldRankings } from "../../api/yield-rankings-cache-freshness";
 import { buildYieldSourceProvenance } from "../yield-sync/publication-decisions";
 import { loadPreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
@@ -42,7 +41,6 @@ import {
   makeEvaluatedSource,
   makePublicationViews,
   makeSafetySnapshotMeta,
-  makeYieldSourceMeta,
   mockD1,
 } from "./yield-publication.test-support";
 import { baseEvaluationInput, resolvedYield } from "./yield-evaluation.test-support";
@@ -90,8 +88,8 @@ function previewSources(
   });
 }
 
-function previewArtifacts(input: Omit<Parameters<typeof buildPreviewYieldRankingsArtifacts>[0], "dlPoolsMeta" | "safetySnapshot">) {
-  return buildPreviewYieldRankingsArtifacts({ dlPoolsMeta: makeYieldSourceMeta(), safetySnapshot: makeSafetySnapshotMeta(), ...input });
+function previewArtifacts(input: Omit<Parameters<typeof buildPreviewYieldRankingsArtifacts>[0], "safetySnapshot">) {
+  return buildPreviewYieldRankingsArtifacts({ safetySnapshot: makeSafetySnapshotMeta(), ...input });
 }
 
 type AtomicPublication = Parameters<typeof publishYieldRowsAtomically>[1];
@@ -215,7 +213,7 @@ describe("yield current-row conflict updates", () => {
       sourceObservedAt: friday, sourceFetchedAt: fetchedAt,
     });
     const provenance = buildYieldSourceProvenance({
-      source, isBest: true, evaluatedSources: [source], startSec: sunday, dlPoolsMeta: makeYieldSourceMeta(),
+      source, isBest: true, evaluatedSources: [source], startSec: sunday,
     });
     await publishRankings(db, sunday, [
       { id: source.id, dataSource: source.dataSource, warningSignals: [], provenance },
@@ -851,69 +849,18 @@ describe("publishYieldCoordinatorResults", () => {
     });
   });
 
-  it("recognizes a dependency when only a retained alternate uses DL pools", () => {
+  it("omits legacy dlPools provenance on newly built rankings payloads", () => {
     const primary = makeEvaluatedSource({ dataSource: "onchain", sourceKey: "onchain:test-coin", sourceObservedAt: startSec });
-    const alternate = makeEvaluatedSource({ dataSource: "defillama-auto", sourceKey: "defillama:auto" });
     const benchmark = makeBenchmarkMeta({ fetchedAt: startSec });
     const preview = previewArtifacts({
-      evaluatedSources: [primary, alternate], bestSourceKeyByCoin: byKey([primary]), riskFreeRate: benchmark.rate,
+      evaluatedSources: [primary], bestSourceKeyByCoin: byKey([primary]), riskFreeRate: benchmark.rate,
       riskFreeRateMeta: benchmark, riskFreeRates: makeBenchmarkRegistry(benchmark), medianApy: 4.5, startSec,
     });
-    expect(preview.previewRankingsPayload.rankings[0]).toMatchObject({
-      dataSource: "onchain", altSources: [{ dataSource: "defillama-auto" }],
-    });
-    expect(preview.publishedRowsUseDlPools).toBe(true);
-  });
-
-  it.each([
-    ["disabled", "onchain", "defillama-auto", true],
-    ["http-410", "onchain", "defillama-auto", false],
-    ["http-402", "unknown", "onchain", false],
-    ["http-402", "onchain", "unknown", false],
-    ["http-402", "DefiLlama", "protocol-api", false],
-    ["http-402", "onchain", "DefiLlama", false],
-    ["http-402", "rate-derived", "price-derived", true],
-  ] as const)("preserves Pages compatibility and gates cleanup for %s with prior %s and %s", async (fallbackMode, dataSource, alternate, advisory) => {
-    const db = makePublicationDb();
-    const source = makeEvaluatedSource({ dataSource: "onchain", sourceKey: "onchain:test-coin", sourceObservedAt: startSec });
-    const dlPoolsMeta = { ...makeYieldSourceMeta(), mode: "unavailable" as const, fallbackMode, poolCount: 0 };
-    const previousYieldPublicationSnapshot = {
-      status: "ok" as const, malformed: false,
-      rankings: [{ id: source.id, dataSource, altSources: [{ dataSource: alternate }] }],
-    };
-    const benchmark = makeBenchmarkMeta({ fetchedAt: startSec });
-    const { previewRankingsPayload, publicationViews, acceptedSources, publishedRowsUseDlPools } = buildPreviewYieldRankingsArtifacts({
-      evaluatedSources: [source], bestSourceKeyByCoin: byKey([source]), riskFreeRate: benchmark.rate,
-      riskFreeRateMeta: benchmark, riskFreeRates: makeBenchmarkRegistry(benchmark), medianApy: 4.5, startSec,
-      dlPoolsMeta, safetySnapshot: makeSafetySnapshotMeta(),
-    });
-    expect(publishedRowsUseDlPools).toBe(false);
-    const legacyPagesSchema = YieldRankingsResponseSchema.extend({
-      provenance: YieldRankingsResponseSchema.shape.provenance.unwrap().unwrap().required({ dlPools: true }),
-    });
-    for (const payload of [previewRankingsPayload, ageYieldRankings(previewRankingsPayload, startSec, startSec + 60)]) {
-      expect(legacyPagesSchema.parse(JSON.parse(JSON.stringify(payload))).provenance.dlPools)
-        .toMatchObject({ mode: "unavailable", fallbackMode });
+    expect(preview.previewRankingsPayload.provenance).not.toHaveProperty("dlPools");
+    expect(preview.previewRankingsPayload.provenance).not.toHaveProperty("hasDlPoolRows");
+    for (const payload of [preview.previewRankingsPayload, ageYieldRankings(preview.previewRankingsPayload, startSec, startSec + 60)]) {
+      expect(YieldRankingsResponseSchema.parse(JSON.parse(JSON.stringify(payload))).provenance?.dlPools).toBeUndefined();
     }
-    const advisoryReasons: string[] = [];
-    const degradationReasons = buildYieldDegradationReasons({
-      safetyCoverageRatio: 1, defaultBenchmarkMeta: benchmark, selectedSources: [source],
-      publishedRowsUseDlPools, dlPoolsMeta, advisoryReasons, previousYieldPublicationSnapshot,
-      supplementalMeta: { mode: "cache", updatedAt: startSec, ageSeconds: 0, sourceCount: 1,
-        fallbackMode: null, degradedFamilies: [] },
-      stablecoinSupplyMapState: "ok", allDeterministicFailed: false, maskedAllDeterministicFailure: false,
-      onChainSkippedDueToCooldown: false, onChainAlternativeCoverageMissingIds: [], previousTvlRowsTruncated: false,
-    });
-    const reason = `dl-pools:${fallbackMode}`;
-    expect(advisoryReasons).toEqual(advisory ? [reason] : []);
-    const result = await publishYieldCoordinatorResults({
-      ...makePublishParams({ db, degradationReasons, previousYieldPublicationSnapshot }),
-      previewRankingsPayload, publicationViews, evaluatedSources: acceptedSources,
-    });
-    expect(result).toMatchObject({ ok: true, cacheWriteSkipped: false,
-      degradationReasons: advisory ? [] : [reason] });
-    expect(db.getHistory().some(isHandoffDelete)).toBe(advisory);
-    expect(db.getHistory().some(hasSql("pharos:yield-sync:stale-yield-data-delete"))).toBe(advisory);
   });
 
   it("keeps held publication cleanup suppressed without a quality degradation", async () => {
@@ -976,7 +923,6 @@ describe("publishYieldCoordinatorResults", () => {
       riskFreeRate: makeBenchmarkMeta().rate,
       riskFreeRateMeta: makeBenchmarkMeta(),
       riskFreeRateRegistry: { USD: makeBenchmarkMeta(), EUR: null, CHF: null },
-      dlPoolsMeta: makeYieldSourceMeta(),
       safetySnapshot: makeSafetySnapshotMeta(),
       medianApy: 4.5,
       startSec,
@@ -1750,7 +1696,6 @@ describe("yield source provenance observation authority", () => {
       isBest: false,
       evaluatedSources: [],
       startSec: provenanceNow,
-      dlPoolsMeta: { mode: "dex-cache", updatedAt: provenanceNow - 60, ageSeconds: 60, poolCount: 1, fallbackMode: null },
     });
     expect(provenance.sourceObservedAt).toBe(provenanceNow - 37 * 3600);
     expect(provenance.sourceAgeSeconds).toBe(37 * 3600);
@@ -1765,7 +1710,6 @@ describe("yield source provenance observation authority", () => {
     } as EvaluatedYieldSource;
     const provenance = buildYieldSourceProvenance({
       source, isBest: false, evaluatedSources: [], startSec: provenanceNow,
-      dlPoolsMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
     });
     expect(provenance.sourceObservedAt).toBeNull();
     expect(provenance.sourceAgeSeconds).toBeNull();

@@ -7,12 +7,10 @@ import { throwIfAborted } from "../../lib/abort";
 import { USER_AGENT } from "../../lib/constants";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import type { YieldVariant } from "../../lib/yield-config/yield-config-registry";
 
 /**
- * Untracked wrapper receipt tokens that Royco Dawn tranches can deposit directly,
- * independent of DeFiLlama Layer-2 pool pins in YIELD_VARIANT_MAP.
+ * Untracked wrapper receipt tokens that Royco Dawn tranches can deposit directly.
  */
 const ROYCO_DEPOSIT_WRAPPER_VARIANTS: Readonly<Record<string, YieldVariant>> = {
   "nusd-neutrl": {
@@ -28,6 +26,22 @@ const ROYCO_DEPOSIT_WRAPPER_VARIANTS: Readonly<Record<string, YieldVariant>> = {
     variantChain: "ethereum",
     yieldSource: "Flying Tulip staking (sftUSD)",
     yieldType: "fee-sharing",
+  },
+  // USDh -> sUSDh (Hermetica staking wrapper — BTC funding rate yield)
+  "usdh-hermetica": {
+    variantSymbol: "sUSDh",
+    variantChain: "stacks",
+    variantProject: "hermetica-usdh",
+    yieldSource: "Hermetica staking (sUSDh)",
+    yieldType: "lending-opportunity",
+  },
+  // thUSD -> sthUSD (Theo staking ERC-4626 vault — delta-neutral gold carry yield)
+  "thusd-theo": {
+    variantSymbol: "sthUSD",
+    variantAddress: "0xa808bc9775cb41c52c7842f8b50427fe7a770326",
+    variantChain: "ethereum",
+    yieldSource: "Theo staking (sthUSD)",
+    yieldType: "lending-opportunity",
   },
 };
 import { buildTrackedYieldAssetIndex } from "./identity";
@@ -132,10 +146,10 @@ export interface RoycoDawnSourceResult {
 
 export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<RoycoDawnSourceResult> {
   const budget = createOptionalSourceBudget("Royco Dawn sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
-  const trackedByAddress = buildTrackedYieldAssetIndex(WORKER_ACTIVE_STABLECOINS, {
-    ...YIELD_VARIANT_MAP,
-    ...ROYCO_DEPOSIT_WRAPPER_VARIANTS,
-  });
+  const trackedByAddress = buildTrackedYieldAssetIndex(
+    WORKER_ACTIVE_STABLECOINS,
+    ROYCO_DEPOSIT_WRAPPER_VARIANTS,
+  );
   const observedAt = Math.floor(Date.now() / 1000);
   const results: ResolvedYieldCandidate[] = [];
 

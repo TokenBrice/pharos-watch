@@ -1,4 +1,3 @@
-import { dlYieldsDisabled } from "../../lib/dl-yields-policy";
 import type { AdminRouteContext } from "../../lib/route-wrappers";
 import { jsonResponse } from "../../lib/api-response";
 import { runYieldCoverageAudit } from "../../cron/yield-coverage-audit";
@@ -11,7 +10,7 @@ import { utcCalendarMonth, type ProducerIdentity } from "../../lib/producer-hist
 import { getScheduledTaskDescriptor } from "@shared/lib/scheduled-runner-registry";
 
 
-export async function handleTriggerYieldCoverageAudit({ db, request, dlYieldsDisabled: disabled }: AdminRouteContext & { dlYieldsDisabled?: string }): Promise<Response> {
+export async function handleTriggerYieldCoverageAudit({ db, request }: AdminRouteContext): Promise<Response> {
   const job = "yield-coverage-audit";
   const descriptor = getScheduledTaskDescriptor("monthlyYieldAudit", job);
   const timeoutBudget = resolveCronTimeoutBudget(job);
@@ -34,7 +33,7 @@ export async function handleTriggerYieldCoverageAudit({ db, request, dlYieldsDis
     logCronRun(db, job, async (signal, reportProgress) => {
       const lease = await runCronWithLease(db, job, async ({ signal: leaseSignal }) => {
         await reportProgress({ stage: "lease-acquired", leaseOwner: owner });
-        return runYieldCoverageAudit(db, leaseSignal, reportProgress, dlYieldsDisabled(disabled));
+        return runYieldCoverageAudit(db, leaseSignal, reportProgress);
       }, { owner, abortSignal: signal, timeoutBudget });
       const leaseMeta = {
         leaseOwner: lease.leaseOwner,

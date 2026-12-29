@@ -9,7 +9,6 @@ import {
   type YieldPublicDecisionAlternative,
   type YieldPublicDecisionLedger,
   type YieldSourceRole,
-  type YieldSourceInputMeta,
 } from "@shared/types/yield";
 import {
   numberValue as finiteNumber,
@@ -254,7 +253,6 @@ export function buildYieldSourceProvenance(params: {
   isBest: boolean;
   evaluatedSources: EvaluatedYieldSource[];
   startSec: number;
-  dlPoolsMeta: YieldSourceInputMeta;
 }): Record<string, unknown> {
   const { source, isBest, evaluatedSources, startSec } = params;
   const sourceObservedAt = source.sourceObservedAt ?? null;
@@ -287,7 +285,7 @@ export function buildYieldSourceProvenance(params: {
     selectionReason: isBest
       ? buildSelectionReason(source, rejectedPeers)
       : "Alternative source retained for comparison",
-    sourceSwitch: isBest && isRealSourceSwitch(source.previousBestSourceKey, source.sourceKey),
+    sourceSwitch: isBest && isRealSourceSwitch(source.previousBestSourceKey, source.sourceKey, source.id),
     previousBestSourceKey:
       source.previousBestSourceKey != null &&
       source.previousBestSourceKey !== LEGACY_BEST_YIELD_SOURCE_KEY
@@ -339,7 +337,7 @@ function resolveApy30dDeltaFromPrevious(input: {
   candidates: EvaluatedYieldSource[];
   previousBestSourceKey: string | null;
 }): number | null {
-  if (!isRealSourceSwitch(input.previousBestSourceKey, input.selected.sourceKey)) {
+  if (!isRealSourceSwitch(input.previousBestSourceKey, input.selected.sourceKey, input.selected.id)) {
     return null;
   }
 
@@ -356,7 +354,6 @@ export function buildYieldPublicationViews(input: {
   evaluatedSources: EvaluatedYieldSource[];
   bestSourceKeyByCoin: Map<string, string>;
   startSec: number;
-  dlPoolsMeta: YieldSourceInputMeta;
 }): YieldPublicationViews {
   const provenanceByKey = new Map<string, Record<string, unknown>>();
   for (const source of input.evaluatedSources) {
@@ -367,7 +364,6 @@ export function buildYieldPublicationViews(input: {
         isBest: input.bestSourceKeyByCoin.get(source.id) === source.sourceKey,
         evaluatedSources: input.evaluatedSources,
         startSec: input.startSec,
-        dlPoolsMeta: input.dlPoolsMeta,
       }),
     );
   }

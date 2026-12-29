@@ -7,7 +7,6 @@
  * Connection budget: 4/6 peak (Curve/subgraphs); serial price refresh peaks at 1.
  */
 import { stageDexLiquidityScoring } from "../../cron/dex-liquidity/orchestrator";
-import { dlYieldsDisabled } from "../../lib/dl-yields-policy";
 import type { ScheduledRuntimeContext } from "./context";
 import { runSingleScheduledJob } from "./slot-groups";
 
@@ -27,7 +26,6 @@ export async function runHourlyDexSourceSlot(runtime: ScheduledRuntimeContext) {
         runtime.deadline,
         undefined,
         deadlineMs,
-        dlYieldsDisabled(runtime.env.DL_YIELDS_DISABLED),
       ),
   });
 }

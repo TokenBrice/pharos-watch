@@ -1,7 +1,5 @@
 import { canonicalTonAddress } from "./ton-address";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
-import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
-import { isRecord } from "@shared/lib/type-guards";
 import {
   canonicalExitRouteChain,
   canonicalExitRouteScopedId,
@@ -9,115 +7,12 @@ import {
 } from "@shared/types/exit-route-identity";
 import { normalizeProtocol } from "./normalize-protocol";
 import { suiClmmFamily, suiCoinType, suiObjectId } from "./sui-identity";
-import type { LlamaPool } from "../dex-market-primitives/types";
 
-/** Exact reviewed provider alias only; token fingerprints never select a pool. */
-export function getReviewedQuoterV2SourcePoolPolicy(
-  pool: Partial<Pick<LlamaPool, "pool" | "chain" | "project" | "underlyingTokens">>,
-) {
-  // These provider fields are optional evidence for this alias, not a reason
-  // to discard an otherwise usable yield observation.
-  const { pool: poolId, chain, project, underlyingTokens } = pool;
-  if (
-    typeof poolId !== "string" ||
-    typeof chain !== "string" ||
-    typeof project !== "string" ||
-    !Array.isArray(underlyingTokens)
-  ) return undefined;
-  return QUOTER_V2_REVIEWED_SHADOW_POOLS.find((policy) =>
-    canonicalExitRouteChain(chain) === policy.chain &&
-    normalizeProtocol(project) === policy.protocol &&
-    (poolId.toLowerCase() === policy.poolAddress || poolId === policy.defillamaPoolId) &&
-    underlyingTokens.length === policy.poolTokens.length &&
-    policy.poolTokens.every((token) =>
-      underlyingTokens.some((address) => canonicalEvmAddress(address) === token.address)));
-}
-
-/** Resolve the physical key before admission without changing the Yield cache's provider UUID. */
-export function withReviewedQuoterV2SourcePoolIdentity(pool: LlamaPool): LlamaPool {
-  const policy = getReviewedQuoterV2SourcePoolPolicy(pool);
-  return policy ? { ...pool, pool: policy.poolAddress } : pool;
-}
-
-/** Provider identity is not physical identity; pair fingerprints never own TVL. */
-export function buildPrimaryPoolKey(chain: string, poolId: string, protocol: string, physicalPoolId?: string): string {
+export function buildPrimaryPoolKey(chain: string, poolId: string, protocol: string): string {
   const exact = buildPoolIdentity({
-    chain, protocol, poolAddressOrId: physicalPoolId ?? poolId, tokenAddresses: [],
+    chain, protocol, poolAddressOrId: poolId, tokenAddresses: [],
   }).exactPoolKey;
-  return exact ?? `${canonicalExitRouteChain(chain)}:defillama:${poolId.trim()}`;
-}
-
-/** Compare observations, not provider aliases or JSON property insertion order. */
-export function samePrimaryPoolObservation(left: LlamaPool, right: LlamaPool): boolean {
-  const observation = (pool: LlamaPool) => [
-    normalizeProtocol(pool.project), pool.symbol, pool.poolMeta ?? null,
-    pool.tvlUsd, pool.volumeUsd1d, pool.volumeUsd7d, pool.stablecoin,
-    pool.underlyingTokens?.map((token) => canonicalExitRouteScopedId(pool.chain, token)).sort() ?? null,
-    pool.apyBase, pool.apyReward, pool.apy, pool.apyMean30d ?? null,
-    pool.sigma, pool.exposure, pool.count,
-  ];
-  return JSON.stringify(observation(left)) === JSON.stringify(observation(right));
-}
-
-function primaryObservationKeys(pool: LlamaPool, physicalPoolId?: string) {
-  return {
-    key: buildPrimaryPoolKey(pool.chain, pool.pool, pool.project, physicalPoolId),
-    providerKey: `${canonicalExitRouteChain(pool.chain)}:defillama:${pool.pool.trim()}`,
-  };
-}
-
-/** Register the entire batch before consulting either identity. A later conflict retracts earlier rows. */
-export function createPrimaryPoolObservationIndex() {
-  const firstByKey = new Map<string, LlamaPool>();
-  const conflictingKeys = new Set<string>();
-  return {
-    invalidate(pool: LlamaPool, physicalPoolId?: string) {
-      const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
-      conflictingKeys.add(key);
-      conflictingKeys.add(providerKey);
-    },
-    invalidateRaw(pool: unknown) {
-      if (!isRecord(pool)) return;
-      const chain = typeof pool.chain === "string" ? pool.chain.trim() : "";
-      const poolId = typeof pool.pool === "string" ? pool.pool.trim() : "";
-      if (!chain || !poolId) return;
-      const providerKey = `${canonicalExitRouteChain(chain)}:defillama:${poolId}`;
-      conflictingKeys.add(providerKey);
-      const project = typeof pool.project === "string" ? pool.project.trim() : "";
-      if (project) {
-        const policy = getReviewedQuoterV2SourcePoolPolicy({
-          chain,
-          pool: poolId,
-          project,
-          underlyingTokens: Array.isArray(pool.underlyingTokens) ? pool.underlyingTokens : undefined,
-        });
-        conflictingKeys.add(buildPrimaryPoolKey(chain, poolId, project, policy?.poolAddress));
-        if (policy?.poolAddress) {
-          conflictingKeys.add(buildPrimaryPoolKey(chain, poolId, project));
-        }
-      } else {
-        const exact = buildPoolIdentity({
-          chain,
-          protocol: "",
-          poolAddressOrId: poolId,
-          tokenAddresses: [],
-        }).exactPoolKey;
-        if (exact) conflictingKeys.add(exact);
-      }
-    },
-    observe(pool: LlamaPool, physicalPoolId?: string) {
-      const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
-      for (const observationKey of key === providerKey ? [key] : [key, providerKey]) {
-        const previous = firstByKey.get(observationKey);
-        if (!previous) firstByKey.set(observationKey, pool);
-        else if (!samePrimaryPoolObservation(previous, pool)) conflictingKeys.add(observationKey);
-      }
-      return { key, providerKey };
-    },
-    conflicts({ key, providerKey }: { key: string; providerKey: string }) {
-      return conflictingKeys.has(key) || conflictingKeys.has(providerKey);
-    },
-  };
+  return exact ?? `${canonicalExitRouteChain(chain)}:${normalizeProtocol(protocol)}:${poolId.trim()}`;
 }
 
 export type PoolIdentitySource = "address" | "native-id" | "token-shape-heuristic" | "none";
@@ -567,7 +462,7 @@ export function buildConcentratedFeeTierPairKey(chain: string, protocol: string,
 export function registerConcentratedFeeTier(
   index: ConcentratedFeeTierIndex,
   stablecoinId: string,
-  pool: Pick<LlamaPool, "chain" | "project" | "pool" | "poolMeta" | "underlyingTokens"> & { feePips?: number | null },
+  pool: { chain: string; project: string; pool: string; poolMeta?: string | null; underlyingTokens: string[] | null; feePips?: number | null },
 ): void {
   const pairKey = buildConcentratedFeeTierPairKey(pool.chain, pool.project, pool.underlyingTokens ?? []);
   const feePips =

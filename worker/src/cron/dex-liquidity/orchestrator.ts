@@ -7,12 +7,10 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter, CronResult } from "../../lib/cron-logger";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
 import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences";
 import { DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
-import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
-import type { CurvePoolEntry, LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
+import type { LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph } from "./types";
 import type { CurveNavQuoteRejectionRecord } from "./scoring-helpers";
 import { boundedWindowWait, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { createD1CostTracker } from "../../lib/d1-cost";
@@ -27,14 +25,11 @@ import {
 import {
   STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC,
 } from "./staged-pool-writeback";
-import { buildSymbolLookups, classifyPoolType, initLiquidityFallbackCounters } from "./pool-helpers";
+import { buildSymbolLookups, initLiquidityFallbackCounters } from "./pool-helpers";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import {
   fetchDataSources,
   buildCurveLookups,
-  buildKnownPoolAddresses,
-  type PrimaryPoolCompactionResult,
 } from "./fetch-primary";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { loadAeroPricingCarry, rememberAeroPricingProbeTargets, rememberPricingProbeTargets } from "../measured-execution/persistence";
@@ -42,8 +37,6 @@ import { publishDexPriceChallengerSnapshots } from "./challenger-publish";
 import {
   assessPoolRejectionCoverage,
   buildPoolRejectionMetadata,
-  scopePoolRejections,
-  processPoolMetrics,
 } from "./process-pools";
 import { mergeStagedPools } from "./staging-merge";
 import { priceRefreshDeadlines, refreshPoolPrices } from "./price-refresh";
@@ -57,17 +50,14 @@ import { buildDexLiquidityPublicationGenerationId, persistScores, writeHistorica
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { BelowFloorReserveMap } from "./constants";
 import type { DexApiPool } from "../../lib/dex-api-types";
-import { canonicalExitRouteAssetKey, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
-import { isPreferredDirectApiPool } from "../../lib/dex-api-pool-shaping";
+import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { buildFxReferenceClosureMarks, getClosedReferenceDexValuation } from "../../lib/dex-api-token-pricing";
-import { CURVE_CHAINS, CURVE_IDENTITY_OUTAGE_HOLD_MAX_AGE_SEC } from "./constants";
-import { loadLatestPublishedDexGenerationSummary } from "./dex-scoring-stage-store";
+import { CURVE_CHAINS } from "./constants";
 import { POOL_CHALLENGE_MIN_TVL } from "../../lib/price-depeg-voting-policy";
 import { buildDirectApiPoolIdentity } from "../../lib/dex-market-primitives/direct-source-helpers";
 import {
   buildAuthoritativeStagedPoolConfirmationIndex,
-  filterPrimaryPoolsByAuthoritativeOrcaCensus,
 } from "./orchestrator-phases/authoritative";
 import {
   buildDexDirectApiFetchers,
@@ -81,13 +71,9 @@ import { getFallbackTargets } from "./fetch-fallbacks";
 import { loadTrackedStablecoinMaps, type TrackedStablecoinMaps } from "./orchestrator-phases/lookups";
 import { mergeDexPriceObservationMap } from "./subgraph-helpers";
 import {
-  buildPoolIdentity,
-  buildPrimaryPoolKey,
   clearKnownPoolIdentityIndex,
-  countPoolIdentityKeys,
+  createConcentratedFeeTierIndex,
   createKnownPoolIdentityIndex,
-  partitionByKnownIdentity,
-  registerKnownPoolIdentity,
   type PoolIdentity,
 } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { analyzeDexLiquidityPostScoring } from "./orchestrator-analysis";
@@ -95,7 +81,6 @@ import {
   boundDexLiquidityPriceRefreshMetadata,
   buildDexLiquidityCronMetadata,
   dexLiquidityDegradedReason,
-  getDexIdentityReadFailures,
   getDexLiquiditySourceQualityReasons,
 } from "./orchestrator-metadata";
 import {
@@ -132,7 +117,7 @@ import { boundMeasuredTargetFunnelGroups, boundTelemetryEntries } from "./route-
 import { consumeDexLiquidityStage, type DexLiquidityStageConsumerOptions, type DexLiquidityStageLifecycle } from "./lifecycle/consume";
 import { DEX_D1_COST_EXCLUSIONS } from "./lifecycle/d1-cost";
 import type { DexLiquidityStageRecoveryOutcome } from "./lifecycle/recovery";
-import { DEX_CURVE_IDENTITY_HOLD_REASON, dexLiquidityStageReadyDeadlineMs } from "./lifecycle/source-slot";
+import { dexLiquidityStageReadyDeadlineMs } from "./lifecycle/source-slot";
 
 /** Direct sources whose remembered rows count only with the v7.68 value marker, by `pool_type` GLOB. */
 const REVIEWED_DIRECT_POOL_TYPES: Readonly<Record<string, string>> = {
@@ -142,94 +127,6 @@ const REVIEWED_DIRECT_POOL_TYPES: Readonly<Record<string, string>> = {
   [CIRCUIT_SOURCE.AERO_BASIC_API]: "aero-[sv][^l]*",
 };
 const CronMetadataRecordSchema = z.record(z.string(), z.unknown());
-
-export function filterPrimaryPoolsPreferDirectApi(
-  pools: LlamaPool[],
-  directApiPools: DexApiPool[],
-  chainAddressToId?: Map<string, string>,
-): {
-  filteredPools: LlamaPool[];
-  skippedByExactIdentity: number;
-  skippedByUniqueDerivedIdentity: number;
-  skippedByOptionalWildcardIdentity: number;
-} {
-  const eligibleDirectApiPools = directApiPools.filter((pool) => isPreferredDirectApiPool(pool));
-  const directApiKnown = createKnownPoolIdentityIndex();
-  for (const pool of eligibleDirectApiPools) {
-    registerKnownPoolIdentity(directApiKnown, buildDirectApiPoolIdentity(pool, chainAddressToId));
-  }
-  // A value this run had to lower also ends the DefiLlama row of that exact pool,
-  // even without volume or below the floor.
-  const boundedKeys = new Set(directApiPools.filter((pool) => pool.valueBounded)
-    .map((pool) => buildPrimaryPoolKey(pool.chain, pool.poolAddress, pool.source)));
-  for (const key of boundedKeys) directApiKnown.exactKeys.add(key);
-
-  const primaryIdentities = pools.map((pool) => {
-    const tokenAddrs = pool.underlyingTokens ?? [];
-    // buildChainAddressKey lowercases its chain argument, matching the way chainAddressToId
-    // is keyed in pool-helpers.ts. Safe to pass pool.chain ("Ethereum" from DL) directly.
-    const isStableHint =
-      chainAddressToId != null &&
-      tokenAddrs.length >= 2 &&
-      tokenAddrs.every((addr) => chainAddressToId.has(buildChainAddressKey(pool.chain, addr)));
-    return buildPoolIdentity({
-      chain: pool.chain,
-      protocol: pool.project,
-      poolAddressOrId: pool.pool,
-      tokenAddresses: tokenAddrs,
-      poolType: classifyPoolType(pool.project, pool.poolMeta),
-      isStable: pool.stablecoin,
-      isStableHint,
-    });
-  });
-  const primaryIdentityCounts = countPoolIdentityKeys(primaryIdentities);
-
-  // An exact match removes the DeFiLlama row only when the direct row credits every
-  // coin the DeFiLlama row credits; token lists can differ for one contract.
-  const directTokensByKey = new Map(eligibleDirectApiPools.map((pool) => [
-    buildPrimaryPoolKey(pool.chain, pool.poolAddress, pool.source),
-    new Set(pool.tokens.map((token) => buildChainAddressKey(pool.chain, token.address))),
-  ]));
-  const partlyCredited: LlamaPool[] = [];
-
-  let skippedByExactIdentity = 0;
-  let skippedByUniqueDerivedIdentity = 0;
-  let skippedByOptionalWildcardIdentity = 0;
-  const filteredPools = partitionByKnownIdentity(
-    pools,
-    (_pool, index) => primaryIdentities[index]!,
-    directApiKnown,
-    primaryIdentityCounts,
-    {
-      exact: (pool) => {
-        const poolKey = buildPrimaryPoolKey(pool.chain, pool.pool, pool.project);
-        const directTokens = directTokensByKey.get(poolKey);
-        const uncredited = (pool.underlyingTokens ?? [])
-          .map((token) => buildChainAddressKey(pool.chain, token))
-          .some((key) => chainAddressToId?.has(key) && !directTokens?.has(key));
-        if (uncredited && !boundedKeys.has(poolKey)) partlyCredited.push(pool);
-        else skippedByExactIdentity++;
-      },
-      derived_unique: () => { skippedByUniqueDerivedIdentity++; },
-      derived_optional_wildcard: () => { skippedByOptionalWildcardIdentity++; },
-    },
-    { allowOptionalWildcard: true },
-  );
-
-  filteredPools.push(...partlyCredited);
-
-  clearKnownPoolIdentityIndex(directApiKnown);
-  primaryIdentities.length = 0;
-  primaryIdentityCounts.derived.clear();
-  primaryIdentityCounts.wildcard.clear();
-
-  return {
-    filteredPools,
-    skippedByExactIdentity,
-    skippedByUniqueDerivedIdentity,
-    skippedByOptionalWildcardIdentity,
-  };
-}
 
 async function buildDexLiquidityScoringStageState(
   ctx: DexLiquidityRunContext,
@@ -269,7 +166,6 @@ export async function stageDexLiquidityScoring(
   readinessDeadlineMs?: number,
   /** The runner's own stop instant for a leased run; stage recovery is stopped by `deadline` instead. */
   runDeadlineMs?: number,
-  dlYieldsDisabled?: boolean,
 ): Promise<CronResult> {
   const syncStartSec = Math.floor(Date.now() / 1000);
   const d1Cost = createD1CostTracker(db, DEX_D1_COST_EXCLUSIONS);
@@ -295,7 +191,6 @@ export async function stageDexLiquidityScoring(
     sourceSlotStartedAt,
     deadline,
     runDeadlineMs,
-    dlYieldsDisabled,
     readinessDeadlineMs: readinessDeadlineMs ?? dexLiquidityStageReadyDeadlineMs(sourceSlotStartedAt ?? syncStartSec),
     fallbackCounters,
     phaseTimingsMs,
@@ -330,9 +225,7 @@ export async function stageDexLiquidityScoring(
     ? "pagination-cursor-acknowledgement-failed"
     : scoringSourceState.criticalSourceFailures.length > 0
       ? `${scoringSourceState.criticalSourceFailures[0]}-unavailable`
-      : !scoringSourceState.dlYieldsAvailable
-        ? "dl-yields-unavailable"
-        : stored.retention.error ? "stage-retention-failed" : null;
+      : stored.retention.error ? "stage-retention-failed" : null;
 
   return {
     status: degradedReason == null ? "ok" : "degraded",
@@ -353,14 +246,11 @@ export async function stageDexLiquidityScoring(
       retention: stored.retention,
       cursorPersistence,
       sourceMode: scoringSourceState.sourceMode,
-      sourceModeReason: scoringSourceState.sourceModeReason,
       ...(degradedReason != null ? { reason: degradedReason, degradedReason } : {}),
       rowsRead: scoringSourceState.primaryRawPoolCount,
       failedSources: scoringSourceState.failedSources,
       dlProtocolsFailureReason: scoringSourceState.dlProtocolsFailureReason,
       degradedSources: scoringSourceState.degradedSources ?? [],
-      poolIdentity: scoringSourceState.poolIdentity,
-      ...(scoringSourceState.curveIdentityAttachment ? { curveIdentityAttachment: scoringSourceState.curveIdentityAttachment } : {}),
       uniV3CandidateCarryForward: scoringSourceState.uniV3CandidateCarryForward ?? [],
       uniswapV4CandidateCarryForward: scoringSourceState.uniswapV4CandidateCarryForward ?? [],
       subgraphFailures: scoringSourceState.subgraphFailures ?? [],
@@ -390,50 +280,6 @@ export async function consumeDexLiquidityScoringStage(
   return consumeDexLiquidityStage(DEX_STAGE_LIFECYCLE, db, signal, reportProgress, consumerSlotStartedAt, options);
 }
 
-/**
- * Option F2 (#2260): while Curve `poolsEnriched` exact identity resolution is
- * completely unavailable and the newest accepted same-epoch v11+ generation is
- * strictly under two hours old (and was not itself a Layer-2 outage fallback),
- * hold the existing publication neutrally instead of flapping CryptoSwap effective TVL.
- */
-async function resolveCurveIdentityOutageHold(
-  db: D1Database,
-  staged: LoadedDexLiquidityScoringStage,
-  signal?: AbortSignal,
-): Promise<{ generationId: string; ageSec: number } | null> {
-  if (
-    staged.sourceState.sourceMode !== "full" ||
-    staged.sourceState.curveIdentityAttachment?.status !== "unavailable" ||
-    !(staged.sourceState.curveIdentityAttachment.curvePoolCount > 0) ||
-    staged.sourceState.criticalSourceFailures.length > 0
-  ) {
-    return null;
-  }
-  try {
-    const latest = await loadLatestPublishedDexGenerationSummary(db, signal);
-    if (!latest || latest.publishedAt == null || latest.methodologyVersion == null) return null;
-    if (latest.curveIdentityStatus === "unavailable") return null;
-    const latestVersionNum = Number(latest.methodologyVersion);
-    if (
-      !Number.isFinite(latestVersionNum) ||
-      latestVersionNum < 7.56 ||
-      liquidityTvlBasisEpoch(latest.methodologyVersion) !== liquidityTvlBasisEpoch(LIQUIDITY_METHODOLOGY_VERSION)
-    ) {
-      return null;
-    }
-    const ageSec = Math.floor(Date.now() / 1000) - latest.publishedAt;
-    if (ageSec < 0 || ageSec >= CURVE_IDENTITY_OUTAGE_HOLD_MAX_AGE_SEC) return null;
-    return { generationId: latest.generationId, ageSec };
-  } catch (error) {
-    rethrowIfAborted(error, signal);
-    logWorkerEventArgs("handler", "warn", JSON.stringify({
-      scope: "dex-liquidity",
-      message: "Failed to check latest published generation for Curve identity outage hold; falling through to Layer 2",
-      error: toErrorMessage(error),
-    }));
-    return null;
-  }
-}
 
 async function consumeLoadedDexLiquidityScoringStage(
   db: D1Database,
@@ -447,40 +293,13 @@ async function consumeLoadedDexLiquidityScoringStage(
     // Preserve the previous publication; never seed sticky unknown coverage from an old header.
     const reason = "pool-rejection-scope-unavailable";
     return createCronResult({ status: "degraded", itemCount: 0, metadata: {
-      sourceMode: staged.sourceState.sourceMode, sourceModeReason: staged.sourceState.sourceModeReason,
+      sourceMode: staged.sourceState.sourceMode,
       reason, sourceSlotStartedAt: staged.sourceSlotStartedAt, sourceState: "ready", acceptedGeneration: null,
       failedSources: staged.sourceState.failedSources, subgraphFailures: staged.sourceState.subgraphFailures,
       ...buildPoolRejectionMetadata(staged.poolState.poolRejections,
         assessPoolRejectionCoverage(staged.poolState.poolRejections, null, new Map())),
       persistence: { generationId: null, skipped: true, skippedReason: reason },
     } as unknown as CronMetadataRecord & { reason: string } });
-  }
-  const curveIdentityHold = await resolveCurveIdentityOutageHold(db, staged, signal);
-  if (curveIdentityHold != null) {
-    const reason = DEX_CURVE_IDENTITY_HOLD_REASON;
-    const qualityReasons = getDexLiquiditySourceQualityReasons(staged.sourceState);
-    return {
-      status: "skipped_neutral",
-      itemCount: 0,
-      metadata: JSON.stringify({
-        reason,
-        ...(qualityReasons.length > 0 ? { quality: { reasons: qualityReasons } } : {}),
-        sourceSlotStartedAt: staged.sourceSlotStartedAt,
-        sourceState: "ready",
-        sourceMode: staged.sourceState.sourceMode,
-        acceptedGeneration: curveIdentityHold.generationId,
-        heldGenerationAgeSec: curveIdentityHold.ageSec,
-        curveIdentityHoldMaxAgeSec: CURVE_IDENTITY_OUTAGE_HOLD_MAX_AGE_SEC,
-        failedSources: staged.sourceState.failedSources,
-        degradedSources: staged.sourceState.degradedSources ?? [],
-        fallbackMode: [...new Set(staged.sourceState.fallbackSignals)],
-        curveIdentityAttachment: staged.sourceState.curveIdentityAttachment,
-        poolIdentity: staged.sourceState.poolIdentity,
-        ...(recovery != null ? { stageRecovery: recovery } : {}),
-        persistence: { generationId: null, skipped: true, skippedReason: reason, publicationStarted: false },
-      }),
-      productivity: { productive: false, reason },
-    };
   }
   const ctx: DexLiquidityRunContext = {
     db,
@@ -562,7 +381,6 @@ export interface DexLiquidityPhaseTimingsMs {
 }
 
 export interface DexLiquidityRunContext {
-  dlYieldsDisabled?: boolean;
   db: D1Database;
   graphApiKey: string | null;
   syncStartSec: number;
@@ -592,6 +410,7 @@ type DexLiquidityHistoricalSnapshot = NonNullable<Awaited<ReturnType<typeof writ
 
 interface DexLiquiditySourceState {
   nativeCandidates: NativePoolCandidate[];
+  primaryRawPoolCount: number;
   belowFloorKeys: BelowFloorReserveMap;
   validationReferences: Awaited<ReturnType<typeof loadPriceValidationReferences>>;
   stablecoinPriceById: Awaited<ReturnType<typeof loadTrackedStablecoinMaps>>["stablecoinPriceById"];
@@ -600,16 +419,6 @@ interface DexLiquiditySourceState {
   stablecoinPriceProvenanceById: TrackedStablecoinMaps["stablecoinPriceProvenanceById"];
   dataSources: DexLiquidityDataSources;
   lookups: DexLiquidityLookups;
-  curvePoolMap: Awaited<ReturnType<typeof buildCurveLookups>>["curvePoolMap"];
-  curvePoolCandidatesByFingerprint: Awaited<
-    ReturnType<typeof buildCurveLookups>
-  >["curvePoolCandidatesByFingerprint"];
-  curveBelowFloorTwinFingerprints: Awaited<
-    ReturnType<typeof buildCurveLookups>
-  >["curveBelowFloorTwinFingerprints"];
-  curveIncompleteCensusChains: Awaited<
-    ReturnType<typeof buildCurveLookups>
-  >["curveIncompleteCensusChains"];
   priceObservations: Awaited<ReturnType<typeof buildCurveLookups>>["priceObservations"];
   subgraphEnrichment: DexLiquiditySubgraphEnrichment;
   directApiPhase: DexLiquidityDirectApiPhase;
@@ -619,7 +428,6 @@ interface DexLiquiditySourceState {
   pancakeMeasuredExecutionTargets: ReturnType<typeof buildPancakeMeasuredExecutionTargets>;
   slipstreamMeasuredExecutionTargets: ReturnType<typeof buildSlipstreamMeasuredExecutionTargets>;
   pricingOnly: PricingOnlyCapture;
-  primaryPoolCounts: Pick<PrimaryPoolCompactionResult, "pools" | "rawPoolCount" | "retainedPoolCount">;
   directApiPoolCounts: DirectApiPoolCompactionCounts;
   authoritativeConfirmation: ReturnType<typeof buildAuthoritativeStagedPoolConfirmationIndex>;
   failedSources: string[];
@@ -647,15 +455,9 @@ interface DexLiquidityPersistenceState {
   historicalSnapshot: DexLiquidityHistoricalSnapshot;
 }
 
-function liquiditySourceMode(dataSources: DexLiquidityDataSources): DexLiquidityScoringSourceState["sourceMode"] {
-  return dataSources.dlYieldsAvailable ? "full"
-    : dataSources.dlYieldsFailureReason === "disabled" ? "direct-only" : "yields-absent";
-}
-
 function buildDexLiquidityScoringSourceState(
   sourceState: DexLiquiditySourceState,
 ): DexLiquidityScoringSourceState {
-  const curveIdentityAttachment = sourceState.dataSources.curveIdentityAttachment;
   return {
     validationReferences: sourceState.validationReferences,
     stablecoinPriceById: sourceState.stablecoinPriceById,
@@ -663,12 +465,10 @@ function buildDexLiquidityScoringSourceState(
     stablecoinMcapById: sourceState.stablecoinMcapById,
     protocolTvlCaps: sourceState.dataSources.protocolTvlCaps,
     priceObservations: sourceState.priceObservations,
-    sourceMode: liquiditySourceMode(sourceState.dataSources),
-    sourceModeReason: sourceState.dataSources.dlYieldsFailureReason,
-    dlYieldsAvailable: sourceState.dataSources.dlYieldsAvailable,
+    sourceMode: "native",
     dlProtocolsAvailable: sourceState.dataSources.dlProtocolsAvailable,
     dlProtocolsFailureReason: sourceState.dataSources.dlProtocolsFailureReason,
-    primaryRawPoolCount: sourceState.primaryPoolCounts.rawPoolCount,
+    primaryRawPoolCount: sourceState.primaryRawPoolCount,
     failedSources: sourceState.failedSources,
     criticalSourceFailures: sourceState.criticalSourceFailures,
     fallbackSignals: sourceState.fallbackSignals,
@@ -677,10 +477,7 @@ function buildDexLiquidityScoringSourceState(
       ...sourceState.dataSources.curveFailedChains.map(
         (chain) => `${CIRCUIT_SOURCE.CURVE_LIQUIDITY_API}:${chain}`,
       ),
-      ...getDexIdentityReadFailures(sourceState.dataSources),
     ],
-    poolIdentity: sourceState.dataSources.poolIdentity,
-    ...(curveIdentityAttachment ? { curveIdentityAttachment } : {}),
     uniV3CandidateCarryForward: sourceState.subgraphEnrichment.uniV3CandidateCarryForward,
     uniswapV4CandidateCarryForward: sourceState.subgraphEnrichment.uniswapV4CandidateCarryForward,
     subgraphFailures: sourceState.subgraphEnrichment.subgraphFailures,
@@ -763,8 +560,6 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   const lookups = buildSymbolLookups();
 
   const directApiFetchers = buildDexDirectApiFetchers({
-    // Yields availability is learned later. The scoring pass applies the final mode.
-    mode: ctx.dlYieldsDisabled ? "direct-only" : "full",
     db: ctx.db,
     graphApiKey: ctx.graphApiKey,
     chainAddressToId: lookups.chainAddressToId,
@@ -886,13 +681,13 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   directApiFetchers.length = 0;
 
   const primarySourcesStartedAtMs = Date.now();
-  const dataSources = await fetchDataSources(ctx.graphApiKey, ctx.db, lookups, ctx.signal, ctx.dlYieldsDisabled);
+  const dataSources = await fetchDataSources(ctx.db, ctx.signal);
+  const curvePoolCount = dataSources.curvePayloads.reduce((total, payload) => total + (payload?.data?.poolData?.length ?? 0), 0);
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.primarySourcesMs = Date.now() - primarySourcesStartedAtMs;
   await ctx.reportDexProgress("primary-sources-loaded", {
-    message: "Loaded DefiLlama and Curve liquidity sources", providerFamily: "defillama",
-    done: dataSources.rawPoolCount, total: Math.max(dataSources.rawPoolCount, WORKER_ACTIVE_STABLECOINS.length),
+    message: "Loaded DefiLlama Protocols and Curve pools", providerFamily: "defillama",
+    done: curvePoolCount, total: Math.max(curvePoolCount, WORKER_ACTIVE_STABLECOINS.length),
     metadata: {
-      dlYieldsAvailable: dataSources.dlYieldsAvailable,
       dlProtocolsAvailable: dataSources.dlProtocolsAvailable,
       curveBulkReads: dataSources.curvePayloads.flatMap((payload, index) => {
         if (payload?.readStartedAtSec == null) return [];
@@ -908,36 +703,16 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
       }),
     },
     counts: {
-      defillamaPools: dataSources.rawPoolCount, curvePayloads: dataSources.curvePayloads.filter((payload) => payload != null).length,
+      curvePools: curvePoolCount, curvePayloads: dataSources.curvePayloads.filter((payload) => payload != null).length,
       dexProjects: dataSources.dexProjects.size,
     },
   });
-  if (!dataSources.dlYieldsAvailable) {
-    logWorkerEventArgs("handler", "info", "[dex-liquidity] DL yields unavailable — pool coverage may be reduced");
-    failedSources.push("defillama-yields");
-    fallbackSignals.push("dl-yields-unavailable");
-  }
   if (!dataSources.dlProtocolsAvailable) {
     failedSources.push("defillama-protocols");
     criticalSourceFailures.push("defillama-protocols");
     fallbackSignals.push("dl-protocols-unavailable");
   }
-  if (dataSources.curveIdentityAttachment?.status === "unavailable") {
-    fallbackSignals.push("curve-identity-unavailable");
-  } else if (dataSources.curveIdentityAttachment?.status === "partial") {
-    fallbackSignals.push("curve-identity-partial");
-  }
-
-  const primaryPoolCounts: DexLiquiditySourceState["primaryPoolCounts"] = {
-    pools: dataSources.pools,
-    rawPoolCount: dataSources.rawPoolCount,
-    retainedPoolCount: dataSources.pools.length,
-  };
   const {
-    curvePoolMap,
-    curvePoolCandidatesByFingerprint,
-    curveBelowFloorTwinFingerprints,
-    curveIncompleteCensusChains,
     priceObservations,
     nativeCandidates: curveCandidates,
     belowFloorKeys: curveBelowFloorKeys,
@@ -968,13 +743,6 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     ids.push(match[2]!);
     uniswapV4ExactPoolIdsByChain.set(match[1]!, ids);
   };
-  for (const pool of dataSources.pools) {
-    if (normalizeProtocol(pool.project) !== "uniswap-v4") continue;
-    retainV4Identity(buildPoolIdentity({
-      chain: pool.chain, protocol: pool.project, poolAddressOrId: pool.pool,
-      tokenAddresses: pool.underlyingTokens ?? [],
-    }));
-  }
   for (const pool of directApiPhase.pools) {
     if (normalizeProtocol(pool.source) !== "uniswap-v4") continue;
     retainV4Identity(buildDirectApiPoolIdentity(pool, lookups.chainAddressToId));
@@ -1029,13 +797,15 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   logWorkerEventArgs("handler", "info", `[dex-liquidity] Total: ${priceObservations.size} coins with price observations across all sources`);
 
   // Snapshot reconciliation mutates only the execution maps. Keep fresh census
-  // candidates separate, and leave the live Yields comparison graph unchanged.
-  const nativeCandidates = dataSources.dlYieldsAvailable ? [] : [
+  // candidates separate so carried execution targets never become fresh liquidity.
+  const subgraphCandidateCount = subgraphEnrichment.nativeCandidates?.length ?? 0;
+  const nativeCandidates = [
     ...curveCandidates ?? [], ...subgraphEnrichment.nativeCandidates ?? [],
   ];
   subgraphEnrichment.nativeCandidates = [];
   return {
     nativeCandidates,
+    primaryRawPoolCount: curvePoolCount + subgraphCandidateCount + directApiPhase.counts.rawPoolCount,
     belowFloorKeys: curveBelowFloorKeys ?? new Map<string, number>(),
     validationReferences,
     stablecoinPriceById,
@@ -1044,10 +814,6 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     stablecoinPriceProvenanceById,
     dataSources,
     lookups,
-    curvePoolMap,
-    curvePoolCandidatesByFingerprint,
-    curveBelowFloorTwinFingerprints,
-    curveIncompleteCensusChains,
     priceObservations,
     subgraphEnrichment,
     directApiPhase,
@@ -1057,7 +823,6 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     pancakeMeasuredExecutionTargets,
     slipstreamMeasuredExecutionTargets,
     pricingOnly,
-    primaryPoolCounts,
     directApiPoolCounts: directApiPhase.counts,
     authoritativeConfirmation,
     failedSources,
@@ -1076,113 +841,18 @@ async function buildDexLiquidityPoolState(
 }> {
   const poolMergeStartedAtMs = Date.now();
   await ctx.reportDexProgress("pool-processing", {
-    message: "Merging primary, staged, direct, and fallback pools", providerFamily: "dex-liquidity",
-    total: sourceState.primaryPoolCounts.rawPoolCount + sourceState.directApiPoolCounts.rawPoolCount,
+    message: "Merging native, direct and discovered pools", providerFamily: "dex-liquidity",
+    total: sourceState.primaryRawPoolCount,
     counts: {
-      primaryPools: sourceState.primaryPoolCounts.rawPoolCount, primaryPoolsRetained: sourceState.primaryPoolCounts.retainedPoolCount,
+      nativeCandidates: sourceState.nativeCandidates.length,
       directApiPools: sourceState.directApiPoolCounts.rawPoolCount, directApiPoolsRetained: sourceState.directApiPoolCounts.retainedPoolCount,
     },
   });
-  const primaryPreference = filterPrimaryPoolsPreferDirectApi(
-    sourceState.dataSources.pools,
-    sourceState.directApiPools,
-    sourceState.lookups.chainAddressToId,
-  );
-  let preferredPrimaryPools = primaryPreference.filteredPools;
-  const {
-    skippedByExactIdentity: primarySkippedByDirectApiExactIdentity,
-    skippedByUniqueDerivedIdentity: primarySkippedByDirectApiDerivedIdentity,
-    skippedByOptionalWildcardIdentity: primarySkippedByDirectApiWildcardIdentity,
-  } = primaryPreference;
-  if (
-    primarySkippedByDirectApiExactIdentity > 0 ||
-    primarySkippedByDirectApiDerivedIdentity > 0 ||
-    primarySkippedByDirectApiWildcardIdentity > 0
-  ) {
-    logWorkerEventArgs("handler", "info",
-      `[dex-liquidity] Preferred direct API over DL for ${primarySkippedByDirectApiExactIdentity} exact matches and ` +
-        `${primarySkippedByDirectApiDerivedIdentity} unique derived matches and ` +
-        `${primarySkippedByDirectApiWildcardIdentity} optional wildcard matches`,
-    );
-  }
-  const confirmedOrcaKeys = sourceState.authoritativeConfirmation.confirmedExactKeysByProtocol.get("orca");
-  if (
-    sourceState.authoritativeConfirmation.enforcedChainsByProtocol.get("orca")?.has("solana") &&
-    confirmedOrcaKeys &&
-    confirmedOrcaKeys.size > 0
-  ) {
-    let freshPositiveCgOnchainPoolKeys: Set<string> | null = null;
-    try {
-      const freshCgRows = await runWithOverloadRetry(
-        () =>
-          ctx.db
-            .prepare(
-              `SELECT DISTINCT pool_id FROM dex_pool_registry
-                WHERE source = 'cg_onchain' AND chain = 'solana' AND volume_24h > 0 AND refreshed_at >= ?`,
-            )
-            .bind(ctx.syncStartSec - STAGED_POOL_FRESH_HOURS * 3600)
-            .all<{ pool_id: string }>(),
-        3,
-        ctx.signal,
-      );
-      freshPositiveCgOnchainPoolKeys = new Set(
-        (freshCgRows.results ?? []).map((row) => canonicalExitRouteScopedKey("solana", row.pool_id)),
-      );
-    } catch (error) {
-      rethrowIfAborted(error, ctx.signal);
-      logWorkerEventArgs("handler", "warn", JSON.stringify({
-        scope: "dex-liquidity",
-        message: "Failed to query fresh positive Solana cg_onchain pools for DL Orca census veto; skipping DL Orca veto",
-        error: toErrorMessage(error),
-      }));
-    }
-    if (freshPositiveCgOnchainPoolKeys != null) {
-      const orcaCensusFilter = filterPrimaryPoolsByAuthoritativeOrcaCensus(
-        preferredPrimaryPools,
-        confirmedOrcaKeys,
-        freshPositiveCgOnchainPoolKeys,
-      );
-      preferredPrimaryPools = orcaCensusFilter.filteredPools;
-      if (orcaCensusFilter.skippedCount > 0) {
-        logWorkerEventArgs("handler", "info",
-          `[dex-liquidity] Vetoed ${orcaCensusFilter.skippedCount} unconfirmed DL Orca Solana pool(s) via exhaustive Orca census`,
-        );
-      }
-    }
-  }
-  const knownPoolIndex = buildKnownPoolAddresses(
-    preferredPrimaryPools,
-    sourceState.dataSources.dexProjects,
-    sourceState.dataSources.dlYieldsAvailable ? sourceState.curvePoolMap : new Map<string, CurvePoolEntry>(),
-    sourceState.dataSources.dlYieldsAvailable ? sourceState.subgraphEnrichment.uniV3PoolFees : new Map<string, number>(),
-  );
-
-  const { metrics, rejections, concentratedFeeTiers } = processPoolMetrics({
-    pools: preferredPrimaryPools,
-    dexProjects: sourceState.dataSources.dexProjects,
-    symbolToChainScopedIds: sourceState.lookups.symbolToChainScopedIds,
-    chainAddressToId: sourceState.lookups.chainAddressToId,
-    curvePoolMap: sourceState.curvePoolMap,
-    uniV3PoolFees: sourceState.subgraphEnrichment.uniV3PoolFees,
-    uniV3SymbolFees: sourceState.subgraphEnrichment.uniV3SymbolFees,
-    uniV3ExecutionCandidates:
-      sourceState.subgraphEnrichment.uniV3ExecutionCandidates,
-    stablecoinPriceById: sourceState.stablecoinPriceById,
-    measuredTargetCapturedAt: ctx.syncStartSec,
-    volumeObservedAtSec: ctx.syncStartSec,
-    validationReferences: sourceState.validationReferences,
-    curvePoolCandidatesByFingerprint:
-      sourceState.curvePoolCandidatesByFingerprint,
-    curveBelowFloorTwinFingerprints:
-      sourceState.curveBelowFloorTwinFingerprints,
-    curveIncompleteCensusChains: sourceState.curveIncompleteCensusChains,
-    uniswapV4ExecutionCandidates:
-      sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates,
-    fallbackCounters: ctx.fallbackCounters,
-    pricingOnly: sourceState.pricingOnly,
-  });
   const { belowFloorKeys } = sourceState;
-  const mode = liquiditySourceMode(sourceState.dataSources);
+  const knownPoolIndex = createKnownPoolIdentityIndex();
+  const concentratedFeeTiers = createConcentratedFeeTierIndex();
+  const metrics = new Map<string, SourcePoolGraph>();
+  const poolRejections: DexLiquidityPoolState["poolRejections"] = [];
   let nativeAccepted: Record<string, number> = {};
   if (sourceState.nativeCandidates.length) {
     // Optional reads drain after all source families and share one wall-clock
@@ -1204,23 +874,6 @@ async function buildDexLiquidityPoolState(
       pricingOnly: sourceState.pricingOnly, fallbackCounters: ctx.fallbackCounters,
     });
   }
-  const poolRejections = scopePoolRejections(
-    [...sourceState.dataSources.poolRejections, ...rejections], sourceState.dataSources.dexProjects,
-    sourceState.dataSources.nonDexProjects,
-  );
-
-  // Primary pools and display-only enrichment maps have been projected into
-  // metrics and the identity index. Keep only the exact target candidates
-  // through direct-pool integration, then release them below.
-  preferredPrimaryPools = [];
-  primaryPreference.filteredPools = [];
-  sourceState.dataSources.pools = [];
-  sourceState.primaryPoolCounts.pools = [];
-  sourceState.dataSources.dexProjects = new Set();
-  sourceState.curvePoolMap = new Map();
-  sourceState.curvePoolCandidatesByFingerprint = new Map();
-  sourceState.curveBelowFloorTwinFingerprints = new Set();
-  sourceState.curveIncompleteCensusChains = new Set();
   sourceState.subgraphEnrichment.uniV3PoolFees = new Map();
   sourceState.subgraphEnrichment.uniV3SymbolFees = new Map();
   sourceState.subgraphEnrichment.uniV3PriceObs = new Map();
@@ -1291,7 +944,7 @@ async function buildDexLiquidityPoolState(
     sourceState.priceObservations,
     concentratedFeeTiers,
     undefined,
-    { mode, belowFloorKeys },
+    { belowFloorKeys },
   );
   const { stagedWriteback, observedThisRun } = staged;
   // Staging can add registry-only Fluid pools after live quote capture.
@@ -1437,7 +1090,6 @@ async function buildDexLiquidityPoolState(
   const reserveTempoBudget = hasTempoPathUsdCandidate(metrics);
   const priceRefreshStartedAtMs = Date.now();
   const refreshSummary = await refreshPoolPrices({
-    mode,
     db: ctx.db, metrics, priceObservations: sourceState.priceObservations, observedThisRun,
     protocolTvlCaps: sourceState.dataSources.protocolTvlCaps, registryEvaluatedAtSec: staged.registryEvaluatedAtSec,
     primaryPrices: sourceState.primaryPriceById ?? sourceState.stablecoinPriceById,
@@ -1458,7 +1110,6 @@ async function buildDexLiquidityPoolState(
       chainRpcs: ctx.chainRpcs, signal: ctx.signal, nowSec: Math.floor(Date.now() / 1000),
       deadlineMs: priceRefreshDeadlines(ctx.readinessDeadlineMs, ctx.deadline, { reserveTempoBudget }).tempo }),
     curveNav: refreshCurveStableswapNgNavPrices({
-      mode,
       metrics,
       capturedPools: curveStableswapNgCaptures,
       sourceGenerationId: `dex-liquidity-scoring-stage:${ctx.sourceSlotStartedAt ?? ctx.syncStartSec}`,
@@ -1594,7 +1245,6 @@ async function scoreDexLiquidityPoolState(
     poolState.closureValuationAssessedAtSec,
     // The reference a current target would use, else the coin's own observed price: such quotes assume the peg.
     new Map([...(sourceState.primaryPriceById ?? []), ...sourceState.stablecoinPriceById]),
-    { sourceMode: sourceState.sourceMode },
   );
   if (sourceState.curveNavStageRejections?.length) {
     const merged = diagnostics.curveNavRejectionsByStablecoin ?? new Map<string, CurveNavQuoteRejectionRecord[]>();
@@ -1631,7 +1281,6 @@ async function scoreDexLiquidityPoolState(
     globalAgg,
     retainedPoolsByStablecoin,
     poolRejections: poolState.poolRejections,
-    poolIdentity: sourceState.poolIdentity,
     priceObservations: sourceState.priceObservations,
     diagnostics,
     sourceSlotStartedAt: ctx.sourceSlotStartedAt,
@@ -1641,7 +1290,6 @@ async function scoreDexLiquidityPoolState(
     stagedMergedCount: poolState.stagedMergedCount,
     stagedSkippedCount: poolState.stagedSkippedCount,
     weakCoverageCoinsBeforeFallback: poolState.fallback.weakCoverageCoinsBeforeFallback,
-    dlYieldsAvailable: sourceState.dlYieldsAvailable,
     dlProtocolsAvailable: sourceState.dlProtocolsAvailable,
     criticalSourceFailures: sourceState.criticalSourceFailures,
   });
@@ -1656,7 +1304,7 @@ async function scoreDexLiquidityPoolState(
   // suppressing the hard abort that would otherwise replace that metadata with
   // a thrown error.
   const publicationBlocked = sourceState.criticalSourceFailures.length > 0 ||
-    analysis.requiredBaselineUnavailable || !!analysis.sourceCoverage.emergencyFloorFailures?.length;
+    analysis.requiredBaselineUnavailable || !!analysis.sourceCoverage.publicationFloorFailures?.length;
   if (!publicationBlocked && analysis.hardCoverageGuard) {
     throw new Error(
       `[dex-liquidity] coverage guard tripped: current=${analysis.currentCoverage}, baseline=${analysis.previousCoverage}, minExpected=${analysis.minExpectedCoverage}`,
@@ -1713,7 +1361,7 @@ async function persistDexLiquidityScoreState(
   const skippedReason = scoreState.analysis.requiredBaselineUnavailable
     ? "required-baseline-read-failed"
     : getPersistenceSkipReason(sourceState.criticalSourceFailures) ??
-      (scoreState.analysis.sourceCoverage.emergencyFloorFailures?.length ? "dl-yields-unavailable" : null);
+      (scoreState.analysis.sourceCoverage.publicationFloorFailures?.length ? "native-publication-floor" : null);
   if (skippedReason) {
     scoreState.measuredTargetInventory.active.length = 0;
     scoreState.measuredTargetInventory.shadow.length = 0;
@@ -1754,12 +1402,7 @@ async function persistDexLiquidityScoreState(
     message: "Staging DEX liquidity generation",
     providerFamily: "d1", total: scoreState.scoreResults.size, counts: { candidateRows: scoreState.scoreResults.size },
   });
-  // Stages without `poolIdentity` also labeled deferrals as identity failures. Keep their quality
-  // diagnostics but require the new breakdown before using those labels for a route hold.
-  const upstreamReadFailures = [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])].filter(
-    (source) => sourceState.poolIdentity != null ||
-      (source !== "defillama-curve-identities" && !source.startsWith("defillama-pool-identities:")),
-  );
+  const upstreamReadFailures = [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])];
   const persistence: DexLiquidityPersistence =
     (await runWithOverloadRetry(
       () =>
@@ -1773,7 +1416,6 @@ async function persistDexLiquidityScoreState(
           ctx.signal,
           scoreState.diagnostics.routeRemovalEvidence,
           scoreState.retainedPoolsByStablecoin,
-          sourceState.curveIdentityAttachment?.status,
           scoreState.diagnostics.curveNavRejectionsByStablecoin,
           ...(upstreamReadFailures.length > 0 ? [upstreamReadFailures] : []),
         ),

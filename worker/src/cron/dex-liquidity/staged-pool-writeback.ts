@@ -6,7 +6,6 @@ import type { LiquidityPoolSourceFamily } from "@shared/types/dex-liquidity";
 import { isValidStagedPoolId } from "../dex-discovery/persistence";
 import { DIRECT_POOL_REVIEW_VERSION, REVIEWED_DIRECT_POOL_TYPE_PATTERN, type StagedPool } from "../dex-discovery/types";
 import { getQualityMultiplier } from "./pool-helpers";
-import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { canonicalNativePoolId, isTrustworthyExactPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
   checkedAeroWindowEnd,
@@ -36,7 +35,7 @@ export const STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC = 4 * 60 * 60;
  * Adding a family without a row fails this record's type.
  */
 const LIVE_LANE_SOURCE_FAMILY: Record<LiquidityPoolSourceFamily, boolean> = {
-  dl: true,
+  dl: false,
   direct_api: true,
   cg_onchain: false,
   gecko_terminal: false,
@@ -52,7 +51,6 @@ const LIVE_LANE_SOURCE_FAMILY: Record<LiquidityPoolSourceFamily, boolean> = {
   sundaeswap: false,
 };
 
-const REMEMBERED_DL_PROTOCOLS: ReadonlySet<string> = new Set(["curve", "uniswap-v4"]);
 
 export interface StagedPoolWriteback {
   /** This run's own live-lane observations, ready for `upsertStagedPools`. */
@@ -62,7 +60,7 @@ export interface StagedPoolWriteback {
 }
 
 /**
- * Snapshot this run's live-lane observations (DeFiLlama, direct API, subgraph)
+ * Snapshot this run's live-lane observations (direct API, subgraph)
  * for write-back into `dex_pool_registry`, so those pools survive a provider
  * outage the same way discovery-sourced pools do.
  *
@@ -86,10 +84,6 @@ export function buildStagedPoolWriteback(
       // prototype member that plain Record indexing would return as a function.
       if (LIVE_LANE_SOURCE_FAMILY[entry.source] !== true) continue;
       if (entry.extra?.measurement?.decayed === true) continue;
-      // Only the DeFiLlama rows that carried an exact id before the all-project
-      // join are remembered. The rest would add about 3,000 rows per refresh, and
-      // after a failed join each would stand beside its own opaque-id row.
-      if (entry.source === "dl" && !REMEMBERED_DL_PROTOCOLS.has(normalizeProtocol(entry.project))) continue;
 
       const poolId = canonicalExitRouteScopedKey(entry.chain, entry.poolId);
       const separatorIndex = poolId.indexOf(":");

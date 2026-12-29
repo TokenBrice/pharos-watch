@@ -389,13 +389,13 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
     benchmarks:
       "Registry of currency-specific risk-free benchmark rate snapshots keyed by benchmark code.",
     dlPools:
-      "Ingestion provenance for the DefiLlama yield-pool feed consumed during rankings publication.",
+      "Legacy optional ingestion provenance for the retired DefiLlama yield-pool feed; omitted on new publications.",
     hasDlPoolRows:
-      "True when any published primary or alternate yield row in the complete rankings cohort depends on DefiLlama yield pools.",
+      "Legacy optional flag indicating whether a historical rankings cohort included DefiLlama yield-pool rows; omitted on new publications.",
     mode:
-      "Acquisition mode used for DefiLlama pool inputs (`dex-cache`, `direct-fetch`, or `unavailable`).",
+      "Legacy optional acquisition mode for retired DefiLlama pool inputs (`dex-cache`, `direct-fetch`, or `unavailable`).",
     fallbackMode:
-      "Identifier of the fallback ingestion strategy used for DefiLlama pools, or null on the primary path.",
+      "Legacy optional fallback ingestion strategy for retired DefiLlama pools, or null.",
     safetySnapshot:
       "Coverage and freshness provenance of the publish-time Safety Score snapshot paired into rankings.",
     maxAgeSeconds:

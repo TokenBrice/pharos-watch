@@ -6,7 +6,6 @@ import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-ra
 import { fetchOnChainRates, orderedRateEndpoints } from "../sources-onchain-rates";
 import { fetchHermeticaStakingSource } from "../sources-optional-native-p3";
 
-vi.mock("../../../lib/yield-config/yield-config-variants", () => ({ YIELD_VARIANT_MAP: {} }));
 vi.mock("../../../lib/yield-config/yield-config-rate-sources", () => ({
   ON_CHAIN_RATE_CONFIGS: ["base-a", "base-b"].map((stablecoinId) => ({
     stablecoinId, chain: "base", contract: "0x" + "1".repeat(40), selector: "0x07a2d13a", decimals: 0, inputAmount: "1",

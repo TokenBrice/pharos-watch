@@ -581,12 +581,13 @@ export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoS
     () =>
       ranking && historyQuery.data
         ? classifyApyChange({
+            stablecoinId: id,
             history: historyQuery.data.history,
             decisionLedger: ranking.decisionLedger ?? null,
             yieldStability: ranking.yieldStability ?? null,
           })
         : null,
-    [historyQuery.data, ranking],
+    [historyQuery.data, id, ranking],
   );
 
   const allSourceKeys = useMemo(() => {

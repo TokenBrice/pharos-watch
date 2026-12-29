@@ -63,7 +63,7 @@ describe("yield source-key routing table", () => {
       expect(candidates[0].yield).toMatchObject({ venueProtocol: "somnialend", sourceObservedAt: startSec - 5, sourceTvlUsd: 200000 });
       for (const score of [49, 50, 51, 101, NaN]) {
         const resolved: [] = [];
-        appendPoolFamilyYieldSources({ resolved, dlPools: [], supplementalCandidates: candidates, safetySnapshotAvailable: score !== 51,
+        appendPoolFamilyYieldSources({ resolved, supplementalCandidates: candidates, safetySnapshotAvailable: score !== 51,
           safetyScores: new Map([[id, { score, grade: "C" }]]), stablecoinSupplyById: new Map([[id, 1e7]]), stablecoinSupplyMapState: "ok" });
         expect(resolved).toHaveLength(score === 50 ? 1 : 0);
       }

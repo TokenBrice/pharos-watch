@@ -6,7 +6,7 @@ import { AERO_WINDOW_END_MAX_LEAD_SEC, type StagedPool } from "../dex-discovery/
 import type { PoolEntry } from "./types";
 
 export function isCurveWriteback(row: Pick<StagedPool, "source" | "protocol" | "dexId">): boolean {
-  return (row.source === "dl" || row.source === "direct_api") && (row.protocol === "curve" || row.dexId === "curve");
+  return row.source === "direct_api" && (row.protocol === "curve" || row.dexId === "curve");
 }
 
 export function isNativeScoringWriteback(row: Pick<StagedPool, "source" | "protocol" | "dexId">): boolean {
@@ -14,7 +14,7 @@ export function isNativeScoringWriteback(row: Pick<StagedPool, "source" | "proto
 }
 
 export function hasVerifiedRegistryReserves(pool: StagedPool): boolean {
-  if (pool.source !== "direct_api" && pool.source !== "cg_onchain" && !isCurveWriteback(pool)) return false;
+  if (pool.source !== "direct_api" && pool.source !== "cg_onchain") return false;
   const evidence = parseJsonObject(pool.rawJson);
   return evidence?.reserveVerified === true && pool.tvlUsd != null && pool.tvlUsd > 0 &&
     evidence.reserveVerifiedTvlUsd === pool.tvlUsd;

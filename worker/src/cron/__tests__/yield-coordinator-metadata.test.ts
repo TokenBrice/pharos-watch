@@ -158,13 +158,6 @@ describe("buildYieldDegradationReasons", () => {
       fallbackMode: null,
     },
     selectedSources: [] as EvaluatedYieldSource[],
-    dlPoolsMeta: {
-      mode: "dex-cache" as const,
-      updatedAt: START_SEC,
-      ageSeconds: 0,
-      poolCount: 0,
-      fallbackMode: null,
-    },
     supplementalMeta: {
       mode: "cache" as const,
       updatedAt: START_SEC,
@@ -180,47 +173,6 @@ describe("buildYieldDegradationReasons", () => {
     onChainAlternativeCoverageMissingIds: [] as string[],
     previousTvlRowsTruncated: false,
   };
-
-  it.each([
-    { dataSource: "defillama", altSources: [] },
-    { dataSource: "onchain", altSources: [{ dataSource: "defillama-auto" }] },
-    { dataSource: "onchain", altSources: [null] },
-    { dataSource: "onchain", altSources: [{}] },
-    { dataSource: "onchain", altSources: "bad" },
-    { dataSource: undefined, altSources: [] },
-  ])("keeps an outage destructive-cleanup blocking for dependent or unreadable prior rows %j", (row) => {
-    const advisoryReasons: string[] = [];
-    expect(buildYieldDegradationReasons({
-      ...baseParams, selectedSources: [], publishedRowsUseDlPools: false, advisoryReasons,
-      previousYieldPublicationSnapshot: { status: "ok", malformed: false, rankings: [{ id: "coin", ...row }] },
-      dlPoolsMeta: { ...baseParams.dlPoolsMeta, mode: "unavailable", fallbackMode: "circuit-open" },
-    })).toContain("dl-pools:circuit-open");
-    expect(advisoryReasons).toEqual([]);
-  });
-
-  it("does not mistake a malformed prior cache for a pool-independent cohort", () => {
-    expect(buildYieldDegradationReasons({
-      ...baseParams, selectedSources: [], publishedRowsUseDlPools: false,
-      previousYieldPublicationSnapshot: { status: "malformed-json", malformed: true, rankings: [] },
-      dlPoolsMeta: { ...baseParams.dlPoolsMeta, mode: "unavailable", fallbackMode: null },
-    })).toContain("dl-pools:unavailable");
-  });
-
-  it.each([
-    ["onchain", null, true], ["defillama", "disabled", true],
-    ["defillama", "http-402", false], ["defillama-auto", null, false],
-  ] as const)("classifies pool loss with %s and %s", (dataSource, fallbackMode, advisory) => {
-    const advisoryReasons: string[] = [];
-    const degraded = buildYieldDegradationReasons({
-      ...baseParams, selectedSources: [makeEvaluatedSource({ dataSource })], advisoryReasons,
-      previousYieldPublicationSnapshot: { status: "ok", malformed: false,
-        rankings: [{ id: "coin", dataSource: "onchain", altSources: [] }] },
-      dlPoolsMeta: { ...baseParams.dlPoolsMeta, mode: "unavailable", fallbackMode },
-    });
-    const reason = `dl-pools:${fallbackMode ?? "unavailable"}`;
-    expect(advisoryReasons).toEqual(advisory ? [reason] : []);
-    expect(degraded.includes(reason)).toBe(!advisory);
-  });
 
   it.each([0, 0.7499, 0.75, 0.7501])("uses raw coverage %s against the shared floor", (safetyCoverageRatio) => {
     expect(buildYieldDegradationReasons({ ...baseParams, safetyCoverageRatio }).includes("safety-snapshot-coverage"))
@@ -426,14 +378,6 @@ describe("buildYieldSyncMetadata", () => {
         previousPublishedOpportunityCount: 0,
         publishedRankingCount: 1,
         previousPublishedRankingCount: 1,
-        dlPoolsMeta: {
-          mode: "dex-cache",
-          updatedAt: START_SEC,
-          ageSeconds: 0,
-          poolCount: 1,
-          fallbackMode: null,
-        },
-        dlApyEnvelopeRejectedCount: 3,
         supplementalMeta: {
           mode: "cache",
           updatedAt: START_SEC,
@@ -479,7 +423,6 @@ describe("buildYieldSyncMetadata", () => {
       publicationStats: { pysInputsPersistedCount: number; pysInputsNullCount: number; largestPayloadChars: number };
       sourceCoverage: {
         publishedRankingCountDelta: number;
-        dlApyEnvelopeRejectedCount: number;
         onChainEnvelopeRejectionCount: number;
         onChainEnvelopeRejections: YieldEnvelopeRejection[];
         onChainEnvelopeRejectionsTruncated: boolean;
@@ -509,7 +452,6 @@ describe("buildYieldSyncMetadata", () => {
       ],
     });
     expect(metadata.sourceCoverage.onChainEnvelopeRejectionCount).toBe(26);
-    expect(metadata.sourceCoverage.dlApyEnvelopeRejectedCount).toBe(3);
     expect(metadata.sourceCoverage.publishedRankingCountDelta).toBe(0);
     expect(metadata.sourceCoverage.onChainEnvelopeRejections).toHaveLength(25);
     expect(metadata.sourceCoverage.onChainEnvelopeRejections[0]).toEqual(envelopeRejections[0]);

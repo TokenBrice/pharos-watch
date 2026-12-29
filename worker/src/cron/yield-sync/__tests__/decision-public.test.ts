@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildPublicDecisionLedger, deriveYieldSourceRole } from "../publication-decisions";
 import { buildYieldPublicationViews } from "../publication-decisions";
 import type { EvaluatedYieldSource } from "../evaluation";
-import type { YieldSourceInputMeta, YieldSourceRisk } from "@shared/types/yield";
+import type { YieldSourceRisk } from "@shared/types/yield";
 import { makeBenchmarkMeta } from "../../__tests__/yield-publication.test-support";
 
 /**
@@ -190,21 +190,12 @@ describe("deriveRejectionReasonCode (via buildPublicDecisionLedger alternatives)
 });
 
 describe("buildYieldPublicationViews", () => {
-  const dlPoolsMeta: YieldSourceInputMeta = {
-    mode: "dex-cache",
-    updatedAt: 1_700_000_000,
-    ageSeconds: 60,
-    poolCount: 1,
-    fallbackMode: null,
-  };
-
   it("skips the publication view when every candidate was rejected (B13)", () => {
     const rejectedWinner = makeSource({ sourceKey: "rejected-winner", rejected: true });
     const skipped = buildYieldPublicationViews({
       evaluatedSources: [rejectedWinner],
       bestSourceKeyByCoin: new Map([[rejectedWinner.id, rejectedWinner.sourceKey]]),
       startSec: 1_700_000_000,
-      dlPoolsMeta,
     });
     expect(skipped.viewsByCoinId.size).toBe(0);
     // Provenance is still recorded for every evaluated source.
@@ -215,7 +206,6 @@ describe("buildYieldPublicationViews", () => {
       evaluatedSources: [winner],
       bestSourceKeyByCoin: new Map([[winner.id, winner.sourceKey]]),
       startSec: 1_700_000_000,
-      dlPoolsMeta,
     });
     expect(published.viewsByCoinId.get("coin")?.selected.sourceKey).toBe("winner");
     expect([...published.provenanceByKey.values()]).toMatchObject([{

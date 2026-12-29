@@ -213,7 +213,7 @@ const FRESH_AERO_VOLUME_SQL = `(CASE WHEN r.pool_type GLOB 'aero-*' AND r.volume
 
 // One row per stablecoin attribution whose CG-family reading is due, retained
 // Slipstream/Aero rows lacking a fresh native or same-id CG-family reading, or remembered
-// dexscreener/dl/direct_api (meteora, pancakeswap, orca-whirlpool) rows older
+// dexscreener/direct_api (meteora, pancakeswap, orca-whirlpool) rows older
 // than 24h (or lacking volume) without a fresh <24h cg_onchain sibling. The
 // NOT EXISTS probes ride the (stablecoin_id, pool_id, source) primary key.
 const SELECT_REFRESH_CANDIDATES_SQL = `SELECT r.pool_id, r.stablecoin_id, r.source, r.chain, r.protocol, r.dex_id, r.pool_type, r.tvl_usd, r.volume_24h, r.refreshed_at
@@ -231,7 +231,7 @@ const SELECT_REFRESH_CANDIDATES_SQL = `SELECT r.pool_id, r.stablecoin_id, r.sour
             AND f.refreshed_at >= ?)
      )
      OR (
-       (r.source IN ('dexscreener', 'dl')
+       (r.source = 'dexscreener'
          OR (r.source = 'direct_api' AND ${REMEMBERED_DIRECT_API_SCOPE_SQL}))
        AND (r.refreshed_at < ? OR r.volume_24h IS NULL)
        AND NOT EXISTS (
@@ -458,7 +458,7 @@ async function readFreshCgOnchainPoolIds(
  * - `primaryCandidates`: existing CG-family and Slipstream/Aero direct_api rows,
  *   ordered stale-first (expired before merely due), then retained TVL descending.
  * - `unreadCandidates`: F2 exact-ID live-lane unread pools + F3 remembered
- *   dexscreener/dl/direct_api (meteora, pancakeswap, orca-whirlpool) rows,
+ *   dexscreener/direct_api (meteora, pancakeswap, orca-whirlpool) rows,
  *   ordered by age nearest the 72h volume admission limit, then TVL descending.
  * Blocked DEX rows and attributions without an active deployment on the pool's
  * chain are dropped. Pools inside their backoff window return in `backedOff`.

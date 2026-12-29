@@ -10,8 +10,6 @@ import {
   CHAINLINK_NAV_YIELD_ENABLED_IDS,
   RATE_DERIVED_CONFIGS,
 } from "../../lib/yield-config/yield-config-rate-sources";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import {
   YieldAdapterManifestResponseSchema,
   type YieldAdapterManifestResponse,
@@ -100,15 +98,19 @@ describe("handleYieldAdapterManifest", () => {
     expect(activated.headers.get("X-Data-Age")).toBe("0");
   });
 
-  it("publishes runtime source keys for exact sources instead of synthetic ids", async () => {
+  it("publishes runtime source keys for exact sources and emits zero defillama families", async () => {
     const res = await handleYieldAdapterManifest();
     const body = (await res.json()) as YieldAdapterManifestResponse;
 
     expect(
+      body.entries.filter((entry) => entry.family === "defillama" || entry.family === "defillama-auto"),
+    ).toEqual([]);
+
+    expect(
       body.entries.find((entry) =>
         entry.stablecoinId === "susde-ethena" &&
-        entry.family === "defillama" &&
-        entry.sourceKey === YIELD_POOL_MAP["susde-ethena"]
+        entry.family === "onchain" &&
+        entry.sourceKey === "onchain:susde-ethena"
       ),
     ).toBeTruthy();
     expect(
@@ -151,17 +153,13 @@ describe("handleYieldAdapterManifest", () => {
     );
     expect(scrvusdQuarantined).toBeUndefined();
 
-    expect(YIELD_VARIANT_MAP["thusd-theo"]).toMatchObject({
-      variantSymbol: "sthUSD",
-    });
     expect(body.entries.some((entry) => entry.stablecoinId === "thusd-theo")).toBe(false);
 
     for (const baseAssetId of ["dola-inverse-finance", "gho-aave", "reusd-re-protocol"]) {
       expect(
         body.entries.some((entry) =>
           entry.stablecoinId === baseAssetId &&
-          entry.family === "defillama" &&
-          entry.sourceKeyPattern === "defillama:<runtime-pool-uuid>"
+          entry.family === "defillama"
         ),
       ).toBe(false);
     }

@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expectNoText, expectText, cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { ReferenceRatesStrip } from "@/components/yield/reference-rates-strip";
 import type {
   YieldBenchmarkMeta,
   YieldBenchmarkRegistry,
   YieldSafetySnapshotMeta,
-  YieldSourceInputMeta,
 } from "@shared/types/yield";
 
 // Every test pins fake timers, so hydration's animation frames would never settle.
@@ -47,14 +46,6 @@ const benchmarks: YieldBenchmarkRegistry = {
   AUD: makeBenchmark("AUD", "AUD", "AUD cash-rate target", 4.35, "2026-05-19"),
 };
 
-const poolInputMeta: YieldSourceInputMeta = {
-  mode: "dex-cache",
-  updatedAt: 1_776_000_000,
-  ageSeconds: 240,
-  poolCount: 142,
-  fallbackMode: null,
-};
-
 const safetySnapshot: YieldSafetySnapshotMeta = {
   kind: "ok",
   coverageRatio: 0.91,
@@ -70,47 +61,6 @@ describe("ReferenceRatesStrip", () => {
   });
 
   afterEach(cleanupFrontendTest);
-
-  it.each([
-    [7_201, false],
-    [43_200, false],
-    [43_201, true],
-    [null, false],
-  ] as const)("tints pool input only beyond the public stale band (age=%s)", (ageSeconds, stale) => {
-    render(<ReferenceRatesStrip poolInputMeta={{ ...poolInputMeta, ageSeconds, updatedAt: ageSeconds === null ? null : FAKE_NOW / 1000 - ageSeconds }} />);
-    const age = screen.getByText(ageSeconds === null ? "Pool input age unavailable" : /Pool input age \d+m/);
-    if (ageSeconds === 7_201) expect(age.textContent).toBe("Pool input age 120m");
-    expect(age.className.includes("state-warn")).toBe(stale);
-    fireEvent.focus(age);
-    expect(screen.getByRole("tooltip").textContent).toBe("DEX-sync cached DeFiLlama pools.");
-  });
-
-  it.each(["dex-cache", "direct-fetch"] as const)("hides unused stale %s inputs", (mode) => {
-    render(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows={false}
-      poolInputMeta={{ ...poolInputMeta, mode, updatedAt: FAKE_NOW / 1000 - 50_000 }} />);
-    expect(screen.queryByText(/Pool input/)).toBeNull();
-  });
-
-  it("hides unused unavailable inputs and keeps stale provider evidence visible for dependent rows", () => {
-    const input = { ...poolInputMeta, mode: "unavailable" as const, updatedAt: FAKE_NOW / 1000 - 50_000 };
-    const { rerender } = render(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows={false} poolInputMeta={input} />);
-    expect(screen.queryByText(/Pool input/)).toBeNull();
-    rerender(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows />);
-    expect(screen.queryByText(/Pool input/)).toBeNull();
-    rerender(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows poolInputMeta={input} />);
-    expect(screen.getByText(/Pool input age/).className).toContain("state-warn");
-    rerender(<ReferenceRatesStrip benchmarks={benchmarks} hasPoolRows poolInputMeta={{ ...input, mode: "dex-cache" }} />);
-    expect(screen.getByText(/Pool input age/).className).toContain("state-warn");
-  });
-
-  it("tints pool input at its public crossing without a new payload", async () => {
-    render(<ReferenceRatesStrip poolInputMeta={{ ...poolInputMeta, ageSeconds: 240, updatedAt: FAKE_NOW / 1000 - 43_199 }} />);
-    const age = screen.getByText("Pool input age 4m");
-    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
-    expect(age.className).not.toContain("state-warn");
-    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-    expect(age.className).toContain("state-warn");
-  });
 
   it("renders unavailable Safety coverage without inventing a percentage", () => {
     render(<ReferenceRatesStrip safetySnapshot={{
@@ -208,7 +158,6 @@ describe("ReferenceRatesStrip", () => {
       <ReferenceRatesStrip
         benchmarks={null}
         fallbackBenchmark={makeBenchmark("USD", "USD", "USD 3M T-Bill", 4.25, "2026-05-19")}
-        poolInputMeta={poolInputMeta}
         safetySnapshot={safetySnapshot}
       />,
     );
@@ -217,7 +166,7 @@ describe("ReferenceRatesStrip", () => {
     expect(within(table).getByText("USD")).toBeTruthy();
     expect(within(table).getByText("4.25%")).toBeTruthy();
     expect(within(table).getByText("3M T-Bill")).toBeTruthy();
-    expectText(/Pool input age 4m/i);
+    expectNoText(/Pool input/i);
     expectText("91%");
   });
 
@@ -245,7 +194,7 @@ describe("ReferenceRatesStrip", () => {
   });
 
   it("returns nothing when there are no inputs to display", () => {
-    const { container } = render(<ReferenceRatesStrip benchmarks={null} poolInputMeta={null} safetySnapshot={null} />);
+    const { container } = render(<ReferenceRatesStrip benchmarks={null} safetySnapshot={null} />);
     expect(container.textContent).toBe("");
   });
 

@@ -1,4 +1,4 @@
-import type { YieldSafetySnapshotMeta, YieldSourceInputMeta } from "@shared/types/yield";
+import type { YieldSafetySnapshotMeta } from "@shared/types/yield";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
 import type { EvaluatedYieldSource } from "./types";
@@ -157,9 +157,6 @@ export function buildYieldSyncMetadata(input: {
   previousPublishedOpportunityCount: number | null;
   publishedRankingCount: number;
   previousPublishedRankingCount: number | null;
-  dlPoolsMeta: YieldSourceInputMeta;
-  /** SRC-SUPP-3: DL pool rows dropped by the APY envelope during this run's load. */
-  dlApyEnvelopeRejectedCount: number;
   supplementalMeta: YieldSupplementalCacheMeta;
   stablecoinSupplyMapState: StablecoinSupplyMapState;
   /** B15 optional-family failures: reported here, never as a degradation reason. */
@@ -216,8 +213,6 @@ export function buildYieldSyncMetadata(input: {
       publishedRankingCountDelta: input.previousPublishedRankingCount == null
         ? null
         : input.publishedRankingCount - input.previousPublishedRankingCount,
-      dlPoolCount: input.dlPoolsMeta.poolCount,
-      dlApyEnvelopeRejectedCount: input.dlApyEnvelopeRejectedCount,
       supplementalSourceMode: input.supplementalMeta.mode,
       supplementalSourceUpdatedAt: input.supplementalMeta.updatedAt,
       supplementalSourceAgeSeconds: input.supplementalMeta.ageSeconds,

@@ -22,7 +22,6 @@ import { buildYieldSourceBoardModel } from "@/lib/yield-source-board-model";
 import { resolveYieldSourceAssessedAt } from "@/lib/yield-source-presentation";
 import { getYieldRowSourceClockInput } from "@/lib/yield-workbench-row";
 import { useLiveYieldRankings, useYieldDeliveryScores } from "@/hooks/use-yield-source-clock";
-import { usesDefiLlamaPools } from "@shared/lib/yield-pool-dependencies";
 import { ReferenceRatesStrip } from "@/components/yield/reference-rates-strip";
 import { YieldCoinIndex } from "@/components/yield/coin-index";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
@@ -797,9 +796,6 @@ export function YieldClient({ preview }: { preview?: ReactNode } = {}) {
               <ReferenceRatesStrip
                 benchmarks={data.benchmarks ?? data.provenance?.benchmarks ?? null}
                 fallbackBenchmark={data.provenance?.benchmark ?? null}
-                poolInputMeta={data.provenance?.dlPools ?? null}
-                hasPoolRows={data.provenance?.hasDlPoolRows ?? (usesDefiLlamaPools(data.rankings) ||
-                  data.rankings.some((row) => row.alternateSourceCount > (row.altSources?.length ?? 0)))}
                 safetySnapshot={data.provenance?.safetySnapshot ?? null}
                 currencyCounts={currencyCounts}
               />

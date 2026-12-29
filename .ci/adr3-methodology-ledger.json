@@ -30,7 +30,7 @@
       "semanticDigest": "sha256:1c29318d9b7849b6c9ade6fef8c98647484d73dcdb182e3109ba9dad5b3a88b2"
     },
     "yield": {
-      "version": "v8.76",
+      "version": "v9.0",
       "semanticDigest": "sha256:7420eac37a6dd519031ed4e1b7ad7b9fb3a8e4abd5847c4eb65939ffb4d4dabd"
     },
     "safety-score": {
@@ -46,7 +46,7 @@
       "semanticDigest": "sha256:421bac4fb092a305c4337f9d70b945bf11c4692ac94d7ed24edb7f4d24c9adb9"
     },
     "liquidity-score": {
-      "version": "v7.75",
+      "version": "v7.76",
       "semanticDigest": "sha256:75e09100359670eec86510582aaa87556c22ce6ed06803e27e35cd0c1606f3fe"
     }
   }

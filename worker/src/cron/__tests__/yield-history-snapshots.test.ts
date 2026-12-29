@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { LEGACY_BEST_YIELD_SOURCE_KEY, YIELD_HISTORY_OWNERSHIP_HANDOFFS } from "../../lib/yield-history-ownership-handoffs";
+import { RETIRED_NATIVE_YIELD_POOLS, canonicalizeSourceSwitchIdentity } from "../../lib/yield-config/yield-history-identity-transitions";
+import { isRealSourceSwitch, LEGACY_BEST_YIELD_SOURCE_KEY, YIELD_HISTORY_OWNERSHIP_HANDOFFS } from "../../lib/yield-history-ownership-handoffs";
 import { buildYieldHistoryEvaluationInputsCooperative as buildHistoryInputs } from "../yield-sync/history-evidence";
 import { loadYieldHistorySnapshots, type YieldHistorySnapshotRow } from "../yield-sync/history-repository";
 import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
@@ -94,7 +95,7 @@ describe("loadYieldHistorySnapshots", () => {
 
   it.each([
     ["protocol-api:kong:ethereum:0xvault", "protocol-api", 1],
-    ["clockless-pool", "defillama", null],
+    ["protocol-api:beefy:ethereum:0xvault", "protocol-api", null],
     ["linked-variant:ybold-yearn:protocol-api:yearn:ybold", "protocol-api", null],
   ] as const)("counts verified observation days for %s and keeps its publications", async (sourceKey, dataSource, expectedCount) => {
     const { sqlite, db } = fixtures.open();
@@ -104,7 +105,6 @@ describe("loadYieldHistorySnapshots", () => {
     const yieldSource = resolvedYield({ sourceKey, dataSource, sourceObservedAt: blockAt, sourceFetchedAt: startSec });
     const { evaluatedSources } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
       startSec, sevenDaysAgoSec, resolved: [{ id: "coin-a", symbol: "A", yield: yieldSource }],
-      dlPoolsMeta: { mode: "direct-fetch", ageSeconds: 0, updatedAt: startSec, poolCount: 1, fallbackMode: null },
     }));
     const { historyRows: [published] } = buildYieldStorageRows({ evaluatedSources, publicationViews: new Map(), startSec, generationId: "test" });
     const publishedInputs = String(published.pys_inputs_at_publish);
@@ -663,6 +663,66 @@ describe("yield coordinator history", () => {
     }, noYield);
     expect(result.prevBestSourceKeyByCoin.get("parent-coin")).toBe(linkedSourceKey);
     expect(result.sourceSwitchCount30dByCoin.get("parent-coin")).toBe(0);
+  });
+
+  it.each([
+    "steakusdc-steakhouse", "steakusdt-steakhouse", "apyusd-apyx", "syzusd-yuzu",
+    "sdola-inverse-finance", "said-gaib", "srusde-strata", "witry-brix", "susdai-usd-ai",
+  ] as const)("keeps the reviewed Dec 25 switch policy for %s in history and selection", async (id) => {
+    const uuid = RETIRED_NATIVE_YIELD_POOLS[id];
+    const next = `onchain:${id}`;
+    const switched = id === "susdai-usd-ai";
+    expect(isRealSourceSwitch(uuid, next, id)).toBe(switched);
+    const result = await buildHistoryInputs({
+      historyRows: [uuid, uuid, next, next].map((source_key, i) => row({
+        stablecoin_id: id, source_key, data_source: i < 2 ? "defillama" : "onchain", recorded_at: i + 1, is_best: 1,
+      })), prevTvlRows: [], prevBestRows: [],
+    }, noYield);
+    expect(result.sourceSwitchCount30dByCoin.get(id)).toBe(Number(switched));
+  });
+
+  it("recognizes only the owning parent and preserves the wrapped instrument during arbitration", async () => {
+    const id = "usdg-paxos";
+    const child = "steakusdg-steakhouse";
+    const prefix = `linked-variant:${child}:`;
+    const uuid = prefix + RETIRED_NATIVE_YIELD_POOLS[child];
+    const next = prefix + `onchain:${child}`;
+    expect(canonicalizeSourceSwitchIdentity(id, uuid)).toBe(next);
+    expect(isRealSourceSwitch(uuid, next, "usdc-circle")).toBe(true);
+    expect(isRealSourceSwitch(uuid, `onchain:${child}`, id)).toBe(true);
+    expect(isRealSourceSwitch(next, uuid, id)).toBe(false);
+    const previous = (source_key: string, recorded_at: number) => row({ stablecoin_id: id, source_key,
+      recorded_at, data_source: source_key === next ? "onchain" : "defillama", is_best: 1 });
+    const history = await buildHistoryInputs({
+      historyRows: [previous(uuid, 100), previous(uuid, 200), previous(next, 300), previous(next, 400)],
+      prevTvlRows: [], prevBestRows: [previous(uuid, 200)],
+    }, noYield);
+    expect(history.sourceSwitchCount30dByCoin.get(id)).toBe(0);
+    const evaluation = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+      ...history, resolved: [{ id, symbol: "USDG", yield: resolvedYield({ sourceKey: next, dataSource: "onchain" }) }],
+    }), noYield);
+    expect(evaluation.bestSourceKeyByCoin.get(id)).toBe(next);
+    expect(evaluation.evaluatedSources[0]?.anomalies).not.toContain("previous-source-transiently-missing");
+    expect(evaluation.evaluatedSources[0]?.sourceSwitchCount30d).toBe(0);
+    expect(evaluation.sourceSwitches).toBe(0);
+  });
+
+  it("suppresses false source switches across retired DeFiLlama UUID to on-chain PR 2 transitions", async () => {
+    const ustbUuid = "1910847a-f8b5-40ce-a1ab-1dafdded5fbb";
+    const ustbOnchain = "onchain:ustb-superstate";
+    const ustbRow = (recorded_at: number, source_key: string, data_source: string) =>
+      row({ stablecoin_id: "ustb-superstate", source_key, data_source, recorded_at, is_best: 1 });
+    const result = await buildHistoryInputs({
+      historyRows: [
+        ustbRow(100, ustbUuid, "defillama"),
+        ustbRow(200, ustbUuid, "defillama"),
+        ustbRow(300, ustbOnchain, "onchain"),
+        ustbRow(400, ustbOnchain, "onchain"),
+      ],
+      prevTvlRows: [],
+      prevBestRows: [ustbRow(400, ustbOnchain, "onchain")],
+    }, noYield);
+    expect(result.sourceSwitchCount30dByCoin.get("ustb-superstate")).toBe(0);
   });
 });
 

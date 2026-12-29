@@ -4,10 +4,8 @@ import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-operational-config";
 import { cleanupStaging, upsertStagedPools } from "../../dex-discovery/persistence";
 import { mergeStagedPools } from "../staging-merge";
-import { processPoolMetrics } from "../process-pools";
-import { captureObservedPoolPrices } from "../price-refresh";
 import {
-  buildDexPriceObservationsFromRetainedPools, netGlobalCurveBaseLpOverlap,
+  netGlobalCurveBaseLpOverlap,
   accumulateGlobalAggregate, type GlobalPoolAggregateEntry,
 } from "../scoring-helpers";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -69,16 +67,6 @@ const v3 = {
   totalValueLockedToken0: "100000", totalValueLockedToken1: "100000", totalValueLockedUSD: "200000",
   token0Price: "1", token1Price: "1",
 };
-const primaryPool = {
-  pool: "d0c42a48-871a-4e83-9ef2-b3f60b3e0e90", chain: "ethereum", project: "uniswap-v3",
-  symbol: "USDC-USDT", poolMeta: "0.049%", underlyingTokens: [usdc, usdt], tvlUsd: 200_000,
-  volumeUsd1d: 40_000, volumeUsd7d: 280_000, stablecoin: true, apy: 1, apyReward: 0, apyBase: 1,
-  sigma: 0, exposure: "multi", count: 100,
-};
-const primaryInput = {
-  dexProjects: new Set(["curve", "uniswap-v3"]), chainAddressToId, symbolToChainScopedIds,
-  curvePoolMap: new Map(), uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(), volumeObservedAtSec: now,
-};
 const v4 = {
   ...v3, id: computeUniswapV4PoolId({
     currency0: usdc, currency1: usdt, feePips: 100, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
@@ -97,7 +85,7 @@ describe("native primary inventory", () => {
     const result = await readCurve([curve, { ...curve }]);
     expect(result.nativeCandidates).toHaveLength(1);
     expect(result.nativeCandidates![0]).toMatchObject({ balances: [120_000, 80_000], tokens: [{ address: usdc }, { address: usdt }] });
-    expect(result.priceObservations.get(usdcId)?.[0]).toMatchObject({ observedAt: null, sourceFamily: "dl" });
+    expect(result.priceObservations.get(usdcId)?.[0]).toMatchObject({ observedAt: null, sourceFamily: "direct_api" });
     const pools = await bound(result.nativeCandidates!);
     applyCurveBulkVolume(pools, { success: true, generatedTimeMs: (now - 80) * 1000,
       data: { pools: [{ address: curve.address.toUpperCase(), volumeUSD: 0 }] } }, now * 1000);
@@ -130,52 +118,23 @@ describe("native primary inventory", () => {
     }
   });
 
-  it("retains matched Curve DL marks without promoting Curve or assumed-dollar V3 fallbacks", async () => {
-    const lookups = await readCurve([curve]);
-    mockFetch([{ match: "gateway.thegraph.com", respond: async (request) => ({
-      body: { data: { _meta: meta, pools: request.url.endsWith(UNIV3_SUBGRAPHS.ethereum) ? [v3] : [], liquidityPools: [] } },
-    }) }]);
-    const uni = await fetchUniV3Data("key", symbolToChainScopedIds, chainAddressToId);
-    const { metrics } = processPoolMetrics({ ...primaryInput, curvePoolMap: lookups.curvePoolMap, pools: [
-      { ...primaryPool, pool: curve.address, project: "curve" }, { ...primaryPool, pool: v3.id },
-    ] });
-    const pools = metrics.get(usdcId)!.pools;
-    const observations = [...lookups.priceObservations.get(usdcId)!, ...uni.uniV3PriceObs.get(usdcId)!];
-    expect(pools).toHaveLength(2);
-    expect(observations.map((o) => o.poolKey).sort()).toEqual(pools.map((pool) => pool.poolId).sort());
-    const priceObservations = new Map([[usdcId, observations]]);
-    const curveRow = pools.find((pool) => pool.project === "curve")!;
-    expect(curveRow).toMatchObject({ price: 1, priceObservedAt: null, source: "dl",
-      extra: { measurement: { priceMeasured: true } } });
-    expect(curveRow.priceSource).toBeUndefined();
-    expect(buildDexPriceObservationsFromRetainedPools(new Map([[usdcId, pools]]), priceObservations).get(usdcId))
-      .toMatchObject([{ poolKey: curveRow.poolId, price: 1, observedAt: null, sourceFamily: "dl" }]);
-    const unmatched = processPoolMetrics({ ...primaryInput, pools: [
-      { ...primaryPool, pool: curve.address, project: "curve" }, { ...primaryPool, pool: v3.id },
-    ] }).metrics.get(usdcId)!.pools;
-    expect(buildDexPriceObservationsFromRetainedPools(new Map([[usdcId, unmatched]]), priceObservations).size).toBe(0);
-    expect(captureObservedPoolPrices({ metrics, priceObservations }, now - 60).size).toBe(0);
-  });
-
   it.each([
     { success: false, generatedTimeMs: Date.now(), verified: false },
     { success: true, generatedTimeMs: 1000, verified: false },
     { success: true, generatedTimeMs: Date.now(), verified: true },
-  ])("requires successful, fresh full-mode Curve reserve proof through writeback ($success, $generatedTimeMs)", async ({
+  ])("requires successful, fresh native Curve reserve proof through writeback ($success, $generatedTimeMs)", async ({
     success, generatedTimeMs, verified,
   }) => {
     const quiet = { ...curve, usdTotal: 20e6, coins: curve.coins.map((coin) => ({ ...coin, poolBalance: "10000000000000" })) };
-    const { curvePoolMap } = await buildCurveLookups([{ success, generatedTimeMs, data: { poolData: [quiet] } }],
+    const { nativeCandidates } = await buildCurveLookups([{ success, generatedTimeMs, data: { poolData: [quiet] } }],
       new Map(), symbolToChainScopedIds, chainAddressToId);
-    const { metrics } = processPoolMetrics({ ...primaryInput, curvePoolMap, pools: [{
-      ...primaryPool, pool: curve.address, project: "curve", tvlUsd: 20e6, volumeUsd1d: 0,
-    }] });
-    const pool = metrics.get(usdcId)!.pools[0]!;
-    expect(pool.tvlUsd).toBe(20e6);
-    expect(pool.reserveVerified === true).toBe(verified);
+    const { metrics } = score(await bound(nativeCandidates!));
     const rows = buildStagedPoolWriteback(metrics, now).pools;
-    expect(rows).toHaveLength(2);
-    expect(rows.map(hasVerifiedRegistryReserves)).toEqual([verified, verified]);
+    expect(rows).toHaveLength(verified ? 2 : 0);
+    if (verified) {
+      expect(metrics.get(usdcId)?.pools[0]).toMatchObject({ tvlUsd: 20e6, reserveVerified: true });
+      expect(rows.map(hasVerifiedRegistryReserves)).toEqual([true, true]);
+    }
   });
 
   it.each([[600, "300000000"], [0, "0"], [200_000, "0"]] as const)(
@@ -199,7 +158,7 @@ describe("native primary inventory", () => {
     },
   );
 
-  it("keeps agreeing full-mode marks when a missing registry prevents native admission", async () => {
+  it("keeps agreeing census marks when a missing registry prevents native admission", async () => {
     const unregistered = { ...curve, registryId: undefined };
     for (const rows of [[curve, unregistered], [unregistered, curve]]) {
       const result = await readCurve(rows);
@@ -220,14 +179,9 @@ describe("native primary inventory", () => {
       coins: curve.coins.map((coin, i) => ({ ...coin, usdPrice: i === 0 ? 1.02 : 0.97 })) };
     for (const rows of [[curve, ...middle, other], [other, ...middle, curve]]) {
       const result = await readCurve(rows);
-      const { metrics } = processPoolMetrics({ ...primaryInput, ...result, pools: [
-        { ...primaryPool, pool: curve.address, project: "curve" },
-      ] });
-      expect(metrics.get(usdcId)?.pools.map((pool) => pool.price)).toEqual([undefined]);
       expect(result.nativeCandidates).toEqual([]);
       expect(result.curvePoolMap.size).toBe(0);
       expect(result.priceObservations.size).toBe(0);
-      expect([...result.curvePoolCandidatesByFingerprint.values()].flat()).toEqual([]);
       expect(result.belowFloorKeys?.size).toBe(0);
     }
   });
@@ -350,7 +304,7 @@ describe("native primary inventory", () => {
     expect(result.nativeCandidates).toHaveLength(3);
     expect([...result.uniV3ExecutionCandidates.values()].flat().some((p) => p.chain === "bsc")).toBe(true);
     expect(result.uniV3PriceObs.get(usdcId)?.find((obs) => obs.chain === "ethereum"))
-      .toMatchObject({ sourceFamily: "dl", observedAt: meta.block.timestamp });
+      .toMatchObject({ sourceFamily: "direct_api", observedAt: meta.block.timestamp });
     const pools = await bound(result.nativeCandidates!);
     const { entries, metrics } = score(pools);
     expect(entries.map((entry) => [entry.source, entry.feeTierPips, entry.extra?.qualityAdjustedTvl])).toEqual([
@@ -365,7 +319,7 @@ describe("native primary inventory", () => {
     expect(await bound([carried])).toEqual([]);
   });
 
-  it.each([5, 25])("matches a Yields UUID at 490 pips after %ih, including when CG wins TVL", async (hours) => {
+  it.each([5, 25])("deduplicates a native V3 pool at 490 pips after %ih, including when CG wins TVL", async (hours) => {
     const { db } = fixtures.open();
     mockFetch([{ match: "gateway.thegraph.com", respond: async (request) => ({
       body: { data: { _meta: meta, pools: request.url.endsWith(UNIV3_SUBGRAPHS.ethereum)
@@ -387,24 +341,13 @@ describe("native primary inventory", () => {
       })));
     }
     expect((await cleanupStaging(db, later)).error).toBeNull();
-    if (hours === 5) {
-      const exact = processPoolMetrics({ ...primaryInput, pools: [{ ...primaryPool, pool: v3.id }] });
-      const result = await mergeStagedPools(db, exact.metrics, createKnownPoolIdentityIndex(), later, chainAddressToId,
-        undefined, undefined, undefined, undefined, undefined, exact.concentratedFeeTiers, later);
-      expect(result.mergedCount).toBe(0);
-      expect(result.priceObservations.size).toBe(0);
-      expect(buildDexPriceObservationsFromRetainedPools(new Map([[usdcId, exact.metrics.get(usdcId)!.pools]]),
-        result.priceObservations).size).toBe(0);
-    }
-    for (const [poolMeta, total] of [["0.049%", 200_000], ["0.05%", 400_000]] as const) {
-      const full = processPoolMetrics({ ...primaryInput, pools: [{ ...primaryPool, poolMeta }] });
-      const merged = await mergeStagedPools(db, full.metrics, createKnownPoolIdentityIndex(), later, chainAddressToId,
-        undefined, undefined, undefined, undefined, undefined, full.concentratedFeeTiers, later);
-      expect(merged.registryFamilyBySource).toEqual(hours === 25 ? { cg_onchain: 2 } : { direct_api: 2 });
-      expect(merged.mergedCount).toBe(total === 200_000 ? 0 : 2);
-      for (const id of [usdcId, usdtId]) {
-        expect(full.metrics.get(id)!.pools.reduce((sum, pool) => sum + pool.tvlUsd, 0)).toBe(total);
-      }
+    const exact = score(await bound(native.nativeCandidates!));
+    const merged = await mergeStagedPools(db, exact.metrics, exact.known, later, chainAddressToId,
+      undefined, undefined, undefined, undefined, undefined, undefined, later);
+    expect(merged.registryFamilyBySource).toEqual(hours === 25 ? { cg_onchain: 2 } : { direct_api: 2 });
+    expect(merged.mergedCount).toBe(0);
+    for (const id of [usdcId, usdtId]) {
+      expect(exact.metrics.get(id)!.pools).toMatchObject([{ tvlUsd: 200_000, feeTierPips: 490 }]);
     }
   });
 

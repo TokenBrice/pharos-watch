@@ -3,7 +3,6 @@ import { syncYieldData } from "../../cron/sync-yield-data";
 import { syncYieldSupplemental } from "../../cron/sync-yield-supplemental";
 import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../lib/yield-config/family-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
-import { dlYieldsDisabled } from "../../lib/dl-yields-policy";
 import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
 
@@ -45,7 +44,6 @@ function buildHourlyYieldSlotGroups(runtime: ScheduledRuntimeContext) {
           runtime.coingeckoApiKey,
           runtime.env.ETHERSCAN_API_KEY ?? null,
           reportProgress,
-          dlYieldsDisabled(runtime.env.DL_YIELDS_DISABLED),
         ),
     },
   });

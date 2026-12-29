@@ -5,7 +5,7 @@ import { resolveRegistryPools } from "../registry-resolver";
 const NOW = 1_800_000_000;
 function row(overrides: Partial<StagedPool> = {}): StagedPool {
   return {
-    stablecoinId: "usdt-tether", poolId: "solana:MixedCasePool", source: "dl",
+    stablecoinId: "usdt-tether", poolId: "solana:MixedCasePool", source: "direct_api",
     chain: "solana", protocol: "orca", dexId: "orca", symbol: "USDT/USDC",
     tvlUsd: 100_000, volume24h: 500, qualityMultiplier: null, poolType: null,
     feeTier: null, balanceRatio: null, isStable: null, baseToken: null,
@@ -15,6 +15,15 @@ function row(overrides: Partial<StagedPool> = {}): StagedPool {
 }
 
 describe("resolveRegistryPools", () => {
+  it("ignores retired rows even in a mixed-source registry view", () => {
+    const legacy = row({ source: "dl", priceUsd: 1, volume24h: 1000 });
+    const current = row({ source: "cg_onchain", priceUsd: null, volume24h: null });
+    expect(resolveRegistryPools([legacy], NOW)).toEqual([]);
+    expect(resolveRegistryPools([legacy, current], NOW)).toMatchObject([
+      { value: current, price: null, volume: null, sources: ["cg_onchain"] },
+    ]);
+  });
+
   it("prefers trust through the inclusive 24h boundary, then the fresh source", () => {
     const trusted = row({ refreshedAt: NOW - 86400 });
     const secondary = row({ source: "cg_onchain", tvlUsd: 200_000 });

@@ -1,8 +1,3 @@
-import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
-import { DIRECT_API_POOL_MIN_TVL_USD } from "../../../lib/dex-api-pool-shaping";
-import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
-import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import type { LlamaPool } from "../types";
 import type { DirectApiFetchPhaseEntry } from "./direct-api";
 
 export interface AuthoritativeStagedPoolConfirmationIndex {
@@ -66,47 +61,4 @@ export function buildAuthoritativeStagedPoolConfirmationIndex(
     enforcedChainsByProtocol,
     confirmedExactKeysByProtocol,
   };
-}
-
-/**
- * When the same-run Orca Solana direct-API census completed exhaustively, drop
- * live DeFiLlama Orca Solana pools at or above the direct census floor that the
- * census did not confirm, except pools backed by a fresh positive `cg_onchain`
- * reading (protects live pools whose non-USD leg Orca omits from its TVL filter).
- */
-export function filterPrimaryPoolsByAuthoritativeOrcaCensus(
-  pools: LlamaPool[],
-  confirmedOrcaKeys: ReadonlySet<string>,
-  freshPositiveCgOnchainPoolKeys: ReadonlySet<string>,
-): {
-  filteredPools: LlamaPool[];
-  skippedCount: number;
-} {
-  const filteredPools: LlamaPool[] = [];
-  let skippedCount = 0;
-  for (const pool of pools) {
-    if (
-      normalizeProtocol(pool.project) === "orca" &&
-      canonicalExitRouteChain(pool.chain) === "solana" &&
-      Number.isFinite(pool.tvlUsd) &&
-      pool.tvlUsd >= DIRECT_API_POOL_MIN_TVL_USD
-    ) {
-      const { exactPoolKey } = buildPoolIdentity({
-        chain: pool.chain,
-        protocol: pool.project,
-        poolAddressOrId: pool.pool,
-        tokenAddresses: [],
-      });
-      if (
-        exactPoolKey != null &&
-        !confirmedOrcaKeys.has(exactPoolKey) &&
-        !freshPositiveCgOnchainPoolKeys.has(exactPoolKey)
-      ) {
-        skippedCount++;
-        continue;
-      }
-    }
-    filteredPools.push(pool);
-  }
-  return { filteredPools, skippedCount };
 }

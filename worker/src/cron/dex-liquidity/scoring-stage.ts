@@ -8,7 +8,6 @@ import {
 } from "@shared/types/measured-execution";
 import { isRecord } from "@shared/lib/type-guards";
 import { DexLiquiditySourceModeSchema } from "../../lib/schemas";
-import { MIN_DL_YIELDS_DISTINCT_POOLS } from "../../lib/dl-yields-policy";
 import { executeAtomicBatch } from "../../lib/db";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
@@ -43,8 +42,6 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v7: source entries contain only identity and pools; aggregates are computed
 // by scoring, never staged as dormant placeholders. Older payloads fail closed.
 // v10 (7.51): require the reviewed Curve alias identity and valuation basis.
-// v11 (7.56): require general Curve `poolsEnriched` exact identity, fail-closed
-// below-floor twin and symbol-key guards, and `curveIdentityAttachment` state.
 // v12 (7.57): score Fluid availability and Monad Curve state from this capture.
 // v13 (7.64): include Solidly stable-curve Aero basic pools and normalized aero-stable/volatile slugs from this capture.
 // v14 (7.65): staged concentrated pools dedupe against DefiLlama by fee tier in this capture.
@@ -54,7 +51,10 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v18 (7.69): older captures miss the held 24h zero of rows that list only a week, and its clock.
 // v19 (7.74): older captures carry Aero pools without native 24h volume or its window clock.
 // v20: explicit source mode gates emergency publication. v19 can derive it from the availability flag.
-const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 20;
+// v21 (7.76): only native and discovered inventory may enter live publication.
+// Replay validates v19/v20 with the original minimum even after the provider retires.
+const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 21;
+const LEGACY_MIN_DL_YIELDS_DISTINCT_POOLS = 1_000;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 /** The deepest pools suffice for probe planning and keep a metric record far below the chunk cap. */
@@ -98,6 +98,9 @@ type SourceHeader = Omit<
 >;
 
 type EncodedSourceHeader = SourceHeader & {
+  /** Present only in v19/v20 replay captures. */
+  dlYieldsAvailable?: boolean;
+  sourceModeReason?: string;
   /** Additive schema-v1 field; old consumers ignore it and reload the cache. */
   stablecoinPrices?: Array<[stablecoinId: string, price: number]>;
   primaryPrices?: Array<[stablecoinId: string, price: number]>;
@@ -129,7 +132,7 @@ type ScoringStageRecord =
       pricingTargetsTransported?: true;
       pricingObservedPoolIds?: string[];
       pricingCarryDisabled?: true;
-      schemaVersion: 19 | typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
+      schemaVersion: 19 | 20 | typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
       // Optional fields for pricing-only catalog sync, added within v18.
@@ -244,6 +247,7 @@ interface StageChunkRow {
 }
 
 interface ScoringStageDecoder {
+  allowLegacyReplay: boolean;
   payloadVersion?: number;
   sourceHeader: EncodedSourceHeader | null;
   poolHeader: PoolHeader | null;
@@ -360,11 +364,12 @@ function* iterateScoringStageRecords(
   let stablecoinMcapById: Map<string, number> | null = sourceState.stablecoinMcapById;
   let protocolTvlCaps: Map<string, number> | null = sourceState.protocolTvlCaps;
   let priceObservations: Map<string, (DexPriceObs | undefined)[]> | null = sourceState.priceObservations;
+  if (sourceState.sourceMode !== "native") {
+    throw new Error("Cannot stage legacy DEX inventory for native publication");
+  }
   const source: SourceHeader = {
     validationReferences: sourceState.validationReferences,
     sourceMode: sourceState.sourceMode,
-    sourceModeReason: sourceState.sourceModeReason,
-    dlYieldsAvailable: sourceState.dlYieldsAvailable,
     dlProtocolsAvailable: sourceState.dlProtocolsAvailable,
     primaryRawPoolCount: sourceState.primaryRawPoolCount,
     failedSources: sourceState.failedSources,
@@ -372,8 +377,6 @@ function* iterateScoringStageRecords(
     uniV3CandidateCarryForward: sourceState.uniV3CandidateCarryForward,
     uniswapV4CandidateCarryForward: sourceState.uniswapV4CandidateCarryForward,
     subgraphFailures: sourceState.subgraphFailures,
-    curveIdentityAttachment: sourceState.curveIdentityAttachment,
-    poolIdentity: sourceState.poolIdentity,
     criticalSourceFailures: sourceState.criticalSourceFailures,
     fallbackSignals: sourceState.fallbackSignals,
     directApiSourceSummary: sourceState.directApiSourceSummary,
@@ -634,8 +637,9 @@ export function* encodeDexLiquidityScoringStageChunks(
   }
 }
 
-function createScoringStageDecoder(): ScoringStageDecoder {
+function createScoringStageDecoder(allowLegacyReplay = false): ScoringStageDecoder {
   return {
+    allowLegacyReplay,
     sourceHeader: null,
     poolHeader: null,
     stablecoinMcapById: new Map(),
@@ -663,7 +667,8 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       if (decoder.sourceHeader || decoder.poolHeader) {
         throw new Error("DEX liquidity scoring stage contains duplicate header records");
       }
-      if (record.schemaVersion !== 19 && record.schemaVersion !== DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION) {
+      if (record.schemaVersion !== DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION &&
+          !(decoder.allowLegacyReplay && (record.schemaVersion === 19 || record.schemaVersion === 20))) {
         if (!Number.isSafeInteger(record.schemaVersion) || record.schemaVersion <= 0) {
           throw new Error("DEX liquidity scoring stage contains an invalid payload version");
         }
@@ -678,17 +683,8 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
           record.source.failedSources.some((id) => typeof id !== "string" || !id.trim()) ||
           !Array.isArray(record.source.fallbackSignals) ||
           record.source.fallbackSignals.some((signal) => typeof signal !== "string" || !signal.trim()) ||
-          typeof record.source.dlYieldsAvailable !== "boolean" || typeof record.source.dlProtocolsAvailable !== "boolean" ||
+          typeof record.source.dlProtocolsAvailable !== "boolean" ||
           !Number.isSafeInteger(record.source.primaryRawPoolCount) || record.source.primaryRawPoolCount < 0 ||
-          (record.source.dlYieldsAvailable && (
-            record.source.primaryRawPoolCount < MIN_DL_YIELDS_DISTINCT_POOLS ||
-            record.source.failedSources.includes("defillama-yields") ||
-            record.source.criticalSourceFailures.includes("defillama-yields") ||
-            record.source.fallbackSignals.includes("dl-yields-unavailable") ||
-            ("dlYieldsDisabled" in record.source && record.source.dlYieldsDisabled !== false) ||
-            // The producer sets this field only from dlYieldsFailureReason.
-            record.source.sourceModeReason !== undefined
-          )) ||
           (record.source.dlProtocolsAvailable !== true && !record.source.criticalSourceFailures.includes("defillama-protocols"))) {
         throw new Error("DEX liquidity scoring stage contains invalid source evidence");
       }
@@ -699,15 +695,33 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
             (!Number.isSafeInteger(record.pool.registryRowsRead) || record.pool.registryRowsRead < 0))) {
         throw new Error("DEX liquidity scoring stage contains invalid source counts");
       }
-      if (record.schemaVersion === 19) {
-        delete record.pool.volumeProvenanceVersion;
-        record.source.sourceMode = record.source.dlYieldsAvailable ? "full" : "yields-absent";
-        record.source.criticalSourceFailures = record.source.criticalSourceFailures.filter((id) => id !== "defillama-yields");
-      }
-      if (!DexLiquiditySourceModeSchema.safeParse(record.source.sourceMode).success ||
-        (record.source.sourceMode === "full") !== record.source.dlYieldsAvailable ||
-        (record.source.sourceModeReason !== undefined && typeof record.source.sourceModeReason !== "string")) {
-        throw new Error("DEX liquidity scoring stage contains an invalid source mode");
+      if (record.schemaVersion === DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION) {
+        if (record.source.sourceMode !== "native" || "dlYieldsAvailable" in record.source ||
+            "sourceModeReason" in record.source || record.pool.volumeProvenanceVersion !== 1) {
+          throw new Error("DEX liquidity scoring stage contains an invalid native source header");
+        }
+      } else {
+        const source = record.source;
+        if (typeof source.dlYieldsAvailable !== "boolean" || (source.dlYieldsAvailable && (
+          source.primaryRawPoolCount < LEGACY_MIN_DL_YIELDS_DISTINCT_POOLS ||
+          source.failedSources.includes("defillama-yields") ||
+          source.criticalSourceFailures.includes("defillama-yields") ||
+          source.fallbackSignals.includes("dl-yields-unavailable") ||
+          ("dlYieldsDisabled" in source && source.dlYieldsDisabled !== false) ||
+          source.sourceModeReason !== undefined
+        ))) {
+          throw new Error("DEX liquidity scoring stage contains invalid source evidence");
+        }
+        if (record.schemaVersion === 19) {
+          delete record.pool.volumeProvenanceVersion;
+          source.sourceMode = source.dlYieldsAvailable ? "full" : "yields-absent";
+          source.criticalSourceFailures = source.criticalSourceFailures.filter((id) => id !== "defillama-yields");
+        }
+        if (!DexLiquiditySourceModeSchema.safeParse(source.sourceMode).success || source.sourceMode === "native" ||
+            (source.sourceMode === "full") !== source.dlYieldsAvailable ||
+            (source.sourceModeReason !== undefined && typeof source.sourceModeReason !== "string")) {
+          throw new Error("DEX liquidity scoring stage contains an invalid source mode");
+        }
       }
       assertTimestamp("registryEvaluatedAtSec", record.pool.registryEvaluatedAtSec);
       const rejectedAssets = record.pool.closureValuationRejectedAssetIds;
@@ -785,6 +799,9 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       }
       const obs = record.observation as unknown;
       const recordObs = isRecord(obs) ? obs : null;
+      if (decoder.payloadVersion === DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION && recordObs?.sourceFamily === "dl") {
+        throw new Error("DEX liquidity scoring stage contains a retired price source");
+      }
       const isCurveNavTagged = recordObs !== null && recordObs.curveNavSpotQuote !== undefined;
       const poolKey = recordObs && typeof recordObs.poolKey === "string" && recordObs.poolKey.trim().length > 0
         ? recordObs.poolKey
@@ -884,6 +901,11 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       requireFiniteNumber(record.pool.tvlUsd, "pool TVL");
       requireFiniteNumberOrNull(record.pool.volumeUsd1d, "pool 24h volume");
       requirePoolVolumeReading(record.pool.volumeReading);
+      if (decoder.payloadVersion === DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION &&
+          (record.pool.source === "dl" || record.pool.priceSource === "dl" ||
+           record.pool.volumeReading?.volume24hSource === "dl" || record.pool.volumeReading?.volume7dSource === "dl")) {
+        throw new Error("DEX liquidity scoring stage contains a retired pool source");
+      }
       const poolHasCurveNav =
         record.pool.curveNavSpotQuote !== undefined ||
         record.pool.extra?.curveNavSpotQuoteCandidate !== undefined;
@@ -1093,6 +1115,7 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
 /** @internal Exported for focused scoring-stage tests. */
 export function decodeDexLiquidityScoringStageChunks(
   chunks: readonly DexLiquidityScoringStageChunk[],
+  options?: { allowLegacyReplay?: true },
 ): {
   sourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
@@ -1100,7 +1123,7 @@ export function decodeDexLiquidityScoringStageChunks(
   evictedPricingOnlyKeys: string[];
   recordCount: number;
 } {
-  const decoder = createScoringStageDecoder();
+  const decoder = createScoringStageDecoder(options?.allowLegacyReplay);
   const byteBuffer = new Uint8Array(DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES);
   for (const chunk of chunks) {
     const actualBytes = getBoundedUtf8ByteLength(chunk.payload, byteBuffer);
@@ -1424,7 +1447,7 @@ async function loadStageManifest(
 
 export async function loadDexLiquidityScoringStage(
   db: D1Database,
-  options: { nowSec: number; expectedSourceSlotStartedAt?: number },
+  options: { nowSec: number; expectedSourceSlotStartedAt?: number; allowLegacyReplay?: true },
   signal?: AbortSignal,
 ): Promise<LoadedDexLiquidityScoringStage> {
   assertTimestamp("nowSec", options.nowSec);
@@ -1433,7 +1456,7 @@ export async function loadDexLiquidityScoringStage(
   }
   throwIfAborted(signal);
   const manifest = await loadStageManifest(db, options, signal);
-  const decoder = createScoringStageDecoder();
+  const decoder = createScoringStageDecoder(options.allowLegacyReplay);
   const byteBuffer = new Uint8Array(DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES);
   let nextChunkIndex = 0;
   let payloadBytes = 0;

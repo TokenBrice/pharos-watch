@@ -167,7 +167,7 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
     evidenceUrls: [
       "https://github.com/TokenBrice/pharos-watch/issues/2829",
       "https://api.pharos.watch/api/dex-liquidity",
-      "https://yields.llama.fi/pools",
+      "https://github.com/TokenBrice/pharos-watch/blob/d43430257bfe4783c6b5754fc94fbdb6fc5ff83b/worker/src/cron/dex-liquidity/orchestrator-drift.ts#L170",
       "https://api.llama.fi/protocol/agni-finance",
     ],
     reason: "DEC-20261228-27. Inferred, not replayed: the 2026-12-26 baseline counted Fluxion pools twice. Their DefiLlama rows total $6.05M against a $5.89M gap, and DefiLlama shows no outflow from Agni or the chain. The Agni USDe/USDT pool is counted in this level; it drops out on days without a trade.",
@@ -178,7 +178,7 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
     evidenceUrls: [
       "https://github.com/TokenBrice/pharos-watch/issues/2829",
       "https://api.pharos.watch/api/dex-liquidity",
-      "https://yields.llama.fi/pools",
+      "https://github.com/TokenBrice/pharos-watch/blob/d43430257bfe4783c6b5754fc94fbdb6fc5ff83b/worker/src/cron/dex-liquidity/orchestrator-drift.ts#L181",
     ],
     reason: "DEC-20261228-27. The 2026-12-26 baseline counted SparkDEX pools twice. Chain TVL was $6.82M on 2026-12-24, before the double count, and DefiLlama's SparkDEX rows for the same pools roughly match the $4.3M excess.",
   },
@@ -218,7 +218,7 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
     evidenceUrls: [
       "https://github.com/TokenBrice/pharos-watch/issues/2829",
       "https://api.pharos.watch/api/dex-liquidity",
-      "https://yields.llama.fi/pools",
+      "https://github.com/TokenBrice/pharos-watch/blob/d43430257bfe4783c6b5754fc94fbdb6fc5ff83b/worker/src/cron/dex-liquidity/orchestrator-drift.ts#L221",
     ],
     reason: "DEC-20261228-27. The 2026-12-26 baseline counted both VVS pools twice: it is twice their combined $1.09M (USDC/USDC $0.990M and USDC/WCRO about $0.096M). DefiLlama and on-chain balances match the current level.",
   },
@@ -228,7 +228,7 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
     evidenceUrls: [
       "https://github.com/TokenBrice/pharos-watch/issues/2829",
       "https://api.pharos.watch/api/dex-liquidity",
-      "https://yields.llama.fi/pools",
+      "https://github.com/TokenBrice/pharos-watch/blob/d43430257bfe4783c6b5754fc94fbdb6fc5ff83b/worker/src/cron/dex-liquidity/orchestrator-drift.ts#L231",
       "https://api.llama.fi/protocol/shadow-exchange",
     ],
     reason: "DEC-20261228-27. Inferred, not replayed: the 2026-12-26 baseline counted Shadow and Metropolis pools twice. Their DefiLlama rows total about $1.11M against a $1.13M gap, and DefiLlama shows Shadow flat at $2.2M.",

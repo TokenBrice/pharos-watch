@@ -13,10 +13,9 @@ export async function syncYieldData(
   coingeckoApiKey?: string | null,
   etherscanApiKey?: string | null,
   reportProgress?: CronProgressReporter,
-  dlYieldsDisabled?: boolean,
 ): Promise<CronResult> {
   const d1Cost = createD1CostTracker(db, ["outer-cron-lifecycle-excluded"]);
-  const result = await runYieldSyncStages(d1Cost.db, signal, chainRpcs, coingeckoApiKey, etherscanApiKey, reportProgress, dlYieldsDisabled);
+  const result = await runYieldSyncStages(d1Cost.db, signal, chainRpcs, coingeckoApiKey, etherscanApiKey, reportProgress);
   return withD1CostMetadata(result, d1Cost);
 }
 
@@ -27,14 +26,12 @@ async function runYieldSyncStages(
   coingeckoApiKey?: string | null,
   etherscanApiKey?: string | null,
   reportProgress?: CronProgressReporter,
-  dlYieldsDisabled?: boolean,
 ): Promise<CronResult> {
   const fetched = await runYieldCoordinatorFetchStage({
     db,
     signal,
     chainRpcs,
     etherscanApiKey,
-    dlYieldsDisabled,
     reportProgress,
   });
   if (!fetched.ok) return fetched.result;

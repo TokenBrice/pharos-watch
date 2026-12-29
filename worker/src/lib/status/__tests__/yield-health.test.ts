@@ -837,11 +837,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
         nowSec - 60,
       );
 
-      const auditResult = await runNonDlYieldCoverageAudit({
-        db,
-        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: "disabled" },
-        unavailablePoolIds: new Set(),
-      });
+      const auditResult = await runNonDlYieldCoverageAudit({ db });
       expect(auditResult.status).toBe("ok");
 
       const summary = await loadYieldHealthSummary(db, nowSec, { "sync-yield-data": cron("ok", 60) });
@@ -862,6 +858,38 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
       vi.useRealTimers();
       sqlite.close();
     }
+  });
+
+  it("treats mode=non-dl coverage audit payloads without poolMeta as healthy", async () => {
+    const summary = await loadHealth([
+      yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+      yieldCacheRow("yield-coverage-audit", NOW - 300, {
+        mode: "non-dl",
+        dlPoolChecksSkipped: true,
+        manifestMissingIds: [],
+        yieldBearingMissingFromRankings: [],
+        venueRiskConfigMissing: [],
+        staleVenueRiskScores: [],
+        supplementalInventory: { healthyCount: familyCount, findings: [] },
+        anchorHygiene: [],
+        lifecycleReviews: [],
+        operatorQueue: {
+          persistence: "durable",
+          promotionMode: "human-reviewed",
+          allowedActions: AUDIT_QUEUE_ACTIONS,
+          headlineGaps: [],
+          recommendationCandidates: [],
+          suppressedItemCount: 0,
+        },
+      }),
+    ]);
+    expect(summary.coverageAudit).toMatchObject({
+      status: "healthy",
+      unavailableReason: null,
+      dlPoolChecksSkipped: true,
+      unmatchedHighTvlPoolCount: null,
+      missingProtocolCount: null,
+    });
   });
 
   it("rejects malformed mode=non-dl or unknown-mode coverage audit payloads as coverage-audit-malformed", async () => {

@@ -12,7 +12,6 @@ import type { ExitRouteObservation, ExitRouteObservationCoverage } from "@shared
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { CurveStableswapPlainAdmissionDiagnostic, LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph, FullScoreResult, GlobalAgg } from "./types";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import type { DexLiquidityScoringSourceState } from "./scoring-stage-contract";
 import type { DexMarketMark } from "../../lib/dex-api-token-pricing";
 import { resolveScoringDirectTargetProfile } from "../../lib/dex-measured-venue-profiles";
 import { createDexMeasuredValuationAdmission, DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "../measured-execution/valuation-admission";
@@ -186,7 +185,7 @@ export async function computeStablecoinScores(
   closureValuationMarketMarks?: ReadonlyMap<string, DexMarketMark>,
   closureValuationAssessedAtSec?: number,
   currentPriceById?: ReadonlyMap<string, number>,
-  context?: { sourceSlotStartedAt: number } | Pick<DexLiquidityScoringSourceState, "sourceMode">,
+  replay?: { sourceSlotStartedAt: number },
 ): Promise<{
   scores: Map<string, FullScoreResult>;
   scoredMetrics: Map<string, LiquidityMetrics>;
@@ -196,8 +195,6 @@ export async function computeStablecoinScores(
   diagnostics: ScoreDiagnostics;
   measuredTargetInventory: MeasuredTargetInventory;
 }> {
-  const replay = context && "sourceSlotStartedAt" in context ? context : undefined;
-  const mode = !context ? "full" : "sourceMode" in context ? context.sourceMode : "replay";
   const { tvlStabilityMap, volumeStabilityMap } = await loadConfidentHistoryStability(db, replay?.sourceSlotStartedAt);
 
   const results = new Map<string, FullScoreResult>();
@@ -319,7 +316,6 @@ export async function computeStablecoinScores(
       m.pools,
       fallbackCounters,
       deadPoolTally,
-      mode,
     );
     if (deadPoolTally.poolCount > 0) deadPoolExclusionsByStablecoin.push({ stablecoinId: id, ...deadPoolTally });
     preparedRetainedPools.set(id, m.pools);
@@ -661,7 +657,6 @@ export async function computeStablecoinScores(
   // `measuredExecution` joins onto corroborator pools and BEFORE top-pool projection.
   const curveNavAdmission = admitCurveStableswapNgNavCandidates({
     poolsByStablecoin: preparedRetainedPools,
-    mode,
     nowSec: routeObservedAt,
     volumeClock,
   });

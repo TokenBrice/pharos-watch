@@ -55,6 +55,13 @@ const { sqlite, db } = fixtures.open(), good = addr("aa", 1), bad = "bad/id"; aw
 sqlite.prepare("UPDATE dex_pool_registry SET pool_id = ? WHERE pool_id = ?").run(`ethereum:${bad}`, "ethereum:bad-id"); const previous = JSON.stringify({ [`ethereum:${bad}`]: { misses: 1, at: NOW - 24 * HOUR, reason: "notReturned" } }); setKv(sqlite, BACKOFF_KEY, previous); const deps = makeDeps(async () => ok(mixed ? [usdcPool("ethereum", good)] : [], { rejectedAddresses: [bad] }));
 const summary = await refreshFixturePools(db, deps); expect(summary).toMatchObject({ requests: Number(mixed), refreshed: Number(mixed), failures: { unaddressableId: 1, invalidRow: 0 } }); expect(deps.recordOutcome).toHaveBeenCalledTimes(Number(mixed)); expect(getKv(sqlite, BACKOFF_KEY)).toBe(previous);
 });
+it("spends no CoinGecko request on a retired DL-only registry row", async () => {
+  const { db } = fixtures.open();
+  await seed(db, [{ poolId: `ethereum:${addr("aa", 6)}`, source: "dl", tvlUsd: 8e7, volume24h: null, refreshedAt: NOW - 30 * HOUR }]);
+  const deps = makeDeps(async () => ok([]));
+  expect(await refreshFixturePools(db, deps)).toMatchObject({ poolsDue: 0, requests: 0 });
+  expect(deps.fetchCgPoolsByAddressesWithStatus).not.toHaveBeenCalled();
+});
 it("refreshes due CG-family and Slipstream pools stale-first by retained TVL", async () => {
 const { sqlite, db } = fixtures.open(), p = (i: number) => addr("aa", i), b = (i: number) => addr("bb", i);
 await seed(db, [
@@ -63,7 +70,7 @@ await seed(db, [
 { poolId: `ethereum:${p(3)}`, tvlUsd: 1e6, refreshedAt: NOW - 100 * HOUR, source: "gecko_terminal" },
 { poolId: `ethereum:${p(4)}`, tvlUsd: 9e7, refreshedAt: NOW - 2 * HOUR },
 { poolId: `ethereum:${p(5)}`, tvlUsd: 99e6, refreshedAt: NOW - 15 * 24 * HOUR },
-{ poolId: `ethereum:${p(6)}`, tvlUsd: 8e7, refreshedAt: NOW - 30 * HOUR, source: "dl" },
+{ poolId: `ethereum:${p(6)}`, tvlUsd: 8e7, refreshedAt: NOW - 30 * HOUR, source: "dexscreener" },
 { poolId: `base:${b(1)}`, chain: "base", source: "direct_api", poolType: "aerodrome-slipstream-1bp", tvlUsd: 2e7, refreshedAt: NOW - HOUR },
 { poolId: `base:${b(2)}`, chain: "base", source: "direct_api", poolType: "aerodrome-slipstream-5bp", tvlUsd: 3e7, refreshedAt: NOW - HOUR },
 { poolId: `base:${b(2)}`, chain: "base", tvlUsd: 3e7, refreshedAt: NOW - HOUR },
@@ -172,7 +179,7 @@ expect(summary).toMatchObject({ refreshed: 14, unreadSelected: 1, unreadRefreshe
 });
 it("rejects zero-volume unread/non-CG Solana refreshes while admitting positive-volume ones", async () => {
 const { sqlite, db } = fixtures.open(), s1 = "OrcaDrainedPool111111111111111111111111111111", s2 = "MeteoraLivePool111111111111111111111111111111";
-await seed(db, [{ poolId: `solana:${s1}`, chain: "solana", source: "dl", protocol: "orca", tvlUsd: 5e4, volume24h: null, refreshedAt: NOW - 30 * HOUR }, { poolId: `solana:${s2}`, chain: "solana", source: "direct_api", protocol: "meteora", poolType: "meteora-dlmm", tvlUsd: 5e4, refreshedAt: NOW - 30 * HOUR }]);
+await seed(db, [{ poolId: `solana:${s1}`, chain: "solana", source: "dexscreener", protocol: "orca", tvlUsd: 5e4, volume24h: null, refreshedAt: NOW - 30 * HOUR }, { poolId: `solana:${s2}`, chain: "solana", source: "direct_api", protocol: "meteora", poolType: "meteora-dlmm", tvlUsd: 5e4, refreshedAt: NOW - 30 * HOUR }]);
 const mk = (a: string, vol: string, buys: number) => {
 const p = usdcPool("solana", a, { network: "solana", reserve: "50000", volume: vol, dex: "orca" }); return { ...p, attributes: { ...p.attributes, volume_usd: { h24: vol }, transactions: { h24: { buys, sells: 0 } } } } as CgPool;
 };
@@ -228,7 +235,7 @@ const { db } = fixtures.open(), pool = addr("f3", 1); await seed(db, [{ poolId: 
 expect(await runF6(db, [f6Pool("ethereum", pool, 5e4, { baseToken: EURC_ETH })], { [pool]: [1e4, 1e4] }, {}, { rates: { peggedEUR: 1.1 }, type: "fresh", updatedAt: at, updatedAtByPeg: { peggedEUR: at }, typeByPeg: { peggedEUR: "fresh" }, sourceModeByPeg: { peggedEUR: "live" } })).toMatchObject({ refreshed, rowsWritten: refreshed });
 });
 it("keeps the Solana zero guard for a coin whose sibling alone has a CoinGecko row", async () => {
-const { sqlite, db } = fixtures.open(), pool = "MixedPool1111111111111111111111111111111111", row = { poolId: `solana:${pool}`, chain: "solana", tvlUsd: 5e4, refreshedAt: NOW - 48 * HOUR }; await seed(db, [row, { ...row, stablecoinId: "usdt-tether", source: "dl", volume24h: null }]);
+const { sqlite, db } = fixtures.open(), pool = "MixedPool1111111111111111111111111111111111", row = { poolId: `solana:${pool}`, chain: "solana", tvlUsd: 5e4, refreshedAt: NOW - 48 * HOUR }; await seed(db, [row, { ...row, stablecoinId: "usdt-tether", source: "dexscreener", volume24h: null }]);
 const answer = f6Pool("solana", pool, 5e4, { quoteToken: USDT }); Reflect.deleteProperty(answer.attributes, "base_token_price_quote_token"); expect(await runF6(db, [answer], {})).toMatchObject({ refreshed: 1, rowsWritten: 1 }); expect(sqlite.prepare("SELECT stablecoin_id FROM dex_pool_registry WHERE refreshed_at = ?").all(NOW)).toEqual([{ stablecoin_id: "usdc-circle" }]);
 });
 it("writes only admitted rows, reports each refusal by reason, and backs refused pools off", async () => {

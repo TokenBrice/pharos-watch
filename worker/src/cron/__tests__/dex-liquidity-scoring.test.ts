@@ -81,7 +81,7 @@ describe("dex-liquidity scoring", () => {
     fixtures.closeAll();
   });
 
-  it.each(["full", "yields-absent", "direct-only"] as const)("uses the %s volume thresholds at final scoring", async (sourceMode) => {
+  it("uses the native volume thresholds at final scoring", async () => {
     const pools = withReadings([
       makePool({ poolId: "ethereum:quiet", tvlUsd: 25e6, volumeUsd1d: 500 }),
       makePool({ poolId: "ethereum:verified", source: "direct_api", reserveVerified: true, tvlUsd: 25e6, volumeUsd1d: 500 }),
@@ -90,9 +90,9 @@ describe("dex-liquidity scoring", () => {
     ]);
     const scored = await computeStablecoinScores(
       makeQueryDb(), new Map([graphFor("usdc-circle", "USDC", pools)]), new Map(), undefined, SCORING_CLOCK_SEC,
-      undefined, undefined, undefined, "none", undefined, undefined, undefined, undefined, undefined, { sourceMode },
+      undefined, undefined, undefined, "none",
     );
-    expect(scored.globalAgg.totalTvl).toBe(sourceMode === "full" ? 125e6 : 25e6);
+    expect(scored.globalAgg.totalTvl).toBe(25e6);
   });
 
   it("preserves gross Fluid inventory and volumes while scoring only usable swaps", async () => {

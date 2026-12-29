@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RETIRED_NATIVE_YIELD_POOLS } from "../yield-config/yield-history-identity-transitions";
 import { resolveYieldSourceUrl } from "../yield-source-links";
 import { LENDING_PROTOCOL_ALLOWLIST, LENDING_PROTOCOL_LABELS } from "../yield-config/yield-config-lending-protocols";
 import { resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
@@ -11,6 +12,16 @@ const djedLiqwidPool = ["4a0746b8", "61f7", "40b2", "9378", "80e902aec4f9"].join
 const apyusdKaminoPool = ["675dcb0e", "d8d7", "5930", "93d6", "ccde2777466c"].join("-");
 
 describe("resolveYieldSourceUrl", () => {
+  it("keeps every historical native UUID on its issuer or instrument site", () => {
+    const pools = Object.entries(RETIRED_NATIVE_YIELD_POOLS);
+    expect(new Set(pools.map(([, pool]) => pool)).size).toBe(53);
+    for (const [stablecoinId, sourceKey] of pools) {
+      const url = resolveYieldSourceUrl({ stablecoinId, sourceKey });
+      expect(url, stablecoinId).toMatch(/^https:\/\//);
+      expect(url, stablecoinId).not.toContain("defillama.com");
+    }
+  });
+
   it.each([
     ["prefers curated protocol links for discovered lending sources",
       "lusd-liquity", "aave-v3:lusd", "Aave v3", undefined,

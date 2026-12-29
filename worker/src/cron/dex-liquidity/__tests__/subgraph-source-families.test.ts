@@ -750,7 +750,7 @@ describe("subgraph source families", () => {
     expect(result.uniV3PriceObs.get("cusd-celo")?.[0]?.price).toBeCloseTo(1 / cusdPerUsdt, 12);
     const warsPrice = Math.pow(1.0001, -350_495) * 1e12;
     const [warsObs] = result.uniV3PriceObs.get("wars-argentine-peso") ?? [];
-    expect(warsObs).toMatchObject({ chain: "celo", protocol: "uniswap-v3", sourceFamily: "dl" });
+    expect(warsObs).toMatchObject({ chain: "celo", protocol: "uniswap-v3", sourceFamily: "direct_api" });
     expect(warsObs?.price).toBeCloseTo(warsPrice, 12);
     expect(warsObs?.tvl).toBeCloseTo(29_483.491935 + 127_281_516.13106243 * warsPrice, 3);
     const [cusdCandidate] = result.uniV3ExecutionCandidates.get(

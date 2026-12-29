@@ -1054,9 +1054,10 @@ export async function loadYieldHealthSummary(
     STATUS_YIELD_HEALTH_THRESHOLDS.coverageAuditMaxAgeSec,
     { missingIs: "unknown", degradedAfterOne: true },
   );
-  const dlPoolChecksSkipped = coverageAuditPayload?.dlPoolChecksSkipped === true;
+  const isNonDlAudit = coverageAuditPayload?.mode === "non-dl";
+  const dlPoolChecksSkipped = isNonDlAudit || coverageAuditPayload?.dlPoolChecksSkipped === true;
   const poolFallback = getString(getObject(coverageAuditPayload?.poolMeta)?.fallbackMode);
-  const poolFailure = dlPoolChecksSkipped && poolFallback !== "disabled";
+  const poolFailure = !isNonDlAudit && dlPoolChecksSkipped && poolFallback !== "disabled";
   const coverageAuditCounts = buildCoverageAuditCounts(coverageAuditPayload);
   const reviewSummary = getObject(coverageAuditPayload?.operatorReviewSummary);
   const visibleHeadlineGapCount = getNumber(reviewSummary?.visibleHeadlineGapCount);

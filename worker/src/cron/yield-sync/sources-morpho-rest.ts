@@ -260,7 +260,7 @@ export async function fetchMorphoNetVaultSource(
     currentApy,
     apyBase: currentApy,
     apyReward: null,
-    sourcePool: config.corroboratingPoolId,
+    sourcePool: config.vaultAddress,
     sourceTvlUsd,
     dataSource: "protocol-api",
     exchangeRate: null,

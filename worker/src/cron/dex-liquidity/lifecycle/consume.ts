@@ -103,6 +103,7 @@ export async function consumeDexLiquidityStage(
     }
   } catch (error) {
     rethrowIfAborted(error, signal);
+    // Both pre-native inventories and unknown future headers hold the accepted generation during rollout.
     const incompatible = error instanceof IncompatibleDexLiquidityScoringStagePayloadError;
     if (!incompatible && (!(error instanceof DexScoringStageProducerRunningError)
       || error.sourceSlotStartedAt !== expectedSourceSlotStartedAt)) throw error;

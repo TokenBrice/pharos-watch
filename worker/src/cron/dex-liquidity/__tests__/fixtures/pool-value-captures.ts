@@ -36,39 +36,6 @@ export const COINGECKO_FLOOR_CAPTURES = [
   ["rise", "0xad00000000000000000000000000000000000002", "0xe436820ba0c69702c1d3e601d421c0ef38262739", "0xee00000000000000000000000000000000000002", "0.0", ["0.0", "3969981.432831"], "1"],
 ] as const;
 
-/** [project, chain, pool_old with "$" for the raw id, raw id, registry id when spelled differently]. */
-export const DEFILLAMA_POOL_OLD_CAPTURES: Array<[string, string, string, string, string?]> = [
-  ["raydium-amm", "Solana", "$", "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"],
-  ["sushiswap-v3", "Ethereum", "$", "0x769db46f39c42ee7ad5f71f4167c47edd281e767"],
-  ["mdex", "BSC", "$-Binance-DAI-USDT", "0x59b76b5d39370ba2aa7e723c639861266e85bfec"],
-  ["fluid-dex", "Ethereum", "ethereum-$", "0x836951eb21f3df98273517b7249dceff270d34bf"],
-  ["uniswap-v4", "OP Mainnet", "$-optimism-uniswap-v4", "0x97b8f2fcb02564fc0d4e89f13a780d2ed20540c49942cfb68a8e5a3ecbd72b92"],
-  ["uniswap-v4", "Robinhood Chain", "$-robinhood-uniswap-v4", "0xfe2a80bb5618fd14984b92ca6d45bf5ba67443ddb1435e28b2e48df2fc1526cd"],
-  ["balancer-v2", "Arbitrum", "$000000000000000000000016", "0x1533a3278f3f9141d5f820a184ea4b017fce2382"],
-  ["ekubo", "Ethereum", "ekubo-0x1-0x$", "14aa86c5d3c41765bb24e11bd701-0x6fde3244f6fa747ae318aba6e982a4281febad4d22e3b134aa299a83a951895d", "0x00000000000014aa86c5d3c41765bb24e11bd701-0x6fde3244f6fa747ae318aba6e982a4281febad4d22e3b134aa299a83a951895d"],
-  ["turbos", "Sui", "$", "0x6af03a561d3b7367fc549eb46d8d78af38fa0011514052f1ce4bcdec293e32bb"],
-  ["ston.fi", "TON", "$-ton", "eqd8tj8xewb1spnre4d89yo3jl0w0eibnns4ibahaumdfize", "EQD8TJ8xEWB1SpnRE4d89YO3jl0W0EiBnNS4IBaHaUmdfizE"],
-  ["dedust", "TON", "0:$-ton", "3e5ffca8ddfcf36c36c9ff46f31562aab51b9914845ad6c26cbde649d58a5588", "EQA-X_yo3fzzbDbJ_0bzFWKqtRuZFIRa1sJsveZJ1YpViO3r"],
-  ["rhea-dex", "Near", "rhea-dex-v2.ref-finance.near-$-near", "4179", "refv1-4179"],
-];
-
-/** DefiLlama yields rows. The fables row is the staked share of a V4 pool. */
-export const DEFILLAMA_DEX_CAPTURES = {
-  ray: { pool: "709f121d-d3b4-44da-b3d0-47bc16f5400b", project: "raydium-amm", chain: "Solana", tvlUsd: 5_333_055,
-    underlyingTokens: ["So11111111111111111111111111111111111111112", SOLANA_USDC.address] },
-  orca: { pool: "a5c85bc8-eb41-45c0-a520-d18d7529c0d8", project: "orca-dex", chain: "Solana", tvlUsd: 14_984_128,
-    underlyingTokens: ["So11111111111111111111111111111111111111112", SOLANA_USDC.address] },
-  fables: { pool: "ead44bac-2f4e-52ce-8990-9ff9ab787d7a", project: "fables", chain: "Robinhood Chain", tvlUsd: 550_030,
-    underlyingTokens: ["0x0bd7d308f8e1639fab988df18a8011f41eacad73", "0x5fc5360d0400a0fd4f2af552add042d716f1d168"] },
-  v4: { pool: "0899ff3d-adc8-4dae-a516-a94998db3332", project: "uniswap-v4", chain: "Ethereum", tvlUsd: 100_125_999,
-    underlyingTokens: ["0x6c3ea9036406852006290770bedfcaba0e23a0e8", "0xdc035d45d973e3ec169d2276ddab16f1e407384f"] },
-};
-/** The same rows' `pool_old` in the identity list. */
-export const DEFILLAMA_DEX_POOL_OLD = {
-  ray: "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
-  v4: "0xe63e32b2ae40601662f760d6bf5d771057324fbd97784fe1d3717069f7b75d45",
-};
-
 /** Curve 3pool and its three tokens on Ethereum. */
 export const CURVE_THREE_POOL = {
   THREE_POOL: "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", DAI: "0x6b175474e89094c44da98b954eedeac495271d0f",

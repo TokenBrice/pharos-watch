@@ -570,7 +570,7 @@ describe("filterRetainedPools", () => {
       poolId: "ethereum:0xcurve",
       reserveVerified: true,
       project: "curve",
-      source: "dl",
+      source: "direct_api",
       tvlUsd: 35_000_000,
       volumeUsd1d: 0,
       extra: { amplificationCoefficient: 500, measurement: { balanceMeasured: true } },
@@ -578,7 +578,7 @@ describe("filterRetainedPools", () => {
     expect(filterRetainedPools([
       { ...verifiedDirect, reserveVerified: undefined }, { ...verifiedCurve, reserveVerified: undefined },
       { ...verifiedDirect, source: "dexscreener" }, { ...verifiedDirect, source: "gecko_terminal" },
-    ], undefined, undefined, "direct-only")).toEqual([]);
+    ])).toEqual([]);
     const verifiedCg = makePool({ poolId: "ethereum:0xcgverified", source: "cg_onchain", reserveVerified: true, tvlUsd: 45_000_000, volumeUsd1d: 2_000 });
     const unverifiedPhantom = makePool({ poolId: "ton:EQPhantomDedust", project: "dedust", source: "gecko_terminal", tvlUsd: 90_400_000, volumeUsd1d: 0 });
     const unverifiedMid = makePool({ poolId: "ethereum:0xunverified", source: "dl", tvlUsd: 12_000_000, volumeUsd1d: 5_000 });
@@ -588,10 +588,10 @@ describe("filterRetainedPools", () => {
     const counters = initLiquidityFallbackCounters();
     const kept = filterRetainedPools(
       [verifiedDirect, verifiedCurve, verifiedCg, unverifiedPhantom, unverifiedMid, unverifiedActive, verifiedAboveGlobal],
-      counters, undefined, "yields-absent",
+      counters,
     );
-    expect(filterRetainedPools([unverifiedPhantom, unverifiedMid, verifiedAboveGlobal], undefined, undefined, "full"))
-      .toHaveLength(3);
+    expect(filterRetainedPools([unverifiedPhantom, unverifiedMid, verifiedAboveGlobal]))
+      .toHaveLength(0);
     expect(kept.map((p) => p.poolId)).toEqual([
       "base:0xdirect",
       "ethereum:0xcurve",

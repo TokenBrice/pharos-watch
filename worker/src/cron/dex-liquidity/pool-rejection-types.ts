@@ -1,12 +1,12 @@
 export const POOL_REJECTION_POOL_ID_LIMIT = 20;
 
-export type PoolRejectionReason =
+type PoolRejectionReason =
   | "invalid-pool-identity"
   | "invalid-pool-tvl"
   | "invalid-pool-volume"
   | "conflicting-pool-observations";
 
-export type PoolRejectionScope = "dex-project" | "non-dex-project" | "unknown-project";
+type PoolRejectionScope = "dex-project" | "non-dex-project" | "unknown-project";
 
 export interface PoolRejectionDetail {
   reason: PoolRejectionReason;

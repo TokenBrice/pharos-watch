@@ -41,9 +41,6 @@ const eurBenchmark = (rate = 2.17) => marketBenchmark("EUR", "ecb-estr-test", ra
 const eurcYield = (sourceObservedAt: number) => ({
   id: "eurc-circle", symbol: "EURC", yield: resolvedYield({ sourceKey: "defillama:eurc-circle:main", sourceObservedAt }),
 });
-const poolCacheMeta = (startSec: number, ageSeconds = 0) => ({
-  mode: "dex-cache" as const, updatedAt: startSec - ageSeconds, ageSeconds, poolCount: 1, fallbackMode: null,
-});
 
 function sourceHistoryFor(sourceKey: string, startSec: number, count = 9, apy = 5, coinId = "coin-a", stepSec = 86400, sourceTvlUsd = 1_000_000) {
   return new Map([[buildHistoryKey(coinId, sourceKey), Array.from({ length: count }, (_, index) => ({
@@ -221,11 +218,6 @@ describe("evaluateYieldSourcesCooperative", () => {
     expect(clean?.sourceRiskAdjustedUtility).toBeGreaterThan(fragile?.sourceRiskAdjustedUtility ?? 0);
   });
 
-  it("uses stale DeFiLlama batch age for delivery while preserving an unknown observation clock", async () => {
-    expect(await firstRow({ startSec, dlPoolsMeta: poolCacheMeta(startSec, 8 * 60 * 60), resolved: [coinYield({ sourceObservedAt: undefined })] }))
-      .toMatchObject({ sourceObservedAt: null, sourceFreshness: "stale", rejected: true, pharosYieldScore: null, pysNullReason: "source-stale" });
-  });
-
   it.each([
     ["pendle", 48, "fresh"], ["pendle", 49, "stale"], ["beefy", 6, "fresh"], ["beefy", 7, "stale"], ["other", 1, "unclocked"],
   ])("scores clockless %s quotes on their fetch time after %ih: %s", async (provider, hours, outcome) => {
@@ -239,9 +231,9 @@ describe("evaluateYieldSourcesCooperative", () => {
       pysNullReason: { fresh: null, stale: "source-stale", unclocked: "source-freshness-unknown" }[outcome] });
   });
 
-  it("uses DeFiLlama row-level observed timestamps before input metadata age", async () => {
+  it("uses row-level observed timestamps for source-age staleness", async () => {
     const sourceObservedAt = startSec - 8 * 60 * 60;
-    const stale = await firstRow({ startSec, dlPoolsMeta: poolCacheMeta(startSec, 60), resolved: [coinYield({ sourceObservedAt })] });
+    const stale = await firstRow({ startSec, resolved: [coinYield({ sourceObservedAt })] });
     expect(stale.sourceObservedAt).toBe(sourceObservedAt);
     expect(stale.sourceRiskPenalty).toBeGreaterThan(1);
   });
@@ -290,7 +282,7 @@ describe("evaluateYieldSourcesCooperative", () => {
     const result = await evaluateSources(input, PACED);
     // A stale hurdle withholds PYS; it does not withdraw the fresh row.
     expect(result.evaluatedSources[0]).toMatchObject({ benchmarkKey: "GBP", sourceFreshness: "fresh", benchmarkFreshness: "stale", rejected: false, scoreQualified: false, pharosYieldScore: null, pysNullReason: "benchmark-stale", warnings: expect.arrayContaining(["benchmark-stale"]) });
-    expect(buildYieldPublicationViews({ evaluatedSources: result.evaluatedSources, bestSourceKeyByCoin: result.bestSourceKeyByCoin, startSec, dlPoolsMeta: poolCacheMeta(startSec) }).viewsByCoinId.get("tgbp-tokenised")?.selected.sourceKey).toBe("defillama:tgbp:fresh");
+    expect(buildYieldPublicationViews({ evaluatedSources: result.evaluatedSources, bestSourceKeyByCoin: result.bestSourceKeyByCoin, startSec }).viewsByCoinId.get("tgbp-tokenised")?.selected.sourceKey).toBe("defillama:tgbp:fresh");
   });
 
   it("publishes a fresh non-USD row unscored when the USD normalization reference is stale", async () => {
@@ -299,9 +291,8 @@ describe("evaluateYieldSourcesCooperative", () => {
     input.riskFreeRates.EUR = eurBenchmark();
     const result = await evaluateSources(input, PACED);
     expect(result.evaluatedSources[0]).toMatchObject({ benchmarkKey: "EUR", sourceFreshness: "fresh", benchmarkFreshness: "healthy", usdBenchmarkRate: null, rejected: false, pharosYieldScore: null, pysNullReason: "benchmark-stale", warnings: expect.arrayContaining(["reference-benchmark-degraded"]) });
-    const dlPoolsMeta = poolCacheMeta(startSec);
-    const { viewsByCoinId, provenanceByKey } = buildYieldPublicationViews({ evaluatedSources: result.evaluatedSources, bestSourceKeyByCoin: result.bestSourceKeyByCoin, startSec, dlPoolsMeta });
-    const payload = buildYieldRankingsPayloadFromEvaluatedSources({ evaluatedSources: result.evaluatedSources, publicationViews: viewsByCoinId, rankingProvenanceByKey: provenanceByKey, riskFreeRate: input.riskFreeRates.USD.rate, riskFreeRateMeta: input.riskFreeRates.USD, riskFreeRateRegistry: input.riskFreeRates, dlPoolsMeta, safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null }, medianApy: result.medianApy, startSec });
+    const { viewsByCoinId, provenanceByKey } = buildYieldPublicationViews({ evaluatedSources: result.evaluatedSources, bestSourceKeyByCoin: result.bestSourceKeyByCoin, startSec });
+    const payload = buildYieldRankingsPayloadFromEvaluatedSources({ evaluatedSources: result.evaluatedSources, publicationViews: viewsByCoinId, rankingProvenanceByKey: provenanceByKey, riskFreeRate: input.riskFreeRates.USD.rate, riskFreeRateMeta: input.riskFreeRates.USD, riskFreeRateRegistry: input.riskFreeRates, safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null }, medianApy: result.medianApy, startSec });
     expect(payload.rankings).toEqual([expect.objectContaining({ id: "eurc-circle", pharosYieldScore: null, pysNullReason: "benchmark-stale" })]);
   });
 

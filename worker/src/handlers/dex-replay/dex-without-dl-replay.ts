@@ -335,7 +335,7 @@ export async function scoreDexReplay(
   const baseline = readPublishedBaseline(snapshot);
   const stage = await loadDexLiquidityScoringStage(
     candidateDb,
-    { nowSec: snapshot.manifest.stageSourceSlotStartedAt, expectedSourceSlotStartedAt: snapshot.manifest.stageSourceSlotStartedAt },
+    { nowSec: snapshot.manifest.stageSourceSlotStartedAt, expectedSourceSlotStartedAt: snapshot.manifest.stageSourceSlotStartedAt, allowLegacyReplay: true },
     options?.signal,
   );
   if (stage.generationId !== snapshot.manifest.stageGenerationId || stage.poolState.legacyRejectionScopes) {

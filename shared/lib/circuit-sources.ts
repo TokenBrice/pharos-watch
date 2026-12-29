@@ -5,7 +5,7 @@ export const CIRCUIT_SOURCE_REGISTRY = {
   DL_STABLECOINS: { key: "defillama-stablecoins", scope: "source-wide" },
   DL_STABLECOIN_DETAIL: { key: "defillama-stablecoin-detail", scope: "source-wide" },
   DL_COINS: { key: "defillama-coins", scope: "source-wide" },
-  DL_YIELDS: { key: "defillama-yields", scope: "source-wide" },
+  DL_YIELDS: { key: "defillama-yields", scope: "retired" },
   DL_PROTOCOLS: { key: "defillama-protocols", scope: "source-wide" },
   DL_PROTOCOL_DETAIL: { key: "defillama-protocol-detail", scope: "source-wide" },
   CG_PRICES: { key: "coingecko-prices", scope: "source-wide" },

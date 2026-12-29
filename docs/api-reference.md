@@ -222,9 +222,9 @@ Yield routes override the generic 8x/12x runway: `GET /api/yield-rankings` (full
 
 Yield source freshness is separate from publication freshness. Unknown observation evidence must not be replaced with publication time or treated as refreshed merely because the snapshot was newly served. Source and comparison-anchor ages advance at read time; selected `sourceRisk.sourceAgeSeconds` follows authoritative provenance, while alternate ages advance from the publication clock and preserve unavailable ages.
 
-Since yield v8.58, DeFiLlama `/pools` rows can carry PYS through the six-hour batch delivery budget while preserving null observation clocks and the `data-freshness-unknown` warning. Rankings recheck the original batch clock at serve time. Browser and edge cache lifetimes for delivery-based scores end by the batch deadline. Coin responses also expire by the full cohort's next evidence deadline.
+Clockless Pendle and Beefy rows can carry PYS through their source delivery budget (48 hours for Pendle, six hours for Beefy) using each row's `provenance.sourceFetchedAt` while preserving null observation clocks and the `data-freshness-unknown` warning. Rankings recheck delivery clocks at serve time, and browser and edge cache lifetimes for delivery-based scores end by the delivery deadline. Coin responses also expire by the full cohort's next evidence deadline.
 
-Full, summary, and coin rankings also recompute `provenance.dlPools.ageSeconds` from the pool input's original `updatedAt` at serve time, independently of yield publication age. A null pool clock remains a null age, even if the stored age was numeric. The reference-rates strip warns only past the pool input's public stale band (twelve times the hourly producer cadence, currently 43,200 seconds); its tooltip names the pool input mode. Neither serving nor republishing yield data renews that input clock.
+`provenance.dlPools` and `provenance.hasDlPoolRows` are legacy optional fields retained for backward compatibility with historical cached payloads and are no longer emitted on new publications; the reference-rates strip no longer renders a pool-input freshness pill. If a legacy cached payload includes `provenance.dlPools`, full, summary, and coin rankings still recompute `provenance.dlPools.ageSeconds` from its original `updatedAt` without renewing that clock.
 
 Yield history may include a top-level `warning` explaining publication-cutoff fallback. A point with unreadable stored warnings returns `warningSignals: []` with `warningSignalsStatus: "unreadable"`; that marker is not a clean warning assessment. Each point's `pysReproducibility` is `exact`, `not-scored`, `legacy-partial`, or `invalid`: only `exact` affirms reproduction from the publish-time input snapshot, while legacy/absent evidence and invalid snapshots remain explicit.
 
@@ -1180,14 +1180,14 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.76",
+  "currentVersion": "9.0",
   "methodologyVersion": "10.78"
 }
 ```
 
 ### `GET /api/yield-adapter-manifest`
 
-Machine-readable source-list manifest for every yield-bearing asset, including adapter family, exact runtime source key when known, source-key pattern for runtime-resolved or disabled strategies, label, chain/project hints, lifecycle state (with the quarantine reason for reviewed source holds), and methodology version. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1yield-adapter-manifest/get).
+The yield adapter manifest lists `onchain`, `protocol-api`, `rate-derived`, `price-derived`, and `intentional-gap` families and retains `defillama` and `defillama-auto` in its schema for compatibility with older responses. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1yield-adapter-manifest/get).
 
 - **Operation ID:** `yieldAdapterManifest`
 - **Path:** `/api/yield-adapter-manifest`
@@ -1199,7 +1199,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.76"
+  "methodologyVersion": "9.0"
 }
 ```
 
@@ -1217,8 +1217,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.76",
-  "methodologyVersion": "8.76"
+  "currentVersion": "9.0",
+  "methodologyVersion": "9.0"
 }
 ```
 

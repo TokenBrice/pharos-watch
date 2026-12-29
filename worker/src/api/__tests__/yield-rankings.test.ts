@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { YieldRankingsResponseSchema as RespSchema, type YieldRanking, type YieldRankingsResponse } from "@shared/types/yield";
 import { YieldRankingsSummaryResponseSchema as SumSchema } from "@shared/types/yield-summary";
+import { getMethodologyEffectiveAt, getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { YIELD_METHODOLOGY_VERSION as Y_VER } from "@shared/lib/methodology-versions/yield.generated";
 import type { SafetyScoreV9PublicationIdentity as V9Id } from "@shared/types/safety-score-publication";
 import { computePYS, yieldStabilityToApyVarianceScore as varScore } from "@shared/lib/yield-scoring";
@@ -348,7 +349,8 @@ describe("handleYieldRankings", () => {
   });
 
   it("serves no movement for a payload published under another methodology version", async () => {
-    const at = nowS() - 30, pv = Y_VER.replace(/(\d+)$/, (d) => `${Math.max(0, Number(d) - 1)}`);
+    const at = nowS() - 30;
+    const pv = getMethodologyVersionAt("yield", getMethodologyEffectiveAt("yield", Y_VER)! - 1);
     const db = dbWith([{ ...baseRow, id: "mover-coin", symbol: "MOV", name: "Mover Coin", pharosYieldScore: 10, publishedRank: 1 }, { ...baseRow, id: "stable-coin", symbol: "STA", name: "Stable Coin", pharosYieldScore: 30, publishedRank: 2 }], { methodology: { version: pv, versionLabel: `v${pv}`, currentVersion: pv, currentVersionLabel: `v${pv}`, changelogPath: "/methodology/yield-intelligence", asOf: at, isCurrent: false } }, at);
     mIdx.mockResolvedValueOnce(idxSrc([["mover-coin", 88, "A"], ["stable-coin", 40, "NR"]], curId, at));
     const body = await getJson(db);

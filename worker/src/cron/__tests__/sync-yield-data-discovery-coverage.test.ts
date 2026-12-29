@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  mutableActiveStablecoins,
-  mutableTrackedMetaById,
   makeDb,
   findPublishedYieldRow,
   getYieldRankingsCachePayload,
   mockD1WithYieldPruneTables,
   yieldFallbackTableMatches,
-  mockHealthyRiskFreeRateCache,
   resetSyncYieldDataTest,
   mockPublishedSafetyScores,
   runMeta,
@@ -23,14 +20,11 @@ import { syncYieldData } from "../sync-yield-data";
 import * as apiSchemaModule from "../../lib/api-schema";
 import { batchExecute } from "../../lib/db";
 import { getCache, getCaches } from "../../lib/db-cache";
-import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { getChainRpc } from "../../lib/chain-registry";
 import * as yieldRateSources from "../../lib/yield-config/yield-config-rate-sources";
-import * as yieldPools from "../../lib/yield-config/yield-config-pools";
-import * as yieldExplicitPools from "../../lib/yield-config/yield-config-explicit-pools";
 import {
   cacheRow,
-  dlPoolsCacheRow,
   installYieldCacheReader,
   morphoCandidate,
   retainedUsdBenchmark,
@@ -41,7 +35,6 @@ import {
   supplementalFamilyCacheRow as familyRow,
   healthyRiskFreeRateCacheRow,
 } from "./yield-cache.test-support";
-import { completeDlYieldFeed, makeDlYieldPool } from "./yield-resolve.test-support";
 import { getYieldSupplementalFamilyCacheKey as familyKey } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../lib/yield-config/family-registry";
@@ -63,7 +56,7 @@ const lusdCache = (now = nowSecs()) => cacheRow({ peggedAssets: [{
 const MORPHO_KEY = "protocol-api:morpho-vault:ethereum:0xvault";
 const breakersOpen = () => vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
 const rateDerivedConfigs = () => yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
-/** Registers a generic exchangeRate read for id 100; callers empty the list again. */
+
 function addExchangeRateConfig() {
   const onChainConfigs = yieldRateSources.ON_CHAIN_RATE_CONFIGS as typeof yieldRateSources.ON_CHAIN_RATE_CONFIGS;
   onChainConfigs.push({
@@ -72,26 +65,28 @@ function addExchangeRateConfig() {
   } as never);
   return onChainConfigs;
 }
+
 function useEthereumRpcs(urls?: Parameters<typeof makeEthereumRpcMap>[0]) {
   const rpcs = makeEthereumRpcMap(urls);
   vi.mocked(getChainRpc).mockReturnValue(rpcs.get("ethereum"));
   return rpcs;
 }
 
-const mockSdaiYieldPool = () => mockFetch([
-  {
-    match: "yields.llama.fi",
-    body: {
-      data: completeDlYieldFeed([makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 })]),
-    },
-  },
-]);
-
 const sqliteFixtures = setupSqliteFixtures(afterEach);
 
 function offline() {
   breakersOpen();
   mockFetch([]);
+}
+
+function seedSdaiMorpho(extra: Record<string, ReturnType<typeof cacheRow> | null> = {}) {
+  const nowSec = nowSecs();
+  readCaches({
+    risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
+    "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec),
+    ...extra,
+  });
+  offline();
 }
 
 const published = (db: Parameters<typeof findPublishedYieldRow>[0], id: string, key: string) =>
@@ -114,6 +109,7 @@ async function expectDegradedSync(db: D1Database, reason: string) {
 describe("syncYieldData", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
+
   it.each([
     ["alone", {}],
     ["when another family cache is malformed", { "yield:supplemental-sources:v1:beefy": cacheRow("{bad json", nowSecs()) }],
@@ -212,41 +208,36 @@ describe("syncYieldData", () => {
     });
   });
 
-  it("keeps a higher native wrapper APY ahead of a lower supplemental lending source that clears size gates", async () => {
-    const db = makeDb();
+  it("keeps a higher deterministic on-chain APY ahead of a lower supplemental lending source that clears size gates", async () => {
     const nowSec = nowSecs();
-    const poolMap = yieldPools.YIELD_POOL_MAP as typeof yieldPools.YIELD_POOL_MAP;
-    poolMap["100"] = "pool-sdai-native";
+    const onChainConfigs = addSdaiOnChainRate();
+    const db = makeSdaiHistoryDb(nowSec);
 
     readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({ tvlUsd: 84_819_532, apy: 4.45953, apyBase: 4.45953, apyMean30d: 4.43603 }),
-          ], nowSec),
-      // Benchmark freshness is scoring evidence: without the registry row the
-      // resolve falls back to the hardcoded USD constant (ageSeconds null) and
-      // every candidate is a stale-benchmark NR row.
       risk_free_rate: retainedUsdBenchmark(nowSec),
       "yield:supplemental-sources:v1:morpho": familyRow([lendingCandidate("sDAI", 2.23864, "vault-sdai-prime", 25_000_000, "protocol-api:morpho-vault:ethereum:0xsdai",
-          "Morpho: sDAI Prime", nowSec)], nowSec),
+        "Morpho: sDAI Prime", nowSec)], nowSec),
       stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 5_000_000_000 } }], nowSec),
     });
-    offline();
+    breakersOpen();
+    const testChainRpcs = useEthereumRpcs();
+    mockSdaiRate();
 
     try {
-      const result = await syncYieldData(db);
+      const result = await syncYieldData(db, undefined, testChainRpcs);
 
       expect(result.itemCount).toBe(2);
-      const nativeRow = published(db, "100", "pool-sdai-native");
+      const nativeRow = published(db, "100", "onchain:100");
       const supplementalRow = published(db, "100", "protocol-api:morpho-vault:ethereum:0xsdai");
 
       expect(nativeRow?.yield_source).toBe("DSR");
-      expect(nativeRow?.data_source).toBe("defillama");
+      expect(nativeRow?.data_source).toBe("onchain");
       expect(nativeRow?.is_best).toBe(1);
       expect(supplementalRow?.yield_source).toBe("Morpho: sDAI Prime");
       expect(supplementalRow?.data_source).toBe("protocol-api");
       expect(supplementalRow?.is_best).toBe(0);
     } finally {
-      delete poolMap["100"];
+      onChainConfigs.length = 0;
     }
   });
 
@@ -262,9 +253,9 @@ describe("syncYieldData", () => {
         sourceCount: 2,
         data: [
           lendingCandidate("USDC", 8.5, "vault-resolv-usdc", 25_000_000, "protocol-api:morpho-vault:ethereum:0xresolv",
-              "Morpho: Resolv USDC", nowSec),
+            "Morpho: Resolv USDC", nowSec),
           lendingCandidate("USDC", 3.2, "vault-usdc-prime", 30_000_000, "protocol-api:morpho-vault:ethereum:0xusdc-prime",
-              "Morpho: USDC Prime", nowSec),
+            "Morpho: USDC Prime", nowSec),
         ],
       }, nowSec),
       stablecoins: cacheRow([{ id: "usdc-circle", circulating: { peggedUSD: 10_000_000_000 } }], nowSec),
@@ -283,7 +274,7 @@ describe("syncYieldData", () => {
 
     readCaches({
       "yield:supplemental-sources:v1:aaveV3": familyRow([lendingCandidate("USDC", 3.2, null, null, "aave-v3-onchain:ethereum:0xusdc",
-          "Aave v3 (ethereum)", nowSec)], nowSec),
+        "Aave v3 (ethereum)", nowSec)], nowSec),
     });
     offline();
 
@@ -306,28 +297,20 @@ describe("syncYieldData", () => {
   ] as const)("sizes $150k opportunities against supply aged %s with value %s (%s)", async (age, supply, state, admitted) => {
     const db = makeDb(), now = nowSecs(), key = "protocol-api:morpho-vault:ethereum:0xusdc-small";
     const peggedAssets = [
-      ...["usdc-circle", "u-united-stables"].map(id => ({ id, circulating: { peggedUSD: supply } })),
+      { id: "usdc-circle", circulating: { peggedUSD: supply } },
       { id: "100", circulating: { peggedUSD: 47_300_000 }, circulatingPrevWeek: { peggedUSD: 73_350_000 } },
     ];
     const stablecoins = state === "missing" ? null : cacheRow(
       state === "malformed" ? { unexpected: [] } : { peggedAssets }, now - (age ?? 0),
     );
     if (age == null && stablecoins) Reflect.deleteProperty(stablecoins, "updatedAt");
-    (yieldPools.YIELD_POOL_MAP as Record<string, string>)["100"] = "pool-sdai-native";
-    // A deposit row keeps its own TVL in every supply state, so a median over it alone would look measured.
-    yieldExplicitPools.EXPLICIT_YIELD_SOURCE_POOL_MAP["lusd-liquity"] = [
-      { poolId: "pool-lusd-deposit", yieldSource: "LUSD deposit", yieldType: "nav-appreciation" },
-    ];
     const actual = await vi.importActual<typeof YieldHelpers>("../yield-helpers");
     vi.mocked(yieldHelpersModule.detectWarningSignals).mockImplementation(actual.detectWarningSignals);
+    const sdaiCandidate = { ...morphoCandidate(now), yield: { ...morphoCandidate(now).yield, currentApy: 5, apyBase: 5, sourceTvlUsd: 2_000_000_000 } };
     readCaches({
       stablecoins,
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool(),
-        makeDlYieldPool({ pool: "pool-lusd-deposit", symbol: "LUSD" }),
-        makeDlYieldPool({ pool: "pool-u-venus", chain: "BSC", project: "venus-core-pool", symbol: "U", tvlUsd: 150_000 }),
-      ], now),
       "yield:supplemental-sources:v1:morpho": familyRow([
+        sdaiCandidate,
         lendingCandidate("USDC", 4.1, "vault-usdc-small", 150_000, key, "Morpho: USDC Small", now),
       ], now),
     });
@@ -335,12 +318,10 @@ describe("syncYieldData", () => {
     const fetch = mockFetch([]);
     const { result, metadata } = await syncWithMeta(db);
     expect(result.status).toBe("ok");
-    expect(published(db, "100", "pool-sdai-native")).toBeDefined();
+    expect(published(db, "100", MORPHO_KEY)).toBeDefined();
     expect(Boolean(published(db, "usdc-circle", key))).toBe(admitted);
-    expect(Boolean(published(db, "u-united-stables", "pool-u-venus"))).toBe(admitted);
     expect(metadata.sourceCoverage?.stablecoinSupplyMapState).toBe(state);
     const { medianApy, rankings } = getYieldRankingsCachePayload(db) as YieldRankingsResponse;
-    expect(rankings.find(({ id }) => id === "lusd-liquity")?.sourceTvlUsd).toBe(2_000_000_000);
     expect(medianApy).toBe(state === "ok" ? 5 : null);
     expect(rankings.find(({ id }) => id === "100")?.warningSignals?.includes("tvl-outflow")).toBe(state === "ok");
     if (state !== "ok") {
@@ -388,15 +369,8 @@ describe("syncYieldData", () => {
     const onChainConfigs = addExchangeRateConfig();
 
     readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({
-          pool: "pool-u-venus",
-          project: "venus-core-pool",
-          symbol: "U",
-          tvlUsd: 5_000_000,
-          apy: 3.25,
-          apyBase: 3.25,
-        }),
+      "yield:supplemental-sources:v1:morpho": familyRow([
+        lendingCandidate("USDC", 3.25, "vault-usdc", 5_000_000, "protocol-api:morpho-vault:ethereum:0xusdc", "Morpho: USDC", nowSec),
       ], nowSec - 60),
       risk_free_rate: retainedUsdBenchmark(nowSec, "fred"),
       "yield:onchain-health:v1": cooldownHealth(nowSec),
@@ -417,96 +391,18 @@ describe("syncYieldData", () => {
     }
   });
 
-  it.each([[15_000_000, 1], [50_000, 0]])("gates deterministic U discovery at $%s TVL", async (tvlUsd, count) => {
-    const pool = makeDlYieldPool({
-      pool: "pool-u-venus", chain: "BSC", project: "venus-core-pool", symbol: "U", tvlUsd,
-      apy: 2.4, apyBase: 2.4, apyMean30d: 2.3,
-    });
-    readCaches({ "dl-stablecoin-pools": dlPoolsCacheRow([pool], nowSecs()) });
-    offline();
-    expect((await syncYieldData(makeDb())).itemCount).toBe(count);
-  });
-
-  it("publishes curated exact-pool coverage for XAUT without enabling generic gold auto-discovery", async () => {
+  it("adds conservative B.Protocol LQTY-only APR for LUSD and keeps supplemental lending as an alternative source", async () => {
     const db = makeDb();
     const nowSec = nowSecs();
-    const xautMeta = {
-      id: "xaut-tether",
-      name: "Tether Gold",
-      symbol: "XAUT",
-      geckoId: "tether-gold",
-      flags: {
-        pegCurrency: "GOLD",
-        backing: "rwa-backed",
-        yieldBearing: false,
-        navToken: false,
-        rwa: true,
-        governance: "centralized",
-      },
-      contracts: [{ chain: "ethereum", address: "0x68749665ff8d2d112fa859aa293f07a622782f38", decimals: 6 }],
-    };
-    const explicitPoolMap =
-      yieldExplicitPools.EXPLICIT_YIELD_SOURCE_POOL_MAP as typeof yieldExplicitPools.EXPLICIT_YIELD_SOURCE_POOL_MAP;
-
-    mutableActiveStablecoins.push(xautMeta as never);
-    mutableTrackedMetaById.set("xaut-tether", xautMeta as never);
-    explicitPoolMap["xaut-tether"] = [
-      {
-        poolId: "pool-xaut-yo",
-        yieldSource: "Yo Protocol",
-        yieldType: "lending-opportunity",
-        dataSource: "defillama",
-        expectedProject: "yo-protocol",
-        expectedSymbol: "XAUT",
-        expectedChain: "ethereum",
-      },
-    ];
-
-    mockPublishedSafetyScores(["xaut-tether", { score: 82, grade: "B+" }]);
-
+    const lusdMorphoKey = "protocol-api:morpho-vault:ethereum:0xlusd";
     readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({
-          pool: "pool-xaut-yo",
-          project: "yo-protocol",
-          symbol: "XAUT",
-          tvlUsd: 3_200_000,
-          apy: 11.4,
-          apyBase: 11.4,
-          apyMean30d: 11.1,
-          stablecoin: false,
-          underlyingTokens: ["0x68749665ff8d2d112fa859aa293f07a622782f38"],
-        }),
+      stablecoins: lusdCache(nowSec),
+      "yield:supplemental-sources:v1:morpho": familyRow([
+        lendingCandidate("LUSD", 0.75, "vault-lusd", 12_000_000, lusdMorphoKey, "Morpho: LUSD", nowSec),
       ], nowSec),
-      // GOLD pegs select USD as a documented proxy, so the row is only
-      // scoreable while the USD benchmark entry itself is healthy.
-      risk_free_rate: retainedUsdBenchmark(nowSec),
-      stablecoins: cacheRow([{ id: "xaut-tether", circulating: { peggedGOLD: 1_000_000_000 } }], nowSec),
     });
-    offline();
-
-    try {
-      const result = await syncYieldData(db);
-      const xautRow = published(db, "xaut-tether", "pool-xaut-yo");
-
-      expect(result.itemCount).toBe(1);
-      expect(xautRow?.yield_source).toBe("Yo Protocol");
-      expect(xautRow?.yield_type).toBe("lending-opportunity");
-      expect(xautRow?.data_source).toBe("defillama");
-      expect(xautRow?.is_best).toBe(1);
-    } finally {
-      delete explicitPoolMap["xaut-tether"];
-      mutableTrackedMetaById.delete("xaut-tether");
-      mutableActiveStablecoins.pop();
-    }
-  });
-
-  it("adds conservative B.Protocol LQTY-only APR for LUSD and keeps lending as an alternative source", async () => {
-    const db = makeDb();
-    readCaches({ stablecoins: lusdCache() });
 
     vi.mocked(getChainRpc).mockReturnValue(makeEthereumRpcMap().get("ethereum"));
-
     mockPublishedSafetyScores();
 
     let activeRpcCalls = 0;
@@ -516,23 +412,6 @@ describe("syncYieldData", () => {
       { selector: "0xb140384b", value: "0x0000000000000000000000000000000000000000001998cb5c5ea77bc8dc9000" },
     ]);
     mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: completeDlYieldFeed([
-            makeDlYieldPool({
-              pool: "pool-lusd-aave",
-              project: "aave-v3",
-              symbol: "LUSD",
-              tvlUsd: 12_000_000,
-              apy: 0.75,
-              apyBase: 0.75,
-              apyMean30d: 0.74,
-              underlyingTokens: ["0x5f98805a4e8be255a32880fdec7f6728c6568ba0"],
-            }),
-          ]),
-        },
-      },
       { match: "/simple/price?ids=liquity&vs_currencies=usd", body: { liquity: { usd: 0.280527 } } },
       {
         match: "rpc.example/eth",
@@ -561,67 +440,14 @@ describe("syncYieldData", () => {
     expect(bprotocolRow?.data_source).toBe("onchain");
     expect(Number(bprotocolRow?.current_apy)).toBeGreaterThan(1);
     expect(Number(bprotocolRow?.apy_reward)).toBeGreaterThan(1);
-    // B11: the deterministic B.Protocol adapter publishes `sourceObservedAt` now, so
-    // the row is published as the coin's best row (B13's all-rejected case no
-    // longer applies). A first observation has no measured variance, so PYS is
-    // withheld (v8.45 K06) without dropping the row.
     expect(bprotocolRow?.pharos_yield_score).toBeNull();
     expect(bprotocolRow?.is_best).toBe(1);
 
-    const aaveRow = published(db, "lusd-liquity", "pool-lusd-aave");
-    expect(aaveRow?.yield_source).toBe("Aave V3");
-    expect(aaveRow?.yield_type).toBe("lending-opportunity");
-    expect(aaveRow?.data_source).toBe("defillama-auto");
-    // The lending row is the divergent lower-confidence alternative (>35% off the
-    // deterministic read), so it stays rejected: the deterministic read is the
-    // coin's published best row and the lending row is only kept as evidence.
-    expect(aaveRow?.is_best).toBe(0);
-  });
-
-  it("handles DL yields API failure gracefully — no cached pools, API down", async () => {
-    const db = makeDb();
-
-    readCaches({});
-
-    // DL yields API returns 500
-    mockFetch([{ match: "yields.llama.fi", body: { error: "Internal Server Error" }, status: 500 }]);
-
-    const result = await syncYieldData(db);
-
-    // Should still return a result — just with no yield data resolved for DL-sourced coins
-    // The function might resolve 0 if sDAI couldn't be matched (no DL pools available)
-    expect(result.itemCount).toBeDefined();
-    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false, { fence: { kind: "closed-era" } });
-  });
-
-  it("marks the run degraded when the direct DL yields fetch returns an invalid payload", async () => {
-    const db = makeDb();
-
-    readCaches({});
-    mockFetch([{ match: "yields.llama.fi", body: { nope: [] }, status: 200 }]);
-
-    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
-    expect(metadata.inputDiagnostics?.dlPoolFallbackMode).toBe("direct-fetch-invalid-payload");
-    expect(getYieldRankingsCachePayload(db)).toBeUndefined();
-    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false, { fence: { kind: "closed-era" } });
-  });
-
-  it("skips DL yields fetch when circuit breaker is open", async () => {
-    const db = makeDb();
-
-    breakersOpen();
-
-    const fetchSpy = mockFetch([]);
-
-    const result = await syncYieldData(db);
-
-    // With no pools and circuit open, yield resolution falls through
-    expect(result.itemCount).toBeDefined();
-    // No DL yields fetch should have been attempted
-    const yieldCalls = fetchSpy.mock.calls.filter(
-      (call: unknown[]) => typeof call[0] === "string" && (call[0] as string).includes("yields.llama.fi"),
-    );
-    expect(yieldCalls.length).toBe(0);
+    const altRow = published(db, "lusd-liquity", lusdMorphoKey);
+    expect(altRow?.yield_source).toBe("Morpho: LUSD");
+    expect(altRow?.yield_type).toBe("lending-opportunity");
+    expect(altRow?.data_source).toBe("protocol-api");
+    expect(altRow?.is_best).toBe(0);
   });
 
   it("returns degraded with itemCount 0 when no yield-bearing coins exist", async () => {
@@ -648,21 +474,22 @@ describe("syncYieldData", () => {
   });
 
   it.each([
-    ["yield-bearing coverage", Array<string>(10).fill("100"), offline,
+    ["yield-bearing coverage", Array<string>(10).fill("100"), false,
       { previousPublishedYieldBearingCount: 10, currentPublishedYieldBearingCount: 0 }],
-    ["lending-opportunity coverage", ["100", ...Array<string>(10).fill("usdc-circle")], mockSdaiYieldPool, {
+    ["lending-opportunity coverage", ["100", ...Array<string>(10).fill("usdc-circle")], true, {
       previousPublishedOpportunityCount: 10, currentPublishedOpportunityCount: 0,
       previousPublishedRankingCount: 11, currentPublishedRankingCount: 1,
     }],
-    ["total ranking count", Array.from({ length: 10 }, (_, index) => `legacy-opportunity-${index}`), mockSdaiYieldPool,
+    ["total ranking count", Array.from({ length: 10 }, (_, index) => `legacy-opportunity-${index}`), true,
       { previousPublishedRankingCount: 10, currentPublishedRankingCount: 1 }],
-  ])("returns degraded when published %s regresses against the previous snapshot", async (_label, ids, mockSources, counts) => {
+  ])("returns degraded when published %s regresses against the previous snapshot", async (_label, ids, withSdai, counts) => {
     const nowSec = nowSecs();
     readCaches({
       "yield-rankings": cacheRow({ rankings: ids.map((id) => ({ id })) }, nowSec),
       risk_free_rate: retainedUsdBenchmark(nowSec),
+      ...(withSdai ? { "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec) } : {}),
     });
-    mockSources();
+    offline();
 
     expect(await expectDegradedSync(makeDb(), "rankings-payload-shrunk")).toMatchObject(counts);
     expect(batchExecute).not.toHaveBeenCalled();
@@ -672,16 +499,16 @@ describe("syncYieldData", () => {
     const db = makeDb();
     const nowSec = nowSecs();
 
-    readCaches({ "yield-rankings": cacheRow("{not-json", nowSec), risk_free_rate: retainedUsdBenchmark(nowSec) });
-    mockSdaiYieldPool();
+    seedSdaiMorpho({
+      "yield-rankings": cacheRow("{not-json", nowSec),
+      risk_free_rate: retainedUsdBenchmark(nowSec),
+    });
 
     const result = await syncYieldData(db);
 
     expect(result.itemCount).toBe(1);
     expect(getYieldRankingsCachePayload(db)).toBeDefined();
     const metadata = runMeta(result);
-    // The valid replacement recovers the cache, but the unreadable prior
-    // generation stays unavailable: never "previously 0, now +1" (R1/R2).
     expect(metadata.sourceCoverage?.previousPublishedRankingCount).toBeNull();
     expect(metadata.sourceCoverage?.publishedRankingCountDelta).toBeNull();
   });
@@ -707,7 +534,7 @@ describe("syncYieldData", () => {
     }
 
     try {
-      mockSdaiYieldPool();
+      seedSdaiMorpho();
 
       const { result, metadata } = await syncWithMeta(db);
       expect(result.status).toBe("ok");
@@ -720,17 +547,11 @@ describe("syncYieldData", () => {
 
   it("skips yield-rankings cache write when response payload fails schema validation", async () => {
     const db = mockD1WithYieldPruneTables(yieldFallbackTableMatches());
-    readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai" }),
-      ], nowSecs()),
-    });
-    breakersOpen();
+    seedSdaiMorpho();
     vi.spyOn(apiSchemaModule, "validatePayloadWithSchema").mockReturnValue({
       ok: false,
       issues: "fixture schema-validation-failed",
     });
-    mockFetch([]);
 
     const metadata = await expectDegradedSync(db, "yield-rankings-preflight-failed");
     expect(metadata.publishFailure).toBe("schema-validation-failed");
@@ -740,9 +561,8 @@ describe("syncYieldData", () => {
 
   it("preserves published D1 rows when yield-rankings cache persistence fails before data replacement", async () => {
     const { db, sqlite } = sqliteFixtures.open();
-    mockHealthyRiskFreeRateCache();
+    seedSdaiMorpho();
 
-    mockSdaiYieldPool();
     await syncYieldData(db);
     const previousCache = sqlite.prepare("SELECT * FROM cache WHERE key = 'yield-rankings'").get();
     const previousSentinel = sqlite.prepare("SELECT * FROM cache WHERE key = 'freshness:yield-data'").get();
@@ -811,7 +631,6 @@ const SDAI_ONCHAIN_RATE = {
   inputAmount: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
 } as const;
 
-/** Registers the sDAI convertToAssets rate read; each test empties the list again. */
 function addSdaiOnChainRate() {
   const onChainConfigs = yieldRateSources.ON_CHAIN_RATE_CONFIGS as typeof yieldRateSources.ON_CHAIN_RATE_CONFIGS;
   onChainConfigs.push({ ...SDAI_ONCHAIN_RATE });
@@ -827,7 +646,7 @@ describe("deterministic on-chain alternative coverage", () => {
   it("does not let a rejected non-on-chain row mask a total deterministic failure", () => {
     const evaluatedSources = [
       { id: "100", dataSource: "protocol-api", rejected: true },
-      { id: "usdc-circle", dataSource: "defillama", rejected: false },
+      { id: "usdc-circle", dataSource: "protocol-api", rejected: false },
       { id: "u-united-stables", dataSource: "onchain", rejected: false },
     ] as EvaluatedYieldSource[];
 
@@ -841,7 +660,6 @@ describe("syncYieldData", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
   afterEach(() => vi.mocked(yieldHelpersModule.computeApyFromPrice).mockReset().mockReturnValue(4));
-  const zeroApyPool = () => makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 });
   const sdaiPriceTables = (nowSec: number, latestQuoteAt: number) => [
     {
       match: "yield-sync:price-latest",
@@ -857,9 +675,7 @@ describe("syncYieldData", () => {
     },
   ];
 
-  it("tries price-derived as additional source when DL returns 0% APY for navToken", async () => {
-    // sDAI (navToken: true) gets a DL pool with 0% APY.
-    // The resolve logic should also try price-derived and pick the non-zero source.
+  it("falls back to price-derived for navToken when no direct source resolves", async () => {
     const nowSec = nowSecs();
     const latestQuoteAt = nowSec - 3600;
     const db = makeYieldHistoryDb([], {
@@ -868,26 +684,18 @@ describe("syncYieldData", () => {
     });
 
     readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        zeroApyPool(),
-      ], nowSecs()),
-      // Scoring evidence: bounded USD benchmark freshness requires both a
-      // current fetch timestamp and a parseable observation date.
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
     });
     offline();
 
     const result = await syncYieldData(db);
 
-    // Two source rows: DL (0% APY) + price-derived (4.0% from mock)
-    expect(result.itemCount).toBe(2);
+    expect(result.itemCount).toBe(1);
 
     const priceDerivedRow = published(db, "100", "price-derived");
     expect(priceDerivedRow).toBeDefined();
-    // price-derived APY should be > 0 (computeApyFromPrice mock returns 4.0)
     expect(Number(priceDerivedRow?.current_apy)).toBeGreaterThan(0);
     expect(priceDerivedRow?.data_source).toBe("price-derived");
-    // price-derived should be is_best (higher APY than DL's 0%)
     expect(priceDerivedRow?.is_best).toBe(1);
 
     expect(rankingProvenance(db, "100")).toEqual(expect.objectContaining({
@@ -910,9 +718,6 @@ describe("syncYieldData", () => {
     }
 
     readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([], nowSec),
-      // Scoring evidence: bounded USD benchmark freshness requires both a
-      // current fetch timestamp and a parseable observation date.
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
     });
     offline();
@@ -942,7 +747,7 @@ describe("syncYieldData", () => {
       }),
       makeYieldHistoryRow({
         stablecoin_id: "100",
-        source_key: "pool-sdai-zero",
+        source_key: "pool-sdai-legacy",
         recorded_at: nowSec - 2 * 86400,
         is_best: 0,
         apy: 9,
@@ -966,18 +771,14 @@ describe("syncYieldData", () => {
       ],
     });
 
-    readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        zeroApyPool(),
-      ], nowSec),
-    });
+    readCaches({});
     offline();
 
     await syncYieldData(db);
 
     const priceDerivedRow = published(db, "100", "price-derived");
 
-    // Source-specific history should average [2, 4] => 3.0 instead of mixing in the DL row's 9% sample.
+    // Source-specific history should average [2, 4] => 3.0 instead of mixing in the legacy row's 9% sample.
     expect(Number(priceDerivedRow?.apy_30d)).toBeCloseTo(3, 3);
   });
 
@@ -1003,17 +804,13 @@ describe("syncYieldData", () => {
     await syncYieldData(db);
 
     const rateDerivedRow = published(db, "100", "rate-derived");
-
-    // The current row should stand on its own source-specific history rather than averaging with legacy price-derived rows.
     expect(Number(rateDerivedRow?.apy_30d)).toBeCloseTo(3.75, 3);
 
     configs.length = 0;
   });
 
   it.each([
-    // APY should be 4.0 - 0.25 = 3.75
     ["resolves rate-derived yield from cached T-bill rate for configured tokens", 25, "0.25", 4],
-    // APY should be 4.25 - 0.50 = 3.75
     ["resolves OUSG rate-derived yield with 50bps spread", 50, "0.50", 4.25],
   ])("%s", async (_title, spreadBps, feePct, benchmark) => {
     const configs = rateDerivedConfigs();
@@ -1032,7 +829,6 @@ describe("syncYieldData", () => {
     expect(rateDerivedRow).toBeDefined();
     expect(Number(rateDerivedRow?.current_apy)).toBeCloseTo(3.75, 2);
     expect(rateDerivedRow?.data_source).toBe("rate-derived");
-    // rate-derived should be is_best (only source)
     expect(rateDerivedRow?.is_best).toBe(1);
 
     configs.length = 0;
@@ -1068,12 +864,12 @@ describe("syncYieldData", () => {
 
   it("publishes independent rows with a quality alarm when all deterministic on-chain sources fail", async () => {
     const onChainConfigs = addSdaiOnChainRate();
-
+    const nowSec = nowSecs();
     const db = makeRatesDb();
     readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U" }),
-      ], nowSecs()),
+      "yield:supplemental-sources:v1:morpho": familyRow([
+        lendingCandidate("USDC", 3.5, "vault-usdc", 10_000_000, "protocol-api:morpho-vault:ethereum:0xusdc", "Morpho: USDC", nowSec),
+      ], nowSec),
     });
     offline();
 
@@ -1089,15 +885,19 @@ describe("syncYieldData", () => {
   });
 
   it("keeps the run healthy when deterministic on-chain reads fail but every affected coin has non-onchain coverage", async () => {
-    // Alternative coverage for an on-chain coin comes from its curated pool pin;
-    // the base-symbol fallback never runs for a coin with an on-chain rate config.
-    const poolMap = yieldPools.YIELD_POOL_MAP as Record<string, string>;
-    poolMap["100"] = "pool-sdai-1";
+    const nowSec = nowSecs();
     const onChainConfigs = addSdaiOnChainRate();
 
     const db = makeRatesDb();
-    mockHealthyRiskFreeRateCache();
-    mockSdaiYieldPool();
+    readCaches({
+      risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
+      [familyKey("morpho")]: morphoFamily(nowSec),
+      [familyKey("yearnKong")]: familyRow([], nowSec),
+      [familyKey("beefy")]: familyRow([], nowSec),
+      [familyKey("compoundV3")]: familyRow([], nowSec),
+      [familyKey("aaveV3")]: familyRow([], nowSec),
+    });
+    offline();
 
     const { result, metadata } = await syncWithMeta(db);
 
@@ -1112,7 +912,6 @@ describe("syncYieldData", () => {
     expect(metadata.sourceCoverage?.onChainAlternativeCoverageMissingIds).toEqual([]);
     expect(metadata.sourceCoverage?.onChainFailures).toEqual({ "no-chain-rpcs": 1 });
 
-    delete poolMap["100"];
     onChainConfigs.length = 0;
   });
 
@@ -1200,8 +999,8 @@ describe("syncYieldData", () => {
 
     readCaches({
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U" }),
+      "yield:supplemental-sources:v1:morpho": familyRow([
+        lendingCandidate("USDC", 3.5, "vault-usdc", 10_000_000, "protocol-api:morpho-vault:ethereum:0xusdc", "Morpho: USDC", nowSec),
       ], nowSec),
     });
     breakersOpen();
@@ -1245,9 +1044,6 @@ describe("syncYieldData", () => {
     expect(onChainRow?.exchange_rate_prev).toBe(1.0);
 
     const metadata = runMeta(result);
-    // B2: the legacy history's best source (`pool-sdai-native`) is not resolved in
-    // this run at all — a source that is absent is a fetch gap, not a switch, so
-    // the counter stays put and the winner records `previous-source-transiently-missing`.
     expect(metadata.sourceSwitches).toBe(0);
   });
 
@@ -1284,63 +1080,11 @@ describe("syncYieldData", () => {
 
     const onChainRow = published(db, "lusd-liquity", "onchain:lusd-liquity");
     expect(onChainRow).toBeDefined();
-    // The legacy history is still reused: the 30d mean blends the 8-day-old legacy
-    // 4.5% sample with the current read, which is what the normalized source key
-    // exists to preserve.
     expect(Number(onChainRow?.apy_30d)).toBeCloseTo((4.5 + Number(onChainRow?.current_apy)) / 2, 6);
-    // B11 gave this adapter `sourceObservedAt`, so the row is no longer
-    // `source-freshness-unknown`: it scores and, with no other candidate for the
-    // coin, it is published as the best row again.
     expect(onChainRow?.is_best).toBe(1);
     expect(onChainRow?.pharos_yield_score).toBeGreaterThan(0);
 
     const metadata = runMeta(result);
     expect(metadata.sourceSwitches).toBe(0);
-  });
-
-  it("retains both on-chain and curated rows when the native pool overlaps with ON_CHAIN_RATE_CONFIGS", async () => {
-    const nowSec = nowSecs();
-    const poolMap = yieldPools.YIELD_POOL_MAP as Record<string, string>;
-    const onChainConfigs = addSdaiOnChainRate();
-    poolMap["100"] = "pool-sdai-native";
-
-    const db = makeYieldHistoryDb([
-      onchainHistoryRow(nowSec, "onchain:100", 5),
-      makeYieldHistoryRow({
-        stablecoin_id: "100",
-        source_key: "pool-sdai-native",
-        recorded_at: nowSec - 7 * 86400 + 3600,
-        is_best: 1,
-        apy: 5.2,
-        source_tvl_usd: 1_000_000_000,
-        data_source: "defillama",
-        yield_source: "DSR",
-        yield_type: "nav-appreciation",
-      }),
-    ], { createDb: yieldMockD1 });
-
-    readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-      ], nowSec - 60),
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
-    });
-    breakersOpen();
-    const testChainRpcs = useEthereumRpcs();
-    mockSdaiRate();
-    await syncYieldData(db, undefined, testChainRpcs);
-
-    const onChainRow = published(db, "100", "onchain:100");
-    const curatedRow = findPublishedYieldRow(
-      db,
-      "100",
-      (row) => row.source_key === "pool-sdai-native" && row.data_source === "defillama",
-    );
-    expect(onChainRow).toBeDefined();
-    expect(curatedRow).toBeDefined();
-    expect(Number(onChainRow?.current_apy)).toBeGreaterThan(0);
-
-    delete poolMap["100"];
-    onChainConfigs.length = 0;
   });
 });

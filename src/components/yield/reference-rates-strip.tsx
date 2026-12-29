@@ -7,26 +7,21 @@ import {
   getYieldBenchmarkDisplayLabel,
   resolveYieldBenchmarkDisplayHealth,
 } from "@/lib/yield-benchmark";
-import { deriveDataHealth, isPublicWarning } from "@/lib/data-health";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { cn } from "@/lib/utils";
 import { formatPercent } from "@shared/lib/format";
-import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { PEG_CURRENCY_SYMBOLS } from "@shared/lib/peg-taxonomy";
 import { CurrencyFlag } from "@/components/yield/currency-flag";
 import type {
   YieldBenchmarkMeta,
   YieldBenchmarkRegistry,
   YieldSafetySnapshotMeta,
-  YieldSourceInputMeta,
 } from "@shared/types/yield";
 import { YIELD_BENCHMARK_KEY_VALUES } from "@shared/types/yield-vocabulary";
 
 interface ReferenceRatesStripProps {
   benchmarks?: YieldBenchmarkRegistry | null;
   fallbackBenchmark?: YieldBenchmarkMeta | null;
-  poolInputMeta?: YieldSourceInputMeta | null;
-  hasPoolRows?: boolean;
   safetySnapshot?: YieldSafetySnapshotMeta | null;
   /** Count of tracked /yield rows per currency, keyed by 3-char ISO code. */
   currencyCounts?: Record<string, number> | null;
@@ -88,45 +83,19 @@ function formatSpread(deltaBps: number): string {
   return `−${Math.round(Math.abs(deltaBps))} bps`;
 }
 
-function formatPoolInputAge(meta: YieldSourceInputMeta): string {
-  if (meta.ageSeconds != null) return `Pool input age ${Math.round(meta.ageSeconds / 60)}m`;
-  if (meta.fallbackMode) return `Pool input: ${meta.fallbackMode}`;
-  return "Pool input age unavailable";
-}
-
-function formatPoolInputMode(meta: YieldSourceInputMeta): string {
-  if (meta.mode === "dex-cache") return "DEX-sync cached DeFiLlama pools.";
-  if (meta.mode === "direct-fetch") return "Direct DeFiLlama pool fetch.";
-  return "DeFiLlama pool input unavailable.";
-}
-
 export function ReferenceRatesStrip({
   benchmarks,
   fallbackBenchmark,
-  poolInputMeta: input,
-  hasPoolRows = true,
   safetySnapshot,
   currencyCounts,
 }: ReferenceRatesStripProps) {
-  const poolInputMeta = hasPoolRows ? input : null;
   const entries = getBenchmarkEntries(benchmarks, fallbackBenchmark);
-  // Pool input ages from its original clock against the producer cadence; a null clock stays unavailable (ADR-42).
-  const poolHealthInput = poolInputMeta?.updatedAt != null && poolInputMeta.updatedAt > 0 ? {
-    label: "Pool input",
-    dataUpdatedAt: poolInputMeta.updatedAt * 1000,
-    staleTime: CRON_SCHEDULE_CADENCES.halfHourlyOffset.intervalSec * 1000,
-    hasData: true,
-  } : null;
-  const nowMs = useFreshnessBoundary([
-    ...(poolHealthInput ? [poolHealthInput] : []),
-    ...entries.map(getYieldBenchmarkDisplayHealthInput),
-  ]);
+  const nowMs = useFreshnessBoundary(entries.map(getYieldBenchmarkDisplayHealthInput));
   const rows = getBenchmarkRows(entries);
-  if (rows.length === 0 && !poolInputMeta && !safetySnapshot) return null;
+  if (rows.length === 0 && !safetySnapshot) return null;
 
   const safetyPct = safetySnapshot?.coverageRatio != null ? Math.round(safetySnapshot.coverageRatio * 100) : null;
-  const poolIsStale = poolHealthInput != null && isPublicWarning(deriveDataHealth(poolHealthInput, nowMs));
-  const hasFreshnessRow = !!poolInputMeta || !!safetySnapshot;
+  const hasFreshnessRow = !!safetySnapshot;
   // USD is the implicit baseline: every other currency's risk-free rate is
   // compared against it. If USD isn't in the registry, the spread column
   // shows em-dash for every row.
@@ -293,29 +262,6 @@ export function ReferenceRatesStrip({
         {hasFreshnessRow ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 px-4 py-2 text-2xs text-muted-foreground sm:px-5">
             <span className="pharos-label">Data freshness</span>
-            {poolInputMeta ? (
-              <>
-                <span aria-hidden="true" className="text-muted-foreground/40">
-                  ·
-                </span>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span
-                      tabIndex={0}
-                      className={cn(
-                        "pharos-focus-ring inline-flex min-h-6 items-center cursor-help rounded-sm",
-                        poolIsStale ? "text-state-warn-bright" : undefined,
-                      )}
-                    >
-                      {formatPoolInputAge(poolInputMeta)}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-[260px] text-xs">
-                    {formatPoolInputMode(poolInputMeta)}
-                  </TooltipContent>
-                </Tooltip>
-              </>
-            ) : null}
             {safetySnapshot ? (
               <>
                 <span aria-hidden="true" className="text-muted-foreground/40">

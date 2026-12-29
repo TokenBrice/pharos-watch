@@ -9,7 +9,6 @@ import type {
   YieldSafetyReason,
   YieldScoreQualification,
   YieldSourceConfidenceTier,
-  YieldSourceInputMeta,
   YieldSourceRisk,
 } from "@shared/types/yield";
 import type { YieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
@@ -22,7 +21,6 @@ import type { YieldHistorySnapshotRow } from "./history-repository";
 import type { ResolvedYield } from "../../lib/yield-types";
 
 export type { ResolvedYield, ResolvedYieldCandidate } from "../../lib/yield-types";
-export type { DlPool } from "../../lib/dl-yield-pools-cache";
 
 export type StablecoinSupplyMapState = "ok" | "missing" | "malformed" | "stale" | FreshnessTimestampReason;
 
@@ -177,9 +175,6 @@ export interface EvaluateYieldSourcesInput {
   /** Published supply seven days earlier; a coin is absent when the supply pipeline cannot compare the two dates. */
   stablecoinPrevWeekSupplyById: Map<string, number>;
   stablecoinSupplyMapState: StablecoinSupplyMapState;
-  dlPoolsMeta?: YieldSourceInputMeta;
-  /** Pool delivery can occur after the run starts. */
-  dlPoolsAssessedAt?: number;
 }
 
 export interface EvaluateYieldSourcesResult {

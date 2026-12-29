@@ -16,28 +16,28 @@ it("exports the exact global ($50M/$50K) and unverified ($10M/$10K) bounds", () 
   expect(UNVERIFIED_LARGE_POOL_MIN_VOLUME_USD).toBe(10_000);
 });
 
-describe.each(["yields-absent", "direct-only", "replay"] as const)("%s volume sanity guard", (mode) => {
+describe("volume sanity guard", () => {
   it("enforces the $50M / $50K global floor even for reserve-verified pools", () => {
-    expect(retainedPoolVolumeSanityRejection(50_000_000, 0, { mode, reserveVerified: true })).toBeNull();
-    expect(retainedPoolVolumeSanityRejection(50_000_000, null, { mode, reserveVerified: true })).toBeNull();
-    expect(retainedPoolVolumeSanityRejection(50_000_001, 49_999, { mode, reserveVerified: true })).toBe("large-pool-low-volume");
-    expect(retainedPoolVolumeSanityRejection(50_000_001, null, { mode, reserveVerified: true })).toBe("large-pool-low-volume");
-    expect(retainedPoolVolumeSanityRejection(50_000_001, 50_000, { mode, reserveVerified: true })).toBeNull();
+    expect(retainedPoolVolumeSanityRejection(50_000_000, 0, { reserveVerified: true })).toBeNull();
+    expect(retainedPoolVolumeSanityRejection(50_000_000, null, { reserveVerified: true })).toBeNull();
+    expect(retainedPoolVolumeSanityRejection(50_000_001, 49_999, { reserveVerified: true })).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(50_000_001, null, { reserveVerified: true })).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(50_000_001, 50_000, { reserveVerified: true })).toBeNull();
   });
 
   it("holds unverified pools >= $10M to >= $10K 24h volume and catches the phantom $90.4M DeDust PEPE-USDT pool", () => {
     // Phantom $90.4M DeDust PEPE-USDT reported with near-zero or missing volume
-    expect(retainedPoolVolumeSanityRejection(90_400_000, 0, { mode })).toBe("large-pool-low-volume");
-    expect(retainedPoolVolumeSanityRejection(90_400_000, null, { mode, reserveVerified: false })).toBe("large-pool-low-volume");
-    expect(retainedPoolVolumeSanityRejection(90_400_000, 120, { mode, reserveVerified: false })).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(90_400_000, 0)).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(90_400_000, null, { reserveVerified: false })).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(90_400_000, 120, { reserveVerified: false })).toBe("large-pool-low-volume");
 
     // $10M unverified boundary
-    expect(retainedPoolVolumeSanityRejection(9_999_999, 0, { mode, reserveVerified: false })).toBeNull();
-    expect(retainedPoolVolumeSanityRejection(10_000_000, null, { mode, reserveVerified: false })).toBe("large-pool-low-volume");
-    expect(retainedPoolVolumeSanityRejection(10_000_000, 9_999, { mode, reserveVerified: false })).toBe("large-pool-low-volume");
-    expect(retainedPoolVolumeSanityRejection(10_000_000, 10_000, { mode, reserveVerified: false })).toBeNull();
-    expect(retainedPoolVolumeSanityRejection(25_000_000, 10_000, { mode, reserveVerified: false })).toBeNull();
-    expect(retainedPoolVolumeSanityRejection(25_000_000, 9_999, { mode, reserveVerified: false })).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(9_999_999, 0, { reserveVerified: false })).toBeNull();
+    expect(retainedPoolVolumeSanityRejection(10_000_000, null, { reserveVerified: false })).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(10_000_000, 9_999, { reserveVerified: false })).toBe("large-pool-low-volume");
+    expect(retainedPoolVolumeSanityRejection(10_000_000, 10_000, { reserveVerified: false })).toBeNull();
+    expect(retainedPoolVolumeSanityRejection(25_000_000, 10_000, { reserveVerified: false })).toBeNull();
+    expect(retainedPoolVolumeSanityRejection(25_000_000, 9_999, { reserveVerified: false })).toBe("large-pool-low-volume");
   });
 
   it("produces 0 false positives across quiet reserve-verified pools in the $10M-$50M band", () => {
@@ -51,41 +51,26 @@ describe.each(["yields-absent", "direct-only", "replay"] as const)("%s volume sa
     ];
     for (const pool of legitimateQuietPools) {
       expect(
-        retainedPoolVolumeSanityRejection(pool.tvlUsd, pool.volume24hUsd, { mode, reserveVerified: true }),
+        retainedPoolVolumeSanityRejection(pool.tvlUsd, pool.volume24hUsd, { reserveVerified: true }),
         pool.label,
       ).toBeNull();
       expect(
-        retainedPoolVolumeSanityRejection(pool.tvlUsd, pool.volume24hUsd, { mode, reserveVerified: false }),
+        retainedPoolVolumeSanityRejection(pool.tvlUsd, pool.volume24hUsd, { reserveVerified: false }),
         `${pool.label} unverified`,
       ).toBe("large-pool-low-volume");
     }
   });
 
   it("still rejects extreme turnover ratios (>50x TVL) regardless of reserve verification", () => {
-    expect(retainedPoolVolumeSanityRejection(100_000, 5_000_001, { mode, reserveVerified: true })).toBe("volume-to-tvl-ratio");
-    expect(retainedPoolVolumeSanityRejection(100_000, 5_000_000, { mode, reserveVerified: true })).toBeNull();
+    expect(retainedPoolVolumeSanityRejection(100_000, 5_000_001, { reserveVerified: true })).toBe("volume-to-tvl-ratio");
+    expect(retainedPoolVolumeSanityRejection(100_000, 5_000_000, { reserveVerified: true })).toBeNull();
   });
 
   it("applies the updated floors in USD and raw-token preflights", () => {
-    expect(passesUsdVolumeSourcePreflight(12_000_000, 5_000, { mode })).toBe(false);
-    expect(passesUsdVolumeSourcePreflight(12_000_000, 5_000, { mode, reserveVerified: true })).toBe(true);
-    expect(passesRawTokenVolumeSourcePreflight(50_000_000, [0, 0], mode)).toBe(true);
-    expect(passesRawTokenVolumeSourcePreflight(50_000_001, [49_999, 0], mode)).toBe(false);
-    expect(passesRawTokenVolumeSourcePreflight(50_000_001, [50_000, 0], mode)).toBe(true);
+    expect(passesUsdVolumeSourcePreflight(12_000_000, 5_000)).toBe(false);
+    expect(passesUsdVolumeSourcePreflight(12_000_000, 5_000, { reserveVerified: true })).toBe(true);
+    expect(passesRawTokenVolumeSourcePreflight(50_000_000, [0, 0])).toBe(true);
+    expect(passesRawTokenVolumeSourcePreflight(50_000_001, [49_999, 0])).toBe(false);
+    expect(passesRawTokenVolumeSourcePreflight(50_000_001, [50_000, 0])).toBe(true);
   });
-});
-
-it("keeps live full mode and unscoped preflights on v7.75's strict >$100M threshold", () => {
-  for (const mode of ["full", undefined] as const) {
-    for (const reserveVerified of [true, false]) {
-      for (const tvl of [10_000_000, 50_000_001, 100_000_000]) {
-        expect(retainedPoolVolumeSanityRejection(tvl, null, { mode, reserveVerified })).toBeNull();
-        expect(passesUsdVolumeSourcePreflight(tvl, 0, { mode, reserveVerified })).toBe(true);
-        expect(passesRawTokenVolumeSourcePreflight(tvl, null, mode)).toBe(true);
-      }
-      expect(retainedPoolVolumeSanityRejection(100_000_001, 49_999, { mode, reserveVerified })).toBe("large-pool-low-volume");
-      expect(passesUsdVolumeSourcePreflight(100_000_001, 50_000, { mode, reserveVerified })).toBe(true);
-      expect(passesRawTokenVolumeSourcePreflight(100_000_001, [49_999], mode)).toBe(false);
-    }
-  }
 });

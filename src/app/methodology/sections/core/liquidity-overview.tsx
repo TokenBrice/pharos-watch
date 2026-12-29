@@ -15,12 +15,10 @@ export function LiquidityOverview() {
           supplies pool balances. A directional exit estimate also needs a verified pool model and current prices.
         </p>
         <p>
-          Liquidity v7.56 generalizes v7.51&apos;s exact Curve pool-address identification across all DeFiLlama Curve
-          pools, with fail-closed below-floor twin guards and a &lt;2h neutral outage hold while keeping DeFiLlama Yields
-          as the measurement authority. Each physical pool contributes once, even when Curve omits a twin&apos;s
-          valuation. TVL trends compare observations within the same measurement epoch so this cutover cannot appear as a
-          market move. Since v7.60 the two Curve pools reviewed by hand in v7.51 also resolve only through this general
-          identification.
+          Pharos measures Curve and Uniswap V3 and V4 pools directly. It combines those balances with
+          reports from other exchanges and independent discovery services. It excludes current and saved DefiLlama
+          Yields pools. TVL comparisons restart at this change so a difference in coverage cannot appear as a deposit
+          or withdrawal.
         </p>
         <p>
           Dead or explicitly blocked DEX slugs such as Bunni are excluded upstream from crawl intake, retained pools,
@@ -54,19 +52,23 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
-          Liquidity v7.75 checks a pool above $100M against its size when it was last read. It must show at least $50K
-          of trading in 24 hours, from a reading at most 72 hours old. Before, a remembered pool shrank as it aged, so
-          a fake one could pass once it fell below $100M. On NEAR, Ref Finance pools with three or more tokens are no
-          longer mistaken for drained pools of two tokens; the largest token pair counts, which can be less than the
-          whole pool. Score weights are unchanged.
+          A pool holding more than $50M needs at least $50K of trading in 24 hours. At $10M or more, a pool whose
+          reserves Pharos cannot independently verify needs at least $10K of trading. The reading must be at most 72
+          hours old. Pharos checks the last observed balance before reducing the weight of older pools.
+        </p>
+        <p>
+          The new sources do not separate trading fees from rewards. The base-yield share stays unavailable and the
+          durability calculation uses its existing neutral assumption of 50%. Score weights stay the same.
+        </p>
+        <p>
+          On NEAR, Ref Finance pools with three or more tokens count the largest token pair. This can understate the
+          value of the whole pool.
         </p>
         <p>
           Liquidity v7.74 reads the last 24 hours of Aero trading from the chain on all eight Aero chains. A reading
           counts only when the pool is enrolled in Aero&apos;s onchain record of trades and that record covers exactly 24
           hours up to the block read. Other pools have no onchain volume rather than zero. Aero estimates
           the start of the 24 hours by drawing a straight line across idle gaps, so rarely traded pools can read low.
-          DefiLlama&apos;s <code>aero-arc</code> name is grouped under Aero, although DefiLlama Yields listed no pools
-          under it at release. Pool sizes and score weights are unchanged.
         </p>
         <p>
           Liquidity v7.71 keeps the last measured exit of a pool for up to three hours when an hourly check does not
@@ -99,15 +101,6 @@ export function LiquidityOverview() {
           onboarded Elysium Aero depth is not read as a market move.
         </p>
         <p>
-          Liquidity v7.65 stops counting a concentrated pool twice when CoinGecko onchain discovery stages the same
-          pair and fee tier that DefiLlama already reports under an opaque pool ID. Admitted DefiLlama Uniswap v3 rows
-          index their exact fee tier for each coin they credit, so a staged canonical Uniswap v3 pool whose name carries
-          the same exact fee matches the one DefiLlama row of its pair and fee; a disagreeing, missing, or ambiguous known fee, or a
-          different verified pool address, rules a derived match out (a shared verified pool address still deduplicates). Forks and other protocols, including Uniswap v4 and Aero
-          Slipstream, keep the existing identity rules. This starts a new retained-TVL comparison epoch so removed duplicates are not read
-          as a market move.
-        </p>
-        <p>
           Liquidity v7.64 enables single-sided valuation on direct Aero basic stable pools using the exact Solidly
           stable-curve marginal price (<code>(3x&sup2;y + y&sup3;) / (x&sup3; + 3xy&sup2;)</code> on max-scaled
           decimal-adjusted reserves) whenever both reserves are positive and one side is independently priced, without
@@ -137,8 +130,7 @@ export function LiquidityOverview() {
         </p>
         <p>
           Liquidity v7.59 quarantines a malformed Curve or Horizon row without discarding the rest of its response.
-          While a chain&apos;s Curve census is incomplete, no pool there is matched by coin-set fingerprint. Organic
-          fraction uses any positive total APY. A measured quote at exactly 200 bps execution cost now passes the
+          A measured quote at exactly 200 bps execution cost now passes the
           cost bound, decided in fixed point.
         </p>
         <p>

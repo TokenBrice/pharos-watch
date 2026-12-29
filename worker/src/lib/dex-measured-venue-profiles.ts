@@ -39,7 +39,7 @@ export interface DexMeasuredVenueProfile {
    */
   readonly retainable: boolean;
   readonly retainedPoolType?: string;
-  readonly retainedSource?: "dl" | "direct_api";
+  readonly retainedSource?: "direct_api";
   /** Whether `route-telemetry.ts` falls back to this profile from protocol/poolType when no target is attached. */
   readonly telemetryFallback: boolean;
   readonly scoringLookupMode?: DexMeasuredScoringLookupMode;
@@ -56,7 +56,7 @@ const DEX_MEASURED_VENUE_PROFILES: readonly DexMeasuredVenueProfile[] = [
     routedForEnrichment: true,
     retainable: true,
     retainedPoolType: "uniswap-v3-measured-retained",
-    retainedSource: "dl",
+    retainedSource: "direct_api",
     telemetryFallback: true,
   },
   {
@@ -138,7 +138,7 @@ const DEX_MEASURED_VENUE_PROFILES: readonly DexMeasuredVenueProfile[] = [
     routedForEnrichment: false,
     retainable: true,
     retainedPoolType: "curve-stableswap-ng-measured-retained",
-    retainedSource: "dl",
+    retainedSource: "direct_api",
     telemetryFallback: false,
   },
 ] as const;
@@ -185,10 +185,10 @@ export function resolveDirectPricingVenueProfile(source: DexApiPool["source"]): 
 
 export function resolveRetainableVenueProfile(
   adapterProfileId: string,
-): (DexMeasuredVenueProfile & { retainedPoolType: string; retainedSource: "dl" | "direct_api" }) | null {
+): (DexMeasuredVenueProfile & { retainedPoolType: string; retainedSource: "direct_api" }) | null {
   const profile = DEX_MEASURED_VENUE_PROFILE_BY_ID.get(adapterProfileId);
   if (!profile || !profile.retainable || !profile.retainedPoolType || !profile.retainedSource) return null;
-  return profile as DexMeasuredVenueProfile & { retainedPoolType: string; retainedSource: "dl" | "direct_api" };
+  return profile as DexMeasuredVenueProfile & { retainedPoolType: string; retainedSource: "direct_api" };
 }
 
 export function resolveScoringDirectTargetProfile(

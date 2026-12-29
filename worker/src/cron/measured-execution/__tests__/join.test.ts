@@ -143,7 +143,7 @@ describe("measured execution join activation", () => {it("keeps identity-mismatc
         observationHistory: makeObservationHistory(profiles[index]!, {completeProducerCycleCount: 3, successfulObservationCount: 3, latestOperationalFailureAt: 1_060,}),}),]));
     const evidence = {quoteGenerationId: "latest-operational-failure", targetGenerationId: "latest-target-generation", publishedAt: 1_120, byTargetId,};
     const retained = buildDexMeasuredExecutionRetainedRoutePools({poolsByStablecoin: new Map([["usdt-tether", []]]), evidence, nowSec: 1_060 + 3_600,});
-    expect(retained.get("usdt-tether")).toEqual([expect.objectContaining({poolId: `ethereum:${CURVE_3POOL_STABLESWAP_POLICY.poolAddress}`, poolType: "curve-stableswap-measured-retained", source: "dl",
+    expect(retained.get("usdt-tether")).toEqual([expect.objectContaining({poolId: `ethereum:${CURVE_3POOL_STABLESWAP_POLICY.poolAddress}`, poolType: "curve-stableswap-measured-retained", source: "direct_api",
         extra: expect.objectContaining({measuredExecutionTargets: expect.arrayContaining(targets), measuredExecutions: expect.arrayContaining([expect.objectContaining({ targetId: targets[0]!.targetId }),
             expect.objectContaining({ targetId: targets[1]!.targetId }),]),}),}),]);
     expect(retained.get("usdt-tether")?.[0]?.extra?.measuredExecutionProfiles).toBeUndefined();
@@ -204,7 +204,7 @@ describe("measured execution join activation", () => {it("keeps identity-mismatc
       expect(joinDexMeasuredExecutionEvidence({poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]), evidence, nowSec, rejectsQuotedTarget,})).toMatchObject({ measuredCount: 0, gatedCount: 1 });
       expect(pool.extra?.measuredExecutionDiagnostic?.detail).toBe("reference-market-closed-valuation-unavailable");
       return;}
-    expect(retained.get(measuredTarget.stablecoinId)).toEqual([expect.objectContaining({poolId: measuredTarget.poolId, project: "uniswap-v3", source: "dl", extra: expect.objectContaining({
+    expect(retained.get(measuredTarget.stablecoinId)).toEqual([expect.objectContaining({poolId: measuredTarget.poolId, project: "uniswap-v3", source: "direct_api", extra: expect.objectContaining({
           measuredExecutionPhysicalPoolId: measuredTarget.poolId, measuredExecution: expect.objectContaining({targetId: measuredTarget.targetId,
             observationHistory: expect.objectContaining({ successfulObservationCount: 2 }),}),}),}),]);});
   it("does not retain an immature, stale, or still-current measured route", () => {const { measuredTarget, profile } = makeV3LkgRoute([[1_000, 999]]);
@@ -362,7 +362,7 @@ describe("measured execution join AMM invariants", () => {it("keeps an independe
     const retainedEvidence = {quoteGenerationId: "latest-operational-failure", targetGenerationId: "latest-target-generation", publishedAt: 1_090, byTargetId: new Map([[measuredTarget.targetId, {...quote(3, 3),
           resolution: "last-known-good" as const, latestFailureReason: "factory-code-unavailable",},]]),};
     const retained = retainedRoutes(measuredTarget, retainedEvidence, 1_090);
-    expect(retained.get(measuredTarget.stablecoinId)?.[0]).toMatchObject({poolId: measuredTarget.poolId, poolType: "curve-stableswap-ng-measured-retained", source: "dl", extra: {measuredExecution: {
+    expect(retained.get(measuredTarget.stablecoinId)?.[0]).toMatchObject({poolId: measuredTarget.poolId, poolType: "curve-stableswap-ng-measured-retained", source: "direct_api", extra: {measuredExecution: {
           adapterProfileId: CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID, observationHistory: {completeProducerCycleCount: 3, successfulObservationCount: 3,},},},});
     retainedEvidence.byTargetId.set(measuredTarget.targetId, {...quote(3, 2), resolution: "last-known-good", latestFailureReason: "factory-code-unavailable",});
     expect(retainedRoutes(measuredTarget, retainedEvidence, 1_090).size).toBe(0);});

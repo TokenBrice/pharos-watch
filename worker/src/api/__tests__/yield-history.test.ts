@@ -21,8 +21,6 @@ import { createMockD1Preset, findD1HistoryEntry } from "@shared/test-utils/mock-
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleYieldHistory } from "../yield-history";
 import { YIELD_HISTORY_OWNERSHIP_HANDOFFS } from "../../lib/yield-history-ownership-handoffs";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { AUTO_LENDING_POOL_MAP } from "../../lib/yield-config/yield-config-lending-protocols";
 import { DIRECT_PROTOCOL_API_STRATEGIES, ON_CHAIN_RATE_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { YieldHistoryResponseSchema, type YieldHistoryResponse } from "@shared/types/yield";
 import {
@@ -76,7 +74,6 @@ function makeYieldHistoryRow(overrides: Partial<YieldHistoryRow> = {}): YieldHis
 }
 
 const rankingsCacheRows = (rows: Record<string, unknown>[]) => ({ match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows });
-const autoLendingPoolsById: Readonly<Partial<Record<string, string>>> = AUTO_LENDING_POOL_MAP;
 const usdtYieldHistory = (db: D1Database) => handleYieldHistory(db, new URL("https://x/api/yield-history?stablecoin=usdt-tether"));
 const getYieldHistory = async (db: D1Database, query = "stablecoin=usdt-tether") =>
   readJsonResponse<YieldHistoryResponse>(await handleYieldHistory(db, new URL(`https://x/api/yield-history?${query}`)), 200);
@@ -380,13 +377,60 @@ describe("handleYieldHistory", () => {
     }
   });
 
+  it("keeps the child key and link on parent history across the steakUSDG migration", async () => {
+    const prefix = "linked-variant:steakusdg-steakhouse:";
+    const keys = [prefix + "32f586b4-5358-5aa2-88ee-c842139e7023", prefix + "onchain:steakusdg-steakhouse"];
+    const db = historyDb(keys.map((source_key, i) => makeYieldHistoryRow({
+      stablecoin_id: "usdg-paxos", source_key, data_source: i ? "onchain" : "defillama",
+      yield_source: "steakUSDG", recorded_at: 1_798_500_000 + i * 7200,
+    })));
+    const body = await getYieldHistory(db, "stablecoin=usdg-paxos");
+    expect(body.history.map((point) => point.sourceKey)).toEqual(keys);
+    for (const point of body.history) {
+      expect(point.sourceSwitch).toBe(false);
+      expect(point.yieldSourceUrl).toContain("app.morpho.org/robinhood-chain/vault/");
+    }
+  });
+
+  it("keeps historical defillama rows readable and avoids false source switches across retired UUID-to-onchain transitions", async () => {
+    const ustbLegacyPool = "1910847a-f8b5-40ce-a1ab-1dafdded5fbb";
+    const db = historyDb([
+      makeYieldHistoryRow({
+        stablecoin_id: "ustb-superstate",
+        source_key: ustbLegacyPool,
+        data_source: "defillama",
+        yield_source: "Superstate USTB",
+        yield_type: "nav-appreciation",
+        recorded_at: 1_798_500_000,
+      }),
+      makeYieldHistoryRow({
+        stablecoin_id: "ustb-superstate",
+        source_key: "onchain:ustb-superstate",
+        data_source: "onchain",
+        yield_source: "Superstate USTB",
+        yield_type: "nav-appreciation",
+        recorded_at: 1_798_507_200,
+      }),
+    ]);
+    const body = await getYieldHistory(db, "stablecoin=ustb-superstate");
+    expect(body.history).toHaveLength(2);
+    expect(body.history[0]).toMatchObject({
+      sourceKey: ustbLegacyPool,
+      dataSource: "defillama",
+      sourceSwitch: false,
+    });
+    expect(body.history[1]).toMatchObject({
+      sourceKey: "onchain:ustb-superstate",
+      dataSource: "onchain",
+      sourceSwitch: false,
+    });
+  });
+
   it("never anchors an ownership handoff to the same stablecoin's active source key", () => {
     for (const [stablecoinId, sourceKeys] of Object.entries(YIELD_HISTORY_OWNERSHIP_HANDOFFS)) {
       const activeKeys = new Set([
-        YIELD_POOL_MAP[stablecoinId],
         ON_CHAIN_RATE_CONFIGS.some((config) => config.stablecoinId === stablecoinId) ? `onchain:${stablecoinId}` : undefined,
         DIRECT_PROTOCOL_API_STRATEGIES[stablecoinId]?.sourceKey,
-        autoLendingPoolsById[stablecoinId],
       ].filter((sourceKey): sourceKey is string => typeof sourceKey === "string"));
       for (const sourceKey of sourceKeys) expect(activeKeys.has(sourceKey), `${stablecoinId}:${sourceKey}`).toBe(false);
     }

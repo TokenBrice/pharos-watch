@@ -21,7 +21,6 @@ import {
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { meetsYieldSafetyFloor } from "../../lib/yield-config/policy";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import {
   getComparisonAnchorStaleThresholdMs,
   SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
@@ -106,7 +105,6 @@ export const ENOSYS_SP_CONFIG: LiquityV2SpSourceConfig = {
 };
 
 const SCRVUSD_VAULT = "0x0655977FEb2f289A4aB78af67BAB0d17aAb84367";
-const SCRVUSD_SOURCE_POOL = "5fd328af-4203-471b-bd16-1705c726d926";
 const SCRVUSD_TOTAL_ASSETS_SELECTOR = "0x01e1d114";
 const SCRVUSD_PROFIT_UNLOCKING_RATE_SELECTOR = "0x5141eebb";
 const SCRVUSD_FULL_PROFIT_UNLOCK_DATE_SELECTOR = "0x2d632692";
@@ -434,7 +432,7 @@ export async function fetchCurveScrvusdCurrentRateSource(
       currentApy,
       apyBase: currentApy,
       apyReward: null,
-      sourcePool: SCRVUSD_SOURCE_POOL,
+      sourcePool: SCRVUSD_VAULT,
       sourceTvlUsd,
       dataSource: "onchain",
       exchangeRate: null,
@@ -669,7 +667,7 @@ export async function fetchLidoEarnUsdSource(
     rate,
     previousRate,
     sourceObservedAt: reportTimestamp,
-    nativePoolId: YIELD_POOL_MAP[id] ?? null,
+    nativePoolId: null,
     sourceTvlUsd,
   });
   if (!source) return null;
@@ -790,7 +788,7 @@ export async function fetchIdleCdoFalconxSource(
     rate,
     previousRate,
     sourceObservedAt: settledAt,
-    nativePoolId: YIELD_POOL_MAP[id] ?? null,
+    nativePoolId: null,
     sourceTvlUsd,
   });
   if (!source) return null;

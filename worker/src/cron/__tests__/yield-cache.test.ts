@@ -11,17 +11,8 @@ import {
   parseDeterministicOnChainHealthState,
   type DeterministicOnChainHealthState,
 } from "../yield-sync/cache";
-import {
-  buildDlStablecoinPoolsCache,
-  createYieldRelevantDlPoolPredicate,
-  parseDlStablecoinPoolsCache,
-} from "../../lib/dl-yield-pools-cache";
 import { buildNextDeterministicOnChainHealthState as nextHealthState } from "../yield-sync/state";
 import { resolvedYield } from "./yield-evaluation.test-support";
-import { makeDlYieldPool } from "./yield-resolve.test-support";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { getSupplementalFamilyStaleThresholdSec } from "../../lib/yield-config/family-registry";
 
 describe("parseRiskFreeRateCache", () => {
@@ -111,42 +102,6 @@ describe("parseRiskFreeRatesCache", () => {
     expect(result?.USD.rate).toBe(3.75);
     expect(result?.USD.source).toBe("legacy-scalar");
     expect(result?.EUR).toBeNull();
-  });
-});
-
-describe("parseDlStablecoinPoolsCache", () => {
-  const nowSec = 1710500000;
-  const steak = YIELD_POOL_MAP["steakusdg-steakhouse"]!;
-
-  it("parses structured payload with data array", () => {
-    const pools = [makeDlYieldPool({ pool: "abc", project: "sdai", tvlUsd: 1e8 })];
-    const raw = buildDlStablecoinPoolsCache(pools, nowSec - 1800);
-    const result = parseDlStablecoinPoolsCache(raw, nowSec);
-    expect(result?.pools).toHaveLength(1);
-    expect(result?.meta.ageSeconds).toBe(1800);
-  });
-
-  it("returns null for legacy arrays and malformed or non-object JSON", () => {
-    expect(parseDlStablecoinPoolsCache(JSON.stringify([makeDlYieldPool({ pool: "abc", project: "sdai", tvlUsd: 1e8 })]), nowSec)).toBeNull();
-    expect(parseDlStablecoinPoolsCache("{bad", nowSec)).toBeNull();
-    expect(parseDlStablecoinPoolsCache('"just a string"', nowSec)).toBeNull();
-  });
-
-  it("drops malformed cached DL rows while keeping valid rows", () => {
-    const valid = makeDlYieldPool({ pool: "valid", apyBase: 4, apyReward: 1 });
-    const baseOnly = makeDlYieldPool({ pool: steak.toUpperCase(), apy: 403.8, apyBase: 3.8, apyReward: 400 });
-    const parse = (...rows: typeof valid[]) => parseDlStablecoinPoolsCache(
-      buildDlStablecoinPoolsCache([makeDlYieldPool({ pool: "bad-apy", apy: NaN }), valid, baseOnly, ...rows], nowSec), nowSec);
-    const conflict = parse(...[400, null].map(apyBase => makeDlYieldPool({ pool: steak, apy: 7, apyBase })));
-    expect(conflict).toMatchObject({ pools: [valid], rejectedPoolIds: ["bad-apy", steak], envelopeRejectedCount: 2 });
-    const result = parse({ ...baseOnly, pool: steak });
-    expect(result?.pools.map(({ pool, apy, apyBase, apyReward }) => [pool, apy, apyBase, apyReward])).toEqual([["valid", 5, 4, 1], [steak, 3.8, 3.8, null]]);
-    expect(result?.meta.poolCount).toBe(2);
-  });
-
-  it.each([nowSec + 1, null, undefined, "bad"])("rejects structured DL cache payloads with batch clock %s", (updatedAt) => {
-    const raw = JSON.stringify({ updatedAt, data: [makeDlYieldPool()] });
-    expect(parseDlStablecoinPoolsCache(raw, nowSec)).toBeNull();
   });
 });
 
@@ -497,32 +452,5 @@ describe("buildNextDeterministicOnChainHealthState", () => {
       baseParams({ previous, allDeterministicFailed: false, onChainRatesResolved: 0 }),
     );
     expect(result).toEqual({ ...DEFAULT, lastAttemptedAt: START });
-  });
-});
-
-describe("isYieldRelevantDlPool", () => {
-  const isYieldRelevantDlPool: ReturnType<typeof createYieldRelevantDlPoolPredicate> = (pool) =>
-    createYieldRelevantDlPoolPredicate()(pool);
-  // A decoy outside YIELD_VARIANT_MAP: only the pool-id branches can retain these rows.
-  const nonVariantSymbol = "untracked-pool";
-
-  it.each([
-    ["retains stablecoin single-exposure pools", true, "pool-usdc", "USDC", true, "single", undefined],
-    ["retains configured YIELD_POOL_MAP pool ids even when DeFiLlama marks them non-stablecoin", true, Object.values(YIELD_POOL_MAP)[0].toUpperCase(), nonVariantSymbol, false, "single", undefined],
-    ["retains exact curated EXPLICIT_YIELD_SOURCE_POOL_MAP pool ids even when DeFiLlama marks them non-stablecoin", true, Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat()[0].poolId, nonVariantSymbol, false, "single", undefined],
-    ["retains YIELD_VARIANT_MAP wrapper symbols on an unknown pool id", true, "variant-only-pool", Object.values(YIELD_VARIANT_MAP)[0].variantSymbol, false, "single", undefined],
-    ["filters unrelated non-stablecoin pools", false, "random-wrapper", "sETH", false, "single", undefined],
-    ["filters multi-exposure pools even if stablecoin", false, "lp-usdc-usdt", "USDC-USDT", true, "multi", undefined],
-    ["retains multi-exposure pools for terminal-held projects so reopen advisories see them", true, "truefi-lp", "USDC-USDT", true, "multi", "truefi"],
-  ] as const)("%s", (_title, expected, pool, symbol, stablecoin, exposure, project) => {
-    expect(
-      isYieldRelevantDlPool({
-        pool,
-        symbol,
-        stablecoin,
-        exposure,
-        project,
-      }),
-    ).toBe(expected);
   });
 });

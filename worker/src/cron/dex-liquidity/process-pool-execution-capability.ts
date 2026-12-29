@@ -146,9 +146,8 @@ export function applyRegisteredExecutionTargetOutput(
  * Curve pool whose complete per-coin capture survived shaping. Returns null
  * whenever any identity, balance, or tracked-token requirement fails.
  */
-const ACTIVE_CURVE_CRYPTOSWAP_MAX_TVL_RELATIVE_DRIFT = 0.005;
 
-export function verifyCurveExecutionCoins(input: {
+function verifyCurveExecutionCoins(input: {
   executionCoins: readonly { address: string; symbol: string; decimals: number }[] | null | undefined;
   policyTokens: readonly { address: string; symbol: string; decimals: number; trackedAssetId?: string }[];
   chain?: string;
@@ -620,71 +619,6 @@ export function buildCurveStableSwapNgMeasuredExecutionTarget(input: {
   }, { tokenIn: input.stablecoinPriceById, tokenOut: input.stablecoinPriceById });
 }
 
-/**
- * Resolve an otherwise ambiguous Curve coin-set join only when the two source
- * snapshots identify exactly one physical pool by TVL and that address is
- * already in the reviewed active CryptoSwap cohort.
- */
-export function uniqueCandidateByTvl(
-  candidates: readonly CurvePoolEntry[],
-  retainedTvlUsd: number,
-  maxRelativeDrift = ACTIVE_CURVE_CRYPTOSWAP_MAX_TVL_RELATIVE_DRIFT,
-): CurvePoolEntry | null {
-  if (!Number.isFinite(retainedTvlUsd) || retainedTvlUsd <= 0) return null;
-  const matching = candidates.filter(
-    (candidate) =>
-      Number.isFinite(candidate.tvl) &&
-      candidate.tvl > 0 &&
-      Math.abs(candidate.tvl / retainedTvlUsd - 1) <= maxRelativeDrift,
-  );
-  return matching.length === 1 ? matching[0]! : null;
-}
-/** A coin-set fingerprint proves no physical pool on a chain whose Curve census lost a row. */
-export function isCurveFingerprintCensusIncomplete(
-  context: Pick<PoolProcessingContext, "curveIncompleteCensusChains">,
-  chainNorm: string,
-): boolean {
-  return context.curveIncompleteCensusChains?.has(canonicalExitRouteChain(chainNorm)) === true;
-}
-export function resolveActiveCurveCryptoSwapCandidateByTvl(
-  candidates: readonly CurvePoolEntry[],
-  retainedTvlUsd: number,
-  chain: string,
-): CurvePoolEntry | null {
-  const candidate = uniqueCandidateByTvl(candidates, retainedTvlUsd);
-  if (!candidate) return null;
-  if (!candidate.poolAddress || !isCryptoSwap(candidate.registryId) || candidate.isMetaPool || candidate.apiIsBroken) {
-    return null;
-  }
-  const policy = getCurveCryptoSwapReviewedPolicy(chain, candidate.poolAddress);
-  return policy ? candidate : null;
-}
-
-/**
- * Resolve a Curve coin-set join that failed closed because two physical pools
- * share the same coins. The retained DeFiLlama TVL identifies exactly one of
- * them, and only a plain StableSwap pool is admitted: CryptoSwap and metapool
- * candidates keep the unresolved join rather than crossing into a family this
- * execution capability cannot model. The drift tolerance is the one the
- * CryptoSwap join already uses.
- */
-export function resolveCurveStableswapCandidateByTvl(
-  candidates: readonly CurvePoolEntry[],
-  retainedTvlUsd: number,
-): CurvePoolEntry | null {
-  const candidate = uniqueCandidateByTvl(candidates, retainedTvlUsd);
-  if (!candidate) return null;
-  if (
-    candidate.apiIsBroken ||
-    candidate.isMetaPool ||
-    isCryptoSwap(candidate.registryId) ||
-    !candidate.executionCoins
-  ) {
-    return null;
-  }
-  return candidate;
-}
-
 export function buildPoolExecutionCapability(
   context: PoolProcessingContext,
   identity: ResolvedPoolIdentity,
@@ -699,28 +633,10 @@ export function buildPoolExecutionCapability(
     rawContribTvl,
     resolvedPoolType,
   } = enrichment;
-  const curveStableswapExecutionMatch =
-    protocol === "curve" &&
-    !curveAddressMatch &&
-    identity.fpCurveKey != null &&
-    !isCurveFingerprintCensusIncomplete(context, chainNorm)
-      ? resolveCurveStableswapCandidateByTvl(
-          (context.curvePoolCandidatesByFingerprint.get(identity.fpCurveKey) ?? []).filter(
-            (candidate) =>
-              !candidate.poolAddress ||
-              !context.claimedExactCurveAddresses?.has(
-                canonicalExitRouteAssetKey(chainNorm, candidate.poolAddress),
-              ),
-          ),
-          pool.tvlUsd,
-        )
-      : null;
   const curveExecutionCapability =
     protocol === "curve"
       ? buildCurveStableswapExecutionCapability(
-          curveAddressMatch
-            ? curveData
-            : (curveStableswapExecutionMatch ?? undefined),
+          curveAddressMatch ? curveData : undefined,
           chainNorm,
           stablecoinId,
           context.chainAddressToId,
