@@ -20,7 +20,8 @@ import {
   type EvmBlockHeader,
 } from "../../lib/evm-rpc";
 import type { CurveGetDyQuoteFailure } from "./curve-get-dy-quote-engine";
-import { canonicalEvmAddress, canonicalEvmHash } from "./evm-codecs";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { canonicalEvmHash } from "../../lib/evm-abi-codec";
 import {
   CURVE_FAMILY_NG_FACTORY_ABI,
   checkCurvePinnedBlockFreshness,

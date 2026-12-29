@@ -6,7 +6,7 @@ import { USER_AGENT } from "../../lib/constants";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { JPMORGAN_JLTXX_PUBLISHER_URL, parseJpmorganNav } from "../reserve-adapters/jpmorgan-nav";
 import { computeApyFromRate, isDeterministicApyWithinSanityBounds } from "../yield-helpers";
-import { fetchProtocolJson, getFiniteNumber, OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS } from "./sources-rpc";
+import { fetchProtocolJson, getFiniteNumber, OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS } from "./optional-source-runtime";
 import type { ResolvedYield } from "./types";
 
 export async function fetchJpmorganJltxxSource(

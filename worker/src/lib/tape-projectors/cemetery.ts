@@ -13,7 +13,8 @@
 import { CEMETERY_ENTRIES, type CemeteryEntry } from "@shared/lib/cemetery-merged";
 import { formatCompactUsdShortLowerK } from "@shared/lib/format";
 
-import { buildTapeEventId, parseDateStringToEpochSec, truncateSummary } from "../tape-event-helpers";
+import { parseDateStringToEpochSec, truncateSummary } from "../tape-event-helpers";
+import { makeTapeEvent } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import { projectStaticCatalogEntries, type ProjectorOptions, type ProjectorResult } from "./types";
 
@@ -23,10 +24,6 @@ interface DatedCemeteryEntry {
 }
 
 function buildEvent({ entry, tsSec }: DatedCemeteryEntry): TapeEventInsert {
-  const tsMs = tsSec * 1000;
-  const transition = "opened";
-  const type = "cemetery.entry.added";
-
   const peakLabel = entry.peakMcap != null && entry.peakMcap > 0
     ? formatCompactUsdShortLowerK(entry.peakMcap)
     : null;
@@ -36,22 +33,13 @@ function buildEvent({ entry, tsSec }: DatedCemeteryEntry): TapeEventInsert {
   const summaryBase = entry.epitaph?.trim() || entry.causeOfDeath;
   const summary = truncateSummary(summaryBase);
 
-  return {
-    eventId: buildTapeEventId({
-      tsMs,
-      type,
-      sourceTable: "cemetery",
-      sourceRowId: entry.id,
-      transition,
-    }),
-    type,
+  return makeTapeEvent({
+    type: "cemetery.entry.added",
     severity: "notice",
-    ts: tsMs,
-    endsAt: null,
+    ts: tsSec * 1000,
     coinId: entry.id,
     issuerId: null,
     pegCurrency: entry.pegCurrency,
-    chain: null,
     title,
     summary,
     payload: {
@@ -65,10 +53,9 @@ function buildEvent({ entry, tsSec }: DatedCemeteryEntry): TapeEventInsert {
     },
     sourceTable: "cemetery",
     sourceRowId: entry.id,
-    transition,
+    transition: "opened",
     sourceUrl: "/cemetery/",
-    methodologyVersion: null,
-  };
+  });
 }
 
 export async function projectCemeteryEntries(

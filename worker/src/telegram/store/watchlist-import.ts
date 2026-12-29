@@ -1,5 +1,5 @@
-import { isDewsAlertBand } from "@shared/lib/classification/risk";
-import { TELEGRAM_ALERT_TYPES, isDepegStepValue, isTelegramSafetyMode } from "@shared/lib/telegram-alert-vocabulary";
+import { directFromRow } from "./direct-row";
+import { isDepegStepValue, TELEGRAM_ALERT_TYPES } from "@shared/lib/telegram-alert-vocabulary";
 import { D1_BATCH_SIZE } from "../../lib/constants";
 import { buildInClause, D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
@@ -28,27 +28,6 @@ type PortableSnapshotRow = { preference_generation: number } & (
   | (PresetSubscriptionRow & { row_kind: "preset" })
   | { row_kind: null }
 );
-
-function directFromRow(row: PortableSubscriptionRow): WatchlistDirectState {
-  return {
-    stablecoinId: row.stablecoin_id,
-    alertDews: Boolean(row.alert_dews),
-    alertDepeg: Boolean(row.alert_depeg),
-    alertSafety: Boolean(row.alert_safety),
-    alertLaunch: Boolean(row.alert_launch),
-    alertReserve: Boolean(row.alert_reserve),
-    alertFreeze: Boolean(row.alert_freeze),
-    overrideDews: Boolean(row.alert_dews_override),
-    overrideDepeg: Boolean(row.alert_depeg_override),
-    overrideSafety: Boolean(row.alert_safety_override),
-    overrideLaunch: Boolean(row.alert_launch_override),
-    overrideReserve: Boolean(row.alert_reserve_override),
-    overrideFreeze: Boolean(row.alert_freeze_override),
-    dewsMinBand: row.dews_min_band != null && isDewsAlertBand(row.dews_min_band) ? row.dews_min_band : null,
-    safetyMode: isTelegramSafetyMode(row.safety_mode) ? row.safety_mode : null,
-    depegWorseningBpsStep: isDepegStepValue(row.depeg_worsening_bps_step) ? row.depeg_worsening_bps_step : null,
-  };
-}
 
 function presetFromRow(row: PresetSubscriptionRow): WatchlistPresetState {
   return {

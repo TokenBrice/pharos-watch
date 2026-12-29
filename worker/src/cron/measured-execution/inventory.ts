@@ -22,6 +22,7 @@ import { logWorkerEvent } from "../../lib/structured-log";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { matchesExecutionToken } from "../../lib/price-execution-sources";
+import { resolveDirectPricingVenueProfile } from "../../lib/dex-measured-venue-profiles";
 import {
   AERO_PRICING_PROFILE,
   getAeroPricingDeployment,
@@ -59,20 +60,15 @@ const PRICING_ONLY_MAX_OUTPUT_VALUE_RATIO = 2.0;
 const PRICING_QUOTE_IDS: ReadonlySet<string> = new Set(["usdc-circle", "usdt-tether"]);
 
 function isSupportedDirectPricingVenue(source: DexApiPool["source"], chain: string): boolean {
-  if (source === "pancakeswap") {
-    return isPricingProbeQuoterDeployment("pancakeswap", chain, "pancakeswap-v3-quoter-v2", true) &&
-      getDexMeasuredExecutionDeployment("pancakeswap-v3-quoter-v2", chain) != null;
+  const venue = resolveDirectPricingVenueProfile(source);
+  if (!venue) return false;
+  if (
+    venue.requirePricingProbeDeployment &&
+    !isPricingProbeQuoterDeployment(source, chain, venue.adapterProfileId, true)
+  ) {
+    return false;
   }
-  if (source === "aerodrome-slipstream") {
-    return getDexMeasuredExecutionDeployment("aerodrome-slipstream-quoter-v2", chain) != null;
-  }
-  if (source === "aero-slipstream") {
-    return getDexMeasuredExecutionDeployment("aero-slipstream-metaquoter", chain) != null;
-  }
-  if (source === "uniswap-v3-shadow") {
-    return getDexMeasuredExecutionDeployment("uniswap-v3-quoter-v2", chain) != null;
-  }
-  return false;
+  return getDexMeasuredExecutionDeployment(venue.adapterProfileId, chain) != null;
 }
 
 /**

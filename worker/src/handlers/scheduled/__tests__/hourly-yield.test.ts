@@ -17,7 +17,7 @@ vi.mock("../../../cron/sync-yield-supplemental", () => ({
 }));
 
 import { HOURLY_TBILL_MIN_REGISTRY_AGE_SEC } from "../hourly-yield";
-import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../../cron/yield-sync/family-registry";
+import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../../lib/yield-config/family-registry";
 import { runHourlyYieldSlot } from "../hourly-yield";
 import { runYieldSupplementalSlot } from "../yield-supplemental";
 

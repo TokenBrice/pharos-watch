@@ -5,7 +5,7 @@ import type { YieldBenchmarkKey } from "@shared/types/yield";
 import type { Env } from "../../lib/env";
 import { throwIfAborted } from "../../lib/abort";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
-import { NO_MARKET_EVIDENCE, NO_REJECTED_MARKET_EVIDENCE, buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
+import { NO_MARKET_EVIDENCE, NO_REJECTED_MARKET_EVIDENCE, buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
 import { isBenchmarkRecordNearingBound, type BenchmarkFetchResult, type BenchmarkProviderAttemptDiagnostic } from "./shared";
 import { BENCHMARK_FETCH_DESCRIPTORS, type BenchmarkResolutionPolicy } from "./providers";
 

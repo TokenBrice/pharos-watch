@@ -23,15 +23,6 @@ import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../lib/abort"
 import { getCache, setCache } from "../lib/db-cache";
 import { createD1CostTracker } from "../lib/d1-cost";
 
-// Only guarded upserts and first-observation catalogs are replay-safe after
-// partial success. Score, PSI, DEWS and yield can INSERT OR REPLACE a committed
-// event before the watermark lands, changing its ingestion id and created_at.
-const REPLAY_SAFE_CLASSES = new Set([
-  "depeg.opened", "depeg.resolved", "depeg.peak_worsened",
-  "freeze.blocked", "freeze.unblocked", "freeze.destroyed", "mint_burn.large_flow",
-  "methodology.bumped", "cemetery.entry.added", "lifecycle.tracked.frozen",
-]);
-
 const FULL_SWEEP_KEY = "tape:last-full-reconcile-at";
 
 async function readLastFullSweep(db: D1Database, signal?: AbortSignal): Promise<number | null> {
@@ -88,7 +79,7 @@ export async function projectTape(
       return await job.run(db, { fullSweep });
     } catch (err) {
       rethrowIfAborted(err, signal);
-      if (remainingWindowWaits === 0 || !REPLAY_SAFE_CLASSES.has(job.name)
+      if (remainingWindowWaits === 0 || !job.replaySafe
         || !isD1ResourceWindowError(err) || d1RetryDisposition(err) !== "rejected") throw err;
       remainingWindowWaits--;
       await sleepWithSignal(D1_RESOURCE_WINDOW_MS + Math.round(Math.random() * 1_000), signal);
@@ -107,7 +98,11 @@ export async function projectTape(
     try {
       const result = await runProjector(job);
       throwIfAborted(signal);
-      perClass[job.name] = result.projected;
+      if (result.perClass) {
+        Object.assign(perClass, result.perClass);
+      } else {
+        perClass[job.name] = result.projected;
+      }
       total += result.projected;
       if (result.advanced != null) advancedAny = true;
       await publishProgress("projected-class", job.name, index + 1, result.projected);
@@ -120,8 +115,10 @@ export async function projectTape(
       while (new TextEncoder().encode(JSON.stringify(diagnostic)).length > 320) {
         diagnostic.message = diagnostic.message.slice(0, Math.floor(diagnostic.message.length / 2));
       }
-      classFailures[job.name] = diagnostic;
-      perClass[job.name] = -1;
+      for (const classKey of job.perClassKeys ?? [job.name]) {
+        classFailures[classKey] = diagnostic;
+        perClass[classKey] = -1;
+      }
       await publishProgress("projected-class-error", job.name, index + 1, -1);
     }
   }

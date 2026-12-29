@@ -1,7 +1,7 @@
-import { MINT_BURN_TRANSFER_TOPIC, ZERO_ADDRESS_PADDED as ZERO } from "./mint-burn-contract-identity";
+import { evmLogKey, hasEvmLogIdentity } from "./evm-log-identity";
+import { MINT_BURN_TRANSFER_TOPIC } from "./mint-burn-contract-identity";
 import type { AlchemyLogEntry, AlchemyTopicFilter } from "./alchemy-logs";
 
-const WORD = /^0x[0-9a-fA-F]{64}$/;
 const ADDRESS_WORD = /^0x0{24}[0-9a-fA-F]{40}$/;
 const QUANTITY = /^0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)$/;
 
@@ -31,12 +31,8 @@ export function createMintBurnLogIdentityValidator() {
     const transactionIndex = mintBurnLogQuantity(log.transactionIndex);
     const index = mintBurnLogQuantity(log.logIndex);
     const logAddress = log.address.toLowerCase();
-    const emitterMatches = typeof emitter === "string"
-      ? logAddress === emitter.toLowerCase()
-      : emitter.has(logAddress);
-    if (log.removed !== false || !emitterMatches ||
-      block < fromBlock || block > toBlock || !WORD.test(log.blockHash) || log.blockHash === ZERO ||
-      !WORD.test(log.transactionHash) || log.transactionHash === ZERO ||
+    if (!hasEvmLogIdentity(log, emitter, "mint-burn") ||
+      block < fromBlock || block > toBlock ||
       (topicArity != null && log.topics.length !== topicArity)) throw new Error("invalid-raw-log");
     for (const { index: topicIndex, value } of topics) {
       const actual = log.topics[topicIndex]?.toLowerCase();
@@ -51,7 +47,7 @@ export function createMintBurnLogIdentityValidator() {
     const hash = log.blockHash.toLowerCase();
     const existingHash = localBlockHashes.get(block) ?? blockHashes.get(block);
     if (existingHash != null && existingHash !== hash) throw new Error("inconsistent-log-block-hash");
-    const key = `${log.transactionHash.toLowerCase()}:${index}`;
+    const key = evmLogKey(log.transactionHash, index);
     const identity = JSON.stringify([logAddress, block, hash, transactionIndex, log.topics.map((topic) => topic.toLowerCase()), log.data.toLowerCase()]);
     const existingIdentity = localSeen.get(key) ?? seen.get(key);
     if (existingIdentity != null) {

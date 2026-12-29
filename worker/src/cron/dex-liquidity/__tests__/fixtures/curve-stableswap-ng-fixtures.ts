@@ -8,11 +8,11 @@ import {
   CURVE_STABLESWAP_RATE_CAPTURE_MAX_AGE_SEC,
   type CurveStableswapNgCapturedPoolState,
 } from "../../curve-stableswap-rates";
-import {
-  CURVE_NAV_SPOT_QUOTE_POLICY_ID,
-  type CurveNavSpotQuoteEvidence,
-  type CurveStableswapRateInputExecutionCandidate,
-  type PoolEntry,
+import { CURVE_NAV_SPOT_QUOTE_POLICY_ID } from "../../../../lib/dex-liquidity-curve-policy";
+import type {
+  CurveNavSpotQuoteEvidence,
+  CurveStableswapRateInputExecutionCandidate,
+  PoolEntry,
 } from "../../types";
 import { buildDexMeasuredExecutionProfile } from "../../../measured-execution/profiles";
 import { encodeQuoterV2ExactInputSingle } from "../../../measured-execution/quoter-v2";

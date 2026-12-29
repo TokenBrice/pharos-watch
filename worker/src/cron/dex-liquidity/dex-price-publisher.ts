@@ -14,8 +14,10 @@ import type { PriceValidationReferences } from "../../lib/price-validation";
 import {
   CURVE_NAV_SPOT_QUOTE_POLICY,
   CURVE_NAV_SPOT_QUOTE_POLICY_ID,
-  type DexPriceObs,
-  type LiquidityMetrics,
+} from "../../lib/dex-liquidity-curve-policy";
+import type {
+  DexPriceObs,
+  LiquidityMetrics,
 } from "./types";
 import { dexPriceConfidenceForSourceFamily } from "./constants";
 import { classifyDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";

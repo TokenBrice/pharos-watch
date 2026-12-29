@@ -8,7 +8,7 @@ import { DAY_SECONDS as D } from "@shared/lib/time-constants";
 import { DigestSnapshotResponseSchema } from "@shared/types/digest";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { YIELD_ADAPTER_MANIFEST } from "../../../lib/yield-config/yield-config";
-import { fetchOnChainRates } from "../sources-rpc";
+import { fetchOnChainRates } from "../sources-onchain-rates";
 import { makeChainRpcs } from "../../../test-helpers/chain-rpc-fixtures.test-support";
 import { ON_CHAIN_RATE_CONFIGS, INTENTIONAL_GAP_REASONS } from "../../../lib/yield-config/yield-config-rate-sources";
 import { YIELD_POOL_MAP } from "../../../lib/yield-config/yield-config-pools";
@@ -16,7 +16,7 @@ import { isPriceDerivedYieldEligible } from "../../../lib/yield-config/yield-con
 import { appendLinkedVariantParentYieldSources } from "../resolve-linked-variants";
 import { resolveTrackedYieldSources } from "../resolve-observations";
 import { getPriceDerivedApy } from "../state";
-import { buildHardcodedUsdBenchmark, type ParsedYieldBenchmarkMeta } from "../benchmarks";
+import { buildHardcodedUsdBenchmark, type ParsedYieldBenchmarkMeta } from "../../../lib/yield-config/benchmarks";
 import { baseEvaluationInput, freshUsdBenchmark, resolvedYield } from "../../__tests__/yield-evaluation.test-support";
 import { evaluateYieldSourcesCooperative } from "../evaluation";
 import { parseRiskFreeRateCache } from "../cache";

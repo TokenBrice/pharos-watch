@@ -17,7 +17,7 @@ import {
 import {
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
-} from "../../../cron/yield-sync/family-registry";
+} from "../../yield-config/family-registry";
 import {
   emptyYieldAudit,
   healthyYieldProvenance,

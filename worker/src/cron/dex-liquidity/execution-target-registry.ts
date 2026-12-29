@@ -1,10 +1,13 @@
-import { buildQuoterV2RegisteredExecutionTarget } from "./execution-targets/quoter-v2";
-import { buildUniswapV4RegisteredExecutionTarget } from "./execution-targets/uniswap-v4";
-import { buildEvmV2RegisteredExecutionTarget } from "./execution-targets/evm-v2";
-import { buildSuiClmmRegisteredExecutionTarget } from "./execution-targets/sui-clmm";
+import {
+  buildEvmV2RegisteredExecutionTarget,
+  buildQuoterV2RegisteredExecutionTarget,
+  buildSuiClmmRegisteredExecutionTarget,
+  buildUniswapV4RegisteredExecutionTarget,
+  type DexExecutionTargetFactoryInput,
+  type DexExecutionTargetFactoryOutput,
+} from "./execution-target-factories";
 
-import type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput } from "./execution-targets/contract";
-export type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput } from "./execution-targets/contract";
+export type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput };
 
 const SOLANA_PENDING_FAMILIES = [
   { protocol: "orca" },

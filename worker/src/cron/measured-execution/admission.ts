@@ -1,5 +1,5 @@
 import { getDexMeasuredExecutionFreshnessMaxSec,
-  DEX_EXACT_QUOTE_ADAPTER_IDS, getDexMeasuredExecutionProbeNotionals, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
+  getDexMeasuredExecutionProbeNotionals, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import {
   getDexExecutionCapabilityRegistration,
   isDexExecutionProfileAdmittedForScoring,
@@ -14,18 +14,15 @@ import { rotateFromCursor } from "../shared/cursor-rotation";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { readPositiveEmptyPoolProof, type DexMeasuredQuoteOutcome } from "./persistence";
 import type { DexMeasuredRawQuotePoint } from "./profiles";
-import {
-  getDexMeasuredExecutionDeployment,
-  isDexMeasuredExecutionDeploymentScoreEligible,
-  type DexMeasuredExecutionDeployment,
-} from "./registry";
-import { getCurveCryptoSwapReviewedPolicy, type CurveCryptoSwapPoolPolicy } from "./curve-cryptoswap";
-import { CURVE_STABLESWAP_ADAPTER_PROFILE_ID, getCurveStableSwapPolicy, type CurveStableSwapPoolPolicy } from "./curve-stableswap";
-import { getCurveStableSwapNgPolicy, type CurveStableSwapNgPoolPolicy } from "./curve-stableswap-ng";
-import { getCurveCompositePolicy, matchesCurveCompositeTarget, type CurveCompositePoolPolicy } from "@shared/lib/curve-composite-policies";
-import { getUniswapV4Deployment, type UniswapV4Deployment } from "./uniswap-v4";
-import { getFluidDexDeployment, type FluidDexDeployment } from "./fluid-dex";
+import { CURVE_STABLESWAP_ADAPTER_PROFILE_ID } from "./curve-stableswap";
 import { DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "./valuation-admission";
+import {
+  getMeasuredExecutionAdapterByProfileId,
+  MEASURED_EXECUTION_ADAPTER_REGISTRY,
+  type TargetDeployment,
+} from "./adapter-registry";
+
+export type { TargetDeployment };
 
 export const MEASURED_EXECUTION_RPC_REQUEST_LIMIT = 1_300;
 const RPC_ADMISSION_FRAGMENTATION_HEADROOM = 80;
@@ -125,110 +122,21 @@ export function projectMeasuredExecutionPacingStop(
 }
 
 
-export type TargetDeployment =
-  | { kind: "quoter-v2"; config: DexMeasuredExecutionDeployment }
-  | { kind: "uniswap-v4"; config: UniswapV4Deployment }
-  | { kind: "fluid-dex"; config: FluidDexDeployment }
-  | {
-      kind: "curve-cryptoswap";
-      config: CurveCryptoSwapPoolPolicy & { endpointAddress: `0x${string}` };
-    }
-  | {
-      kind: "curve-stableswap";
-      config: CurveStableSwapPoolPolicy & { endpointAddress: `0x${string}` };
-    }
-  | {
-      kind: "curve-stableswap-ng";
-      config: CurveStableSwapNgPoolPolicy & { endpointAddress: `0x${string}` };
-    }
-  | {
-      kind: "curve-composite";
-      config: CurveCompositePoolPolicy & { endpointAddress: `0x${string}` };
-    };
-
 /** These adapters admit their own pinned header and supply its source clock. */
 export function hasAdapterOwnedDexSourceHeader(kind: TargetDeployment["kind"]): boolean {
-  return kind === "curve-stableswap" || kind === "curve-stableswap-ng" || kind === "curve-composite";
+  return MEASURED_EXECUTION_ADAPTER_REGISTRY[kind].hasAdapterOwnedSourceHeader;
 }
 
 export function resolveTargetDeployment(target: DexMeasuredExecutionTarget): TargetDeployment | null {
-  const registration = getDexExecutionCapabilityRegistration(target.adapterProfileId);
-  if (!registration) return null;
-  if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.uniswapV4) {
-    const deployment = getUniswapV4Deployment(target.chain);
-    return deployment ? { kind: "uniswap-v4", config: deployment } : null;
-  }
-  if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.fluidDex) {
-    const deployment = getFluidDexDeployment(target.chain);
-    return deployment ? { kind: "fluid-dex", config: deployment } : null;
-  }
-  if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.curveCryptoSwap) {
-    const prefix = `${target.chain.trim().toLowerCase()}:`;
-    if (!target.poolId.toLowerCase().startsWith(prefix)) return null;
-    const endpointAddress = target.poolId.slice(prefix.length).toLowerCase();
-    const policy = getCurveCryptoSwapReviewedPolicy(target.chain, endpointAddress);
-    return policy
-      ? { kind: "curve-cryptoswap", config: { ...policy, endpointAddress: policy.poolAddress } }
-      : null;
-  }
-  if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.curveStableSwap) {
-    const prefix = `${target.chain.trim().toLowerCase()}:`;
-    if (!target.poolId.toLowerCase().startsWith(prefix)) return null;
-    const endpointAddress = target.poolId.slice(prefix.length).toLowerCase();
-    const policy = getCurveStableSwapPolicy(target.chain, endpointAddress);
-    return policy?.scoreEligible && policy.mode === "active"
-      ? { kind: "curve-stableswap", config: { ...policy, endpointAddress: policy.poolAddress } }
-      : null;
-  }
-  if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.curveStableSwapNg) {
-    const prefix = `${target.chain.trim().toLowerCase()}:`;
-    if (!target.poolId.toLowerCase().startsWith(prefix)) return null;
-    const endpointAddress = target.poolId.slice(prefix.length).toLowerCase();
-    const policy = getCurveStableSwapNgPolicy(target.chain, endpointAddress);
-    return policy
-      ? { kind: "curve-stableswap-ng", config: { ...policy, endpointAddress: policy.poolAddress } }
-      : null;
-  }
-  if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.curveComposite) {
-    const prefix = `${target.chain.trim().toLowerCase()}:`;
-    if (!target.poolId.toLowerCase().startsWith(prefix)) return null;
-    const endpointAddress = target.poolId.slice(prefix.length).toLowerCase();
-    const policy = getCurveCompositePolicy(target.chain, endpointAddress);
-    return policy
-      ? { kind: "curve-composite", config: { ...policy, endpointAddress: policy.poolAddress } }
-      : null;
-  }
-  const deployment = registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.quoterV2
-    ? getDexMeasuredExecutionDeployment(target.adapterProfileId, target.chain)
-    : null;
-  return deployment ? { kind: "quoter-v2", config: deployment } : null;
+  return getMeasuredExecutionAdapterByProfileId(target.adapterProfileId)?.resolveTargetDeployment(target) ?? null;
 }
 
 export function isDexMeasuredExecutionTargetScoreEligible(target: DexMeasuredExecutionTarget): boolean {
   const registration = getDexExecutionCapabilityRegistration(target.adapterProfileId);
-  if (!registration || !isDexExecutionProfileAdmittedForScoring(
-    target,
-    registration,
-  )) return false;
+  if (!registration || !isDexExecutionProfileAdmittedForScoring(target, registration)) return false;
   const deployment = resolveTargetDeployment(target);
-  switch (deployment?.kind) {
-    case "curve-cryptoswap":
-      return true;
-    case "curve-stableswap":
-    case "curve-stableswap-ng":
-      return deployment.config.mode === "active" && deployment.config.scoreEligible === true;
-    case "uniswap-v4":
-      return deployment.config.mode === "active" && deployment.config.scoreEligible === true;
-    case "fluid-dex":
-      return isDexExecutionProfileAdmittedForScoring(target, registration);
-    case "quoter-v2":
-      return isDexMeasuredExecutionDeploymentScoreEligible(target.adapterProfileId, target.chain);
-    case "curve-composite":
-      return matchesCurveCompositeTarget(target) &&
-        deployment.config.mode === "active" && deployment.config.scoreEligible === true;
-    case undefined:
-      return false;
-  }
+  if (!deployment) return false;
+  return MEASURED_EXECUTION_ADAPTER_REGISTRY[deployment.kind].isScoreEligible(target, deployment, registration);
 }
 
 /** Published catalogs are historical; current reviewed membership owns each quote lane. */
@@ -236,21 +144,19 @@ export function isDexMeasuredExecutionTargetInLane(
   target: DexMeasuredExecutionTarget,
   lane: "active" | "shadow",
 ): boolean {
+  const registration = getDexExecutionCapabilityRegistration(target.adapterProfileId);
   const deployment = resolveTargetDeployment(target);
-  if (!deployment) return false;
-  if ((deployment.kind === "quoter-v2" || deployment.kind === "uniswap-v4" || deployment.kind === "fluid-dex") &&
-    target.protocol !== deployment.config.protocol) return false;
+  if (!registration || !deployment) return false;
+  const adapter = MEASURED_EXECUTION_ADAPTER_REGISTRY[deployment.kind];
+  if (
+    adapter.requiresProtocolMatchInLane &&
+    "protocol" in deployment.config &&
+    target.protocol !== deployment.config.protocol
+  ) {
+    return false;
+  }
   if (lane === "active") return isDexMeasuredExecutionTargetScoreEligible(target);
-  if (deployment.kind === "quoter-v2") {
-    return !isDexMeasuredExecutionDeploymentScoreEligible(target.adapterProfileId, target.chain);
-  }
-  if (deployment.kind === "fluid-dex") {
-    return !isDexMeasuredExecutionTargetScoreEligible(target);
-  }
-  if (deployment.kind === "curve-cryptoswap") {
-    return false; // Reviewed CryptoSwap policies have no shadow mode.
-  }
-  return deployment.config.mode === "shadow";
+  return adapter.isInShadowLane(target, deployment, registration);
 }
 
 export function isDiagnosticDexMeasuredQuoteFailure(outcome: Pick<DexMeasuredQuoteOutcome, "status" | "failureReason" | "target">): boolean {

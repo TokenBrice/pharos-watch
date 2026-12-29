@@ -10,6 +10,7 @@ import {
   getProjectorWatermark,
   insertTapeEvents,
   setProjectorWatermark,
+  type TapeEventStatementPreparer,
 } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 
@@ -36,6 +37,8 @@ export interface ProjectorResult {
   projected: number;
   /** New watermark value if the projector advanced one, else null. */
   advanced: number | null;
+  /** Optional per-class breakdown when one fused pass projects multiple event classes. */
+  perClass?: Record<string, number>;
 }
 
 export type Projector = (db: D1Database, options?: ProjectorOptions) => Promise<ProjectorResult>;
@@ -136,19 +139,28 @@ export async function resolveProjectorOptions(
   };
 }
 
-export async function finalizeProjectorBatch(
+export async function finalizeProjectorBatch<T = TapeEventInsert>(
   db: D1Database,
   input: {
-    events: TapeEventInsert[];
+    events: T[];
     maxCursor: number;
     options?: ProjectorOptions;
     cursorKey?: string;
     cursorUpdates?: readonly { key: string; value: number }[];
+    prepareStatement?: TapeEventStatementPreparer<T>;
+    countChanges?: boolean;
+    perClass?: Record<string, number>;
   },
 ): Promise<ProjectorResult> {
   const dryRun = input.options?.dryRun === true;
+  let projected = input.events.length;
   if (!dryRun) {
-    if (input.events.length > 0) await insertTapeEvents(db, input.events);
+    if (input.events.length > 0) {
+      projected = await insertTapeEvents(db, input.events, {
+        prepareStatement: input.prepareStatement,
+        countChanges: input.countChanges,
+      });
+    }
     if (input.options?.since == null && input.options?.until == null) {
       const cursorUpdates = input.cursorUpdates ?? (input.cursorKey
         ? [{ key: input.cursorKey, value: input.maxCursor }]
@@ -158,7 +170,11 @@ export async function finalizeProjectorBatch(
       }
     }
   }
-  return { projected: input.events.length, advanced: dryRun ? null : input.maxCursor };
+  return {
+    projected,
+    advanced: dryRun ? null : input.maxCursor,
+    ...(input.perClass ? { perClass: input.perClass } : {}),
+  };
 }
 
 export async function projectStaticCatalogEntries<T>(

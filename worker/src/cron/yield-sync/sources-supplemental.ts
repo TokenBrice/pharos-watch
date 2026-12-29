@@ -38,18 +38,21 @@ import {
   type SupplementalSourceFamilyKey,
   type SupplementalFamiliesWithRunner,
   resolveYieldSourceKeyRoute,
-} from "./family-registry";
+} from "../../lib/yield-config/family-registry";
 import {
   createOptionalRpcFamilyTelemetry,
-  fetchAaveV3SupplyRates,
-  fetchCompoundV3SupplyRates,
   loadYieldPriceEvidence,
-  type AaveV3RateTarget,
   type OptionalRpcFamilyTelemetry,
   OPTIONAL_RPC_MISSING_TARGET_EXAMPLE_LIMIT,
   runOptionalSourceFamily,
-} from "./sources-rpc";
-import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources, type SupplementalFamilyFetchResult } from "./sources-optional-vaults";
+  type SupplementalFamilyFetchResult,
+} from "./optional-source-runtime";
+import type { AaveV3RateTarget } from "./sources-aave-v3";
+import { fetchAaveV3SupplyRates } from "./sources-aave-v3";
+import { fetchCompoundV3SupplyRates } from "./sources-compound-v3";
+import { fetchMorphoVaultSources } from "./sources-morpho-vaults";
+import { fetchPendleMarketSources } from "./sources-pendle";
+import { fetchBeefySources, fetchYearnKongSources } from "./sources-yearn-beefy";
 import { fetchRoycoDawnSources } from "./sources-optional-royco";
 import type {
   ResolvedYieldCandidate,

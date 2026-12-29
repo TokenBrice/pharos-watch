@@ -7,34 +7,10 @@ import {
   type ConsolidatedAlerts,
   type FewerBaseSettings,
 } from "../../../telegram/common/alerts-formatting";
-import type { BatchMessage } from "../../../telegram/delivery/telegram";
-import {
-  TELEGRAM_ALERTS_PER_MESSAGE_CHUNK_ESTIMATE,
-} from "../../../telegram/common/constants";
+import type { TelegramDeliveryInput } from "../../../telegram/delivery/jobs";
 import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 
 type AlertAppender<T> = (alerts: ConsolidatedAlerts) => T[];
-
-/**
- * Priority used to pick the "dominant" type for a consolidated message.
- * Depeg fires on live price action and is the most operationally urgent,
- * followed by DEWS (stress), safety (grade movement), then reserve.
- * Used purely for delivery-metric attribution.
- */
-const ALERT_TYPE_PRIORITY: readonly TelegramAlertType[] = ["depeg", "dews", "safety", "reserve"];
-
-function dominantAlertType(alerts: ConsolidatedAlerts): TelegramAlertType {
-  if (alerts.depegTriggered.length + alerts.depegResolved.length + alerts.depegWorsening.length > 0) {
-    return "depeg";
-  }
-  if (alerts.dews.length > 0) return "dews";
-  if (alerts.safety.length > 0) return "safety";
-  if (alerts.reserve.length > 0) return "reserve";
-  if ((alerts.freeze?.length ?? 0) > 0) return "freeze";
-  // Fallback: an empty consolidated alert should not reach this path. Pick the
-  // lowest-priority type so we never crash on metric attribution.
-  return ALERT_TYPE_PRIORITY[ALERT_TYPE_PRIORITY.length - 1];
-}
 
 function alertTypesForConsolidated(alerts: ConsolidatedAlerts): TelegramAlertType[] {
   const types: TelegramAlertType[] = [];
@@ -82,14 +58,11 @@ export interface AlertsByChatEntry {
 
 export interface RoutedSubscriberAlert {
   chatId: string;
-  lastActiveAt: number;
   alerts: ConsolidatedAlerts;
   /** Pre-split message body; chunks below are derived from this. */
   canonicalHtml: string;
   chunks: string[];
   disableNotification: boolean;
-  alertType: TelegramAlertType;
-  alertTypes?: readonly TelegramAlertType[];
   fewerBase?: FewerBaseSettings;
 }
 
@@ -193,79 +166,41 @@ export function routeAlertEvents<T extends { stablecoinId: string }>(
   }
 }
 
-/**
- * One page candidate with a cheap chunk estimate, before HTML formatting.
- */
-export interface PlannedSubscriberAlert {
-  chatId: string;
-  entry: AlertsByChatEntry;
-  alertType: TelegramAlertType;
-  alertTypes?: readonly TelegramAlertType[];
-  /** Cheap chunk-count estimate (no formatting); see `estimateChatChunks`. */
-  estimatedChunks: number;
+function collectCoinIds(alerts: ConsolidatedAlerts): string[] {
+  const ids = new Set<string>();
+  for (const list of [
+    alerts.dews,
+    alerts.depegTriggered,
+    alerts.depegResolved,
+    alerts.depegWorsening,
+    alerts.safety,
+    alerts.reserve,
+    alerts.freeze ?? [],
+  ] as ReadonlyArray<ReadonlyArray<{ stablecoinId: string }>>) {
+    for (const item of list) ids.add(item.stablecoinId);
+  }
+  return [...ids];
 }
 
-function countChatAlerts(alerts: ConsolidatedAlerts): number {
-  return (
-    alerts.dews.length +
-    alerts.depegTriggered.length +
-    alerts.depegResolved.length +
-    alerts.depegWorsening.length +
-    alerts.safety.length +
-    alerts.reserve.length +
-    (alerts.freeze?.length ?? 0)
-  );
-}
-
-/**
- * Cheap, format-free estimate of how many message chunks a chat will produce,
- * mirroring the load-harness `ALERTS_PER_MESSAGE_CHUNK` model. Always >= 1.
- */
-function estimateChatChunks(alerts: ConsolidatedAlerts): number {
-  return Math.max(1, Math.ceil(countChatAlerts(alerts) / TELEGRAM_ALERTS_PER_MESSAGE_CHUNK_ESTIMATE));
-}
-
-/** Order page candidates newest-first and estimate chunks before formatting. */
-export function planSubscriberQueue(
-  alertsByChat: Map<string, AlertsByChatEntry>,
-): PlannedSubscriberAlert[] {
-  return [...alertsByChat.entries()]
-    .map(([chatId, entry]) => ({
-      chatId,
-      entry,
-      alertType: dominantAlertType(entry.alerts),
-      alertTypes: alertTypesForConsolidated(entry.alerts),
-      estimatedChunks: estimateChatChunks(entry.alerts),
-    }))
-    .sort((a, b) => b.entry.lastActiveAt - a.entry.lastActiveAt);
-}
-
-/** Format a single planned chat into a deliverable, split message (C102 phase 2). */
-function formatPlannedSubscriber(
-  plan: PlannedSubscriberAlert,
-  resolveDisableNotification: (entry: AlertsByChatEntry) => boolean,
-): RoutedSubscriberAlert {
-  const canonicalHtml = formatConsolidatedMessage(plan.entry.alerts, { via: plan.entry.via ?? null });
-  const routed: RoutedSubscriberAlert = {
-    chatId: plan.chatId,
-    lastActiveAt: plan.entry.lastActiveAt,
-    alerts: plan.entry.alerts,
-    canonicalHtml,
-    chunks: splitMessage(canonicalHtml),
-    disableNotification: resolveDisableNotification(plan.entry),
-    alertType: plan.alertType,
-    alertTypes: plan.alertTypes,
-    ...(plan.entry.fewerBase ? { fewerBase: plan.entry.fewerBase } : {}),
-  };
-  return routed;
-}
-
-/** Format an already-ordered slice of planned chats (C102 phase 2). */
+/** Keep newest-first order while formatting one chat at a time. */
 export function formatPlannedSubscribers(
-  planned: readonly PlannedSubscriberAlert[],
+  alertsByChat: ReadonlyMap<string, AlertsByChatEntry>,
   resolveDisableNotification: (entry: AlertsByChatEntry) => boolean,
-): RoutedSubscriberAlert[] {
-  return planned.map((plan) => formatPlannedSubscriber(plan, resolveDisableNotification));
+  blockedChats?: ReadonlySet<string>,
+): TelegramDeliveryInput[] {
+  const ordered = [...alertsByChat].sort(([, a], [, b]) => b.lastActiveAt - a.lastActiveAt);
+  return ordered.flatMap(([chatId, entry]) => {
+    if (blockedChats?.has(chatId)) return [];
+    const canonicalHtml = formatConsolidatedMessage(entry.alerts, { via: entry.via ?? null });
+    return expandSubscriberChunks({
+      chatId,
+      alerts: entry.alerts,
+      canonicalHtml,
+      chunks: splitMessage(canonicalHtml),
+      disableNotification: resolveDisableNotification(entry),
+      fewerBase: entry.fewerBase,
+    });
+  });
 }
 
 /**
@@ -279,32 +214,25 @@ function isPrivateChatId(chatId: string): boolean {
   return Number.isFinite(parsed) && parsed > 0;
 }
 
-export function expandSubscriberChunks(
-  subscribers: RoutedSubscriberAlert[],
-  blockedChats: ReadonlySet<string> = new Set(),
-): BatchMessage[] {
-  const messages: BatchMessage[] = [];
-  for (const sub of subscribers) {
-    if (blockedChats.has(sub.chatId)) continue;
-    const privateChat = isPrivateChatId(sub.chatId);
-    for (const [chunkIndex, chunk] of sub.chunks.entries()) {
-      // Single-coin alerts get a small link-preview card on the first chunk
-      // (Bot API 7.0+). Multi-coin and overflow chunks fall back to the
-      // batch-wide `disable_web_page_preview: true` default.
-      const linkPreviewOptions = resolveAlertLinkPreviewOptions(sub.alerts, chunkIndex) ?? undefined;
-      messages.push({
-        chatId: sub.chatId,
-        html: chunk,
-        canonicalHtml: sub.canonicalHtml,
-        disableNotification: sub.disableNotification,
-        replyMarkup: buildAlertReplyMarkup(sub.alerts, chunkIndex, { privateChat, fewerBase: sub.fewerBase }),
-        chunkIndex,
-        ...((sub.alertTypes ?? [sub.alertType]).length === 1
-          ? { alertType: (sub.alertTypes ?? [sub.alertType])[0] }
-          : {}),
-        ...(linkPreviewOptions ? { linkPreviewOptions } : {}),
-      });
-    }
-  }
-  return messages;
+export function expandSubscriberChunks(sub: RoutedSubscriberAlert): TelegramDeliveryInput[] {
+  const coinIds = collectCoinIds(sub.alerts);
+  const families = alertTypesForConsolidated(sub.alerts);
+  const privateChat = isPrivateChatId(sub.chatId);
+  return sub.chunks.map((chunk, chunkIndex) => {
+    const linkPreviewOptions = resolveAlertLinkPreviewOptions(sub.alerts, chunkIndex);
+    const replyMarkup = buildAlertReplyMarkup(sub.alerts, chunkIndex, { privateChat, fewerBase: sub.fewerBase });
+    return {
+      chatId: sub.chatId,
+      seq: chunkIndex,
+      body: chunk,
+      dedupeBody: sub.canonicalHtml,
+      disableNotification: sub.disableNotification,
+      disableWebPagePreview: true,
+      audience: "alert",
+      coinIds,
+      families,
+      ...(replyMarkup != null ? { replyMarkup } : {}),
+      ...(linkPreviewOptions ? { linkPreviewOptions } : {}),
+    };
+  });
 }

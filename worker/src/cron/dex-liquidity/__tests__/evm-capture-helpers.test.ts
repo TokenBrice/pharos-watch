@@ -9,7 +9,7 @@ import {
   type EvmMulticall3Result,
 } from "../../../lib/evm-rpc";
 import { encodeAggregate3Return } from "../../../test-helpers/__shared/evm-multicall.test-support";
-import { runPinnedBlockCapture } from "../evm-capture-helpers";
+import { runPinnedBlockCapture } from "../../../lib/evm-multicall-capture";
 
 const CHAIN = "bsc";
 const DWELLIR_URL = "https://bsc-dwellir.example";

@@ -14,7 +14,7 @@ import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggr
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { getConditionBand } from "@shared/lib/psi-policy";
-import { loadStablecoinsCache } from "../../lib/stablecoins-cache";
+import { loadStablecoinsCache, type StablecoinsCacheFailureReason } from "../../lib/stablecoins-cache";
 import { loadActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
 import { deriveCurrentPegObservationMap } from "../../lib/current-peg-observations";
 import { sha256Hex } from "../../lib/hash";
@@ -76,7 +76,12 @@ function aggregateCollectorReasons(
   return reasons;
 }
 
-export interface DailyDigestInputBuildResult {
+export type DailyDigestInputBuildResult =
+  | { kind: "unavailable"; stablecoinsCacheReason: StablecoinsCacheFailureReason }
+  | DailyDigestAvailableInput;
+
+interface DailyDigestAvailableInput {
+  kind: "available";
   regime?: ReturnType<typeof classifyRegime>;
   inputData: DigestInputData;
   degradedReasons: string[];
@@ -89,7 +94,6 @@ export interface DailyDigestInputBuildResult {
   lifecycleFlags: DigestLifecycleFlag[];
   /** Trailing titles (newest first, up to 30) for long-window title dedupe. */
   recentTitles: string[];
-  stablecoinsCacheReason: string | null;
   llmSignals: {
     activeDepegCount: number | null;
     topDepegs: NonNullable<DigestInputData["topDepegs"]>;
@@ -125,6 +129,14 @@ export function buildDigestSafetyMapCapture(
 }
 
 export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigestInputBuildResult> {
+  const stablecoinsCacheResult = await loadStablecoinsCache(db, { mode: "lenient" });
+  if (stablecoinsCacheResult.kind !== "ok") {
+    logWorkerEventArgs("handler", "warn",
+      `[daily-digest] stablecoins cache unavailable (${stablecoinsCacheResult.reason}), skipping regeneration`,
+    );
+    return { kind: "unavailable", stablecoinsCacheReason: stablecoinsCacheResult.reason };
+  }
+
   // One read serves three windows: 7-edition variety copy, 14-edition lead
   // history and 30-edition title dedupe. Bodies load only for the first seven.
   const historyRows = await db
@@ -161,43 +173,6 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
       ? (parsed as { leadSignalId: string }).leadSignalId
       : null;
   });
-  const stablecoinsCacheResult = await loadStablecoinsCache(db, { mode: "lenient" });
-  if (stablecoinsCacheResult.kind !== "ok") {
-    logWorkerEventArgs("handler", "warn",
-      `[daily-digest] stablecoins cache unavailable (${stablecoinsCacheResult.reason}), skipping regeneration`,
-    );
-    return {
-      inputData: {
-        digestVersion: 2,
-        aggregateUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
-        totalMcapUsd: 0,
-        supplyCoverage: { complete: false, observedCount: 0, unavailableCount: WORKER_CORE_AGGREGATE_ACTIVE_IDS.size },
-        mcap7dDelta: null,
-        degradedSources: [stablecoinsCacheResult.reason],
-        activeDepegCount: null,
-        resolvedDepegCount: null,
-        depegSignalKeys: { active: null, resolved: null },
-        topDepegs: [],
-        biggestSupplyChange: null,
-        stabilityIndex: null,
-        yesterdayIndex: null,
-      },
-      degradedReasons: [],
-      recentMeta,
-      previousInputData,
-      recentLeadSignalIds,
-      lifecycleFlags: [],
-      recentTitles,
-      stablecoinsCacheReason: stablecoinsCacheResult.reason,
-      llmSignals: {
-        activeDepegCount: null,
-        topDepegs: [],
-        resolvedDepegs: [],
-        yieldAnomalies: [],
-        liquidityShifts: [],
-      },
-    };
-  }
 
   const stablecoinAssets = stablecoinsCacheResult.payload.peggedAssets as StablecoinData[];
   const trackedStablecoinAssets = stablecoinAssets.filter((coin) => WORKER_ACTIVE_IDS.has(coin.id));
@@ -570,7 +545,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     lifecycleFlags,
     recentTitles,
     regime,
-    stablecoinsCacheReason: null,
+    kind: "available",
     llmSignals: {
       activeDepegCount,
       topDepegs,

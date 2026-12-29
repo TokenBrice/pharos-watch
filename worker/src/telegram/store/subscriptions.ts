@@ -1,3 +1,4 @@
+import { interpretCoinPatch, TUNED_COIN_FIELDS, type CoinPatch } from "@shared/lib/telegram-mini-app-patch";
 import {
   buildInClause,
   chunkArray,
@@ -435,17 +436,7 @@ export function prepareSettingToSubscriptions(
   return statements;
 }
 
-export interface CompoundCoinEditPatch {
-  alertTypes?: Partial<Record<TelegramAlertType, boolean>>;
-  dewsMinBand?: TelegramDewsBand | null;
-  depegStepBps?: TelegramDepegStepBps | null;
-  safetyMode?: TelegramSafetyMode | null;
-  launch?: boolean;
-  reserve?: boolean;
-  freeze?: boolean;
-}
-
-function validateCompoundCoinEditPatch(patch: CompoundCoinEditPatch): boolean {
+function validateCompoundCoinEditPatch(patch: CoinPatch): boolean {
   if (patch.alertTypes !== undefined) {
     if (patch.alertTypes == null || typeof patch.alertTypes !== "object") return false;
     for (const [alertType, enabled] of Object.entries(patch.alertTypes)) {
@@ -481,66 +472,38 @@ export function prepareCompoundCoinEditStatements(
   chatId: string,
   username: string | null,
   stablecoinId: string,
-  patch: CompoundCoinEditPatch,
+  patch: CoinPatch,
 ): D1PreparedStatement[] | null {
   if (!validateCompoundCoinEditPatch(patch)) return null;
 
   const perCoinAlertBumps: Partial<Record<TelegramAlertType, 0 | 1>> = {};
   const subscriptionUpserts: BuiltSubscriptionUpsert[] = [];
 
-  const dewsFlag = patch.alertTypes?.dews;
-  if (dewsFlag === false) {
-    subscriptionUpserts.push(buildDewsUpsert(chatId, stablecoinId, false, null));
-  } else if (patch.dewsMinBand !== undefined) {
-    perCoinAlertBumps.dews = 1;
-    subscriptionUpserts.push(buildDewsUpsert(chatId, stablecoinId, true, patch.dewsMinBand));
-  } else if (dewsFlag === true) {
-    perCoinAlertBumps.dews = 1;
+  const intent = interpretCoinPatch(patch);
+  for (const [alertType, key] of TUNED_COIN_FIELDS) {
+    const enabled = intent.alertTypes[alertType];
+    if (enabled === undefined) continue;
+    if (enabled) perCoinAlertBumps[alertType] = 1;
+    if (alertType === "depeg") {
+      subscriptionUpserts.push(enabled && intent.depegStepBps !== undefined
+        ? buildDepegStepUpsert(chatId, stablecoinId, intent.depegStepBps)
+        : buildDepegUpsert(chatId, stablecoinId, enabled));
+      continue;
+    }
+    const value = intent[key];
     subscriptionUpserts.push(buildSubscriptionAlertUpsert({
-      alertType: "dews",
-      chatId,
-      stablecoinId,
-      enabled: { kind: "bound", value: 1 },
-      setting: { kind: "none" },
-    }));
-  }
-
-  const depegFlag = patch.alertTypes?.depeg;
-  if (depegFlag === false) {
-    subscriptionUpserts.push(buildDepegUpsert(chatId, stablecoinId, false));
-  } else if (patch.depegStepBps !== undefined) {
-    perCoinAlertBumps.depeg = 1;
-    subscriptionUpserts.push(buildDepegStepUpsert(chatId, stablecoinId, patch.depegStepBps));
-  } else if (depegFlag === true) {
-    perCoinAlertBumps.depeg = 1;
-    subscriptionUpserts.push(buildDepegUpsert(chatId, stablecoinId, true));
-  }
-
-  const safetyFlag = patch.alertTypes?.safety;
-  if (safetyFlag === false) {
-    subscriptionUpserts.push(buildSafetyUpsert(chatId, stablecoinId, false, null));
-  } else if (patch.safetyMode !== undefined) {
-    perCoinAlertBumps.safety = 1;
-    subscriptionUpserts.push(buildSafetyUpsert(chatId, stablecoinId, true, patch.safetyMode));
-  } else if (safetyFlag === true) {
-    perCoinAlertBumps.safety = 1;
-    subscriptionUpserts.push(buildSubscriptionAlertUpsert({
-      alertType: "safety",
-      chatId,
-      stablecoinId,
-      enabled: { kind: "bound", value: 1 },
-      setting: { kind: "none" },
+      alertType, chatId, stablecoinId,
+      enabled: { kind: "bound", value: enabled ? 1 : 0 },
+      setting: value === undefined ? { kind: "none" } : { kind: "bound", value },
+      settingUpdate: value === undefined ? undefined : "excluded",
     }));
   }
 
   for (const plainType of ["reserve", "freeze"] as const) {
-    const flag = patch.alertTypes?.[plainType];
-    const direct = patch[plainType];
-    const finalEnabled = flag === false ? false : direct !== undefined ? direct : flag;
-    if (finalEnabled !== undefined) {
-      if (finalEnabled) perCoinAlertBumps[plainType] = 1;
-      subscriptionUpserts.push(buildPlainAlertUpsert(plainType, chatId, stablecoinId, finalEnabled));
-    }
+    const enabled = intent.alertTypes[plainType];
+    if (enabled === undefined) continue;
+    if (enabled) perCoinAlertBumps[plainType] = 1;
+    subscriptionUpserts.push(buildPlainAlertUpsert(plainType, chatId, stablecoinId, enabled));
   }
 
   if (subscriptionUpserts.length === 0) return null;

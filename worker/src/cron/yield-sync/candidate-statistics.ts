@@ -8,7 +8,7 @@ import { DAY_SECONDS, THIRTY_DAYS_SECONDS } from "@shared/lib/time-constants";
 import { isOnChainBootstrapYieldSeed, isTrailingSevenDayReturn } from "../../lib/yield-utils";
 import type { YieldSourceFreshness } from "../../lib/yield-ranking-helpers";
 import { computeApyFromRate, computeYieldStability, isDeterministicApyWithinSanityBounds } from "../yield-helpers";
-import { requiresYieldProviderObservationClock } from "./family-registry";
+import { requiresYieldProviderObservationClock } from "../../lib/yield-config/family-registry";
 
 function hasReportClock(observedAt: number | null | undefined): observedAt is number {
   return typeof observedAt === "number" && Number.isSafeInteger(observedAt) && observedAt > 0;

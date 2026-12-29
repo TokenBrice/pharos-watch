@@ -1,5 +1,5 @@
 import { THIRTY_DAYS_SECONDS } from "@shared/lib/time-constants";
-import type { OnChainRateValue } from "./sources-rpc";
+import type { OnChainRateValue } from "./sources-onchain-rates";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -9,7 +9,7 @@ import { YIELD_VARIANT_CHILD_VENUE_PROTOCOLS } from "@shared/lib/yield-source-ri
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { isBlockedYieldOpportunitySource, matchAllDlPools, selectVariantDlPool } from "../yield-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
-import { indexUniqueDlPools } from "./cache";
+import { indexUniqueDlPools } from "../../lib/dl-yield-pools-cache";
 import { getPriceDerivedApy } from "./state";
 import { LAYER3_EXCLUDED_VENUE_PROJECTS } from "../../lib/yield-config/yield-config-lending-protocols";
 import { ON_CHAIN_RATE_CONFIGS, PRICE_DERIVED_FALLBACK_IDS, RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
@@ -17,8 +17,8 @@ import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import { INTENTIONAL_GAP_REASONS } from "../../lib/yield-config/yield-config-rate-sources";
-import type { ParsedYieldBenchmarkRegistry } from "./benchmarks";
-import type { YieldPriceMap } from "./sources-rpc";
+import type { ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
+import type { YieldPriceMap } from "./optional-source-runtime";
 import { STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY, TRACKED_OPTIONAL_SOURCE_REGISTRY_BY_ID } from "./sources-optional";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";

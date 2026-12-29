@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { matchRows, mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../../lib/mint-burn-pipeline/constants";
+import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../../lib/mint-burn-health-config";
 import {
   getMintBurnRunState,
   resolveRotatedConfigs,

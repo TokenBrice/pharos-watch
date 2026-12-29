@@ -40,7 +40,7 @@ import {
   ACTIVE_MINT_BURN_CONFIGS,
   refreshAggregateMintBurnFlowCache,
   reconcileCachedAggregateSafetyResponse,
-} from "../lib/mint-burn-pipeline/flow-aggregate";
+} from "../lib/flow-aggregate";
 
 export const handleMintBurnFlows = async (db: D1Database, url: URL): Promise<Response> => {
     const params = url.searchParams;

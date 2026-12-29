@@ -2,10 +2,10 @@ import { pathToFileURL } from "node:url";
 import { createPublicClient, http, toHex } from "viem";
 import { mainnet } from "viem/chains";
 import { runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
-import { buildBlacklistEventInsert } from "../src/cron/blacklist/persistence";
+import { buildBlacklistEventInsert } from "../src/lib/blacklist/event-insert";
 import { BLACKLIST_DERIVED_GENERATION_ROTATION_SQL, getBlacklistDerivedCacheKeys } from "../src/lib/blacklist-cache-keys";
 import { createBackfillDatabase } from "./lib/backfill-d1";
-import { parseEvmLogsWithCoverage } from "../src/cron/blacklist/evm-source";
+import { parseEvmLogsWithCoverage } from "../src/lib/blacklist/evm-log-parser";
 import type { BlacklistRow } from "../src/lib/blacklist/shared";
 import {
   getBlacklistConfigsForSymbolAndChain,

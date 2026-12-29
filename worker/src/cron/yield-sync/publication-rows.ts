@@ -5,7 +5,7 @@ import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yiel
 import {
   YIELD_PYS_INPUTS_AT_PUBLISH_SCHEMA_VERSION,
 } from "@shared/types/yield";
-import { type EvaluatedYieldSource } from "./evaluation";
+import { type EvaluatedYieldSource } from "./types";
 import type {
   ResolvedYieldEntry,
 } from "./types";

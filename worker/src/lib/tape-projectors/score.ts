@@ -10,9 +10,11 @@ import {
 } from "@shared/types/tape-event";
 import { SafetyScorePublicationIdentitySchema } from "@shared/types/safety-score-publication";
 import { SAFETY_SCORE_HISTORY_TAPE_SOURCE_SQL } from "../safety-score-history-v2";
-import { buildTapeEventId, deriveIssuerId, gradeRank, severityForScoreDowngrade } from "../tape-event-helpers";
+import { gradeRank, severityForScoreDowngrade } from "../tape-event-helpers";
+import { getProjectorWatermark, makeTapeEvent } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
+  DEFAULT_BATCH_LIMIT,
   finalizeProjectorBatch,
   fetchRowsWithTieExpansion,
   resolveProjectorOptions,
@@ -111,9 +113,117 @@ async function fetchGradeRowsSince(
   });
 }
 
+type ScoreVariant = "upgraded" | "downgraded";
+
+function classifyAndBuildScoreEvent(
+  row: SafetyGradeSourceRow,
+): { variant: ScoreVariant; event: TapeEventInsert } | null {
+  if (row.transition_kind !== "organic-grade-change") return null;
+  if (!row.prev_grade) return null;
+  const safetyScore = scoreProvenance(row);
+  // V9 rows without a complete persisted identity are not projectable.
+  if (!safetyScore) return null;
+  const prevRank = gradeRank(row.prev_grade);
+  const newRank = gradeRank(row.grade);
+  if (prevRank === newRank) return null;
+  // NR is the explicit not-rated outcome, not a grade below F; a rated <->
+  // not-rated transition is not a rank movement.
+  if ((row.prev_grade === "NR" && newRank >= 0) || (row.grade === "NR" && prevRank >= 0)) return null;
+
+  const isUpgrade = newRank > prevRank;
+  const variant: ScoreVariant = isUpgrade ? "upgraded" : "downgraded";
+  const type = isUpgrade ? "score.upgraded" : "score.downgraded";
+  const severity = isUpgrade ? ("info" as const) : severityForScoreDowngrade(row.prev_grade, row.grade);
+
+  return {
+    variant,
+    event: makeTapeEvent({
+      type,
+      severity,
+      ts: row.recorded_at * 1000,
+      coinId: row.stablecoin_id,
+      title: `${WORKER_TRACKED_META_BY_ID.get(row.stablecoin_id)?.symbol ?? row.stablecoin_id} grade ${row.prev_grade} → ${row.grade}`,
+      summary: `Safety grade ${isUpgrade ? "upgraded" : "downgraded"} from ${row.prev_grade} to ${row.grade}.`,
+      payload: ScoreTapeEventPayloadSchema.parse({
+        prevGrade: row.prev_grade,
+        newGrade: row.grade,
+        prevScore: row.prev_score,
+        newScore: row.score,
+        safetyScore,
+      }),
+      sourceTable: row.source_table,
+      sourceRowId: row.source_row_id,
+      transition: "updated",
+      sourceUrl: coinSourceUrl(row.stablecoin_id),
+      methodologyVersion: row.methodology_version,
+    }),
+  };
+}
+
+/**
+ * Single-pass projector that scans the Safety Score UNION source once for both
+ * `score.upgraded` and `score.downgraded`, filtering each variant against its
+ * own persisted cursor so already-committed rows are never replayed, and
+ * emitting independent `perClass` counts and monotonic cursor updates.
+ */
+export async function projectScoreGradeTransitions(
+  db: D1Database,
+  options?: ProjectorOptions,
+): Promise<ProjectorResult> {
+  const upWatermark = await getProjectorWatermark(db, "score.upgraded");
+  const downWatermark = await getProjectorWatermark(db, "score.downgraded");
+  const upSince = options?.since ?? upWatermark;
+  const downSince = options?.since ?? downWatermark;
+  const since = Math.min(upSince, downSince);
+  const until = options?.until ?? null;
+  const limit = options?.maxRows ?? DEFAULT_BATCH_LIMIT;
+
+  const rows = await fetchGradeRowsSince(db, since, until, limit);
+  if (rows.length === 0) {
+    return {
+      projected: 0,
+      advanced: null,
+      perClass: { "score.upgraded": 0, "score.downgraded": 0 },
+    };
+  }
+
+  const events: TapeEventInsert[] = [];
+  let maxCursor = since;
+  let upgradedCount = 0;
+  let downgradedCount = 0;
+  for (const row of rows) {
+    if (row.recorded_at > maxCursor) maxCursor = row.recorded_at;
+    const classified = classifyAndBuildScoreEvent(row);
+    if (!classified) continue;
+    if (classified.variant === "upgraded") {
+      if (row.recorded_at <= upSince) continue;
+      upgradedCount++;
+    } else {
+      if (row.recorded_at <= downSince) continue;
+      downgradedCount++;
+    }
+    events.push(classified.event);
+  }
+
+  const cursorUpdates: Array<{ key: string; value: number }> = [];
+  if (maxCursor > upWatermark) cursorUpdates.push({ key: "score.upgraded", value: maxCursor });
+  if (maxCursor > downWatermark) cursorUpdates.push({ key: "score.downgraded", value: maxCursor });
+
+  return finalizeProjectorBatch(db, {
+    events,
+    maxCursor,
+    options,
+    cursorUpdates,
+    perClass: {
+      "score.upgraded": upgradedCount,
+      "score.downgraded": downgradedCount,
+    },
+  });
+}
+
 async function projectScoreByVariant(
   db: D1Database,
-  variant: "upgraded" | "downgraded",
+  variant: ScoreVariant,
   options: ProjectorOptions | undefined,
 ): Promise<ProjectorResult> {
   const cursorKey = variant === "upgraded" ? "score.upgraded" : "score.downgraded";
@@ -126,58 +236,9 @@ async function projectScoreByVariant(
   let maxCursor = since;
   for (const row of rows) {
     if (row.recorded_at > maxCursor) maxCursor = row.recorded_at;
-    if (row.transition_kind !== "organic-grade-change") continue;
-    if (!row.prev_grade) continue;
-    const safetyScore = scoreProvenance(row);
-    // V9 rows without a complete persisted identity are not projectable.
-    if (!safetyScore) continue;
-    const prevRank = gradeRank(row.prev_grade);
-    const newRank = gradeRank(row.grade);
-    if (prevRank === newRank) continue;
-    // NR is the explicit not-rated outcome, not a grade below F; a rated <->
-    // not-rated transition is not a rank movement.
-    if ((row.prev_grade === "NR" && newRank >= 0) || (row.grade === "NR" && prevRank >= 0)) continue;
-    const isUpgrade = newRank > prevRank;
-    if (variant === "upgraded" && !isUpgrade) continue;
-    if (variant === "downgraded" && isUpgrade) continue;
-
-    const tsMs = row.recorded_at * 1000;
-    const type = variant === "upgraded" ? "score.upgraded" : "score.downgraded";
-    const severity = variant === "upgraded" ? ("info" as const) : severityForScoreDowngrade(row.prev_grade, row.grade);
-    const transition = "updated";
-    const sourceRowId = row.source_row_id;
-
-    events.push({
-      eventId: buildTapeEventId({
-        tsMs,
-        type,
-        sourceTable: row.source_table,
-        sourceRowId,
-        transition,
-      }),
-      type,
-      severity,
-      ts: tsMs,
-      endsAt: null,
-      coinId: row.stablecoin_id,
-      issuerId: deriveIssuerId(row.stablecoin_id),
-      pegCurrency: null,
-      chain: null,
-      title: `${WORKER_TRACKED_META_BY_ID.get(row.stablecoin_id)?.symbol ?? row.stablecoin_id} grade ${row.prev_grade} → ${row.grade}`,
-      summary: `Safety grade ${isUpgrade ? "upgraded" : "downgraded"} from ${row.prev_grade} to ${row.grade}.`,
-      payload: ScoreTapeEventPayloadSchema.parse({
-        prevGrade: row.prev_grade,
-        newGrade: row.grade,
-        prevScore: row.prev_score,
-        newScore: row.score,
-        safetyScore,
-      }),
-      sourceTable: row.source_table,
-      sourceRowId,
-      transition,
-      sourceUrl: coinSourceUrl(row.stablecoin_id),
-      methodologyVersion: row.methodology_version,
-    });
+    const classified = classifyAndBuildScoreEvent(row);
+    if (!classified || classified.variant !== variant) continue;
+    events.push(classified.event);
   }
 
   return finalizeProjectorBatch(db, { events, maxCursor, cursorKey, options });

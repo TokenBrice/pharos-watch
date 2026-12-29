@@ -23,46 +23,20 @@ import {
 } from "./valuation-admission";
 import type { PoolEntry } from "../dex-liquidity/types";
 import {
-  CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID,
-  getCurveCryptoSwapReviewedPolicy,
-  validateCurveCryptoSwapProfileProof,
-} from "./curve-cryptoswap";
-import {
   CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
-  getCurveStableSwapPolicy,
   resolveCurveStableSwapTokenIndices,
-  validateCurveStableSwapProfileProof,
 } from "./curve-stableswap";
-import {
-  CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID,
-  getCurveStableSwapNgPolicy,
-  validateCurveStableSwapNgProfileProof,
-} from "./curve-stableswap-ng";
-import {
-  CURVE_METAPOOL_ADAPTER_PROFILE_ID,
-  CURVE_RATE_BEARING_ADAPTER_PROFILE_ID,
-  getCurveCompositePolicy,
-} from "@shared/lib/curve-composite-policies";
-import { validateCurveCompositeProfileProof } from "./curve-composite";
+import { CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID } from "./curve-stableswap-ng";
 import {
   loadLatestPublishedDexMeasuredQuoteEvidence,
   materializeDexMeasuredQuoteProfile,
   type LoadedDexMeasuredQuoteEvidence,
 } from "./persistence";
-import { validateQuoterV2ProfileProof } from "./quoter-v2";
-import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible } from "./registry";
+import { isDexMeasuredExecutionDeploymentScoreEligible } from "./registry";
 import { isDexMeasuredExecutionTargetScoreEligible } from "./admission";
+import { getMeasuredExecutionAdapterByProfileId } from "./adapter-registry";
+import { resolveRetainableVenueProfile } from "../../lib/dex-measured-venue-profiles";
 import { logWorkerEvent } from "../../lib/structured-log";
-import {
-  UNISWAP_V4_ADAPTER_PROFILE_ID,
-  getUniswapV4Deployment,
-  validateUniswapV4ProfileProof,
-} from "./uniswap-v4";
-import {
-  FLUID_DEX_ADAPTER_PROFILE_ID,
-  getFluidDexDeployment,
-  validateFluidDexProfileProof,
-} from "./fluid-dex";
 
 export interface DexMeasuredExecutionJoinDiagnostics {
   targetCount: number;
@@ -142,70 +116,10 @@ function quoteFailureGateReason(
     : "quote-failed";
 }
 
-/** Fixed-code policies require their pin; reviewed families prove dependencies at quote time. */
-type ResolvedDeploymentEndpoint =
-  | { endpointAddress: string; expectedCodeHash: string }
-  | {
-      poolAddress: string;
-      expectedPoolCodeHash?: string;
-      identityAnchor?: "pinned-pool-code" | "reviewed-deployment-family";
-    };
-
-interface DeploymentEndpointBinding {
-  resolve(profile: DexMeasuredExecutionProfile): ResolvedDeploymentEndpoint | null;
-  validate(profile: DexMeasuredExecutionProfile): string[];
-}
-
-const quoterV2DeploymentBinding: DeploymentEndpointBinding = {
-  resolve: (profile) => getDexMeasuredExecutionDeployment(profile.adapterProfileId, profile.chain),
-  validate: validateQuoterV2ProfileProof,
-};
-
-const curveCompositeDeploymentBinding: DeploymentEndpointBinding = {
-  resolve: (profile) => getCurveCompositePolicy(profile.chain, profile.executionEndpoint.address),
-  validate: validateCurveCompositeProfileProof,
-};
-
-/**
- * Deployment resolution per adapter profile. Curve pool policies key on the
- * execution endpoint address itself, so an unreviewed endpoint resolves to
- * null and joins as "deployment-missing".
- */
-const DEPLOYMENT_ENDPOINT_BINDINGS: ReadonlyMap<string, DeploymentEndpointBinding> = new Map([
-  ["uniswap-v3-quoter-v2", quoterV2DeploymentBinding],
-  ["pancakeswap-v3-quoter-v2", quoterV2DeploymentBinding],
-  ["aerodrome-slipstream-quoter-v2", quoterV2DeploymentBinding],
-  ["hyperswap-v3-quoter-v2", quoterV2DeploymentBinding],
-  ["kodiak-v3-quoter-v2", quoterV2DeploymentBinding],
-  ["aero-slipstream-metaquoter", quoterV2DeploymentBinding],
-  [UNISWAP_V4_ADAPTER_PROFILE_ID, {
-    resolve: (profile) => getUniswapV4Deployment(profile.chain),
-    validate: validateUniswapV4ProfileProof,
-  }],
-  [FLUID_DEX_ADAPTER_PROFILE_ID, {
-    resolve: (profile) => getFluidDexDeployment(profile.chain),
-    validate: validateFluidDexProfileProof,
-  }],
-  [CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, {
-    resolve: (profile) => getCurveCryptoSwapReviewedPolicy(profile.chain, profile.executionEndpoint.address),
-    validate: validateCurveCryptoSwapProfileProof,
-  }],
-  [CURVE_STABLESWAP_ADAPTER_PROFILE_ID, {
-    resolve: (profile) => getCurveStableSwapPolicy(profile.chain, profile.executionEndpoint.address),
-    validate: validateCurveStableSwapProfileProof,
-  }],
-  [CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID, {
-    resolve: (profile) => getCurveStableSwapNgPolicy(profile.chain, profile.executionEndpoint.address),
-    validate: validateCurveStableSwapNgProfileProof,
-  }],
-  [CURVE_RATE_BEARING_ADAPTER_PROFILE_ID, curveCompositeDeploymentBinding],
-  [CURVE_METAPOOL_ADAPTER_PROFILE_ID, curveCompositeDeploymentBinding],
-]);
-
 function deploymentIssues(profile: DexMeasuredExecutionProfile): string[] {
-  const binding = DEPLOYMENT_ENDPOINT_BINDINGS.get(profile.adapterProfileId);
-  if (!binding) return ["adapter-profile-unsupported"];
-  const deployment = binding.resolve(profile);
+  const adapter = getMeasuredExecutionAdapterByProfileId(profile.adapterProfileId);
+  if (!adapter) return ["adapter-profile-unsupported"];
+  const deployment = adapter.resolveProfileDeployment(profile);
   if (!deployment) return ["deployment-missing"];
   const issues: string[] = [];
   const poolPolicy = "poolAddress" in deployment;
@@ -220,7 +134,7 @@ function deploymentIssues(profile: DexMeasuredExecutionProfile): string[] {
   ) {
     issues.push("endpoint-code-hash-mismatch");
   }
-  issues.push(...binding.validate(profile));
+  issues.push(...adapter.validateProfile(profile));
   return issues;
 }
 
@@ -514,13 +428,8 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
     ) {
       continue;
     }
-    if (
-      target.adapterProfileId !== "uniswap-v3-quoter-v2" &&
-      target.adapterProfileId !== "pancakeswap-v3-quoter-v2" &&
-      target.adapterProfileId !== "aerodrome-slipstream-quoter-v2" &&
-      target.adapterProfileId !== FLUID_DEX_ADAPTER_PROFILE_ID &&
-      target.adapterProfileId !== CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
-    ) {
+    const retainableVenue = resolveRetainableVenueProfile(target.adapterProfileId);
+    if (!retainableVenue) {
       continue;
     }
     const profile = materializeDexMeasuredQuoteProfile(quote);
@@ -584,21 +493,8 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       tvlUsd: profile.retainedTvlUsdAtQuote,
       symbol: `${profile.tokenIn.symbol}-${profile.tokenOut.symbol}`,
       volumeUsd1d: 0,
-      poolType:
-        profile.adapterProfileId === "pancakeswap-v3-quoter-v2"
-          ? "pancakeswap-v3-measured-retained"
-          : profile.adapterProfileId === "aerodrome-slipstream-quoter-v2"
-            ? "aerodrome-slipstream-measured-retained"
-            : profile.adapterProfileId === FLUID_DEX_ADAPTER_PROFILE_ID
-              ? "fluid-dex-measured-retained"
-              : profile.adapterProfileId === CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
-                ? "curve-stableswap-ng-measured-retained"
-                : "uniswap-v3-measured-retained",
-      source:
-        profile.adapterProfileId === "uniswap-v3-quoter-v2" ||
-        profile.adapterProfileId === CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
-          ? "dl"
-          : "direct_api",
+      poolType: retainableVenue.retainedPoolType,
+      source: retainableVenue.retainedSource,
       price: profile.tokenIn.referencePriceUsd,
       extra: measuredExtra,
     });

@@ -1,13 +1,8 @@
 import type { PoolProcessingRejection } from "./pool-rejection-types";
 import type { DexMarketMark } from "../../lib/dex-api-token-pricing";
-import { CURVE_NAV_SPOT_QUOTE_POLICY_ID, type CurveNavSpotQuoteEvidence } from "../../lib/dex-liquidity-curve-policy";
+import type { CURVE_NAV_SPOT_QUOTE_POLICY_ID, CurveNavSpotQuoteEvidence } from "../../lib/dex-liquidity-curve-policy";
 import type { DexObservationLineage, DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 
-export {
-  CURVE_NAV_SPOT_QUOTE_POLICY,
-  CURVE_NAV_SPOT_QUOTE_POLICY_ID,
-  isCurveNavSpotQuoteEvidenceShape,
-} from "../../lib/dex-liquidity-curve-policy";
 export type { CurveNavSpotQuoteEvidence };
 
 /**

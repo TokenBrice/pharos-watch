@@ -41,7 +41,7 @@ import { readPublishedMintBurnGauge } from "../../mint-burn-published-gauge";
 import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../../mint-burn-contracts";
 import { isGrandfatheredMintBurnConfig } from "../../mint-burn-publication";
 import { mintBurnConfigKey } from "../../mint-burn-contract-identity";
-import { decodeMintBurnScanCoverage, mintBurnScanCoverageAdmits, isMintBurnWriterEpochSchemaMissing, mintBurnScanFingerprint, prepareMintBurnWriterEpochCoverage,
+import { decodeMintBurnScanCoverage, mintBurnScanCoverageAdmits, mintBurnScanFingerprint, prepareMintBurnWriterEpochCoverage,
   prepareMintBurnScanCoverage, type MintBurnScanSegment } from "../../mint-burn-pipeline/scan-coverage";
 import { readMintBurnWindowContext } from "../../mint-burn-flows-service";
 import { hasMintBurnClassificationReview } from "../../mint-burn-classification";
@@ -709,7 +709,8 @@ export async function hydrateMintBurn(ctx: HydrationContext): Promise<MintBurnHy
       total_mint: number;
       latest_hour_ts: number | null;
     };
-    const readSnapshot = (withEpoch: boolean) => runWithOverloadRetry(() => ctx.db.batch([
+    const hasEpochs = scopedPairs.size > 0;
+    const snapshot = await runWithOverloadRetry(() => ctx.db.batch([
       ctx.db
       .prepare(
         `SELECT /* pharos:dews:mint-burn-24h */
@@ -745,19 +746,13 @@ export async function hydrateMintBurn(ctx: HydrationContext): Promise<MintBurnHy
         .bind(end - 30 * DAY_SECONDS, end),
       ...(isolatedCoinIds.size > 0
         ? [prepareMintBurnScanCoverage(ctx.db, isolatedConfigs, end - 30 * DAY_SECONDS, end)] : []),
-      ...(withEpoch ? [
+      ...(hasEpochs ? [
         ctx.db.prepare(`SELECT config_key, MIN(from_timestamp) AS first_write
           FROM mint_burn_writer_epoch_coverage WHERE config_key IN (SELECT value FROM json_each(?))
           GROUP BY config_key`).bind(JSON.stringify(scopedConfigs.map(mintBurnConfigKey))),
         prepareMintBurnWriterEpochCoverage(ctx.db, [...epochConfigsById.values()].flat(), end - 30 * DAY_SECONDS, end),
       ] : []),
     ]), 3, undefined, { waitOutResourceWindow: true });
-    let hasEpochs = scopedPairs.size > 0;
-    const snapshot = await readSnapshot(hasEpochs).catch((error: unknown) => {
-      if (!hasEpochs || !isMintBurnWriterEpochSchemaMissing(error)) throw error;
-      hasEpochs = false;
-      return readSnapshot(false);
-    });
     const isolatedProof = isolatedCoinIds.size > 0
       ? decodeMintBurnScanCoverage(snapshot[3] as D1Result<MintBurnScanSegment>) : new Map<string, MintBurnScanSegment[]>();
     const mb24h = snapshot[0] as D1Result<FlowRow>;

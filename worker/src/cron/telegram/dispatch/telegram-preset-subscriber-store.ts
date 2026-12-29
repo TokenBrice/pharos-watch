@@ -4,7 +4,6 @@ import {
   listTelegramPresets,
   resolveTelegramPresetTargets,
   type TelegramPresetId,
-  type TelegramPresetResolveOptions,
 } from "../../../telegram/common/presets";
 import type { SubscriberRow } from "./dispatch-telegram-routing";
 
@@ -62,18 +61,25 @@ export type PresetFollowerPage =
     }
   | { kind: "query-failed"; error: unknown };
 
+const PRESET_IDS = listTelegramPresets().map((preset) => preset.id);
+
+/** Share only the candidate-independent target snapshot, scoped to one chat page. */
+export function createPagePresetResolver(db: D1Database) {
+  let targets: ReturnType<typeof resolveTelegramPresetTargets> | undefined;
+  return () => targets ??= resolveTelegramPresetTargets(db, PRESET_IDS);
+}
+
 export async function resolvePresetMemberships(
   db: D1Database,
   args: {
     alertType: PresetAlertType;
     wantedStablecoinIds: readonly string[];
     nowSec: number;
-    options?: TelegramPresetResolveOptions;
+    resolveTargets: ReturnType<typeof createPagePresetResolver>;
   },
 ): Promise<PresetMembershipResult> {
   const alertColumn = PRESET_ALERT_COLUMN[args.alertType];
-  const presetIds = listTelegramPresets().map((preset) => preset.id);
-  const presetClause = buildInClause(presetIds);
+  const presetClause = buildInClause(PRESET_IDS);
   let hasCandidates = false;
   try {
     const candidate = await db
@@ -95,7 +101,7 @@ export async function resolvePresetMemberships(
 
   if (!hasCandidates) return { kind: "ok", hasCandidates: false, memberships: [] };
 
-  const resolved = await resolveTelegramPresetTargets(db, presetIds, args.options);
+  const resolved = await args.resolveTargets();
   if (resolved.kind !== "ok") {
     return { kind: "resolution-failed", reason: resolved.reason };
   }

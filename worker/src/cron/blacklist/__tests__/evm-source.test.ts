@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { encodeAbiParameters } from "viem/utils";
-import { parseEvmLogsWithCoverage as parseLogs } from "../evm-source";
+import { parseEvmLogsWithCoverage as parseLogs } from "../../../lib/blacklist/evm-log-parser";
 import { CONTRACT_CONFIGS, type ContractEventConfig } from "../../../lib/blacklist-contracts";
 import {
   createBudget,

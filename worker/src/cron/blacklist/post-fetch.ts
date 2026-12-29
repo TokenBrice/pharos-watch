@@ -4,8 +4,7 @@ import {
   computeBlacklistAmountUsdAtEvent,
   getBlacklistPriceAssetId,
 } from "@shared/lib/blacklist";
-import { loadEventTimePriceContextBatch } from "../../lib/event-time-price";
-import { resolveBlacklistEventTimePrice } from "../../lib/blacklist/d1-historical-usd";
+import { loadBlacklistPagePriceContext, resolveBlacklistEventTimePrice } from "../../lib/blacklist/d1-historical-usd";
 import { blacklistEventOrderSql } from "@shared/lib/blacklist-event-order";
 import { canonicalBlacklistAddress } from "@shared/lib/tron-address";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
@@ -230,14 +229,7 @@ export async function processFetchedBlacklistRows(
     ? await fetchBlacklistAssetPriceFromCache(options.db, options.config.stablecoin)
     : null;
   const eventTimePriceContext = priceAssetId
-    ? await loadEventTimePriceContextBatch(
-        options.db,
-        [priceAssetId],
-        undefined,
-        Math.min(...newRows.map((row) => row.timestamp)),
-        undefined,
-        { signal: options.signal, windowWaitLimitMs },
-      )
+    ? await loadBlacklistPagePriceContext(options.db, newRows, { signal: options.signal, windowWaitLimitMs })
     : undefined;
 
   const enrichCounters = await enrichRowBalances({

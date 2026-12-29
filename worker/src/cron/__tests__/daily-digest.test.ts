@@ -107,9 +107,14 @@ const expectReason = (r: { degradedReasons: readonly string[] }, reason: string)
 const expectIdle = (mock: unknown) => expect(mock).not.toHaveBeenCalled();
 const mockMissingSafety = () => vm(loadSafe).mockResolvedValue({ kind: "error", reason: "v9-snapshot-unavailable", detail: "identity mismatch", snapshot: null });
 const scenDb = (prependTables: MockTableConfig[]) => mkScen({ db: { prependTables } }).db;
+async function availableInput(db: D1Database) {
+  const input = await buildIn(db);
+  if (input.kind !== "available") throw new Error(input.stablecoinsCacheReason);
+  return input;
+}
 const buildScenarioInput = (scenario: DailyDigestScenario) => {
   vm(loadCache).mockResolvedValue(scenario.sourcePayload);
-  return buildIn(scenario.db);
+  return availableInput(scenario.db);
 };
 
 function scenarioWithUsdtCarry(outage = false) {
@@ -568,9 +573,9 @@ describe("market and risk collectors", () => {
     else expect(line).toContain(exp === 0 ? "+$0" : "+$5.00M");
   });
 
-  it("records the cache-fallback seven-day change as unavailable, never zero", async () => {
+  it("returns no market input when the stablecoins cache is unavailable", async () => {
     vm(loadCache).mockResolvedValue({ kind: "error", reason: "missing-cache", updatedAt: null });
-    expect((await buildIn(mkScen().db)).inputData.mcap7dDelta).toBeNull();
+    expect(await buildIn(mkScen().db)).toEqual({ kind: "unavailable", stablecoinsCacheReason: "missing-cache" });
   });
 
   it.each([true, false])("handles carried supply coverage (outageFallback=%s)", async (outage) => {
@@ -1135,12 +1140,12 @@ const psiAt = (stored_at: number) => ({ score: 96, band: "BEDROCK", stored_at, c
 
 describe("daily digest PSI source admission", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(PSI_NOW * 1000); });
-  const psiRegime = (built: Awaited<ReturnType<typeof buildIn>>) =>
+  const psiRegime = (built: Awaited<ReturnType<typeof availableInput>>) =>
     regime({ ...calmBase(), stabilityIndex: built.inputData.stabilityIndex, degradedSources: built.degradedReasons.filter((r) => r.startsWith("psi-")) });
   const buildPsi = async (sample: Row | null, daily: Row | null) => {
     const sc = mkScen({ db: { prependTables: [first("SELECT score, band, components, stored_at FROM stability_index_samples", sample), first("SELECT score, band, components, computed_at as stored_at", daily), first(PSI_JOIN, { avg: null })] } });
     vm(loadCache).mockResolvedValue(sc.sourcePayload); vm(loadSafe).mockResolvedValue(sc.safetySource);
-    return buildIn(sc.db);
+    return availableInput(sc.db);
   };
 
   it.each([
@@ -1536,10 +1541,88 @@ describe("daily digest generation", () => {
       vi.clearAllMocks(); expect((await invoke(taken)).metadata).toContain("tweet: skipped: already-sent"); expectIdle(postTw);
     });
 
-    it("continues Telegram after a Twitter marker failure and preserves outbox ordering", async () => {
-      const db = scenDb([{ match: "INSERT OR IGNORE INTO cache", rows: [], throwError: new Error("twitter marker down") }]);
-      expect((await invoke(db)).metadata).toContain("twitter-send-marker-write");
-      expectOnce(enqTg); expectOnce(delTg); expect(insBinds(db as MockD1Database)).toBeDefined();
+    it("continues Telegram after a Twitter marker failure and distinguishes recoverable pre-send vs unrecoverable/post-send ledger dispositions", async () => {
+      const { classifyDigestFailure } = await import("../digest/force-run-state");
+      // One-shot initial queue insert failure recovers by persisting a queued marker -> retryable/transient.
+      const oneShotDb = scenDb([]);
+      const origOneShotPrepare = oneShotDb.prepare.bind(oneShotDb);
+      let insertFails = 1;
+      vi.spyOn(oneShotDb, "prepare").mockImplementation((sql: string) => {
+        const stmt = origOneShotPrepare(sql);
+        if (!sql.includes("INSERT OR IGNORE INTO cache")) return stmt;
+        const bind = stmt.bind.bind(stmt);
+        return {
+          ...stmt,
+          bind(...args: unknown[]) {
+            const bound = bind(...args);
+            const run = bound.run.bind(bound);
+            return {
+              ...bound,
+              async run() {
+                if (insertFails > 0) {
+                  insertFails -= 1;
+                  throw new Error("one-shot twitter marker error");
+                }
+                return run();
+              },
+            };
+          },
+        } as D1PreparedStatement;
+      });
+      const preSendRes = await invoke(oneShotDb);
+      expect(preSendRes.metadata).toContain("twitter-send-marker-write");
+      expect(JSON.parse(preSendRes.metadata ?? "{}")).toMatchObject({
+        channels: { twitter: { disposition: "retryable" } },
+      });
+      expect(classifyDigestFailure(preSendRes.metadata)).toBe("transient");
+      expectIdle(postTw);
+      expectOnce(enqTg); expectOnce(delTg); expect(insBinds(oneShotDb as MockD1Database)).toBeDefined();
+
+      // Persistent queue insert failure leaves no durable retry marker -> fails closed as terminal-unsent/permanent.
+      vi.clearAllMocks();
+      const persistentDb = scenDb([{ match: "INSERT OR IGNORE INTO cache", rows: [], throwError: new Error("twitter marker down") }]);
+      const persistentRes = await invoke(persistentDb);
+      expect(persistentRes.metadata).toContain("twitter-send-marker-write");
+      expect(JSON.parse(persistentRes.metadata ?? "{}")).toMatchObject({
+        channels: { twitter: { disposition: "terminal-unsent" } },
+      });
+      expect(classifyDigestFailure(persistentRes.metadata)).toBe("permanent");
+      expectIdle(postTw);
+
+      // Post-send sent-state persistence failure stays terminal-unsent / permanent.
+      vi.clearAllMocks();
+      const postSendDb = scenDb([
+        { match: "UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?", rows: [], runMeta: { changes: 1 } },
+      ]);
+      const origPrepare = postSendDb.prepare.bind(postSendDb);
+      let updateCount = 0;
+      vi.spyOn(postSendDb, "prepare").mockImplementation((sql: string) => {
+        const stmt = origPrepare(sql);
+        if (!sql.includes("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")) return stmt;
+        const bind = stmt.bind.bind(stmt);
+        return {
+          ...stmt,
+          bind(...args: unknown[]) {
+            const bound = bind(...args);
+            const run = bound.run.bind(bound);
+            return {
+              ...bound,
+              async run() {
+                updateCount += 1;
+                if (updateCount >= 2) throw new Error("post-send ledger write lost");
+                return run();
+              },
+            };
+          },
+        } as D1PreparedStatement;
+      });
+      const postSendRes = await invoke(postSendDb);
+      expect(postSendRes.metadata).toContain("twitter-send-marker-write");
+      expect(JSON.parse(postSendRes.metadata ?? "{}")).toMatchObject({
+        channels: { twitter: { disposition: "terminal-unsent" } },
+      });
+      expect(classifyDigestFailure(postSendRes.metadata)).toBe("permanent");
+      expectOnce(postTw);
     });
 
     it("keeps Telegram's immutable edition and retryable states durable", async () => {

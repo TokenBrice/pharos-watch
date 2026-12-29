@@ -9,12 +9,15 @@ import { formatCompactUsdShortLowerK } from "@shared/lib/format";
 import { FREEZE_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
 import { resolveChainId } from "@shared/types/chain-identity";
 import {
-  buildTapeEventId,
   severityForFreezeBlocked,
   severityForFreezeDestroyed,
 } from "../tape-event-helpers";
 import { getBlacklistConfigByKey } from "../blacklist-contracts";
-import { batchExecute } from "../d1-primitives";
+import {
+  makeTapeEvent,
+  retractSuppressedClaims,
+  tapeEventInsertBindings,
+} from "../tape-event-store";
 import type { BlacklistPersistedRow } from "../blacklist/shared";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
@@ -48,6 +51,36 @@ const BLACKLIST_VARIANTS = [
 ] as const;
 
 type BlacklistVariant = (typeof BLACKLIST_VARIANTS)[number];
+
+function prepareFreezeInsert(
+  db: D1Database,
+  event: TapeEventInsert,
+  nowSec: number,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT OR REPLACE INTO tape_events
+         (event_id, type, severity, ts, ends_at, coin_id, issuer_id, peg_currency,
+          chain, title, summary, payload_json, source_table, source_row_id,
+          transition, source_url, methodology_version, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(source_table, source_row_id, transition) DO UPDATE SET
+         severity = excluded.severity, title = excluded.title,
+         summary = excluded.summary, payload_json = excluded.payload_json
+       WHERE tape_events.suppressed_at IS NULL
+         AND EXISTS (
+           SELECT 1 FROM blacklist_events AS source
+            WHERE source.id = excluded.source_row_id
+              AND source.suppression_reason IS NULL
+              AND source.amount_usd_at_event IS json_extract(excluded.payload_json, '$.amountUsdAtEvent')
+         )
+         AND (tape_events.severity IS NOT excluded.severity
+           OR tape_events.title IS NOT excluded.title
+           OR tape_events.summary IS NOT excluded.summary
+           OR tape_events.payload_json IS NOT excluded.payload_json)`,
+    )
+    .bind(...tapeEventInsertBindings(event, nowSec));
+}
 
 async function projectFreezeVariant(
   db: D1Database,
@@ -83,14 +116,17 @@ async function projectFreezeVariant(
   ).bind(reconcileSince, spec.eventType, spec.eventType, reconcileSince, spec.transition,
     ...(until == null ? [] : [until]), limit).all<BlacklistSourceRow>()).results ?? [];
   const retracted = changedRows.filter((row) => row.suppression_reason != null);
-  if (options?.dryRun !== true) {
-    await batchExecute(db, retracted.map((row) => db.prepare(
-      `UPDATE tape_events SET suppressed_at = ?, suppression_reason = ?
-        WHERE source_table = 'blacklist_events' AND source_row_id = ? AND transition = ?
-          AND suppressed_at IS NULL
-          AND EXISTS (SELECT 1 FROM blacklist_events WHERE id = ? AND suppression_reason IS NOT NULL)`,
-    ).bind(Math.floor(Date.now() / 1000), FREEZE_CLAIM_RETRACTED_REASON, row.id, spec.transition, row.id)));
-  }
+  await retractSuppressedClaims(db, {
+    rows: retracted,
+    dryRun: options?.dryRun,
+    prepareStatement: (targetDb, row, nowSec) =>
+      targetDb.prepare(
+        `UPDATE tape_events SET suppressed_at = ?, suppression_reason = ?
+          WHERE source_table = 'blacklist_events' AND source_row_id = ? AND transition = ?
+            AND suppressed_at IS NULL
+            AND EXISTS (SELECT 1 FROM blacklist_events WHERE id = ? AND suppression_reason IS NOT NULL)`,
+      ).bind(nowSec, FREEZE_CLAIM_RETRACTED_REASON, row.id, spec.transition, row.id),
+  });
 
   const freshRows = await fetchRowsWithTieExpansion<BlacklistSourceRow>(db, {
     selectSql: `SELECT id, stablecoin, chain_id, chain_name, event_type, amount_usd_at_event,
@@ -148,24 +184,18 @@ async function projectFreezeVariant(
         : `Issuer froze a ${row.stablecoin} address on ${row.chain_name}.`;
     }
 
-    events.push({
-      eventId: buildTapeEventId({
-        tsMs,
-        type: spec.slug,
-        sourceTable: "blacklist_events",
-        sourceRowId: row.id,
-        transition: spec.transition,
-      }),
+    const resolvedStablecoinId = row.config_key
+      ? getBlacklistConfigByKey(row.config_key)?.stablecoinId ?? null
+      : null;
+    events.push(makeTapeEvent({
       type: spec.slug,
       severity,
       ts: tsMs,
-      endsAt: null,
       // New projections carry the canonical registry id from the verified
       // contract config. Historical rows lacking config_key retain their
       // original symbol-only projection and are intentionally not guessed.
-      coinId: row.config_key ? getBlacklistConfigByKey(row.config_key)?.stablecoinId ?? null : null,
+      coinId: resolvedStablecoinId,
       issuerId: null,
-      pegCurrency: null,
       chain: resolveChainId(row.chain_id) ?? resolveChainId(row.chain_name),
       title,
       summary,
@@ -176,18 +206,24 @@ async function projectFreezeVariant(
         amountUsdAtEvent: row.amount_usd_at_event,
         ...(row.amount_usd_at_event == null && spec.variant === "blocked" ? { amountUnknown: true } : {}),
         sourceEventId: row.id,
-        stablecoinId: row.config_key ? getBlacklistConfigByKey(row.config_key)?.stablecoinId ?? null : null,
+        stablecoinId: resolvedStablecoinId,
       },
       sourceTable: "blacklist_events",
       sourceRowId: row.id,
       transition: spec.transition,
       sourceUrl: "/freezewatch/",
       methodologyVersion: row.methodology_version ?? null,
-    });
+    }));
     if (row.timestamp > maxCursor) maxCursor = row.timestamp;
   }
 
-  return finalizeProjectorBatch(db, { events, maxCursor, cursorKey, options });
+  return finalizeProjectorBatch(db, {
+    events,
+    maxCursor,
+    cursorKey,
+    options,
+    prepareStatement: prepareFreezeInsert,
+  });
 }
 
 export function projectFreezeBlocked(db: D1Database, options?: ProjectorOptions): Promise<ProjectorResult> {

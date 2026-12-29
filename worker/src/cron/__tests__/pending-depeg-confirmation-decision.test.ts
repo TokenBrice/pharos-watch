@@ -24,7 +24,7 @@ import { persistDepegCommands } from "../depeg-detection/persistence";
 import { decideDepegAsset } from "../depeg-detection/decision-engine";
 import { referenceState, tradedPair } from "../depeg-detection/__tests__/reference-fixtures";
 import { rowToDepegEvent, type DepegRow } from "../../lib/depeg-helpers";
-import { admittedDepegOnset } from "../../lib/tape-projectors/depeg";
+import { admittedDepegOnset } from "../../lib/depeg-admission";
 import { projectDepegPeakBasis } from "../telegram/sources/telegram-alert-snapshots";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { evaluatePromotionDecision } from "../pending-depeg-confirmation-decision";

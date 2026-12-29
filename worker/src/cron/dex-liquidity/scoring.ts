@@ -13,12 +13,13 @@ import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { CurveStableswapPlainAdmissionDiagnostic, LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph, FullScoreResult, GlobalAgg } from "./types";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { DexMarketMark } from "../../lib/dex-api-token-pricing";
+import { resolveScoringDirectTargetProfile } from "../../lib/dex-measured-venue-profiles";
 import { createDexMeasuredValuationAdmission, DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "../measured-execution/valuation-admission";
 import { isCurveCompositeAdapterProfileId, matchesCurveCompositeTarget } from "@shared/lib/curve-composite-policies";
 import { buildMeasuredPoolDirectionKey } from "../measured-execution/inventory";
 import { applyDexMeasuredExecutionGate, buildDexMeasuredExecutionRetainedRoutePools, joinDexMeasuredExecutionEvidence, loadDexMeasuredExecutionJoinEvidence, releaseDexMeasuredExecutionProofFields, stripDexMeasuredExecutionInternalFields, type DexMeasuredExecutionJoinDiagnostics } from "../measured-execution/join";
 import { isOperationalDexMeasuredFailure, publishDexMeasuredTargetInventory, publishDexShadowMeasuredTargetInventory } from "../measured-execution/persistence";
-import { isDexMeasuredExecutionTargetScoreEligible } from "../measured-execution/sync";
+import { isDexMeasuredExecutionTargetScoreEligible } from "../measured-execution/admission";
 import { buildDexMeasuredTargetFingerprintIndex, resolveDexMeasuredTargetForRetainedPool } from "../measured-execution/retained-target-resolution";
 import { computeDurabilityScore, computeLiquidityScore, initLiquidityFallbackCounters } from "./pool-helpers";
 import {
@@ -395,14 +396,12 @@ export async function computeStablecoinScores(
         continue;
       }
       const existingTarget = pool.extra?.measuredExecutionTarget;
-      const isPancakeV3 =
-        pool.project === "pancakeswap" && pool.poolType.startsWith("pancakeswap-v3");
-      const isAerodromeSlipstream =
-        (pool.project === "aerodrome" || pool.project === "aerodrome-slipstream") &&
-        pool.poolType.startsWith("aerodrome-slipstream");
-      const fluidRegistration = getDexExecutionCapabilityRegistration(FLUID_DEX_ADAPTER_PROFILE_ID);
+      const directProfile = resolveScoringDirectTargetProfile(pool.project, pool.poolType);
+      const fluidRegistration = directProfile?.scoringLookupMode === "fluid-exact"
+        ? getDexExecutionCapabilityRegistration(FLUID_DEX_ADAPTER_PROFILE_ID)
+        : null;
       const isFluidDexActive =
-        pool.project === "fluid" &&
+        directProfile?.scoringLookupMode === "fluid-exact" &&
         fluidRegistration != null &&
         isDexExecutionProfileAdmittedForScoring(
           { adapterProfileId: FLUID_DEX_ADAPTER_PROFILE_ID, chain: pool.chain },
@@ -414,15 +413,15 @@ export async function computeStablecoinScores(
           : pool.poolId;
       let unresolvedReason = "missing-descriptor";
       const candidate =
-        isPancakeV3
+        directProfile?.scoringLookupMode === "pancake-exact"
           ? pancakeMeasuredTargets.get(buildMeasuredPoolDirectionKey(id, pool.poolId))
-          : isAerodromeSlipstream
+          : directProfile?.scoringLookupMode === "slipstream-fingerprint"
             ? resolveDexMeasuredTargetForRetainedPool({
                 stablecoinId: id,
                 retainedPoolId: pool.poolId,
                 retainedPoolFingerprint: pool.candidateFingerprint,
                 retainedTvlUsd: pool.tvlUsd,
-                adapterProfileId: "aerodrome-slipstream-quoter-v2",
+                adapterProfileId: directProfile.adapterProfileId,
                 exactTargets: slipstreamMeasuredTargets,
                 fingerprintTargets: slipstreamMeasuredTargetsByFingerprint,
                 onUnresolved: (reason) => { unresolvedReason = reason; },
@@ -432,13 +431,11 @@ export async function computeStablecoinScores(
                   slipstreamMeasuredTargets.get(buildMeasuredPoolDirectionKey(id, fluidPhysicalPoolId)))
               : existingTarget;
       const adapterProfileId =
-        isPancakeV3
-          ? "pancakeswap-v3-quoter-v2"
-          : isAerodromeSlipstream
-            ? "aerodrome-slipstream-quoter-v2"
-            : isFluidDexActive
-              ? FLUID_DEX_ADAPTER_PROFILE_ID
-              : existingTarget?.adapterProfileId;
+        directProfile?.scoringLookupMode === "pancake-exact" || directProfile?.scoringLookupMode === "slipstream-fingerprint"
+          ? directProfile.adapterProfileId
+          : isFluidDexActive
+            ? FLUID_DEX_ADAPTER_PROFILE_ID
+            : existingTarget?.adapterProfileId;
       if (!adapterProfileId) continue;
 
       pool.extra = { ...(pool.extra ?? {}) };

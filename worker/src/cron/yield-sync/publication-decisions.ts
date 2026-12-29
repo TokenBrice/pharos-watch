@@ -15,7 +15,7 @@ import {
   numberValue as finiteNumber,
 } from "@shared/lib/type-guards";
 import { getConfidencePriority, buildSelectionReason, compareCandidates } from "./candidate-selection";
-import { type EvaluatedYieldSource } from "./evaluation";
+import { type EvaluatedYieldSource } from "./types";
 import {
   getRankingStaleThresholdMs,
 } from "../../lib/yield-ranking-helpers";

@@ -17,11 +17,14 @@ import { formatCompactUsd } from "@shared/lib/format";
 import { FLOW_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
 import type { TapeEventSeverity } from "@shared/types/tape-event";
 
-import { batchExecute } from "../d1-primitives";
 import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
 import { readMintBurnWindowContext } from "../mint-burn-flows-service";
 import { mintBurnTapeClaimStaleSql, mintBurnTapeEligibleSql } from "../mint-burn-tape-claim";
-import { buildTapeEventId, deriveIssuerId } from "../tape-event-helpers";
+import {
+  makeTapeEvent,
+  retractSuppressedClaims,
+  tapeEventInsertBindings,
+} from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
   finalizeProjectorBatch,
@@ -108,33 +111,58 @@ function chainLabel(chainId: string): string {
   return chainId;
 }
 
+export function prepareMintBurnFlowInsert(
+  db: D1Database,
+  event: TapeEventInsert,
+  nowSec: number,
+): D1PreparedStatement {
+  const payload = event.payload as Record<string, unknown>;
+  return db
+    .prepare(
+      `INSERT INTO tape_events
+         (event_id, type, severity, ts, ends_at, coin_id, issuer_id, peg_currency,
+          chain, title, summary, payload_json, source_table, source_row_id,
+          transition, source_url, methodology_version, created_at)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE EXISTS (
+          SELECT 1 FROM mint_burn_events AS source
+           WHERE source.id = ?
+             AND source.amount_usd IS ?
+             AND source.flow_type IS ?
+             AND source.burn_type IS ?
+             AND ${mintBurnTapeEligibleSql("source")}
+        )
+       ON CONFLICT(source_table, source_row_id, transition) DO UPDATE SET
+         severity = excluded.severity, title = excluded.title,
+         summary = excluded.summary, payload_json = excluded.payload_json
+       WHERE tape_events.suppressed_at IS NULL
+         AND tape_events.type = excluded.type
+         AND (tape_events.severity IS NOT excluded.severity
+           OR tape_events.title IS NOT excluded.title
+           OR tape_events.summary IS NOT excluded.summary
+           OR tape_events.payload_json IS NOT excluded.payload_json)`,
+    )
+    .bind(
+      ...tapeEventInsertBindings(event, nowSec),
+      event.sourceRowId,
+      payload.amountUsd ?? null,
+      payload.flowType ?? null,
+      payload.burnType ?? null,
+    );
+}
+
 function buildFlowEvent(row: MintBurnSourceRow): TapeEventInsert | null {
   if (row.direction !== "mint" && row.direction !== "burn") return null;
   if (row.amount_usd == null) return null;
-  const tsMs = row.timestamp * 1000;
-  const type = FLOW_TYPES[row.direction];
-  const severity = severityForFlow(row.amount_usd);
-  const transition = "updated";
-  const sourceRowId = row.id;
   const symbol = WORKER_TRACKED_META_BY_ID.get(row.stablecoin_id)?.symbol ?? row.symbol;
   const compactUsd = formatCompactUsd(row.amount_usd);
   const verb = row.direction === "mint" ? "minted" : "burned";
 
-  return {
-    eventId: buildTapeEventId({
-      tsMs,
-      type,
-      sourceTable: "mint_burn_events",
-      sourceRowId,
-      transition,
-    }),
-    type,
-    severity,
-    ts: tsMs,
-    endsAt: null,
+  return makeTapeEvent({
+    type: FLOW_TYPES[row.direction],
+    severity: severityForFlow(row.amount_usd),
+    ts: row.timestamp * 1000,
     coinId: row.stablecoin_id,
-    issuerId: deriveIssuerId(row.stablecoin_id),
-    pegCurrency: null,
     chain: row.chain_id,
     title: `${symbol} ${verb} ${compactUsd} · ${chainLabel(row.chain_id)}`,
     summary: `Single ${row.direction} transaction of ${compactUsd} ${symbol} on ${chainLabel(row.chain_id)}.`,
@@ -147,11 +175,11 @@ function buildFlowEvent(row: MintBurnSourceRow): TapeEventInsert | null {
       symbol,
     },
     sourceTable: "mint_burn_events",
-    sourceRowId,
-    transition,
+    sourceRowId: row.id,
+    transition: "updated",
     sourceUrl: "/flows/",
     methodologyVersion: getMethodologyVersionAt("mint-burn-flow", row.timestamp),
-  };
+  });
 }
 
 async function projectLargeFlows(
@@ -194,15 +222,18 @@ async function projectLargeFlows(
   ).bind((reconcileSince - SOURCE_TIMESTAMP_MARGIN_SEC) * 1000, reconcileSince, ...(until == null ? [] : [until]), limit)
     .all<MintBurnSourceRow & { ineligible: number }>()).results ?? [];
   const retracted = changedRows.filter((row) => row.ineligible === 1);
-  if (!options?.dryRun && retracted.length > 0) {
-    await batchExecute(db, retracted.map((row) => db.prepare(
-      `UPDATE tape_events SET suppressed_at = ?, suppression_reason = ?
-        WHERE source_table = 'mint_burn_events' AND source_row_id = ? AND transition = 'updated'
-          AND suppressed_at IS NULL
-          AND EXISTS (SELECT 1 FROM mint_burn_events AS s WHERE s.id = ?
-                        AND NOT (${mintBurnTapeEligibleSql("s")}))`,
-    ).bind(Math.floor(Date.now() / 1000), FLOW_CLAIM_RETRACTED_REASON, row.id, row.id)));
-  }
+  await retractSuppressedClaims(db, {
+    rows: retracted,
+    dryRun: options?.dryRun,
+    prepareStatement: (targetDb, row, nowSec) =>
+      targetDb.prepare(
+        `UPDATE tape_events SET suppressed_at = ?, suppression_reason = ?
+          WHERE source_table = 'mint_burn_events' AND source_row_id = ? AND transition = 'updated'
+            AND suppressed_at IS NULL
+            AND EXISTS (SELECT 1 FROM mint_burn_events AS s WHERE s.id = ?
+                          AND NOT (${mintBurnTapeEligibleSql("s")}))`,
+      ).bind(nowSec, FLOW_CLAIM_RETRACTED_REASON, row.id, row.id),
+  });
 
   const freshRows = await fetchLargeFlows(db, reconcileSince, until, limit, scopedPairsJson, admissionFloorsJson);
   const rows = [...freshRows, ...changedRows.filter((row) => row.ineligible !== 1
@@ -218,7 +249,13 @@ async function projectLargeFlows(
     if (event) events.push(event);
   }
 
-  return finalizeProjectorBatch(db, { events, maxCursor, cursorKey: CURSOR_KEY, options });
+  return finalizeProjectorBatch(db, {
+    events,
+    maxCursor,
+    cursorKey: CURSOR_KEY,
+    options,
+    prepareStatement: prepareMintBurnFlowInsert,
+  });
 }
 
 export function projectMintBurnLargeFlows(

@@ -523,4 +523,50 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
     expect(hasSource(resolved, "onyc-onre", onycPoolId)).toBe(true);
     expect(resolved.some((entry) => entry.yield?.sourcePool === morphoMgloMarket)).toBe(false);
   });
+
+  it("preserves input pool order for equal-TVL lending tie-breaks when an address-only pool precedes a same-symbol pool", async () => {
+    const { resolved } = await resolveYieldSources({
+      db: mockD1(),
+      startSec: START_SEC,
+      sevenDaysAgoSec: START_SEC - 7 * DAY_SECONDS,
+      dlPools: [
+        pool({
+          pool: "aave-addr-first",
+          symbol: "aEthUSDC",
+          chain: "Ethereum",
+          project: "aave-v3",
+          tvlUsd: 500_000_000,
+          apy: 3.0,
+          apyBase: 3.0,
+          underlyingTokens: ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"],
+        }),
+        pool({
+          pool: "compound-symbol-second",
+          symbol: "USDC",
+          chain: "Ethereum",
+          project: "compound-v3",
+          tvlUsd: 500_000_000,
+          apy: 0.7,
+          apyBase: 0.7,
+          underlyingTokens: ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"],
+        }),
+      ],
+      onChainRates: new Map(),
+      safetyScores: new Map([["usdc-circle", { score: 90, grade: "A" }]]),
+      safetySnapshotAvailable: true,
+      riskFreeRates: {
+        ...baseEvaluationInput().riskFreeRates,
+        USD: freshUsdBenchmark(START_SEC),
+      },
+      stablecoinSupplyById: new Map([["usdc-circle", 60_000_000_000]]),
+      stablecoinSupplyMapState: "ok",
+    });
+
+    const usdcLending = resolved.find((entry) => entry.id === "usdc-circle" && entry.yield?.sourcePool === "aave-addr-first");
+    expect(usdcLending?.yield).toMatchObject({
+      sourcePool: "aave-addr-first",
+      project: "aave-v3",
+      currentApy: 3.0,
+    });
+  });
 });

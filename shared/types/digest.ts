@@ -1077,3 +1077,64 @@ export const DigestSnapshotResponseSchema = z.object({
   }).optional().describe("Full unsuppressed UTC-day cohort; blacklistEvents is only the latest 50-row sample. Missing while the requested UTC day is still open, and on legacy snapshots where totals/valuation are unknown."),
 });
 export type DigestSnapshotResponse = z.infer<typeof DigestSnapshotResponseSchema>;
+
+// Weekly rollups read older editions too. Validate only the consumed fields,
+// preserving extra evidence and display blocks for downstream projections.
+const persistedCount = z.number().int().nonnegative().nullish();
+const persistedRecord = z.object({}).passthrough();
+const persistedSymbol = z.object({ symbol: z.string() }).passthrough();
+const persistedStrings = z.array(z.string());
+export const DigestInputDataRowSchema = DigestSnapshotInputDataSchema.pick({
+  totalMcapUsd: true, supplyCoverage: true, degradedSources: true, dataNotes: true,
+}).extend({
+  activeDepegCount: persistedCount,
+  resolvedDepegCount: persistedCount,
+  stabilityIndex: z.object({ score: z.number().min(0).max(100), band: z.string() }).passthrough().nullish(),
+  biggestSupplyChange: persistedSymbol.extend({ changeUsd: z.number(), currentMcap: z.number() }).nullish(),
+  forwardLookOutcomes: z.array(z.object({ triggerId: z.string(), status: z.string() }).passthrough()).optional(),
+  topDepegs: z.array(persistedSymbol.extend({
+    bps: z.number(), mcapUsd: z.number(), currentPriceUsd: z.number().nullish(),
+  })).optional(),
+  resolvedDepegs: z.array(persistedSymbol.extend({
+    peakBps: z.number(), mcapUsd: z.number(), durationHours: z.number(),
+  })).optional(),
+  depegSignalKeys: z.object({ active: persistedStrings.nullish(), resolved: persistedStrings.nullish() }).passthrough().nullish(),
+  mintBurnFlows: z.object({
+    gaugeScore: z.number().min(-100).max(100).nullish(),
+    topContributors: z.array(persistedSymbol.extend({ contributionPts: z.number() })).optional(),
+    topPressure: z.array(persistedSymbol.extend({ intensity: z.number(), net24hUsd: z.number() })).optional(),
+  }).passthrough().nullish(),
+  supplyChanges7d: z.array(z.object({ coin: z.string(), change7d: z.number() }).passthrough()).optional(),
+  supplyVelocity: z.array(z.object({
+    coin: z.string(), change1d: z.number(), change7d: z.number(), signal: z.string(),
+  }).passthrough()).optional(),
+  yieldAnomalies: z.array(persistedSymbol.extend({
+    currentApy: z.number(), apy30d: z.number(), apy7d: z.number().nullish(),
+    mcapUsd: z.number().nonnegative(), warnings: persistedStrings,
+    sourceTvlUsd: z.number().nonnegative().nullish(), yieldSource: z.string().nullish(),
+    stablecoinId: z.string().optional(),
+  })).optional(),
+  liquidityShifts: z.array(persistedSymbol.extend({ scoreDelta: z.number(), mcapUsd: z.number() })).optional(),
+  dewsStress: z.object({
+    bandChanges: z.array(persistedSymbol).optional(),
+    elevatedCoins: z.array(persistedSymbol.extend({ score: z.number(), mcapUsd: z.number() })).optional(),
+    bandChangeCount: persistedCount,
+  }).passthrough().refine((stress) =>
+    stress.alertPlusMcapUsd == null || stress.alertPlusSupplyCoverage == null ||
+    (stress.elevatedCoins != null && stress.bandChanges != null && persistedRecord.safeParse(stress.bandCounts).success)
+  ).nullish(),
+  editorialCandidates: z.array(z.object({
+    id: z.string(), kind: z.string(), title: z.string(), impactScore: z.number(),
+    symbols: persistedStrings, headlineFacts: persistedStrings,
+  }).passthrough()).optional(),
+  gradeTransitions: z.array(persistedRecord).optional(),
+  dataQuality: persistedRecord.nullish(),
+  blacklistActivity: z.object({ topEvents: z.array(persistedRecord).optional() }).passthrough().nullish(),
+  standingConditions: z.array(persistedSymbol.extend({ ageDays: z.number() })).optional(),
+  editorialAudit: z.object({
+    topCandidateIds: persistedStrings, usableCandidateIds: persistedStrings,
+    suppressedCandidateIds: persistedStrings, momentumCandidateIds: persistedStrings,
+    requiredLeadCandidateIds: persistedStrings.nullish(), usedCandidateIds: persistedStrings.nullish(),
+    modelSuppressedCandidateIds: persistedStrings.nullish(),
+  }).passthrough().nullish(),
+}).passthrough();

@@ -1,4 +1,4 @@
-import { admittedDepegOnset, type DepegTransitionEvidence } from "../lib/tape-projectors/depeg";
+import { admittedDepegOnset, type DepegTransitionEvidence } from "../lib/depeg-admission";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/brz-unverified-peak-event-ids";
 import { isDdrIneligibleAuditVerdict } from "@shared/lib/depeg-audit";

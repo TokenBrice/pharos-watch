@@ -1,8 +1,8 @@
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import {
   decodeFunctionData,
   decodeFunctionResult,
   encodeFunctionData,
-  keccak256,
   parseAbi,
 } from "viem/utils";
 
@@ -24,17 +24,16 @@ import {
 } from "@shared/lib/fluid-zero-quote-proof";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import {
-  fetchEvmCodeStatusAtBlock,
   fetchEvmMulticall3Aggregate3AtBlock,
-  type EvmCodeAtBlockResult,
   type EvmMulticall3Result,
 } from "../../lib/evm-rpc";
+import { pinnedReadOptions, verifyPinnedCode } from "../../lib/evm-multicall-capture";
 import {
   DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
   type DexMeasuredExecutionRpcBudget,
   type DexMeasuredRawQuotePoint,
 } from "./profiles";
-import { canonicalEvmAddress, decodeAddressResult as decodeEvmAddressResult } from "./evm-codecs";
+import { decodeAddressResult as decodeEvmAddressResult } from "../../lib/evm-abi-codec";
 import { MAX_UINT256 } from "./fixed-point";
 import {
   EVM_SINGLE_CALL_QUOTE_BATCH_SIZE as FLUID_DEX_MULTICALL_BATCH_SIZE,
@@ -292,73 +291,66 @@ export async function verifyFluidDexDeployment(input: {
         | "runtime-binding-mismatch";
     }
 > {
-  const fetchCode = async (address: `0x${string}`): Promise<EvmCodeAtBlockResult> => {
-    if (input.rpcBudget && !input.rpcBudget.canRequestChain(input.deployment.chain)) {
-      return { status: "unavailable" };
-    }
-    const code = await fetchEvmCodeStatusAtBlock(input.deployment.chain, address, input.blockNumber, {
-      chainRpcs: input.chainRpcs,
-      stateBlockHash: input.blockHash,
-      signal: input.signal,
-      timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
-      ...(input.rpcBudget ? { deadlineMs: input.rpcBudget.deadlineMs } : {}),
-      ...(input.rpcBudget ? { beforeRequest: () => input.rpcBudget!.tryConsume() } : {}),
-      maxRetries: 0,
-    });
-    input.rpcBudget?.recordChainResult(input.deployment.chain, code.status !== "unavailable");
-    return code;
+  const sharedCodeInput = {
+    chain: input.deployment.chain,
+    blockNumber: input.blockNumber,
+    blockHash: input.blockHash,
+    chainRpcs: input.chainRpcs,
+    signal: input.signal,
+    timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
+    rpcBudget: input.rpcBudget,
   };
+  const resolver = await verifyPinnedCode({
+    ...sharedCodeInput,
+    address: input.deployment.endpointAddress,
+    expectedCodeHash: input.deployment.expectedCodeHash,
+    reasons: {
+      unavailable: "resolver-code-unavailable",
+      absent: "resolver-code-absent",
+      mismatch: "resolver-code-hash-mismatch",
+    },
+  });
+  if (!resolver.ok) return resolver;
+  const resolverCodeHash = resolver.codeHash;
 
-  const resolverCode = await fetchCode(input.deployment.endpointAddress);
-  if (resolverCode.status !== "available") {
-    return {
-      ok: false,
-      reason: resolverCode.status === "absent" ? "resolver-code-absent" : "resolver-code-unavailable",
-    };
-  }
-  const resolverCodeHash = keccak256(resolverCode.code).toLowerCase() as `0x${string}`;
-  if (resolverCodeHash !== input.deployment.expectedCodeHash) {
-    return { ok: false, reason: "resolver-code-hash-mismatch" };
-  }
+  const reservesResolver = await verifyPinnedCode({
+    ...sharedCodeInput,
+    address: input.deployment.reservesResolverAddress,
+    expectedCodeHash: input.deployment.expectedReservesResolverCodeHash,
+    reasons: {
+      unavailable: "reserves-resolver-code-unavailable",
+      absent: "reserves-resolver-code-absent",
+      mismatch: "reserves-resolver-code-hash-mismatch",
+    },
+  });
+  if (!reservesResolver.ok) return reservesResolver;
+  const reservesResolverCodeHash = reservesResolver.codeHash;
 
-  const reservesResolverCode = await fetchCode(input.deployment.reservesResolverAddress);
-  if (reservesResolverCode.status !== "available") {
-    return {
-      ok: false,
-      reason:
-        reservesResolverCode.status === "absent"
-          ? "reserves-resolver-code-absent"
-          : "reserves-resolver-code-unavailable",
-    };
-  }
-  const reservesResolverCodeHash = keccak256(reservesResolverCode.code).toLowerCase() as `0x${string}`;
-  if (reservesResolverCodeHash !== input.deployment.expectedReservesResolverCodeHash) {
-    return { ok: false, reason: "reserves-resolver-code-hash-mismatch" };
-  }
+  const factory = await verifyPinnedCode({
+    ...sharedCodeInput,
+    address: input.deployment.factoryAddress,
+    expectedCodeHash: input.deployment.expectedFactoryCodeHash,
+    reasons: {
+      unavailable: "factory-code-unavailable",
+      absent: "factory-code-absent",
+      mismatch: "factory-code-hash-mismatch",
+    },
+  });
+  if (!factory.ok) return factory;
+  const factoryCodeHash = factory.codeHash;
 
-  const factoryCode = await fetchCode(input.deployment.factoryAddress);
-  if (factoryCode.status !== "available") {
-    return {
-      ok: false,
-      reason: factoryCode.status === "absent" ? "factory-code-absent" : "factory-code-unavailable",
-    };
-  }
-  const factoryCodeHash = keccak256(factoryCode.code).toLowerCase() as `0x${string}`;
-  if (factoryCodeHash !== input.deployment.expectedFactoryCodeHash) {
-    return { ok: false, reason: "factory-code-hash-mismatch" };
-  }
-
-  const liquidityCode = await fetchCode(input.deployment.liquidityLayerAddress);
-  if (liquidityCode.status !== "available") {
-    return {
-      ok: false,
-      reason: liquidityCode.status === "absent" ? "liquidity-layer-code-absent" : "liquidity-layer-code-unavailable",
-    };
-  }
-  const liquidityLayerCodeHash = keccak256(liquidityCode.code).toLowerCase() as `0x${string}`;
-  if (liquidityLayerCodeHash !== input.deployment.expectedLiquidityLayerCodeHash) {
-    return { ok: false, reason: "liquidity-layer-code-hash-mismatch" };
-  }
+  const liquidity = await verifyPinnedCode({
+    ...sharedCodeInput,
+    address: input.deployment.liquidityLayerAddress,
+    expectedCodeHash: input.deployment.expectedLiquidityLayerCodeHash,
+    reasons: {
+      unavailable: "liquidity-layer-code-unavailable",
+      absent: "liquidity-layer-code-absent",
+      mismatch: "liquidity-layer-code-hash-mismatch",
+    },
+  });
+  if (!liquidity.ok) return liquidity;
+  const liquidityLayerCodeHash = liquidity.codeHash;
 
   const resolverFactoryCallData = encodeFunctionData({
     abi: FLUID_DEX_RESOLVER_ABI,
@@ -408,16 +400,10 @@ export async function verifyFluidDexDeployment(input: {
       },
     ],
     input.blockNumber,
-    {
-      chainRpcs: input.chainRpcs,
-      stateBlockHash: input.blockHash,
-      signal: input.signal,
-      timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
-      ...(input.rpcBudget ? { deadlineMs: input.rpcBudget.deadlineMs } : {}),
-      ...(input.rpcBudget ? { beforeRequest: () => input.rpcBudget!.tryConsume() } : {}),
-      maxRetries: 0,
+    pinnedReadOptions({
+      ...sharedCodeInput,
       multicallBatchSize: 4,
-    },
+    }),
   );
   input.rpcBudget?.recordChainResult(input.deployment.chain, bindingResults != null);
   if (bindingResults == null) return { ok: false, reason: "runtime-binding-unavailable" };

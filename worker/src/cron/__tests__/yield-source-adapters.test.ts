@@ -16,7 +16,9 @@ import { fetchWithRetry } from "../../lib/fetch-retry";
 import { RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
 import { ENOSYS_SP_CONFIG, LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
-import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources, fetchYearnYboldSource } from "../yield-sync/sources-optional-vaults";
+import { fetchMorphoVaultSources } from "../yield-sync/sources-morpho-vaults";
+import { fetchPendleMarketSources } from "../yield-sync/sources-pendle";
+import { fetchBeefySources, fetchYearnKongSources, fetchYearnYboldSource } from "../yield-sync/sources-yearn-beefy";
 import { fetchHashnoteUsycSource, fetchReProtocolReusdSource } from "../yield-sync/sources-optional-nav";
 import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
 

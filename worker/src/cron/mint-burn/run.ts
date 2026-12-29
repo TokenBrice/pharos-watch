@@ -10,7 +10,7 @@ import {
 } from "../../lib/mint-burn-publication";
 import { createBudget } from "../../lib/evm-logs";
 import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../../lib/mint-burn-contracts";
-import { loadMintBurnPriceContextBatch } from "../../lib/mint-burn-pipeline/context";
+import { loadEventTimePriceContextBatch } from "../../lib/event-time-price";
 import type { MintBurnAffectedHour, MintBurnLane, SyncMintBurnStatus } from "../../lib/mint-burn-pipeline/types";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { ensureMintBurnSyncStateRows, readMintBurnSyncStateBatch } from "../../lib/mint-burn-pipeline/sync-state";
@@ -45,6 +45,8 @@ import {
   idleMintBurnRepairD1, loadMintBurnCoverageGaps, repairMintBurnCoverage,
 } from "./repair-coverage";
 import { loadMintBurnSupplyProofRepairRanges } from "./repair-supply-proofs";
+import { loadMintBurnRetainedCoverageByKey } from "./retained-coverage";
+import type { StagedCursorDecision } from "./cursor-decision";
 import { mintBurnConservationFingerprint, requiresReviewedSupplyBurnProof } from "../../lib/mint-burn-conservation";
 import { invalidateChangedMintBurnSupplyProofConfigs } from "../../lib/mint-burn-supply-proofs";
 import { isD1ResourceWindowError } from "../../lib/d1-overload-retry";
@@ -311,7 +313,7 @@ export class MintBurnRun {
       ...tronOptions,
     });
     const scannedStablecoinIds = [...new Set(configs.map((config) => config.stablecoinId))];
-    const priceContext = await loadMintBurnPriceContextBatch(
+    const priceContext = await loadEventTimePriceContextBatch(
       db,
       scannedStablecoinIds,
       D1_SAFE_IN_CLAUSE_BIND_LIMIT,
@@ -335,7 +337,7 @@ export class MintBurnRun {
         if (diagnosticOnlyIds.length > 0) {
           // Daily supply reconciliation values receipts only at `runTimestamp` (`now`),
           // so diagnostic-only coins do not need a multi-year `supply_history` scan.
-          const diagnosticPrices = await loadMintBurnPriceContextBatch(
+          const diagnosticPrices = await loadEventTimePriceContextBatch(
             db,
             diagnosticOnlyIds,
             D1_SAFE_IN_CLAUSE_BIND_LIMIT,
@@ -376,8 +378,7 @@ export class MintBurnRun {
     const criticalContractsEnabled = enabledConfigs.filter((config) => configTier(config) === "critical"
       && !pendingAdmissionKeys.has(mintBurnConfigKey(config))).length;
     const affectedHours = new Map<string, MintBurnAffectedHour>();
-    const pendingCursorUpdates = new Map<string, number>();
-    const pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
+    const pendingCursorDecisions = new Map<string, StagedCursorDecision>();
 
     const setupAndHeadsMs = Math.max(0, Date.now() - runStartedAtMs);
     const { phaseResult, recalcFailed, recalcError, pendingMaterializationFailures, scanDurationsMs } = await this.scanAndMaterialize({
@@ -404,9 +405,7 @@ export class MintBurnRun {
       runTimestamp,
       priceContext,
       lastBlocksAfterRun,
-      pendingCursorUpdates,
-      pendingScanCoverage,
-      pendingDecodeQuarantineAdvances: new Set<string>(),
+      pendingCursorDecisions,
       pendingAdmissionKeys,
       reactivationKeys,
       maxScanRange: MAX_SCAN_RANGE,
@@ -568,7 +567,7 @@ export class MintBurnRun {
     };
   }
 
-  private async scanAndMaterialize(input: Parameters<typeof runMintBurnConfigPhase>[0] & { pendingScanCoverage: Map<string, MintBurnScanCoverage> }): Promise<{
+  private async scanAndMaterialize(input: Parameters<typeof runMintBurnConfigPhase>[0]): Promise<{
     phaseResult: MintBurnRunConfigPhaseResult;
     recalcFailed: boolean;
     recalcError: string | null;
@@ -586,19 +585,31 @@ export class MintBurnRun {
     const deadlineMs = input.deadlineMs ?? Date.now() + MINT_BURN_RUNTIME_BUDGET_MS;
     try {
       const repairDiscoveryStartedAtMs = Date.now();
-      const discoveries = await Promise.allSettled([
-        loadMintBurnCoverageGaps(this.db, input.configs, input.lastBlocksAfterRun, input.runTimestamp),
-        loadMintBurnSupplyProofRepairRanges(this.db, input.configs, input.lastBlocksAfterRun, input.runTimestamp),
-      ]);
       let discoveryFailed = false;
-      for (const discovery of discoveries) {
-        if (discovery.status !== "rejected") continue;
-        rethrowIfAborted(discovery.reason, input.signal);
-        if (!isD1ResourceWindowError(discovery.reason)) throw discovery.reason;
+      let gaps: Awaited<ReturnType<typeof loadMintBurnCoverageGaps>> = [];
+      let supplyRanges: Awaited<ReturnType<typeof loadMintBurnSupplyProofRepairRanges>> = [];
+      let retainedCoverageByKey: Awaited<ReturnType<typeof loadMintBurnRetainedCoverageByKey>> | null = null;
+      try {
+        retainedCoverageByKey = await loadMintBurnRetainedCoverageByKey(this.db, input.configs, input.runTimestamp);
+      } catch (error) {
+        rethrowIfAborted(error, input.signal);
+        if (!isD1ResourceWindowError(error)) throw error;
         discoveryFailed = true;
       }
-      const gaps = discoveries[0].status === "fulfilled" ? discoveries[0].value : [];
-      const supplyRanges = discoveries[1].status === "fulfilled" ? discoveries[1].value : [];
+      if (retainedCoverageByKey != null) {
+        const discoveries = await Promise.allSettled([
+          loadMintBurnCoverageGaps(this.db, input.configs, input.lastBlocksAfterRun, input.runTimestamp, { retainedCoverageByKey }),
+          loadMintBurnSupplyProofRepairRanges(this.db, input.configs, input.lastBlocksAfterRun, input.runTimestamp, { retainedCoverageByKey }),
+        ]);
+        for (const discovery of discoveries) {
+          if (discovery.status !== "rejected") continue;
+          rethrowIfAborted(discovery.reason, input.signal);
+          if (!isD1ResourceWindowError(discovery.reason)) throw discovery.reason;
+          discoveryFailed = true;
+        }
+        gaps = discoveries[0].status === "fulfilled" ? discoveries[0].value : [];
+        supplyRanges = discoveries[1].status === "fulfilled" ? discoveries[1].value : [];
+      }
       if (discoveryFailed) await idleMintBurnRepairD1(deadlineMs, input.signal);
       repairsMs += Math.max(0, Date.now() - repairDiscoveryStartedAtMs);
       for (const range of supplyRanges) {
@@ -645,4 +656,12 @@ export class MintBurnRun {
     }
     return { phaseResult, recalcFailed, recalcError, pendingMaterializationFailures, scanDurationsMs: { repairs: repairsMs, publish: publishMs } };
   }
+}
+
+export async function syncMintBurn(
+  db: D1Database,
+  alchemyApiKey: string | null,
+  options: SyncMintBurnOptions = {},
+): Promise<{ itemCount: number; metadata: string; status?: SyncMintBurnStatus; error?: string }> {
+  return new MintBurnRun(db, alchemyApiKey, options).execute();
 }

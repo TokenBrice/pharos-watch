@@ -2,25 +2,27 @@ import { describe, it, expect } from "vitest";
 import {
   parseRiskFreeRateCache,
   parseRiskFreeRatesCache,
-  parseDlStablecoinPoolsCache,
   buildRiskFreeRateCachePayload,
   buildRiskFreeRatesCachePayload,
   serializeRiskFreeRateCache,
-  buildDlStablecoinPoolsCache,
   buildYieldSupplementalFamilyCache,
   parseYieldSupplementalSourcesCache,
   getDefaultDeterministicOnChainHealthState,
   parseDeterministicOnChainHealthState,
-  createYieldRelevantDlPoolPredicate,
   type DeterministicOnChainHealthState,
 } from "../yield-sync/cache";
+import {
+  buildDlStablecoinPoolsCache,
+  createYieldRelevantDlPoolPredicate,
+  parseDlStablecoinPoolsCache,
+} from "../../lib/dl-yield-pools-cache";
 import { buildNextDeterministicOnChainHealthState as nextHealthState } from "../yield-sync/state";
 import { resolvedYield } from "./yield-evaluation.test-support";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
-import { getSupplementalFamilyStaleThresholdSec } from "../yield-sync/family-registry";
+import { getSupplementalFamilyStaleThresholdSec } from "../../lib/yield-config/family-registry";
 
 describe("parseRiskFreeRateCache", () => {
   const nowSec = 1710500000;

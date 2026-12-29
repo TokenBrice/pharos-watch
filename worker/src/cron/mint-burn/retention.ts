@@ -1,7 +1,7 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
-import { mintBurnHourlyBucketAggregatesSql } from "../../lib/mint-burn-pipeline/hourly-aggregates";
+import { mintBurnHourlyBucketAggregatesSql } from "../../lib/mint-burn-pipeline/materialization-debt";
 import { MINT_BURN_HOURLY_BUCKET_COLUMNS_SQL } from "../../lib/mint-burn-hourly-valuation";
 import { runCappedPruneFamily } from "../shared/capped-delete";
 import { tapeProjectorCursorKey } from "../../lib/tape-event-store";

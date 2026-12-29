@@ -147,7 +147,7 @@ Detection, freeze jobs and fan-out run even while the generic `telegram-api` cir
 
 Structural boundaries:
 
-- Alert pages reuse the existing subscriber, preset and global SQL (`dispatch-telegram-subscribers.ts`, `telegram-preset-subscriber-store.ts`), routing (`buildTelegramAlertsByChat`) and formatter (`formatPlannedSubscribers`, `expandSubscriberChunks`). Preset membership is resolved for each page and fails closed.
+- Alert pages reuse the existing subscriber, preset and global SQL (`dispatch-telegram-subscribers.ts`, `telegram-preset-subscriber-store.ts`), routing (`buildTelegramAlertsByChat`) and formatter (`formatPlannedSubscribers`, `expandSubscriberChunks`). Each page resolves preset targets once, on the first family with active followers. Candidate checks and coin filters stay specific to each family. Resolution failures leave the job in planning. The formatter emits durable deliveries with the same canonical body on each chunk.
 - The whole five-minute import graph uses `shared/lib/stablecoins/worker-runtime-registry.ts`, never the full stablecoin registry. Safety grade/score/publication identity comes only from the thin alert envelope via `loadActiveAlertSafetySourceAssessment`. `npm run check:runtime-reachability` protects this boundary ([ADR-37](./architecture.md#adr-37)).
 - `shared/types/status/telegram.ts` owns the thin safety row, explanation and envelope schemas.
 - Reserve dispatch consumes the producer's versioned D1 envelope and performs no reserve-adapter I/O.
@@ -267,6 +267,10 @@ Distinct-chat scheduling stays in `schedulePerChatBatches`; the delivery drain s
 **Owned files.**
 - `src/app/pharoswatchbot/app/page.tsx`
 - `src/app/pharoswatchbot/app/client.tsx`
+- `src/app/pharoswatchbot/app/MiniAppScreenRouter.tsx`
+- `src/app/pharoswatchbot/app/use-write-auth-clock.ts`
+- `src/app/pharoswatchbot/app/mutation-queue.ts` and `mutation-feedback.ts`
+- `src/app/pharoswatchbot/app/use-mutation-actions.ts` and `use-mutation-notices.ts`
 - `src/app/pharoswatchbot/app/components/*`
 - `src/app/pharoswatchbot/app/constants.ts`
 - `src/app/pharoswatchbot/app/error-messages.ts`
@@ -288,6 +292,7 @@ Distinct-chat scheduling stays in `schedulePerChatBatches`; the delivery drain s
 - `worker/src/telegram/mini-app/mini-app-auth.ts`
 - `worker/src/telegram/mini-app/watchlist-state.ts`
 - `shared/lib/telegram-mini-app-contract.ts`
+- `shared/lib/telegram-mini-app-patch.ts` — patch precedence shared with subscription writes
 - `shared/lib/telegram-mini-app-catalog.ts`
 - `shared/lib/telegram-presets.ts`
 - `shared/data/stablecoins/coins.telegram-mini-app.generated.json`
@@ -316,6 +321,7 @@ Files any seam may import:
 - `worker/src/telegram/common/constants.ts` — central tokens (snooze/chunk, ingress, TTL) and the re-exported delivery policy.
 - `worker/src/telegram/common/alerts-parser.ts` — ticker resolution, subscribe/set argument parsing, and close-match suggestions.
 - `worker/src/telegram/common/alerts-formatting.ts` — alert message formatting, `splitMessage`, and `SNOOZE_REPLY_MARKUP`.
+- `worker/src/telegram/common/coin-context.ts` — cached 24-hour flow admission and freshness for status and alerts.
 - `worker/src/telegram/common/mini-app-url.ts` — pure Mini App URL and `startapp` context builder shared by alert formatting and HTTP-facing controls; does not import HTTP-bearing Telegram modules.
 - `worker/src/telegram/common/coin-dedupe.ts` — shared stablecoin de-duplication helpers for alert and command coin lists.
 - `worker/src/telegram/common/presets.ts` — preset definitions and resolution.

@@ -1,7 +1,7 @@
 import { fetchTbillRate } from "../../cron/fetch-tbill-rate";
 import { syncYieldData } from "../../cron/sync-yield-data";
 import { syncYieldSupplemental } from "../../cron/sync-yield-supplemental";
-import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../cron/yield-sync/family-registry";
+import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../lib/yield-config/family-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";

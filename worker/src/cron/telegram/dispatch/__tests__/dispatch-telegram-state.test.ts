@@ -38,7 +38,6 @@ import type { ConsolidatedAlerts, DepegAlertPayload, DewsChange, SafetyChange } 
 import {
   expandSubscriberChunks,
   formatPlannedSubscribers,
-  planSubscriberQueue,
   routeAlertEvents,
   type AlertsByChatEntry,
   type RoutedSubscriberAlert,
@@ -739,13 +738,10 @@ function routedAlert(
 ): RoutedSubscriberAlert {
   return {
     chatId,
-    lastActiveAt: 1_800_000_000,
     alerts: emptyAlerts({ safety: [SAFETY_DOWNGRADE] }),
     canonicalHtml: "<b>Safety Grade Change</b>",
     chunks,
     disableNotification: false,
-    alertType: "safety",
-    alertTypes: ["safety"],
     ...overrides,
   };
 }
@@ -836,9 +832,10 @@ describe("dispatch telegram routing helpers", () => {
     expect([...alertsByChat.keys()]).toEqual(["specific-on", "global-on"]);
   });
 
-  it("formats the selected newest-first plan with dominant alert type and notification flags", () => {
-    const planned = planSubscriberQueue(
+  it("formats newest-first deliveries with ordered families and notification flags", () => {
+    const queue = formatPlannedSubscribers(
       new Map([
+        ["blocked", alertsEntry({ alerts: emptyAlerts({ safety: [SAFETY_DOWNGRADE] }) })],
         [
           "older",
           alertsEntry({
@@ -859,26 +856,25 @@ describe("dispatch telegram routing helpers", () => {
           }),
         ],
       ]),
+      (entry) => entry.quietHoursEnabled,
+      new Set(["blocked"]),
     );
-    const queue = formatPlannedSubscribers(planned, (entry) => entry.quietHoursEnabled);
     expect(queue.map((entry) => entry.chatId)).toEqual(["newer", "older"]);
-    expect(queue[0].alertType).toBe("depeg");
-    expect(queue[0].alertTypes).toEqual(["depeg", "dews"]);
-    expect(expandSubscriberChunks([queue[0]])[0]).not.toHaveProperty("alertType");
+    expect(queue[0].families).toEqual(["depeg", "dews"]);
     expect(queue[0].disableNotification).toBe(true);
-    expect(queue[0].canonicalHtml).toMatch(/^▼ <b>USDC<\/b> lost its peg/);
-    expect(queue[0].chunks.length).toBeGreaterThan(0);
-    expect(queue[1].alertType).toBe("safety");
+    expect(queue[0].dedupeBody).toMatch(/^▼ <b>USDC<\/b> lost its peg/);
+    expect(queue[0].body.length).toBeGreaterThan(0);
+    expect(queue[1].families).toEqual(["safety"]);
     expect(queue[1].disableNotification).toBe(false);
   });
 
-  it("counts reserve alerts in the cheap pre-format chunk estimate", () => {
+  it("carries reserve alert ids and families into durable deliveries", () => {
     const reserveAlerts = Array.from({ length: 17 }, (_, index) => ({
       stablecoinId: `reserve-${index}`,
       symbol: `R${index}`,
       name: `Reserve ${index}`,
     })) as NonNullable<ConsolidatedAlerts["reserve"]>;
-    const planned = planSubscriberQueue(
+    const messages = formatPlannedSubscribers(
       new Map([
         [
           "older-dews",
@@ -895,22 +891,21 @@ describe("dispatch telegram routing helpers", () => {
           }),
         ],
       ]),
+      () => false,
     );
-
-    expect(planned.map((entry) => [entry.chatId, entry.estimatedChunks])).toEqual([
-      ["newer-reserve", 2],
-      ["older-dews", 1],
-    ]);
+    expect(messages[0]).toMatchObject({
+      chatId: "newer-reserve", families: ["reserve"], coinIds: reserveAlerts.map((alert) => alert.stablecoinId),
+      seq: 0, audience: "alert", disableWebPagePreview: true,
+    });
   });
 
-  it("expands chunks with private-chat Mini App markup and skips blocked chats", () => {
+  it("expands chunks with private-chat Mini App markup and canonical dedupe bodies", () => {
     const privateChat = routedAlert("123", ["first", "second"]);
     const groupChat = routedAlert("-100123", ["group"]);
-    const blockedChat = routedAlert("456", ["blocked"]);
+    const messages = [privateChat, groupChat].flatMap(expandSubscriberChunks);
+    expect(messages[1]).toMatchObject({ body: "second", dedupeBody: privateChat.canonicalHtml });
 
-    const messages = expandSubscriberChunks([privateChat, groupChat, blockedChat], new Set(["456"]));
-
-    expect(messages.map((message) => [message.chatId, message.chunkIndex])).toEqual([
+    expect(messages.map((message) => [message.chatId, message.seq])).toEqual([
       ["123", 0],
       ["123", 1],
       ["-100123", 0],
@@ -944,8 +939,8 @@ describe("Fewer button target value", () => {
       undefined,
       "depeg",
     );
-    const routed = formatPlannedSubscribers(planSubscriberQueue(alertsByChat), () => false);
-    const fewerByChat = Object.fromEntries(expandSubscriberChunks(routed).map((message) => [
+    const routed = formatPlannedSubscribers(alertsByChat, () => false);
+    const fewerByChat = Object.fromEntries(routed.map((message) => [
       message.chatId,
       JSON.stringify(message.replyMarkup).match(/fewer:[^"]+/)?.[0] ?? null,
     ]));

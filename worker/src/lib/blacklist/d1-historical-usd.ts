@@ -16,6 +16,7 @@ import {
   loadEventTimePriceContextBatch,
   resolveEventTimePrice,
   type EventTimePriceContext,
+  type EventTimePriceLoadOptions,
 } from "../event-time-price";
 import { logWorkerEventArgs } from "../structured-log";
 import { blacklistRuntimeBudgetReached, type BlacklistRunBudget } from "./run-budget";
@@ -36,6 +37,27 @@ export interface BlacklistD1HistoricalUsdBackfillResult {
   updated: number;
   unpriced: number;
   runtimeBudgetReached: boolean;
+}
+
+/** Pages can mix assets and arrive in either order. USD rows need no historical price. */
+export async function loadBlacklistPagePriceContext(
+  db: D1Database,
+  rows: readonly { stablecoin: string; timestamp: number }[],
+  options?: EventTimePriceLoadOptions,
+): Promise<EventTimePriceContext | undefined> {
+  const assetIds = new Set<string>();
+  let earliest = Infinity;
+  let latest = -Infinity;
+  for (const row of rows) {
+    if (!isBlacklistStablecoin(row.stablecoin) || !Number.isFinite(row.timestamp)) continue;
+    const assetId = getBlacklistPriceAssetId(row.stablecoin);
+    if (!assetId) continue;
+    assetIds.add(assetId);
+    earliest = Math.min(earliest, row.timestamp);
+    latest = Math.max(latest, row.timestamp);
+  }
+  if (!assetIds.size) return undefined;
+  return loadEventTimePriceContextBatch(db, [...assetIds], undefined, earliest, latest, options);
 }
 
 export function resolveBlacklistEventTimePrice(
@@ -127,16 +149,7 @@ async function valueHistoricalUsdPage(
   totals: BlacklistD1HistoricalUsdBackfillResult,
   signal: AbortSignal | undefined,
 ): Promise<void> {
-  const assetIds = new Set<string>();
-  for (const row of rows) {
-    const assetId = isBlacklistStablecoin(row.stablecoin) ? getBlacklistPriceAssetId(row.stablecoin) : null;
-    if (assetId) assetIds.add(assetId);
-  }
-  // Candidates arrive newest first. Bounding both ends keeps each page to its own days of price history,
-  // so older pages do not reread every newer snapshot.
-  const priceContext = await loadEventTimePriceContextBatch(
-    db, [...assetIds], undefined, rows[rows.length - 1]!.timestamp, rows[0]!.timestamp,
-    { signal, windowWaitLimitMs: runBudget.deadlineMs });
+  const priceContext = await loadBlacklistPagePriceContext(db, rows, { signal, windowWaitLimitMs: runBudget.deadlineMs });
   throwIfAborted(signal);
 
   const statements: D1PreparedStatement[] = [];

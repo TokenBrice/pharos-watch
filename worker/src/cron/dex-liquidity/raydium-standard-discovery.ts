@@ -5,7 +5,7 @@ import { convertToGtNewPools } from "../../lib/dex-api-pool-shaping";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { isDexApiRecord } from "./direct-api-json";
 import { runPaginatedDirectApiFetch } from "./direct-api-paginated";
-import { normalizeProtocol } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import type { SourcePoolGraph, SymbolLookups } from "./types";
 
 const RAYDIUM_STANDARD_PROGRAMS: Record<string, true> = {

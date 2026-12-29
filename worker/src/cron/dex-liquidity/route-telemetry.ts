@@ -4,8 +4,8 @@ import type { ExitRouteObservation } from "@shared/types/exit-route";
 import type { DexLiquidityCronMetadata } from "../../lib/schemas";
 import type { LiquidityMetrics } from "./types";
 import type { CronResult } from "../../lib/cron-logger";
-import { UNISWAP_V4_DEPLOYMENT } from "@shared/lib/measured-execution-deployment-policies";
-import { normalizeProtocol } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
+import { resolveTelemetryFallbackProfileId } from "../../lib/dex-measured-venue-profiles";
 
 export type MeasuredTargetFunnel = NonNullable<DexLiquidityCronMetadata["measuredTargetFunnel"]>;
 export type MeasuredTargetFunnelGroup = MeasuredTargetFunnel["groups"][number];
@@ -47,13 +47,8 @@ export function measuredPoolProfileIds(pool: LiquidityMetrics["topPools"][number
     ...(pool.extra?.measuredExecutionDiagnostic ? [pool.extra.measuredExecutionDiagnostic.adapterProfileId] : []),
   ]);
   if (profiles.size === 0) {
-    const protocol = normalizeProtocol(pool.project);
-    if (protocol === "uniswap-v4") profiles.add(UNISWAP_V4_DEPLOYMENT.adapterProfileId);
-    else if (protocol === "uniswap-v3") profiles.add("uniswap-v3-quoter-v2");
-    else if (protocol === "pancakeswap" && pool.poolType.startsWith("pancakeswap-v3")) profiles.add("pancakeswap-v3-quoter-v2");
-    else if (protocol === "aerodrome" && pool.poolType.startsWith("aerodrome-slipstream")) profiles.add("aerodrome-slipstream-quoter-v2");
-    else if (protocol === "hyperswap-v3") profiles.add("hyperswap-v3-quoter-v2");
-    else if (protocol === "kodiak-v3") profiles.add("kodiak-v3-quoter-v2");
+    const fallbackProfileId = resolveTelemetryFallbackProfileId(normalizeProtocol(pool.project), pool.poolType);
+    if (fallbackProfileId) profiles.add(fallbackProfileId);
   }
   return [...profiles];
 }

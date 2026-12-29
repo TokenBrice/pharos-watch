@@ -7,15 +7,17 @@ import {
   CURVE_NAV_SPOT_QUOTE_POLICY,
   CURVE_NAV_SPOT_QUOTE_POLICY_ID,
   isCurveNavSpotQuoteEvidenceShape,
-  type CurveNavSpotQuoteCandidate,
-  type CurveNavSpotQuoteEvidence,
-  type DexPoolVolumeReading,
-  type DexPriceObs,
-  type LiquidityCoverageClass,
-  type LiquidityFallbackCounters,
-  type LiquidityMetrics,
-  type LiquiditySourceMixByFamily,
-  type PoolEntry,
+} from "../../lib/dex-liquidity-curve-policy";
+import type {
+  CurveNavSpotQuoteCandidate,
+  CurveNavSpotQuoteEvidence,
+  DexPoolVolumeReading,
+  DexPriceObs,
+  LiquidityCoverageClass,
+  LiquidityFallbackCounters,
+  LiquidityMetrics,
+  LiquiditySourceMixByFamily,
+  PoolEntry,
 } from "./types";
 export { isCurveNavSpotQuoteEvidenceShape };
 import { LiquidityPoolSourceFamilySchema, type DexVolumeAvailabilityRecord } from "@shared/types/dex-liquidity";
@@ -32,7 +34,7 @@ import {
   classifyDexPoolVolumeObservation,
   summarizeDexVolumeWindow,
 } from "@shared/lib/dex-volume-availability";
-import { normalizeProtocol } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { CG_TICKER_PRICE_MIN_VOLUME_USD, dexPriceEvidenceWeight } from "./coingecko-tickers-shared";
 import { canonicalExitRouteChain, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";

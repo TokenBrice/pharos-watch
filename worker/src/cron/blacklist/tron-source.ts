@@ -1,3 +1,4 @@
+import { TRONGRID_ORIGIN, admitTronGridRequest, tronGridHeaders, validateTronGridPage } from "../../lib/trongrid-client";
 import { BlacklistDecodeError, quarantineBlacklistDecodeFailure } from "../../lib/blacklist/decode-quarantine";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { TronEventsResponseSchema } from "../../lib/external-api-schemas";
@@ -27,10 +28,8 @@ interface TronEventsResponse {
   success: boolean;
 }
 
-const TRONGRID_ORIGIN = "https://api.trongrid.io";
 export const TRON_INDEXING_SAFETY_MS = 15 * 60_000;
 const MAX_TRON_PAGES_PER_EVENT = 100;
-const MAX_TRON_PAGINATION_URL_LENGTH = 4_096;
 
 export interface FetchTronEventsIncrementalResult {
   rows: BlacklistRow[];
@@ -56,25 +55,9 @@ export function validateTronPaginationUrl(
   contractAddress: string,
   eventName: string,
 ): string | null {
-  if (candidate.length === 0 || candidate.length > MAX_TRON_PAGINATION_URL_LENGTH) return null;
-  try {
-    const url = new URL(candidate, TRONGRID_ORIGIN);
-    const expectedPath = `/v1/contracts/${contractAddress}/events`;
-    if (
-      url.protocol !== "https:" ||
-      url.origin !== TRONGRID_ORIGIN ||
-      url.username !== "" ||
-      url.password !== "" ||
-      url.hash !== "" ||
-      url.pathname !== expectedPath ||
-      url.searchParams.get("event_name") !== eventName
-    ) {
-      return null;
-    }
-    return url.toString();
-  } catch {
-    return null;
-  }
+  const expected = new URL(`/v1/contracts/${contractAddress}/events`, TRONGRID_ORIGIN);
+  expected.searchParams.set("event_name", eventName);
+  return validateTronGridPage(candidate, expected, "fingerprint")?.toString() ?? null;
 }
 
 function buildTronEventsUrl(args: {
@@ -256,8 +239,7 @@ export async function fetchTronEventsIncremental(
   }
   const safeHead = clockSafeHead;
   const fromTimestampMs = lastTimestampMs - BLACKLIST_INDEX_REREAD_SEC * 1000;
-  const headers: Record<string, string> = {};
-  if (apiKey) headers["TRON-PRO-API-KEY"] = apiKey;
+  const headers = tronGridHeaders(apiKey);
 
   for (const eventDef of config.events) {
     throwIfAborted(signal);
@@ -326,8 +308,7 @@ export async function fetchTronEventsIncremental(
             lastResponseOk = response.ok;
           },
           beforeRequest: () => {
-            if (blacklistRuntimeBudgetReached(runBudget) || blacklistSubrequestBudgetReached(runBudget)) return false;
-            runBudget.subrequestBudget.count++;
+            if (!admitTronGridRequest(runBudget.subrequestBudget, runBudget.deadlineMs)) return false;
             providerCalls++;
             return true;
           },

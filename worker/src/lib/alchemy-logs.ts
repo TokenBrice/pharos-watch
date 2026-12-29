@@ -1,3 +1,5 @@
+import type { AlchemyTopicFilter } from "./evm-log-identity";
+export type { AlchemyTopicFilter };
 import { z } from "zod";
 import { ALCHEMY_CHAINS, buildAlchemyRpcUrl, getRpcAuth, type RpcEndpoint } from "./chain-registry";
 import { recordDwellirCredits } from "./rpc-provider-budget";
@@ -70,23 +72,46 @@ interface JsonRpcCallResult<T> {
   unavailableReason?: "rpc-request-not-started";
 }
 
-export interface AlchemyLogsFetchResult {
+const BUDGET_STOPS = ["runtime-budget", "subrequest-budget-exhausted", "split-call-cap"] as const;
+const CONTROL_STOPS = [
+  "rpc-request-not-started", "log-history-unavailable", "invalid-log-span", "invalid-log-result-cap", "provider-head-lag",
+] as const;
+
+type BudgetStop = typeof BUDGET_STOPS[number];
+type ControlStop = typeof CONTROL_STOPS[number];
+export type LogScanStop =
+  | { kind: "budget"; reason: BudgetStop }
+  | { kind: "control"; reason: ControlStop }
+  | { kind: "provider"; reason: "invalid-log-payload" | "invalid-raw-log" | "provider-error" | "split-limit"
+      | "log-result-cap-exceeded" | "unsplittable-range" | "exception" };
+
+/** Control stops allow endpoint failover. Neither they nor local budgets prove a provider failure. */
+export function isLocalScanStop(reason: string | undefined, scope: "budget"): reason is BudgetStop;
+export function isLocalScanStop(reason: string | undefined): reason is BudgetStop | ControlStop;
+export function isLocalScanStop(reason: string | undefined, scope?: "budget"): boolean {
+  return BUDGET_STOPS.some((stop) => stop === reason)
+    || (scope !== "budget" && CONTROL_STOPS.some((stop) => stop === reason));
+}
+
+export interface AlchemyLogsFetchResult<Reason extends string = string> {
   logs: AlchemyLogEntry[];
   complete: boolean;
   scannedToBlock: number;
   calls: number;
   maxDepth: number;
-  failureReason?: string;
+  failureReason?: Reason;
 }
+
+type RangeResult = AlchemyLogsFetchResult<LogScanStop["reason"]>;
 
 export interface AlchemyMultiAddressLogsFetchResult {
   /** Per-lowercase-address fetch results; incomplete addresses must fall back. */
-  resultsByAddress: Map<string, AlchemyLogsFetchResult>;
+  resultsByAddress: Map<string, RangeResult>;
   /** True only when every requested address completed through toBlock. */
   complete: boolean;
   calls: number;
   maxDepth: number;
-  failureReason?: string;
+  failureReason?: LogScanStop["reason"];
 }
 
 export interface FetchAlchemyLogsOptions {
@@ -98,13 +123,6 @@ export interface FetchAlchemyLogsOptions {
   /** Honor endpoint.maxLogBlockSpan even for non-Dwellir endpoints (e.g. CCIP_ARCHIVE_ALCHEMY_CHAINS failover). */
   respectEndpointLogSpan?: boolean;
 }
-
-export interface AlchemyTopicFilter {
-  index: number;
-  value: string | readonly string[];
-}
-
-type FetchLogsRangeResult = AlchemyLogsFetchResult;
 
 export interface PersistentBlockTimestampCache {
   db: D1Database;
@@ -540,7 +558,7 @@ export async function getAlchemyTransactionContextBatchMany(
 function resolveLogTransportGuards(
   fromBlock: number,
   options?: FetchAlchemyLogsOptions,
-): { span?: number; maxLogResults?: number; failureReason?: string } {
+): { span?: number; maxLogResults?: number; failureReason?: ControlStop } {
   const endpoint = options?.endpoint;
   // A retained-block count floors at `head - retainedBlocks + 1`, the same
   // boundary evm-rpc.ts admits; one block earlier was silently a pruned page.
@@ -580,43 +598,13 @@ export async function fetchAlchemyLogs(
   budget: SubrequestBudget,
   signal?: AbortSignal,
   options?: FetchAlchemyLogsOptions,
-): Promise<AlchemyLogsFetchResult | null> {
-  const callBudget = {
-    count: 0,
-    limit: Math.max(1, Math.floor(options?.maxSplitCalls ?? DEFAULT_LOG_SPLIT_MAX_CALLS)),
-  };
-  const { span, maxLogResults, failureReason } = resolveLogTransportGuards(fromBlock, options);
-  if (failureReason) {
-    return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: 0, failureReason };
-  }
-  if (span != null && toBlock - fromBlock + 1 > span) {
-    const logs: AlchemyLogEntry[] = [];
-    let calls = 0;
-    let maxDepth = 0;
-    for (let start = fromBlock; start <= toBlock; start += span) {
-      const end = Math.min(toBlock, start + span - 1);
-      const page = await fetchAlchemyLogsRange(alchemyUrl, contractAddress, topics, start, end,
-        budget, signal, 0, options, callBudget, maxLogResults);
-      logs.push(...page.logs);
-      calls += page.calls;
-      maxDepth = Math.max(maxDepth, page.maxDepth);
-      if (!page.complete) return { ...page, logs, calls, maxDepth };
-    }
-    return { logs, complete: true, scannedToBlock: toBlock, calls, maxDepth };
-  }
-  return fetchAlchemyLogsRange(
-    alchemyUrl,
-    contractAddress,
-    topics,
-    fromBlock,
-    toBlock,
-    budget,
-    signal,
-    0,
-    options,
-    callBudget,
-    maxLogResults,
+): Promise<RangeResult | null> {
+  const result = await fetchAlchemyLogsMultiAddress(
+    alchemyUrl, [contractAddress], topics, fromBlock, toBlock, budget, signal, options,
   );
+  // A failed left split can have fewer per-address calls than the whole walk.
+  const entry = result.resultsByAddress.get(contractAddress.toLowerCase())!;
+  return { ...entry, calls: result.calls, maxDepth: result.maxDepth };
 }
 
 const LOG_SPLIT_MAX_DEPTH = 8;
@@ -625,216 +613,14 @@ export const DEFAULT_LOG_SPLIT_MAX_CALLS = 64;
 
 type LogSplitCallBudget = { count: number; limit: number };
 
-async function fetchAlchemyLogsRange(
-  alchemyUrl: string,
-  contractAddress: string,
-  topics: AlchemyTopicFilter[],
-  fromBlock: number,
-  toBlock: number,
-  budget: SubrequestBudget,
-  signal: AbortSignal | undefined,
-  depth: number,
-  options: { deadlineMs?: number; maxSplitCalls?: number } | undefined,
-  callBudget: LogSplitCallBudget,
-  maxLogResults?: number,
-): Promise<FetchLogsRangeResult> {
-  if (fromBlock > toBlock) {
-    return { logs: [], complete: true, scannedToBlock: toBlock, calls: 0, maxDepth: depth };
-  }
-
-  const deadlineReached = (): boolean => options?.deadlineMs != null && Date.now() >= options.deadlineMs;
-  if (deadlineReached()) {
-    return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth,
-      failureReason: "runtime-budget" };
-  }
-
-  if (budgetExhausted(budget)) {
-    return {
-      logs: [],
-      complete: false,
-      scannedToBlock: fromBlock - 1,
-      calls: 0,
-      maxDepth: depth,
-      failureReason: "subrequest-budget-exhausted",
-    };
-  }
-  if (callBudget.count >= callBudget.limit) {
-    return {
-      logs: [],
-      complete: false,
-      scannedToBlock: fromBlock - 1,
-      calls: 0,
-      maxDepth: depth,
-      failureReason: "split-call-cap",
-    };
-  }
-
-  const params = [
-    {
-      address: contractAddress,
-      fromBlock: "0x" + fromBlock.toString(16),
-      toBlock: "0x" + toBlock.toString(16),
-      topics: buildTopicArray(topics),
-    },
-  ];
-
-  try {
-    const timeoutMs =
-      options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
-    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(
-      alchemyUrl,
-      "eth_getLogs",
-      params,
-      signal,
-      timeoutMs,
-      options?.deadlineMs,
-      () => {
-        if (budgetExhausted(budget) || callBudget.count >= callBudget.limit) return false;
-        budget.count++;
-        callBudget.count++;
-        return true;
-      },
-      () => !budgetExhausted(budget) && callBudget.count < callBudget.limit,
-    );
-    if (rpc.unavailableReason) {
-      return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth,
-        failureReason: rpc.unavailableReason };
-    }
-    // Status 0 is a request without a usable response. Once the caller's deadline has passed, that deadline
-    // aborted it; a per-request timeout before then stays the provider's failure.
-    if (rpc.status === 0 && deadlineReached()) {
-      return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
-        failureReason: "runtime-budget" };
-    }
-    const rangeSize = toBlock - fromBlock + 1;
-    let resultCapHit = false;
-    if (Array.isArray(rpc.result)) {
-      if (!rpc.result.every((log) => isAlchemyLogEntry(log) && log.blockHash.length > 0)) {
-        return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
-          failureReason: "invalid-log-payload" };
-      }
-      if (!rpc.result.every((log) => isLogInRequestedRange(log, fromBlock, toBlock))) {
-        return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
-          failureReason: "invalid-raw-log" };
-      }
-      if (maxLogResults == null || rpc.result.length < maxLogResults) {
-        return { logs: rpc.result, complete: true, scannedToBlock: toBlock, calls: 1, maxDepth: depth };
-      }
-      // Result hit provider's silent truncation cap (e.g., Sonic 5,000 logs): treat as incomplete and split.
-      resultCapHit = true;
-    }
-
-    const errorKind = resultCapHit
-      ? "result-size"
-      : classifySplittableLogError({
-          message: rpc.error?.message ?? null,
-          code: rpc.error?.code ?? null,
-          status: rpc.status,
-          transientHttpError: rpc.transientHttpError,
-        });
-    const minRange = resultCapHit ? 1 : LOG_SPLIT_MIN_RANGE;
-    const canSplit = depth < LOG_SPLIT_MAX_DEPTH && rangeSize > minRange;
-
-    if (!canSplit || !errorKind) {
-      return {
-        logs: [],
-        complete: false,
-        scannedToBlock: fromBlock - 1,
-        calls: 1,
-        maxDepth: depth,
-        failureReason: resultCapHit ? "log-result-cap-exceeded" : errorKind ? "split-limit" : "provider-error",
-      };
-    }
-
-    const mid = Math.floor((fromBlock + toBlock) / 2);
-    if (mid < fromBlock || mid >= toBlock) {
-      return {
-        logs: [],
-        complete: false,
-        scannedToBlock: fromBlock - 1,
-        calls: 1,
-        maxDepth: depth,
-        failureReason: resultCapHit ? "log-result-cap-exceeded" : "unsplittable-range",
-      };
-    }
-
-    // Walk split ranges depth-first so one oversized scan cannot fan out into
-    // many concurrent eth_getLogs requests and exhaust the shared Worker connection pool.
-    const left = await fetchAlchemyLogsRange(
-      alchemyUrl,
-      contractAddress,
-      topics,
-      fromBlock,
-      mid,
-      budget,
-      signal,
-      depth + 1,
-      options,
-      callBudget,
-      maxLogResults,
-    );
-    if (!left.complete) {
-      return {
-        logs: left.logs,
-        complete: false,
-        scannedToBlock: left.scannedToBlock,
-        calls: 1 + left.calls,
-        maxDepth: Math.max(depth, left.maxDepth),
-        failureReason: left.failureReason,
-      };
-    }
-
-    const right = await fetchAlchemyLogsRange(
-      alchemyUrl,
-      contractAddress,
-      topics,
-      mid + 1,
-      toBlock,
-      budget,
-      signal,
-      depth + 1,
-      options,
-      callBudget,
-      maxLogResults,
-    );
-
-    return {
-      logs: [...left.logs, ...right.logs],
-      complete: right.complete,
-      scannedToBlock: right.scannedToBlock,
-      calls: 1 + left.calls + right.calls,
-      maxDepth: Math.max(depth, left.maxDepth, right.maxDepth),
-      failureReason: right.failureReason,
-    };
-  } catch (e) {
-    rethrowIfAborted(e, signal);
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "alchemy_get_logs_failed",
-      ...rpcDiagnostic(alchemyUrl, "eth_getLogs failed"),
-      metadata: { method: "eth_getLogs" },
-      error: e,
-    });
-    return {
-      logs: [],
-      complete: false,
-      scannedToBlock: fromBlock - 1,
-      calls: 1,
-      maxDepth: depth,
-      failureReason: "exception",
-    };
-  }
-}
-
 function makeFailedMultiAddressResult(
   addresses: readonly string[],
   fromBlock: number,
   calls: number,
   maxDepth: number,
-  failureReason?: string,
+  failureReason: LogScanStop["reason"],
 ): AlchemyMultiAddressLogsFetchResult {
-  const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+  const resultsByAddress = new Map<string, RangeResult>();
   for (const address of addresses) {
     resultsByAddress.set(address, {
       logs: [],
@@ -842,10 +628,10 @@ function makeFailedMultiAddressResult(
       scannedToBlock: fromBlock - 1,
       calls,
       maxDepth,
-      ...(failureReason ? { failureReason } : {}),
+      failureReason,
     });
   }
-  return { resultsByAddress, complete: false, calls, maxDepth, ...(failureReason ? { failureReason } : {}) };
+  return { resultsByAddress, complete: false, calls, maxDepth, failureReason };
 }
 
 /**
@@ -879,10 +665,10 @@ export async function fetchAlchemyLogsMultiAddress(
   if (span != null && toBlock - fromBlock + 1 > span) {
     let activeAddresses = [...uniqueAddresses];
     const logsByAddress = new Map<string, AlchemyLogEntry[]>(uniqueAddresses.map((addr) => [addr, []]));
-    const failedByAddress = new Map<string, AlchemyLogsFetchResult>();
+    const failedByAddress = new Map<string, RangeResult>();
     let totalCalls = 0;
     let maxDepth = 0;
-    let firstFailureReason: string | undefined;
+    let firstFailureReason: LogScanStop["reason"] | undefined;
 
     for (let start = fromBlock; start <= toBlock && activeAddresses.length > 0; start += span) {
       const end = Math.min(toBlock, start + span - 1);
@@ -913,7 +699,7 @@ export async function fetchAlchemyLogsMultiAddress(
       activeAddresses = nextActive;
     }
 
-    const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+    const resultsByAddress = new Map<string, RangeResult>();
     for (const addr of uniqueAddresses) {
       const failed = failedByAddress.get(addr);
       if (failed) {
@@ -955,14 +741,15 @@ async function fetchAlchemyLogsMultiAddressRange(
   maxLogResults?: number,
 ): Promise<AlchemyMultiAddressLogsFetchResult> {
   if (fromBlock > toBlock) {
-    const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+    const resultsByAddress = new Map<string, RangeResult>();
     for (const addr of addresses) {
       resultsByAddress.set(addr, { logs: [], complete: true, scannedToBlock: toBlock, calls: 0, maxDepth: blockDepth });
     }
     return { resultsByAddress, complete: true, calls: 0, maxDepth: blockDepth };
   }
-  if (options?.deadlineMs != null && Date.now() >= options.deadlineMs) {
-    return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth);
+  const deadlineReached = () => options?.deadlineMs != null && Date.now() >= options.deadlineMs;
+  if (deadlineReached()) {
+    return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, "runtime-budget");
   }
   if (budgetExhausted(budget)) {
     return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, "subrequest-budget-exhausted");
@@ -999,6 +786,10 @@ async function fetchAlchemyLogsMultiAddressRange(
       },
       () => !budgetExhausted(budget) && callBudget.count < callBudget.limit,
     );
+    // A transport timeout before the caller's deadline remains a provider failure.
+    if (rpc.status === 0 && deadlineReached()) {
+      return makeFailedMultiAddressResult(addresses, fromBlock, rpc.unavailableReason ? 0 : 1, blockDepth, "runtime-budget");
+    }
     if (rpc.unavailableReason) {
       return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, rpc.unavailableReason);
     }
@@ -1022,7 +813,7 @@ async function fetchAlchemyLogsMultiAddressRange(
           }
           buckets.get(logAddress)!.push(log);
         }
-        const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+        const resultsByAddress = new Map<string, RangeResult>();
         for (const addr of addresses) {
           resultsByAddress.set(addr, {
             logs: buckets.get(addr)!.slice(),
@@ -1065,7 +856,7 @@ async function fetchAlchemyLogsMultiAddressRange(
         alchemyUrl, addresses.slice(midAddr), topics, fromBlock, toBlock,
         budget, signal, blockDepth, options, callBudget, maxLogResults,
       );
-      const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+      const resultsByAddress = new Map<string, RangeResult>();
       for (const [addr, res] of left.resultsByAddress) resultsByAddress.set(addr, res);
       for (const [addr, res] of right.resultsByAddress) resultsByAddress.set(addr, res);
       return {
@@ -1111,9 +902,9 @@ async function fetchAlchemyLogsMultiAddressRange(
       alchemyUrl, continuing, topics, mid + 1, toBlock,
       budget, signal, blockDepth + 1, options, callBudget, maxLogResults,
     );
-    const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+    const resultsByAddress = new Map<string, RangeResult>();
     let allComplete = true;
-    let firstFailure: string | undefined = leftRange.failureReason ?? rightRange.failureReason;
+    let firstFailure: LogScanStop["reason"] | undefined = leftRange.failureReason ?? rightRange.failureReason;
     for (const addr of addresses) {
       const leftRes = leftRange.resultsByAddress.get(addr);
       if (!leftRes?.complete) {

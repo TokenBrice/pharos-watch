@@ -13,7 +13,8 @@ import { persistDexLiquidityScoringStage, loadDexLiquidityScoringStage } from ".
 import type { DexLiquidityPoolState, DexLiquidityScoringSourceState } from "../scoring-stage-contract";
 import { makeStagedPoolRow } from "./staging-merge.test-support";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { CURVE_NAV_SPOT_QUOTE_POLICY, CURVE_NAV_SPOT_QUOTE_POLICY_ID, type SourcePoolGraph } from "../types";
+import { CURVE_NAV_SPOT_QUOTE_POLICY, CURVE_NAV_SPOT_QUOTE_POLICY_ID } from "../../../lib/dex-liquidity-curve-policy";
+import type { SourcePoolGraph } from "../types";
 import { seedGeneration } from "../../measured-execution/__tests__/persistence.test-support";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { computeDexPrices } from "../dex-price-publisher";

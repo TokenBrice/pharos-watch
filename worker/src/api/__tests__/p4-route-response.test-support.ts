@@ -4,7 +4,7 @@ import type { MockTableConfig } from "@shared/test-utils/mock-d1";
 import { expect } from "vitest";
 import type { DexExitRouteObservation } from "@shared/types/exit-route";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
-import { CURVE_NAV_SPOT_QUOTE_POLICY_ID } from "../../cron/dex-liquidity/types";
+import { CURVE_NAV_SPOT_QUOTE_POLICY_ID } from "../../lib/dex-liquidity-curve-policy";
 import { makeDexLiquidityRow } from "../../test-helpers/__shared/fixtures";
 
 export function makeCoinbaseRouteObservation(): DexExitRouteObservation {

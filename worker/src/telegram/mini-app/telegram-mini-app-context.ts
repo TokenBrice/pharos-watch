@@ -27,13 +27,13 @@ import {
   prepareActiveIncidentProjections,
   rowToPublicDepegEvent,
 } from "../../lib/depeg-event-projection";
-import { isPairedDepegPeak, type DepegRow } from "../../lib/depeg-helpers";
+import { type DepegRow } from "../../lib/depeg-helpers";
 import {
   latestDepegLedgerRun,
   loadDepegCensusRuns,
   type DepegCensusRun,
 } from "../../lib/depeg-ledger-clock";
-import { readAdmittedPeerOnset, readAdmittedPeerPeak, readPendingObservationReceipt } from "../../lib/depeg-pending";
+import { resolveDepegPeerComparisonBasis, readPendingObservationReceipt } from "../../lib/depeg-pending";
 import { getDepegThresholdBps } from "../../lib/depeg-threshold-policy";
 import { readCurrentDewsPointer } from "../../lib/stress-signals-current-rows";
 import { loadActiveSafetyScoreIndex } from "../../lib/safety-score-index";
@@ -80,22 +80,6 @@ function nonOkProvenance(
 
 function stablecoinsGeneration(cache: Extract<StablecoinsCacheLoadResult, { kind: "ok" }>): string {
   return cache.payload.fxAdmissionCoverageGeneration ?? `stablecoins:${cache.updatedAt}`;
-}
-
-function depegComparisonBasis(row: ContextDepegRow): Pick<
-  TelegramMiniAppActiveDepeg,
-  "peerRelative" | "peerOpening" | "peakBasisUnavailable"
-> {
-  if (!row.peer_basis_json) return {};
-  const opening = readAdmittedPeerOnset(row) ? { peerOpening: true as const } : {};
-  if (readAdmittedPeerPeak(row)) return { ...opening, peerRelative: true as const };
-  const peak = readPendingObservationReceipt(row.peer_basis_json)?.peak;
-  const knownPeak = peak && peak.basis !== "peer-relative" && peak.observedAt >= row.started_at
-    && peak.price === row.peak_price && peak.pegReference === row.peak_peg_reference
-    && isPairedDepegPeak(peak.price, peak.pegReference, row.peak_deviation_bps);
-  return (opening.peerOpening || peak?.basis === "peer-relative") && !knownPeak
-    ? { ...opening, peakBasisUnavailable: true as const }
-    : opening;
 }
 
 export function validateContextRequestCoinIds(stablecoinIds: readonly string[]): boolean {
@@ -544,7 +528,7 @@ function buildActiveDepegsLane(
       priceUsd: livePriceUsd,
       pegReference,
       startedAt: projected.startedAt,
-      ...depegComparisonBasis(row),
+      ...resolveDepegPeerComparisonBasis(row),
     });
   }
 

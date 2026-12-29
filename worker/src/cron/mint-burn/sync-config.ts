@@ -3,8 +3,8 @@ import { applyMintBurnRangeSupplyProof, completeMintBurnComplementaryFalseZeroPr
 import { acceptMintBurnSupplyProof, invalidateConflictingMintBurnSupplyProofs, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange, isComplementaryFalseZeroProof, isPersistableMintBurnSupplyProof, persistMintBurnSupplyProof } from "../../lib/mint-burn-supply-proofs";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { withRpcRequestOperation } from "../../lib/rpc-request-observer";
-import type { AlchemyLogEntry, AlchemyLogsFetchResult, AlchemyTopicFilter } from "../../lib/alchemy-logs";
-import { blockHashesForLogs } from "../../lib/alchemy-logs";
+import { isLocalScanStop, blockHashesForLogs, type AlchemyLogEntry, type AlchemyLogsFetchResult } from "../../lib/alchemy-logs";
+import { eventDefTopicFilters } from "../../lib/mint-burn-contract-identity";
 import type { RpcEndpoint } from "../../lib/chain-registry";
 import { fetchMintBurnLogs, resolveMintBurnBlockTimestamps, validateMintBurnLogRange } from "../../lib/mint-burn-pipeline/rpc";
 import { budgetExhausted, createBudget, decodeUint256AtSlotOrNull } from "../../lib/evm-logs";
@@ -26,8 +26,11 @@ import type {
   MintBurnTier,
 } from "../../lib/mint-burn-contracts";
 import { requiresReviewedSupplyBurnProof } from "../../lib/mint-burn-conservation";
-import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
 import { TronRpcError, type TronJsonRpcReader } from "../../lib/tron-jsonrpc";
+import type { CursorDecision } from "./cursor-decision";
+import { mintBurnRetainedHourlyFloor } from "./retained-coverage";
+
+export type { CursorDecision, StagedCursorDecision } from "./cursor-decision";
 
 export interface MintBurnConfigSummary {
   key: string;
@@ -146,21 +149,67 @@ export interface SyncMintBurnConfigResult {
   bridgeBurns: number;
   reviewBurns: number;
   atomicRoundtripsDetected: number;
+  cursorDecision: CursorDecision;
   newLastBlock: number | null;
   scanCoverage?: MintBurnScanCoverage;
 }
 
-export function hasTerminalMintBurnRpcFailure(outcome: Pick<SyncMintBurnConfigResult,
-  "rpcEvidenceIncomplete" | "newLastBlock" | "scanCoverage"> & { summary: Pick<MintBurnConfigSummary, "advanceReason"> }): boolean {
-  return outcome.rpcEvidenceIncomplete === true
-    && !(outcome.newLastBlock != null && outcome.scanCoverage?.toBlock === outcome.newLastBlock)
-    && outcome.summary.advanceReason !== "full-success-events" && outcome.summary.advanceReason !== "full-success-empty"
-    && outcome.summary.advanceReason !== "decode-quarantine-advance";
+const BASE_CONSERVATION_FENCE_REASONS: ReadonlySet<string> = new Set([
+  "invalid-rpc-quantity",
+  "unsafe-rpc-quantity",
+  "invalid-raw-log",
+  "inconsistent-log-block-hash",
+  "conflicting-duplicate-log",
+  "ambiguous-zero-transfer",
+  "closing-log-hash-mismatch",
+  "boundary-reorg",
+]);
+
+const RANGE_PROOF_ONLY_FENCE_REASONS: ReadonlySet<string> = new Set([
+  "range-supply-assumptions-inconsistent",
+  "removed-log-reorg",
+]);
+
+export type MintBurnConservationFenceInput =
+  | {
+      mode: "conservation-audit";
+      status: MintBurnConservationRecord["status"];
+      reason?: string;
+      parsedCorrespondenceFailed: boolean;
+    }
+  | {
+      mode: "range-supply-proof";
+      reason?: string;
+      parsedCorrespondenceFailed: boolean;
+      conflictReason?: string;
+    };
+
+/**
+ * Evaluate whether conservation or conditional range-supply-proof evidence
+ * must hard-fence canonical row writes and cursor advancement. Shares the base
+ * raw-evidence failure predicates across both modes while keeping law-specific
+ * predicates explicit.
+ */
+export function evaluateMintBurnConservationFence(input: MintBurnConservationFenceInput): boolean {
+  if (input.parsedCorrespondenceFailed) return true;
+  if (input.reason != null && BASE_CONSERVATION_FENCE_REASONS.has(input.reason)) return true;
+  if (input.mode === "range-supply-proof") {
+    return input.conflictReason != null
+      || (input.reason != null && RANGE_PROOF_ONLY_FENCE_REASONS.has(input.reason));
+  }
+  return input.status === "mismatch";
 }
 
-function logRpcEvidenceIncomplete(result: Awaited<ReturnType<typeof fetchMintBurnLogs>>): boolean {
-  return result == null || (!result.complete && !["subrequest-budget-exhausted", "split-call-cap",
-    "rpc-request-not-started", "log-history-unavailable", "invalid-log-span", "provider-head-lag"].includes(result.failureReason ?? ""));
+export function hasTerminalMintBurnRpcFailure(outcome: Pick<SyncMintBurnConfigResult,
+  "rpcEvidenceIncomplete" | "cursorDecision"> & { summary: Pick<MintBurnConfigSummary, "advanceReason"> }): boolean {
+  return outcome.rpcEvidenceIncomplete === true
+    && outcome.cursorDecision.kind === "hold"
+    && outcome.summary.advanceReason !== "full-success-events"
+    && outcome.summary.advanceReason !== "full-success-empty";
+}
+
+export function logRpcEvidenceIncomplete(result: Awaited<ReturnType<typeof fetchMintBurnLogs>>): boolean {
+  return result == null || (!result.complete && !isLocalScanStop(result.failureReason));
 }
 
 export function createMintBurnConfigSummary(
@@ -233,18 +282,6 @@ function timestampRequiredBlockForLog(
   const logIndex = parseInt(log.logIndex, 16);
   if (!Number.isFinite(blockNum) || !Number.isFinite(logIndex)) return null;
   return blockNum;
-}
-
-/**
- * Topic filters for one event def's eth_getLogs call. Shared by the config scan and the
- * conservation admission CLI so both build identical production filters.
- */
-export function eventDefTopicFilters(eventDef: { topicHash: string; filterTopic?: { index: number; value: string } }): AlchemyTopicFilter[] {
-  const topics: AlchemyTopicFilter[] = [{ index: 0, value: eventDef.topicHash }];
-  if (eventDef.filterTopic) {
-    topics.push({ index: eventDef.filterTopic.index, value: eventDef.filterTopic.value });
-  }
-  return topics;
 }
 
 export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promise<SyncMintBurnConfigResult> {
@@ -518,11 +555,23 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     rowsDroppedMalformed === 0;
   let conservationFence = false;
   let readbackDeadline = false;
-  let rangeParsedMismatch = false;
-  if (requiresSupplyProof && fullEventCoverage && summary.missingTimestampCount === 0) {
-    try { validateMintBurnParsedConservation({ ...config, dustThreshold: 0 }, allConfigLogs, fromBlock, scanTo, allParsedRows); }
-    catch { rangeParsedMismatch = true; }
-  }
+  let parsedCorrespondenceResult: boolean | null = null;
+  const checkParsedCorrespondenceFailed = (): boolean => {
+    if (parsedCorrespondenceResult != null) return parsedCorrespondenceResult;
+    if (!fullEventCoverage || summary.missingTimestampCount !== 0) {
+      parsedCorrespondenceResult = false;
+      return false;
+    }
+    try {
+      // The threshold is presentation-only; correspondence must cover every positive raw event.
+      validateMintBurnParsedConservation({ ...config, dustThreshold: 0 }, allConfigLogs, fromBlock, scanTo, allParsedRows);
+      parsedCorrespondenceResult = false;
+    } catch {
+      parsedCorrespondenceResult = true;
+    }
+    return parsedCorrespondenceResult;
+  };
+  const rangeParsedMismatch = requiresSupplyProof ? checkParsedCorrespondenceFailed() : false;
   let rangeSupplyProof = requiresSupplyProof ? completeMintBurnRangeSupplyProof({
     config, logs: allConfigLogs, conservationLogs, fromBlock, toBlock: scanTo, checkedAt: runTimestamp,
     complete: fullEventCoverage && conservationCoverageComplete && summary.rowsDroppedDecode === 0
@@ -533,12 +582,12 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     summary.supplyProofStatus = rangeSupplyProof.status;
     summary.supplyProofReason = rangeParsedMismatch ? "parsed-raw-event-correspondence-failed" : rangeSupplyProof.reason;
     const conflicts = await invalidateConflictingMintBurnSupplyProofs(db, rangeSupplyProof, { signal });
-    conservationFence = rangeParsedMismatch || [
-      "invalid-rpc-quantity", "unsafe-rpc-quantity", "invalid-raw-log", "inconsistent-log-block-hash",
-      "conflicting-duplicate-log", "ambiguous-zero-transfer", "closing-log-hash-mismatch", "boundary-reorg",
-      "range-supply-assumptions-inconsistent",
-      "removed-log-reorg",
-    ].includes(rangeSupplyProof.reason ?? "") || conflicts.reason != null;
+    conservationFence = evaluateMintBurnConservationFence({
+      mode: "range-supply-proof",
+      reason: rangeSupplyProof.reason,
+      parsedCorrespondenceFailed: rangeParsedMismatch,
+      conflictReason: conflicts.reason,
+    });
     summary.supplyProofStatus = conflicts.reason ? "unavailable" : rangeSupplyProof.status;
     summary.supplyProofReason = conflicts.reason ?? (rangeParsedMismatch ? "parsed-raw-event-correspondence-failed" : rangeSupplyProof.reason);
     if (conservationFence) {
@@ -583,7 +632,11 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
       rangeSupplyProof = complementary;
       summary.supplyProofStatus = rangeSupplyProof.status;
       summary.supplyProofReason = rangeSupplyProof.reason;
-      if (rangeSupplyProof.reason === "range-supply-assumptions-inconsistent") {
+      if (evaluateMintBurnConservationFence({
+        mode: "range-supply-proof",
+        reason: rangeSupplyProof.reason,
+        parsedCorrespondenceFailed: false,
+      })) {
         conservationFence = true;
         summary.errors++;
         summary.failedEventDefs.push(`range-proof:${rangeSupplyProof.reason}`);
@@ -640,20 +693,17 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
       complete: fullEventCoverage && conservationCoverageComplete && summary.rowsDroppedDecode === 0,
       boundary: input.conservationBoundary,
     });
-    conservationFence ||= audit.status === "mismatch" || [
-      "invalid-rpc-quantity", "unsafe-rpc-quantity", "invalid-raw-log", "inconsistent-log-block-hash",
-      "conflicting-duplicate-log", "ambiguous-zero-transfer", "closing-log-hash-mismatch", "boundary-reorg",
-    ].includes(audit.reason ?? "");
-    if (fullEventCoverage && summary.missingTimestampCount === 0) {
-      try {
-        // The threshold is presentation-only; correspondence must cover every positive raw event.
-        validateMintBurnParsedConservation({ ...config, dustThreshold: 0 }, allConfigLogs, fromBlock, scanTo, allParsedRows);
-      } catch {
-        conservationFence = true;
-        if (audit.status !== "mismatch") audit.status = "unavailable";
-        audit.reason = "parsed-raw-event-correspondence-failed";
-      }
+    const parsedCorrespondenceFailed = checkParsedCorrespondenceFailed();
+    if (parsedCorrespondenceFailed) {
+      if (audit.status !== "mismatch") audit.status = "unavailable";
+      audit.reason = "parsed-raw-event-correspondence-failed";
     }
+    conservationFence ||= evaluateMintBurnConservationFence({
+      mode: "conservation-audit",
+      status: audit.status,
+      reason: audit.reason,
+      parsedCorrespondenceFailed,
+    });
     if (audit.status === "ok" && (summary.missingTimestampCount > 0 || summary.txContextShortfalls > 0)) {
       audit.status = "unavailable";
       audit.reason = "incomplete-event-persistence-context";
@@ -773,37 +823,28 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
   );
   summary.coverageFrontier = partialCoverageFrontier;
 
-  let newLastBlock: number | null = null;
+  let candidateLastBlock: number | null = null;
+  let fullSuccessReason: "full-success-events" | "full-success-empty" | null = null;
   if (
     fullEventCoverage &&
     summary.missingTimestampCount === 0 &&
     summary.txContextShortfalls === 0
   ) {
-    newLastBlock = mintBurnSuccessfulScanFrontier(fromBlock, scanTo, chainHead);
-    if (summary.maxBlockSeen > 0) {
-      // The range was bounded to admitted finality before any log/state read.
-      // Complete quiet and eventful ranges therefore share one scan frontier.
-      summary.advanceReason = "full-success-events";
-    } else {
-      summary.advanceReason = "full-success-empty";
-    }
+    candidateLastBlock = mintBurnSuccessfulScanFrontier(fromBlock, scanTo, chainHead);
+    // The range was bounded to admitted finality before any log/state read.
+    // Complete quiet and eventful ranges therefore share one scan frontier.
+    fullSuccessReason = summary.maxBlockSeen > 0 ? "full-success-events" : "full-success-empty";
   } else if (partialCoverageFrontier != null && partialCoverageFrontier >= fromBlock) {
-    newLastBlock = partialCoverageFrontier;
-    summary.advanceReason = "partial-frontier";
-  } else {
-    summary.advanceReason = "no-safe-frontier";
+    candidateLastBlock = partialCoverageFrontier;
   }
 
   summary.conservationFailure = conservationFence;
   if (conservationFence || readbackDeadline) {
-    newLastBlock = null;
-    summary.advanceReason = "no-safe-frontier";
+    candidateLastBlock = null;
   }
-  if (newLastBlock != null) {
-    summary.advancedTo = newLastBlock;
-  }
+
   let scanCoverage: MintBurnScanCoverage | undefined;
-  if (newLastBlock === scanTo && fullEventCoverage && config.events.length > 0
+  if (candidateLastBlock === scanTo && fullEventCoverage && config.events.length > 0
     && summary.rowsDroppedDecode === 0 && summary.missingTimestampCount === 0
     && summary.txContextShortfalls === 0 && !conservationFence) {
     // Quiet scans need boundary headers too; neither event age nor the cursor is proof.
@@ -845,23 +886,33 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
   // A range whose only shortfall is durably receipted decode quarantine advances the cursor
   // without proof: scan coverage, conservation and writer-epoch hours stay uncertified.
   const quarantines = summary.decodeQuarantines ?? [];
-  const receiptAdvance = newLastBlock === scanTo && scanCoverage == null && fullEventCoverage
+  const receiptAdvance = candidateLastBlock === scanTo && scanCoverage == null && fullEventCoverage
     && config.events.length > 0 && quarantines.length > 0 && quarantines.every(isDurableMintBurnDecodeReceipt)
     && summary.rowsDroppedDecode === quarantines.length && summary.missingTimestampCount === 0
     && summary.txContextShortfalls === 0 && !conservationFence && summary.headFailureReason == null;
-  if (receiptAdvance) {
+
+  let cursorDecision: CursorDecision;
+  if (candidateLastBlock != null && scanCoverage?.toBlock === candidateLastBlock) {
+    cursorDecision = { kind: "certified-range", toBlock: candidateLastBlock, scanCoverage };
+    summary.advancedTo = candidateLastBlock;
+    summary.advanceReason = fullSuccessReason ?? "partial-frontier";
+  } else if (receiptAdvance) {
+    cursorDecision = { kind: "durable-quarantine", toBlock: scanTo };
+    summary.advancedTo = scanTo;
     summary.advanceReason = "decode-quarantine-advance";
-  } else if (newLastBlock != null && scanCoverage?.toBlock !== newLastBlock) {
-    newLastBlock = null;
+  } else {
+    const holdReason = candidateLastBlock == null ? "no-safe-frontier" : "scan-coverage-unproven";
+    cursorDecision = { kind: "hold", reason: holdReason };
     summary.advancedTo = null;
-    summary.advanceReason = "scan-coverage-unproven";
+    summary.advanceReason = holdReason;
   }
+
   // Maintenance consumes the same budget but cannot establish a failed scan's provider cause.
   summary.rpcEvidenceIncomplete = rpcEvidenceIncomplete;
   rpcEvidenceIncomplete &&= !conservationFence && !budgetExhausted(configBudget)
     && (deadlineMs == null || Date.now() < deadlineMs);
   if (!input.supplyProofRepair && rangeSupplyProof?.status !== "proven") await reconcileReviewedSupplyBurns(db, config, rpcEndpoints, configBudget, txContextCache,
-    Math.ceil((runTimestamp - MINT_BURN_EVENT_RETENTION_SEC) / 3600) * 3600, signal, { deadlineMs });
+    mintBurnRetainedHourlyFloor(runTimestamp), signal, { deadlineMs });
   summary.requestBudgetUsed = configBudget.count;
 
   return {
@@ -872,7 +923,8 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     bridgeBurns,
     reviewBurns,
     atomicRoundtripsDetected: persistResult.roundtripsDetected,
-    newLastBlock,
-    ...(scanCoverage ? { scanCoverage } : {}),
+    cursorDecision,
+    newLastBlock: cursorDecision.kind === "hold" ? null : cursorDecision.toBlock,
+    ...(cursorDecision.kind === "certified-range" ? { scanCoverage: cursorDecision.scanCoverage } : {}),
   };
 }

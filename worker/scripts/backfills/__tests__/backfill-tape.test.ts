@@ -111,6 +111,41 @@ describe("handleBackfillTape", () => {
     expect(body.errors).toEqual([{ name: job.name, message: "projector unavailable" }]);
   });
 
+  it("expands fused score.grade_transitions to both per-class keys in default selectedClasses and failures", async () => {
+    const scoreJob = TAPE_PROJECTOR_JOBS.find((job) => job.name === "score.grade_transitions")!;
+    for (const job of TAPE_PROJECTOR_JOBS) {
+      if (job.name === "score.grade_transitions") {
+        vi.spyOn(job, "run").mockRejectedValueOnce(new Error("score store down"));
+      } else {
+        vi.spyOn(job, "run").mockResolvedValueOnce({ projected: 0, advanced: null });
+      }
+    }
+    const path = "/api/backfill-tape?dryRun=true";
+    const res = await handleBackfillTape({
+      db: emptyDb(),
+      url: makeApiUrl(path),
+      trustedAdmin: true,
+      request: makeApiRequest(path, { method: "POST", adminKey: "secret" }),
+    });
+    const body = (await readJsonResponse(res, 500)) as {
+      ok: boolean;
+      selectedClasses: string[];
+      perClass: Record<string, number>;
+      errors: Array<{ name: string; message: string }>;
+    };
+    expect(scoreJob.perClassKeys).toEqual(["score.upgraded", "score.downgraded"]);
+    expect(body.ok).toBe(false);
+    expect(body.selectedClasses).toContain("score.upgraded");
+    expect(body.selectedClasses).toContain("score.downgraded");
+    expect(body.selectedClasses).not.toContain("score.grade_transitions");
+    expect(body.perClass["score.upgraded"]).toBe(-1);
+    expect(body.perClass["score.downgraded"]).toBe(-1);
+    expect(body.errors).toEqual([
+      { name: "score.upgraded", message: "score store down" },
+      { name: "score.downgraded", message: "score store down" },
+    ]);
+  });
+
   it.each([false, true])("includes the successor in correction replay when retained (%s)", async (hasSuccessor) => {
     const { db, sqlite } = fixtures.open();
     const day = Date.parse("2026-11-16T00:00:00Z") / 1000;

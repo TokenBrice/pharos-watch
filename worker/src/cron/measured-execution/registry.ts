@@ -3,14 +3,13 @@ import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { buildDexMeasuredExecutionTargetId, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { AERO_DEPLOYMENTS } from "@shared/lib/dex-aero-deployments";
 import { SLIPSTREAM_COLLECTION_DEPLOYMENTS } from "@shared/lib/dex-slipstream-deployments";
-import { keccak256 } from "viem/utils";
 import {
   getDexExecutionCapabilityRegistration,
   isDexExecutionProfileAdmittedForScoring,
 } from "@shared/lib/p4-exit-route-capability-policy";
 
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { fetchEvmCodeStatusAtBlock } from "../../lib/evm-rpc";
+import { verifyPinnedCode } from "../../lib/evm-multicall-capture";
 import {
   DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
   type DexMeasuredExecutionRpcBudget,
@@ -359,51 +358,41 @@ export async function verifyDexMeasuredExecutionDeployment(input: {
         | "factory-code-hash-mismatch";
     }
 > {
-  if (input.rpcBudget && !input.rpcBudget.canRequestChain(input.deployment.chain)) {
-    return { ok: false, reason: "code-unavailable" };
-  }
-  const code = await fetchEvmCodeStatusAtBlock(input.deployment.chain, input.deployment.endpointAddress, input.blockNumber, {
+  const endpoint = await verifyPinnedCode({
+    chain: input.deployment.chain,
+    address: input.deployment.endpointAddress,
+    blockNumber: input.blockNumber,
+    blockHash: input.blockHash,
+    expectedCodeHash: input.deployment.expectedCodeHash,
     chainRpcs: input.chainRpcs,
-    stateBlockHash: input.blockHash,
     signal: input.signal,
     timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
-    ...input.rpcBudget?.requestOptions,
-    ...(input.rpcBudget ? { deadlineMs: input.rpcBudget.deadlineMs } : {}),
-    ...(input.rpcBudget ? { beforeRequest: () => input.rpcBudget!.tryConsume() } : {}),
-    maxRetries: 0,
-  });
-  // A successful `0x` read is positive evidence, not an RPC failure.
-  input.rpcBudget?.recordChainResult(input.deployment.chain, code.status !== "unavailable");
-  if (code.status !== "available") {
-    return { ok: false, reason: code.status === "absent" ? "code-absent" : "code-unavailable" };
-  }
-  const codeHash = keccak256(code.code).toLowerCase() as `0x${string}`;
-  if (codeHash !== input.deployment.expectedCodeHash) return { ok: false, reason: "code-hash-mismatch" };
-  if (input.rpcBudget && !input.rpcBudget.canRequestChain(input.deployment.chain)) {
-    return { ok: false, reason: "factory-code-unavailable" };
-  }
-  const factoryCode = await fetchEvmCodeStatusAtBlock(
-    input.deployment.chain,
-    input.deployment.factoryAddress,
-    input.blockNumber,
-    {
-      chainRpcs: input.chainRpcs,
-      stateBlockHash: input.blockHash,
-      signal: input.signal,
-      timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
-      ...input.rpcBudget?.requestOptions,
-      ...(input.rpcBudget ? { deadlineMs: input.rpcBudget.deadlineMs } : {}),
-      ...(input.rpcBudget ? { beforeRequest: () => input.rpcBudget!.tryConsume() } : {}),
-      maxRetries: 0,
+    rpcBudget: input.rpcBudget,
+    reasons: {
+      unavailable: "code-unavailable",
+      absent: "code-absent",
+      mismatch: "code-hash-mismatch",
     },
-  );
-  input.rpcBudget?.recordChainResult(input.deployment.chain, factoryCode.status !== "unavailable");
-  if (factoryCode.status !== "available") {
-    return { ok: false, reason: factoryCode.status === "absent" ? "factory-code-absent" : "factory-code-unavailable" };
-  }
-  const factoryCodeHash = keccak256(factoryCode.code).toLowerCase() as `0x${string}`;
-  if (factoryCodeHash !== input.deployment.expectedFactoryCodeHash) {
-    return { ok: false, reason: "factory-code-hash-mismatch" };
-  }
-  return { ok: true, codeHash, factoryCodeHash };
+  });
+  if (!endpoint.ok) return endpoint;
+
+  const factory = await verifyPinnedCode({
+    chain: input.deployment.chain,
+    address: input.deployment.factoryAddress,
+    blockNumber: input.blockNumber,
+    blockHash: input.blockHash,
+    expectedCodeHash: input.deployment.expectedFactoryCodeHash,
+    chainRpcs: input.chainRpcs,
+    signal: input.signal,
+    timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
+    rpcBudget: input.rpcBudget,
+    reasons: {
+      unavailable: "factory-code-unavailable",
+      absent: "factory-code-absent",
+      mismatch: "factory-code-hash-mismatch",
+    },
+  });
+  if (!factory.ok) return factory;
+
+  return { ok: true, codeHash: endpoint.codeHash, factoryCodeHash: factory.codeHash };
 }

@@ -1,9 +1,10 @@
+import { TRONGRID_ORIGIN, admitTronGridRequest, tronGridHeaders, validateTronGridPage } from "../trongrid-client";
 import { z } from "zod";
 import { tronBase58ToHex, tronHexAddressToBase58 } from "../tron-address";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { logWorkerEventArgs } from "../structured-log";
 import { FetchRequestNotStartedError, rethrowIfAborted } from "../abort";
-import { admitSubrequest, budgetExhausted, type RateLimitedFetch } from "../evm-logs";
+import { budgetExhausted, type RateLimitedFetch } from "../evm-logs";
 import type { SubrequestBudget } from "../evm-logs";
 import {
   TronBlockHeaderSchema,
@@ -14,23 +15,9 @@ import {
 } from "../external-api-schemas";
 import type { BlacklistRecoveryErrorClass } from "./amount-recovery";
 
-export const TRONGRID_ORIGIN = "https://api.trongrid.io";
-const MAX_TRC20_PAGINATION_URL_LENGTH = 4_096;
 const TRC20_PAGE_LIMIT = 200;
 const TRON_REPLAY_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const BALANCE_OF_SELECTOR = "balanceOf(address)";
-
-// Mirrors the scan lane's pagination guard: a fingerprint may advance the page,
-// but every filter that bounds the evidence must survive each hop unchanged.
-const TRC20_WINDOW_PARAMS = [
-  "only_confirmed",
-  "contract_address",
-  "min_timestamp",
-  "max_timestamp",
-  "order_by",
-  "limit",
-  "fingerprint",
-] as const;
 
 export interface TronReplayProviderContext {
   apiKey: string | null;
@@ -92,12 +79,6 @@ export class TronReplayProviderError extends Error {
   }
 }
 
-function providerHeaders(apiKey: string | null): Record<string, string> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) headers["TRON-PRO-API-KEY"] = apiKey;
-  return headers;
-}
-
 async function readTronJson<T>(
   ctx: TronReplayProviderContext,
   options: { url: string; init?: RequestInit; label: string; failed: string },
@@ -111,7 +92,7 @@ async function readTronJson<T>(
         options.url,
         {
           ...options.init,
-          headers: { ...providerHeaders(ctx.apiKey), ...(options.init?.headers ?? {}) },
+          headers: { ...tronGridHeaders(ctx.apiKey, true), ...(options.init?.headers ?? {}) },
           ...(ctx.signal ? { signal: ctx.signal } : {}),
         },
         2,
@@ -120,7 +101,7 @@ async function readTronJson<T>(
         // request deadline and fall through to the cron's outer signal.
         // Without the final response a retry-exhausted 429/5xx is indistinguishable
         // from a transport failure, and operators cannot tell a rate limit from an outage.
-        { beforeRequest: () => admitSubrequest(ctx.budget), returnFinalResponse: true, logUrl: options.label, maxResponseBytes: TRON_REPLAY_MAX_RESPONSE_BYTES },
+        { beforeRequest: () => admitTronGridRequest(ctx.budget), returnFinalResponse: true, logUrl: options.label, maxResponseBytes: TRON_REPLAY_MAX_RESPONSE_BYTES },
       ),
     );
     if (!result) throw new TronReplayProviderError("provider_timeout", `${options.label} transport failure`);
@@ -266,32 +247,27 @@ function paginationGuard() {
   };
 }
 
-export function validateTronTransferPaginationUrl(
-  candidate: string,
+function transferWindowUrl(
   expectedPathname: string,
   contractAddress: string,
   windowStartMs: number,
   windowEndMs: number,
+): URL {
+  const expected = new URL(expectedPathname, TRONGRID_ORIGIN);
+  expected.searchParams.set("only_confirmed", "true");
+  expected.searchParams.set("contract_address", contractAddress);
+  expected.searchParams.set("min_timestamp", String(windowStartMs));
+  expected.searchParams.set("max_timestamp", String(windowEndMs));
+  expected.searchParams.set("order_by", "block_timestamp,asc");
+  expected.searchParams.set("limit", String(TRC20_PAGE_LIMIT));
+  return expected;
+}
+
+export function validateTronTransferPaginationUrl(
+  candidate: string, expectedPathname: string, contractAddress: string, windowStartMs: number, windowEndMs: number,
 ): string | null {
-  if (candidate.length === 0 || candidate.length > MAX_TRC20_PAGINATION_URL_LENGTH) return null;
-  try {
-    const url = new URL(candidate);
-    if (url.protocol !== "https:" || url.origin !== TRONGRID_ORIGIN || url.username !== "" || url.password !== "" || url.hash !== "") {
-      return null;
-    }
-    if (url.pathname !== expectedPathname) return null;
-    if (url.searchParams.get("only_confirmed") !== "true") return null;
-    if (url.searchParams.get("contract_address") !== contractAddress) return null;
-    if (url.searchParams.get("min_timestamp") !== String(windowStartMs)) return null;
-    if (url.searchParams.get("max_timestamp") !== String(windowEndMs)) return null;
-    if (url.searchParams.get("order_by") !== "block_timestamp,asc") return null;
-    if (url.searchParams.get("limit") !== String(TRC20_PAGE_LIMIT)) return null;
-    if (![...url.searchParams.keys()].every((key) => (TRC20_WINDOW_PARAMS as readonly string[]).includes(key))) return null;
-    if (![...url.searchParams.keys()].every((key) => url.searchParams.getAll(key).length === 1)) return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
+  const expected = transferWindowUrl(expectedPathname, contractAddress, windowStartMs, windowEndMs);
+  return validateTronGridPage(candidate, expected)?.toString() ?? null;
 }
 
 /**
@@ -311,13 +287,7 @@ export async function fetchTronTransferWindow(
   windowEndMs: number,
   maxPages: number,
 ): Promise<TronTransferWindow> {
-  const initial = new URL(`/v1/accounts/${accountBase58}/transactions/trc20`, TRONGRID_ORIGIN);
-  initial.searchParams.set("only_confirmed", "true");
-  initial.searchParams.set("contract_address", contractBase58);
-  initial.searchParams.set("min_timestamp", String(windowStartMs));
-  initial.searchParams.set("max_timestamp", String(windowEndMs));
-  initial.searchParams.set("order_by", "block_timestamp,asc");
-  initial.searchParams.set("limit", String(TRC20_PAGE_LIMIT));
+  const initial = transferWindowUrl(`/v1/accounts/${accountBase58}/transactions/trc20`, contractBase58, windowStartMs, windowEndMs);
 
   const transfers: TronTrc20Transfer[] = [];
   let watermarkMs = 0;
@@ -328,13 +298,13 @@ export async function fetchTronTransferWindow(
     if (ctx.shouldStop?.()) {
       return { transfers, watermarkMs, complete: false, stopped: true };
     }
-    const validated = validateTronTransferPaginationUrl(next, initial.pathname, contractBase58, windowStartMs, windowEndMs);
+    const validated = validateTronGridPage(next, initial);
     if (!validated) throw new TronReplayProviderError("provider_null", "pagination URL rejected");
-    checkPage(new URL(validated));
+    checkPage(validated);
     ctx.pagesFetched.count++;
     pages++;
     const body = await readTronJson<unknown>(ctx, {
-      url: validated,
+      url: validated.toString(),
       label: "tron-transfer-window",
       failed: "transfer window unreadable",
     });
@@ -425,20 +395,8 @@ export async function fetchTronDestroyWindowClear(
       // A rejected hop consumes the window budget as well, but never opens a connection.
       ctx.pagesFetched.count++;
       observation.pagesFetched++;
-      let url: URL;
-      try {
-        if (next.length > MAX_TRC20_PAGINATION_URL_LENGTH) throw new Error("URL too long");
-        url = new URL(next);
-        if (url.origin !== initial.origin || url.pathname !== initial.pathname ||
-            url.username !== "" || url.password !== "" || url.hash !== "" ||
-            [...initial.searchParams].some(([key, value]) => url.searchParams.get(key) !== value) ||
-            [...url.searchParams.keys()].some((key) =>
-              (!initial.searchParams.has(key) && key !== "fingerprint") || url.searchParams.getAll(key).length !== 1)) {
-          throw new Error("changed destroy window");
-        }
-      } catch {
-        throw new TronReplayProviderError("provider_null", "destroy pagination URL rejected");
-      }
+      const url = validateTronGridPage(next, initial);
+      if (!url) throw new TronReplayProviderError("provider_null", "destroy pagination URL rejected");
       checkPage(url);
       observation.urls.push(url.toString());
       const parsed = DestroyWindowSchema.safeParse(await readTronJson<unknown>(ctx, {

@@ -5,9 +5,9 @@ import {
   computePoolQualityContribution,
   computePoolStress,
   initSourcePoolGraph,
-  normalizeProtocol,
   parsePoolSymbols,
 } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { STAGED_POOL_DEFAULTS } from "../dex-discovery/types";
 
 type SecondaryPool = GtNewPool | CgNewPool;

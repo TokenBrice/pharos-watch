@@ -9,14 +9,14 @@ import { DEFILLAMA_COINS, USER_AGENT } from "./constants";
 import { isDefiLlamaContractQuoteExcluded } from "./defillama-contract-quote-exclusions";
 import { fetchJsonWithRetry } from "./fetch-retry";
 import { buildPriceValidationContext, validatePriceCandidate } from "./price-validation";
-import { mintBurnHourlyBucketAggregatesSql } from "./mint-burn-pipeline/hourly-aggregates";
+import { mintBurnHourlyBucketAggregatesSql } from "./mint-burn-pipeline/materialization-debt";
 import {
   executeMintBurnMaintenanceMutations,
   rebuildMintBurnMaterializationHours,
   seedMintBurnLegacyMaterializationDebt,
 } from "./mint-burn-pipeline/materialization-debt";
 import type { MintBurnAffectedHour, MintBurnPriceHistoryPoint } from "./mint-burn-pipeline/types";
-import { projectMintBurnPriceHistory, resolveMintBurnEventPrice } from "./mint-burn-pipeline/context";
+import { projectEventTimePriceHistory, resolveEventTimePrice } from "./event-time-price";
 import { SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL, SUPPLY_HISTORY_MARKET_PRICE_SQL } from "./supply-history-db";
 
 export const DEFAULT_HISTORICAL_MINT_PRICE_REPAIR_LIMIT = 100;
@@ -363,7 +363,7 @@ export function resolveHistoricalMintPrice(input: {
   sourceResults: HistoricalPriceSeriesResult[];
 }): HistoricalMintPriceResolutionOutcome {
   const { meta, eventTimestamp, supplyHistory, sourceResults } = input;
-  const snapshot = resolveMintBurnEventPrice(meta.id, eventTimestamp, {
+  const snapshot = resolveEventTimePrice(meta.id, eventTimestamp, {
     priceHistory: new Map([[meta.id, supplyHistory ?? []]]),
     priceObservations: new Map(),
   });
@@ -471,7 +471,7 @@ async function loadSupplyHistory(
       return result.results ?? [];
     },
   );
-  return projectMintBurnPriceHistory(historyRows, assessedAtSec ?? Math.floor(Date.now() / 1000));
+  return projectEventTimePriceHistory(historyRows, assessedAtSec ?? Math.floor(Date.now() / 1000));
 }
 
 function contractCoinIds(meta: StablecoinMeta, chainIds: Set<string>): string[] {
@@ -510,7 +510,7 @@ async function buildCoinRepairContexts(
   const sourceLoader = options.sourceLoader ?? productionHistoricalMintPriceSourceLoader;
   for (const context of contexts.values()) {
     if (!context.meta) continue;
-    const unresolved = context.events.filter((event) => resolveMintBurnEventPrice(context.meta!.id, event.timestamp, {
+    const unresolved = context.events.filter((event) => resolveEventTimePrice(context.meta!.id, event.timestamp, {
       priceHistory: new Map([[context.meta!.id, context.supplyHistory]]),
       priceObservations: new Map(),
     }) == null);

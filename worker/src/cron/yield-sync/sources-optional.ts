@@ -2,7 +2,7 @@ import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { type ChainRpcConfig } from "../../lib/chain-registry";
 import { meetsYieldSafetyFloor } from "../../lib/yield-config/policy";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
-import { runTimedOptionalSource, type YieldPriceMap } from "./sources-rpc";
+import { runTimedOptionalSource, type YieldPriceMap } from "./optional-source-runtime";
 import type { ResolvedYield } from "./types";
 import { fetchHiveHbdSavingsSource } from "./sources-optional-hbd";
 
@@ -19,7 +19,8 @@ import {
   fetchLiquityV2StabilityPoolSource,
   LIQUITY_V2_SP_CONFIG,
 } from "./sources-optional-onchain";
-import { fetchMorphoNetVaultSource, fetchYearnYboldSource } from "./sources-optional-vaults";
+import { fetchMorphoNetVaultSource } from "./sources-morpho-rest";
+import { fetchYearnYboldSource } from "./sources-yearn-beefy";
 export interface TrackedOptionalSourceContext {
   db: D1Database;
   startSec: number;

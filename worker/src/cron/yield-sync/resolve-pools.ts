@@ -8,17 +8,18 @@ import { normalizeDexSymbol } from "../../lib/dex-cron-constants";
 import { normalizeTokenAddress } from "../../lib/dex-liquidity-token-resolution";
 import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import type { DlPool, ResolvedYieldCandidate, ResolvedYieldEntry, SafetyScoreSnapshot } from "./types";
-import { indexUniqueDlPools } from "./cache";
+import { indexUniqueDlPools } from "../../lib/dl-yield-pools-cache";
 import { resolveYieldSourceLabel, resolveYieldTypeLabel } from "./source-risk";
 import { meetsYieldSafetyFloor, MIN_LENDING_POOL_APY, MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY, MIN_LENDING_POOL_TVL_USD, MIN_LENDING_POOL_TVL_USD_SMALL_ECOSYSTEM, MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
-import { corroboratesUnderlyingSet, findBestLendingPool, isBlockedYieldOpportunitySource, resolvePoolChain } from "../yield-helpers";
+import { corroboratesUnderlyingSet, findBestLendingPool, isBlockedYieldOpportunitySource, meetsLendingPoolCoreEligibility, resolvePoolChain } from "../yield-helpers";
 import { type StablecoinSupplyMapState } from "./state";
 import { AUTO_LENDING_POOL_MAP, AUTO_LENDING_SAFETY_BYPASS_IDS, isAutoLendingCollisionBlockedForStablecoin, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yield-config/yield-config-lending-protocols";
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP, type ExplicitYieldPoolConfig } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
-import { buildYieldIdentityLookups, canUseSymbolOnlyYieldMatch, getTrackedContracts, resolveYieldCandidateStablecoinId } from "./identity";
-import { isSupplementalVaultYieldSource, resolveYieldSourceKeyRoute, SOMNIALEND_RESERVE } from "./family-registry";
+import { buildYieldIdentityLookups, canUseSymbolOnlyYieldMatch, resolveYieldCandidateStablecoinId, type YieldIdentityLookups } from "./identity";
+import { getTrackedContracts } from "../../lib/tracked-contract-index";
+import { isSupplementalVaultYieldSource, resolveYieldSourceKeyRoute, SOMNIALEND_RESERVE } from "../../lib/yield-config/family-registry";
 
 export function buildDlChainFilter(
   meta: Pick<StablecoinMeta, "contracts" | "tradedContracts">,
@@ -493,8 +494,8 @@ function appendResolvedYieldCandidates(
   safetyScores: Map<string, SafetyScoreSnapshot> | null,
   stablecoinSupplyById: Map<string, number>,
   stablecoinSupplyMapState: StablecoinSupplyMapState,
+  identityLookups: YieldIdentityLookups,
 ): void {
-  const identityLookups = buildYieldIdentityLookups();
   let blockedDrops = 0;
   let ambiguousDrops = 0;
   let unresolvedDrops = 0;
@@ -699,6 +700,7 @@ function appendDynamicAutoLending(params: {
   stablecoinSupplyMapState: StablecoinSupplyMapState;
   autoDiscoveredIds: Set<string>;
   reservedPoolIds: Set<string>;
+  identityLookups: YieldIdentityLookups;
 }): number {
   let dynamicCount = 0;
 
@@ -712,20 +714,72 @@ function appendDynamicAutoLending(params: {
         || (params.safetyScores.get(meta.id)?.score ?? 0) >= MIN_SAFETY_SCORE_FOR_YIELD
       ),
   );
-  const identityLookups = buildYieldIdentityLookups();
+  const { identityLookups } = params;
+
+  // Build single-exposure symbol-chain counts and eligible lending pool indexes once per pass.
+  const sameSymbolCountsBySymbol = new Map<string, Map<string, number>>();
+  const lendingPoolsBySymbol = new Map<string, DlPool[]>();
+  const lendingPoolsByUnderlyingAddress = new Map<string, DlPool[]>();
+  const lendingPoolOrdinal = new Map<DlPool, number>();
+  for (let ordinal = 0; ordinal < params.dlPools.length; ordinal++) {
+    const candidate = params.dlPools[ordinal]!;
+    if (candidate.exposure !== "single") continue;
+    const symbolKey = normalizeDexSymbol(candidate.symbol);
+    const chain = resolvePoolChain(candidate);
+    if (chain) {
+      let byChain = sameSymbolCountsBySymbol.get(symbolKey);
+      if (!byChain) {
+        byChain = new Map<string, number>();
+        sameSymbolCountsBySymbol.set(symbolKey, byChain);
+      }
+      byChain.set(chain, (byChain.get(chain) ?? 0) + 1);
+    }
+    if (
+      !meetsLendingPoolCoreEligibility(candidate, {
+        allowlist: LENDING_PROTOCOL_ALLOWLIST,
+        minApy: MIN_LENDING_POOL_APY,
+        minTvlUsd: 0,
+      }) ||
+      isBlockedYieldOpportunitySource(candidate) ||
+      params.reservedPoolIds.has(candidate.pool)
+    ) {
+      continue;
+    }
+    lendingPoolOrdinal.set(candidate, ordinal);
+    const bySym = lendingPoolsBySymbol.get(symbolKey) ?? [];
+    bySym.push(candidate);
+    lendingPoolsBySymbol.set(symbolKey, bySym);
+    for (const rawAddress of candidate.underlyingTokens ?? []) {
+      const normalizedAddress = normalizeTokenAddress(rawAddress);
+      if (!normalizedAddress) continue;
+      const byAddr = lendingPoolsByUnderlyingAddress.get(normalizedAddress) ?? [];
+      if (byAddr[byAddr.length - 1] !== candidate) byAddr.push(candidate);
+      lendingPoolsByUnderlyingAddress.set(normalizedAddress, byAddr);
+    }
+  }
 
   for (const meta of lendingCandidates) {
     const chainFilter = buildDlChainFilter(meta);
     const contractAddresses = getTrackedContractAddresses(meta);
-    const sameSymbolCounts = new Map<string, number>();
-    for (const candidate of params.dlPools) {
-      if (candidate.exposure !== "single" || normalizeDexSymbol(candidate.symbol) !== normalizeDexSymbol(meta.symbol)) continue;
-      const chain = resolvePoolChain(candidate);
-      if (chain) sameSymbolCounts.set(chain, (sameSymbolCounts.get(chain) ?? 0) + 1);
+    const symbolKey = normalizeDexSymbol(meta.symbol);
+    const sameSymbolCounts = sameSymbolCountsBySymbol.get(symbolKey) ?? new Map<string, number>();
+    const indexedCandidates = new Set<DlPool>();
+    for (const candidate of lendingPoolsBySymbol.get(symbolKey) ?? []) {
+      indexedCandidates.add(candidate);
     }
+    for (const addresses of contractAddresses.values()) {
+      for (const address of addresses) {
+        for (const candidate of lendingPoolsByUnderlyingAddress.get(address) ?? []) {
+          indexedCandidates.add(candidate);
+        }
+      }
+    }
+    const orderedCandidates = [...indexedCandidates].sort(
+      (a, b) => (lendingPoolOrdinal.get(a) ?? 0) - (lendingPoolOrdinal.get(b) ?? 0),
+    );
     const pool = findBestLendingPool(
       meta.symbol,
-      params.dlPools,
+      orderedCandidates,
       LENDING_PROTOCOL_ALLOWLIST,
       {
         minApy: MIN_LENDING_POOL_APY,
@@ -741,7 +795,7 @@ function appendDynamicAutoLending(params: {
           const chain = resolvePoolChain(candidate);
           if (
             meta.flags.yieldBearing
-            && normalizeDexSymbol(candidate.symbol) === normalizeDexSymbol(meta.symbol)
+            && normalizeDexSymbol(candidate.symbol) === symbolKey
             && (YIELD_POOL_MAP[meta.id] != null || (chain && (sameSymbolCounts.get(chain) ?? 0) > 1))
             && candidate.pool !== YIELD_POOL_MAP[meta.id]
           ) return true;
@@ -793,12 +847,14 @@ export function appendPoolFamilyYieldSources(params: {
   stablecoinSupplyById: Map<string, number>;
   stablecoinSupplyMapState: StablecoinSupplyMapState;
 }): void {
+  const identityLookups = buildYieldIdentityLookups();
   appendResolvedYieldCandidates(
     params.resolved,
     params.supplementalCandidates,
     params.safetySnapshotAvailable ? params.safetyScores : null,
     params.stablecoinSupplyById,
     params.stablecoinSupplyMapState,
+    identityLookups,
   );
 
   if (params.dlPools.length === 0) return;
@@ -850,6 +906,7 @@ export function appendPoolFamilyYieldSources(params: {
     stablecoinSupplyMapState: params.stablecoinSupplyMapState,
     autoDiscoveredIds,
     reservedPoolIds: reservedExplicitPoolIds,
+    identityLookups,
   });
 
   logWorkerEventArgs("handler", "info",

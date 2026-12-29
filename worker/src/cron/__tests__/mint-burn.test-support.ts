@@ -59,7 +59,8 @@ vi.mock("../../lib/mint-burn-pipeline/price-heal", () => ({
   healNullPrices: vi.fn(async () => ({ healed: 0, affectedHours: new Map() })),
 }));
 
-vi.mock("../../lib/mint-burn-pipeline/roundtrip-sweep", () => ({
+vi.mock("../../lib/mint-burn-pipeline/roundtrip-detection", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/mint-burn-pipeline/roundtrip-detection")>(),
   sweepRecentRoundtrips: vi.fn(async () => ({ reclassified: 0, affectedHours: new Map(), saturated: false })),
 }));
 
@@ -79,7 +80,7 @@ import {
 import { createBudget, decodeUint256AtSlotOrNull } from "../../lib/evm-logs";
 import { recalcAffectedHours } from "../../lib/mint-burn-pipeline/persistence";
 import { getNullPriceBacklog, healNullPrices } from "../../lib/mint-burn-pipeline/price-heal";
-import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-sweep";
+import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-detection";
 import { getMintBurnFinalizedHead } from "../../lib/mint-burn-pipeline/rpc";
 import { drainMintBurnMaterializationDebt } from "../../lib/mint-burn-pipeline/materialization-debt";
 

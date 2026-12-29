@@ -16,11 +16,11 @@ import { abortError, throwIfAborted } from "../../../lib/abort";
 import type { DexApiPool, DexApiPricingOnlyInvalidation } from "../../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD, convertToGtNewPools, extractPriceObservations, hydrateDirectApiPoolMetadata, isEligibleDirectApiPool, makeDexApiFetchResult, normalizeDexApiPoolsForMerge } from "../../../lib/dex-api-pool-shaping";
 import { resolveStablecoinIdForDexApiToken } from "../../../lib/dex-api-token-pricing";
-import { fetchFluidPools } from "../fetch-fluid";
+import { fetchFluidPools, FLUID_SUPPORTED_CHAINS } from "../fetch-fluid";
 import { fetchRaydiumPools } from "../fetch-raydium";
 import { fetchOrcaPools } from "../fetch-orca";
 import { fetchMeteoraPools } from "../fetch-meteora";
-import { fetchPancakeSwapPools } from "../fetch-pancakeswap";
+import { fetchPancakeSwapPools, PANCAKESWAP_SUPPORTED_CHAINS } from "../fetch-pancakeswap";
 import { fetchSlipstreamPools } from "../fetch-slipstream";
 import { AERO_CHAINS, createAeroSugarSweep, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
 import { fetchUniswapV3BscShadowPools } from "../fetch-uniswap-v3-bsc";
@@ -31,7 +31,8 @@ import {
   flushIndependentTokenPriceMemo,
   type IndependentTokenPriceMemo,
 } from "../independent-pool-value";
-import { normalizeProtocol, parsePoolSymbols } from "../pool-helpers";
+import { parsePoolSymbols } from "../pool-helpers";
+import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildDirectApiPoolIdentity } from "../direct-source-helpers";
 import {
   buildPrimaryPoolKey,
@@ -308,7 +309,7 @@ export function buildDexDirectApiFetchers(params: {
       name: "Fluid",
       circuitKey: CIRCUIT_SOURCE.FLUID_DEX_API,
       normalizedProtocol: "fluid",
-      supportedChains: ["ethereum", "arbitrum", "base", "polygon", "bsc", "plasma"],
+      supportedChains: [...FLUID_SUPPORTED_CHAINS],
       // Emits only pools whose tokens resolve to a tracked stablecoin, so an
       // absent pool means "not resolved here", not "does not exist".
       censusScope: "bounded-sample",
@@ -318,9 +319,8 @@ export function buildDexDirectApiFetchers(params: {
       name: "PancakeSwap",
       circuitKey: CIRCUIT_SOURCE.PANCAKESWAP_API,
       normalizedProtocol: "pancakeswap",
-      // No `bsc`: the BSC subgraph is not fetched (see fetch-pancakeswap.ts), and
-      // claiming it here would let the census veto every staged BSC Pancake pool.
-      supportedChains: ["ethereum", "base"],
+      // Derived from PANCAKESWAP_V3_SUBGRAPHS (no `bsc`: see fetch-pancakeswap.ts).
+      supportedChains: [...PANCAKESWAP_SUPPORTED_CHAINS],
       // A chain that finishes its `TVL > $10,000` query on page 1 without
       // truncation or errors is an exhaustive census for that chain; any chain
       // spanning multiple pages or failing is listed in `incompleteChains`, and

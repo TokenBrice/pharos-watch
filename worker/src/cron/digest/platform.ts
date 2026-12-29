@@ -115,7 +115,9 @@ interface RunDigestChannelDeliveryOptions<TCreds> {
   creds: TCreds | null;
   logPrefix: string;
   channelLabel: string;
-  deliver: (creds: TCreds) => Promise<string | void>;
+  deliver: (creds: TCreds) => Promise<DigestChannelOutcome>;
+  /** Classify a thrown delivery error. Defaults to fail-closed `"terminal-unsent"`. */
+  classifyError?: (error: unknown) => "retryable" | "terminal-unsent";
 }
 
 export type DigestChannelDisposition =
@@ -123,6 +125,36 @@ export type DigestChannelDisposition =
   | "retryable"
   | "terminal-unsent"
   | "not-configured";
+
+const skipDispositions = {
+  "already-sent": "delivered",
+  "no-creds": "not-configured",
+  "in-flight": "retryable",
+  "circuit-open": "retryable",
+  "stale-safety-identity": "retryable",
+  "safety-identity-unavailable": "retryable",
+  "execution-unknown": "terminal-unsent",
+  "attempt-limit": "terminal-unsent",
+  "quality-gate": "terminal-unsent",
+  "unbound-safety-copy": "terminal-unsent",
+  "editorial-style-wrapper": "terminal-unsent",
+} as const satisfies Record<string, DigestChannelDisposition>;
+
+export type DigestChannelOutcome =
+  | { kind: "sent"; label: string; disposition: "delivered" }
+  | { kind: "skipped"; reason: keyof typeof skipDispositions; label?: string; disposition: DigestChannelDisposition }
+  | { kind: "queued" | "failed"; reason: string; disposition: "retryable" | "terminal-unsent" };
+
+export function skippedDigestDelivery(reason: keyof typeof skipDispositions, label?: string): DigestChannelOutcome {
+  return { kind: "skipped", reason, label, disposition: skipDispositions[reason] ?? "terminal-unsent" };
+}
+
+/** Format only for cron metadata and logging. Delivery decisions use the structured result. */
+export function digestChannelStatus(result: DigestChannelOutcome): string {
+  if (result.kind === "sent") return result.label;
+  if (result.kind === "skipped" && result.label != null) return result.label;
+  return `${result.kind}: ${result.reason}`;
+}
 
 export function hasNonDeliveringDisposition(
   dispositions: Record<"twitter" | "telegram", DigestChannelDisposition>,
@@ -390,50 +422,6 @@ export function buildDigestLlmTelemetry(
 }
 
 /**
- * Map the status grammar shared by digest channel delivery paths to the
- * disposition used by cron publication decisions. Unknown statuses fail
- * closed: a status we do not understand must never look delivered.
- */
-export function classifyDigestChannelStatus(status: string): DigestChannelDisposition {
-  if (/\b(?:execution_unknown|failed_permanent)\b/.test(status)) {
-    return "terminal-unsent";
-  }
-  if (status === "ok" || status.startsWith("ok+")) return "delivered";
-  if (status === "skipped: already-sent") return "delivered";
-
-  if (
-    status.startsWith("failed:")
-    || status === "pending"
-    || status === "skipped: circuit-open"
-    || status === "skipped: in-flight"
-    || status === "skipped: stale-safety-identity"
-    || status === "skipped: safety-identity-unavailable"
-    || status === "queued: pending"
-    || status === "queued: sending"
-    || status === "queued: transport-control-unavailable"
-    || status === "queued: transport-circuit-open"
-    || status === "outbox-pending"
-    || status === "outbox-sending"
-  ) {
-    return "retryable";
-  }
-
-  if (
-    status === "skipped: execution-unknown"
-    || status === "skipped: attempt-limit"
-    || status === "skipped: quality-gate"
-    || status === "skipped: editorial-style-wrapper"
-  ) {
-    return "terminal-unsent";
-  }
-
-  if (status === "skipped: no-creds") return "not-configured";
-  if (status === "outbox-sent") return "delivered";
-  return "terminal-unsent";
-}
-
-
-/**
  * Flag a digest_meta payload as blocked by the quality gate. Blocked rows are
  * stored for operator inspection but excluded from every public read surface
  * and from edition numbering (see NON_BLOCKED_DIGEST_SQL_FILTER).
@@ -498,34 +486,37 @@ export async function insertDigestRecord(options: InsertDigestRecordOptions): Pr
 
 export async function runDigestChannelDelivery<TCreds>(
   options: RunDigestChannelDeliveryOptions<TCreds>,
-): Promise<string> {
+): Promise<DigestChannelOutcome> {
   if (!options.creds) {
-    return "skipped: no-creds";
+    return skippedDigestDelivery("no-creds");
   }
   try {
-    if (!await shouldAttemptFetch(options.db, options.circuitSource)) return "skipped: circuit-open";
+    if (!await shouldAttemptFetch(options.db, options.circuitSource)) return skippedDigestDelivery("circuit-open");
   } catch (error) {
     recordCronFailure(options.logPrefix, error, {
       metadata: { stage: "channel-permit", channel: options.channelLabel, fatal: false },
     });
-    return "queued: transport-control-unavailable";
+    return { kind: "queued", reason: "transport-control-unavailable", disposition: "retryable" };
   }
 
   try {
     const result = await options.deliver(options.creds);
-    const status = result ?? "ok";
     // A non-throwing skip (for example already-sent, in-flight, or a safety
     // identity hold) did not make a provider request succeed. Leave the
     // breaker untouched unless the channel explicitly reports delivery.
-    if (status === "ok" || status.startsWith("ok+")) {
+    if (result.kind === "sent") {
       await recordOutcomeSafe(options.db, options.circuitSource, true);
     }
-    return status;
+    return result;
   } catch (err) {
     await recordOutcomeSafe(options.db, options.circuitSource, false);
     recordCronFailure(options.logPrefix, err, {
       metadata: { stage: "channel-delivery", channel: options.channelLabel, fatal: false },
     });
-    return `failed: ${String(err).slice(0, 100)}`;
+    return {
+      kind: "failed",
+      reason: String(err).slice(0, 100),
+      disposition: options.classifyError ? options.classifyError(err) : "terminal-unsent",
+    };
   }
 }

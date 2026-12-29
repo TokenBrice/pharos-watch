@@ -1,4 +1,4 @@
-import { withYieldBenchmarkStaticMeta } from "../yield-sync/benchmarks";
+import { withYieldBenchmarkStaticMeta } from "../../lib/yield-config/benchmarks";
 import type { EvaluateYieldSourcesInput } from "../yield-sync/evaluation";
 import type { ResolvedYield } from "../yield-sync/types";
 

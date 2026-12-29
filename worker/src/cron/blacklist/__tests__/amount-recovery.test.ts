@@ -16,7 +16,7 @@ import {
 } from "../../../lib/blacklist/amount-recovery";
 import { buildChainRpcs } from "../../../lib/chain-registry";
 import { fetchJsonWithRetry } from "../../../lib/fetch-retry";
-import { parseEvmLogsWithCoverage } from "../evm-source";
+import { parseEvmLogsWithCoverage } from "../../../lib/blacklist/evm-log-parser";
 import { shouldSuppressAsMirrorZero } from "../../../lib/blacklist/shared";
 import {
   mockD1 as createMockD1,
@@ -37,7 +37,7 @@ import {
 } from "../../../lib/blacklist-cache-keys";
 import { captureBlacklistSummaryFence } from "../../../lib/blacklist-cache-invalidation";
 import { D1_BATCH_SIZE } from "../../../lib/constants";
-import { backfillBlacklistHistoricalUsdFromD1 } from "../../../lib/blacklist/d1-historical-usd";
+import { backfillBlacklistHistoricalUsdFromD1, loadBlacklistPagePriceContext } from "../../../lib/blacklist/d1-historical-usd";
 import { loadEventTimePriceContextBatch, resolveEventTimePrice } from "../../../lib/event-time-price";
 import { repairHistoricalBlacklistUsdPrices } from "../../../../scripts/backfills/backfill-blacklist-historical-usd";
 
@@ -536,6 +536,20 @@ describe("blacklist historical event-time USD valuation", () => {
     await expect(repairHistoricalBlacklistUsdPrices(db, { limit, planDigest, dryRun: false })).rejects.toThrow("injected");
     expect(sqlite.prepare("SELECT COUNT(amount_usd_at_event) n FROM blacklist_events").get()).toEqual({ n: D1_BATCH_SIZE });
     expect((await captureBlacklistSummaryFence(db)).generation).toBeTruthy();
+  });
+
+  it("bounds unordered price reads to the non-USD page, ignoring unrelated USD timestamps", async () => {
+    const db = mockD1([
+      { match: "snapshot_date >= ? AND snapshot_date <= ?", matchBinds: ["xaut-tether", 8 * DAY, 14 * DAY], rows: [] },
+      { match: "FROM price_cache", matchBinds: ["xaut-tether"], rows: [] },
+    ]);
+    const context = await loadBlacklistPagePriceContext(db, [
+      { stablecoin: "XAUT", timestamp: 11 * DAY },
+      { stablecoin: "XAUT", timestamp: 12 * DAY + 10 },
+      { stablecoin: "XAUT", timestamp: 10 * DAY + 1 },
+      { stablecoin: "USDC", timestamp: 300 * DAY },
+    ]);
+    expect(context?.priceHistory.size).toBe(0);
   });
 
   it("retries loadEventTimePriceContextBatch across D1 windows only with a bound and aborts mid-sleep", async () => {

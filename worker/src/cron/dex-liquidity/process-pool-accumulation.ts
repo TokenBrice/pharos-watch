@@ -1,12 +1,12 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
-  buildPoolFingerprint,
   computePoolPairQuality,
   computePoolQualityContribution,
   computePoolStress,
   initSourcePoolGraph,
 } from "./pool-helpers";
+import { buildPoolFingerprint } from "./pool-normalization";
 import type { CurvePoolEntry, LiquidityFallbackCounters, SourcePoolGraph } from "./types";
 import type { CurveBasePoolOverlapEvidence } from "./process-pool-protocol-enrichment";
 import type {

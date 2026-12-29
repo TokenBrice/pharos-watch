@@ -44,7 +44,7 @@ import {
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { getYieldSupplementalFamilyCacheKey as familyKey } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
-import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../yield-sync/family-registry";
+import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../lib/yield-config/family-registry";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import * as yieldHelpersModule from "../yield-helpers";

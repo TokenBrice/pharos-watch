@@ -13,7 +13,7 @@ import type { PoolEntry } from "../types";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { CURVE_R3_METAPOOL_POLICIES, CURVE_USD1_METAPOOL_POLICY } from "@shared/lib/curve-composite-policies";
 import { buildCurveCompositeMeasuredExecutionTarget } from "../../measured-execution/curve-composite";
-import { buildPoolFingerprint } from "../pool-helpers";
+import { buildPoolFingerprint } from "../pool-normalization";
 import { graphFor, poolEntry, SCORING_CLOCK_SEC, withReadings } from "./scoring-test-builders";
 
 function encodeCurrentRouteSet(detail: object): string {

@@ -108,10 +108,8 @@ export async function upsertMintBurnSyncState(
       .bind(configKey, lastBlock);
     // The cursor is monotonic and the coverage merge/compact converge on the
     // same interval, so replaying a commit whose outcome was lost is safe.
-    await runWithOverloadRetry(async () => {
-      if (proof) await commitMintBurnMaterializedCoverage(db, proof, [cursor]);
-      else await cursor.run();
-    });
+    if (proof) await commitMintBurnMaterializedCoverage(db, proof, [cursor]);
+    else await runWithOverloadRetry(() => cursor.run());
     return;
   }
 

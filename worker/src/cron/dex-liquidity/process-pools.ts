@@ -11,7 +11,7 @@ import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";
 import { boundTelemetryEntries } from "./route-telemetry";
 import type { DexLiquidityCronMetadata } from "../../lib/schemas";
 import { DEX_LIQUIDITY_POOL_MIN_TVL_USD } from "./constants";
-import { buildPoolFingerprint } from "./pool-helpers";
+import { buildPoolFingerprint } from "./pool-normalization";
 import type { SourcePoolGraph } from "./types";
 import type { UniV3ExecutionCandidate } from "../measured-execution/candidate-types";
 import { accumulatePoolMetrics } from "./process-pool-accumulation";

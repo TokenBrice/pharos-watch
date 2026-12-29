@@ -32,7 +32,8 @@ import {
   getBlacklistTopicHashes,
   getBlacklistTopicQueries,
 } from "../blacklist-contracts";
-import { parseEvmLogsWithCoverage, shouldPreferRpcLogScan } from "../../cron/blacklist/evm-source";
+import { parseEvmLogsWithCoverage } from "../blacklist/evm-log-parser";
+import { shouldPreferRpcLogScan } from "../blacklist/shared";
 
 const trackedBlacklistStatuses = resolveBlacklistStatuses(TRACKED_STABLECOINS);
 

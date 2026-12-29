@@ -9,7 +9,7 @@ import { fnv1a32Hex } from "./fnv1a";
 import { TELEGRAM_MINI_APP_CATALOG_VERSION } from "./telegram-mini-app-catalog";
 import { TELEGRAM_PRESET_IDS } from "./telegram-presets";
 
-export type { TelegramAlertType, TelegramDewsBand, TelegramDepegStepBps, TelegramSafetyMode } from "./telegram-alert-vocabulary";
+export type { TelegramAlertType, TelegramDewsBand, TelegramDepegStepBps } from "./telegram-alert-vocabulary";
 
 export const TELEGRAM_MINI_APP_CONTRACT_VERSION = "10";
 export const TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM = "mini_app_contract";

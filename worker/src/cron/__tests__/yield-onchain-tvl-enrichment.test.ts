@@ -89,7 +89,7 @@ import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import { buildHistoryKey } from "../yield-sync/history-evidence";
 import { buildYieldStorageRows } from "../yield-sync/publication-rows";
 import { resolveTrackedYieldSources } from "../yield-sync/resolve-observations";
-import { fetchOnChainRates } from "../yield-sync/sources-rpc";
+import { fetchOnChainRates } from "../yield-sync/sources-onchain-rates";
 import type { DlPool } from "../yield-sync/types";
 import { baseEvaluationInput } from "./yield-evaluation.test-support";
 

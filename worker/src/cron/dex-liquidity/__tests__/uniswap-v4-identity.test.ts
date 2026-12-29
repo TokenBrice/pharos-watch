@@ -12,7 +12,7 @@ import { attachDefiLlamaPoolIdentities } from "../defillama-v4-identity";
 import { DEFILLAMA_POOL_OLD_CAPTURES } from "./fixtures/pool-value-captures";
 import { buildPrimaryPoolKey } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { DexExecutionTargetFactoryInput } from "../execution-target-registry";
-import { buildUniswapV4RegisteredExecutionTarget } from "../execution-targets/uniswap-v4";
+import { buildUniswapV4RegisteredExecutionTarget } from "../execution-target-factories";
 import { buildUniswapV4ExecutionCandidateKey, buildUniswapV4MeasuredExecutionTarget, createPricingOnlyCapture, type UniswapV4ExecutionCandidate } from "../../measured-execution/inventory";
 import { UNISWAP_V4_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "../constants";
 import { reconcileUniswapV4CandidateSnapshots, uniswapV4CandidateSnapshotCacheKey } from "../uniswap-v4-candidate-snapshot";

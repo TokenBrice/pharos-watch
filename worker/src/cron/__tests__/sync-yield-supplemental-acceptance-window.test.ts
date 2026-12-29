@@ -16,8 +16,7 @@ import {
 } from "./yield-cache.test-support";
 import { buildYieldSupplementalFamilyBackoff, buildYieldSupplementalRunOutcome, getYieldSupplementalFamilyBackoffCacheKey, getYieldSupplementalFamilyCacheKey as familyKey, getYieldSupplementalRunOutcomeCacheKey, type SupplementalFamilyCacheResult, supplementalFamilySnapshotHash } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
-import { getSupplementalFamilyStaleThresholdSec } from "../yield-sync/family-registry";
-import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS, type SupplementalSourceFamilyKey } from "../yield-sync/family-registry";
+import { getSupplementalFamilyStaleThresholdSec, SUPPLEMENTAL_SOURCE_FAMILY_KEYS, type SupplementalSourceFamilyKey } from "../../lib/yield-config/family-registry";
 import type { ResolvedYieldCandidate } from "../yield-sync/types";
 import type { MockD1Database } from "@shared/test-utils/mock-d1";
 

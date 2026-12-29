@@ -1,7 +1,7 @@
 import { vi } from "vitest";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { initSourcePoolGraph } from "../pool-helpers";
-import { buildEvmV2RegisteredExecutionTarget } from "../execution-targets/evm-v2";
+import { buildEvmV2RegisteredExecutionTarget } from "../execution-target-factories";
 import { EVM_V2_EXECUTION_DEPLOYMENTS, buildEvmV2ExecutionCandidate, enrichEvmV2ExecutionModels } from "../constant-product-v2";
 import { EVM_V2_REPLAY_BLOCK, EVM_V2_RETAINED_TVL_USD, replayCandidate, replayMulticallResults, replayPool } from "./fixtures/evm-v2-fixtures";
 import type { EvmMulticall3Result } from "../../../lib/evm-rpc";

@@ -10,8 +10,8 @@ import {
   YIELD_VARIANT_CHILD_VENUE_PROTOCOLS,
 } from "@shared/lib/yield-source-risk-registry";
 import { numberValue as finiteNumber } from "@shared/lib/type-guards";
-import { requiresYieldProviderObservationClock, resolveYieldSourceKeyRoute } from "./family-registry";
-import type { EvaluatedYieldSource } from "./evaluation";
+import { requiresYieldProviderObservationClock, resolveYieldSourceKeyRoute } from "../../lib/yield-config/family-registry";
+import type { EvaluatedYieldSource } from "./types";
 
 export function resolveYieldSourceLabel(params: {
   id: string;

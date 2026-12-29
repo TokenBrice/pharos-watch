@@ -1,14 +1,10 @@
 import { z } from "zod";
 import { blacklistEventIdentity } from "@shared/lib/blacklist-event-order";
 import { logWorkerEventArgs } from "../structured-log";
-import {
-  computeBlacklistAmountUsdAtEvent,
-  getBlacklistPriceAssetId,
-  isBlacklistStablecoin,
-} from "@shared/lib/blacklist";
+import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
 import type { BlacklistAmountStatus } from "@shared/types/blacklist";
-import { loadEventTimePriceContextBatch, type EventTimePriceContext } from "../event-time-price";
-import { resolveBlacklistEventTimePrice } from "./d1-historical-usd";
+import type { EventTimePriceContext } from "../event-time-price";
+import { loadBlacklistPagePriceContext, resolveBlacklistEventTimePrice } from "./d1-historical-usd";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import {
   CONTRACT_CONFIGS,
@@ -641,27 +637,8 @@ export async function backfillAmounts(
 
     if (!result.results?.length) break;
 
-    const nonUsdAssetIds = new Set<string>();
-    let earliestTimestamp = Number.POSITIVE_INFINITY;
-    for (const row of result.results) {
-      if (!isBlacklistStablecoin(row.stablecoin)) continue;
-      const assetId = getBlacklistPriceAssetId(row.stablecoin);
-      if (!assetId) continue;
-      nonUsdAssetIds.add(assetId);
-      if (typeof row.timestamp === "number" && Number.isFinite(row.timestamp) && row.timestamp < earliestTimestamp) {
-        earliestTimestamp = row.timestamp;
-      }
-    }
-    const pagePriceContext = nonUsdAssetIds.size > 0
-      ? await loadEventTimePriceContextBatch(
-          db,
-          [...nonUsdAssetIds],
-          undefined,
-          Number.isFinite(earliestTimestamp) ? earliestTimestamp : undefined,
-          undefined,
-          { signal, windowWaitLimitMs: repairRunBudget.deadlineMs },
-        )
-      : undefined;
+    const pagePriceContext = await loadBlacklistPagePriceContext(db, result.results,
+      { signal, windowWaitLimitMs: repairRunBudget.deadlineMs });
 
     const stmts: D1PreparedStatement[] = [];
     const outcomes: Array<"resolved" | "retry" | "unrecoverable"> = [];

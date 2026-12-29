@@ -38,7 +38,7 @@ vi.mock("../../lib/mint-burn-contracts", async () => {
   };
 });
 
-import { syncMintBurn } from "../sync-mint-burn";
+import { syncMintBurn } from "../mint-burn/run";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import {
   buildAlchemyUrl,

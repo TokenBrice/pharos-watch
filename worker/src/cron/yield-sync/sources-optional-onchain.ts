@@ -10,7 +10,7 @@ import { fetchEvmRpcBatch, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
-import { resolveRpcUrls, yieldTokenTvlUsd, type YieldPriceMap } from "./sources-rpc";
+import { resolveRpcUrls, yieldTokenTvlUsd, type YieldPriceMap } from "./optional-source-runtime";
 import type { ResolvedYield } from "./types";
 import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 

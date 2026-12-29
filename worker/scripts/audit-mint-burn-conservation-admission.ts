@@ -34,7 +34,7 @@ import { requireChainConfig, type ChainConfig } from "../src/lib/chain-config";
 import { getAlchemyBlockNumber } from "../src/lib/alchemy-logs";
 import type { AlchemyLogEntry } from "../src/lib/alchemy-logs";
 import { buildChainRpcs, type RpcEndpoint } from "../src/lib/chain-registry";
-import { eventDefTopicFilters } from "../src/cron/mint-burn/sync-config";
+import { eventDefTopicFilters } from "../src/lib/mint-burn-contract-identity";
 import { fetchMintBurnLogs, mintBurnRpcEndpoints } from "../src/lib/mint-burn-pipeline/rpc";
 import { renderMintBurnConservationRuntime } from "../../scripts/maintenance/generate-mint-burn-conservation-runtime";
 import { fetchEvmRpcBatchDetailed } from "../src/lib/evm-rpc";

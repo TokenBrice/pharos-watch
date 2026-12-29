@@ -12,7 +12,7 @@ import { getCache, setCache } from "../../lib/db-cache";
 import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
-import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate } from "../../lib/dl-yield-pools-cache";
 import { normalizeDexSymbol, trackedSideBalanceRatio } from "../../lib/dex-cron-constants";
 import type {
   LlamaPool,
@@ -34,11 +34,11 @@ import {
   DEX_LIQUIDITY_POOL_MIN_TVL_USD,
 } from "./constants";
 import {
-  normalizeProtocol,
   classifyPoolType,
   isCryptoSwap,
-  buildPoolFingerprint,
 } from "./pool-helpers";
+import { buildPoolFingerprint } from "./pool-normalization";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolvePermanentLiquidity } from "./permanent-liquidity";
 import { resolveCurveBasePoolOverlap } from "./process-pool-protocol-enrichment";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";

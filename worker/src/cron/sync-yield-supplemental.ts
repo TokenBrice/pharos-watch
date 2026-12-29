@@ -32,7 +32,7 @@ import {
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   type SupplementalSourceFamilyKey,
-} from "./yield-sync/family-registry";
+} from "../lib/yield-config/family-registry";
 import type { ResolvedYieldCandidate } from "./yield-sync/types";
 
 /** B27: bounded audit trail for values collapsed by the intra-family dedupe. */

@@ -23,7 +23,7 @@ import {
   createYieldRelevantDlPoolPredicate,
   filterValidDlPools,
   parseDlStablecoinPoolsCache,
-} from "./cache";
+} from "../../lib/dl-yield-pools-cache";
 import {
   STALE_THRESHOLD_MS,
 } from "../../lib/yield-ranking-helpers";

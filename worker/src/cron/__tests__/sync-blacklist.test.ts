@@ -833,7 +833,7 @@ describe("syncBlacklist", () => {
     })));
     if (success == null) mAlchemyLogs.mockResolvedValueOnce(completeLogPage([], 20_000_000));
     mAlchemyLogs.mockResolvedValueOnce({
-      logs: [], complete: false, scannedToBlock: 19_960_000, calls: 9, maxDepth: 3, failureReason: "provider-timeout",
+      logs: [], complete: false, scannedToBlock: 19_960_000, calls: 9, maxDepth: 3, failureReason: "provider-error",
     });
     if (peerPartial === true) mAlchemyLogs.mockResolvedValueOnce({ logs: [], complete: false, scannedToBlock: 19_960_000, calls: 9, maxDepth: 3 });
     if (peerPartial === "exhausted") mAlchemyLogs.mockImplementationOnce(async (...args) => {
@@ -856,7 +856,7 @@ describe("syncBlacklist", () => {
     expect(meta.apiErrorConfigs).toEqual([
       expect.objectContaining({
         configKey: base.configKey, stablecoin: "USDC", chainId: "base",
-        reason: "partial-coverage", errorClass: "provider-timeout", failureSamples: ["provider-timeout"],
+        reason: "partial-coverage", errorClass: "provider-error", failureSamples: ["provider-error"],
         frontier: 19_960_000, safeHead: 20_000_000, providerCalls: 9, maxSplitDepth: 3,
       }),
       ...(peerPartial === true ? [expect.objectContaining({ configKey: peer.configKey })] : []),

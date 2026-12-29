@@ -9,7 +9,6 @@ export type {
   TelegramMiniAppOperation,
   TelegramMiniAppPresetSummary,
   TelegramMiniAppState,
-  TelegramSafetyMode,
   TelegramSnoozeDurationToken,
 } from "@shared/lib/telegram-mini-app-contract";
 

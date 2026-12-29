@@ -59,7 +59,7 @@ import { parseSixSar3mcCsv, trySixSar3mcCsv } from "../tbill-sources/six";
 import { parseTreasuryYieldXml } from "../tbill-sources/treasury";
 import { FRED_EFFR_CSV_URL } from "../tbill-sources/shared";
 
-import { type ParsedYieldBenchmarkMeta, buildHardcodedUsdBenchmark, getBenchmarkKeyForPegCurrency, resolveBenchmarkForStablecoin, toYieldBenchmarkRegistry, withYieldBenchmarkStaticMeta } from "../yield-sync/benchmarks";
+import { type ParsedYieldBenchmarkMeta, buildHardcodedUsdBenchmark, getBenchmarkKeyForPegCurrency, resolveBenchmarkForStablecoin, toYieldBenchmarkRegistry, withYieldBenchmarkStaticMeta } from "../../lib/yield-config/benchmarks";
 import { classifyYieldBenchmarkFreshness, YIELD_BENCHMARK_RECORD_MAX_AGE_SEC } from "@shared/lib/yield-benchmark-freshness";
 import { loadRiskFreeRateRegistryWithState } from "../yield-sync/state";
 import { GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY as GBP_MARKER, USD_FRESH_STREAK_CACHE_KEY as USD_MARKER } from "../yield-sync/benchmark-monitor";

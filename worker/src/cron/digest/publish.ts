@@ -44,7 +44,9 @@ import { parseJsonObject } from "../../lib/json-parse";
 import { reportCronProgress } from "../../lib/cron-progress";
 import { DIGEST_META_TYPE_SQL, NON_INTERNAL_DIGEST_SQL_FILTER, NON_BLOCKED_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
 import {
-  classifyDigestChannelStatus,
+  digestChannelStatus,
+  skippedDigestDelivery,
+  type DigestChannelOutcome,
   hasNonDeliveringDisposition,
   insertDigestRecord,
   markDigestMetaBlocked,
@@ -53,6 +55,7 @@ import {
 } from "./platform";
 import {
   mapTelegramDigestPermittedDelivery,
+  telegramOutboxDisposition,
   runTelegramDigestDeliveryWithPermit,
 } from "./telegram-transport";
 import {
@@ -180,13 +183,12 @@ function unavailableSafetyContext(): DigestSafetyContext {
 }
 
 function resolveDisposition(
-  status: string,
+  { disposition }: DigestChannelOutcome,
   channel: { creds: unknown | null; required?: boolean } | null,
 ): DigestChannelDisposition {
-  const classified = classifyDigestChannelStatus(status);
-  return classified === "not-configured" && channel?.required && !channel.creds
+  return disposition === "not-configured" && channel?.required && !channel.creds
     ? "terminal-unsent"
-    : classified;
+    : disposition;
 }
 
 function recordTerminalChannelOutcome(
@@ -251,9 +253,10 @@ async function deliverDigestEdition(
   const mentionedCoins = extractedSafety.coins;
   const context = input.safetyContext ?? unavailableSafetyContext();
   const unbound = findUnboundDigestSafetyClaimMarkers(context, input.copy);
+  const qualityGate = input.qualityGateStatus ? skippedDigestDelivery("quality-gate") : null;
   const safetyGate = !extractedSafety.ok || unbound.length > 0
-    ? "skipped: unbound-safety-copy"
-    : context.reason === LEGACY_UNBOUND_DIGEST_SAFETY_REASON ? "skipped: stale-safety-identity" : null;
+    ? skippedDigestDelivery("unbound-safety-copy")
+    : context.reason === LEGACY_UNBOUND_DIGEST_SAFETY_REASON ? skippedDigestDelivery("stale-safety-identity") : null;
   if (safetyGate && !input.qualityGateStatus && (input.twitter?.creds || input.telegram?.creds)) {
     input.degradedReasons.push("unbound-safety-copy");
   }
@@ -283,14 +286,20 @@ async function deliverDigestEdition(
       metadata: { channel: "twitter", findings: wrapperEditorialAlerts.twitter },
     });
   }
-  const twitterGateStatus = input.qualityGateStatus ?? (input.twitter?.creds ? safetyGate : "skipped: no-creds")
-    ?? (wrapperEditorialAlerts.twitter.length > 0 ? "skipped: editorial-style-wrapper" : null);
-  const tweetStatus = twitterGateStatus ?? await runDigestChannelDelivery({
+  const twitterGate = qualityGate ?? (input.twitter?.creds ? safetyGate : skippedDigestDelivery("no-creds"))
+    ?? (wrapperEditorialAlerts.twitter.length > 0 ? skippedDigestDelivery("editorial-style-wrapper") : null);
+  const twitterResult = twitterGate ?? await runDigestChannelDelivery({
     db: input.db,
     circuitSource: CIRCUIT_SOURCE.TWITTER_API,
     creds: input.twitter?.creds ?? null,
     logPrefix: job,
     channelLabel: "Twitter",
+    classifyError: (err) => {
+      const failureKind = (err as { twitterDeliveryFailureKind?: unknown } | null)?.twitterDeliveryFailureKind;
+      return failureKind === "retryable_failure" || failureKind === "definitive_failure"
+        ? "retryable"
+        : "terminal-unsent";
+    },
     deliver: async (creds) => {
       if (!tweet) throw new Error("Missing rendered digest tweet");
       if (input.safetyContext) {
@@ -308,10 +317,10 @@ async function deliverDigestEdition(
             ? "stale-safety-identity"
             : "safety-identity-unavailable";
           input.degradedReasons.push(reason);
-          return `skipped: ${reason}`;
+          return skippedDigestDelivery(reason);
         }
       }
-      if (!input.twitter) return "skipped: no-creds";
+      if (!input.twitter) return skippedDigestDelivery("no-creds");
       try {
         const delivery = await deliverTwitterDigestWithLedger(
           input.db,
@@ -321,7 +330,7 @@ async function deliverDigestEdition(
           () => postDigestTweet(tweet.text, creds, map?.imageUrl ?? null, input.signal),
           input.signal,
         );
-        if (delivery.status === "skipped") return `skipped: ${delivery.reason}`;
+        if (delivery.status === "skipped") return skippedDigestDelivery(delivery.reason);
         const slug = input.kind === "weekly" ? `${input.digestDate}-weekly` : input.digestDate;
         try {
           await postDigestLinkReply(creds, delivery.post.tweetId, slug, input.signal);
@@ -331,22 +340,29 @@ async function deliverDigestEdition(
           logWorkerEvent({ scope: "handler", level: "warn", event: "digest_twitter_reply_failed", job,
             message: "Digest posted without a confirmed link reply", metadata: { slug, tweetId: delivery.post.tweetId } });
         }
-        return "ok";
+        return { kind: "sent", label: "ok", disposition: "delivered" };
       } catch (error) {
         if (error instanceof TwitterDigestLedgerPersistenceError) {
           input.degradedReasons.push("twitter-send-marker-write");
-          recordCronFailure(job, error, { metadata: { stage: "twitter-send-marker-write" } });
-          return "failed: twitter-send-marker-write";
+          recordCronFailure(job, error, { metadata: { stage: "twitter-send-marker-write", phase: error.phase } });
+          return {
+            kind: "failed",
+            reason: "twitter-send-marker-write",
+            disposition: error.phase === "pre-send" ? "retryable" : "terminal-unsent",
+          };
         }
         throw error;
       }
     },
   });
 
-  // Only proven pre-send holds can establish unsent evidence. Preserve any
-  // earlier attempt, including uncertain outcomes, with INSERT OR IGNORE.
-  if (input.twitter?.creds && (tweetStatus === "skipped: circuit-open" || tweetStatus === "queued: transport-control-unavailable"
-    || tweetStatus === "skipped: stale-safety-identity" || tweetStatus === "skipped: safety-identity-unavailable")) {
+  const tweetStatus = digestChannelStatus(twitterResult);
+  // Only proven pre-send holds establish unsent evidence. The insert preserves prior attempts.
+  const preSendHold = twitterResult.kind === "queued"
+    ? twitterResult.reason === "transport-control-unavailable"
+    : twitterResult.kind === "skipped" && (twitterResult.reason === "circuit-open"
+      || twitterResult.reason === "stale-safety-identity" || twitterResult.reason === "safety-identity-unavailable");
+  if (input.twitter?.creds && preSendHold) {
     try {
       await queueTwitterDigestDelivery(input.db, input.twitter.markerKey, input.editionNumber,
         Math.floor(Date.now() / 1000), input.signal);
@@ -418,16 +434,16 @@ async function deliverDigestEdition(
       }
     }
   }
-  const telegramGateStatus = input.qualityGateStatus ?? (input.telegram?.creds ? safetyGate : "skipped: no-creds")
-    ?? (input.degradedReasons.includes("telegram-outbox-write") ? "failed: telegram-outbox-write" : null)
-    ?? (wrapperEditorialAlerts.telegram.length > 0 ? "skipped: editorial-style-wrapper" : null);
-  const telegramStatus = telegramGateStatus ?? await runTelegramDigestDeliveryWithPermit({
+  const telegramGate: DigestChannelOutcome | null = qualityGate ?? (input.telegram?.creds ? safetyGate : skippedDigestDelivery("no-creds"))
+    ?? (input.degradedReasons.includes("telegram-outbox-write") ? { kind: "failed", reason: "telegram-outbox-write", disposition: "retryable" } : null)
+    ?? (wrapperEditorialAlerts.telegram.length > 0 ? skippedDigestDelivery("editorial-style-wrapper") : null);
+  const telegramResult = telegramGate ?? await runTelegramDigestDeliveryWithPermit({
     db: input.db,
     creds: input.telegram?.creds ?? null,
     owner: job,
     editionKey: input.telegram?.editionKey ?? `${input.kind}:${input.digestDate}`,
     signal: input.signal,
-    deliver: async (creds): Promise<string> => {
+    deliver: async (creds) => {
       if (!input.telegram || !telegramOutboxReady) {
         throw new Error("Telegram digest outbox was not persisted");
       }
@@ -444,9 +460,10 @@ async function deliverDigestEdition(
     },
   });
 
+  const telegramStatus = digestChannelStatus(telegramResult);
   const dispositions = {
-    twitter: resolveDisposition(tweetStatus, input.twitter),
-    telegram: resolveDisposition(telegramStatus, input.telegram),
+    twitter: resolveDisposition(twitterResult, input.twitter),
+    telegram: resolveDisposition(telegramResult, input.telegram),
   } satisfies Record<"twitter" | "telegram", DigestChannelDisposition>;
   if (dispositions.twitter === "terminal-unsent") {
     recordTerminalChannelOutcome(
@@ -642,13 +659,13 @@ export async function recoverDigestEdition(options: {
     twitter: priorTwitter ? null : buildDigestTwitterPublication(twitterCreds, markerKey, credentialDiagnostics.twitterMissing),
     telegram, signal, reportProgress,
   });
-  const tweetStatus = priorTwitter ?? delivery.tweetStatus;
-  const telegramStatus = priorTelegram
-    ? `outbox-${await readDigestTelegramOutboxState(db, editionKey) ?? "execution_unknown"}`
-    : delivery.telegramStatus;
-  const dispositions = {
-    twitter: priorTwitter ? classifyDigestChannelStatus(tweetStatus) : delivery.dispositions.twitter,
-    telegram: priorTelegram ? classifyDigestChannelStatus(telegramStatus) : delivery.dispositions.telegram,
+  const twitterHold = priorTwitter ? skippedDigestDelivery(priorTwitter.reason) : null;
+  const tweetStatus = twitterHold ? digestChannelStatus(twitterHold) : delivery.tweetStatus;
+  const outboxState = priorTelegram ? await readDigestTelegramOutboxState(db, editionKey) ?? "execution_unknown" : null;
+  const telegramStatus = outboxState ? `outbox-${outboxState}` : delivery.telegramStatus;
+  const dispositions: DigestPublicationOutcome["dispositions"] = {
+    twitter: twitterHold?.disposition ?? delivery.dispositions.twitter,
+    telegram: outboxState ? telegramOutboxDisposition(outboxState) : delivery.dispositions.telegram,
   };
   const channels = {
     twitter: { status: tweetStatus, disposition: dispositions.twitter, replyStatus: delivery.replyStatus ?? null },

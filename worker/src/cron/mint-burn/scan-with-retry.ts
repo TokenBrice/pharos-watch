@@ -91,16 +91,16 @@ export async function syncMintBurnConfigWithRetries(input: SyncMintBurnConfigInp
     if (result.summary.earliestDecodeFailureBlock != null) {
       earliestDecodeFailureBlock = Math.min(earliestDecodeFailureBlock ?? Infinity, result.summary.earliestDecodeFailureBlock);
     }
-    const proven = result.newLastBlock != null && result.scanCoverage?.toBlock === result.newLastBlock;
-    // A durable decode receipt is a final disposition: carry its cursor-only advance unchanged.
-    const receiptAdvance = result.newLastBlock != null && result.summary.advanceReason === "decode-quarantine-advance";
-    if (proven || receiptAdvance) {
+    const decision = result.cursorDecision;
+    if (decision.kind === "certified-range" || decision.kind === "durable-quarantine") {
       result.rpcEvidenceIncomplete = false;
       // A smaller certified range is real progress, not full catch-up health.
-      if (attempt > 0 && proven) result.summary.advanceReason = "partial-frontier";
-      result.summary.coverageFrontier = result.newLastBlock;
+      if (attempt > 0 && decision.kind === "certified-range") result.summary.advanceReason = "partial-frontier";
+      result.summary.coverageFrontier = decision.toBlock;
       break;
     }
+    const holdReason = result.summary.conservationFailure ? "no-safe-frontier" : "scan-coverage-unproven";
+    result.cursorDecision = { kind: "hold", reason: holdReason };
     if (!result.summary.conservationFailure) result.summary.advanceReason = "scan-coverage-unproven";
     // A known timestamp/decode/topic frontier is a tighter safe retry target
     // than blind halving. Re-scan it; the candidate alone never becomes proof.

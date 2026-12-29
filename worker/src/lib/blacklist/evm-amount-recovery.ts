@@ -1,9 +1,10 @@
+import { bindIdentity, evmLogKey, hasEvmLogIdentity } from "../evm-log-identity";
 import { DRPC_NETWORK } from "@shared/lib/drpc";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import { fetchAlchemyLogs, type AlchemyLogEntry } from "../alchemy-logs";
 import { decimalNumberFromBigInt } from "../bigint";
 import type { ContractEventConfig } from "../blacklist-contracts";
-import { getChainRpc, logScanRpcEndpoints, registryRpcEndpoints, type ChainRpcConfig } from "../chain-registry";
+import { getChainRpc, logScanRpcEndpoints, resolveArchiveRpcTargets, type ChainRpcConfig } from "../chain-registry";
 import { fetchEvmLogsForTopicWithCompleteness, type EtherscanLogEntry, type RateLimitedFetch } from "../evm-logs";
 import { fetchEvmCodeStatusAtBlock, fetchEvmRpcBatch, isHexBytes, parseUint256Hex } from "../evm-rpc";
 import { encodeBalanceOfCallData } from "../evm-selectors";
@@ -56,28 +57,19 @@ function eventLogIndex(row: EvmBracketRow, chainId: string): number | null {
   return Number.isSafeInteger(Number(index)) && Number.isSafeInteger(Number(suffix)) ? Number(index) : null;
 }
 
-function validTransferLog(value: unknown, row: EvmBracketRow, config: ContractEventConfig): value is TransferLog {
+function validTransferLog(value: unknown, row: EvmBracketRow, config: ContractEventConfig, source: "transfer" | "rpc" = "transfer"): value is TransferLog {
   if (!value || typeof value !== "object") return false;
   const log = value as Record<string, unknown>;
-  return typeof log.address === "string" && log.address.toLowerCase() === config.contractAddress.toLowerCase()
-    && typeof log.blockNumber === "string" && /^0x[0-9a-f]+$/i.test(log.blockNumber)
+  return hasEvmLogIdentity(log, config.contractAddress, source)
     && Number(log.blockNumber) === row.block_number
-    && (log.removed === undefined || log.removed === false)
-    && typeof log.transactionHash === "string" && /^0x[0-9a-f]{64}$/i.test(log.transactionHash)
-    && typeof log.logIndex === "string" && /^0x[0-9a-f]+$/i.test(log.logIndex)
-    && Number.isSafeInteger(Number(log.logIndex))
     && Array.isArray(log.topics) && log.topics.length === 3
     && typeof log.topics[0] === "string" && log.topics[0].toLowerCase() === TRANSFER_TOPIC
     && log.topics.slice(1).every((topic: unknown) => typeof topic === "string" && /^0x0{24}[0-9a-f]{40}$/i.test(topic))
-    && typeof log.data === "string" && /^0x[0-9a-f]{64}$/i.test(log.data)
-    && (log.blockHash == null || (typeof log.blockHash === "string" && /^0x[0-9a-f]{64}$/i.test(log.blockHash)));
+    && typeof log.data === "string" && /^0x[0-9a-f]{64}$/i.test(log.data);
 }
 
 function validRpcTransferLog(value: unknown, row: EvmBracketRow, config: ContractEventConfig): value is AlchemyLogEntry {
-  return validTransferLog(value, row, config) && value.removed === false
-    && typeof value.blockHash === "string" && /^0x[0-9a-f]{64}$/i.test(value.blockHash)
-    && "transactionIndex" in value && typeof value.transactionIndex === "string"
-    && /^0x[0-9a-f]+$/i.test(value.transactionIndex) && Number.isSafeInteger(Number(value.transactionIndex));
+  return validTransferLog(value, row, config, "rpc");
 }
 
 /** Reconcile the complete block in raw units before attributing its prefix. */
@@ -106,9 +98,8 @@ export function reconcileEvmEventBalance(
     if (from !== address && to !== address) return null;
     const index = Number(log.logIndex);
     if (index === targetIndex) return null;
-    const key = `${log.transactionHash.toLowerCase()}:${index}`;
-    if (positions.has(index) && positions.get(index) !== key) return null;
-    positions.set(index, key);
+    const key = evmLogKey(log.transactionHash, index);
+    if (!bindIdentity(positions, index, key)) return null;
     const raw = BigInt(log.data);
     const fingerprint = `${from}:${to}:${raw}`;
     const previous = unique.get(key);
@@ -154,49 +145,10 @@ export async function recoverEvmBracketAmount(options: {
     const explorerOnly = requiresExplorerLogs(config.chain.chainId, row.block_number);
     if (explorerOnly && !options.etherscanApiKey) return failed("provider_null");
     const rpc = options.chainRpcs && getChainRpc(options.chainRpcs, config.chain.chainId);
-    const endpoints = explorerOnly ? [] : logScanRpcEndpoints(rpc);
-    const network = DRPC_NETWORK[config.chain.chainId];
-    const drpcUrl = !explorerOnly && options.drpcApiKey && network
-      ? `https://lb.drpc.org/ogrpc?network=${network}&dkey=${options.drpcApiKey}` : null;
-    const nonDwellirEndpoints = endpoints.filter((endpoint) => endpoint.operator !== "dwellir" && endpoint.url !== drpcUrl);
-    const dwellirArchiveEndpoints = endpoints.filter(
-      (endpoint) =>
-        endpoint.operator === "dwellir"
-        && endpoint.url !== drpcUrl
-        && endpoint.stateHistory === "archive"
-        && !endpoint.routingDisabled,
-    );
-    const dwellirOtherLogEndpoints = endpoints.filter(
-      (endpoint) =>
-        endpoint.operator === "dwellir"
-        && endpoint.url !== drpcUrl
-        && !(endpoint.stateHistory === "archive" && !endpoint.routingDisabled),
-    );
-    // Sequential log order: (1) dRPC, (2) non-Dwellir registry incumbents, (3) Dwellir archive, (4) other Dwellir.
-    const batchTargets = [...nonDwellirEndpoints, ...dwellirArchiveEndpoints].map((endpoint) => ({
-      url: endpoint.url, provider: "chain_rpc" as const, endpoint,
-    }));
-    const targets = [
-      ...(drpcUrl ? [{ url: drpcUrl, provider: "drpc" as const, endpoint: undefined }] : []),
-      ...batchTargets,
-      ...dwellirOtherLogEndpoints.map((endpoint) => ({
-        url: endpoint.url, provider: "chain_rpc" as const, endpoint,
-      })),
-    ];
+    const targets = explorerOnly ? [] : resolveArchiveRpcTargets(config.chain.chainId, rpc, options.drpcApiKey, "logs");
     const addressTopic = `0x${row.address.slice(2).toLowerCase().padStart(64, "0")}`;
-    const incumbentBalanceUrls = new Set(registryRpcEndpoints(rpc)
-      .filter((endpoint) => endpoint.operator !== "dwellir").map((endpoint) => endpoint.url));
-    for (const target of batchTargets) {
-      // Batch only the intersection of eligible balance/log routes; noBatch stays sequential.
-      // dRPC's free plan rejects batches over three calls, so this four-call proof would only burn a subrequest there.
-      if (target.endpoint.noBatch || target.endpoint.operator === "drpc"
-        || new URL(target.url).hostname.endsWith(".drpc.org")) continue;
-      const eligible = target.endpoint.operator === "dwellir"
-        ? target.endpoint.stateHistory === "archive"
-          && target.endpoint.logsHistory === "full"
-          && !target.endpoint.routingDisabled
-        : incumbentBalanceUrls.has(target.url);
-      if (!eligible) continue;
+    for (const target of targets) {
+      if (!target.canBatch || !target.endpoint) continue;
       throwIfAborted(signal);
       const stopped = budgetError();
       if (stopped) return failed(stopped);

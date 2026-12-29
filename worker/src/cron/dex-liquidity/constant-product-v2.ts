@@ -1,4 +1,3 @@
-import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import {
   canonicalExitRouteAssetKey,
@@ -26,8 +25,10 @@ import {
   mapEvmCaptureResults,
   resolveTrackedReferencePrices,
   captureBatches, evmCodeHashFailure, runPinnedBlockCapture,
-} from "./evm-capture-helpers";
-import { buildPoolFingerprint, normalizeProtocol } from "./pool-helpers";
+} from "../../lib/evm-multicall-capture";
+import { decodeAddressResult as decodeEvmAddressResult } from "../../lib/evm-abi-codec";
+import { buildPoolFingerprint } from "./pool-normalization";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolveUniqueTrackedTokenIndex } from "./scoring-helpers";
 import type { EvmV2ExecutionCandidate, SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
 import { buildSolidlyV2ExecutionCandidate, enrichSolidlyV2ExecutionModels } from "./solidly-v2";
@@ -271,8 +272,11 @@ function gateReference(reference: CandidateReference, reason: V2GateReason): voi
   reference.pool.extra = extra;
 }
 
-function decodeAddressResult(result: EvmMulticall3Result | undefined): `0x${string}` | null {
-  return canonicalEvmAddress(decodeEvmCaptureAddress("ethereum", result), { allowZero: false });
+function decodeNonZeroCaptureAddress(result: EvmMulticall3Result | undefined): `0x${string}` | null {
+  return decodeEvmAddressResult({
+    decode: () => decodeEvmCaptureAddress("ethereum", result),
+    allowZero: false,
+  });
 }
 
 function decodeDecimalsResult(result: EvmMulticall3Result | undefined): number | null {
@@ -302,12 +306,12 @@ function parseVerifiedPairState(
   results: Map<string, EvmMulticall3Result>,
 ): { ok: true; state: VerifiedPairState } | { ok: false; reason: V2GateReason } {
   const prefix = `v2-${index}`;
-  const resolvedPair = decodeAddressResult(results.get(`${prefix}-pair`));
+  const resolvedPair = decodeNonZeroCaptureAddress(results.get(`${prefix}-pair`));
   if (resolvedPair !== probe.candidate.poolAddress) {
     return { ok: false, reason: "exact-pool-join-unresolved" };
   }
-  const token0 = decodeAddressResult(results.get(`${prefix}-token0`));
-  const token1 = decodeAddressResult(results.get(`${prefix}-token1`));
+  const token0 = decodeNonZeroCaptureAddress(results.get(`${prefix}-token0`));
+  const token1 = decodeNonZeroCaptureAddress(results.get(`${prefix}-token1`));
   if (!token0 || !token1 || token0 === token1) {
     return { ok: false, reason: "ambiguous-token-identity" };
   }

@@ -32,11 +32,12 @@ const ROYCO_DEPOSIT_WRAPPER_VARIANTS: Readonly<Record<string, YieldVariant>> = {
 };
 import { buildTrackedYieldAssetIndex } from "./identity";
 import { resolveVaultDepositToken } from "./optional-source-identity";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   createOptionalSourceBudget,
   OPTIONAL_PROTOCOL_API_BUDGET_MS,
   OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS,
-} from "./sources-rpc";
+} from "./optional-source-runtime";
 import type { ResolvedYieldCandidate } from "./types";
 
 import { buildTrancheCandidate } from "./optional-royco-model";
@@ -186,8 +187,10 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
 
       for (let offset = 0; offset < detailTargets.length; offset += ROYCO_DAWN_DETAIL_CONCURRENCY) {
         throwIfAborted(budget.budgetController.signal);
-        const details = await Promise.all(
-          detailTargets.slice(offset, offset + ROYCO_DAWN_DETAIL_CONCURRENCY).map(async ({ discovery, chain, marketId }) => {
+        const details = await mapWithConcurrency(
+          detailTargets.slice(offset, offset + ROYCO_DAWN_DETAIL_CONCURRENCY),
+          ROYCO_DAWN_DETAIL_CONCURRENCY,
+          async ({ discovery, chain, marketId }) => {
             // The ecosystem snapshot mixes Day and Dawn and reports TVL in native NAV units.
             // Use it only for discovery; the detail endpoint preserves Dawn's USD/risk schema.
             const detail = await fetchJsonWithRetry<unknown>(
@@ -197,7 +200,8 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
               { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
             );
             return { discovery, chain, marketId, detail };
-          }),
+          },
+          { signal: budget.signal },
         );
 
         for (const { discovery, chain, marketId, detail } of details) {

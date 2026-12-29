@@ -12,7 +12,8 @@ import {
 import {
   DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS, type DexMeasuredExecutionRpcBudget,
 } from "./profiles";
-import { canonicalEvmAddress, decodeAddressResult as decodeEvmAddressResult } from "./evm-codecs";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { decodeAddressResult as decodeEvmAddressResult } from "../../lib/evm-abi-codec";
 import { CURVE_RATE_BEARING_ADAPTER_PROFILE_ID, getCurveCompositePolicy,
 type CurveCompositePoolPolicy, type CurveRateBearingPoolPolicy, type CurveMetapoolPolicy, } from "@shared/lib/curve-composite-policies";
 

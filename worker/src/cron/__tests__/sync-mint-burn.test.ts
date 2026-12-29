@@ -82,7 +82,7 @@ vi.mock("../../lib/mint-burn-contracts", async () => {
   };
 });
 
-import { syncMintBurn } from "../sync-mint-burn";
+import { syncMintBurn } from "../mint-burn/run";
 import { MintBurnRun } from "../mint-burn/run";
 import { getMintBurnFinalizedHead, mintBurnAlchemyEndpoint } from "../../lib/mint-burn-pipeline/rpc";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
@@ -92,7 +92,7 @@ import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { batchExecute } from "../../lib/db";
 import { recalcAffectedHours } from "../../lib/mint-burn-pipeline/persistence";
 import { getNullPriceBacklog } from "../../lib/mint-burn-pipeline/price-heal";
-import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-sweep";
+import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-detection";
 import {
   fetchAlchemyLogs,
   getAlchemyTransactionContextBatchMany,
@@ -387,7 +387,9 @@ describe("syncMintBurn", () => {
     if (kind === "write-failure") {
       const prepare = db.prepare.bind(db);
       vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
-        if (sql.includes("INSERT INTO cache")) throw new Error("D1 write failed");
+        if (sql.includes("INSERT OR IGNORE INTO cache") || sql.includes("UPDATE cache SET value")) {
+          throw new Error("D1 write failed");
+        }
         return prepare(sql);
       });
     }
@@ -412,10 +414,14 @@ describe("syncMintBurn", () => {
       blockNumber: failedBlock, reason: "amount-decode-retry-exhausted", attempts: 3,
       disposition: "decode-retry-exhausted", blockTimestamp: 1_718_650_752,
     })]);
-    const write = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === retryKey);
+    const write = db.getHistory().find((entry) =>
+      (entry.sql.includes("INSERT OR IGNORE INTO cache") && entry.binds[0] === retryKey)
+      || (entry.sql.includes("UPDATE cache SET value") && entry.binds[2] === retryKey),
+    );
     // A stored durable receipt is reused as-is on rescan, never rewritten.
     if (kind === "stored") return expect(write).toBeUndefined();
-    expect(JSON.parse(write!.binds[1] as string)).toMatchObject({ attempts: 3, observation: 1_718_650_752, quarantined: true,
+    const writtenJson = write!.sql.includes("UPDATE cache SET value") ? write!.binds[0] : write!.binds[1];
+    expect(JSON.parse(writtenJson as string)).toMatchObject({ attempts: 3, observation: 1_718_650_752, quarantined: true,
       disposition: "decode-retry-exhausted", blockNumber: failedBlock, blockTimestamp: 1_718_650_752,
       evidence: { transactionHash: failedLog.transactionHash, logIndex: failedLog.logIndex }, evidenceTruncated: false });
   });
@@ -947,7 +953,7 @@ describe("syncMintBurn", () => {
       db: makeDb(), configs, lane: "extended", jobName: "sync-mint-burn-extended",
       pendingAdmissionKeys: new Set(keys.slice(2)), budget: { count: 188, limit: 200 },
       chainContexts: new Map(), runTimestamp: 0, priceContext: { priceObservations: new Map(), priceHistory: new Map() },
-      lastBlocksAfterRun: new Map(), pendingCursorUpdates: new Map(), affectedHours: new Map(),
+      lastBlocksAfterRun: new Map(), pendingCursorDecisions: new Map(), affectedHours: new Map(),
       maxScanRange: 50_000, criticalConfigBudgetLimit: 150, extendedConfigBudgetLimit: 25,
     };
     for (let run = 0; run < 10; run++) {

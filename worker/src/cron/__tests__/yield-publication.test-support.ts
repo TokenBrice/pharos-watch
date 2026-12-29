@@ -2,7 +2,7 @@ import type { YieldSafetySnapshotMeta, YieldSourceInputMeta } from "@shared/type
 import { mockD1 as createMockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { buildHistoryKey } from "../yield-sync/history-evidence";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
-import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
+import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
 import { buildYieldPublicationViews } from "../yield-sync/publication-decisions";
 import { buildYieldRankingsPayloadFromEvaluatedSources } from "../yield-sync/publication-rankings";
 

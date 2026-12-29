@@ -1,25 +1,39 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { AAVE_V3_PINNED_RESERVES } from "../yield-sync/family-registry";
-import type { AaveV3RateTarget } from "../yield-sync/sources-rpc";
+import { AAVE_V3_PINNED_RESERVES } from "../../lib/yield-config/family-registry";
+import type { AaveV3RateTarget } from "../yield-sync/sources-aave-v3";
 
-vi.mock("../yield-sync/family-registry", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/family-registry")>();
+vi.mock("../../lib/yield-config/family-registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/yield-config/family-registry")>();
   return {
     ...actual,
     COMPOUND_V3_COMETS: [],
   };
 });
 
-vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-rpc")>();
-
-  // Vitest hoists this factory before static fixture imports initialize.
+vi.mock("../yield-sync/optional-source-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/optional-source-runtime")>();
   const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
   return {
     ...actual,
     createOptionalRpcFamilyTelemetry: (targetCount: number) => ({ ...emptyRpcTelemetry(), targetCount }),
+  };
+});
+
+vi.mock("../yield-sync/sources-compound-v3", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-compound-v3")>();
+  const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
     fetchCompoundV3SupplyRates: async () => ({ results: [], telemetry: emptyRpcTelemetry() }),
+  };
+});
+
+vi.mock("../yield-sync/sources-aave-v3", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-aave-v3")>();
+  const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
     fetchAaveV3SupplyRates: vi.fn(async (targets: AaveV3RateTarget[]) => ({
       results: targets.map((target) => ({ ...target, sourceObservedAt: Date.now() / 1000 - 10, apy: 4, sourceTvlUsd: 100_000_000 })),
       telemetry: { ...emptyRpcTelemetry(), targetCount: targets.length, attemptedCount: targets.length,
@@ -28,15 +42,29 @@ vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
   };
 });
 
-vi.mock("../yield-sync/sources-optional-vaults", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-optional-vaults")>();
-
-  // Vitest hoists this factory before static fixture imports initialize.
+vi.mock("../yield-sync/sources-morpho-vaults", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-morpho-vaults")>();
   const { healthyFamilyFetch } = await import("./yield-cache.test-support");
   return {
     ...actual,
     fetchMorphoVaultSources: async () => healthyFamilyFetch(),
+  };
+});
+
+vi.mock("../yield-sync/sources-pendle", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-pendle")>();
+  const { healthyFamilyFetch } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
     fetchPendleMarketSources: async () => healthyFamilyFetch(),
+  };
+});
+
+vi.mock("../yield-sync/sources-yearn-beefy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-yearn-beefy")>();
+  const { healthyFamilyFetch } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
     fetchYearnKongSources: async () => healthyFamilyFetch(),
     fetchBeefySources: async () => healthyFamilyFetch(),
   };
@@ -58,7 +86,7 @@ vi.mock("../../lib/db-cache", () => ({
 }));
 
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
-import { fetchAaveV3SupplyRates } from "../yield-sync/sources-rpc";
+import { fetchAaveV3SupplyRates } from "../yield-sync/sources-aave-v3";
 import { syncYieldSupplemental } from "../sync-yield-supplemental";
 import type { ResolvedYieldCandidate } from "../yield-sync/types";
 

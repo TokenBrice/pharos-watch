@@ -469,12 +469,11 @@ describe("DDR supply history provenance", () => {
           }));
         }
       }
-      // Before 0312 the resolver must exclude assets needing the new receipt classifier.
-      sqlite.exec("DROP TABLE mint_burn_writer_epoch_hours");
+      // Without writer-epoch coverage rows, the resolver excludes assets needing the new receipt classifier.
       const context = await loadContext(db, event, usdt, ousd);
       expect(context.mintBurnCoveredEventIds).toEqual(new Set([usdt.id]));
+      expect(context.mintBurnCoveredEventIds.has(ousd.id)).toBe(false);
       expect(context.mintBurnHourlyByCoin.get(usdt.stablecoin_id)?.map((row) => row.netFlowUsd)).toEqual([100]);
-      expect(context.mintBurnHourlyByCoin.has(ousd.stablecoin_id)).toBe(false);
       const snapshots = context.supplyByCoin.get(event.stablecoin_id) ?? [];
       expect(snapshots).toEqual([
         { date: baseline, usd: 1_100_000 },

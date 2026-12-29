@@ -1,7 +1,9 @@
+import { logWorkerEventArgs } from "../structured-log";
+import { getCache, setCache } from "../db-cache";
 import { z } from "zod";
 import { throwIfAborted } from "../abort";
 import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../mint-burn-contracts";
-import { executeMintBurnMaintenanceMutations } from "./materialization-debt";
+import { executeMintBurnMaintenanceMutations, rebuildMintBurnMaterializationHours } from "./materialization-debt";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
 import { mintBurnSupplyProofAcceptedSql } from "../mint-burn-supply-proofs";
 import { parseJsonObjectWithSchema } from "../json-parse";
@@ -174,4 +176,34 @@ const RoundtripCursorSchema = z.object({
 /** Invalid checkpoint state restarts discovery; it never changes a classification. */
 export function parseRoundtripCursor(raw: string): RoundtripCursor | null {
   return parseJsonObjectWithSchema(raw, RoundtripCursorSchema);
+}
+
+const SWEEP_LOOKBACK_SEC = 7 * 24 * 3600;
+const SWEEP_LIMIT = 200;
+const SWEEP_CURSOR_KEY = "mint-burn-roundtrip-sweep:v2";
+
+export interface RoundtripSweepResult {
+  reclassified: number;
+  affectedHours: Map<string, MintBurnAffectedHour>;
+  saturated: boolean;
+}
+
+/** Bounded keyset sweep; nonmatching groups cannot starve later exact groups. */
+export async function sweepRecentRoundtrips(
+  db: D1Database,
+  nowSec: number,
+  lookbackSec = SWEEP_LOOKBACK_SEC,
+  signal?: AbortSignal,
+): Promise<RoundtripSweepResult> {
+  throwIfAborted(signal);
+  const cached = await getCache(db, SWEEP_CURSOR_KEY, signal);
+  const cursor = cached ? parseRoundtripCursor(cached.value) : null;
+  const candidates = await discoverRoundtripGroups(db, nowSec - lookbackSec, SWEEP_LIMIT, { cursor, signal });
+  const saturated = candidates.length === SWEEP_LIMIT;
+  const { changed: reclassified, affectedHours } = await reconcileAtomicRoundtripGroups(db, candidates, { signal });
+  if (affectedHours.size > 0) await rebuildMintBurnMaterializationHours(db, affectedHours, { signal });
+  // Checkpoint only after source writes and rebuilds succeed. NULL wraps the next run.
+  await setCache(db, SWEEP_CURSOR_KEY, JSON.stringify(saturated ? candidates[candidates.length - 1] : null), signal);
+  if (saturated) logWorkerEventArgs("lib", "warn", `[roundtrip-sweep] Hit limit (${SWEEP_LIMIT}), backlog may remain`);
+  return { reclassified, affectedHours, saturated };
 }

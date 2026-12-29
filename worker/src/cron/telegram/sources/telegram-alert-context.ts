@@ -15,9 +15,8 @@ import { classifyTelegramLogError, logTelegramEvent } from "../../../telegram/co
 import { getMintBurnConfigsForStablecoin } from "../../../lib/mint-burn-contracts";
 import { perCoinFlowCacheKey } from "../../../lib/mint-burn-flows-service";
 import { getCaches } from "../../../lib/db-cache";
-import { safeJsonParse } from "../../../lib/api-cache-read";
+import { parseCachedCoinFlow24h } from "../../../telegram/common/coin-context";
 
-import { TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 
 function formatUsdCompact(value: number | null | undefined): string {
   return formatCompactUsdWithOptions(value, TELEGRAM_USD_PROFILE);
@@ -157,17 +156,8 @@ async function loadFlowRows(
     for (const id of batch) {
       const cached = cachedByKey.get(perCoinFlowCacheKey(id, 24));
       if (!cached) continue;
-      const parsed = safeJsonParse<{ netFlowUsd?: unknown; updatedAt?: unknown; scanCoverage?: { complete?: unknown } } | null>(
-        cached.value,
-        null,
-        "telegram-context-flow",
-      );
-      // A partial-coverage subtotal is not the coin's 24h flow.
-      if (!parsed || typeof parsed.netFlowUsd !== "number" || !Number.isFinite(parsed.netFlowUsd)
-        || parsed.scanCoverage?.complete === false) continue;
-      const updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : cached.updatedAt;
-      if (nowSec - updatedAt > TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC) continue;
-      out.set(id, { netFlowUsd: parsed.netFlowUsd, updatedAt });
+      const flow = parseCachedCoinFlow24h(cached, nowSec, "telegram-context-flow");
+      if (flow && !flow.stale) out.set(id, flow);
     }
   }
   return out;

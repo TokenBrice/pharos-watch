@@ -1,13 +1,13 @@
 import { batchExecute, executeAtomicBatch, prepareMultiRowInsertStatements } from "../db";
 import { throwIfAborted } from "../abort";
 import { reconcileAtomicRoundtripGroups } from "./roundtrip-detection";
-import { applyReviewedProtocolInternalFlows, applySupplyExcludedProtocolInternalFlows } from "./reviewed-protocol-flows";
+import { REVIEWED_PROTOCOL_INTERNAL_FLOW_BY_EVENT_ID } from "@shared/lib/reviewed-protocol-internal-flows";
+import { getFlowExcludedHolders } from "../onchain-supply-exclusions";
 import type { MintBurnAffectedHour, MintBurnRow } from "./types";
 import { MINT_BURN_HOURLY_BUCKET_COLUMNS_SQL } from "../mint-burn-hourly-valuation";
 import { needsCurrentMintBurnReceiptClassification } from "../mint-burn-published-gauge";
 import { isMintBurnBridgeSpoke } from "../mint-burn-canonical-chain";
-import { isMintBurnWriterEpochSchemaMissing } from "./scan-coverage";
-import { mintBurnHourlyBucketAggregatesSql } from "./hourly-aggregates";
+import { mintBurnHourlyBucketAggregatesSql } from "./materialization-debt";
 
 const MINT_BURN_EVENT_INSERT_BATCH_SIZE = 50;
 /** `prepareMultiRowInsertStatements` packs four rows per statement under D1's 100-bind ceiling. */
@@ -261,12 +261,7 @@ export async function recalcAffectedHours(
     interleaved.push(settleStmt.bind(hour.stablecoinId, hour.chainId, hour.hourTs));
     if (stamp) interleaved.push(stamp.bind(hour.stablecoinId, hour.chainId, hour.hourTs, revision));
   }
-  try {
-    await batchExecute(db, interleaved, { chunkSize: stamp ? 100 : 99, signal: options.signal });
-  } catch (error) {
-    if (!stamp || !isMintBurnWriterEpochSchemaMissing(error)) throw error;
-    await recalcAffectedHours(db, affectedHours, { signal: options.signal });
-  }
+  await batchExecute(db, interleaved, { chunkSize: stamp ? 100 : 99, signal: options.signal });
 }
 
 
@@ -319,4 +314,42 @@ export async function persistMintBurnRows(
     roundtripsDetected: roundtrips.toRoundtrip,
     reviewedProtocolInternal,
   };
+}
+
+const AMOUNT_TOLERANCE = 1e-6;
+
+/** Mints/burns of curated non-circulating inventory cannot change circulating supply. */
+export function applySupplyExcludedProtocolInternalFlows(rows: MintBurnRow[]): void {
+  for (const row of rows) {
+    const counterparty = row.counterparty?.toLowerCase();
+    if (counterparty != null && getFlowExcludedHolders(row.stablecoin_id, row.chain_id, row.timestamp)
+      .some((address) => address.toLowerCase() === counterparty)) {
+      row.flow_type = "protocol_internal";
+    }
+  }
+}
+
+/**
+ * Tags reviewed protocol-internal rows in place; returns how many were tagged.
+ * The registry lives in `shared/lib/reviewed-protocol-internal-flows.ts`. A row
+ * whose amount no longer matches its review keeps its normal classification
+ * (fail closed).
+ */
+function applyReviewedProtocolInternalFlows(rows: MintBurnRow[]): number {
+  let tagged = 0;
+  for (const row of rows) {
+    const review = REVIEWED_PROTOCOL_INTERNAL_FLOW_BY_EVENT_ID[row.id];
+    if (!review) continue;
+    if (
+      row.stablecoin_id !== review.stablecoinId ||
+      row.chain_id !== review.chainId ||
+      row.direction !== review.direction ||
+      Math.abs(row.amount - review.amount) > AMOUNT_TOLERANCE * review.amount
+    ) {
+      continue;
+    }
+    row.flow_type = "protocol_internal";
+    tagged++;
+  }
+  return tagged;
 }

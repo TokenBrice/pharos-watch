@@ -14,7 +14,11 @@ import { mintBurnTapeEligibleSql } from "../../mint-burn-tape-claim";
 import { projectMintBurnLargeFlows as projectFlows } from "../mint-burn";
 import { mockTapeD1, tapeCacheWriteBinds, tapeInsertBinds, tapeInsertBindsForType } from "./test-support";
 import { projectPsiBandShifts } from "../psi";
-import { projectScoreDowngraded, projectScoreUpgraded } from "../score";
+import {
+  projectScoreDowngraded,
+  projectScoreGradeTransitions,
+  projectScoreUpgraded,
+} from "../score";
 import { SOURCE_RECONCILIATION_LOOKBACK_SEC } from "../types";
 import { MINT_BURN_CONFIGS } from "../../mint-burn-contracts";
 import { mintBurnConfigKey } from "../../mint-burn-contract-identity";
@@ -895,5 +899,65 @@ describe("score projector", () => {
 
     expect(result).toEqual({ projected: 0, advanced: SEC });
     expect(tapeInsertBinds(db)).toHaveLength(0);
+  });
+
+  it("fuses upgrades and downgrades in one UNION query while gating each variant by its own cursor", async () => {
+    const db = mockTapeD1([
+      {
+        match: "FROM cache WHERE key",
+        matchBinds: ["tape-projector:cursor:score.upgraded"],
+        rows: [{ key: "tape-projector:cursor:score.upgraded", value: String(SEC) }],
+      },
+      {
+        match: "FROM cache WHERE key",
+        matchBinds: ["tape-projector:cursor:score.downgraded"],
+        rows: [{ key: "tape-projector:cursor:score.downgraded", value: String(SEC - 100) }],
+      },
+      {
+        match: MATCH_GRADE_HISTORY,
+        rows: [
+          gradeRow({
+            stablecoin_id: "usdt-tether",
+            recorded_at: SEC,
+            grade: "A",
+            prev_grade: "B",
+            source_row_id: `usdt-tether:${SEC}`,
+            row_sort_id: "1",
+          }),
+          gradeRow({
+            stablecoin_id: "usdc-circle",
+            recorded_at: SEC,
+            grade: "B-",
+            prev_grade: "A",
+            source_row_id: `usdc-circle:${SEC}`,
+            row_sort_id: "2",
+          }),
+          gradeRow({
+            stablecoin_id: "dai-makerdao",
+            recorded_at: SEC + 10,
+            grade: "A-",
+            prev_grade: "B+",
+            source_row_id: `dai-makerdao:${SEC + 10}`,
+            row_sort_id: "3",
+          }),
+        ],
+      },
+    ]) as MockD1Database;
+
+    const result = await projectScoreGradeTransitions(db);
+
+    expect(result).toEqual({
+      projected: 2,
+      advanced: SEC + 10,
+      perClass: { "score.upgraded": 1, "score.downgraded": 1 },
+    });
+    expect(db.getHistory().filter((entry) => entry.sql.includes(MATCH_GRADE_HISTORY))).toHaveLength(1);
+    const inserts = tapeInsertBinds(db);
+    expect(inserts.map((binds) => [binds[1], binds[13]])).toEqual([
+      ["score.downgraded", `usdc-circle:${SEC}`],
+      ["score.upgraded", `dai-makerdao:${SEC + 10}`],
+    ]);
+    expect(tapeCacheWriteBinds(db, "score.upgraded")[0]?.[1]).toBe(String(SEC + 10));
+    expect(tapeCacheWriteBinds(db, "score.downgraded")[0]?.[1]).toBe(String(SEC + 10));
   });
 });

@@ -13,7 +13,7 @@ import { isGrandfatheredMintBurnConfig } from "../../lib/mint-burn-publication";
 import { loadMintBurnChainContexts } from "../mint-burn/chain-context";
 import { syncMintBurnConfig, type SyncMintBurnConfigInput } from "../mint-burn/sync-config";
 import { runMintBurnConfigPhase } from "../mint-burn/run-configs";
-import { syncMintBurn } from "../sync-mint-burn";
+import { syncMintBurn } from "../mint-burn/run";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 import * as circuit from "../../lib/circuit-breaker";
 import { withRpcRequestObserver, type RpcRequestScope } from "../../lib/rpc-request-observer";
@@ -78,8 +78,8 @@ async function phaseInput(network: ReturnType<typeof transport>, db: D1Database,
     db, configs: [CONFIG], pendingAdmissionKeys: new Set([KEY]), lane: "critical" as const,
     jobName: "sync-mint-burn", budget, chainContexts, runTimestamp: now,
     priceContext: { priceObservations: new Map(), priceHistory: new Map() },
-    lastBlocksAfterRun: new Map<string, number>(), pendingCursorUpdates: new Map<string, number>(),
-    pendingScanCoverage: new Map(), maxScanRange: 50_000, criticalConfigBudgetLimit: 60,
+    lastBlocksAfterRun: new Map<string, number>(), pendingCursorDecisions: new Map(),
+    maxScanRange: 50_000, criticalConfigBudgetLimit: 60,
     extendedConfigBudgetLimit: 25, affectedHours: new Map(), deadlineMs: Date.now() + 120_000,
   } satisfies Parameters<typeof runMintBurnConfigPhase>[0];
 }
@@ -216,8 +216,7 @@ describe("Tron mint/burn admission transport", () => {
     const result = await runMintBurnConfigPhase(input);
     expect(result.configBreakdown[0]).toMatchObject({ attempted: false, advancedTo: null,
       skippedReason: failure === "stale" ? "tron-rpc-stale-solid-head" : "tron-rpc-providers-unavailable" });
-    expect(input.pendingCursorUpdates.size).toBe(0);
-    expect(input.pendingScanCoverage.size).toBe(0);
+    expect(input.pendingCursorDecisions.size).toBe(0);
     expect(network.ranges).toEqual([]);
   });
 
@@ -233,7 +232,7 @@ describe("Tron mint/burn admission transport", () => {
     input.deadlineMs = Date.now() + 120_000;
     const result = await runMintBurnConfigPhase(input);
     expect(result.configBreakdown[0].skippedReason).toBe("tron-rpc-stale-solid-head");
-    expect(input.pendingScanCoverage.size).toBe(0);
+    expect(input.pendingCursorDecisions.size).toBe(0);
     expect(headBudget.count).toBe(3);
     expect(input.budget.count).toBe(1);
     expect(network.fetcher).toHaveBeenCalledTimes(4);
@@ -317,18 +316,21 @@ describe("Tron mint/burn admission transport", () => {
     const result = await runMintBurnConfigPhase(input);
     expect(result.configBreakdown[0]).toMatchObject({ scanAttempts: 2, advanceReason: "partial-frontier" });
     expect(result.configBreakdown[0].scanAttemptRanges?.[0].reason).toBe("scan-coverage-unproven");
-    const proof = input.pendingScanCoverage.get(KEY);
+    const decision = input.pendingCursorDecisions.get(KEY);
+    expect(decision?.kind).toBe("certified-range");
+    const proof = decision?.kind === "certified-range" ? decision.scanCoverage : undefined;
     expect(proof).toMatchObject({ fromBlock: CONFIG.startBlock, toBlock: CONFIG.startBlock + 84_999 });
     expect(input.budget.count).toBeLessThanOrEqual(60);
     expect(input.budget.count).toBe(network.fetcher.mock.calls.length);
     await recalcAffectedHours(db, input.affectedHours);
-    await upsertMintBurnSyncState(db, KEY, proof.toBlock, "monotonic-max", proof);
+    await upsertMintBurnSyncState(db, KEY, proof!.toBlock, "monotonic-max", proof);
 
     const next = await phaseInput(network, db);
-    next.lastBlocksAfterRun.set(KEY, proof.toBlock);
+    next.lastBlocksAfterRun.set(KEY, proof!.toBlock);
     const resumed = await runMintBurnConfigPhase(next);
-    expect(resumed.configBreakdown[0].scanFrom).toBe(proof.toBlock + 1);
-    expect(next.pendingScanCoverage.get(KEY)?.toBlock).toBeGreaterThan(proof.toBlock);
+    expect(resumed.configBreakdown[0].scanFrom).toBe(proof!.toBlock + 1);
+    const nextDecision = next.pendingCursorDecisions.get(KEY);
+    expect(nextDecision?.kind === "certified-range" ? nextDecision.scanCoverage.toBlock : undefined).toBeGreaterThan(proof!.toBlock);
     expect(next.budget.count).toBeLessThanOrEqual(60);
   });
 
@@ -349,15 +351,17 @@ describe("Tron mint/burn admission transport", () => {
       expect(result.configBreakdown[0].conservationStatus).toBe("unsupported");
       expect(input.budget.count).toBeLessThanOrEqual(60);
       expect(input.budget.count).toBe(network.fetcher.mock.calls.length);
-      const proof = input.pendingScanCoverage.get(KEY);
+      const decision = input.pendingCursorDecisions.get(KEY);
+      expect(decision?.kind).toBe("certified-range");
+      const proof = decision?.kind === "certified-range" ? decision.scanCoverage : undefined;
       expect(proof).toBeDefined();
-      expect(proof.toBlock - proof.fromBlock + 1).toBeLessThanOrEqual(170_000);
-      await upsertMintBurnSyncState(db, KEY, proof.toBlock, "monotonic-max", proof);
-      lastBlocks.set(KEY, proof.toBlock);
+      expect(proof!.toBlock - proof!.fromBlock + 1).toBeLessThanOrEqual(170_000);
+      await upsertMintBurnSyncState(db, KEY, proof!.toBlock, "monotonic-max", proof);
+      lastBlocks.set(KEY, proof!.toBlock);
       const context = await readMintBurnWindowContext(db, now, [CONFIG]);
       expect(context.publication.legs[0].status).toBe(opportunity < 15 ? "pending-admission" : "admitted");
       if (opportunity === 15) {
-        expect(proof.toBlock).toBe(head);
+        expect(proof!.toBlock).toBe(head);
         expect(context.watermark.timestamp).toBe(Math.floor((now - 60) / 3600) * 3600);
         expect(context.publication.legs[0].coveredSeconds).toBeGreaterThanOrEqual(90 * 86400);
       }

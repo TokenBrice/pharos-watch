@@ -12,7 +12,8 @@ import { loadDexPoolChallengers } from "../../../lib/depeg-helpers";
 import { normalizeTopPools } from "../../../lib/dex-liquidity-response";
 import { POOL_CHALLENGE_MIN_TVL } from "../../../lib/price-depeg-voting-policy";
 import { seedPublishedDexGeneration as seedGeneration } from "./scoring-test-support";
-import { CURVE_NAV_SPOT_QUOTE_POLICY, type PoolEntry } from "../types";
+import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../../../lib/dex-liquidity-curve-policy";
+import type { PoolEntry } from "../types";
 import { makeClockedCurveNavPool } from "./fixtures/curve-stableswap-ng-fixtures";
 
 const loaderFixtures = setupSqliteFixtures(afterEach);

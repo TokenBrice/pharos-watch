@@ -16,17 +16,16 @@ import {
 import { UNISWAP_V4_DEPLOYMENT, UNISWAP_V4_REVIEWED_DEPLOYMENTS, type ReviewedUniswapV4Deployment } from "@shared/lib/measured-execution-deployment-policies";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import {
-  fetchEvmCodeStatusAtBlock,
   fetchEvmMulticall3Aggregate3AtBlock,
-  type EvmCodeAtBlockResult,
   type EvmMulticall3Result,
 } from "../../lib/evm-rpc";
+import { verifyPinnedCode } from "../../lib/evm-multicall-capture";
 import {
   DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
   type DexMeasuredExecutionRpcBudget,
   type DexMeasuredRawQuotePoint,
 } from "./profiles";
-import { decodeAddressResult as decodeEvmAddressResult } from "./evm-codecs";
+import { decodeAddressResult as decodeEvmAddressResult } from "../../lib/evm-abi-codec";
 import { MAX_UINT128 } from "./fixed-point";
 import {
   EVM_SINGLE_CALL_QUOTE_BATCH_SIZE as UNISWAP_V4_MULTICALL_BATCH_SIZE,
@@ -188,7 +187,7 @@ function validateTargetPoolKey(
   return { poolId, zeroForOne: target.tokenIn.address === currency0 };
 }
 
-function decodeAddressResult(
+function decodePoolManagerAddress(
   abi: typeof UNISWAP_V4_QUOTER_ABI | typeof UNISWAP_V4_STATE_VIEW_ABI,
   data: `0x${string}`,
 ): `0x${string}` | null {
@@ -232,65 +231,53 @@ export async function verifyUniswapV4Deployment(input: {
         | "runtime-binding-mismatch";
     }
 > {
-  const fetchCode = async (
-    address: `0x${string}`,
-  ): Promise<EvmCodeAtBlockResult> => {
-    if (input.rpcBudget && !input.rpcBudget.canRequestChain(input.deployment.chain)) {
-      return { status: "unavailable" };
-    }
-    const code = await fetchEvmCodeStatusAtBlock(
-      input.deployment.chain,
-      address,
-      input.blockNumber,
-      {
-        chainRpcs: input.chainRpcs,
-        stateBlockHash: input.blockHash,
-        signal: input.signal,
-        timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
-        ...input.rpcBudget?.requestOptions,
-        ...(input.rpcBudget ? { deadlineMs: input.rpcBudget.deadlineMs } : {}),
-        ...(input.rpcBudget ? { beforeRequest: () => input.rpcBudget!.tryConsume() } : {}),
-        maxRetries: 0,
-      },
-    );
-    // A successful `0x` read is positive evidence, not an RPC failure.
-    input.rpcBudget?.recordChainResult(input.deployment.chain, code.status !== "unavailable");
-    return code;
+  const sharedCodeInput = {
+    chain: input.deployment.chain,
+    blockNumber: input.blockNumber,
+    blockHash: input.blockHash,
+    chainRpcs: input.chainRpcs,
+    signal: input.signal,
+    timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
+    rpcBudget: input.rpcBudget,
   };
+  const poolManager = await verifyPinnedCode({
+    ...sharedCodeInput,
+    address: input.deployment.poolManagerAddress,
+    expectedCodeHash: input.deployment.expectedPoolManagerCodeHash,
+    reasons: {
+      unavailable: "pool-manager-code-unavailable",
+      absent: "pool-manager-code-absent",
+      mismatch: "pool-manager-code-hash-mismatch",
+    },
+  });
+  if (!poolManager.ok) return poolManager;
+  const poolManagerCodeHash = poolManager.codeHash;
 
-  const poolManagerCode = await fetchCode(input.deployment.poolManagerAddress);
-  if (poolManagerCode.status !== "available") {
-    return {
-      ok: false,
-      reason: poolManagerCode.status === "absent" ? "pool-manager-code-absent" : "pool-manager-code-unavailable",
-    };
-  }
-  const poolManagerCodeHash = keccak256(poolManagerCode.code).toLowerCase() as `0x${string}`;
-  if (poolManagerCodeHash !== input.deployment.expectedPoolManagerCodeHash) {
-    return { ok: false, reason: "pool-manager-code-hash-mismatch" };
-  }
-  const stateViewCode = await fetchCode(input.deployment.stateViewAddress);
-  if (stateViewCode.status !== "available") {
-    return {
-      ok: false,
-      reason: stateViewCode.status === "absent" ? "state-view-code-absent" : "state-view-code-unavailable",
-    };
-  }
-  const stateViewCodeHash = keccak256(stateViewCode.code).toLowerCase() as `0x${string}`;
-  if (stateViewCodeHash !== input.deployment.expectedStateViewCodeHash) {
-    return { ok: false, reason: "state-view-code-hash-mismatch" };
-  }
-  const quoterCode = await fetchCode(input.deployment.endpointAddress);
-  if (quoterCode.status !== "available") {
-    return {
-      ok: false,
-      reason: quoterCode.status === "absent" ? "quoter-code-absent" : "quoter-code-unavailable",
-    };
-  }
-  const quoterCodeHash = keccak256(quoterCode.code).toLowerCase() as `0x${string}`;
-  if (quoterCodeHash !== input.deployment.expectedCodeHash) {
-    return { ok: false, reason: "quoter-code-hash-mismatch" };
-  }
+  const stateView = await verifyPinnedCode({
+    ...sharedCodeInput,
+    address: input.deployment.stateViewAddress,
+    expectedCodeHash: input.deployment.expectedStateViewCodeHash,
+    reasons: {
+      unavailable: "state-view-code-unavailable",
+      absent: "state-view-code-absent",
+      mismatch: "state-view-code-hash-mismatch",
+    },
+  });
+  if (!stateView.ok) return stateView;
+  const stateViewCodeHash = stateView.codeHash;
+
+  const quoter = await verifyPinnedCode({
+    ...sharedCodeInput,
+    address: input.deployment.endpointAddress,
+    expectedCodeHash: input.deployment.expectedCodeHash,
+    reasons: {
+      unavailable: "quoter-code-unavailable",
+      absent: "quoter-code-absent",
+      mismatch: "quoter-code-hash-mismatch",
+    },
+  });
+  if (!quoter.ok) return quoter;
+  const quoterCodeHash = quoter.codeHash;
 
   const quoterPoolManagerCallData = encodeFunctionData({
     abi: UNISWAP_V4_QUOTER_ABI,
@@ -340,9 +327,9 @@ export async function verifyUniswapV4Deployment(input: {
   if (
     !quoterBinding?.success ||
     !stateViewBinding?.success ||
-    decodeAddressResult(UNISWAP_V4_QUOTER_ABI, quoterBinding.returnData) !==
+    decodePoolManagerAddress(UNISWAP_V4_QUOTER_ABI, quoterBinding.returnData) !==
       input.deployment.poolManagerAddress ||
-    decodeAddressResult(UNISWAP_V4_STATE_VIEW_ABI, stateViewBinding.returnData) !==
+    decodePoolManagerAddress(UNISWAP_V4_STATE_VIEW_ABI, stateViewBinding.returnData) !==
       input.deployment.poolManagerAddress
   ) {
     return { ok: false, reason: "runtime-binding-mismatch" };
@@ -655,7 +642,7 @@ function validatePoolManagerCall(
     const decoded = decodeFunctionData({ abi, data: callData as `0x${string}` });
     return (
       decoded.functionName === "poolManager" &&
-      decodeAddressResult(abi, returnData as `0x${string}`) === expectedPoolManager
+      decodePoolManagerAddress(abi, returnData as `0x${string}`) === expectedPoolManager
     );
   } catch {
     return false;

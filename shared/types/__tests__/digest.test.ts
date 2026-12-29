@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DigestSnapshotResponseSchema } from "../digest";
+import { DigestInputDataRowSchema, DigestSnapshotResponseSchema } from "../digest";
 
 describe("DigestSnapshotResponseSchema", () => {
   it("parses legacy partial digest input data without asserting a full digest input", () => {
@@ -97,5 +97,25 @@ describe("DigestSnapshotResponseSchema", () => {
       model: "v9",
       mentionedCoins: [{ symbol: "USDT", pillars: { backing: { score: 88 } } }],
     });
+  });
+});
+
+describe("weekly daily input envelope", () => {
+  it("preserves legacy display data, extra evidence and missing counts", () => {
+    const row = {
+      stabilityIndex: { band: "BEDROCK", score: 95, legacyComponents: { peg: 1 } },
+      topDepegs: [{ symbol: "ABC", bps: 100, mcapUsd: 1, source: "legacy" }],
+      safetyScores: { staleFormat: true },
+    };
+    expect(DigestInputDataRowSchema.parse(row)).toEqual(row);
+  });
+
+  it.each([
+    { activeDepegCount: "2" }, { resolvedDepegCount: 0.5 },
+    { mintBurnFlows: { gaugeScore: -101 } },
+    { dewsStress: { alertPlusMcapUsd: 1, alertPlusSupplyCoverage: {} } },
+    { topDepegs: [{ symbol: "ABC", bps: 100, mcapUsd: Infinity }] },
+  ])("quarantines malformed consumed evidence %o", (row) => {
+    expect(DigestInputDataRowSchema.safeParse(row).success).toBe(false);
   });
 });

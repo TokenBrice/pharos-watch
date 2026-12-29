@@ -168,8 +168,14 @@ function makeSummary(overrides?: Partial<MintBurnConfigSummary>): MintBurnConfig
 }
 
 function scanOutcome(overrides: Pick<SyncMintBurnConfigResult, "summary"> & Partial<SyncMintBurnConfigResult>): SyncMintBurnConfigResult {
+  const cursorDecision = overrides.cursorDecision
+    ?? (overrides.newLastBlock != null && overrides.scanCoverage?.toBlock === overrides.newLastBlock
+      ? { kind: "certified-range" as const, toBlock: overrides.newLastBlock, scanCoverage: overrides.scanCoverage }
+      : overrides.newLastBlock != null && overrides.summary.advanceReason === "decode-quarantine-advance"
+      ? { kind: "durable-quarantine" as const, toBlock: overrides.newLastBlock }
+      : { kind: "hold" as const, reason: overrides.summary.advanceReason === "no-safe-frontier" ? "no-safe-frontier" as const : "scan-coverage-unproven" as const });
   return { apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0,
-    atomicRoundtripsDetected: 0, newLastBlock: null, ...overrides };
+    atomicRoundtripsDetected: 0, newLastBlock: null, ...overrides, cursorDecision };
 }
 
 function makeChainContext() {
@@ -198,7 +204,7 @@ function makePhaseInput(opts: {
     runTimestamp: NOW_SEC,
     priceContext: { priceObservations: new Map(), priceHistory: new Map() },
     lastBlocksAfterRun: new Map([["ethereum-0xaaaa", 22_000_000]]),
-    pendingCursorUpdates: new Map(),
+    pendingCursorDecisions: new Map(),
     maxScanRange: 50_000,
     criticalConfigBudgetLimit: 100,
     extendedConfigBudgetLimit: 50,
@@ -305,8 +311,8 @@ describe("runMintBurnConfigPhase deferral integration", () => {
           toTimestamp: NOW_SEC, finalizedBlock: scan.chainHead, acceptedAt: NOW_SEC } });
     });
     const result = await runPhase(args);
-    expect(args.pendingCursorUpdates.size).toBeGreaterThan(50);
-    expect(args.pendingCursorUpdates.size).toBe(result.contractsProcessed);
+    expect(args.pendingCursorDecisions.size).toBeGreaterThan(50);
+    expect(args.pendingCursorDecisions.size).toBe(result.contractsProcessed);
     expect(result.configBreakdown.some((summary) => summary.advanceReason === "scan-coverage-unproven")).toBe(false);
     expect(result.contractsDeferredExtended).toBeGreaterThan(0);
     expect(args.budget.count).toBeLessThanOrEqual(150);
@@ -351,10 +357,10 @@ describe("runMintBurnConfigPhase deferral integration", () => {
           toTimestamp: NOW_SEC, finalizedBlock: scan.chainHead, acceptedAt: NOW_SEC } });
     });
     await runPhase(args);
-    expect(args.pendingCursorUpdates.get(key)).toBe(25_000);
-    args.lastBlocksAfterRun.set(key, args.pendingCursorUpdates.get(key)!);
+    expect(args.pendingCursorDecisions.get(key)?.toBlock).toBe(25_000);
+    args.lastBlocksAfterRun.set(key, args.pendingCursorDecisions.get(key)!.toBlock);
     await runPhase(args);
-    expect(args.pendingCursorUpdates.get(key)).toBe(50_000);
+    expect(args.pendingCursorDecisions.get(key)?.toBlock).toBe(50_000);
     expect(vi.mocked(syncMintBurnConfig).mock.calls.map(([scan]) => [scan.fromBlock, scan.scanTo]))
       .toEqual([[1, 25_000], [25_001, 50_000]]);
     expect(vi.mocked(fetchBoundaries).mock.calls.map(([prepass]) =>
@@ -472,7 +478,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
       ({ key: input.key, fromBlock: input.fromBlock, toBlock: input.scanTo }))).toEqual(expected);
     expect(vi.mocked(fetchBoundaries).mock.calls[0][0].deadlineMs).toBe(NOW_SEC * 1000 + 45_000);
     expect(upsertMintBurnSyncState).not.toHaveBeenCalled();
-    expect(args.pendingCursorUpdates).toEqual(new Map([[keys[0], 135], [keys[1], 125]]));
+    expect(new Map([...args.pendingCursorDecisions].map(([k, d]) => [k, d.toBlock]))).toEqual(new Map([[keys[0], 135], [keys[1], 125]]));
     expect(args.lastBlocksAfterRun).toEqual(new Map([[keys[0], 110], [keys[2], 150]]));
     expect(args.budget.count).toBe(7);
   });
@@ -524,7 +530,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     );
     if (pending) expect(vi.mocked(fetchBoundaries).mock.calls[0][0].requests).toEqual([]);
     expect(args.budget.count).toBe(pending ? 10 : 7);
-    expect(args.pendingCursorUpdates).toEqual(new Map(keys.map((key) => [key, 160])));
+    expect(new Map([...args.pendingCursorDecisions].map(([k, d]) => [k, d.toBlock]))).toEqual(new Map(keys.map((key) => [key, 160])));
   });
 
   it("does not pair a changed scan range with the earlier boundary evidence", async () => {

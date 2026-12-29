@@ -6,6 +6,7 @@ import {
   getAlchemyTransactionContextBatchMany as fetchContexts,
   fetchAlchemyLogs,
   fetchAlchemyLogsMultiAddress,
+  isLocalScanStop,
   resolveBlockTimestamps,
   blockHashesForLogs,
 } from "../alchemy-logs";
@@ -59,7 +60,7 @@ const fetchLogs = (
     extra?: Parameters<typeof fetchAlchemyLogs>[7];
   } = {},
 ) => fetchAlchemyLogs(
-  url, opts.contract ?? "0xcontract", opts.topics ?? [{ index: 0, value: "0xtopic" }],
+  url, opts.contract ?? USDC_ADDR, opts.topics ?? [{ index: 0, value: "0xtopic" }],
   opts.from ?? 100, opts.to ?? 200, opts.budget ?? createBudget(100), opts.signal, opts.extra,
 );
 
@@ -278,6 +279,29 @@ describe("getAlchemyTransactionContextBatchMany", () => {
 
 describe("fetchAlchemyLogs", () => {
   beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
+
+  it("reports local deadlines before and during a multi-address read without charging unstarted calls", async () => {
+    vi.useFakeTimers();
+    const addresses = [USDC_ADDR, "0xabc"];
+    const budget = createBudget(10);
+    for (const calls of [0, 1]) {
+      const deadlineMs = Date.now() + calls * 100;
+      fetchMock.mockImplementation(async () => {
+        vi.setSystemTime(deadlineMs);
+        throw new Error("timeout");
+      });
+      const page = await fetchAlchemyLogsMultiAddress(url, addresses, [], 10, 20, budget, undefined, { deadlineMs });
+      expect(page).toMatchObject({ complete: false, failureReason: "runtime-budget", calls });
+      expect(budget.count).toBe(calls);
+      for (const address of addresses) {
+        expect(page.resultsByAddress.get(address)).toMatchObject({ scannedToBlock: 9, failureReason: "runtime-budget", calls });
+      }
+    }
+    expect(isLocalScanStop("runtime-budget")).toBe(true);
+    expect(isLocalScanStop("provider-error")).toBe(false);
+    expect(isLocalScanStop("log-history-unavailable")).toBe(true);
+    expect(isLocalScanStop("log-history-unavailable", "budget")).toBe(false);
+  });
 
   it("handles exhausted budget, split caps, OR/sparse topics, partial splits, sequential splits, deadline, and abort", async () => {
     expect(await fetchLogs({ budget: createBudget(0) })).toEqual({ logs: [], complete: false, scannedToBlock: 99, calls: 0, maxDepth: 0, failureReason: "subrequest-budget-exhausted" });

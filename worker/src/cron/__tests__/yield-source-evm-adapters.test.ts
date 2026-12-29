@@ -8,7 +8,7 @@ vi.mock("../../lib/evm-rpc", () => ({
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
-import { fetchCompoundV3SupplyRates } from "../yield-sync/sources-rpc";
+import { fetchCompoundV3SupplyRates } from "../yield-sync/sources-compound-v3";
 
 const mockEvmCall = vi.mocked(fetchEvmUint256AtBlock);
 

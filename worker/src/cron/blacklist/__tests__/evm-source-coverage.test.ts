@@ -29,7 +29,7 @@ const makeConfig = (chainId = "arbitrum", topics = [TOPIC_A], evmChainId = chain
 });
 const makeBudget = (subrequestLimit = 900) => createBlacklistRunBudget({ subrequestLimit, runtimeBudgetMs: 600_000, minimumConfigWindowMs: 60_000 });
 const emptyPage = (scannedToBlock: number) => ({ logs: [], complete: true, scannedToBlock, calls: 1, maxDepth: 0 });
-const gapPage = (scannedToBlock: number, failureReason?: string) => ({ ...emptyPage(scannedToBlock), complete: false, failureReason });
+const gapPage = <Reason extends string = never>(scannedToBlock: number, failureReason?: Reason) => ({ ...emptyPage(scannedToBlock), complete: false, failureReason });
 const pubEp = (url: string, o: Partial<ChainRpcConfig["endpoints"][number]> = {}) => ({ url, operator: "public" as const, keyed: false, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const, ...o });
 const dwellirEp = (url: string) => pubEp(url, { operator: "dwellir", keyed: true, maxLogBlockSpan: 10_000 });
 const alchemyEp = (url: string) => pubEp(url, { operator: "alchemy", keyed: true });
@@ -204,7 +204,7 @@ describe("EVM blacklist contiguous coverage", () => {
             vi.clearAllMocks();
             const config = setup(chainId, fail === "disabled", alc);
             if (fail === "head") mBlk.mockImplementation(async (u) => u.includes(".n.dwellir.com") ? null : 20_000_450);
-            if (fail === "logs") mAlc.mockImplementation(async (u, _a, _t, from, to) => u.includes(".n.dwellir.com") ? gapPage(from - 1, "rpc-error") : emptyPage(to));
+            if (fail === "logs") mAlc.mockImplementation(async (u, _a, _t, from, to) => u.includes(".n.dwellir.com") ? gapPage(from - 1, "provider-error") : emptyPage(to));
             const res = await scanRpc(config);
             const inc = mAlc.mock.calls.filter((c) => !c[0].includes(".n.dwellir.com"));
             const pages = chainId === "avalanche" ? 8 : 1;
@@ -230,7 +230,7 @@ describe("EVM blacklist contiguous coverage", () => {
           if (fail === "head") mBlk.mockImplementation(async (url) => url.includes(host) ? null : 20_000_450);
           else {
             mBlk.mockResolvedValue(20_000_450);
-            mAlc.mockImplementation(async (url, _a, _t, from, to) => url.includes(host) ? gapPage(from - 1, "rpc-error") : emptyPage(to));
+            mAlc.mockImplementation(async (url, _a, _t, from, to) => url.includes(host) ? gapPage(from - 1, "provider-error") : emptyPage(to));
           }
           expect(await scanRpc(config, undefined, makeBudget(2_000), true)).toMatchObject({ scannedToBlock: served, apiError: false });
           expect(mAlc.mock.calls.filter(([url]) => !url.includes(host)).every(([url]) => url.includes(".n.dwellir.com"))).toBe(true);
@@ -244,12 +244,12 @@ describe("EVM blacklist contiguous coverage", () => {
       mEvm.mockResolvedValue(gapPage(0));
       const budget = makeBudget(150);
       // The first endpoint answers one page per topic, so every topic also pays for a failover.
-      mAlc.mockImplementation(async (url, _a, _t, from, to, b) => { b.count++; return url.includes("a.invalid") ? gapPage(from - 1, "rpc-error") : emptyPage(to); });
+      mAlc.mockImplementation(async (url, _a, _t, from, to, b) => { b.count++; return url.includes("a.invalid") ? gapPage(from - 1, "provider-error") : emptyPage(to); });
       const res = await scanRpc(config, undefined, budget);
       expect(res).toMatchObject({ scannedToBlock: (pages - 1) * 10_000, coverageOutcome: "incomplete", apiError: false, coveredTopicCount: topics });
       expect(mAlc.mock.calls.length).toBe(topics * pages);
       // A failed read that spends the last call leaves none for the next endpoint.
-      mAlc.mockClear().mockResolvedValue({ ...gapPage(0, "rpc-error"), calls: 600 / topics });
+      mAlc.mockClear().mockResolvedValue({ ...gapPage(0, "provider-error"), calls: 600 / topics });
       expect(await scanRpc(config)).toMatchObject({ apiError: true });
       expect(mAlc).toHaveBeenCalledTimes(topics);
     });
@@ -302,7 +302,7 @@ describe("EVM blacklist contiguous coverage", () => {
       for (const failure of ["head", "logs"]) {
         mAlc.mockClear(); mBlk.mockClear();
         mBlk.mockImplementation(async (url) => failure === "head" && url === official ? null : 1_000_000);
-        mAlc.mockImplementation(async (url, _a, _t, from, to) => url === official ? gapPage(from - 1, "rpc-error") : emptyPage(to));
+        mAlc.mockImplementation(async (url, _a, _t, from, to) => url === official ? gapPage(from - 1, "provider-error") : emptyPage(to));
         expect(await scanRpc(config, undefined, undefined, true)).toMatchObject({ apiError: false, coveredTopicCount: 2 });
         const pages = mAlc.mock.calls.filter(([url]) => url === archive);
         expect(pages.length).toBeGreaterThan(0);
@@ -360,7 +360,7 @@ describe("EVM blacklist contiguous coverage", () => {
       }
       mBlk.mockResolvedValue(20_000_180);
 
-      for (const reason of ["subrequest-budget-exhausted", "split-call-cap"]) {
+      for (const reason of ["subrequest-budget-exhausted", "split-call-cap", "runtime-budget"] as const) {
         mAlc.mockResolvedValueOnce(emptyPage(9_000)).mockResolvedValueOnce(gapPage(12_000, reason));
         expect(await scanRpc(config)).toMatchObject({ scannedToBlock: 12_000, coverageOutcome: "incomplete", apiError: false,
           failureSamples: reason === "split-call-cap" ? [reason, "behind-safe-head"] : [reason] });

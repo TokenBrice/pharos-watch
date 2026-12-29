@@ -6,7 +6,7 @@ import {
   logWorkerEvent,
   logWorkerEventArgs,
 } from "../../lib/structured-log";
-import { type EvaluatedYieldSource } from "./evaluation";
+import { type EvaluatedYieldSource } from "./types";
 import type {
   ResolvedYieldEntry,
 } from "./types";
@@ -16,7 +16,7 @@ import {
 import {
   toYieldBenchmarkRegistry,
   type ParsedYieldBenchmarkRegistry,
-} from "./benchmarks";
+} from "../../lib/yield-config/benchmarks";
 import {
   toErrorMessage,
 } from "@shared/lib/error-utils";

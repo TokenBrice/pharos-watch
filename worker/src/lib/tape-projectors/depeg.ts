@@ -1,6 +1,6 @@
-import { DepegAdmittedCoverageSchema, DepegPriceCoverageSchema } from "@shared/types/peg";
+import { admittedDepegOnset, admittedDepegRecoveryAt, pegCurrencyForType, type DepegTransitionEvidence } from "../depeg-admission";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
-import { getDepegRecoveryThresholdBps, getDepegThresholdBps, isWithinRecoveryBand } from "../depeg-threshold-policy";
+import { getDepegThresholdBps } from "../depeg-threshold-policy";
 import { hasPeerDeviationReceipt, readBenchmarkOnset } from "../depeg-observation-marks";
 import { readAdmittedPeerOnset, readAdmittedPeerPeak } from "../depeg-pending";
 /**
@@ -15,19 +15,14 @@ import { readAdmittedPeerOnset, readAdmittedPeerPeak } from "../depeg-pending";
  * open rows; for each row whose magnitude exceeds the previously recorded
  * peak we emit one event and update the map.
  */
-import {
-  buildTapeEventId,
-  deriveIssuerId,
-  severityForDepegOpened,
-} from "../tape-event-helpers";
+import { severityForDepegOpened } from "../tape-event-helpers";
 import { getCache, prepareCacheUpsert } from "../db-cache";
-import { batchExecute, executeAtomicBatch } from "../db";
-import { D1_BATCH_SIZE } from "../constants";
-import { setProjectorWatermark } from "../tape-event-store";
+import { insertTapeEvents, makeTapeEvent, tapeEventInsertBindings } from "../tape-event-store";
 import type { TapeEventInsert } from "../tape-event-types";
 import {
   DEFAULT_BATCH_LIMIT,
   fetchRowsWithTieExpansion,
+  finalizeProjectorBatch,
   resolveProjectorOptions,
   sourceReconciliationSince,
   type ProjectorOptions,
@@ -35,10 +30,8 @@ import {
 } from "./types";
 import { formatDuration, formatPrice } from "@shared/lib/format";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
-import { classifyDepegClosure, DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC, DEPEG_RECOVERY_CLOSE_REASONS } from "@shared/lib/depeg-closure";
-import { getPegTaxonomyByCurrency, getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
+import { DEPEG_RECOVERY_CLOSE_REASONS } from "@shared/lib/depeg-closure";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
-import { getReferenceMarket, isReferenceMarketClosed } from "@shared/lib/reference-market-hours";
 
 const PEAK_WORSENED_CACHE_KEY = "tape-projector:peak-worsened-seen";
 const AUDIT_ELIGIBLE_DEPEG_SQL = `NOT ${reviewedDepegDisputeSql("depeg_events")}`;
@@ -54,25 +47,6 @@ const SOURCE_COLUMNS = `id, stablecoin_id, symbol, peg_type, direction, peak_dev
   started_at, ended_at, start_price, recovery_price, recovery_first_seen_at, recovery_confirmed_first_in_band_at, peg_reference, source, close_reason, disposition,
   confirmation_sources, pending_reason, admitted_coverage_json, price_coverage_json,
   last_trusted_price_at, price_coverage_gap_started_at, recovery_peg_reference`;
-
-export interface DepegTransitionEvidence {
-  id: number;
-  stablecoin_id: string;
-  peg_type: string;
-  started_at: number;
-  start_price?: number | null;
-  peg_reference?: number;
-  direction?: string;
-  ended_at: number | null;
-  disposition?: string | null;
-  pending_reason?: string | null;
-  confirmation_sources?: string | null;
-  admitted_coverage_json?: string | null;
-  price_coverage_json?: string | null;
-  last_trusted_price_at?: number | null;
-  price_coverage_gap_started_at?: number | null;
-  peer_basis_json?: string | null;
-}
 
 interface DepegSourceRow extends DepegTransitionEvidence {
   symbol: string;
@@ -90,46 +64,6 @@ interface DepegSourceRow extends DepegTransitionEvidence {
   source_preimage: string;
   has_peer_receipt?: number;
   has_stored_onset?: number;
-}
-
-function observedPriceCoverage(row: DepegTransitionEvidence) {
-  if (row.price_coverage_json == null) return null;
-  try {
-    return DepegPriceCoverageSchema.safeParse({
-      ...JSON.parse(row.price_coverage_json),
-      lastTrustedObservationAt: row.last_trusted_price_at ?? null,
-      gapStartedAt: row.price_coverage_gap_started_at ?? null,
-    }).data ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function admittedDepegOnset(row: DepegTransitionEvidence): number | null {
-  if (row.disposition === "restored-evidenced") return row.started_at;
-  if (row.admitted_coverage_json != null) {
-    try {
-      const coverage = DepegAdmittedCoverageSchema.safeParse(JSON.parse(row.admitted_coverage_json));
-      if (!coverage.success || coverage.data.some(({ fromSec, toSec }) =>
-        fromSec < row.started_at || (row.ended_at != null && toSec > row.ended_at))) return null;
-      const onset = observedPriceCoverage(row)?.intervals[0];
-      if (onset?.[0] === row.started_at && onset[0] === onset[1]) return onset[0];
-      return coverage.data[0]?.fromSec ?? null;
-    } catch {
-      return null;
-    }
-  }
-  if (hasPeerDeviationReceipt(row)) {
-    if (readAdmittedPeerOnset(row)) return row.started_at;
-    const benchmark = readBenchmarkOnset(row);
-    if (!benchmark) return null;
-    if (benchmark.admission) return benchmark.admission.quoteObservedAtSec === row.started_at ? row.started_at : null;
-  }
-  if (!isReferenceMarketClosed(getReferenceMarket(pegCurrencyForType(row.peg_type)), row.started_at)) return row.started_at;
-  // This reviewed BRZ onset predates the stored OR-2 confirmation marker.
-  if (row.id === 91044 && row.stablecoin_id === "brz-transfero" && row.started_at === 1794678383) return row.started_at;
-
-  return null;
 }
 
 type ProjectedClaim = { event: TapeEventInsert; row: DepegSourceRow };
@@ -151,26 +85,13 @@ function prepareDepegClaim(db: D1Database, { event, row }: ProjectedClaim, nowSe
         WHERE tape_events.transition = 'opened' AND tape_events.suppressed_at IS NULL
           AND json_extract(excluded.payload_json, '$.basis') IN ('benchmark', 'peer-relative') AND ${LEGACY_OPENING_PAYLOAD}`
         : `WHERE tape_events.transition = 'resolved' AND tape_events.suppressed_at IS NULL
-          AND tape_events.ts IS NOT excluded.ts`}`).bind(event.eventId, event.type, event.severity, event.ts, event.endsAt, event.coinId,
-      event.issuerId, event.pegCurrency, event.chain, event.title, event.summary, JSON.stringify(event.payload),
-      event.sourceTable, event.sourceRowId, event.transition, event.sourceUrl, event.methodologyVersion, nowSec,
+          AND tape_events.ts IS NOT excluded.ts`}`).bind(
+      ...tapeEventInsertBindings(event, nowSec),
       row.id, row.source_preimage, ...(row.peer_basis_json === undefined ? [] : [row.peer_basis_json, row.peak_price ?? null, row.peak_peg_reference ?? null, row.peak_quote_domain ?? null]));
 }
 
 function coinSourceUrl(coinId: string): string {
   return `/stablecoin/${encodeURIComponent(coinId)}/#peg-history`;
-}
-
-/**
- * `depeg_events.peg_type` stores the canonical peg type (`peggedUSD`);
- * `tape_events.peg_currency` and the public peg filter use the peg currency
- * (`USD`). Resolve through the shared registry so an unknown type stays null
- * instead of leaking an unfilterable value into the column.
- */
-function pegCurrencyForType(pegType: string): string | null {
-  return getPegTaxonomyByType(pegType)?.currency
-    ?? getPegTaxonomyByCurrency(pegType.replace(/^pegged/i, ""))?.currency
-    ?? null;
 }
 
 function classCursorKey(variant: "opened" | "resolved"): string {
@@ -221,52 +142,6 @@ async function fetchDepegRows(
     limit,
     getTime: (row) => variant === "opened" ? row.started_at : row.ended_at,
   });
-}
-
-export function admittedDepegRecoveryAt(row: DepegTransitionEvidence & {
-  recovery_confirmed_first_in_band_at?: number | null;
-  recovery_first_seen_at?: number | null;
-  close_reason?: string | null;
-  recovery_price?: number | null;
-  recovery_peg_reference?: number | null;
-}, options?: { inferLegacyClose: boolean }): number | null {
-  const closure = classifyDepegClosure({
-    endedAt: row.ended_at,
-    closeReason: row.close_reason,
-    recoveryPrice: row.recovery_price ?? null,
-  });
-  const end = row.ended_at;
-  if (end == null || (closure !== "recovered" && closure !== "legacy_recovered")) return null;
-  // Only the closure writer can confirm an onset. A live timer is never a receipt.
-  const confirmed = row.recovery_confirmed_first_in_band_at;
-  if (confirmed != null && (!Number.isSafeInteger(confirmed) || confirmed < row.started_at || confirmed > end)) return null;
-  const currency = pegCurrencyForType(row.peg_type ?? "");
-  // A traded native pair can close a USD-domain incident without a USD
-  // conversion. Its confirmed clock is independent of the FX session.
-  if (confirmed != null && currency != null && currency !== "USD" && row.close_reason === "recovered-native" &&
-      row.recovery_price == null && row.recovery_peg_reference == null) return confirmed;
-  const recoveryReference = row.recovery_peg_reference ?? (currency === "USD" ? 1 : null);
-  const recovery = recoveryReference != null && row.recovery_price != null
-    ? deriveDepegSignal(row.recovery_price, recoveryReference) : null;
-  if (recoveryReference != null && row.recovery_price != null &&
-      (!recovery || !isWithinRecoveryBand(recovery.absRawBps, getDepegRecoveryThresholdBps(row.peg_type)))) return null;
-  const coverage = observedPriceCoverage(row);
-  const observedAt = coverage?.lastTrustedObservationAt ?? end;
-  const candidate = confirmed ?? observedAt;
-  const atPar = observedAt >= row.started_at && observedAt <= end && end - observedAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC
-    && coverage?.atParIntervals?.some(([from, to]) => from <= observedAt && observedAt <= to);
-  const market = getReferenceMarket(currency);
-  if (isReferenceMarketClosed(market, end) || isReferenceMarketClosed(market, candidate)) {
-    return atPar && row.recovery_peg_reference != null && recovery &&
-      coverage?.atParIntervals?.some(([from, to]) => from <= candidate && candidate <= to) ? candidate : null;
-  }
-  if (confirmed != null) return recovery ? confirmed : null;
-  if (atPar && recovery) return observedAt;
-  if (row.recovery_first_seen_at != null || row.admitted_coverage_json != null || row.disposition != null) return null;
-  // Legacy primary coverage predates reference admission and can be blind at a DEX recovery.
-  if (options?.inferLegacyClose && (row.recovery_peg_reference == null ||
-      (currency === "USD" && row.recovery_peg_reference === 1))) return end;
-  return row.recovery_price != null && row.recovery_peg_reference == null && row.price_coverage_json == null ? end : null;
 }
 
 async function projectDepegByVariant(
@@ -330,44 +205,47 @@ async function projectDepegByVariant(
             ? `Resolved after ${formatDuration(row.started_at, analyticEnd)} (peak ${sign}${absBps} bps).`
             : `Resolved (peak ${sign}${absBps} bps).`);
 
-      claims.push({ row, event: {
-        eventId: buildTapeEventId({ tsMs, type, sourceTable: "depeg_events", sourceRowId, transition }),
-        type,
-        severity,
-        ts: tsMs,
-        endsAt: analyticEnd == null ? null : analyticEnd * 1000,
-        coinId: row.stablecoin_id,
-        issuerId: deriveIssuerId(row.stablecoin_id),
-        pegCurrency: pegCurrencyForType(row.peg_type),
-        chain: null,
-        title,
-        summary,
-        payload: {
-          symbol: row.symbol,
-          direction: row.direction,
-          ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: signedBps } : {
-            ...(openingSignal ? { basis: "benchmark" } : {}),
-            absDeviationBps: absBps, signedDeviationBps: signedBps, pegReference: row.peg_reference,
-            startedAt: row.started_at, endedAt: analyticEnd,
-          }),
-        },
-        sourceTable: "depeg_events",
-        sourceRowId,
-        transition,
-        sourceUrl: coinSourceUrl(row.stablecoin_id),
-        methodologyVersion: getMethodologyVersionAt("depeg-dews", occurrenceSec),
-      } });
+      claims.push({
+        row,
+        event: makeTapeEvent({
+          type,
+          severity,
+          ts: tsMs,
+          endsAt: analyticEnd == null ? null : analyticEnd * 1000,
+          coinId: row.stablecoin_id,
+          pegCurrency: pegCurrencyForType(row.peg_type),
+          title,
+          summary,
+          payload: {
+            symbol: row.symbol,
+            direction: row.direction,
+            ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: signedBps } : {
+              ...(openingSignal ? { basis: "benchmark" } : {}),
+              absDeviationBps: absBps, signedDeviationBps: signedBps, pegReference: row.peg_reference,
+              startedAt: row.started_at, endedAt: analyticEnd,
+            }),
+          },
+          sourceTable: "depeg_events",
+          sourceRowId,
+          transition,
+          sourceUrl: coinSourceUrl(row.stablecoin_id),
+          methodologyVersion: getMethodologyVersionAt("depeg-dews", occurrenceSec),
+        }),
+      });
     }
     if (pageEnd <= after) break;
     after = pageEnd;
     maxCursor = Math.max(maxCursor, pageEnd);
   }
   if (!scanned) return { projected: 0, advanced: null };
-  if (options?.dryRun) return { projected: claims.length, advanced: null };
-  const nowSec = Math.floor(Date.now() / 1000);
-  const projected = await batchExecute(db, claims.map((claim) => prepareDepegClaim(db, claim, nowSec)));
-  if (options?.since == null && options?.until == null) await setProjectorWatermark(db, cursorKey, maxCursor);
-  return { projected, advanced: maxCursor };
+  return finalizeProjectorBatch(db, {
+    events: claims,
+    maxCursor,
+    cursorKey,
+    options,
+    prepareStatement: prepareDepegClaim,
+    countChanges: true,
+  });
 }
 
 export function projectDepegOpened(db: D1Database, options?: ProjectorOptions): Promise<ProjectorResult> {
@@ -483,33 +361,32 @@ export async function projectDepegPeakWorsened(
       const transition = "updated";
       const type = "depeg.peak_worsened";
 
-      claims.push({ row, event: {
-        eventId: buildTapeEventId({ tsMs: nowMs, type, sourceTable: "depeg_events", sourceRowId, transition }),
-        type,
-        severity: severityForDepegOpened(absBps),
-        ts: nowMs,
-        endsAt: null,
-        coinId: row.stablecoin_id,
-        issuerId: deriveIssuerId(row.stablecoin_id),
-        pegCurrency: pegCurrencyForType(row.peg_type),
-        chain: null,
-        title: peer ? `${row.symbol} peer-relative peak widened to ${peakLabel}` : `${row.symbol} depeg peak worsened (${peakLabel})`,
-        summary: peer ? `Peer-relative deviation reached ${peakLabel}.` : `Deviation widened to ${sign}${absBps} bps from ${sign}${prevAbsBps} bps.`,
-        payload: {
-          symbol: row.symbol,
-          direction: row.direction,
-          ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: row.peak_deviation_bps } : {
-            absDeviationBps: absBps, prevAbsDeviationBps: prevAbsBps, signedDeviationBps: row.peak_deviation_bps,
-            pegReference: row.peg_reference, startedAt: row.started_at,
-          }),
-          depegEventId: row.id,
-        },
-        sourceTable: "depeg_events",
-        sourceRowId,
-        transition,
-        sourceUrl: coinSourceUrl(row.stablecoin_id),
-        methodologyVersion: getMethodologyVersionAt("depeg-dews", row.started_at),
-      } });
+      claims.push({
+        row,
+        event: makeTapeEvent({
+          type,
+          severity: severityForDepegOpened(absBps),
+          ts: nowMs,
+          coinId: row.stablecoin_id,
+          pegCurrency: pegCurrencyForType(row.peg_type),
+          title: peer ? `${row.symbol} peer-relative peak widened to ${peakLabel}` : `${row.symbol} depeg peak worsened (${peakLabel})`,
+          summary: peer ? `Peer-relative deviation reached ${peakLabel}.` : `Deviation widened to ${sign}${absBps} bps from ${sign}${prevAbsBps} bps.`,
+          payload: {
+            symbol: row.symbol,
+            direction: row.direction,
+            ...(peer ? { basis: "peer-relative", confidence: peer.confidence, peerDeviationBps: row.peak_deviation_bps } : {
+              absDeviationBps: absBps, prevAbsDeviationBps: prevAbsBps, signedDeviationBps: row.peak_deviation_bps,
+              pegReference: row.peg_reference, startedAt: row.started_at,
+            }),
+            depegEventId: row.id,
+          },
+          sourceTable: "depeg_events",
+          sourceRowId,
+          transition,
+          sourceUrl: coinSourceUrl(row.stablecoin_id),
+          methodologyVersion: getMethodologyVersionAt("depeg-dews", row.started_at),
+        }),
+      });
     }
 
     if (rows.length < pageLimit) break;
@@ -539,11 +416,11 @@ export async function projectDepegPeakWorsened(
     SELECT ?4, json_group_object(key, bps), ?5 FROM peaks WHERE bps IS NOT NULL
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
     .bind(JSON.stringify(nextMap), JSON.stringify(claimKeys), JSON.stringify(seenMap), PEAK_WORSENED_CACHE_KEY, nowSec);
-  let projected = 0;
-  const claimLimit = D1_BATCH_SIZE - 1;
-  for (let start = 0; start < claims.length; start += claimLimit) {
-    const batch = claims.slice(start, start + claimLimit).map((claim) => prepareDepegClaim(db, claim, nowSec));
-    projected += await executeAtomicBatch(db, [...batch, checkpoint]) - 1;
-  }
+  const projected = await insertTapeEvents(db, claims, {
+    prepareStatement: prepareDepegClaim,
+    checkpoint,
+    checkpointPerBatch: true,
+    countChanges: true,
+  });
   return { projected, advanced: null };
 }

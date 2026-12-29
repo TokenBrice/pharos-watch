@@ -19,7 +19,7 @@ import type { MintBurnContractConfig } from "./mint-burn-contracts";
 import { mintBurnConfigKey } from "./mint-burn-contract-identity";
 import { mintBurnScanCoverageAdmits, decodeMintBurnScanCoverage, prepareMintBurnScanCoverage,
   mintBurnScanFingerprint, type MintBurnScanSegment } from "./mint-burn-pipeline/scan-coverage";
-import { resolveMintBurnEventPrice, type loadMintBurnPriceContextBatch } from "./mint-burn-pipeline/context";
+import { resolveEventTimePrice, type loadEventTimePriceContextBatch } from "./event-time-price";
 import type { MintBurnRow } from "./mint-burn-pipeline/types";
 import type { RpcEndpoint } from "./chain-registry";
 import type { SubrequestBudget } from "./evm-logs";
@@ -280,7 +280,7 @@ interface PassInput {
   budget: SubrequestBudget;
   rpcEndpointsByChain: ReadonlyMap<string, readonly RpcEndpoint[]>;
   heads: ReadonlyMap<string, number>;
-  priceContext: Awaited<ReturnType<typeof loadMintBurnPriceContextBatch>>;
+  priceContext: Awaited<ReturnType<typeof loadEventTimePriceContextBatch>>;
   signal?: AbortSignal;
   deadlineMs: number;
 }
@@ -475,7 +475,7 @@ export async function runMintBurnSupplyReconciliation(input: PassInput): Promise
             restoreRecheckDay();
             break;
           }
-          receipt.priceUsd = current?.priceUsd ?? resolveMintBurnEventPrice(config.stablecoinId, now, input.priceContext)?.price ?? null;
+          receipt.priceUsd = current?.priceUsd ?? resolveEventTimePrice(config.stablecoinId, now, input.priceContext)?.price ?? null;
           receipt = reconcileMintBurnSupplyReceipt(receipt, rows, falseZeroLaw);
           ledgerSnapshot = JSON.stringify(rows.map((row) =>
             [row.amount_raw, row.direction, row.flow_type, row.burn_type, row.burn_review_reason]));

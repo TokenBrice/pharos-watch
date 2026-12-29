@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { ACTIVE_MINT_BURN_CONFIGS } from "../../lib/mint-burn-pipeline/flow-aggregate";
+import { ACTIVE_MINT_BURN_CONFIGS } from "../../lib/flow-aggregate";
 import { handleMintBurnFlows } from "../mint-burn-flows";
 import { mintBurnScenario } from "../../test-helpers/__shared/mint-burn";
 

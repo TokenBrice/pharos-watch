@@ -1,5 +1,5 @@
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
-import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError } from "../../lib/d1-overload-retry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { fetchConservationBoundaries, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
 import { mintBurnScanFingerprint, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
@@ -9,7 +9,7 @@ import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { setCacheIfNewer } from "../../lib/db-cache";
 import { COVERAGE_REPAIR_MAX_BLOCKS, loadMintBurnSupplyProofRepairCursor, mintBurnSupplyProofRepairCursorKey } from "./repair-supply-proofs";
 import { MINT_BURN_PENDING_RUNTIME_BUDGET_MS, MINT_BURN_REQUEST_RESERVE, type runMintBurnConfigPhase } from "./run-configs";
-import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
+import { loadMintBurnRetainedCoverageByKey, mintBurnRetainedHourlyFloor, type MintBurnRetainedCoverageRow } from "./retained-coverage";
 import { MINT_BURN_RETRY_BOUNDARY_REQUESTS, mintBurnScanRequestFloor } from "./scan-with-retry";
 import { createMintBurnConfigSummary, syncMintBurnConfig, type MintBurnConfigSummary } from "./sync-config";
 
@@ -26,24 +26,11 @@ export async function idleMintBurnRepairD1(deadlineMs: number, signal?: AbortSig
   return true;
 }
 
-interface CoverageRow {
-  config_key: string;
-  config_fingerprint: string;
-  from_block: number;
-  to_block: number;
-  from_timestamp: number;
-  to_timestamp: number;
-  retained_from_block: number | null;
-}
 export interface MintBurnCoverageGap {
   config: MintBurnContractConfig;
   fromBlock: number;
   toBlock: number;
   backward?: boolean;
-}
-
-export function mintBurnRetainedHourlyFloor(now: number): number {
-  return Math.ceil((now - MINT_BURN_EVENT_RETENTION_SEC) / 3600) * 3600;
 }
 
 /** The replay floor is a whole raw-retained hour, not the 95-day hourly retention.
@@ -54,34 +41,14 @@ export function mintBurnRetainedHourlyFloor(now: number): number {
  */
 export async function loadMintBurnCoverageGaps(
   db: D1Database, configs: readonly MintBurnContractConfig[], cursors: ReadonlyMap<string, number>, now: number,
+  options?: { retainedCoverageByKey?: ReadonlyMap<string, MintBurnRetainedCoverageRow[]> },
 ): Promise<MintBurnCoverageGap[]> {
   if (configs.length === 0) return [];
   const cutoff = mintBurnRetainedHourlyFloor(now);
-  const rows = await runWithOverloadRetry(() => db.prepare(`
-    WITH retained AS (
-      SELECT chain_id, MIN(block_number) AS from_block FROM block_timestamp_cache
-      WHERE timestamp >= ? GROUP BY chain_id
-    )
-    SELECT /* pharos:mint-burn-coverage-gaps */ c.config_key, c.config_fingerprint,
-      c.from_block, c.to_block, c.from_timestamp, c.to_timestamp,
-      r.from_block AS retained_from_block
-    FROM mint_burn_scan_coverage c
-    JOIN json_each(?) i ON c.config_key = json_extract(i.value, '$[0]')
-      AND c.chain_id = json_extract(i.value, '$[1]')
-    LEFT JOIN retained r ON r.chain_id = c.chain_id
-    WHERE c.to_timestamp >= ?
-    ORDER BY c.config_key, c.from_block
-  `).bind(cutoff, JSON.stringify(configs.map((config) => [mintBurnConfigKey(config), config.chain.chainId])), cutoff)
-    .all<CoverageRow>());
+  const byKey = options?.retainedCoverageByKey ?? await loadMintBurnRetainedCoverageByKey(db, configs, now);
   const receiptBlocks = new Map<string, number[]>();
   for (const receipt of await loadMintBurnDecodeQuarantineReceipts(db, new Set(configs.map(mintBurnConfigKey)))) {
     receiptBlocks.set(receipt.configKey, [...receiptBlocks.get(receipt.configKey) ?? [], receipt.blockNumber]);
-  }
-  const byKey = new Map<string, CoverageRow[]>();
-  for (const row of rows.results ?? []) {
-    const list = byKey.get(row.config_key) ?? [];
-    list.push(row);
-    byKey.set(row.config_key, list);
   }
   const gaps: MintBurnCoverageGap[] = [];
   const leadingGaps: MintBurnCoverageGap[] = [];
@@ -100,7 +67,7 @@ export async function loadMintBurnCoverageGaps(
     }
     const retainedFloor = Math.max(config.startBlock, segments[0]!.from_block, fromBlock);
     const fingerprint = mintBurnScanFingerprint(config);
-    const proven: Array<Pick<CoverageRow, "from_block" | "to_block">> = segments
+    const proven: Array<Pick<MintBurnRetainedCoverageRow, "from_block" | "to_block">> = segments
       .filter((segment) => segment.config_fingerprint === fingerprint);
     // Receipts bound gaps anywhere in the retained range, including below current
     // coverage, or a backward gap would keep re-scanning the receipted block.
@@ -327,14 +294,15 @@ export async function repairMintBurnCoverage(
       });
       budget.count += result.summary.requestBudgetUsed;
       Object.assign(summary, result.summary);
+      const decision = result.cursorDecision;
       const supplyContextShortfall = options.supplyProofRepair === true
         && (result.summary.supplyProofContextShortfalls ?? 0) > 0;
-      if (result.scanCoverage?.toBlock === toBlock && result.newLastBlock === toBlock && !supplyContextShortfall) {
-        pendingProofs.push(result.scanCoverage);
+      if (decision.kind === "certified-range" && decision.toBlock === toBlock && !supplyContextShortfall) {
+        pendingProofs.push(decision.scanCoverage);
         summary.repairReason = "proof-staged";
       } else if (supplyContextShortfall) {
         summary.repairReason = "scan-coverage-unproven";
-      } else if (result.newLastBlock === toBlock && result.summary.advanceReason === "decode-quarantine-advance") {
+      } else if (decision.kind === "durable-quarantine" && decision.toBlock === toBlock) {
         // The receipt now bounds this gap; the next discovery splits around it.
         summary.repairReason = "decode-quarantined";
       }

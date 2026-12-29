@@ -1,5 +1,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { buildSymbolLookups, buildPoolFingerprint, getGtDexQuality, getTrackedContracts, getPairQuality, getQualityMultiplier, isCryptoSwap, parsePoolSymbols, classifyPoolType, computeDurabilityScore, computeLiquidityScore, computePoolPairQuality, computePoolQualityContribution, computePoolStress, normalizeProtocol, initLiquidityFallbackCounters } from "../pool-helpers";
+import { buildSymbolLookups, getTrackedContracts, getPairQuality, getQualityMultiplier, isCryptoSwap, parsePoolSymbols, classifyPoolType, computeDurabilityScore, computeLiquidityScore, computePoolPairQuality, computePoolQualityContribution, computePoolStress, initLiquidityFallbackCounters } from "../pool-helpers";
+import { buildPoolFingerprint, getGtDexQuality } from "../pool-normalization";
+import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { trackedSideBalanceRatio } from "../../../lib/dex-cron-constants";
 import { CG_CHAIN_MAP, GT_CHAIN_MAP, GT_ONLY_CHAIN_MAP } from "../../../lib/chain-registry";
 import { initMetrics, withCompleteVolume } from "./scoring-test-builders";

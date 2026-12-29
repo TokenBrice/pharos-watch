@@ -14,7 +14,7 @@ import { handleMintBurnFlows } from "../mint-burn-flows";
 import { createEdgeCacheContext, readEdgeCache } from "../../handlers/http/edge-cache";
 import { conditionalGetResponse, finalizeProducerClockResponse, scopeResponseEtag } from "../../lib/api-response";
 import { MINT_BURN_WATERMARK_MAX_AGE_SEC } from "../../lib/mint-burn-flows-service";
-import { refreshAggregateMintBurnFlowCache, ACTIVE_MINT_BURN_CONFIGS } from "../../lib/mint-burn-pipeline/flow-aggregate";
+import { refreshAggregateMintBurnFlowCache, ACTIVE_MINT_BURN_CONFIGS } from "../../lib/flow-aggregate";
 import { MintBurnFlowsResponseSchema, type MintBurnValuationCompleteness, MintBurnPerCoinResponseSchema } from "@shared/types/mint-burn";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { aggregateFlowCacheKey, perCoinFlowCacheKey } from "../../lib/mint-burn-flow-cache-keys";

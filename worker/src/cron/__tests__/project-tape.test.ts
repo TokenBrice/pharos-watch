@@ -91,7 +91,7 @@ describe("projectTape", () => {
       [job.name, vi.spyOn(job, "run").mockResolvedValue({ projected: 0, advanced: null })]));
     calls["depeg.opened"].mockRejectedValueOnce(Error("D1 DB is overloaded"));
     calls["depeg.resolved"].mockRejectedValueOnce(window);
-    calls["score.upgraded"].mockRejectedValueOnce(window);
+    calls["score.grade_transitions"].mockRejectedValueOnce(window);
     calls["mint_burn.large_flow"].mockRejectedValue(window);
     calls["methodology.bumped"].mockRejectedValueOnce(window);
     const result = await projectTape(mockTapeD1([]));
@@ -116,12 +116,14 @@ describe("projectTape", () => {
     const originalJobs = [...jobs];
     jobs.splice(0, jobs.length, {
       name: "test.failure",
+      replaySafe: false,
       run: async (trackedDb) => {
         await expect(trackedDb.prepare("SELECT failed").all()).rejects.toBe(failure);
         throw failure;
       },
     }, {
       name: "test.sql",
+      replaySafe: false,
       run: async (trackedDb) => {
         expect((await trackedDb.prepare("SELECT id").all()).results).toBe(rows);
         await trackedDb.batch([trackedDb.prepare("UPDATE tape"), trackedDb.prepare("UPDATE tape")]);
@@ -136,7 +138,7 @@ describe("projectTape", () => {
       expect(JSON.parse(result.metadata)).toMatchObject({ reason: "tape-projector-failed",
         perClass: { "test.sql": 1, "test.failure": -1 },
         classFailures: { "test.failure": { name: "Error", message: "original SQL failure Bearer [redacted]" } } });
-      jobs.splice(0, jobs.length, ...originalJobs.map(({ name }) => ({ name, run: async () => {
+      jobs.splice(0, jobs.length, ...originalJobs.map(({ name }) => ({ name, replaySafe: false, run: async () => {
         throw Object.assign(new Error("\u0001".repeat(500)), { name: "\u0001".repeat(100) });
       } })));
       const failed = await projectTape(db);
@@ -144,7 +146,7 @@ describe("projectTape", () => {
       expect(new TextEncoder().encode(failed.metadata).length).toBeLessThan(8192);
       // Cancellation in the last class propagates instead of settling as a class failure.
       const controller = new AbortController();
-      jobs.splice(0, jobs.length, { name: "test.abort", run: async () => {
+      jobs.splice(0, jobs.length, { name: "test.abort", replaySafe: false, run: async () => {
         controller.abort(new Error("slot deadline"));
         throw new Error("fetch aborted");
       } });
@@ -232,9 +234,13 @@ describe("projectTape", () => {
   it.each([
     ["downgraded", "F", 10, "B", 70, "critical"],
     ["upgraded", "A-", 88, "B+", 81, "info"],
-  ] as const)("projects score.%s with the expected severity", async (type, grade, score, prev_grade, prev_score, severity) => {
+  ] as const)("projects score.%s with the expected severity in a single UNION scan and preserves perClass keys", async (type, grade, score, prev_grade, prev_score, severity) => {
     const db = dbWithOverride({ match: MATCH_SAFETY, rows: [safetyRow({ grade, score, prev_grade, prev_score })] });
-    await projectTape(db);
+    const result = await projectTape(db);
+    const meta = JSON.parse(result.metadata) as { perClass: Record<string, number> };
+    expect(meta.perClass["score.upgraded"]).toBe(type === "upgraded" ? 1 : 0);
+    expect(meta.perClass["score.downgraded"]).toBe(type === "downgraded" ? 1 : 0);
+    expect(db.getHistory().filter((entry) => entry.sql.includes(MATCH_SAFETY))).toHaveLength(1);
     const inserts = tapeInsertBindsForType(db, `score.${type}`);
     expect(inserts).toHaveLength(1);
     expect(inserts[0]![2]).toBe(severity);
@@ -420,6 +426,7 @@ describe("projectTape quiet publication", () => {
     const original = [...jobs];
     jobs.splice(0, jobs.length, ...original.map(({ name }) => ({
       name,
+      replaySafe: false,
       run: async () => ({ projected: 0, advanced: Math.floor(Date.now() / 1000) - 60 }),
     })));
     try {

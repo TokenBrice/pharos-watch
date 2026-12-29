@@ -530,7 +530,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         COUNT(*) FILTER (WHERE quarantined = 1) AS exhausted
       FROM (SELECT substr(key, length('blacklist:decode-retry:') + 1) AS remainder,
         CASE WHEN json_valid(value) THEN json_extract(value, '$.quarantined') IS 1 ELSE 0 END AS quarantined
-        FROM cache WHERE key GLOB 'blacklist:decode-retry:*')
+        FROM cache WHERE key >= 'blacklist:decode-retry:' AND key < 'blacklist:decode-retry;')
       GROUP BY configKey
     `).all<{ configKey: string; pending: number; exhausted: number }>(),
     3,
