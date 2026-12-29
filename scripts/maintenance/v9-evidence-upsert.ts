@@ -227,7 +227,10 @@ function withEvidenceRegistryLock<T>(name: Registry, root: string, fn: () => T):
     mkdirSync(guardDir);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      throw new Error(`Evidence batch lock for ${name} is actively contended`);
+      throw new Error(
+        `Evidence batch lock for ${name} is actively contended (${guardDir}). `
+        + `If a previous writer crashed during lock acquisition, verify no v9:evidence process is running and remove ${guardDir} before retrying.`,
+      );
     }
     throw error;
   }

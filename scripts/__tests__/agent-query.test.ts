@@ -300,10 +300,12 @@ describe("agent:query doc, methodology, depeg, adapter", () => {
     expect(miss.versionNotFound).toBe(true);
     expect(miss.entries).toEqual([]);
 
-    // Corrupt requested or latest shard reports readError without falsely claiming versionNotFound
+    // Corrupt requested or latest shard reports readError without falsely claiming versionNotFound,
+    // while still returning matching entries from a readable historical shard
     const badDir = mkdtempSync(join(tmpdir(), "pharos-meth-bad-"));
     try {
       mkdirSync(join(badDir, yieldLane.lane.changelogDirectory), { recursive: true });
+      writeFileSync(join(badDir, yieldLane.lane.changelogDirectory, "v7.json"), JSON.stringify([{ version: "7.48", title: "Historical" }]));
       writeFileSync(join(badDir, yieldLane.lane.changelogDirectory, "v8.json"), "{broken");
       const corrupt = queryMethodologyLane("yield", { rootDir: badDir, version: "8.2" });
       expect(corrupt.readError).toContain("read failed");
@@ -311,6 +313,10 @@ describe("agent:query doc, methodology, depeg, adapter", () => {
       const corruptMiss = queryMethodologyLane("yield", { rootDir: badDir, version: "99.99" });
       expect(corruptMiss.readError).toContain("read failed");
       expect(corruptMiss.versionNotFound).toBeUndefined();
+      const readableHist = queryMethodologyLane("yield", { rootDir: badDir, version: "7.48" });
+      expect(readableHist.readError).toContain("read failed");
+      expect(readableHist.versionNotFound).toBeUndefined();
+      expect(readableHist.entries.map((e) => e.version)).toEqual(["7.48"]);
     } finally {
       rmSync(badDir, { recursive: true, force: true });
     }

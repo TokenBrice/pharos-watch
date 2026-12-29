@@ -1614,11 +1614,11 @@ export function queryMethodologyLane(
             }
             return parseMethodologyShardEntries(res.data);
           })();
-      if (!shardReadFailed && !readError) {
+      if (!shardReadFailed) {
         const exact = parsed.filter((entry) => matchesMethodologyVersion(entry.version, requestedVersion));
         if (exact.length > 0) {
           entries = exact;
-        } else {
+        } else if (!readError) {
           versionNotFound = true;
         }
       }
