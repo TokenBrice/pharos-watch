@@ -1,22 +1,14 @@
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 
 import { collectSourceFilesUnderRoot, collectSourceFilesUnderRoots } from "./source-files.mts";
-import { cachedGlobMatcher } from "./glob-matcher.mts";
+import {
+  collectModuleSpecifiers, compileTestProjects, normalizeOwnershipPath, PARSE_EXTENSIONS as TEST_FILE_EXTENSIONS,
+  resolveModuleSpecifier, TEST_FILE_PATTERN, TEST_SCAN_ROOTS, tokenizeSource, type PrImportGraphFs,
+} from "./module-graph.mts";
+export { normalizeOwnershipPath } from "./module-graph.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
-import { resolveLocalPackageImport } from "./package-imports.mts";
-
-const TEST_SCAN_ROOTS = [
-  "src",
-  "shared",
-  "worker",
-  "functions",
-  "scripts",
-] as const;
-const TEST_FILE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
-const RESOLVABLE_SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"] as const;
-const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
 const ownershipFs: CriticalOwnershipFs = { existsSync, readFileSync, realpathSync, statSync };
 
@@ -277,36 +269,15 @@ export const EXECUTABLE_TEST_PROJECTS = lazyFileList(() => [
     : []),
 ]);
 
-interface CompiledTestProject {
-  include: ((file: string) => boolean)[];
-  exclude: ((file: string) => boolean)[];
-}
-
-/** Compile the constant project patterns once: `matchesGlob` parses per call, not per pattern. */
-function compileTestProjects(
-  projects: readonly { include: readonly string[]; exclude: readonly string[] }[],
-): CompiledTestProject[] {
-  return projects.map((project) => ({
-    include: project.include.map(cachedGlobMatcher),
-    exclude: project.exclude.map(cachedGlobMatcher),
-  }));
-}
-
-let executableTestMatchers: CompiledTestProject[] | undefined;
-
 export function assertExecutableTestFiles(
   files: readonly string[],
   { cwd = process.cwd(), exists = (path: string) => existsSync(path) && statSync(path).isFile(), projects = EXECUTABLE_TEST_PROJECTS } = {},
 ): void {
   if (files.length === 0) throw new Error("Empty executable test selection");
-  const matchers = projects === EXECUTABLE_TEST_PROJECTS
-    ? executableTestMatchers ??= compileTestProjects(projects)
-    : compileTestProjects(projects);
+  const matchers = compileTestProjects(projects);
   for (const input of files) {
     const file = normalizeOwnershipPath(isAbsolute(input) ? relative(cwd, input) : input);
-    const owners = matchers.filter((project) =>
-      project.include.some((matcher) => matcher(file))
-      && !project.exclude.some((matcher) => matcher(file)));
+    const owners = matchers.filter(match => match(file));
     if (!TEST_FILE_PATTERN.test(file) || owners.length !== 1 || !exists(resolve(cwd, file))) {
       throw new Error(`Invalid executable test ${file}: expected an existing file owned by exactly one project (found ${owners.length})`);
     }
@@ -315,12 +286,7 @@ export function assertExecutableTestFiles(
 
 export type CriticalOwnership = ReadonlyMap<string, readonly string[]>;
 
-export interface CriticalOwnershipFs {
-  existsSync(path: string): boolean;
-  readFileSync(path: string, encoding: "utf8"): string;
-  statSync?(path: string): { isFile(): boolean };
-  realpathSync?(path: string): string;
-}
+export type CriticalOwnershipFs = PrImportGraphFs;
 
 export interface CriticalOwnershipOptions {
   cwd?: string;
@@ -340,10 +306,6 @@ export interface CriticalOwnershipWaiver {
 
 export const CRITICAL_OWNERSHIP_WAIVERS: Readonly<Record<string, CriticalOwnershipWaiver>> = {
 };
-
-export function normalizeOwnershipPath(value: string): string {
-  return value.replaceAll("\\", "/").replace(/^\.\//, "");
-}
 
 export function collectCriticalOwnershipTestFiles(cwd = process.cwd()): string[] {
   const files = TEST_SCAN_ROOTS.flatMap((root) =>
@@ -369,77 +331,16 @@ export function resolveCriticalImport(
   cwd = process.cwd(),
   fsImpl: CriticalOwnershipFs = ownershipFs,
 ): string | null {
-  let modulePath: string;
-  const target = resolveLocalPackageImport(specifier, cwd, fsImpl);
-  if (target) modulePath = target;
-  else if (specifier.startsWith("#")) return null;
-  else if (specifier.startsWith("@shared/")) modulePath = specifier.slice("@shared/".length) ? `shared/${specifier.slice("@shared/".length)}` : "shared";
-  else if (specifier.startsWith("@data/")) modulePath = `data/${specifier.slice("@data/".length)}`;
-  else if (specifier.startsWith("@/")) modulePath = `src/${specifier.slice(2)}`;
-  else if (specifier.startsWith("./") || specifier.startsWith("../")) modulePath = join(dirname(importer), specifier);
-  else if (specifier.startsWith("worker/") || specifier.startsWith("shared/") || specifier.startsWith("functions/") || specifier.startsWith("src/")) modulePath = specifier;
-  else return null;
-
-  const absoluteBase = resolve(cwd, modulePath);
-  const relativeBase = normalizeOwnershipPath(relative(cwd, absoluteBase));
-  if (!relativeBase || relativeBase === ".." || relativeBase.startsWith("../")) return null;
-
-  const candidates = [absoluteBase];
-  const explicitExtension = extname(absoluteBase);
-  if (explicitExtension && RESOLVABLE_SOURCE_EXTENSIONS.includes(explicitExtension as (typeof RESOLVABLE_SOURCE_EXTENSIONS)[number])) {
-    const withoutExtension = absoluteBase.slice(0, -explicitExtension.length);
-    candidates.push(...RESOLVABLE_SOURCE_EXTENSIONS.map((extension) => `${withoutExtension}${extension}`));
-  } else {
-    candidates.push(...RESOLVABLE_SOURCE_EXTENSIONS.map((extension) => `${absoluteBase}${extension}`));
-  }
-  candidates.push(...RESOLVABLE_SOURCE_EXTENSIONS.map((extension) => join(absoluteBase, `index${extension}`)));
-
-  for (const candidate of [...new Set(candidates)]) {
-    if (!fsImpl.existsSync(candidate)) continue;
-    if (fsImpl.statSync && !fsImpl.statSync(candidate).isFile()) continue;
-    return normalizeOwnershipPath(relative(cwd, candidate));
-  }
-  return null;
-}
-
-function tokenizeSource(source: string): string[] {
-  // Lex strings/comments atomically so their text cannot manufacture imports.
-  // This remains dependency-free for pre-install PR preflight (including TSX).
-  return [...source.matchAll(
-    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[A-Za-z_$][\w$]*|[^\s]/g,
-  )].map(([token]) => token).filter((token) => !token.startsWith("//") && !token.startsWith("/*"));
+  const resolution = resolveModuleSpecifier(specifier, importer, { cwd, fs: fsImpl, ownership: true });
+  return resolution.kind === "file" ? resolution.file : null;
 }
 
 function isQuoted(token: string | undefined): token is string {
   return token !== undefined && /^["']/.test(token);
 }
 
-function collectImportSpecifiers(source: string, tokens = tokenizeSource(source)): string[] {
-  const specifiers = new Set<string>();
-  for (let index = 0; index < tokens.length; index++) {
-    if (tokens[index] !== "import" || tokens[index - 1] === ".") continue;
-    if (tokens[index + 1] === "type" && tokens[index + 2] !== "from") continue;
-    if (tokens[index + 1] === "{") {
-      const end = tokens.indexOf("}", index + 2);
-      const bindings = tokens.slice(index + 2, end).join(" ").split(",").map((binding) => binding.trim()).filter(Boolean);
-      if (end >= 0 && bindings.length > 0 && bindings.every((binding) => /^type\s+\w/.test(binding))) continue;
-    }
-    let specifier: string | undefined;
-    if (tokens[index + 1] === "(") {
-      if (isQuoted(tokens[index + 2]) && [")", ","].includes(tokens[index + 3])) specifier = tokens[index + 2];
-    } else if (isQuoted(tokens[index + 1])) {
-      specifier = tokens[index + 1];
-    } else {
-      for (let cursor = index + 1; cursor < tokens.length && tokens[cursor] !== ";"; cursor++) {
-        if (tokens[cursor] === "from" && isQuoted(tokens[cursor + 1])) {
-          specifier = tokens[cursor + 1];
-          break;
-        }
-      }
-    }
-    if (specifier) specifiers.add(specifier.slice(1, -1));
-  }
-  return [...specifiers];
+function collectImportSpecifiers(source: string, scan = tokenizeSource(source)): string[] {
+  return collectModuleSpecifiers(source, "", scan, true).specifiers;
 }
 
 const ACTUAL_LOADING_VI_METHODS = new Set(["importActual", "importMock", "unmock", "doUnmock"]);
@@ -647,10 +548,10 @@ export function deriveCriticalOwnership({
   for (const inputTestFile of testFiles) {
     const testFile = normalizeOwnershipPath(isAbsolute(inputTestFile) ? relative(cwd, inputTestFile) : inputTestFile);
     const source = fsImpl.readFileSync(resolve(cwd, testFile), "utf8");
-    const tokens = tokenizeSource(source);
+    const scan = tokenizeSource(source);
     const resolveImport = (specifier: string) => resolveCriticalImport(specifier, testFile, cwd, fsImpl);
-    const specifiers = collectImportSpecifiers(source, tokens);
-    const mockOnlySources = collectMockOnlySources(tokens, resolveImport);
+    const specifiers = collectImportSpecifiers(source, scan);
+    const mockOnlySources = collectMockOnlySources(scan.tokens, resolveImport);
     if (mockOnlySources.size > 0) {
       // One-level support-module scan: if an imported test helper calls
       // vi.importActual / vi.importMock / vi.unmock on a mocked critical source,
@@ -667,7 +568,7 @@ export function deriveCriticalOwnership({
           break;
         }
         const supportActual = collectActualLoadedSources(
-          tokenizeSource(supportSource),
+          tokenizeSource(supportSource).tokens,
           (nested) => resolveCriticalImport(nested, supportFile, cwd, fsImpl),
         );
         if (supportActual === null) {

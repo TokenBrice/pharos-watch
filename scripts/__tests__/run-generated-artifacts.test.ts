@@ -274,7 +274,7 @@ describe("generated-artifact runner lifecycle selection", () => {
     ...["", ",", "a,,b"].map(ids => [[`--only=${ids}`], /--only/] as const),
     [["--only", "runbook-index, "], /--only/],
     [["--only=runbook-index", "--build-lifecycle=compile-input,post-refresh"], /--build-lifecycle=.*run-generated-artifacts.ts --only=runbook-index/],
-    [["--only=runbook-index", "--check", "--phase=2"], /--check --phase=2.*npm run check:generated-artifacts -- --only=runbook-index/],
+    [["--only=runbook-index", "--check", "--phase=2"], /--phase/],
   ] as const)("rejects malformed or filtered selection %j before scheduling", async (argv, message) => {
     const child = vi.fn(async () => 0);
     await expect(run([...argv], child)).rejects.toMatchObject({ exitCode: 2, message: expect.stringMatching(message) });
@@ -283,7 +283,8 @@ describe("generated-artifact runner lifecycle selection", () => {
 
   it("reports an empty automatic selection without running children", async () => {
     const log = vi.fn(), child = vi.fn(async () => 0);
-    expect(await run(["--check", "--build-lifecycle=compile-input", "--phase=3"], child, log)).toMatchObject({ status: 0, results: [] });
+    using _plan = vi.spyOn(automationRegistry, "buildGeneratedArtifactPhases").mockReturnValue([]);
+    expect(await run(["--check"], child, log)).toMatchObject({ status: 0, results: [] });
     expect(child).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalledWith(expect.stringContaining("no checks executed"));
   });

@@ -664,6 +664,370 @@
           ]
         }
       }
+    },
+    "eslint-hard-rules": {
+      "worker/src/api/status.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "657a05f7d90d38ac2d7522ed"
+          ]
+        }
+      },
+      "worker/src/cron/sync-fx-rates-sources.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "32ef4c1b38be73433a6b41e0"
+          ]
+        }
+      },
+      "worker/src/cron/sync-stablecoins/supplemental-assets/gold.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "bf24064bfffb371c237a8fcf"
+          ]
+        }
+      },
+      "worker/src/cron/sync-stablecoins/supplemental-assets/onchain-supply.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "947fdabb5136ca38acf7eeeb"
+          ]
+        }
+      },
+      "worker/src/cron/yield-sync/sources-optional-royco.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "8fa17b7b8a416ff29111ba8d"
+          ]
+        }
+      },
+      "worker/src/cron/yield-sync/sources-optional-vaults.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 3,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "cfec63dee656573c40cfd612",
+            "2f6c618d546d5ef0f7361427",
+            "f0de26406fdb1adf6292115b"
+          ]
+        }
+      },
+      "worker/src/cron/yield-sync/sources-rpc.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "830cd98c4265032eb4b35cd0"
+          ]
+        }
+      },
+      "worker/src/handlers/scheduled/slot-groups.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "b0b158d6fc62ab81f8aa2115"
+          ]
+        }
+      },
+      "worker/src/lib/api-freshness.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "714fbf14bf9ec39de2e9c596"
+          ]
+        }
+      },
+      "worker/src/lib/backfill-fx.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "9f7a5ecae6f7a8adf7056da3"
+          ]
+        }
+      },
+      "worker/src/lib/depeg-resolver-incident-store.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "e1f0b32f11c29dc4a809d0a3"
+          ]
+        }
+      },
+      "worker/src/lib/live-reserves/store-overview.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "a41b370dcf1d6be805885e64"
+          ]
+        }
+      },
+      "worker/src/lib/publication-contract.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "b742ac905423f6ac443aebe3"
+          ]
+        }
+      },
+      "worker/src/lib/safety-score-v9/deployment-supply-census-evm.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 2,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "65b26341828f0526f08ae6ea",
+            "3ba6d423900fd3dcf821d02c"
+          ]
+        }
+      },
+      "worker/src/lib/safety-score-v9/transfer-materiality-observer.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "0aa5fc5b0c7275f6aaa2ce00"
+          ]
+        }
+      },
+      "worker/src/lib/status/derived-data.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "cd092e6f1183c88e6ed731ca"
+          ]
+        }
+      },
+      "worker/src/telegram/delivery/telegram.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "f2606529128b9a121a177a69"
+          ]
+        }
+      },
+      "worker/src/telegram/mini-app/telegram-mini-app-rate-limit.ts": {
+        "no-unbounded-worker-fanout": {
+          "count": 1,
+          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
+          "fingerprints": [
+            "3cb5f6acdf9970a0416db708"
+          ]
+        }
+      },
+      "src/app/api/api-disclosure.tsx": {
+        "no-bare-details": {
+          "count": 1,
+          "reason": "Existing disclosure markup pending shared component migration.",
+          "fingerprints": [
+            "165a370734a960447e17e909"
+          ]
+        }
+      },
+      "src/components/disclosure-panel.tsx": {
+        "no-bare-details": {
+          "count": 1,
+          "reason": "Existing disclosure markup pending shared component migration.",
+          "fingerprints": [
+            "acc6e42bcca92686f6e67a97"
+          ]
+        }
+      },
+      "src/components/stablecoin-detail/module-disclosure.tsx": {
+        "no-bare-details": {
+          "count": 1,
+          "reason": "Existing disclosure markup pending shared component migration.",
+          "fingerprints": [
+            "02f8db31921c32343da7108d"
+          ]
+        }
+      },
+      "src/components/status/lazy-details.tsx": {
+        "no-bare-details": {
+          "count": 1,
+          "reason": "Existing disclosure markup pending shared component migration.",
+          "fingerprints": [
+            "813f209e04a383042e4558b5"
+          ]
+        }
+      },
+      "src/components/chart-primitives/data-table.tsx": {
+        "no-raw-table": {
+          "count": 1,
+          "reason": "Existing native table markup pending shared Table adoption.",
+          "fingerprints": [
+            "fef1801aff08a8fdb7e30742"
+          ]
+        }
+      },
+      "src/components/compliance/regime-hub-sections.tsx": {
+        "no-raw-table": {
+          "count": 1,
+          "reason": "Existing native table markup pending shared Table adoption.",
+          "fingerprints": [
+            "e0051b7ce2a1567317a005c7"
+          ]
+        }
+      },
+      "src/components/table/table-element.tsx": {
+        "no-raw-table": {
+          "count": 1,
+          "reason": "Existing native table markup pending shared Table adoption.",
+          "fingerprints": [
+            "689ab4cf79c45927c8df99d4"
+          ]
+        }
+      }
+    },
+    "g5-d1-write-fencing": {
+      "functions/selector-snapshot/[[path]].ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Quota refund maps keys into prepared statements after a failed snapshot.",
+          "fingerprints": [
+            "5506b3d75c3c52e5ac40acf9"
+          ]
+        }
+      },
+      "shared/lib/request-attribution.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Request attribution counter chunks discard ambiguous writes to avoid double counting.",
+          "fingerprints": [
+            "e673fbd0ba78f78e4d9107ea"
+          ]
+        }
+      },
+      "worker/src/api/donor-key-claims.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Donor claim, key and generated credits rely on primary-key rollback.",
+          "fingerprints": [
+            "20b002d271cf8fddbdd23eeb"
+          ]
+        }
+      },
+      "worker/src/cron/blacklist/coverage.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Coverage progress and conditional receipt writes chain on changes().",
+          "fingerprints": [
+            "9b6d6aa2bcef2cdf25da9564"
+          ]
+        }
+      },
+      "worker/src/cron/dex-discovery/persistence.ts": {
+        "raw-multi-write-batch": {
+          "count": 2,
+          "reason": "DEX legacy attribution reconciliation and cursor updates lack a statically proven batch fence.",
+          "fingerprints": [
+            "797dd684197368f0d4cba794",
+            "af410c67bf4291980d88c6fd"
+          ]
+        }
+      },
+      "worker/src/cron/measured-execution/cohort-store.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Measured execution cohort writes flush a variable list of parts.",
+          "fingerprints": [
+            "81b994f1893e539278ae9a12"
+          ]
+        }
+      },
+      "worker/src/lib/api-key-admin.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Key deactivation pairs an update with helper-built grant revocations.",
+          "fingerprints": [
+            "0d406d6901704326565aebb8"
+          ]
+        }
+      },
+      "worker/src/lib/api-key-email-deliveries.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Email delivery and grant supersession use insertion ordering without a proven batch fence.",
+          "fingerprints": [
+            "2efb9dc8661bd9abb1bc7280"
+          ]
+        }
+      },
+      "worker/src/lib/authoritative-price-sources/rate-cache.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Vault rate upserts check observation time and run with cache pruning.",
+          "fingerprints": [
+            "0a15b746e57eca00b6d7f180"
+          ]
+        }
+      },
+      "worker/src/lib/blacklist-current-balances.ts": {
+        "raw-multi-write-batch": {
+          "count": 1,
+          "reason": "Balance alias consolidation copies and deletes rows without a proven batch fence.",
+          "fingerprints": [
+            "fc227a04d788ea2a0c0edb3e"
+          ]
+        }
+      },
+      "worker/src/lib/blacklist/current-balance-debt.ts": {
+        "raw-multi-write-batch": {
+          "count": 2,
+          "reason": "Balance debt flush shares prepared statements across final and retry paths.",
+          "fingerprints": [
+            "af410c67bf4291980d88c6fd",
+            "af410c67bf4291980d88c6fd"
+          ]
+        }
+      },
+      "worker/src/lib/mint-burn-pipeline/scan-coverage.ts": {
+        "raw-multi-write-batch": {
+          "count": 3,
+          "reason": "Scan proofs compose epoch, certification and legacy fallback writes dynamically.",
+          "fingerprints": [
+            "41d10ba7ef151501eaec4e11",
+            "2c830b59d4f2923db7727e64",
+            "41d10ba7ef151501eaec4e11"
+          ]
+        }
+      },
+      "worker/src/lib/mint-burn-supply-reconciliation.ts": {
+        "raw-multi-write-batch": {
+          "count": 2,
+          "reason": "Block timestamp cache seeds probes and replaces resolved day pins.",
+          "fingerprints": [
+            "06e10d8a79a15a2a8b2f3682",
+            "2836f9194e6dc3953dc1324b"
+          ]
+        }
+      },
+      "worker/src/telegram/store/usage-analytics-writes.ts": {
+        "raw-multi-write-batch": {
+          "count": 2,
+          "reason": "Best-effort usage events and delivery diagnostic chunks use generated statements.",
+          "fingerprints": [
+            "4ff3de2e90de41e6a0618e9e",
+            "36869c91ea91c7e9f89a9d13"
+          ]
+        }
+      }
     }
   }
 }

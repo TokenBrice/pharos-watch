@@ -6,10 +6,10 @@ import ts from "typescript";
 import { writeJsonReport } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots, normalizeRelPath } from "../lib/source-files.mts";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { siteFingerprint } from "../lib/static-guard-baseline.mjs";
+import { createFingerprintMatcher, siteFingerprint } from "../lib/static-guard-baseline.mjs";
 
 /**
- * G5 (ADR-50), report-only: D1 writes whose lost race leaves no trace.
+ * G5 (ADR-50): D1 writes whose lost race leaves no trace.
  *
  * - `discarded-cas`: a fenced UPDATE or DELETE whose result nobody reads.
  * - `raw-multi-write-batch`: `db.batch` with two or more writes and an unread
@@ -17,8 +17,8 @@ import { siteFingerprint } from "../lib/static-guard-baseline.mjs";
  *   WHERE comparison that a lost race fails, and only behind a fenced write.
  * - `unproven-disposition`: `runFencedBestEffort` around SQL without a fence.
  *
- * Sites carry fingerprints but no baseline: each one needs a reviewed
- * disposition before this guard may block.
+ * Raw inventory remains visible in report mode. Enforcement permits only
+ * the reviewed multiset of legacy raw batches.
  */
 export const D1_WRITE_FENCING_GUARD = "g5-d1-write-fencing";
 export const D1_WRITE_FENCING_RULES = ["discarded-cas", "raw-multi-write-batch", "unproven-disposition"] as const;
@@ -259,8 +259,10 @@ export function runD1WriteFencingCli(
   if (writeCliHelpIfRequested(values, USAGE, stdout)) return 0;
   const selectedRules = parseD1WriteFencingRules(typeof values.rule === "string" ? values.rule : undefined);
   const fullReport = scanD1WriteFencing(cwd, roots);
+  const allowed = createFingerprintMatcher(D1_WRITE_FENCING_GUARD, cwd);
   const sites = selectedRules
-    ? fullReport.sites.filter((site) => selectedRules.has(site.rule))
+    ? fullReport.sites.filter(site => selectedRules.has(site.rule)
+      && !(site.rule === "raw-multi-write-batch" && allowed(site.file, site.rule, site.fingerprint)))
     : fullReport.sites;
   const mode = selectedRules ? "enforce" : "report-only";
   const report = { ...fullReport, sites };

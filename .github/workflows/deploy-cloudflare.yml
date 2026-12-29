@@ -126,17 +126,8 @@ jobs:
           env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npm run check:worker-package > "${preflight_dir}/package.log" 2>&1 &
           package_pid=$!
 
-          npx --no-install wrangler queues info pharos-reserve-continuation --config worker/wrangler.toml > "${preflight_dir}/queue-main.log" 2>&1 &
-          queue_main_pid=$!
-
-          npx --no-install wrangler queues info pharos-reserve-continuation-dlq --config worker/wrangler.toml > "${preflight_dir}/queue-dlq.log" 2>&1 &
-          queue_dlq_pid=$!
-
-          npx --no-install wrangler queues info pharos-v9-continuation --config worker/wrangler.heavy.toml > "${preflight_dir}/v9-queue-main.log" 2>&1 &
-          v9_queue_main_pid=$!
-
-          npx --no-install wrangler queues info pharos-v9-continuation-dlq --config worker/wrangler.heavy.toml > "${preflight_dir}/v9-queue-dlq.log" 2>&1 &
-          v9_queue_dlq_pid=$!
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-post-deploy-acceptance.ts --queue-preflight > "${preflight_dir}/queues.log" 2>&1 &
+          queues_pid=$!
 
           npm run check:remote-d1-baseline-ledger > "${preflight_dir}/d1-baseline.log" 2>&1 &
           baseline_pid=$!
@@ -145,10 +136,7 @@ jobs:
           for entry in \
             "migrations:${migrations_pid}:Check Worker migrations" \
             "package:${package_pid}:Package both Workers before D1 mutation" \
-            "queue-main:${queue_main_pid}:Verify reserve Queue" \
-            "queue-dlq:${queue_dlq_pid}:Verify reserve dead-letter Queue" \
-            "v9-queue-main:${v9_queue_main_pid}:Verify V9 continuation Queue" \
-            "v9-queue-dlq:${v9_queue_dlq_pid}:Verify V9 continuation dead-letter Queue" \
+            "queues:${queues_pid}:Verify reserve and V9 queues including dead-letter queues" \
             "d1-baseline:${baseline_pid}:Preflight remote D1 baseline adoption"
           do
             IFS=: read -r slug pid label <<< "${entry}"
@@ -283,18 +271,11 @@ jobs:
       - name: Package prepared production workspace
         run: |
           mkdir -p "${RUNNER_TEMP}/pharos-pages-workspace"
-          mapfile -t paths < <(node --input-type=module -e '
-            import { GENERATED_ARTIFACT_REGISTRY } from "./scripts/lib/automation-registry.mjs";
-            const outputs = new Set(
-              GENERATED_ARTIFACT_REGISTRY
-                .filter((artifact) => artifact.buildLifecycle === "compile-input")
-                .flatMap((artifact) => artifact.outputPaths)
-                .map((path) => path.replace(/\/\*\*$/, "")),
-            );
-            process.stdout.write(`${["node_modules", ...[...outputs].sort()].join("\n")}\n`);
-          ')
-          if [ -d worker/node_modules ]; then paths+=(worker/node_modules); fi
-          if [ -d shared/contracts/node_modules ]; then paths+=(shared/contracts/node_modules); fi
+          archive_paths="$(node --input-type=module -e '
+            import { workspaceArchivePaths } from "./scripts/lib/automation-registry.mjs";
+            process.stdout.write(workspaceArchivePaths("pages").join("\n"));
+          ')"
+          mapfile -t paths <<< "$archive_paths"
           # Transfer only installed dependencies and the compile-input output
           # closure, preserving modes and symlinks. Tracked repo files come from
           # actions/checkout in pages-release; no compiler cache is promoted.
@@ -698,34 +679,7 @@ jobs:
         env:
           SITE_API_SHARED_SECRET: ${{ secrets.SITE_API_SHARED_SECRET }}
           SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
-        run: |
-          if [[ -z "$SITE_API_SHARED_SECRET" || -z "$SITE_SESSION_SIGNING_KEY" ]]; then
-            echo "::notice::site-api skipped (site credentials unavailable)"
-            exit 0
-          fi
-          node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --input-type=module <<'JS'
-          import { readFileSync } from "node:fs";
-          import { mintSiteSessionToken, SITE_DATA_PROXY_SECRET_HEADER, SITE_SESSION_HEADER } from "./shared/lib/site-session-token.ts";
-          const { siteApiOrigin } = JSON.parse(readFileSync("./shared/lib/runtime-origins.json", "utf8"));
-          const url = `${siteApiOrigin}/api/stablecoins`;
-          const token = await mintSiteSessionToken({
-            key: process.env.SITE_SESSION_SIGNING_KEY,
-            kind: "automation",
-            nowSec: Math.floor(Date.now() / 1000),
-          });
-          if (!token) throw Error("Empty site session token");
-          const res = await fetch(url, {
-            headers: {
-              Accept: "application/json",
-              [SITE_SESSION_HEADER]: token,
-              [SITE_DATA_PROXY_SECRET_HEADER]: process.env.SITE_API_SHARED_SECRET.trim(),
-            },
-            redirect: "error",
-            signal: AbortSignal.timeout(30_000),
-          });
-          const data = await res.json().catch(() => null);
-          if (!res.ok || !Array.isArray(data?.peggedAssets) || !data.peggedAssets.length) throw Error("Invalid site-api stablecoins response");
-          JS
+        run: node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-post-deploy-acceptance.ts --site-api-canary
       - id: verdict
         name: Summarize Worker release acceptance verdict
         if: ${{ always() && !cancelled() }}

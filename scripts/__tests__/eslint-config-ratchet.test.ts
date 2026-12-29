@@ -147,7 +147,7 @@ describe("ESLint config ratchets", () => {
     ...probes("pharos/no-bare-details", component, [
       ["component details", "const a = <details/>;", 1],
       ["route details", "const a = <details/>;", 1, "src/app/__probe.tsx"],
-      ["canonical wrapper", "const a = <details/>;", 0, "src/components/disclosure-panel.tsx"],
+      ["replacement at a baselined wrapper path", "const a = <details/>;", 1, "src/components/disclosure-panel.tsx"],
     ]),
     ...probes("pharos/no-math-random", component, [["random", "Math.random();", 1]]),
     ...probes("pharos/require-polling-window", "src/hooks/use-fixture.ts", [
@@ -234,9 +234,11 @@ describe("ESLint config ratchets", () => {
       ["G2 canonical stale header ok", 'export const h = { "X-Data-Freshness": "stale" };', 0, "worker/src/lib/api-freshness-headers.ts"],
       ["G2 test exempt", 'export const age = Math.max(0, nowSec - row.updatedAt), h = { "X-Data-Freshness": "stale" };', 0, "worker/src/cron/__tests__/__g2.test.ts"],
     ]),
-    ...probes("no-restricted-syntax", "worker/src/cron/reserve-adapters/__fan-out-fixture.ts", [
+    ...probes("pharos/no-unbounded-worker-fanout", "worker/src/cron/reserve-adapters/__fan-out-fixture.ts", [
       ["dynamic map and spread fan-outs", "export const f = (xs: number[]) => [Promise.all(xs.map(async (x) => x)), Promise.all([g(), ...xs.map(async (x) => x)])];", 2],
       ["fixed tuple and bounded map pass", "export const f = (xs: number[]) => [Promise.all([g(), h()]), mapWithConcurrency(xs, 4, async (x) => x)];", 0],
+    ]),
+    ...probes("no-restricted-syntax", "worker/src/cron/reserve-adapters/__fan-out-fixture.ts", [
       ["/api/ literal guard retained", 'export const r = fetch("/api/stablecoins");', 1],
       ["other cron passes", "export const f = (xs: number[]) => Promise.all(xs.map(async (x) => x));", 0, "worker/src/cron/__fan-out-fixture.ts"],
     ]),

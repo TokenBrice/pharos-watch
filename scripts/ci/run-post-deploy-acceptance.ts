@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { mintSiteSessionToken, SITE_DATA_PROXY_SECRET_HEADER, SITE_SESSION_HEADER } from "../../shared/lib/site-session-token.ts";
 import { getCircuitScope } from "../../shared/lib/circuit-sources.ts";
 import { isRecord } from "../../shared/lib/type-guards.ts";
 
@@ -19,12 +20,59 @@ import {
   summarizePostDeployRouteSweep,
 } from "../lib/post-deploy-acceptance.mts";
 import { isSuccessorCommit } from "./verify-worker-deployment.ts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectWorkerHttpProbes, fetchJsonProbe } from "../lib/worker-http-probes.mts";
 
 export const PAGES_SHELL_URL = "https://stablecoin-dashboard.pages.dev";
 export const WORKER_API_URL = "https://api.pharos.watch";
 const WORKER_HEALTH_URL = `${WORKER_API_URL}/api/health`;
+
+async function readProbeJson(url: string, headers: Record<string, string>, request: typeof fetch): Promise<Record<string, unknown>> {
+  const response = await request(url, { headers, signal: AbortSignal.timeout(30_000), redirect: "error" });
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok || !isRecord(payload)) throw new Error(`Invalid probe response (HTTP ${response.status})`);
+  return payload;
+}
+
+/** List once. Missing queues or incomplete evidence block D1 mutation. */
+export async function verifyDeployQueues(env: NodeJS.ProcessEnv, request = fetch) {
+  const account = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const token = env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!account || !token) throw new Error("Queue preflight requires Cloudflare account and token");
+  const { publicWorker, heavyWorker } = JSON.parse(readFileSync(new URL("./cloudflare-account-state-manifest.json", import.meta.url), "utf8"));
+  const required = [publicWorker.queue.queue_name, heavyWorker.v9QueueName].flatMap(name => [name, `${name}-dlq`]);
+  const payload = await readProbeJson(
+    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/queues?per_page=500`,
+    { Authorization: `Bearer ${token}` }, request,
+  );
+  if (payload.success !== true || !Array.isArray(payload.result)) {
+    throw new Error("Cloudflare queue list unavailable");
+  }
+  const names = new Set(payload.result.filter(isRecord).map(row => row.queue_name));
+  const missing = required.filter(name => !names.has(name));
+  if (missing.length) throw new Error(`Required queues absent from Cloudflare response: ${missing.join(", ")}`);
+  console.log(`Verified queues: ${required.join(", ")}`);
+}
+
+export async function checkSiteApiCanary(env: NodeJS.ProcessEnv, request = fetch) {
+  const secret = env.SITE_API_SHARED_SECRET?.trim();
+  const key = env.SITE_SESSION_SIGNING_KEY?.trim();
+  if (!secret || !key) {
+    console.log("::notice::site-api skipped (site credentials unavailable)");
+    return;
+  }
+  const { siteApiOrigin } = JSON.parse(readFileSync(new URL("../../shared/lib/runtime-origins.json", import.meta.url), "utf8"));
+  const token = await mintSiteSessionToken({ key, kind: "automation", nowSec: Math.floor(Date.now() / 1000) });
+  if (!token) throw new Error("Empty site session token");
+  const data = await readProbeJson(`${siteApiOrigin}/api/stablecoins`, {
+    Accept: "application/json",
+    [SITE_SESSION_HEADER]: token,
+    [SITE_DATA_PROXY_SECRET_HEADER]: secret,
+  }, request);
+  if (!Array.isArray(data.peggedAssets) || !data.peggedAssets.length) {
+    throw new Error("Invalid site-api stablecoins response");
+  }
+}
 
 const healthOptions = { apiUrl: WORKER_API_URL, timeoutMs: 10_000, noCache: true };
 
@@ -338,7 +386,6 @@ export async function runPostDeployAcceptance({
   apiKey?: string;
 } = {}): Promise<PostDeployAcceptanceRun> {
   const probes = selectPostDeployProbes({ pagesDeployed, workerDeployed });
-  const results: PostDeployProbeReport[] = [];
   const identityFailures: string[] = [];
   const operationalFailures: string[] = [];
   const superseded = new Set<string>();
@@ -349,7 +396,8 @@ export async function runPostDeployAcceptance({
     identityFailures.push("heavy worker active version");
   }
 
-  for (const probe of probes) {
+  // Independent reads start together. Promise.all retains registry order in the evidence.
+  const results = await Promise.all(probes.map(async (probe): Promise<PostDeployProbeReport> => {
     if (probe.id === "pages-shell") {
       const expectedRunIdNum = parsePositiveRunInt(expectedPagesRunId);
       const expectedRunAttemptNum = parsePositiveRunInt(expectedPagesRunAttempt);
@@ -357,7 +405,7 @@ export async function runPostDeployAcceptance({
       const expectedIdentityValid = !requireRunMatch || (expectedRunIdNum !== null && expectedRunAttemptNum !== null);
       const maxAttempts = requireRunMatch && expectedIdentityValid ? PAGES_SAME_SHA_POLL_ATTEMPTS : 1;
 
-      let response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
+      let response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true, timeoutMs: 10_000 }, "/__pharos_release.json");
       let releaseCommit: unknown;
       let releaseRunId: unknown;
       let releaseRunAttempt: unknown;
@@ -397,7 +445,7 @@ export async function runPostDeployAcceptance({
       inspectReleasePayload();
       for (let attempt = 1; sameShaOlder && attempt < maxAttempts; attempt += 1) {
         await sleep(PAGES_SAME_SHA_POLL_DELAY_MS);
-        response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
+        response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true, timeoutMs: 10_000 }, "/__pharos_release.json");
         inspectReleasePayload();
       }
 
@@ -438,12 +486,11 @@ export async function runPostDeployAcceptance({
         ? ` run ${String(releaseRunId ?? "<missing>")}#${String(releaseRunAttempt ?? "<missing>")}`
           + (requirePagesRefreshComplete ? ` (refreshComplete=${String(releaseRefreshComplete ?? "<missing>")})` : "")
         : "";
-      results.push({
+      return {
         ...probe,
         detail: `GET ${response.url} returned ${response.status}; release commit ${String(releaseCommit ?? "<missing>")}${runDetail}.`,
         outcome,
-      });
-      continue;
+      };
     }
 
     if (probe.id === "worker-health") {
@@ -468,7 +515,7 @@ export async function runPostDeployAcceptance({
           + (added.length ? `; new or unverified: ${added.join("; ")}` : ""),
         );
       }
-      results.push({
+      return {
         ...probe,
         detail: `GET ${health?.url ?? WORKER_HEALTH_URL} returned ${health?.status ?? 0}`
           + (healthState ? ` (${String(healthState)});` : ";")
@@ -476,25 +523,24 @@ export async function runPostDeployAcceptance({
           + (warningList.length ? ` Warnings: ${warningList.join(", ")}` : "")
           + (baseline ? ` Baseline: ${baseline.status}. New: ${added.join(", ") || "none"}.` : " Baseline unavailable."),
         outcome: newer ? "superseded" : accepted && identityMatches ? "passed" : "failed",
-      });
-      continue;
+      };
     }
 
     if (probe.id === "worker-route-sweep") {
       if (!apiKey) {
         operationalFailures.push("worker-route-sweep: missing PHAROS_API_KEY");
-        results.push({
+        return {
           ...probe,
           detail: "Skipped: PHAROS_API_KEY is not configured, so no public GET route was observed.",
           outcome: "failed",
-        });
-        continue;
+        };
       }
       const sweep = summarizePostDeployRouteSweep(await collectRouteSweepProbes(fetchJson, apiKey, sleep));
       if (sweep.outcome === "failed") operationalFailures.push(`worker-route-sweep: ${sweep.detail}`);
-      results.push({ ...probe, detail: sweep.detail, outcome: sweep.outcome });
+      return { ...probe, detail: sweep.detail, outcome: sweep.outcome };
     }
-  }
+    throw new Error(`Unknown deploy probe: ${probe.id}`);
+  }));
 
   const probeAcceptance = summarizePostDeployAcceptance(results);
   const acceptance: PostDeployAcceptanceRun["acceptance"] = identityFailures.length > 0
@@ -561,14 +607,14 @@ export async function runPostDeployAcceptanceCli(
   return run.exitCode;
 }
 
-runDirectCli(import.meta.url, () => {
-  void runPostDeployAcceptanceCli().then(
-    (exitCode) => {
-      process.exitCode = exitCode;
-    },
-    (error: unknown) => {
-      console.error(error);
-      process.exitCode = 1;
-    },
-  );
-});
+const usage = "Usage: run-post-deploy-acceptance [--queue-preflight | --site-api-canary]";
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { "queue-preflight": { type: "boolean" }, "site-api-canary": { type: "boolean" } },
+    conflicts: [["queue-preflight", "site-api-canary"]],
+  });
+  if (writeCliHelpIfRequested(values, usage)) return;
+  if (values["queue-preflight"]) return verifyDeployQueues(process.env);
+  if (values["site-api-canary"]) return checkSiteApiCanary(process.env);
+  process.exitCode = await runPostDeployAcceptanceCli();
+}, { usage });

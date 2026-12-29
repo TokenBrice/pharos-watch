@@ -207,48 +207,30 @@ jobs:
         with:
           name: worker-memory-issues-${{ github.run_id }}
           path: ${{ runner.temp }}/worker-memory-issues
-      - name: Reconcile Worker capacity headroom issue
-        if: ${{ !cancelled() && (needs.memory.outputs.capacity_outcome == 'success' || needs.memory.outputs.capacity_outcome == 'failure') }}
-        uses: $/.github/actions/upsert-incident-issue
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ !cancelled() }}
         with:
-          key: worker-capacity-headroom
-          title: Worker capacity headroom
-          outcome: ${{ needs.memory.outputs.capacity_outcome }}
-          body-file: ${{ needs.memory.outputs.capacity_body_ready == 'true' && format('{0}/worker-memory-issues/capacity-issue.md', runner.temp) || '' }}
-          runbook: docs/runbooks/cron-slot-abandonment.md
-      - name: Reconcile dead-letter queue issue
-        if: ${{ !cancelled() && (needs.memory.outputs.dlq_outcome == 'success' || needs.memory.outputs.dlq_outcome == 'failure') }}
-        uses: $/.github/actions/upsert-incident-issue
-        with:
-          key: dead-letter-queue-depth
-          title: Messages in a dead-letter queue
-          outcome: ${{ needs.memory.outputs.dlq_outcome }}
-          body-file: ${{ needs.memory.outputs.dlq_body_ready == 'true' && format('{0}/worker-memory-issues/dlq-issue.md', runner.temp) || '' }}
-          runbook: docs/runbooks/cron-slot-abandonment.md
-      - name: Reconcile dead-letter queue probe availability issue
+          node-version-file: .nvmrc
+      - name: Reconcile memory and queue incidents
         if: ${{ !cancelled() && (needs.memory.result == 'success' || needs.memory.result == 'failure') }}
-        uses: $/.github/actions/upsert-incident-issue
-        with:
-          key: worker-dlq-unavailable
-          title: Dead-letter queue monitor unavailable
-          outcome: ${{ (needs.memory.outputs.dlq_outcome == 'success' || needs.memory.outputs.dlq_outcome == 'failure') && 'success' || 'failure' }}
-          body-file: ${{ needs.memory.outputs.dlq_outcome == 'unavailable' && needs.memory.outputs.dlq_body_ready == 'true' && format('{0}/worker-memory-issues/dlq-unavailable.md', runner.temp) || '' }}
-          runbook: docs/runbooks/cron-slot-abandonment.md
-      - name: Reconcile Worker heavy OOM issue
-        if: ${{ !cancelled() && (needs.memory.outputs.heavy_oom_outcome == 'success' || needs.memory.outputs.heavy_oom_outcome == 'failure') }}
-        uses: $/.github/actions/upsert-incident-issue
-        with:
-          key: worker-heavy-oom
-          title: Worker heavy OOM kill observed
-          outcome: ${{ needs.memory.outputs.heavy_oom_outcome }}
-          body-file: ${{ needs.memory.outputs.heavy_oom_body_ready == 'true' && format('{0}/worker-memory-issues/heavy-oom-issue.md', runner.temp) || '' }}
-          runbook: docs/runbooks/cron-slot-abandonment.md
-      - name: Reconcile Worker memory collection availability issue
-        if: ${{ !cancelled() && (needs.memory.result == 'success' || needs.memory.result == 'failure') }}
-        uses: $/.github/actions/upsert-incident-issue
-        with:
-          key: worker-memory-collection-unavailable
-          title: Worker memory collection unavailable
-          outcome: ${{ needs.memory.outputs.collection_ok == 'true' && 'success' || 'failure' }}
-          body-file: ${{ needs.memory.outputs.collection_ok != 'true' && needs.memory.outputs.collection_body_ready == 'true' && format('{0}/worker-memory-issues/collection-issue.md', runner.temp) || '' }}
-          runbook: docs/runbooks/cron-slot-abandonment.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MEMORY: ${{ toJSON(needs.memory.outputs) }}
+        shell: bash
+        run: |
+          jq -n --argjson m "$MEMORY" --arg dir "$RUNNER_TEMP/worker-memory-issues" '
+            def incident($key; $outcome; $ready; $file):
+              {key: $key, outcome: (if ($outcome == "success" or $outcome == "failure") then $outcome else "unavailable" end),
+               bodyFile: (if $ready == "true" then ($dir + "/" + $file) else null end)};
+            [
+              incident("worker-capacity-headroom"; $m.capacity_outcome; $m.capacity_body_ready; "capacity-issue.md"),
+              incident("dead-letter-queue-depth"; $m.dlq_outcome; $m.dlq_body_ready; "dlq-issue.md"),
+              incident("worker-dlq-unavailable";
+                (if $m.dlq_outcome == "success" or $m.dlq_outcome == "failure" then "success" else "failure" end);
+                (if $m.dlq_outcome == "unavailable" then $m.dlq_body_ready else null end); "dlq-unavailable.md"),
+              incident("worker-heavy-oom"; $m.heavy_oom_outcome; $m.heavy_oom_body_ready; "heavy-oom-issue.md"),
+              incident("worker-memory-collection-unavailable";
+                (if $m.collection_ok == "true" then "success" else "failure" end); $m.collection_body_ready; "collection-issue.md")
+            ]' > "$RUNNER_TEMP/memory-incidents.json"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/upsert-incident-issue.ts --execute --batch "$RUNNER_TEMP/memory-incidents.json"

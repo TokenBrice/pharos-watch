@@ -536,7 +536,7 @@ describe("PR lane manifest", () => {
   it("derives required archive paths dynamically from GENERATED_ARTIFACT_REGISTRY", () => {
     const steps = SETUP_WORKSPACE.runs.steps;
     const packaging = steps.find((step) => step.name === "Package required workspace")!;
-    expect(packaging.run).toContain("GENERATED_ARTIFACT_REGISTRY");
+    expect(packaging.run).toContain("workspaceArchivePaths");
     const nodeScript = packaging.run!.match(/node --input-type=module -e '([\s\S]*?)'/)?.[1];
     expect(nodeScript).toBeTruthy();
     const derivePaths = (envOverrides: Record<string, string>) => {
@@ -599,7 +599,7 @@ describe("PR lane manifest", () => {
       const regularPaths = paths.filter((file) => !file.startsWith("scripts/"));
       for (const file of regularPaths) {
         mkdirSync(dirname(join(source, file)), { recursive: true });
-        if (file === "node_modules") mkdirSync(join(source, file));
+        if (file.endsWith("node_modules")) mkdirSync(join(source, file));
         else writeFileSync(join(source, file), file);
       }
       writeFileSync(join(source, packedPath), packedBytes);

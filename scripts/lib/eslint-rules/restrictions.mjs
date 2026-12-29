@@ -98,7 +98,6 @@ const scoringFiles = [
 ];
 const sharedLibrary = "shared/lib/**/*.{ts,tsx,mts,cts}";
 const layouts = "src/app/**/layout.{ts,tsx}";
-const adapters = "worker/src/cron/reserve-adapters/**/*.{ts,tsx,mts,cts}";
 const workerTests = "worker/src/**/__tests__/**/*.{ts,tsx,mts,cts}";
 const sharedPatterns = [
   ...frontendToWorkerRestrictedImportPatterns,
@@ -184,7 +183,7 @@ export const restrictions = [
     files: ["src/**/*.{ts,tsx,mts,cts}", "shared/**/*.{ts,tsx,mts,cts}", "worker/**/*.{ts,tsx,mts,cts}", "functions/**/*.{ts,tsx,mts,cts}"],
     ignores: [
       "shared/lib/api-endpoints/**",
-      layouts, adapters, ...scoringFiles,
+      layouts, ...scoringFiles,
       "**/__tests__/**",
       "**/*.test.{ts,tsx}",
       "**/*.spec.{ts,tsx}",
@@ -200,28 +199,6 @@ export const restrictions = [
         "error",
         ...layoutScriptRestrictedSyntax,
         ...apiPathRestrictedSyntax,
-      ],
-    },
-  },
-  {
-    // Reserve adapters must bound dynamic fan-outs with mapWithConcurrency so
-    // one adapter cannot hold more than the six-connection trigger budget
-    // (docs/worker-and-api-limits.md#connection-budget-operating-assumption).
-    // Fixed 2-4 element tuples stay allowed. Flat config replaces duplicate
-    // rule keys, so the /api/ literal selectors are re-applied here.
-    files: [adapters],
-    ignores: ["**/__tests__/**", "**/*.test.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        ...apiPathRestrictedSyntax,
-        ...[
-          "CallExpression[callee.object.name='Promise'][callee.property.name=/^all(Settled)?$/] > CallExpression.arguments[callee.property.name='map']",
-          "CallExpression[callee.object.name='Promise'][callee.property.name=/^all(Settled)?$/] > ArrayExpression > SpreadElement > CallExpression[callee.property.name='map']",
-        ].map((selector) => ({
-          selector,
-          message: "Bound reserve-adapter fan-outs with mapWithConcurrency(items, 4, fn) from worker/src/lib/concurrency.ts.",
-        })),
       ],
     },
   },

@@ -1,7 +1,7 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
 import { renderMarkdownRows } from "./markdown-report.ts";
-import type { CommandResult } from "./command-runner.mts";
+import { normalizeCommandResult, type CommandResult } from "./command-runner.mts";
 import { formatFailureTail, type GateLaneReport, type GateLaneStatus } from "./report-violations.mts";
 
 export type GateLeaf = GateLaneReport & { firstError?: string; exitCode?: number };
@@ -50,11 +50,6 @@ export interface RunGateLanesOptions<TCommand> {
   onResult?: (result: CommandResult, command: TCommand, lane: GateLeaf) => void;
   run: (command: TCommand) => Promise<number | CommandResult> | number | CommandResult;
   status?: (result: CommandResult, command: TCommand) => GateLaneStatus;
-}
-
-function normalizeCommandResult(result: number | CommandResult): CommandResult {
-  if (typeof result === "number") return { status: result, aborted: false };
-  return result.error && !result.status ? { ...result, status: 1 } : result;
 }
 
 export async function runGateLanes<TCommand>(

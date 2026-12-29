@@ -87,7 +87,6 @@ export type SqlSafetyRule =
   | "sql-compound-select-limit"
   | "d1-heavy-table-scan"
   | "d1-unbatched-loop-write"
-  | "stale-baseline"
   | "baseline-ratchet";
 
 export interface SqlSafetyViolation {
@@ -1683,17 +1682,10 @@ export function scanSqlInterpolationSafety(
     && DEFAULT_SQL_SAFETY_ROOTS.every((root, index) => roots[index] === root);
   const hasBaselineFile = existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH));
 
-  const { violations, stale } = applyGuardBaselineToViolations("g3-sql-d1-safety", rawViolations, {
+  const { violations: combined } = applyGuardBaselineToViolations("g3-sql-d1-safety", rawViolations, {
     cwd,
-    coveredRoots: roots.map((root) => normalizeBaselineFilePath(root)),
-    checkStale: hasBaselineFile,
     required: isDefaultScan && hasBaselineFile,
   });
-
-  const combined: SqlSafetyViolation[] = [
-    ...violations,
-    ...stale.map((item) => ({ ...item, root: item.file.split("/")[0] ?? "", rule: "stale-baseline" as const })),
-  ];
 
   const shouldCheckRatchet = options.checkRatchet ?? (isDefaultScan && hasBaselineFile);
   if (shouldCheckRatchet) {

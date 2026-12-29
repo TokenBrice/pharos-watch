@@ -39,7 +39,6 @@ interface GeneratedArtifactOptions {
   includeHistory?: boolean;
   integrityOnly?: boolean;
   only?: readonly string[];
-  phases?: readonly number[];
   requireFresh?: boolean;
   skipExistingDeps?: boolean;
 }
@@ -261,7 +260,6 @@ function planGeneratedArtifactExecutionPhases({
   includeHistory = false,
   integrityOnly = false,
   only = [],
-  phases = [],
   requireFresh = false,
   skipExistingDeps = false,
 }: GeneratedArtifactOptions = {}): { executionPhases: ArtifactExecutionPhase[]; skippedIds: string[] } {
@@ -278,7 +276,6 @@ function planGeneratedArtifactExecutionPhases({
     includeHistory,
     integrityOnly,
     only: [...only],
-    phases: [...phases],
     requireFresh,
   });
   if (!automatic && only.length > 0 && registryPhases.length === 0) {
@@ -286,7 +283,6 @@ function planGeneratedArtifactExecutionPhases({
       check && "--check",
       bootstrap && "--bootstrap",
       buildLifecycles.length && `--build-lifecycle=${buildLifecycles.join(",")}`,
-      phases.length && `--phase=${phases.join(",")}`,
     ].filter(Boolean).join(" ");
     const runner = check ? "npm run check:generated-artifacts --" : "node --import tsx scripts/maintenance/run-generated-artifacts.ts";
     throw new CliUsageError(
@@ -315,18 +311,16 @@ function planGeneratedArtifactExecutionPhases({
 
   const onlySet = new Set(only);
   const buildLifecycleSet = new Set(buildLifecycles);
-  const phaseSet = new Set(phases);
   const artifactById = new Map<string, GeneratedArtifactDefinition>();
   const directTargetIds = new Set<string>();
 
-  for (const { phase, artifacts } of registryPhases) {
+  for (const { artifacts } of registryPhases) {
     for (const artifact of artifacts) {
       artifactById.set(artifact.id, artifact);
       const isDirectTarget =
         (!bootstrap || artifact.bootstrap === true || (includeHistory && artifact.requiresGitHistory === true))
         && (buildLifecycleSet.size === 0 || (artifact.buildLifecycle !== undefined && buildLifecycleSet.has(artifact.buildLifecycle)))
-        && (onlySet.size === 0 || onlySet.has(artifact.id))
-        && (phaseSet.size === 0 || phaseSet.has(phase));
+        && (onlySet.size === 0 || onlySet.has(artifact.id));
       if (isDirectTarget) directTargetIds.add(artifact.id);
     }
   }
@@ -404,15 +398,6 @@ function parseOnly(value: string | undefined): string[] {
   return ids;
 }
 
-function parsePhaseList(value: string): number[] {
-  return parseListValue(value).map((phase) => {
-    if (!/^\d+$/.test(phase)) {
-      throw new CliUsageError(`Invalid generated artifact phase: ${phase}`);
-    }
-    return Number.parseInt(phase, 10);
-  });
-}
-
 export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
   const flag = { type: "boolean" } as const;
   const list = { type: "string", multiple: true } as const;
@@ -420,7 +405,7 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
     options: {
       bootstrap: flag, "include-history": flag, check: flag, "integrity-only": flag, "require-fresh": flag,
       "continue-on-error": flag, "dry-run": flag, "skip-existing-deps": flag,
-      "build-lifecycle": list, phase: list, only: list, changed: flag, staged: flag,
+      "build-lifecycle": list, only: list, changed: flag, staged: flag,
       base: { type: "string" }, fix: flag, json: flag,
     },
     conflicts: [
@@ -452,13 +437,12 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
     continueOnError: values["continue-on-error"] === true,
     only: [...new Set(strings("only").flatMap(parseOnly))],
     buildLifecycles: [...new Set(strings("build-lifecycle").flatMap(parseListValue))],
-    phases: [...new Set(strings("phase").flatMap(parsePhaseList))].sort((a, b) => a - b),
   };
 }
 
 export function printGeneratedArtifactsHelp(log = console.log) {
   log(
-    "Usage: node --import tsx scripts/maintenance/run-generated-artifacts.ts [--bootstrap [--include-history]|--check [--integrity-only|--require-fresh]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]|--changed|--staged|--base ref] [--phase n[,n]] [--fix] [--json] [--dry-run|--help]",
+    "Usage: node --import tsx scripts/maintenance/run-generated-artifacts.ts [--bootstrap [--include-history]|--check [--integrity-only|--require-fresh]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]|--changed|--staged|--base ref] [--fix] [--json] [--dry-run|--help]",
   );
   log("");
   log("Options:");
@@ -472,7 +456,6 @@ export function printGeneratedArtifactsHelp(log = console.log) {
   log("  --skip-existing-deps Skip transitive dependencies whose declared outputs already exist on disk");
   log("                       (also enabled by PHAROS_GENERATED_SKIP_EXISTING_DEPS=1; ignored in --check mode).");
   log("  --only <ids>         Run one or more artifact ids and their declared dependencies.");
-  log("  --phase <phases>     Run artifacts in one or more numeric dependency phases.");
   log("  --changed            Select working tree changes (including staged and untracked paths).");
   log("  --staged             Select index changes only.");
   log("  --base <ref>         Select changes from the merge base of <ref> and HEAD to HEAD.");

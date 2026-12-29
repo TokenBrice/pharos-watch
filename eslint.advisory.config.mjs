@@ -34,7 +34,7 @@ const EDITORIAL_DESIGN_MODES = [
   },
   {
     textRadius: ["src/app/depeg/[[]event[]]/**"],
-    palette: ["src/app/depeg/[[]event]/**"],
+    palette: ["src/app/depeg/[[]event[]]/**"],
   },
   { both: ["src/app/blog/**"] },
   { textRadius: ["src/components/ai-summary/ai-summary*.tsx"], palette: ["src/components/ai-summary/ai-summary*"] },

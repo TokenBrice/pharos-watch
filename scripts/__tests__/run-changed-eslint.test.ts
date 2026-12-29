@@ -167,13 +167,15 @@ describe("run-changed-eslint typed-lint narrowing", () => {
 });
 
 describe("getStaticGuardBaselineDigest cache scoping", () => {
-  it("hashes only g1-fail-open-reads so unrelated guard edits preserve ESLint cache", () => {
+  it("hashes only ESLint allowances so unrelated guard edits preserve ESLint cache", () => {
     const base: {
       schemaVersion: number;
       guards: Record<string, Record<string, Record<string, { count: number; reason: string; fingerprints: string[] }>>>;
     } = {
       schemaVersion: 3,
       guards: {
+        "eslint-hard-rules": {},
+        "g5-d1-write-fencing": {},
         "g1-fail-open-reads": {
           "worker/src/lib/a.ts": {
             "catch-empty-fallback": { count: 1, reason: "legacy", fingerprints: ["abc"] },
@@ -197,6 +199,11 @@ describe("getStaticGuardBaselineDigest cache scoping", () => {
     g3Changed.guards["g3-sql-d1-safety"] = {};
     writeFileSync(join(cwd, ".ci/static-guard-baselines.json"), JSON.stringify(g3Changed, null, 2));
     expect(getStaticGuardBaselineDigest(cwd)).toBe(initial);
+
+    const hardChanged = structuredClone(base);
+    hardChanged.guards["eslint-hard-rules"] = base.guards["g1-fail-open-reads"];
+    writeFileSync(join(cwd, ".ci/static-guard-baselines.json"), JSON.stringify(hardChanged, null, 2));
+    expect(getStaticGuardBaselineDigest(cwd)).not.toBe(initial);
 
     // Editing g1-fail-open-reads MUST rotate the ESLint baseline digest.
     const g1Changed = structuredClone(base);

@@ -1,6 +1,8 @@
 export type StaticGuardId =
   | "g1-fail-open-reads"
-  | "g3-sql-d1-safety";
+  | "g3-sql-d1-safety"
+  | "eslint-hard-rules"
+  | "g5-d1-write-fencing";
 
 export interface GuardBaselineEntry {
   count: number;
@@ -22,13 +24,6 @@ export interface RatchetBaselineDocument {
   guards: Partial<Record<StaticGuardId, GuardBaselineMap>>;
 }
 
-export interface StaleBaselineViolation {
-  file: string;
-  line: number;
-  rule: "stale-baseline";
-  text: string;
-}
-
 export const STATIC_GUARD_BASELINE_PATH: string;
 export const STATIC_GUARD_IDS: readonly StaticGuardId[];
 
@@ -44,20 +39,8 @@ export function validateStaticGuardBaselineDocument(
   label: string | undefined,
   options: { allowMissingGuards?: boolean; allowUnknownGuards?: boolean },
 ): RatchetBaselineDocument;
-export function loadStaticGuardBaselines(
-  cwd?: string,
-  options?: { required?: boolean; rich?: false },
-): StaticGuardBaselineDocument<number>;
-export function loadStaticGuardBaselines(
-  cwd: string | undefined,
-  options: { required?: boolean; rich: true },
-): StaticGuardBaselineDocument;
-export function getFileBaselineRules(
-  guardId: StaticGuardId,
-  relPath: string,
-  cwd?: string,
-  options?: { required?: boolean },
-): Record<string, number>;
+export function loadStaticGuardBaselines(cwd?: string, options?: { required?: boolean }): StaticGuardBaselineDocument;
+export function createFingerprintMatcher(guardId: StaticGuardId, cwd?: string): (file: string, rule: string, fingerprint: string) => boolean;
 export function applyFailOpenBaselineToFindings<T extends { line?: number; node?: { loc?: { start?: { line: number } } } }>(
   relPath: string,
   rule: string,
@@ -71,12 +54,9 @@ export function applyGuardBaselineToViolations<T extends { file: string; line: n
   options?: {
     cwd?: string;
     baseline?: GuardBaselineMap;
-    coveredRoots?: readonly string[];
-    coveredRules?: readonly string[];
-    checkStale?: boolean;
     required?: boolean;
   },
-): { violations: T[]; stale: StaleBaselineViolation[] };
+): { violations: T[] };
 export function compareBaselineRatchet(
   baseDoc: RatchetBaselineDocument,
   currentDoc: RatchetBaselineDocument,

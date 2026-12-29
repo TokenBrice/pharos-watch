@@ -12,6 +12,7 @@ import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifa
 import { collectChangedFiles, parseChangedFileArgs } from "../lib/changed-files.mts";
 import {
   createSpawnCommand,
+  normalizeCommandResult,
   runSpawnCommand,
   type CommandImplementation,
   type CommandResult,
@@ -119,10 +120,6 @@ export function buildPrCheckPlan(
   if (classification.pagesArtifactRequired && flags.withPages) lanes.push("pages-artifact");
 
   return lanes;
-}
-
-function normalizeCommandResult(result: number | CommandResult): CommandResult {
-  return typeof result === "number" ? { status: result, aborted: false } : result;
 }
 
 function formatAge(ageMs: number): string {

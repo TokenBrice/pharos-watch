@@ -1,3 +1,4 @@
+import { tokenizeSource } from "./module-graph.mts";
 import {
   V9_EVALUATION_BUILD_SOURCE_PATHS,
   V9_SCORE_EVALUATOR_SOURCE_PATHS,
@@ -23,191 +24,14 @@ const CLOSURE_LOCAL_ALIASES = [
   ["@data", "data"],
 ];
 const CLOSURE_ROOT_SPECIFIER_PREFIXES = ["src/", "shared/", "worker/", "functions/", "scripts/", "data/", "public/"];
-const CLOSURE_REGEX_PRECEDING_KEYWORDS = new Set([
-  "await", "case", "default", "delete", "do", "else", "in", "instanceof", "new",
-  "of", "return", "throw", "typeof", "void", "yield",
-]);
 const defaultClosureFs = { existsSync, readFileSync, realpathSync, statSync };
 const declaredPackagesCache = new WeakMap();
 
-function isIdentCode(code, start = false) {
-  if (code >= 128) return false;
-  if (start) return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95 || code === 36;
-  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code === 95 || code === 36;
-}
-
-function scanQuoted(source, index) {
-  const quote = source.charCodeAt(index);
-  index++;
-  while (index < source.length) {
-    const c = source.charCodeAt(index);
-    if (c === quote) return index + 1;
-    if (c === 10) return index;
-    if (c === 92) index++;
-    index++;
-  }
-  return index;
-}
-
-function scanRegex(source, index) {
-  index++;
-  let inClass = false;
-  while (index < source.length) {
-    const c = source[index];
-    if (c === "\\") { index += 2; continue; }
-    if (c === "\n") return index;
-    if (c === "[") inClass = true;
-    else if (c === "]") inClass = false;
-    else if (c === "/" && !inClass) {
-      index++;
-      while (index < source.length && isIdentCode(source.charCodeAt(index))) index++;
-      return index;
-    }
-    index++;
-  }
-  return index;
-}
-
-function scanTemplateExpr(source, index) {
-  let depth = 1;
-  let allowRegex = true;
-  while (index < source.length) {
-    const c = source[index];
-    if (c === " " || c === "\t" || c === "\n" || c === "\r") { index++; continue; }
-    if (c === "/" && source[index + 1] === "/") {
-      while (index < source.length && source[index] !== "\n") index++;
-      continue;
-    }
-    if (c === "/" && source[index + 1] === "*") {
-      const end = source.indexOf("*/", index + 2);
-      index = end < 0 ? source.length : end + 2;
-      continue;
-    }
-    if (c === "/" && allowRegex) { index = scanRegex(source, index); allowRegex = false; continue; }
-    if (c === "'" || c === "\"") { index = scanQuoted(source, index); allowRegex = false; continue; }
-    if (c === "`") { index = scanTemplate(source, index).end; allowRegex = false; continue; }
-    if (isIdentCode(source.charCodeAt(index), true)) {
-      const start = index;
-      index++;
-      while (index < source.length && isIdentCode(source.charCodeAt(index))) index++;
-      allowRegex = CLOSURE_REGEX_PRECEDING_KEYWORDS.has(source.slice(start, index));
-      continue;
-    }
-    if (c === "{") { depth++; index++; allowRegex = true; continue; }
-    if (c === "}") {
-      depth--;
-      index++;
-      if (depth === 0) return index;
-      allowRegex = false;
-      continue;
-    }
-    allowRegex = c === "!" ? false : /[[({,;:=&|?+\-*%<>~^]/.test(c);
-    index++;
-  }
-  return index;
-}
-
-function scanTemplate(source, index, exprSlices) {
-  index++;
-  while (index < source.length) {
-    const c = source[index];
-    if (c === "\\") { index += 2; continue; }
-    if (c === "`") return { end: index + 1, closed: true };
-    if (c === "$" && source[index + 1] === "{") {
-      const exprStart = index + 2;
-      const exprEnd = scanTemplateExpr(source, exprStart);
-      if (exprSlices && exprEnd > exprStart) {
-        exprSlices.push(source.slice(exprStart, Math.max(exprStart, exprEnd - 1)));
-      }
-      index = exprEnd;
-      continue;
-    }
-    index++;
-  }
-  return { end: index, closed: false };
-}
-
 function extractRuntimeImportSpecifiers(source) {
-  const tokens = [];
   const templateExprSlices = [];
-  const length = source.length;
-  let index = 0;
-  let allowRegex = true;
-  let unterminated;
-  while (index < length) {
-    const code = source.charCodeAt(index);
-    const next = source.charCodeAt(index + 1);
-    if (code === 32 || code === 10 || code === 9 || code === 13) { index++; continue; }
-    if (code === 47 && next === 47) { while (index < length && source.charCodeAt(index) !== 10) index++; continue; }
-    if (code === 47 && next === 42) {
-      index += 2;
-      while (index < length && !(source.charCodeAt(index) === 42 && source.charCodeAt(index + 1) === 47)) index++;
-      index += 2;
-      continue;
-    }
-    if (code === 47 && allowRegex) {
-      index++;
-      let inClass = false;
-      let closed = false;
-      while (index < length) {
-        const c = source.charCodeAt(index);
-        if (c === 92) { index += 2; continue; }
-        if (c === 10) break;
-        if (c === 91) inClass = true;
-        else if (c === 93) inClass = false;
-        else if (c === 47 && !inClass) { index++; closed = true; break; }
-        index++;
-      }
-      if (!closed && index >= length) unterminated ??= "unterminated regular expression";
-      while (index < length && isIdentCode(source.charCodeAt(index))) index++;
-      tokens.push("/regex/");
-      allowRegex = false;
-      continue;
-    }
-    if (code === 34 || code === 39) {
-      const start = index;
-      let closed = false;
-      index++;
-      while (index < length) {
-        const c = source.charCodeAt(index);
-        if (c === code) { closed = true; index++; break; }
-        if (c === 10) break;
-        if (c === 92) index++;
-        index++;
-      }
-      if (!closed && index >= length) unterminated ??= "unterminated string literal";
-      tokens.push(source.slice(start, index));
-      allowRegex = false;
-      continue;
-    }
-    if (code === 96) {
-      const start = index;
-      const scanned = scanTemplate(source, index, templateExprSlices);
-      index = scanned.end;
-      if (!scanned.closed) unterminated ??= "unterminated template literal";
-      tokens.push(source.slice(start, index));
-      allowRegex = false;
-      continue;
-    }
-    if (isIdentCode(code, true)) {
-      const start = index;
-      index++;
-      while (index < length && isIdentCode(source.charCodeAt(index))) index++;
-      const word = source.slice(start, index);
-      tokens.push(word);
-      allowRegex = CLOSURE_REGEX_PRECEDING_KEYWORDS.has(word);
-      continue;
-    }
-    tokens.push(source[index]);
-    if (code === 33) {
-      const prev = tokens[tokens.length - 2] ?? "";
-      allowRegex = !(/[\w$)\]]$/.test(prev));
-    } else {
-      allowRegex = !(code === 41 || code === 93 || code === 125 || isIdentCode(code));
-    }
-    index++;
-  }
-
+  const scan = tokenizeSource(source, templateExprSlices);
+  const { tokens } = scan;
+  let { unterminated } = scan;
   const specifiers = new Set();
   const dynamic = [];
   const quoted = (token) => token !== undefined && /^["']/.test(token);
@@ -696,6 +520,7 @@ function generatedArtifact(definition) {
   const { dynamicSourcePaths, sourcePaths, ...rest } = definition;
   const entry = {
     ...rest,
+    checkCommand: definition.checkCommand ?? `${definition.command} --check`,
     checkable: definition.checkable ?? true,
     requiredBrowsers: definition.requiredBrowsers ?? [],
     outputPaths: uniqueSorted(definition.outputPaths ?? []),
@@ -722,11 +547,27 @@ function generatedArtifact(definition) {
   return entry;
 }
 
+// Default to dependency depth. Explicit phases preserve the historical
+// reader/writer tie-break for independent generators with overlapping paths.
+function assignDependencyPhases(registry) {
+  const byId = generatedArtifactById(registry);
+  const visiting = new Set();
+  function phaseOf(id) {
+    const artifact = byId.get(id);
+    if (!artifact || visiting.has(id)) throw new Error(`Invalid generated artifact dependency: ${id}`);
+    if (artifact.phase !== undefined) return artifact.phase;
+    visiting.add(id);
+    artifact.phase = 1 + Math.max(-1, ...(artifact.dependsOn ?? []).map(phaseOf));
+    visiting.delete(id);
+    return artifact.phase;
+  }
+  for (const artifact of registry) phaseOf(artifact.id);
+}
+
 export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "methodology-versions",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/build-data/generate-methodology-versions.ts --check",
     command: "node --import tsx scripts/build-data/generate-methodology-versions.ts",
     dependsOn: [],
     outputPaths: [
@@ -737,7 +578,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/methodology-versions/windows.generated.ts",
       "shared/lib/methodology-versions/tape.generated.json",
     ],
-    phase: 0,
     script: "scripts/build-data/generate-methodology-versions.ts",
     sourcePaths: [
       "shared/data/methodology-changelogs/**",
@@ -754,13 +594,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "curated-annotations",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-curated-annotations.ts --check",
     command: "node --import tsx scripts/maintenance/generate-curated-annotations.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: [],
     outputPaths: ["shared/data/annotations/curated-annotations.generated.json"],
-    phase: 0,
     script: "scripts/maintenance/generate-curated-annotations.ts",
     sourcePaths: [
       "shared/data/annotations/coins/*.json",
@@ -776,12 +614,10 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "stablecoin-catalog",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-stablecoin-per-coin-asset.ts --check",
     command: "node --import tsx scripts/maintenance/generate-stablecoin-per-coin-asset.ts",
     bootstrap: true,
     importLeaf: true,
     outputPaths: ["shared/data/stablecoins/coins.generated.json"],
-    phase: 0,
     script: "scripts/maintenance/generate-stablecoin-per-coin-asset.ts",
     dynamicSourcePaths: {
       explicitPaths: [
@@ -801,10 +637,8 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "runbook-index",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-runbook-index.ts --check",
     command: "node --import tsx scripts/maintenance/generate-runbook-index.ts",
     outputPaths: ["docs/README.md"],
-    phase: 0,
     script: "scripts/maintenance/generate-runbook-index.ts",
     sourcePaths: [
       "docs/doc-ownership.json",
@@ -818,7 +652,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "sitemap-dates",
     buildLifecycle: "compile-input",
-    checkCommand: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts --check",
     command: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts",
     checkable: false,
     importLeaf: true,
@@ -830,7 +663,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "src/generated/sitemap-dates.json.d.ts",
       "src/generated/case-study-content-dates.json",
     ],
-    phase: 0,
     requiresGitHistory: true,
     script: "scripts/maintenance/generate-sitemap-dates.ts",
     sourcePaths: SITEMAP_COMMIT_DERIVED_SOURCE_PATHS,
@@ -839,25 +671,21 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "case-study-client-index",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-case-study-client-index.ts --check",
     command: "node --import tsx scripts/maintenance/generate-case-study-client-index.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["stablecoin-client-registry"],
     outputPaths: ["src/lib/case-study-client-index.ts"],
-    phase: 2,
     script: "scripts/maintenance/generate-case-study-client-index.ts",
     sourcePaths: ["src/lib/case-studies/**", "shared/data/dead-stablecoins.json", "shared/data/stablecoins/coins.client.list.generated.json"],
   }),
   generatedArtifact({
     id: "docs-metadata",
     buildLifecycle: "compile-input",
-    checkCommand: "node --import tsx scripts/maintenance/generate-docs-metadata.ts --check",
     command: "node --import tsx scripts/maintenance/generate-docs-metadata.ts",
     checkable: false,
     importLeaf: true,
     outputPaths: ["src/generated/docs-metadata.json", "src/generated/docs-metadata.json.d.ts"],
-    phase: 0,
     requiresGitHistory: true,
     script: "scripts/maintenance/generate-docs-metadata.ts",
     sourcePaths: [...PUBLIC_DOC_SOURCE_PATHS, "shared/lib/public-doc-manifest.json", "shared/lib/public-docs.ts"],
@@ -866,7 +694,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "depeg-event-search-data",
     buildLifecycle: "post-refresh",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-depeg-event-search-data.ts --check",
     command: "node --import tsx scripts/maintenance/generate-depeg-event-search-data.ts",
     bootstrap: true,
     importLeaf: true,
@@ -876,7 +703,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "src/generated/depeg-event-search-data.json",
       "src/generated/depeg-event-search-data.json.d.ts",
     ],
-    phase: 0,
     script: "scripts/maintenance/generate-depeg-event-search-data.ts",
     sourcePaths: ["data/depeg-events/**", "src/lib/depeg-event-config.ts"],
   }),
@@ -884,7 +710,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "postman",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-postman-collection.ts --check",
     command: "node --import tsx scripts/maintenance/generate-postman-collection.ts",
     bootstrap: true,
     importLeaf: true,
@@ -893,7 +718,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "public/postman/pharos-api.postman_environment.json",
     ],
     dependsOn: ["methodology-versions"],
-    phase: 1,
     script: "scripts/maintenance/generate-postman-collection.ts",
     sourcePaths: [
       "scripts/lib/public-api-artifact-catalog-builders.ts",
@@ -909,13 +733,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "openapi",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-openapi-spec.ts --check",
     command: "node --import tsx scripts/maintenance/generate-openapi-spec.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["methodology-versions"],
     outputPaths: ["public/openapi.json"],
-    phase: 1,
     script: "scripts/maintenance/generate-openapi-spec.ts",
     dynamicSourcePaths: {
       explicitPaths: [
@@ -939,11 +761,9 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "world-map",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/build-world-map-svg.ts --check",
     command: "node --import tsx scripts/maintenance/build-world-map-svg.ts",
     bootstrap: true,
     outputPaths: ["public/maps/world-countries.svg"],
-    phase: 0,
     script: "scripts/maintenance/build-world-map-svg.ts",
     sourcePaths: ["scripts/data/m49-to-iso2.ts", "scripts/data/world-countries-110m.json"],
   }),
@@ -951,12 +771,10 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "mint-burn-conservation-runtime",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts --check",
     command: "node --import tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
     bootstrap: true,
     importLeaf: true,
     outputPaths: ["worker/src/lib/mint-burn-conservation-runtime.generated.json"],
-    phase: 0,
     script: "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
     sourcePaths: ["worker/src/lib/mint-burn-conservation-reviewed.json"],
   }),
@@ -964,7 +782,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "safety-score-v9-sharded-registries",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts --check",
     command: "node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts",
     bootstrap: true,
     importLeaf: true,
@@ -974,7 +791,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
       "shared/data/safety-score-v9/mechanism-review-overlays-v1.json",
     ],
-    phase: 0,
     script: "scripts/build-data/build-safety-score-v9-sharded-registries.ts",
     sourcePaths: [
       "shared/data/safety-score-v9/incident-reviews/*.json",
@@ -993,7 +809,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-design-docs.ts --check",
     command: "node --import tsx scripts/maintenance/generate-design-docs.ts --execute",
     outputPaths: ["DESIGN.md"],
-    phase: 0,
     script: "scripts/maintenance/generate-design-docs.ts",
     sourcePaths: [
       "src/styles/tokens/primitives.css",
@@ -1004,7 +819,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "safety-score-v9-shock-coverage-measurements",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
     bootstrap: true,
     importLeaf: true,
@@ -1013,7 +827,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
       "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
     ],
-    phase: 0,
     script: "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
     sourcePaths: [
       ...SHOCK_MEASUREMENT_HELPER_PATHS,
@@ -1025,13 +838,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "safety-score-v9-custody-entities",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: [],
     outputPaths: ["shared/data/safety-score-v9/custody-entities.generated.json"],
-    phase: 0,
     script: "scripts/build-data/generate-safety-score-v9-custody-entities.ts",
     sourcePaths: [
       "shared/data/entities/aliases.json",
@@ -1044,13 +855,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "safety-score-v9-evaluation-inputs",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --inputs-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --inputs-only",
     dependsOn: [],
     outputPaths: [
       "scripts/lib/safety-score-v9-evaluation-inputs.mts",
     ],
-    phase: 0,
     script: "scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts",
     sourcePaths: [
       ...V9_SCORE_EVALUATOR_SOURCE_PATHS,
@@ -1064,7 +873,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "safety-score-v9-evaluation-build",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only",
     bootstrap: true,
     stampCacheable: false,
@@ -1079,7 +887,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     outputPaths: [
       "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",
     ],
-    phase: 2,
     script: "scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts",
     sourcePaths: [
       ...V9_EVALUATION_BUILD_SOURCE_PATHS,
@@ -1095,13 +902,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "report-card-registry-fingerprint",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-report-card-registry-fingerprint.ts --check",
     command: "node --import tsx scripts/maintenance/generate-report-card-registry-fingerprint.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/stablecoins/report-card-registry-fingerprint.generated.ts"],
-    phase: 1,
     script: "scripts/maintenance/generate-report-card-registry-fingerprint.ts",
     sourcePaths: [
       "scripts/lib/report-card-registry-fingerprint.ts",
@@ -1119,13 +924,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "legacy-stablecoin-redirects",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-legacy-stablecoin-redirects.ts --check",
     command: "node --import tsx scripts/maintenance/generate-legacy-stablecoin-redirects.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["stablecoin-client-registry"],
     outputPaths: ["shared/data/stablecoins/legacy-llama-redirects.generated.json"],
-    phase: 2,
     script: "scripts/maintenance/generate-legacy-stablecoin-redirects.ts",
     sourcePaths: [
       "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -1138,7 +941,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "stablecoin-client-registry",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/build-client-registry.ts --check",
     command: "node --import tsx scripts/build-data/build-client-registry.ts",
     bootstrap: true,
     importLeaf: true,
@@ -1151,7 +953,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/data/stablecoins/coins.telegram-mini-app.generated.json",
       "shared/data/stablecoins/coins.worker-runtime.generated.json",
     ],
-    phase: 1,
     script: "scripts/build-data/build-client-registry.ts",
     sourcePaths: [
       "shared/data/entities/aliases.json",
@@ -1181,13 +982,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "entity-client-registry",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/build-entity-registry.ts --check",
     command: "node --import tsx scripts/build-data/build-entity-registry.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/entities/entities.client.generated.json"],
-    phase: 1,
     script: "scripts/build-data/build-entity-registry.ts",
     sourcePaths: [
       "shared/data/entities/aliases.json",
@@ -1208,7 +1007,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "loan-collateral-exposure-index",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/build-loan-collateral-exposure.ts --check",
     command: "node --import tsx scripts/build-data/build-loan-collateral-exposure.ts",
     bootstrap: true,
     importLeaf: true,
@@ -1234,13 +1032,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "safety-score-v9-incident-runtime",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-runtime.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-runtime.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["safety-score-v9-sharded-registries"],
     outputPaths: ["shared/data/safety-score-v9/incident-runtime-v1.generated.json"],
-    phase: 1,
     script: "scripts/build-data/generate-safety-score-v9-incident-runtime.ts",
     sourcePaths: [
       "shared/data/safety-score-v9/incident-reviews-v1.json",
@@ -1255,7 +1051,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "safety-score-v9-lane-emitter-descriptors",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts --check",
     command: "node --import tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts",
     bootstrap: true,
     importLeaf: true,
@@ -1279,13 +1074,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "stablecoin-worker-full-catalog",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts --check",
     command: "node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["shared/data/stablecoins/coins.worker-full.generated.json", "worker/.generated/catalog.jsonl.gz"],
-    phase: 1,
     script: "scripts/build-data/generate-worker-stablecoin-catalog.ts",
     sourcePaths: ["scripts/maintenance/archive-storage.ts", "shared/data/stablecoins/coins.generated.json", "shared/types/worker-catalog.ts", "shared/types/safety-schema-primitives.ts"],
   }),
@@ -1293,7 +1086,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "stablecoin-client-projections",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/generate-stablecoin-client-projections.ts --check",
     command: "node --import tsx scripts/build-data/generate-stablecoin-client-projections.ts",
     bootstrap: true,
     importLeaf: true,
@@ -1302,7 +1094,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "src/generated/command-palette-search-data.ts",
       "src/generated/stablecoin-static-data.ts",
     ],
-    phase: 2,
     script: "scripts/build-data/generate-stablecoin-client-projections.ts",
     sourcePaths: [
       "shared/data/dead-stablecoins.json",
@@ -1334,7 +1125,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrap: true,
     dependsOn: ["stablecoin-catalog"],
     outputPaths: ["data/generated/stablecoin-detail-snapshots"],
-    phase: 1,
     script: "scripts/build-data/build-stablecoin-detail-snapshots.ts",
     sourcePaths: [
       "scripts/lib/sync-from-api.ts",
@@ -1358,13 +1148,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "cemetery-dataset",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-cemetery-dataset.ts --check",
     command: "node --import tsx scripts/maintenance/generate-cemetery-dataset.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: ["report-card-registry-fingerprint", "stablecoin-client-registry"],
     outputPaths: ["public/datasets/stablecoin-cemetery.csv", "public/datasets/stablecoin-cemetery.json"],
-    phase: 2,
     script: "scripts/maintenance/generate-cemetery-dataset.ts",
     sourcePaths: [
       "data/logos.json",
@@ -1376,7 +1164,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "cemetery-logo-atlas",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/build-cemetery-logo-atlas.ts --check",
     command: "node --import tsx scripts/maintenance/build-cemetery-logo-atlas.ts",
     // Frozen cemetery rows come from the generated catalog projection.
     dependsOn: ["stablecoin-catalog", "stablecoin-client-registry"],
@@ -1385,7 +1172,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "scripts/maintenance/state/cemetery-logo-atlas-signature.json",
       "src/lib/cemetery-logo-atlas.generated.json",
     ],
-    phase: 2,
     script: "scripts/maintenance/build-cemetery-logo-atlas.ts",
     sourcePaths: [
       "data/logos.json",
@@ -1402,13 +1188,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "public-datasets",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check",
     integrityCheckCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check --integrity-only",
     freshCheckCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check --require-fresh",
     command: "node --import tsx scripts/maintenance/generate-public-datasets.ts",
     dependsOn: ["methodology-versions", "report-card-registry-fingerprint"],
     outputPaths: ["public/_redirects", "public/datasets/**", "src/lib/datasets/public-dataset-current.ts"],
-    phase: 2,
     script: "scripts/maintenance/generate-public-datasets.ts",
     sourcePaths: ["data/depeg-events/**", "scripts/lib/atomic-artifact-write.mts", "scripts/lib/depeg-ledger-capture.ts", "scripts/lib/public-dataset-artifacts.ts", "scripts/lib/public-dataset-projections.ts", "scripts/lib/retired-public-routes.mjs", "shared/data/stablecoins/listing-decisions.json", "shared/lib/api-endpoints/datasets.ts", "shared/lib/stablecoins/listing-governance.ts", "shared/lib/stablecoins/registry.ts"],
   }),
@@ -1421,11 +1205,9 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     buildLifecycle: "post-refresh",
     ciDriftCheck: false,
     bootstrap: true,
-    checkCommand: "node --import tsx scripts/maintenance/generate-llms-txt.ts --check",
     command: "node --import tsx scripts/maintenance/generate-llms-txt.ts",
     dependsOn: ["methodology-versions", "report-card-registry-fingerprint", "stablecoin-client-projections", "stablecoin-client-registry"],
     outputPaths: ["public/llms.txt"],
-    phase: 3,
     script: "scripts/maintenance/generate-llms-txt.ts",
     sourcePaths: [
       "data/digests.json",
@@ -1457,21 +1239,17 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "api-reference",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-api-reference.ts --check",
     command: "node --import tsx scripts/maintenance/generate-api-reference.ts",
     dependsOn: ["openapi"],
     outputPaths: ["docs/api-reference.md"],
-    phase: 2,
     script: "scripts/maintenance/generate-api-reference.ts",
     sourcePaths: ["public/openapi.json"],
   }),
   generatedArtifact({
     id: "wrangler-cron-triggers",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-wrangler-cron-triggers.ts --check",
     command: "node --import tsx scripts/maintenance/generate-wrangler-cron-triggers.ts",
     outputPaths: ["worker/wrangler.toml", "worker/wrangler.heavy.toml"],
-    phase: 0,
     script: "scripts/maintenance/generate-wrangler-cron-triggers.ts",
     sourcePaths: [
       "shared/lib/cron-jobs.ts",
@@ -1487,11 +1265,9 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "cron-doc-view",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-cron-doc-view.ts --check",
     command: "node --import tsx scripts/maintenance/generate-cron-doc-view.ts",
     outputPaths: ["docs/worker-infrastructure.md"],
     dependsOn: ["wrangler-cron-triggers"],
-    phase: 1,
     script: "scripts/maintenance/generate-cron-doc-view.ts",
     sourcePaths: [
       "shared/lib/cron-jobs.ts",
@@ -1511,7 +1287,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "doc-contracts",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-doc-contracts.ts --check",
     command: "node --import tsx scripts/maintenance/generate-doc-contracts.ts",
     dependsOn: ["stablecoin-catalog", "stablecoin-client-registry", "api-reference", "cron-doc-view"],
     outputPaths: [
@@ -1539,7 +1314,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "docs/yield-intelligence-operations.md",
       "docs/yield-intelligence.md",
     ],
-    phase: 3,
     script: "scripts/maintenance/generate-doc-contracts.ts",
     sourcePaths: [
       "scripts/lib/cli-args.mjs",
@@ -1574,11 +1348,9 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "lane-freshness-matrix",
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-lane-freshness-matrix.ts --check",
     command: "node --import tsx scripts/maintenance/generate-lane-freshness-matrix.ts",
     dependsOn: [],
     outputPaths: ["docs/process/lane-freshness-matrix.md"],
-    phase: 0,
     script: "scripts/maintenance/generate-lane-freshness-matrix.ts",
     sourcePaths: [
       "shared/lib/cron-jobs.ts",
@@ -1594,7 +1366,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
     bootstrap: true,
-    checkCommand: "node --import tsx scripts/maintenance/generate-changelog-registry.ts --check",
     command: "node --import tsx scripts/maintenance/generate-changelog-registry.ts",
     outputPaths: ["src/data/changelogs/index.ts"],
     phase: 2,
@@ -1605,7 +1376,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "editorial-style",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-editorial-style.ts --check",
     command: "node --import tsx scripts/maintenance/generate-editorial-style.ts",
     bootstrap: true,
     stampCacheable: false,
@@ -1621,7 +1391,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     buildLifecycle: "post-refresh",
     // Outputs are ignored and bootstrap validates on every job, so PRs need no separate drift check.
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/build-og-evergreen.ts --check",
     // Bootstrap writes only the route map; the post-refresh Pages build renders the PNGs.
     bootstrapCommand: "node --import tsx scripts/maintenance/build-og-evergreen.ts --map-only",
     command: "node --import tsx scripts/maintenance/build-og-evergreen.ts",
@@ -1631,7 +1400,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     // PNGs render into the ignored public/og/v2/ build product (like out/): bootstrap never
     // writes it, so it is neither transported nor snapshotted by replay restoration.
     outputPaths: ["src/generated/social-preview-images.json"],
-    phase: 4,
     script: "scripts/maintenance/build-og-evergreen.ts",
     // The catalog's and renderer's import roots plus the files the build reads.
     // Generated inputs arrive through dependsOn; scripts stay exact for Pages deploy impact.
@@ -1689,13 +1457,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "og-cemetery",
     requiredBrowsers: [],
     buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/build-og-cemetery.ts --check",
     command: "node --import tsx scripts/maintenance/build-og-cemetery.ts",
     // The card embeds the committed logo atlas, so it regenerates after the atlas does. Freshness is an input
     // signature (the rendered document's hash), so the check needs no browser and a no-change run writes nothing.
     dependsOn: ["cemetery-logo-atlas", "case-study-client-index"],
     outputPaths: ["public/og-cemetery.png", "scripts/maintenance/state/og-cemetery-signature.json"],
-    phase: 3,
     script: "scripts/maintenance/build-og-cemetery.ts",
     sourcePaths: [
       "public/logos/atlas/cemetery-atlas.webp",
@@ -1743,6 +1509,31 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     sourcePaths: ["public/logos/*.{png,jpg,jpeg,webp}", "public/chains/*.{png,jpg,jpeg,webp}"],
   }),
 ];
+assignDependencyPhases(GENERATED_ARTIFACT_REGISTRY);
+
+/** Only install trees and generated inputs cross the workspace boundary.
+ * The frozen PR plan is never shipped to a credential-bearing Pages job. */
+export function workspaceArchivePaths(surface, env = process.env) {
+  if (surface !== "pr" && surface !== "pages") throw new Error("Unknown workspace archive surface");
+  const pages = surface === "pages";
+  const outputs = GENERATED_ARTIFACT_REGISTRY
+    .filter(artifact => pages
+      ? artifact.buildLifecycle === "compile-input"
+      : artifact.bootstrap === true || (env.WORKSPACE_INCLUDE_HISTORY !== "false" && artifact.requiresGitHistory === true))
+    .flatMap(artifact => artifact.outputPaths)
+    .map(path => path.replace(/\/\*\*$/, ""));
+  const paths = uniqueSorted(outputs);
+  if (pages || env.WORKSPACE_INCLUDE_NODE_MODULES !== "false") {
+    paths.unshift("node_modules");
+    for (const directory of ["worker/node_modules", "shared/contracts/node_modules"]) {
+      if (existsSync(directory) && statSync(directory).isDirectory()) paths.push(directory);
+    }
+  }
+  if (!pages && existsSync(".tmp/pr-test-plan.json") && statSync(".tmp/pr-test-plan.json").isFile()) {
+    paths.push(".tmp/pr-test-plan.json");
+  }
+  return paths;
+}
 
 function generatedArtifactById(registry = GENERATED_ARTIFACT_REGISTRY) {
   return new Map(registry.map((artifact) => [artifact.id, artifact]));
@@ -1753,14 +1544,6 @@ function assertKnownGeneratedArtifactIds(ids, registry = GENERATED_ARTIFACT_REGI
   const unknownIds = uniqueSorted(ids.filter((id) => !knownIds.has(id)));
   if (unknownIds.length > 0) {
     throw new Error(`Unknown generated artifact id(s): ${unknownIds.join(", ")}`);
-  }
-}
-
-function assertKnownGeneratedArtifactPhases(phases, registry = GENERATED_ARTIFACT_REGISTRY) {
-  const knownPhases = new Set(registry.map((artifact) => artifact.phase));
-  const unknownPhases = uniqueSorted(phases.filter((phase) => !knownPhases.has(phase)));
-  if (unknownPhases.length > 0) {
-    throw new Error(`Unknown generated artifact phase(s): ${unknownPhases.join(", ")}`);
   }
 }
 
@@ -1788,7 +1571,6 @@ export function selectCheckableArtifactIds(ids) {
  *   check?: boolean,
  *   includeHistory?: boolean,
  *   only?: string[],
- *   phases?: number[],
  * }} [options]
  */
 export function selectGeneratedArtifacts({
@@ -1797,10 +1579,8 @@ export function selectGeneratedArtifacts({
   check = false,
   includeHistory = false,
   only = [],
-  phases = [],
 } = {}) {
   assertKnownGeneratedArtifactIds(only);
-  assertKnownGeneratedArtifactPhases(phases);
   assertKnownGeneratedArtifactBuildLifecycles(buildLifecycles);
   if (includeHistory && (check || !bootstrap)) {
     throw new CliUsageError("--include-history requires --bootstrap (and cannot be combined with --check)");
@@ -1822,7 +1602,6 @@ export function selectGeneratedArtifacts({
   const artifactById = generatedArtifactById();
   const buildLifecycleSet = new Set(buildLifecycles);
   const onlyIds = new Set(only);
-  const phaseSet = new Set(phases);
   const selectedIds = new Set();
   const usesExplicitIdSelection = onlyIds.size > 0;
   const usesLifecycleSelection = buildLifecycleSet.size > 0;
@@ -1844,8 +1623,7 @@ export function selectGeneratedArtifacts({
       isCheckEligible(artifact) &&
       (!bootstrap || isBootstrapEligible(artifact)) &&
       (buildLifecycleSet.size === 0 || buildLifecycleSet.has(artifact.buildLifecycle)) &&
-      (!usesExplicitIdSelection || onlyIds.has(artifact.id)) &&
-      (phaseSet.size === 0 || phaseSet.has(artifact.phase))
+      (!usesExplicitIdSelection || onlyIds.has(artifact.id))
     );
   }
 
@@ -1877,7 +1655,7 @@ export function selectGeneratedArtifacts({
   return GENERATED_ARTIFACT_REGISTRY.filter((artifact) => selectedIds.has(artifact.id));
 }
 
-/** @param {{ bootstrap?: boolean, buildLifecycles?: string[], check?: boolean, includeHistory?: boolean, integrityOnly?: boolean, only?: string[], phases?: number[], requireFresh?: boolean }} [options] */
+/** @param {{ bootstrap?: boolean, buildLifecycles?: string[], check?: boolean, includeHistory?: boolean, integrityOnly?: boolean, only?: string[], requireFresh?: boolean }} [options] */
 export function buildGeneratedArtifactPhases({
   bootstrap = false,
   buildLifecycles = [],
@@ -1885,12 +1663,11 @@ export function buildGeneratedArtifactPhases({
   includeHistory = false,
   integrityOnly = false,
   only = [],
-  phases: phaseFilters = [],
   requireFresh = false,
 } = {}) {
   const phaseGroups = new Map();
 
-  for (const artifact of selectGeneratedArtifacts({ bootstrap, buildLifecycles, check, includeHistory, only, phases: phaseFilters })) {
+  for (const artifact of selectGeneratedArtifacts({ bootstrap, buildLifecycles, check, includeHistory, only })) {
     const command = check && artifact.checkCommand
       ? (requireFresh
           ? artifact.freshCheckCommand ?? artifact.checkCommand
