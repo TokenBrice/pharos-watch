@@ -21,7 +21,6 @@ import {
 } from "./profiles.mjs";
 import { isIndexable } from "./robots.mjs";
 import { PHAROS_ORIGIN, STATIC_PREVIEW_ROUTES, isRetiredInternalRoute } from "./routes.mjs";
-import { JSDOM } from "./runtime.mjs";
 import { STRUCTURED_DATA_ROUTE_MATRIX, findStructuredDataSiteDataUrls } from "./structured-data.mjs";
 
 // These families dropped their route-level loading.tsx (2026-10-25 SEO plan,
@@ -137,13 +136,64 @@ function selectRichnessRecords(pageRecords, check) {
     .sort((a, b) => a.route.localeCompare(b.route));
 }
 
+const HEADING_NAMED_ENTITIES = new Map([
+  ["amp", "&"], ["lt", "<"], ["gt", ">"], ["quot", '"'], ["apos", "'"],
+  ["nbsp", "\u00a0"], ["ensp", "\u2002"], ["emsp", "\u2003"], ["thinsp", "\u2009"],
+  ["shy", "\u00ad"], ["zwnj", "\u200c"], ["zwj", "\u200d"],
+  ["ndash", "\u2013"], ["mdash", "\u2014"], ["lsquo", "\u2018"], ["rsquo", "\u2019"],
+  ["ldquo", "\u201c"], ["rdquo", "\u201d"], ["sbquo", "\u201a"], ["bdquo", "\u201e"],
+  ["laquo", "\u00ab"], ["raquo", "\u00bb"], ["lsaquo", "\u2039"], ["rsaquo", "\u203a"],
+  ["middot", "\u00b7"], ["bull", "\u2022"], ["hellip", "\u2026"], ["copy", "\u00a9"],
+  ["reg", "\u00ae"], ["trade", "\u2122"], ["times", "\u00d7"], ["minus", "\u2212"],
+  ["plusmn", "\u00b1"], ["deg", "\u00b0"], ["sect", "\u00a7"], ["euro", "\u20ac"],
+  ["pound", "\u00a3"], ["yen", "\u00a5"], ["cent", "\u00a2"], ["rarr", "\u2192"],
+  ["larr", "\u2190"], ["prime", "\u2032"], ["frasl", "\u2044"],
+]);
+
+function decodeHeadingEntitiesOnce(text) {
+  return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z][a-z0-9]+));/gi, (entity, dec, hex, named) => {
+    if (dec) {
+      const codePoint = Number(dec);
+      return codePoint >= 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
+    }
+    if (hex) {
+      const codePoint = Number.parseInt(hex, 16);
+      return codePoint >= 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
+    }
+    return HEADING_NAMED_ENTITIES.get(named.toLowerCase()) ?? entity;
+  });
+}
+
+function extractFirstHeadingText(h1Html) {
+  if (!h1Html) return "";
+  const withoutComments = h1Html.replace(/<!--[\s\S]*?-->/g, "");
+  const tags = collectElementTags(withoutComments);
+  const openIndex = tags.findIndex((tag) => !tag.closing && tag.name === "h1");
+  if (openIndex === -1) return "";
+
+  const openTag = tags[openIndex];
+  const parts = [];
+  let cursor = openTag.end;
+  for (let index = openIndex + 1; index < tags.length; index += 1) {
+    const tag = tags[index];
+    if (tag.start > cursor) parts.push(withoutComments.slice(cursor, tag.start));
+    cursor = tag.end;
+    if (tag.closing && tag.name === "h1") {
+      return decodeHeadingEntitiesOnce(parts.join(""));
+    }
+  }
+  if (cursor < withoutComments.length) parts.push(withoutComments.slice(cursor));
+  return decodeHeadingEntitiesOnce(parts.join(""));
+}
+
 /**
- * Parse only the heading fragment, keeping jsdom out of the page-record workers.
+ * Pure heading-text extraction (no jsdom) with single-pass character-reference
+ * decoding matching DOM `textContent`.
  * @param {ReturnType<typeof readSeoPageRecord>} page
  */
 export function withHeadingKey({ h1Html, ...record }) {
-  const text = JSDOM.fragment(h1Html).querySelector("h1")?.textContent ?? "";
-  // textContent already decoded character references. Do not decode them a second time.
+  const text = extractFirstHeadingText(h1Html);
+  // Character references were decoded once above; do not decode them a second time.
   return { ...record, h1Key: text.toLowerCase().replace(/[^a-z0-9]+/g, "") };
 }
 

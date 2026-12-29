@@ -88,6 +88,61 @@ describe("serve-static-export", () => {
     for (const html of ["<script>", "<script NONCE></script>", "<script src=a src=b></script>", '<script type="module">1</script>']) expect(() => externalizeHtmlInlineScripts(html, new Map())).toThrow();
   });
 
+  it("produces 100% byte-identical out/ files and releaseSalt across 1 vs 4 workers while enforcing CSP inside workers", async () => {
+    const root1 = await makeRoot();
+    const root4 = await makeRoot();
+    const theme = '((e)=>{e.classList.add("dark")})(document.documentElement)';
+    const pages: Array<[string, string]> = Array.from({ length: 12 }, (_, index) => {
+      const padding = "x".repeat((index + 1) * 350);
+      return [
+        `route-${String(index).padStart(2, "0")}/index.html`,
+        `<!doctype html><html><head><meta charset="utf-8"><script>${theme}</script></head><body><main>${padding}</main><script>$RC=function(){return ${index}}</script><script>self.__next_f.push([1,"p-${index}"])</script></body></html>`,
+      ];
+    });
+    const extraFiles: Array<[string, string]> = [
+      ["route-00/index.md", "# Route 00\n"],
+      ["_headers", "/*\n  X-Test: parity\n"],
+      ["__pharos_release.json", '{"release":"parity"}\n'],
+    ];
+
+    for (const root of [root1, root4]) {
+      for (const [rel, content] of [...pages, ...extraFiles]) {
+        await mkdir(path.dirname(path.join(root, rel)), { recursive: true });
+        await writeFile(path.join(root, rel), content, "utf8");
+      }
+    }
+
+    const res1 = await markExportScripts(root1, { workers: 1 });
+    const res4 = await markExportScripts(root4, { workers: 4 });
+    expect(res4).toEqual(res1);
+
+    const { readdir } = await import("node:fs/promises");
+    const list1 = (await readdir(root1, { recursive: true })).sort();
+    const list4 = (await readdir(root4, { recursive: true })).sort();
+    expect(list4).toEqual(list1);
+
+    for (const rel of list1) {
+      const full1 = path.join(root1, rel);
+      const full4 = path.join(root4, rel);
+      const buf1 = await readFile(full1).catch(() => null);
+      const buf4 = await readFile(full4).catch(() => null);
+      if (buf1 === null && buf4 === null) continue;
+      expect(buf1 && buf4 && buf1.equals(buf4), `byte mismatch for ${rel}`).toBe(true);
+    }
+
+    // Strict CSP check must still reject invalid inline scripts inside multi-worker batches.
+    const badRoot = await makeRoot();
+    for (let index = 0; index < 8; index += 1) {
+      const dir = path.join(badRoot, `p-${index}`);
+      await mkdir(dir, { recursive: true });
+      const html = index === 5
+        ? '<!doctype html><html><body><script type="module">alert(1)</script></body></html>'
+        : `<!doctype html><html><body><script>self.__next_f.push([${index}])</script></body></html>`;
+      await writeFile(path.join(dir, "index.html"), html, "utf8");
+    }
+    await expect(markExportScripts(badRoot, { workers: 4 })).rejects.toThrow("Unsupported inline script type: module");
+  });
+
   it("serves Mini App HTML with static Telegram CSP and writes v2 releaseSalt manifest", async () => {
     const root = await makeRoot();
     const app = path.join(root, "pharoswatchbot", "app");

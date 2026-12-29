@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -482,6 +482,41 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
     const result = spawnSync(program, args, { cwd: repoRoot, env: scrubPagesBuildEnvironment({ ...env, ...overrides }), stdio: "inherit" });
     if (result.error || result.status !== 0) throw new Error(`pages-artifact-stage-failed: ${stage} (${result.error?.message ?? `exit ${result.status}, signal ${result.signal ?? "none"}`})`);
   };
+  const commandAsync = (
+    stage: string,
+    program: string,
+    args: string[],
+    overrides: Partial<NodeJS.ProcessEnv> = {},
+  ): Promise<{
+    stage: string;
+    status: number | null;
+    signal: NodeJS.Signals | null;
+    error?: Error;
+    stdout: string;
+    stderr: string;
+    summaryPath?: string;
+  }> => {
+    console.log(`[pages-artifact] ${stage} (parallel): ${program} ${args.join(" ")}`);
+    const summaryPath = process.env.GITHUB_STEP_SUMMARY ? join(temporary, `step-summary-${stage}.md`) : undefined;
+    const childEnv = scrubPagesBuildEnvironment({
+      ...env,
+      ...overrides,
+      ...(summaryPath ? { GITHUB_STEP_SUMMARY: summaryPath } : {}),
+    });
+    return new Promise((resolveStage) => {
+      const child = spawn(program, args, { cwd: repoRoot, env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
+      let stdout = "";
+      let stderr = "";
+      child.stdout?.on("data", (chunk: Buffer | string) => { stdout += String(chunk); });
+      child.stderr?.on("data", (chunk: Buffer | string) => { stderr += String(chunk); });
+      child.once("error", (error) => {
+        resolveStage({ stage, status: null, signal: null, error, stdout, stderr, summaryPath });
+      });
+      child.once("close", (status, signal) => {
+        resolveStage({ stage, status, signal, stdout, stderr, summaryPath });
+      });
+    });
+  };
   const originals = RESTORED_PATHS.filter((path) => existsSync(join(repoRoot, path)));
   let inputsBackedUp = false;
   const localPublicOgDir = join(repoRoot, "public/og/v2");
@@ -583,15 +618,45 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
       PHAROS_NEXT_BUILD_CPUS: env.PHAROS_NEXT_BUILD_CPUS ?? "4",
     });
     command("postbuild", "npm", ["run", "postbuild"], { PHAROS_CRITICAL_CSS_SCOPE: criticalCssScope });
-    command("pages-release-artifact-gates", "npm", ["run", "check:pages-release"]);
     const candidateManifestPath = join(repoRoot, PAGES_DOM_MANIFEST_RELATIVE_PATH);
     rmSync(candidateManifestPath, { force: true });
-    command("offline-static-export-ui", "npm", [
-      "run", "smoke:static-export-ui", "--",
-      "--out-dir", "out",
-      "--data-status", result.dataStatus,
-      "--manifest-out", PAGES_DOM_MANIFEST_RELATIVE_PATH,
+    // Read-only release gates and offline UI smoke inspect the same frozen out/
+    // tree; run both concurrently, flush buffered logs/summaries in deterministic
+    // order, and fail closed if either fails.
+    const parallelStages = await Promise.all([
+      commandAsync("pages-release-artifact-gates", "npm", ["run", "check:pages-release"]),
+      commandAsync("offline-static-export-ui", "npm", [
+        "run", "smoke:static-export-ui", "--",
+        "--out-dir", "out",
+        "--data-status", result.dataStatus,
+        "--manifest-out", PAGES_DOM_MANIFEST_RELATIVE_PATH,
+      ]),
     ]);
+    const parallelFailures: string[] = [];
+    for (const stageResult of parallelStages) {
+      if (stageResult.stdout) {
+        process.stdout.write(
+          `[pages-artifact] --- ${stageResult.stage} stdout ---\n${stageResult.stdout}${stageResult.stdout.endsWith("\n") ? "" : "\n"}`,
+        );
+      }
+      if (stageResult.stderr) {
+        process.stderr.write(
+          `[pages-artifact] --- ${stageResult.stage} stderr ---\n${stageResult.stderr}${stageResult.stderr.endsWith("\n") ? "" : "\n"}`,
+        );
+      }
+      if (stageResult.summaryPath && existsSync(stageResult.summaryPath) && process.env.GITHUB_STEP_SUMMARY) {
+        const chunk = readFileSync(stageResult.summaryPath, "utf8");
+        if (chunk) appendFileSync(process.env.GITHUB_STEP_SUMMARY, chunk.endsWith("\n") ? chunk : `${chunk}\n`);
+      }
+      if (stageResult.error || stageResult.status !== 0) {
+        parallelFailures.push(
+          `pages-artifact-stage-failed: ${stageResult.stage} (${stageResult.error?.message ?? `exit ${stageResult.status}, signal ${stageResult.signal ?? "none"}`})`,
+        );
+      }
+    }
+    if (parallelFailures.length > 0) {
+      throw new Error(parallelFailures.join("; "));
+    }
     const visualQaMode: VisualQaMode = typeof visualQa === "string"
       ? visualQa
       : resolveVisualQaMode(process.env, visualQa === true);

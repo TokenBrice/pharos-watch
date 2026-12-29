@@ -147,6 +147,17 @@ describe("evergreen destination previews", () => {
     }
   });
 
+  it("keeps social-preview-worker.mjs catalog-free via social-preview-worker-runtime.ts", () => {
+    const workerSource = readFileSync(join(process.cwd(), "scripts/lib/social-preview-worker.mjs"), "utf8");
+    expect(workerSource).toContain("./social-preview-worker-runtime.ts");
+    expect(workerSource).not.toContain("social-preview-build");
+
+    const runtimeSource = readFileSync(join(process.cwd(), "scripts/lib/social-preview-worker-runtime.ts"), "utf8");
+    const imports = [...runtimeSource.matchAll(/(?:from|import\s*\()\s*["']([^"']+)["']/g)].map((match) => match[1]);
+    expect(imports.some((specifier) => specifier.includes("social-card-catalog"))).toBe(false);
+    expect(imports.some((specifier) => specifier.includes("route-capabilities"))).toBe(false);
+  });
+
   it("keeps WebP logos visible and matches worker_threads and validation-only mode", async () => {
     const card: SocialCardDossier = {
       template: "dossier", path: "/stablecoin/format-proof/", label: "Stablecoin dossier",

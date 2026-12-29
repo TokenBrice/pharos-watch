@@ -12,10 +12,13 @@ import {
   buildSafetyScoresPreviewExpectation,
   buildSeoPageRecord,
   collectSeoStaticCheckResult,
+  collectSeoStaticCheckResultParallel,
   findMarkdownTwinParityErrors,
   findPublishedArchiveContinuityErrors,
+  partitionFilesByByteSize,
   summarizeSitemapLastmodChurn,
 } from "../ci/check-seo-static.mjs";
+import { STRUCTURED_DATA_ROUTE_MATRIX } from "../lib/seo-static/structured-data.mjs";
 
 const roots: string[] = [];
 const BASELINE_HEADERS = `/*
@@ -481,13 +484,83 @@ describe("check-seo-static", () => {
     ]);
   });
 
-  it("asserts required structured-data fields for representative routes", async () => {
+  it("asserts required structured-data fields across ALL matching candidates and excludes /depeg/archive/ from depeg events", async () => {
     const root = await makeOutDir();
-    await writeBaselinePages(root, ["/api/"]);
+    const okEvent = [
+      { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: "https://pharos.watch/" }] },
+      { "@context": "https://schema.org", "@type": "NewsArticle", "@id": "https://pharos.watch/depeg/a-event/", headline: "A", dateModified: "2026-10-01", mainEntityOfPage: "https://pharos.watch/depeg/a-event/" },
+    ];
+    await writeBaselinePages(root, ["/api/", "/depeg/a-event/", "/depeg/z-broken/", "/depeg/archive/"]);
     await writePage(root, "/api/", { h1: "API Reference", extraHead: jsonLdScript({ "@context": "https://schema.org", "@type": "DataCatalog", name: "Pharos Public API Data Catalog", url: "https://pharos.watch/api/" }) });
-    await writeSitemap(root, ["/", "/stability-index/", "/api/"]);
-    const result = collectSeoStaticCheckResult({ outDir: root, structuredDataRouteMatrix: [{ label: "API page", route: "/api/", nodes: [{ type: "DataCatalog", requiredPaths: ["name", "url", "dataset.0.@id"] }] }] });
-    expect(result.errors).toEqual(expect.arrayContaining([expect.stringContaining("/api/: API page DataCatalog structured data missing dataset.0.@id")]));
+    await writePage(root, "/depeg/a-event/", { h1: "Event A", extraHead: jsonLdScript(okEvent) });
+    // Second matching candidate fails even though the first candidate passes.
+    await writePage(root, "/depeg/z-broken/", { h1: "Event Z", extraHead: jsonLdScript(okEvent[0]) });
+    // /depeg/archive/ is a hub page (no NewsArticle) and must NOT match the depeg event regex.
+    await writePage(root, "/depeg/archive/", { h1: "Depeg Archive", extraHead: jsonLdScript(okEvent[0]) });
+    await writeSitemap(root, ["/", "/stability-index/", "/api/", "/depeg/a-event/", "/depeg/z-broken/", "/depeg/archive/"]);
+
+    const depegExpectation = STRUCTURED_DATA_ROUTE_MATRIX.find((entry: { label: string }) => entry.label === "depeg event detail")!;
+    const result = collectSeoStaticCheckResult({
+      outDir: root,
+      structuredDataRouteMatrix: [
+        { label: "API page", route: "/api/", nodes: [{ type: "DataCatalog", requiredPaths: ["name", "url", "dataset.0.@id"] }] },
+        depegExpectation,
+      ],
+    });
+    expect(result.errors).toEqual(expect.arrayContaining([
+      expect.stringContaining("/api/: API page DataCatalog structured data missing dataset.0.@id"),
+      expect.stringContaining("/depeg/z-broken/: depeg event detail missing NewsArticle structured data"),
+    ]));
+    expect(result.errors.some((error: string) => error.includes("/depeg/archive/: depeg event detail"))).toBe(false);
+
+    // Ensure the five newly added route families are registered in STRUCTURED_DATA_ROUTE_MATRIX.
+    const labels = STRUCTURED_DATA_ROUTE_MATRIX.map((entry: { label: string }) => entry.label);
+    expect(labels).toEqual(expect.arrayContaining([
+      "blog post",
+      "static comparison",
+      "mechanism explainer",
+      "case study",
+      "FreezeWatch coin sub-hub",
+    ]));
+  });
+
+  it("byte-balances worker chunks and restores deterministic record order in parallel mode", async () => {
+    const root = await makeOutDir();
+    const routes = Array.from({ length: 24 }, (_, index) => `/page-${String(index).padStart(2, "0")}/`);
+    await writePage(root, "/", { h1: "Home", links: routes });
+    for (let index = 0; index < routes.length; index += 1) {
+      await writePage(root, routes[index]!, {
+        h1: `Page ${index}`,
+        mainText: `Body ${"w".repeat((index + 1) * 200)}`,
+      });
+    }
+    await writeSitemap(root, ["/", ...routes]);
+
+    const files = ["/", ...routes].map((route) => pagePath(root, route));
+    const chunks = partitionFilesByByteSize(files, 3);
+    expect(chunks).toHaveLength(3);
+    expect(chunks.flat().sort()).toEqual([...files].sort());
+
+    const sequential = collectSeoStaticCheckResult({
+      outDir: root,
+      enforceGooglePreviewDirectives: false,
+      enforceStaticPreviews: false,
+      enforceSnippetQuality: false,
+      enforceStructuredDataMatrix: false,
+      enforceMarkdownTwinParity: false,
+    });
+    vi.stubEnv("SEO_CHECK_WORKERS", "3");
+    const parallel = await collectSeoStaticCheckResultParallel({
+      outDir: root,
+      enforceGooglePreviewDirectives: false,
+      enforceStaticPreviews: false,
+      enforceSnippetQuality: false,
+      enforceStructuredDataMatrix: false,
+      enforceMarkdownTwinParity: false,
+    });
+    expect(parallel.errors).toEqual(sequential.errors);
+    expect(parallel.pageRecords.map((record: { route: string; h1Key: string }) => [record.route, record.h1Key]))
+      .toEqual(sequential.pageRecords.map((record: { route: string; h1Key: string }) => [record.route, record.h1Key]));
   });
 
   it("checks dossier reciprocity and withdrawn continuity", async () => {

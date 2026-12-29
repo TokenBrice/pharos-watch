@@ -11,6 +11,6 @@ if (!parentPort) {
 registerCommonJs();
 registerEsm();
 
-const { renderSocialPreviewWorkerBatch } = await import("./social-preview-build.ts");
+const { renderSocialPreviewWorkerBatch } = await import("./social-preview-worker-runtime.ts");
 const result = await renderSocialPreviewWorkerBatch(workerData);
 parentPort.postMessage(result);
