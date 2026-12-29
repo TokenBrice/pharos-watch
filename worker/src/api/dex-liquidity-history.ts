@@ -7,7 +7,7 @@ import { normalizeDexLiquidityEvidence, type DexLiquidityRow, type NormalizedDex
 import { parseDexHistoryRouteSummary } from "../lib/dex-history-routes";
 import { STABLECOIN_HISTORY_QUERY_CONTRACTS } from "@shared/lib/api-query-history";
 import { parseDexVolumeAvailabilityRecord, readStoredDexVolumeWindow } from "@shared/lib/dex-volume-availability";
-import { matchReviewedDexHistoryDisposition } from "@shared/data/dex-liquidity/reviewed-history-dispositions";
+import { matchReviewedDexHistoryDisposition } from "../data/dex-liquidity/reviewed-history-dispositions";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { unixNowSec } from "@shared/lib/time-constants";
 

@@ -1,3 +1,6 @@
+import { basename } from "node:path";
+import { REDEMPTION_BACKSTOP_CONFIG_MANIFEST } from "@shared/lib/redemption-backstop-configs/manifest";
+import { EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS, type ExecutableRedemptionObserverId } from "@shared/types/redemption";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
 import type { V9EvidenceGapQueueEntryV3 } from "@shared/types/safety-score-v9-evidence-queue";
 import type { StablecoinSourceEntry } from "./stablecoin-catalog-sources";
@@ -48,7 +51,7 @@ export interface WorkTypeDefinition {
   cautions: string[];
 }
 
-type Source = Pick<StablecoinSourceEntry, "file" | "sidecarFiles">;
+type Source = Pick<StablecoinSourceEntry, "file" | "sidecarFiles"> & Partial<Pick<StablecoinSourceEntry, "id">>;
 
 export interface WorkTypeDescriptor extends WorkTypeDefinition {
   ownerDomain: string;
@@ -124,6 +127,38 @@ const base = (source: Source) => source.file;
 const risk = (source: Source) => sidecarFor(source, "risk-review") ?? source.file;
 const reserve = (source: Source) => sidecarFor(source, "reserves") ?? source.file;
 const mint = (source: Source) => sidecarFor(source, "mint-authority") ?? source.file;
+const configById = new Map(REDEMPTION_BACKSTOP_CONFIG_MANIFEST.flatMap(({ entries, filePath }) =>
+  entries.map(({ id, sourceFilePath }) => [id, sourceFilePath ?? filePath] as const),
+));
+
+// The observer registry also covers reserve-backed routes without an explicit
+// observerId on their capacity model. Its IDs and module filenames differ.
+const observerModules = {
+  "ember-eearn-batched": "ember-eearn",
+  "noon-susn-withdrawal": "noon-susn",
+  "lido-earnusd-queue": "lido-earnusd",
+  "usdfr-par-controller": "forest-road-usdfr",
+  "apyusd-unlock-receipt": "apyusd-unlock-receipt",
+  "monetrix-funded-queue": "monetrix-funded-queue",
+  "saturn-v2-queue": "saturn-v2-queue",
+  "midas-mfone-instant": "midas-mfone-instant",
+  "onre-onyc-offer": "onre-onyc",
+  "hermetica-usdh-reserve": "hermetica-usdh",
+  "mai-base-psm-queue": "mai-psm-queue",
+  "aegis-syusd-instant": "aegis-syusd-instant",
+} satisfies Record<ExecutableRedemptionObserverId, string>;
+
+function redemptionTouchpoints(source: Source): string[] {
+  const id = source.id ?? basename(source.file, ".json");
+  const paths = [configById.get(id) ?? "shared/lib/redemption-backstop-configs/manifest.ts"];
+  for (const [key, module] of Object.entries(observerModules)) {
+    if (EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS[key as ExecutableRedemptionObserverId].coinId === id) {
+      paths.push(`worker/src/lib/redemption-backstop-capacity/observers/${module}-observer.ts`);
+    }
+  }
+  return paths;
+}
+
 const exitContext = (asset: V9AssetFactsV3) => ({
   exitStatus: asset.exitStatus,
   routes: asset.exitRoutes.map(routeSummary),
@@ -306,10 +341,10 @@ export const V9_MISSING_DATA_WORK_TYPES: Readonly<Record<WorkType, WorkTypeDescr
     defaultResolutionMode: "agent-curation",
     ...workReasons({ EXIT: ["unresolved-exit-output"] }),
     context: exitContext,
-    touchpoints: (_source, context) =>
+    touchpoints: (source, context) =>
       typeof context === "object" && context !== null && "lane" in context && context.lane === "dex"
         ? ["worker/src/lib/safety-score-v9/extension.ts"]
-        : ["shared/lib/redemption-backstop-configs/"],
+        : redemptionTouchpoints(source),
   },
   EXIT_RUNTIME_ROUTE: {
     title: "Runtime exit route evidence", stream: "EXIT",
@@ -329,7 +364,12 @@ export const V9_MISSING_DATA_WORK_TYPES: Readonly<Record<WorkType, WorkTypeDescr
       "non-curation": ["correlated-exit-routes", "no-viable-exit-path"],
     }),
     context: exitContext,
-    touchpoints: () => ["worker/src/cron/dex-liquidity/", "worker/src/cron/sync-redemption-backstops.ts", "worker/src/lib/safety-score-v9/extension.ts"],
+    touchpoints: (source) => [
+      ...redemptionTouchpoints(source),
+      "worker/src/cron/dex-liquidity/",
+      "worker/src/cron/sync-redemption-backstops.ts",
+      "worker/src/lib/safety-score-v9/extension.ts",
+    ],
   },
   EXIT_SETTLEMENT_BOUND: {
     title: "Exit route settlement-bound proof", stream: "EXIT",
@@ -341,7 +381,7 @@ export const V9_MISSING_DATA_WORK_TYPES: Readonly<Record<WorkType, WorkTypeDescr
     defaultResolutionMode: "agent-curation",
     ...workReasons({ EXIT: ["unproven-settlement-bound"] }),
     context: exitContext,
-    touchpoints: () => ["shared/lib/redemption-backstop-configs/"],
+    touchpoints: redemptionTouchpoints,
   },
   IMPLEMENTATION_DATE: {
     title: "Current mechanism implementation date", stream: "EVID",

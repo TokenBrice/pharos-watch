@@ -1,6 +1,8 @@
 ---
 name: safety-score-curation
-description: Curate, renew and equivalence-test active Safety Score evidence and inputs. Use for weekly sweeps, renewals, overlays, archetype reviews or score-affecting edits. Not for reserve slices or copy edits.
+description: Curate Safety Score evidence. Use for sweeps, renewals, overlays or score changes. Not for reserves or copy.
+metadata:
+  paths: "shared/data/safety-score-v9/**/*.json"
 ---
 
 # Safety Score Curation
@@ -11,13 +13,7 @@ Use for active-model curation, evidence renewals and score-affecting refreshes. 
 
 Not for reserve composition research ([reserve-research](../reserve-research/SKILL.md)), operational Worker review registries ([review-registry-renewal](../review-registry-renewal/SKILL.md)), mint-authority profiles ([mint-authority-research](../mint-authority-research/SKILL.md)), or copy-only edits.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** sweeps, renews within cap and runs equivalence tests.
-- **Cross-model review:** scorer, overlay-schema and archetype-mechanics changes.
-- **Operator:** every grade or score move, new overlay or rating-changing archetype review and waiver, with `npm run curation:impact` grades before and after.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Renew within cap and run equivalence. Cross-model review covers scorer, overlay schema and archetype mechanics. Show `npm run curation:impact` grades before and after for Operator approval of every score or grade move, new overlay, rating-changing archetype review and waiver.
 
 ## Classify The Operation
 
@@ -32,6 +28,7 @@ Select evidence curation, weekly expiry sweep, pre-boundary renewal, archetype c
 
 ## Branch Reads And Actions
 
+- **Shard edits:** preview ordered rows or retirement with [v9:evidence](../../../docs/scripts.md#curation-audits). Edit per-asset shards in `incident-reviews/`, `mechanism-review-overlays/` and `evidence-gap-classifications/` under `shared/data/safety-score-v9/`. Never edit generated aggregates.
 - **Curation/expiry:** read sweep [capture](../../../docs/process/safety-score-curation-expiry-sweep.md#1-capture-the-current-production-input) and [typed missing-data registry](../../../docs/process/safety-score-curation-expiry-sweep.md#4a-generate-and-drain-the-typed-missing-data-registry). Generate/drain `safety-score-v9:missing-data-registry` and `safety-score-v9:curation-worklist` with the linked capture/output arguments, claim-group decisions, current primary evidence, and named promote/reject/defer triggers. `safety-score-v9:expiry-queue` is preventive, not a complete missing-evidence inventory. Worklist rows name a recommended skill; reserve-composition rows go to [reserve-research](../reserve-research/SKILL.md). For the **weekly sweep**, also read [weekly close](../../../docs/process/safety-score-curation-expiry-sweep.md#6-close-the-weekly-sweep), run `safety-score-v9:live-withheld -- --replay <same-replay> --output <path>`, and drain DEP/RESV, pre-expiry and counterfactual lanes; the other queues omit live-to-fallback grade drops.
 - **Renewal and ledger sentinels:** read [renew before the boundary](../../../docs/process/safety-score-curation-expiry-sweep.md#4b-renew-before-the-boundary-then-check-and-book-the-ledger-sentinels) and [renewals and curated families](references/renewals-and-families.md). A renewal re-verifies from current primary sources and writes its own `reviewedAt`; missing issuer evidence lapses fail-closed and is listed with its date or event trigger.
 - **Archetype classification:** read [mechanism archetype](../../../docs/process/adding-a-stablecoin.md#hero-verdict-mechanism-archetype-and-attestor-tier-surfacing), [native-family admission](../../../docs/process/mechanism-overlay-evidence-standard.md#native-family-admission-and-grading) and [listing classes](../../../docs/listing-policy.md#listing-classes). Author `mechanismArchetype` with a resolved, sourced `mechanismArchetypeReview` in the base coin file. Resolving an unresolved review ends the `review-hold` listing class, so the same change needs an authored class in `shared/data/stablecoins/listing-decisions.json`.
@@ -49,7 +46,7 @@ The assigned verifier runs applicable checks after writers finish; report unrun 
 
 - Score-affecting work: `npm run safety-score-v9:replay`, `npm run safety-score-v9:diff`, `npm run safety-score-v9:movers`, with branch-owned capture/output arguments.
 - Curation/sweep: the missing-data/worklist commands above; preventive expiry and weekly live-withheld only when applicable.
-- Evaluation inputs: `npm run generate:safety-score-v9-evaluation-build`, then `npm run check:generated-artifacts -- --only=safety-score-v9-evaluation-build`. That artifact hashes other generated inputs: after editing incident reviews, the emitter inventory or coin sidecars, run `npm run bootstrap:generated` first.
+- Evaluation inputs: `npm run generate:safety-score-v9-evaluation-build`, then `npm run check:generated-artifacts -- --only=safety-score-v9-evaluation-build`. The generator includes prerequisites. An applied `v9:evidence --rebuild` already runs it.
 - Incident reviews or `shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json` changed: `npm run check:incident-review-keys`.
 - Renewal: the sentinel check and `npm run safety-score-v9:expiry-queue` views in the [companion](references/renewals-and-families.md).
 - Replay/overlays: `npx vitest run worker/scripts/__tests__/replay-safety-score-v9.test.ts worker/scripts/__tests__/diff-safety-score-v9-replays.test.ts shared/types/__tests__/safety-score-v9-overlays.test.ts`.

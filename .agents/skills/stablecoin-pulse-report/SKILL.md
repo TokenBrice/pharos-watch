@@ -1,54 +1,26 @@
 ---
 name: stablecoin-pulse-report
-description: Produce the monthly 2-page Stablecoin Pulse PDF for a named recipient from Pharos API data plus web and X research. Use at month end. Not for the daily digest or Telegram pulse.
+description: Build a monthly Stablecoin Pulse PDF. Use for month-end partner reports. Not for daily or Telegram digests.
+metadata:
+  paths: "scripts/maintenance/pulse-report/*.mjs"
 ---
-
-Run `npm run editorial:prompt -- --register weekly` for the Weekly synthesis register, applied to a month.
 
 # Stablecoin Pulse Report
 
-A concise, actionable monthly read of the stablecoin market: page 1 is the pulse (KPIs, TL;DR, top movers with their causes, launches, depegs and incidents, market-wide signals, what to watch); page 2 is the evidence annex with linked sources. The value is the **why**: "PYUSD +25%" is noise; "PYUSD +25%, half of it from its Aave/Arc integration" is the product.
-
-Read [editorial-rules.md](references/editorial-rules.md) before writing copy, [research-briefs.md](references/research-briefs.md) before dispatching research, and [layout.md](references/layout.md) before building.
+Explain monthly moves and their causes on page one, with linked evidence on page two. Run `npm run editorial:prompt -- --register weekly` and apply the weekly synthesis register to the month.
 
 ## Inputs
 
-- Window end: the fetch time (UTC), with a rolling 30-day window matching Pharos `circulatingPrevMonth`. The fetcher has no historical-end option; run it on the last days of the month or the 1st of the next, and use `window` in `<dir>/data/market.json` for the actual dates.
-- Month label (e.g. `October 2026`) and the recipient name, supplied by the user for each run and passed to the builder as `--partner`. There is no default. The repository is public: the name stays in ignored scratch and never enters a tracked file, commit, issue or PR.
-- Work directory `<dir>`: `agents/<YYYY-MM-DD>-pulse-report/` (ignored scratch). Prior months live in sibling `agents/*-pulse-report/` directories; reuse the previous `content.json` as the structural starting point, never its facts.
-
-Prerequisites: `PHAROS_API_KEY` in the process environment or root `.env.local` (environment wins; report the name only if missing); Playwright Chromium or Google Chrome; Poppler (`pdfinfo`, `pdftoppm`) optional. X research needs live X search (see research-briefs.md).
+Get a month and named recipient for `--partner` each run. Keep their name exclusively in ignored scratch `<dir>` = `agents/<YYYY-MM-DD>-pulse-report/`. Reuse prior `content.json` structure only. Use supported Node, installed dependencies including tsx, Chromium or Chrome and optionally Poppler. Require `PHAROS_API_KEY` from environment then root `.env.local`. Report only its name if absent.
 
 ## Workflow
 
-### 1. Pull data
-
-Use the supported repository Node runtime (`>=24.16 <27`) with workspace dependencies installed, including `tsx`; the fetcher imports canonical shared TypeScript supply helpers. The npm shortcut is `npm run pulse:fetch -- --out <dir>`.
-
-```bash
-node --import tsx scripts/maintenance/pulse-report/fetch-pulse-data.mjs --out agents/<YYYY-MM-DD>-pulse-report
-```
-
-Read `<dir>/data/brief.md` and verify [headline and chart coverage](references/editorial-rules.md#data-authority) against the raw digest archive before using the figures. Before any research, list the candidate stories: the top gainers and losers by USD, material percentage movers, chain shifts, flagged single mints or burns (`large-mints.json`), unit-versus-price splits (`unit-moves.json`), and depegs. Resolve identity collisions and check each candidate against [Data Traps](references/editorial-rules.md#data-traps) before dispatching research.
-
-### 2. Research in one parallel batch
-
-Split the candidate stories into the five clusters in research-briefs.md. When delegation is available, dispatch one web researcher and one X scout per cluster together in a single batch (ten agents), all reading `<dir>/data/brief.md`. For pay-per-post X search tools, tell the user the expected billed call count and get a go-ahead before dispatching scouts (otherwise run web-only); when X search is bundled with an authorized model, still keep scouts to the focused call cap. Preflight X search with a control query first; if unavailable, run web-only and state "X unavailable" in the handoff. Without delegation, perform the research and skeptical review sequentially and disclose that review was not independent. Save every result verbatim to `research/<Agent>.md` (or named sequential-pass notes).
-
-### 3. Write `content.json` and dry-run fit
-
-The orchestrator writes the copy; do not delegate synthesis. Follow the schema and character budgets in layout.md and the evidence ladder in editorial-rules.md. Every number must trace to `data/` or a cited source; every causal claim must match its evidence strength. Run a dry-run [layout build](references/layout.md#build) once `content.json` is drafted so page fit, editorial-style preflight, and URL provenance advisories are resolved before fact-checking.
-
-### 4. Fact-check
-
-Dispatch one independent read-only reviewer when available (prompt in research-briefs.md) over the fit-checked `content.json`, `data/`, and `research/`; otherwise use the disclosed sequential review. Apply every accepted fix yourself; re-verify disputed numbers against `data/` rather than choosing between agents.
-
-### 5. Build and inspect
-
-Run the [layout build command](references/layout.md#build) from the repository root after applying any fact-check edits.
-
-The build fails on hard editorial policy (`weekly` register) violations, layout overflow (printing per-section and per-block height diagnostics), or a page count other than two, and logs style, mechanical, and URL-provenance advisories into `out/build-info.json`. After balancing annex columns, the builder renumbers annex badges row-major so visual order stays sequential. Check stdout for the PNG path: `pdftoppm` output is the rasterized PDF, while the fallback Playwright screenshots are HTML previews and do not prove the PDF. Open `out/page-1.png` and `out/page-2.png` and inspect them visually: no clipping, collisions, split `−$` amounts, or orphaned heading words. Fix fit by trimming copy, never by shrinking type below the documented minimum.
+1. Run `npm run pulse:fetch -- --out <dir>` at month end or next month's first day. Use the actual rolling 30 UTC days from `<dir>/data/market.json` (`circulatingPrevMonth`, no historical end). Verify [headline and chart coverage](references/editorial-rules.md#data-authority) against raw digests. From `<dir>/data/brief.md`, list USD and percentage movers, chain shifts, large mints/burns, unit versus price changes and depegs. Resolve identities and [data traps](references/editorial-rules.md#data-traps) first.
+2. Follow [research briefs](references/research-briefs.md). Preflight X with a control and cap calls. Get approval for estimated paid calls before dispatch. If unavailable, use web only and report “X unavailable”. Dispatch one web researcher and one X scout per cluster together across five clusters. Save results verbatim in `research/<Agent>.md`. Without delegation, research and review sequentially, keeping named notes and disclosing lack of independence.
+3. Write `content.json` yourself using [editorial rules](references/editorial-rules.md) and [layout](references/layout.md). Trace every number to data or cited sources and match causal language to evidence. Dry-run the [build](references/layout.md#build). Resolve fit, style and provenance before review.
+4. Dispatch the independent read-only fact-checker over copy, data and research when available. Apply accepted fixes yourself. Recheck disputed numbers against data.
+5. Rebuild from root. Require two pages and clean editorial and layout checks. Review `out/build-info.json` and inspect both `out/page-1.png` and `out/page-2.png` for clipping, collisions, split amounts and orphaned headings. Check stdout. Only pdftoppm renders prove PDF fit. Playwright previews show HTML. Trim copy, never shrink below minimum type.
 
 ## Completion Report
 
-Report the PDF path, the three to five headline findings, drivers that remain unexplained ("no source names…"), data caveats that shaped the copy, the fact-check verdict and fixes applied, X search spend if known, and which agents or models ran. Do not commit or publish the report unless asked; it lives in ignored scratch.
+Give PDF path, 3–5 findings, unexplained drivers, caveats, verdict and fixes, X spend if known and participating agents/models. Keep scratch private. Never commit or publish unless asked.

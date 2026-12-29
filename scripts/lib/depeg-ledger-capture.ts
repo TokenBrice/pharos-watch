@@ -27,23 +27,38 @@ export function serializeDepegJsonArray(items: readonly unknown[]): string {
 }
 
 export function depegLedgerCaptureId(dataDir: string): string {
-  const hash = createHash("sha256");
-  for (const name of readdirSync(dataDir).filter((name) => /^\d{4}\.json$/.test(name)).sort()) {
-    hash.update(name);
-    hash.update("\0");
-    hash.update(readFileSync(join(dataDir, name)));
-    hash.update("\0");
-  }
-  return `sha256:${hash.digest("hex")}`;
+  return readVerifiedDepegShardBytes(dataDir).captureId;
 }
 
-export function readDepegLedgerCapture(dataDir: string): DepegLedgerCapture {
+function readVerifiedDepegShardBytes(dataDir: string): { captureId: string; shardBytes: Map<string, Buffer> } {
+  const hash = createHash("sha256");
+  const shardBytes = new Map<string, Buffer>();
+  for (const name of readdirSync(dataDir).filter((name) => /^\d{4}\.json$/.test(name)).sort()) {
+    const bytes = readFileSync(join(dataDir, name));
+    shardBytes.set(name, bytes);
+    hash.update(name);
+    hash.update("\0");
+    hash.update(bytes);
+    hash.update("\0");
+  }
+  return { captureId: `sha256:${hash.digest("hex")}`, shardBytes };
+}
+
+export function readDepegLedgerCaptureWithShards(dataDir: string): {
+  capture: DepegLedgerCapture;
+  shardBytes: Map<string, Buffer>;
+} {
   const capture = DepegLedgerCaptureSchema.parse(JSON.parse(readFileSync(join(dataDir, DEPEG_LEDGER_CAPTURE_RELATIVE_PATH), "utf8")));
-  if (capture.captureId !== depegLedgerCaptureId(dataDir)) {
+  const { captureId, shardBytes } = readVerifiedDepegShardBytes(dataDir);
+  if (capture.captureId !== captureId) {
     throw new Error("Depeg event shards do not match their capture identity; sync the full ledger before generating datasets");
   }
   if (capture.observationStartedAtISO > capture.observedAtISO) {
     throw new Error("Depeg ledger capture observation interval is reversed");
   }
-  return capture;
+  return { capture, shardBytes };
+}
+
+export function readDepegLedgerCapture(dataDir: string): DepegLedgerCapture {
+  return readDepegLedgerCaptureWithShards(dataDir).capture;
 }

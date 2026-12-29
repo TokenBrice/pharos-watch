@@ -1,6 +1,8 @@
 ---
 name: mint-authority-research
-description: Research and author Mint Authority profiles and coupled Bridge Risk controls from primary sources and pinned reads. Use for additions, promotions, or re-reviews. Not for blacklist or oracle reviews.
+description: Research mint and bridge controls. Use for additions, promotions or reviews. Not for blacklist or oracle risk.
+metadata:
+  paths: "shared/data/stablecoins/domains/mint-authority/*.json, shared/data/stablecoins/domains/risk-review/*.json"
 ---
 
 Sidecar prose follows only the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); do not read the whole style guide.
@@ -18,13 +20,7 @@ Not for:
 - Incident reviews, gap classifications, replay and manifest work: [safety-score-curation](../safety-score-curation/SKILL.md).
 - Scoring, posture derivation or display changes: methodology work under [Mint authority entry](../../../docs/mint-authority-scoring.md#mint-authority-entry).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** researches with pinned reads and authors the profile and coupled Bridge Risk controls inside the approved scope.
-- **Cross-model review:** scorer, schema and reader changes.
-- **Operator:** approves score-affecting profile or control changes, with grades before and after.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Use pinned reads and stay in scope. Show grades before and after for Operator approval of score-affecting profiles and controls. Cross-model review covers scorer, schemas and readers.
 
 ## Classify The Operation
 
@@ -51,7 +47,7 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Intentional gap:** leave the profile absent or the question open, and state the unanswered control, path or member in the report.
 - **Standalone edit:** the author owns the single generation and check pass in [Phase 7](../../../docs/process/adding-a-stablecoin.md#phase-7---validate) after all coupled edits land.
 
-Before integration, run `npm run validate:sidecar-candidate -- --domain mint-authority --file <candidate.json>` on the complete proposed sidecar. Resolve field errors and verify evidence separately.
+Before integration, run `npm run validate:sidecar-candidate -- --domain mint-authority --file <candidate.json>` on the complete proposed sidecar. Add `--merged` once the base coin and sibling domains exist. Resolve field errors and verify evidence separately.
 
 ## Checks Owned By The Verifier
 

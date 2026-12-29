@@ -1,7 +1,7 @@
 // Explicit membership keeps a new npm script from silently inheriting read-only
 // status. Effect and network describe capabilities. Mode describes the default.
 const groups = [
-  ["local-write", "none", "check", "routing-index", "agent:scripts"],
+  ["read-only", "none", "check", "routing-index", "agent:scripts agent:query"],
   ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews register:telegram"],
   ["remote-write", "remote", "check", "daily-social-posters", "publish:daily-social"],
   ["local-write", "remote", "dry-run", "verified-worktree-bootstrap", "agent:worktree"],
@@ -79,7 +79,32 @@ const groups = [
     check:calendar-horizon check:html-fixture-age check:html-fixture-metadata check:runtime-reachability`],
 ];
 
+// Key capabilities by basename. Membership and review deadlines stay with
+// MANUAL_OPERATOR_SCRIPTS, so new runbook tools need an explicit classification.
+const manualGroups = [
+  ["local-write", "none", "check", "audit-dex-pricing-source-gaps refresh-independent-assurance-reports"],
+  ["local-write", "none", "write", "qualify-worker-memory benchmark-worker-compatibility-date"],
+  ["local-write", "remote", "write", "measure-protocol-api-mechanism-metrics audit-mint-burn-conservation-admission safety-score-movement-ledger"],
+  ["local-write", "remote", "check", "export-safety-score-capture-archive"],
+  ["read-only", "none", "check", "report-live-reserve-config-changes"],
+  ["read-only", "remote", "check", "check-safety-score-attribution-evidence worker-status-profile"],
+  ["remote-write", "remote", "dry-run", `
+    offload-public-snapshots rebuild-blacklist-current-balances reconcile-blacklist-current-balances-from-kyc-rip
+    reconcile-blacklist-events-from-kyc-rip record-depeg-input-corruption replay-blacklist-config-history yield-history-cleanup`],
+];
+
 const credentials = [
+  ["export-safety-score-capture-archive measure-protocol-api-mechanism-metrics", "CLOUDFLARE_ACCOUNT_ID R2_MEASUREMENTS_ACCESS_KEY_ID R2_MEASUREMENTS_SECRET_ACCESS_KEY"],
+  [`safety-score-movement-ledger export-safety-score-capture-archive offload-public-snapshots
+    rebuild-blacklist-current-balances reconcile-blacklist-current-balances-from-kyc-rip reconcile-blacklist-events-from-kyc-rip
+    record-depeg-input-corruption replay-blacklist-config-history yield-history-cleanup`, "Wrangler"],
+  ["offload-public-snapshots", "CLOUDFLARE_ACCOUNT_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_ACCESS_KEY_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_SECRET_ACCESS_KEY"],
+  ["worker-status-profile", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID CLOUDFLARE_API_TOKEN"],
+  ["audit-mint-burn-conservation-admission check-safety-score-attribution-evidence", "ALCHEMY_API_KEY DWELLIR_API_KEY"],
+  ["check-safety-score-attribution-evidence", "DRPC_API_KEY"],
+  ["rebuild-blacklist-current-balances", "ETHERSCAN_API_KEY ETHERSCAN_V2_API_KEY TRONGRID_API_KEY DRPC_API_KEY ALCHEMY_API_KEY"],
+  ["reconcile-blacklist-events-from-kyc-rip", "ETHEREUM_RPC_URL"],
+  ["replay-blacklist-config-history", "BLACKLIST_REPLAY_RPC_URL"],
   ["register:telegram", "TELEGRAM_BOT_TOKEN TELEGRAM_WEBHOOK_SECRET"],
   ["ci:census ci:failures", "GH_TOKEN"],
   ["dev dev:proxy serve:static-export start", "SITE_API_SHARED_SECRET"],
@@ -104,7 +129,8 @@ const credentials = [
 ];
 
 const supports = [
-  ["agent:scripts", "--json --filter --effect --write-doc --check-doc"],
+  ["agent:scripts", "--json --filter --effect --domain --credential --manual --all"],
+  ["agent:query", "coin doc methodology depeg adapter --section --expand-proofs --diff --toc --version --coin --event --from --to --limit --json"],
   ["check:generated-artifacts generated:write bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker generated:compile-input generated:post-refresh prebuild generate:safety-score-v9-evaluation-build", "--json --dry-run --only --phase --build-lifecycle --continue-on-error"],
   ["check:generated-artifacts generated:write", "--changed --staged --base --fix"],
   ["check:generated-artifacts", "--integrity-only --require-fresh"],
@@ -117,8 +143,10 @@ const supports = [
   ["agent:worktree", "--apply"],
   ["agent:doctor v9:evidence check:safety-score-v9-data check:entity-registry ops:d1 check:cron-liveness check:remote-d1-schema check:design-docs check:review-registry-wiring digest:curation safety-score-v9:curation-worklist editorial:prompt editorial:scan gate:runtime check:addition funding:reconcile refresh:bridge-outsider-reach changelog:collect ops:due-sweep scaffold:pre-launch-stub validate:sidecar-candidate verify:coin-live", "--json"],
   ["check:d1-write-fencing", "--rule --json"],
-  ["v9:evidence", "--dry-run --apply"],
-  ["ops:d1 check:remote-d1-schema digest:curation refresh:bridge-outsider-reach", "--dry-run --execute"],
+  ["v9:evidence", "--collection --input --batch --retire --dry-run --apply --rebuild show"],
+  ["validate:sidecar-candidate", "--domain --file --merged"],
+  ["digest:curation", "--execute"],
+  ["ops:d1 check:remote-d1-schema refresh:bridge-outsider-reach", "--dry-run --execute"],
   ["funding:reconcile", "--execute"],
   ["scaffold:pre-launch-stub", "--write"],
   ["freeze-stablecoin ops:d1-insights ops:night-watch-worker", "--dry-run"],
@@ -135,11 +163,44 @@ function optionsFor(name, rules) {
   return rules.flatMap(([names, options]) => names.split(/\s+/).includes(name) ? options.split(" ") : []);
 }
 
+const aliases = [
+  ["v9:evidence", "upsert retire renew review evidence gap classification incident overlay"],
+  ["validate:sidecar-candidate", "reserves compliance mint-authority risk-review"],
+  ["digest:curation", "weekly expiry renewal"],
+  ["agent:scripts", "discovery find command credential"],
+  ["agent:query", "coin context evidence doc toc methodology depeg adapter show"],
+  ["ops:d1", "database sql query"],
+  ["gate:runtime", "price supply market-cap"],
+  ["agent:route", "ownership checks tests"],
+];
+
+function discovery(name, docAnchor) {
+  const [prefix, topic] = name.split(/:(.+)/);
+  const familyFirst = ["agent", "ops", "safety-score-v9", "report-cards", "pulse", "funding", "v9", "ci", "editorial"].includes(prefix);
+  const action = familyFirst ? topic : prefix.split("-")[0];
+  const domain = familyFirst ? prefix : topic ?? name.slice(name.indexOf("-") + 1);
+  const words = [name, docAnchor, ...optionsFor(name, aliases)].join(" ");
+  const tags = new Set(words.split(/[:\s]+/));
+  if (/safety-score|v9|report-cards/.test(words)) tags.add("v9").add("safety-score");
+  if (/d1|database/.test(words)) tags.add("d1");
+  return { action, domain, aliases: [...tags] };
+}
+
+export function manualScriptMetadata(path) {
+  const name = path.split("/").at(-1).replace(/\.m?ts$|\.mjs$/, "");
+  const group = manualGroups.find(([, , , names]) => names.split(/\s+/).includes(name));
+  if (!group) throw new Error(`Missing manual script capabilities: ${path}`);
+  const [effect, network, defaultMode] = group;
+  const docAnchor = "one-time-and-operator-tools";
+  return { effect, network, defaultMode, docAnchor, ...discovery(name, docAnchor),
+    credentials: optionsFor(name, credentials), supports: [] };
+}
+
 export function scriptCatalogManifest() {
   const catalog = Object.create(null);
   function add(name, effect, network, defaultMode, docAnchor) {
     if (catalog[name]) throw new Error(`Duplicate script catalog entry: ${name}`);
-    catalog[name] = { effect, network, defaultMode, docAnchor,
+    catalog[name] = { effect, network, defaultMode, docAnchor, ...discovery(name, docAnchor),
       credentials: optionsFor(name, credentials), supports: optionsFor(name, supports) };
   }
   for (const [effect, network, mode, anchor, names] of groups) {

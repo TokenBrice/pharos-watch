@@ -1,6 +1,8 @@
 ---
 name: write-ai-summaries
-description: Write or refresh Pharos-sourced stablecoin detail summaries and drain the AI-summary candidate queue. Use for additions or post-scoring refreshes. Not for frozen coins, changelogs, or annotations.
+description: Draft coin summaries. Use for additions, scoring refreshes or the AI queue. Not for frozen coins or annotations.
+metadata:
+  paths: "data/ai-summaries.json"
 ---
 
 The `coin-summary` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) owns voice, title style, length and closing structure; also apply [Banned constructions](../../../docs/editorial-style.md#banned-constructions), [Punctuation and labels](../../../docs/editorial-style.md#punctuation-and-labels) and [Claim safety](../../../docs/editorial-style.md#claim-safety). Read only those sections. Follow [Adding a Stablecoin §6b](../../../docs/process/adding-a-stablecoin.md#6b-editorial-summary) for addition-time coverage.
@@ -11,13 +13,7 @@ Write `StablecoinAiSummary` entries in `data/ai-summaries.json`; `shared/types/e
 
 Never write or regenerate the summary of a frozen coin ([Leave the AI summary alone](../../../docs/freezing-stablecoins.md#5b-leave-the-ai-summary-alone)). Refresh a pre-launch summary only on a material change. Not for changelog entries or chart annotations.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** drafts and refreshes summaries with actual authorship fields.
-- **Cross-model review:** claim-token and scanner changes.
-- **Operator:** summaries are public copy: a named reviewer approves the exact text before `reviewedBy` and `reviewedAt` are set.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Use actual authorship. A named reviewer must approve exact public text before setting `reviewedBy` and `reviewedAt`. Cross-model review covers claim tokens and scanner changes.
 
 ## Editorial Contract
 

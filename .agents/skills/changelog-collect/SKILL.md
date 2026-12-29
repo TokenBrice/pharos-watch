@@ -1,6 +1,8 @@
 ---
 name: changelog-collect
-description: Generate the weekly changelog entry from git history and stop for review unless a commit was requested. Use for the weekly /changelog update. Not for methodology changelogs or releases.
+description: Draft the weekly changelog. Use for /changelog from Git history. Not for methodology or releases.
+metadata:
+  paths: "src/data/changelogs/*.json"
 ---
 
 The `release-note` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and [Banned constructions](../../../docs/editorial-style.md#banned-constructions) govern prose; read only those sections. Read [Blog Publishing §Changelog](../../../docs/process/blog-publishing.md#changelog) for where the entry lands and [changelog guide](references/changelog-guide.md) for the editorial models.
@@ -13,13 +15,7 @@ Accept an optional ISO `week` (any date inside the target week) and `--commit` o
 
 Before writing a new week, re-collect the previous entry's week. If its filtered count or newest-20 manifest changed (commits landed after it was written), refresh that entry first: `stats.totalCommits`, `commits[]`, and the summary when a missed commit changes the story.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** collects, curates and drafts the weekly entry; commits only when `--commit` was authorized.
-- **Cross-model review:** noise-filter or registry-generator changes.
-- **Operator:** approves the entry's public wording; publication follows the release runner.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Commit only with explicit `--commit` authorization. The Operator approves wording before release-runner publication. Cross-model review covers noise filters and registry generation.
 
 ## Collect And Curate
 

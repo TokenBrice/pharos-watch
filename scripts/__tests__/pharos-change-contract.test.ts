@@ -439,3 +439,106 @@ describe("repo hook config", () => {
     expect(config.hooks.PostToolBatch).toBeUndefined();
   });
 });
+
+describe("compact agent:route, --symbol, --blast-radius, --why, --test, runbooks & skills", () => {
+  it("emits compact ≤2 KB default output with V9 digest status and expands on --with-checks", async () => {
+    const rotating = await runContractCli(["--file", "shared/lib/supply.ts"]);
+    expect(rotating.status).toBe(0);
+    expect(Buffer.byteLength(rotating.stdout, "utf8")).toBeLessThanOrEqual(2048);
+    expect(rotating.stdout.split("\n")[1]).toContain("V9 digest: rotates");
+    expect(rotating.stdout).toContain("Run: npm run check:focused -- --file 'shared/lib/supply.ts'");
+
+    // Catalog decoders and upstream entity inputs must also report V9 digest rotation; non-data tooling stays neutral
+    for (const v9Path of [
+      "shared/types/worker-catalog.ts",
+      "worker/src/lib/full-stablecoin-catalog.ts",
+      "shared/data/entities/entities.json",
+    ]) {
+      const res = await runContractCli(["--file", v9Path, "--json"]);
+      expect(res.status).toBe(0);
+      expect(JSON.parse(res.stdout).v9Digest.status).toBe("rotates");
+    }
+    for (const neutralPath of ["package.json", "scripts/lib/cli-args.mjs"]) {
+      const res = await runContractCli(["--file", neutralPath, "--json"]);
+      expect(res.status).toBe(0);
+      expect(JSON.parse(res.stdout).v9Digest.status).toBe("neutral");
+    }
+
+    const neutral = await runContractCli(["--file", "docs/testing.md"]);
+    expect(neutral.status).toBe(0);
+    expect(neutral.stdout).toContain("V9 digest: neutral");
+
+    const expanded = await runContractCli(["--file", "shared/lib/supply.ts", "--with-checks", "--blast-radius", "--json"]);
+    expect(expanded.status).toBe(0);
+    const expandedJson = JSON.parse(expanded.stdout) as { checks: string[]; blastRadius: { suiteCount: number; sampleSuites: string[] } };
+    expect(expandedJson.checks.length).toBeGreaterThan(0);
+    expect(expandedJson.blastRadius.suiteCount).toBeGreaterThan(0);
+    expect(expandedJson.blastRadius.sampleSuites.length).toBeGreaterThan(0);
+  });
+
+  it("supports --symbol AST lookup across shared/, --blast-radius, --why, and --test provenance", async () => {
+    const sym = await runContractCli(["--symbol", "getCirculatingRawOrNull", "--json"]);
+    expect(sym.status).toBe(0);
+    const symJson = JSON.parse(sym.stdout) as {
+      changedFiles: string[];
+      symbolMatches: Array<{ file: string; kind: string; name: string }>;
+      v9Digest: { status: string };
+    };
+    expect(symJson.changedFiles).toContain("shared/lib/supply.ts");
+    expect(symJson.symbolMatches).toContainEqual(expect.objectContaining({
+      file: "shared/lib/supply.ts",
+      name: "getCirculatingRawOrNull",
+    }));
+    expect(symJson.v9Digest.status).toBe("rotates");
+
+    const whyBr = await runContractCli(["--file", "shared/lib/supply.ts", "--blast-radius", "--why", "--json"]);
+    expect(whyBr.status).toBe(0);
+    const whyJson = JSON.parse(whyBr.stdout) as {
+      blastRadius: { suiteCount: number };
+      why: Array<{ kind: string; target: string }>;
+    };
+    expect(whyJson.blastRadius.suiteCount).toBeGreaterThan(0);
+    expect(whyJson.why.some((entry) => entry.kind === "v9-digest" && entry.target === "rotates")).toBe(true);
+
+    const testProv = await runContractCli(["--test", "scripts/__tests__/pharos-change-contract.test.ts", "--json"]);
+    expect(testProv.status).toBe(0);
+    const provJson = JSON.parse(testProv.stdout) as {
+      declaredSources: string[];
+      directDependencies: string[];
+      familyChecks: string[];
+    };
+    expect(provJson.declaredSources.length).toBeGreaterThan(0);
+    expect(provJson.directDependencies).toContain("scripts/ci/pharos-change-contract.ts");
+  });
+
+  it("routes optional runbooks[].sources when present and parses skill metadata.paths frontmatter", async () => {
+    const {
+      parseSkillPathsFrontmatter,
+      selectRelevantRunbooks,
+      suggestSkillsForFiles,
+    } = await import("../lib/change-contract-routing.ts");
+
+    const declaredRunbooks = [
+      { path: "docs/runbooks/a.md", label: "A", kind: "symptom" as const, sources: ["worker/src/cron/yield-*.ts"] },
+      { path: "docs/runbooks/b.md", label: "B", kind: "procedure" as const, sources: ["shared/lib/depeg-*.ts"] },
+    ];
+    const matched = selectRelevantRunbooks(["worker/src/cron/yield-sync.ts"], declaredRunbooks, new Map());
+    expect(matched.map((r) => r.path)).toEqual(["docs/runbooks/a.md"]);
+
+    const yamlList = "---\nname: demo\ndescription: Demo. Use x. Not for y.\nmetadata:\n  paths:\n    - shared/lib/supply.ts\n    - shared/data/stablecoins/**\n---\n";
+    const yamlStr = "---\nname: demo\ndescription: Demo. Use x. Not for y.\nmetadata:\n  paths: shared/lib/supply.ts, docs/testing.md\n---\n";
+    expect(parseSkillPathsFrontmatter(yamlList)).toEqual(["shared/lib/supply.ts", "shared/data/stablecoins/**"]);
+    expect(parseSkillPathsFrontmatter(yamlStr)).toEqual(["shared/lib/supply.ts", "docs/testing.md"]);
+
+    const dir = mkdtempSync(join(tmpdir(), "pharos-skills-routing-"));
+    try {
+      const { mkdirSync } = await import("node:fs");
+      mkdirSync(join(dir, ".agents/skills/supply-skill"), { recursive: true });
+      writeFileSync(join(dir, ".agents/skills/supply-skill/SKILL.md"), yamlStr);
+      expect(suggestSkillsForFiles(["shared/lib/supply.ts"], dir)).toEqual(["supply-skill"]);
+      expect(suggestSkillsForFiles(["worker/src/index.ts"], dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -1,6 +1,8 @@
 ---
 name: pharos-release-runner
-description: Prepare logical commits, publish via protected-main PRs, watch deploys, and run post-deploy acceptance. Use only when commit, push, release, or acceptance is requested. Not for reviews or CI triage.
+description: Ship via protected PRs. Use only for requested commits, pushes, releases or acceptance. Not for review or CI triage.
+metadata:
+  paths: ".github/workflows/deploy-cloudflare.yml, docs/deployment-process.md"
 ---
 
 # Pharos Release Runner
@@ -9,13 +11,7 @@ description: Prepare logical commits, publish via protected-main PRs, watch depl
 
 Use only for requested commit, push, publish, release, deployment watching or post-deploy acceptance. Not for read-only reviews, overlapping active writers, or diagnosing a failed gate ([pharos-ci-failure-triage](../pharos-ci-failure-triage/SKILL.md)). Preserve unrelated work; never stash, reset, checkout or delete it.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** prepares commits, the release branch and PR, watches checks and deploys, and runs read-only acceptance.
-- **Cross-model review:** the verdict for engineering, CI, architecture or test-budget changes, recorded in the PR engineering section before merge.
-- **Operator:** explicit release approval and every domain change in the release, confirmed before merge.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Before merge record cross-model verdicts for engineering, CI, architecture and test budgets in the PR engineering section. Confirm explicit Operator approval for release and every domain change. Acceptance is read-only.
 
 ## Classify The Operation
 

@@ -1,6 +1,8 @@
 ---
 name: pre-launch-update
-description: Refresh tracked pre-launch stablecoins, ship primary-source 72-hour stubs, and run weekly Search Console discovery. Use for upcoming-assets reviews and daily discovery. Not for executing promotions.
+description: Refresh pre-launch assets. Use for discovery, weekly GSC or 72-hour stubs. Not for promotions.
+metadata:
+  paths: "scripts/maintenance/scaffold-pre-launch-stub.ts"
 ---
 
 The `pre-launch` and `coin-summary` rows of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface), the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns) and [Punctuation and labels](../../../docs/editorial-style.md#punctuation-and-labels) govern prose; read only those sections.
@@ -13,13 +15,7 @@ The `pre-launch` and `coin-summary` rows of [Registers by surface](../../../docs
 
 Use for the recurring review of `status: "pre-launch"` rows and for discovery of untracked candidates. This skill never executes a promotion, never edits an active row, and never creates a page, redirect or metadata for an untracked or out-of-scope coin to capture its searches.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** researches tracked refreshes and ships primary-source 72-hour stubs under the standing approval.
-- **Cross-model review:** none by default.
-- **Operator:** approves every other addition, each promotion, delisting proposals and scope changes; a prior explicit cohort instruction stays valid for its coins.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Standing approval covers primary-source 72-hour stubs. The Operator approves every other addition, promotion, delisting proposal or scope change. Honor prior explicit cohort instructions.
 
 ## Classify The Operation
 

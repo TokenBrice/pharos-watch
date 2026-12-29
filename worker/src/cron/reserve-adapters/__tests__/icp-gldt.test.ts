@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeCandidReply, icpLabelId, icpLebEncode, icpPrincipalBytes, icpPrincipalText, queryIcpCanister } from "../icp";
 import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
@@ -74,7 +72,7 @@ function state(overrides: Partial<IcpGldtState> = {}): IcpGldtState {
 describe("ICP wire codecs", () => {
   it("rejects malformed CBOR and preserves boundary fallback in-process", async () => {
     // PR-tier proof of the rejection branch; the deep-nesting vector and the kill
-    // deadline stay in the nightly child-process case below.
+    // deadline stay in icp-gldt.nightly.test.ts.
     const malformed = [
       "", "5f", "5f58", "5f5801", "5f4100", "5f6100ff", "5f5fff",
       "58", "5900", "5a000000", "5bffffffffffffffff", "5b0000000000000002ff",
@@ -108,59 +106,6 @@ describe("ICP wire codecs", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  // Nightly tier: a node+tsx child process (~0.7 s startup) whose only unique
-  // subject is an external kill deadline for a synchronous decoder hang. PR
-  // coverage retained by the in-process rejection/fallback case above.
-  it("rejects malformed CBOR under an external process deadline and preserves boundary fallback", { tags: ["nightly"], timeout: 15_000 }, async () => {
-    // A synchronous decoder hang cannot be interrupted by a Vitest/AbortSignal timer
-    // in that same process. The parent owns this child's kill deadline.
-    const source = new URL("../icp.ts", import.meta.url).href;
-    const script = `
-      import assert from "node:assert/strict";
-      import { once } from "node:events";
-      import { queryIcpCanister } from ${JSON.stringify(source)};
-      const malformed = [
-        "", "5f", "5f58", "5f5801", "5f4100", "5f6100ff", "5f5fff",
-        "58", "5900", "5a000000", "5bffffffffffffffff", "5b0000000000000002ff",
-        "7bffffffffffffffff", "9bffffffffffffffff", "bbffffffffffffffff",
-        "9f", "bf6161", "81", "a100", "81".repeat(10000) + "00",
-      ];
-      const options = {
-        canisterId: ${JSON.stringify(SWAP)}, methodName: "get_swap_configs",
-        arg: new Uint8Array(), signal: new AbortController().signal,
-      };
-      const controller = new AbortController();
-      const aborted = once(controller.signal, "abort");
-      // Real timer integration: fake timers cannot expose event-loop starvation.
-      setTimeout(() => controller.abort(), 0);
-      for (const hex of malformed) {
-        let calls = 0;
-        globalThis.fetch = async () => {
-          calls++;
-          return new Response(Buffer.from(hex, "hex"));
-        };
-        await assert.rejects(queryIcpCanister(options), /icp:/);
-        assert.equal(calls, 2);
-      }
-      const valid = Buffer.from("a266737461747573677265706c696564657265706c79a1636172674144", "hex");
-      let fallbackCalls = 0;
-      globalThis.fetch = async () => new Response(++fallbackCalls === 1 ? Buffer.from("5f", "hex") : valid);
-      assert.deepEqual(Array.from((await queryIcpCanister(options)).reply), [68]);
-      assert.equal(fallbackCalls, 2);
-      // Indefinite maps and chunked byte strings remain valid envelopes.
-      globalThis.fetch = async () => new Response(Buffer.from(
-        "bf66737461747573677265706c696564657265706c79bf636172675f4144ffffff", "hex"));
-      assert.deepEqual(Array.from((await queryIcpCanister(options)).reply), [68]);
-      await aborted;
-      assert.equal(controller.signal.aborted, true);
-      console.log(JSON.stringify({ rejected: malformed.length, fallbackCalls, abortTimerRan: true }));
-    `;
-    const { stdout } = await promisify(execFile)(process.execPath,
-      ["--import", "tsx", "--input-type=module", "--eval", script],
-      { timeout: 10_000, killSignal: "SIGKILL", cwd: fileURLToPath(new URL("../../../../../", import.meta.url).href) });
-    expect(JSON.parse(stdout)).toEqual({ rejected: 20, fallbackCalls: 2, abortTimerRan: true });
   });
 
   it.each([1, 2, 4, 8])("decodes signed %i-byte boundaries without changing unsigned values", (width) => {

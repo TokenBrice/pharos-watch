@@ -1,6 +1,8 @@
 ---
 name: reserve-research
-description: Research reserve slices, provenance, custody profile and collateralQuality/custodyModel labels; edit only when approved. Use for reserve additions, renewals or custody audits. Not for mechanism overlays.
+description: Research backing and custody. Use for reserve slices, labels, renewals or audits. Not for mechanism overlays.
+metadata:
+  paths: "shared/data/stablecoins/domains/reserves/*.json"
 ---
 
 Sidecar prose follows only the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); do not read the whole style guide.
@@ -13,13 +15,7 @@ Use for reserve composition, `reserveReview`, `custodyProfile`, reserve-linked d
 
 Not for mechanism-review overlays, `mechanismArchetype`, reserve bound facts or score replay ([safety-score-curation](../safety-score-curation/SKILL.md)); `governanceQuality`; compliance rows ([compliance-research](../compliance-research/SKILL.md)); or Dependency Map queue drains.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** researches and proposes slices, provenance and labels; edits the reserves sidecar only when approved.
-- **Cross-model review:** adapter, schema and label-vocabulary changes.
-- **Operator:** approves edits, above all score-affecting `collateralQuality`, `custodyModel` or slice changes, with grades before and after.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — The Operator approves all edits. Show grades before and after for slice, collateral quality or custody changes. Cross-model review covers adapters, schemas and label vocabulary.
 
 ## Classify The Operation
 
@@ -42,10 +38,10 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Slices (addition, renewal, research):** inventory collateral, peg mechanism, backing/governance flags, proof configuration, existing slices/review and custody profile. Convert credible findings into concrete, specifically named slices totaling 100 within the source-owned tolerance. Populate `assetClass`, `issuerOrObligor`, `liquidityHorizon`, `riskFactors`, and `maturityDaysMax` only for a stated hard maximum, never a weighted average. Link tracked backing with `coinId` and a justified `depType`. Keep legacy `risk` accurate with `shared/lib/reserve-asset-risk.ts`, choosing the more conservative defensible tier for an unlisted symbol. Author `reserveReview` with sources, basis/date, reviewed scope, reviewer/date/confidence and required dispositions; add `custodyProfile` only for evidenced provider/control claims. Check the trap fields in [slice fields and renewals](references/slice-fields-and-renewals.md) before proposing JSON.
 - **Renewal:** apply the lockstep, re-dating and denominator rules in [slice fields and renewals](references/slice-fields-and-renewals.md#renewal-guardrails) before changing any date.
 - **Label classification:** follow [custody and collateral labels](references/custody-and-collateral-labels.md).
-- **Coupled artifacts (active coin, approved edit):** when backing, dependencies or bounds change, check `shared/data/safety-score-v9/reserve-bound-facts-v1.json`, `shared/data/safety-score-v9/evidence-gap-classifications-v1.json`, the base `collateral` prose, and `shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json`. A reserve `coinId` link is also what keeps a tokenized fund listed ([Tokenized Fund Retention](../../../docs/listing-policy.md#tokenized-fund-retention)): say so before adding or removing one. Hand score verification to [safety-score-curation](../safety-score-curation/SKILL.md).
+- **Coupled artifacts (active coin, approved edit):** when backing, dependencies or bounds change, check `shared/data/safety-score-v9/reserve-bound-facts-v1.json`, `shared/data/safety-score-v9/evidence-gap-classifications/<id>.json`, the base `collateral` prose, and `shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json`. A reserve `coinId` link is also what keeps a tokenized fund listed ([Tokenized Fund Retention](../../../docs/listing-policy.md#tokenized-fund-retention)): say so before adding or removing one. Hand score verification to [safety-score-curation](../safety-score-curation/SKILL.md).
 - **Coordinated addition:** return the reserve portion of the [addition/evidence handoff packet](../../../docs/process/adding-a-stablecoin.md#additionevidence-handoff-packet); generation and checks follow its [Phase 7 pass](../../../docs/process/adding-a-stablecoin.md#phase-7---validate).
 
-Before integration, run `npm run validate:sidecar-candidate -- --domain reserves --file <candidate.json>` on the complete proposed sidecar. Resolve field errors and verify evidence separately.
+Before integration, run `npm run validate:sidecar-candidate -- --domain reserves --file <candidate.json>` on the complete proposed sidecar. Add `--merged` once the base coin and sibling domains exist. Resolve field errors and verify evidence separately.
 
 ## Checks Owned By The Verifier
 

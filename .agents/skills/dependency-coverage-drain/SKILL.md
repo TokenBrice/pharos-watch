@@ -1,19 +1,15 @@
 ---
 name: dependency-coverage-drain
-description: Drain Dependency Map coverage-audit queues into reviewed edges, target dispositions, or deferrals. Use monthly, after a coverage drop, or on a weekly audit alert. Not for single-coin reserve research.
+description: Drain Dependency Map queues. Use for audit alerts or coverage drops. Not for single-coin reserve research.
+metadata:
+  paths: "shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json"
 ---
 
 # Dependency Coverage Drain
 
 Turn the production audit queues into reviewed dependency changes. Queue items are research leads: the [curation rule and reviewed-ledger contract](../../../docs/runbooks/dependency-network.md#monthly-drain-and-reviewed-ledger) decide what may become an edge, and the weekly production audit alerts but never gates a release.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** triages the queues, appends dated ledger decisions and drafts reviewed edges.
-- **Cross-model review:** admission-rule, queue and threshold changes.
-- **Operator:** edges or withholdings that move a grade, and any fund-retention consequence; delisting stays out of scope.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Log dated decisions. The Operator rules on grade-moving edges or withholdings and fund retention. Exclude delisting. Cross-model review covers admission, queues and thresholds.
 
 ## Required Context
 
@@ -50,7 +46,7 @@ npm run audit:dependency-reconcile -- --audit .tmp/dependency-coverage/audit.jso
 5. **Decide and record.** Use the runbook's decision vocabulary and append one dated ledger decision per reviewed claim group; reopening appends, never deletes. Deferrals carry a concrete next-review date or event. Withholding lands through the normal review and admission path, not by editing audit output.
 6. **Check the fund link.** An edge to a `tokenized-fund` can be that fund's only [retention link](../../../docs/listing-policy.md#tokenized-fund-retention). Before withholding or retargeting one, report whether another active non-fund asset still links the fund; do not delist it here.
 
-A drain that edits `shared/data/safety-score-v9/evidence-gap-classifications-v1.json` hands that file to the [safety-score-curation](../safety-score-curation/SKILL.md) skill's checks.
+A drain that edits `shared/data/safety-score-v9/evidence-gap-classifications/<id>.json` hands that file to the [safety-score-curation](../safety-score-curation/SKILL.md) skill's checks.
 
 ## Documentation And Validation
 

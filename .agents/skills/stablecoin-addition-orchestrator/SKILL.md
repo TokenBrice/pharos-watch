@@ -1,6 +1,8 @@
 ---
 name: stablecoin-addition-orchestrator
-description: Coordinate stablecoin additions, promotions and re-admissions from runtime gate via specialist routing to the Phase 7 pass. Use for new listings or promotions. Not for stubs or one-domain refreshes.
+description: Coordinate listings. Use for additions, promotions or re-admissions through Phase 7. Not for stubs or local edits.
+metadata:
+  paths: "shared/data/stablecoins/listing-decisions.json, scripts/maintenance/check-addition.ts"
 ---
 
 Base-metadata prose (`collateral`, `pegMechanism`, link labels) follows the `profile-reference` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); specialists read their own rows. Read the current version from `shared/lib/methodology-versions/current-version.json` before using methodology terms.
@@ -13,13 +15,7 @@ Base-metadata prose (`collateral`, `pegMechanism`, link labels) follows the `pro
 
 Use for an active listing, a researched pre-launch draft, a pre-launch promotion, a re-admission, or adding the parent of a tracked variant. Not for 72-hour stubs or milestone upkeep ([pre-launch-update](../pre-launch-update/SKILL.md)), a refresh of one domain on an existing coin (use that specialist directly), or quarantine, delisting and freezing (listing policy [Change Procedure](../../../docs/listing-policy.md#change-procedure)).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** sequences the gates, routes specialists and owns the Phase 7 pass.
-- **Cross-model review:** scorer, schema or capacity-limit changes found during the addition.
-- **Operator:** the listing class and every listing, promotion, re-admission, waiver and release, with grades before and after.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Own Phase 7. Cross-model review covers scorer, schema and capacity changes. Show grades before and after for Operator approval of class, each listing, promotion, re-admission, waiver and release.
 
 ## Classify The Operation
 

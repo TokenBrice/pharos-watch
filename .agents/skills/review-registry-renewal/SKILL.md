@@ -1,6 +1,8 @@
 ---
 name: review-registry-renewal
-description: Renew, retire, or escalate expiring operational reviews, waivers, and calendars from fresh evidence. Use for expiry lookaheads, status reminders, or renewal issues. Not for Safety Score evidence.
+description: Renew operational reviews. Use for expiry alerts, waivers or calendars. Not for Safety Score evidence.
+metadata:
+  paths: "worker/src/lib/*reviews.ts, docs/runbooks/review-renewal.md"
 ---
 
 # Review Registry Renewal
@@ -17,13 +19,7 @@ Not for:
 - A native roster or perimeter fix that would end a supply carry, re-baseline or omitted-chain exclusion: [supply-plan-authoring](../supply-plan-authoring/SKILL.md).
 - Quarantine, freeze or delist decisions and their `reviewBy` dates: the owner decides under the [lifecycle policy](../../../docs/listing-policy.md#lifecycle-policy).
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** renews existing entries within their cap from fresh evidence and retires expired ones.
-- **Cross-model review:** renewal tooling and calendar changes.
-- **Operator:** quarantine, freeze and delist decisions, permanent exclusions and net-new waivers or acknowledgements.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Renew from fresh evidence within cap or retire expired entries. Cross-model review covers tooling and calendars. The Operator decides quarantine, freeze, delisting, permanent exclusions and new waivers or acknowledgements.
 
 ## Classify The Operation
 

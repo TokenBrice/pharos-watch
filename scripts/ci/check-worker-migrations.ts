@@ -144,7 +144,26 @@ export function parseRolloutSafetyPolicy(manifestText: string): RolloutSafetyPol
 
 export function parseManifestMigrationRows(
   manifestText: string,
-  { sectionHeading, nextHeading, allowEmpty = false }: ManifestMigrationRowOptions = {},
+  options: ManifestMigrationRowOptions = {},
+  historyText?: string,
+): ManifestMigrationRow[] {
+  // The remote ledger preflight still follows the manifest's squashed section.
+  // Include any future inline rows alongside the immutable archive. Archived
+  // DML reviews repeat sequence numbers, so stop at the next level-two heading.
+  if (options.sectionHeading === "## Squashed Individual Migrations"
+    && (historyText !== undefined || manifestText.includes("(HISTORY.md#squashed-individual-migrations"))) {
+    const archive = historyText ?? readFileSync(new URL("../../worker/migrations/HISTORY.md", import.meta.url), "utf8");
+    return [
+      ...parseMigrationSection(manifestText, { ...options, allowEmpty: true }),
+      ...parseMigrationSection(archive, { sectionHeading: options.sectionHeading, nextHeading: "\n## " }),
+    ];
+  }
+  return parseMigrationSection(manifestText, options);
+}
+
+function parseMigrationSection(
+  manifestText: string,
+  { sectionHeading, nextHeading, allowEmpty = false }: ManifestMigrationRowOptions,
 ): ManifestMigrationRow[] {
   const startIndex = sectionHeading ? manifestText.indexOf(sectionHeading) : 0;
   if (startIndex === -1) {
@@ -252,6 +271,7 @@ export function parseDataMigrationManifestRows(manifestText: string): DataMigrat
 export function validateManifestMigrationParity(
   migrationFiles: readonly string[],
   manifestText: string,
+  historyText?: string,
 ): ManifestParity {
   if (!migrationFiles.includes("0000_baseline.sql")) {
     throw new Error("worker/migrations must include 0000_baseline.sql for fresh D1 setup replay.");
@@ -264,11 +284,11 @@ export function validateManifestMigrationParity(
       : "## Retired Individual Migrations",
     allowEmpty: true,
   });
-  const squashedRows = manifestText.includes("## Squashed Individual Migrations")
+  const squashedRows = historyText !== undefined || manifestText.includes("## Squashed Individual Migrations")
     ? parseManifestMigrationRows(manifestText, {
         sectionHeading: "## Squashed Individual Migrations",
         nextHeading: "## Retired Individual Migrations",
-      })
+      }, historyText)
     : [];
   const retiredRows = parseManifestMigrationRows(manifestText, {
     sectionHeading: "## Retired Individual Migrations",
@@ -286,6 +306,13 @@ export function validateManifestMigrationParity(
   const activeManifestFileSet = new Set(activeManifestFiles);
   const retiredManifestFileSet = new Set(retiredManifestFiles);
   const errors: string[] = [];
+
+  const duplicatePrefixes = findDuplicatePrefixes(
+    [...activeRows, ...squashedRows, ...retiredRows].map((row) => row.filename),
+  );
+  if (duplicatePrefixes.length > 0) {
+    errors.push(`duplicate manifest sequence prefixes: ${duplicatePrefixes.join(", ")}`);
+  }
 
   const duplicateActiveRows = activeManifestFiles.filter(
     (filename, index) => activeManifestFiles.indexOf(filename) !== index,
@@ -697,7 +724,8 @@ export async function validateWorkerMigrations({
   const manifestText = readFileSync(manifestPath, "utf8");
   const rolloutSafetyPolicy = parseRolloutSafetyPolicy(manifestText);
   validateRolloutSafetyPolicy(rolloutSafetyPolicy);
-  const manifestParity = validateManifestMigrationParity(migrationFiles, manifestText);
+  const historyText = readFileSync(join(dirname(manifestPath), "HISTORY.md"), "utf8");
+  const manifestParity = validateManifestMigrationParity(migrationFiles, manifestText, historyText);
   const dataMigrationRows = parseDataMigrationManifestRows(manifestText);
   validateDataMigrationManifestRows(dataMigrationRows, migrationFiles, migrationSql);
   const uniqueDuplicates = validateDuplicatePrefixes(migrationFiles);

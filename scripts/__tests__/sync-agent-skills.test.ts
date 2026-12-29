@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,6 +35,23 @@ describe("sync-agent-skills", () => {
     });
   });
 
+  it("checks each optional path glob against tracked files, excluding untracked matches", () => {
+    const dir = createSkill("example");
+    const index = (...args: string[]) => execFileSync("git", args, { cwd: rootDir });
+    index("init", "-q");
+    index("add", ".agents");
+    writeFileSync(join(rootDir, "manual.md"), "pending");
+    writeFileSync(join(dir, "SKILL.md"), skillSource("example",
+      `description: ${DESCRIPTION}\nmetadata:\n  paths: ".agents/**/context.md, *.md"`));
+    expect(syncAgentSkills({ rootDir }).violations).toEqual([
+      'skill example: metadata.paths glob "*.md" matches no tracked file',
+    ]);
+    index("add", "manual.md");
+    expect(inspectAgentSkills(rootDir)).toMatchObject({
+      violations: [], skills: [{ paths: [".agents/**/context.md", "*.md"] }],
+    });
+  });
+
   it("enforces frontmatter keys, name, description shape and metadata", () => {
     const skillPath = createSkill("example");
     writeFileSync(join(skillPath, "SKILL.md"), skillSource("other", `description: ${"x".repeat(221)}\nmetadata:\n  n: 1\nversion: 2`));
@@ -47,7 +65,7 @@ describe("sync-agent-skills", () => {
     ]);
   });
 
-  it("reports SKILL.md and folder bytes over guidelines as advisory warnings while honoring allowances", () => {
+  it("reports SKILL.md and folder bytes over guidelines as advisory warnings for every skill", () => {
     for (const name of ["example", "stablecoin-pulse-report"]) {
       const skillPath = createSkill(name);
       mkdirSync(join(skillPath, "scripts"));
@@ -62,7 +80,7 @@ describe("sync-agent-skills", () => {
       "skill example: SKILL.md is 10343 bytes (advisory limit 10240); consider moving branch detail to references/",
       "skill example: folder is 36343 bytes excluding scripts/ (advisory limit 25600)",
     ]));
-    expect(inspected.warnings.join("\n")).not.toContain("skill stablecoin-pulse-report");
+    expect(inspected.warnings.join("\n")).toContain("skill stablecoin-pulse-report: folder");
     expect(syncAgentSkills({ rootDir }).status).toBe(0);
   });
 

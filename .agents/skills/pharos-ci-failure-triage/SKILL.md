@@ -1,6 +1,8 @@
 ---
 name: pharos-ci-failure-triage
-description: Diagnose and fix failed GitHub Actions, PR checks, Cloudflare deploys, Pages releases, or scheduled workflows. Use when a gate, run, or nightly fails. Not for routine releases.
+description: Diagnose and fix CI failures. Use for red PR, nightly, Actions or Cloudflare runs. Not for routine releases.
+metadata:
+  paths: ".github/workflows/*.yml"
 ---
 
 # Pharos CI Failure Triage
@@ -9,13 +11,7 @@ description: Diagnose and fix failed GitHub Actions, PR checks, Cloudflare deplo
 
 Use for failed gates/runs, a red nightly, or authorized repair loops. Not for routine readiness or publishing ([pharos-release-runner](../pharos-release-runner/SKILL.md)). Local success never clears an external prerequisite.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** diagnoses every failed leaf and fixes the causes on the branch it was given.
-- **Cross-model review:** test-budget justifications, lane, tier or gate changes and any guard weakening.
-- **Operator:** only when a fix would change methodology, grades, listings or public copy; never for CI mechanics.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Fix each failed leaf on the assigned branch. Cross-model review covers test budgets, lanes, tiers, gates and weaker guards. Escalate domain changes only.
 
 ## Classify The Operation
 

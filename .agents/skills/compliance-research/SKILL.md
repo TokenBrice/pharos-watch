@@ -1,6 +1,8 @@
 ---
 name: compliance-research
-description: Research and populate stablecoin GENIUS Act and EU MiCA compliance sidecars. Use when adding or auditing regulatory status, disclosures or regime state. Not for legal advice or reserve/custody metadata.
+description: Research GENIUS and MiCA status. Use for compliance sidecars. Not for legal advice, reserves or custody.
+metadata:
+  paths: "shared/data/stablecoins/domains/compliance/*.json"
 ---
 
 Sidecar prose follows only the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); do not read the whole style guide.
@@ -13,13 +15,7 @@ Use for per-coin GENIUS and MiCA rows and for the central GENIUS regime state. A
 
 Not legal advice. Not for reserve, custody or report facts ([reserve-research](../reserve-research/SKILL.md)): `proofOfReserves.latestReport` in the base coin is the single report-date authority, so never restate its dates in a compliance row.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** researches and proposes; edits only the compliance sidecar inside the approved scope.
-- **Cross-model review:** schema and validator changes.
-- **Operator:** approves the write scope, score-affecting or reader-visible status changes and every `GENIUS_REGIME_STATE` transition.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Limit edits to approved compliance sidecars. The Operator approves scope, visible or scoring changes and every `GENIUS_REGIME_STATE` transition. Cross-model review covers schemas and validators.
 
 ## Classify The Operation
 
@@ -46,7 +42,7 @@ Choose regime `genius`, `mica`, or `both`, then the operation: single-coin resea
 - **Regime state:** read [Regime state & effective date](../../../docs/genius-tracker.md#regime-state--effective-date). `GENIUS_REGIME_STATE` moves only by an explicitly reviewed update that records the qualifying issuance, source dates and statutory calculation; calendar time alone changes nothing, and per-coin statuses do not move with it.
 - **Coordinated addition:** keep the primary-source and pre-edit schema validation duties, and return evidence, changed source paths, observed validation and unexercised integration checks in the [addition/evidence handoff packet](../../../docs/process/adding-a-stablecoin.md#additionevidence-handoff-packet); generation and checks follow its [Phase 7 pass](../../../docs/process/adding-a-stablecoin.md#phase-7---validate).
 
-Before integration, run `npm run validate:sidecar-candidate -- --domain compliance --file <candidate.json>` on the complete proposed sidecar. Resolve field errors and verify evidence separately.
+Before integration, run `npm run validate:sidecar-candidate -- --domain compliance --file <candidate.json>` on the complete proposed sidecar. Add `--merged` once the base coin and sibling domains exist. Resolve field errors and verify evidence separately.
 
 ## Checks Owned By The Verifier
 

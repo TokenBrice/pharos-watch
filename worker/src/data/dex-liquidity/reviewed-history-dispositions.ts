@@ -18,13 +18,13 @@
  * On fingerprint mismatch, callers serve the stored row unchanged without
  * `reviewedDisposition` and log one structured warning.
  */
-import canonicalOrderAsset from "../stablecoins/canonical-order.json";
+import canonicalOrderAsset from "@shared/data/stablecoins/canonical-order.json";
 import {
   ReviewedDexHistoryDispositionActionSchema,
   ReviewedDexHistoryDispositionCauseSchema,
   type ReviewedDexHistoryDispositionAction,
   type ReviewedDexHistoryDispositionCause,
-} from "../../types/dex-liquidity-history-review";
+} from "@shared/types/dex-liquidity-history-review";
 
 export type { ReviewedDexHistoryDispositionAction, ReviewedDexHistoryDispositionCause };
 

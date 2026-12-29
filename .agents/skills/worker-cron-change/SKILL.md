@@ -1,6 +1,8 @@
 ---
 name: worker-cron-change
-description: Add, review, or repair Worker cron schedules, slot dispatch, leases, or runtime experiments. Use for scheduled topology, lease recovery, or compatibility-date runs. Not for unrelated Worker API work.
+description: Change Worker crons. Use for schedules, slots, leases or compatibility experiments. Not for API work.
+metadata:
+  paths: "worker/src/handlers/scheduled.ts, worker/src/handlers/scheduled/**/*.ts, scripts/ci/check-cron-schedule-sync.ts"
 ---
 
 # Worker Cron Change
@@ -9,13 +11,7 @@ description: Add, review, or repair Worker cron schedules, slot dispatch, leases
 
 Use for cron/lease work and approved runtime qualification, not unrelated Worker/API work. The read-replication benchmark is retired; nothing here authorizes a replication run, remote deletion or replication mutation.
 
-## Authority
-
-Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
-
-- **Agent:** changes schedules, slot fitting and lease repair code and runs qualification on its branch.
-- **Cross-model review:** topology, placement, budget and lease-semantics changes, with measured evidence.
-- **Operator:** production deploy timing and a runtime experiment's go or no-go, as release decisions.
+**[AGENTS.md](../../../AGENTS.md#operator--autonomy-contract)** — Qualify on the branch. Cross-model review needs measured evidence for topology, placement, budget and lease changes. The Operator decides production timing and whether runtime experiments proceed.
 
 ## Classify The Operation
 

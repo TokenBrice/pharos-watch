@@ -61,6 +61,9 @@
 /shared/data/safety-score-v9/mechanism-review-overlays-v1.json
 /shared/data/safety-score-v9/shock-coverage-measurements-v1.json
 /shared/data/safety-score-v9/shock-coverage-runtime.generated.json
+/shared/data/safety-score-v9/.*.staging/
+/shared/data/safety-score-v9/.*.journal.json
+/shared/data/safety-score-v9/.*.lock*
 /shared/lib/editorial-style.generated.ts
 /src/lib/logo-variants.generated.json
 /worker/src/lib/mint-burn-conservation-runtime.generated.json
