@@ -360,9 +360,26 @@ function makeContextDb(
         bind: (...nextArgs: unknown[]) => statement(nextArgs),
         run: async () => {
           calls.push({ sql, args });
-          const [key, value] = args;
-          if (sql.includes("INSERT INTO cache") && typeof key === "string" && typeof value === "string") {
-            cacheRows.set(key, value);
+          if (sql.includes("INSERT INTO cache")) {
+            const [key, value] = args;
+            if (typeof key === "string" && typeof value === "string") {
+              if (sql.includes("ON CONFLICT(key) DO NOTHING") && cacheRows.has(key)) {
+                return { success: true, meta: { changes: 0 } } as D1Result<unknown>;
+              }
+              cacheRows.set(key, value);
+            }
+            return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
+          }
+          if (sql.includes("UPDATE cache")) {
+            const [value, _updatedAt, key, expectedValue] = args;
+            if (typeof key === "string" && typeof value === "string") {
+              const existing = cacheRows.get(key);
+              if (existing == null || (typeof expectedValue === "string" && existing !== expectedValue)) {
+                return { success: true, meta: { changes: 0 } } as D1Result<unknown>;
+              }
+              cacheRows.set(key, value);
+              return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
+            }
           }
           return { success: true, meta: { changes: 1 } } as D1Result<unknown>;
         },
@@ -595,12 +612,10 @@ describe("scheduled runtime Dwellir enablement", () => {
     expect(runtime.dwellirNative).toBeUndefined();
   });
 
-  it.each([
-    ["open", 0], ["open past its probe interval", CIRCUIT_PROBE_INTERVAL_SEC + 1], ["half-open", 60],
-  ] as const)("withholds Dwellir while the circuit is %s, across jobs and without claiming a probe", async (label, ageSec) => {
-    const openedAtSec = Math.floor(Date.now() / 1000) - ageSec;
+  it("withholds Dwellir while the circuit is open within its cooldown window", async () => {
+    const openedAtSec = Math.floor(Date.now() / 1000);
     const circuitRow = JSON.stringify({
-      state: label === "half-open" ? "half-open" : "open",
+      state: "open",
       consecutiveFailures: 3,
       lastFailureAt: openedAtSec,
       lastSuccessAt: null,
@@ -620,8 +635,41 @@ describe("scheduled runtime Dwellir enablement", () => {
     expect(runtime.dwellirNative).toBeUndefined();
     expect(cacheReadsFor(LEDGER_KEY_PREFIX)).toBe(1);
     expect(cacheReadsFor(CIRCUIT_CACHE_KEY)).toBe(1);
-    // Only the parity job's recorded outcome may move dwellir-evm out of open.
     expect(cacheRows.get(CIRCUIT_CACHE_KEY)).toBe(circuitRow);
+  });
+
+  it("preview-admits Dwellir once cooldown elapses without claiming a probe on non-Dwellir jobs, then recovers on live traffic", async () => {
+    const openedAtSec = Math.floor(Date.now() / 1000) - (CIRCUIT_PROBE_INTERVAL_SEC + 1);
+    const circuitRow = JSON.stringify({
+      state: "open",
+      consecutiveFailures: 3,
+      lastFailureAt: openedAtSec,
+      lastSuccessAt: null,
+      openedAt: openedAtSec,
+    });
+    const { db, cacheRows } = makeContextDb({
+      cacheRows: { [ledgerCacheKey()]: ledgerRow(0), [CIRCUIT_CACHE_KEY]: circuitRow },
+    });
+    const runtime = dwellirRuntime(db);
+
+    // Non-Dwellir job makes no Dwellir requests and leaves the open row untouched for the next caller.
+    await runJob(runtime);
+    expect(dwellirUrls(runtime.chainRpcs).length).toBeGreaterThan(0);
+    expect(runtime.dwellirNative).toBeDefined();
+    expect(cacheRows.get(CIRCUIT_CACHE_KEY)).toBe(circuitRow);
+
+    // Live Dwellir native traffic claims the half-open probe and closes the circuit on success.
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ledger_version: "1" })));
+    await runJob(runtime, async () => {
+      await runtime.dwellirNative!.readJson("aptos", "", new AbortController().signal);
+      return { itemCount: 1 };
+    });
+
+    expect(JSON.parse(String(cacheRows.get(CIRCUIT_CACHE_KEY)))).toMatchObject({
+      state: "closed",
+      consecutiveFailures: 0,
+      openedAt: null,
+    });
   });
 
   it("reads the budget once for concurrently started jobs", async () => {

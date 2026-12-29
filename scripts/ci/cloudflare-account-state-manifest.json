@@ -76,6 +76,12 @@
     "enabled": true,
     "prefix": "scorecards/v1/",
     "condition": { "type": "Indefinite" }
+   },
+   {
+    "id": "datasets-v1-permanent",
+    "enabled": true,
+    "prefix": "datasets/v1/",
+    "condition": { "type": "Indefinite" }
    }
   ]
  },

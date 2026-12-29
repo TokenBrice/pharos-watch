@@ -28,18 +28,7 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
   - The script is build-time only (it never ships in any deployed bundle), so the cross-layer import has no runtime impact.
 - **Retirement plan:** None. The waiver is acceptable as long as it remains a single build-time validator and the registries remain worker-resident.
 
-### 2. `scripts/maintenance/replay-reference-closures.ts`
-
-- **Waiver ID:** `reference-closure-replay`
-- **Status:** Active for the closure replay operator tool.
-- **Reason:** The receipt exercises the Worker's detector, persistence, pending confirmer, FX publication state, PSI reference admission and DEWS divergence with captured evidence.
-- **What was tried:** The script uses shared session, admission and peg-selection contracts wherever they already exist. Moving the remaining implementation to `shared/` would pull in Worker database hydration and lifecycle persistence. A second implementation would allow the receipt to disagree with production.
-- **Mitigations:**
-  - The Node CLI runs outside deployed bundles. Lifecycle writes use disposable in-memory SQLite and the confirmation transport uses captured responses.
-  - The optional `--d1` mode issues paginated event-ledger SELECTs. Results are written to the CLI's output directory.
-- **Retirement plan:** Remove the waiver if the production lifecycle exposes a runtime-neutral replay entrypoint with equivalent evidence and persistence semantics, or when the tool is retired.
-
-### 3. `scripts/maintenance/weekly-curation-digest.mjs`
+### 2. `scripts/maintenance/weekly-curation-digest.mjs`
 
 - **Waiver ID:** `curation-digest-expiry-lookahead`
 - **Status:** Active for the offline weekly curation digest.
@@ -49,7 +38,7 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
   - The script is an offline maintenance CLI (`npm run digest:curation`) that never ships in any deployed bundle and never runs as a CI gate.
 - **Retirement plan:** Drop individual Worker imports if a registry moves to `shared/`, and retire the waiver if all dated operational review registries become shared.
 
-### 4. `scripts/maintenance/freeze-validation-archive.ts`
+### 3. `scripts/maintenance/freeze-validation-archive.ts`
 
 - **Waiver ID:** `validation-archive-v9-capture-decode`
 - **Status:** Active for the offline pre-cliff baseline and rolling validation archive CLI.
@@ -60,7 +49,7 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
   - The script is an operator-invoked offline CLI that never ships in any Pages or Worker bundle.
 - **Retirement plan:** Retire the waiver if `capture-archive-contract.ts` is promoted into `shared/lib/` during a scheduled Worker/V9 release, or after the post-cliff validation archive window closes.
 
-### 5. `scripts/lib/reserve-index-probe.mjs`
+### 4. `scripts/lib/reserve-index-probe.mjs`
 
 - **Waiver ID:** `assurance-index-probe`
 - **Status:** Active for `check:assurance-freshness`.

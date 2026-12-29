@@ -21,9 +21,23 @@ import {
   SHOCK_FRACTIONS_PPM,
   type LiquityV2ShockCoverageTarget,
 } from "../shock-targets";
-import { LIQUITY_V2_CALLS } from "./liquity-v2";
 
 const WAD = 10n ** 18n;
+
+const LIQUITY_V2_CALLS = {
+  collateralRegistryAddress: { signature: "collateralRegistryAddress()" },
+  totalCollaterals: { signature: "totalCollaterals()" },
+  getTroveManager: { signature: "getTroveManager(uint256)" },
+  getToken: { signature: "getToken(uint256)" },
+  getEntireBranchColl: { signature: "getEntireBranchColl()" },
+  getEntireBranchDebt: { signature: "getEntireBranchDebt()" },
+  stabilityPool: { signature: "stabilityPool()" },
+  activePool: { signature: "activePool()" },
+  shutdownTime: { signature: "shutdownTime()" },
+  priceAndRedeemability: {
+    signature: "getUnbackedPortionPriceAndRedeemability()",
+  },
+} as const;
 
 interface BranchGraph {
   configuredIndex: number;

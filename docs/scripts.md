@@ -124,7 +124,6 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [routing index](#routing-index) | local-write | none | check | `agent:scripts` |
 | [local workspace preparation](#local-workspace-preparation) | local-write | none | write | `agent:setup`, `prepare` |
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
-| [web vitals analysis](#web-vitals-analysis) | read-only | none | check | `analyze:gsc-coverage`, `analyze:gsc-performance` |
 | [web vitals analysis](#web-vitals-analysis) | local-write | remote | write | `analyze:web-vitals`, `fetch:gsc-search-analytics` |
 | [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:mint-bridge-ownership` |
 | [curation audits](#curation-audits) | local-write | remote | check | `audit:coverage`, `audit:dependency-reconcile`, `audit:price-source-depth`, `calibrate:ddrr`, `check:registry-drift`, `research:dwellir-rpc`, `verify:detail-snapshot-sources`, `verify:failure-scenarios` |
@@ -200,7 +199,7 @@ Before fixing drift, inspect source changes and preview the write plan. Repairs 
 
 ### Web Vitals Analysis
 
-Use `analyze:web-vitals` with a numeric GA4 property and read-only service account or OAuth token. Verify event dimension registration before interpreting rating or p75. Keep CrUX rolling phone evidence separate. Live SEO render audits (`scripts/maintenance/audit-seo-render-budget.mjs`) block analytics collection and require explicit `--api-failure-replay` for failure scenarios. Retain incomplete captures as incomplete.
+Use `analyze:web-vitals` with a numeric GA4 property and read-only service account or OAuth token. Verify event dimension registration before interpreting rating or p75. Keep CrUX rolling phone evidence separate.
 
 ### Smoke And Operations
 

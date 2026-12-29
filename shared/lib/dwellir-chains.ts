@@ -90,7 +90,7 @@ export const DWELLIR_CHAINS: readonly DwellirChainEntry[] = [
   { chainId: "viction", host: "api-viction-mainnet", evmChainId: 88, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, finalizedTagUnsupported: true, verifiedAt: "2026-10-28" },
   // Across the Oct 2025 OP Stack cutover: syrupUSDT EIP-1898 match at 77867895, 10k CCIP OnRamp logs matched Alchemy.
   { chainId: "xlayer", host: "api-xlayer-mainnet", evmChainId: 196, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-12-21" },
-  // Archive USDC state, finalized tag and 10k logs verified. Supplemental pending seven-day parity.
+  // Archive USDC state, finalized tag and 10k logs verified.
   { chainId: "elysium", host: "api-elysium-mainnet-archive", evmChainId: 99901, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-12-21" },
 ];
 

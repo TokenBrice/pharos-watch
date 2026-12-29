@@ -51,3 +51,53 @@ export function tronRpcResponseByteLimit(path: string, body: unknown): number {
   }
   return TRON_RPC_MAX_RESPONSE_BYTES;
 }
+
+export interface ParsedTronRpcLogEntry {
+  address: string;
+  topics: string[];
+  data: string;
+  blockNumber: number;
+  blockHash: string;
+  transactionHash: string;
+  transactionIndex: number;
+  logIndex: number;
+}
+
+const TRON_ADDRESS_HEX_RE = /^0x[0-9a-f]{40}$/i;
+const TRON_HASH_HEX_RE = /^0x[0-9a-f]{64}$/i;
+const TRON_DATA_HEX_RE = /^0x[0-9a-f]*$/i;
+
+export function parseTronRpcLogEntry(value: unknown): ParsedTronRpcLogEntry | null {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return null;
+  const log = value as Record<string, unknown>;
+  const blockNumber = tronRpcQuantity(log.blockNumber);
+  const transactionIndex = tronRpcQuantity(log.transactionIndex);
+  const logIndex = tronRpcQuantity(log.logIndex);
+  if (
+    blockNumber == null
+    || transactionIndex == null
+    || logIndex == null
+    || typeof log.blockHash !== "string" || !TRON_HASH_HEX_RE.test(log.blockHash)
+    || typeof log.transactionHash !== "string" || !TRON_HASH_HEX_RE.test(log.transactionHash)
+    || log.removed !== false
+    || typeof log.address !== "string" || !TRON_ADDRESS_HEX_RE.test(log.address)
+    || !Array.isArray(log.topics) || !log.topics.every((topic): topic is string => typeof topic === "string" && TRON_HASH_HEX_RE.test(topic))
+    || typeof log.data !== "string" || !TRON_DATA_HEX_RE.test(log.data) || log.data.length % 2 !== 0
+  ) {
+    return null;
+  }
+  return {
+    address: log.address.toLowerCase(),
+    topics: log.topics.map((topic) => topic.toLowerCase()),
+    data: log.data.toLowerCase(),
+    blockNumber,
+    blockHash: log.blockHash.toLowerCase(),
+    transactionHash: log.transactionHash.toLowerCase(),
+    transactionIndex,
+    logIndex,
+  };
+}
+
+export function isValidTronRpcLogEntry(value: unknown): boolean {
+  return parseTronRpcLogEntry(value) !== null;
+}

@@ -199,12 +199,23 @@ function rpcDiagnostic(url: string, detail: string): { message: string; provider
   return { message: `${name} ${detail}`, provider };
 }
 
-/** Dwellir credits are charged only once the request observer admits the physical request. */
-function meterAdmittedDwellirRequest(url: string, credits: number): () => boolean {
+/** Dwellir credits are charged only once an admitted attempt actually starts. */
+function meterAdmittedDwellirRequest(url: string, credits: number): () => void {
   return () => {
     if (rpcProvider(url).provider === "dwellir") recordDwellirCredits(credits);
-    return true;
   };
+}
+
+function claimBudgetSlot(budget: SubrequestBudget): boolean {
+  if (budgetExhausted(budget)) return false;
+  budget.count += 1;
+  return true;
+}
+
+function computeRequestDeadlineMs(timeoutMs: number, deadlineMs?: number): number {
+  const boundedTimeoutMs = Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs));
+  const timeoutDeadlineMs = Date.now() + boundedTimeoutMs;
+  return deadlineMs == null ? timeoutDeadlineMs : Math.min(deadlineMs, timeoutDeadlineMs);
 }
 
 async function jsonRpcCall<T>(
@@ -214,10 +225,20 @@ async function jsonRpcCall<T>(
   signal?: AbortSignal,
   timeoutMs = ALCHEMY_RPC_TIMEOUT_MS,
   deadlineMs?: number,
+  onAttemptStart?: () => boolean | void,
+  beforeRequest?: () => boolean,
 ): Promise<JsonRpcCallResult<T>> {
+  const boundedTimeoutMs = Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs));
+  const effectiveDeadlineMs = computeRequestDeadlineMs(boundedTimeoutMs, deadlineMs);
+  const meter = meterAdmittedDwellirRequest(alchemyUrl, 1);
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, { jsonrpc: "2.0", id: 1, method, params }, {
-    signal, deadlineMs, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, 1),
-    timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
+    signal, deadlineMs: effectiveDeadlineMs, responseMode: "text",
+    beforeRequest,
+    onAttemptStart: () => {
+      if (onAttemptStart?.() === false) return false;
+      meter();
+    },
+    timeoutMs: boundedTimeoutMs,
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
   if (fetched.status === "control-error") {
@@ -321,9 +342,17 @@ export async function getAlchemyBlockNumber(
 ): Promise<number | null> {
   const remainingMs = deadlineMs == null ? ALCHEMY_RPC_TIMEOUT_MS : deadlineMs - Date.now();
   if (budgetExhausted(budget) || remainingMs <= 0) return null;
-  budget.count++;
   try {
-    const rpc = await jsonRpcCall<string>(alchemyUrl, "eth_blockNumber", [], signal, remainingMs, deadlineMs);
+    const rpc = await jsonRpcCall<string>(
+      alchemyUrl,
+      "eth_blockNumber",
+      [],
+      signal,
+      remainingMs,
+      deadlineMs,
+      () => claimBudgetSlot(budget),
+      () => !budgetExhausted(budget),
+    );
     if (typeof rpc.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(rpc.result)) return null;
     const block = Number(rpc.result);
     return Number.isSafeInteger(block) ? block : null;
@@ -355,7 +384,6 @@ export async function getAlchemyTransactionContextBatchMany(
   );
   throwIfAborted(signal);
   if (uniqueTxHashes.length === 0 || budgetExhausted(budget) || (deadlineMs != null && Date.now() >= deadlineMs)) return results;
-  budget.count++;
 
   const payload = uniqueTxHashes.flatMap((txHash, index) => [
     {
@@ -372,9 +400,20 @@ export async function getAlchemyTransactionContextBatchMany(
     },
   ]);
 
+  const boundedTimeoutMs = Math.max(
+    1,
+    Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs, deadlineMs != null ? deadlineMs - Date.now() : Infinity),
+  );
+  const effectiveDeadlineMs = computeRequestDeadlineMs(boundedTimeoutMs, deadlineMs);
+  const meterBatch = meterAdmittedDwellirRequest(alchemyUrl, payload.length);
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-    signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
-    timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs, deadlineMs != null ? deadlineMs - Date.now() : Infinity)),
+    signal, deadlineMs: effectiveDeadlineMs, responseMode: "text",
+    beforeRequest: () => !budgetExhausted(budget),
+    onAttemptStart: () => {
+      if (!claimBudgetSlot(budget)) return false;
+      meterBatch();
+    },
+    timeoutMs: boundedTimeoutMs,
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
   if (fetched.status === "control-error") {
@@ -439,11 +478,19 @@ export async function getAlchemyTransactionContextBatchMany(
       // Retry unexecuted members serially within the caller's abort, deadline,
       // and request budgets. Excess members retain their fail-closed context.
       throwIfAborted(signal);
-      budget.count++;
       memberRetries++;
       const request = payload[item.id]!;
       const retryTimeoutMs = deadlineMs != null ? Math.min(timeoutMs, deadlineMs - Date.now()) : timeoutMs;
-      const retried = await jsonRpcCall<unknown>(alchemyUrl, request.method, request.params, signal, retryTimeoutMs);
+      const retried = await jsonRpcCall<unknown>(
+        alchemyUrl,
+        request.method,
+        request.params,
+        signal,
+        retryTimeoutMs,
+        deadlineMs,
+        () => claimBudgetSlot(budget),
+        () => !budgetExhausted(budget),
+      );
       item.result = retried.result;
       item.error = retried.error ?? undefined;
       if (retried.unavailableReason) results.get(uniqueTxHashes[Math.floor(item.id / 2)]!)!.unavailableReason = retried.unavailableReason;
@@ -621,8 +668,6 @@ async function fetchAlchemyLogsRange(
       failureReason: "split-call-cap",
     };
   }
-  budget.count++;
-  callBudget.count++;
 
   const params = [
     {
@@ -636,7 +681,21 @@ async function fetchAlchemyLogsRange(
   try {
     const timeoutMs =
       options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
-    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(alchemyUrl, "eth_getLogs", params, signal, timeoutMs);
+    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(
+      alchemyUrl,
+      "eth_getLogs",
+      params,
+      signal,
+      timeoutMs,
+      options?.deadlineMs,
+      () => {
+        if (budgetExhausted(budget) || callBudget.count >= callBudget.limit) return false;
+        budget.count++;
+        callBudget.count++;
+        return true;
+      },
+      () => !budgetExhausted(budget) && callBudget.count < callBudget.limit,
+    );
     if (rpc.unavailableReason) {
       return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth,
         failureReason: rpc.unavailableReason };
@@ -911,8 +970,6 @@ async function fetchAlchemyLogsMultiAddressRange(
   if (callBudget.count >= callBudget.limit) {
     return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, "split-call-cap");
   }
-  budget.count++;
-  callBudget.count++;
 
   const addressSet = new Set(addresses);
   const params = [
@@ -927,7 +984,21 @@ async function fetchAlchemyLogsMultiAddressRange(
   try {
     const timeoutMs =
       options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
-    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(alchemyUrl, "eth_getLogs", params, signal, timeoutMs);
+    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(
+      alchemyUrl,
+      "eth_getLogs",
+      params,
+      signal,
+      timeoutMs,
+      options?.deadlineMs,
+      () => {
+        if (budgetExhausted(budget) || callBudget.count >= callBudget.limit) return false;
+        budget.count++;
+        callBudget.count++;
+        return true;
+      },
+      () => !budgetExhausted(budget) && callBudget.count < callBudget.limit,
+    );
     if (rpc.unavailableReason) {
       return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, rpc.unavailableReason);
     }
@@ -1121,6 +1192,9 @@ async function fetchBlockTimestampBatch(
   batch: number[],
   signal?: AbortSignal,
   timeoutMs = ALCHEMY_RPC_TIMEOUT_MS,
+  onAttemptStart?: () => boolean | void,
+  deadlineMs?: number,
+  beforeRequest?: () => boolean,
 ): Promise<BlockTimestampBatchResult> {
   const missingAll = (issueCount = 1): BlockTimestampBatchResult => ({
     blockHashes: new Map<number, string>(),
@@ -1136,9 +1210,17 @@ async function fetchBlockTimestampBatch(
   }));
 
   try {
+    const boundedTimeoutMs = Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs));
+    const effectiveDeadlineMs = computeRequestDeadlineMs(boundedTimeoutMs, deadlineMs);
+    const meter = meterAdmittedDwellirRequest(alchemyUrl, payload.length);
     const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-      signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
-      timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
+      signal, deadlineMs: effectiveDeadlineMs, responseMode: "text",
+      beforeRequest,
+      onAttemptStart: () => {
+        if (onAttemptStart?.() === false) return false;
+        meter();
+      },
+      timeoutMs: boundedTimeoutMs,
       maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
     });
     if (fetched.status === "transport-error" || fetched.status === "control-error") {
@@ -1317,12 +1399,19 @@ export async function resolveBlockTimestamps(
         stillMissing.push(...remotePending.slice(i));
         break;
       }
-      budget.count++;
 
       const batch = remotePending.slice(i, i + batchSize);
       const timeoutMs =
         options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
-      const result = await fetchBlockTimestampBatch(alchemyUrl, batch, options?.signal, timeoutMs);
+      const result = await fetchBlockTimestampBatch(
+        alchemyUrl,
+        batch,
+        options?.signal,
+        timeoutMs,
+        () => claimBudgetSlot(budget),
+        options?.deadlineMs,
+        () => !budgetExhausted(budget),
+      );
       fetchIssues += result.issueCount;
       for (const [block, ts] of result.timestamps) {
         const hash = result.blockHashes.get(block);

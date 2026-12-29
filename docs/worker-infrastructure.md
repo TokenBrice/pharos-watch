@@ -133,7 +133,7 @@ Canonical binding ownership now lives in `shared/lib/env-contract.ts`; the worke
 | `DRPC_API_KEY` | `string` | optional | - | - | dRPC credential used for L2 archive-node balance lookups. |
 | `ALCHEMY_API_KEY` | `string` | optional | - | - | Alchemy credential used for primary chain RPC endpoints. |
 | `DWELLIR_API_KEY` | `string` | optional | - | - | Scheduled-only Dwellir credential for method/pin-aware first preference on configured EVM/native operations; sent only as the X-Api-Key header. Inventory membership and capability limits remain independent. |
-| `DWELLIR_ROUTING_DISABLED_CHAINS` | `string` | optional | - | - | Optional CSV of EVM chain, native network, or `sui` IDs excluding Dwellir from production routing after scheduled admission; parity stays enabled. |
+| `DWELLIR_ROUTING_DISABLED_CHAINS` | `string` | optional | - | - | Optional CSV of EVM chain, native network, or `sui` IDs excluding Dwellir from production routing after scheduled admission. |
 | `DWELLIR_MAX_CREDITS_PER_MONTH` | `string` | optional | - | - | Optional positive integer local cap for conservative Dwellir attempt credit units per UTC month (JSON-RPC items and native requests), distinct from vendor successful-response billing; unset or invalid values use the built-in 100,000,000 credit default. |
 | `ADDRESS_PRICE_PROVIDERS_ENABLED` | `string` | optional | - | - | Optional exact-address price-provider allowlist for the hourly corroboration step. Only `coingecko-onchain-address` is available, and an unset value enables no provider. |
 | `GRAPH_API_KEY` | `string` | optional | - | - | The Graph credential used by DEX liquidity subgraph reads. |
@@ -247,9 +247,9 @@ Escape non-ASCII Worker source (`\uXXXX`), including regex literals: raw code un
 
 Derive Env/credentials per invocation, never during module initialization. Import API-key owner leaves directly, keeping admin mutation code outside eager HTTP gates. Inventory isolate state; redemption joins stay run-local and immutable, never globally clock-keyed.
 
-RPC inventory is static, not capability: an unavailable required route fails its read without shrinking aggregates. Ten former Dwellir-only chains add a public fallback for latest state only (`DWELLIR_ONLY_PUBLIC_FALLBACKS`); parity probes stay pinned. Key/ledger/breaker/chain admission and incumbent order remain. HTTP has no native capability. `worker/src/lib/chain-registry.ts` and `shared/lib/dwellir-chains.ts` own pins, credentials, history/finality and re-admission.
+RPC inventory is static, not capability: an unavailable required route fails its read without shrinking aggregates. Ten former Dwellir-only chains add a public fallback for latest state only (`DWELLIR_ONLY_PUBLIC_FALLBACKS`). Key/ledger/breaker/chain admission and incumbent order remain; live Dwellir traffic owns `circuit:dwellir-evm` recording and half-open recovery (`worker/src/lib/dwellir-circuit.ts`). HTTP has no native capability. `worker/src/lib/chain-registry.ts` and `shared/lib/dwellir-chains.ts` own pins, credentials, history/finality and re-admission.
 
-Single-URL JSON-RPC transport shares authenticated POST/envelope validation, not provider policy: eligibility, failover/demotion, admission, credits and partial log-context recovery remain caller-owned. Parity diagnostics retain their independent measured transport.
+Single-URL JSON-RPC transport shares authenticated POST/envelope validation, not provider policy: eligibility, failover/demotion, admission, credits and partial log-context recovery remain caller-owned.
 
 Economic-supply leaf readers retain no pin or result cache. The invocation-local orchestrator owns sequential phases, route rejection names and diagnostics; mandatory finalized-header freshness includes the reserved capture deadline before quantity reads, while optional finalized preference retains its reviewed-lag fallback.
 
@@ -416,7 +416,6 @@ Chain/task positions below are one-based. Separate chains run independently; tas
 | `hourlyYieldSync` | `sync-yield-supplemental` | chain 1, task 1 | scheduled-job | 3 | 720 | 30 / 3 | admission evidence required |
 | `hourlyYieldSync` | `fetch-tbill-rate` | chain 1, task 2 | scheduled-job | 1 | 300 | TTL-derived defaults | admission evidence required |
 | `hourlyYieldSync` | `sync-yield-data` | chain 1, task 3 | scheduled-job | 3 | 600 | 30 / 3 | every occurrence |
-| `hourlyYieldSync` | `observe-rpc-provider-parity` | chain 2, task 1 | scheduled-job | 1 | 300 | TTL-derived defaults | every occurrence |
 | `fourHourlyYieldSupplemental` | `sync-yield-supplemental` | chain 1, task 1 | scheduled-job | 3 | 720 | 30 / 3 | every occurrence |
 | `fiveMinuteTelegramAlerts` | `dispatch-telegram-alerts` | chain 1, task 1 | scheduled-job | 4 | 270 | 30 / 3 | every occurrence |
 | `fiveMinuteTelegramAlerts` | `telegram-degradation-watchdog` | chain 1, task 2 | scheduled-job | 1 | 300 | TTL-derived defaults | every occurrence |

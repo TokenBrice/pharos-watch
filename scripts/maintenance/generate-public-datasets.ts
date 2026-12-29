@@ -4,7 +4,7 @@
  * Reads from W2-A's daily snapshot API (`GET /api/snapshots/<YYYY-MM-DD>.json`)
  * plus the committed depeg event yearly shards for the depeg-history topic. Emits:
  *
- *   public/datasets/<topic>/<YYYY-MM-DD>.{csv,json,ndjson}     (90-day retention)
+ *   public/datasets/<topic>/<YYYY-MM-DD>.{csv,json,ndjson}     (current edition bundled; dated historical editions live in permanent R2 datasets/v1/)
  *
  * A generated block in `public/_redirects` serves both `/datasets/<topic>/latest.*`
  * and IMPORTDATA-friendly `/sheets/<topic>.csv` URLs as 200 rewrites to the dated
@@ -51,7 +51,6 @@ import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { projectRetiredPublicRouteRedirects } from "../lib/retired-public-routes.mjs";
 import { readDepegLedgerCapture, type DepegLedgerCapture } from "../lib/depeg-ledger-capture";
 import {
-  RETENTION_DAYS,
   buildTopicSpecs,
   buildTopicArtifacts,
   isHistoricalSnapshotDate,
@@ -204,15 +203,17 @@ function writePublicDatasetCurrentModule(
   return writeArtifact(modulePath, buildPublicDatasetCurrentModule(snapshotDate));
 }
 
-function pruneOldSnapshots(topicDir: string, snapshotDate: string): number {
-  if (!existsSync(topicDir)) return 0;
-  const cutoffMs = new Date(`${snapshotDate}T00:00:00Z`).getTime() - RETENTION_DAYS * 86_400_000;
-  const cutoffDate = formatUtcDateOnly(new Date(cutoffMs));
+function pruneOldSnapshots(
+  topicDir: string,
+  snapshotDate: string,
+  { repointCurrent = true }: { repointCurrent?: boolean } = {},
+): number {
+  if (!repointCurrent || !existsSync(topicDir)) return 0;
   let removed = 0;
   for (const name of readdirSync(topicDir)) {
     const match = /^(\d{4}-\d{2}-\d{2})\.(csv|json|ndjson)$/.exec(name);
     if (!match) continue;
-    if (match[1] < cutoffDate) {
+    if (match[1] !== snapshotDate) {
       rmSync(join(topicDir, name));
       removed += 1;
     }
@@ -558,6 +559,7 @@ export const testExports = {
   checkTopic,
   checkAllTopics,
   checkCurrentDatasetModule,
+  pruneOldSnapshots,
   validateDepegHistorySourceShard,
   validateTopicRowFloor,
 };
@@ -702,7 +704,9 @@ async function main(): Promise<void> {
   for (const spec of specs) {
     const result = writeTopic(spec as TopicSpec<unknown>, snapshotDate, asOfISO);
     totalWritten += result.written;
-    totalPruned += pruneOldSnapshots(join(DATASETS_DIR, spec.topic), snapshotDate);
+    if (repointCurrent) {
+      totalPruned += pruneOldSnapshots(join(DATASETS_DIR, spec.topic), snapshotDate, { repointCurrent });
+    }
   }
   if (repointCurrent) {
     if (writePublicDatasetRedirects(snapshotDate).changed) totalWritten += 1;

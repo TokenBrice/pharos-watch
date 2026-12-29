@@ -33,6 +33,7 @@
   "r2BucketLocks": {
     "pharos-social-previews": [
       { "id": "scorecards-v1-permanent", "enabled": false, "prefix": "scorecards/v2/", "condition": { "type": "Age", "maxAgeSeconds": 86400 } },
+      { "id": "datasets-v1-permanent", "enabled": true, "prefix": "datasets/v1/", "condition": { "type": "Indefinite" } },
       { "id": "unexpected-rule", "enabled": false, "condition": { "type": "Indefinite" } }
     ]
   },

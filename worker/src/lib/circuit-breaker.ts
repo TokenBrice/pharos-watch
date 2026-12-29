@@ -5,6 +5,7 @@
  */
 
 import {
+  getCache,
   getCaches,
   readCacheWithPolicy,
   writeCacheWithPolicy,
@@ -14,7 +15,7 @@ import {
 import { throwIfAborted } from "./abort";
 import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
-import type { OverloadRetryOptions } from "./d1-overload-retry";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { CIRCUIT_SOURCE } from "./constants";
 import { WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { z } from "zod";
@@ -24,14 +25,60 @@ import { logWorkerEvent } from "./structured-log";
 
 const PersistedCircuitRecordSchema = CircuitRecordSchema.extend({
   firstOpenedAt: z.number().nullable().optional(),
+  stateToken: z.string().min(1).optional(),
 });
 
-export type CircuitRecord = SharedCircuitRecord & { firstOpenedAt?: number | null };
+export type CircuitRecord = SharedCircuitRecord & {
+  firstOpenedAt?: number | null;
+  stateToken?: string;
+};
 export type CircuitState = CircuitRecord["state"];
 export type CircuitOutcomeDecision = "success" | "failure" | "neutral";
 export interface CircuitOutcomeRecord {
   before: CircuitRecord;
   after: CircuitRecord;
+}
+
+export interface CircuitProbeGeneration {
+  stateToken: string | null;
+  openedAt: number | null;
+}
+
+export type CircuitSettlementFence =
+  | { kind: "closed-era" }
+  | { kind: "half-open-probe"; probe: CircuitProbeGeneration };
+
+export interface CircuitProbeClaimResult {
+  admitted: boolean;
+  state: CircuitState;
+  probe: CircuitProbeGeneration | null;
+  claimedHalfOpen: boolean;
+  /** Pre-claim openedAt when this call transitioned open -> half-open, for unstarted-probe restoration. */
+  preClaimOpenedAt?: number | null;
+}
+
+function nextCircuitStateToken(nowSec: number): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${nowSec}:${crypto.randomUUID()}`;
+  }
+  return `${nowSec}:${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function circuitProbeGenerationOf(record: CircuitRecord): CircuitProbeGeneration {
+  return {
+    stateToken: record.stateToken ?? null,
+    openedAt: record.openedAt ?? null,
+  };
+}
+
+export function matchesCircuitProbeGeneration(
+  record: CircuitRecord,
+  expected: CircuitProbeGeneration,
+): boolean {
+  if (expected.stateToken != null || record.stateToken != null) {
+    return record.stateToken === expected.stateToken;
+  }
+  return record.openedAt === expected.openedAt;
 }
 
 const DEFAULT_RECORD: CircuitRecord = {
@@ -208,15 +255,17 @@ export async function getCircuitRecordForAdmission(
 }
 
 /**
- * Persist a fail-closed open record so the normal probe interval has a valid
- * row to transition to half-open. A storage fault still yields the open record
- * for this read (and denies admission); the next invalid read retries the repair.
+ * Persist a fail-closed open record via CAS so the normal probe interval has a
+ * valid row to transition to half-open without overwriting a concurrent repair
+ * or recovery from another isolate. A storage fault still yields the open
+ * record for this read (and denies admission); the next invalid read retries.
  */
 async function repairInvalidCircuitRecord(
   db: D1Database,
   source: string,
   error: unknown,
   signal?: AbortSignal,
+  observedRow?: { value: string; updatedAt: number },
 ): Promise<CircuitRecord> {
   throwIfAborted(signal);
   const now = Math.floor(Date.now() / 1000);
@@ -229,6 +278,7 @@ async function repairInvalidCircuitRecord(
     lastSuccessAt: null,
     openedAt: now,
     firstOpenedAt: now,
+    stateToken: nextCircuitStateToken(now),
   };
   logWorkerEvent({
     scope: "lib", level: "warn", event: "circuit_record_invalid",
@@ -236,7 +286,29 @@ async function repairInvalidCircuitRecord(
     provider: source, error, metadata: { state: "open" },
   });
   try {
-    await setCircuitRecord(db, source, record, signal);
+    const freshRow = observedRow ?? await getCache(db, cacheKey(source), signal);
+    throwIfAborted(signal);
+    if (freshRow) {
+      const freshTimestamp = assessFreshnessTimestamp(Math.floor(Date.now() / 1000), freshRow.updatedAt);
+      const freshDecoded = freshTimestamp.reason == null ? circuitRecordPolicy(source).decode(freshRow.value) : null;
+      if (!freshDecoded) {
+        const repaired = await compareAndSwapCircuitRecord(
+          db,
+          source,
+          freshRow.value,
+          record,
+          signal,
+          freshRow.updatedAt,
+        );
+        if (!repaired) {
+          invalidateCircuitRecord(db, source);
+        }
+      } else {
+        invalidateCircuitRecord(db, source);
+      }
+    } else {
+      invalidateCircuitRecord(db, source);
+    }
   } catch (writeError) {
     throwIfAborted(signal);
     logWorkerEvent({
@@ -254,6 +326,93 @@ async function setCircuitRecord(
   invalidateCircuitRecord(db, source);
   try {
     await writeCacheWithPolicy(db, circuitRecordPolicy(source), record, undefined, signal);
+  } finally {
+    invalidateCircuitRecord(db, source);
+  }
+}
+
+interface RawCircuitCasSnapshot {
+  record: CircuitRecord;
+  rawValue: string | null;
+  invalid: boolean;
+}
+
+/** Reads the authoritative D1 row directly (bypassing the isolate memo) for CAS transitions. */
+async function readRawCircuitRecordForCas(
+  db: D1Database,
+  source: string,
+  signal?: AbortSignal,
+): Promise<RawCircuitCasSnapshot> {
+  const row = await getCache(db, cacheKey(source), signal);
+  if (!row) {
+    return { record: cloneCircuitRecord(DEFAULT_RECORD), rawValue: null, invalid: false };
+  }
+  const timestamp = assessFreshnessTimestamp(Math.floor(Date.now() / 1000), row.updatedAt);
+  const decoded = timestamp.reason == null ? circuitRecordPolicy(source).decode(row.value) : null;
+  if (!decoded) {
+    const repaired = await repairInvalidCircuitRecord(
+      db,
+      source,
+      new InvalidCircuitRecordError(`Invalid circuit record for ${source}`),
+      signal,
+      { value: row.value, updatedAt: row.updatedAt },
+    );
+    return { record: repaired, rawValue: null, invalid: true };
+  }
+  return { record: cloneCircuitRecord(decoded), rawValue: row.value, invalid: false };
+}
+
+async function compareAndSwapCircuitRecord(
+  db: D1Database,
+  source: string,
+  expectedRawValue: string | null,
+  record: CircuitRecord,
+  signal?: AbortSignal,
+  expectedUpdatedAt?: number,
+): Promise<boolean> {
+  invalidateCircuitRecord(db, source);
+  const key = cacheKey(source);
+  const encoded = circuitRecordPolicy(source).encode(record);
+  const updatedAt = Math.floor(Date.now() / 1000);
+  try {
+    throwIfAborted(signal);
+    const result = expectedRawValue === null
+      ? await runWithOverloadRetry(
+        () => db
+          .prepare(
+            `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+             ON CONFLICT(key) DO NOTHING`,
+          )
+          .bind(key, encoded, updatedAt)
+          .run(),
+        3,
+        signal,
+      )
+      : expectedUpdatedAt !== undefined
+        ? await runWithOverloadRetry(
+          () => db
+            .prepare(
+              `UPDATE cache SET value = ?, updated_at = ?
+               WHERE key = ? AND value = ? AND updated_at = ?`,
+            )
+            .bind(encoded, updatedAt, key, expectedRawValue, expectedUpdatedAt)
+            .run(),
+          3,
+          signal,
+        )
+        : await runWithOverloadRetry(
+          () => db
+            .prepare(
+              `UPDATE cache SET value = ?, updated_at = ?
+               WHERE key = ? AND value = ?`,
+            )
+            .bind(encoded, updatedAt, key, expectedRawValue)
+            .run(),
+          3,
+          signal,
+        );
+    throwIfAborted(signal);
+    return (result.meta.changes ?? 0) > 0;
   } finally {
     invalidateCircuitRecord(db, source);
   }
@@ -299,8 +458,8 @@ export async function getCircuitRecordsForSources(
  * recorded outcome for two probe intervals reverts to open.
  *
  * `allowHalfOpenProbe: false` is for consumers that never record an outcome
- * (Dwellir routing admission): they only pass a closed circuit and never move
- * open -> half-open, so recovery stays with the independent outcome writer.
+ * (e.g. Sui shadow gRPC): they only pass a closed circuit and never move
+ * open -> half-open, so recovery stays with live Dwellir traffic.
  * "preview" checks eligibility without reserving a new probe. A planner
  * must repeat normal admission once the dependencies for a real read exist.
  * Corrupt records and abandoned probes still receive the usual repairs.
@@ -327,11 +486,36 @@ export async function shouldAttemptFetch(
 
   if (record.state === "open") {
     if (record.openedAt === null) {
-      // Restore the cooldown clock without admitting an immediate probe.
-      record.openedAt = now;
-      record.firstOpenedAt ??= now;
-      await setCircuitRecord(db, source, record, options.signal);
-      return false;
+      // Read fresh D1 state and CAS-repair the missing cooldown clock so a stale
+      // memoized row never overwrites another isolate's recovery.
+      const fresh = await readRawCircuitRecordForCas(db, source, options.signal);
+      throwIfAborted(options.signal);
+      if (fresh.invalid) return false;
+      if (fresh.record.state === "closed") return true;
+      if (fresh.record.state === "open" && fresh.record.openedAt === null) {
+        fresh.record.openedAt = now;
+        fresh.record.firstOpenedAt ??= now;
+        fresh.record.stateToken = nextCircuitStateToken(now);
+        const repaired = await compareAndSwapCircuitRecord(db, source, fresh.rawValue, fresh.record, options.signal);
+        void repaired;
+        return false;
+      }
+      if (fresh.record.state === "open") {
+        if (fresh.record.openedAt !== null && now - fresh.record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
+          if (options.allowHalfOpenProbe === "preview") return true;
+          fresh.record.firstOpenedAt ??= fresh.record.openedAt;
+          fresh.record.state = "half-open";
+          fresh.record.openedAt = now;
+          fresh.record.stateToken = nextCircuitStateToken(now);
+          const transitioned = await compareAndSwapCircuitRecord(db, source, fresh.rawValue, fresh.record, options.signal);
+          if (transitioned) {
+            logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_allowed", message: "Circuit transitioned from open to half-open", provider: source, metadata: { state: "half-open" } });
+          }
+          return transitioned;
+        }
+        return false;
+      }
+      return true;
     }
     if (now - record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
       if (options.allowHalfOpenProbe === "preview") return true;
@@ -340,6 +524,7 @@ export async function shouldAttemptFetch(
       record.firstOpenedAt ??= record.openedAt;
       record.state = "half-open";
       record.openedAt = now;
+      record.stateToken = nextCircuitStateToken(now);
       await setCircuitRecord(db, source, record, options.signal);
       logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_allowed", message: "Circuit transitioned from open to half-open", provider: source, metadata: { state: "half-open" } });
       return true;
@@ -349,17 +534,122 @@ export async function shouldAttemptFetch(
 
   const probeReferenceAt = record.openedAt ?? record.lastFailureAt ?? 0;
   if (now - probeReferenceAt >= CIRCUIT_PROBE_INTERVAL_SEC * 2) {
-    // The admitted probe never recorded an outcome (aborted caller): restore
-    // protection instead of admitting every request from here on.
-    record.firstOpenedAt ??= record.openedAt ?? now;
-    record.state = "open";
-    record.openedAt = now;
-    await setCircuitRecord(db, source, record, options.signal);
-    logWorkerEvent({ scope: "lib", level: "warn", event: "circuit_probe_unresolved", message: "Circuit reverted from half-open to open after an unresolved probe", provider: source, metadata: { state: "open" } });
+    // Re-read authoritative D1 state and CAS-revert expired half-open probes so
+    // a stale memoized row can never overwrite another isolate's recent recovery.
+    const fresh = await readRawCircuitRecordForCas(db, source, options.signal);
+    throwIfAborted(options.signal);
+    if (fresh.invalid) return false;
+    if (fresh.record.state === "closed") return true;
+    if (fresh.record.state === "half-open") {
+      const freshProbeRef = fresh.record.openedAt ?? fresh.record.lastFailureAt ?? 0;
+      if (now - freshProbeRef >= CIRCUIT_PROBE_INTERVAL_SEC * 2) {
+        fresh.record.firstOpenedAt ??= fresh.record.openedAt ?? now;
+        fresh.record.state = "open";
+        fresh.record.openedAt = now;
+        fresh.record.stateToken = nextCircuitStateToken(now);
+        const reverted = await compareAndSwapCircuitRecord(db, source, fresh.rawValue, fresh.record, options.signal);
+        if (reverted) {
+          logWorkerEvent({ scope: "lib", level: "warn", event: "circuit_probe_unresolved", message: "Circuit reverted from half-open to open after an unresolved probe", provider: source, metadata: { state: "open" } });
+        }
+        return false;
+      }
+      return true;
+    }
+    // fresh.record.state === "open"
+    if (fresh.record.openedAt !== null && now - fresh.record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
+      return options.allowHalfOpenProbe === "preview";
+    }
     return false;
   }
   // half-open: allow one probe
   return true;
+}
+
+/**
+ * CAS-fenced probe admission for overlapping callers (e.g. live Dwellir traffic).
+ * Transitions open -> half-open with a fresh `stateToken` via compare-and-swap
+ * and returns the claimed probe generation so settlement is strictly fenced.
+ * Never hands an active half-open token to a second overlapping caller.
+ */
+export async function claimCircuitProbe(
+  db: D1Database,
+  source: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<CircuitProbeClaimResult> {
+  const { record, rawValue, invalid } = await readRawCircuitRecordForCas(db, source, options.signal);
+  throwIfAborted(options.signal);
+  if (invalid) {
+    return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
+  }
+  if (record.state === "closed") {
+    return { admitted: true, state: "closed", probe: null, claimedHalfOpen: false };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (record.state === "open") {
+    if (record.openedAt === null) {
+      record.openedAt = now;
+      record.firstOpenedAt ??= now;
+      record.stateToken = nextCircuitStateToken(now);
+      const repaired = await compareAndSwapCircuitRecord(db, source, rawValue, record, options.signal);
+      void repaired;
+      return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
+    }
+    if (now - record.openedAt < CIRCUIT_PROBE_INTERVAL_SEC) {
+      return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
+    }
+    const preClaimOpenedAt = record.openedAt;
+    record.firstOpenedAt ??= record.openedAt;
+    record.state = "half-open";
+    record.openedAt = now;
+    record.stateToken = nextCircuitStateToken(now);
+    const swapped = await compareAndSwapCircuitRecord(db, source, rawValue, record, options.signal);
+    if (!swapped) {
+      return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
+    }
+    logWorkerEvent({
+      scope: "lib",
+      level: "info",
+      event: "circuit_probe_allowed",
+      message: "Circuit transitioned from open to half-open",
+      provider: source,
+      metadata: { state: "half-open" },
+    });
+    return {
+      admitted: true,
+      state: "half-open",
+      probe: circuitProbeGenerationOf(record),
+      claimedHalfOpen: true,
+      preClaimOpenedAt,
+    };
+  }
+
+  const probeReferenceAt = record.openedAt ?? record.lastFailureAt ?? 0;
+  if (now - probeReferenceAt >= CIRCUIT_PROBE_INTERVAL_SEC * 2) {
+    record.firstOpenedAt ??= record.openedAt ?? now;
+    record.state = "open";
+    record.openedAt = now;
+    record.stateToken = nextCircuitStateToken(now);
+    const reverted = await compareAndSwapCircuitRecord(db, source, rawValue, record, options.signal);
+    if (reverted) {
+      logWorkerEvent({
+        scope: "lib",
+        level: "warn",
+        event: "circuit_probe_unresolved",
+        message: "Circuit reverted from half-open to open after an unresolved probe",
+        provider: source,
+        metadata: { state: "open" },
+      });
+    }
+    return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
+  }
+  // Exclusive probe ownership: never hand an active half-open token to another job.
+  return {
+    admitted: false,
+    state: "half-open",
+    probe: null,
+    claimedHalfOpen: false,
+  };
 }
 
 /**
@@ -393,6 +683,7 @@ export async function recordOutcome(
     record.lastSuccessAt = now;
     record.openedAt = null;
     delete record.firstOpenedAt;
+    delete record.stateToken;
     await setCircuitRecord(db, source, record);
     if (wasOpen) {
       logWorkerEvent({ scope: "lib", level: "info", event: "circuit_recovered", message: "Circuit closed after recovery", provider: source, metadata: { state: "closed" } });
@@ -407,14 +698,17 @@ export async function recordOutcome(
     record.firstOpenedAt ??= record.openedAt ?? now;
     record.state = "open";
     record.openedAt = now;
+    record.stateToken = nextCircuitStateToken(now);
     logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_failed", message: "Circuit reopened after a failed probe", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
   } else if ((options?.openImmediately || record.consecutiveFailures >= CIRCUIT_OPEN_THRESHOLD) && record.state === "closed") {
     record.state = "open";
     record.openedAt = now;
     record.firstOpenedAt = now;
+    record.stateToken = nextCircuitStateToken(now);
     logWorkerEvent({ scope: "lib", level: "info", event: "circuit_opened", message: "Circuit opened after upstream failure", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
   } else if (record.state === "open") {
     record.firstOpenedAt ??= record.openedAt ?? now;
+    record.stateToken ??= nextCircuitStateToken(now);
   }
 
   await setCircuitRecord(db, source, record);
@@ -448,6 +742,7 @@ export async function settleHalfOpenNeutral(
   record.firstOpenedAt ??= record.openedAt ?? now;
   record.state = "open";
   record.openedAt = now;
+  record.stateToken = nextCircuitStateToken(now);
   await setCircuitRecord(db, source, record);
   logWorkerEvent({
     scope: "lib",
@@ -458,6 +753,98 @@ export async function settleHalfOpenNeutral(
     metadata: { state: "open" },
   });
   return { before, after: { ...record } };
+}
+
+/**
+ * Generation-fenced CAS outcome settlement.
+ * - `closed-era`: a delayed success never closes a circuit that opened or
+ *   entered half-open after the job started; failures never disrupt a later
+ *   half-open probe.
+ * - `half-open-probe`: success, failure, and neutral settle ONLY if the circuit
+ *   is still in `half-open` with the matching probe generation.
+ */
+export async function recordFencedOutcomeDecision(
+  db: D1Database,
+  source: string,
+  decision: CircuitOutcomeDecision,
+  fence: CircuitSettlementFence,
+  options?: { restoreOpenedAt?: number | null },
+): Promise<CircuitOutcomeRecord | null> {
+  let sawExistingRow = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { record, rawValue, invalid } = await readRawCircuitRecordForCas(db, source);
+    if (invalid) return null;
+    if (rawValue !== null) {
+      sawExistingRow = true;
+    } else if (sawExistingRow) {
+      // An observed row disappeared mid-flight (e.g. operator DELETE/reset);
+      // stop cleanly instead of recreating the deleted row via INSERT.
+      return null;
+    }
+
+    if (fence.kind === "closed-era") {
+      if (decision === "neutral") return null;
+      if (decision === "success" && record.state !== "closed") return null;
+      if (decision === "failure" && record.state === "half-open") return null;
+    } else if (record.state !== "half-open" || !matchesCircuitProbeGeneration(record, fence.probe)) {
+      return null;
+    }
+
+    const before = cloneCircuitRecord(record);
+    const now = Math.floor(Date.now() / 1000);
+    let eventName: "circuit_recovered" | "circuit_probe_failed" | "circuit_opened" | "circuit_probe_neutral" | null = null;
+
+    if (decision === "success") {
+      const wasOpen = record.state === "open" || record.state === "half-open";
+      record.state = "closed";
+      record.consecutiveFailures = 0;
+      record.lastSuccessAt = now;
+      record.openedAt = null;
+      delete record.firstOpenedAt;
+      delete record.stateToken;
+      if (wasOpen) eventName = "circuit_recovered";
+    } else if (decision === "failure") {
+      record.consecutiveFailures++;
+      record.lastFailureAt = now;
+      if (record.state === "half-open") {
+        record.firstOpenedAt ??= record.openedAt ?? now;
+        record.state = "open";
+        record.openedAt = now;
+        record.stateToken = nextCircuitStateToken(now);
+        eventName = "circuit_probe_failed";
+      } else if (record.consecutiveFailures >= CIRCUIT_OPEN_THRESHOLD && record.state === "closed") {
+        record.state = "open";
+        record.openedAt = now;
+        record.firstOpenedAt = now;
+        record.stateToken = nextCircuitStateToken(now);
+        eventName = "circuit_opened";
+      } else if (record.state === "open") {
+        record.firstOpenedAt ??= record.openedAt ?? now;
+        record.stateToken ??= nextCircuitStateToken(now);
+      }
+    } else {
+      record.firstOpenedAt ??= record.openedAt ?? now;
+      record.state = "open";
+      record.openedAt = options?.restoreOpenedAt != null ? options.restoreOpenedAt : now;
+      record.stateToken = nextCircuitStateToken(now);
+      eventName = "circuit_probe_neutral";
+    }
+
+    const swapped = await compareAndSwapCircuitRecord(db, source, rawValue, record);
+    if (!swapped) continue;
+
+    if (eventName === "circuit_recovered") {
+      logWorkerEvent({ scope: "lib", level: "info", event: "circuit_recovered", message: "Circuit closed after recovery", provider: source, metadata: { state: "closed" } });
+    } else if (eventName === "circuit_probe_failed") {
+      logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_failed", message: "Circuit reopened after a failed probe", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
+    } else if (eventName === "circuit_opened") {
+      logWorkerEvent({ scope: "lib", level: "info", event: "circuit_opened", message: "Circuit opened after upstream failure", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
+    } else if (eventName === "circuit_probe_neutral") {
+      logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_neutral", message: "Circuit reverted from half-open to open after a neutral probe", provider: source, metadata: { state: "open" } });
+    }
+    return { before, after: cloneCircuitRecord(record) };
+  }
+  return null;
 }
 
 export async function recordOutcomeDecision(

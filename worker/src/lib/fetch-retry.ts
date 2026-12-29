@@ -28,7 +28,9 @@ interface FetchWithRetryOptions {
   /** Absolute deadline for admission, response intake, and retry backoff. */
   deadlineMs?: number;
   /** Runs before every physical request, including retries; false denies admission. */
-  beforeRequest?: () => boolean;
+  beforeRequest?: () => boolean | Promise<boolean>;
+  /** Runs synchronously after admission and the final abort/deadline check, immediately before fetch(); false aborts the attempt without starting fetch. */
+  onAttemptStart?: () => boolean | void;
   maxRetryDelayMs?: number;
   /** Applies only when this helper consumes a JSON, text, or binary response body. */
   maxResponseBytes?: number;
@@ -267,10 +269,28 @@ async function fetchWithRetryInternal<TResult>(
   let attemptsStarted = 0;
   for (let i = 0; i <= maxRetries; i++) {
     throwIfAborted(signal);
-    const remainingMs = options?.deadlineMs == null ? timeoutMs : options.deadlineMs - Date.now();
+    let remainingMs = options?.deadlineMs == null ? timeoutMs : options.deadlineMs - Date.now();
     if (remainingMs <= 0) throw new FetchRequestNotStartedError("deadline-exceeded", attemptsStarted);
-    if (options?.beforeRequest?.() === false) throw new FetchRequestNotStartedError("admission-denied", attemptsStarted);
-    const attemptTimeoutMs = Math.min(timeoutMs, remainingMs);
+    if (options?.beforeRequest) {
+      const admitted = options.beforeRequest();
+      if (admitted instanceof Promise) {
+        if ((await admitted) === false) {
+          throw new FetchRequestNotStartedError("admission-denied", attemptsStarted);
+        }
+      } else if (admitted === false) {
+        throw new FetchRequestNotStartedError("admission-denied", attemptsStarted);
+      }
+    }
+    throwIfAborted(signal);
+    if (options?.deadlineMs != null) {
+      remainingMs = options.deadlineMs - Date.now();
+      if (remainingMs <= 0) throw new FetchRequestNotStartedError("deadline-exceeded", attemptsStarted);
+    }
+    const attemptTimeoutMs = Math.min(timeoutMs, Math.max(1, remainingMs));
+    if (options?.onAttemptStart?.() === false) {
+      throw new FetchRequestNotStartedError("admission-denied", attemptsStarted);
+    }
+    attemptsStarted += 1;
     let responseReceived = false;
     try {
       const perRequestTimeout = createTimeoutSignal({
@@ -297,7 +317,6 @@ async function fetchWithRetryInternal<TResult>(
         return { response, body };
       };
       try {
-        attemptsStarted += 1;
         const res = await fetch(url, {
           ...opts,
           signal: perRequestTimeout.signal,

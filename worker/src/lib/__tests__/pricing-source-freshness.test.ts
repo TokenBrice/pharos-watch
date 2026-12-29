@@ -257,10 +257,10 @@ describe("pricing provider lifecycle helpers", () => {
     // A corrupt read is not a provider verdict; the repaired open row must wait
     // for the measured half-open probe instead of closing on an invented success.
     expect(diagnostics).toEqual([]);
-    const writes = db.getHistory().filter((entry) => entry.sql.includes("INSERT INTO cache"));
+    const writes = db.getHistory().filter((entry) => entry.sql.includes("UPDATE cache"));
     expect(writes).toHaveLength(1);
-    expect(writes[0]?.binds[0]).toBe("circuit:dexscreener-prices");
-    expect(JSON.parse(String(writes[0]?.binds[1]))).toMatchObject({
+    expect(writes[0]?.binds[2]).toBe("circuit:dexscreener-prices");
+    expect(JSON.parse(String(writes[0]?.binds[0]))).toMatchObject({
       state: "open",
       lastSuccessAt: null,
     });

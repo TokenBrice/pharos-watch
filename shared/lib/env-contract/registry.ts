@@ -438,7 +438,7 @@ const ENV_BINDING_DEFINITIONS = [
   {
     key: "DWELLIR_ROUTING_DISABLED_CHAINS",
     valueType: "string",
-    description: "Optional CSV of EVM chain, native network, or `sui` IDs excluding Dwellir from production routing after scheduled admission; parity stays enabled.",
+    description: "Optional CSV of EVM chain, native network, or `sui` IDs excluding Dwellir from production routing after scheduled admission.",
     example: { section: "workerOptional", value: "" },
     runtimes: {
       worker: { status: "optional" },

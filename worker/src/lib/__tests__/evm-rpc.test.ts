@@ -9,8 +9,15 @@ const { recordDwellirCreditsMock } = vi.hoisted(() => ({ recordDwellirCreditsMoc
 
 vi.mock("../fetch-retry", () => {
   const fetchAs = (format: "json" | "text") => async (...args: unknown[]) => {
-    const options = args[3] as { beforeRequest?: () => boolean; deadlineMs?: number } | undefined;
-    if (options?.beforeRequest?.() === false) {
+    const options = args[3] as {
+      beforeRequest?: () => boolean | Promise<boolean>;
+      onAttemptStart?: () => boolean | void;
+      deadlineMs?: number;
+    } | undefined;
+    if ((await options?.beforeRequest?.()) === false) {
+      throw new FetchRequestNotStartedError("admission-denied", 0);
+    }
+    if (options?.onAttemptStart?.() === false) {
       throw new FetchRequestNotStartedError("admission-denied", 0);
     }
     const result = await fetchWithRetryMock(...args);

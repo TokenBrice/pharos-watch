@@ -117,8 +117,9 @@ export async function collectSuiClmmShadowQuotes(input: {
     lastFailureReason: null as string | null, independentCheckReason: null as string | null,
     skipped: {} as Record<string, number>, failures: [] as string[] };
   const skip = (reason: string) => { summary.reason = reason; summary.skipped[reason] = 1; return summary; };
-  // Same operator rollback and shared Dwellir breaker as EVM routing; only the
-  // parity job may move the breaker out of open, so this never claims a probe.
+  // Same operator rollback and shared Dwellir breaker as EVM routing; live
+  // Dwellir EVM/native runtime traffic owns breaker outcomes and half-open
+  // recovery, so this diagnostic Sui shadow lane never claims a probe.
   if (parseDwellirRoutingDisabledChains(input.env.DWELLIR_ROUTING_DISABLED_CHAINS).has(DWELLIR_SUI_ROLLBACK_ID)) {
     return skip("dwellir-routing-disabled");
   }

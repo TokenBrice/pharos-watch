@@ -1,6 +1,6 @@
 # One-shot historical backfills
 
-> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [Reference-market artifacts](#repair-reference-market-artifacts) · [CG prices](#backfill-cg-prices) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist historical USD](#backfill-blacklist-historical-usd) · [Blacklist balances](#backfill-blacklist-current-balances).
+> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [CG prices](#backfill-cg-prices) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist historical USD](#backfill-blacklist-historical-usd) · [Blacklist balances](#backfill-blacklist-current-balances).
 
 These operator jobs run outside the deployed Worker. Their former HTTP routes are unregistered (authenticated requests return 404); they are not admin dashboard actions. Recurring repairs remain in the Worker.
 
@@ -16,7 +16,7 @@ Default database is `stablecoin-db`, default target is remote; `--database <name
 
 `--query` retains the documented parameter spelling, values, repeated keys and continuation cursors. `--body-json` retains optional body/query precedence where supported. `--method GET` is accepted only for audit previews; otherwise POST is the default. The CLI writes the unchanged job response body plus a final newline and exits nonzero on a non-2xx response. Save the output receipt and review embedded `errors`, `done`, `continuationCursor`, `hasMore` and any unavailable-input diagnostics before continuing: a successful process exit does not certify complete historical coverage.
 
-Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, `repair-reference-market-artifacts`, mint/burn prices or TAPE; `dryRun=true` for blacklist balances and historical USD. Supply history also accepts `dry-run=true`. CG prices, ingestion and roundtrip reclassification require execution. Never assume an ignored parameter makes a command read-only.
+Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, mint/burn prices or TAPE; `dryRun=true` for blacklist balances and historical USD. Supply history also accepts `dry-run=true`. CG prices, ingestion and roundtrip reclassification require execution. Never assume an ignored parameter makes a command read-only.
 
 Before writing, record the exact scope, schema/release identity, a fresh D1 Time Travel bookmark and the prior rows needed for reconciliation. Use bounded windows/batches and run one operator job at a time. Existing algorithm leases and guarded publication checks are retained, but there is no HTTP idempotency reservation or automatic replay. `--idempotency-key` is a run identity for live price repair, not a generic retry guarantee. On interruption reconcile committed rows before explicitly resuming; do not blindly retry a destructive replay. No migration or deletion of product tables is part of this cutover.
 
@@ -36,7 +36,6 @@ The atomic jobs listed below (owned by `ATOMIC_IMPORT_BACKFILL_JOBS` in `worker/
 | `backfill-mint-burn` | Per-hour aggregate delete/insert pairs before advancing the safe ingestion cursor. |
 | `backfill-mint-burn-prices` | Per-hour aggregate replacement before repaired rows are finalized/read back. |
 | `reclassify-atomic-roundtrips` | Per-hour aggregate delete/insert pairs after reclassification. |
-| `repair-reference-market-artifacts` | Artifact deletes and marked PSI corrections for the closures packed into one batch. |
 | `backfill-blacklist-historical-usd` | Guarded event valuation batches and subsequent derived-cache invalidation. |
 | `backfill-blacklist-current-balances` | Conditional Tron address-alias canonicalization plus alias deletion in one batch; the job-level gate applies even to non-Tron scopes. |
 
@@ -400,22 +399,3 @@ When a repair group is `source='backfill'` rows ending in the group's only live 
 Mutating delete/synthetic-repair runs and audit eligibility changes stage available PSI stability-index repairs into the same D1 batch commit. The canonical historical replay receives the post-audit event universe: invalidated events leave it and restored eligible events re-enter it. Supply prices, native quote-domain evidence and same-day DEWS archive rows match bounded backfill. Missing replay inputs retain the existing PSI day and log the named unavailable reason without inflating `daysRecomputed`. If the atomic provenance/mutation-plus-PSI commit fails, the job returns `500` with a specific error and leaves both provenance/events and PSI unchanged.
 
 `GET` is accepted only with `dry-run=true`; mutating audits require `POST`.
-
-## repair-reference-market-artifacts
-
-Use the closure-grouped read-only receipt to review evidence and pre-images before accepting writes. Restoring PAXG 24994 and EURS 89640 under their original IDs requires reviewed per-event PSI reversal records and a reviewed reader revision. Until the records are supplied, the dry run lists each affected closure as `blocked` with `reviewed-psi-reversal-unavailable:<event-id>:<day>` and no planned PSI reversal. A null `reviewedReaderRevision` in the receipt also blocks apply. Review marked PSI sample reversals and retained Tape identities, and verify the bookmark and markers before each bounded write.
-
-Each group is keyed by reference market reopening. The preview returns coverage, restoration and Tape pre-images, reviewed daily corrections and any blockers. A reviewed artifact gains a disposition and empty admitted intervals. The original incident remains addressable. A closure can suppress a Tape transition or withhold its analytic end time.
-
-The two restoration rows use `restored-evidenced` and preserve any reviewed coverage. PSI reverses only the event's recorded shares on marker-qualified samples. Unproven evidence, an unrecognized marker or a changed pre-image blocks that closure's write. Review the receipt and keep the Time Travel bookmark, then apply one closure per run with `--execute --allow-atomic-import` outside the Safety publication window after the owner accepts the dry run. The handler requires a verified reader revision before applying any group.
-
-```bash
-npx tsx worker/scripts/one-shot-backfill.ts repair-reference-market-artifacts --query 'dry-run=true&limit=20&after=<reopen>'
-```
-
-| Parameter | Meaning |
-| --- | --- |
-| `dry-run` | Pass `true` to preview without `--execute`. The handler defaults to preview, but omission makes the CLI require both `--execute` and `--allow-atomic-import`. Use `false` for the reviewed write. |
-| `limit` | Closures per preview, default 5 and maximum 50. A write processes one closure. |
-| `after` | Exclusive reopening timestamp for continuation. |
-| `time-travel-bookmark` | Required for a write. Use the recorded pre-write bookmark. |

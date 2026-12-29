@@ -159,6 +159,26 @@ describe("single-URL JSON-RPC transport contracts", () => {
     expect(net).toHaveBeenCalledTimes(4);
   });
 
+  it("meters zero Dwellir credits when the RPC request observer denies admission in alchemy-logs helpers", async () => {
+    const dwellirUrl = "https://observer-denied.n.dwellir.com";
+    registerRpcAuth("dwellir", dwellirUrl, { "X-Api-Key": "dwellir-key" });
+    const meterSpy = vi.spyOn(rpcCredits, "recordDwellirCredits").mockImplementation(() => {});
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const onOutcome = vi.fn();
+
+    await withRpcRequestObserver({ beforeRequest: () => false, onOutcome }, async () => {
+      expect(await getAlchemyBlockNumber(dwellirUrl, createBudget(5))).toBeNull();
+      const contexts = await fetchContexts(dwellirUrl, ["0xaaa"], createBudget(5));
+      expect(contexts.get("0xaaa")).toEqual({ tx: null, receipt: null, unavailableReason: "rpc-request-not-started" });
+      const timestamps = await resolveBlockTimestamps(dwellirUrl, [100], createBudget(5));
+      expect(timestamps.size).toBe(0);
+    });
+
+    expect(meterSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(onOutcome).not.toHaveBeenCalled();
+  });
+
   it.each(["single", "batch", "noBatch"].flatMap((m) => (["network", "body", "timeout"] as const).map((f) => [m, f] as const)))(
     "preserves ordered admission/meter/network/demotion traces for %s with %s failure", async (mode, terminalFailure) => {
     vi.useFakeTimers();

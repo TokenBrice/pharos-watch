@@ -649,7 +649,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     group: "multi-hourly",
     scheduleKey: "fourHourlyYieldSupplemental",
     triggerMode: "isolated",
-    maxConnections: 3, // Serial families: Beefy, Royco details and Aave RPC each peak at 3; hourly parity adds 1 in its separate chain.
+    maxConnections: 3, // Serial families: Beefy, Royco details and Aave RPC each peak at 3.
   },
   {
     // Runs on the quarter-hourly trigger after a safe stablecoins cache write.
@@ -828,20 +828,6 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     scheduleKey: "monthlyYieldAudit",
     triggerMode: "isolated",
     maxConnections: 1,
-  },
-  {
-    // Dwellir trial observation lane. Watch-tier on purpose: a parity finding is
-    // evidence for the provider decision, not a public data surface, so it must
-    // never register as availability-impacting or public-impacting (ADR-32
-    // separates admin-watch from public-critical).
-    job: "observe-rpc-provider-parity",
-    label: "RPC provider parity",
-    group: "multi-hourly",
-    scheduleKey: "hourlyYieldSync",
-    triggerMode: "shared",
-    statusImpact: "watch",
-    freshnessSurface: "none",
-    maxConnections: 1, // Strictly serial probe: one request in flight, one chain at a time
   },
   {
     job: "prune-status-probe-runs",

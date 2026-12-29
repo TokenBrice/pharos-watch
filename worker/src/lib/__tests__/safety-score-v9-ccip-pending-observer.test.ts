@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FetchRequestNotStartedError } from "../abort";
 import { decodeAbiParameters, encodeAbiParameters, getContractAddress, keccak256, parseAbiParameters, toFunctionSelector, toHex } from "viem/utils";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -22,6 +23,10 @@ vi.mock("../evm-rpc", async importOriginal => ({
 vi.mock("../fetch-retry", () => {
   const fetchJsonWithRetry = vi.fn();
   const fetchTextWithRetry = vi.fn(async (...args: unknown[]) => {
+    const options = args[3] as { onAttemptStart?: () => boolean | void } | undefined;
+    if (options?.onAttemptStart?.() === false) {
+      throw new FetchRequestNotStartedError("admission-denied", 0);
+    }
     const result = await fetchJsonWithRetry(...args) as { body?: unknown } | null;
     if (result && typeof result === "object" && "body" in result) {
       return { ...result, body: typeof result.body === "string" ? result.body : JSON.stringify(result.body) };

@@ -74,8 +74,8 @@ describe("provider resilience checker", () => {
         }
       }
     }
-    const parityTrial = PROVIDER_RESILIENCE_REGISTRY.find((entry) => entry.id === "rpc-provider-parity-trial")!;
-    expect(parityTrial.requiredMarkers).toContain("CIRCUIT_SOURCE.DWELLIR_EVM");
+    const dwellirLive = PROVIDER_RESILIENCE_REGISTRY.find((entry) => entry.id === "dwellir-live-rpc")!;
+    expect(dwellirLive.resilience.circuitSources).toContain("CIRCUIT_SOURCE.DWELLIR_EVM");
 
     const violations = scanRegistered("fetch(url); AbortSignal.timeout; cancelResponseBodyQuietly;");
     expect(violations.map((v) => v.kind)).toEqual(["missing-circuit-source-marker"]);

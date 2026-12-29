@@ -551,6 +551,17 @@ describe("Cloudflare account-state drift comparison", () => {
     expect(output).not.toContain("secret-value-that-must-not-be-reported");
   });
 
+  it("detects missing or drifted datasets-v1-permanent R2 bucket lock", async () => {
+    const fixture = readFixture("healthy-live-state.json");
+    fixture.r2BucketLocks["pharos-social-previews"] = fixture.r2BucketLocks["pharos-social-previews"].filter(
+      (rule) => rule.id !== "datasets-v1-permanent",
+    );
+    const state = await fetchState(createFixtureFetch(fixture));
+    expect(compareCloudflareAccountState(manifest, state)).toEqual([
+      "r2.buckets.pharos-social-previews.lock.datasets-v1-permanent: missing",
+    ]);
+  });
+
   it("fails clearly before a network call when the dedicated token is absent", async () => {
     const fetchMock = vi.fn();
     await expect(

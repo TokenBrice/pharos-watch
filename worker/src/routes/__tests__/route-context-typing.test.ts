@@ -23,12 +23,6 @@ void defineStaticRoute("status", async (routeCtx) => {
   return new Response("ok");
 });
 
-void defineStaticRoute("rpc-provider-trial", async (routeCtx) => {
-  expectTypeOf(routeCtx).toEqualTypeOf<RouteContextFor<EndpointDependenciesForKey<"rpc-provider-trial">>>();
-  expectTypeOf(routeCtx.coingeckoApiKey).toEqualTypeOf<string | null | undefined>();
-  return new Response("ok");
-});
-
 void defineStaticRoute("feedback", async (routeCtx) => {
   expectTypeOf(routeCtx.feedbackEnv).toEqualTypeOf<FeedbackEnv>();
   return new Response("ok");

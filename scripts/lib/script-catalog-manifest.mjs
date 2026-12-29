@@ -60,7 +60,6 @@ const groups = [
   ["read-only", "none", "check", "curation-audits", "audit:mint-bridge-ownership audit:bridge-route-coverage"],
   ["local-write", "remote", "write", "web-vitals-analysis", "fetch:gsc-search-analytics analyze:web-vitals"],
   ["local-write", "remote", "check", "geo-citation-benchmark", "geo:benchmark"],
-  ["read-only", "none", "check", "web-vitals-analysis", "analyze:gsc-coverage analyze:gsc-performance"],
   ["local-write", "remote", "write", "safety-score-capture-time-replay", "safety-score-v9:live-withheld"],
   ["local-write", "none", "write", "safety-score-capture-time-replay", `
     report-cards:capture-fixed-input safety-score-v9:admit-receipt safety-score-v9:replay safety-score-v9:diff safety-score-v9:movers

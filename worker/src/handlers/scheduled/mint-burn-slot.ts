@@ -194,7 +194,8 @@ export async function runMintBurnSlot(
           }
         },
         onNativeOutcome: (provider, outcome) => {
-          // Mint/burn native diagnostics never write the shared Dwellir parity circuit.
+          // Mint/burn native diagnostics never write the shared Dwellir circuit directly
+          // (the scheduled runtime wrapper owns live Dwellir breaker recording).
           const { decision, reason } = outcome.status === "rpc-error" ? rpcErrorDecision(outcome.error)
             : { decision: outcome.status, reason: outcome.reason };
           recordObservation(observationForProvider(provider), decision, reason);

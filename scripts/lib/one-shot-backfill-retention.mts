@@ -31,10 +31,6 @@ export const ONE_SHOT_BACKFILL_RETENTION = {
     retention: "reusable",
     rationale: "Reusable depeg provenance and PSI consistency audit/repair job.",
   },
-  "repair-reference-market-artifacts": {
-    retention: { retireBy: "2027-02-15", issue: 2770 },
-    rationale: "One-off PAXG/EURS reference-market closure repair pending OD-4 operator disposition.",
-  },
   "backfill-cg-prices": {
     retention: "reusable",
     rationale: "Reusable CoinGecko historical price gap backfill.",

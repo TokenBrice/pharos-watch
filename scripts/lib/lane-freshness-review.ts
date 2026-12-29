@@ -39,7 +39,6 @@ export const LANE_FRESHNESS_REVIEW_NOTES: Readonly<Record<string, string>> = {
   "daily-digest": "Publication phases may retry durably; idle conditional poll is no obligation, started/required failure stays visible.",
   "weekly-recap": "Existing-period proven readback allowed; no duplicate recap, delivery retains its own evidence.",
   "yield-coverage-audit": "Calendar-month schedule; incomplete audit names unmeasured cohort, never counts unknown as covered.",
-  "observe-rpc-provider-parity": "Partial provider samples allowed only as partial research evidence; never affect public availability directly.",
   "prune-status-probe-runs": "Bounded prune continuation allowed with remaining backlog; no hot retention extension for incident archives.",
   "prune-cron-history": "Bounded prune continuation allowed; 21-day evidence belongs in GitHub artifacts, not this table.",
   "prune-detail-cache": "Bounded orphan/stale cleanup allowed; never delete current admitted generation.",

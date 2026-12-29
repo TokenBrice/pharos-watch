@@ -51,19 +51,6 @@ Artifact V1/V2 admission is owned by the [Artifact Contract](./protocol-api-mech
 
 ## Test-owned replay fixtures
 
-Original capture bodies used by offline replay live in
-`scripts/__tests__/fixtures/<assetId>-mechanism-measurement-block-<number>.json`.
-Their immutable recovery source is `ade03b84b^:shared/data/safety-score-v9/mechanism-measurements/<assetId>/<date>.json`.
-`scripts/__tests__/measure-cdp-mechanism-metrics.test.ts` checks SHA-256 and byte
-count against committed summaries before family replay; edited or regenerated
-fixtures are not replacement evidence.
-
-Offline call descriptors author only canonical function signatures; the journals
-derive and memoize selectors at encoding time. Captured selector/calldata bytes,
-request order, decoded values and exhaustion checks remain independent replay
-assertions. Keep the frozen family replay code and original fixtures even when
-unused authoring conveniences are removed.
-
 The protocol API replay tests decode `scripts/__tests__/fixtures/usde-ethena-frozen-legacy-protocol-api-v1.json.gz`
 and write the original bytes to the designated legacy capture path. Replay
 acceptance requires both that path and the pinned SHA-256.

@@ -7,6 +7,10 @@ export interface JsonRetryOptions {
   headers?: HeadersInit;
   maxResponseBytes?: number;
   maxRetries?: number;
+  /** Absolute wall-clock deadline for admission, response intake, and retry backoff; bypasses caching/coalescing. */
+  deadlineMs?: number;
+  /** Runs synchronously after admission and final abort/deadline check, immediately before fetch(); false aborts without starting fetch; bypasses caching/coalescing. */
+  onAttemptStart?: () => boolean | void;
   /** Observes every actual response, including retries; bypasses caching/coalescing. */
   onResponse?: (response: Response) => void;
   redirect?: RequestInit["redirect"];
@@ -73,7 +77,13 @@ export function prepareJsonGet(url: string, signal: AbortSignal, timeoutMs: numb
     headers, redirect,
     async execute<T>(onBodyRead: BodyReadObserver): Promise<T> {
       const result = await fetchTextBodyWithRetry(url, { signal, redirect, headers }, maxRetries,
-        { ...fetchBodyOptions(timeoutMs, options?.maxResponseBytes), onResponse: options?.onResponse, onBodyRead });
+        {
+          ...fetchBodyOptions(timeoutMs, options?.maxResponseBytes),
+          ...(options?.deadlineMs == null ? {} : { deadlineMs: options.deadlineMs }),
+          onAttemptStart: options?.onAttemptStart,
+          onResponse: options?.onResponse,
+          onBodyRead,
+        });
       if (!result) throw new Error(`Fetch failed for ${redactProviderUrls(url)}`);
       if (!result.response.ok) throw new Error(`HTTP ${result.response.status} for ${redactProviderUrls(url)}`);
       try {
@@ -98,7 +108,13 @@ export function prepareJsonPost(url: string, body: unknown, signal: AbortSignal,
     headers, redirect, serializedBody,
     async execute<T>(onBodyRead: BodyReadObserver): Promise<T> {
       const result = await fetchTextBodyWithRetry(url, { redirect, method: "POST", headers, body: serializedBody, signal }, maxRetries,
-        { ...fetchBodyOptions(timeoutMs, options?.maxResponseBytes), onResponse: options?.onResponse, onBodyRead });
+        {
+          ...fetchBodyOptions(timeoutMs, options?.maxResponseBytes),
+          ...(options?.deadlineMs == null ? {} : { deadlineMs: options.deadlineMs }),
+          onAttemptStart: options?.onAttemptStart,
+          onResponse: options?.onResponse,
+          onBodyRead,
+        });
       if (!result) throw new Error(`POST fetch failed for ${redactProviderUrls(url)}`);
       if (!result.response.ok) throw new Error(`HTTP ${result.response.status} for POST ${redactProviderUrls(url)}`);
       try {

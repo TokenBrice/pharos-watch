@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CanonicalTextSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 
-export const QuoteDerivationSchema = z.object({
+const QuoteDerivationSchema = z.object({
   kind: z.enum(["traded-pair", "conversion", "unknown"]),
   lineage: z.object({
     venue: CanonicalTextSchema.optional(),
