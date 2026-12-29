@@ -561,3 +561,21 @@ export function buildPendingClosureHoldStatements(
       AND reference_market_held_at IS ?`)
     .bind(heldAt, heldAt, revision, row.id, row.direction, row.first_seen_at, row.last_seen_at, row.updated_at ?? null, previous)];
 }
+
+/** A peer-relative onset alone does not prove the recorded peak used the same basis. */
+export function resolveDepegPeerComparisonBasis(row: Parameters<typeof readAdmittedPeerPeak>[0]): {
+  peerOpening?: true;
+  peerRelative?: true;
+  peakBasisUnavailable?: true;
+} {
+  if (!row.peer_basis_json) return {};
+  const opening = readAdmittedPeerOnset(row) ? { peerOpening: true as const } : {};
+  if (readAdmittedPeerPeak(row)) return { ...opening, peerRelative: true as const };
+  const peak = readPendingObservationReceipt(row.peer_basis_json)?.peak;
+  const knownPeak = peak && peak.basis !== "peer-relative" && peak.observedAt >= row.started_at
+    && peak.price === row.peak_price && peak.pegReference === row.peak_peg_reference
+    && isPairedDepegPeak(peak.price, peak.pegReference, row.peak_deviation_bps);
+  return (opening.peerOpening || peak?.basis === "peer-relative") && !knownPeak
+    ? { ...opening, peakBasisUnavailable: true as const }
+    : opening;
+}

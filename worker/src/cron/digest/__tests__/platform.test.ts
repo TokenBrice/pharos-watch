@@ -1,7 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  classifyDigestChannelStatus,
+  digestChannelStatus,
+  skippedDigestDelivery,
+  type DigestChannelOutcome,
   insertDigestRecord,
   markDigestMetaBlocked,
   runDigestChannelDelivery,
@@ -10,7 +12,7 @@ import { requestDigestCopy, resolveDigestLlmConfig } from "../llm-request";
 import { renderDigestTweet } from "../../../lib/twitter-digest-text";
 import { readTwitterDigestDeliveryStatus } from "../../../lib/twitter-digest-ledger";
 import { publishDigestEdition } from "../publish";
-import { mapTelegramDigestPermittedDelivery, runTelegramDigestDeliveryWithPermit } from "../telegram-transport";
+import { telegramOutboxDisposition, mapTelegramDigestPermittedDelivery, runTelegramDigestDeliveryWithPermit } from "../telegram-transport";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeNoopD1, makeRunCountingNoopD1 } from "../../../test-helpers/noop-d1";
 import {
@@ -555,38 +557,25 @@ describe("digest channel status", () => {
   });
 
   it.each([
-    ["ok", "delivered"],
-    ["ok+appendix(cemetery=1)", "delivered"],
-    ["skipped: already-sent", "delivered"],
-    ["failed: Twitter API 503", "retryable"],
-    ["pending", "retryable"],
-    ["skipped: circuit-open", "retryable"],
-    ["skipped: in-flight", "retryable"],
-    ["skipped: stale-safety-identity", "retryable"],
-    ["skipped: safety-identity-unavailable", "retryable"],
-    ["queued: pending", "retryable"],
-    ["queued: sending", "retryable"],
-    ["queued: transport-circuit-open", "retryable"],
-    ["outbox-pending", "retryable"],
-    ["outbox-sending", "retryable"],
-    ["skipped: execution-unknown", "terminal-unsent"],
-    ["skipped: attempt-limit", "terminal-unsent"],
-    ["skipped: quality-gate", "terminal-unsent"],
-    ["queued: execution_unknown", "terminal-unsent"],
-    ["queued: failed_permanent", "terminal-unsent"],
-    ["outbox-execution_unknown", "terminal-unsent"],
-    ["outbox-failed_permanent", "terminal-unsent"],
-    ["outbox-sent", "delivered"],
-    ["skipped: no-creds", "not-configured"],
-  ] as const)("classifies %s as %s", (status, disposition) => {
-    expect(classifyDigestChannelStatus(status)).toBe(disposition);
+    ["already-sent", "delivered"], ["no-creds", "not-configured"],
+    ["in-flight", "retryable"], ["circuit-open", "retryable"],
+    ["stale-safety-identity", "retryable"], ["safety-identity-unavailable", "retryable"],
+    ["execution-unknown", "terminal-unsent"], ["attempt-limit", "terminal-unsent"],
+    ["quality-gate", "terminal-unsent"], ["editorial-style-wrapper", "terminal-unsent"],
+    ["unbound-safety-copy", "terminal-unsent"],
+  ] as const)("reports a %s skip as %s", (reason, disposition) => {
+    const result = skippedDigestDelivery(reason);
+    expect(result.disposition).toBe(disposition);
+    expect(digestChannelStatus(result)).toBe(`skipped: ${reason}`);
   });
 
-  it("defaults unknown statuses to terminal-unsent", () => {
-    expect(classifyDigestChannelStatus("queued: a-new-state")).toBe("terminal-unsent");
-    expect(classifyDigestChannelStatus("something-unrecognized")).toBe("terminal-unsent");
+  it.each([
+    ["sent", "delivered"], ["pending", "retryable"], ["sending", "retryable"],
+    ["execution_unknown", "terminal-unsent"], ["failed_permanent", "terminal-unsent"],
+    ["a-new-state", "terminal-unsent"],
+  ])("uses durable state %s for recovery", (state, disposition) => {
+    expect(telegramOutboxDisposition(state)).toBe(disposition);
   });
-
 });
 
 describe("runDigestChannelDelivery", () => {
@@ -597,7 +586,7 @@ describe("runDigestChannelDelivery", () => {
     vi.mocked(recordOutcomeSafe).mockReset().mockResolvedValue(null);
   });
 
-  function options(deliver: (creds: string) => Promise<string | void>, creds: string | null = "creds") {
+  function options(deliver: (creds: string) => Promise<DigestChannelOutcome>, creds: string | null = "creds") {
     return {
       db,
       circuitSource: "twitter-api",
@@ -609,28 +598,34 @@ describe("runDigestChannelDelivery", () => {
   }
 
   it("uses the shared skipped grammar when credentials are absent", async () => {
-    const deliver = vi.fn(async () => "ok");
+    const deliver = vi.fn(async () => ({ kind: "sent", label: "ok", disposition: "delivered" } as const));
 
-    await expect(runDigestChannelDelivery(options(deliver, null))).resolves.toBe("skipped: no-creds");
+    await expect(runDigestChannelDelivery(options(deliver, null))).resolves.toEqual(skippedDigestDelivery("no-creds"));
     expect(deliver).not.toHaveBeenCalled();
     expect(shouldAttemptFetch).not.toHaveBeenCalled();
     expect(recordOutcomeSafe).not.toHaveBeenCalled();
   });
 
-  it.each(["skipped: already-sent", "skipped: in-flight", "skipped: safety-identity-unavailable"])(
+  it.each(["already-sent", "in-flight", "safety-identity-unavailable"] as const)(
     "does not heal the circuit for a non-throwing %s skip",
     async (status) => {
-      const deliver = vi.fn(async () => status);
+      const deliver = vi.fn(async () => skippedDigestDelivery(status));
 
-      await expect(runDigestChannelDelivery(options(deliver))).resolves.toBe(status);
+      await expect(runDigestChannelDelivery(options(deliver))).resolves.toEqual(skippedDigestDelivery(status));
       expect(recordOutcomeSafe).not.toHaveBeenCalled();
     },
   );
 
-  it("records circuit success only for an explicit delivered status", async () => {
-    const deliver = vi.fn(async () => "ok+appendix(cemetery=1)");
+  it("keeps an ambiguous send terminal regardless of error copy", async () => {
+    const deliver = vi.fn().mockRejectedValue(Object.assign(new Error("pending"), { twitterDeliveryFailureKind: "execution_unknown" }));
+    await expect(runDigestChannelDelivery(options(deliver))).resolves.toMatchObject({ disposition: "terminal-unsent" });
+    expect(recordOutcomeSafe).toHaveBeenCalledWith(db, "twitter-api", false);
+  });
 
-    await expect(runDigestChannelDelivery(options(deliver))).resolves.toBe("ok+appendix(cemetery=1)");
+  it("records circuit success only for an explicit delivered status", async () => {
+    const deliver = vi.fn(async () => ({ kind: "sent", label: "ok+appendix(cemetery=1)", disposition: "delivered" } as const));
+
+    await expect(runDigestChannelDelivery(options(deliver))).resolves.toMatchObject({ kind: "sent", label: "ok+appendix(cemetery=1)" });
     expect(recordOutcomeSafe).toHaveBeenCalledWith(db, "twitter-api", true);
   });
 });
@@ -717,7 +712,7 @@ describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
   it.each([
     ["none", null, null], ["circuit", "skipped: circuit-open", null],
     ["stale-safety", "skipped: stale-safety-identity", null],
-    ["unknown-existing", "skipped: circuit-open", "skipped: execution-unknown"],
+    ["unknown-existing", "skipped: circuit-open", { status: "skipped", reason: "execution-unknown" }],
   ] as const)("confirms publication with X hold=%s", async (mode, wantStatus, wantLedger) => {
     const held = mode !== "none";
     if (mode === "circuit" || mode === "unknown-existing") vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
@@ -745,7 +740,7 @@ describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
       .toEqual([{ generated_at: GENERATED_AT, digest_title: "Treasury yields hold steady" }]);
     if (held) {
       expect(outcome.tweetStatus).toBe(wantStatus);
-      expect(await readTwitterDigestDeliveryStatus(sqliteDb, "digest:2024-03-09")).toBe(wantLedger);
+      expect(await readTwitterDigestDeliveryStatus(sqliteDb, "digest:2024-03-09")).toEqual(wantLedger);
     }
     expect(outcome.outputPublishedAt).toBe(GENERATED_AT);
   });
@@ -767,7 +762,7 @@ describe("runTelegramDigestDeliveryWithPermit", () => {
       db, creds, owner: "daily-digest", editionKey: "daily:2026-08-16", deliver,
     });
 
-    expect(status).toBe("queued: transport-circuit-open");
+    expect(status).toEqual({ kind: "queued", reason: "transport-circuit-open", disposition: "retryable" });
     expect(deliver).not.toHaveBeenCalled();
     expect(vi.mocked(shouldAttemptFetch)).toHaveBeenCalledWith(db, "telegram-api");
   });
@@ -775,8 +770,8 @@ describe("runTelegramDigestDeliveryWithPermit", () => {
   it("delivers while the circuit is closed", async () => {
     vi.mocked(shouldAttemptFetch).mockResolvedValue(true);
     expect(await runTelegramDigestDeliveryWithPermit({
-      db, creds, owner: "weekly-recap", editionKey: "weekly:2026-08-16", deliver: async () => "ok",
-    })).toBe("ok");
+      db, creds, owner: "weekly-recap", editionKey: "weekly:2026-08-16", deliver: async () => ({ kind: "sent", label: "ok", disposition: "delivered" }),
+    })).toMatchObject({ kind: "sent", disposition: "delivered" });
   });
 
   it("queues without delivery when the circuit cannot be read", async () => {
@@ -784,7 +779,7 @@ describe("runTelegramDigestDeliveryWithPermit", () => {
     const deliver = vi.fn();
     expect(await runTelegramDigestDeliveryWithPermit({
       db, creds, owner: "daily-digest", editionKey: "daily:test", deliver,
-    })).toBe("queued: transport-control-unavailable");
+    })).toMatchObject({ kind: "queued", reason: "transport-control-unavailable", disposition: "retryable" });
     expect(deliver).not.toHaveBeenCalled();
   });
 
@@ -797,7 +792,7 @@ describe("runTelegramDigestDeliveryWithPermit", () => {
     const deliver = vi.fn();
     expect(await runTelegramDigestDeliveryWithPermit({
       db, creds, owner: "daily-digest", editionKey: "daily:test", deliver, signal: controller.signal,
-    })).toBe("failed: Error: stopped during admission");
+    })).toMatchObject({ kind: "failed", reason: "Error: stopped during admission" });
     expect(deliver).not.toHaveBeenCalled();
   });
 
@@ -806,7 +801,7 @@ describe("runTelegramDigestDeliveryWithPermit", () => {
     expect(await runTelegramDigestDeliveryWithPermit({
       db, creds, owner: "daily-digest", editionKey: "daily:test",
       deliver: vi.fn().mockRejectedValue(new Error("delivery unavailable")),
-    })).toBe("failed: Error: delivery unavailable");
+    })).toMatchObject({ kind: "failed", reason: "Error: delivery unavailable" });
   });
 });
 
@@ -819,6 +814,13 @@ describe("mapTelegramDigestPermittedDelivery", () => {
     [{ outcome: "skipped", state: "sending", errorClass: null }, "queued: sending"],
     [{ outcome: "pending", state: "pending", errorClass: "rate_limit" }, "queued: pending"],
   ] as const)("maps %o to %s", (delivery, expected) => {
-    expect(mapTelegramDigestPermittedDelivery(delivery, labels)).toBe(expected);
+    expect(digestChannelStatus(mapTelegramDigestPermittedDelivery(delivery, labels))).toBe(expected);
+  });
+
+  it.each(["execution_unknown", "failed_permanent"] as const)("keeps %s terminal on delivery and replay", (state) => {
+    for (const outcome of [state, "skipped"] as const) {
+      expect(mapTelegramDigestPermittedDelivery({ outcome, state, errorClass: "pending" }, labels).disposition)
+        .toBe("terminal-unsent");
+    }
   });
 });

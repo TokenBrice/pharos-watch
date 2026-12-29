@@ -107,9 +107,14 @@ const expectReason = (r: { degradedReasons: readonly string[] }, reason: string)
 const expectIdle = (mock: unknown) => expect(mock).not.toHaveBeenCalled();
 const mockMissingSafety = () => vm(loadSafe).mockResolvedValue({ kind: "error", reason: "v9-snapshot-unavailable", detail: "identity mismatch", snapshot: null });
 const scenDb = (prependTables: MockTableConfig[]) => mkScen({ db: { prependTables } }).db;
+async function availableInput(db: D1Database) {
+  const input = await buildIn(db);
+  if (input.kind !== "available") throw new Error(input.stablecoinsCacheReason);
+  return input;
+}
 const buildScenarioInput = (scenario: DailyDigestScenario) => {
   vm(loadCache).mockResolvedValue(scenario.sourcePayload);
-  return buildIn(scenario.db);
+  return availableInput(scenario.db);
 };
 
 function scenarioWithUsdtCarry(outage = false) {
@@ -568,9 +573,9 @@ describe("market and risk collectors", () => {
     else expect(line).toContain(exp === 0 ? "+$0" : "+$5.00M");
   });
 
-  it("records the cache-fallback seven-day change as unavailable, never zero", async () => {
+  it("returns no market input when the stablecoins cache is unavailable", async () => {
     vm(loadCache).mockResolvedValue({ kind: "error", reason: "missing-cache", updatedAt: null });
-    expect((await buildIn(mkScen().db)).inputData.mcap7dDelta).toBeNull();
+    expect(await buildIn(mkScen().db)).toEqual({ kind: "unavailable", stablecoinsCacheReason: "missing-cache" });
   });
 
   it.each([true, false])("handles carried supply coverage (outageFallback=%s)", async (outage) => {
@@ -1135,12 +1140,12 @@ const psiAt = (stored_at: number) => ({ score: 96, band: "BEDROCK", stored_at, c
 
 describe("daily digest PSI source admission", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(PSI_NOW * 1000); });
-  const psiRegime = (built: Awaited<ReturnType<typeof buildIn>>) =>
+  const psiRegime = (built: Awaited<ReturnType<typeof availableInput>>) =>
     regime({ ...calmBase(), stabilityIndex: built.inputData.stabilityIndex, degradedSources: built.degradedReasons.filter((r) => r.startsWith("psi-")) });
   const buildPsi = async (sample: Row | null, daily: Row | null) => {
     const sc = mkScen({ db: { prependTables: [first("SELECT score, band, components, stored_at FROM stability_index_samples", sample), first("SELECT score, band, components, computed_at as stored_at", daily), first(PSI_JOIN, { avg: null })] } });
     vm(loadCache).mockResolvedValue(sc.sourcePayload); vm(loadSafe).mockResolvedValue(sc.safetySource);
-    return buildIn(sc.db);
+    return availableInput(sc.db);
   };
 
   it.each([

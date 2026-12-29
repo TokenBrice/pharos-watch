@@ -34,6 +34,14 @@ function activeDepegContext(id: string, symbol: string, pegType: string, bps: nu
 
 describe("P0-18 daily digest data correctness", () => {
 
+  it("skips history and returns no market data when stablecoins are unavailable", async () => {
+    const db = mockD1([matchRows("FROM cache", [])]);
+    const prepare = vi.spyOn(db, "prepare");
+    const result = await buildDailyDigestInput(db);
+    expect(result).toEqual({ kind: "unavailable", stablecoinsCacheReason: expect.any(String) });
+    expect(prepare).not.toHaveBeenCalledWith(expect.stringMatching(/FROM daily_digest/i));
+  });
+
   it.each([
     ["admitted", -250.25, NOW - 120, -250.25, undefined],
     ["admitted", -250, NOW - 121, undefined, "active-depeg-reference-unavailable"],
@@ -103,6 +111,7 @@ describe("P0-18 daily digest data correctness", () => {
         ...(clocked ? { eventId: 101, startedAt, evaluatedAt: priorAt, priceObservedAt: quoteAt } : {}),
       }] }), priorAt);
       const input = await buildDailyDigestInput(db);
+      if (input.kind !== "available") throw new Error(input.stablecoinsCacheReason);
       const [native, usd] = input.lifecycleFlags;
       expect(native).toMatchObject({ eventId: 101, evaluatedAt: priorAt, currentBps: -6000 });
       expect(native.priceObservedAt).toBe(clocked ? quoteAt : undefined);

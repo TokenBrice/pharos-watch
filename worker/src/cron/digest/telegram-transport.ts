@@ -1,22 +1,36 @@
+import { skippedDigestDelivery, type DigestChannelOutcome } from "./platform";
 import type { TelegramCreds } from "../../telegram/delivery/telegram";
 import { throwIfAborted } from "../../lib/abort";
 import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { recordCronFailure } from "../../lib/cron-logger";
 
-export function mapTelegramDigestPermittedDelivery(delivery: {
-  outcome: "sent" | "pending" | "execution_unknown" | "failed_permanent" | "skipped";
-  state: string;
-  errorClass: string | null;
-}, labels: {
-  success: string;
-  alreadySent: string;
-}): string {
-  if (delivery.outcome === "sent") return labels.success;
-  if (delivery.outcome === "skipped" && delivery.state === "sent") return labels.alreadySent;
-  if (delivery.outcome === "pending") return "queued: pending";
-  if (delivery.outcome === "skipped") return `queued: ${delivery.state}`;
-  return `failed: Telegram digest ${delivery.outcome}: ${delivery.errorClass ?? "unknown"}`;
+export function telegramOutboxDisposition(state: string) {
+  if (state === "sent") return "delivered";
+  if (state === "pending" || state === "sending") return "retryable";
+  return "terminal-unsent";
+}
+
+export function mapTelegramDigestPermittedDelivery(
+  delivery: {
+    outcome: "sent" | "pending" | "execution_unknown" | "failed_permanent" | "skipped";
+    state: string;
+    errorClass: string | null;
+  },
+  labels: { success: string; alreadySent: string },
+): DigestChannelOutcome {
+  if (delivery.outcome === "sent") return { kind: "sent", label: labels.success, disposition: "delivered" };
+  if (delivery.outcome === "pending") return { kind: "queued", reason: "pending", disposition: "retryable" };
+  if (delivery.outcome === "skipped") {
+    const disposition = telegramOutboxDisposition(delivery.state);
+    if (disposition === "delivered") return skippedDigestDelivery("already-sent", labels.alreadySent);
+    return { kind: "queued", reason: delivery.state, disposition };
+  }
+  return {
+    kind: "failed",
+    reason: `Telegram digest ${delivery.outcome}: ${delivery.errorClass ?? "unknown"}`,
+    disposition: "terminal-unsent",
+  };
 }
 
 /**
@@ -30,9 +44,9 @@ export async function runTelegramDigestDeliveryWithPermit(params: {
   owner: string;
   editionKey: string;
   signal?: AbortSignal;
-  deliver: (creds: TelegramCreds) => Promise<string>;
-}): Promise<string> {
-  if (!params.creds) return "skipped: no-creds";
+  deliver: (creds: TelegramCreds) => Promise<DigestChannelOutcome>;
+}): Promise<DigestChannelOutcome> {
+  if (!params.creds) return skippedDigestDelivery("no-creds");
 
   throwIfAborted(params.signal);
   let allowed: boolean;
@@ -42,9 +56,9 @@ export async function runTelegramDigestDeliveryWithPermit(params: {
     recordCronFailure(params.owner, error, {
       metadata: { stage: "telegram-transport-permit", editionKey: params.editionKey, fatal: false },
     });
-    return "queued: transport-control-unavailable";
+    return { kind: "queued", reason: "transport-control-unavailable", disposition: "retryable" };
   }
-  if (!allowed) return "queued: transport-circuit-open";
+  if (!allowed) return { kind: "queued", reason: "transport-circuit-open", disposition: "retryable" };
 
   try {
     throwIfAborted(params.signal);
@@ -53,6 +67,6 @@ export async function runTelegramDigestDeliveryWithPermit(params: {
     recordCronFailure(params.owner, error, {
       metadata: { stage: "channel-delivery", channel: "Telegram", editionKey: params.editionKey, fatal: false },
     });
-    return `failed: ${String(error).slice(0, 100)}`;
+    return { kind: "failed", reason: String(error).slice(0, 100), disposition: "retryable" };
   }
 }

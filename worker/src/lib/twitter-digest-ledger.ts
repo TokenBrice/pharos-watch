@@ -111,19 +111,19 @@ function readLedgerRow(db: D1Database, key: string, signal?: AbortSignal) {
 export async function readTwitterDigestDeliveryStatus(
   db: D1Database,
   key: string,
-): Promise<string | null> {
+): Promise<Extract<TwitterDigestLedgerResult, { status: "skipped" }> | null> {
   const row = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(key).first<{ value: string }>();
-  if (!row) return "skipped: execution-unknown";
+  if (!row) return { status: "skipped", reason: "execution-unknown" };
   const record = parseRecord(row.value);
   if (!record) {
     // Marker presence alone never proves a tweet; only the known legacy marker
     // shapes (or a terminal sent row) are duplicate-safe.
-    return isLegacyDeliveryMarker(row.value) ? "skipped: already-sent" : "skipped: execution-unknown";
+    return { status: "skipped", reason: isLegacyDeliveryMarker(row.value) ? "already-sent" : "execution-unknown" };
   }
-  if (record.state === "sent") return "skipped: already-sent";
-  if (record.state === "execution_unknown") return "skipped: execution-unknown";
+  if (record.state === "sent") return { status: "skipped", reason: "already-sent" };
+  if (record.state === "execution_unknown") return { status: "skipped", reason: "execution-unknown" };
   if (record.state !== "sending" && record.attempts >= TWITTER_DIGEST_MAX_ATTEMPTS) {
-    return "skipped: attempt-limit";
+    return { status: "skipped", reason: "attempt-limit" };
   }
   // The claim owner resolves live/expired sending and fences every attempt.
   return null;

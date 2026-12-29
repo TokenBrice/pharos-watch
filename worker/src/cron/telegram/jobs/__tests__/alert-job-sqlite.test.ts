@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { enqueueTelegramJob } from "../../../../telegram/delivery/jobs";
+import { enqueueTelegramJob, type TelegramJobRow } from "../../../../telegram/delivery/jobs";
 import { drainTelegramDeliveries } from "../../../../telegram/delivery/job-drain";
 import type { SendToChatResult } from "../../../../telegram/delivery/telegram";
 import type { TelegramDispatchEvents } from "../../sources/dispatch-telegram-events";
-import { buildTelegramAlertJobSpec } from "../alert-job";
+import { makeAsset } from "../../../../test-helpers/__shared/fixtures";
+import { alertJobHandler, buildTelegramAlertJobSpec } from "../alert-job";
 import { fanOutPlanningTelegramJobs } from "../run-jobs";
 
 const NOW = 1_900_000_000;
@@ -135,6 +136,35 @@ describe("alert job fan-out", () => {
       expect((await fanOutPlanningTelegramJobs(db, NOW)).deliveriesPlanned).toBe(1);
       expect(sqlite.prepare("SELECT body FROM telegram_deliveries WHERE job_id = ?").get(spec.jobId)?.body).toContain(text);
     }
+  });
+
+  it("reads one lazy target snapshot per page across preset families and fails closed on the next page", async () => {
+    const { sqlite, db } = fixture();
+    addDirectFollower(sqlite, "100");
+    addDirectFollower(sqlite, "200");
+    const events = depegEvents(250);
+    events.dewsIds = ["usdt-tether"];
+    const spec = await buildTelegramAlertJobSpec({ events, baselineDigestInput: "b", detectedAt: NOW });
+    await enqueueTelegramJob(db, spec);
+    const job = await db.prepare("SELECT * FROM telegram_jobs WHERE job_id = ?").bind(spec.jobId).first<TelegramJobRow>();
+    const buildPage = (cursor: string | null) => alertJobHandler.buildPage!({
+      db, job: job!, payload: spec.payload, nowSec: NOW, limit: 1, cursor,
+    });
+    const prepare = vi.spyOn(db, "prepare");
+    const cacheReads = () => prepare.mock.calls.filter(([sql]) => /FROM cache WHERE key/i.test(sql)).length;
+    await buildPage(null);
+    expect(cacheReads()).toBe(0);
+
+    sqlite.exec(`INSERT INTO telegram_preset_subscriptions (chat_id, preset_id, alert_dews, alert_depeg, created_at, updated_at)
+      VALUES ('100', 'usd-top25', 1, 1, 1, 1), ('200', 'usd-top25', 1, 1, 1, 1)`);
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)")
+      .run(JSON.stringify({ peggedAssets: [makeAsset()] }), NOW);
+    const page = await buildPage(null);
+    expect(page.nextCursor).toBe("100");
+    expect(cacheReads()).toBe(1);
+    sqlite.exec("DELETE FROM cache WHERE key = 'stablecoins'");
+    await expect(buildPage(page.nextCursor)).rejects.toMatchObject({ mode: "resolution" });
+    expect(cacheReads()).toBe(2);
   });
 
   it("fails closed when preset membership cannot be resolved", async () => {

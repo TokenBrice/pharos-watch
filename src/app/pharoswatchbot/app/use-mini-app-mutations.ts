@@ -2,8 +2,18 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
-import { ALERT_LABELS, SNOOZE_DURATION_LABELS, presetLabel as presetCopyLabel, type PresetAlertType } from "./constants";
-import { familyCoverage, formatQuietHoursRange } from "./format";
+import type { PresetAlertType } from "./constants";
+import {
+  queueMutation, planQueuedMutation, toDisplayQueuedOperation,
+  getIntendedCoinValue as intendedCoinValue, getIntendedPresetValue as intendedPresetValue,
+  type FollowPresetOperation, type LaneState, type MutationWaiter,
+} from "./mutation-queue";
+import {
+  mutationSuccessAnnouncement, staleAuthIntent,
+  type MiniAppStaleAuthState, type MutationIntent,
+} from "./mutation-feedback";
+import { useMutationNotices } from "./use-mutation-notices";
+import { useConfirmedMutationBridge, useMutationActions, type DispatchMutationOptions } from "./use-mutation-actions";
 import {
   isAmbiguousMiniAppWriteError,
   miniAppErrorMessage,
@@ -14,503 +24,16 @@ import {
   refreshForVersionMismatch,
   type TelegramMiniAppClientSnapshot,
 } from "./mini-app-api";
-import { canUseTelegramPopup, type TelegramWebAppSdk } from "./telegram-sdk";
-import type {
-  CoalescibleMutationOperation,
-  FollowedPreset,
-  SubscribedCoin,
-  TelegramAlertType,
-  TelegramDepegStepBps,
-  TelegramDewsBand,
-  TelegramMiniAppOperation,
-  TelegramMiniAppState,
-  TelegramSafetyMode,
-} from "./types";
+import type { TelegramWebAppSdk } from "./telegram-sdk";
+import type { CoalescibleMutationOperation, TelegramAlertType, TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
 
 const MUTATE_ENDPOINT = API_PATHS.telegramMiniAppMutation();
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
-
-/** Grace period during which a removal or bulk edit can be undone from the snackbar. */
-const UNDO_WINDOW_MS = 8_000;
-
-type MutationIntent = TelegramMiniAppOperation | Pick<
-  Extract<TelegramMiniAppOperation, { kind: "apply-bulk-watchlist" }>,
-  "kind" | "addStablecoinIds" | "removeStablecoinIds"
->;
-type BulkResult = NonNullable<TelegramMiniAppClientSnapshot["bulkResult"]>;
-type SetCoinOperation = Extract<TelegramMiniAppOperation, { kind: "set-coin" }>;
-type FollowPresetOperation = Extract<TelegramMiniAppOperation, { kind: "follow-preset" }>;
-type CoinPatch = SetCoinOperation["patch"];
-type UndoOperation = Extract<TelegramMiniAppOperation, { kind: "undo-bulk-watchlist" }>;
-
-interface NormalizedCoinTarget {
-  kind: "set-coin";
-  stablecoinId: string;
-  alertTypes: Partial<Record<TelegramAlertType, boolean>>;
-  /** Tracks families explicitly toggled on/off (not merely implied by tuning). */
-  explicitFlags: Partial<Record<TelegramAlertType, true>>;
-  dewsMinBand?: TelegramDewsBand | null;
-  depegStepBps?: TelegramDepegStepBps | null;
-  safetyMode?: TelegramSafetyMode | null;
-}
-
-interface NormalizedPresetTarget {
-  kind: "follow-preset";
-  presetId: FollowPresetOperation["presetId"];
-  alertTypes: Partial<Record<PresetAlertType, boolean>>;
-  depegStepBps?: TelegramDepegStepBps | null;
-}
-
-type NormalizedQueuedTarget = NormalizedCoinTarget | NormalizedPresetTarget;
-
-type MutationWaiter = (snapshot: TelegramMiniAppClientSnapshot | null) => void;
 
 function createWaiter<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((res) => { resolve = res; });
   return { promise, resolve };
-}
-
-type LaneState =
-  | { phase: "idle" }
-  | {
-      phase: "inflight";
-      epoch: number;
-      operation: TelegramMiniAppOperation;
-      waiters: MutationWaiter[];
-    }
-  | {
-      phase: "inflight+queued";
-      epoch: number;
-      operation: CoalescibleMutationOperation;
-      waiters: MutationWaiter[];
-      queued: NormalizedQueuedTarget;
-      queuedWaiters: MutationWaiter[];
-    };
-
-function canCoalesce(
-  inflight: TelegramMiniAppOperation,
-  incoming: TelegramMiniAppOperation,
-): incoming is CoalescibleMutationOperation {
-  if (inflight.kind === "set-coin" && incoming.kind === "set-coin") {
-    return inflight.stablecoinId === incoming.stablecoinId;
-  }
-  if (inflight.kind === "follow-preset" && incoming.kind === "follow-preset") {
-    return inflight.presetId === incoming.presetId;
-  }
-  return false;
-}
-
-/**
- * Fold an incoming `set-coin` patch onto an existing normalized target.
- * - Normalizes reserve/freeze/launch top-level aliases into `alertTypes`
- *   (explicit `alertTypes[family] === false` wins over alias in the same patch).
- * - Preserves absent vs explicit `null` tuning.
- * - A tuning selection enables its family; explicit `false` wins over tuning
- *   in the same patch and clears that family's tuning to `null`.
- * - Turning a family off then back on preserves the cleared `null` tuning so an
- *   in-flight tuning write is never left silently active.
- */
-type TunedFamilyKey = "dews" | "depeg" | "safety";
-type TuningFieldKey = "dewsMinBand" | "depegStepBps" | "safetyMode";
-
-function applyTunedFamily<F extends TunedFamilyKey, T extends TuningFieldKey>(
-  next: NormalizedCoinTarget,
-  patch: CoinPatch,
-  family: F,
-  tuningKey: T,
-): void {
-  const flag = patch.alertTypes?.[family];
-  const tuningValue = patch[tuningKey];
-  if (flag === false) {
-    next.alertTypes[family] = false;
-    next.explicitFlags[family] = true;
-    (next as Record<TuningFieldKey, unknown>)[tuningKey] = null;
-  } else if (tuningValue !== undefined) {
-    next.alertTypes[family] = true;
-    if (flag === true) next.explicitFlags[family] = true;
-    (next as Record<TuningFieldKey, unknown>)[tuningKey] = tuningValue;
-  } else if (flag === true) {
-    next.alertTypes[family] = true;
-    next.explicitFlags[family] = true;
-  }
-}
-
-function mergeCoinTarget(base: NormalizedCoinTarget | null, operation: SetCoinOperation): NormalizedCoinTarget {
-  const next: NormalizedCoinTarget = base
-    ? {
-        kind: "set-coin",
-        stablecoinId: base.stablecoinId,
-        alertTypes: { ...base.alertTypes },
-        explicitFlags: { ...base.explicitFlags },
-        ...("dewsMinBand" in base ? { dewsMinBand: base.dewsMinBand } : {}),
-        ...("depegStepBps" in base ? { depegStepBps: base.depegStepBps } : {}),
-        ...("safetyMode" in base ? { safetyMode: base.safetyMode } : {}),
-      }
-    : {
-        kind: "set-coin",
-        stablecoinId: operation.stablecoinId,
-        alertTypes: {},
-        explicitFlags: {},
-      };
-
-  const patch = operation.patch;
-  applyTunedFamily(next, patch, "dews", "dewsMinBand");
-  applyTunedFamily(next, patch, "depeg", "depegStepBps");
-  applyTunedFamily(next, patch, "safety", "safetyMode");
-
-  // Plain families (normalize top-level aliases into alertTypes).
-  for (const plainType of ["reserve", "freeze", "launch"] as const) {
-    const flag = patch.alertTypes?.[plainType];
-    const direct = patch[plainType];
-    const finalEnabled = flag === false ? false : direct !== undefined ? direct : flag;
-    if (finalEnabled !== undefined) {
-      next.alertTypes[plainType] = finalEnabled;
-      next.explicitFlags[plainType] = true;
-    }
-  }
-
-  return next;
-}
-
-/**
- * Merge `follow-preset` fields strictly by field presence without ever
- * reconstructing untouched booleans from an older snapshot.
- */
-function mergePresetTarget(base: NormalizedPresetTarget | null, operation: FollowPresetOperation): NormalizedPresetTarget {
-  const next: NormalizedPresetTarget = base
-    ? {
-        kind: "follow-preset",
-        presetId: base.presetId,
-        alertTypes: { ...base.alertTypes },
-        ...("depegStepBps" in base ? { depegStepBps: base.depegStepBps } : {}),
-      }
-    : {
-        kind: "follow-preset",
-        presetId: operation.presetId,
-        alertTypes: {},
-      };
-
-  if (operation.alertTypes.dews !== undefined) {
-    next.alertTypes.dews = operation.alertTypes.dews;
-  }
-  if (operation.alertTypes.safety !== undefined) {
-    next.alertTypes.safety = operation.alertTypes.safety;
-  }
-
-  if (operation.alertTypes.depeg === false) {
-    next.alertTypes.depeg = false;
-    next.depegStepBps = null;
-  } else {
-    if (operation.alertTypes.depeg === true) {
-      next.alertTypes.depeg = true;
-    }
-    if (operation.depegStepBps !== undefined) {
-      next.depegStepBps = operation.depegStepBps;
-      if (operation.depegStepBps !== null || next.alertTypes.depeg === false) {
-        next.alertTypes.depeg = true;
-      }
-    }
-  }
-
-  return next;
-}
-
-function mergeCoalescibleTarget(
-  base: NormalizedQueuedTarget | null,
-  operation: CoalescibleMutationOperation,
-): NormalizedQueuedTarget {
-  if (operation.kind === "set-coin") {
-    return mergeCoinTarget(base?.kind === "set-coin" ? base : null, operation);
-  }
-  return mergePresetTarget(base?.kind === "follow-preset" ? base : null, operation);
-}
-
-function toDisplayQueuedOperation(target: NormalizedQueuedTarget): CoalescibleMutationOperation {
-  if (target.kind === "set-coin") {
-    const patch: CoinPatch = {};
-    if (Object.keys(target.alertTypes).length > 0) patch.alertTypes = { ...target.alertTypes };
-    if ("dewsMinBand" in target && target.alertTypes.dews !== false) patch.dewsMinBand = target.dewsMinBand;
-    if ("depegStepBps" in target && target.alertTypes.depeg !== false) patch.depegStepBps = target.depegStepBps;
-    if ("safetyMode" in target && target.alertTypes.safety !== false) patch.safetyMode = target.safetyMode;
-    return { kind: "set-coin", stablecoinId: target.stablecoinId, patch };
-  }
-  return {
-    kind: "follow-preset",
-    presetId: target.presetId,
-    alertTypes: { ...target.alertTypes },
-    ...("depegStepBps" in target && target.alertTypes.depeg !== false ? { depegStepBps: target.depegStepBps } : {}),
-  };
-}
-
-function isCoinOverrideSatisfied(
-  stablecoinId: string,
-  coin: SubscribedCoin,
-  family: TelegramAlertType,
-  targetEnabled: boolean,
-  snapshotState: TelegramMiniAppState,
-): boolean {
-  if (coin.alertOverrides !== undefined) {
-    return coin.alertOverrides[family] === true;
-  }
-  if (targetEnabled) return true;
-  return familyCoverage(
-    stablecoinId,
-    coin,
-    family,
-    snapshotState.subscriber.globalAlerts,
-    snapshotState.presets,
-  ).kind === "off";
-}
-
-function diffCoinTarget(target: NormalizedCoinTarget, snapshotState: TelegramMiniAppState): SetCoinOperation | null {
-  const coin = snapshotState.subscriptions.find((entry) => entry.stablecoinId === target.stablecoinId) ?? null;
-  const residualAlertTypes: Partial<Record<TelegramAlertType, boolean>> = {};
-  const residualPatch: CoinPatch = {};
-
-  const tunedFamilies = [
-    ["dews", "dewsMinBand"],
-    ["depeg", "depegStepBps"],
-    ["safety", "safetyMode"],
-  ] as const;
-
-  for (const [family, tuningKey] of tunedFamilies) {
-    const desiredFlag = target.alertTypes[family];
-    const tuningTouched = tuningKey in target;
-    if (desiredFlag === undefined && !tuningTouched) continue;
-
-    if (desiredFlag === false) {
-      const satisfied = coin != null
-        && coin.alertTypes[family] === false
-        && isCoinOverrideSatisfied(target.stablecoinId, coin, family, false, snapshotState)
-        && coin[tuningKey] === null;
-      if (!satisfied) {
-        residualAlertTypes[family] = false;
-      }
-      continue;
-    }
-
-    const flagSatisfied = coin != null
-      && coin.alertTypes[family] === true
-      && isCoinOverrideSatisfied(target.stablecoinId, coin, family, true, snapshotState);
-    const tuningSatisfied = !tuningTouched || (coin != null && coin[tuningKey] === target[tuningKey]);
-
-    if (!flagSatisfied || !tuningSatisfied) {
-      if (tuningTouched) {
-        if (tuningKey === "dewsMinBand") residualPatch.dewsMinBand = target.dewsMinBand;
-        else if (tuningKey === "depegStepBps") residualPatch.depegStepBps = target.depegStepBps;
-        else residualPatch.safetyMode = target.safetyMode;
-      }
-      if (desiredFlag === true && (!flagSatisfied || target.explicitFlags[family])) {
-        residualAlertTypes[family] = true;
-      }
-    }
-  }
-
-  for (const plainType of ["reserve", "freeze", "launch"] as const) {
-    const desired = target.alertTypes[plainType];
-    if (desired === undefined) continue;
-    const satisfied = coin != null
-      && coin.alertTypes[plainType] === desired
-      && isCoinOverrideSatisfied(target.stablecoinId, coin, plainType, desired, snapshotState);
-    if (!satisfied) {
-      residualAlertTypes[plainType] = desired;
-    }
-  }
-
-  if (Object.keys(residualAlertTypes).length > 0) {
-    residualPatch.alertTypes = residualAlertTypes;
-  }
-  if (Object.keys(residualPatch).length === 0) return null;
-  return { kind: "set-coin", stablecoinId: target.stablecoinId, patch: residualPatch };
-}
-
-function diffPresetTarget(target: NormalizedPresetTarget, snapshotState: TelegramMiniAppState): FollowPresetOperation | null {
-  const followed = snapshotState.presets.find((preset) => preset.id === target.presetId) ?? null;
-  const residualAlertTypes: Partial<Record<PresetAlertType, boolean>> = {};
-  let residualStep: TelegramDepegStepBps | null | undefined;
-  let includeStep = false;
-
-  for (const family of ["dews", "depeg", "safety"] as const) {
-    const desired = target.alertTypes[family];
-    if (desired === undefined) continue;
-    if (!followed || followed.alertTypes[family] !== desired) {
-      residualAlertTypes[family] = desired;
-    }
-  }
-
-  if ("depegStepBps" in target) {
-    if (target.alertTypes.depeg === false) {
-      if (!followed || followed.alertTypes.depeg !== false || followed.depegStepBps !== null) {
-        residualAlertTypes.depeg = false;
-        residualStep = null;
-        includeStep = true;
-      }
-    } else if (!followed || followed.depegStepBps !== target.depegStepBps) {
-      residualStep = target.depegStepBps;
-      includeStep = true;
-      if (target.alertTypes.depeg === true && residualAlertTypes.depeg === undefined) {
-        residualAlertTypes.depeg = true;
-      }
-    }
-  }
-
-  if (Object.keys(residualAlertTypes).length === 0 && !includeStep) return null;
-  return {
-    kind: "follow-preset",
-    presetId: target.presetId,
-    alertTypes: residualAlertTypes,
-    ...(includeStep ? { depegStepBps: residualStep } : {}),
-  };
-}
-
-function diffQueuedTarget(
-  target: NormalizedQueuedTarget,
-  snapshotState: TelegramMiniAppState,
-): CoalescibleMutationOperation | null {
-  return target.kind === "set-coin"
-    ? diffCoinTarget(target, snapshotState)
-    : diffPresetTarget(target, snapshotState);
-}
-
-function coinSymbol(state: TelegramMiniAppState | null, stablecoinId: string): string {
-  return state?.subscriptions.find((c) => c.stablecoinId === stablecoinId)?.symbol
-    ?? state?.catalog.searchableCoins.find((c) => c.stablecoinId === stablecoinId)?.symbol
-    ?? "Coin";
-}
-
-function presetLabel(state: TelegramMiniAppState | null, presetId: string): string {
-  return presetCopyLabel(presetId, state?.presets.find((preset) => preset.id === presetId)?.label
-    ?? state?.catalog.recommendedPresets.find((preset) => preset.id === presetId)?.label
-    ?? "Preset");
-}
-
-function countCoins(count: number): string {
-  return `${count} ${count === 1 ? "coin" : "coins"}`;
-}
-
-interface DispatchMutationOptions {
-  successMessage?: string;
-  /** Derive undo from the server response snapshot (used by `remove-coin`). */
-  useResponseUndo?: boolean;
-}
-
-function formatRemovalSourceImpact(
-  state: TelegramMiniAppState | null,
-  sourceImpact: BulkResult["sourceImpact"] | undefined,
-): string {
-  if (!sourceImpact || sourceImpact.length === 0) return "";
-  const stillCovered = sourceImpact.filter(
-    (entry) => entry.action === "remove" && entry.inheritedSourcesAfter.length > 0,
-  );
-  if (stillCovered.length === 0) return "";
-  if (stillCovered.length === 1) {
-    const entry = stillCovered[0]!;
-    const hasPreset = entry.inheritedSourcesAfter.includes("preset");
-    const hasGlobal = entry.inheritedSourcesAfter.includes("global");
-    const sourceText = hasPreset && hasGlobal
-      ? "a preset and All stablecoins"
-      : hasPreset
-        ? "a preset"
-        : "All stablecoins";
-    return ` ${coinSymbol(state, entry.stablecoinId)} is still covered by ${sourceText}.`;
-  }
-  return ` ${stillCovered.length} still covered by presets or All stablecoins.`;
-}
-
-/** User-facing confirmation for a saved change; also the stale-auth "Not saved" intent. */
-function mutationSuccessAnnouncement(
-  operation: MutationIntent,
-  state: TelegramMiniAppState | null,
-  appliedBulk?: BulkResult,
-): string {
-  switch (operation.kind) {
-    case "preview-bulk-watchlist":
-    case "confirm-bulk-watchlist":
-    case "apply-bulk-watchlist": {
-      // The server may classify part of the selection as already matching; report
-      // the actual applied adds/removes and any remaining inherited coverage.
-      const added = appliedBulk?.adds.length ?? operation.addStablecoinIds.length;
-      const removed = appliedBulk?.removes.length ?? operation.removeStablecoinIds.length;
-      const impactSuffix = formatRemovalSourceImpact(state, appliedBulk?.sourceImpact);
-      if (removed === 0) return `Added ${countCoins(added)}.`;
-      if (added === 0) return `Removed ${countCoins(removed)}.${impactSuffix}`;
-      return `Added ${countCoins(added)}, removed ${removed}.${impactSuffix}`;
-    }
-    case "undo-bulk-watchlist":
-      return "Change undone.";
-    case "recommended-setup":
-      return "Following USD Top 25: early warnings and depegs.";
-    case "set-global":
-      return `All stablecoins: ${ALERT_LABELS[operation.alertType]} ${operation.enabled ? "on" : "off"}.`;
-    case "set-global-depeg-step":
-      return "All stablecoins: depeg alerts updated.";
-    case "set-quiet-hours":
-      return operation.enabled
-        ? operation.startHourUtc != null && operation.endHourUtc != null
-          ? `Quiet hours ${formatQuietHoursRange(operation.startHourUtc, operation.endHourUtc)}.`
-          : "Quiet hours on."
-        : "Quiet hours off.";
-    case "clear-snooze":
-      return "Alerts resumed.";
-    case "set-coin": {
-      const symbol = coinSymbol(state, operation.stablecoinId);
-      const changed = Object.entries(operation.patch.alertTypes ?? {});
-      if (changed.length === 1 && Object.keys(operation.patch).length === 1) {
-        const [type, enabled] = changed[0] as [keyof typeof ALERT_LABELS, boolean];
-        return `${symbol}: ${ALERT_LABELS[type]} ${enabled ? "on" : "off"}.`;
-      }
-      if ("depegStepBps" in operation.patch && Object.keys(operation.patch).length === 1) {
-        return `${symbol}: depeg alerts updated.`;
-      }
-      return `${symbol} updated.`;
-    }
-    case "remove-coin":
-      return `${coinSymbol(state, operation.stablecoinId)} removed.`;
-    case "set-snooze":
-      return `Paused for ${SNOOZE_DURATION_LABELS[operation.durationToken]}.`;
-    case "pause":
-      return "Alerts paused until you resume.";
-    case "set-coin-snooze": {
-      const symbol = coinSymbol(state, operation.stablecoinId);
-      return operation.durationToken === "clear"
-        ? `${symbol} snooze cleared.`
-        : `${symbol} snoozed for ${SNOOZE_DURATION_LABELS[operation.durationToken]}.`;
-    }
-    case "set-timezone":
-      return operation.timezone == null ? "Time zone cleared." : `Time zone set to ${operation.timezone}.`;
-    case "unsubscribe-all":
-      return "Unsubscribed from all alerts.";
-    case "forget-me":
-      return "All your data has been deleted.";
-    case "follow-preset":
-      return state?.presets.some((preset) => preset.id === operation.presetId)
-        ? `${presetLabel(state, operation.presetId)} updated.`
-        : `Following ${presetLabel(state, operation.presetId)}.`;
-    case "unfollow-preset":
-      return `Unfollowed ${presetLabel(state, operation.presetId)}.`;
-  }
-}
-
-function staleAuthIntent(operation: MutationIntent, state: TelegramMiniAppState | null): string {
-  if (operation.kind === "forget-me") return "Data deletion was not run.";
-  return `Not saved: ${mutationSuccessAnnouncement(operation, state)}`;
-}
-
-function confirmThenFire(
-  confirmFn: TelegramWebAppSdk["showConfirm"] | undefined,
-  message: string,
-  fire: () => void,
-  cancel?: () => void,
-) {
-  if (!confirmFn) {
-    fire();
-    return;
-  }
-  confirmFn(message, (confirmed) => {
-    if (confirmed) fire();
-    else cancel?.();
-  });
 }
 
 export interface UseMiniAppMutationsArgs {
@@ -544,86 +67,6 @@ export interface UseMiniAppMutationsArgs {
   onWriteDispatched?: () => void;
 }
 
-/** One snackbar message. Errors persist until dismissed; success hides itself. */
-export interface MiniAppNotice {
-  id: number;
-  tone: "success" | "error";
-  text: string;
-  /** Present while an undo for this change is still valid. */
-  undoLabel?: string;
-  /** Present on ambiguous write failures so the user can refresh server truth inline. */
-  refreshAction?: boolean;
-}
-
-export interface MiniAppStaleAuthState {
-  /** Monotonic ID so repeating an unsaved edit on the same control re-shows the snackbar. */
-  id: number;
-  intent: string | null;
-}
-
-export interface UseMiniAppMutationsResult {
-  /** True between dispatch and either resolve or reject of the mutation lane. */
-  isMutating: boolean;
-  /** Mutation currently in flight, used for scoped control feedback. */
-  pendingOperation: TelegramMiniAppOperation | null;
-  /** Coalesced follow-up patch queued behind an in-flight `set-coin` or `follow-preset`. */
-  queuedOperation: CoalescibleMutationOperation | null;
-  /** Remaining server-directed edit lockout after a bounded-burst 429. */
-  mutationRetryAfterSec: number;
-  /** Latest success, error or undo message for the bottom snackbar. */
-  notice: MiniAppNotice | null;
-  /** Aria-live announcement for state changes that are not snackbar messages. */
-  announcement: string;
-  /** True once `forget-me` has resolved successfully — caller should switch to terminal view. */
-  forgottenView: boolean;
-  /** True once a 409 version mismatch persists after the one-shot reload already ran. */
-  updateRequired: boolean;
-  /** Returned status when `checkHomeScreenStatus` probe ran. Null until then. */
-  homeScreenStatus: string | null;
-  /**
-   * Non-null once a request was rejected with `stale-auth` or an edit was
-   * attempted while `authExpired`; `intent` describes the unsaved edit.
-   */
-  staleAuth: MiniAppStaleAuthState | null;
-
-  /** Synchronous intended boolean lookup for rapid coin switch taps (reads in-flight + queued refs). */
-  getIntendedCoinValue: (coinId: string, family: TelegramAlertType, confirmedValue: boolean) => boolean;
-  /** Synchronous intended boolean lookup for rapid preset switch taps (reads in-flight + queued refs). */
-  getIntendedPresetValue: (presetId: FollowPresetOperation["presetId"], family: PresetAlertType, confirmedValue: boolean) => boolean;
-
-  /** Dispatch a mutation without changing visible values before server confirmation. */
-  mutate: (operation: TelegramMiniAppOperation) => void;
-  /** Imperative dispatch returning the confirmed server snapshot on success. */
-  performMutation: (operation: TelegramMiniAppOperation) => Promise<TelegramMiniAppClientSnapshot | null>;
-  /** Preview then confirm a multi-coin add/remove; arms an undo in the snackbar. Resolves true on success. */
-  applyBulkWatchlist: (addStablecoinIds: string[], removeStablecoinIds: string[]) => Promise<boolean>;
-  /** Confirm-then-remove (or reset to preset/global) one coin; arms an undo in the snackbar. Resolves true on success. */
-  remove: (coin: SubscribedCoin, coveredBySource?: string | null) => Promise<boolean>;
-  /** Run the snackbar undo. No-op once the window has expired or while busy. */
-  undo: () => void;
-  /** Hide the current snackbar message. */
-  dismissNotice: () => void;
-  /** Show a client-side validation message in the snackbar. */
-  showError: (text: string) => void;
-
-  /** Imperative hook for the "add to home screen" row. */
-  addToHomeScreen: () => void;
-
-  /** Confirm-then-unfollow flow for a followed group. Resolves true on success. */
-  unfollowPreset: (preset: FollowedPreset) => Promise<boolean>;
-  /** Indefinite pause ("until I resume"), dispatched directly from explicit user choice. */
-  pause: () => void;
-  /** Confirm-then-unsubscribe-all flow for the Settings data section. */
-  unsubscribeAll: () => void;
-  /** Native destructive popup (or fallback confirm) forget-me flow for the Settings data section. */
-  forgetMe: () => void;
-}
-
-/**
- * Server-confirmed mutation coordinator (`idle` → `inflight` → `inflight+queued`)
- * with coalescing for `set-coin` (same coin) and `follow-preset` (same preset),
- * strict R2 server-confirmed UI truth, epoch invalidation, undo, and error resilience.
- */
 function resolveWaiters(waiters: readonly MutationWaiter[], value: TelegramMiniAppClientSnapshot | null): void {
   for (const resolve of waiters) resolve(value);
 }
@@ -636,7 +79,12 @@ function resolveLaneWaiters(lane: LaneState, value: TelegramMiniAppClientSnapsho
   }
 }
 
-export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMutationsResult {
+/**
+ * Server-confirmed mutation coordinator (`idle` → `inflight` → `inflight+queued`)
+ * with coalescing for `set-coin` (same coin) and `follow-preset` (same preset),
+ * strict R2 server-confirmed UI truth, epoch invalidation, undo, and error resilience.
+ */
+export function useMiniAppMutations(args: UseMiniAppMutationsArgs) {
   const {
     initData,
     state,
@@ -646,11 +94,11 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     mutationsAllowed,
   } = args;
 
-  const showConfirm = webApp?.showConfirm;
   const [isMutating, setIsMutating] = useState(false);
-  const [notice, setNotice] = useState<MiniAppNotice | null>(null);
+  const { notice, clearUndo, showNotice, dismissNotice, showError, readUndo } =
+    useMutationNotices(webApp, stateRevision, isMutating);
   const [announcement, setAnnouncement] = useState("");
-  const [homeScreenStatus, setHomeScreenStatus] = useState<string | null>(null);
+  const { homeScreenStatus, setHomeScreenStatus, afterConfirmedWrite } = useConfirmedMutationBridge();
   const [forgottenView, setForgottenView] = useState(false);
   const [updateRequired, setUpdateRequired] = useState(false);
   const [pendingOperation, setPendingOperation] = useState<TelegramMiniAppOperation | null>(null);
@@ -658,13 +106,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
   const [mutationRetryAfterSec, setMutationRetryAfterSec] = useState(0);
   const [staleAuth, setStaleAuth] = useState<MiniAppStaleAuthState | null>(null);
 
-  const undoOperationRef = useRef<UndoOperation | null>(null);
-  const undoRevisionRef = useRef<string | null>(null);
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const noticeIdRef = useRef(0);
   const staleAuthIdRef = useRef(0);
-  const hasRequestedWriteAccessRef = useRef(false);
-  const hasMutatedThisSessionRef = useRef(false);
   const mutationLimitWasActiveRef = useRef(false);
   const terminalRef = useRef(false);
   const mountedRef = useRef(true);
@@ -674,7 +116,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
   // Live refs so the async coalescing drain loop always checks fresh shell state.
   const argsRef = useRef(args);
   const stateRef = useRef(state);
-  const prevStateRevisionRef = useRef(stateRevision ?? null);
   const staleAuthRef = useRef(staleAuth);
   const mutationRetryAfterSecRef = useRef(mutationRetryAfterSec);
   const lastInitDataRef = useRef(initData);
@@ -686,57 +127,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     staleAuthRef.current = staleAuth;
     mutationRetryAfterSecRef.current = mutationRetryAfterSec;
   });
-
-  const clearUndo = useCallback(() => {
-    if (undoTimerRef.current) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-    undoOperationRef.current = null;
-    undoRevisionRef.current = null;
-    setNotice((current) => (current?.undoLabel ? { ...current, undoLabel: undefined } : current));
-  }, []);
-
-  const showNotice = useCallback((
-    tone: MiniAppNotice["tone"],
-    text: string,
-    options?: { undo?: UndoOperation; undoRevision?: string; refreshAction?: boolean },
-  ) => {
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    undoTimerRef.current = null;
-    const undo = options?.undo ?? null;
-    undoOperationRef.current = undo;
-    undoRevisionRef.current = undo ? (options?.undoRevision ?? null) : null;
-    noticeIdRef.current += 1;
-    setNotice({
-      id: noticeIdRef.current,
-      tone,
-      text,
-      ...(undo ? { undoLabel: "Undo" } : {}),
-      ...(options?.refreshAction ? { refreshAction: true } : {}),
-    });
-    if (undo) {
-      undoTimerRef.current = setTimeout(() => {
-        undoTimerRef.current = null;
-        undoOperationRef.current = null;
-        undoRevisionRef.current = null;
-        setNotice((current) => (current?.undoLabel ? { ...current, undoLabel: undefined } : current));
-      }, UNDO_WINDOW_MS);
-    }
-  }, []);
-
-  const dismissNotice = useCallback(() => {
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    undoTimerRef.current = null;
-    undoOperationRef.current = null;
-    undoRevisionRef.current = null;
-    setNotice(null);
-  }, []);
-
-  const showError = useCallback((text: string) => {
-    showNotice("error", text);
-    webApp?.HapticFeedback?.notificationOccurred?.("error");
-  }, [showNotice, webApp]);
 
   const recordStaleAuthIntent = useCallback((operation: MutationIntent) => {
     staleAuthIdRef.current += 1;
@@ -804,23 +194,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     }
   }, [authExpired, discardQueueOnly, mutationsAllowed]);
 
-  // Clear armed Undo once idle if an external refresh changed the snapshot revision.
-  useEffect(() => {
-    const prev = prevStateRevisionRef.current;
-    const next = stateRevision ?? null;
-    prevStateRevisionRef.current = next;
-    if (
-      !isMutating
-      && prev !== next
-      && undoOperationRef.current
-      && undoRevisionRef.current != null
-      && next != null
-      && next !== undoRevisionRef.current
-    ) {
-      clearUndo();
-    }
-  }, [clearUndo, isMutating, stateRevision]);
-
   useEffect(() => {
     if (mutationRetryAfterSec <= 0) {
       if (mutationLimitWasActiveRef.current) {
@@ -836,45 +209,10 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     return () => clearTimeout(timer);
   }, [mutationRetryAfterSec]);
 
-  const getIntendedCoinValue = useCallback((
-    coinId: string,
-    family: TelegramAlertType,
-    confirmedValue: boolean,
-  ): boolean => {
-    const lane = laneRef.current;
-    if (lane.phase === "idle") return confirmedValue;
-    if (lane.phase === "inflight+queued" && lane.queued.kind === "set-coin" && lane.queued.stablecoinId === coinId) {
-      const queuedFlag = lane.queued.alertTypes[family];
-      if (queuedFlag !== undefined) return queuedFlag;
-    }
-    if (lane.operation.kind === "set-coin" && lane.operation.stablecoinId === coinId) {
-      const inflightTarget = mergeCoinTarget(null, lane.operation);
-      const inflightFlag = inflightTarget.alertTypes[family];
-      if (inflightFlag !== undefined) return inflightFlag;
-    }
-    return confirmedValue;
-  }, []);
-
-  const getIntendedPresetValue = useCallback((
-    presetId: FollowPresetOperation["presetId"],
-    family: PresetAlertType,
-    confirmedValue: boolean,
-  ): boolean => {
-    const lane = laneRef.current;
-    if (lane.phase === "idle") return confirmedValue;
-    if (lane.phase === "inflight+queued" && lane.queued.kind === "follow-preset" && lane.queued.presetId === presetId) {
-      const queuedFlag = lane.queued.alertTypes[family];
-      if (queuedFlag !== undefined) return queuedFlag;
-    }
-    if (lane.operation.kind === "follow-preset" && lane.operation.presetId === presetId) {
-      const inflightTarget = mergePresetTarget(null, lane.operation);
-      const inflightFlag = inflightTarget.alertTypes[family];
-      if (inflightFlag !== undefined) return inflightFlag;
-    }
-    return confirmedValue;
-  }, []);
-
-  const readLane = (): LaneState => laneRef.current;
+  const getIntendedCoinValue = useCallback((coinId: string, family: TelegramAlertType, confirmed: boolean) =>
+    intendedCoinValue(laneRef.current, coinId, family, confirmed), []);
+  const getIntendedPresetValue = useCallback((id: FollowPresetOperation["presetId"], family: PresetAlertType, confirmed: boolean) =>
+    intendedPresetValue(laneRef.current, id, family, confirmed), []);
 
   const handleRequestFailure = useCallback((
     err: unknown,
@@ -921,13 +259,11 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     let currentOptions = initialOptions;
 
     while (true) {
-      const activeLane = readLane();
+      const activeLane = laneRef.current;
       if (activeLane.phase === "idle" || activeLane.epoch !== epoch) return;
       const currentOp = activeLane.operation;
       const preState = stateRef.current;
       const preViewerUserId = preState?.viewer.userId ?? null;
-      const preSubscriberExists = preState?.subscriber.exists ?? false;
-      const preChatType = preState?.viewer.chatType ?? null;
 
       try {
         const next = await postMiniAppSnapshot(MUTATE_ENDPOINT, {
@@ -941,7 +277,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           return;
         }
 
-        const currentLane = readLane();
+        const currentLane = laneRef.current;
         if (currentLane.phase === "idle" || currentLane.epoch !== epoch) {
           return;
         }
@@ -967,85 +303,32 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
         argsRef.current.onSnapshotReplaced(next);
 
         const activeWebApp = argsRef.current.webApp;
-        // T-57: requestWriteAccess once, after the first successful recommended-setup
-        // for sender-launched users who had no subscriber row before.
-        if (
-          currentOp.kind === "recommended-setup"
-          && !hasRequestedWriteAccessRef.current
-          && !preSubscriberExists
-          && preChatType === "sender"
-          && activeWebApp?.isVersionAtLeast?.("6.9")
-          && typeof activeWebApp.requestWriteAccess === "function"
-        ) {
-          hasRequestedWriteAccessRef.current = true;
-          activeWebApp.requestWriteAccess();
-        }
-        // T-58: probe home-screen status once after the first successful mutation.
-        if (!hasMutatedThisSessionRef.current) {
-          hasMutatedThisSessionRef.current = true;
-          if (
-            activeWebApp?.isVersionAtLeast?.("8.0")
-            && typeof activeWebApp.checkHomeScreenStatus === "function"
-          ) {
-            activeWebApp.checkHomeScreenStatus((nextStatus) => {
-              setHomeScreenStatus(nextStatus);
-            });
-          }
-        }
+        afterConfirmedWrite(currentOp, preState, activeWebApp);
 
         const completedWaiters = currentLane.waiters;
-        const accountChanged = preViewerUserId != null && next.state.viewer.userId !== preViewerUserId;
-
         if (currentLane.phase === "inflight+queued") {
-          const queuedTarget = currentLane.queued;
-          const queuedWaiters = currentLane.queuedWaiters;
-
-          if (accountChanged) {
+          const plan = planQueuedMutation(currentLane.queued, next.state, {
+            accountChanged: preViewerUserId != null && next.state.viewer.userId !== preViewerUserId,
+            sameLaunch: !terminalRef.current && launchEpochRef.current === epoch && argsRef.current.initData === capturedInitData,
+            authExpired: argsRef.current.authExpired || staleAuthRef.current != null,
+            writesAllowed: argsRef.current.mutationsAllowed && mutationRetryAfterSecRef.current === 0,
+          });
+          const { queuedWaiters } = currentLane;
+          if (plan.kind !== "dispatch") {
             settleLaneIdle();
-            clearUndo();
-            resolveWaiters(completedWaiters, next);
-            resolveWaiters(queuedWaiters, null);
-            return;
-          }
-
-          const residual = diffQueuedTarget(queuedTarget, next.state);
-          if (residual == null) {
-            // Returned server snapshot already satisfies every queued target field.
-            settleLaneIdle();
-            showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state));
-            const haptics = activeWebApp?.HapticFeedback;
-            if (currentOp.kind === "set-coin") haptics?.notificationOccurred?.("success");
-            else haptics?.impactOccurred?.("light");
-            resolveWaiters(completedWaiters, next);
-            resolveWaiters(queuedWaiters, next);
-            return;
-          }
-
-          const canDispatchResidual = !terminalRef.current
-            && launchEpochRef.current === epoch
-            && argsRef.current.initData === capturedInitData
-            && !argsRef.current.authExpired
-            && staleAuthRef.current == null
-            && argsRef.current.mutationsAllowed
-            && next.state.viewer.canMutate === true
-            && mutationRetryAfterSecRef.current === 0;
-
-          if (!canDispatchResidual) {
-            settleLaneIdle();
-            if (
-              argsRef.current.authExpired
-              || staleAuthRef.current != null
-              || next.state.viewer.mutationBlockReason === "stale-auth"
-            ) {
-              recordStaleAuthIntent(residual);
-            } else {
-              showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state));
+            if (plan.kind === "account-changed") clearUndo();
+            else if (plan.kind === "stale-auth") recordStaleAuthIntent(plan.residual);
+            else showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state));
+            if (plan.kind === "satisfied") {
+              const haptics = activeWebApp?.HapticFeedback;
+              if (currentOp.kind === "set-coin") haptics?.notificationOccurred?.("success");
+              else haptics?.impactOccurred?.("light");
             }
             resolveWaiters(completedWaiters, next);
-            resolveWaiters(queuedWaiters, null);
+            resolveWaiters(queuedWaiters, plan.kind === "satisfied" ? next : null);
             return;
           }
-
+          const { residual } = plan;
           // Dispatch exactly 1 residual compound patch; keep `isMutating` true continuously.
           laneRef.current = {
             phase: "inflight",
@@ -1102,7 +385,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
         return;
       }
     }
-  }, [clearUndo, dismissNotice, handleRequestFailure, recordStaleAuthIntent, settleLaneIdle, showNotice]);
+  }, [afterConfirmedWrite, clearUndo, dismissNotice, handleRequestFailure, recordStaleAuthIntent, settleLaneIdle, showNotice]);
 
   const launchBlocksEdit = useCallback((intent: MutationIntent) => {
     if (terminalRef.current || !mountedRef.current) return true;
@@ -1128,26 +411,11 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
 
     const currentLane = laneRef.current;
     if (currentLane.phase !== "idle") {
-      if (canCoalesce(currentLane.operation, operation)) {
-        const waiter = createWaiter<TelegramMiniAppClientSnapshot | null>();
-        const mergedTarget = mergeCoalescibleTarget(
-          currentLane.phase === "inflight+queued" ? currentLane.queued : null,
-          operation,
-        );
-        if (currentLane.phase === "inflight") {
-          laneRef.current = {
-            phase: "inflight+queued",
-            epoch: currentLane.epoch,
-            operation: currentLane.operation as CoalescibleMutationOperation,
-            waiters: currentLane.waiters,
-            queued: mergedTarget,
-            queuedWaiters: [waiter.resolve],
-          };
-        } else {
-          currentLane.queued = mergedTarget;
-          currentLane.queuedWaiters.push(waiter.resolve);
-        }
-        setQueuedOperation(toDisplayQueuedOperation(mergedTarget));
+      const waiter = createWaiter<TelegramMiniAppClientSnapshot | null>();
+      const queuedLane = queueMutation(currentLane, operation, waiter.resolve);
+      if (queuedLane) {
+        laneRef.current = queuedLane;
+        setQueuedOperation(toDisplayQueuedOperation(queuedLane.queued));
         return waiter.promise;
       }
       // Never drop a non-coalescible or cross-entity edit silently: say why it did not go out.
@@ -1171,140 +439,19 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     return waiter.promise;
   }, [launchBlocksEdit, runMutationLane, showNotice]);
 
-  const mutate = useCallback((operation: TelegramMiniAppOperation) => {
-    void dispatchMutation(operation);
-  }, [dispatchMutation]);
-
-  const applyBulkWatchlist = useCallback(async (addStablecoinIds: string[], removeStablecoinIds: string[]): Promise<boolean> => {
-    const proof = stateRef.current?.directStateProof;
-    if (proof == null) {
-      launchBlocksEdit({ kind: "apply-bulk-watchlist", addStablecoinIds, removeStablecoinIds });
-      return false;
-    }
-    const next = await dispatchMutation(
-      {
-        kind: "apply-bulk-watchlist",
-        addStablecoinIds,
-        removeStablecoinIds,
-        expectedPreferenceGeneration: proof.preferenceGeneration,
-        expectedDirectFingerprint: proof.directFingerprint,
-      },
-      { useResponseUndo: true },
-    );
-    return next != null;
-  }, [dispatchMutation, launchBlocksEdit]);
-
-  const isDialogStillValid = (originEpoch: number) =>
-    mountedRef.current && !terminalRef.current && launchEpochRef.current === originEpoch;
-
-  const remove = useCallback((coin: SubscribedCoin, coveredBySource?: string | null) => new Promise<boolean>((resolve) => {
-    const originEpoch = launchEpochRef.current;
-    const fire = () => {
-      if (!isDialogStillValid(originEpoch)) {
-        resolve(false);
-        return;
-      }
-      void (async () => {
-        const message = coveredBySource
-          ? `${coin.symbol} reset to ${coveredBySource} settings.`
-          : `${coin.symbol} removed.`;
-        const next = await dispatchMutation(
-          { kind: "remove-coin", stablecoinId: coin.stablecoinId },
-          { successMessage: message, useResponseUndo: true },
-        );
-        resolve(next != null);
-      })();
-    };
-    const confirmMessage = coveredBySource
-      ? `${coin.symbol} goes back to ${coveredBySource} alerts. Your changes for ${coin.symbol} are removed.`
-      : `Remove ${coin.symbol} from your coins?`;
-    confirmThenFire(showConfirm, confirmMessage, fire, () => resolve(false));
-  }), [dispatchMutation, showConfirm]);
-
   const undo = useCallback(() => {
-    const captured = undoOperationRef.current;
-    // Never queue Undo behind a generation-advancing write; retain its expiry while busy.
-    if (!captured || laneRef.current.phase !== "idle") return;
-    const currentRevision = argsRef.current.stateRevision ?? null;
-    if (
-      undoRevisionRef.current != null
-      && currentRevision != null
-      && currentRevision !== undoRevisionRef.current
-    ) {
-      clearUndo();
-      return;
-    }
-    // Success or failure replaces the notice (and its undo) with a visible result.
-    void dispatchMutation(captured);
-  }, [clearUndo, dispatchMutation]);
+    // Never queue Undo behind a generation-advancing write.
+    if (laneRef.current.phase !== "idle") return;
+    const captured = readUndo(argsRef.current.stateRevision ?? null);
+    if (captured) void dispatchMutation(captured);
+  }, [dispatchMutation, readUndo]);
 
-  const unfollowPreset = useCallback((preset: FollowedPreset) => new Promise<boolean>((resolve) => {
-    const originEpoch = launchEpochRef.current;
-    // Group membership is dynamic, so always confirm when the bridge exposes a native sheet (T-48).
-    confirmThenFire(showConfirm, `Unfollow ${presetCopyLabel(preset.id, preset.label)}? Coins you added yourself stay as they are.`, () => {
-      if (!isDialogStillValid(originEpoch)) {
-        resolve(false);
-        return;
-      }
-      void dispatchMutation({ kind: "unfollow-preset", presetId: preset.id }).then((next) => resolve(next != null));
-    }, () => resolve(false));
-  }), [dispatchMutation, showConfirm]);
+  const actions = useMutationActions({
+    webApp, dispatchMutation, launchBlocksEdit, clearUndo, stateRef, launchEpochRef,
+    mountedRef, terminalRef, setHomeScreenStatus,
+  });
 
-  const pause = useCallback(() => {
-    void dispatchMutation({ kind: "pause" });
-  }, [dispatchMutation]);
-
-  const unsubscribeAll = useCallback(() => {
-    const originEpoch = launchEpochRef.current;
-    // R3 fix: clear any pending undo before unsubscribing-all so the snackbar cannot
-    // re-add a coin to a now-empty subscriber row.
-    const fire = () => {
-      if (!isDialogStillValid(originEpoch)) return;
-      clearUndo();
-      void dispatchMutation({ kind: "unsubscribe-all" });
-    };
-    confirmThenFire(showConfirm, "Unsubscribe from all alerts? This clears every coin, preset, and All stablecoins setting.", fire);
-  }, [clearUndo, dispatchMutation, showConfirm]);
-
-  const forgetMe = useCallback(() => {
-    const originEpoch = launchEpochRef.current;
-    // Destructive, irreversible op: keep the confirmed state visible until
-    // the server accepts deletion, then switch to the terminal view.
-    const fire = () => {
-      if (!isDialogStillValid(originEpoch)) return;
-      void dispatchMutation({ kind: "forget-me" });
-    };
-    if (canUseTelegramPopup(webApp)) {
-      webApp!.showPopup!(
-        {
-          title: "Delete all my data?",
-          message: "This removes your alerts, presets, and settings from Pharos. It cannot be undone.",
-          buttons: [
-            { id: "delete", type: "destructive", text: "Delete all my data" },
-            { type: "cancel" },
-          ],
-        },
-        (buttonId) => {
-          if (buttonId === "delete") fire();
-        },
-      );
-      return;
-    }
-    confirmThenFire(showConfirm, "Delete all your Pharos alert data? This cannot be undone.", () => {
-      if (!isDialogStillValid(originEpoch)) return;
-      confirmThenFire(showConfirm, "Are you absolutely sure? Your alerts and settings will be deleted.", fire);
-    });
-  }, [dispatchMutation, showConfirm, webApp]);
-
-  const addToHomeScreen = useCallback(() => {
-    webApp?.addToHomeScreen?.();
-    webApp?.HapticFeedback?.impactOccurred?.("light");
-    webApp?.checkHomeScreenStatus?.((nextStatus) => {
-      setHomeScreenStatus(nextStatus);
-    });
-  }, [webApp]);
-
-  // Unmount cleanup: mark unmounted, invalidate launch epoch, discard queued work, and clear the undo timer.
+  // Unmount cleanup: mark unmounted, invalidate launch epoch, discard queued work,.
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -1313,7 +460,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
       const lane = laneRef.current;
       laneRef.current = { phase: "idle" };
       resolveLaneWaiters(lane, null);
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
     };
   }, []);
 
@@ -1330,17 +476,12 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     staleAuth,
     getIntendedCoinValue,
     getIntendedPresetValue,
-    mutate,
+    ...actions,
     performMutation: dispatchMutation,
-    applyBulkWatchlist,
-    remove,
     undo,
     dismissNotice,
     showError,
-    addToHomeScreen,
-    unfollowPreset,
-    pause,
-    unsubscribeAll,
-    forgetMe,
   };
 }
+
+export type UseMiniAppMutationsResult = ReturnType<typeof useMiniAppMutations>;

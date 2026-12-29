@@ -1,5 +1,5 @@
-import { isPairedDepegPeak } from "../../lib/depeg-helpers";
-import { readAdmittedPeerOnset, readAdmittedPeerPeak, readPendingObservationReceipt } from "../../lib/depeg-pending";
+import { resolveDepegPeerComparisonBasis } from "../../lib/depeg-pending";
+import { parseCachedCoinFlow24h } from "../common/coin-context";
 import type { V9RatingStatus, V9CompactPartialEvidence } from "@shared/types/safety-score-v9-causes";
 import {
   TELEGRAM_CONTEXT_BUDGET_SEC,
@@ -13,14 +13,12 @@ import { getMintBurnConfigsForStablecoin } from "../../lib/mint-burn-contracts";
 import { perCoinFlowCacheKey } from "../../lib/mint-burn-flows-service";
 import { getCache } from "../../lib/db-cache";
 import { handleYieldRankings } from "../../api/yield-rankings-cache";
-import { safeJsonParse } from "../../lib/api-cache-read";
 import {
   loadActiveSafetyScoreIndex,
   type ActiveSafetyScoreIndex,
 } from "../../lib/safety-score-index";
 import { loadStressSignalCurrentRowForCoin } from "../../lib/stress-signals-current-rows";
 
-import { TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { isSubscribableCoin } from "../store/subscription-eligibility";
 import { loadSubscriptionsByIds } from "../store/subscriptions";
@@ -183,25 +181,7 @@ export async function loadStatusForCoin(db: D1Database, stablecoinId: string): P
       isMintBurnTracked ? getCache(db, perCoinFlowCacheKey(stablecoinId, 24)).catch(() => null) : Promise.resolve(null),
     ]);
 
-  let flow: StatusForCoin["flow"] = null;
-  if (flowCache) {
-    const parsed = safeJsonParse<{ netFlowUsd?: unknown; updatedAt?: unknown; scanCoverage?: { complete?: unknown } } | null>(
-      flowCache.value,
-      null,
-      "telegram-status-flow",
-    );
-    if (parsed && typeof parsed.netFlowUsd === "number" && Number.isFinite(parsed.netFlowUsd)
-      && parsed.scanCoverage?.complete !== false) {
-      const updatedAt = typeof parsed.updatedAt === "number" ? parsed.updatedAt : flowCache.updatedAt;
-      flow = {
-        netFlowUsd: parsed.netFlowUsd,
-        updatedAt,
-        stale: nowSec - updatedAt > TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC,
-        assessedAt: nowSec,
-        freshBudgetSec: TELEGRAM_FLOW_CONTEXT_MAX_AGE_SEC,
-      };
-    }
-  }
+  const flow = flowCache ? parseCachedCoinFlow24h(flowCache, nowSec, "telegram-status-flow") : null;
 
   let supplyUsd: number | null = null;
   let supplyObservedAt: number | null = null;
@@ -297,28 +277,16 @@ export async function loadStatusForCoin(db: D1Database, stablecoinId: string): P
           direction: depegRow.direction,
           peakDeviationBps: depegRow.peak_deviation_bps,
           pegReference: depegRow.peg_reference,
-          ...statusComparisonBasis(depegRow),
+          ...resolveDepegPeerComparisonBasis(depegRow),
           startedAt: depegRow.started_at,
         }
       : { status: "stable" },
   };
 }
 
-type StatusDepegRow = Parameters<typeof readAdmittedPeerPeak>[0] & {
+type StatusDepegRow = Parameters<typeof resolveDepegPeerComparisonBasis>[0] & {
   direction: "above" | "below"; peg_reference: number;
 };
-
-function statusComparisonBasis(row: StatusDepegRow) {
-  if (!row.peer_basis_json) return {};
-  const opening = readAdmittedPeerOnset(row) ? { peerOpening: true as const } : {};
-  if (readAdmittedPeerPeak(row)) return { ...opening, peerRelative: true as const };
-  const peak = readPendingObservationReceipt(row.peer_basis_json)?.peak;
-  const knownPeak = peak && peak.basis !== "peer-relative" && peak.observedAt >= row.started_at &&
-    peak.price === row.peak_price && peak.pegReference === row.peak_peg_reference &&
-    isPairedDepegPeak(peak.price, peak.pegReference, row.peak_deviation_bps);
-  return (opening.peerOpening || peak?.basis === "peer-relative") && !knownPeak
-    ? { ...opening, peakBasisUnavailable: true as const } : opening;
-}
 
 export interface ActiveDepeg {
   peerRelative?: true;
@@ -346,7 +314,7 @@ export async function loadActiveDepegs(db: D1Database): Promise<ActiveDepeg[] | 
       direction: row.direction,
       peakDeviationBps: row.peak_deviation_bps,
       startedAt: row.started_at,
-      ...statusComparisonBasis(row),
+      ...resolveDepegPeerComparisonBasis(row),
     }));
   } catch {
     return null;

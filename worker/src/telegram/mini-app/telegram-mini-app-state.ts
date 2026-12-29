@@ -1,3 +1,4 @@
+import { directFromRow } from "../store/direct-row";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   TELEGRAM_ALERT_PERSISTENCE,
@@ -251,22 +252,7 @@ export async function loadTelegramMiniAppState(
         const parsedGen = rawGen == null ? 0 : Number(rawGen);
         const preferenceGeneration = Number.isSafeInteger(parsedGen) && parsedGen >= 0 ? parsedGen : 0;
         const storedRows: StoredDirectFingerprintRow[] = rawSubscriptions.map((row) => ({
-          stablecoinId: row.stablecoin_id,
-          alertDews: boolFlag(row.alert_dews),
-          alertDepeg: boolFlag(row.alert_depeg),
-          alertSafety: boolFlag(row.alert_safety),
-          alertLaunch: boolFlag(row.alert_launch),
-          alertReserve: boolFlag(row.alert_reserve),
-          alertFreeze: boolFlag(row.alert_freeze),
-          overrideDews: boolFlag(row.alert_dews_override),
-          overrideDepeg: boolFlag(row.alert_depeg_override),
-          overrideSafety: boolFlag(row.alert_safety_override),
-          overrideLaunch: boolFlag(row.alert_launch_override),
-          overrideReserve: boolFlag(row.alert_reserve_override),
-          overrideFreeze: boolFlag(row.alert_freeze_override),
-          dewsMinBand: row.dews_min_band != null && isDewsAlertBand(row.dews_min_band) ? row.dews_min_band : null,
-          safetyMode: isTelegramSafetyMode(row.safety_mode) ? row.safety_mode : null,
-          depegWorseningBpsStep: isDepegStepValue(row.depeg_worsening_bps_step) ? row.depeg_worsening_bps_step : null,
+          ...directFromRow(row, boolFlag),
           snoozeUntilTs: row.alert_snooze_until_ts ?? null,
         }));
         return {

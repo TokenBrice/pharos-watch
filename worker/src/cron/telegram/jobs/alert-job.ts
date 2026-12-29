@@ -4,7 +4,6 @@ import type { TelegramAlertType } from "@shared/lib/telegram-alert-vocabulary";
 import { TELEGRAM_ALERT_POLICY, TELEGRAM_ALERT_TTL_SEC } from "@shared/lib/telegram-delivery-policy";
 import { chunkArray } from "../../../lib/db";
 import { sha256Hex } from "../../../lib/hash";
-import type { ConsolidatedAlerts } from "../../../telegram/common/alerts-formatting";
 import { REFERENCE_ALERT_PLAN_PREFIX, type TelegramDeliveryInput, type TelegramJobSpec } from "../../../telegram/delivery/jobs";
 import {
   loadFanoutSubscriptionInputs,
@@ -13,11 +12,7 @@ import {
 } from "../dispatch/dispatch-telegram-alerts-fanout";
 import { buildTelegramAlertsByChat } from "../dispatch/dispatch-telegram-fanout-plan";
 import { hasEscalation } from "../dispatch/dispatch-telegram-predicates";
-import {
-  expandSubscriberChunks,
-  formatPlannedSubscribers,
-  planSubscriberQueue,
-} from "../dispatch/dispatch-telegram-routing";
+import { formatPlannedSubscribers } from "../dispatch/dispatch-telegram-routing";
 import {
   loadGlobalSubscriberRows,
   loadPerCoinExplicitlyOffMap,
@@ -25,6 +20,7 @@ import {
   loadSubscriberRowsBatch,
 } from "../dispatch/dispatch-telegram-subscribers";
 import {
+  createPagePresetResolver,
   TelegramPresetFanoutError,
   loadActivePresetFollowers,
   projectPresetFollowers,
@@ -106,8 +102,9 @@ async function loadPresetSubscribersForChats(
   type: PresetAlertType,
   nowSec: number,
   chatIds: readonly string[],
+  resolveTargets: ReturnType<typeof createPagePresetResolver>,
 ): Promise<PresetSubscriberLoadResult> {
-  const memberships = await resolvePresetMemberships(db, { alertType: type, wantedStablecoinIds: stablecoinIds, nowSec });
+  const memberships = await resolvePresetMemberships(db, { alertType: type, wantedStablecoinIds: stablecoinIds, nowSec, resolveTargets });
   if (memberships.kind === "query-failed") throw new TelegramPresetFanoutError("query", memberships.error);
   if (memberships.kind === "resolution-failed") throw new TelegramPresetFanoutError("resolution", memberships.reason);
   if (memberships.memberships.length === 0) return { kind: "ok", rows: new Map() };
@@ -119,22 +116,6 @@ async function loadPresetSubscribersForChats(
     followers.push(...page.followers);
   }
   return { kind: "ok", rows: projectPresetFollowers(memberships.memberships, followers) };
-}
-
-function collectCoinIds(alerts: ConsolidatedAlerts): string[] {
-  const ids = new Set<string>();
-  for (const list of [
-    alerts.dews,
-    alerts.depegTriggered,
-    alerts.depegResolved,
-    alerts.depegWorsening,
-    alerts.safety,
-    alerts.reserve,
-    alerts.freeze ?? [],
-  ] as ReadonlyArray<ReadonlyArray<{ stablecoinId: string }>>) {
-    for (const item of list) ids.add(item.stablecoinId);
-  }
-  return [...ids];
 }
 
 /**
@@ -155,13 +136,14 @@ async function buildAlertJobPage(
   const chatIds = (page.results ?? []).map((row) => row.chat_id);
   if (chatIds.length === 0) return { deliveries: [], nextCursor: null };
 
+  const resolveTargets = createPagePresetResolver(db);
   const inputs = await loadFanoutSubscriptionInputs(
     db,
     payload.stablecoinIds,
     {
       loadSubscriberRowsBatch,
       loadPresetSubscribers: (_db, stablecoinIds, type, presetNowSec, options) =>
-        loadPresetSubscribersForChats(db, stablecoinIds, type, presetNowSec, options?.chatIds ?? chatIds),
+        loadPresetSubscribersForChats(db, stablecoinIds, type, presetNowSec, options?.chatIds ?? chatIds, resolveTargets),
       // Global safety/DEWS opt-ins are roll-up only; the daily roll-up covers them.
       loadGlobalSubscriberRows: async (globalDb, type, globalNowSec, options) =>
         ROLLUP_ONLY_GLOBAL_FAMILIES.has(type) ? [] : loadGlobalSubscriberRows(globalDb, type, globalNowSec, options),
@@ -178,27 +160,8 @@ async function buildAlertJobPage(
   }
 
   const { alertsByChat } = buildTelegramAlertsByChat({ events: payload.events, inputs });
-  const planned = planSubscriberQueue(alertsByChat);
   // Quiet hours are applied at send time; only non-escalations are silent here.
-  const routed = formatPlannedSubscribers(planned, (entry) => !hasEscalation(entry.alerts));
-  const routedByChat = new Map(routed.map((sub) => [sub.chatId, sub]));
-  const deliveries: TelegramDeliveryInput[] = expandSubscriberChunks(routed).map((message) => {
-    const sub = routedByChat.get(message.chatId)!;
-    const families = sub.alertTypes ?? [sub.alertType];
-    return {
-      chatId: message.chatId,
-      seq: message.chunkIndex ?? 0,
-      body: message.html,
-      dedupeBody: sub.canonicalHtml,
-      disableNotification: message.disableNotification,
-      ...(message.replyMarkup != null ? { replyMarkup: message.replyMarkup } : {}),
-      ...(message.linkPreviewOptions ? { linkPreviewOptions: message.linkPreviewOptions } : {}),
-      disableWebPagePreview: true,
-      audience: "alert" as const,
-      coinIds: collectCoinIds(sub.alerts),
-      families,
-    };
-  });
+  const deliveries = formatPlannedSubscribers(alertsByChat, (entry) => !hasEscalation(entry.alerts));
   const last = chatIds[chatIds.length - 1]!;
   return { deliveries, nextCursor: chatIds.length < ctx.limit ? null : last };
 }

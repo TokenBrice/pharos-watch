@@ -376,7 +376,7 @@ describe("Twitter digest delivery ledger", () => {
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(KEY, value, NOW_SEC);
     const post = vi.fn();
 
-    await expect(readTwitterDigestDeliveryStatus(db, KEY)).resolves.toBe("skipped: execution-unknown");
+    await expect(readTwitterDigestDeliveryStatus(db, KEY)).resolves.toEqual({ status: "skipped", reason: "execution-unknown" });
     await expect(deliverTwitterDigestWithLedger(db, KEY, 17, NOW_SEC, post)).resolves.toEqual({
       status: "skipped",
       reason: "execution-unknown",
@@ -390,7 +390,7 @@ describe("Twitter digest delivery ledger", () => {
       .run(KEY, JSON.stringify({ sentAt: 1, editionNumber: 17 }), NOW_SEC);
     const post = vi.fn();
 
-    await expect(readTwitterDigestDeliveryStatus(db, KEY)).resolves.toBe("skipped: already-sent");
+    await expect(readTwitterDigestDeliveryStatus(db, KEY)).resolves.toEqual({ status: "skipped", reason: "already-sent" });
     await expect(deliverTwitterDigestWithLedger(db, KEY, 17, NOW_SEC, post))
       .resolves.toEqual({ status: "skipped", reason: "already-sent" });
     expect(post).not.toHaveBeenCalled();

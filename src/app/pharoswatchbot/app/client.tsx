@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ExternalLink, LoaderCircle } from "lucide-react";
+import { ChevronLeft, LoaderCircle } from "lucide-react";
 import { TELEGRAM_BOT_URL } from "@shared/lib/telegram-bot-registration";
 import { isPausedSentinel, isTelegramBlockedFailureClass, isTelegramSnoozeActive } from "@shared/lib/telegram-delivery-policy";
 import type { MiniAppPrimaryAction, MiniAppScreenProps, TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
@@ -14,18 +14,13 @@ import { useMiniAppSessionLoader } from "./use-mini-app-session-loader";
 import { presetLabel as presetCopyLabel } from "./constants";
 import { buildPresetMemberSetById, hasAnyCoverage } from "./format";
 import { PrimaryActionContext } from "./primary-action";
-import { canUseTelegramPopup } from "./telegram-sdk";
+import { MiniAppScreenRouter } from "./MiniAppScreenRouter";
+import { useWriteAuthClock } from "./use-write-auth-clock";
 import { ForgottenView } from "./components/ForgottenView";
 import { PreviewState } from "./components/PreviewState";
 import { MiniAppSessionStatus, type MiniAppSessionStatus as MiniAppSessionStatusValue } from "./components/MiniAppSessionStatus";
 import { MiniAppHapticsContext } from "./components/List";
 import { Snackbar, type SnackbarMessage } from "./components/Snackbar";
-import { HomeScreen } from "./components/HomeScreen";
-import { SetupScreen } from "./components/SetupScreen";
-import { CoinScreen } from "./components/CoinScreen";
-import { AddCoinsScreen } from "./components/AddCoinsScreen";
-import { AddGroupScreen, GroupScreen } from "./components/GroupScreens";
-import { SettingsScreen } from "./components/SettingsScreen";
 import type { TelegramMiniAppClientSnapshot } from "./mini-app-api";
 import { relaunchPayloadForScreen, useMiniAppView, type MiniAppScreen } from "./use-mini-app-view";
 
@@ -33,26 +28,12 @@ import { relaunchPayloadForScreen, useMiniAppView, type MiniAppScreen } from "./
 const BOT_DM_SAMPLE_LINK = `${TELEGRAM_BOT_URL}?start=sample`;
 /** Bot DM deep link for blocked-chat 1-tap recovery (`/start status`). */
 const BOT_DM_STATUS_LINK = `${TELEGRAM_BOT_URL}?start=status`;
-/** Personal Mini App launch link shown inside the read-only group card. */
-const PERSONAL_MINI_APP_LINK = `${TELEGRAM_BOT_URL}?startapp=home`;
 /** When the tab returns to visible after being hidden longer than this, refetch the session to avoid stale state. */
 const VISIBILITY_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;
 /** Relative ages and "today" clocks stay live while the Mini App is open, without waiting for a state change. */
 const CLOCK_TICK_MS = 30 * 1000;
 
 const EMPTY_PRESET_MEMBER_MAP: ReadonlyMap<string, ReadonlySet<string>> = new Map();
-
-function monotonicNowMs(): number {
-  return typeof performance !== "undefined" && typeof performance.now === "function"
-    ? performance.now()
-    : Date.now();
-}
-
-interface WriteAuthClockAnchor {
-  receivedMonoMs: number;
-  receivedWallMs: number;
-  remainingMs: number;
-}
 
 /** No subscriber yet, or nothing followed at all: Home doubles as setup. */
 function isNewUser(state: TelegramMiniAppState): boolean {
@@ -95,20 +76,8 @@ export function PharosWatchBotMiniAppClient() {
   const snapshotEpochRef = useRef(0);
   const backGuardRef = useRef<((onProceed: () => void) => boolean) | null>(null);
   const lastViewerUserIdRef = useRef<string | null>(null);
-  const {
-    screen,
-    depth,
-    homeCoinsExpanded,
-    setHomeCoinsExpanded,
-    presetMembersExpanded,
-    expandPresetMembers,
-    resetExpanded,
-    initializeFromStartParam,
-    push,
-    back,
-    backFrom,
-    showSettings,
-  } = useMiniAppView();
+  const view = useMiniAppView();
+  const { screen, depth, resetExpanded, initializeFromStartParam, back, showSettings } = view;
   // Session network status. The bridge hook owns the Telegram probe lifecycle; this state only
   // tracks the session fetch + the "missing launch data" terminal error after the bridge resolves.
   const [sessionStatus, setSessionStatus] = useState<MiniAppSessionStatusValue>("loading");
@@ -118,10 +87,9 @@ export function PharosWatchBotMiniAppClient() {
   const [sessionAuthFailure, setSessionAuthFailure] = useState<"expired" | "invalid" | null>(null);
   const sessionAuthExpired = sessionAuthFailure != null;
   const invalidLaunch = sessionAuthFailure === "invalid";
-  const [clockAuthExpired, setClockAuthExpired] = useState(false);
-  const [writeAuthAnchor, setWriteAuthAnchor] = useState<WriteAuthClockAnchor | null>(null);
   const [contextRefreshGeneration, setContextRefreshGeneration] = useState(0);
   const [sessionUpdateRequired, setSessionUpdateRequired] = useState(false);
+  const { clockAuthExpired, resetWriteAuthClock, syncWriteAuthClock } = useWriteAuthClock(forgotten, sessionUpdateRequired);
   const [screenAction, setScreenAction] = useState<MiniAppPrimaryAction | null>(null);
   const [dismissedIntentId, setDismissedIntentId] = useState<number | null>(null);
   const stateRef = useRef<TelegramMiniAppState | null>(null);
@@ -188,28 +156,9 @@ export function PharosWatchBotMiniAppClient() {
       // Explicit session read/refresh refreshes live context cache too.
       setContextRefreshGeneration((current) => current + 1);
     }
-    // Track the 5-minute write window from `(mutationAuthExpiresAt - serverNowSec)`
-    // using a monotonic clock anchor (null for read-only groups and legacy responses).
-    const expiresAt = snapshot.state.viewer.mutationAuthExpiresAt;
-    if (snapshot.serverNowSec != null && expiresAt != null) {
-      const remainingSec = expiresAt - snapshot.serverNowSec;
-      if (remainingSec <= 0) {
-        setWriteAuthAnchor(null);
-        setClockAuthExpired(true);
-      } else {
-        setClockAuthExpired(false);
-        setWriteAuthAnchor({
-          receivedMonoMs: monotonicNowMs(),
-          receivedWallMs: Date.now(),
-          remainingMs: remainingSec * 1000,
-        });
-      }
-    } else if (expiresAt === null) {
-      setWriteAuthAnchor(null);
-      setClockAuthExpired(false);
-    }
+    syncWriteAuthClock(snapshot);
     return true;
-  }, [resetExpanded]);
+  }, [resetExpanded, syncWriteAuthClock]);
 
   const clearSession = useCallback(() => {
     terminalRef.current = true;
@@ -217,10 +166,9 @@ export function PharosWatchBotMiniAppClient() {
     setState(null);
     setStateRevision(null);
     setRefreshedAtMs(null);
-    setWriteAuthAnchor(null);
-    setClockAuthExpired(false);
+    resetWriteAuthClock();
     setHasUnsavedDraft(false);
-  }, []);
+  }, [resetWriteAuthClock]);
 
   const enterForgottenState = useCallback(() => {
     clearSession();
@@ -282,21 +230,12 @@ export function PharosWatchBotMiniAppClient() {
     announcement,
     forgottenView,
     updateRequired: mutationUpdateRequired,
-    homeScreenStatus,
     staleAuth,
     getIntendedCoinValue,
     getIntendedPresetValue,
     mutate,
-    applyBulkWatchlist,
-    remove,
     undo,
     dismissNotice,
-    showError,
-    addToHomeScreen,
-    unfollowPreset,
-    pause,
-    unsubscribeAll,
-    forgetMe,
   } = mutations;
 
   const updateRequired = sessionUpdateRequired || mutationUpdateRequired;
@@ -401,38 +340,6 @@ export function PharosWatchBotMiniAppClient() {
     return () => { cancelled = true; };
   }, []);
 
-  // Flip cleanly to `authExpired` (`Reopen to edit`) when the server-anchored
-  // 5-minute write window elapses, re-evaluating on visibility return with no
-  // noisy pre-expiry countdown banner (D1).
-  useEffect(() => {
-    if (!writeAuthAnchor || clockAuthExpired || forgotten || updateRequired) return undefined;
-    let timer: number | undefined;
-    const evaluate = () => {
-      const monoElapsed = Math.max(0, monotonicNowMs() - writeAuthAnchor.receivedMonoMs);
-      const wallElapsed = Math.max(0, Date.now() - writeAuthAnchor.receivedWallMs);
-      const remaining = writeAuthAnchor.remainingMs - Math.max(monoElapsed, wallElapsed);
-      if (remaining <= 0) {
-        setClockAuthExpired(true);
-        return;
-      }
-      window.clearTimeout(timer);
-      timer = window.setTimeout(evaluate, Math.min(remaining, 2_147_483_647));
-    };
-    evaluate();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") evaluate();
-    };
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", onVisibility);
-    }
-    return () => {
-      window.clearTimeout(timer);
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", onVisibility);
-      }
-    };
-  }, [clockAuthExpired, forgotten, updateRequired, writeAuthAnchor]);
-
   // Edits expire after 5 minutes (`authExpired`), but signed reads stay valid for
   // 24h unless Telegram rejects the launch itself.
   const authExpired = sessionAuthExpired || clockAuthExpired || state?.viewer.mutationBlockReason === "stale-auth" || staleAuth != null;
@@ -523,7 +430,7 @@ export function PharosWatchBotMiniAppClient() {
   const newUser = Boolean(state && !readOnlyGroup && isNewUser(state));
   const hasMainButton = Boolean(webApp?.MainButton);
 
-  const { homePegContext, coinLiveContext, presetsLiveContext } = useMiniAppContext({
+  const context = useMiniAppContext({
     enabled: Boolean(
       status === "ready"
       && initData
@@ -679,116 +586,6 @@ export function PharosWatchBotMiniAppClient() {
     ? otherEntitySavingLabel(pendingOperation, screen, state)
     : null;
 
-  const renderScreen = () => {
-    if (!screenProps || !state) return null;
-    if (readOnlyGroup) {
-      return (
-        <section className="rounded-xl bg-[var(--mini-card)] px-4 py-4">
-          <h1 tabIndex={-1} className="outline-none text-base font-semibold text-foreground">
-            Group alerts are managed in the group
-          </h1>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Send <code className="pharos-numeric rounded-sm bg-muted px-1 py-0.5 text-xs text-foreground">/settings@PharosWatchBot</code> in the group chat. Only group admins can change its alerts.
-          </p>
-          <div className="mt-3 -ml-2">
-            {webApp?.openTelegramLink ? (
-              <button
-                type="button"
-                onClick={() => webApp.openTelegramLink?.(PERSONAL_MINI_APP_LINK)}
-                className="pharos-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[color:var(--telegram-link,var(--mini-accent))] active:opacity-70"
-              >
-                Open your personal alerts
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </button>
-            ) : (
-              <a
-                href={PERSONAL_MINI_APP_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pharos-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[color:var(--telegram-link,var(--mini-accent))]"
-              >
-                Open your personal alerts
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        </section>
-      );
-    }
-    switch (screen.name) {
-      case "home":
-        return newUser
-          ? <SetupScreen {...screenProps} push={push} />
-          : (
-            <HomeScreen
-              {...screenProps}
-              push={push}
-              webApp={webApp}
-              primaryActionKind={primaryAction?.kind ?? null}
-              hasMainButton={hasMainButton}
-              coinsExpanded={homeCoinsExpanded}
-              onExpandCoins={() => setHomeCoinsExpanded(true)}
-              homePegContext={homePegContext}
-            />
-          );
-      case "coin": {
-        const expectedScreen: MiniAppScreen = { name: "coin", coinId: screen.coinId };
-        return (
-          <CoinScreen
-            {...screenProps}
-            coinId={screen.coinId}
-            webApp={webApp}
-            push={push}
-            liveContext={coinLiveContext}
-            onRemove={(coin, coveredBySource) => void remove(coin, coveredBySource).then((removed) => { if (removed) backFrom(expectedScreen); })}
-          />
-        );
-      }
-      case "add-coins":
-        return (
-          <AddCoinsScreen
-            {...screenProps}
-            webApp={webApp}
-            hasInlineBack={depth > 1 && !webApp?.BackButton && !readOnlyGroup}
-            onApply={applyBulkWatchlist}
-            onDone={back}
-            onDirtyChange={setHasUnsavedDraft}
-            registerBackGuard={registerBackGuard}
-          />
-        );
-      case "group": {
-        const expectedScreen: MiniAppScreen = { name: "group", groupId: screen.groupId };
-        return (
-          <GroupScreen
-            {...screenProps}
-            groupId={screen.groupId}
-            webApp={webApp}
-            push={push}
-            membersExpanded={Boolean(presetMembersExpanded[screen.groupId])}
-            onExpandMembers={() => expandPresetMembers(screen.groupId)}
-            onUnfollow={(preset) => void unfollowPreset(preset).then((unfollowed) => { if (unfollowed) backFrom(expectedScreen); })}
-          />
-        );
-      }
-      case "add-group":
-        return <AddGroupScreen state={state} push={push} presetsLiveContext={presetsLiveContext} />;
-      case "settings":
-        return (
-          <SettingsScreen
-            {...screenProps}
-            onPause={pause}
-            onSendSample={handleSendSample}
-            onAddToHomeScreen={homeScreenStatus === "missed" ? addToHomeScreen : undefined}
-            onUnsubscribeAll={unsubscribeAll}
-            onForgetMe={forgetMe}
-            hasShowConfirm={Boolean(webApp?.showConfirm)}
-            hasForgetConfirm={Boolean(canUseTelegramPopup(webApp) || webApp?.showConfirm)}
-            onInvalid={showError}
-          />
-        );
-    }
-  };
-
   const showInlineFallbackCta = !hasMainButton
     && primaryAction != null
     && primaryAction.kind !== "reopen"
@@ -847,7 +644,21 @@ export function PharosWatchBotMiniAppClient() {
                     </button>
                   </div>
                 ) : null}
-                {renderScreen()}
+                {screenProps && (
+                  <MiniAppScreenRouter
+                    screenProps={screenProps}
+                    view={view}
+                    context={context}
+                    mutations={mutations}
+                    webApp={webApp}
+                    newUser={newUser}
+                    readOnlyGroup={readOnlyGroup}
+                    primaryAction={primaryAction}
+                    handleSendSample={handleSendSample}
+                    setHasUnsavedDraft={setHasUnsavedDraft}
+                    registerBackGuard={registerBackGuard}
+                  />
+                )}
                 {showInlineFallbackCta ? (
                   <button
                     type="button"

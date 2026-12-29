@@ -120,8 +120,8 @@ export async function generateDailyDigest(
     itemsTotal: 1,
   });
   const digestInput = await buildDailyDigestInput(db);
-  const { inputData, degradedReasons, recentMeta, previousInputData, recentLeadSignalIds, lifecycleFlags, recentTitles, llmSignals, stablecoinsCacheReason } = digestInput;
-  if (stablecoinsCacheReason) {
+  if (digestInput.kind === "unavailable") {
+    const { stablecoinsCacheReason } = digestInput;
     await reportCronProgress(reportProgress, {
       stage: "input-unavailable",
       message: "Daily digest stablecoins cache is unavailable",
@@ -138,6 +138,7 @@ export async function generateDailyDigest(
       metadata: { reason: "stablecoins-cache-unavailable", stablecoinsCacheReason, skipped: true },
     });
   }
+  const { inputData, degradedReasons, recentMeta, previousInputData, recentLeadSignalIds, lifecycleFlags, recentTitles, llmSignals } = digestInput;
   const now = Math.floor(Date.now() / 1000);
   const digestDate = formatIsoDate(now);
   const safetyMap = await resolveDigestSafetyMap(digestDate, now, signal);
