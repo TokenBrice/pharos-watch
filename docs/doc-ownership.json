@@ -787,7 +787,7 @@
       "sources": [
         "worker/src/cron/dex-discovery/**","worker/src/cron/dex-liquidity/**","worker/src/cron/dex-exit-route-turnover-watchdog.ts",
         "worker/src/lib/dex*.ts","worker/src/lib/dex-market-primitives/**","worker/src/lib/dex-liquidity-*/**","worker/src/lib/paged-token-pools.ts",
-        "worker/src/lib/solana-whirlpool/**","worker/src/handlers/scheduled/dex-*.ts","worker/src/handlers/scheduled/hourly-dex-source.ts",
+        "worker/src/lib/solana-whirlpool/**","worker/src/handlers/dex-replay/**","worker/src/handlers/scheduled/dex-*.ts","worker/src/handlers/scheduled/hourly-dex-source.ts",
         "worker/src/api/dex-liquidity*.ts","worker/src/data/dex-liquidity/**","shared/lib/dex-*.ts","shared/types/dex-liquidity*.ts"
       ]
     },

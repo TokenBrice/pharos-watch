@@ -5,7 +5,7 @@ import {
 } from "../dex-discovery/types";
 import { STAGED_POOL_PRICE_MAX_AGE_HOURS } from "../../lib/dex-cron-constants";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
-import { getRegistryPriceObservedAt, getRegistryVolumeObservedAt } from "./registry-writeback-evidence";
+import { getNativeV3FeePips, getRegistryPriceObservedAt, getRegistryVolumeObservedAt } from "./registry-writeback-evidence";
 
 export interface RegistryPoolView {
   stablecoinId: string;
@@ -13,6 +13,8 @@ export interface RegistryPoolView {
   metadata: Pick<StagedPool,
     "chain" | "protocol" | "dexId" | "symbol" | "poolType" | "qualityMultiplier"
     | "feeTier" | "isStable" | "baseToken" | "quoteToken" | "quoteSymbol">;
+  /** Exact pips travel with the token tuple, independently of the value winner. */
+  nativeV3FeePips: number | null;
   value: StagedPool;
   price: StagedPool | null;
   priceObservedAt: number | null;
@@ -128,6 +130,7 @@ export function resolveRegistryPools(rows: StagedPool[], nowSec: number): Regist
         quoteToken: tokens.quoteToken,
         quoteSymbol: tokens.quoteSymbol,
       },
+      nativeV3FeePips: getNativeV3FeePips(tokens),
       value,
       price,
       priceObservedAt,

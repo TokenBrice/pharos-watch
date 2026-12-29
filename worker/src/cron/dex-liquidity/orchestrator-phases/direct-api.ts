@@ -5,6 +5,7 @@ import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import type { PriceValidationReferences } from "../../../lib/price-validation";
 import type { ChainRpcConfig } from "../../../lib/chain-registry";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
+import { CG_ONCHAIN_MIN_RESERVE_USD } from "../../../lib/coingecko-onchain";
 import {
   recordOutcomeSafe,
   shouldAttemptFetch,
@@ -20,6 +21,7 @@ import { fetchFluidPools, FLUID_SUPPORTED_CHAINS } from "../fetch-fluid";
 import { fetchRaydiumPools } from "../fetch-raydium";
 import { fetchOrcaPools } from "../fetch-orca";
 import { fetchMeteoraPools } from "../fetch-meteora";
+import { fetchTonDexPools } from "../fetch-ton-dex";
 import { fetchPancakeSwapPools, PANCAKESWAP_SUPPORTED_CHAINS } from "../fetch-pancakeswap";
 import { fetchSlipstreamPools } from "../fetch-slipstream";
 import { AERO_CHAINS, createAeroSugarSweep, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
@@ -31,6 +33,8 @@ import {
   flushIndependentTokenPriceMemo,
   type IndependentTokenPriceMemo,
 } from "../independent-pool-value";
+import { addSecondaryPoolContribution } from "../pool-contribution";
+import { recordBelowFloorReserve, type BelowFloorReserveMap } from "../constants";
 import { parsePoolSymbols } from "../pool-helpers";
 import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildDirectApiPoolIdentity } from "../../../lib/dex-market-primitives/direct-source-helpers";
@@ -42,7 +46,15 @@ import {
   registerKnownPoolIdentity,
   type KnownPoolIdentityIndex,
 } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
-import type { DexPriceObs, GtNewPool, LiquidityFallbackCounters, SourcePoolGraph, PoolEntry, SymbolLookups } from "../types";
+import type {
+  DexPoolDirectVolumeReading,
+  DexPriceObs,
+  GtNewPool,
+  LiquidityFallbackCounters,
+  SourcePoolGraph,
+  PoolEntry,
+  SymbolLookups,
+} from "../types";
 import { mergeDexPriceObservationMap } from "../subgraph-helpers";
 import { DIRECT_API_FETCH_PHASE_CONCURRENCY, DIRECT_API_PROVIDER_TIMEOUT_MS } from "../direct-api-policy";
 import { safeErrorMessage } from "../../../lib/safe-error-message";
@@ -76,6 +88,8 @@ export interface DexPoolSourceAdapter {
    * `normalizedProtocol`.
    */
   poolSource?: string;
+  /** Multiple `DexApiPool.source` families emitted by one multi-venue adapter (e.g. TON DEX). */
+  poolSources?: readonly string[];
   supportedChains: string[];
   /** Explicit maximum census authority; a run may downgrade it, never upgrade it. */
   censusScope: DirectApiCensusScope;
@@ -200,7 +214,7 @@ function hasTrackedDirectApiToken(
   );
 }
 
-function compactDirectApiProviderEntry(
+export function compactDirectApiProviderEntry(
   entry: Omit<DirectApiFetchPhaseEntry, "counts" | "measuredExecutionPools">,
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
   withheld?: ReadonlySet<DexApiPool>,
@@ -291,6 +305,7 @@ export interface DirectApiIntegrationResult {
 }
 
 export function buildDexDirectApiFetchers(params: {
+  mode?: import("../../../lib/dex-market-primitives/pool-volume-sanity").PoolVolumeMode;
   db: D1Database;
   graphApiKey: string | null;
   chainAddressToId: SymbolLookups["chainAddressToId"];
@@ -313,7 +328,7 @@ export function buildDexDirectApiFetchers(params: {
       // Emits only pools whose tokens resolve to a tracked stablecoin, so an
       // absent pool means "not resolved here", not "does not exist".
       censusScope: "bounded-sample",
-      fn: (signal) => fetchFluidPools(signal, params.chainRpcs, params.fallbackCounters),
+      fn: (signal) => fetchFluidPools(signal, params.chainRpcs, params.fallbackCounters, params.mode),
     },
     {
       name: "PancakeSwap",
@@ -418,6 +433,21 @@ export function buildDexDirectApiFetchers(params: {
       // priced side are dropped, so omissions are not absence.
       censusScope: "bounded-sample",
       fn: (signal) => fetchAeroBasicPools(aeroSweep, signal),
+    },
+    {
+      name: "TON DEX",
+      circuitKey: CIRCUIT_SOURCE.TON_DEX_API,
+      normalizedProtocol: "ton-dex",
+      poolSources: ["stonfi", "dedust"],
+      supportedChains: ["ton"],
+      // Queries STON.fi per tracked stablecoin and streams DeDust filtered by
+      // tracked TON jettons; omissions are not chain-wide absence.
+      censusScope: "bounded-sample",
+      fn: (signal) =>
+        fetchTonDexPools({
+          signal,
+          stablecoinPriceById: params.stablecoinPriceById,
+        }),
     },
   ];
   return adapters.map((adapter) => ({
@@ -591,15 +621,16 @@ export async function runDirectApiFetchPhase(
  * @internal Exported for focused direct-api telemetry tests.
  */
 export function buildAttemptedProtocolChains(
-  fetchers: readonly Pick<DexPoolSourceAdapter, "normalizedProtocol" | "poolSource" | "supportedChains">[],
+  fetchers: readonly Pick<DexPoolSourceAdapter, "normalizedProtocol" | "poolSource" | "poolSources" | "supportedChains">[],
 ): string[] {
   return [
     ...new Set(
-      fetchers.flatMap((fetcher) =>
-        fetcher.supportedChains.map(
-          (chain) => `${fetcher.poolSource ?? fetcher.normalizedProtocol}:${chain}`,
-        ),
-      ),
+      fetchers.flatMap((fetcher) => {
+        const sources = fetcher.poolSources?.length
+          ? fetcher.poolSources
+          : [fetcher.poolSource ?? fetcher.normalizedProtocol];
+        return fetcher.supportedChains.flatMap((chain) => sources.map((source) => `${source}:${chain}`));
+      }),
     ),
   ];
 }
@@ -623,6 +654,7 @@ function directApiCircuitEventFromOutcome(
 export async function integrateDirectApiLiquidityPhase(params: {
   db?: D1Database;
   directApiPools: DexApiPool[];
+  belowFloorKeys?: BelowFloorReserveMap;
   knownPoolIndex: KnownPoolIdentityIndex;
   contractMetaByChainAddress: SymbolLookups["contractMetaByChainAddress"];
   metrics: Map<string, SourcePoolGraph>;
@@ -684,10 +716,18 @@ export async function integrateDirectApiLiquidityPhase(params: {
     pool,
     identity: buildDirectApiPoolIdentity(pool, params.chainAddressToId),
   }));
-  const eligibleDirectApiPoolEntries = trackedDirectApiPoolEntries.filter(({ pool }) => {
+  const eligibleDirectApiPoolEntries = trackedDirectApiPoolEntries.filter(({ pool, identity }) => {
     const eligible = isEligibleDirectApiPool(pool);
     if (eligible) return true;
     if (pool.tvlUsd < DIRECT_API_POOL_MIN_TVL_USD) {
+      const measuredReserveUsd = pool.conclusiveReserveUsd ?? pool.tvlUsd;
+      if (
+        pool.reservesConclusivelyValued &&
+        measuredReserveUsd < DIRECT_API_POOL_MIN_TVL_USD &&
+        identity.exactPoolKey
+      ) {
+        recordBelowFloorReserve(params.belowFloorKeys, identity.exactPoolKey, measuredReserveUsd);
+      }
       directApiSkippedBelowTvlThreshold++;
       incrementReason(excludedByReason, "below_tvl_threshold");
     } else {
@@ -735,6 +775,17 @@ export async function integrateDirectApiLiquidityPhase(params: {
   // reserved for later exact-address dedupe, even if the direct row itself is
   // too small to contribute to scoring.
   for (const { pool, identity } of trackedDirectApiPoolEntries) {
+    // Otherwise exact deduplication would veto registry recovery even without a below-floor key.
+    if (pool.tvlUsd < DIRECT_API_POOL_MIN_TVL_USD && pool.valueBounded && !pool.reservesConclusivelyValued) continue;
+    // Conclusive reserves >= $1K sit above the staged floor; let belowFloorKeys veto >=$10K
+    // claims while leaving honest <$10K fallback rows eligible for staging merge.
+    if (
+      pool.tvlUsd < DIRECT_API_POOL_MIN_TVL_USD &&
+      pool.reservesConclusivelyValued &&
+      (pool.conclusiveReserveUsd ?? pool.tvlUsd) >= CG_ONCHAIN_MIN_RESERVE_USD
+    ) {
+      continue;
+    }
     if (identity.exactPoolKey) {
       params.knownPoolIndex.exactKeys.add(identity.exactPoolKey);
       for (const token of pool.tokens) {
@@ -886,15 +937,17 @@ function attachRegisteredDirectApiExecutionTargets(
   shapedPools: ReadonlyMap<string, readonly GtNewPool[]>,
 ): void {
   const exactPoolByKey = new Map(
-    exactPools.map((pool) => [canonicalExitRouteAssetKey(pool.chain, pool.poolAddress), pool]),
+    exactPools.map((pool) => [buildPrimaryPoolKey(pool.chain, pool.poolAddress, pool.source), pool]),
   );
   for (const [stablecoinId, pools] of shapedPools) {
     const metric = params.metrics.get(stablecoinId);
     if (!metric) continue;
     for (const shapedPool of pools) {
-      const poolId = canonicalExitRouteAssetKey(shapedPool.chain, shapedPool.address);
-      const exactPool = exactPoolByKey.get(poolId);
-      const retainedPool = metric.pools.find((pool) => pool.poolId === poolId);
+      const poolKey = buildPrimaryPoolKey(shapedPool.chain, shapedPool.address, shapedPool.dexId);
+      const exactPool = exactPoolByKey.get(poolKey);
+      const retainedPool = metric.pools.find(
+        (pool) => buildPrimaryPoolKey(pool.chain, pool.poolId, pool.project) === poolKey,
+      );
       if (
         !exactPool ||
         !retainedPool ||
@@ -947,19 +1000,70 @@ function retainExactDuplicatePoolEvidence(
     if (!metric) continue;
 
     for (const pool of pools) {
-      const existingPool = metric.pools.find(
-        (candidate) => candidate.poolId === canonicalExitRouteAssetKey(pool.chain, pool.address),
+      const incomingPoolKey = buildPrimaryPoolKey(pool.chain, pool.address, pool.dexId);
+      let existingPool = metric.pools.find(
+        (candidate) => buildPrimaryPoolKey(candidate.chain, candidate.poolId, candidate.project) === incomingPoolKey,
       );
       if (!existingPool || !isCompatibleExactDuplicateEvidence(existingPool, pool)) continue;
 
-      // PancakeSwap duplicates do not carry their own volume window clock.
-      if (existingPool.volumeReading?.volume24hUsd == null && pool.volume24hUsd != null && pool.dexId !== "pancakeswap") {
-        existingPool.volumeReading = {
-          volume24hUsd: pool.volume24hUsd,
-          volume7dUsd: existingPool.volumeReading?.volume7dUsd ?? null,
-          observedAtSec: pool.volumeObservedAtSec ?? null,
+      const priorSource = existingPool.source;
+      const prior = existingPool.volumeReading;
+      const replacedDl = existingPool.source === "dl" && pool.reserveVerified === true && !existingPool.reserveVerified;
+      let directReading: DexPoolDirectVolumeReading | undefined;
+      if (replacedDl) {
+        // Use the direct valuation and its derived quality together. A DL notional may be larger.
+        // Retain the provider's friendly address on `direct.poolId` for writeback while matching via primary key.
+        const replacement = new Map<string, SourcePoolGraph>();
+        addSecondaryPoolContribution(replacement, stablecoinId, metric.symbol, pool);
+        const direct = replacement.get(stablecoinId)!.pools[0]!;
+        direct.candidateFingerprint = existingPool.candidateFingerprint;
+        directReading = {
+          volume24hUsd: direct.volumeReading?.volume24hUsd ?? null,
+          volume7dUsd: direct.volumeReading?.volume7dUsd ?? null,
+          observedAtSec: direct.volumeReading?.observedAtSec ?? null,
+          ...(direct.volumeReading?.volume7dObservedAtSec !== undefined
+            ? { volume7dObservedAtSec: direct.volumeReading.volume7dObservedAtSec } : {}),
         };
-        existingPool.volumeUsd1d = pool.volume24hUsd;
+        metric.pools[metric.pools.indexOf(existingPool)] = direct;
+        existingPool = direct;
+      }
+
+      // Only a retained 24h reading owns its clock. The other provider may supply either missing window.
+      // Preserve each window's source and the original direct reading so DL volume is never relabeled as direct.
+      const takeDay = prior?.volume24hUsd == null && pool.volume24hUsd != null && pool.dexId !== "pancakeswap";
+      const takeWeek = prior?.volume7dUsd == null && pool.volume7dUsd != null;
+      if (prior || takeDay || takeWeek) {
+        const priorDaySource = prior?.volume24hSource ?? priorSource;
+        const priorWeekSource = prior?.volume7dSource ?? priorSource;
+        const volume24hUsd = takeDay ? pool.volume24hUsd : prior?.volume24hUsd ?? null;
+        const volume7dUsd = takeWeek ? pool.volume7dUsd! : prior?.volume7dUsd ?? null;
+        const observedAtSec = takeDay
+          ? pool.volumeObservedAtSec ?? null
+          : volume24hUsd != null
+            ? prior?.observedAtSec ?? null
+            : replacedDl
+              ? directReading?.observedAtSec ?? null
+              : prior?.observedAtSec ?? null;
+        const weekClock = takeWeek
+          ? pool.volume7dObservedAtSec === undefined ? pool.volumeObservedAtSec ?? null : pool.volume7dObservedAtSec
+          : prior?.volume7dObservedAtSec === undefined ? prior?.observedAtSec ?? null : prior.volume7dObservedAtSec;
+        const volume24hSource = volume24hUsd != null ? (takeDay ? pool.sourceFamily : priorDaySource) : undefined;
+        const volume7dSource = volume7dUsd != null ? (takeWeek ? pool.sourceFamily : priorWeekSource) : undefined;
+        const carriedDirectReading = directReading ?? prior?.directReading;
+        existingPool.volumeReading = {
+          volume24hUsd,
+          volume7dUsd,
+          observedAtSec,
+          ...(volume7dUsd != null && weekClock !== observedAtSec ? { volume7dObservedAtSec: weekClock } : {}),
+          ...(volume24hSource && volume24hSource !== existingPool.source ? { volume24hSource } : {}),
+          ...(volume7dSource && volume7dSource !== existingPool.source ? { volume7dSource } : {}),
+          ...(carriedDirectReading && (volume24hSource === "dl" || volume7dSource === "dl")
+            ? { directReading: carriedDirectReading }
+            : {}),
+          ...(!takeDay && prior?.deadPoolSignature && (volume7dUsd ?? 0) <= 0 ? { deadPoolSignature: true as const } : {}),
+        };
+        existingPool.volumeUsd1d = volume24hUsd;
+        existingPool.volumeUsd7d = volume7dUsd;
       }
 
       if (!(typeof existingPool.price === "number" && existingPool.price > 0)) {
@@ -972,7 +1076,7 @@ function retainExactDuplicatePoolEvidence(
           existingPool.priceEvidenceTvlUsd = pool.tvlUsd;
         }
         const matched = matchedRatios.get(stablecoinId) ?? new Set<string>();
-        matched.add(existingPool.poolId);
+        matched.add(incomingPoolKey);
         matchedRatios.set(stablecoinId, matched);
       }
 

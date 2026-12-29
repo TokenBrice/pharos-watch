@@ -400,7 +400,8 @@ describe("crawlCoin DexScreener hardening", () => {
       if (!transportOk && answered) fetchCgPoolsByAddressesWithStatus.mockRejectedValueOnce(new SyntaxError());
       const { providerChecks } = await crawlCoinGeckoPoolsStage({
         db: createMockDb(), coinTargets: [target], cgApiKey: "test-key", context,
-        valuePools: reserve ? createCgPoolValuer(createMockDb(), async () => undefined, new Map())
+        valuePools: reserve ? createCgPoolValuer(createMockDb(), async () => new Map([["usdc-circle", 1]]),
+          new Map([["ethereum:0xabc", "usdc-circle"]]))
           : async (_chain, pools) => new Map(pools.map(() => ["0xlarge", value])),
         dependencies: { shouldAttemptFetch, recordOutcome, fetchCgTokenPoolsWithStatus, fetchCgPoolsByAddressesWithStatus, sleepWithSignal: async () => {} },
       });
@@ -408,12 +409,18 @@ describe("crawlCoin DexScreener hardening", () => {
       const [outcome] = classifyDexDeploymentOutcomes({
         stablecoinId: "usdc-circle", deployments: [target], pools: context.pools, nowSec: 1, providerChecks: [...providerChecks, { ...target, provider: "dexscreener", status: "success", observedPoolCount: 0 }],
       });
-      if (reserve || value === 400 || value === 4000 || value === 50000) expect(context.hasUsablePoolPrice).toBe(dex === "curve");
+      if (reserve || value === 400 || value === 4000 || value === 50000) expect(context.hasUsablePoolPrice).toBe(dex === "curve" || balance === "80000");
+      if (reserve === "160000" && context.pools.length) {
+        const proof = JSON.parse(context.pools[0]!.rawJson!);
+        if (balance === "80000") expect(proof).toMatchObject({ reserveVerified: true, reserveVerifiedTvlUsd: 160000 });
+        else expect(proof.reserveVerified).toBeUndefined();
+      }
       return [providerChecks[0]!.status, outcome!.outcome, context.pools.map((pool) => pool.tvlUsd), context.knownPoolIds.has(knownPoolIdKey("usdc-circle", `${chain}:0xlarge`))];
     };
     expect(await stage(true, true, null, "ethereum", "320", "160")).toEqual(["success", "verified_no_pools", [320], true]);
     expect(await stage(true, true, null, "ethereum", "160000", null)).toEqual(["degraded", "provider_inaccessible", [], true]);
     expect(await stage(true, true, 50000)).toEqual(["success", "provider_inaccessible", [], true]);
+    expect(await stage(true, true, null, "ethereum", "160000", "80000")).toEqual(["success", "observed_pools", [160000], true]);
     expect(await stage(true, true, null, "ethereum", "160000", null, "curve")).toEqual(["success", "observed_pools", [160000], true]);
     expect(await stage(true, true, null, "ethereum", "160000", "-1")).toEqual(["degraded", "provider_inaccessible", [], true]);
     expect(await stage(true, true, 4000)).toEqual(["success", "observed_pools", [4000], true]);

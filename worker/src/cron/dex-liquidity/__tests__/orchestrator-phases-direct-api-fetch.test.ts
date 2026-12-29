@@ -187,12 +187,13 @@ describe("runDirectApiFetchPhase", () => {
       ["Uniswap V3 BSC shadow", "uniswap-v3-bsc-shadow", "bounded-sample"],
       ["Aero Slipstream", "aero-slipstream-api", "bounded-sample"],
       ["Aero Basic", "aero-basic-api", "bounded-sample"],
+      ["TON DEX", "ton-dex-api", "bounded-sample"],
     ]);
 
     // Slipstream and CLMM adapters emit a `source` that differs from their
     // normalized protocol; attempted keys must match the counts that
     // `acceptedByProtocolChain` records for the same pools.
-    const attempted = buildAttemptedProtocolChains(fetchers); expect(attempted).toEqual(expect.arrayContaining(["pancakeswap:ethereum", "pancakeswap:base", "aerodrome-slipstream:base", "raydium:solana", "orca:solana", "uniswap-v3-shadow:bsc", "aero-slipstream:base", "aero-slipstream:robinhood", "aero-slipstream:ink", "aero-slipstream:elysium", "aero-basic:arc", "aero-basic:ink", "aero-basic:elysium"]));
+    const attempted = buildAttemptedProtocolChains(fetchers); expect(attempted).toEqual(expect.arrayContaining(["pancakeswap:ethereum", "pancakeswap:base", "aerodrome-slipstream:base", "raydium:solana", "orca:solana", "uniswap-v3-shadow:bsc", "aero-slipstream:base", "aero-slipstream:robinhood", "aero-slipstream:ink", "aero-slipstream:elysium", "aero-basic:arc", "aero-basic:ink", "aero-basic:elysium", "stonfi:ton", "dedust:ton"]));
     // The BSC subgraph is not fetched; claiming it would zero its telemetry
     // every run and let the census veto staged BSC Pancake pools.
     expect(attempted).not.toContain("pancakeswap:bsc");

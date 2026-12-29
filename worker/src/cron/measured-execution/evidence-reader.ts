@@ -570,6 +570,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
     deferProfiles?: boolean;
     targetIds?: readonly string[];
     publishedAtCeilingSec?: number;
+    strict?: boolean;
     getClosedSessionStartSec?: (target: DexMeasuredExecutionTarget) => number | null;
   } = {},
 ): Promise<LoadedDexMeasuredQuoteEvidence | null> {
@@ -1179,6 +1180,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
       }
     }
   } catch (error) {
+    if (options.strict) throw error;
     // Current-generation evidence remains usable if the optional LKG read fails.
     logWorkerEvent({
       scope: "lib",

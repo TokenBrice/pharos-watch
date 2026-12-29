@@ -118,6 +118,14 @@ export interface CurveStableswapPlainAdmissionDiagnostic {
   sourcePriceSpreadRatio: number;
 }
 
+/** Original direct-API volume reading preserved when another source overlays a window. */
+export interface DexPoolDirectVolumeReading {
+  volume24hUsd: number | null;
+  volume7dUsd: number | null;
+  observedAtSec: number | null;
+  volume7dObservedAtSec?: number | null;
+}
+
 /**
  * A pool's raw provider volume readings and the clock they were observed at
  * (DEC-19). Never decayed or coerced: a missing reading stays null. Window
@@ -129,6 +137,12 @@ export interface DexPoolVolumeReading {
   observedAtSec: number | null;
   /** Clock of the 7d value when a held 24h reading replaced the row's own (v7.69); absent means `observedAtSec`. */
   volume7dObservedAtSec?: number | null;
+  /** Source family that supplied `volume24hUsd` when distinct from `PoolEntry.source`. */
+  volume24hSource?: LiquidityPoolSourceFamily;
+  /** Source family that supplied `volume7dUsd` when distinct from `PoolEntry.source`. */
+  volume7dSource?: LiquidityPoolSourceFamily;
+  /** Original direct-API reading retained for direct writeback and no-DL replay when DL volume overlaid a window. */
+  directReading?: DexPoolDirectVolumeReading;
   /**
    * Liquidity v6.92 dead-pool signature, stamped only by the staged merge: this
    * 24h reading is a trade-verified zero (a usable zero from a
@@ -179,6 +193,12 @@ export interface PoolEntry extends Omit<DexLiquidityPool, "source" | "extra" | "
   curveNavSpotQuote?: CurveNavSpotQuoteEvidence;
   /** Internal verified physical pool ID binding preserved after stripping `extra.measuredExecutionPhysicalPoolId` for price publication. Never persisted. */
   verifiedMeasuredPhysicalPoolId?: string;
+  /** Internal flag: pool TVL was reserve-verified (direct API post-cap, Curve REST, or reviewed cg_onchain). Never published. */
+  reserveVerified?: true;
+  /** Internal exact fee tier in pips parsed from provider poolMeta (e.g. "0.05%" -> 500) for replay admission. Never published. */
+  feeTierPips?: number;
+  /** Ordered native V3 tokens retained only through registry writeback. */
+  nativeV3Tokens?: readonly [string, string];
   extra?: NonNullable<DexLiquidityPool["extra"]> & {
     qualityAdjustedTvl?: number;
     hasMeasuredOrganicFraction?: boolean;
@@ -294,6 +314,8 @@ export interface GtNewPool {
    * is unproven and the reading is classified missing (DEC-19).
    */
   volumeObservedAtSec?: number | null;
+  volume7dObservedAtSec?: number | null;
+  volume24hSource?: LiquidityPoolSourceFamily;
   /** Dead-pool signature of the 24h reading (see DexPoolVolumeReading.deadPoolSignature). */
   volumeDeadPoolSignature?: true;
   /** Optional measured balance ratio from richer direct/discovery APIs. */
@@ -318,6 +340,10 @@ export interface GtNewPool {
   executionCapabilityGate?: DexExecutionCapabilityGate;
   /** Internal V2 candidate; consumed before scoring and never published. */
   evmV2ExecutionCandidate?: EvmV2ExecutionCandidate;
+  /** Internal flag: pool TVL was reserve-verified (direct API post-cap, Curve REST, or reviewed cg_onchain). Never published. */
+  reserveVerified?: true;
+  /** Internal exact fee tier in pips parsed from provider poolMeta (e.g. "0.05%" -> 500) for replay admission. Never published. */
+  feeTierPips?: number;
   /** CoinGecko 2% downside orderbook depth when available. */
   orderbookDepthUsd?: number | null;
   /** CoinGecko 2% upside orderbook depth when available. */

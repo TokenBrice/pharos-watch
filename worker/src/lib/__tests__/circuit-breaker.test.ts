@@ -651,9 +651,11 @@ describe("circuit-breaker", () => {
     });
   });
 
-  it("does not list retired provider circuits", () => {
-    expect(listActiveCircuitSources()).not.toContain("pyth-prices");
-    expect(listActiveCircuitSources()).not.toContain("redstone-prices");
+  it("does not list retired provider circuits and includes active direct DEX circuits", () => {
+    const active = listActiveCircuitSources();
+    expect(active).not.toContain("pyth-prices");
+    expect(active).not.toContain("redstone-prices");
+    expect(active).toContain(CIRCUIT_SOURCE.TON_DEX_API);
   });
 
   it("excludes retained DefiLlama confirmation state from active public outages", () => {

@@ -29,6 +29,7 @@ export type SubgraphFailureTelemetry = Array<SubgraphChainFailure & {
 }>;
 
 export interface SubgraphEnrichmentPhaseResult {
+  nativeCandidates?: UniV3Lookups["nativeCandidates"];
   uniV3PoolFees: Map<string, number>;
   uniV3SymbolFees: Map<string, number>;
   uniV3PriceObs: Map<string, DexPriceObs[]>;
@@ -53,6 +54,7 @@ export async function fetchSubgraphEnrichmentPhase(params: {
   validationReferences: PriceValidationReferences;
 }): Promise<SubgraphEnrichmentPhaseResult & { failedSources: string[] }> {
   const failedSources: string[] = [];
+  const nativeCandidates: NonNullable<UniV3Lookups["nativeCandidates"]> = [];
   const subgraphFailures: SubgraphFailureTelemetry = [];
 
   let uniV3PoolFees = new Map<string, number>();
@@ -69,6 +71,7 @@ export async function fetchSubgraphEnrichmentPhase(params: {
       params.signal,
       params.validationReferences,
     );
+    nativeCandidates.push(...uniV3Data.nativeCandidates ?? []);
     uniV3PoolFees = uniV3Data.uniV3PoolFees;
     uniV3SymbolFees = uniV3Data.uniV3SymbolFees;
     uniV3PriceObs = uniV3Data.uniV3PriceObs;
@@ -106,7 +109,9 @@ export async function fetchSubgraphEnrichmentPhase(params: {
       params.graphApiKey,
       params.uniswapV4ExactPoolIdsByChain,
       params.signal,
+      params.chainAddressToId,
     );
+    nativeCandidates.push(...uniswapV4Data.nativeCandidates ?? []);
     uniswapV4ExecutionCandidates =
       uniswapV4Data.uniswapV4ExecutionCandidates;
     uniswapV4FailedChains = new Set(uniswapV4Data.failedChains);
@@ -140,6 +145,7 @@ export async function fetchSubgraphEnrichmentPhase(params: {
     : [];
 
   return {
+    nativeCandidates,
     uniV3PoolFees,
     uniV3SymbolFees,
     uniV3PriceObs,

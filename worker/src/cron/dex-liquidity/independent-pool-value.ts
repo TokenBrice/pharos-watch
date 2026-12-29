@@ -57,7 +57,7 @@ export interface PoolValueLeg {
 /** null: DefiLlama gives the token no price at the confidence floor. */
 export type IndependentTokenPrices = ReadonlyMap<string, number | null>;
 
-function independentPriceKey({ chain, address }: Pick<PoolValueLeg, "chain" | "address">): string {
+export function independentPriceKey({ chain, address }: Pick<PoolValueLeg, "chain" | "address">): string {
   const normalized = EVM_ADDRESS.test(address) ? address.toLowerCase() : address;
   return `${DEFILLAMA_PREFIX_BY_CHAIN[chain] ?? chain}:${normalized === NATIVE_PLACEHOLDER_ADDRESS ? ZERO_ADDRESS : normalized}`;
 }
@@ -72,6 +72,10 @@ export function independentPriceKeys(publishedUsd: number, legs: readonly PoolVa
   return needsIndependentValue(publishedUsd, legs)
     ? legs.filter((leg) => leg.trackedPriceUsd == null && leg.amount > 0).map(independentPriceKey)
     : [];
+}
+
+function legPriceUsd(leg: PoolValueLeg, prices: IndependentTokenPrices): number | null {
+  return leg.trackedPriceUsd ?? prices.get(independentPriceKey(leg)) ?? null;
 }
 
 /**
@@ -90,11 +94,26 @@ export function capPoolValueUsd(
   let pricedUsd = 0;
   let hasUnpricedToken = false;
   for (const leg of legs) {
-    const priceUsd = leg.trackedPriceUsd ?? prices.get(independentPriceKey(leg));
+    const priceUsd = legPriceUsd(leg, prices);
     if (priceUsd == null) hasUnpricedToken ||= leg.amount > 0;
     else pricedUsd += leg.amount * priceUsd;
   }
   return Math.min(publishedUsd, hasUnpricedToken ? 2 * pricedUsd : pricedUsd);
+}
+
+/** Sum of independently priced reserves when every nonzero leg has a valid price. */
+export function conclusiveReserveValueUsd(
+  legs: readonly PoolValueLeg[],
+  prices: IndependentTokenPrices,
+): number | null {
+  let total = 0;
+  for (const leg of legs) {
+    if (leg.amount === 0) continue;
+    const priceUsd = legPriceUsd(leg, prices);
+    if (priceUsd == null) return null;
+    total += leg.amount * priceUsd;
+  }
+  return Number.isFinite(total) ? total : null;
 }
 
 /** An invalid quote is neither a confirmed absence nor a failed batch. */
@@ -265,18 +284,25 @@ export async function capDirectApiPoolValues(
   const keys = new Set<string>();
   const valued: { pool: DexApiPool; legs: PoolValueLeg[]; required: string[] }[] = [];
   for (const pool of pools) {
+    delete pool.reserveVerified;
+    delete pool.reservesConclusivelyValued;
+    delete pool.conclusiveReserveUsd;
     const { balances } = pool;
-    if (!balances || pool.balancesNormalized === false || balances.length !== pool.tokens.length ||
+    if (!balances || balances.length < 2 || pool.balancesNormalized === false || balances.length !== pool.tokens.length ||
       !balances.every((amount) => Number.isFinite(amount) && amount >= 0)) continue;
     const trackedIds = pool.tokens.map((token) => resolveStablecoinIdForDexApiToken(
       pool.chain, token, lookups.chainAddressToId, lookups.symbolToChainScopedIds,
     ));
     // A pool without a tracked coin is dropped later and needs no price.
     if (trackedIds.every((id) => id == null)) continue;
-    const legs = pool.tokens.map((token, index) => ({
-      chain: pool.chain, address: token.address, amount: balances[index]!,
-      trackedPriceUsd: trackedPrices.get(trackedIds[index] ?? "") ?? null,
-    }));
+    const legs = pool.tokens.map((token, index) => {
+      const id = trackedIds[index];
+      const price = id == null ? null : trackedPrices.get(id);
+      return {
+        chain: pool.chain, address: token.address, amount: balances[index]!,
+        trackedPriceUsd: price != null && Number.isFinite(price) && price > 0 ? price : null,
+      };
+    });
     const required = independentPriceKeys(pool.tvlUsd, legs);
     valued.push({ pool, legs, required });
     for (const key of required) keys.add(key);
@@ -290,7 +316,14 @@ export async function capDirectApiPoolValues(
     }
     const valueUsd = capPoolValueUsd(pool.tvlUsd, legs, prices);
     if (valueUsd < pool.tvlUsd) pool.valueBounded = true;
+    // The tracked-side shortcut can leave required empty even with unpriced reserves.
+    const conclusiveReserveUsd = conclusiveReserveValueUsd(legs, prices);
+    if (conclusiveReserveUsd != null) {
+      pool.reservesConclusivelyValued = true;
+      pool.conclusiveReserveUsd = conclusiveReserveUsd;
+    }
     pool.tvlUsd = valueUsd;
+    if (Number.isFinite(valueUsd) && valueUsd > 0) pool.reserveVerified = true;
   }
   return withheld;
 }

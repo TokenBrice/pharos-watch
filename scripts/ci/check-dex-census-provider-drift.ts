@@ -90,19 +90,21 @@ export interface DexCensusProviderDriftReport {
  * changes only what fails here. Readers still classify the row themselves.
  */
 const REVIEWED_PROVIDER_ADDITIONS = [
+  { chain: "ton", provider: "geckoterminal", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-11T00:00:00Z" },
+  { chain: "fraxtal", provider: "coingecko", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-11T00:00:00Z" },
+  { chain: "fraxtal", provider: "geckoterminal", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-11T00:00:00Z" },
   { chain: "monad", provider: "curve", addedAt: "2026-11-28T10:35:07Z", allowedUntil: "2027-01-11T00:00:00Z" },
   { chain: "plasma", provider: "curve", addedAt: "2026-12-21T23:01:18Z", allowedUntil: "2027-01-11T00:00:00Z" },
 ] as const;
 
 function awaitsRotation({ chain, address, observedAt }: DexCensusProviderRow, persisted: readonly string[], nowMs: number): boolean {
   if (observedAt === null || !Number.isInteger(observedAt) || observedAt <= 0) return false;
-  return REVIEWED_PROVIDER_ADDITIONS.some((addition) => {
-    const completed = [...persisted, addition.provider];
-    return chain === addition.chain &&
-      observedAt * 1000 < Date.parse(addition.addedAt) && nowMs < Date.parse(addition.allowedUntil) &&
-      new Set(completed).size === completed.length &&
-      !isCensusProviderSetSupersededByRegistry(chain, address, completed);
-  });
+  const additions = REVIEWED_PROVIDER_ADDITIONS.filter((addition) =>
+    chain === addition.chain && observedAt * 1000 < Date.parse(addition.addedAt) &&
+    nowMs < Date.parse(addition.allowedUntil) && !persisted.includes(addition.provider));
+  const completed = [...persisted, ...additions.map((addition) => addition.provider)];
+  return additions.length > 0 && new Set(completed).size === completed.length &&
+    !isCensusProviderSetSupersededByRegistry(chain, address, completed);
 }
 
 /** Accept both a wrangler `--json` envelope and a bare row array. */

@@ -1,7 +1,7 @@
 import { admitFluidSwapStatus } from "@shared/lib/fluid-swap-status";
 import { poolSwapsUsable } from "./fluid-swap-status";
 import { directUsdVenueKeys, getDexGroupLineage, getDexObservationLineage, readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
-import { retainedPoolVolumeSanityRejection } from "../../lib/dex-market-primitives/pool-volume-sanity";
+import { retainedPoolVolumeSanityRejection, type PoolVolumeMode } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import type { CurveBasePoolOverlapEvidence } from "./process-pool-protocol-enrichment";
 import {
   CURVE_NAV_SPOT_QUOTE_POLICY,
@@ -309,7 +309,7 @@ export function rebuildMetricsFromPools(
  * pass output at scoring, or the same classification at merge time.
  */
 export function isDeadPool(pool: Pick<PoolEntry, "tvlUsd" | "volumeUsd1d" | "volumeReading">): boolean {
-  return pool.volumeReading?.deadPoolSignature === true &&
+  return pool.volumeReading?.deadPoolSignature === true && (pool.volumeReading.volume7dUsd ?? 0) <= 0 &&
     pool.volumeUsd1d === 0 &&
     pool.tvlUsd >= DEX_DEAD_POOL_TVL_MIN_USD;
 }
@@ -320,10 +320,21 @@ export interface DeadPoolExclusionTally {
   tvlUsd: number;
 }
 
+/**
+ * Whether a retained pool's TVL is backed by reserve verification (direct API
+ * post-cap, native Curve REST / Curve-enriched reserves, or a reserve-verified
+ * staged pool). Unverified rows face the tighter $10M unverified sanity tier.
+ */
+export function isPoolReserveVerified(pool: PoolEntry): boolean {
+  return pool.reserveVerified === true && (pool.source === "direct_api" || pool.source === "cg_onchain" ||
+    (pool.source === "dl" && normalizeProtocol(pool.project) === "curve"));
+}
+
 export function filterRetainedPools(
   pools: LiquidityMetrics["topPools"],
   fallbackCounters?: LiquidityFallbackCounters,
   deadPoolTally?: DeadPoolExclusionTally,
+  mode?: PoolVolumeMode,
 ): LiquidityMetrics["topPools"] {
   return pools.filter((pool) => {
     if (isBlockedDexId(pool.project)) {
@@ -333,7 +344,9 @@ export function filterRetainedPools(
     // Runs after the DEC-19 eligibility pass: `volumeUsd1d` is an in-window
     // reading or null. The ratio sanity check needs a reading; the large-pool
     // floor treats unobserved or aged flow as not clearing it.
-    const rejection = retainedPoolVolumeSanityRejection(pool.tvlUsd, pool.volumeUsd1d);
+    const rejection = retainedPoolVolumeSanityRejection(pool.tvlUsd, pool.volumeUsd1d, {
+      mode, reserveVerified: isPoolReserveVerified(pool),
+    });
     if (rejection === "volume-to-tvl-ratio") {
       if (fallbackCounters) fallbackCounters.retainedExclusionVolTvlRatio++;
       return false;

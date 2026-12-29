@@ -1,5 +1,5 @@
 import { indexFluidSwapStatuses } from "./fluid-swap-status";
-import { passesRawTokenVolumeSourcePreflight } from "../../lib/dex-market-primitives/pool-volume-sanity";
+import { passesRawTokenVolumeSourcePreflight, type PoolVolumeMode } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { readRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
@@ -62,8 +62,8 @@ const FLUID_MAX_ENRICHED_POOLS_PER_CHAIN = 5;
  * side-volume reading (a malformed side) is unmeasured, not a zero, so it
  * cannot clear the guard either — only measured sides can.
  */
-function shouldEnrichFluidPool(pool: DexApiPool): boolean {
-  return passesRawTokenVolumeSourcePreflight(pool.tvlUsd, pool.tokenVolumes24h);
+function shouldEnrichFluidPool(pool: DexApiPool, mode?: PoolVolumeMode): boolean {
+  return passesRawTokenVolumeSourcePreflight(pool.tvlUsd, pool.tokenVolumes24h, mode);
 }
 
 /** Fluid API chain IDs mapped to our internal chain keys */
@@ -231,6 +231,7 @@ export async function fetchFluidPools(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   fallbackCounters?: LiquidityFallbackCounters,
+  mode?: PoolVolumeMode,
 ): Promise<DexApiFetchResult> {
   const results: DexApiPool[] = [];
   const fluidSwapStatuses: FluidSwapStatusIndex = new Map();
@@ -330,7 +331,7 @@ export async function fetchFluidPools(
         )
         .slice(0, FLUID_MAX_ENRICHED_POOLS_PER_CHAIN);
       for (const pool of rankedPools) {
-        if (!shouldEnrichFluidPool(pool)) continue;
+        if (!shouldEnrichFluidPool(pool, mode)) continue;
         try {
           await enrichFluidPool(chain, pool, resolvedChainRpcs, signal);
         } catch (error) {

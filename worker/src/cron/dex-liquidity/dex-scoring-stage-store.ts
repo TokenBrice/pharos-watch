@@ -217,11 +217,11 @@ function pushSample(byCoin: Map<string, BasisSample[]>, stablecoinId: string, sa
  * with enough samples.
  * @internal Exported for testing only.
  */
-export async function loadConfidentHistoryStability(db: D1Database): Promise<{
+export async function loadConfidentHistoryStability(db: D1Database, asOfSec = Math.floor(Date.now() / 1000)): Promise<{
   tvlStabilityMap: Map<string, number>;
   volumeStabilityMap: Map<string, number>;
 }> {
-  const todayMidnight = bucketUnixMillisecondsToUtcDay(Date.now()) / 1000;
+  const todayMidnight = bucketUnixMillisecondsToUtcDay(asOfSec * 1000) / 1000;
   const thirtyDaysAgo = todayMidnight - 30 * 86_400;
   const tvlStabilityMap = new Map<string, number>();
   const volumeStabilityMap = new Map<string, number>();

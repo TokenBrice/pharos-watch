@@ -31,10 +31,11 @@ export async function readDexApiJson<T>(
   response: Response,
   context: string,
   maxBytes: number,
+  signal?: AbortSignal,
 ): Promise<DexApiJsonResult<T>> {
   let text: string;
   try {
-    text = await readResponseTextWithinLimitWithSignal(response, maxBytes);
+    text = await readResponseTextWithinLimitWithSignal(response, maxBytes, signal);
   } catch (error) {
     if (isResponseBodyTooLargeError(error)) {
       return { ok: false, error: `${context} response body exceeded ${maxBytes} bytes` };

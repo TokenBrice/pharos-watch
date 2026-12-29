@@ -84,6 +84,7 @@ export async function loadDexMeasuredExecutionJoinEvidence(
   signal?: AbortSignal,
   options: {
     publishedAtCeilingSec?: number;
+    strict?: boolean;
     getClosedSessionStartSec?: (target: DexMeasuredExecutionTarget) => number | null;
   } = {},
 ): Promise<LoadedDexMeasuredQuoteEvidence | null> {
@@ -93,6 +94,7 @@ export async function loadDexMeasuredExecutionJoinEvidence(
       ...options,
     });
   } catch (error) {
+    if (options.strict) throw error;
     logWorkerEvent({
       scope: "lib",
       level: "warn",

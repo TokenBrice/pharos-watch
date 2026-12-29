@@ -25,7 +25,8 @@ interface RaydiumPool {
   mintAmountA: number;
   mintAmountB: number;
   feeRate: number;
-  day: { volume: number };
+  day?: { volume?: number | null } | null;
+  week?: { volume?: number | null } | null;
 }
 
 type RaydiumResponse = {
@@ -47,9 +48,15 @@ function isRaydiumPool(value: unknown): value is RaydiumPool {
     typeof value.id === "string" &&
     isRaydiumToken(value.mintA) &&
     isRaydiumToken(value.mintB) &&
-    isDexApiRecord(value.day) &&
     typeof value.tvl === "number" &&
     Number.isFinite(value.tvl);
+}
+
+function parseRaydiumWindowVolume(window: unknown): number | null {
+  if (!isDexApiRecord(window)) return null;
+  return typeof window.volume === "number" && Number.isFinite(window.volume) && window.volume >= 0
+    ? window.volume
+    : null;
 }
 
 async function fetchPoolType(
@@ -100,6 +107,8 @@ async function fetchPoolType(
       pageHasEligiblePool.set(page, true);
 
       const isConcentrated = poolType === "concentrated";
+      const volume24hUsd = parseRaydiumWindowVolume(pool.day);
+      const volume7dUsd = parseRaydiumWindowVolume(pool.week);
       return {
         source: "raydium",
         chain: "solana",
@@ -111,7 +120,9 @@ async function fetchPoolType(
         ],
         price: Number.isFinite(pool.price) && pool.price > 0 ? pool.price : null,
         tvlUsd: pool.tvl,
-        volume24hUsd: Number.isFinite(pool.day?.volume) && pool.day.volume >= 0 ? pool.day.volume : null,
+        volume24hUsd,
+        volume7dUsd,
+        volume7dObservedAtSec: volume7dUsd != null ? Math.floor(Date.now() / 1000) : null,
         feeRate: Number.isFinite(pool.feeRate) ? pool.feeRate : null,
         balances: [pool.mintAmountA, pool.mintAmountB].every(Number.isFinite)
           ? [pool.mintAmountA, pool.mintAmountB]

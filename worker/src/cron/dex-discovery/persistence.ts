@@ -79,9 +79,8 @@ const CURVE_OVERLAP_SQL = `json_type(raw_json, '$.curveBasePoolOverlap.basePoolK
   AND json_extract(raw_json, '$.curveBasePoolOverlap.lpLegTvlUsd') > 0
   AND json_extract(raw_json, '$.curveBasePoolOverlap.lpLegTvlUsd') <= tvl_usd`;
 // Keep bounded producer evidence needed for replay, never raw provider payloads.
-const STAGING_EVIDENCE_ENVELOPE_SQL = `CASE WHEN json_valid(raw_json) THEN
-  CASE
-    WHEN source = 'dl' AND (protocol = 'curve' OR dex_id = 'curve')
+const SOURCE_EVIDENCE_SQL = `CASE
+    WHEN source IN ('dl', 'direct_api') AND (protocol = 'curve' OR dex_id = 'curve')
       AND ( (${CURVE_PRICE_CLOCK_SQL}) OR (${CURVE_OVERLAP_SQL}) )
       THEN json_patch(
         CASE WHEN ${CURVE_PRICE_CLOCK_SQL}
@@ -117,7 +116,29 @@ const STAGING_EVIDENCE_ENVELOPE_SQL = `CASE WHEN json_valid(raw_json) THEN
         ELSE json_object('identityReviewVersion', '${DIRECT_POOL_REVIEW_VERSION}') END
     WHEN source = 'cg_onchain' AND json_extract(raw_json, '$.identityReviewVersion') = '${CG_POOL_REVIEW_VERSION}'
       THEN json_object('identityReviewVersion', '${CG_POOL_REVIEW_VERSION}')
-    ELSE NULL END
+    ELSE NULL END`;
+// These independent clocks must survive payload cleanup alongside Curve LP
+// overlap and the exact reserve proof. Never retain a later registry refresh as evidence.
+const NATIVE_EVIDENCE_SQL = `CASE WHEN source = 'direct_api' AND protocol IN ('curve','uniswap-v3','uniswap-v4')
+  THEN NULLIF(json_patch(COALESCE(${SOURCE_EVIDENCE_SQL}, '{}'), json_object(
+    'feeTierPips', CASE WHEN protocol = 'uniswap-v3' AND base_token IS NOT NULL AND quote_token IS NOT NULL
+      AND json_type(raw_json, '$.feeTierPips') = 'integer' AND json_extract(raw_json, '$.feeTierPips') BETWEEN 1 AND 100000
+      THEN json_extract(raw_json, '$.feeTierPips') END,
+    'nativeVolumeObservedAtSec', CASE WHEN json_type(raw_json, '$.nativeVolumeObservedAtSec') = 'integer'
+      AND json_extract(raw_json, '$.nativeVolumeObservedAtSec') BETWEEN 1 AND refreshed_at
+      THEN json_extract(raw_json, '$.nativeVolumeObservedAtSec') END,
+    'nativePriceObservedAtSec', CASE WHEN protocol = 'uniswap-v3' AND json_type(raw_json, '$.nativePriceObservedAtSec') = 'integer'
+      AND json_extract(raw_json, '$.nativePriceObservedAtSec') BETWEEN 1 AND refreshed_at
+      THEN json_extract(raw_json, '$.nativePriceObservedAtSec') END)), '{}')
+  ELSE ${SOURCE_EVIDENCE_SQL} END`;
+const STAGING_EVIDENCE_ENVELOPE_SQL = `CASE WHEN json_valid(raw_json) THEN
+  CASE WHEN (source IN ('direct_api', 'cg_onchain') OR (source = 'dl' AND (protocol = 'curve' OR dex_id = 'curve')))
+    AND json_type(raw_json, '$.reserveVerified') = 'true'
+    AND json_type(raw_json, '$.reserveVerifiedTvlUsd') IN ('integer', 'real')
+    AND json_extract(raw_json, '$.reserveVerifiedTvlUsd') = tvl_usd AND tvl_usd > 0
+    THEN json_patch(COALESCE(${NATIVE_EVIDENCE_SQL}, '{}'),
+      json_object('reserveVerified', json('true'), 'reserveVerifiedTvlUsd', json(raw_json -> '$.reserveVerifiedTvlUsd')))
+    ELSE ${NATIVE_EVIDENCE_SQL} END
   ELSE NULL END`;
 const RUN_SEQ_KEY = "discovery_run_seq";
 const TARGET_CURSOR_KEY = "discovery_target_cursors";

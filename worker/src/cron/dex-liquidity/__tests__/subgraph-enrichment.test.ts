@@ -124,6 +124,7 @@ describe("subgraph enrichment phase", () => {
     const result = await runPhase(db);
 
     expect(result.failedSources).toEqual(["univ3-subgraph:ethereum"]);
+    expect(result.nativeCandidates).toEqual([]);
     expect(result.uniV3ExecutionCandidates.get(ETH_KEY)).toEqual([{ ...ETH_POOL, carriedFromSnapshot: true }]);
     expect(result.uniV3CandidateCarryForward).toContainEqual({
       chain: "ethereum", outcome: "carried", fetchedAt: NOW, ageSec: 0, candidates: 1, added: 1,

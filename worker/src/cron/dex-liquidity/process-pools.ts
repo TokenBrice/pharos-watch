@@ -11,7 +11,7 @@ import { boundTelemetryEntries } from "./route-telemetry";
 import type { DexLiquidityCronMetadata } from "../../lib/schemas";
 import { DEX_LIQUIDITY_POOL_MIN_TVL_USD } from "./constants";
 import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
-import type { SourcePoolGraph } from "./types";
+import type { LlamaPool, SourcePoolGraph } from "./types";
 import type { UniV3ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import { accumulatePoolMetrics } from "./process-pool-accumulation";
 import { admitAndResolvePoolIdentity } from "./process-pool-admission-identity";
@@ -272,7 +272,7 @@ export function processPoolMetrics(
   const context = buildProcessingContext(input);
   const metrics = new Map<string, SourcePoolGraph>();
   const rejectionMap = new Map<string, PoolProcessingRejection>();
-  const observations: { identity: ResolvedPoolIdentity; enrichment: PoolProtocolEnrichment; key: string; providerKey: string }[] = [];
+  const observations: { identity: ResolvedPoolIdentity<LlamaPool>; enrichment: PoolProtocolEnrichment; key: string; providerKey: string }[] = [];
   const index = createPrimaryPoolObservationIndex();
   const enforceDexProjectFilter = context.dexProjects.size > 0;
   if (!enforceDexProjectFilter) {
@@ -281,7 +281,7 @@ export function processPoolMetrics(
     );
   }
 
-  const admittedIdentities: ResolvedPoolIdentity[] = [];
+  const admittedIdentities: ResolvedPoolIdentity<LlamaPool>[] = [];
   const claimedExactCurveAddresses = new Set<string>();
   const distinctCurveIdsByFingerprint = new Map<string, Set<string>>();
 

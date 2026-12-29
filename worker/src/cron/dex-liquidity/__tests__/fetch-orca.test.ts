@@ -55,6 +55,34 @@ describe("fetchOrcaPools", () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it("parses optional stats['7d'].volume into volume7dUsd and shapes it through pool contribution", async () => {
+    const with7d = {
+      ...orcaPool(6, 6, "1000000", "Pool7d"),
+      stats: { "24h": { volume: "12500.5" }, "7d": { volume: "98765.25" } },
+    };
+    const withZero7d = {
+      ...orcaPool(6, 6, "1000000", "Pool7dZero"),
+      stats: { "24h": { volume: "0" }, "7d": { volume: "0" } },
+    };
+    const withBad7d = {
+      ...orcaPool(6, 6, "1000000", "Pool7dBad"),
+      stats: { "24h": { volume: "50" }, "7d": { volume: "not-a-number" } },
+    };
+    mockFetch([{ match: "api.orca.so/v2/solana/pools", body: { data: [with7d, withZero7d, withBad7d] } }], { requireMatch: true });
+    const result = await fetchOrcaPools();
+    expect(result.pools.map((p) => [p.poolAddress, p.volume24hUsd, p.volume7dUsd])).toEqual([
+      ["Pool7d", 12500.5, 98765.25],
+      ["Pool7dZero", 0, 0],
+      ["Pool7dBad", 50, null],
+    ]);
+    const shaped = convertToGtNewPools(result.pools, new Map([["solana:MintA", "usdc-circle"]]), new Map()).get("usdc-circle")!;
+    expect(shaped.map((p) => [p.address, p.volume7dUsd ?? null])).toEqual([
+      ["Pool7d", 98765.25],
+      ["Pool7dZero", 0],
+      ["Pool7dBad", null],
+    ]);
+  });
+
   it("resets cursor on completion across shifted heads and keeps >4-page inventories bounded", async () => {
     const { db } = fixtures.open();
     const pg = (id: string, next: string | null) => ({ body: { data: [orcaPool(6, 6, "1000000", id)], meta: { cursor: { next } } } });

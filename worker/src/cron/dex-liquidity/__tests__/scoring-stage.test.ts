@@ -184,6 +184,28 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
         WHERE generation_id = ? AND chunk_index = 0`,
     ).run(`"schemaVersion":${current}`, `"schemaVersion":${legacy}`, bytesRemoved, stored.generationId).changes).toBe(1);
     harness.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET payload_bytes = payload_bytes - ? WHERE generation_id = ?").run(bytesRemoved, stored.generationId); await expect(loadAt(harness.db, sourceSlotStartedAt, 20_360)).rejects.toThrow(`Unsupported DEX liquidity scoring stage payload version ${legacy}`);});
+  it("accepts affirmative v20 reserve proof only and strips unsupported legacy evidence", () => {
+    const pool = poolState(3);
+    populateMeasuredTargets(pool);
+    pool.metrics.get("major")!.pools[0]!.reserveVerified = true;
+    const [chunk] = encode(sourceState(), pool);
+    const read = (payload: string) => decode([withPayload(payload)]).poolState.metrics.get("major")!.pools[0]!;
+    expect(read(chunk!.payload).reserveVerified).toBe(true);
+    for (const value of [false, 1, "true", null, {}]) {
+      const malformed = chunk!.payload.replace('"reserveVerified":true', `"reserveVerified":${JSON.stringify(value)}`);
+      expect(() => read(malformed)).toThrow(/reserveVerified/);
+    }
+    const legacy = chunk!.payload.replace('"schemaVersion":20', '"schemaVersion":19');
+    expect(read(legacy).reserveVerified).toBeUndefined();
+    const [header, ...records] = legacy.split("\n");
+    for (const kind of ["source-number", "metric", "pool", "target"]) {
+      const first = records.find((line) => JSON.parse(line).kind === kind);
+      expect(first).toBeDefined();
+      expect(() => decode([withPayload(first!), withPayload(header!)])).toThrow(/validated header/);
+    }
+    expect(() => decode([withPayload(records.join("\n")), withPayload(header!)])).toThrow(/validated header/);
+  });
+
   it.each([19, 20])("rejects missing or malformed source evidence in v%i headers", (schemaVersion) => {
     const [line, ...rest] = encode(sourceState(), poolState(0))[0]!.payload.split("\n");
     for (const invalid of [

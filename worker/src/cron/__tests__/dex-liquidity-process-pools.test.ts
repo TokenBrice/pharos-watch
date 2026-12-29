@@ -672,6 +672,22 @@ describe("processPoolMetrics", () => {
     expect(metrics.get("usdt-tether")?.pools[0]?.extra?.balanceRatio).toBe(0.49);
   });
 
+  it.each([[25e6, true], [26e6, undefined]] as const)("proves only Curve TVL supported by concrete reserves ($%d)", (tvl, verified) => {
+    const poolAddress = "0x00000000000000000000000000000000000000a1";
+    const entry = makeCurveEntry({ poolAddress, tvl, censusReservesConfirmed: true, executionCoins: [
+      { address: USDC_ADDRESS, symbol: "USDC", decimals: 6, balance: 12.5e6, usdPrice: 1 },
+      { address: USDT_ADDRESS, symbol: "USDT", decimals: 6, balance: 12.5e6, usdPrice: 1 },
+    ] });
+    const { metrics } = runProcess({
+      pools: [makePool({ pool: poolAddress, symbol: "USDC-USDT", tvlUsd: 30e6, underlyingTokens: [USDC_ADDRESS, USDT_ADDRESS] })],
+      symbolToChainScopedIds: ethereumPairSymbols(), chainAddressToId: trackedPairAddresses(USDC_ADDRESS, USDT_ADDRESS),
+      curvePoolMap: new Map([[`ethereum:${poolAddress}`, entry]]),
+    });
+    const pool = metrics.get("usdc-circle")!.pools[0]!;
+    expect(pool.tvlUsd).toBe(tvl);
+    expect(pool.reserveVerified).toBe(verified);
+  });
+
   it("joins UUID-id DeFiLlama rows to Curve pools via the coin-set fingerprint", () => {
     const USDC = "0x00000000000000000000000000000000000000c1";
     const USDT = "0x00000000000000000000000000000000000000c2";

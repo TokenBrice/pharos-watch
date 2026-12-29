@@ -344,6 +344,16 @@ describe("DEX census provider drift input admission", () => {
     expect(report.drift[0]?.liveProviders).not.toContain("horizon");
   });
 
+  it.each([["fraxtal", '["curve"]'], ["ton", '["dexscreener"]']])("allows only the reviewed %s additions", (chain, providers) => {
+    const tracked = new Set([`usdc-circle|${chain}:${censusRow.contract_address}`]);
+    const row = { ...censusRow, chain, provider_set_json: providers, observed_at: Date.parse("2026-12-29T11:00:00Z") / 1000 };
+    const report = (provider_set_json: string, now: string) => findDexCensusProviderDrift(
+      extractCensusRows([{ ...row, provider_set_json }]), tracked, Date.parse(now));
+    expect(report(providers, "2026-12-30").pending).toHaveLength(1);
+    expect(report(providers, "2027-01-11").drift).toHaveLength(1);
+    expect(report("[]", "2026-12-30").drift).toHaveLength(1);
+  });
+
   it("allows only rows older than a reviewed provider addition, until its date", () => {
     const tracked = new Set(["monad", "plasma"].map((chain) => `usdc-circle|${chain}:${censusRow.contract_address}`));
     const addedAt = Date.parse("2026-12-21T23:01:18Z") / 1000;

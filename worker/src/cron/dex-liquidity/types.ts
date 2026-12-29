@@ -8,6 +8,7 @@ export type {
   CurveStableswapRateInputExecutionCandidate,
   CurveStableswapPlainAdmissionDiagnostic,
   DexPoolVolumeReading,
+  DexPoolDirectVolumeReading,
   PoolEntry,
   PoolMeasurementFlags,
   DexPriceObs,
@@ -136,6 +137,8 @@ export interface CurvePoolEntry {
   curveBasePoolOverlap?: PoolEntry["curveBasePoolOverlap"];
   poolAddress?: string;
   apiIsBroken?: boolean;
+  /** A successful, fresh census with complete reserves and no conflicting registry alias. */
+  censusReservesConfirmed?: true;
   A: number;
   /** Null when any required coin USD leg is unreadable; explicit zero is measured. */
   balanceRatio: number | null;
@@ -234,12 +237,15 @@ export interface DataSources {
 }
 
 export interface CurveApiPayload {
+  success?: boolean;
   generatedTimeMs?: unknown;
   readStartedAtSec?: number;
   data?: { poolData?: unknown[] };
 }
 
 export interface CurveLookups {
+  belowFloorKeys?: import("./constants").BelowFloorReserveMap;
+  nativeCandidates?: import("./native-scoring-pools").NativePoolCandidate[];
   curvePoolMap: Map<string, CurvePoolEntry>;
   /** Exact-address candidates retained when a coin-set fingerprint is ambiguous. */
   curvePoolCandidatesByFingerprint: Map<string, CurvePoolEntry[]>;
@@ -251,6 +257,7 @@ export interface CurveLookups {
 }
 
 export interface UniV3Lookups {
+  nativeCandidates?: import("./native-scoring-pools").NativePoolCandidate[];
   uniV3PoolFees: Map<string, number>;
   uniV3SymbolFees: Map<string, number>;
   uniV3PriceObs: Map<string, DexPriceObs[]>;
@@ -258,6 +265,7 @@ export interface UniV3Lookups {
 }
 
 export interface UniswapV4Lookups {
+  nativeCandidates?: import("./native-scoring-pools").NativePoolCandidate[];
   uniswapV4ExecutionCandidates: Map<
     string,
     import("../../lib/dex-market-primitives/candidate-types").UniswapV4ExecutionCandidate[]

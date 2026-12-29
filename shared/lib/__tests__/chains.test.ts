@@ -2,7 +2,7 @@ import { statSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { CG_CHAIN_MAP, GT_CHAIN_MAP, getActiveChainIds, getChainResilienceTier } from "@shared/lib/chains";
+import { CG_CHAIN_MAP, DS_CHAIN_MAP, GT_CHAIN_MAP, getActiveChainIds, getChainResilienceTier } from "@shared/lib/chains";
 import { normalizeDeploymentAddress, parseContractTuple } from "@shared/lib/deployment-resolver";
 import { getDexDiscoveryProviders } from "@shared/lib/dex-deployment-coverage";
 import { buildExplorerUrl } from "@shared/lib/explorer";
@@ -106,6 +106,20 @@ describe("resolveChainId", () => {
       expect(buildExplorerUrl({ chainKey: "canton", entityType, value })).toBe(url);
     }
     expect(CG_CHAIN_MAP["iota-evm"]).toBe("iota-evm");
+  });
+
+  it("keeps TON CoinGecko refresh local and defers XRPL pending issuer/currency normalization", () => {
+    expect(CG_CHAIN_MAP.ton).toBeUndefined();
+    expect(GT_CHAIN_MAP.ton).toBe("ton");
+    expect(DS_CHAIN_MAP.ton).toBe("ton");
+    expect(CG_CHAIN_MAP.fraxtal).toBe("fraxtal");
+    expect(GT_CHAIN_MAP.fraxtal).toBe("fraxtal");
+    expect(CG_CHAIN_MAP.xrpl).toBeUndefined();
+    expect(GT_CHAIN_MAP.xrpl).toBeUndefined();
+    expect(DS_CHAIN_MAP.xrpl).toBeUndefined();
+    expect(getDexDiscoveryProviders("xrpl", "VCHF-rLPtw")).toEqual([]);
+    expect(getDexDiscoveryProviders("ton")).toEqual(["geckoterminal", "dexscreener"]);
+    expect(getDexDiscoveryProviders("fraxtal")).toEqual(["coingecko", "geckoterminal", "curve"]);
   });
 
   it("resolves DefiLlama chain names and aliases", () => {

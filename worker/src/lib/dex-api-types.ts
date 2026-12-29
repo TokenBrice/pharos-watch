@@ -29,6 +29,8 @@ export interface DexApiPool {
     | "raydium"
     | "orca"
     | "meteora"
+    | "stonfi"
+    | "dedust"
     | "pancakeswap"
     | "aerodrome-slipstream"
     | "aero-slipstream"
@@ -49,12 +51,22 @@ export interface DexApiPool {
   /** Local provider request start, not evidence of when a ratio was observed. */
   readStartedAtSec?: number;
   tvlUsd: number;
-  /** True when `tvlUsd` was lowered to what independent token prices support; it can then be zero. */
+  /** Independently capped value or fully valued dust. Keep its exact identity even at zero. */
   valueBounded?: true;
+  /** Every nonzero reserve has an independent price. Measured zero balances need no price. */
+  reservesConclusivelyValued?: true;
+  /** Sum of independently priced reserves when `reservesConclusivelyValued` is set. */
+  conclusiveReserveUsd?: number;
+  /** Set only by capDirectApiPoolValues after it values concrete token balances. */
+  reserveVerified?: true;
   /** Provider 24h USD volume; null when the source publishes none (pool-state-only sources). */
   volume24hUsd: number | null;
+  /** Optional provider 7d USD volume when published alongside 24h volume; null when absent. */
+  volume7dUsd?: number | null;
   /** End of the 24h volume window when the source states it; replaces the run's fetch clock. */
   volumeObservedAtSec?: number;
+  /** Independent week clock, when supplied. Explicit null is unknown. */
+  volume7dObservedAtSec?: number | null;
   feeRate: number | null;
   /** Concentrated-liquidity tick spacing when the source exposes it directly. */
   tickSpacing?: number;

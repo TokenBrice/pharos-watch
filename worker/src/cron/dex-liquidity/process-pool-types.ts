@@ -84,8 +84,11 @@ export interface PoolProcessingContext
   >;
 }
 
-export interface ResolvedPoolIdentity {
-  pool: LlamaPool;
+type ScoringIdentityPool = LlamaPool | (Pick<LlamaPool, "chain" | "pool" | "project" | "poolMeta" | "underlyingTokens" |
+  "symbol" | "tvlUsd" | "volumeUsd1d" | "volumeUsd7d" | "count" | "apyBase"> & { apy: null });
+
+export interface ResolvedPoolIdentity<T extends ScoringIdentityPool = ScoringIdentityPool> {
+  pool: T;
   matchedIds: Set<string>;
   poolSymbols: string[];
   poolType: string;

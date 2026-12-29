@@ -1109,6 +1109,7 @@ async function classifyRefreshBatch(
         context: { stablecoinId, nowSec, references },
         coherence,
         valueUsd,
+        reserveVerified: values?.reserveVerified?.has(parsed.poolAddress),
       });
       if (!("pool" in admission)) {
         if (
@@ -1206,6 +1207,8 @@ async function classifyRefreshBatch(
       const priceStripped = buildCgStagedPool(input, { tvlUsd: cappedTvlUsd, volume24h: 0, priceUsd: null });
       priceStripped.rawJson = JSON.stringify({
         ...(parsed.tvlUsd >= CG_POOL_VALUE_MIN_RESERVE_USD ? { identityReviewVersion: CG_POOL_REVIEW_VERSION } : {}),
+        ...(values?.reserveVerified?.has(parsed.poolAddress)
+          ? { reserveVerified: true, reserveVerifiedTvlUsd: cappedTvlUsd } : {}),
         priceWithheldReason: entry.reason,
         tradeVerifiedZero: true,
       });

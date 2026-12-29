@@ -132,7 +132,7 @@ const SQL_STRING_OR_COMMENT_RE =
 const SQL_WRITE_KEYWORD_RE =
   /\b(?:INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|PRAGMA|ATTACH|DETACH|VACUUM|REINDEX|ANALYZE|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b|\bREPLACE\s+INTO\b/i;
 
-export async function selectD1Statement(access: Database, sql: string, params?: readonly unknown[]) {
+export function assertD1Select(sql: string): void {
   // Single left-to-right alternation so apostrophes inside SQL comments and
   // comment markers inside quoted/bracketed identifiers cannot hide mutations.
   const tokens = sql.replace(SQL_STRING_OR_COMMENT_RE, (match) => {
@@ -146,6 +146,10 @@ export async function selectD1Statement(access: Database, sql: string, params?: 
   ) {
     throw new Error("Expected one SELECT");
   }
+}
+
+export async function selectD1Statement(access: Database, sql: string, params?: readonly unknown[]) {
+  assertD1Select(sql);
   return executeD1Statement(access, sql, params);
 }
 

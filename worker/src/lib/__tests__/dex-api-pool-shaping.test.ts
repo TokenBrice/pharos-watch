@@ -198,6 +198,82 @@ describe("secondary pool telemetry", () => {
     addSecondaryPoolContribution(metrics, "usdc-circle", "USDC", { ...basePool, address: "poolCase" });
     expect(metrics.get("usdc-circle")?.pools.map((p) => p.poolId)).toEqual(["solana:PoolCase", "solana:poolCase"]);
   });
+
+  it("propagates optional volume7dUsd through pool shaping into retained PoolEntry volumeReading", () => {
+    const pool = makeDirectPool({
+      source: "raydium",
+      chain: "solana",
+      poolAddress: "Raydium7dPool",
+      poolType: "raydium-clmm",
+      tokens: [
+        { address: "MintUsdc", symbol: "USDC", decimals: 6, priceUsd: 1 },
+        { address: "MintUsdt", symbol: "USDT", decimals: 6, priceUsd: 1 },
+      ],
+      volume24hUsd: 50_000,
+      volume7dUsd: 350_000,
+      volume7dObservedAtSec: 1_799_990_000,
+      balances: [500_000, 500_000],
+      balancesNormalized: true,
+    });
+    const shaped = convertToGtNewPools(
+      [pool],
+      new Map([["solana:MintUsdc", "usdc-circle"]]),
+      new Map(),
+      undefined,
+      undefined,
+      undefined,
+      1_800_000_000,
+    ).get("usdc-circle")![0]!;
+    expect(shaped.volume7dUsd).toBe(350_000);
+    const metrics = new Map<string, SourcePoolGraph>();
+    addSecondaryPoolContribution(metrics, "usdc-circle", "USDC", shaped);
+    expect(metrics.get("usdc-circle")?.pools[0]).toMatchObject({
+      volumeUsd1d: 50_000,
+      volumeUsd7d: 350_000,
+      volumeReading: { volume24hUsd: 50_000, volume7dUsd: 350_000, observedAtSec: 1_800_000_000, volume7dObservedAtSec: 1_799_990_000 },
+    });
+  });
+
+  it("shapes STON.fi and DeDust direct API pools while preserving null DeDust volume", () => {
+    const tonUsdt = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs";
+    const tonNative = "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c";
+    const tracked = new Map([[`ton:${tonUsdt}`, "usdt-tether"]]);
+    const stonfiPool = makeDirectPool({
+      source: "stonfi",
+      chain: "ton",
+      poolAddress: "EQStonfiPool1",
+      poolType: "stonfi-stable",
+      tokens: [
+        { address: tonUsdt, symbol: "USD₮", decimals: 6, priceUsd: 1 },
+        { address: "EQUSDe", symbol: "USDe", decimals: 6, priceUsd: 1 },
+      ],
+      tvlUsd: 500_000,
+      volume24hUsd: 80_000,
+      feeRate: 0.0001,
+      balances: [250_000, 250_000],
+      balancesNormalized: true,
+    });
+    const dedustPool = makeDirectPool({
+      source: "dedust",
+      chain: "ton",
+      poolAddress: "EQDedustPool1",
+      poolType: "dedust-stable",
+      tokens: [
+        { address: tonNative, symbol: "TON", decimals: 9, priceUsd: 5 },
+        { address: tonUsdt, symbol: "USD₮", decimals: 6, priceUsd: 1 },
+      ],
+      tvlUsd: 400_000,
+      volume24hUsd: null,
+      feeRate: 0.0025,
+      balances: [40_000, 200_000],
+      balancesNormalized: true,
+    });
+    const shaped = convertToGtNewPools([stonfiPool, dedustPool], tracked, new Map()).get("usdt-tether")!;
+    expect(shaped).toHaveLength(2);
+    expect(shaped[0]).toMatchObject({ dexId: "stonfi", poolType: "stonfi-stable", volume24hUsd: 80_000, sourceFamily: "direct_api" });
+    expect(shaped[1]).toMatchObject({ dexId: "dedust", poolType: "dedust-stable", volume24hUsd: null, sourceFamily: "direct_api" });
+    expect(shaped[1]?.measurement?.volumeMeasured).toBe(false);
+  });
 });
 
 describe("computeWeightedMedianPrice", () => {
