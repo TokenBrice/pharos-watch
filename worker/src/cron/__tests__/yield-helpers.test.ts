@@ -13,6 +13,7 @@ import {
   getComparisonAnchorStaleThresholdMs,
   getRankingAgingThresholdMs,
   getRankingStaleThresholdMs,
+  isComparisonAnchorStale,
   scoreYieldPys,
 } from "../../lib/yield-ranking-helpers";
 import {
@@ -36,6 +37,8 @@ import type { ResolvedYieldEntry } from "../yield-sync/types";
 import { fetchMorphoVaultSources } from "../yield-sync/sources-morpho-vaults";
 import { MORPHO_V2_VAULTS } from "../../lib/yield-config/family-registry";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { normalizeChainId } from "@shared/types/chain-identity";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -62,6 +65,60 @@ it("binds V2 history to the reviewed deposit, provider clock and publication saf
   }
   row.asset_address = vault_address;
   expect(await fetchVaults()).toMatchObject({ candidates: [], degradedReason: "morpho-vault-identity-mismatch" });
+});
+
+it("resolves every curated MORPHO_V2_VAULTS pin together through unmocked buildMorphoFilters without aborting refresh", async () => {
+  const filters = buildMorphoFilters();
+  // GOLD/SILVER assets stay excluded from Morpho auto-discovery and MORPHO_V2_VAULTS.
+  expect([...MORPHO_V2_VAULTS.values()]).not.toContain("xaut-tether");
+  expect(resolveMorphoTrackedAsset(filters, "ethereum", "0x68749665ff8d2d112fa859aa293f07a622782f38")).toBeNull();
+
+  const timestamp = Math.floor(Date.now() / 1000) - 60;
+  const v2Directory: Array<{ chain_id: number; vault_address: string; asset_address: string; name: string }> = [];
+  const replies = new Map<string, unknown>([
+    ["/v0/vaults-v1?limit=1000", { data: [] }],
+  ]);
+
+  for (const [selector, stablecoinId] of MORPHO_V2_VAULTS.entries()) {
+    const [chainIdStr, vaultAddress] = selector.split(":") as [string, string];
+    const chainId = Number(chainIdStr);
+    const chain = normalizeChainId(chainId)!;
+    const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
+    expect(meta, `${selector} -> ${stablecoinId}`).toBeDefined();
+    const contract = meta!.contracts?.find((c) => normalizeChainId(c.chain) === chain && c.address);
+    expect(contract, `${stablecoinId} on ${chain}`).toBeDefined();
+    const assetAddress = contract!.address!.toLowerCase();
+    const resolved = resolveMorphoTrackedAsset(filters, chain, assetAddress);
+    expect(resolved?.stablecoinId, `${selector} (${stablecoinId})`).toBe(stablecoinId);
+
+    const row = { chain_id: chainId, vault_address: vaultAddress, asset_address: assetAddress, name: `Vault ${stablecoinId}` };
+    v2Directory.push(row);
+    replies.set(`/v0/tokens/${chainId}:${assetAddress}/price`, {
+      data: { chain_id: chainId, address: assetAddress, timestamp, price: 1 },
+    });
+    const totalAssets = (500_000n * 10n ** BigInt(resolved!.decimals)).toString();
+    replies.set(`/v1/vaults-v2/${selector}/state`, {
+      data: { chain_id: chainId, address: vaultAddress, last_accrual_timestamp: timestamp, total_assets: totalAssets },
+    });
+    replies.set(`/v0/vaults-v2/${selector}/apy/history?lookback=seven_days`, {
+      params: row,
+      data: [{ timestamp, apy: 0.04 }],
+    });
+  }
+  replies.set("/v0/vaults-v2?limit=1000", { data: v2Directory });
+
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    const path = String(url).replace("https://api.morpho.org", "");
+    const payload = replies.get(path);
+    if (!payload) return new Response("not found", { status: 404 });
+    return Response.json(payload);
+  });
+
+  const result = await fetchMorphoVaultSources(undefined, MORPHO_V2_VAULTS);
+  expect(result.degraded).toBe(false);
+  expect(result.degradedReason).toBeUndefined();
+  expect(result.candidates).toHaveLength(MORPHO_V2_VAULTS.size);
+  expect(new Set(result.candidates.map((c) => c.stablecoinId))).toEqual(new Set(MORPHO_V2_VAULTS.values()));
 });
 
 describe("getRankingStaleThresholdMs and getComparisonAnchorStaleThresholdMs", () => {
@@ -96,11 +153,38 @@ describe("getRankingStaleThresholdMs and getComparisonAnchorStaleThresholdMs", (
       sourceAgeSeconds: (Date.parse("2026-12-29T00:55:00Z") - Date.parse("2026-12-24T00:00:00Z")) / 1000 })).toBe("aging");
     expect(classifyYieldSourceAgeTier({ dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
       sourceAgeSeconds: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1 })).toBe("stale");
+    const day90 = 90 * 86_400_000;
     for (const [src, key, expected] of [
       ["price-derived", "price-derived", day45], ["onchain", "onchain:test", 14 * 86_400_000],
-      ["onchain", "onchain:mglo-midas-fasanara", day45], ["onchain", "onchain:aa-falconx-mev-capital", day45],
+      ["onchain", "onchain:mglo-midas-fasanara", day90], ["onchain", "onchain:aa-falconx-mev-capital", day90],
+      ["onchain", "linked-variant:aa-falconx-mev-capital:onchain:aa-falconx-mev-capital", day90],
       ["onchain", "onchain:susdat-saturn", day45],
     ] as const) expect(getComparisonAnchorStaleThresholdMs(src, key), `${src}:${key}`).toBe(expected);
+
+    // Monthly-epoch comparison anchor enforces 90d combined budget AND 15-45d epoch spacing separately.
+    const now = 1_800_000_000;
+    const day = 86_400;
+    expect(isComparisonAnchorStale({
+      dataSource: "onchain", sourceKey: "onchain:aa-falconx-mev-capital",
+      comparisonAnchorAgeSeconds: 55 * day, sourceObservedAt: now - 27 * day, comparisonAnchorObservedAt: now - 55 * day,
+    })).toBe(false);
+    expect(isComparisonAnchorStale({
+      dataSource: "onchain", sourceKey: "onchain:mglo-midas-fasanara",
+      comparisonAnchorAgeSeconds: 90 * day, sourceObservedAt: now - 45 * day, comparisonAnchorObservedAt: now - 90 * day,
+    })).toBe(false);
+    expect(isComparisonAnchorStale({
+      dataSource: "onchain", sourceKey: "onchain:aa-falconx-mev-capital",
+      comparisonAnchorAgeSeconds: 91 * day, sourceObservedAt: now - 46 * day, comparisonAnchorObservedAt: now - 91 * day,
+    })).toBe(true);
+    // Spacing outside [15d, 45d] fails even when total age is well below 90d.
+    expect(isComparisonAnchorStale({
+      dataSource: "onchain", sourceKey: "onchain:aa-falconx-mev-capital",
+      comparisonAnchorAgeSeconds: 40 * day, sourceObservedAt: now - 27 * day, comparisonAnchorObservedAt: now - 40 * day,
+    })).toBe(true);
+    expect(isComparisonAnchorStale({
+      dataSource: "onchain", sourceKey: "onchain:mglo-midas-fasanara",
+      comparisonAnchorAgeSeconds: 60 * day, sourceObservedAt: now - 10 * day, comparisonAnchorObservedAt: now - 60 * day,
+    })).toBe(true);
   });
 });
 

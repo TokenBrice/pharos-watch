@@ -483,8 +483,117 @@ describe("fetchAaveV3SupplyRates", () => {
           "https://fallback.base.example.com",
           "https://rpc.base.example.com",
         ],
+        multicallBatchSize: 64,
         maxRetries: 0,
       }),
     );
+  });
+
+  it("isolates partial per-market Multicall3 failures so healthy reserves survive and failed reserves never emit 0%", async () => {
+    const usdtEthTarget: AaveV3RateTarget = {
+      stablecoinId: "usdt-tether",
+      symbol: "USDT",
+      chain: "ethereum",
+      assetAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+      assetDecimals: 6,
+      get usdPriceEvidence() { return priceEvidence(); },
+    };
+    // USDC succeeds in both passes; USDT fails inner getReserveData call (success: false).
+    mockMulticallReserves(
+      (call) => call.label.includes("USDC") ? buildGetReserveDataHex(RAY / 20n) : null,
+      () => 125_000_000_000_000n,
+    );
+
+    const { results, telemetry } = await fetchAaveV3SupplyRates(
+      [USDC_TARGET, usdtEthTarget],
+      undefined,
+      makeChainRpcs(["ethereum"]),
+    );
+
+    expect(results).toHaveLength(1);
+    expect(results[0]!.stablecoinId).toBe("usdc-circle");
+    expect(results[0]!.apy).toBeGreaterThan(5);
+    expect(results.some((r) => r.stablecoinId === "usdt-tether")).toBe(false);
+    expect(telemetry.missingTargetCount).toBe(1);
+    expect(telemetry.missingReasonCounts["reserve-data-unavailable"]).toBe(1);
+    expect(telemetry.failedChains).toEqual([]);
+  });
+
+  it("marks Aave degraded on 100% Pass-2 aToken.totalSupply() failure even when most reserves are inactive", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startSec = Math.floor(Date.now() / 1000);
+    vi.mocked(getCache).mockResolvedValue({
+      value: JSON.stringify({
+        peggedAssets: [
+          { id: "usdc-circle", symbol: "USDC", ...priceEvidence() },
+          { id: "usdt-tether", symbol: "USDT", ...priceEvidence() },
+        ],
+      }),
+      updatedAt: startSec,
+    });
+    // Pass 1: only USDC and USDT are active; every other probed stablecoin is inactive (rate=0).
+    // Pass 2: wholesale aToken.totalSupply() Multicall3 returns null.
+    mockMulticall.mockImplementation(async (_chain, calls) => {
+      if (calls[0]?.callData === "0x18160ddd") return null;
+      return calls.map((call) => ({
+        label: call.label,
+        success: true,
+        returnData: call.label.includes(":USDC:") || call.label.includes(":USDT:")
+          ? buildGetReserveDataHex(RAY / 20n)
+          : buildGetReserveDataHex(0n),
+      }));
+    });
+
+    const { candidates, familyResults } = await loadSupplementalSourceFamilies({
+      db: {} as D1Database,
+      startSec,
+      chainRpcs: makeChainRpcs(),
+      families: ["aaveV3"],
+    });
+    const aave = familyResults.find((family) => family.key === "aaveV3")!;
+    expect(candidates).toEqual([]);
+    expect(aave.telemetry!.targetCount).toBeGreaterThan(20);
+    expect(aave.telemetry!.resolvedTargetCount).toBeGreaterThan(10);
+    expect(aave.telemetry!.activeTargetCount).toBeGreaterThan(0);
+    expect(aave.telemetry!.activeMissingTargetCount).toBe(aave.telemetry!.activeTargetCount);
+    expect(aave.telemetry!.failedChains!.length).toBeGreaterThan(0);
+    // Must NEVER return degraded: false and overwrite cache with an empty set!
+    expect(aave.degraded).toBe(true);
+  });
+
+  it("marks Aave degraded on a whole-chain outage even when sibling chains resolve cleanly", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startSec = Math.floor(Date.now() / 1000);
+    vi.mocked(getCache).mockResolvedValue({
+      value: JSON.stringify({
+        peggedAssets: [
+          { id: "usdc-circle", symbol: "USDC", ...priceEvidence() },
+          { id: "usdt-tether", symbol: "USDT", ...priceEvidence() },
+        ],
+      }),
+      updatedAt: startSec,
+    });
+    // Arbitrum Pass-1 Multicall3 fails completely while Ethereum & Base succeed.
+    mockMulticall.mockImplementation(async (chain, calls) => {
+      if (chain === "arbitrum") return null;
+      if (calls[0]?.callData === "0x18160ddd") {
+        return calls.map((call) => ({ label: call.label, success: true, returnData: uintWord(1_000_000_000_000n) }));
+      }
+      return calls.map((call) => ({
+        label: call.label,
+        success: true,
+        returnData: call.label.includes(":USDC:") ? buildGetReserveDataHex(RAY / 20n) : buildGetReserveDataHex(0n),
+      }));
+    });
+
+    const { familyResults } = await loadSupplementalSourceFamilies({
+      db: {} as D1Database,
+      startSec,
+      chainRpcs: makeChainRpcs(),
+      families: ["aaveV3"],
+    });
+    const aave = familyResults.find((family) => family.key === "aaveV3")!;
+    expect(aave.telemetry!.failedChains).toContain("arbitrum");
+    expect(aave.degraded).toBe(true);
   });
 });

@@ -23,7 +23,7 @@ import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-s
 import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import { compareCandidates } from "./candidate-selection";
 import { buildYieldSourceRisk } from "./source-risk";
-import { getComparisonAnchorStaleThresholdMs, getRankingStaleThresholdMs } from "../../lib/yield-ranking-helpers";
+import { getRankingStaleThresholdMs, isComparisonAnchorStale } from "../../lib/yield-ranking-helpers";
 import {
   buildHistoryKey,
 } from "./history-evidence";
@@ -522,9 +522,17 @@ export function buildYieldRankingsPayloadFromEvaluatedSources(
       provenance != null && typeof provenance.comparisonAnchorAgeSeconds === "number"
         ? provenance.comparisonAnchorAgeSeconds
         : null;
-    const staleComparisonAnchor =
-      comparisonAnchorAgeSeconds != null &&
-      comparisonAnchorAgeSeconds * 1000 > getComparisonAnchorStaleThresholdMs(source.dataSource, source.sourceKey);
+    const comparisonAnchorObservedAt =
+      provenance != null && typeof provenance.comparisonAnchorObservedAt === "number"
+        ? provenance.comparisonAnchorObservedAt
+        : source.comparisonAnchorObservedAt;
+    const staleComparisonAnchor = isComparisonAnchorStale({
+      dataSource: source.dataSource,
+      sourceKey: source.sourceKey,
+      comparisonAnchorAgeSeconds,
+      sourceObservedAt,
+      comparisonAnchorObservedAt,
+    });
     const overdueObservation = unwrapLinkedVariantSourceKey(source.sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey
       ? getUsycNavFreshness(sourceObservedAt, input.startSec) === "stale"
       : source.sourceMaxAgeSeconds == null && sourceObservedAt != null && sourceObservedAt > 0

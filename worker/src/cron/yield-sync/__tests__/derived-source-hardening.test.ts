@@ -29,6 +29,20 @@ import { getComparisonAnchorStaleThresholdMs } from "../../../lib/yield-ranking-
 import { makeSafetySnapshotMeta, makeYieldSourceMeta } from "../../__tests__/yield-publication.test-support";
 import { collectYieldAnomalies } from "../../daily-digest/collectors-risk";
 import { makeCollectorCtx } from "../../__tests__/daily-digest.test-support";
+import type { ChainlinkNavRead } from "../sources-chainlink-nav";
+
+const chainlinkNavMock = vi.hoisted(() => ({
+  reads: null as Map<string, ChainlinkNavRead> | null,
+}));
+
+vi.mock("../sources-chainlink-nav", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../sources-chainlink-nav")>();
+  return {
+    ...actual,
+    fetchChainlinkNavReads: async (options: Parameters<typeof actual.fetchChainlinkNavReads>[0]) =>
+      chainlinkNavMock.reads ?? actual.fetchChainlinkNavReads(options),
+  };
+});
 
 vi.mock("../sources-optional", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../sources-optional")>()),
@@ -407,5 +421,198 @@ describe("derived source admission", () => {
       { match: "yield-sync:price-anchor", rows: [{ price: 1e-20, price_observed_at: now - 7 * D }] },
       { match: "yield-sync:price-latest", rows: [{ price: 1, price_observed_at: now }] },
     ]), "sdai-sky")).toBeNull();
+  });
+
+  it("withholds apy7d on monthly-epoch sources and keeps apy30d at ~10.41% (never 41.43%) despite an 8d-old seed and linked variants", async () => {
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const prevRate = 1.121;
+    const currRate = 1.129544;
+    // 28-day epoch yield: (1.129544 / 1.121)^(365.25/28) - 1 ≈ 10.41%
+    const epochApy = (Math.pow(currRate / prevRate, 365.25 / 28) - 1) * 100;
+    expect(epochApy).toBeCloseTo(10.41, 1);
+
+    const riskFreeRates = benchmarks();
+    const cases = [
+      { id: "aa-falconx-mev-capital", symbol: "AA_falconxUSDC", sourceKey: "onchain:aa-falconx-mev-capital" },
+      { id: "mglo-midas-fasanara", symbol: "mGLO", sourceKey: "onchain:mglo-midas-fasanara" },
+      { id: "usdc-circle", symbol: "USDC", sourceKey: "linked-variant:aa-falconx-mev-capital:onchain:aa-falconx-mev-capital" },
+    ] as const;
+
+    for (const { id, symbol, sourceKey } of cases) {
+      const entry = {
+        id,
+        symbol,
+        yield: resolvedYield({
+          dataSource: "onchain",
+          sourceKey,
+          currentApy: epochApy,
+          apyBase: epochApy,
+          apyReward: null,
+          exchangeRate: currRate,
+          sourceObservedAt: now,
+          comparisonAnchorObservedAt: now - 28 * D,
+          sourceTvlUsd: 50_000_000,
+          yieldType: sourceKey.startsWith("linked-variant:") ? "lending-opportunity" : "lending-vault",
+        }),
+      };
+      // Seed ingested 8 days ago with old rate (1.121) — previously caused resolveSharePriceApy30d
+      // to compute (1.129544 / 1.121)^(365.25 / 8) - 1 = 41.43%!
+      const seedHistory = [{
+        stablecoin_id: id,
+        source_key: sourceKey,
+        recorded_at: now - 8 * D,
+        source_observed_at: now - 28 * D,
+        is_best: 1,
+        apy: 0,
+        apy_base: null,
+        exchange_rate: prevRate,
+        source_tvl_usd: 50_000_000,
+        data_source: "onchain",
+        yield_source: "Pareto Credit",
+        yield_type: "lending-vault",
+      }];
+
+      const { evaluatedSources } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+        startSec: now,
+        resolved: [entry],
+        riskFreeRates,
+        safetyScores: new Map([[id, { score: 80, grade: "B+" }], ["aa-falconx-mev-capital", { score: 80, grade: "B+" }]]),
+        sourceHistory: new Map([[buildHistoryKey(id, sourceKey), seedHistory]]),
+      }), noYield);
+
+      expect(evaluatedSources[0]?.apy7d, sourceKey).toBeNull();
+      expect(evaluatedSources[0]?.apy30d, sourceKey).toBeCloseTo(epochApy, 2);
+      expect(evaluatedSources[0]?.apy30d, sourceKey).toBeLessThan(15);
+    }
+  });
+
+  it("keeps monthly-epoch feeds fresh at day 27 (55d anchor age) and rejects invalid spacing in evaluation and API hydration", async () => {
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const id = "aa-falconx-mev-capital";
+    const sourceKey = `onchain:${id}`;
+    const riskFreeRates = benchmarks();
+    const safetyScores = new Map([[id, { score: 80, grade: "B+" }]]);
+
+    const evaluateCase = async (settledOffsetDays: number, anchorOffsetDays: number) => {
+      const sourceObservedAt = now - settledOffsetDays * D;
+      const comparisonAnchorObservedAt = now - anchorOffsetDays * D;
+      const resolved = [{
+        id,
+        symbol: "AA_falconxUSDC",
+        yield: resolvedYield({
+          dataSource: "onchain",
+          sourceKey,
+          currentApy: 10.41,
+          apyBase: 10.41,
+          apyReward: null,
+          exchangeRate: 1.129544,
+          sourceObservedAt,
+          comparisonAnchorObservedAt,
+          returnWindowDays: anchorOffsetDays - settledOffsetDays,
+          sourceTvlUsd: 100_000_000,
+          yieldType: "lending-vault",
+        }),
+      }];
+      const { evaluatedSources, bestSourceKeyByCoin, medianApy } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+        startSec: now,
+        resolved,
+        riskFreeRates,
+        safetyScores,
+      }), noYield);
+      const { rankingsPayload } = publish({ evaluatedSources, bestSourceKeyByCoin, medianApy }, riskFreeRates.USD, "gen-monthly");
+      const cards = makeReportCardsV9Response();
+      const active = { kind: "v9" as const, snapshot: { ...cards, updatedAt: now, cards: [{ ...cards.cards[0]!, id, score: 80, grade: "B+" }] } };
+      const hydrated = hydrateYieldPayload(rankingsPayload, { updatedAt: now }, active as never, now);
+      return {
+        evaluated: evaluatedSources[0]!,
+        hydratedRow: hydrated.payload.rankings[0],
+      };
+    };
+
+    // Day 27 post-settlement with 28d epoch spacing (55d total anchor age): fresh across evaluation & hydration!
+    const healthy = await evaluateCase(27, 55);
+    expect(healthy.evaluated.sourceFreshness).toBe("fresh");
+    expect(healthy.evaluated.rejected).toBe(false);
+    expect(healthy.hydratedRow?.provenance?.sourceFreshness).toBe("fresh");
+
+    // 13d epoch spacing (<15d) and 50d spacing (>45d) fail closed even though total age <= 90d.
+    for (const [settledDays, anchorDays] of [[27, 40], [10, 60], [45, 91]] as const) {
+      const invalid = await evaluateCase(settledDays, anchorDays);
+      expect(invalid.evaluated.sourceFreshness, `${settledDays}/${anchorDays}`).toBe("stale");
+      expect(invalid.evaluated.anomalies, `${settledDays}/${anchorDays}`).toContain("anchor-stale");
+      expect(invalid.evaluated.rejected, `${settledDays}/${anchorDays}`).toBe(true);
+    }
+  });
+
+  it("selects business-day Chainlink NAV anchors by observation time and reseeds after a 15-day outage", async () => {
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const id = "ustb-superstate";
+    const sourceKey = `onchain:${id}`;
+    const reportAt = now - 2 * D; // e.g. Friday NAV read on Sunday
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      chainlinkNavMock.reads = new Map([
+        [id, { rate: 11.35, sourceObservedAt: reportAt, venueProtocol: "invesco-ustb" }],
+        ["mglo-midas-fasanara", {
+          rate: 1.02277588,
+          sourceObservedAt: now - D,
+          venueProtocol: "midas-rwa",
+          previousEpoch: { exchangeRate: 1.01720039, recordedAt: now - 30 * D },
+        }],
+      ]);
+
+      const insert = sqlite.prepare(
+        `INSERT INTO yield_history (
+          stablecoin_id, source_key, recorded_at, source_observed_at, is_best,
+          apy, apy_base, exchange_rate, data_source, publication_state
+        ) VALUES (?, ?, ?, ?, 1, 4.2, 4.2, ?, 'onchain', 'published')`,
+      );
+      // 15-day-old expired anchor (outside 14d comparison budget) + a row ingested 8d ago whose
+      // observation clock is only 5d before reportAt (must NOT satisfy the 7d observation cutoff).
+      insert.run(id, sourceKey, now - 15 * D, now - 15 * D, 11.30);
+      insert.run(id, sourceKey, now - 8 * D, reportAt - 5 * D, 11.34);
+
+      const outageRes = await resolveTrackedYieldSources({
+        db,
+        startSec: now,
+        sevenDaysAgoSec: now - 7 * D,
+        dlPools: [],
+        onChainRates: new Map(),
+        safetyScores: new Map(),
+        riskFreeRates: benchmarks(),
+      });
+      const ustbOutage = outageRes.resolved.find((entry) => entry.id === id && entry.yield?.sourceKey === sourceKey)?.yield;
+      // Expired 15d anchor cleared -> reseeded as anchor-only instead of sticking forever!
+      expect(ustbOutage).toMatchObject({
+        observationKind: "anchor-only",
+        exchangeRate: 11.35,
+        sourceObservedAt: reportAt,
+        comparisonAnchorObservedAt: null,
+      });
+
+      // Monthly Chainlink NAV emits returnWindowDays so apy7d is withheld.
+      const mglo = outageRes.resolved.find((entry) => entry.id === "mglo-midas-fasanara" && entry.yield?.sourceKey === "onchain:mglo-midas-fasanara")?.yield;
+      expect(mglo?.returnWindowDays).toBe(29);
+
+      // Once a valid anchor exists (>=7d before reportAt AND <=14d before now), full APY resolves cleanly.
+      const validAnchorAt = reportAt - 8 * D; // 10d before now (<=14d) and 8d before reportAt (>=7d)
+      insert.run(id, sourceKey, validAnchorAt + 60, validAnchorAt, 11.32);
+      const recoveredRes = await resolveTrackedYieldSources({
+        db,
+        startSec: now,
+        sevenDaysAgoSec: now - 7 * D,
+        dlPools: [],
+        onChainRates: new Map(),
+        safetyScores: new Map(),
+        riskFreeRates: benchmarks(),
+      });
+      const ustbRecovered = recoveredRes.resolved.find((entry) => entry.id === id && entry.yield?.sourceKey === sourceKey)?.yield;
+      expect(ustbRecovered?.observationKind).toBeUndefined();
+      expect(ustbRecovered?.comparisonAnchorObservedAt).toBe(validAnchorAt);
+      expect(ustbRecovered?.currentApy).toBeGreaterThan(0);
+    } finally {
+      chainlinkNavMock.reads = null;
+      sqlite.close();
+    }
   });
 });

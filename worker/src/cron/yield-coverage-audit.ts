@@ -12,9 +12,19 @@ import { logCronEvent, type CronProgressReporter, type CronResult } from "../lib
 import { createCronResult } from "../lib/cron-result";
 import { throwIfAborted } from "../lib/abort";
 import { readCachedJson } from "../lib/api-cache-read";
-import { getCache, setCache } from "../lib/db-cache";
+import { getCache, getCaches, setCache } from "../lib/db-cache";
 import { CIRCUIT_SOURCE } from "../lib/constants";
 import { reportCronProgress } from "../lib/cron-progress";
+import {
+  REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+  type SupplementalSourceFamilyKey,
+} from "../lib/yield-config/family-registry";
+import {
+  getYieldSupplementalFamilyCacheKey,
+  getYieldSupplementalRunOutcomeCacheKey,
+  parseYieldSupplementalRunOutcomeDetailed,
+  parseYieldSupplementalSourcesCache,
+} from "../lib/yield-cache-readers";
 import { loadDlStablecoinPools } from "./yield-sync/sources-dl";
 import { AUTO_LENDING_POOL_MAP, LENDING_PROTOCOL_ALLOWLIST } from "../lib/yield-config/yield-config-lending-protocols";
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../lib/yield-config/yield-config-explicit-pools";
@@ -29,16 +39,23 @@ import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-fre
 import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { findStaleVenueRiskScores } from "@shared/lib/yield-source-risk-registry";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
-import { YieldCoverageAuditRankingsSchema, type YieldAdapterLifecycle } from "@shared/types/yield";
+import {
+  YieldCoverageAuditRankingsSchema,
+  type YieldAdapterLifecycle,
+  type YieldSourceInputMeta,
+} from "@shared/types/yield";
 import {
   auditExplicitYieldPools,
   buildCoverageAuditOperatorQueue,
+  buildNonDlCoverageAuditSummary,
   buildProtocolCategoryLookupFromCachePayload,
   identifyCoverageGaps,
   identifyDeadCuratedPins,
   identifyStaleAutoLendingOverrides,
   isHighConfidenceProtocolCategory,
+  type OnchainAnchorHygieneRow,
   type PublishedYieldVenueRow,
+  type SupplementalInventorySnapshotInput,
 } from "./yield-coverage-audit/detectors";
 
 const OPERATOR_QUEUE_ITEM_LIMIT = 20;
@@ -223,6 +240,233 @@ async function loadSafetyScoresForAudit(db: D1Database): Promise<PublishedSafety
 }
 
 /**
+ * Self-contained non-DL coverage audit path when DeFiLlama pools are absent.
+ * Audits supplemental family snapshots, manifest/ranking completeness, on-chain
+ * anchor hygiene, lifecycle deadlines, and venue-risk coverage, then persists the
+ * report under `yield-coverage-audit`.
+ */
+async function runNonDlYieldCoverageAudit(params: {
+  db: D1Database;
+  signal?: AbortSignal;
+  poolMeta: YieldSourceInputMeta;
+  unavailablePoolIds: ReadonlySet<string>;
+  reportAuditProgress: (
+    stage: string,
+    message: string,
+    itemsDone: number,
+    metadata?: Record<string, unknown>,
+  ) => Promise<void>;
+}): Promise<CronResult> {
+  const { db, signal, poolMeta, unavailablePoolIds, reportAuditProgress } = params;
+  const rankingsCacheRow = await readYieldRankingsCache(db);
+  const rankingsCache = readCachedJson<unknown>("yield-coverage-audit", "yield-rankings", rankingsCacheRow);
+  const validatedRankings = rankingsCache.status === "ok"
+    ? YieldCoverageAuditRankingsSchema.safeParse(rankingsCache.data)
+    : null;
+  if (!validatedRankings?.success) {
+    const reason = rankingsCache.status === "missing"
+      ? "yield-rankings-cache-missing"
+      : "yield-rankings-cache-malformed";
+    await reportAuditProgress("complete", "Non-DL yield coverage audit deferred pending a readable rankings cache", 5, {
+      reason,
+      mode: "non-dl",
+    });
+    return createCronResult({
+      status: "degraded",
+      itemCount: 0,
+      metadata: { reason, mode: "non-dl", poolMeta },
+    });
+  }
+
+  const nowMs = Date.now();
+  const reportedAt = Math.floor(nowMs / 1000);
+  const publishedRankingRows = validatedRankings.data.rankings;
+  const publishedYieldIds = new Set(
+    publishedRankingRows
+      .map((ranking) => ranking.id)
+      .filter((id): id is string => typeof id === "string"),
+  );
+  const publishedVenueRows: PublishedYieldVenueRow[] = publishedRankingRows.flatMap((ranking) => {
+    const stablecoinId = ranking.id;
+    if (typeof stablecoinId !== "string") return [];
+    return [
+      {
+        stablecoinId,
+        venueProtocol: ranking.sourceRisk?.venueProtocol ?? null,
+        sourceKey: ranking.provenance?.sourceKey ?? null,
+        sourceTvlUsd: ranking.sourceTvlUsd ?? null,
+      },
+      ...(ranking.altSources ?? []).map((alternate) => ({
+        stablecoinId,
+        venueProtocol: alternate.sourceRisk?.venueProtocol ?? null,
+        sourceKey: alternate.sourceKey ?? null,
+        sourceTvlUsd: alternate.sourceTvlUsd ?? null,
+      })),
+    ];
+  });
+  const anchorRows: OnchainAnchorHygieneRow[] = publishedRankingRows.flatMap((ranking) => {
+    if (ranking.dataSource !== "onchain" || !ranking.provenance?.sourceKey) return [];
+    return [{
+      stablecoinId: ranking.id,
+      sourceKey: ranking.provenance.sourceKey,
+      dataSource: ranking.dataSource,
+      observationKind: "full",
+      sourceObservedAt: ranking.provenance.sourceObservedAt ?? null,
+      comparisonAnchorObservedAt: ranking.provenance.comparisonAnchorObservedAt ?? null,
+    }];
+  });
+
+  const outcomeKey = getYieldSupplementalRunOutcomeCacheKey();
+  const familyKeys = REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => ({
+    family,
+    cacheKey: getYieldSupplementalFamilyCacheKey(family),
+  }));
+  const cacheRows = await getCaches(
+    db,
+    [...familyKeys.map((entry) => entry.cacheKey), outcomeKey],
+    signal,
+  );
+  throwIfAborted(signal);
+  const outcomeRaw = cacheRows.get(outcomeKey)?.value;
+  const degradedFamilies = new Set<SupplementalSourceFamilyKey>(
+    outcomeRaw ? parseYieldSupplementalRunOutcomeDetailed(outcomeRaw).degradedFamilies : [],
+  );
+  const supplementalSnapshots = new Map<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>();
+  for (const { family, cacheKey } of familyKeys) {
+    const row = cacheRows.get(cacheKey);
+    if (!row) continue;
+    const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, reportedAt);
+    if (!parsed) continue;
+    supplementalSnapshots.set(family, {
+      updatedAt: parsed.updatedAt,
+      candidateCount: parsed.candidates.length,
+      degraded: degradedFamilies.has(family),
+    });
+  }
+
+  const summary = buildNonDlCoverageAuditSummary({
+    nowSec: reportedAt,
+    supplementalSnapshots,
+    manifestEntries: YIELD_ADAPTER_MANIFEST,
+    publishedStablecoinIds: publishedYieldIds,
+    publishedVenueRows,
+    anchorRows,
+  });
+  const lifecycleBuckets = summarizeAdapterLifecycle(
+    ACTIVE_YIELD_BEARING_STABLECOINS.map((coin) => coin.id),
+    YIELD_ADAPTER_LIFECYCLE,
+    nowMs,
+  );
+  const { queue: operatorQueue, summary: operatorReviewSummary } =
+    applyYieldReviewLedger(summary.operatorQueue, nowMs, OPERATOR_QUEUE_ITEM_LIMIT);
+  const queueTotals = {
+    byKind: operatorReviewSummary.visibleByKind,
+    byKindScope: "full-visible" as const,
+    totalItemCount: operatorReviewSummary.visibleItemCount,
+    publishedItemCount: operatorReviewSummary.publishedItemCount,
+    truncatedItemCount: operatorReviewSummary.truncatedItemCount,
+    suppressedItemCount: operatorReviewSummary.suppressedItemCount,
+    truncated: operatorReviewSummary.truncatedItemCount > 0,
+  };
+  const rankingsUpdatedAt = rankingsCacheRow?.updatedAt ?? null;
+  const auditCounts = {
+    totalDlPools: 0,
+    dlRejectedPoolCount: unavailablePoolIds.size,
+    manifestYieldBearingCount: YIELD_ADAPTER_MANIFEST.length,
+    supplementalHealthyFamilyCount: summary.supplementalInventory.healthyCount,
+    supplementalFindingCount: summary.supplementalInventory.findings.length,
+    anchorHygieneFindingCount: summary.anchorHygiene.length,
+    lifecycleReviewFindingCount: summary.lifecycleReviews.length,
+    lifecycleReviewDueCount: lifecycleBuckets.reviewDueAdapterCount,
+    venueRiskConfigMissingCount: summary.venueRiskConfigMissing.length,
+    staleVenueRiskScoreCount: summary.staleVenueRiskScores.length,
+  };
+  const report = {
+    mode: "non-dl" as const,
+    reportedAt,
+    ...auditCounts,
+    dlRejectedPoolIds: [...unavailablePoolIds].slice(0, REPORT_HEADLINE_ITEM_LIMIT),
+    supplementalInventory: summary.supplementalInventory,
+    anchorHygiene: summary.anchorHygiene,
+    lifecycleReviews: summary.lifecycleReviews,
+    manifestMissingIds: summary.manifestAndRanking.manifestMissingIds,
+    intentionalGapIds: summary.manifestAndRanking.intentionalGapIds,
+    yieldBearingMissingFromRankings: summary.manifestAndRanking.yieldBearingMissingFromRankings,
+    venueRiskConfigMissing: summary.venueRiskConfigMissing.slice(0, OPERATOR_QUEUE_ITEM_LIMIT),
+    staleVenueRiskScores: summary.staleVenueRiskScores,
+    operatorQueue,
+    operatorReviewSummary,
+    queueTotals,
+    reviewDueAdapters: lifecycleBuckets.reviewDueAdapters,
+    reviewDueAdaptersTruncated: lifecycleBuckets.reviewDueAdaptersTruncated,
+    lifecycleSummary: lifecycleBuckets.lifecycleSummary,
+    quarantinedAdapters: lifecycleBuckets.quarantinedAdapters,
+    intentionalGaps: lifecycleBuckets.intentionalGaps,
+    poolMeta,
+    rankingsMeta: {
+      updatedAt: rankingsUpdatedAt,
+      ageSeconds: rankingsUpdatedAt == null ? null : Math.max(0, reportedAt - rankingsUpdatedAt),
+    },
+  };
+
+  await reportAuditProgress("cache-write", "Publishing non-DL yield coverage audit cache", 4, {
+    cacheKey: "yield-coverage-audit",
+    mode: "non-dl",
+    countTotals: auditCounts,
+  });
+  throwIfAborted(signal);
+  await setCache(db, "yield-coverage-audit", JSON.stringify(report));
+  if (lifecycleBuckets.reviewDueAdapterCount > 0) {
+    await logCronEvent(db, {
+      job: "yield-coverage-audit",
+      eventType: "lifecycle-review-due",
+      severity: "warning",
+      message: `${lifecycleBuckets.reviewDueAdapterCount} adapter lifecycle review(s) are past due.`,
+      metadata: {
+        lifecycleReviewDueCount: lifecycleBuckets.reviewDueAdapterCount,
+        reviewDueAdaptersTruncated: lifecycleBuckets.reviewDueAdaptersTruncated,
+        reviewDue: lifecycleBuckets.reviewDueAdapters.map((adapter) => ({
+          stablecoinId: adapter.stablecoinId,
+          code: adapter.code,
+          nextReviewAt: adapter.nextReviewAt ?? null,
+        })),
+      },
+    });
+  }
+  await reportAuditProgress("complete", "Published non-DL yield coverage audit cache", 5, {
+    cacheKey: "yield-coverage-audit",
+    mode: "non-dl",
+    countTotals: auditCounts,
+  });
+
+  const itemCount =
+    summary.supplementalInventory.findings.length
+    + summary.anchorHygiene.length
+    + summary.lifecycleReviews.length
+    + summary.venueRiskConfigMissing.length
+    + summary.staleVenueRiskScores.length
+    + summary.manifestAndRanking.manifestMissingIds.length
+    + summary.manifestAndRanking.yieldBearingMissingFromRankings.length;
+
+  return createCronResult({
+    status: "ok",
+    itemCount,
+    productivity: { productive: true },
+    metadata: {
+      reason: "non-dl-coverage-audit-completed",
+      mode: "non-dl",
+      outputPublishedAt: reportedAt,
+      ...auditCounts,
+      manifestMissingCount: summary.manifestAndRanking.manifestMissingIds.length,
+      intentionalGapCount: summary.manifestAndRanking.intentionalGapIds.length,
+      yieldBearingMissingFromRankingsCount: summary.manifestAndRanking.yieldBearingMissingFromRankings.length,
+      operatorSuppressedItemCount: operatorQueue.suppressedItemCount,
+      operatorQueueTruncated: queueTotals.truncated,
+    },
+  });
+}
+
+/**
  * Async cron function: loads DL pools from cache, loads the existing yield
  * coverage state from the DB, computes gaps, and persists a summary report.
  */
@@ -287,17 +531,12 @@ export async function runYieldCoverageAudit(
   });
 
   if (dlPools.length === 0) {
-    await reportAuditProgress("complete", "Yield coverage audit completed without DeFiLlama pools", 5, {
-      reason: "no-dl-pools",
+    return runNonDlYieldCoverageAudit({
+      db,
+      signal,
       poolMeta,
-    });
-    return createCronResult({
-      status: "degraded",
-      itemCount: 0,
-      metadata: {
-        reason: "no-dl-pools", poolMeta, dlRejectedPoolCount: unavailablePoolIds.size,
-        dlRejectedPoolIds: [...unavailablePoolIds].slice(0, REPORT_HEADLINE_ITEM_LIMIT),
-      },
+      unavailablePoolIds,
+      reportAuditProgress,
     });
   }
 

@@ -1,58 +1,23 @@
-import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { MONTHLY_EPOCH_MAX_SPACING_SEC, MONTHLY_EPOCH_MIN_SPACING_SEC } from "@shared/lib/yield-source-cadence";
+import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { throwIfAborted } from "../../lib/abort";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { chainlinkNavMaxOracleAgeSec } from "../../lib/chainlink-nav-freshness";
 import { requireChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
 import { encodeUint256, GET_ROUND_DATA_SELECTOR } from "../../lib/evm-selectors";
 import { logWorkerEvent } from "../../lib/structured-log";
+import {
+  CHAINLINK_NAV_YIELD_CONFIGS,
+  CHAINLINK_NAV_YIELD_ENABLED_IDS,
+  type ChainlinkNavYieldConfig,
+} from "../../lib/yield-config/chainlink-nav";
 import { chainlinkFeedCalls, parseChainlinkFeed } from "../reserve-adapters/chainlink-feed";
 import { multicallResultOrNull } from "../reserve-adapters/erc4626";
 import { fetchOnchainMulticall3, requireOnchainInput } from "../reserve-adapters/helpers";
 
-interface ChainlinkNavYieldConfig {
-  stablecoinId: string;
-  /**
-   * `business-day` feeds compare with the stored rate at least 7 days old.
-   * `monthly-epoch` feeds move about once a month, so a 7-day window would read
-   * 0% for three weeks and then a month's income in one; they compare the
-   * latest settled round with the one before it.
-   */
-  cadence: "business-day" | "monthly-epoch";
-  returnDenomination?: string;
-  venueProtocol: string;
-}
-
-/** Chain, oracle address and age bound stay owned by each coin's `chainlink-nav` or `superstate-liquidity` reserve config. */
-export const CHAINLINK_NAV_YIELD_CONFIGS: readonly ChainlinkNavYieldConfig[] = [
-  { stablecoinId: "eutbl-spiko", cadence: "business-day", returnDenomination: "EUR", venueProtocol: "spiko" },
-  { stablecoinId: "jaaa-janus-henderson-anemoy", cadence: "business-day", venueProtocol: "centrifuge" },
-  { stablecoinId: "jtrsy-anemoy", cadence: "business-day", venueProtocol: "centrifuge" },
-  { stablecoinId: "mf-one-midas", cadence: "business-day", venueProtocol: "midas-rwa" },
-  { stablecoinId: "mglobal-midas-fasanara", cadence: "monthly-epoch", venueProtocol: "midas-rwa" },
-  { stablecoinId: "mglo-midas-fasanara", cadence: "monthly-epoch", venueProtocol: "midas-rwa" },
-  { stablecoinId: "tbill-openeden", cadence: "business-day", venueProtocol: "openeden-tbill" },
-  { stablecoinId: "ustb-superstate", cadence: "business-day", venueProtocol: "invesco-ustb" },
-  { stablecoinId: "ustbl-spiko", cadence: "business-day", venueProtocol: "spiko" },
-];
-
-/**
- * Operator-approved Chainlink NAV headline feeds (#2936, 2026-12-29).
- * Every enabled coin carries its matching business-day or monthly-epoch
- * `onchain:<id>` freshness entry in `shared/lib/yield-source-cadence.ts`.
- */
-export const CHAINLINK_NAV_YIELD_ENABLED_IDS: ReadonlySet<string> = new Set([
-  "eutbl-spiko",
-  "jaaa-janus-henderson-anemoy",
-  "jtrsy-anemoy",
-  "mf-one-midas",
-  "mglobal-midas-fasanara",
-  "mglo-midas-fasanara",
-  "tbill-openeden",
-  "ustb-superstate",
-  "ustbl-spiko",
-]);
+export { CHAINLINK_NAV_YIELD_CONFIGS, CHAINLINK_NAV_YIELD_ENABLED_IDS };
 
 export interface ChainlinkNavRead {
   rate: number;
@@ -70,8 +35,6 @@ export interface ChainlinkNavRead {
  * 36 (early 2029) the read fails closed; raise this then.
  */
 const MONTHLY_ROUND_WINDOW = 36;
-const MONTHLY_EPOCH_MIN_SEC = 15 * DAY_SECONDS;
-const MONTHLY_EPOCH_MAX_SEC = 45 * DAY_SECONDS;
 
 function resolveFeed(config: ChainlinkNavYieldConfig) {
   const reserves = WORKER_TRACKED_META_BY_ID.get(config.stablecoinId)?.liveReservesConfig;
@@ -103,7 +66,12 @@ function feedCalls({ config, params }: Feed): FeedCall[] {
 function readFeed(
   { config, params }: Feed, results: Parameters<typeof parseChainlinkFeed>[0], nowSec: number,
 ): ChainlinkNavRead {
-  const latest = parseChainlinkFeed(results, "chainlink-nav", nowSec, chainlinkNavMaxOracleAgeSec(params));
+  // Business-day NAV feeds (e.g. ustb-superstate, whose reserve config omits maxOracleAgeSec)
+  // must tolerate weekends and long market holidays instead of defaulting to 48h.
+  const maxOracleAgeSec = config.cadence === "business-day"
+    ? Math.max(chainlinkNavMaxOracleAgeSec(params), BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC)
+    : chainlinkNavMaxOracleAgeSec(params);
+  const latest = parseChainlinkFeed(results, "chainlink-nav", nowSec, maxOracleAgeSec);
   const toRate = (answer: bigint) => Number(answer) / 10 ** latest.decimals;
   const read: ChainlinkNavRead = {
     rate: toRate(latest.answer),
@@ -117,7 +85,7 @@ function readFeed(
   if (raw == null) throw new Error(`chainlink-nav: round before ${latest.roundId} is unavailable`);
   const previous = requireChainlinkLatestRoundData(raw, "chainlink-nav");
   const epochSec = latest.updatedAt - previous.updatedAt;
-  if (previous.roundId !== latest.roundId - 1n || epochSec < MONTHLY_EPOCH_MIN_SEC || epochSec > MONTHLY_EPOCH_MAX_SEC) {
+  if (previous.roundId !== latest.roundId - 1n || epochSec < MONTHLY_EPOCH_MIN_SPACING_SEC || epochSec > MONTHLY_EPOCH_MAX_SPACING_SEC) {
     throw new Error(`chainlink-nav: rounds are not one monthly epoch apart (${epochSec}s)`);
   }
   return { ...read, previousEpoch: { exchangeRate: toRate(previous.answer), recordedAt: previous.updatedAt } };

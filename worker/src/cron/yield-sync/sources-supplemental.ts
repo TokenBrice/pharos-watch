@@ -317,10 +317,12 @@ function rpcFamilyFetchEndedDegraded(
 }
 
 /**
- * Aave probes a bounded rotating target window. An ordinary isolated miss can
- * replace the family cache when a strict majority of probes resolved, while
- * budget exhaustion, a wholly unresolved RPC run, or a miss ratio of 50% or
- * more retains the previous snapshot.
+ * Aave probes the full active stablecoin inventory across Aave V3, SparkLend, and
+ * HyperLend. An isolated per-reserve miss can replace the family cache when a
+ * strict majority of BOTH total probes and active Pass-2 reserves resolve and no
+ * chain suffered a whole-chain outage; wholesale Pass-2 failure, a whole-chain
+ * outage, budget exhaustion, zero resolution, or >=50% misses retains the previous
+ * snapshot instead of overwriting the cache with an incomplete/empty set.
  */
 function aaveFamilyFetchEndedDegraded(
   status: SupplementalSourceFamilyStatus,
@@ -328,7 +330,14 @@ function aaveFamilyFetchEndedDegraded(
 ): boolean {
   if (status === "failed" || !telemetry) return status === "failed";
   if (telemetry.budgetExhausted) return true;
+  if ((telemetry.failedChains?.length ?? 0) > 0) return true;
   if (telemetry.targetCount > 0 && telemetry.resolvedTargetCount === 0) return true;
+  if (
+    (telemetry.activeTargetCount ?? 0) > 0
+    && (telemetry.activeMissingTargetCount ?? 0) / telemetry.activeTargetCount! >= AAVE_ORDINARY_MISS_RATIO_LIMIT
+  ) {
+    return true;
+  }
   return telemetry.targetCount > 0
     && telemetry.missingTargetCount / telemetry.targetCount >= AAVE_ORDINARY_MISS_RATIO_LIMIT;
 }
@@ -622,7 +631,7 @@ async function runCompoundFamily(
     candidates.push({
       symbol: result.symbol,
       chain: result.chain,
-      address: getTrackedContractAddress(result.stablecoinId, result.chain),
+      address: result.baseTokenAddress ?? getTrackedContractAddress(result.stablecoinId, result.chain),
       yield: result.yield,
     });
   }

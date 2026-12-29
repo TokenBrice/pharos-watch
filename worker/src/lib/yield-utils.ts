@@ -1,6 +1,6 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { isMonthlyEpochYieldSource, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 export function buildOnChainSourceKey(stablecoinId: string): string {
   return `onchain:${stablecoinId}`;
@@ -49,6 +49,7 @@ export function isTrailingSevenDayReturn(row: {
   returnWindowDays?: number | null;
 }): boolean {
   if (row.returnWindowDays != null && row.returnWindowDays !== 7) return false;
+  if (isMonthlyEpochYieldSource(row.dataSource, row.sourceKey)) return false;
   return (row.dataSource === "onchain" && row.exchangeRate != null && !row.apyReward)
     || TRAILING_SEVEN_DAY_RETURN_SOURCE_KEYS.has(unwrapLinkedVariantSourceKey(row.sourceKey) ?? "");
 }

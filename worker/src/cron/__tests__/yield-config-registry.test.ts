@@ -14,6 +14,8 @@ import {
 } from "../../lib/yield-config/yield-config-lending-protocols";
 import { isReviewedYieldSourceExcluded, YIELD_OPPORTUNITY_EXCLUSIONS } from "../../lib/yield-config/yield-opportunity-exclusions";
 import {
+  CHAINLINK_NAV_YIELD_CONFIGS,
+  CHAINLINK_NAV_YIELD_ENABLED_IDS,
   ON_CHAIN_RATE_CONFIGS,
   PRICE_DERIVED_FALLBACK_IDS,
   RATE_DERIVED_CONFIGS,
@@ -368,6 +370,10 @@ describe("yield config registry", () => {
     for (const [id, variant] of Object.entries(YIELD_VARIANT_MAP)) assertStrategy(id, "variant-pool", null, variant.variantSymbol);
     for (const id of PRICE_DERIVED_FALLBACK_IDS) assertStrategy(id, "price-derived", "price-derived");
     for (const config of ON_CHAIN_RATE_CONFIGS) {
+      assertStrategy(config.stablecoinId, "deterministic-onchain", buildOnChainSourceKey(config.stablecoinId));
+    }
+    for (const config of CHAINLINK_NAV_YIELD_CONFIGS) {
+      if (!CHAINLINK_NAV_YIELD_ENABLED_IDS.has(config.stablecoinId)) continue;
       assertStrategy(config.stablecoinId, "deterministic-onchain", buildOnChainSourceKey(config.stablecoinId));
     }
     for (const config of RATE_DERIVED_CONFIGS) assertStrategy(config.stablecoinId, "rate-derived", "rate-derived");

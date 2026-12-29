@@ -271,9 +271,13 @@ const YieldCoverageAuditSourceSchema = AltYieldSourceSchema.pick({
 });
 export const YieldCoverageAuditRankingsSchema = z.object({
   rankings: z.array(YieldRankingSchema.pick({ id: true, sourceTvlUsd: true }).extend({
+    dataSource: YieldRankingSchema.shape.dataSource.optional(),
     sourceTvlUsd: YieldRankingSchema.shape.sourceTvlUsd.optional(),
     sourceRisk: YieldCoverageAuditVenueRiskSchema.nullable().optional(),
-    provenance: YieldRankingProvenanceSchema.pick({ sourceKey: true }).nullable().optional(),
+    provenance: YieldRankingProvenanceSchema.pick({ sourceKey: true }).extend({
+      sourceObservedAt: YieldRankingProvenanceSchema.shape.sourceObservedAt,
+      comparisonAnchorObservedAt: YieldRankingProvenanceSchema.shape.comparisonAnchorObservedAt,
+    }).nullable().optional(),
     altSources: z.array(YieldCoverageAuditSourceSchema).optional(),
   })),
 });

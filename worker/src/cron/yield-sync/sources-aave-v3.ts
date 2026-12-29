@@ -39,6 +39,9 @@ import {
 const SECONDS_PER_YEAR = 31_536_000;
 const AAVE_V3_RPC_BUDGET_MS = 28_000;
 const AAVE_V3_RPC_MAX_CONCURRENCY = getCronJobMeta("sync-yield-supplemental")!.maxConnections!;
+// Bound each Multicall3 aggregate3 payload so large chains (Ethereum Aave V3 + SparkLend)
+// split cleanly into ~64-call chunks instead of exceeding public RPC calldata/gas caps.
+const AAVE_V3_MULTICALL_BATCH_SIZE = 64;
 
 const AAVE_V3_POOL_ADDRESSES: Record<string, string> = {
   ethereum: "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
@@ -170,6 +173,16 @@ export async function fetchAaveV3SupplyRates(
 ): Promise<AaveV3RateResult> {
   const results: AaveV3SupplyRateRow[] = [];
   const telemetry = createOptionalRpcFamilyTelemetry(targets.length);
+  telemetry.activeTargetCount = 0;
+  telemetry.activeMissingTargetCount = 0;
+  telemetry.failedChains = [];
+  const failedChainsSet = new Set<string>();
+  const recordFailedChain = (chain: string) => {
+    if (!failedChainsSet.has(chain)) {
+      failedChainsSet.add(chain);
+      telemetry.failedChains!.push(chain);
+    }
+  };
   const accountedTargets = new Set<string>();
   const resolvedTargets = new Set<string>();
 
@@ -230,6 +243,7 @@ export async function fetchAaveV3SupplyRates(
           ? [...extraChainUrls]
           : buildOptionalRpcUrls(rpc, chainIndex);
         if (rpcUrls.length === 0) {
+          recordFailedChain(chain);
           for (const { targetLabel } of entries) {
             recordOptionalRpcMiss(telemetry, chain, targetLabel, "no-rpc-config");
             accountedTargets.add(targetLabel);
@@ -246,6 +260,7 @@ export async function fetchAaveV3SupplyRates(
         try {
           const head = await readHead(chain, rpcUrls, chainDeadlineMs);
           if (!head) {
+            recordFailedChain(chain);
             for (const { targetLabel } of entries) {
               recordOptionalRpcMiss(telemetry, chain, targetLabel, "block-header-unavailable");
               accountedTargets.add(targetLabel);
@@ -266,6 +281,7 @@ export async function fetchAaveV3SupplyRates(
               fetchEvmMulticall3Aggregate3AtBlock(chain, reserveCalls, head.number, {
                 observedHeadBlock: head.number,
                 extraRpcUrls: rpcUrls,
+                multicallBatchSize: AAVE_V3_MULTICALL_BATCH_SIZE,
                 signal: budget.signal,
                 maxRetries: 0,
                 timeoutMs: attempt.timeoutMs,
@@ -273,6 +289,7 @@ export async function fetchAaveV3SupplyRates(
               }),
           );
           if (!reserveResults || reserveResults.length !== entries.length) {
+            recordFailedChain(chain);
             for (const { targetLabel } of entries) {
               recordOptionalRpcMiss(telemetry, chain, targetLabel, "reserve-data-unavailable");
               accountedTargets.add(targetLabel);
@@ -331,6 +348,8 @@ export async function fetchAaveV3SupplyRates(
 
           if (activeReserves.length === 0) return;
 
+          telemetry.activeTargetCount = (telemetry.activeTargetCount ?? 0) + activeReserves.length;
+
           const supplyCalls: EvmMulticall3Call[] = activeReserves.map(({ targetLabel, aTokenAddress }) => ({
             label: targetLabel,
             target: aTokenAddress,
@@ -344,18 +363,23 @@ export async function fetchAaveV3SupplyRates(
               fetchEvmMulticall3Aggregate3AtBlock(chain, supplyCalls, head.number, {
                 observedHeadBlock: head.number,
                 extraRpcUrls: rpcUrls,
+                multicallBatchSize: AAVE_V3_MULTICALL_BATCH_SIZE,
                 signal: budget.signal,
                 maxRetries: 0,
                 timeoutMs: attempt.timeoutMs,
                 deadlineMs: attempt.deadlineMs,
               }),
           );
+          if (!supplyResults || supplyResults.length !== activeReserves.length) {
+            recordFailedChain(chain);
+          }
 
           for (let idx = 0; idx < activeReserves.length; idx += 1) {
             const { target, targetLabel, apy } = activeReserves[idx]!;
             const supplyResult = supplyResults?.[idx];
             const aTokenSupplyRaw = supplyResult?.success ? parseUint256Hex(supplyResult.returnData) : null;
             if (aTokenSupplyRaw == null || aTokenSupplyRaw === 0n) {
+              telemetry.activeMissingTargetCount = (telemetry.activeMissingTargetCount ?? 0) + 1;
               recordOptionalRpcMiss(
                 telemetry,
                 chain,
@@ -368,18 +392,21 @@ export async function fetchAaveV3SupplyRates(
             const decimals = target.assetDecimals ?? deploymentFor(target.stablecoinId, chain)?.decimals;
             const underlyingQuantity = decimals == null ? null : finiteDecimalNumberFromBigInt(aTokenSupplyRaw, decimals);
             if (underlyingQuantity == null || underlyingQuantity <= 0) {
+              telemetry.activeMissingTargetCount = (telemetry.activeMissingTargetCount ?? 0) + 1;
               recordOptionalRpcMiss(telemetry, chain, targetLabel, "invalid-tvl");
               accountedTargets.add(targetLabel);
               continue;
             }
             const price = observedUsdPrice(target.usdPriceEvidence);
             if (price == null) {
+              telemetry.activeMissingTargetCount = (telemetry.activeMissingTargetCount ?? 0) + 1;
               recordOptionalRpcMiss(telemetry, chain, targetLabel, "usd-price-unavailable");
               accountedTargets.add(targetLabel);
               continue;
             }
             const sourceTvlUsd = underlyingQuantity * price;
             if (!Number.isFinite(sourceTvlUsd) || sourceTvlUsd <= 0) {
+              telemetry.activeMissingTargetCount = (telemetry.activeMissingTargetCount ?? 0) + 1;
               recordOptionalRpcMiss(telemetry, chain, targetLabel, "invalid-usd-tvl");
               accountedTargets.add(targetLabel);
               continue;
@@ -405,6 +432,7 @@ export async function fetchAaveV3SupplyRates(
             telemetry.budgetExhausted = true;
             return;
           }
+          recordFailedChain(chain);
           logWorkerEvent({
             scope: "lib",
             job: "sync-yield-data",

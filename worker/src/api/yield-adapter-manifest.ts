@@ -100,8 +100,9 @@ function resolveChain(
   entry: YieldAdapterManifestEntry,
   strategy: YieldStrategyDescriptor,
 ): string | null {
-  if (strategy.kind === "deterministic-onchain" && entry.onChainRate) {
-    return entry.onChainRate.chain;
+  if (strategy.kind === "deterministic-onchain") {
+    if (entry.onChainRate) return entry.onChainRate.chain;
+    if (entry.chainlinkNav) return entry.chainlinkNav.chain;
   }
   if ((strategy.kind === "variant-pool" || strategy.kind === "native-pool") && entry.variant?.variantChain) {
     return entry.variant.variantChain;
@@ -113,6 +114,9 @@ function resolveProject(
   entry: YieldAdapterManifestEntry,
   strategy: YieldStrategyDescriptor,
 ): string | null {
+  if (strategy.kind === "deterministic-onchain" && entry.chainlinkNav) {
+    return entry.chainlinkNav.venueProtocol;
+  }
   if ((strategy.kind === "variant-pool" || strategy.kind === "native-pool") && entry.variant?.variantProject) {
     return entry.variant.variantProject;
   }

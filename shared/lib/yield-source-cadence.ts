@@ -2,7 +2,7 @@ import { REVIEWED_BUSINESS_CALENDARS } from "../data/business-calendars/reviewed
 import { localDateInIanaTimezone, nextIanaLocalHourDueAt } from "./iana-local-time";
 import { isMorphoNetYieldSourceKey, MORPHO_NET_YIELD_SOURCE_PREFIX, unwrapLinkedVariantSourceKey, ZEPHYR_YIELD_HISTORY_POLICY } from "./yield-source-history";
 import { CRON_INTERVALS } from "./cron-jobs";
-import { DAY_MS, HOUR_SECONDS, SECONDS_PER_MINUTE } from "./time-constants";
+import { DAY_MS, DAY_SECONDS, HOUR_SECONDS, SECONDS_PER_MINUTE } from "./time-constants";
 
 function defineMorphoNetSource(stablecoinId: string, vaultAddress: string, corroboratingPoolId: string, yieldSource: string, order: number) {
   const label = `${yieldSource} net APY`;
@@ -262,6 +262,15 @@ export const CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS: ReadonlySet<string> = new 
   "onchain:mglobal-midas-fasanara",
 ]);
 
+/** Valid spacing between two consecutive monthly-epoch settlements (15-45d). */
+export const MONTHLY_EPOCH_MIN_SPACING_SEC = 15 * DAY_SECONDS;
+export const MONTHLY_EPOCH_MAX_SPACING_SEC = 45 * DAY_SECONDS;
+
+export function isMonthlyEpochYieldSource(dataSource: string, sourceKey?: string | null): boolean {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  return dataSource === "onchain" && baseKey != null && CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey);
+}
+
 export const SLOW_NAV_SOURCE_KEYS: ReadonlySet<string> = new Set([
   ...Object.values(OPTIONAL_YIELD_SOURCES).filter((source) => source.slowNav).map((source) => source.sourceKey),
   ...CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS,
@@ -330,7 +339,7 @@ export function getYieldSourceAgingThresholdMs(
 
 export function getYieldSourceProducerCadenceMs(dataSource: string, sourceKey?: string | null): number {
   const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
-  if (dataSource === "onchain" && baseKey != null && CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey)) {
+  if (isMonthlyEpochYieldSource(dataSource, sourceKey)) {
     return 30 * DAY_MS;
   }
   if (

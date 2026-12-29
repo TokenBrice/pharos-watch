@@ -1,4 +1,5 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import { CHAIN_META, normalizeChainId } from "@shared/types/chain-identity";
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "./yield-opportunity-exclusions";
 import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
@@ -19,7 +20,7 @@ export const COMPOUND_V3_COMETS = [
   { stablecoinId: "usds-sky", chain: "ethereum", comet: "0x5D409e56D886231aDAf00c8775665AD0f9897b56", symbol: "USDS" },
   { stablecoinId: "usdc-circle", chain: "base", comet: "0xb125E6687d4313864e53df431d5425969c15Eb2F", symbol: "USDC" },
   { stablecoinId: "usds-sky", chain: "base", comet: "0x2c776041ccFe903071AF44aa147368a9c8EEA518", symbol: "USDS" },
-  { stablecoinId: "usdc-circle", chain: "arbitrum", comet: "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA", symbol: "USDC" },
+  // Native Arbitrum USDC Comet only; legacy bridged USDC.e Comet (0xA5ED...dCA) is excluded.
   { stablecoinId: "usdc-circle", chain: "arbitrum", comet: "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf", symbol: "USDC" },
   { stablecoinId: "usdt-tether", chain: "arbitrum", comet: "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07", symbol: "USDT" },
   { stablecoinId: "usdc-circle", chain: "optimism", comet: "0x2e44e174f7D53F0212823acC11C01A11d58c5bCB", symbol: "USDC" },
@@ -40,19 +41,10 @@ export const HYPERLEND_POOL = {
   sourceKeyPrefix: "hyperlend-onchain:",
   projectLabel: "HyperLend",
   poolAddress: "0x00A89d7a5A02160f20150EbEA7a2b5E4879A1A8b",
-  extraRpcUrls: [
-    SUPPLY_RPC_DEFAULTS.hyperevm.rpcUrl,
-    SUPPLY_RPC_DEFAULTS.hyperevm.fallbackRpcUrl,
-  ],
+  // Pinned numbered-block Multicall3 requires a selector-capable HyperEVM endpoint;
+  // SUPPLY_RPC_DEFAULTS.hyperevm URLs are latest-only and rejected by supportsEvmRpcBlockSelectors().
+  extraRpcUrls: [HYPEREVM_HISTORY_RPC_URL],
 } as const;
-
-// Verified Aave V3 reserves (aave-address-book AaveV3Ethereum/Arbitrum/Base,
-// 2026-09-27). Match these identities against the active tracked inventory.
-export const AAVE_V3_PINNED_RESERVES = [
-  { stablecoinId: "usdc-circle", chain: "ethereum", assetAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" },
-  { stablecoinId: "usdt-tether", chain: "arbitrum", assetAddress: "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9" },
-  { stablecoinId: "usdc-circle", chain: "base", assetAddress: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" },
-] as const;
 
 // https://docs.somnia.network/settlement/somnialend/deployed-contracts
 // Pool, receipt and underlying reconciled at finalized block 494655330.
@@ -290,5 +282,4 @@ export const MORPHO_V2_VAULTS: ReadonlyMap<string, string> = new Map([
   ["1:0x32401b9fb79065bc15949de0bd43927492f02f0c", "ausd-agora"],
   ["1:0x038d362028f89bcea7f598afb8d6ff44b0a16708", "frxusd-frax"],
   ["42161:0x390c1bb01f3f627144a40617e287d4ce3d5abcfa", "usdg-paxos"],
-  ["1:0x98b102d24b5d03f8d840843b0c7dd98d439ac443", "xaut-tether"],
 ]);

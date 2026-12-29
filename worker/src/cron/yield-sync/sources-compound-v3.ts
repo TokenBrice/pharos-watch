@@ -28,7 +28,14 @@ import type { ResolvedYield } from "./types";
 
 const COMPOUND_V3_GET_UTILIZATION = "0x7eb71131";
 const COMPOUND_V3_GET_SUPPLY_RATE = "0xd955759d";
+const COMPOUND_V3_BASE_TOKEN = "0xc55dae63";
 const SECONDS_PER_YEAR = 31_536_000;
+
+function parseBaseTokenAddress(returnData: string | undefined): string | null {
+  if (typeof returnData !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(returnData)) return null;
+  const address = `0x${returnData.slice(26).toLowerCase()}`;
+  return address === "0x0000000000000000000000000000000000000000" ? null : address;
+}
 
 interface CompoundV3Target {
   stablecoinId: string;
@@ -47,6 +54,7 @@ export interface CompoundV3SupplyRateResult {
     chain: string;
     comet: string;
     symbol: string;
+    baseTokenAddress?: string;
     yield: ResolvedYield;
   }>;
   telemetry: OptionalRpcFamilyTelemetry;
@@ -108,7 +116,7 @@ export async function fetchCompoundV3SupplyRates(
           continue;
         }
 
-        // Multicall3 pass 1: read getUtilization() + totalSupply() for every Comet on this chain.
+        // Multicall3 pass 1: read getUtilization() + totalSupply() + baseToken() for every Comet on this chain.
         const firstPassCalls: EvmMulticall3Call[] = entries.flatMap(({ target, targetLabel }) => [
           {
             label: `${targetLabel}:util`,
@@ -120,6 +128,12 @@ export async function fetchCompoundV3SupplyRates(
             label: `${targetLabel}:supply`,
             target: target.comet,
             callData: TOTAL_SUPPLY_SELECTOR,
+            allowFailure: true,
+          },
+          {
+            label: `${targetLabel}:baseToken`,
+            target: target.comet,
+            callData: COMPOUND_V3_BASE_TOKEN,
             allowFailure: true,
           },
         ]);
@@ -149,11 +163,31 @@ export async function fetchCompoundV3SupplyRates(
           targetLabel: string;
           utilization: bigint;
           totalSupplyRaw: bigint | null;
+          baseTokenAddress: string;
+          decimals: number;
         }> = [];
         for (let idx = 0; idx < entries.length; idx += 1) {
           const { target, targetLabel } = entries[idx]!;
-          const utilRes = firstPassResults[idx * 2];
-          const supplyRes = firstPassResults[idx * 2 + 1];
+          const utilRes = firstPassResults[idx * 3];
+          const supplyRes = firstPassResults[idx * 3 + 1];
+          const baseTokenRes = firstPassResults[idx * 3 + 2];
+          const baseTokenAddress = baseTokenRes?.success ? parseBaseTokenAddress(baseTokenRes.returnData) : null;
+          if (!baseTokenAddress) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "base-token-unavailable");
+            accountedTargets.add(targetLabel);
+            continue;
+          }
+          const deployment = deploymentFor(target.stablecoinId, chain);
+          if (!deployment) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "asset-decimals-unavailable");
+            accountedTargets.add(targetLabel);
+            continue;
+          }
+          if (baseTokenAddress !== deployment.address.toLowerCase()) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "base-token-mismatch");
+            accountedTargets.add(targetLabel);
+            continue;
+          }
           const utilization = utilRes?.success ? parseUint256Hex(utilRes.returnData) : null;
           if (utilization == null) {
             recordOptionalRpcMiss(telemetry, chain, targetLabel, "utilization-unavailable");
@@ -161,7 +195,14 @@ export async function fetchCompoundV3SupplyRates(
             continue;
           }
           const totalSupplyRaw = supplyRes?.success ? parseUint256Hex(supplyRes.returnData) : null;
-          withUtilization.push({ target, targetLabel, utilization, totalSupplyRaw });
+          withUtilization.push({
+            target,
+            targetLabel,
+            utilization,
+            totalSupplyRaw,
+            baseTokenAddress,
+            decimals: deployment.decimals,
+          });
         }
         if (withUtilization.length === 0) continue;
 
@@ -187,7 +228,7 @@ export async function fetchCompoundV3SupplyRates(
         );
 
         for (let idx = 0; idx < withUtilization.length; idx += 1) {
-          const { target, targetLabel, totalSupplyRaw } = withUtilization[idx]!;
+          const { target, targetLabel, totalSupplyRaw, baseTokenAddress, decimals } = withUtilization[idx]!;
           const rateRes = rateResults?.[idx];
           const perSecondRate = rateRes?.success ? parseUint256Hex(rateRes.returnData) : null;
           if (perSecondRate == null || perSecondRate === 0n) {
@@ -224,12 +265,10 @@ export async function fetchCompoundV3SupplyRates(
             accountedTargets.add(targetLabel);
             continue;
           }
-          const deployment = deploymentFor(target.stablecoinId, chain);
           const evidence = prices?.get(target.stablecoinId);
-          const sourceTvlUsd = deployment ? yieldTokenTvlUsd(totalSupplyRaw, deployment.decimals, evidence) : null;
+          const sourceTvlUsd = yieldTokenTvlUsd(totalSupplyRaw, decimals, evidence);
           if (sourceTvlUsd == null) {
-            const reason = !deployment ? "asset-decimals-unavailable"
-              : observedUsdPrice(evidence) == null ? "usd-price-unavailable" : "invalid-usd-tvl";
+            const reason = observedUsdPrice(evidence) == null ? "usd-price-unavailable" : "invalid-usd-tvl";
             recordOptionalRpcMiss(telemetry, chain, targetLabel, reason);
             accountedTargets.add(targetLabel);
             continue;
@@ -237,6 +276,7 @@ export async function fetchCompoundV3SupplyRates(
 
           results.push({
             ...target,
+            baseTokenAddress,
             yield: {
               currentApy: apy, apyBase: apy, apyReward: null,
               sourcePool: target.comet, sourceTvlUsd, dataSource: "protocol-api",

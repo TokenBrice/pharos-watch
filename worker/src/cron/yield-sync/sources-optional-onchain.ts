@@ -1,13 +1,23 @@
 import { z } from "zod";
 import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
+import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
-import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import {
+  MONTHLY_EPOCH_MAX_SPACING_SEC,
+  MONTHLY_EPOCH_MIN_SPACING_SEC,
+  OPTIONAL_YIELD_SOURCES,
+} from "@shared/lib/yield-source-cadence";
 import { throwIfAborted } from "../../lib/abort";
 import { type ChainRpcConfig, getChainRpc, hasRegistryRpc } from "../../lib/chain-registry";
 import { cgHeaders, cgSimplePricePath, cgUrl } from "../../lib/coingecko";
 import { USER_AGENT } from "../../lib/constants";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
-import { fetchEvmRpcBatch, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
+import {
+  fetchEvmBlockHeaderAtTag,
+  fetchEvmRpcBatch,
+  fetchEvmUint256AtBlock,
+  toBlockTag,
+} from "../../lib/evm-rpc";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { meetsYieldSafetyFloor } from "../../lib/yield-config/policy";
@@ -15,6 +25,7 @@ import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import {
   getComparisonAnchorStaleThresholdMs,
   SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
+  STALE_THRESHOLD_MS,
 } from "../../lib/yield-ranking-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import { resolveRpcUrls, yieldTokenTvlUsd, type YieldPriceMap } from "./optional-source-runtime";
@@ -462,8 +473,6 @@ const IDLE_CDO_CONTRACT_VALUE_SELECTOR = "0xdc82697c";
 const IDLE_CDO_EPOCH_DURATION_SELECTOR = "0x4ff0876a";
 const IDLE_CDO_EPOCH_END_DATE_SELECTOR = "0x75d1497b";
 const IDLE_CDO_IS_EPOCH_RUNNING_SELECTOR = "0xc5c75098";
-const FALCONX_EPOCH_MIN_SEC = 15 * DAY_SECONDS;
-const FALCONX_EPOCH_MAX_SEC = 45 * DAY_SECONDS;
 
 // Monetrix sUSDM ERC-4626 staking vault on HyperEVM — verified live 2026-12-29.
 // decimals()=12 (6 asset + 6 offset), asset()=USDM (6 dec), convertToAssets(1e12)=1047360.
@@ -484,6 +493,24 @@ function parseUintWord(raw: unknown): bigint | null {
   return BigInt(raw);
 }
 
+function validateAnchorRow(
+  row: { exchange_rate: number; observed_at: number } | null,
+  minObservedAt: number,
+  maxObservedAt: number,
+): { exchangeRate: number; recordedAt: number } | undefined {
+  if (!row) return undefined;
+  if (
+    !Number.isFinite(row.exchange_rate)
+    || row.exchange_rate <= 0
+    || !Number.isSafeInteger(row.observed_at)
+    || row.observed_at < minObservedAt
+    || row.observed_at > maxObservedAt
+  ) {
+    return undefined;
+  }
+  return { exchangeRate: row.exchange_rate, recordedAt: row.observed_at };
+}
+
 async function loadOnchainAnchorRow(
   db: D1Database,
   params: {
@@ -491,15 +518,14 @@ async function loadOnchainAnchorRow(
     sourceKey: string;
     minObservedAt: number;
     maxObservedAt: number;
-    distinctFromRate?: number;
+    fallbackToDaily?: boolean;
   },
   signal?: AbortSignal,
 ): Promise<{ exchangeRate: number; recordedAt: number } | undefined> {
-  const distinctClause = params.distinctFromRate != null ? " AND ABS(exchange_rate - ?) > 1e-9" : "";
-  const bindings: unknown[] = [params.stablecoinId, params.sourceKey];
-  if (params.distinctFromRate != null) bindings.push(params.distinctFromRate);
-  bindings.push(params.minObservedAt, params.maxObservedAt);
-
+  // Bound the indexed `recorded_at` / `snapshot_date` columns ahead of the
+  // `COALESCE(source_observed_at, recorded_at)` predicate so D1 seeks within
+  // the coin+source index rather than scanning full history partitions.
+  const minRecordedAt = Math.max(0, params.minObservedAt - ONCHAIN_FUTURE_SKEW_SEC);
   const row = await runWithOverloadRetry(
     () =>
       db
@@ -511,28 +537,56 @@ async function loadOnchainAnchorRow(
              AND source_key = ?
              AND data_source = 'onchain'
              AND (publication_generation_id IS NULL OR publication_state = 'published')
-             AND exchange_rate > 0${distinctClause}
+             AND exchange_rate > 0
+             AND recorded_at >= ?
              AND COALESCE(source_observed_at, recorded_at) BETWEEN ? AND ?
            ORDER BY COALESCE(source_observed_at, recorded_at) DESC, recorded_at DESC, rowid DESC
            LIMIT 1`,
         )
-        .bind(...bindings)
+        .bind(params.stablecoinId, params.sourceKey, minRecordedAt, params.minObservedAt, params.maxObservedAt)
         .first<{ exchange_rate: number; observed_at: number }>(),
     3,
     signal,
   );
   signal?.throwIfAborted();
-  if (!row) return undefined;
-  if (
-    !Number.isFinite(row.exchange_rate)
-    || row.exchange_rate <= 0
-    || !Number.isSafeInteger(row.observed_at)
-    || row.observed_at < params.minObservedAt
-    || row.observed_at > params.maxObservedAt
-  ) {
-    return undefined;
-  }
-  return { exchangeRate: row.exchange_rate, recordedAt: row.observed_at };
+  const validated = validateAnchorRow(row, params.minObservedAt, params.maxObservedAt);
+  if (validated || !params.fallbackToDaily) return validated;
+
+  // Raw yield_history prunes after 30 days once rows materialize into yield_history_daily;
+  // monthly-epoch feeds need prior-epoch anchors up to 45d before the latest settlement.
+  const minSnapshotDate = Math.floor(minRecordedAt / DAY_SECONDS) * DAY_SECONDS;
+  const dailyRow = await runWithOverloadRetry(
+    () =>
+      db
+        .prepare(
+          `SELECT /* pharos:yield-sync:optional-onchain-anchor-daily */
+             exchange_rate, COALESCE(source_observed_at, recorded_at) AS observed_at
+           FROM yield_history_daily
+           WHERE stablecoin_id = ?
+             AND source_key = ?
+             AND data_source = 'onchain'
+             AND (publication_generation_id IS NULL OR publication_state = 'published')
+             AND exchange_rate > 0
+             AND snapshot_date >= ?
+             AND recorded_at >= ?
+             AND COALESCE(source_observed_at, recorded_at) BETWEEN ? AND ?
+           ORDER BY COALESCE(source_observed_at, recorded_at) DESC, recorded_at DESC, snapshot_date DESC
+           LIMIT 1`,
+        )
+        .bind(
+          params.stablecoinId,
+          params.sourceKey,
+          minSnapshotDate,
+          minRecordedAt,
+          params.minObservedAt,
+          params.maxObservedAt,
+        )
+        .first<{ exchange_rate: number; observed_at: number }>(),
+    3,
+    signal,
+  );
+  signal?.throwIfAborted();
+  return validateAnchorRow(dailyRow, params.minObservedAt, params.maxObservedAt);
 }
 
 export async function fetchLidoEarnUsdSource(
@@ -680,23 +734,30 @@ export async function fetchIdleCdoFalconxSource(
   const rate = Number(virtualPriceRaw) / 1e6;
   if (!Number.isFinite(rate) || rate <= 0) return null;
 
-  // Derive the current epoch settlement timestamp from on-chain epoch clocks so
-  // the monthly-epoch return window does not drift mid-epoch.
-  let settledAt = startSec;
-  if (epochEndDateRaw > 0n && epochDurationRaw > 0n) {
-    const epochEnd = Number(epochEndDateRaw);
-    const epochDuration = Number(epochDurationRaw);
-    if (isEpochRunningRaw !== 0n && epochEnd > startSec) {
-      settledAt = epochEnd - epochDuration;
-    } else if (epochEnd <= startSec) {
-      settledAt = epochEnd;
-    }
+  // Fail closed when epoch clocks are zero, out of the 15-45d monthly cadence, or
+  // inconsistent (`!isEpochRunning && epochEnd > startSec`). Never substitute wall-clock
+  // `startSec` and never advance `settledAt` to `epochEnd` while `isEpochRunning` is still
+  // true (no on-chain settlement has completed until `stopEpoch()` clears `isEpochRunning`).
+  if (epochEndDateRaw === 0n || epochDurationRaw === 0n) return null;
+  const epochEnd = Number(epochEndDateRaw);
+  const epochDuration = Number(epochDurationRaw);
+  if (
+    !Number.isSafeInteger(epochEnd)
+    || epochEnd <= 0
+    || !Number.isSafeInteger(epochDuration)
+    || epochDuration < MONTHLY_EPOCH_MIN_SPACING_SEC
+    || epochDuration > MONTHLY_EPOCH_MAX_SPACING_SEC
+  ) {
+    return null;
   }
+  const isEpochRunning = isEpochRunningRaw !== 0n;
+  if (!isEpochRunning && epochEnd > startSec) return null;
+  const settledAt = isEpochRunning ? epochEnd - epochDuration : epochEnd;
   if (
     !Number.isSafeInteger(settledAt)
     || settledAt <= 0
     || settledAt > startSec + ONCHAIN_FUTURE_SKEW_SEC
-    || startSec - settledAt > FALCONX_EPOCH_MAX_SEC
+    || startSec - settledAt > MONTHLY_EPOCH_MAX_SPACING_SEC
   ) {
     return null;
   }
@@ -712,9 +773,9 @@ export async function fetchIdleCdoFalconxSource(
     {
       stablecoinId: id,
       sourceKey,
-      minObservedAt: settledAt - FALCONX_EPOCH_MAX_SEC,
-      maxObservedAt: settledAt - FALCONX_EPOCH_MIN_SEC,
-      distinctFromRate: rate,
+      minObservedAt: settledAt - MONTHLY_EPOCH_MAX_SPACING_SEC,
+      maxObservedAt: settledAt - MONTHLY_EPOCH_MIN_SPACING_SEC,
+      fallbackToDaily: true,
     },
     signal,
   );
@@ -730,8 +791,13 @@ export async function fetchIdleCdoFalconxSource(
   });
   if (!source) return null;
 
+  const returnWindowDays = source.observationKind !== "anchor-only" && previousRate != null
+    ? Math.round((settledAt - previousRate.recordedAt) / DAY_SECONDS)
+    : undefined;
+
   return {
     ...source,
+    ...(returnWindowDays != null ? { returnWindowDays } : {}),
     yieldSource: OPTIONAL_YIELD_SOURCES.falconx.yieldSource,
     yieldType: OPTIONAL_YIELD_SOURCES.falconx.yieldType,
     venueProtocol: OPTIONAL_YIELD_SOURCES.falconx.venueProtocol,
@@ -747,21 +813,43 @@ export async function fetchMonetrixSusdmSource(
 ): Promise<ResolvedYield | null> {
   if (!meetsYieldSafetyFloor(safetyScore)) return null;
 
-  const extraRpcUrls = [
-    SUPPLY_RPC_DEFAULTS.hyperevm.rpcUrl,
-    SUPPLY_RPC_DEFAULTS.hyperevm.fallbackRpcUrl,
-  ];
+  // Pin every HyperEVM read to a validated fresh block header via the block-selector-capable
+  // endpoint so stale nodes fail closed and `sourceObservedAt` carries real block time.
+  const extraRpcUrls = [HYPEREVM_HISTORY_RPC_URL];
+  throwIfAborted(signal);
+  const head = await fetchEvmBlockHeaderAtTag("hyperevm", "latest", {
+    extraRpcUrls,
+    signal,
+    minTimestampSec: startSec - STALE_THRESHOLD_MS / 1000,
+  });
+  if (
+    !head
+    || !Number.isSafeInteger(head.number)
+    || head.number <= 0
+    || !Number.isSafeInteger(head.timestamp)
+    || head.timestamp <= 0
+    || head.timestamp > startSec + ONCHAIN_FUTURE_SKEW_SEC
+    || (startSec - head.timestamp) * 1000 > STALE_THRESHOLD_MS
+  ) {
+    return null;
+  }
+
+  const blockTag = toBlockTag(head.number);
   const calls = [
-    { method: "eth_call", params: [{ to: MONETRIX_SUSDM_VAULT, data: ERC4626_ASSET_SELECTOR }, "latest"] },
+    { method: "eth_call", params: [{ to: MONETRIX_SUSDM_VAULT, data: ERC4626_ASSET_SELECTOR }, blockTag] },
     {
       method: "eth_call",
-      params: [{ to: MONETRIX_SUSDM_VAULT, data: ERC4626_CONVERT_TO_ASSETS_SELECTOR + ONE_SUSDM_SHARE_INPUT }, "latest"],
+      params: [{ to: MONETRIX_SUSDM_VAULT, data: ERC4626_CONVERT_TO_ASSETS_SELECTOR + ONE_SUSDM_SHARE_INPUT }, blockTag],
     },
-    { method: "eth_call", params: [{ to: MONETRIX_SUSDM_VAULT, data: ERC4626_TOTAL_ASSETS_SELECTOR }, "latest"] },
+    { method: "eth_call", params: [{ to: MONETRIX_SUSDM_VAULT, data: ERC4626_TOTAL_ASSETS_SELECTOR }, blockTag] },
   ];
 
   throwIfAborted(signal);
-  const results = await fetchEvmRpcBatch("hyperevm", calls, { extraRpcUrls, signal });
+  const results = await fetchEvmRpcBatch("hyperevm", calls, {
+    extraRpcUrls,
+    observedHeadBlock: head.number,
+    signal,
+  });
   if (!results || results.length !== calls.length) return null;
 
   const assetAddress = parseAddressWord(results[0]);
@@ -790,7 +878,7 @@ export async function fetchMonetrixSusdmSource(
       stablecoinId: id,
       sourceKey,
       minObservedAt: startSec - maxAgeSec,
-      maxObservedAt: startSec - 7 * DAY_SECONDS,
+      maxObservedAt: head.timestamp - 7 * DAY_SECONDS,
     },
     signal,
   );
@@ -800,7 +888,7 @@ export async function fetchMonetrixSusdmSource(
     symbol: "USDM",
     rate,
     previousRate,
-    sourceObservedAt: startSec,
+    sourceObservedAt: head.timestamp,
     nativePoolId: null,
     sourceTvlUsd,
   });

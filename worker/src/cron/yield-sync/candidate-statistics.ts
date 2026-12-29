@@ -1,6 +1,6 @@
 import { getYieldHistorySampleAt, isMorphoNetYieldSourceKey, unwrapLinkedVariantSourceKey, usesYieldObservationHistoryClock } from "@shared/lib/yield-source-history";
 import { yieldStabilityToApyVarianceScore } from "@shared/lib/yield-scoring";
-import { SLOW_NAV_SOURCE_KEYS, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
+import { isMonthlyEpochYieldSource, SLOW_NAV_SOURCE_KEYS, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
 import type { ResolvedYield } from "./types";
 import { type YieldHistorySnapshotRow } from "./history-repository";
 import { weightedMedian } from "@shared/lib/stats";
@@ -29,18 +29,29 @@ function resolveSharePriceApy30d(
   usedLegacyHistory: boolean,
   startSec: number,
   sevenDaysAgoSec: number,
+  usesReportClock: boolean,
+  isMonthlyEpoch: boolean,
 ): { apy: number; anchorObservedAt: number } | null {
   if (y.dataSource !== "onchain" || usedLegacyHistory || y.apyReward || y.exchangeRate == null) return null;
+  // Monthly-epoch feeds already compute currentApy across a completed 15-45d
+  // settlement epoch; re-annualizing from ingestion clocks or an intra-epoch
+  // seed would fabricate distorted multi-x APYs.
+  if (isMonthlyEpoch) return null;
+  const currentAt = usesReportClock ? y.sourceObservedAt : startSec;
+  if (usesReportClock && !hasReportClock(currentAt)) return null;
+  const maxAnchorAt = usesReportClock ? currentAt! - 7 * DAY_SECONDS : sevenDaysAgoSec;
+  const minAnchorAt = usesReportClock ? currentAt! - THIRTY_DAYS_SECONDS : startSec - THIRTY_DAYS_SECONDS;
   let anchor: { rate: number; at: number } | null = null;
   for (const row of historyRows) {
     const rate = row.exchange_rate;
+    const rowAt = usesReportClock ? row.source_observed_at : row.recorded_at;
     if (row.source_key !== y.sourceKey || row.data_source !== "onchain" || rate == null
-      || !Number.isFinite(rate) || rate <= 0 || row.recorded_at > sevenDaysAgoSec
-      || row.recorded_at < startSec - THIRTY_DAYS_SECONDS) continue;
-    if (!anchor || row.recorded_at < anchor.at) anchor = { rate, at: row.recorded_at };
+      || !Number.isFinite(rate) || rate <= 0 || !hasReportClock(rowAt)
+      || rowAt > maxAnchorAt || rowAt < minAnchorAt) continue;
+    if (!anchor || rowAt < anchor.at) anchor = { rate, at: rowAt };
   }
   if (!anchor) return null;
-  const apy = computeApyFromRate(y.exchangeRate, anchor.rate, (startSec - anchor.at) / DAY_SECONDS);
+  const apy = computeApyFromRate(y.exchangeRate, anchor.rate, (currentAt! - anchor.at) / DAY_SECONDS);
   return typeof apy === "number" && isDeterministicApyWithinSanityBounds(apy) ? { apy, anchorObservedAt: anchor.at } : null;
 }
 
@@ -54,6 +65,7 @@ export function computeYieldCandidateStatistics(
 ) {
   const sourceKey = y.sourceKey;
   const isMorphoNet = isMorphoNetYieldSourceKey(sourceKey);
+  const isMonthlyEpoch = isMonthlyEpochYieldSource(y.dataSource, sourceKey);
   const usesReportClock = isMorphoNet || SLOW_NAV_SOURCE_KEYS.has(unwrapLinkedVariantSourceKey(sourceKey) ?? "");
   const requiresProviderClock = requiresYieldProviderObservationClock(y);
   const earliestReportAt = startSec - THIRTY_DAYS_SECONDS;
@@ -62,6 +74,7 @@ export function computeYieldCandidateStatistics(
     hasReportClock(at) && at >= earliestReportAt && at <= latestReportAt;
   const providerObservationAt = requiresProviderClock && sourceFreshness === "fresh" && hasWindowClock(y.sourceObservedAt)
     ? y.sourceObservedAt : null;
+  const currentReportAt = hasReportClock(y.sourceObservedAt) ? y.sourceObservedAt : null;
   const currentSampleAt = usesReportClock
     ? (hasWindowClock(y.sourceObservedAt) ? y.sourceObservedAt : null)
     : getYieldHistorySampleAt(sourceKey, y.sourceObservedAt, startSec);
@@ -76,7 +89,7 @@ export function computeYieldCandidateStatistics(
   if (usesReportClock && !usedLegacyHistory) {
     for (const row of historyRowsForStats) {
       const reportAt = row.source_observed_at;
-      if (!hasWindowClock(reportAt) || reportAt === currentSampleAt
+      if (!hasWindowClock(reportAt) || reportAt === currentReportAt
         || !Number.isFinite(row.apy)) continue;
       const previous = reports.get(reportAt);
       if (!previous || row.recorded_at > previous.recorded_at) reports.set(reportAt, row);
@@ -101,13 +114,13 @@ export function computeYieldCandidateStatistics(
   samples.push(y.currentApy);
   const currentEvidenceAt = requiresProviderClock ? providerObservationAt : currentSampleAt;
   if (currentEvidenceAt != null) observationDays.add(Math.floor(currentEvidenceAt / DAY_SECONDS));
-  const isLongHorizonFallback = y.returnWindowDays != null && y.returnWindowDays > 7;
+  const isLongHorizonFallback = isMonthlyEpoch || (y.returnWindowDays != null && y.returnWindowDays > 7);
   if (!isLongHorizonFallback && (!usesReportClock || (currentSampleAt != null && currentSampleAt >= sevenDaysAgoSec) || apy7dSamples.length === 0)) {
     apy7dSamples.push(y.currentApy);
   }
 
-  // A 30-day fallback on-chain return must not be published as apy7d; withhold
-  // 7-day performance when the current observation spans >7 days.
+  // A monthly-epoch or 30-day fallback on-chain return must not be published as apy7d;
+  // withhold 7-day performance when the current observation spans >7 days.
   const apy7d = isLongHorizonFallback
     ? null
     : isTrailingSevenDayReturn(y)
@@ -116,7 +129,9 @@ export function computeYieldCandidateStatistics(
   // Warnings, the zero-yield rejection and the standard deviation keep the
   // sample mean, so a share-price figure never changes what they compare.
   const apy30dSampleMean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-  const sharePrice = resolveSharePriceApy30d(y, historyRows, usedLegacyHistory, startSec, sevenDaysAgoSec);
+  const sharePrice = resolveSharePriceApy30d(
+    y, historyRows, usedLegacyHistory, startSec, sevenDaysAgoSec, usesReportClock, isMonthlyEpoch,
+  );
   const apy30d = y.providerApy30d ?? sharePrice?.apy ?? apy30dSampleMean;
   // B5: score the same variance the read path re-derives from the 2-dp rounded
   // `yieldStability` (computeYieldStability rounds), so the served PYS cannot

@@ -78,6 +78,19 @@ export interface RateDerivedConfig {
   benchmarkOverrideKey?: YieldBenchmarkKey;
 }
 
+export interface ChainlinkNavYieldConfig {
+  stablecoinId: string;
+  /**
+   * `business-day` feeds compare with the stored rate at least 7 days old.
+   * `monthly-epoch` feeds move about once a month, so a 7-day window would read
+   * 0% for three weeks and then a month's income in one; they compare the
+   * latest settled round with the one before it.
+   */
+  cadence: "business-day" | "monthly-epoch";
+  returnDenomination?: string;
+  venueProtocol: string;
+}
+
 
 export type YieldStrategyKind =
   | "native-pool"
@@ -128,6 +141,11 @@ export interface YieldAdapterManifestEntry {
   variant?: YieldVariant;
   nativePoolId?: string;
   onChainRate?: OnChainRateConfig;
+  chainlinkNav?: {
+    cadence: "business-day" | "monthly-epoch";
+    venueProtocol: string;
+    chain: string | null;
+  };
   priceDerivedFallback?: boolean;
   rateDerived?: RateDerivedConfig;
   autoLendingPoolId?: string;
@@ -139,6 +157,8 @@ export function buildYieldAdapterManifest(args: {
   variantMap: Record<string, YieldVariant>;
   poolMap: Record<string, string>;
   onChainRateConfigs: OnChainRateConfig[];
+  chainlinkNavConfigs?: readonly ChainlinkNavYieldConfig[];
+  chainlinkNavEnabledIds?: ReadonlySet<string>;
   directProtocolApiStrategies: Record<string, { label: string; sourceKey: string }>;
   priceDerivedFallbackIds: Set<string>;
   rateDerivedConfigs: RateDerivedConfig[];
@@ -151,11 +171,25 @@ export function buildYieldAdapterManifest(args: {
    */
   adapterLifecycle: Record<string, YieldAdapterLifecycleEntry>;
 }): YieldAdapterManifestEntry[] {
+  const enabledChainlinkNavById = new Map(
+    (args.chainlinkNavConfigs ?? [])
+      .filter((config) => args.chainlinkNavEnabledIds?.has(config.stablecoinId))
+      .map((config) => [config.stablecoinId, config] as const),
+  );
   return args.yieldBearingIds
     .map((stablecoinId) => {
       const variant = args.variantMap[stablecoinId];
       const nativePoolId = args.poolMap[stablecoinId];
       const onChainRate = args.onChainRateConfigs.find((config) => config.stablecoinId === stablecoinId);
+      const chainlinkNavConfig = !onChainRate ? enabledChainlinkNavById.get(stablecoinId) : undefined;
+      const primaryReserveInput = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.liveReservesConfig?.inputs.primary;
+      const chainlinkNav = chainlinkNavConfig
+        ? {
+            cadence: chainlinkNavConfig.cadence,
+            venueProtocol: chainlinkNavConfig.venueProtocol,
+            chain: primaryReserveInput?.kind === "onchain-evm" ? primaryReserveInput.chain : null,
+          }
+        : undefined;
       const directProtocolApi = args.directProtocolApiStrategies[stablecoinId];
       const rateDerived = args.rateDerivedConfigs.find((config) => config.stablecoinId === stablecoinId);
       const autoLendingPoolId = args.autoLendingPoolMap[stablecoinId];
@@ -185,6 +219,15 @@ export function buildYieldAdapterManifest(args: {
         strategies.push({
           kind: "deterministic-onchain",
           label: "On-chain exchange-rate reader",
+          sourceKey: buildOnChainSourceKey(stablecoinId),
+          priority: 30,
+        });
+      } else if (chainlinkNav) {
+        strategies.push({
+          kind: "deterministic-onchain",
+          label: chainlinkNav.cadence === "monthly-epoch"
+            ? "Chainlink NAV oracle (monthly epoch)"
+            : "Chainlink NAV oracle (business-day)",
           sourceKey: buildOnChainSourceKey(stablecoinId),
           priority: 30,
         });
@@ -251,6 +294,7 @@ export function buildYieldAdapterManifest(args: {
         variant,
         nativePoolId,
         onChainRate,
+        chainlinkNav,
         priceDerivedFallback: priceDerivedEligible || undefined,
         rateDerived,
         autoLendingPoolId,

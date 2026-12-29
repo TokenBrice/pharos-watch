@@ -7,6 +7,9 @@ import { isFiniteNumber } from "@shared/lib/type-guards";
 import {
   CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS,
   CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS,
+  isMonthlyEpochYieldSource,
+  MONTHLY_EPOCH_MAX_SPACING_SEC,
+  MONTHLY_EPOCH_MIN_SPACING_SEC,
   PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS,
   OPTIONAL_YIELD_SOURCES,
   getUsycNavFreshness,
@@ -78,6 +81,9 @@ export const PRICE_DERIVED_STALE_THRESHOLD_MS = 30 * HOUR_MS;
 export const RATE_DERIVED_STALE_THRESHOLD_MS = 36 * HOUR_MS;
 const COMPARISON_ANCHOR_STALE_THRESHOLD_MS = 14 * DAY_MS;
 const LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS = 45 * DAY_MS;
+// Monthly-epoch feeds settle every 15-45d and stay fresh up to 45d post-settlement,
+// so the prior-epoch comparison anchor can legitimately be up to 45d + 45d = 90d old.
+const MONTHLY_EPOCH_COMPARISON_ANCHOR_STALE_THRESHOLD_MS = 90 * DAY_MS;
 
 export function resolveEvidenceNullReason(params: {
   sourceFreshness: YieldSourceFreshness;
@@ -255,15 +261,51 @@ export function getComparisonAnchorStaleThresholdMs(
   dataSource: string,
   sourceKey?: string | null,
 ): number {
+  if (isMonthlyEpochYieldSource(dataSource, sourceKey)) {
+    return MONTHLY_EPOCH_COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
+  }
   const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
   if (
     dataSource === "price-derived"
-    || (dataSource === "onchain" && baseKey != null && (
-      CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey)
-      || baseKey === "onchain:susdat-saturn"
-    ))
+    || (dataSource === "onchain" && baseKey === "onchain:susdat-saturn")
   ) {
     return LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
   }
   return COMPARISON_ANCHOR_STALE_THRESHOLD_MS;
+}
+
+/**
+ * Single authority for comparison-anchor freshness across evaluation, publication,
+ * API hydration, and coverage audits. For monthly-epoch feeds, enforces BOTH the
+ * 90-day wall-clock age cap (45d latest-settlement age + 45d epoch spacing) AND
+ * the 15-45 day spacing between the latest settlement and the prior epoch anchor.
+ */
+export function isComparisonAnchorStale(input: {
+  dataSource: string;
+  sourceKey?: string | null;
+  comparisonAnchorAgeSeconds: number | null;
+  sourceObservedAt?: number | null;
+  comparisonAnchorObservedAt?: number | null;
+}): boolean {
+  const { dataSource, sourceKey, comparisonAnchorAgeSeconds, sourceObservedAt, comparisonAnchorObservedAt } = input;
+  if (
+    comparisonAnchorAgeSeconds != null
+    && comparisonAnchorAgeSeconds * 1000 > getComparisonAnchorStaleThresholdMs(dataSource, sourceKey)
+  ) {
+    return true;
+  }
+  if (isMonthlyEpochYieldSource(dataSource, sourceKey) && comparisonAnchorObservedAt != null) {
+    if (
+      sourceObservedAt == null
+      || !Number.isFinite(sourceObservedAt)
+      || !Number.isFinite(comparisonAnchorObservedAt)
+    ) {
+      return true;
+    }
+    const spacingSec = sourceObservedAt - comparisonAnchorObservedAt;
+    if (spacingSec < MONTHLY_EPOCH_MIN_SPACING_SEC || spacingSec > MONTHLY_EPOCH_MAX_SPACING_SEC) {
+      return true;
+    }
+  }
+  return false;
 }

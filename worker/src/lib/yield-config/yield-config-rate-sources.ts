@@ -358,6 +358,12 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
 ];
 ON_CHAIN_RATE_CONFIGS.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
 
+export {
+  CHAINLINK_NAV_YIELD_CONFIGS,
+  CHAINLINK_NAV_YIELD_ENABLED_IDS,
+  type ChainlinkNavYieldConfig,
+} from "./chainlink-nav";
+
 export const PRICE_DERIVED_FALLBACK_IDS = new Set([
   // Reviewed accumulating USD NAV shares. Keep explicit source ownership even
   // though navToken metadata also enables this lane. APY remains unavailable

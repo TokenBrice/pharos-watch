@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { AAVE_V3_PINNED_RESERVES } from "../../lib/yield-config/family-registry";
 import type { AaveV3RateTarget } from "../yield-sync/sources-aave-v3";
 
 vi.mock("../../lib/yield-config/family-registry", async (importOriginal) => {
@@ -120,7 +119,12 @@ describe("Aave full Multicall3 inventory snapshots", () => {
       const snapshot = JSON.parse(String(calls[calls.length - 1]?.[2])) as { data: ResolvedYieldCandidate[] };
       snapshots.push(snapshot.data);
       expect(snapshot.data.length).toBe(targets.length);
-      for (const pin of AAVE_V3_PINNED_RESERVES) {
+      const coreReserves = [
+        { stablecoinId: "usdc-circle", chain: "ethereum", assetAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" },
+        { stablecoinId: "usdt-tether", chain: "arbitrum", assetAddress: "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9" },
+        { stablecoinId: "usdc-circle", chain: "base", assetAddress: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" },
+      ] as const;
+      for (const pin of coreReserves) {
         expect(snapshot.data.find((row) => row.stablecoinId === pin.stablecoinId && row.chain === pin.chain && row.yield.sourceKey.startsWith("aave-v3-onchain:"))?.yield)
           .toMatchObject({ sourceKey: `aave-v3-onchain:${pin.chain}:${pin.assetAddress}`, sourceObservedAt: time - 10 });
       }

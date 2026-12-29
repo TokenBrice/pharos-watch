@@ -2,7 +2,7 @@ import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
-import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { isMonthlyEpochYieldSource, MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import {
@@ -23,8 +23,8 @@ import type { YieldAdapterLifecycleEntry, YieldAdapterManifestEntry } from "../.
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { findReviewedYieldSourceExclusion, YIELD_OPPORTUNITY_EXCLUSIONS } from "../../lib/yield-config/yield-opportunity-exclusions";
 import {
-  getComparisonAnchorStaleThresholdMs,
   getRankingStaleThresholdMs,
+  isComparisonAnchorStale,
 } from "../../lib/yield-ranking-helpers";
 import { isBlockedYieldOpportunitySource, selectVariantDlPool } from "../yield-helpers";
 import {
@@ -1327,6 +1327,7 @@ export interface OnchainAnchorHygieneFinding {
 }
 
 const ANCHOR_MATURATION_GRACE_SEC = 8 * DAY_SECONDS;
+const MONTHLY_EPOCH_ANCHOR_MATURATION_GRACE_SEC = 45 * DAY_SECONDS;
 
 export function auditOnchainAnchorHygiene(
   rows: readonly OnchainAnchorHygieneRow[],
@@ -1337,7 +1338,9 @@ export function auditOnchainAnchorHygiene(
   for (const row of rows) {
     const reasons: OnchainAnchorHygieneReason[] = [];
     const sourceThresholdSec = getRankingStaleThresholdMs(row.dataSource, row.sourceKey) / 1000;
-    const anchorThresholdSec = getComparisonAnchorStaleThresholdMs(row.dataSource, row.sourceKey) / 1000;
+    const maturationGraceSec = isMonthlyEpochYieldSource(row.dataSource, row.sourceKey)
+      ? MONTHLY_EPOCH_ANCHOR_MATURATION_GRACE_SEC
+      : ANCHOR_MATURATION_GRACE_SEC;
 
     const sourceAgeSeconds = row.sourceObservedAt != null && Number.isFinite(row.sourceObservedAt)
       ? Math.trunc(nowSec - row.sourceObservedAt)
@@ -1351,16 +1354,31 @@ export function auditOnchainAnchorHygiene(
         ? Math.trunc(nowSec - row.comparisonAnchorObservedAt)
         : null;
 
-    if (row.observationKind === "anchor-only" || anchorAgeSeconds == null) {
+    if (row.observationKind === "anchor-only") {
       const seriesAgeSec = row.firstObservedAt != null && Number.isFinite(row.firstObservedAt)
         ? Math.trunc(nowSec - row.firstObservedAt)
         : null;
-      if (seriesAgeSec != null && seriesAgeSec > ANCHOR_MATURATION_GRACE_SEC) {
+      if (seriesAgeSec != null && seriesAgeSec > maturationGraceSec) {
         reasons.push("stuck-anchor-only");
       }
-    } else if (anchorAgeSeconds < 0 || anchorAgeSeconds > anchorThresholdSec) {
+    } else if (
+      anchorAgeSeconds != null
+      && (
+        anchorAgeSeconds < 0
+        || isComparisonAnchorStale({
+          dataSource: row.dataSource,
+          sourceKey: row.sourceKey,
+          comparisonAnchorAgeSeconds: anchorAgeSeconds,
+          sourceObservedAt: row.sourceObservedAt,
+          comparisonAnchorObservedAt: row.comparisonAnchorObservedAt,
+        })
+      )
+    ) {
       reasons.push("stale-comparison-anchor");
     }
+    // Direct-read on-chain sources (Liquity, Enosys, Metal X, Curve scrvUSD, Hive HBD,
+    // supplemental pools) have observationKind !== "anchor-only" and no comparison anchor;
+    // never flag them as stuck-anchor-only.
 
     if (reasons.length > 0) {
       findings.push({
