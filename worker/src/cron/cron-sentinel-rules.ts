@@ -50,9 +50,9 @@ export type CronSentinelRuleSource =
  *   `measured-execution-chain-coverage` (a chain with score-eligible targets
  *   published no measured quote for two generations), `canary-finding` (a
  *   completed canary check reports an `error` finding), `psi-daily-coverage`
- *   (the daily PSI aggregate is below its sample-coverage floor) and
+ *   (the daily PSI aggregate is below its sample-coverage floor),
  *   `probe-path-persistent-failure` (a probe path reached its persistent-failure
- *   streak).
+ *   streak) and `api-key-expiry` (an active partner API key expires within 14 days).
  * - `digest-publication`: `daily-row`, `daily-telegram`, `daily-twitter`,
  *   `daily-inputs` (a regime-critical collector was degraded in the edition),
  *   `weekly-row`, `weekly-telegram`, `weekly-twitter`, `weekly-inputs` and
@@ -110,6 +110,7 @@ export const CRON_SENTINEL_FRESHNESS_RULE_IDS = [
   "canary-finding",
   "psi-daily-coverage",
   "probe-path-persistent-failure",
+  "api-key-expiry",
 ] as const;
 
 /**

@@ -753,3 +753,40 @@ describe("corroboration event visibility and chronology", () => {
     expect(result.crons["sync-stablecoins"].latestEvent).toBeUndefined();
   });
 });
+
+describe("loadCronHealth per-job detail scoping", () => {
+  it("skips global slot-table scans and narrows slot-event keys for single-job detail reads (6→4 queries)", async () => {
+    const queries: Array<{ sql: string; binds: unknown[] }> = [];
+    const { db } = openSqliteFixture();
+    const originalPrepare = db.prepare.bind(db);
+    vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+      const stmt = originalPrepare(sql);
+      const originalBind = stmt.bind.bind(stmt);
+      stmt.bind = (...binds: unknown[]) => {
+        queries.push({ sql, binds });
+        return originalBind(...binds);
+      };
+      return stmt;
+    });
+
+    try {
+      const scoped = await loadCronHealth(db, NOW, { jobs: ["sync-blacklist"] });
+      expect(Object.keys(scoped.crons)).toEqual(["sync-blacklist"]);
+      expect(scoped.scheduledSlots).toEqual({ ...EMPTY_SLOTS, queryFailed: false });
+      expect(scoped.scheduledDeliveryLag).toEqual({
+        startedSlots: null,
+        lateSlots: null,
+        maxLagSec: null,
+        queryFailed: false,
+      });
+      // Skips both cron_slot_executions scans (running slots + delivery lag).
+      expect(queries.some((q) => q.sql.includes("FROM cron_slot_executions"))).toBe(false);
+      const cacheEventQuery = queries.find((q) => q.sql.includes("FROM cache") && q.sql.includes("WHERE key IN"));
+      expect(cacheEventQuery).toBeDefined();
+      expect(cacheEventQuery!.binds.length).toBeGreaterThanOrEqual(1);
+      expect(cacheEventQuery!.binds.length).toBeLessThanOrEqual(5);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});

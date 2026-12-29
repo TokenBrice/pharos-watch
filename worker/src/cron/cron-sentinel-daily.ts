@@ -1,4 +1,4 @@
-import { runCronSentinelSources } from "./cron-sentinel-result";
+import { getCronSentinelSourcesForMode, runCronSentinelSources } from "./cron-sentinel-result";
 import type { OperatorTelegramCreds as TelegramCreds } from "./cron-sentinel-rules";
 
 export interface DailyCronSentinelOptions {
@@ -10,36 +10,16 @@ export interface DailyCronSentinelOptions {
   operatorTelegramCreds?: TelegramCreds | null;
 }
 
-export function getDailyCronSentinelSources(db: D1Database, options: DailyCronSentinelOptions) {
-  return [
-    {
-      source: "supply-reconciliation",
-      run: async () => (await import("./mint-burn-reconciliation-watchdog")).runMintBurnReconciliationWatchdog(db, {
-        nowSec: options.nowSec,
-        operatorTelegramCreds: options.operatorTelegramCreds ?? null,
-        signal: options.signal,
-      }),
-    },
-    {
-      source: "growth",
-      run: async () => (await import("./mint-burn-growth-watchdog")).runMintBurnGrowthWatchdog(db, options.signal, {
-        disabledIds: options.mintBurnDisabledIds,
-        disabledSymbols: options.mintBurnDisabledSymbols,
-      }),
-    },
-    {
-      source: "duration",
-      run: async () => (await import("./cron-duration-watchdog")).runCronDurationWatchdog(db, options.signal),
-    },
-    {
-      source: "repair-debt",
-      run: async () => (await import("../lib/repair-tasks")).runWorkerRepairTaskRunner(db, {
-        nowSec: options.nowSec,
-        signal: options.signal,
-        enabled: options.repairRunnerEnabled,
-      }),
-    },
-  ] satisfies Parameters<typeof runCronSentinelSources>[2];
+function getDailyCronSentinelSources(db: D1Database, options: DailyCronSentinelOptions) {
+  return getCronSentinelSourcesForMode("daily", {
+    db,
+    nowSec: options.nowSec,
+    signal: options.signal,
+    operatorTelegramCreds: options.operatorTelegramCreds ?? null,
+    repairRunnerEnabled: options.repairRunnerEnabled,
+    mintBurnDisabledIds: options.mintBurnDisabledIds,
+    mintBurnDisabledSymbols: options.mintBurnDisabledSymbols,
+  });
 }
 
 export async function runDailyCronSentinel(db: D1Database, options: DailyCronSentinelOptions) {

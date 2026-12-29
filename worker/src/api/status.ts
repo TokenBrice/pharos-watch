@@ -31,6 +31,7 @@ import {
   type StatusRawSnapshotLoadResult,
 } from "../lib/status/raw-snapshot";
 import { loadStatusSupplements, type StatusSupplements } from "../lib/status/supplements";
+import { createLazyStablecoinsCacheLoader, type StablecoinsCacheLoadResult } from "../lib/stablecoins-cache";
 import { buildDependencyHealth } from "../lib/dependency-health";
 import type { StatusResponse, StatusSectionError } from "@shared/types/status";
 import type { CloudflareD1StatusBindings } from "../lib/env";
@@ -169,10 +170,11 @@ async function resolveRawStatusForResponse(
   now: number,
   request?: Request,
   schedulerLiveness?: SchedulerLiveness,
+  loadStablecoinsCache?: () => Promise<StablecoinsCacheLoadResult>,
 ): Promise<ResolvedRawStatus> {
   if (shouldBypassStatusSnapshot(request)) {
     return {
-      raw: await computeRawStatus(db, now, schedulerLiveness),
+      raw: await computeRawStatus(db, now, schedulerLiveness, undefined, { loadStablecoinsCache }),
       snapshotFallbackReason: "bypassed",
     };
   }
@@ -262,7 +264,7 @@ async function resolveRawStatusForResponse(
   }
 
   return {
-    raw: await computeRawStatus(db, now, schedulerLiveness),
+    raw: await computeRawStatus(db, now, schedulerLiveness, undefined, { loadStablecoinsCache }),
     snapshotFallbackReason: snapshot.kind === "fresh" ? "bypassed" : snapshot.kind,
     snapshotError: snapshot.kind === "fresh" ? undefined : snapshot.error,
   };
@@ -285,13 +287,14 @@ export async function handleStatus({
   workerCanaryMode = "off",
 }: StatusRouteContext): Promise<Response> {
   const now = Math.floor(Date.now() / 1000);
+  const loadCachedStablecoins = createLazyStablecoinsCacheLoader(db);
   const schedulerLiveness = await loadSchedulerLiveness(db, now);
   const {
     raw,
     supplements: snapshotSupplements,
     snapshotFallbackReason,
     snapshotError,
-  } = await resolveRawStatusForResponse(db, now, request, schedulerLiveness);
+  } = await resolveRawStatusForResponse(db, now, request, schedulerLiveness, loadCachedStablecoins);
   const persistenceIssues: StatusPersistenceIssue[] = [];
   const collectPersistenceIssue = (issue: StatusPersistenceIssue) => {
     persistenceIssues.push(issue);
@@ -347,6 +350,7 @@ export async function handleStatus({
       coingeckoApiKey,
       cloudflareD1StatusBindings,
       workerCanaryMode,
+      { loadStablecoinsCache: loadCachedStablecoins },
     ),
     loadProducerHeadStatuses(db),
     loadWorkerVersions(db),

@@ -274,3 +274,18 @@ export async function loadStablecoinsCache(
     updatedAt: decoded.updatedAt ?? 0,
   };
 }
+
+/**
+ * Assessment-local lazy lenient `stablecoins` cache loader. Sharing one
+ * promise across status data-quality, supply-integrity, and supplements turns
+ * three full-payload D1 reads into one and eliminates mid-assessment drift.
+ */
+export function createLazyStablecoinsCacheLoader(
+  db: D1Database,
+): () => Promise<StablecoinsCacheLoadResult> {
+  let pending: Promise<StablecoinsCacheLoadResult> | null = null;
+  return () => {
+    pending ??= loadStablecoinsCache(db, { mode: "lenient" });
+    return pending;
+  };
+}

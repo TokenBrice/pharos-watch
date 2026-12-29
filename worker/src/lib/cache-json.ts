@@ -1,4 +1,5 @@
 import { parseJson, type JsonParseResult } from "./json-parse";
+import { logWorkerEventArgs } from "./structured-log";
 
 export interface CachedJsonRow {
   value: string;
@@ -134,4 +135,65 @@ export function decodeCachedJson<T, R extends string>(
     normalize: options.normalize,
     onParseFailure: options.onParseFailure,
   });
+}
+
+export interface JsonDecodeLogOptions {
+  scope: "api" | "cron" | "lib";
+  owner: string;
+  context: string;
+  reason: string;
+  source?: string;
+  updatedAt?: number | null;
+  extra?: Record<string, string | number | boolean | null | undefined>;
+}
+
+export function logMalformedJsonPath(options: JsonDecodeLogOptions, error?: unknown): void {
+  const parts = [
+    `[json-decode] scope=${options.scope}`,
+    `owner=${options.owner}`,
+    `context=${options.context}`,
+    `reason=${options.reason}`,
+  ];
+
+  if (options.source) {
+    parts.push(`source=${options.source}`);
+  }
+  if (options.updatedAt != null) {
+    parts.push(`updatedAt=${options.updatedAt}`);
+  }
+  for (const [key, value] of Object.entries(options.extra ?? {})) {
+    if (value != null) {
+      parts.push(`${key}=${String(value)}`);
+    }
+  }
+
+  logWorkerEventArgs("lib", "warn", parts.join(" "), error);
+}
+
+export function boundedJson(value: unknown, maxLength: number, fallback?: string): string | null {
+  if (value == null) return null;
+  try {
+    const json = JSON.stringify(value);
+    if (!json) return null;
+    if (json.length <= maxLength) return json;
+    return JSON.stringify({
+      truncated: true,
+      preview: json.slice(0, maxLength),
+      originalLength: json.length,
+    });
+  } catch {
+    return fallback ?? JSON.stringify({ unserializable: true });
+  }
+}
+
+export function parseObjectMetadata(raw: string | null | undefined): Record<string, unknown> | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : undefined;
+  } catch {
+    return { raw: raw.slice(0, 1_000) };
+  }
 }

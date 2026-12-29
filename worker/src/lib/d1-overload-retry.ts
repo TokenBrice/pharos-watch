@@ -96,6 +96,86 @@ export function boundedWindowWait(...limitsMs: Array<number | null | undefined>)
   return Number.isFinite(windowWaitLimitMs) ? { waitOutResourceWindow: true, windowWaitLimitMs } : {};
 }
 
+export interface BudgetedD1Retry {
+  /**
+   * OverloadRetryOptions whose `waitOutResourceWindow` flips false once the
+   * budget elapses; safe to pass directly to `getCache`/`getCaches`/`setCache*`.
+   */
+  readonly options: OverloadRetryOptions;
+  retry: <T>(fn: () => Promise<T>, maxRetries?: number) => Promise<T>;
+}
+
+/**
+ * Cap sequential 10 s D1 resource-window waits inside a caller-owned time
+ * budget so sustained refusals still leave headroom for partial results.
+ */
+export function createBudgetedD1Retry(budgetMs: number, signal?: AbortSignal): BudgetedD1Retry {
+  const waitBudgetUntilMs = Date.now() + budgetMs;
+  const options: OverloadRetryOptions = {
+    get waitOutResourceWindow() {
+      return Date.now() < waitBudgetUntilMs;
+    },
+  };
+  return {
+    options,
+    retry: <T>(fn: () => Promise<T>, maxRetries = 3) => runWithOverloadRetry(fn, maxRetries, signal, options),
+  };
+}
+
+export interface D1ReadOptions {
+  signal?: AbortSignal;
+  retry?: OverloadRetryOptions;
+  maxRetries?: number;
+}
+
+/**
+ * Read-only single-row D1 query with overload retry and abort fencing.
+ * Writes stay explicitly fenced via CAS or `executeAtomicBatch` (ADR-6/50).
+ */
+export async function d1First<T>(
+  db: D1Database,
+  sql: string,
+  binds: readonly unknown[] = [],
+  options?: D1ReadOptions,
+): Promise<T | null> {
+  if (options?.signal?.aborted) throw d1AbortReason(options.signal);
+  const row = await runWithOverloadRetry(
+    () => {
+      const stmt = db.prepare(sql);
+      return (binds.length > 0 ? stmt.bind(...binds) : stmt).first<T>();
+    },
+    options?.maxRetries ?? 3,
+    options?.signal,
+    options?.retry,
+  );
+  if (options?.signal?.aborted) throw d1AbortReason(options.signal);
+  return row ?? null;
+}
+
+/**
+ * Read-only multi-row D1 query with overload retry and abort fencing.
+ * Writes stay explicitly fenced via CAS or `executeAtomicBatch` (ADR-6/50).
+ */
+export async function d1All<T>(
+  db: D1Database,
+  sql: string,
+  binds: readonly unknown[] = [],
+  options?: D1ReadOptions,
+): Promise<T[]> {
+  if (options?.signal?.aborted) throw d1AbortReason(options.signal);
+  const result = await runWithOverloadRetry(
+    () => {
+      const stmt = db.prepare(sql);
+      return (binds.length > 0 ? stmt.bind(...binds) : stmt).all<T>();
+    },
+    options?.maxRetries ?? 3,
+    options?.signal,
+    options?.retry,
+  );
+  if (options?.signal?.aborted) throw d1AbortReason(options.signal);
+  return result.results ?? [];
+}
+
 export async function runWithOverloadRetry<T>(
   fn: () => Promise<T>,
   maxRetries = 3,

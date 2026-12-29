@@ -34,6 +34,7 @@ import { loadCronHealth } from "./status/cron-health";
 import { buildStatusSummary, emptyStatusSummary } from "./status/summary";
 import { loadBudgetOnlySurfaceStatuses } from "./budget-surface-telemetry";
 import { type CacheFreshnessDiagnostic } from "./status/cache-freshness";
+import { createLazyStablecoinsCacheLoader, type StablecoinsCacheLoadResult } from "./stablecoins-cache";
 import type { SchedulerLiveness } from "@shared/types/status/public-health";
 
 export interface RawStatusComputation {
@@ -135,6 +136,10 @@ export async function computeRawStatus(
   schedulerLiveness?: SchedulerLiveness,
   /** The caller's own assessment for this clock, so one run reads public health once. */
   assessedPublicHealth?: PublicHealthAssessment,
+  options?: {
+    /** Assessment-local shared lenient stablecoins cache loader. */
+    loadStablecoinsCache?: () => Promise<StablecoinsCacheLoadResult>;
+  },
 ) {
   const publicHealth = assessedPublicHealth
     ?? await assessPublicHealth(db, now, { logPrefix: "status", schedulerLiveness });
@@ -146,6 +151,7 @@ export async function computeRawStatus(
   // budget applies to fetch phases, not these D1 reads; none is scheduled via
   // waitUntil.
   const readNow = Math.floor(Date.now() / 1000);
+  const loadCachedStablecoins = options?.loadStablecoinsCache ?? createLazyStablecoinsCacheLoader(db);
   const [cronHealth, budgetOnlySurfaceResult, dataQuality, supplyIntegrity, supplements, transitionsLast24h] = await Promise.all([
     loadCronHealth(db, now, { readNow }),
     loadBudgetOnlySurfaceStatuses(db, now, readNow),
@@ -153,8 +159,9 @@ export async function computeRawStatus(
       blacklistMetrics: publicHealth.blacklistMetrics,
       stablecoinPublication: publicHealth.stablecoinPublication,
       activePriceCoverage: publicHealth.activePriceCoverage,
+      loadStablecoinsCache: loadCachedStablecoins,
     }),
-    loadSupplyIntegrityReport(db, now).catch(() => null),
+    loadSupplyIntegrityReport(db, now, { loadStablecoinsCache: loadCachedStablecoins }).catch(() => null),
     loadSupplementalStatusSections(db, now),
     countRecentStatusTransitions(db, now),
   ]);

@@ -1,6 +1,7 @@
 import { OPS_UI_ORIGIN } from "@shared/lib/runtime-origins";
 import { TELEGRAM_MESSAGE_CHUNK_LIMIT } from "@shared/lib/telegram-delivery-policy";
 import { z } from "zod";
+import type { OverloadRetryOptions } from "../lib/d1-overload-retry";
 import { getCache, setCache } from "../lib/db-cache";
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import {
@@ -8,7 +9,7 @@ import {
   escapeOperatorAlertHtml as escapeHtml,
   type OperatorTelegramCreds as TelegramCreds,
 } from "./cron-sentinel-rules";
-import type { OperatorWatchSection } from "./operator-watch-types";
+import type { OperatorWatchCondition, OperatorWatchSection } from "./operator-watch-types";
 
 /**
  * Single authority for operator Telegram alerting policy (ADR-32 / R5):
@@ -91,34 +92,6 @@ function isOperatorDigestDue(nowSec: number, lastSentDay: string | null): boolea
     && lastSentDay !== clock.date;
 }
 
-/** Single mapping from freshness-watchdog (section, id) to operator alert tier. */
-export function classifyFreshnessConditionTier(
-  section: OperatorWatchSection,
-  id: string,
-): OperatorAlertTier {
-  switch (section) {
-    case "producer":
-    case "dependency":
-    case "probe":
-    case "daily-lane":
-    case "canary":
-      return "P1";
-    case "supply":
-      return id === "availability" || id === "snapshot-overdue" || id === "charts-history" ? "P1" : "P2";
-    case "fx-rates":
-      return id.startsWith("fx-regime-shift-confirmed") ? "P2" : "P1";
-    case "producer-quality":
-      return id === "yield-supplemental-family-degraded" ? "P3" : "P2";
-    case "safety-publication":
-    case "detail-write":
-    case "blacklist-config":
-    case "mint-burn-config":
-    case "api-key-expiry":
-    case "psi-daily-coverage":
-      return "P2";
-  }
-}
-
 export interface OperatorSectionGuidance {
   area: string;
   title: string;
@@ -127,55 +100,32 @@ export interface OperatorSectionGuidance {
   adminUrl: string;
 }
 
-export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSectionGuidance> = {
+export interface OperatorWatchDescriptor extends OperatorSectionGuidance {
+  raisedTitle: string;
+  recoveredTitle: string;
+  /** Producer keys are bare job names; every other section prefixes `<section>:`. */
+  keyStyle: "bare" | "prefixed";
+  classifyTier: (id: string) => OperatorAlertTier;
+  /** True for generation-keyed entry-only events whose disappearance is not recovery. */
+  isEntryOnlyId?: (id: string) => boolean;
+}
+
+/**
+ * Single typed descriptor table for every freshness-watchdog watch section:
+ * alert tiering, card guidance, raised/recovered section headings, key style,
+ * and entry-only event semantics. Key order defines rendered alert card order.
+ */
+export const OPERATOR_WATCHES: Record<OperatorWatchSection, OperatorWatchDescriptor> = {
   producer: {
     area: "Pipeline",
     title: "Stale data producers",
     publicImpact: "Public pages or API caches are behind schedule.",
     owner: "Engineering / coding agent (check failing cron runs).",
     adminUrl: OPERATOR_ADMIN_URLS.crons,
-  },
-  dependency: {
-    area: "Pipeline",
-    title: "Downstream feed still stale",
-    publicImpact: "Dependent signal (e.g. DEWS) has not caught up after upstream recovered.",
-    owner: "Engineering / coding agent (inspect cron dependency chain).",
-    adminUrl: OPERATOR_ADMIN_URLS.crons,
-  },
-  probe: {
-    area: "API Outage",
-    title: "Public API endpoints failing",
-    publicImpact: "Users or integrators may see failing API responses.",
-    owner: "Engineering / coding agent (inspect failing probe paths now).",
-    adminUrl: OPERATOR_ADMIN_URLS.triage,
-  },
-  "daily-lane": {
-    area: "Pricing",
-    title: "Daily pricing lane missed slot",
-    publicImpact: "Daily benchmark or FX reference did not publish on schedule.",
-    owner: "Engineering / coding agent (check daily pricing cron).",
-    adminUrl: OPERATOR_ADMIN_URLS.crons,
-  },
-  canary: {
-    area: "Integrity",
-    title: "Data integrity canary failed",
-    publicImpact: "Core published data failed an invariant check.",
-    owner: "Engineering / coding agent (inspect canary failure details).",
-    adminUrl: OPERATOR_ADMIN_URLS.triage,
-  },
-  "fx-rates": {
-    area: "FX Rates",
-    title: "FX reference feed degraded",
-    publicImpact: "Non-USD peg prices may be stale or running on cached fallback.",
-    owner: "Engineering / coding agent (check FX provider quota or fallback).",
-    adminUrl: OPERATOR_ADMIN_URLS.pipeline,
-  },
-  "safety-publication": {
-    area: "Safety Scores",
-    title: "Safety Score publication held",
-    publicImpact: "Public scores stay live on last accepted run; subscriber grade alerts pause.",
-    owner: "Engineering / coding agent (inspect V9 hold reason codes).",
-    adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+    raisedTitle: "Stale producers",
+    recoveredTitle: "Recovered producers",
+    keyStyle: "bare",
+    classifyTier: () => "P1",
   },
   "detail-write": {
     area: "Cache",
@@ -183,6 +133,32 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "Affected coin detail page may serve an older cached snapshot.",
     owner: "Engineering / coding agent (check detail cache write reason).",
     adminUrl: OPERATOR_ADMIN_URLS.crons,
+    raisedTitle: "Detail cache write failures",
+    recoveredTitle: "Detail cache writes recovered",
+    keyStyle: "prefixed",
+    classifyTier: () => "P2",
+  },
+  dependency: {
+    area: "Pipeline",
+    title: "Downstream feed still stale",
+    publicImpact: "Dependent signal (e.g. DEWS) has not caught up after upstream recovered.",
+    owner: "Engineering / coding agent (inspect cron dependency chain).",
+    adminUrl: OPERATOR_ADMIN_URLS.crons,
+    raisedTitle: "Dependency still stale after root recovery",
+    recoveredTitle: "Dependency caught up",
+    keyStyle: "prefixed",
+    classifyTier: () => "P1",
+  },
+  "safety-publication": {
+    area: "Safety Scores",
+    title: "Safety Score publication held",
+    publicImpact: "Public scores stay live on last accepted run; subscriber grade alerts pause.",
+    owner: "Engineering / coding agent (inspect V9 hold reason codes).",
+    adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+    raisedTitle: "Safety Score publication held",
+    recoveredTitle: "Safety Score publication released",
+    keyStyle: "prefixed",
+    classifyTier: () => "P2",
   },
   supply: {
     area: "Supply",
@@ -190,6 +166,56 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "Published supply is held/carried or drifted on named coins; check breadth.",
     owner: "Coding agent to verify feed; Operator call if coin needs waiver/delist.",
     adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+    raisedTitle: "Supply integrity findings",
+    recoveredTitle: "Supply integrity recovered",
+    keyStyle: "prefixed",
+    classifyTier: (id) => (id === "availability" || id === "snapshot-overdue" || id === "charts-history" ? "P1" : "P2"),
+  },
+  canary: {
+    area: "Integrity",
+    title: "Data integrity canary failed",
+    publicImpact: "Core published data failed an invariant check.",
+    owner: "Engineering / coding agent (inspect canary failure details).",
+    adminUrl: OPERATOR_ADMIN_URLS.triage,
+    raisedTitle: "Canary findings raised",
+    recoveredTitle: "Canary findings recovered",
+    keyStyle: "prefixed",
+    classifyTier: () => "P1",
+  },
+  probe: {
+    area: "API Outage",
+    title: "Public API endpoints failing",
+    publicImpact: "Users or integrators may see failing API responses.",
+    owner: "Engineering / coding agent (inspect failing probe paths now).",
+    adminUrl: OPERATOR_ADMIN_URLS.triage,
+    raisedTitle: "Probe paths persistently failing",
+    recoveredTitle: "Probe paths recovered",
+    keyStyle: "prefixed",
+    classifyTier: () => "P1",
+  },
+  "fx-rates": {
+    area: "FX Rates",
+    title: "FX reference feed degraded",
+    publicImpact: "Non-USD peg prices may be stale or running on cached fallback.",
+    owner: "Engineering / coding agent (check FX provider quota or fallback).",
+    adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+    raisedTitle: "FX rate publication degraded",
+    recoveredTitle: "FX rate publication recovered",
+    keyStyle: "prefixed",
+    classifyTier: (id) => (id.startsWith("fx-regime-shift-confirmed") ? "P2" : "P1"),
+    isEntryOnlyId: (id) =>
+      id.startsWith("fx-regime-shift-confirmed:") || id.startsWith("fx-reference-regression:"),
+  },
+  "daily-lane": {
+    area: "Pricing",
+    title: "Daily pricing lane missed slot",
+    publicImpact: "Daily benchmark or FX reference did not publish on schedule.",
+    owner: "Engineering / coding agent (check daily pricing cron).",
+    adminUrl: OPERATOR_ADMIN_URLS.crons,
+    raisedTitle: "Daily pricing lanes incomplete",
+    recoveredTitle: "Daily pricing lanes complete",
+    keyStyle: "prefixed",
+    classifyTier: () => "P1",
   },
   "producer-quality": {
     area: "Feed Quality",
@@ -197,6 +223,10 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "Partial coverage drop on yield or measured execution; core site stays live.",
     owner: "Engineering / coding agent (inspect upstream adapter coverage).",
     adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+    raisedTitle: "Producer quality regressions",
+    recoveredTitle: "Producer quality recovered",
+    keyStyle: "prefixed",
+    classifyTier: (id) => (id === "yield-supplemental-family-degraded" ? "P3" : "P2"),
   },
   "psi-daily-coverage": {
     area: "PSI",
@@ -204,6 +234,10 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "Yesterday's daily Stability Index had fewer samples than expected.",
     owner: "Engineering / coding agent (check stability-index cron gaps).",
     adminUrl: OPERATOR_ADMIN_URLS.crons,
+    raisedTitle: "Daily PSI sample coverage low",
+    recoveredTitle: "Daily PSI sample coverage restored",
+    keyStyle: "prefixed",
+    classifyTier: () => "P2",
   },
   "blacklist-config": {
     area: "Blacklist",
@@ -211,6 +245,10 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "Freeze/blacklist events for named chain/token are behind safe head.",
     owner: "Engineering / coding agent (check chain RPC / sync-blacklist).",
     adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+    raisedTitle: "Stale blacklist configs",
+    recoveredTitle: "Blacklist configs recovered",
+    keyStyle: "prefixed",
+    classifyTier: () => "P2",
   },
   "mint-burn-config": {
     area: "Mint/Burn",
@@ -218,6 +256,10 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "Extended-lane mint/burn flows for named token are not advancing.",
     owner: "Engineering / coding agent (check sync-mint-burn-extended cursor).",
     adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+    raisedTitle: "Stuck mint/burn configs",
+    recoveredTitle: "Mint/burn configs recovered",
+    keyStyle: "prefixed",
+    classifyTier: () => "P2",
   },
   "api-key-expiry": {
     area: "API keys",
@@ -225,8 +267,54 @@ export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSec
     publicImpact: "The holder loses API access on the expiry date.",
     owner: "Operator: agree with the holder on renewal or wind-down, then extend the key or let it lapse.",
     adminUrl: OPERATOR_ADMIN_URLS.apiKeys,
+    raisedTitle: "Partner API keys expiring within 14 days",
+    recoveredTitle: "Partner API keys extended, revoked or expired",
+    keyStyle: "prefixed",
+    classifyTier: () => "P2",
   },
 };
+
+export const OPERATOR_WATCH_SECTIONS = Object.keys(OPERATOR_WATCHES) as readonly OperatorWatchSection[];
+
+/** Single mapping from freshness-watchdog (section, id) to operator alert tier. */
+export function classifyFreshnessConditionTier(
+  section: OperatorWatchSection,
+  id: string,
+): OperatorAlertTier {
+  return OPERATOR_WATCHES[section].classifyTier(id);
+}
+
+export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSectionGuidance> = Object.fromEntries(
+  OPERATOR_WATCH_SECTIONS.map((section) => {
+    const { area, title, publicImpact, owner, adminUrl } = OPERATOR_WATCHES[section];
+    return [section, { area, title, publicImpact, owner, adminUrl }];
+  }),
+) as Record<OperatorWatchSection, OperatorSectionGuidance>;
+
+export function operatorWatchConditionKey(condition: Pick<OperatorWatchCondition, "section" | "id">): string {
+  return OPERATOR_WATCHES[condition.section].keyStyle === "bare"
+    ? condition.id
+    : `${condition.section}:${condition.id}`;
+}
+
+export function operatorWatchSectionOfKey(key: string): OperatorWatchSection {
+  const colonIdx = key.indexOf(":");
+  if (colonIdx <= 0) return "producer";
+  const prefix = key.slice(0, colonIdx);
+  if (Object.prototype.hasOwnProperty.call(OPERATOR_WATCHES, prefix)) {
+    const candidate = prefix as OperatorWatchSection;
+    if (OPERATOR_WATCHES[candidate].keyStyle === "prefixed") return candidate;
+  }
+  return "producer";
+}
+
+export function operatorWatchIdOfKey(key: string, section: OperatorWatchSection): string {
+  return OPERATOR_WATCHES[section].keyStyle === "bare" ? key : key.slice(section.length + 1);
+}
+
+export function isEntryOnlyWatchCondition(section: OperatorWatchSection, id: string): boolean {
+  return OPERATOR_WATCHES[section].isEntryOnlyId?.(id) === true;
+}
 
 export function formatCompactAge(ageSec: number | null | undefined): string {
   if (ageSec == null || !Number.isFinite(ageSec) || ageSec < 0) return "unknown";
@@ -367,7 +455,7 @@ async function writeQueue(
   await setCache(db, key, JSON.stringify({ version: 1, items: bounded }), signal, { waitOutResourceWindow: true });
 }
 
-export async function enqueueOperatorQueueItem(
+async function enqueueOperatorQueueItem(
   db: D1Database,
   queueKey: typeof OPERATOR_P2_QUEUE_KEY | typeof OPERATOR_DIGEST_QUEUE_KEY,
   item: OperatorQueuedItem,
@@ -605,4 +693,266 @@ export async function flushOperatorDailyDigest(params: {
     ...(retryDay ? [setCache(params.db, OPERATOR_DIGEST_RETRY_KEY, "", params.signal, { waitOutResourceWindow: true })] : []),
   ]);
   return { sent: true, skippedEmpty: false, itemCount: totalCount, deliveryFailed: false, pending: false, credentialsMissing: false, queueInvalid: false };
+}
+
+export interface WatchdogStateCodec<T> {
+  key: string;
+  parse: (raw: string | null | undefined) => T;
+  serialize?: (state: T) => string;
+  retry?: OverloadRetryOptions;
+  signal?: AbortSignal;
+}
+
+export interface WatchdogStateHandle<T> {
+  readonly state: T;
+  readonly raw: string | null;
+  readonly updatedAt: number | null;
+  write: (next: T) => Promise<boolean>;
+}
+
+/**
+ * Shared D1 cache-state reader/writer for operator watchdogs. Preserves exact
+ * cache keys and skips no-op writes when the serialized payload is unchanged.
+ */
+export async function readWriteWatchdogState<T>(
+  db: D1Database,
+  codec: WatchdogStateCodec<T>,
+): Promise<WatchdogStateHandle<T>> {
+  const row = await getCache(db, codec.key, codec.signal, undefined, codec.retry);
+  const raw = row?.value ?? null;
+  const state = codec.parse(raw);
+  let lastSavedRaw = raw;
+  const serialize = codec.serialize ?? ((value: T) => JSON.stringify(value));
+  return {
+    state,
+    raw,
+    updatedAt: row?.updatedAt ?? null,
+    async write(next: T): Promise<boolean> {
+      const serialized = serialize(next);
+      if (serialized === lastSavedRaw) return false;
+      await setCache(db, codec.key, serialized, codec.signal, codec.retry);
+      lastSavedRaw = serialized;
+      return true;
+    },
+  };
+}
+
+export interface OperatorAlertPlanItem {
+  tier: OperatorAlertTier;
+  /** Pre-rendered card or lazy renderer for immediate P1/P2 Telegram delivery. */
+  renderCard?: () => string;
+  /** Queued item for P3 daily digest batching or P2 quiet-hours deferral. */
+  queueItem?: OperatorQueuedItem;
+  /** Optional cooldown clock for immediate delivery (P1 or daytime P2). */
+  cooldown?: {
+    lastSentAtSec: number | null;
+    cooldownSec: number;
+    /** Optional D1 cache key to update with `String(nowSec)` after successful send. */
+    cacheKey?: string;
+    retry?: OverloadRetryOptions;
+  };
+  /** Optional silent delivery flag. */
+  disableNotification?: boolean;
+  /** When true, P2 quiet-hours deferral also requires operator credentials. */
+  requireCredsForQueue?: boolean;
+}
+
+export type OperatorAlertPlanOutcome =
+  | { status: "sent" }
+  | { status: "queued-digest"; overflow: boolean }
+  | { status: "deferred-quiet-hours" }
+  | { status: "cooldown" }
+  | { status: "credentials-missing" }
+  | { status: "delivery-failed"; errorClass?: string }
+  | { status: "queue-full" }
+  | { status: "queue-invalid" };
+
+/**
+ * Shared alert router for operator watchdogs: enforces P3 digest queueing,
+ * P2 Europe/Paris quiet-hours deferral, per-tier cooldown clocks, and
+ * Telegram delivery without mutating caller state on failure.
+ */
+export async function dispatchOperatorAlertPlan(params: {
+  db: D1Database;
+  nowSec: number;
+  creds: TelegramCreds | null;
+  item: OperatorAlertPlanItem;
+  signal?: AbortSignal;
+}): Promise<OperatorAlertPlanOutcome> {
+  const { db, nowSec, creds, item, signal } = params;
+  if (item.tier === "P3") {
+    if (!item.queueItem) throw new Error("P3 operator alert plan requires queueItem");
+    const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_DIGEST_QUEUE_KEY, item.queueItem, signal);
+    if (enqueue.enqueued) return { status: "queued-digest", overflow: enqueue.overflow };
+    return { status: "queue-invalid" };
+  }
+
+  if (item.tier === "P2" && isOperatorQuietHours(nowSec)) {
+    if (item.requireCredsForQueue && !creds) return { status: "credentials-missing" };
+    if (!item.queueItem) throw new Error("P2 quiet-hours operator alert plan requires queueItem");
+    const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_P2_QUEUE_KEY, item.queueItem, signal);
+    if (enqueue.enqueued) return { status: "deferred-quiet-hours" };
+    return { status: enqueue.queueInvalid ? "queue-invalid" : "queue-full" };
+  }
+
+  if (item.cooldown) {
+    const lastSentAt = item.cooldown.lastSentAtSec;
+    if (lastSentAt != null && Number.isFinite(lastSentAt) && nowSec - lastSentAt < item.cooldown.cooldownSec) {
+      return { status: "cooldown" };
+    }
+  }
+  if (!creds) return { status: "credentials-missing" };
+  if (!item.renderCard) throw new Error(`${item.tier} operator alert plan requires renderCard`);
+
+  const delivery = await deliverOperatorAlert(
+    creds,
+    item.renderCard(),
+    signal,
+    item.disableNotification ? { disableNotification: true } : undefined,
+  );
+  if (!delivery.ok) {
+    return {
+      status: "delivery-failed",
+      ...(delivery.errorClass ? { errorClass: delivery.errorClass } : {}),
+    };
+  }
+  if (item.cooldown?.cacheKey) {
+    await setCache(db, item.cooldown.cacheKey, String(nowSec), signal, item.cooldown.retry);
+  }
+  return { status: "sent" };
+}
+
+export interface TieredFindingsDeliveryState {
+  p1: string | null;
+  p2: string | null;
+}
+
+export interface DeliverTieredFindingsParams {
+  db: D1Database;
+  stateKey: string;
+  nowSec: number;
+  creds: TelegramCreds | null;
+  signal?: AbortSignal;
+  previous: TieredFindingsDeliveryState;
+  /** Force writing the state key even if no tier changed (e.g. legacy format migration). */
+  forcePersistState?: boolean;
+  p1: {
+    signature: string;
+    hasFindings: boolean;
+    changed: boolean;
+    renderCard: () => string;
+  };
+  p2: {
+    signature: string;
+    hasFindings: boolean;
+    changed: boolean;
+    renderCard: () => string;
+    queueItem: OperatorQueuedItem;
+  };
+}
+
+export interface DeliverTieredFindingsResult {
+  delivered: boolean;
+  p1Delivered: boolean;
+  p2Delivered: boolean;
+  p2DeferredQuietHours: boolean;
+  pending: boolean;
+  reason: string | null;
+  state: TieredFindingsDeliveryState;
+}
+
+/**
+ * Shared P1/P2 findings delivery engine: always commits P1 acknowledgement
+ * before starting P2 queue/delivery work so a thrown P2 error never re-pages P1.
+ */
+export async function deliverTieredFindings(
+  params: DeliverTieredFindingsParams,
+): Promise<DeliverTieredFindingsResult> {
+  const { db, stateKey, nowSec, creds, signal, p1, p2 } = params;
+  const nextDelivered: TieredFindingsDeliveryState = { ...params.previous };
+  let p1Delivered = false;
+  let p2Delivered = false;
+  let p2DeferredQuietHours = false;
+  let p1Pending = false;
+  let p2Pending = false;
+  let deliveryReason: string | null = null;
+  let p2Dirty = params.forcePersistState === true;
+
+  if (p1.changed) {
+    if (!p1.hasFindings) {
+      nextDelivered.p1 = p1.signature;
+      await setCache(db, stateKey, JSON.stringify(nextDelivered), signal);
+    } else {
+      const outcome = await dispatchOperatorAlertPlan({
+        db,
+        nowSec,
+        creds,
+        signal,
+        item: { tier: "P1", renderCard: p1.renderCard },
+      });
+      if (outcome.status === "sent") {
+        p1Delivered = true;
+        nextDelivered.p1 = p1.signature;
+        // Persist P1 acknowledgement before P2 work so a thrown P2 queue/delivery error never re-pages P1.
+        await setCache(db, stateKey, JSON.stringify(nextDelivered), signal);
+      } else {
+        p1Pending = true;
+        deliveryReason = outcome.status === "credentials-missing"
+          ? "operator-alert-credentials-missing"
+          : "operator-alert-delivery-failed";
+      }
+    }
+  }
+
+  if (p2.changed) {
+    if (!p2.hasFindings) {
+      nextDelivered.p2 = p2.signature;
+      p2Dirty = true;
+    } else {
+      const outcome = await dispatchOperatorAlertPlan({
+        db,
+        nowSec,
+        creds,
+        signal,
+        item: {
+          tier: "P2",
+          renderCard: p2.renderCard,
+          queueItem: p2.queueItem,
+          requireCredsForQueue: true,
+        },
+      });
+      if (outcome.status === "sent") {
+        p2Delivered = true;
+        nextDelivered.p2 = p2.signature;
+        p2Dirty = true;
+      } else if (outcome.status === "deferred-quiet-hours") {
+        p2DeferredQuietHours = true;
+        nextDelivered.p2 = p2.signature;
+        p2Dirty = true;
+      } else {
+        p2Pending = true;
+        deliveryReason ??= outcome.status === "credentials-missing"
+          ? "operator-alert-credentials-missing"
+          : outcome.status === "queue-invalid"
+            ? "operator-alert-queue-invalid"
+            : outcome.status === "queue-full"
+              ? "operator-alert-queue-full"
+              : "operator-alert-delivery-failed";
+      }
+    }
+  }
+
+  if (p2Dirty) {
+    await setCache(db, stateKey, JSON.stringify(nextDelivered), signal);
+  }
+
+  return {
+    delivered: p1Delivered || p2Delivered,
+    p1Delivered,
+    p2Delivered,
+    p2DeferredQuietHours,
+    pending: p1Pending || p2Pending,
+    reason: deliveryReason,
+    state: nextDelivered,
+  };
 }

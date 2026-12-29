@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { formatIsoDate } from "@shared/lib/format";
-import { runWithOverloadRetry } from "../lib/d1-overload-retry";
+import { d1First } from "../lib/d1-overload-retry";
 import { throwIfAborted } from "../lib/abort";
 import { getCache, setCache } from "../lib/db-cache";
 import { isSafetyMapManifestDataCurrent, readSafetyMapManifestDate, type SafetyMapManifestDateObservation } from "../lib/digest-safety-map";
@@ -15,12 +15,12 @@ import {
 } from "../lib/digest-sql-filters";
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
-import { deliverOperatorAlert, DIGEST_PUBLICATION_CONDITIONS } from "./cron-sentinel-rules";
+import { DIGEST_PUBLICATION_CONDITIONS } from "./cron-sentinel-rules";
 import {
-  enqueueOperatorQueueItem,
+  dispatchOperatorAlertPlan,
   formatOperatorAlertCard,
   OPERATOR_ADMIN_URLS,
-  OPERATOR_DIGEST_QUEUE_KEY,
+  readWriteWatchdogState,
 } from "./operator-alert-policy";
 import { dailyTwitterMarkerKey, readTwitterLedgerDelivered, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
 import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
@@ -100,21 +100,15 @@ function isWeeklyCondition(condition: DigestPublicationCondition): boolean {
   return condition.startsWith("weekly-");
 }
 
-async function readFirst<T>(
+const WAIT_OUT_WINDOW = { waitOutResourceWindow: true } as const;
+
+function readFirst<T>(
   db: D1Database,
   sql: string,
   binds: readonly unknown[],
   signal?: AbortSignal,
 ): Promise<T | null> {
-  throwIfAborted(signal);
-  const row = await runWithOverloadRetry(
-    () => db.prepare(sql).bind(...binds).first<T>(),
-    3,
-    signal,
-    { waitOutResourceWindow: true },
-  );
-  throwIfAborted(signal);
-  return row ?? null;
+  return d1First<T>(db, sql, binds, { signal, retry: WAIT_OUT_WINDOW });
 }
 
 function conditionLabel(condition: DigestPublicationCondition): string {
@@ -348,9 +342,16 @@ export async function runDigestPublicationWatchdog(
     signal,
   );
 
-  const stateCache = await getCache(db, DIGEST_WATCHDOG_STATE_KEY, signal, undefined, { waitOutResourceWindow: true });
-  const alertCache = await getCache(db, DIGEST_WATCHDOG_ALERT_KEY, signal, undefined, { waitOutResourceWindow: true });
-  const previous = parseState(stateCache?.value);
+  const [stateHandle, alertCache] = await Promise.all([
+    readWriteWatchdogState(db, {
+      key: DIGEST_WATCHDOG_STATE_KEY,
+      parse: parseState,
+      retry: WAIT_OUT_WINDOW,
+      signal,
+    }),
+    getCache(db, DIGEST_WATCHDOG_ALERT_KEY, signal, undefined, WAIT_OUT_WINDOW),
+  ]);
+  const previous = stateHandle.state;
   const sameDay = previous?.date === date;
   const sameWeek = previous?.weekDate === weekDate;
   const alerted = new Set<DigestPublicationCondition>(
@@ -400,16 +401,25 @@ export async function runDigestPublicationWatchdog(
   if (advisoryStaleTransitions.length > 0) {
     // Advisory map-producer-lag routes to P3 Daily Ops Digest (09:00 CET silent);
     // digest publication itself remains unblocked.
-    const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_DIGEST_QUEUE_KEY, {
-      key: `digest-advisory:${date}:map-producer-lag`,
-      source: "digest-publication",
-      area: "Digest",
-      headline: `Safety Score map producer lagging (${date} UTC)`,
-      details: advisoryStaleTransitions.map((observation) => `${observation.detail} (digest publication unblocked)`),
-      adminUrl: OPERATOR_ADMIN_URLS.comms,
-      queuedAtSec: nowSec,
-    }, signal);
-    if (enqueue.enqueued) {
+    const outcome = await dispatchOperatorAlertPlan({
+      db,
+      nowSec,
+      creds: null,
+      signal,
+      item: {
+        tier: "P3",
+        queueItem: {
+          key: `digest-advisory:${date}:map-producer-lag`,
+          source: "digest-publication",
+          area: "Digest",
+          headline: `Safety Score map producer lagging (${date} UTC)`,
+          details: advisoryStaleTransitions.map((observation) => `${observation.detail} (digest publication unblocked)`),
+          adminUrl: OPERATOR_ADMIN_URLS.comms,
+          queuedAtSec: nowSec,
+        },
+      },
+    });
+    if (outcome.status === "queued-digest") {
       transitions.queuedDigest = true;
     } else {
       queueInvalid = true;
@@ -420,36 +430,40 @@ export async function runDigestPublicationWatchdog(
     }
   }
 
-  const commitNextState = JSON.stringify({
+  const nextState: DigestPublicationWatchdogState = {
     date,
     weekDate,
     statuses: nextStatuses,
     alerted: [...alerted],
     recovered: [...recoveredToday],
-  } satisfies DigestPublicationWatchdogState);
+  };
 
   if (hasBlockingTransition) {
-    const lastAlertAt = Number(alertCache?.value);
-    const cooldown = Number.isFinite(lastAlertAt)
-      && nowSec - lastAlertAt < DIGEST_PUBLICATION_ALERT_COOLDOWN_SEC;
-    transitions.cooldown = cooldown;
-    const creds = options.operatorTelegramCreds ?? null;
-    if (!cooldown && creds) {
-      const delivery = await deliverOperatorAlert(
-        creds,
-        buildAlertText(date, blockingStaleTransitions, blockingRecoveredTransitions),
-        signal,
-      );
-      if (delivery.ok) {
-        transitions.sent = true;
-        await setCache(db, DIGEST_WATCHDOG_STATE_KEY, commitNextState, signal, { waitOutResourceWindow: true });
-        await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal, { waitOutResourceWindow: true });
-      } else {
-        alertDeliveryFailed = true;
-      }
+    const lastAlertAt = alertCache ? Number(alertCache.value) : null;
+    const outcome = await dispatchOperatorAlertPlan({
+      db,
+      nowSec,
+      creds: options.operatorTelegramCreds ?? null,
+      signal,
+      item: {
+        tier: "P1",
+        renderCard: () => buildAlertText(date, blockingStaleTransitions, blockingRecoveredTransitions),
+        cooldown: {
+          lastSentAtSec: lastAlertAt,
+          cooldownSec: DIGEST_PUBLICATION_ALERT_COOLDOWN_SEC,
+        },
+      },
+    });
+    transitions.cooldown = outcome.status === "cooldown";
+    if (outcome.status === "sent") {
+      transitions.sent = true;
+      await setCache(db, DIGEST_WATCHDOG_STATE_KEY, JSON.stringify(nextState), signal, WAIT_OUT_WINDOW);
+      await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal, WAIT_OUT_WINDOW);
+    } else if (outcome.status === "delivery-failed") {
+      alertDeliveryFailed = true;
     }
   } else if (!queueInvalid) {
-    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, commitNextState, signal, { waitOutResourceWindow: true });
+    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, JSON.stringify(nextState), signal, WAIT_OUT_WINDOW);
   }
 
   const pendingTransition = (hasBlockingTransition && !transitions.sent) || queueInvalid;

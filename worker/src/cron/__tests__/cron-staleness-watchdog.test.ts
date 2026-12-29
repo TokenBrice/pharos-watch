@@ -155,6 +155,14 @@ function fakeDb(
             results: blacklistSyncState ?? defaultBlacklistSyncState(Math.floor(Date.now() / 1000)),
           };
         }
+        if (sql.startsWith("SELECT key, value, updated_at FROM cache WHERE key IN")) {
+          return {
+            results: (args as string[]).flatMap((key) => {
+              const row = cacheRows.get(key);
+              return row ? [{ key, value: row.value, updated_at: row.updated_at }] : [];
+            }),
+          };
+        }
         if (sql.startsWith("SELECT key, updated_at FROM cache WHERE key IN")) {
           return { results: [] };
         }
@@ -343,6 +351,13 @@ describe("cron staleness watchdog", () => {
     expect(String(sendToChatMock.mock.calls)).toContain("expiring within 14 days: key 145 (no plan, ");
     expect(sendToChatMock.mock.calls.map((c) => String(c[1] ?? "")).join("\n")).toContain("Stuck mint/burn configs");
     expect(meta(raised).alertTransitions.stale).toContain(`mint-burn-config:${configKey}`);
+    expect(meta(raised).firedRuleIds).toContain("api-key-expiry");
+    expect(meta(raised).quality.reasons).toContain("api-key-expiry");
+    expect(meta(raised).apiKeyExpiryWatch).toMatchObject({
+      readFailed: false,
+      conditions: [expect.objectContaining({ section: "api-key-expiry", id: "145", active: true })],
+    });
+    expect(raised.itemCount).toBeGreaterThanOrEqual(2);
     const before = sendToChatMock.mock.calls.length;
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z"));
     sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?").run(attemptState(0), epochNow() - 60, stateKey);

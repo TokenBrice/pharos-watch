@@ -25,6 +25,7 @@ import { assessPublicHealth, buildPublicHealthResponse } from "../lib/public-hea
 import { reconcilePublicStatusState } from "../lib/status/public-status-state";
 import { writeStatusRawSnapshot } from "../lib/status/raw-snapshot";
 import { loadStatusSupplements } from "../lib/status/supplements";
+import { createLazyStablecoinsCacheLoader } from "../lib/stablecoins-cache";
 import { route } from "../router";
 import {
   buildDiscrepancy,
@@ -882,7 +883,10 @@ export async function runStatusSelfCheck(db: D1Database, options: StatusSelfChec
   // second one used to race the supplement reads, and its database check
   // failed where the first had passed seconds earlier (2026-11-03..11).
   const publicHealthAssessment = await assessPublicHealth(db, assessedAt, { logPrefix: "status-self-check" });
-  const raw = await computeRawStatus(db, assessedAt, undefined, publicHealthAssessment);
+  const loadCachedStablecoins = createLazyStablecoinsCacheLoader(db);
+  const raw = await computeRawStatus(db, assessedAt, undefined, publicHealthAssessment, {
+    loadStablecoinsCache: loadCachedStablecoins,
+  });
   let statusStateReadFailed = false;
   // A proven failed read holds the operator state (ADR-42); a failed database check freezes it.
   const operatorHeld = raw.dbHealthy === false ? "frozen" as const : (raw.confirmedReadFailures?.length ?? 0) > 0;
@@ -908,6 +912,7 @@ export async function runStatusSelfCheck(db: D1Database, options: StatusSelfChec
     options.coingeckoApiKey,
     cloudflareD1StatusBindings,
     options.workerCanaryMode ?? "off",
+    { loadStablecoinsCache: loadCachedStablecoins },
   );
   await options.reportProgress?.({ stage: "snapshot-publication" });
   // A failed database check read nothing, so it is an unreadable evaluation,
