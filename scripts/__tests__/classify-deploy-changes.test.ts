@@ -1,8 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
+import { withTempRepo } from "./helpers/test-state";
 
 import {
   activatedWorkerBase,
@@ -24,7 +26,12 @@ import {
 } from "../ci/classify-deploy-changes.ts";
 import { DEPLOY_IMPACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { splitNullDelimited } from "../lib/changed-files.mts";
-import { hasLaneInputImpact, hasPagesArtifactImpact } from "../lib/lane-input-closure.mts";
+import {
+  hasLaneInputImpact,
+  hasPagesArtifactImpact,
+  parseGitCatFileBatchOutput,
+  preloadJsonDiffEvidence,
+} from "../lib/lane-input-closure.mts";
 import { collectModuleSpecifiers } from "../lib/pr-import-graph.mts";
 
 describe("contracts workspace deployment selection", () => {
@@ -556,9 +563,125 @@ describe("hasDeployImpact", () => {
     }
   });
   it("derives deploy support impact from the structured automation registry", () => {
-    for (const file of [...DEPLOY_IMPACT_REGISTRY.fullDeployInfra.exactPaths, ...DEPLOY_IMPACT_REGISTRY.fullDeployGuardrails.exactPaths]) {
+    for (const file of DEPLOY_IMPACT_REGISTRY.fullDeployInfra.exactPaths) {
       expect([hasDeployImpact([file]), hasPagesDeployImpact([file]), hasWorkerDeployImpact([file])], file).toEqual([true, true, true]);
     }
+  });
+
+  it("triggers Pages deploy, publish, and artifact impact for all 21 openapi-field-dictionary files", () => {
+    const dictRoot = resolve(import.meta.dirname, "../lib/openapi-field-dictionary");
+    const collect = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory()
+          ? collect(join(dir, entry.name))
+          : [relative(resolve(import.meta.dirname, "../.."), join(dir, entry.name)).replaceAll("\\", "/")],
+      );
+    const dictionaryFiles = collect(dictRoot).sort();
+    expect(dictionaryFiles).toHaveLength(21);
+    for (const file of dictionaryFiles) {
+      expect(hasPagesDeployImpact([file]), file).toBe(true);
+      expect(hasPagesPublishImpact([file]), file).toBe(true);
+      expect(hasPagesArtifactImpact([file]), file).toBe(true);
+    }
+  });
+});
+
+describe("git cat-file --batch JSON evidence map", () => {
+  const baseSha = "a".repeat(40);
+  const headSha = "b".repeat(40);
+  const blobEntry = (body: string, oid = "1".repeat(40)) => {
+    const buf = Buffer.from(body, "utf8");
+    return Buffer.concat([Buffer.from(`${oid} blob ${buf.length}\n`, "utf8"), buf, Buffer.from("\n", "utf8")]);
+  };
+
+  it("parses multi-byte UTF-8 blobs and fails closed on missing, non-blob, or truncated output", () => {
+    const utf8Body = JSON.stringify({ id: "eurc", oneLiner: "Euro — €1.00 🚀" });
+    const batch = Buffer.concat([
+      blobEntry(utf8Body),
+      Buffer.from(`${baseSha}:missing.json missing\n`, "utf8"),
+      Buffer.concat([Buffer.from(`${"2".repeat(40)} tree 4\n`, "utf8"), Buffer.from("abcd\n", "utf8")]),
+    ]);
+    expect(parseGitCatFileBatchOutput(batch, 3)).toEqual([utf8Body, null, null]);
+    expect(parseGitCatFileBatchOutput(batch.subarray(0, batch.length - 2), 3)).toBeNull();
+    expect(parseGitCatFileBatchOutput(batch, 2)).toBeNull();
+    expect(parseGitCatFileBatchOutput(Buffer.from("corrupt header\n", "utf8"), 1)).toBeNull();
+  });
+
+  it("batches multiple coin and compliance JSON diffs into a single git cat-file --batch call", () => {
+    const coinA = "shared/data/stablecoins/coins/usdc-circle.json";
+    const coinB = "shared/data/stablecoins/coins/usdt-tether.json";
+    const complianceA = "shared/data/stablecoins/domains/compliance/usdc-circle.json";
+    const blobs = new Map<string, string>([
+      [`${baseSha}:${coinA}`, JSON.stringify({ id: "usdc-circle", priceBasis: "old — €" })],
+      [`${headSha}:${coinA}`, JSON.stringify({ id: "usdc-circle", priceBasis: "new — €" })],
+      [`${baseSha}:${coinB}`, JSON.stringify({ id: "usdt-tether", windDownSourceUrl: "https://a.example" })],
+      [`${headSha}:${coinB}`, JSON.stringify({ id: "usdt-tether", windDownSourceUrl: "https://b.example" })],
+      [`${baseSha}:${complianceA}`, JSON.stringify({ mica: { status: "old" }, genius: { status: "same" } })],
+      [`${headSha}:${complianceA}`, JSON.stringify({ mica: { status: "new" }, genius: { status: "same" } })],
+    ]);
+    const batchImpl = (input: string) => {
+      const specs = input.trim().split("\n");
+      return Buffer.concat(specs.map((spec) =>
+        blobs.has(spec) ? blobEntry(blobs.get(spec)!) : Buffer.from(`${spec} missing\n`, "utf8"),
+      ));
+    };
+    const execBatch = vi.fn(batchImpl);
+    const result = classifyChangedFiles([coinA, coinB, complianceA], {
+      coinJsonDiff: { baseSha, headSha, execBatch },
+    });
+    expect(execBatch).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      v9ResourceRequired: false,
+      v9ContagionRequired: false,
+      pagesArtifactRequired: true,
+      domainTier: "none",
+    });
+
+    const coinsOnlyBatch = vi.fn(batchImpl);
+    expect(classifyChangedFiles([coinA, coinB], {
+      coinJsonDiff: { baseSha, headSha, execBatch: coinsOnlyBatch },
+    })).toMatchObject({
+      v9ResourceRequired: false,
+      v9ContagionRequired: false,
+      pagesArtifactRequired: false,
+      domainTier: "none",
+    });
+    expect(coinsOnlyBatch).toHaveBeenCalledTimes(1);
+
+    // Thrown batch spawn or missing blob fails closed without crashing.
+    const throwingBatch = vi.fn(() => { throw new Error("cat-file failed"); });
+    expect(preloadJsonDiffEvidence([coinA], { baseSha, headSha, execBatch: throwingBatch }).get(coinA)).toBeNull();
+    expect(classifyChangedFiles([coinA], { coinJsonDiff: { baseSha, headSha, execBatch: throwingBatch } })).toMatchObject({
+      v9ResourceRequired: true,
+      pagesArtifactRequired: true,
+    });
+  });
+
+  it("reads real git commits via git cat-file --batch in a temp repo", () => {
+    withTempRepo("cat-file-batch", {}, (cwd) => {
+      const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" }).trim();
+      git("init", "-q", "-b", "main");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.test");
+      const rel = "shared/data/stablecoins/coins/usdc-circle.json";
+      mkdirSync(join(cwd, dirname(rel)), { recursive: true });
+      writeFileSync(join(cwd, rel), JSON.stringify({ id: "usdc-circle", status: "active", priceBasis: "v1 — €" }));
+      git("add", ".");
+      git("commit", "-qm", "base");
+      const base = git("rev-parse", "HEAD");
+      writeFileSync(join(cwd, rel), JSON.stringify({ id: "usdc-circle", status: "active", priceBasis: "v2 — €" }));
+      git("add", ".");
+      git("commit", "-qm", "head");
+      const head = git("rev-parse", "HEAD");
+      const output = execFileSync("git", ["cat-file", "--batch"], {
+        cwd,
+        input: `${base}:${rel}\n${head}:${rel}\n`,
+      });
+      const parsed = parseGitCatFileBatchOutput(output, 2);
+      expect(parsed).toHaveLength(2);
+      expect(JSON.parse(parsed![0]!).priceBasis).toBe("v1 — €");
+      expect(JSON.parse(parsed![1]!).priceBasis).toBe("v2 — €");
+    });
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  deepJsonEqual,
   hasCriticalCssPipelineImpact,
   hasDeployImpact,
   hasOgRenderImpact,
@@ -10,8 +11,10 @@ import {
   hasWorkerReleaseImpact,
   isRootPackageJsonScriptsOnlyDiff,
   isRootPackageJsonScriptsOnlyInGitRange,
+  SAFE_GIT_REF_RE,
+  ZERO_SHA_RE,
 } from "../lib/deploy-impact.mts";
-import { DEPLOY_IMPACT_REGISTRY } from "../lib/automation-registry.mjs";
+import { DEPLOY_IMPACT_REGISTRY, OG_RENDER_EXACT_PATHS } from "../lib/automation-registry.mjs";
 
 const baseManifest = {
   name: "pharos-watch",
@@ -176,5 +179,22 @@ describe("structural root package.json deploy skip", () => {
       headSha,
       execFile: () => { throw new Error("git failed"); },
     })).toBe(false);
+  });
+
+  it("deduplicates registry exclusions, legacy arrays, OG render paths, and ref/JSON helpers", () => {
+    expect(DEPLOY_IMPACT_REGISTRY.pages.globPatterns).toContain("scripts/lib/openapi-field-dictionary/**");
+    expect(hasPagesPublishImpact(["scripts/lib/openapi-field-dictionary/schemas/01-stablecoins.ts"])).toBe(true);
+    expect(hasPagesPublishImpact(["scripts/lib/openapi-field-dictionary/types.ts"])).toBe(true);
+    expect(DEPLOY_IMPACT_REGISTRY.worker.sharedExcludedPaths).toBe(DEPLOY_IMPACT_REGISTRY.workerRelease.sharedExcludedPaths);
+    expect(DEPLOY_IMPACT_REGISTRY.worker.sharedExcludedPrefixes).toBe(DEPLOY_IMPACT_REGISTRY.workerRelease.sharedExcludedPrefixes);
+    expect("fullDeployGuardrails" in DEPLOY_IMPACT_REGISTRY).toBe(false);
+    expect("workflowOnlyExactPaths" in DEPLOY_IMPACT_REGISTRY.pages).toBe(false);
+    expect("prefixes" in DEPLOY_IMPACT_REGISTRY.fullDeployInfra).toBe(false);
+    expect(OG_RENDER_EXACT_PATHS).toContain("scripts/lib/social-card-render.ts");
+    expect(ZERO_SHA_RE.test("0".repeat(40))).toBe(true);
+    expect(SAFE_GIT_REF_RE.test("HEAD~1")).toBe(true);
+    expect(SAFE_GIT_REF_RE.test("--flag")).toBe(false);
+    expect(deepJsonEqual({ a: [1, 2], b: { c: true } }, { b: { c: true }, a: [1, 2] })).toBe(true);
+    expect(deepJsonEqual({ a: 1, b: 2 }, { b: 2, a: 1 }, true)).toBe(false);
   });
 });

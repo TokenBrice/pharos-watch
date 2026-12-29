@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
 import { selectCheckableArtifactIds } from "./automation-registry.mjs";
+import { isMalformedRepoPath, normalizeRepoPath } from "./deploy-impact.mts";
 
 const require = createRequire(import.meta.url);
 
@@ -86,6 +87,80 @@ export const PR_PREPARE_COMMANDS = [
   { id: "new-asset-evidence-packet", program: "npm", args: ["run", "check:new-asset-evidence-packet", "--"] },
   { id: "safety-score-v9-evaluation-build", program: "npm", args: ["run", "check:generated-artifacts", "--", "--only=safety-score-v9-evaluation-build"] },
 ] as const satisfies readonly PrLaneCommandDefinition[];
+
+const INCIDENT_REVIEW_KEYS_EXACT_PATHS = new Set([
+  ".github/workflows/pull-request-checks.yml",
+  "scripts/build-data/build-safety-score-v9-sharded-registries.ts",
+  "scripts/ci/check-incident-review-keys.ts",
+  "scripts/lib/pr-lanes.mts",
+  "shared/data/safety-score-v9/incident-reviews-v1.json",
+  "shared/types/deployment-id.ts",
+  "shared/types/safety-schema-primitives.ts",
+  "worker/scripts/lib/bridge-control-keys.mjs",
+]);
+
+const INCIDENT_REVIEW_KEYS_PREFIXES = [
+  "shared/data/safety-score-v9/incident-reviews/",
+  "shared/data/stablecoins/coins/",
+  "shared/data/stablecoins/domains/mint-authority/",
+  "shared/data/stablecoins/domains/risk-review/",
+  "shared/lib/safety-score-v9/",
+  "shared/types/safety-score-v9",
+] as const;
+
+const NEW_ASSET_EVIDENCE_PACKET_EXACT_PATHS = new Set([
+  ".github/workflows/pull-request-checks.yml",
+  "scripts/ci/check-new-asset-evidence-packet.ts",
+  "scripts/lib/pr-lanes.mts",
+  "shared/lib/safety-score-v9-capacity-limits.ts",
+  "worker/scripts/build-safety-score-v9-admission-receipt.ts",
+]);
+
+const NEW_ASSET_EVIDENCE_PACKET_PREFIXES = [
+  ".github/artifacts/new-asset-evidence-packet/",
+  "shared/data/stablecoins/coins/",
+] as const;
+
+/**
+ * PR path gate for `check:incident-review-keys`. Nightly remains unconditional.
+ * Fails closed on empty or malformed diffs.
+ */
+export function requiresIncidentReviewKeysCheck(changedFiles: readonly string[]): boolean {
+  if (changedFiles.length === 0) return true;
+  return changedFiles.some((rawFile) => {
+    const file = normalizeRepoPath(rawFile);
+    if (isMalformedRepoPath(file)) return true;
+    return INCIDENT_REVIEW_KEYS_EXACT_PATHS.has(file)
+      || INCIDENT_REVIEW_KEYS_PREFIXES.some((prefix) => file.startsWith(prefix));
+  });
+}
+
+/**
+ * PR path gate for `check:new-asset-evidence-packet`. Nightly remains
+ * unconditional. Fails closed on empty or malformed diffs.
+ */
+export function requiresNewAssetEvidencePacketCheck(changedFiles: readonly string[]): boolean {
+  if (changedFiles.length === 0) return true;
+  return changedFiles.some((rawFile) => {
+    const file = normalizeRepoPath(rawFile);
+    if (isMalformedRepoPath(file)) return true;
+    return NEW_ASSET_EVIDENCE_PACKET_EXACT_PATHS.has(file)
+      || NEW_ASSET_EVIDENCE_PACKET_PREFIXES.some((prefix) => file.startsWith(prefix));
+  });
+}
+
+/** Path-gated PR prepare commands (keeps nightly unconditional). */
+export function selectPrPrepareCommands(changedFiles: readonly string[]): readonly PrLaneCommandDefinition[] {
+  const incidentRequired = requiresIncidentReviewKeysCheck(changedFiles);
+  const newAssetRequired = requiresNewAssetEvidencePacketCheck(changedFiles);
+  const manifestSelected = selectChangedGeneratedArtifactIds(changedFiles).includes("safety-score-v9-evaluation-build");
+  return PR_PREPARE_COMMANDS.filter((command) => {
+    if (command.id === "incident-review-keys") return incidentRequired;
+    if (command.id === "new-asset-evidence-packet") return newAssetRequired;
+    if (command.id === "safety-score-v9-evaluation-build") return manifestSelected;
+    return true;
+  });
+}
 
 /** Shared by docs-only inline validation and mixed-PR static guards. */
 export const PR_DOC_COMMANDS: readonly PrLaneCommandDefinition[] = [

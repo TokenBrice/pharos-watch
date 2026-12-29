@@ -15,6 +15,8 @@ import {
   isMalformedRepoPath,
   isRootPackageJsonScriptsOnlyInGitRange,
   normalizeRepoPath,
+  SAFE_GIT_REF_RE,
+  ZERO_SHA_RE,
   type DeployImpactOptions,
 } from "../lib/deploy-impact.mts";
 import { fetchWorkerDeployments, verifyActiveWorkerDeployment } from "./verify-worker-deployment.ts";
@@ -28,6 +30,7 @@ import {
   laneInputFiles,
   LANE_DELETION_NON_INPUT_PREFIXES,
   LANE_TEST_FILE_PATTERNS,
+  preloadJsonDiffEvidence,
   type CoinJsonDiffContext,
   type LaneInputSpec,
 } from "../lib/lane-input-closure.mts";
@@ -36,8 +39,6 @@ import type { PrImportGraphFs } from "../lib/pr-import-graph.mts";
 import { hasV9ContagionInput } from "../../worker/scripts/lib/v9-contagion-inputs.ts";
 import { selectChangedGeneratedArtifactIds } from "./select-generated-artifacts.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
-
-const ZERO_SHA: RegExp = /^0+$/;
 
 type GitExec = (file: string, args: readonly string[], options: { encoding: "utf8" }) => string;
 
@@ -288,8 +289,6 @@ const LISTING_DECISION_PATHS = new Set([
   "shared/data/stablecoins/listing-decisions.json",
 ]);
 
-const SAFE_GIT_REF_RE = /^[A-Za-z0-9._/~^@{}][A-Za-z0-9._/~^@{}-]*$/;
-
 type BlobPresence = "present" | "absent" | "unknown";
 
 /**
@@ -301,7 +300,7 @@ function coinBlobPresenceAtRef(
   ref: string,
   exec: NonNullable<CoinJsonDiffContext["execFile"]>,
 ): BlobPresence {
-  if (!ref || ZERO_SHA.test(ref) || !SAFE_GIT_REF_RE.test(ref)) return "unknown";
+  if (!ref || ZERO_SHA_RE.test(ref) || !SAFE_GIT_REF_RE.test(ref)) return "unknown";
   try {
     exec("git", ["cat-file", "-e", `${ref}^{commit}`], { encoding: "utf8" });
     const tree = exec("git", ["ls-tree", "--name-only", ref, "--", file], { encoding: "utf8" }).toString();
@@ -382,6 +381,14 @@ export function classifyChangedFiles(
   } = {},
 ): DeployClassification {
   const normalizedFiles = [...new Set(changedFiles.map((file) => normalizeRepoPath(file)))].sort();
+  // Preload all coin & compliance JSON diffs in one `git cat-file --batch` pass
+  // so Pages, domain, V9 contagion, and V9 resource classifiers share one map.
+  if (coinJsonDiff) {
+    const jsonTargets = normalizedFiles.filter(
+      (file) => isCoinJsonFile(file) || COMPLIANCE_SIDECAR_PATH_PATTERN.test(file),
+    );
+    if (jsonTargets.length > 0) preloadJsonDiffEvidence(jsonTargets, coinJsonDiff);
+  }
   const pagesChanged = hasPagesDeployImpact(normalizedFiles, deployImpactOptions);
   // Publishable Pages changes still drive the deploy; the PR artifact lane
   // builds only for the export's import closure or one of its declared inputs.
@@ -443,7 +450,7 @@ export function classifyDeployChanges({
     return fullDeploy(`Non-push event (${eventName ?? "unknown"}) runs the full deploy workflow`);
   }
 
-  if (!baseSha || ZERO_SHA.test(baseSha) || !headSha) {
+  if (!baseSha || ZERO_SHA_RE.test(baseSha) || !headSha) {
     return fullDeploy("Missing push diff base/head; falling back to full deploy path");
   }
 

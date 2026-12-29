@@ -25,10 +25,21 @@ import * as shock from "../maintenance/generate-safety-score-v9-shock-coverage-r
 import * as automationRegistry from "../lib/automation-registry.mjs";
 import { createRequire } from "node:module";
 import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
-import { collectModuleSpecifiers, GENERATED_LEAF_OUTPUTS, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
+import {
+  collectModuleSpecifiers,
+  GENERATED_LEAF_OUTPUTS,
+  resolveModulePattern,
+  resolveModuleSpecifier,
+} from "../lib/pr-import-graph.mts";
 import { resolveDetailSnapshotCliMode } from "../build-data/build-stablecoin-detail-snapshots";
 import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
-import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import {
+  buildGeneratedArtifactPhases as phases,
+  GENERATED_ARTIFACT_REGISTRY,
+  resolveArtifactDynamicSourcePaths,
+  resolveScriptImportClosure,
+  selectCheckableArtifactIds,
+} from "../lib/automation-registry.mjs";
 import type { LaneEmitterDescriptorsArtifact } from "../build-data/generate-safety-score-v9-lane-emitter-descriptors";
 import { tmpdir } from "node:os";
 import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest as digest } from "../test/ensure-fresh-stablecoin-artifacts";
@@ -125,6 +136,115 @@ describe("contracts workspace generated-artifact inputs", () => {
     for (const path of ["shared/contracts/request-source.ts", "shared/types/core.ts"]) {
       expect(selectChangedGeneratedArtifactIds([path])).toContain("stablecoin-catalog");
     }
+  });
+});
+
+describe("dynamic schema closures, O(1) directory selectors, and dead-entry hygiene", () => {
+  function prImportGraphClosure(root: string): { files: string[]; unresolved: string[] } {
+    const cwd = process.cwd();
+    const parseExts = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
+    const files = new Set<string>();
+    const unresolved: string[] = [];
+    const pending = [root];
+    while (pending.length > 0) {
+      const file = pending.pop()!;
+      if (files.has(file)) continue;
+      files.add(file);
+      const ext = file.slice(file.lastIndexOf("."));
+      if (!parseExts.has(ext)) continue;
+      const collected = collectModuleSpecifiers(readFileSync(resolve(cwd, file), "utf8"));
+      if (collected.unterminated) unresolved.push(`${file}: ${collected.unterminated}`);
+      for (const spec of collected.specifiers) {
+        const res = resolveModuleSpecifier(spec, file, { cwd });
+        if (res.kind === "unresolved") unresolved.push(res.reason);
+        else if (res.kind === "file") pending.push(res.file);
+      }
+      for (const pattern of collected.patterns) {
+        const exp = resolveModulePattern(pattern, file, { cwd });
+        if (exp.unresolved) unresolved.push(exp.unresolved);
+        else pending.push(...exp.files);
+      }
+    }
+    return { files: [...files].sort(), unresolved };
+  }
+
+  it.each([
+    ["stablecoin-catalog", "scripts/maintenance/generate-stablecoin-per-coin-asset.ts"],
+    ["openapi", "scripts/maintenance/generate-openapi-spec.ts"],
+  ] as const)("matches pr-import-graph forward import closure for %s", (artifactId, root) => {
+    const reference = prImportGraphClosure(root);
+    const dynamic = resolveScriptImportClosure([root]);
+    expect(reference.unresolved).toEqual([]);
+    expect(dynamic.unresolved).toEqual([]);
+    expect(dynamic.files).toEqual(reference.files);
+
+    const artifact = registry.find((entry) => entry.id === artifactId)!;
+    const sources = artifact.sourcePaths as string[];
+    for (const file of reference.files) {
+      expect(sources, `${artifactId} missing closure file ${file}`).toContain(file);
+    }
+  });
+
+  it("narrows stablecoin-catalog out of coarse shared/types/** while covering openapi shared/types/", () => {
+    const catalogSources = registry.find((entry) => entry.id === "stablecoin-catalog")!.sourcePaths as string[];
+    expect(catalogSources).not.toContain("shared/types/**");
+    // Unrelated shared/types/ files no longer invalidate stablecoin-catalog or V9 full-catalog.
+    expect(selectChangedGeneratedArtifactIds(["shared/types/pharosville.ts"])).not.toContain("stablecoin-catalog");
+    expect(selectChangedGeneratedArtifactIds(["shared/types/pharosville.ts"])).not.toContain("stablecoin-worker-full-catalog");
+    // Real catalog schema inputs still invalidate stablecoin-catalog.
+    expect(selectChangedGeneratedArtifactIds(["shared/types/stablecoin-meta-schemas.ts"])).toContain("stablecoin-catalog");
+
+    // OpenAPI now picks up imported shared/types/ response schemas and all 21 dictionary files.
+    for (const file of [
+      "shared/types/supply.ts",
+      "shared/types/blacklist.ts",
+      "shared/types/chains.ts",
+      "scripts/lib/openapi-field-dictionary/common.ts",
+      "scripts/lib/openapi-field-dictionary/types.ts",
+      "scripts/lib/openapi-field-dictionary/schemas/01-stablecoins.ts",
+    ]) {
+      expect(selectChangedGeneratedArtifactIds([file]), file).toEqual(expect.arrayContaining(["openapi", "api-reference"]));
+    }
+  });
+
+  it("fails closed to fallbackPaths when dynamic closure hits missing, unresolved, or dynamic imports", () => {
+    withTempRepo("dynamic-closure-fallback", {
+      "package.json": JSON.stringify({ name: "fixture", dependencies: { zod: "1.0.0" } }),
+      "scripts/ok.ts": 'import { z } from "zod";\nimport { a } from "./dep";\nexport const x = [z, a];\n',
+      "scripts/dep.ts": "export const a = 1;\n",
+      "scripts/broken-missing.ts": 'import { nope } from "./does-not-exist";\nexport const x = nope;\n',
+      "scripts/broken-dynamic.ts": "export const load = (p: string) => import(p);\n",
+      "scripts/broken-pkg.ts": 'import { x } from "undeclared-pkg";\nexport const y = x;\n',
+    }, (cwd) => {
+      const ok = resolveArtifactDynamicSourcePaths({
+        roots: ["scripts/ok.ts"],
+        explicitPaths: ["data/**"],
+        fallbackPaths: ["shared/types/**"],
+        cwd,
+      });
+      expect(ok).toEqual(["data/**", "scripts/dep.ts", "scripts/ok.ts"]);
+
+      for (const badRoot of ["scripts/absent.ts", "scripts/broken-missing.ts", "scripts/broken-dynamic.ts", "scripts/broken-pkg.ts"]) {
+        const failedClosed = resolveArtifactDynamicSourcePaths({
+          roots: [badRoot],
+          explicitPaths: ["data/**"],
+          fallbackPaths: ["shared/types/**"],
+          cwd,
+        });
+        expect(failedClosed, badRoot).toContain("shared/types/**");
+        expect(failedClosed, badRoot).toContain("data/**");
+      }
+    });
+  });
+
+  it("drops dead ts-ast.mts from stablecoin-client-registry and matches directory outputs via prefix", () => {
+    const clientSources = registry.find((entry) => entry.id === "stablecoin-client-registry")!.sourcePaths as string[];
+    expect(clientSources).not.toContain("scripts/lib/ts-ast.mts");
+    expect(selectChangedGeneratedArtifactIds(["scripts/lib/ts-ast.mts"])).not.toContain("stablecoin-client-registry");
+    expect(selectChangedGeneratedArtifactIds(["shared/data/stablecoins/coins.client.detail/usdc-circle.json"]))
+      .toEqual(expect.arrayContaining(["stablecoin-client-registry", "cemetery-dataset", "safety-score-v9-evaluation-build"]));
+    expect(selectChangedGeneratedArtifactIds(["data/generated/stablecoin-detail-snapshots/usdc-circle.json"]))
+      .toContain("stablecoin-detail-snapshots");
   });
 });
 
