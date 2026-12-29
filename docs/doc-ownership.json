@@ -266,7 +266,7 @@
     {
       "sources": [
         "scripts/maintenance/__tests__/fixtures/worker-memory/**",".github/workflows/worker-memory-monitor.yml","worker/src/lib/status/**",
-        "worker/src/cron/mint-burn-reconciliation-watchdog.ts","src/lib/status/**","src/lib/status-dashboard-model.ts"
+        "worker/src/cron/mint-burn-reconciliation-watchdog.ts","src/lib/status/**"
       ],
       "tests": [
         "scripts/__tests__/night-watch-worker.test.ts","scripts/__tests__/watch-worker-cron.test.ts",
@@ -622,7 +622,7 @@
     {
       "id": "worker-env-contract", "label": "Worker environment contract", "risk": "high",
       "sources": [
-        "shared/lib/env-contract.ts","shared/lib/env-contract/**","worker/src/lib/env.ts","worker/wrangler.toml",
+        "shared/lib/env-contract/**","worker/src/lib/env.ts","worker/wrangler.toml",
         "worker/wrangler.heavy.toml","scripts/ci/check-env-contract.ts","README.md"
       ],
       "checks": ["npm run check:env-contract"]
@@ -633,7 +633,7 @@
         "worker/src/lib/status/**","worker/src/lib/mint-burn-supply-reconciliation.ts",
         "worker/src/cron/mint-burn-reconciliation-watchdog.ts","shared/lib/mint-burn-reconciliation-policy.ts",
         "worker/src/lib/status-evaluation.ts","worker/src/lib/status-reliability-shared.ts","worker/src/lib/public-health-assessment.ts",
-        "src/lib/status/**","src/lib/status-dashboard-model.ts","scripts/maintenance/monitor-worker-memory.ts",
+        "src/lib/status/**","scripts/maintenance/monitor-worker-memory.ts",
         "scripts/maintenance/__tests__/monitor-worker-memory.test.ts","scripts/maintenance/__tests__/fixtures/worker-memory/**",
         "scripts/maintenance/cron-delivery.mjs",".github/workflows/worker-memory-monitor.yml",".github/workflows/production-canaries.yml",
         "scripts/maintenance/night-watch-worker.mjs","scripts/maintenance/watch-worker-cron.mjs",
@@ -898,7 +898,7 @@
       "id": "status-public", "label": "Public service status and history", "risk": "medium",
       "doc": "docs/status-dashboard.md#public-status-projection",
       "sources": [
-        "src/app/status/**","src/components/status/public-*.tsx","src/lib/status/public-*.ts","src/hooks/use-public-status-history.ts",
+        "src/app/status/**","src/components/status/public-*.tsx","src/lib/status/public-*.ts","src/hooks/api-hooks.ts",
         "worker/src/api/public-status-history.ts"
       ]
     },

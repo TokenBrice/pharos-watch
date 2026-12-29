@@ -9,7 +9,7 @@
 
 export type SearchInput = string | URLSearchParams;
 
-export function toSearchParams(input: SearchInput): URLSearchParams {
+function toSearchParams(input: SearchInput): URLSearchParams {
   return typeof input === "string" ? new URLSearchParams(input) : input;
 }
 

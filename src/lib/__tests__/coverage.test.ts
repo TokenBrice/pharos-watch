@@ -301,10 +301,10 @@ describe("coverage helpers", () => {
 
   it("respects scopeFilter and lets headlineFilter take precedence over headlineKinds", () => {
     const fmt = (_r: unknown, map: ReadonlyMap<string, number>) => Array.from(map, ([k, c]) => bk([k, c]));
-    const scoped: CoverageFeatureDefinition = { key: "safety", label: "Scoped", shortLabel: "Safety", description: "Scoped.", scopeFilter: (r) => r.id !== "excluded", statusKinds: ["graded"], legendItems: [], formatBreakdown: fmt };
+    const scoped: CoverageFeatureDefinition = { key: "safety", label: "Scoped", shortLabel: "Safety", description: "Scoped.", scopeFilter: (r) => r.id !== "excluded", statusKinds: ["graded"], legendItems: [], breakdownTones: {}, formatBreakdown: fmt };
     match(buildSummary(scoped, [row("excluded", {}, 9_000), row("kept", {}, 1_000)]), { availableCount: 1, totalCount: 1, coveragePct: 100, coveredMcapUsd: 1_000, mcapSharePct: 100 });
 
-    const conflicting: CoverageFeatureDefinition = { key: "dex", label: "Conflicting", shortLabel: "DEX", description: "Conflict.", headlineFilter: (r) => r.statuses.dex.kind === "primary", headlineKinds: ["fallback"], statusKinds: ["primary", "fallback"], legendItems: [], formatBreakdown: fmt };
+    const conflicting: CoverageFeatureDefinition = { key: "dex", label: "Conflicting", shortLabel: "DEX", description: "Conflict.", headlineFilter: (r) => r.statuses.dex.kind === "primary", headlineKinds: ["fallback"], statusKinds: ["primary", "fallback"], legendItems: [], breakdownTones: {}, formatBreakdown: fmt };
     match(buildSummary(conflicting, [row("primary", { dexCoverageClass: "primary" }, 300), row("fallback", { dexCoverageClass: "fallback" }, 700)]), { availableCount: 1, coveragePct: 50, coveredMcapUsd: 300, mcapSharePct: 30 });
   });
 

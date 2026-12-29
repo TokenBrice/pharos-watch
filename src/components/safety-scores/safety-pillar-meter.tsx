@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export function getSafetyPillarFillClass(score: number): string {
+function getSafetyPillarFillClass(score: number): string {
   if (score < 40) return "bg-[var(--severity-severe)]";
   if (score < 60) return "bg-[var(--severity-moderate)]";
   return "bg-meter-neutral";

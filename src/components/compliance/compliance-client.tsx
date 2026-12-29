@@ -5,7 +5,7 @@ import { FilterSearchInput } from "@/components/filter-search-input";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
 import { logosById } from "@/lib/logos";
 import { useUrlFilters } from "@/hooks/use-url-filters";
-import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
+import { useUrlSearchSync } from "@/hooks/use-url-state";
 import { trackEvent } from "@/lib/analytics";
 import { type UrlStateSchema } from "@/lib/url-state";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -19,6 +19,7 @@ import type {
 import type {
   PegCurrency,
 } from "@shared/types/core";
+import { buildComplianceWorkbenchDataset } from "@/lib/compliance-model";
 import {
   COMPLIANCE_REGIME_FILTER_OPTIONS,
   COMPLIANCE_REGIME_VALUES,
@@ -273,7 +274,8 @@ function ComplianceRegimePanel({
   );
 }
 
-export function ComplianceClient({ dataset }: { dataset: ComplianceWorkbenchDataset }) {
+export function ComplianceClient({ dataset: providedDataset }: { dataset?: ComplianceWorkbenchDataset } = {}) {
+  const dataset = useMemo(() => providedDataset ?? buildComplianceWorkbenchDataset(), [providedDataset]);
   const logos = logosById;
   const { getParam, setParam, isReady: isUrlReady } = useUrlFilters();
   const { state: urlState, patchState: writeUrlState, searchParams } = useUrlState(COMPLIANCE_URL_SCHEMA);

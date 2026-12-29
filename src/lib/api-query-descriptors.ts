@@ -1,13 +1,10 @@
 import { CHAINS_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/chains";
 import { DIGEST_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/digest";
-import { EVENTS_API_QUERY_DESCRIPTORS, TAPE_EVENTS_RESPONSE_BODY_SCHEMA } from "@/lib/api-query-domains/events";
+import { EVENTS_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/events";
 import { HEALTH_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/health";
 import { HOMEPAGE_SNAPSHOT_QUERY_DESCRIPTOR } from "@/lib/api-query-domains/homepage-snapshot";
 import { LIQUIDITY_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/liquidity";
-import {
-  MINT_BURN_API_QUERY_DESCRIPTORS,
-  type MintBurnEventsDescriptorOptions,
-} from "@/lib/api-query-domains/mint-burn";
+import { MINT_BURN_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/mint-burn";
 import { REDEMPTION_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/redemption";
 import { RESERVES_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/reserves";
 import { SAFETY_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/safety";
@@ -22,9 +19,7 @@ import {
 } from "@/lib/api-query-domains/supply";
 import { YIELD_API_QUERY_DESCRIPTORS } from "@/lib/api-query-domains/yield";
 
-export type { NonUsdSharePoint } from "@shared/types/supply";
-export type { MintBurnEventsDescriptorOptions };
-export { STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS, TAPE_EVENTS_RESPONSE_BODY_SCHEMA };
+export { STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS };
 
 /**
  * Aggregate frontend API query descriptor registry assembled from

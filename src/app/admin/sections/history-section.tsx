@@ -12,7 +12,7 @@ import {
   type HistoryEvidence,
   type IncidentHistoryFilters,
 } from "@/lib/incident-history-view-model";
-import { formatTimestampSeconds, formatTransitionLabel } from "@/lib/status-dashboard-model";
+import { formatTimestampSeconds, formatTransitionLabel } from "@/lib/status/dashboard-presentation";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 
 export interface HistorySectionProps {

@@ -141,8 +141,8 @@ function buildAllComplianceRows(): AllComplianceRows {
 }
 
 /**
- * Project the slim client-workbench dataset on the server so `/compliance/`
- * never bundles `coins.compliance.generated.json` into eager client JS.
+ * Project the compliance workbench dataset once inside the lazy client chunk
+ * so filter changes reuse prebuilt rows without inflating `/compliance/` HTML.
  */
 export function buildComplianceWorkbenchDataset(): ComplianceWorkbenchDataset {
   const all = buildAllComplianceRows();

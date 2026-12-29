@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useUrlFilters } from "@/hooks/use-url-filters";
-import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
+import { useUrlSearchSync } from "@/hooks/use-url-state";
 import { clearAllTrackingTimers } from "@/lib/analytics";
 
 function SearchProbe() {

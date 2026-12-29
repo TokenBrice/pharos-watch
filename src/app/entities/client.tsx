@@ -1126,7 +1126,6 @@ export function EntitiesDirectoryClient({
             sortKey: table.sortKey,
             sortDirection: table.sortDirection,
             toggleSort: table.toggleSort,
-            getAriaSortValue: table.getAriaSortValue,
           }}
           pagination={{
             page: table.effectivePage,

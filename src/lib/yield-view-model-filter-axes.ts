@@ -12,7 +12,6 @@ import {
 } from "@/lib/yield-view-config";
 
 // Thin compatibility re-export for sibling-owned `src/components/stablecoin-detail/yield-analysis-client.tsx`.
-export { selectRowInvestmentWarningSignals } from "@/lib/yield-warning-signals";
 
 /**
  * Policy 2.0 tokenized funds are not graded on the Safety Score scale. When a

@@ -77,14 +77,6 @@ type RegisteredApiQueryOptions<T> = PlainApiQueryOptions<T> | MetaApiQueryOption
 type RegisteredApiQueryResult<T, TMode extends FrontendApiQueryDescriptor<T>["responseMode"]> =
   TMode extends "meta" ? ApiQueryWithMetaResult<T> : UseQueryResult<T, Error>;
 
-/**
- * @deprecated `createRegisteredApiPollingQueryOptions` is now overloaded by response mode.
- * Kept solely as a compatibility shim for sibling-owned `src/app/stablecoin/[id]/client.tsx`.
- */
-export function asMetaQueryOptions<T>(options: RegisteredApiQueryOptions<T>): MetaApiQueryOptions<T> {
-  return options as MetaApiQueryOptions<T>;
-}
-
 export function useRegisteredApiQuery<T>(
   descriptor: FrontendApiQueryDescriptor<T, "plain">,
   overrides?: QueryControlOverrides,

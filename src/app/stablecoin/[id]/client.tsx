@@ -14,7 +14,7 @@ import { StablecoinDetailLoadingShell } from "@/components/stablecoin-detail/loa
 import { StablecoinDetailIdentityProvider } from "@/components/stablecoin-detail/module-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNearViewport } from "@/hooks/use-near-viewport";
-import { asMetaQueryOptions, createRegisteredApiPollingQueryOptions } from "@/hooks/api-hooks";
+import { createRegisteredApiPollingQueryOptions } from "@/hooks/api-hooks";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import {
   useStablecoinDetailViewModel,
@@ -197,7 +197,7 @@ export function StablecoinDetailLiveSummaryStart({
     // Mount-time adoption keeps that first render on the same saved generation.
     // SPA entries without bootstrap retain the canonical fresh-cache policy.
     const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary(id);
-    const options = asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor));
+    const options = createRegisteredApiPollingQueryOptions(descriptor);
     void queryClient.prefetchQuery(hasDataBootstrap(descriptor.queryKey) ? { ...options, staleTime: 0 } : options);
   }, [frozen, id, queryClient]);
   return children;

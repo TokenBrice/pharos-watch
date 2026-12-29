@@ -20,7 +20,7 @@ export interface UseSortedPaginatedTableOptions<T, K extends string> {
   };
 }
 
-export function useTableView<T, K extends string>(
+function useTableView<T, K extends string>(
   rows: readonly T[],
   options: UseSortedPaginatedTableOptions<T, K>,
 ) {

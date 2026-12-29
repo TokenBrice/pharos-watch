@@ -16,7 +16,7 @@ import { SITE_SESSION_BROWSER_TTL_SEC, SITE_SESSION_CLOCK_LEEWAY_SEC } from "@sh
 import { SITE_SESSION_EXPIRY_KEY } from "@/lib/site-session-script";
 import { claimDataBootstrap, discardDataBootstrap, hasDataBootstrap, type DataBootstrapConfig } from "../data-bootstrap";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "../request-lifecycle";
-import { asMetaQueryOptions, createRegisteredApiPollingQueryOptions } from "@/hooks/api-hooks";
+import { createRegisteredApiPollingQueryOptions } from "@/hooks/api-hooks";
 import { reconcileStablecoinLiveSummary } from "@/lib/stablecoin-live-summary-query";
 import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinDetailResponseSchema } from "@shared/types/supply";
@@ -328,7 +328,7 @@ describe("document data bootstrap", () => {
     }
     const descriptor = API_QUERIES.stablecoinLiveSummary("usdt-tether");
     expect(hasDataBootstrap(descriptor.queryKey)).toBe(true);
-    const options = { ...asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor)), retry: false, staleTime: 0 };
+    const options = { ...createRegisteredApiPollingQueryOptions(descriptor), retry: false, staleTime: 0 };
     const queryClient = client();
     const first = queryClient.fetchQuery(options);
     const second = queryClient.fetchQuery(options);
@@ -385,7 +385,7 @@ describe("document data bootstrap", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(summary, {
       headers: { "X-Data-Updated-At": "1700000000" },
     }));
-    await queryClient.fetchQuery(asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor)));
+    await queryClient.fetchQuery(createRegisteredApiPollingQueryOptions(descriptor));
     expect(fetchSpy).toHaveBeenCalledOnce();
   });
 
@@ -418,7 +418,7 @@ describe("document data bootstrap", () => {
       lanes: { liveSummary: summary },
     });
     const descriptor = API_QUERIES.stablecoinLiveSummary("usdt-tether");
-    await queryClient.fetchQuery({ ...asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor)), staleTime: 0 });
+    await queryClient.fetchQuery({ ...createRegisteredApiPollingQueryOptions(descriptor), staleTime: 0 });
     expect(queryClient.getQueryData(descriptor.queryKey)).toMatchObject({
       data: summary, meta: { updatedAt: 200, status: "stale", reason: "older-live-generation-retained" },
     });
@@ -436,7 +436,7 @@ describe("document data bootstrap", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     const descriptor = API_QUERIES.stablecoinLiveSummary("usdc-circle");
     expect(hasDataBootstrap(descriptor.queryKey)).toBe(false);
-    await expect(client().fetchQuery(asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor))))
+    await expect(client().fetchQuery(createRegisteredApiPollingQueryOptions(descriptor)))
       .resolves.toMatchObject({ data: summary });
     expect(fetchSpy).toHaveBeenCalledOnce();
     expect(fetchSpy.mock.calls[0]?.[0]).toBe("/_site-data/stablecoin-live-summary/usdc-circle");

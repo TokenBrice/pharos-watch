@@ -24,7 +24,7 @@ import {
   type ScreenerCrossDomainPayload,
 } from "@/lib/screener-cross-domain";
 import { getNextSortState } from "@/hooks/use-sort";
-import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
+import { useUrlSearchSync } from "@/hooks/use-url-state";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useCoinStates } from "@/hooks/use-coin-states";
@@ -436,7 +436,6 @@ export function ScreenerClient({
       else params.set("dir", next.direction);
     });
   };
-  const getAriaSortValue = (key: string) => key !== sortKey ? "none" : sortDirection === "asc" ? "ascending" : "descending";
   const sortedRows = useMemo(
     () => sortScreenerRows(filteredRows, sortKey, sortDirection),
     [filteredRows, sortKey, sortDirection],
@@ -587,7 +586,7 @@ export function ScreenerClient({
           hasActiveFilters={active}
           hiddenFundMatchCount={hiddenFundMatchCount}
           onIncludeFunds={hiddenFundMatchCount > 0 ? () => setFilters({ ...filters, includeFunds: true }) : undefined}
-          sort={{ sortKey, sortDirection, toggleSort, getAriaSortValue }}
+          sort={{ sortKey, sortDirection, toggleSort }}
         />
       </section>
     </div>

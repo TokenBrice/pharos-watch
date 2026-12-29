@@ -23,7 +23,6 @@ function makeSort(
     sortKey: "safetyScore",
     sortDirection: "desc",
     toggleSort: vi.fn(),
-    getAriaSortValue: () => "none",
     ...overrides,
   };
 }

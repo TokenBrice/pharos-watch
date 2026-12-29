@@ -54,16 +54,6 @@ export function parseWorkspaceMode<TMode extends string>(
   return candidate != null && modes.some((mode) => mode.id === candidate) ? (candidate as TMode) : null;
 }
 
-export function buildWorkspaceModeUrl(
-  location: Pick<Location, "pathname" | "search" | "hash">,
-  mode: string,
-): string {
-  const params = new URLSearchParams(location.search);
-  params.set(WORKSPACE_MODE_QUERY_PARAM, mode);
-  const query = params.toString();
-  return `${location.pathname}${query ? `?${query}` : ""}${location.hash}`;
-}
-
 /**
  * Landing view when the URL has no `?view=` (B7): the first view, in
  * declaration order, with a watch or critical finding; otherwise the first
