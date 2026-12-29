@@ -1,4 +1,8 @@
-import type { DynamicAdminEndpointMatch, EndpointDefinitionByKey, EndpointKey } from "@shared/lib/api-endpoints";
+import type {
+  DynamicAdminEndpointMatch,
+  EndpointDefinitionByKey,
+  EndpointKey,
+} from "@shared/lib/api-endpoints/definitions";
 import type { IdempotentActionOptions } from "../lib/idempotency";
 import { parseJsonObject } from "../lib/json-parse";
 
