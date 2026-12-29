@@ -3,11 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { getWorkerMigrationFiles } from "../lib/worker-migration-files.mts";
-import { posix, resolve } from "node:path";
+import { posix, relative, resolve } from "node:path";
 import { retentionPolicyRegistry, RETENTION_NON_APPEND_TABLES } from "@shared/lib/retention-policy";
 import { reportViolations } from "../lib/report-violations.mts";
-import { scanSourceGate } from "../lib/source-gate.mts";
-import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
+import { collectSourceFiles, collectSourceFilesUnderRoots, resolveSourceRoot } from "../lib/source-files.mts";
 import {
   applyGuardBaselineToViolations,
   normalizeBaselineFilePath,
@@ -15,7 +14,7 @@ import {
   verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { unwrapTransparentExpression as unwrapTransparentExpr } from "../lib/ts-ast.mts";
+import { unwrapTransparentExpression as unwrapTransparentExpr, walkAst } from "../lib/ts-ast.mts";
 import ts from "typescript";
 
 export const DEFAULT_SQL_SAFETY_ROOTS = ["worker/src", "worker/scripts", "scripts", "functions", "shared/lib"];
@@ -1162,18 +1161,12 @@ function hasTopLevelSqlOr(sql: string): boolean {
   return false;
 }
 
-function collectOrPredicateConstantsFromAst(sourceFile: ts.SourceFile, out: Set<string>): void {
-  const visit = (node: ts.Node): void => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer
-      && OR_CONSTANT_NAME_PATTERN.test(node.name.text)) {
-      const sql = extractSqlFromExpression(node.initializer);
-      if (sql && hasTopLevelSqlOr(sql)) {
-        out.add(node.name.text);
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
+function collectOrPredicateConstant(node: ts.Node, out: Set<string>): void {
+  if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer
+    && OR_CONSTANT_NAME_PATTERN.test(node.name.text)) {
+    const sql = extractSqlFromExpression(node.initializer);
+    if (sql && hasTopLevelSqlOr(sql)) out.add(node.name.text);
+  }
 }
 
 const defaultOrPredicateCache = new Map<string, ReadonlySet<string>>();
@@ -1191,7 +1184,7 @@ function getDefaultOrPredicateConstants(cwd: string): ReadonlySet<string> {
     const content = ts.sys.readFile(absPath);
     if (!content || !/\bOR\b/i.test(content) || !OR_CONSTANT_NAME_PATTERN.test(content)) continue;
     const ast = ts.createSourceFile(relPath, content, ts.ScriptTarget.Latest, false);
-    collectOrPredicateConstantsFromAst(ast, names);
+    walkAst(ast, (node) => collectOrPredicateConstant(node, names));
   }
   defaultOrPredicateCache.set(cwd, names);
   return names;
@@ -1432,10 +1425,40 @@ function checkSqlQueryRules(
   }
 }
 
+// Keep only candidate findings and names, never source trees, until later
+// declarations (including those in other files) can resolve predicate uses.
+class OrPredicates {
+  readonly names: Set<string>;
+  readonly uses = new Map<SqlSafetyViolation, string>();
+
+  constructor(names?: ReadonlySet<string>) {
+    this.names = new Set(names);
+  }
+
+  resolve(findings: SqlSafetyViolation[]): SqlSafetyViolation[] {
+    return findings.filter((finding) => {
+      const name = this.uses.get(finding);
+      return name === undefined || this.names.has(name);
+    });
+  }
+}
+
 export function scanSqlSafetySource(
   file: string,
   source: string,
   options: { root?: string; orPredicateNames?: ReadonlySet<string>; cwd?: string } = {},
+): SqlSafetyViolation[] {
+  const predicates = new OrPredicates(
+    options.orPredicateNames ?? getDefaultOrPredicateConstants(options.cwd ?? process.cwd()),
+  );
+  return predicates.resolve(scanSqlSource(file, source, options, predicates));
+}
+
+function scanSqlSource(
+  file: string,
+  source: string,
+  options: { root?: string; cwd?: string },
+  predicates: OrPredicates,
 ): SqlSafetyViolation[] {
   const relativePath = normalizeBaselineFilePath(file);
   const root = options.root ?? relativePath.split("/")[0] ?? "";
@@ -1444,11 +1467,6 @@ export function scanSqlSafetySource(
 
   const sourceFile = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true);
   const templates = new Map<number, ts.TemplateExpression>();
-
-  const localOrConstants = new Set<string>(
-    options.orPredicateNames ?? getDefaultOrPredicateConstants(options.cwd ?? process.cwd()),
-  );
-  collectOrPredicateConstantsFromAst(sourceFile, localOrConstants);
 
   const checkOverload = isFocusedD1OverloadFile(relativePath);
   const checkLoopWrite = isLoopWriteScopedFile(relativePath);
@@ -1487,28 +1505,31 @@ export function scanSqlSafetySource(
   }
 
   const visit = (node: ts.Node): void => {
+    collectOrPredicateConstant(node, predicates.names);
     if (ts.isTemplateExpression(node)) {
       templates.set(node.getStart(sourceFile), node);
       const sql = extractSqlFromExpression(node);
       if (sql) {
         // G3-b: unparenthesized interpolated OR predicate adjacent to AND
-        if (localOrConstants.size > 0 && /\b(?:SELECT|DELETE|UPDATE|INSERT|WHERE|AND)\b/i.test(sql)) {
+        if (/\b(?:SELECT|DELETE|UPDATE|INSERT|WHERE|AND)\b/i.test(sql)) {
           for (let i = 0; i < node.templateSpans.length; i++) {
             const span = node.templateSpans[i]!;
-            if (!ts.isIdentifier(span.expression) || !localOrConstants.has(span.expression.text)) continue;
+            if (!ts.isIdentifier(span.expression)) continue;
             const prevText = i === 0 ? node.head.text : node.templateSpans[i - 1]!.literal.text;
             const nextText = span.literal.text;
             const isParenthesized = /\(\s*$/.test(prevText) && /^\s*\)/.test(nextText);
             const adjacentToAnd = /\bAND\s*$/i.test(prevText) || /^\s*AND\b/i.test(nextText);
             if (!isParenthesized && adjacentToAnd) {
               const line = sourceFile.getLineAndCharacterOfPosition(span.expression.getStart(sourceFile)).line + 1;
-              violations.push({
+              const finding: SqlSafetyViolation = {
                 file: relativePath,
                 line,
                 text: `${lines[line - 1]?.trim() ?? ""} (unparenthesized OR predicate \${${span.expression.text}} beside AND)`,
                 root,
                 rule: "sql-unparenthesized-or",
-              });
+              };
+              predicates.uses.set(finding, span.expression.text);
+              violations.push(finding);
             }
           }
         }
@@ -1641,32 +1662,21 @@ export function scanSqlInterpolationSafety(
   cwd = process.cwd(),
   options: { applyBaseline?: boolean; checkRatchet?: boolean; baseRef?: string } = {},
 ): SqlSafetyReport {
-  // Pass 1: collect depth-0 OR SQL constants across all scanned files
-  const orPredicateNames = new Set<string>();
-  const rawContents: Array<{ relativePath: string; content: string; root: string }> = [];
-  const pass1 = scanSourceGate<never>({
-    roots,
-    cwd,
-    extensions: SQL_SAFETY_EXTENSIONS,
-    scanFile: ({ relativePath, content, root }) => {
-      rawContents.push({ relativePath, content, root });
-      if (/\bOR\b/i.test(content) && OR_CONSTANT_NAME_PATTERN.test(content)) {
-        const ast = ts.createSourceFile(relativePath, content, ts.ScriptTarget.Latest, false);
-        collectOrPredicateConstantsFromAst(ast, orPredicateNames);
-      }
-      return [];
-    },
-  });
-
-  // Pass 2: scan every file with the collected OR constant table
-  const rawViolations: SqlSafetyViolation[] = [];
-  for (const { relativePath, content, root } of rawContents) {
-    rawViolations.push(...scanSqlSafetySource(relativePath, content, { root, orPredicateNames, cwd }));
+  const predicates = new OrPredicates();
+  const scannedFiles: string[] = [];
+  const findings: SqlSafetyViolation[] = [];
+  for (const root of roots) {
+    const files = collectSourceFiles(resolveSourceRoot(root, cwd), { extensions: SQL_SAFETY_EXTENSIONS });
+    for (const file of files) {
+      scannedFiles.push(file);
+      findings.push(...scanSqlSource(relative(cwd, file), readFileSync(file, "utf8"), { root, cwd }, predicates));
+    }
   }
+  const rawViolations = predicates.resolve(findings);
 
   const useBaseline = options.applyBaseline ?? true;
   if (!useBaseline) {
-    return { scannedFiles: pass1.scannedFiles, violations: rawViolations };
+    return { scannedFiles, violations: rawViolations };
   }
 
   const isDefaultScan = roots.length === DEFAULT_SQL_SAFETY_ROOTS.length
@@ -1703,7 +1713,7 @@ export function scanSqlInterpolationSafety(
     }
   }
 
-  return { scannedFiles: pass1.scannedFiles, violations: combined };
+  return { scannedFiles, violations: combined };
 }
 
 export function printSqlInterpolationSafetyReport(report: SqlSafetyReport): number {

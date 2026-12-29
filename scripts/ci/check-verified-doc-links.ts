@@ -2,8 +2,11 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
-import { collectMarkdownFiles, getVerifiedDocFiles, iterInlineCodeSpans, splitLines } from "../lib/doc-files.mts";
+import { relative, resolve } from "node:path";
+import {
+  collectMarkdownFiles, createMarkdownReader, getVerifiedDocFiles, isExternalTarget,
+  iterInlineCodeSpans, MarkdownSnapshot, outsideRepository, resolveDocTarget,
+} from "../lib/doc-files.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { reportViolations } from "../lib/report-violations.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -126,73 +129,24 @@ function parseHistoricalCandidate(token: string): HistoricalCandidate | null {
   return { revision, path };
 }
 
-interface ResolvedDocTarget {
-  filePath: string;
-  fragment: string | null;
-}
-
-function hasExplicitScheme(target: string): boolean {
-  const colonIndex = target.indexOf(":");
-  if (colonIndex <= 0) return false;
-
-  const firstSlashIndex = target.indexOf("/");
-  const firstHashIndex = target.indexOf("#");
-  const firstBoundaryIndex = [firstSlashIndex, firstHashIndex]
-    .filter((index) => index >= 0)
-    .reduce((min, index) => Math.min(min, index), Number.POSITIVE_INFINITY);
-
-  if (firstBoundaryIndex < colonIndex) {
-    return false;
-  }
-
-  for (let index = 0; index < colonIndex; index += 1) {
-    const char = target[index].toLowerCase();
-    const isLetter = char >= "a" && char <= "z";
-    if (!isLetter) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-function isExternalTarget(target: string): boolean {
-  return target.startsWith("mailto:") || target.includes("://") || hasExplicitScheme(target);
-}
-
-function resolveDocTarget(sourceFile: string, target: string, repoRoot: string): ResolvedDocTarget {
-  const [rawPath, rawFragment] = target.split("#", 2);
-  const fragment = rawFragment?.trim() || null;
-
-  if (!rawPath) {
-    return { filePath: sourceFile, fragment };
-  }
-
-  if (rawPath.startsWith("/")) {
-    return {
-      filePath: resolve(repoRoot, rawPath.slice(1)),
-      fragment,
-    };
-  }
-
-  return {
-    filePath: resolve(dirname(sourceFile), rawPath),
-    fragment,
-  };
-}
+// Only exact outputs generated during bootstrap may be absent in a clean
+// checkout. Never exempt maintenance-owned documents or whole subtrees.
+const generatedPaths = new Set(GENERATED_ARTIFACT_REGISTRY
+  .filter((artifact) => artifact.bootstrap || artifact.requiresGitHistory)
+  .flatMap((artifact) => artifact.outputPaths));
 
 export function collectNavigationBlockViolations(
   filePaths: readonly string[],
   repoRoot = process.cwd(),
+  read = createMarkdownReader(),
 ): string[] {
   const violations: string[] = [];
 
   for (const filePath of filePaths) {
-    const content = readFileSync(filePath, "utf8");
-    const lines = splitLines(content);
-    if (!requiresDocNavigation(content)) continue;
+    const document = read(filePath);
+    if (!requiresDocNavigation(document.content)) continue;
 
-    const hasTopNavigation = lines
+    const hasTopNavigation = document.prose
       .slice(0, NAVIGATION_SCAN_LINES)
       .some((line) => line.startsWith("> **Agent navigation**"));
     if (!hasTopNavigation) {
@@ -206,14 +160,12 @@ export function collectNavigationBlockViolations(
   return violations;
 }
 
-export function collectLinkViolations(filePaths: readonly string[], repoRoot: string): string[] {
+export function collectLinkViolations(filePaths: readonly string[], repoRoot: string, read = createMarkdownReader()): string[] {
   const errors: string[] = [];
-  const anchorCache = new Map<string, Set<string>>();
+  const publicAnchors = new Map<string, Set<string>>();
 
   for (const filePath of filePaths) {
-    const content = readFileSync(filePath, "utf8");
-
-    for (const target of collectMarkdownReferences(content).links) {
+    for (const target of read(filePath).refs.links) {
       if (!target) continue;
       const publicDocLink = /^https:\/\/pharos\.watch\/docs\/([^/?#]+)/.exec(target);
       if (!publicDocLink && isExternalTarget(target)) continue;
@@ -224,14 +176,14 @@ export function collectLinkViolations(filePaths: readonly string[], repoRoot: st
         continue;
       }
 
-      const resolvedTarget = publicDoc
-        ? {
-          filePath: resolve(repoRoot, "docs", publicDoc.source),
-          fragment: target.split("#", 2)[1]?.trim() || null,
-        }
-        : resolveDocTarget(filePath, target, repoRoot);
-      const repoRelative = relative(repoRoot, resolvedTarget.filePath).replaceAll("\\", "/");
-      if (repoRelative === ".." || repoRelative.startsWith("../") || isAbsolute(repoRelative)) {
+      const resolvedTarget = resolveDocTarget(filePath, publicDoc
+        ? `/docs/${publicDoc.source}#${target.split("#", 2)[1] ?? ""}`
+        : target, repoRoot);
+      if (!resolvedTarget) {
+        errors.push(`${relative(repoRoot, filePath)} -> ${target}: invalid URL encoding`);
+        continue;
+      }
+      if (outsideRepository(repoRoot, resolvedTarget.filePath)) {
         errors.push(`${relative(repoRoot, filePath)} -> ${target}: absolute path is outside the repo`);
         continue;
       }
@@ -242,15 +194,13 @@ export function collectLinkViolations(filePaths: readonly string[], repoRoot: st
 
       if (!resolvedTarget.fragment) continue;
 
-      const anchorCacheKey = publicDoc ? `public:${resolvedTarget.filePath}` : resolvedTarget.filePath;
-      if (!anchorCache.has(anchorCacheKey)) {
-        const markdown = readFileSync(resolvedTarget.filePath, "utf8");
-        const renderedMarkdown = publicDoc ? preparePublicDocMarkdown(markdown, { stripTitle: true }) : markdown;
-        anchorCache.set(anchorCacheKey, collectMarkdownReferences(renderedMarkdown).anchors);
+      const document = read(resolvedTarget.filePath);
+      if (publicDoc && !publicAnchors.has(resolvedTarget.filePath)) {
+        const prepared = preparePublicDocMarkdown(document.content, { stripTitle: true });
+        publicAnchors.set(resolvedTarget.filePath, collectMarkdownReferences(prepared).anchors);
       }
-
-      const anchors = anchorCache.get(anchorCacheKey);
-      if (!anchors || !anchors.has(resolvedTarget.fragment)) {
+      const anchors = publicDoc ? publicAnchors.get(resolvedTarget.filePath) : document.refs.anchors;
+      if (!anchors?.has(resolvedTarget.fragment)) {
         errors.push(
           `${relative(repoRoot, filePath)} -> ${target}: missing heading anchor "#${resolvedTarget.fragment}" in ${relative(repoRoot, resolvedTarget.filePath)}`,
         );
@@ -261,42 +211,23 @@ export function collectLinkViolations(filePaths: readonly string[], repoRoot: st
   return errors;
 }
 
-// Preserve line numbers and require a closing fence of the same kind and at least the
-// opening length. A triple-backtick example inside a longer fence does not end it.
-function proseLines(content: string): string[] {
-  let fence = "";
-  return splitLines(content).map((line) => {
-    let text = line;
-    while (/^ {0,3}>/.test(text)) text = text.replace(/^ {0,3}> ?/, "");
-    if (fence) {
-      const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(text)?.[1];
-      if (close && close[0] === fence[0] && close.length >= fence.length) fence = "";
-      return "";
-    }
-    const open = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/.exec(text);
-    if (!open) return line;
-    fence = open[1] ?? open[2];
-    return "";
-  });
-}
-
 const publicSources = new Set(PUBLIC_DOCS.map(({ source }) => source));
 
-function policyFindings(file: string, content: string, sources: Set<string>): string[] {
+function policyFindings(file: string, document: MarkdownSnapshot, sources: Set<string>): string[] {
   const findings: string[] = [];
   if (!/(?:^|\/)(?:changelogs?|appendices)\//i.test(file) && !/(?:\/|-)(?:changelog|appendix)\.md$/i.test(file)) {
-    for (const line of proseLines(content)) {
+    for (const line of document.prose) {
       if (/^ {0,3}#{2,4}\s.*\bv\d+\.\d+/i.test(line) || /\bsince\s+v\d+\.\d+/i.test(line)) findings.push(`R1: ${line.trim()}`);
     }
   }
   if (!sources.has(file.slice("docs/".length))) return findings;
 
   // Inspect the authored source before preparePublicDocMarkdown can remove private links.
-  for (const href of collectMarkdownReferences(content).links) {
+  for (const href of document.refs.links) {
     if (href.startsWith("#") || isExternalTarget(href)) continue;
     if (!sources.has(href.split("#")[0].replace(/^\.\//, ""))) findings.push(`R4 private link: ${href}`);
   }
-  for (const line of splitLines(content)) {
+  for (const line of document.lines) {
     const text = line.replace(/https?:\/\/[^\s)`<>\]]+/gi, (url) => {
       const path = /^https?:\/\/github\.com\/TokenBrice\/pharos-watch\/blob\/[^/]+\/([^?#]+)/i.exec(url)?.[1];
       if (path && !(path.startsWith("docs/") && sources.has(path.slice(5)))) findings.push(`R4 GitHub blob: ${url}`);
@@ -312,10 +243,11 @@ function policyFindings(file: string, content: string, sources: Set<string>): st
 
 // A multiset per file prevents a new leak replacing an unrelated old one at equal count.
 // The base manifest matters when a formerly private document becomes public.
-export function collectPolicyViolations(file: string, content: string, before = "", baseSources = publicSources): string[] {
-  const previous = policyFindings(file, before, baseSources);
+export function collectPolicyViolations(file: string, content: string | MarkdownSnapshot, before = "", baseSources = publicSources): string[] {
+  const document = typeof content === "string" ? new MarkdownSnapshot(content) : content;
+  const previous = policyFindings(file, new MarkdownSnapshot(before), baseSources);
   const errors: string[] = [];
-  for (const finding of policyFindings(file, content, publicSources)) {
+  for (const finding of policyFindings(file, document, publicSources)) {
     const index = previous.indexOf(finding);
     if (index >= 0) previous.splice(index, 1);
     else errors.push(`${file}: ${finding}`);
@@ -323,7 +255,7 @@ export function collectPolicyViolations(file: string, content: string, before = 
   return errors;
 }
 
-function checkDocChanges(files: string[], repoRoot: string, base: string): string[] {
+function checkDocChanges(files: string[], repoRoot: string, base: string, read: ReturnType<typeof createMarkdownReader>): string[] {
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
   const tree = git("rev-parse", "--verify", "--end-of-options", `${base}^{tree}`).trim();
   const manifest = "shared/lib/public-doc-manifest.json";
@@ -336,15 +268,14 @@ function checkDocChanges(files: string[], repoRoot: string, base: string): strin
     const file = relative(repoRoot, path).replaceAll("\\", "/");
     if (!file.startsWith("docs/")) return [];
     if (tracked.has(file) && !changed.has(file) && !(manifestChanged && publicSources.has(file.slice(5)))) return [];
-    return collectPolicyViolations(file, readFileSync(path, "utf8"), previous(file), baseSources);
+    return collectPolicyViolations(file, read(path), previous(file), baseSources);
   });
 }
 
-export function collectSourcePathViolations(filePaths: readonly string[], repoRoot: string): string[] {
+export function collectSourcePathViolations(filePaths: readonly string[], repoRoot: string, read = createMarkdownReader()): string[] {
   const errors: string[] = [];
   for (const filePath of filePaths) {
-    const content = readFileSync(filePath, "utf8");
-    for (const span of iterInlineCodeSpans(proseLines(content).join("\n"))) {
+    for (const span of iterInlineCodeSpans(read(filePath))) {
       for (const rawToken of span.value.split(/\s+/)) {
         const historical = parseHistoricalCandidate(rawToken);
         if (historical) {
@@ -358,10 +289,9 @@ export function collectSourcePathViolations(filePaths: readonly string[], repoRo
           continue;
         }
         const candidate = normalizeCandidate(rawToken);
-        if (!candidate) continue;
+        if (!candidate || generatedPaths.has(candidate)) continue;
         const resolved = resolve(repoRoot, candidate);
-        const repoRelative = relative(repoRoot, resolved);
-        if (repoRelative === ".." || repoRelative.startsWith("../") || isAbsolute(repoRelative)) {
+        if (outsideRepository(repoRoot, resolved)) {
           errors.push(`${relative(repoRoot, filePath)}:${span.line}: ${candidate} resolves outside the repo`);
           continue;
         }
@@ -428,11 +358,12 @@ export function collectSkillReferenceViolations(
   filePaths: readonly string[],
   repoRoot: string,
   catalog: SkillReferenceCatalog = loadSkillReferenceCatalog(repoRoot),
+  read = createMarkdownReader(),
 ): string[] {
   const errors: string[] = [];
   for (const filePath of filePaths) {
     const label = relative(repoRoot, filePath);
-    for (const [index, line] of splitLines(readFileSync(filePath, "utf8")).entries()) {
+    for (const [index, line] of read(filePath).lines.entries()) {
       const where = `${label}:${index + 1}`;
       for (const [, rawName = ""] of line.matchAll(/\bnpm run ([A-Za-z0-9][\w:.-]*)/g)) {
         const name = rawName.replace(/[.:]+$/, "");
@@ -465,15 +396,16 @@ export function main(
   repoRoot = process.cwd(),
   { skillsOnly = false, base = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "HEAD" }: { skillsOnly?: boolean; base?: string } = {},
 ): number {
+  const read = createMarkdownReader();
   const verifiedDocFiles = skillsOnly ? [] : getVerifiedDocFiles(repoRoot);
   const skillsRoot = resolve(repoRoot, ".agents/skills");
   const skillFiles = existsSync(skillsRoot) ? collectMarkdownFiles(skillsRoot) : [];
   const errors = [
-    ...(skillsOnly ? [] : checkDocChanges(verifiedDocFiles, repoRoot, base)),
-    ...collectLinkViolations([...verifiedDocFiles, ...skillFiles], repoRoot),
-    ...collectNavigationBlockViolations(verifiedDocFiles, repoRoot),
-    ...collectSourcePathViolations([...verifiedDocFiles, ...skillFiles], repoRoot),
-    ...collectSkillReferenceViolations(skillFiles, repoRoot),
+    ...(skillsOnly ? [] : checkDocChanges(verifiedDocFiles, repoRoot, base, read)),
+    ...collectLinkViolations([...verifiedDocFiles, ...skillFiles], repoRoot, read),
+    ...collectNavigationBlockViolations(verifiedDocFiles, repoRoot, read),
+    ...collectSourcePathViolations([...verifiedDocFiles, ...skillFiles], repoRoot, read),
+    ...collectSkillReferenceViolations(skillFiles, repoRoot, undefined, read),
   ];
 
   return reportViolations({

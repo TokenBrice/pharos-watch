@@ -15,6 +15,8 @@ export const PR_TEST_PLAN_MAX_SHARDS = 10;
  * assertion durations are known; wall-clock measurements already include it.
  */
 export const PR_TEST_FILE_OVERHEAD_MS = 1_500;
+// Near-zero measurements still incur dispatch cost. Leave nightly evidence untouched.
+const MIN_WALL_FILE_MS = 25;
 /** Nightly timing evidence older than this is ignored in favour of round-robin. */
 export const TEST_TIMINGS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -99,6 +101,7 @@ export function partitionTestFilesByDuration(
   shardCount: number,
   durations: ReadonlyMap<string, number>,
   overheadMs: number = PR_TEST_FILE_OVERHEAD_MS,
+  minimumMs = 0,
 ): string[][] {
   if (!Number.isSafeInteger(shardCount) || shardCount < 1) throw new Error("Invalid test shard count");
   const ordered = [...new Set(files)].sort();
@@ -107,7 +110,7 @@ export function partitionTestFilesByDuration(
     .filter((value): value is number => value !== undefined && Number.isFinite(value))
     .sort((left, right) => left - right);
   const median = measured.length > 0 ? measured[Math.floor((measured.length - 1) / 2)] : 0;
-  const weight = (file: string): number => (durations.get(file) ?? median) + overheadMs;
+  const weight = (file: string): number => Math.max(minimumMs, durations.get(file) ?? median) + overheadMs;
   const scheduled = [...ordered].sort((left, right) => weight(right) - weight(left) || left.localeCompare(right));
   const shards = Array.from({ length: shardCount }, () => ({ files: [] as string[], load: 0 }));
   for (const file of scheduled) {
@@ -140,7 +143,7 @@ export function createPrTestPlan(
     partitionMode: durations ? "duration" : "round-robin",
     ...(timings ? { timingsGeneratedAt: timings.generatedAt } : {}),
     shards: durations
-      ? partitionTestFilesByDuration(ordered, shardCount, durations, wall ? 0 : PR_TEST_FILE_OVERHEAD_MS)
+      ? partitionTestFilesByDuration(ordered, shardCount, durations, wall ? 0 : PR_TEST_FILE_OVERHEAD_MS, wall ? MIN_WALL_FILE_MS : 0)
       : partitionTestFiles(ordered, shardCount),
   };
 }

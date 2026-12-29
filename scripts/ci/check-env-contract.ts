@@ -7,7 +7,7 @@ import ts from "typescript";
 import { collectSourceFiles, collectSourceFilesUnderRoot } from "../lib/source-files.mts";
 import { splitLines } from "../lib/doc-files.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { parseSourceFile, walkAst } from "../lib/ts-ast.mts";
+import { parseSourceFile, readSourceText, walkAst } from "../lib/ts-ast.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { findDocContractDrift } from "../lib/doc-sync/contract-blocks";
 import {
@@ -327,10 +327,11 @@ function collectShellEnvKeys(source: string): Set<string> {
   return keys;
 }
 
-export function collectSourceEnvKeys(filePaths: readonly string[]): Set<string> {
+export function collectSourceEnvKeys(filePaths: readonly string[], required?: readonly string[]): Set<string> {
   const keys = new Set<string>();
 
   for (const filePath of filePaths) {
+    if (required?.every((key) => keys.has(key))) break;
     const source = readFileSync(filePath, "utf8");
     addRegexMatches(keys, source, /process\.env\.([A-Z][A-Z0-9_]+)/g);
     addRegexMatches(keys, source, /(?:^|[^A-Za-z0-9_])env\.([A-Z][A-Z0-9_]+)/g);
@@ -420,10 +421,12 @@ export function collectFrontendPublicEnvKeys(sourceFile: ts.SourceFile): Set<str
 
 function collectRuntimeEnvReadKeys(
   filePaths: readonly string[],
+  prefilter: RegExp,
   collect: (sourceFile: ts.SourceFile) => Iterable<string>,
 ): Set<string> {
   const keys = new Set<string>();
   for (const filePath of filePaths) {
+    if (!prefilter.test(readSourceText(filePath))) continue;
     for (const key of collect(parseSourceFile(filePath).sourceFile)) {
       if (isEnvKeyCandidate(key)) keys.add(key);
     }
@@ -463,10 +466,12 @@ export function collectRuntimeEnvReads(root = repoRoot): RuntimeEnvReadInventory
     extensions: RUNTIME_ENV_SOURCE_EXTENSIONS,
   }).filter((filePath) => !TEST_SOURCE_PATH.test(relative(root, filePath).replaceAll("\\", "/")));
 
+  // Escaped identifiers can spell env and NEXT_PUBLIC_ without the literal tokens.
+  const binding = /\benv\b|\\u/;
   return {
-    worker: collectRuntimeEnvReadKeys(sourceFiles("worker/src"), collectRuntimeEnvObjectKeys),
-    pages: collectRuntimeEnvReadKeys(sourceFiles("functions"), collectRuntimeEnvObjectKeys),
-    frontend: collectRuntimeEnvReadKeys(sourceFiles("src"), collectFrontendPublicEnvKeys),
+    worker: collectRuntimeEnvReadKeys(sourceFiles("worker/src"), binding, collectRuntimeEnvObjectKeys),
+    pages: collectRuntimeEnvReadKeys(sourceFiles("functions"), binding, collectRuntimeEnvObjectKeys),
+    frontend: collectRuntimeEnvReadKeys(sourceFiles("src"), /NEXT_PUBLIC_|\\u|\\x/, collectFrontendPublicEnvKeys),
   };
 }
 
@@ -615,8 +620,9 @@ export function runEnvContractCheck({
 } = {}): boolean {
   const envExample = parseEnvExampleKeys(envExamplePath);
   const manifestEnvKeys = new Set(getAllEnvBindingKeys());
-  const sourceEnvKeys = collectSourceEnvKeys(SOURCE_SCAN_ROOTS.flatMap(collectFiles));
   const documentedEnvKeys = collectDocumentedEnvKeys(DOC_SCAN_FILES);
+  const required = [...documentedEnvKeys.keys()].filter((key) => !manifestEnvKeys.has(key));
+  const sourceEnvKeys = required.length ? collectSourceEnvKeys(SOURCE_SCAN_ROOTS.flatMap(collectFiles), required) : [];
   const knownEnvKeys = new Set([
     ...manifestEnvKeys,
     ...sourceEnvKeys,

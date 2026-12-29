@@ -28,6 +28,21 @@ describe("PR dataset integrity selection", () => {
 });
 
 describe("adaptive PR checks", () => {
+  it.each(["schema.d.json.ts", "schema.d.mts", "schema.d.cts"])("widens compile selection for %s", (file) => {
+    expect(staticNames([file], { group: "compile" })).toEqual(expect.arrayContaining(["typecheck", "typecheck:tests:root"]));
+  });
+
+  it("reports elapsed milliseconds for successful and failed static leaves", async () => {
+    const output: string[] = [];
+    const writer = { write: (chunk: string) => output.push(chunk) };
+    await runPrStaticChecks({
+      argv: ["--group=guards"], changedFiles: [], env: { NODE_ENV: "test" }, stdout: writer, stderr: writer,
+      runCommandImpl: (command) => command.scriptName === "check:env-contract" ? 1 : 0,
+    });
+    expect(output.join("")).toMatch(/failed: npm run check:env-contract \(\d+ ms\)/);
+    expect(output.join("")).toMatch(/passed: npm run check:critical-coverage-completeness \(\d+ ms\)/);
+  });
+
   it("routes fixtures, homepage copy, doc sync owners, and Vitest test selection", () => {
     for (const file of ["src/lib/mint-burn-contracts-data", "src/lib/mint-burn-canonical-chain", "scripts/lib/mint-burn-bridge-coverage"])
       expect(staticNames([`worker/${file}.ts`])).toContain("check:stablecoin-data");
@@ -219,6 +234,7 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["src/lib/feature-flags.ts"])).not.toContain("check:d1-write-fencing");
     expect(staticNames(["worker/src/cron/sync-stablecoins.ts"])).toEqual(expect.arrayContaining(["check:provider-resilience", "check:fetch-body-timeouts", "check:d1-write-fencing"]));
     expect(staticNames(["functions/api/admin/[[path]].ts"])).toContain("check:d1-write-fencing");
+    expect(staticNames(["shared/lib/request-attribution.ts"], { group: "guards" })).toContain("check:d1-write-fencing");
     expect(staticNames(["shared/data/stablecoins/coins/usdc-circle.json"])).toContain("check:dependency-review-gaps");
     expect(staticNames(["shared/lib/reserve-symbol-matchers.ts"])).toContain("check:dependency-review-gaps");
     expect(staticNames(["src/app/page.tsx"])).not.toContain("check:dependency-review-gaps");
@@ -395,6 +411,7 @@ describe("adaptive PR checks", () => {
       "check:provider-resilience", "check:fetch-body-timeouts", "check:runtime-reachability",
       "check:architecture-boundaries", "check:script-entrypoints", "check:dependency-review-gaps",
       "check:editorial-content", "check:agent-skills", "check:agent-guides", "check:safety-score-v9-data", "check:entity-registry", "check:review-registry-wiring",
+      "check:d1-write-fencing",
     ]);
 
     for (const failedIndexes of [[], [0, 9, 11], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]) {
@@ -407,6 +424,7 @@ describe("adaptive PR checks", () => {
           return failedIndexes.includes(i) ? i + 1 : 0;
         },
       });
+      expect(output.join("")).toContain("npm run check:d1-write-fencing -- --rule=discarded-cas,unproven-disposition");
       expect([calls, maxActive, code]).toEqual([STRUCTURAL_CHECKS, 3, failedIndexes.length === 0 ? 0 : 1]);
       for (const [i, n] of STRUCTURAL_CHECKS.entries()) expect(output.join("")).toContain(failedIndexes.includes(i) ? `${n}: npm run ${n} failed (exit ${i + 1}).` : `${n}: passed`);
       expect(output.join("")).toContain(`${STRUCTURAL_CHECKS.length - failedIndexes.length}/${STRUCTURAL_CHECKS.length} guards passed.`);

@@ -6,7 +6,8 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { compactResults, laneLeaf } from "../lib/gate-lanes.mts";
+import { appendGateSummary, compactResults, laneLeaf } from "../lib/gate-lanes.mts";
+import { withEnv, withTempRepo } from "./helpers/test-state";
 import { summarize } from "../ci/summarize-pr-failures.ts";
 import { GIT_IGNORED_TRACKED_COMMAND, PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
@@ -37,6 +38,25 @@ const missingWorkspaceTools = [
 ].filter(Boolean);
 
 describe("PR lane manifest", () => {
+  it("preserves measured leaf durations in green and failed step summaries and artifacts", () => {
+    withTempRepo("leaf-timings", {}, (dir) => {
+      const result = join(dir, "results.json");
+      const summary = join(dir, "step.md");
+      withEnv("PHAROS_STATIC_RESULTS", result, () => withEnv("npm_lifecycle_event", "check:pr:static", () => {
+        appendGateSummary(summary, [
+          { id: "ok", command: "first", status: "passed", durationMs: 37, failureTail: "" },
+          { id: "bad", command: "second", status: "failed", durationMs: 8, failureTail: "Error: failed" },
+        ]);
+      }));
+      expect(JSON.parse(readFileSync(result, "utf8"))).toMatchObject([
+        { id: "ok", exitCode: 0, durationMs: 37 }, { id: "bad", exitCode: 1, durationMs: 8 },
+      ]);
+      const markdown = readFileSync(summary, "utf8");
+      expect(markdown).toContain("ok | passed | 37 | first");
+      expect(markdown).toContain("bad | failed | 8 | second");
+    });
+  });
+
   it("keeps every failing leaf ahead of noisy output within the UTF-8 budget", () => {
     const log = "\x1b[31mFAIL src/a.test.ts > fails\x1b[0m\n" + "Error: 🔥".repeat(500);
     const leaf = laneLeaf("tests", "npm test", 2, log);

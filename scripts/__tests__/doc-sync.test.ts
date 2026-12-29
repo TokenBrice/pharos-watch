@@ -10,13 +10,12 @@ import { LANE_FRESHNESS_REVIEW_NOTES } from "../lib/lane-freshness-review";
 import { renderLaneFreshnessMatrix, replaceLaneFreshnessMatrix } from "../maintenance/generate-lane-freshness-matrix";
 import {
   DOC_CONTRACT_BLOCKS,
-  docContractEndMarker,
-  docContractStartMarker,
   findDocContractDrift,
   getDocContractRegions,
   renderDocContractBlock,
   replaceDocContractRegions,
 } from "../lib/doc-sync/contract-blocks";
+import { docContractEndMarker, docContractStartMarker } from "../lib/doc-markers.mts";
 import {
   ISOLATE_LOCAL_STATE_DOC_END,
   ISOLATE_LOCAL_STATE_DOC_START,

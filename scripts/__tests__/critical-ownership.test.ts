@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -38,6 +39,18 @@ function targetFixture() {
 afterEach(tempRepo.cleanup);
 
 describe("critical ownership derivation", () => {
+  it("imports the static contract lists without walking the repository", () => {
+    // A fresh process avoids the test runner's already-initialized module cache.
+    const output = execFileSync(process.execPath, ["--import", "tsx", "-e", `
+      const fs = require("node:fs");
+      fs.readdirSync = () => { throw new Error("unexpected directory scan"); };
+      require("node:module").syncBuiltinESMExports();
+      const lists = require("./scripts/lib/critical-test-files.mts");
+      console.log(lists.ALWAYS_RUN_TEST_FILES.length, lists.CRITICAL_CONTRACT_TEST_FILES.length);
+    `], { encoding: "utf8", cwd: resolve(import.meta.dirname, "../..") });
+    expect(output.trim()).toMatch(/^[1-9]\d* [1-9]\d*$/);
+  });
+
   it("does not enroll mock-only references as executable ownership", () => {
     const cwd = targetFixture();
     writeFileSync(join(cwd, "src/first.test.ts"), 'import { target } from "./target";\nvoid target;\n');

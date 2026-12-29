@@ -2,8 +2,8 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import ts from "typescript";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import { readTypedLintPatterns, selectTypedLintFiles } from "../ci/run-changed-eslint.ts";
 import { collectChangedFiles, parseChangedFileArgs } from "../lib/changed-files.mts";
@@ -107,7 +107,8 @@ const ROOT_TYPECHECK_WIDENED_TRIGGERS = [
   /(^|\/)package\.json$/,
   /(^|\/)tsconfig[^/]*\.json$/,
   /^next\.config\.[^/]+$/,
-  /\.d\.ts$/,
+  // eslint-disable-next-line security/detect-unsafe-regex -- the optional extension cannot consume the dot separating the final suffix
+  /\.d(?:\.[^./]+)?\.[cm]?ts$/,
   /^src\/generated\//,
 ];
 const ROOT_TYPECHECK_SOURCE_EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -223,6 +224,7 @@ export const STRUCTURAL_CHECKS = [
   "check:safety-score-v9-data",
   "check:entity-registry",
   "check:review-registry-wiring",
+  "check:d1-write-fencing",
 ] as const;
 
 export const PR_D1_WRITE_FENCING_RULES = "discarded-cas,unproven-disposition";
@@ -252,6 +254,8 @@ function tsconfigSources(configFilename: string, cwd: string): RootTypecheckSour
   if (tsconfigSourceCache.has(key)) return tsconfigSourceCache.get(key) ?? null;
   let sources: RootTypecheckSources | null = null;
   try {
+    // Keep the static plan and workspace flag selectors synchronous for their CLI callers.
+    const ts: typeof import("typescript") = createRequire(import.meta.url)("typescript");
     const configPath = resolve(cwd, configFilename);
     const config = ts.readConfigFile(configPath, ts.sys.readFile);
     if (!config.error) {
@@ -365,7 +369,10 @@ async function runStructuralChecks({
 }: Pick<PrStaticCheckOptions, "env" | "runCommandImpl" | "stdout"> = {}): Promise<number> {
   const log = (message: string) => stdout.write(`[check:structural] ${message}\n`);
   const result = await runParallelExecutionUnits(
-    STRUCTURAL_CHECKS.map((name) => createExecutionUnit([{ ...createNpmScriptCommand(name), captureOutput: Boolean(env.GITHUB_STEP_SUMMARY) }])),
+    STRUCTURAL_CHECKS.map((name) => createExecutionUnit([{
+      ...createNpmScriptCommand(name, name === "check:d1-write-fencing" ? [`--rule=${PR_D1_WRITE_FENCING_RULES}`] : []),
+      captureOutput: Boolean(env.GITHUB_STEP_SUMMARY),
+    }])),
     {
       continueOnError: true,
       maxParallel: resolveStructuralConcurrency(env),
@@ -435,7 +442,7 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   if (hasProd(/^(?:shared|worker\/src)\/|^scripts\/(?:maintenance\/weekly-curation-digest\.mjs|ci\/check-review-registry-wiring\.ts|lib\/cli-args\.mjs)$/)) {
     selected.push({ name: "check:review-registry-wiring" });
   }
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions)\/|^scripts\/(?:ci\/check-d1-write-fencing\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-d1-write-fencing\.ts|lib\/static-guard-baseline\.)|^\.ci\/static-guard-baselines\.json$/)) {
     selected.push({ name: "check:d1-write-fencing", args: [`--rule=${PR_D1_WRITE_FENCING_RULES}`] });
   }
 
@@ -507,22 +514,25 @@ export function buildPrStaticCheckPlan(
         : "lint:changed",
     },
   ];
-  // Changed files inside the `lint:typed` globs get the typed config on the PR
-  // tier (#2423); the full run stays nightly unless a typed-config input
-  // changes. Out-of-scope modules may still have in-scope direct importers.
-  // Validate the typed scope before either lane is chosen: a glob-less script fails closed.
-  const typedLintPatterns = readTypedLintPatterns();
-  if (changedFiles.some((file) => TYPED_LINT_CONFIG_INPUTS.has(file))) {
-    commands.push({ name: "lint:typed" });
-  } else if (selectTypedLintFiles(changedFiles, { exists: (file) => existsSync(resolve(cwd, file)), patterns: typedLintPatterns }).length > 0
-    || changedFiles.some((file) => ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
-      && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))
-      && existsSync(resolve(cwd, file)))) {
-    commands.push({ name: "lint:typed:changed" });
+  if (!group || group === "typed-lint") {
+    // Changed files inside the `lint:typed` globs get the typed config on the PR
+    // tier (#2423); the full run stays nightly unless a typed-config input
+    // changes. Out-of-scope modules may still have in-scope direct importers.
+    // Validate the typed scope before either lane is chosen: a glob-less script fails closed.
+    const typedLintPatterns = readTypedLintPatterns();
+    if (changedFiles.some((file) => TYPED_LINT_CONFIG_INPUTS.has(file))) {
+      commands.push({ name: "lint:typed" });
+    } else if (selectTypedLintFiles(changedFiles, { exists: (file) => existsSync(resolve(cwd, file)), patterns: typedLintPatterns }).length > 0
+      || changedFiles.some((file) => ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
+        && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))
+        && existsSync(resolve(cwd, file)))) {
+      commands.push({ name: "lint:typed:changed" });
+    }
   }
-  if (selectsRootTypecheck(changedFiles, cwd)) commands.push({ name: "typecheck" });
+  const compile = !group || group === "compile";
+  if (compile && selectsRootTypecheck(changedFiles, cwd)) commands.push({ name: "typecheck" });
   const compilerChanged = changedFiles.some((file) => ROOT_DEPENDENCY_PATHS.has(file) || file === "tsconfig.base.json");
-  if (selectsTestTypecheck(changedFiles, cwd)) {
+  if (compile && selectsTestTypecheck(changedFiles, cwd)) {
     commands.push({ name: "typecheck:tests:root" });
   }
   if (
@@ -630,7 +640,7 @@ export function buildPrStaticCheckPlan(
   }
 
 
-  // Select the complete plan first: grouping changes scheduling, not ownership.
+  // Baseline commands include worker typing, so filter the shared inventory too.
   return {
     classification,
     commands: group
@@ -832,7 +842,9 @@ export async function runPrStaticChecks({
   };
   if (!json) {
     for (const lane of laneReports) {
-      if (lane.status !== "passed") stderr.write(`[check:pr:static] ${lane.status}: ${lane.command} — ${lane.firstError ?? "cancelled"}\n`);
+      const message = `[check:pr:static] ${lane.status}: ${lane.command} (${lane.durationMs} ms)`;
+      if (lane.status === "passed") log(message);
+      else stderr.write(`${message} — ${lane.firstError ?? "cancelled"}\n`);
     }
   }
   reportGateResult(report, { json, label: "check:pr:static", stderr, stdout });
