@@ -83,7 +83,12 @@ describe("runCronSentinel", () => {
     if (failed) mocks[failed].mockRejectedValueOnce(Error("D1 overloaded")).mockRejectedValueOnce(Error("still overloaded"));
     const result = await runDaily({ nowSec: 789, repairRunnerEnabled: true, signal });
     expect(result.status).toBe(failed ? "error" : "ok");
-    for (const fn of [getCaches, setCacheIfNewer]) expect(vi.mocked(fn).mock.calls.map(a => a.slice(-2))).toContainEqual([signal, { waitOutResourceWindow: true }]);
+    for (const fn of [getCaches, setCacheIfNewer]) {
+      expect(vi.mocked(fn).mock.calls.map(a => a.slice(-2))).toContainEqual([
+        signal,
+        expect.objectContaining({ waitOutResourceWindow: true, windowWaitLimitMs: expect.any(Number) }),
+      ]);
+    }
     called(mocks.growth); called(mocks.duration);
     expect(mocks.reconciliation).toHaveBeenCalledWith(expect.anything(), { nowSec: 789, signal, operatorTelegramCreds: null });
     expect(mocks.repair).toHaveBeenCalledWith(expect.anything(), { nowSec: 789, signal, enabled: true });

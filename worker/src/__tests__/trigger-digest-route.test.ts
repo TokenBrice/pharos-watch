@@ -46,61 +46,77 @@ describe("trigger-digest route", () => {
     const request = makeRequest();
     // Idempotency-Key is optional; absent header makes the handler run
     // directly via runIdempotentAction's no-key shortcut.
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const response = await dispatchTestRoute(
+        {
+          request,
+          db,
+          trustedAdmin: true,
+        },
+      );
 
-    const response = await dispatchTestRoute(
-      {
-        request,
-        db: mockD1(),
-        trustedAdmin: true,
-      },
-    );
+      expect(response).not.toBeNull();
+      expect(response?.status).toBe(202);
+      const body = (await response?.json()) as { ok: boolean; accepted: boolean; requestId: string };
+      expect(body.ok).toBe(true);
+      expect(body.accepted).toBe(true);
+      expect(body.requestId).toMatch(/^manual-digest-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 
-    expect(response).not.toBeNull();
-    expect(response?.status).toBe(202);
-    const body = (await response?.json()) as { ok: boolean; accepted: boolean; requestId: string };
-    expect(body.ok).toBe(true);
-    expect(body.accepted).toBe(true);
-    expect(body.requestId).toMatch(/^manual-digest-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-
-    expect(dbCacheMocks.setCache).toHaveBeenCalledTimes(1);
-    const setCacheArgs = dbCacheMocks.setCache.mock.calls[0] as unknown[];
-    expect(setCacheArgs[1]).toBe("digest:force-run-request");
-    const persistedValue = JSON.parse(setCacheArgs[2] as string) as {
-      kind: string;
-      requestId: string;
-      requestedAt: number;
-      attempts: number;
-      nextAttemptAt: number;
-      state: string;
-      lastError: string | null;
-    };
-    expect(persistedValue.kind).toBe("daily");
-    expect(persistedValue.requestId).toBe(body.requestId);
-    expect(typeof persistedValue.requestedAt).toBe("number");
-    expect(persistedValue.attempts).toBe(0);
-    expect(persistedValue.nextAttemptAt).toBe(persistedValue.requestedAt);
-    expect(persistedValue.state).toBe("pending");
-    expect(persistedValue.lastError).toBeNull();
+      const row = sqlite
+        .prepare("SELECT value FROM cache WHERE key = ?")
+        .get("digest:force-run-request") as { value?: string } | undefined;
+      expect(row?.value).toBeTruthy();
+      const persistedValue = JSON.parse(row!.value!) as {
+        kind: string;
+        requestId: string;
+        requestedAt: number;
+        requestedAtMs: number;
+        attempts: number;
+        nextAttemptAt: number;
+        state: string;
+        lastError: string | null;
+      };
+      expect(persistedValue.kind).toBe("daily");
+      expect(persistedValue.requestId).toBe(body.requestId);
+      expect(typeof persistedValue.requestedAt).toBe("number");
+      expect(Math.floor(persistedValue.requestedAtMs / 1_000)).toBe(persistedValue.requestedAt);
+      expect(persistedValue.attempts).toBe(0);
+      expect(persistedValue.nextAttemptAt).toBe(persistedValue.requestedAt);
+      expect(persistedValue.state).toBe("pending");
+      expect(persistedValue.lastError).toBeNull();
+    } finally {
+      sqlite.close();
+    }
   });
 
   it.each(["daily", "weekly"] as const)("queues an explicit %s kind on Monday", async (kind) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-12T11:00:00Z"));
-    const response = await dispatchTestRoute({
-      request: makeRequest(JSON.stringify({ kind })),
-      db: mockD1(),
-      trustedAdmin: true,
-    });
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const response = await dispatchTestRoute({
+        request: makeRequest(JSON.stringify({ kind })),
+        db,
+        trustedAdmin: true,
+      });
 
-    expect(response.status).toBe(202);
-    expect(await response.json()).toMatchObject({ kind, accepted: true });
-    expect(dbCacheMocks.setCache).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(dbCacheMocks.setCache.mock.calls[0]![2])).toMatchObject({
-      kind,
-      requestedAt: Date.now() / 1_000,
-      attempts: 0,
-      state: "pending",
-    });
+      expect(response.status).toBe(202);
+      expect(await response.json()).toMatchObject({ kind, accepted: true });
+      const row = sqlite
+        .prepare("SELECT value FROM cache WHERE key = ?")
+        .get("digest:force-run-request") as { value?: string } | undefined;
+      expect(row?.value).toBeTruthy();
+      expect(JSON.parse(row!.value!)).toMatchObject({
+        kind,
+        requestedAt: Date.now() / 1_000,
+        requestedAtMs: Date.now(),
+        attempts: 0,
+        state: "pending",
+      });
+    } finally {
+      sqlite.close();
+    }
   });
 
   it.each(["2026-10-13T00:00:00Z", "2026-10-12T08:32:59Z"])("rejects an early or expired weekly trigger at %s", async (date) => {
